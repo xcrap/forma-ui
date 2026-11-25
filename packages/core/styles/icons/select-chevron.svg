@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="none">
+  <style>
+    path { stroke: #6f6f7a }
+    #dark:target ~ path { stroke: #b2b2bd }
+  </style>
+  <view id="dark" viewBox="0 0 16 16"/>
+  <path d="m4.9 5.9 3.1-2.9 3.1 2.9m-6.2 4.2 3.1 2.9 3.1-2.9" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

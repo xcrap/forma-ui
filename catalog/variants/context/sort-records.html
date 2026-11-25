@@ -1,0 +1,68 @@
+<div data-ui="stack">
+  <div data-ui="context">
+    <strong>Edition library</strong>
+    <button
+      data-context-trigger=""
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-controls="sort-records-1"
+      type="button"
+      data-ui="button"
+      data-variant="secondary"
+    >
+      Sort editions
+    </button>
+    <div
+      role="menu"
+      id="sort-records-1"
+      aria-label="Sort editions"
+      popover="manual"
+      data-part="surface"
+    >
+      <button
+        type="button"
+        role="menuitemradio"
+        aria-checked="true"
+        tabindex="-1"
+        data-value="title"
+      >
+        Title
+      </button>
+      <button
+        type="button"
+        role="menuitemradio"
+        aria-checked="false"
+        tabindex="-1"
+        data-value="year"
+      >
+        Newest first
+      </button>
+    </div>
+  </div>
+  <ol data-part="edition-list" aria-label="Sorted editions">
+    <li data-year="2023">
+      <span>Black basalt</span>
+      <small>2023</small>
+    </li>
+    <li data-year="2024">
+      <span>Coastal walks</span>
+      <small>2024</small>
+    </li>
+    <li data-year="2025">
+      <span>Island archive</span>
+      <small>2025</small>
+    </li>
+  </ol>
+</div>
+<script type="module">
+  const menu = document.querySelector('[data-ui="context"]');
+  const list = document.querySelector('[data-part="edition-list"]');
+  menu.addEventListener('ui:context-select', (event) => {
+    const sorted = [...list.children].sort((a, b) =>
+      event.detail.value === 'title'
+        ? a.textContent.localeCompare(b.textContent)
+        : Number(b.dataset.year) - Number(a.dataset.year),
+    );
+    list.append(...sorted);
+  });
+</script>

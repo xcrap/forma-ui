@@ -1,0 +1,99 @@
+@layer ui.components {
+  :where([data-ui='filter-bar']) {
+    display: flex;
+    align-items: end;
+    flex-wrap: wrap;
+    gap: var(--ui-space-3);
+    color: var(--ui-text);
+    font-family: var(--ui-font);
+  }
+  :where([data-ui='filter-bar']) > :is([data-ui='field'], [data-ui='input'], [data-ui='select']) {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+  }
+
+  :where([data-ui='file-picker']) {
+    display: grid;
+    gap: var(--ui-space-2);
+    inline-size: 100%;
+    min-inline-size: 0;
+    color: var(--ui-text);
+    font: 0.875rem/1.45 var(--ui-font);
+  }
+  :where([data-ui='file-picker']) > label {
+    font-weight: 600;
+  }
+  :where([data-ui='file-picker']) > input[type='file'] {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--ui-control-lg);
+    padding: var(--ui-space-2);
+    border: 1px dashed var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: color-mix(in srgb, var(--ui-subtle) 44%, var(--ui-surface));
+    color: var(--ui-muted);
+    font: inherit;
+    cursor: pointer;
+    transition:
+      background-color var(--ui-motion-duration),
+      border-color var(--ui-motion-duration);
+  }
+  :where([data-ui='file-picker']) ::file-selector-button {
+    margin-inline-end: var(--ui-space-3);
+    padding: var(--ui-space-1) var(--ui-space-3);
+    min-block-size: var(--ui-control-sm);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-control);
+    color: var(--ui-text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color var(--ui-motion-duration);
+  }
+  @media (hover: hover) {
+    :where([data-ui='file-picker']) > input:enabled:hover {
+      background: var(--ui-accent-soft);
+      border-color: var(--ui-focus);
+    }
+  }
+  :where([data-ui='file-picker']) > input:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+  :where([data-ui='file-picker']) > input:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  :where([data-ui='file-picker']) > input:disabled::file-selector-button {
+    cursor: not-allowed;
+  }
+  :where([data-ui='file-picker']) small {
+    color: var(--ui-muted);
+    font-size: 0.8125rem;
+  }
+  :where([data-ui='file-picker']) > [data-file-list] {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-ui='file-picker']) > [data-file-list]:empty {
+    display: none;
+  }
+  :where([data-ui='file-picker']) > [data-file-list] > li {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--ui-space-4);
+    padding-block: var(--ui-space-2);
+    border-block-end: 1px solid var(--ui-border);
+  }
+  :where([data-ui='file-picker']) li > span {
+    overflow-wrap: anywhere;
+  }
+  :where([data-ui='file-picker']) li > small {
+    white-space: nowrap;
+  }
+}

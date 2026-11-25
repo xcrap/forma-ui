@@ -1,0 +1,20 @@
+<div data-ui="field">
+  <label for="section-field">Publication section</label>
+  <select
+    id="section-field"
+    name="section"
+    data-size="md"
+    required
+    aria-invalid="true"
+    aria-describedby="section-field-error"
+    data-ui="select"
+  >
+    <option value="" disabled="" selected="">Choose a section…</option>
+    <optgroup label="Island Journal">
+      <option value="Field notes">Field notes</option>
+      <option value="Dispatches">Dispatches</option>
+      <option value="Culture">Culture</option>
+    </optgroup>
+  </select>
+  <small id="section-field-error" data-part="error">Choose a section to continue.</small>
+</div>

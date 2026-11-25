@@ -1,0 +1,499 @@
+.component-doc {
+  display: grid;
+  grid-template-columns: minmax(0, 46rem) minmax(9rem, 12.5rem);
+  grid-template-areas: 'heading index' 'content index';
+  column-gap: clamp(2.2rem, 4.6vw, 5.5rem);
+  justify-content: center;
+  align-items: start;
+}
+.doc-heading {
+  grid-area: heading;
+  margin-block: 0.5rem 2rem;
+}
+.doc-title-row,
+.doc-language,
+.lab-heading,
+.lab-heading > span,
+.lab-heading button {
+  display: flex;
+  align-items: center;
+}
+.doc-title-row {
+  gap: 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.doc-heading h1 {
+  margin: 0;
+  font: 600 clamp(1.625rem, 2.2vw, 1.875rem)/1.2 var(--ui-font);
+  letter-spacing: -0.028em;
+}
+.doc-heading p {
+  max-width: 62ch;
+  margin: 0.5rem 0 0;
+  color: var(--ui-muted);
+  font: 400 1rem/1.6 var(--ui-font);
+  text-wrap: pretty;
+}
+
+/* The catalog's own segmented controls share the library's tinted track and raised thumb. */
+.doc-language,
+.lab-values {
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--ui-radius);
+  background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-surface));
+}
+.doc-language button,
+.lab-values span {
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-muted);
+  font: 500 0.8125rem/1.4 var(--ui-font);
+  transition:
+    color var(--ui-motion-duration) var(--ui-ease),
+    background-color var(--ui-motion-duration) var(--ui-ease),
+    box-shadow var(--ui-motion-duration) var(--ui-ease);
+}
+.doc-language button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  padding: 0.25rem 0.625rem;
+}
+.doc-language svg,
+.lab-heading svg {
+  width: 14px;
+  height: 14px;
+}
+.doc-language button:hover,
+.lab-values input:hover + span {
+  color: var(--ui-text);
+}
+.doc-language button[aria-pressed='true'],
+.lab-values input:checked + span {
+  color: var(--ui-text);
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-raised);
+}
+
+.doc-index {
+  grid-area: index;
+  position: sticky;
+  top: calc(var(--mast) + 1.6rem);
+  align-self: start;
+  min-width: 0;
+}
+.doc-index strong {
+  font-size: 0.8125rem;
+  font-weight: 550;
+  display: block;
+  margin-block: 0.4rem 0.75rem;
+}
+.doc-index div {
+  display: grid;
+  border-inline-start: 1px solid var(--ui-border);
+}
+.doc-index a {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ui-muted);
+  padding: 0.3rem 0 0.3rem 0.875rem;
+  margin-inline-start: -1px;
+  border-inline-start: 1px solid transparent;
+  overflow-wrap: anywhere;
+  transition: color var(--ui-motion-duration) var(--ui-ease);
+}
+.doc-index a:hover,
+.doc-index a[aria-current] {
+  color: var(--ui-text);
+}
+.doc-index a[aria-current] {
+  border-color: var(--ui-text);
+  font-weight: 500;
+}
+.doc-body {
+  grid-area: content;
+  min-width: 0;
+}
+.doc-body [data-doc-section] {
+  scroll-margin-block-start: calc(var(--mast) + 1.375rem);
+}
+.doc-example,
+.component-doc .api-reference {
+  margin-block: clamp(2.75rem, 4.5vw, 3.75rem);
+}
+.doc-example h2,
+.component-doc .api-reference h2 {
+  font: 600 1.0625rem/1.4 var(--ui-font);
+  letter-spacing: -0.012em;
+  margin: 0;
+}
+.doc-example h2 a {
+  display: inline-flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+.doc-example h2 svg {
+  width: 14px;
+  height: 14px;
+  color: var(--ui-muted);
+  opacity: 0;
+  transition: opacity var(--ui-motion-duration) var(--ui-ease);
+}
+.doc-example h2 a:is(:hover, :focus-visible) svg {
+  opacity: 1;
+}
+.doc-note {
+  max-width: 62ch;
+  margin: 0.25rem 0 0;
+  color: var(--ui-muted);
+  font-size: 0.875rem;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+.doc-example > :is(.doc-example-frame, .example-loading),
+.component-doc .api-reference > [data-ui='table-scroll'] {
+  margin-block-start: 0.875rem;
+}
+
+/* One frame per example: the live sample above, its source below, a single hairline between. */
+.lab-frame,
+.doc-example-frame {
+  min-width: 0;
+  overflow: clip;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+.component-doc .detail-stage {
+  border: 0;
+  border-radius: 0;
+  background: var(--ui-surface);
+  min-height: 168px;
+}
+.component-doc .detail-stage iframe {
+  height: 180px;
+  border-radius: 0;
+}
+
+/* The playground canvas: a faint dot grid at the edges leaves clear space around the sample. */
+.component-doc .lab-stage {
+  position: relative;
+  isolation: isolate;
+  min-height: 216px;
+}
+.component-doc .lab-stage::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(
+    circle at 1px 1px,
+    color-mix(in srgb, var(--ui-text) 13%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 14px 14px;
+  background-position: 6px 6px;
+  mask-image: radial-gradient(ellipse 62% 78% at 50% 50%, transparent 55%, #000 100%);
+}
+.lab-stage .react-example,
+.lab-stage iframe {
+  min-height: 216px;
+}
+.lab-stage .react-example {
+  display: grid;
+  align-content: center;
+}
+
+/* The option editor reads as a property list: a name, then its values, one row per option. */
+.lab-controls {
+  border-block-start: 1px solid var(--ui-border);
+  padding: 0.75rem 1.25rem 1rem;
+}
+.lab-heading {
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+  font: 600 0.8125rem/1.4 var(--ui-font);
+}
+.lab-heading > span,
+.lab-heading button {
+  gap: 0.4rem;
+}
+.lab-heading > span svg {
+  color: var(--ui-muted);
+}
+.lab-heading button {
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: var(--ui-muted);
+  padding: 0.25rem 0.5rem;
+  margin-inline-end: -0.5rem;
+  font: 500 0.8125rem/1.4 var(--ui-font);
+  transition:
+    color var(--ui-motion-duration) var(--ui-ease),
+    background-color var(--ui-motion-duration) var(--ui-ease),
+    opacity var(--ui-motion-duration) var(--ui-ease);
+}
+.lab-heading button:enabled:hover {
+  color: var(--ui-text);
+  background: color-mix(in srgb, var(--ui-text) 6%, transparent);
+}
+.lab-heading button:disabled {
+  opacity: 0;
+  cursor: default;
+}
+.lab-fields {
+  display: grid;
+  gap: 0.375rem;
+  margin-block-start: 0.375rem;
+}
+.lab-fields fieldset {
+  display: grid;
+  grid-template-columns: minmax(6.5rem, 9.5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.lab-label {
+  color: var(--ui-muted);
+  font: 400 0.8125rem/1.4 var(--ui-font);
+}
+.lab-values {
+  display: inline-flex;
+  justify-self: start;
+  max-width: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.lab-values label {
+  position: relative;
+  cursor: pointer;
+}
+.lab-values input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+}
+.lab-values span {
+  display: block;
+  padding: 0.25rem 0.625rem;
+  white-space: nowrap;
+}
+.lab-values input:focus-visible + span {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
+.lab-code {
+  border-block-start: 1px solid var(--ui-border);
+  background: var(--ui-bg);
+}
+.lab-code summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.625rem 1.25rem;
+  font: 500 0.8125rem/1.4 var(--ui-font);
+  cursor: pointer;
+  color: var(--ui-muted);
+  list-style: none;
+  transition: color var(--ui-motion-duration) var(--ui-ease);
+}
+.lab-code summary:hover {
+  color: var(--ui-text);
+}
+.lab-code summary:focus-visible {
+  outline-offset: -3px;
+}
+.lab-code summary::-webkit-details-marker {
+  display: none;
+}
+.lab-code summary::before {
+  content: '';
+  width: 14px;
+  height: 14px;
+  background: currentColor;
+  mask: var(--ui-chevron-mask) center/contain no-repeat;
+  transform: rotate(-90deg);
+  transition: transform var(--ui-motion-duration) var(--ui-ease);
+}
+.lab-code[open] summary::before {
+  transform: none;
+}
+.lab-code:dir(rtl):not([open]) summary::before {
+  transform: rotate(90deg);
+}
+/* The disclosure row doubles as the code header, so Copy sits on the same line. */
+.lab-code {
+  position: relative;
+}
+.lab-frame .lab-code .code-block {
+  border-top: 0;
+}
+.lab-frame .lab-code .code-header {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+  padding: 0.375rem 1.25rem;
+  background: transparent;
+}
+.lab-code .code-header > span {
+  display: none;
+}
+.lab-frame .lab-code .code-block pre {
+  padding-block-start: 0.25rem;
+}
+.doc-example-frame .code-block,
+.lab-frame .code-block {
+  margin: 0;
+  border: 0;
+  border-top: 1px solid var(--ui-border);
+  border-radius: 0;
+}
+.doc-example-frame .code-block pre,
+.lab-frame .code-block pre,
+.doc-example-frame .code-header,
+.lab-frame .code-header {
+  background: var(--ui-bg);
+}
+.doc-example-frame .code-header,
+.lab-frame .code-header {
+  border-block-end: 0;
+  padding-block-end: 0;
+}
+.doc-example-frame .code-block[data-collapsed] pre,
+.lab-frame .code-block[data-collapsed] pre {
+  max-height: 12.6rem;
+}
+.example-loading {
+  min-height: 220px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+}
+@media (min-width: 1450px) {
+  .component-doc {
+    grid-template-columns: minmax(0, 50rem) 13rem;
+  }
+}
+@media (max-width: 1150px) {
+  .component-doc {
+    display: flex;
+    flex-direction: column;
+    max-width: 47rem;
+    margin-inline: auto;
+  }
+  .doc-heading,
+  .doc-body,
+  .doc-index {
+    width: 100%;
+  }
+  .doc-heading {
+    margin-block-end: 1rem;
+  }
+  .doc-index {
+    position: static;
+    margin: 0 0 1.35rem;
+  }
+  .doc-index strong {
+    margin: 0.35rem 0 0.45rem;
+  }
+  .doc-index div {
+    display: flex;
+    gap: 0.2rem 0.75rem;
+    flex-wrap: wrap;
+    border: 0;
+  }
+  .doc-index a {
+    padding: 0.15rem 0;
+    border: 0;
+    margin: 0;
+    text-underline-offset: 4px;
+    font-size: 0.8125rem;
+  }
+  .doc-index a[aria-current] {
+    text-decoration: underline;
+  }
+}
+@media (max-width: 600px) {
+  .doc-title-row {
+    gap: 0.5rem;
+  }
+  .lab-controls {
+    padding: 0.625rem 0.875rem 0.875rem;
+  }
+  .lab-code summary,
+  .lab-frame .lab-code .code-header {
+    padding-inline: 0.875rem;
+  }
+  .lab-fields {
+    gap: 0.625rem;
+  }
+  .lab-fields fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lab-stage iframe,
+  .lab-stage .react-example,
+  .component-doc .lab-stage {
+    min-height: 176px;
+  }
+  .doc-language button {
+    padding-inline: 0.5rem;
+  }
+}
+@media (max-width: 480px) {
+  .component-doc .lab-stage::before {
+    display: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .doc-language button[aria-pressed='true'],
+  .lab-values input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+    color: Highlight;
+  }
+  .doc-index a[aria-current] {
+    border-inline-start-color: Highlight;
+  }
+  .component-doc .lab-stage::before {
+    display: none;
+  }
+}
+.component-doc
+  :is(
+    [data-example='popover'],
+    [data-example='tooltip'],
+    [data-example='context'],
+    [data-example='dropdown']
+  ) {
+  min-height: 300px;
+}
+.component-doc
+  :is(
+    [data-example='popover'],
+    [data-example='tooltip'],
+    [data-example='context'],
+    [data-example='dropdown']
+  )
+  iframe {
+  min-height: 300px;
+}
+
+.component-doc [data-example='popover'],
+.component-doc [data-example='popover'] iframe {
+  min-height: 400px;
+}

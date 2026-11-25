@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Editorial desk · Forma UI</title>
+    <link rel="stylesheet" href="../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="./demo.css" />
+    <script type="module" src="./demo.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="desk-header">
+      <div class="desk-head-inner">
+        <a class="desk-brand" href="./"><span class="journal-mark">ij</span> Island Journal</a>
+        <a class="library-link" href="../../" aria-label="Component library"
+          ><span><span class="library-prefix">Component </span>library</span>
+          <svg viewBox="0 0 16 16" aria-hidden="true">
+            <path d="M4.5 11.5 11.5 4.5M5 4.5h6.5V11" /></svg
+        ></a>
+      </div>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="desk-title">
+        <div>
+          <h1>Editorial desk</h1>
+          <p>Plan, review and publish stories from the Azores.</p>
+        </div>
+        <button type="button" data-ui="button" data-dialog-open="new-story" data-needs-js hidden>
+          <span class="plus" aria-hidden="true">+</span> New draft
+        </button>
+      </div>
+      <div class="desk-workspace">
+        <article class="cover-story">
+          <img
+            src="./art/vineyard.webp"
+            alt="Basalt walls enclosing the vineyards of Pico"
+            width="560"
+            height="270"
+            fetchpriority="high"
+          />
+          <div class="cover-copy">
+            <span class="cover-kicker">Cover story <span aria-hidden="true">/</span> Pico</span>
+            <h2>Working the black sand</h2>
+            <p>A morning with the growers who tend the vineyards on Pico.</p>
+            <a href="#story-vineyard" data-open-story
+              >View story
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg
+            ></a>
+          </div>
+        </article>
+        <section class="register" aria-labelledby="stories-heading">
+          <div class="register-title">
+            <h2 id="stories-heading">Story register</h2>
+            <span data-record-count role="status">4 stories</span>
+          </div>
+          <div class="register-tools" data-needs-js hidden>
+            <nav class="status-filters" aria-label="Story status">
+              <a data-status-filter="" href="./" aria-current="page">All stories <span>4</span></a>
+              <a data-status-filter="published" href="?status=published"
+                >Published <span>2</span></a
+              >
+              <a data-status-filter="draft" href="?status=draft">Drafts <span>2</span></a>
+            </nav>
+            <search aria-label="Stories">
+              <form data-ui="filter-bar" method="get" action="./">
+                <label class="search-field"
+                  ><svg class="search-glyph" viewBox="0 0 16 16" aria-hidden="true">
+                    <circle cx="7" cy="7" r="4.6" />
+                    <path d="m10.5 10.5 3 3" /></svg
+                  ><span class="visually-hidden">Search stories</span>
+                  <input
+                    data-ui="input"
+                    type="search"
+                    id="query"
+                    name="q"
+                    placeholder="Search stories…"
+                    enterkeyhint="search"
+                /></label>
+                <input type="hidden" name="status" /><button type="submit" class="visually-hidden">
+                  Search
+                </button>
+              </form>
+            </search>
+          </div>
+          <div data-ui="table-scroll">
+            <table data-ui="table" aria-labelledby="stories-heading">
+              <thead>
+                <tr>
+                  <th scope="col">Story</th>
+                  <th scope="col">Section</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody id="stories">
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-vineyard">
+                      <summary>
+                        <img src="./art/vineyard.webp" width="64" height="46" alt="" /><span
+                          data-story-title
+                          >Working the black sand<small>Pico</small></span
+                        >
+                      </summary>
+                      <p>A morning with the growers who tend the vineyards on Pico.</p>
+                    </details>
+                  </th>
+                  <td>Field notes</td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                </tr>
+                <tr data-status="draft">
+                  <th scope="row">
+                    <details id="story-harbour">
+                      <summary>
+                        <img src="./art/harbour.webp" width="64" height="46" alt="" /><span
+                          data-story-title
+                          >Tide tables from the harbour<small>Faial</small></span
+                        >
+                      </summary>
+                      <p>What the morning catch tells us about a changing coast.</p>
+                    </details>
+                  </th>
+                  <td>Dispatches</td>
+                  <td><span data-ui="badge" data-dot>Draft</span></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-type">
+                      <summary>
+                        <img src="./art/type.webp" width="64" height="46" alt="" /><span
+                          data-story-title
+                          >The last type cabinet<small>São Miguel</small></span
+                        >
+                      </summary>
+                      <p>
+                        Inside a print shop where a century of letters still finds its way onto the
+                        page.
+                      </p>
+                    </details>
+                  </th>
+                  <td>Culture</td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                </tr>
+                <tr data-status="draft">
+                  <th scope="row">
+                    <details id="story-flores">
+                      <summary>
+                        <img src="./art/flores.webp" width="64" height="46" alt="" /><span
+                          data-story-title
+                          >A walking map of Flores<small>Flores</small></span
+                        >
+                      </summary>
+                      <p>Routes that connect the villages, waterfalls and old coastal paths.</p>
+                    </details>
+                  </th>
+                  <td>Field notes</td>
+                  <td><span data-ui="badge" data-dot>Draft</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="empty" data-empty hidden>
+            <h3>No matching stories</h3>
+            <a data-clear href="./">Clear filters</a>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <details class="credits" id="photo-credits">
+          <summary>Photo credits</summary>
+          <small>Images resized and cropped for this demo.</small>
+          <ul>
+            <li>
+              <a href="https://commons.wikimedia.org/wiki/File:Pico_Island_Vineyard_1.jpg"
+                >Pico Island Vineyard 1.jpg</a
+              >
+              · BBCLCD · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>
+            </li>
+            <li>
+              <a href="https://commons.wikimedia.org/wiki/File:Azores_Flores_waterfall.jpg"
+                >Azores Flores waterfall.jpg</a
+              >
+              · Fcardigos (credited by Wikimedia Commons) ·
+              <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>
+            </li>
+            <li>
+              <a href="https://commons.wikimedia.org/wiki/File:Horta_-_haven.jpg"
+                >Horta - haven.jpg</a
+              >
+              · JopkeB · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>
+            </li>
+            <li>
+              <a href="https://commons.wikimedia.org/wiki/File:Metal_movable_type.jpg"
+                >Metal movable type.jpg</a
+              >
+              · Willi Heidelbach ·
+              <a href="https://creativecommons.org/licenses/by/2.5">CC BY 2.5</a>
+            </li>
+          </ul>
+        </details>
+        <a href="../../#/patterns">Built with Forma UI</a>
+      </footer>
+    </main>
+
+    <dialog data-ui="dialog" id="new-story" aria-labelledby="draft-heading">
+      <form method="dialog" id="editor">
+        <h2 id="draft-heading">New draft</h2>
+        <p data-storage-note>
+          Drafts stay in this browser. Only the selected filenames are stored.
+        </p>
+        <div data-ui="field">
+          <label for="headline">Story title (required)</label>
+          <input data-ui="input" id="headline" name="headline" required maxlength="120" autofocus />
+        </div>
+        <div data-ui="field">
+          <label for="section">Section</label>
+          <select data-ui="select" id="section" name="section">
+            <option>Field notes</option>
+            <option>Dispatches</option>
+            <option>Culture</option>
+          </select>
+        </div>
+        <div data-ui="field">
+          <label for="summary">Synopsis</label>
+          <textarea
+            data-ui="textarea"
+            id="summary"
+            name="summary"
+            rows="2"
+            maxlength="500"
+          ></textarea>
+        </div>
+        <div data-ui="file-picker">
+          <label for="images">Story photos</label>
+          <input type="file" id="images" name="images" accept="image/*" multiple />
+          <ul data-file-list></ul>
+        </div>
+        <div class="actions">
+          <button type="button" data-ui="button" data-variant="secondary" data-dialog-close>
+            Cancel
+          </button>
+          <button type="submit" data-ui="button">Save draft</button>
+        </div>
+      </form>
+    </dialog>
+    <div role="status" aria-atomic="true" data-ui="toast-region"></div>
+  </body>
+</html>

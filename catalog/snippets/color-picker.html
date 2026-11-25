@@ -1,0 +1,33 @@
+<div data-ui="color-picker">
+  <label for="accent">Accent color</label>
+  <div data-part="color-fields">
+    <input id="accent" name="accent" type="color" value="#5146b7" />
+    <input
+      data-ui="input"
+      data-part="hex"
+      type="text"
+      aria-label="Hex color"
+      value="#5146B7"
+      pattern="#[0-9a-fA-F]{6}"
+      maxlength="7"
+      spellcheck="false"
+      required
+    />
+  </div>
+  <div data-part="swatches">
+    <button type="button" data-color="#5146b7" style="--swatch: #5146b7" aria-label="Iris"></button>
+    <button
+      type="button"
+      data-color="#196652"
+      style="--swatch: #196652"
+      aria-label="Forest"
+    ></button>
+    <button type="button" data-color="#b54c39" style="--swatch: #b54c39" aria-label="Clay"></button>
+    <button
+      type="button"
+      data-color="#b37a24"
+      style="--swatch: #b37a24"
+      aria-label="Ochre"
+    ></button>
+  </div>
+</div>

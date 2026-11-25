@@ -1,0 +1,22 @@
+<div style="inline-size: 28rem; max-inline-size: 100%" data-ui="stack">
+  <div data-ui="editor" data-markdown="true">
+    <div role="group" aria-label="Text formatting" data-part="toolbar">
+      <button type="button" data-format="undo" aria-label="Undo" title="Undo">↶</button>
+      <button type="button" data-format="redo" aria-label="Redo" title="Redo">↷</button>
+    </div>
+    <div
+      data-part="document"
+      aria-label="Markdown drafting"
+      role="textbox"
+      aria-multiline="true"
+      contenteditable="true"
+    >
+      <p></p>
+    </div>
+    <small data-part="word-count"></small>
+    <textarea name="draft" data-part="value" hidden="" readonly=""></textarea>
+  </div>
+  <p data-part="description">
+    Start a line with #, &gt; or - followed by a space to create a heading, quote or list.
+  </p>
+</div>

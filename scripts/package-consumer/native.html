@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <link rel="icon" href="data:," />
+  <title>Native package consumer</title>
+  <link rel="stylesheet" href="/forma/styles/index.css" />
+  <button type="button" data-ui="button" data-dialog-open="review">Open review</button>
+  <dialog id="review" data-ui="dialog" aria-labelledby="title">
+    <h2 id="title">Review article</h2>
+    <button type="button" data-dialog-close>Finished</button>
+  </dialog>
+  <script type="module">
+    import { enhance } from '/forma/src/index.js';
+    enhance();
+  </script>
+</html>

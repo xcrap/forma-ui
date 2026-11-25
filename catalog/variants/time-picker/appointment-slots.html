@@ -1,0 +1,24 @@
+<div data-ui="time-picker">
+  <div data-part="fields">
+    <div>
+      <label for="appointment-slots">Recording slot</label>
+      <input
+        min="10:00"
+        max="11:00"
+        step="900"
+        data-ui="input"
+        id="appointment-slots"
+        type="time"
+        name="record_at"
+        value="10:15"
+      />
+    </div>
+  </div>
+  <div data-part="presets" role="group" aria-label="Presets">
+    <button type="button" data-preset="10:00">10:00</button>
+    <button type="button" data-preset="10:15">10:15</button>
+    <button type="button" data-preset="10:30">10:30</button>
+    <button type="button" data-preset="10:45">10:45</button>
+    <button type="button" data-preset="11:00">11:00</button>
+  </div>
+</div>

@@ -1,0 +1,63 @@
+<div data-ui="context">
+  <figure data-part="photo-proof">
+    <img
+      src="/examples/html/art/flores.webp"
+      alt="Green slopes on Flores"
+      width="280"
+      height="150"
+    />
+    <figcaption>
+      <span>
+        Walking map
+        <small data-credit="">· Photo desk</small>
+        <small data-place="" hidden="">· Flores</small>
+      </span>
+    </figcaption>
+  </figure>
+  <button
+    data-context-trigger=""
+    aria-haspopup="menu"
+    aria-expanded="false"
+    aria-controls="display-options-0"
+    type="button"
+    data-ui="button"
+    data-variant="secondary"
+  >
+    Display options
+  </button>
+  <div
+    role="menu"
+    id="display-options-0"
+    aria-label="Display options"
+    popover="manual"
+    data-part="surface"
+  >
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked="true"
+      tabindex="-1"
+      data-value="credit"
+    >
+      Show credit
+    </button>
+    <button
+      type="button"
+      role="menuitemcheckbox"
+      aria-checked="false"
+      tabindex="-1"
+      data-value="place"
+    >
+      Show location
+    </button>
+  </div>
+</div>
+<script type="module">
+  const menu = document.querySelector('[data-ui="context"]');
+  menu.addEventListener('ui:context-select', (event) => {
+    const setting = event.detail.value;
+    const action = menu.querySelector('[data-value="' + setting + '"]');
+    menu.querySelector('[data-' + setting + ']').hidden =
+      action.getAttribute('aria-checked') !== 'true';
+  });
+</script>

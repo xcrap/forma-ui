@@ -1,0 +1,891 @@
+@layer ui.components {
+  :where(
+    [data-ui='carousel'],
+    [data-ui='chart'],
+    [data-ui='composer'],
+    [data-ui='editor'],
+    [data-ui='kanban']
+  ) {
+    font: 0.9375rem/1.5 var(--ui-font);
+    color: var(--ui-text);
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+  }
+  :where([data-ui='carousel']) {
+    inline-size: 30rem;
+    display: grid;
+    gap: var(--ui-space-3);
+  }
+  :where([data-ui='carousel']) [data-part='controls'] {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='carousel']:not([data-ready])) [data-part='controls'] {
+    visibility: hidden;
+  }
+  :where([data-ui='carousel']) [data-part='position'] {
+    min-inline-size: 3em;
+    text-align: center;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    color: var(--ui-muted);
+  }
+  :where([data-ui='carousel']) [aria-disabled='true'] {
+    opacity: 0.5;
+    cursor: default;
+  }
+  :where([data-ui='carousel']) [data-part='track'] {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    overscroll-behavior-x: contain;
+    gap: var(--ui-space-3);
+    scrollbar-width: thin;
+    border-radius: var(--ui-radius-lg);
+    touch-action: manipulation;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :where([data-ui='carousel']) [data-part='track'] {
+      scroll-behavior: smooth;
+    }
+  }
+  :where([data-ui='carousel']) [data-part='track'] > * {
+    box-sizing: border-box;
+    flex: 0 0 100%;
+    min-inline-size: 0;
+    scroll-snap-align: center;
+  }
+  :where([data-ui='carousel']) [data-part='caption'] {
+    box-sizing: border-box;
+    display: grid;
+    align-content: end;
+    gap: var(--ui-space-2);
+    min-block-size: 9rem;
+    margin: 0;
+    padding: var(--ui-space-5);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-accent-soft);
+    color: var(--ui-text);
+  }
+  :where([data-ui='carousel']) [data-part='caption'] :where(h3, p) {
+    margin: 0;
+  }
+  :where([data-ui='carousel']) [data-part='caption'] small {
+    color: var(--ui-accent);
+    font-weight: 650;
+  }
+  :where([data-ui='chart']) {
+    inline-size: 29rem;
+    margin: 0;
+  }
+  :where([data-ui='chart']) figcaption {
+    font-weight: 650;
+    margin-block-end: var(--ui-space-3);
+  }
+  :where([data-ui='chart']) [data-part='plot'] svg {
+    display: block;
+    inline-size: 100%;
+    overflow: visible;
+    fill: var(--ui-accent);
+  }
+  :where([data-ui='chart']) [data-mark='grid'] {
+    stroke: var(--ui-border);
+    stroke-dasharray: 3 4;
+  }
+  :where([data-ui='chart']) [data-mark='baseline'] {
+    stroke: var(--ui-control-border);
+  }
+  :where([data-ui='chart']) [data-mark='line'] {
+    fill: none;
+    stroke: var(--ui-accent);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2.6;
+  }
+  :where([data-ui='chart']) svg text {
+    fill: var(--ui-muted);
+    font: 10px var(--ui-font);
+  }
+  :where([data-ui='chart']) details {
+    margin-block-start: var(--ui-space-3);
+    font-size: 0.8125rem;
+  }
+  :where([data-ui='chart']) summary {
+    cursor: pointer;
+    color: var(--ui-muted);
+    width: fit-content;
+  }
+  :where([data-ui='chart']) table {
+    margin-block-start: var(--ui-space-2);
+  }
+  :where([data-ui='command']) dialog {
+    padding: var(--ui-space-3);
+    max-block-size: calc(100dvh - 1.5rem);
+  }
+  :where([data-ui='command']) [data-part='search'] {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='command']) [data-part='actions'] {
+    display: grid;
+    gap: var(--ui-space-half);
+    margin-block-start: var(--ui-space-2);
+  }
+  :where([data-ui='command']) [data-command]:not([hidden]),
+  :where([data-ui='context']) [role='menuitem'] {
+    box-sizing: border-box;
+    display: block;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    color: var(--ui-text);
+    border-radius: var(--ui-radius-sm);
+    min-block-size: var(--ui-control-sm);
+    padding: var(--ui-space-2) var(--ui-space-3);
+    font: 500 0.875rem/1.45 var(--ui-font);
+    transition: background-color var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='command']) [data-command]:is(:focus-visible, :hover),
+  :where([data-ui='context']) [role='menuitem']:is(:focus-visible, :hover) {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+  }
+  :where([data-ui='command']) [data-command]:disabled,
+  :where([data-ui='context']) [role='menuitem']:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+  :where([data-ui='command']) [data-part='empty'] {
+    margin: var(--ui-space-4) var(--ui-space-2);
+    color: var(--ui-muted);
+  }
+  :where([data-ui='context'], [data-ui='popover'], [data-ui='tooltip']) {
+    font-family: var(--ui-font);
+    color: var(--ui-text);
+  }
+  :where([data-ui='context']) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--ui-space-3);
+  }
+  :where([data-ui='context'], [data-ui='popover']) [data-part='surface'] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    box-sizing: border-box;
+    max-inline-size: calc(100vw - 0.75rem);
+    max-block-size: min(var(--ui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
+    overflow: auto;
+    overscroll-behavior: contain;
+    z-index: 50;
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    border: 1px solid var(--ui-border);
+    box-shadow: var(--ui-shadow);
+    border-radius: var(--ui-radius);
+    padding: var(--ui-space-3);
+    transition: opacity var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='context']) [data-part='surface'] {
+    min-inline-size: min(12rem, 90vw);
+    padding: var(--ui-space-1);
+  }
+  :where([data-ui='context']) [role='menuitem'] {
+    inline-size: 100%;
+  }
+  @starting-style {
+    :where([data-ui='context'], [data-ui='popover'])
+      [data-part='surface']:is(:popover-open, [data-open]) {
+      opacity: 0;
+    }
+  }
+  @supports not selector(:popover-open) {
+    :where([data-ui='context'], [data-ui='popover']) [popover]:not([data-open]) {
+      display: none;
+    }
+  }
+  :where([data-ui='tooltip']) {
+    position: relative;
+    display: inline-flex;
+  }
+  :where([data-ui='tooltip']) [interestfor] {
+    --interest-delay-start: 0.18s;
+    --interest-delay-end: 0.16s;
+    interest-delay-start: var(--interest-delay-start);
+    interest-delay-end: var(--interest-delay-end);
+  }
+  :where([data-ui='tooltip']) [role='tooltip'] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    z-index: 50;
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(16rem, calc(100vw - 0.5rem));
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    box-shadow: var(--ui-shadow);
+    background: var(--ui-text);
+    color: var(--ui-bg);
+    font: 500 0.8125rem/1.4 var(--ui-font);
+    transition: opacity var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='tooltip']) [role='tooltip']:not([popover]):not([data-open]) {
+    display: none;
+  }
+  @supports not selector(:popover-open) {
+    :where([data-ui='tooltip']) [role='tooltip']:not([data-open]) {
+      display: none;
+    }
+  }
+  @starting-style {
+    :where([data-ui='tooltip']) [role='tooltip']:is(:popover-open, [data-open]) {
+      opacity: 0;
+    }
+  }
+  :where([data-ui='composer'], [data-ui='editor']) {
+    inline-size: 27rem;
+    min-inline-size: 0;
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-control);
+    overflow: hidden;
+  }
+  :where([data-ui='composer'], [data-ui='editor']):focus-within {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+  :where([data-ui='composer']) {
+    inline-size: min(var(--ui-composer-width, 27rem), 100%);
+    grid-template-columns: minmax(0, 1fr);
+    display: grid;
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-3);
+  }
+  :where([data-ui='composer']) label {
+    font-weight: 650;
+  }
+  :where([data-ui='composer']) textarea {
+    box-sizing: border-box;
+    inline-size: 100%;
+    resize: vertical;
+    min-block-size: 4rem;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ui-text);
+    font: inherit;
+  }
+  :where([data-ui='composer']) [data-part='actions'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='editor']) [data-part='toolbar'] {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-half);
+    flex-wrap: wrap;
+    background: var(--ui-subtle);
+    border-block-end: 1px solid var(--ui-border);
+    padding: var(--ui-space-2);
+  }
+  :where([data-ui='editor']) [data-format],
+  :where([data-ui='kanban']) [data-move] {
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text);
+    padding: var(--ui-space-1) var(--ui-space-2);
+    min-inline-size: var(--ui-control-sm);
+    min-block-size: var(--ui-control-sm);
+    font: 600 0.875rem/1 var(--ui-font);
+    cursor: pointer;
+    transition: background-color var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='editor']) [data-format='bold'] {
+    font-weight: 850;
+  }
+  :where([data-ui='editor']) [data-format='italic'] {
+    font-style: italic;
+  }
+  :where([data-ui='editor']) [data-format]:is([aria-pressed='true'], :hover):enabled,
+  :where([data-ui='kanban']) [data-move]:hover:not([aria-disabled='true']) {
+    background: var(--ui-surface);
+    border-color: var(--ui-border);
+    box-shadow: var(--ui-shadow-control);
+  }
+  :where([data-ui='editor']) [data-format]:disabled,
+  :where([data-ui='kanban']) [data-move][aria-disabled='true'] {
+    opacity: 0.45;
+    cursor: default;
+  }
+  :where([data-ui='editor']) [data-part='document'] {
+    box-sizing: border-box;
+    min-block-size: 7rem;
+    padding: var(--ui-space-4);
+    outline: none;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-variant-ligatures: none;
+  }
+  :where([data-ui='editor']) [data-part='document'] > :first-child {
+    margin-block-start: 0;
+  }
+  :where([data-ui='editor']) [data-part='document'] > :last-child {
+    margin-block-end: 0;
+  }
+  :where([data-ui='kanban']) {
+    inline-size: 50rem;
+    container-type: inline-size;
+  }
+  :where([data-ui='kanban']) [data-part='lanes'] {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: start;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='kanban']) [data-lane] {
+    min-inline-size: 0;
+    min-block-size: 8rem;
+    padding: var(--ui-space-2);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-subtle);
+    transition: background-color var(--ui-motion-duration);
+  }
+  :where([data-ui='kanban']) [data-lane][data-drop-target] {
+    background: var(--ui-accent-soft);
+    outline: 2px dashed var(--ui-focus);
+    outline-offset: -2px;
+  }
+  :where([data-ui='kanban']) header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-1);
+    padding: var(--ui-space-1) 0 var(--ui-space-2);
+  }
+  :where([data-ui='kanban']) h3 {
+    margin: 0;
+    font-size: 0.875rem;
+    line-height: 1.3;
+  }
+  :where([data-ui='kanban']) [data-part='count'] {
+    font-size: 0.75rem;
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-ui='kanban']) [data-part='cards'] {
+    display: grid;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='kanban']) [data-card] {
+    display: grid;
+    gap: var(--ui-space-1);
+    overflow-wrap: anywhere;
+    cursor: grab;
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow-control);
+    padding: var(--ui-space-3);
+    transition: opacity var(--ui-motion-duration);
+  }
+  :where([data-ui='kanban']) [data-card][data-dragging] {
+    opacity: 0.5;
+  }
+  :where([data-ui='kanban']) [data-card] small {
+    font-size: 0.75rem;
+    color: var(--ui-muted);
+  }
+  :where([data-ui='kanban']) [data-part='moves'] {
+    display: flex;
+    justify-content: end;
+  }
+  :where([data-ui='kanban']) [data-part='announcement'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @container (max-width:25rem) {
+    :where([data-ui='kanban']) [data-part='lanes'] {
+      grid-auto-flow: row;
+    }
+    :where([data-ui='kanban']) [data-lane] {
+      min-block-size: 4rem;
+    }
+  }
+  :where(
+      [data-ui='carousel'],
+      [data-ui='command'],
+      [data-ui='chart'],
+      [data-ui='context'],
+      [data-ui='editor'],
+      [data-ui='kanban'],
+      [data-ui='popover'],
+      [data-ui='tooltip']
+    )
+    :where(button, a, input, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer ui.components {
+  :where([data-ui='carousel']) [data-part='photograph'],
+  :where([data-ui='context']) [data-part='photo-proof'] {
+    overflow: hidden;
+    margin: 0;
+    border-radius: var(--ui-radius);
+    border: 1px solid var(--ui-border);
+    background: var(--ui-surface);
+  }
+  :where([data-ui='carousel']) [data-part='photograph'] img,
+  :where([data-ui='context']) [data-part='photo-proof'] img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 1.85;
+    object-fit: cover;
+  }
+  :where([data-ui='carousel']) [data-part='photograph'] figcaption,
+  :where([data-ui='context']) [data-part='photo-proof'] figcaption {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-3);
+    color: var(--ui-text);
+  }
+  :where([data-ui='carousel']) figcaption a,
+  :where([data-ui='popover'], [data-ui='tooltip']) a:not([data-ui]) {
+    color: var(--ui-accent);
+    text-underline-offset: 0.17em;
+  }
+  :where([data-ui='context']) [data-part='photo-proof'] {
+    inline-size: min(100%, 15rem);
+  }
+  :where([data-ui='context']) [data-part='photo-proof'][data-tone='mono'] img {
+    filter: grayscale(1);
+  }
+  :where([data-ui='context']):has([data-part='photo-proof']) {
+    align-items: end;
+  }
+  :where([data-ui='composer']) [data-part='actions'] > select {
+    inline-size: auto;
+    max-inline-size: 100%;
+    margin-inline-end: auto;
+  }
+  :where([data-ui='popover']) [data-part='facts'] {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: var(--ui-space-5);
+    row-gap: var(--ui-space-1);
+    margin: 0;
+    font-size: 0.875rem;
+  }
+  :where([data-ui='popover']) [data-part='facts'] dt {
+    color: var(--ui-muted);
+  }
+  :where([data-ui='popover']) [data-part='facts'] dd {
+    margin: 0;
+  }
+}
+
+@layer ui.components {
+  :where([data-ui='editor']:not([data-ready])) [data-part='toolbar'] {
+    visibility: hidden;
+  }
+  :where([data-ui='editor'][data-editor-unavailable])
+    :is([data-part='toolbar'], [data-part='document']) {
+    display: none;
+  }
+  :where([data-ui='editor'][data-editor-unavailable]) textarea[data-part='value'] {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 7rem;
+    border: 0;
+    padding: var(--ui-space-4);
+    color: var(--ui-text);
+    background: var(--ui-surface);
+    font: inherit;
+    resize: vertical;
+  }
+}
+
+@layer ui.components {
+  :where([data-ui='composer']) {
+    inline-size: min(var(--ui-composer-width, 31rem), 100%);
+    grid-template-columns: minmax(0, 1fr);
+    border-color: var(--ui-border);
+    border-radius: calc(var(--ui-radius) * 2.35);
+    padding: var(--ui-space-3);
+    row-gap: var(--ui-space-1);
+    overflow: visible;
+  }
+  :where([data-ui='composer']) [data-part='sr-label'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  :where([data-ui='composer']) textarea {
+    display: block;
+    min-block-size: unset;
+    resize: none;
+    line-height: 1.5;
+    min-inline-size: 0;
+    padding: 0 var(--ui-space-1);
+    font-size: 1rem;
+  }
+  :where([data-ui='composer']) [data-part='actions'] {
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='composer']) :is([data-part='leading'], [data-part='trailing']) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ui-space-1);
+    min-inline-size: 0;
+  }
+  :where([data-ui='composer']) [data-part='trailing'] {
+    margin-inline-start: auto;
+  }
+  :where([data-ui='composer'])
+    :is([data-part='attach'], [data-part='icon-action'], [data-part='icon-send']) {
+    display: inline-grid;
+    place-items: center;
+    position: relative;
+    flex: none;
+    inline-size: var(--ui-control-sm);
+    min-inline-size: 0;
+    block-size: var(--ui-control-sm);
+    padding: 0;
+    border-radius: var(--ui-radius);
+    color: var(--ui-muted);
+    cursor: pointer;
+  }
+  :where([data-ui='composer']) [data-part='icon-send'] {
+    color: var(--ui-on-accent);
+  }
+  :where([data-ui='composer']) [data-part='attach']:hover {
+    background: var(--ui-subtle);
+  }
+  :where([data-ui='composer']) [data-part='attach']:focus-within {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+  }
+  :where([data-ui='composer']) [data-attachments] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    cursor: pointer;
+  }
+  :where([data-ui='composer']) [data-part='attachments']:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    justify-content: space-between;
+    background: var(--ui-subtle);
+    border-radius: var(--ui-radius-sm);
+    padding: var(--ui-space-1) var(--ui-space-2);
+    margin-block-end: var(--ui-space-1);
+    font-size: 0.8rem;
+  }
+  :where([data-ui='composer']) [data-part='attachment-names'] {
+    overflow-wrap: anywhere;
+  }
+  :where([data-ui='composer']) [data-clear-files] {
+    font: inherit;
+    color: inherit;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+  }
+  :where([data-ui='composer'][data-inline]) {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  :where([data-ui='composer'][data-inline]) [data-part='message'] {
+    grid-column: 2;
+    grid-row: 2;
+  }
+  :where([data-ui='composer'][data-inline]) [data-part='leading'] {
+    grid-area: 2/1;
+  }
+  :where([data-ui='composer'][data-inline]) [data-part='trailing'] {
+    grid-area: 2/3;
+  }
+  :where([data-ui='composer'][data-inline]) [data-part='actions'] {
+    display: contents;
+  }
+  :where([data-ui='composer'][data-inline])
+    :is(
+      [data-part='label'],
+      [data-part='header'],
+      [data-part='attachments'],
+      [data-part='footer']
+    ) {
+    grid-column: 1/-1;
+  }
+  :where([data-ui='composer'][data-variant='input']) {
+    border-color: var(--ui-control-border);
+    border-radius: var(--ui-radius);
+  }
+  :where([data-ui='composer']) [data-part='footer'] {
+    font-size: 0.8125rem;
+    color: var(--ui-muted);
+  }
+  :where([data-ui='composer']) [data-part='leading'] > [data-ui='popover'] > button {
+    block-size: var(--ui-control-sm);
+    inline-size: var(--ui-control-sm);
+    min-block-size: 0;
+    padding: 0;
+    color: var(--ui-muted);
+    background: transparent;
+    box-shadow: none;
+    border-color: transparent;
+  }
+  :where([data-ui='composer']) [data-part='leading'] > [data-ui='popover'] > button:hover {
+    background: var(--ui-subtle);
+  }
+  :where([data-ui='composer']) [data-part='leading'] label {
+    font-weight: 500;
+  }
+  [data-part='sent-messages']:empty {
+    display: none;
+  }
+  [data-part='sent-messages'] {
+    display: grid;
+    list-style: none;
+    gap: var(--ui-space-2);
+    margin: 0;
+    padding: 0;
+  }
+  [data-part='sent-messages'] li {
+    border-inline-start: 2px solid var(--ui-accent);
+    padding-inline-start: var(--ui-space-3);
+    overflow-wrap: anywhere;
+    font: inherit;
+  }
+}
+@layer ui.components {
+  :where([data-ui='carousel'][data-layout='peek']) [data-part='track'] > * {
+    flex-basis: 76%;
+  }
+  :where([data-ui='carousel']) [data-part='markers'] {
+    display: flex;
+    gap: var(--ui-space-1);
+    justify-content: center;
+  }
+  :where([data-ui='carousel']) [data-slide-to] {
+    min-inline-size: var(--ui-control-sm);
+    min-block-size: var(--ui-control-sm);
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-muted);
+    font: inherit;
+    cursor: pointer;
+  }
+  :where([data-ui='carousel']) [data-slide-to][aria-current='true'] {
+    color: var(--ui-accent);
+    font-weight: 700;
+    background: var(--ui-accent-soft);
+    border-color: var(--ui-border);
+  }
+  :where([data-ui='chart']) [data-series] {
+    --mark: var(--ui-chart-series-1, var(--ui-accent));
+    fill: var(--mark);
+  }
+  :where([data-ui='chart']) [data-series='1'] {
+    --mark: var(--ui-chart-series-2, var(--ui-success));
+  }
+  :where([data-ui='chart']) [data-series='2'] {
+    --mark: var(--ui-chart-series-3, var(--ui-warning));
+  }
+  :where([data-ui='chart']) [data-series='3'] {
+    --mark: var(--ui-chart-series-4, var(--ui-info));
+  }
+  :where([data-ui='chart']) [data-mark='line'] {
+    stroke: var(--mark, var(--ui-accent));
+  }
+  :where([data-ui='chart']) [data-series='1'] [data-mark='line'] {
+    stroke-dasharray: 5 3;
+  }
+  :where([data-ui='chart']) [data-mark='area'] {
+    fill: var(--mark);
+    fill-opacity: 0.18;
+  }
+  :where([data-ui='chart']) [data-part='legend'] {
+    display: flex;
+    gap: var(--ui-space-4);
+    list-style: none;
+    padding: 0;
+    margin: var(--ui-space-2) 0;
+    font-size: 0.8rem;
+  }
+  :where([data-ui='chart']) [data-part='legend'] li::before {
+    content: '';
+    display: inline-block;
+    width: 0.6em;
+    height: 0.6em;
+    margin-inline-end: 0.5em;
+    border-radius: 2px;
+    background: var(--mark);
+  }
+  :where([data-ui='command'][data-inline]) [data-part='palette'] {
+    box-sizing: border-box;
+    width: 23rem;
+    max-width: 100%;
+    padding: var(--ui-space-3);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow-control);
+  }
+  :where([data-ui='command']) [data-command] {
+    width: 100%;
+  }
+  :where([data-ui='command']) [data-part='group-title'] {
+    display: block;
+    margin: var(--ui-space-3) var(--ui-space-3) var(--ui-space-1);
+    font: 600 0.75rem var(--ui-font);
+    color: var(--ui-muted);
+  }
+  :where([data-ui='command']) [data-command] small {
+    display: block;
+    color: var(--ui-muted);
+    font-weight: normal;
+  }
+  :where([data-ui='context']) :is([role='menuitemcheckbox'], [role='menuitemradio']) {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    width: 100%;
+    min-height: var(--ui-control-sm);
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  :where([data-ui='context'])
+    :is([role='menuitemcheckbox'], [role='menuitemradio']):is(:hover, :focus-visible) {
+    background: var(--ui-accent-soft);
+  }
+  :where([data-ui='context']) [aria-checked]::before {
+    content: '';
+    inline-size: 1em;
+    block-size: 1em;
+    flex: none;
+  }
+  :where([data-ui='context']) [aria-checked='true']::before {
+    background: var(--ui-accent);
+    mask: var(--ui-check-mask) center / contain no-repeat;
+  }
+  :where([data-ui='editor']) [data-part='word-count'] {
+    display: block;
+    padding: var(--ui-space-2) var(--ui-space-4);
+    color: var(--ui-muted);
+    border-block-start: 1px solid var(--ui-border);
+    font-size: 0.8rem;
+  }
+  :where([data-ui='kanban']) [data-part='subheading'] {
+    display: block;
+    color: var(--ui-muted);
+    margin-block: 0 var(--ui-space-2);
+  }
+  :where([data-ui='kanban']) [data-part='brief'] {
+    padding-block-start: var(--ui-space-2);
+    color: var(--ui-muted);
+  }
+  :where([data-ui='kanban']) summary {
+    cursor: pointer;
+  }
+  :where([data-ui='kanban']) footer {
+    padding-block-start: var(--ui-space-3);
+  }
+}
+@layer ui.components {
+  :where([data-ui='composer']) [data-part='proof'] {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-2);
+    border-radius: var(--ui-radius);
+    background: var(--ui-subtle);
+  }
+  :where([data-ui='composer']) [data-part='proof'] img {
+    flex: none;
+    inline-size: 4.5rem;
+    block-size: 3rem;
+    object-fit: cover;
+    border-radius: var(--ui-radius-sm);
+  }
+  :where([data-ui='composer']) [data-part='proof'] :is(strong, small) {
+    display: block;
+  }
+  :where([data-ui='composer']) [data-part='proof'] button {
+    margin-inline-start: auto;
+  }
+  [data-ui='stack'] > [data-part='edition-list'] {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  [data-part='edition-list'] li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding: var(--ui-space-2) 0;
+    gap: var(--ui-space-4);
+    border-block-end: 1px solid var(--ui-border);
+  }
+  [data-part='edition-list'] li small {
+    color: var(--ui-muted);
+  }
+}
+@layer ui.components {
+  :where([data-ui='composer']) [data-part='proof'][hidden],
+  :where([data-ui='composer']) [data-restore-proof][hidden] {
+    display: none;
+  }
+  :where([data-ui='composer']) [data-part='receipt'] {
+    grid-column: 1 / -1;
+    color: var(--ui-muted);
+    font-size: 0.8rem;
+    overflow-wrap: anywhere;
+  }
+  :where([data-ui='composer']) [data-part='receipt']:not(:empty) {
+    display: block;
+    border-block-start: 1px solid var(--ui-border);
+    padding-block-start: 0.5rem;
+  }
+}

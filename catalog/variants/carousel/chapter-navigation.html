@@ -1,0 +1,74 @@
+<section data-ui="carousel" aria-label="Field photography handbook" aria-roledescription="carousel">
+  <div data-part="controls">
+    <button
+      data-step="previous"
+      aria-label="Previous slide"
+      type="button"
+      data-ui="button"
+      data-size="sm"
+      data-variant="secondary"
+    >
+      ←
+    </button>
+    <span data-part="position" role="status">1 / 3</span>
+    <button
+      data-step="next"
+      aria-label="Next slide"
+      type="button"
+      data-ui="button"
+      data-size="sm"
+      data-variant="secondary"
+    >
+      →
+    </button>
+  </div>
+  <div data-part="track" tabindex="0" role="group" aria-label="Slides">
+    <div role="group" aria-roledescription="slide" aria-label="1 of 3, Choose the location">
+      <article data-part="caption">
+        <small>Chapter 1</small>
+        <h3>Choose the location</h3>
+        <p>Scout the foreground and record the bearing of the sunrise.</p>
+      </article>
+    </div>
+    <div role="group" aria-roledescription="slide" aria-label="2 of 3, Set the exposure">
+      <article data-part="caption">
+        <small>Chapter 2</small>
+        <h3>Set the exposure</h3>
+        <p>Meter for the brightest cloud and check the histogram.</p>
+      </article>
+    </div>
+    <div role="group" aria-roledescription="slide" aria-label="3 of 3, Build the sequence">
+      <article data-part="caption">
+        <small>Chapter 3</small>
+        <h3>Build the sequence</h3>
+        <p>Shoot a wide frame, a detail and a quiet closing image.</p>
+      </article>
+    </div>
+  </div>
+  <nav data-part="markers" aria-label="Choose slide">
+    <button
+      type="button"
+      data-slide-to="0"
+      aria-label="Slide 1 – Choose the location"
+      aria-current="true"
+    >
+      1
+    </button>
+    <button
+      type="button"
+      data-slide-to="1"
+      aria-label="Slide 2 – Set the exposure"
+      aria-current="false"
+    >
+      2
+    </button>
+    <button
+      type="button"
+      data-slide-to="2"
+      aria-label="Slide 3 – Build the sequence"
+      aria-current="false"
+    >
+      3
+    </button>
+  </nav>
+</section>

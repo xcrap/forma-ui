@@ -1,0 +1,120 @@
+<div style="inline-size: 30rem; max-inline-size: 100%" data-ui="stack">
+  <form data-ui="composer" data-submit-key="mod-enter" enctype="multipart/form-data" method="post">
+    <label for="composer-1" data-part="sr-label">Editorial note</label>
+    <div data-part="attachments" hidden="">
+      <span data-part="attachment-names" aria-live="polite"></span>
+      <button
+        type="button"
+        data-clear-files=""
+        aria-label="Remove attachments"
+        title="Remove attachments"
+      >
+        ×
+      </button>
+    </div>
+    <textarea
+      data-part="message"
+      id="composer-1"
+      name="note"
+      rows="2"
+      data-max-rows="6"
+      required=""
+      placeholder="Write a note for the editorial desk…"
+    ></textarea>
+    <div data-part="actions">
+      <div data-part="leading">
+        <label data-part="attach" title="Attach files">
+          <span data-ui="icon" data-icon="paperclip" aria-hidden="true"></span>
+          <input
+            type="file"
+            data-attachments=""
+            aria-label="Attach files"
+            multiple=""
+            name="files"
+          />
+        </label>
+        <button
+          data-part="icon-action"
+          data-insert="Please review: "
+          aria-label="Insert review request"
+          title="Insert review request"
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="ghost"
+        >
+          <span data-ui="icon" data-icon="slash" aria-hidden="true"></span>
+        </button>
+        <div data-ui="popover">
+          <button
+            popovertarget="composer-2jd"
+            type="button"
+            data-ui="button"
+            data-variant="secondary"
+          >
+            <span
+              data-ui="icon"
+              data-icon="sliders-horizontal"
+              role="img"
+              aria-label="Delivery options"
+            ></span>
+          </button>
+          <div
+            id="composer-2jd"
+            popover="auto"
+            role="group"
+            aria-label="Delivery options"
+            data-part="surface"
+          >
+            <label>
+              <input type="checkbox" name="priority" value="urgent" />
+              Mark as urgent
+            </label>
+          </div>
+        </div>
+      </div>
+      <div data-part="trailing">
+        <button
+          aria-label="Clear draft"
+          title="Clear draft"
+          data-part="icon-action"
+          type="reset"
+          data-ui="button"
+          data-size="sm"
+          data-variant="ghost"
+        >
+          <span data-ui="icon" data-icon="rotate-ccw" aria-hidden="true"></span>
+        </button>
+        <button
+          aria-label="Send note"
+          title="Send note"
+          data-part="icon-send"
+          type="submit"
+          data-ui="button"
+          data-size="sm"
+        >
+          <span data-ui="icon" data-icon="send" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </form>
+  <ol data-part="sent-messages" aria-label="Editorial notes" aria-live="polite"></ol>
+</div>
+<script type="module">
+  const form = document.querySelector('[data-ui="composer"]');
+  const output = document.querySelector('[data-part="sent-messages"]');
+  form.addEventListener('ui:compose', (event) => {
+    event.preventDefault();
+    const { text, formData } = event.detail;
+    const names = formData
+      .getAll('files')
+      .filter((file) => file instanceof File && file.name)
+      .map((file) => file.name);
+    const item = document.createElement('li');
+    item.textContent = [formData.has('priority') ? 'Urgent' : null, text, ...names]
+      .filter(Boolean)
+      .join(' · ');
+    output.append(item);
+    form.reset();
+  });
+</script>

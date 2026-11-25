@@ -1,0 +1,21 @@
+<div id="format-example">
+  <div role="group" aria-label="Text formatting">
+    <button data-ui="toggle" type="button" data-format="bold" aria-pressed="false">
+      <strong>Bold</strong>
+    </button>
+    <button data-ui="toggle" type="button" data-format="italic" aria-pressed="false">
+      <em>Italic</em>
+    </button>
+  </div>
+  <p data-ui="text" data-part="sample">A postcard from the Atlantic.</p>
+</div>
+<script type="module">
+  const example = document.getElementById('format-example');
+  const preview = example.querySelector('[data-part="sample"]');
+  example.addEventListener('ui:toggle', (event) => {
+    const enabled = event.detail.pressed;
+    if (event.target.dataset.format === 'bold') preview.style.fontWeight = enabled ? '700' : '400';
+    if (event.target.dataset.format === 'italic')
+      preview.style.fontStyle = enabled ? 'italic' : 'normal';
+  });
+</script>

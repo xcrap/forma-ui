@@ -1,0 +1,28 @@
+<div data-ui="color-picker">
+  <label for="named-swatches">Print ink</label>
+  <div data-part="color-fields">
+    <input id="named-swatches" type="color" name="ink" value="#294943" />
+    <input
+      data-ui="input"
+      data-part="hex"
+      aria-label="Hex color"
+      type="text"
+      spellcheck="false"
+      maxlength="7"
+      pattern="#[0-9a-fA-F]{6}"
+      required=""
+      value="#294943"
+    />
+  </div>
+  <div data-part="swatches" data-labels="">
+    <button type="button" aria-label="Pine" data-color="#294943" style="--swatch: #294943">
+      Pine
+    </button>
+    <button type="button" aria-label="Sienna" data-color="#944e38" style="--swatch: #944e38">
+      Sienna
+    </button>
+    <button type="button" aria-label="Ochre" data-color="#977422" style="--swatch: #977422">
+      Ochre
+    </button>
+  </div>
+</div>

@@ -1,0 +1,68 @@
+<div role="region" aria-label="Editorial workflow" data-ui="kanban">
+  <div data-part="lanes">
+    <section data-lane="draft">
+      <header>
+        <h3>Draft</h3>
+        <span data-part="count">1</span>
+      </header>
+      <div data-part="cards">
+        <article data-card="guide" draggable="true">
+          <strong data-part="title">Coastal field guide</strong>
+          <small>Travel</small>
+          <div data-part="moves">
+            <button
+              type="button"
+              aria-label="Move Coastal field guide to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Move Coastal field guide to next stage"
+              data-move="next"
+            >
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section data-lane="review">
+      <header>
+        <h3>In review</h3>
+        <span data-part="count">1</span>
+      </header>
+      <div data-part="cards">
+        <article data-card="collection" draggable="true">
+          <strong data-part="title">Autumn collection</strong>
+          <small>Photography</small>
+          <div data-part="moves">
+            <button
+              type="button"
+              aria-label="Move Autumn collection to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Move Autumn collection to next stage"
+              data-move="next"
+            >
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section data-lane="ready">
+      <header>
+        <h3>Ready</h3>
+        <span data-part="count">0</span>
+      </header>
+      <div data-part="cards"></div>
+    </section>
+  </div>
+  <span role="status" data-part="announcement"></span>
+</div>

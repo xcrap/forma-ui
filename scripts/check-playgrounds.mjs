@@ -1,0 +1,477 @@
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
+import { compileFunction } from 'node:vm';
+import { expect } from '@playwright/test';
+import { transform } from 'esbuild';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { createServer } from 'vite';
+import {
+  catalogEntries,
+  fitsViewport,
+  previewRoot,
+  selectLanguage,
+  visitEntries,
+  withCatalog,
+} from './catalog-browser.mjs';
+
+const require = createRequire(import.meta.url);
+const render = (element) => renderToStaticMarkup(element, { identifierPrefix: 'sample-' });
+const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
+
+async function renderCopiedReact(source) {
+  // Only the checked-in catalog generates this source. Exercise it as a consumer's entire JSX module.
+  const { code } = await transform(source, { loader: 'tsx', jsx: 'automatic', format: 'cjs' });
+  const module = { exports: {} };
+  compileFunction(code, ['require', 'module', 'exports'])(require, module, module.exports);
+  return render(createElement(module.exports.default));
+}
+
+async function compareMarkup(page, generated, expected, description) {
+  const same = await page.evaluate(
+    ([left, right]) => {
+      function canonical(markup) {
+        const template = document.createElement('template');
+        template.innerHTML = markup;
+        function visit(node) {
+          if (node.nodeType === Node.TEXT_NODE) return node.textContent.trim() || null;
+          if (node.nodeType !== Node.ELEMENT_NODE || node.localName === 'script') return null;
+          const attrs = [...node.attributes]
+            .map(({ name, value }) => [name, value])
+            .sort(([a], [b]) => a.localeCompare(b));
+          return [node.localName, attrs, [...node.childNodes].map(visit).filter(Boolean)];
+        }
+        return JSON.stringify([...template.content.childNodes].map(visit).filter(Boolean));
+      }
+      return canonical(left) === canonical(right);
+    },
+    [generated, expected],
+  );
+  assert.ok(same, description + ' copied source renders different markup');
+}
+
+// Data attributes and allocated IDs are intentionally absent: changing an unused hook must fail.
+function observableState(container) {
+  const origin = container.getBoundingClientRect();
+  const properties = [
+    'display',
+    'flex-direction',
+    'grid-template-columns',
+    'align-items',
+    'order',
+    'gap',
+    'color',
+    'background-color',
+    'background-image',
+    'background-position',
+    'accent-color',
+    'mask-position',
+    'font-size',
+    'font-weight',
+    'text-align',
+    'resize',
+    'animation-name',
+    'border-color',
+    'border-style',
+    'border-radius',
+    'border-width',
+    'box-shadow',
+    'opacity',
+    'padding',
+    'clip-path',
+    'fill',
+    'stroke',
+    'transform',
+  ];
+  const semantic = [
+    'role',
+    'type',
+    'value',
+    'href',
+    'src',
+    'alt',
+    'aria-label',
+    'aria-checked',
+    'aria-selected',
+    'aria-pressed',
+    'aria-current',
+    'aria-invalid',
+    'aria-orientation',
+    'min',
+    'max',
+    'step',
+    'accept',
+    'pattern',
+    'maxlength',
+    'inputmode',
+    'placeholder',
+    'd',
+    'points',
+    'viewBox',
+  ];
+  return [...container.querySelectorAll('*')]
+    .filter((el) => !['script', 'style', 'link'].includes(el.localName))
+    .map((el) => {
+      const style = getComputedStyle(el);
+      const box = el.getBoundingClientRect();
+      const visible = Boolean(box.width && box.height);
+      const text = [...el.childNodes]
+        .filter((n) => n.nodeType === Node.TEXT_NODE)
+        .map((n) => n.textContent.trim())
+        .filter(Boolean)
+        .join(' ');
+      const attributes = semantic
+        .filter((name) => el.hasAttribute(name))
+        .map((name) => [name, el.getAttribute(name)]);
+      const controls = [
+        'checked',
+        'disabled',
+        'readOnly',
+        'required',
+        'multiple',
+        'selected',
+        'open',
+      ]
+        .filter((name) => name in el && typeof el[name] === 'boolean')
+        .map((name) => [name, el[name]]);
+      if ('value' in el && typeof el.value !== 'object') controls.push(['value', String(el.value)]);
+      const visual = visible ? properties.map((name) => style.getPropertyValue(name)) : [];
+      const geometry = visible
+        ? [box.x - origin.x, box.y - origin.y, box.width, box.height].map(Math.round)
+        : [];
+      const decoration = visible
+        ? ['::before', '::after'].map((part) => {
+            const css = getComputedStyle(el, part);
+            return css.content === 'none'
+              ? null
+              : [
+                  css.content,
+                  css.color,
+                  css.backgroundColor,
+                  css.animationName,
+                  css.display,
+                  css.borderColor,
+                  css.transform,
+                  css.order,
+                ];
+          })
+        : [];
+      return [el.localName, text, attributes, controls, geometry, visual, decoration];
+    });
+}
+
+function publicControls(root) {
+  // Pretty-printed HTML inserts whitespace between elements that JSX leaves adjacent.
+  function words(element) {
+    const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const pieces = [];
+    while (walker.nextNode()) {
+      const value = walker.currentNode.textContent.trim().replace(/\s+/g, ' ');
+      if (value) pieces.push(value);
+    }
+    return pieces.join(' ');
+  }
+  return [...root.querySelectorAll('input,select,textarea,button,progress,summary,a[href]')].map(
+    (el) => ({
+      tag: el.localName,
+      label: el.getAttribute('aria-label'),
+      text: words(el),
+      type: el.getAttribute('type'),
+      checked: el.checked,
+      disabled: el.disabled,
+      required: el.required,
+      value: el.value,
+      min: el.min,
+      max: el.max,
+      step: el.step,
+      multiple: el.multiple,
+      readOnly: el.readOnly,
+    }),
+  );
+}
+
+async function probe(root, family, group) {
+  if (family === 'accordion' && group === 'Opening') {
+    for (const summary of await root.locator('summary').all()) await summary.click();
+    return await root.locator('details[open]').count();
+  }
+  if (family === 'autocomplete') {
+    const input = root.getByRole('combobox');
+    await input.focus();
+    const onFocus = await root.getByRole('option').count();
+    await input.fill('Po');
+    return [onFocus, await root.getByRole('option').allTextContents()];
+  }
+  if (family === 'otp-input' && group === 'Display') {
+    await root.locator('input').fill('1234');
+    return await root.locator('[data-part="slots"]').innerText();
+  }
+  if (family === 'pillbox' && group === 'Selection limit') {
+    await root.locator('summary').click();
+    const boxes = root.getByRole('checkbox');
+    for (const box of await boxes.all()) if (await box.isEnabled()) await box.check();
+    const count = await root.locator('input:checked').count();
+    await root.locator('summary').click();
+    return count;
+  }
+  if (family === 'file-upload' && group === 'Image previews') {
+    const content = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+nm0kAAAAASUVORK5CYII=',
+      'base64',
+    );
+    await root
+      .locator('input[type=file]')
+      .setInputFiles({ name: 'proof.png', mimeType: 'image/png', buffer: content });
+    return await root.locator('img').count();
+  }
+  if (family === 'composer' && group === 'Send key') {
+    const input = root.locator('textarea');
+    await input.fill('Local proof');
+    await input.press('Enter');
+    return [await input.inputValue(), await root.locator('output').innerText()];
+  }
+  if (family === 'editor' && group === 'Typing') {
+    const editor = root.locator('.ProseMirror');
+    await editor.press('ControlOrMeta+a');
+    await editor.press('Backspace');
+    await editor.pressSequentially('# ');
+    return await editor.evaluate((el) => el.firstElementChild?.outerHTML);
+  }
+  if (family === 'toast') {
+    await root.getByRole('button', { name: 'Show notification' }).click();
+    const notice = root.locator('[data-ui="toast"]');
+    await expect(notice).toBeVisible();
+    return hash(await root.evaluate(observableState));
+  }
+  const open = {
+    dialog: '[data-dialog-open]',
+    dropdown: '[popovertarget]',
+    command: '[data-command-open]',
+    context: '[data-context-trigger]',
+    'date-picker': '[data-part="calendar-trigger"]',
+    popover: '[popovertarget]',
+    tooltip: '[interestfor],[popovertarget]',
+  }[family];
+  if (open) {
+    const trigger = root.locator(open).first();
+    if (await trigger.count()) {
+      let openedOnFocus = null;
+      if (family === 'tooltip') {
+        if (await trigger.getAttribute('popovertarget')) await trigger.press('Enter');
+        else await trigger.hover();
+        await expect(root.getByRole('tooltip')).toBeVisible();
+      } else if (family === 'popover') {
+        await trigger.focus();
+        const panel = root.locator('[data-part="surface"]');
+        openedOnFocus = await panel.isVisible();
+        if (!openedOnFocus) await trigger.press('Enter');
+        await expect(panel).toBeVisible();
+      } else await trigger.press('Enter');
+      await root.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+      const state = hash(await root.evaluate(observableState));
+      await trigger.press('Escape');
+      return [openedOnFocus, state];
+    }
+  }
+  return null;
+}
+
+async function readSample(page, lab, mode, definition, values, family, group, label) {
+  const disclosure = lab.locator('.lab-code');
+  if (!(await disclosure.evaluate((element) => element.open))) {
+    await disclosure.locator('summary').click();
+  }
+  const source = await disclosure.locator('pre code').textContent();
+  await page.evaluate(() => {
+    window.copiedExample = null;
+  });
+  await disclosure.locator('.code-header button').click();
+  assert.equal(await page.evaluate(() => window.copiedExample), source, label + ' clipboard text');
+  const expected = render(definition.render(values));
+  await compareMarkup(
+    page,
+    mode === 'HTML' ? source : await renderCopiedReact(source),
+    expected,
+    label,
+  );
+  const root = previewRoot(lab, mode);
+  if (mode === 'HTML') {
+    await expect
+      .poll(
+        () =>
+          lab.locator('iframe').evaluate((frame) => {
+            const doc = frame.contentDocument;
+            return (
+              !!doc?.querySelector('style[data-forma-theme-settings]') &&
+              !doc.documentElement.hasAttribute('data-qa-stale')
+            );
+          }),
+        { message: 'Fresh native preview for ' + label },
+      )
+      .toBe(true);
+    assert.ok(
+      (await lab.locator('iframe').getAttribute('srcdoc')).includes(source),
+      label + ' HTML iframe does not use displayed source',
+    );
+  }
+  await expect(root.locator('[data-ui]').first()).toBeAttached();
+  if (family === 'editor') await expect(root.locator('.ProseMirror')).toBeAttached();
+  await root.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  for (const width of [320, 741, 1366]) {
+    await page.setViewportSize({ width, height: 900 });
+    await fitsViewport(page, root);
+  }
+  const controls = await root.evaluate(publicControls);
+  const state = await root.evaluate(observableState);
+  const behavior = await probe(root, family, group);
+  return { source, controls, output: hash([state, behavior]) };
+}
+
+const entries = await catalogEntries();
+const models = await createServer({
+  server: { middlewareMode: true, hmr: false, ws: false },
+  logLevel: 'error',
+});
+let options = 0;
+try {
+  const { getLab } = await models.ssrLoadModule('/catalog/playground/index.ts');
+  await withCatalog(async (browser, origin) => {
+    await visitEntries(browser, origin, entries, async (page, { id }) => {
+      const model = getLab(id);
+      // Capture the API call from the real Copy button without using the system clipboard.
+      await page.evaluate(() => {
+        Object.defineProperty(navigator, 'clipboard', {
+          configurable: true,
+          value: {
+            writeText: async (text) => {
+              window.copiedExample = text;
+            },
+          },
+        });
+      });
+      await page.emulateMedia({ reducedMotion: id === 'skeleton' ? 'no-preference' : 'reduce' });
+      assert.ok(model?.choices.length, id + ' has no configured choices');
+      const expectedFields = model.choices.map(({ label, values, initial }) => ({
+        label,
+        values: [...values],
+        initial,
+      }));
+      const defaults = expectedFields.map((item) => item.initial);
+      const lab = page.locator('[data-playground="' + id + '"]');
+      const reset = lab.getByRole('button', { name: 'Reset', exact: true });
+      await expect(reset).toBeDisabled();
+      const fields = await lab.locator('.lab-fields fieldset').evaluateAll((groups) =>
+        groups.map((group) => ({
+          label: group.querySelector('legend').textContent,
+          values: [...group.querySelectorAll('input[type=radio]')].map((input) => input.value),
+          initial: group.querySelector('input:checked')?.value,
+        })),
+      );
+      assert.deepEqual(fields, expectedFields, id + ' must expose every documented choice');
+      // Native radio navigation reverses in a right-to-left document.
+      const first = lab.locator('.lab-fields fieldset').first().getByRole('radio');
+      const initialIndex = fields[0].values.indexOf(fields[0].initial);
+      await page.locator('html').evaluate((el) => (el.dir = 'rtl'));
+      await first.nth(initialIndex).focus();
+      await first.nth(initialIndex).press('ArrowLeft');
+      await expect(first.nth((initialIndex + 1) % fields[0].values.length)).toBeChecked();
+      await reset.click();
+      await page.locator('html').evaluate((el) => el.removeAttribute('dir'));
+      const nativeControls = new Map();
+      for (const mode of ['HTML', 'React']) {
+        await selectLanguage(page, mode);
+        await page.setViewportSize({ width: 320, height: 840 });
+        await fitsViewport(page, previewRoot(lab, mode));
+        await page.setViewportSize({ width: 1366, height: 900 });
+        for (const [i, field] of fields.entries()) {
+          const fieldset = lab.getByRole('group', { name: field.label, exact: true });
+          const sources = new Set(),
+            outputs = new Set();
+          let baseline;
+          const values = [
+            field.initial,
+            ...field.values.filter((value) => value !== field.initial),
+          ];
+          assert.ok(
+            values.length > 1 && new Set(values).size === field.values.length,
+            'Empty or duplicated options for ' + id + '/' + field.label,
+          );
+          for (const value of values) {
+            const selected = fieldset.getByRole('radio', { name: value, exact: true });
+            const expected = [...defaults];
+            expected[i] = value;
+            const label = id + '/' + mode + '/' + field.label + '/' + value;
+            if (!(await selected.isChecked())) {
+              if (mode === 'HTML')
+                await lab
+                  .locator('iframe')
+                  .evaluate((frame) =>
+                    frame.contentDocument.documentElement.setAttribute('data-qa-stale', ''),
+                  );
+              await selected.focus();
+              await selected.press('Space');
+            }
+            await expect(selected).toBeChecked();
+            const sample = await readSample(
+              page,
+              lab,
+              mode,
+              model,
+              expected,
+              id,
+              field.label,
+              label,
+            );
+            if (value === field.initial) baseline = sample;
+            const configuration = JSON.stringify([field.label, value]);
+            if (mode === 'HTML') nativeControls.set(configuration, sample.controls);
+            else
+              assert.deepEqual(
+                sample.controls,
+                nativeControls.get(configuration),
+                label + ' controls differ between HTML and React',
+              );
+            assert.ok(
+              !sources.has(sample.source),
+              label + ' produces the same copied source as another option',
+            );
+            assert.ok(
+              !outputs.has(sample.output),
+              label + ' produces the same observable output as another option',
+            );
+            sources.add(sample.source);
+            outputs.add(sample.output);
+            options++;
+          }
+          await reset.click();
+          await expect(reset).toBeDisabled();
+          await expect(lab.locator('pre code')).toHaveText(baseline.source, {
+            useInnerText: false,
+          });
+          await expect
+            .poll(() => previewRoot(lab, mode).evaluate(publicControls), {
+              message: id + '/' + mode + '/' + field.label + ' reset must restore real controls',
+            })
+            .toEqual(baseline.controls);
+          await expect(
+            fieldset.getByRole('radio', { name: field.initial, exact: true }),
+          ).toBeChecked();
+        }
+      }
+    });
+  });
+} finally {
+  await models.close();
+}
+console.log(
+  'Verified ' +
+    options +
+    ' option states, copied source, native and React rendering, and reset across ' +
+    entries.length +
+    ' playgrounds.',
+);

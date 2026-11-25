@@ -1,0 +1,80 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="header">
+    <h3 data-part="title">Working the black sand</h3>
+    <p data-part="description">Story workspace · Field notes</p>
+  </div>
+  <div data-part="body">
+    <div data-ui="tabs">
+      <div role="tablist" aria-label="Article">
+        <button
+          type="button"
+          role="tab"
+          id="tabs-example-tab-0"
+          aria-controls="tabs-example-panel-0"
+          aria-selected="true"
+          tabindex="0"
+          data-value="details"
+        >
+          Details
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tabs-example-tab-1"
+          aria-controls="tabs-example-panel-1"
+          aria-selected="false"
+          tabindex="-1"
+          data-value="history"
+        >
+          History
+        </button>
+        <button
+          type="button"
+          role="tab"
+          id="tabs-example-tab-2"
+          aria-controls="tabs-example-panel-2"
+          aria-selected="false"
+          tabindex="-1"
+          data-value="team"
+        >
+          Team
+        </button>
+      </div>
+      <div
+        role="tabpanel"
+        id="tabs-example-panel-0"
+        aria-labelledby="tabs-example-tab-0"
+        tabindex="0"
+      >
+        <div data-ui="cluster" data-align="between">
+          <span>Publication status</span>
+          <span data-dot="" data-ui="badge" data-variant="success">Published</span>
+        </div>
+      </div>
+      <div
+        role="tabpanel"
+        id="tabs-example-panel-1"
+        aria-labelledby="tabs-example-tab-1"
+        tabindex="0"
+        hidden=""
+      >
+        <div data-ui="stack">
+          <strong>Revision 2</strong>
+          <p data-part="description">Ana updated the cover photograph.</p>
+        </div>
+      </div>
+      <div
+        role="tabpanel"
+        id="tabs-example-panel-2"
+        aria-labelledby="tabs-example-tab-2"
+        tabindex="0"
+        hidden=""
+      >
+        <div data-ui="stack">
+          <strong>Ana Freitas</strong>
+          <p data-part="description">Section editor</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

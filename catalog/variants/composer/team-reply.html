@@ -1,0 +1,30 @@
+<div style="inline-size: 27rem; max-inline-size: 100%" data-ui="stack">
+  <form data-ui="composer" method="post">
+    <label for="team-reply-1">Reply to the desk</label>
+    <textarea
+      id="team-reply-1"
+      name="message"
+      rows="3"
+      required=""
+      placeholder="Write your reply…"
+    ></textarea>
+    <div data-part="actions">
+      <select name="desk" aria-label="Destination desk" data-ui="select">
+        <option selected="">Photography</option>
+        <option>Copy desk</option>
+      </select>
+      <button type="reset" data-ui="button" data-size="sm" data-variant="ghost">Clear</button>
+      <button type="submit" data-ui="button" data-size="sm">Post reply</button>
+    </div>
+  </form>
+  <p role="status"></p>
+</div>
+<script type="module">
+  const form = document.querySelector('[data-ui="composer"]');
+  const result = document.querySelector('[role="status"]');
+  form.addEventListener('ui:compose', (event) => {
+    event.preventDefault();
+    result.textContent = event.detail.formData.get('desk') + ' · ' + event.detail.text;
+    form.reset();
+  });
+</script>

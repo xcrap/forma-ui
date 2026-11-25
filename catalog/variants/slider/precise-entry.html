@@ -1,0 +1,26 @@
+<div data-part="slider-fields">
+  <div data-ui="slider" data-unit="%">
+    <label for="scale-slider">Proof scale</label>
+    <output for="scale-slider" aria-live="off">100%</output>
+    <input type="range" id="scale-slider" min="25" max="200" value="100" />
+  </div>
+  <label>
+    Exact percentage
+    <input data-ui="input" id="exact-scale" type="number" min="25" max="200" value="100" />
+  </label>
+</div>
+<script type="module">
+  const slider = document.getElementById('scale-slider');
+  const number = document.getElementById('exact-scale');
+  slider.addEventListener('input', () => {
+    number.value = slider.value;
+  });
+  number.addEventListener('input', () => {
+    if (number.value === '' || !number.validity.valid) return;
+    slider.value = number.value;
+    slider.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  number.addEventListener('blur', () => {
+    number.value = slider.value;
+  });
+</script>

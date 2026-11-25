@@ -1,0 +1,133 @@
+@layer ui.tokens, ui.components;
+
+@layer ui.tokens {
+  :root {
+    --ui-font: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+    --ui-radius: 0.5rem;
+    --ui-space-unit: 0.25rem;
+    --ui-control-height: 2.5rem;
+    --ui-chevron-size: 1em;
+    --ui-chevron-gap: 0.5em;
+    --ui-chevron-mask: url('./icons/chevron.svg');
+    --ui-check-mask: url('./icons/check.svg');
+    --ui-motion-duration: 180ms;
+    --ui-ease: cubic-bezier(0.22, 0.75, 0.25, 1);
+    /* A small overshoot for parts that travel, such as a switch thumb or a radio dot. */
+    --ui-ease-spring: cubic-bezier(0.3, 1.36, 0.5, 1);
+  }
+
+  /* Resolve scales at component boundaries so a subtree can override any base token. */
+  :where(:root, [data-theme], [data-ui]) {
+    --ui-radius-sm: calc(var(--ui-radius) * 0.75);
+    --ui-radius-lg: calc(var(--ui-radius) * 1.5);
+    --ui-space-half: calc(var(--ui-space-unit) * 0.5);
+    --ui-space-1: var(--ui-space-unit);
+    --ui-space-2: calc(var(--ui-space-unit) * 2);
+    --ui-space-3: calc(var(--ui-space-unit) * 3);
+    --ui-space-4: calc(var(--ui-space-unit) * 4);
+    --ui-space-5: calc(var(--ui-space-unit) * 5);
+    --ui-space-6: calc(var(--ui-space-unit) * 6);
+    --ui-space-7: calc(var(--ui-space-unit) * 7);
+    --ui-space-8: calc(var(--ui-space-unit) * 8);
+    --ui-control-sm: calc(var(--ui-control-height) * 0.8);
+    --ui-control-lg: calc(var(--ui-control-height) * 1.2);
+  }
+
+  /*
+    Surfaces step from page (bg) to panel (surface) to control (field) to moving part (raised).
+    Lines step from hairline (border) to control outline (control-border) to its weighted
+    lower edge and small-control outline (control-edge).
+  */
+  :root,
+  [data-theme='light'] {
+    color-scheme: light;
+    --ui-select-indicator: url('./icons/select-chevron.svg');
+    --ui-bg: #f8f8fa;
+    --ui-surface: #fff;
+    --ui-field: #fff;
+    --ui-raised: #fff;
+    --ui-subtle: #f2f2f5;
+    --ui-text: #252529;
+    --ui-muted: #62626d;
+    --ui-border: #e3e3e8;
+    --ui-control-border: #cfcfd6;
+    --ui-control-edge: #b7b7c1;
+    --ui-accent: #303035;
+    --ui-on-accent: #fff;
+    --ui-accent-soft: #f0f0f2;
+    --ui-focus: #63636f;
+    --ui-success: #256046;
+    --ui-success-soft: #eaf6ee;
+    --ui-danger: #a53242;
+    --ui-danger-soft: #fceeef;
+    --ui-on-danger: #fff;
+    --ui-warning: #795013;
+    --ui-warning-soft: #fff4d9;
+    --ui-info: #2c5c86;
+    --ui-info-soft: #eaf3fb;
+    --ui-edge-light: rgb(255 255 255 / 16%);
+    --ui-edge-dark: rgb(25 25 35 / 8%);
+    --ui-shadow-control: inset 0 1px var(--ui-edge-light), 0 1px 2px var(--ui-edge-dark);
+    --ui-shadow-field: 0 1px 2px rgb(25 25 35 / 5%);
+    --ui-shadow-raised: 0 0 0 1px rgb(25 25 35 / 5%), 0 1px 2px rgb(25 25 35 / 12%);
+    --ui-shadow-inset: inset 0 1px 2px rgb(25 25 35 / 7%);
+    --ui-shadow: 0 2px 6px -2px rgb(25 25 35 / 10%), 0 12px 28px -12px rgb(25 25 35 / 22%);
+  }
+
+  [data-theme='dark'] {
+    color-scheme: dark;
+    --ui-select-indicator: url('./icons/select-chevron.svg#dark');
+    --ui-bg: #19191d;
+    --ui-surface: #232328;
+    --ui-field: #2a2a30;
+    --ui-raised: #3d3d45;
+    --ui-subtle: #2c2c32;
+    --ui-text: #f1f1f4;
+    --ui-muted: #b5b5c0;
+    --ui-border: #3b3b43;
+    --ui-control-border: #50505a;
+    --ui-control-edge: #5e5e69;
+    --ui-accent: #e4e4e7;
+    --ui-on-accent: #202024;
+    --ui-accent-soft: #343438;
+    --ui-focus: #d4d4d9;
+    --ui-success: #9ad7b2;
+    --ui-success-soft: #263c30;
+    --ui-danger: #ffa8b1;
+    --ui-danger-soft: #4a2930;
+    --ui-on-danger: #421820;
+    --ui-warning: #efcb84;
+    --ui-warning-soft: #433828;
+    --ui-info: #a6d4f4;
+    --ui-info-soft: #283b4c;
+    --ui-edge-light: rgb(255 255 255 / 10%);
+    --ui-edge-dark: rgb(0 0 4 / 32%);
+    --ui-shadow-control: inset 0 1px var(--ui-edge-light), 0 1px 2px var(--ui-edge-dark);
+    --ui-shadow-field: 0 1px 2px rgb(0 0 4 / 22%);
+    --ui-shadow-raised: 0 0 0 1px rgb(255 255 255 / 5%), 0 1px 2px rgb(0 0 4 / 38%);
+    --ui-shadow-inset: inset 0 1px 3px rgb(0 0 4 / 23%);
+    --ui-shadow: 0 1px 4px rgb(0 0 4 / 24%), 0 10px 32px -10px rgb(0 0 4 / 52%);
+  }
+
+  /* Readers who ask for more contrast get control outlines that clear 3:1 on every surface. */
+  @media (prefers-contrast: more) {
+    :root,
+    [data-theme='light'] {
+      --ui-border: #b9b9c3;
+      --ui-control-border: #7c7c88;
+      --ui-control-edge: #6a6a76;
+    }
+    [data-theme='dark'] {
+      --ui-border: #5c5c67;
+      --ui-control-border: #92929d;
+      --ui-control-edge: #a3a3ad;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :root,
+    :where([data-theme], [data-ui]) {
+      --ui-motion-duration: 0s;
+    }
+  }
+}

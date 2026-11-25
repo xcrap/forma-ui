@@ -1,0 +1,60 @@
+<div data-ui="stack">
+  <div data-ui="popover" data-position="right" data-gap="10">
+    <button popovertarget="filter-panel-1" type="button" data-ui="button" data-variant="secondary">
+      Filter editions
+    </button>
+    <div
+      id="filter-panel-1"
+      popover="auto"
+      role="group"
+      aria-label="Edition filter"
+      data-part="surface"
+    >
+      <div data-ui="stack">
+        <strong>Show editions</strong>
+        <label>
+          <input type="radio" name="edition-filter" checked="" value="All stories" />
+          All stories
+        </label>
+        <label>
+          <input type="radio" name="edition-filter" value="Published only" />
+          Published only
+        </label>
+        <label>
+          <input type="radio" name="edition-filter" value="Drafts only" />
+          Drafts only
+        </label>
+        <button data-popover-close="" type="button" data-ui="button" data-size="sm">Done</button>
+      </div>
+    </div>
+  </div>
+  <small role="status">All stories</small>
+  <ul data-part="edition-list" aria-label="Matching editions">
+    <li data-state="Published">
+      <span>Grass on the lava coast</span>
+      <small>Published</small>
+    </li>
+    <li data-state="Draft">
+      <span>The island printmakers</span>
+      <small>Draft</small>
+    </li>
+    <li data-state="Draft">
+      <span>After the last ferry</span>
+      <small>Draft</small>
+    </li>
+  </ul>
+</div>
+<script type="module">
+  const filter = document.querySelector('[data-ui="popover"]');
+  const list = document.querySelector('[data-part="edition-list"]');
+  const editions = [...list.children];
+  filter.addEventListener('change', (event) => {
+    if (!event.target.matches('input[type="radio"]')) return;
+    const choice = event.target.value;
+    const state = choice === 'Published only' ? 'Published' : 'Draft';
+    list.replaceChildren(
+      ...editions.filter((edition) => choice === 'All stories' || edition.dataset.state === state),
+    );
+    document.querySelector('[role="status"]').textContent = choice;
+  });
+</script>

@@ -1,0 +1,17 @@
+<div data-ui="cluster">
+  <button type="button" data-ui="button" id="show-proof">Show notification</button>
+  <button type="button" data-ui="button" data-variant="secondary" id="dismiss-proof">
+    Dismiss
+  </button>
+  <div id="proof-notice" data-ui="toast-region" role="status" aria-atomic="true"></div>
+</div>
+
+<script type="module">
+  import { notify } from '/forma/src/index.js';
+  const region = document.getElementById('proof-notice');
+  let dismiss;
+  document.getElementById('show-proof').addEventListener('click', () => {
+    dismiss = notify(region, 'Proof ready for download.', { duration: 0 });
+  });
+  document.getElementById('dismiss-proof').addEventListener('click', () => dismiss?.());
+</script>

@@ -1,0 +1,51 @@
+import { createElement as h, Fragment, useState } from 'react';
+import { Badge } from '@forma-ui/react/primitives';
+import { FilePicker } from '@forma-ui/react/admin';
+import { Dialog, DialogClose, Tabs } from '@forma-ui/react';
+import { ToastRegion } from '@forma-ui/react/interactions';
+
+function ControlledTabs() {
+  const [view, setView] = useState('proof');
+  const [locked, setLocked] = useState(true);
+  return h(
+    Fragment,
+    null,
+    h('button', { onClick: () => setLocked(false) }, 'Unlock view'),
+    h('button', { onClick: () => setView('proof') }, 'Return to proof'),
+    h(Tabs, {
+      label: 'Proofing',
+      orientation: 'vertical',
+      value: view,
+      items: [
+        { value: 'proof', label: 'Proof', content: 'Current proof' },
+        { value: 'notes', label: 'Notes', content: 'Review notes' },
+      ],
+      onValueChange: (next) => {
+        if (!locked) setView(next);
+      },
+    }),
+  );
+}
+
+export function App() {
+  return h(
+    Fragment,
+    null,
+    h(Badge, { variant: 'success' }, 'Published'),
+    h(
+      Dialog,
+      { title: 'Review article', trigger: 'Open review' },
+      h(DialogClose, null, 'Finished'),
+    ),
+    h(Tabs, {
+      label: 'Article',
+      items: [
+        { value: 'draft', label: 'Draft', content: 'Draft text' },
+        { value: 'history', label: 'History', content: 'Version history' },
+      ],
+    }),
+    h(FilePicker, { label: 'Cover image', name: 'cover' }),
+    h(ToastRegion),
+    h(ControlledTabs),
+  );
+}

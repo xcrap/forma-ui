@@ -1,0 +1,32 @@
+<div data-ui="editor">
+  <div role="group" aria-label="Text formatting" data-part="toolbar">
+    <button type="button" data-format="bold" aria-label="Bold" title="Bold">B</button>
+    <button type="button" data-format="italic" aria-label="Italic" title="Italic">I</button>
+    <button
+      type="button"
+      data-format="heading"
+      aria-label="H2 – Heading level 2"
+      title="H2 – Heading level 2"
+    >
+      H2
+    </button>
+    <button type="button" data-format="paragraph" aria-label="Paragraph" title="Paragraph">
+      ¶
+    </button>
+    <button type="button" data-format="list" aria-label="Bullet list" title="Bullet list">
+      • List
+    </button>
+    <button type="button" data-format="undo" aria-label="Undo" title="Undo">↶</button>
+    <button type="button" data-format="redo" aria-label="Redo" title="Redo">↷</button>
+  </div>
+  <div
+    data-part="document"
+    aria-label="Story introduction"
+    role="textbox"
+    aria-multiline="true"
+    contenteditable="true"
+  >
+    <p>Morning light reaches the caldera before the first hikers arrive.</p>
+  </div>
+  <textarea name="story" data-part="value" hidden="" readonly=""></textarea>
+</div>

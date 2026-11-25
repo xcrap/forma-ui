@@ -1,0 +1,119 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { expect } from '@playwright/test';
+import {
+  catalogEntries,
+  previewRoot,
+  selectLanguage,
+  visitEntries,
+  withCatalog,
+} from './catalog-browser.mjs';
+
+const source = await readFile(new URL(import.meta.resolve('axe-core/axe.min.js')), 'utf8');
+const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+const violations = [];
+let scans = 0;
+
+async function audit(target, name, selector = null) {
+  if (!(await target.evaluate(() => Boolean(window.axe)))) {
+    await target.addScriptTag({ content: source });
+  }
+  const found = await target.evaluate(
+    async ({ selector, tags }) => {
+      // Native previews are scanned in their own documents once their contents have mounted.
+      const context = selector ? document.querySelector(selector) : document;
+      const result = await window.axe.run(context, {
+        iframes: false,
+        resultTypes: ['violations'],
+        runOnly: { type: 'tag', values: tags },
+      });
+      return result.violations.flatMap((rule) =>
+        rule.nodes.map((node) => ({
+          rule: rule.id,
+          target: node.target,
+          reason: node.failureSummary,
+        })),
+      );
+    },
+    { selector, tags },
+  );
+  violations.push(...found.map((issue) => ({ page: name, ...issue })));
+  scans++;
+}
+
+async function nativeFrame(section) {
+  const iframe = await section.locator('iframe').elementHandle();
+  return iframe.contentFrame();
+}
+
+const overlays = {
+  dialog: ['[data-dialog-open]', 'dialog[open]'],
+  command: ['[data-command-open]', 'dialog[open]'],
+  context: ['[data-context-trigger]', ':popover-open'],
+  dropdown: ['[popovertarget]', ':popover-open'],
+  popover: ['[popovertarget]', ':popover-open'],
+};
+
+async function checkOverlay(page, section, mode, id) {
+  if (!Object.hasOwn(overlays, id)) return;
+  const [selector, opened] = overlays[id];
+  const root = previewRoot(section, mode);
+  await root.locator(selector).first().click();
+  await expect(root.locator(opened)).toBeVisible();
+  const target = mode === 'HTML' ? await nativeFrame(section) : page;
+  await audit(target, id + '/' + mode + '/open', mode === 'HTML' ? '[data-preview-content]' : null);
+  await page.keyboard.press('Escape');
+  await expect(root.locator(opened)).toHaveCount(0);
+}
+
+const entries = await catalogEntries();
+await withCatalog(async (browser, origin) => {
+  await visitEntries(browser, origin, entries, async (page, { id, variants }) => {
+    const sections = page.locator('[data-playground], [data-doc-example]');
+    await expect(sections).toHaveCount(variants.length + 2);
+    for (const mode of ['HTML', 'React']) {
+      await selectLanguage(page, mode);
+      for (const section of await sections.all()) {
+        await section.scrollIntoViewIfNeeded();
+        await expect(previewRoot(section, mode).locator('[data-ui]').first()).toBeAttached();
+        if (mode === 'HTML') {
+          const name = (await section.getAttribute('data-doc-example')) || 'playground';
+          await audit(await nativeFrame(section), id + '/HTML/' + name, '[data-preview-content]');
+        }
+      }
+      await audit(page, id + '/' + mode);
+      await checkOverlay(page, page.locator('[data-doc-example="overview"]'), mode, id);
+    }
+  });
+
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  for (const route of ['overview', 'patterns', 'installation', 'tokens', 'showcase']) {
+    const path = route === 'showcase' ? '/examples/html/' : '/?check=' + route + '#/' + route;
+    await page.goto(origin + path);
+    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+    await audit(page, route);
+  }
+  await page.goto(origin);
+  for (const [button, name] of [
+    [/^Search library/, 'search'],
+    ['Theme', 'theme editor'],
+    ['Open navigation', 'mobile navigation'],
+  ]) {
+    if (name === 'mobile navigation') await page.setViewportSize({ width: 320, height: 740 });
+    await page.getByRole('button', { name: button, exact: typeof button === 'string' }).click();
+    const dialog = page.getByRole('dialog');
+    await expect(dialog).toBeVisible();
+    await audit(page, name);
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  }
+  await page.close();
+});
+assert.deepEqual(violations, [], 'Axe accessibility violations');
+console.log(
+  'Passed ' +
+    scans +
+    ' accessibility scans across ' +
+    entries.length +
+    ' component and pattern pages, guides, catalog navigation and showcase.',
+);

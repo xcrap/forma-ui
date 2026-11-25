@@ -1,0 +1,72 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="body">
+    <div data-ui="stack">
+      <strong>Reviewer for issue 12</strong>
+      <p role="status" data-part="description">Unassigned</p>
+      <div data-ui="cluster">
+        <div data-ui="command">
+          <button
+            aria-haspopup="dialog"
+            aria-controls="assign-reviewer-3"
+            data-command-open=""
+            type="button"
+            data-ui="button"
+            data-variant="secondary"
+          >
+            Choose reviewer
+          </button>
+          <dialog id="assign-reviewer-3" aria-label="Assign reviewer" data-ui="dialog">
+            <div data-part="search">
+              <input
+                type="search"
+                data-ui="input"
+                aria-label="Assign reviewer"
+                placeholder="Search by name or desk…"
+              />
+              <button
+                data-command-close=""
+                aria-label="Esc – Close commands"
+                type="button"
+                data-ui="button"
+                data-size="sm"
+                data-variant="ghost"
+              >
+                Esc
+              </button>
+            </div>
+            <div data-part="actions">
+              <div data-command-group="">
+                <strong data-part="group-title">Available</strong>
+                <button type="button" data-command="Eva" data-keywords="essay culture">
+                  Eva Marques
+                  <small>Culture desk</small>
+                </button>
+                <button type="button" data-command="Rui" data-keywords="images photography">
+                  Rui Silva
+                  <small>Photo desk</small>
+                </button>
+              </div>
+              <div data-command-group="">
+                <strong data-part="group-title">Unavailable</strong>
+                <button type="button" disabled="" data-command="Ana">
+                  Ana Melo
+                  <small>On leave</small>
+                </button>
+              </div>
+            </div>
+            <p data-part="empty" hidden="">No matching commands</p>
+          </dialog>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  const palette = document.querySelector('[data-ui="command"]');
+  palette.addEventListener('ui:command', (event) => {
+    const selected = palette.querySelector(
+      '[data-command="' + CSS.escape(event.detail.value) + '"]',
+    );
+    document.querySelector('[role="status"]').textContent = selected.firstChild.textContent;
+  });
+</script>

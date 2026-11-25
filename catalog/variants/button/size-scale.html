@@ -1,0 +1,20 @@
+<div data-ui="stack" id="button-sizes">
+  <div data-ui="cluster">
+    <button type="button" data-ui="button" data-size="sm">
+      <span data-ui="icon" data-icon="check" aria-hidden="true"></span>
+      Compact
+    </button>
+    <button type="button" data-ui="button">Regular</button>
+    <button type="button" data-ui="button" data-size="lg">Large</button>
+  </div>
+  <p role="status" data-part="description">Use the size that fits the available space.</p>
+</div>
+
+<script type="module">
+  const group = document.getElementById('button-sizes');
+  const status = group.querySelector('[role="status"]');
+  group.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button) status.textContent = button.textContent.trim() + ' selected.';
+  });
+</script>

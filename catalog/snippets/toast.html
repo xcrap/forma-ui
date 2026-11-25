@@ -1,0 +1,18 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="body">
+    <div data-ui="cluster" data-align="between">
+      <div>
+        <h3 data-part="title">Review notification</h3>
+        <p data-part="description">Show the message an editor receives.</p>
+      </div>
+      <button id="preview-toast" type="button" data-ui="button">Preview notice</button>
+    </div>
+  </div>
+  <div id="notices" data-ui="toast-region" role="status" aria-atomic="true"></div>
+</div>
+<script type="module">
+  import { notify } from '/forma/src/index.js';
+  document.getElementById('preview-toast').addEventListener('click', () => {
+    notify(document.getElementById('notices'), 'Your draft is ready for review.');
+  });
+</script>

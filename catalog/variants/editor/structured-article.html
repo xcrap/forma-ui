@@ -1,0 +1,46 @@
+<div data-ui="editor">
+  <div role="group" aria-label="Text formatting" data-part="toolbar">
+    <button type="button" data-format="paragraph" aria-label="Paragraph" title="Paragraph">
+      ¶
+    </button>
+    <button
+      type="button"
+      data-format="heading"
+      aria-label="H2 – Heading level 2"
+      title="H2 – Heading level 2"
+    >
+      H2
+    </button>
+    <button type="button" data-format="bold" aria-label="Bold" title="Bold">B</button>
+    <button type="button" data-format="italic" aria-label="Italic" title="Italic">I</button>
+    <button type="button" data-format="quote" aria-label="Block quote" title="Block quote">
+      ❝
+    </button>
+    <button type="button" data-format="list" aria-label="Bullet list" title="Bullet list">
+      • List
+    </button>
+    <button
+      type="button"
+      data-format="ordered"
+      aria-label="1. List – Numbered list"
+      title="1. List – Numbered list"
+    >
+      1. List
+    </button>
+    <button type="button" data-format="lift" aria-label="Outdent" title="Outdent">Outdent</button>
+    <button type="button" data-format="undo" aria-label="Undo" title="Undo">↶</button>
+    <button type="button" data-format="redo" aria-label="Redo" title="Redo">↷</button>
+  </div>
+  <div
+    data-part="document"
+    aria-label="Feature story"
+    role="textbox"
+    aria-multiline="true"
+    contenteditable="true"
+  >
+    <p></p>
+  </div>
+  <small data-part="word-count"></small>
+  <textarea name="article" data-part="value" hidden="" readonly="">
+&lt;h2&gt;The island harvest&lt;/h2&gt;&lt;p&gt;At sunrise, the crews gather by the stone walls.&lt;/p&gt;&lt;blockquote&gt;&lt;p&gt;We work with the tide.&lt;/p&gt;&lt;/blockquote&gt;</textarea>
+</div>

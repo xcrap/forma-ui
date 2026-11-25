@@ -1,0 +1,49 @@
+<div data-ui="color-picker">
+  <label for="cover_color">Cover palette</label>
+  <div data-part="color-fields">
+    <input id="cover_color" name="cover_color" type="color" value="#27383b" />
+    <input
+      data-ui="input"
+      data-part="hex"
+      type="text"
+      aria-label="Hex color"
+      value="#27383B"
+      pattern="#[0-9a-fA-F]{6}"
+      maxlength="7"
+      spellcheck="false"
+      required
+    />
+  </div>
+  <div data-part="swatches">
+    <button
+      type="button"
+      aria-label="Deep slate"
+      data-color="#27383b"
+      style="--swatch: #27383b"
+    ></button>
+    <button
+      type="button"
+      aria-label="Lichen"
+      data-color="#536b66"
+      style="--swatch: #536b66"
+    ></button>
+    <button
+      type="button"
+      aria-label="Limestone"
+      data-color="#a5a18d"
+      style="--swatch: #a5a18d"
+    ></button>
+    <button
+      type="button"
+      aria-label="Parchment"
+      data-color="#d9d1bf"
+      style="--swatch: #d9d1bf"
+    ></button>
+    <button
+      type="button"
+      aria-label="Walnut"
+      data-color="#765c4a"
+      style="--swatch: #765c4a"
+    ></button>
+  </div>
+</div>

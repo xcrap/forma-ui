@@ -1,0 +1,756 @@
+@layer ui.components {
+  :where(
+    [data-ui='autocomplete'],
+    [data-ui='calendar'],
+    [data-ui='date-picker'],
+    [data-ui='datetime-picker'],
+    [data-ui='time-picker'],
+    [data-ui='color-picker'],
+    [data-ui='otp-input'],
+    [data-ui='phone-input'],
+    [data-ui='pillbox'],
+    [data-ui='file-upload']
+  ) {
+    display: grid;
+    gap: var(--ui-space-2);
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--ui-text);
+    font: 500 0.875rem/1.45 var(--ui-font);
+  }
+
+  :where(
+      [data-ui='calendar'],
+      [data-ui='date-picker'],
+      [data-ui='datetime-picker'],
+      [data-ui='time-picker']
+    )
+    [data-part='fields'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-3);
+    min-inline-size: 0;
+  }
+  :where(
+      [data-ui='calendar'],
+      [data-ui='date-picker'],
+      [data-ui='datetime-picker'],
+      [data-ui='time-picker']
+    )
+    [data-part='fields']
+    > div {
+    display: grid;
+    flex: 1 1 8rem;
+    gap: var(--ui-space-2);
+    min-inline-size: 0;
+  }
+  /* Date and time segments must remain visible in the native control at narrow widths. */
+  [data-ui='datetime-picker'] [data-part='fields'] > div {
+    flex-basis: 14.5rem;
+  }
+
+  :where([data-ui='calendar']) {
+    inline-size: min(20.5rem, 100%);
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month']:not(:empty) {
+    display: grid;
+    gap: var(--ui-space-2);
+    padding: var(--ui-space-3);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-control);
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month-header'] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker'])
+    :is([data-part='weekdays'], [data-part='days']) {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 2px;
+    text-align: center;
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='weekdays'] {
+    color: var(--ui-muted);
+    font-size: 0.72rem;
+    font-weight: 650;
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] button {
+    display: grid;
+    min-inline-size: 1.5rem;
+    min-block-size: 1.85rem;
+    place-items: center;
+    padding: 0.15rem;
+    border: 1px solid transparent;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-text);
+    font: inherit;
+    font-size: 0.8rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background-color var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month-header'] button {
+    font-size: 1.25rem;
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] [data-outside] {
+    color: var(--ui-muted);
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] [aria-current='date'] {
+    border-color: var(--ui-control-border);
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker'])
+    [data-part='month']
+    :is([data-in-range], button:hover:not(:disabled)) {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker'])
+    [data-part='month']
+    button[aria-pressed='true'] {
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+    font-weight: 700;
+  }
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  :where([data-ui='color-picker']) :is([data-part='color-fields'], [data-part='swatches']) {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='color-picker']) input[type='color'] {
+    box-sizing: border-box;
+    inline-size: var(--ui-control-height);
+    block-size: var(--ui-control-height);
+    padding: 0.16rem;
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+    cursor: pointer;
+  }
+  :where([data-ui='color-picker']) input[type='color']::-webkit-color-swatch-wrapper {
+    padding: 0;
+  }
+  :where([data-ui='color-picker']) input[type='color']::-webkit-color-swatch {
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+  }
+  :where([data-ui='color-picker']) input[type='color']::-moz-color-swatch {
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+  }
+  :where([data-ui='color-picker']) input[data-part='hex'] {
+    inline-size: 8rem;
+    font-family: ui-monospace, monospace;
+  }
+  :where([data-ui='color-picker']) [data-color] {
+    inline-size: 1.6rem;
+    block-size: 1.6rem;
+    border: 2px solid var(--ui-surface);
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px var(--ui-border);
+    background-color: var(--swatch, var(--ui-subtle));
+    cursor: pointer;
+    transition: transform var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='color-picker']) [data-color]:hover {
+    transform: translateY(-1px);
+  }
+  :where([data-ui='color-picker']) [data-color][aria-pressed='true'] {
+    outline: 2px solid var(--ui-text);
+    outline-offset: 1px;
+  }
+  :where([data-ui='otp-input']) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :where([data-ui='otp-input']) input {
+    inline-size: auto;
+    max-inline-size: 100%;
+    padding-inline: 0.8rem;
+    font:
+      650 1.25rem/1.4 ui-monospace,
+      monospace;
+    letter-spacing: 0.42em;
+  }
+  :where([data-ui='phone-input']) [data-part='phone-fields'] {
+    display: flex;
+    gap: var(--ui-space-2);
+    flex-wrap: wrap;
+  }
+  :where([data-ui='phone-input']) select {
+    flex: 0 1 auto;
+    inline-size: auto;
+  }
+  :where([data-ui='phone-input']) input {
+    flex: 1 1 9rem;
+    min-inline-size: 0;
+  }
+
+  :where([data-ui='pillbox']) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  :where([data-ui='pillbox']) legend {
+    margin-block-end: var(--ui-space-2);
+    padding: 0;
+  }
+  :where([data-ui='pillbox']) [data-part='pills'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-1);
+  }
+  :where([data-ui='pillbox']) [data-part='pills']:empty {
+    display: none;
+  }
+  :where([data-ui='pillbox']) [data-part='pills'] button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    min-block-size: 1.65rem;
+    padding: 0.15rem 0.55rem;
+    border: 1px solid var(--ui-border);
+    border-radius: 2rem;
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  :where([data-ui='pillbox']) details {
+    border: 1px solid var(--ui-control-border);
+    border-block-end-color: var(--ui-control-edge);
+    border-radius: var(--ui-radius);
+    background: var(--ui-field);
+    box-shadow: var(--ui-shadow-field);
+  }
+  :where([data-ui='pillbox']) [data-part='choices'] {
+    display: grid;
+    max-block-size: 14rem;
+    overflow: auto;
+    border-block-start: 1px solid var(--ui-border);
+    padding: var(--ui-space-1);
+  }
+  :where([data-ui='pillbox']) [data-part='choices'] label {
+    display: flex;
+    gap: var(--ui-space-2);
+    align-items: center;
+    padding: 0.4rem 0.5rem;
+    border-radius: var(--ui-radius-sm);
+    cursor: pointer;
+  }
+  :where([data-ui='pillbox']) [data-part='choices'] label:hover {
+    background: var(--ui-subtle);
+  }
+
+  :where([data-ui='file-upload']) [data-part='dropzone'] {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: var(--ui-space-1);
+    min-inline-size: min(13rem, 100%);
+    padding: var(--ui-space-5) var(--ui-space-4);
+    border: 1px dashed var(--ui-control-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    text-align: center;
+    transition:
+      background-color var(--ui-motion-duration) var(--ui-ease),
+      border-color var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='file-upload']) [data-part='dropzone']:is(:hover, [data-dragging]) {
+    border-color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+  }
+  :where([data-ui='file-upload'][data-enhanced]) [data-part='dropzone'] input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  :where([data-ui='file-upload']) [data-part='dropzone']:focus-within {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+  :where([data-ui='file-upload']) [data-part='upload-icon'] {
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    border: 1px solid var(--ui-border);
+    color: var(--ui-muted);
+    background: var(--ui-bg);
+    border-radius: var(--ui-radius);
+    font-size: 1.15rem;
+  }
+  :where([data-ui='file-upload']) :is(small, [data-part='status']) {
+    color: var(--ui-muted);
+    font-size: 0.78rem;
+  }
+  :where([data-ui='file-upload']) [data-part='files'] {
+    display: grid;
+    gap: var(--ui-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  :where([data-ui='file-upload']) [data-part='files'] li {
+    display: flex;
+    gap: var(--ui-space-2);
+    align-items: center;
+    min-inline-size: 0;
+  }
+  :where([data-ui='file-upload']) [data-part='files'] li > span {
+    flex: 1;
+    overflow-wrap: anywhere;
+  }
+  :where([data-ui='file-upload']) [data-part='files'] button {
+    min-block-size: 1.6rem;
+    min-inline-size: 1.6rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    cursor: pointer;
+  }
+  :where([data-ui='file-upload']) [data-part='files']:empty {
+    display: none;
+  }
+  :where(
+      [data-ui='calendar'],
+      [data-ui='color-picker'],
+      [data-ui='pillbox'],
+      [data-ui='file-upload']
+    )
+    :is(button, summary):focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+}
+
+@layer ui.components {
+  :where([data-ui='autocomplete'], [data-ui='date-picker'])
+    :is([data-part='suggestions'], [data-part='date-surface'])[hidden] {
+    display: none;
+  }
+  :where([data-ui='autocomplete'], [data-ui='date-picker']) [data-placement] {
+    box-sizing: border-box;
+    margin: 0;
+    color: var(--ui-text);
+    font: 500 0.875rem/1.45 var(--ui-font);
+    background: var(--ui-surface);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow);
+    transition: opacity var(--ui-motion-duration) var(--ui-ease);
+  }
+  @starting-style {
+    :where([data-ui='autocomplete'], [data-ui='date-picker']) [data-placement] {
+      opacity: 0;
+    }
+  }
+  :where([data-ui='autocomplete'], [data-ui='date-picker']) [data-placement='floating'] {
+    position: fixed;
+    z-index: 10;
+    inset: auto;
+  }
+  :where([data-ui='autocomplete'], [data-ui='date-picker']) [data-placement='inline'] {
+    position: static;
+  }
+  :where([data-ui='autocomplete']) [data-part='suggestions'] {
+    inline-size: min(var(--ui-suggestion-width, 16rem), calc(100vw - 0.75rem));
+    max-block-size: 14rem;
+    overscroll-behavior: contain;
+    overflow-y: auto;
+    padding: var(--ui-space-1);
+  }
+  :where([data-ui='autocomplete']) [role='option'] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 2.25rem;
+    padding-inline: var(--ui-space-3);
+    border-radius: var(--ui-radius-sm);
+    cursor: pointer;
+  }
+  :where([data-ui='autocomplete']) [role='option']:hover {
+    background: var(--ui-subtle);
+  }
+  :where([data-ui='autocomplete']) [role='option'][aria-selected='true'] {
+    background: var(--ui-accent-soft);
+    color: var(--ui-accent);
+    outline: 1px solid var(--ui-accent);
+    outline-offset: -1px;
+  }
+  :where([data-ui='autocomplete']) [data-current]::after {
+    content: '';
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: var(--ui-accent);
+    mask: var(--ui-check-mask) center / contain no-repeat;
+  }
+
+  :where([data-ui='date-picker']) [data-part='calendar-trigger'] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    justify-self: start;
+    min-block-size: 2.25rem;
+    padding: 0.3rem 0.7rem;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+    font: inherit;
+    cursor: pointer;
+  }
+  :where([data-ui='date-picker']) [data-part='calendar-icon'] {
+    position: relative;
+    inline-size: 0.85em;
+    block-size: 0.85em;
+    border: 1.5px solid currentColor;
+    border-radius: 2px;
+  }
+  :where([data-ui='date-picker']) [data-part='calendar-icon']::before {
+    content: '';
+    position: absolute;
+    inset: 25% 0 auto;
+    border-block-start: 1.5px solid currentColor;
+  }
+  :where([data-ui='date-picker']) [data-part='date-surface'] {
+    inline-size: min(20rem, calc(100vw - 1rem));
+    max-inline-size: 100%;
+    padding: 0;
+  }
+  :where([data-ui='date-picker']) [data-part='date-surface'] [data-part='month'] {
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  :where([data-ui='otp-input']) [data-part='code'][data-enhanced] {
+    position: relative;
+    inline-size: calc(var(--ui-code-length) * 2.7rem + (var(--ui-code-length) - 1) * 0.35rem);
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    direction: ltr;
+  }
+  :where([data-ui='otp-input']) [data-part='slots'] {
+    display: grid;
+    grid-template-columns: repeat(var(--ui-code-length), minmax(0, 1fr));
+    gap: 0.35rem;
+    pointer-events: none;
+  }
+  :where([data-ui='otp-input']) [data-part='slots'] > span {
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    min-block-size: 2.9rem;
+    border: 1px solid var(--ui-control-border);
+    border-block-end-color: var(--ui-control-edge);
+    border-radius: var(--ui-radius);
+    color: var(--ui-text);
+    background: var(--ui-field);
+    box-shadow: var(--ui-shadow-field);
+    font:
+      600 1.15rem/1 ui-monospace,
+      monospace;
+    transition:
+      border-color var(--ui-motion-duration) var(--ui-ease),
+      background-color var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='otp-input']) [data-part='slots'] > :empty::before {
+    content: '';
+    inline-size: 0.29rem;
+    block-size: 0.29rem;
+    border-radius: 50%;
+    background: var(--ui-control-border);
+  }
+  :where([data-ui='otp-input']) [data-part='slots'] > [data-current] {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 1px;
+    border-color: var(--ui-focus);
+  }
+  :where([data-ui='otp-input']) [data-part='slots'] > [data-selected] {
+    background: var(--ui-accent-soft);
+    border-color: var(--ui-accent);
+  }
+  :where([data-ui='otp-input']) [data-part='code'][data-enhanced] input {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0.001;
+    cursor: text;
+    padding-inline: calc((var(--ui-slot-width) - 1ch) / 2) 0;
+    letter-spacing: calc(var(--ui-slot-pitch) - 1ch);
+    font:
+      600 1.15rem/1 ui-monospace,
+      monospace;
+  }
+
+  :where([data-ui='pillbox']) input[data-part='option-search'] {
+    box-sizing: border-box;
+    inline-size: calc(100% - 1rem);
+    margin: 0.5rem;
+  }
+  :where([data-ui='pillbox']) [data-part='empty']:not([hidden]) {
+    display: block;
+    padding: 0.45rem 0.75rem 0.8rem;
+    color: var(--ui-muted);
+  }
+  :where([data-ui='pillbox']) [data-part='choices'] label[hidden] {
+    display: none;
+  }
+}
+
+@layer ui.components {
+  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='range-status'] {
+    padding-block-start: var(--ui-space-2);
+    border-block-start: 1px solid var(--ui-border);
+    color: var(--ui-muted);
+    text-align: center;
+    font-size: 0.75rem;
+  }
+  :where([data-ui='color-picker']) [data-part='mixer'] {
+    box-sizing: border-box;
+    inline-size: 15rem;
+    max-inline-size: 100%;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-surface);
+  }
+  :where([data-ui='color-picker']) [data-part='mixer'] label {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.8rem;
+    font-size: 0.78rem;
+  }
+  :where([data-ui='color-picker']) [data-part='mixer'] label:last-child {
+    padding-block-end: 0.8rem;
+  }
+  :where([data-ui='color-picker']) [data-part='mixer'] label > [aria-hidden] {
+    color: var(--ui-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-ui='color-picker']) input[data-channel] {
+    grid-column: 1 / -1;
+    appearance: none;
+    border: 1px solid var(--ui-border);
+    inline-size: 100%;
+    block-size: 0.65rem;
+    margin: 0.3rem 0;
+    padding: 0;
+    border-radius: 1rem;
+    cursor: pointer;
+    background: var(--ui-track);
+  }
+  :where([data-ui='color-picker']) [data-channel='hue'] {
+    --ui-track: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+  }
+  :where([data-ui='color-picker']) [data-channel='saturation'] {
+    --ui-track: linear-gradient(to right, #808080, hsl(var(--ui-mix-hue) 100% 50%));
+  }
+  :where([data-ui='color-picker']) [data-channel='lightness'] {
+    --ui-track: linear-gradient(to right, #000, hsl(var(--ui-mix-hue) var(--ui-mix-sat) 50%), #fff);
+  }
+  :where([data-ui='color-picker']) input[data-channel]::-webkit-slider-thumb {
+    appearance: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border: 2px solid var(--ui-surface);
+    outline: 1px solid var(--ui-text);
+    border-radius: 50%;
+    background: transparent;
+  }
+  :where([data-ui='color-picker']) input[data-channel]::-moz-range-thumb {
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border: 2px solid var(--ui-surface);
+    outline: 1px solid var(--ui-text);
+    border-radius: 50%;
+    background: transparent;
+  }
+  @media (forced-colors: active) {
+    :where([data-ui='color-picker']) input[data-channel] {
+      appearance: auto;
+    }
+  }
+}
+
+@layer ui.components {
+  :where(
+      [data-ui='calendar'],
+      [data-ui='date-picker'],
+      [data-ui='time-picker'],
+      [data-ui='datetime-picker']
+    )
+    [data-part='presets'] {
+    display: none;
+  }
+  :where(
+      [data-ui='calendar'],
+      [data-ui='date-picker'],
+      [data-ui='time-picker'],
+      [data-ui='datetime-picker']
+    )
+    [data-part='presets'][data-enhanced] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-1);
+  }
+  [data-part='presets'] > button[data-preset] {
+    appearance: none;
+    padding: var(--ui-space-1) var(--ui-space-2);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    color: var(--ui-muted);
+    background: var(--ui-surface);
+    font: 550 0.785rem/1.45 var(--ui-font);
+    cursor: pointer;
+    transition:
+      color var(--ui-motion-duration),
+      background-color var(--ui-motion-duration),
+      border-color var(--ui-motion-duration);
+  }
+  [data-part='presets'] > button[data-preset]:hover:enabled {
+    color: var(--ui-text);
+    border-color: var(--ui-control-border);
+  }
+  [data-part='presets'] > button[data-preset][aria-pressed='true'] {
+    color: var(--ui-accent);
+    background: var(--ui-accent-soft);
+    border-color: var(--ui-accent);
+  }
+  [data-part='presets'] > button[data-preset]:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+  :where([data-ui='autocomplete']) [role='option'] small {
+    margin-inline-start: var(--ui-space-3);
+    font: 600 0.72rem/1.4 var(--ui-font);
+    letter-spacing: 0.06em;
+    color: var(--ui-muted);
+  }
+  [data-ui='color-picker'] [data-part='swatches'][data-labels] button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    inline-size: auto;
+    block-size: auto;
+    padding: var(--ui-space-1) var(--ui-space-2);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-surface);
+    color: var(--ui-text);
+    font: 550 0.8rem/1.4 var(--ui-font);
+  }
+  [data-ui='color-picker'] [data-part='swatches'][data-labels] button::before {
+    content: '';
+    inline-size: 0.95rem;
+    block-size: 0.95rem;
+    border-radius: 50%;
+    background: var(--swatch);
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.12);
+  }
+  [data-ui='otp-input'][data-appearance='underline'] [data-part='slots'] > span {
+    border: none;
+    border-block-end: 2px solid var(--ui-control-border);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  [data-ui='otp-input'][data-appearance='underline'] [data-part='slots'] > [data-current] {
+    outline: none;
+    border-block-end-color: var(--ui-focus);
+    background: var(--ui-accent-soft);
+  }
+  [data-ui='phone-input'][data-layout='joined'] [data-part='phone-fields'] {
+    display: grid;
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.25fr);
+    gap: 0;
+  }
+  [data-ui='phone-input'][data-layout='joined'] select {
+    inline-size: 100%;
+    min-inline-size: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+    background-color: var(--ui-subtle);
+  }
+  [data-ui='phone-input'][data-layout='joined'] input {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+    margin-inline-start: -1px;
+  }
+  [data-ui='phone-input'][data-layout='joined'] :is(select, input):focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+  [data-ui='pillbox'][data-appearance='outline'] [data-part='pills'] button {
+    background: var(--ui-surface);
+    border-color: var(--ui-control-border);
+    color: var(--ui-text);
+  }
+  :where([data-ui='pillbox']) [data-part='pills'] button:disabled {
+    color: var(--ui-muted);
+    background: var(--ui-subtle);
+    cursor: default;
+  }
+  [data-ui='file-upload'][data-layout='inline'] [data-part='dropzone'] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    justify-items: start;
+    gap: 0 var(--ui-space-3);
+    text-align: start;
+    padding: var(--ui-space-3);
+  }
+  [data-ui='file-upload'][data-layout='inline'] [data-part='upload-icon'] {
+    grid-row: span 2;
+  }
+  [data-ui='file-upload'][data-layout='inline']:not([data-enhanced]) input {
+    grid-column: 1 / -1;
+    max-inline-size: 100%;
+  }
+  [data-ui='file-upload'] [data-part='files'] li {
+    padding: var(--ui-space-1) 0;
+  }
+  [data-ui='file-upload'] [data-part='files'] li + li {
+    border-block-start: 1px solid var(--ui-border);
+  }
+  [data-ui='file-upload'] [data-part='files'] img {
+    inline-size: 2.5rem;
+    aspect-ratio: 1;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: var(--ui-radius-sm);
+  }
+}
+
+@layer ui.components {
+  [data-ui='pillbox'] [data-part='selection-count'] {
+    color: var(--ui-muted);
+    font: 500 0.78rem/1.5 var(--ui-font);
+    font-variant-numeric: tabular-nums;
+  }
+  [data-ui='pillbox'] [data-part='choices'] label:has(input:disabled) {
+    color: var(--ui-muted);
+    cursor: default;
+  }
+}

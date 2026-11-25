@@ -1,0 +1,90 @@
+<div role="region" aria-label="Ranked story pitches" data-ui="kanban">
+  <div data-part="lanes">
+    <section data-lane="pitch">
+      <header>
+        <h3>Story pitches</h3>
+        <span data-part="count">2</span>
+      </header>
+      <small data-part="subheading">Highest priority first</small>
+      <div data-part="cards">
+        <article data-card="print" draggable="true">
+          <strong data-part="title">The print workshop</strong>
+          <small>Culture</small>
+          <div data-part="moves">
+            <button type="button" data-move="up" aria-label="Move The print workshop up">↑</button>
+            <button type="button" data-move="down" aria-label="Move The print workshop down">
+              ↓
+            </button>
+            <button
+              type="button"
+              aria-label="Move The print workshop to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Move The print workshop to next stage"
+              data-move="next"
+            >
+              →
+            </button>
+          </div>
+        </article>
+        <article data-card="maps" draggable="true">
+          <strong data-part="title">Mapping the lava coast</strong>
+          <small>Field notes</small>
+          <div data-part="moves">
+            <button type="button" data-move="up" aria-label="Move Mapping the lava coast up">
+              ↑
+            </button>
+            <button type="button" data-move="down" aria-label="Move Mapping the lava coast down">
+              ↓
+            </button>
+            <button
+              type="button"
+              aria-label="Move Mapping the lava coast to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Move Mapping the lava coast to next stage"
+              data-move="next"
+            >
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section data-lane="commission">
+      <header>
+        <h3>Commissioned</h3>
+        <span data-part="count">1</span>
+      </header>
+      <small data-part="subheading">Ready for assignment</small>
+      <div data-part="cards">
+        <article data-card="loom" draggable="true">
+          <strong data-part="title">Handloom studio</strong>
+          <div data-part="moves">
+            <button type="button" data-move="up" aria-label="Move Handloom studio up">↑</button>
+            <button type="button" data-move="down" aria-label="Move Handloom studio down">↓</button>
+            <button
+              type="button"
+              aria-label="Move Handloom studio to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button type="button" aria-label="Move Handloom studio to next stage" data-move="next">
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+  <span role="status" data-part="announcement"></span>
+</div>

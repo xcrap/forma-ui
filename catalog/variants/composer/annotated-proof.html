@@ -1,0 +1,79 @@
+<div style="inline-size: 30rem; max-inline-size: 100%" data-ui="stack">
+  <form data-ui="composer" data-variant="input" data-submit-key="mod-enter" method="post">
+    <label for="annotated-proof-1" data-part="label">Cover feedback</label>
+    <div data-part="header">
+      <div data-part="proof">
+        <img
+          src="/examples/html/art/vineyard.webp"
+          alt="Vineyards on the Pico cover proof"
+          width="72"
+          height="48"
+        />
+        <div>
+          <strong>Cover proof</strong>
+          <small>Pico · Issue 12</small>
+        </div>
+        <button
+          aria-label="Remove cover proof"
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="ghost"
+        >
+          <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+        </button>
+      </div>
+      <button
+        hidden=""
+        data-restore-proof=""
+        type="button"
+        data-ui="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        Restore cover proof
+      </button>
+    </div>
+    <textarea
+      data-part="message"
+      id="annotated-proof-1"
+      name="message"
+      rows="3"
+      data-max-rows="5"
+      required=""
+      placeholder="Describe the requested change…"
+      maxlength="280"
+    ></textarea>
+    <div data-part="actions">
+      <div data-part="leading"></div>
+      <div data-part="trailing">
+        <button type="reset" data-ui="button" data-size="sm" data-variant="ghost">Clear</button>
+        <button type="submit" data-ui="button" data-size="sm">Submit feedback</button>
+      </div>
+    </div>
+    <div data-part="footer"><small data-part="character-count">0 / 280</small></div>
+  </form>
+  <p role="status"></p>
+</div>
+<script type="module">
+  const form = document.querySelector('[data-ui="composer"]');
+  const proof = form.querySelector('[data-part="proof"]');
+  const remove = proof.querySelector('button'),
+    restore = form.querySelector('[data-restore-proof]');
+  remove.addEventListener('click', () => {
+    proof.hidden = true;
+    restore.hidden = false;
+    restore.focus();
+  });
+  restore.addEventListener('click', () => {
+    proof.hidden = false;
+    restore.hidden = true;
+    remove.focus();
+  });
+  form.addEventListener('ui:compose', (event) => {
+    event.preventDefault();
+    document.querySelector('[role="status"]').textContent =
+      (proof.hidden ? '' : 'Cover proof · ') + event.detail.text;
+    form.reset();
+  });
+</script>

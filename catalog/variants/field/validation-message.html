@@ -1,0 +1,25 @@
+<div data-ui="field">
+  <label for="field-variant">Contact email</label>
+  <input
+    id="field-variant"
+    type="email"
+    required=""
+    aria-invalid="true"
+    aria-describedby="field-variant-message"
+    data-ui="input"
+    name="email"
+    value="editor@"
+  />
+  <small id="field-variant-message" data-part="error">Enter the full email address.</small>
+</div>
+
+<script type="module">
+  const field = document.getElementById('field-variant');
+  const message = document.getElementById('field-variant-message');
+  field.addEventListener('input', () => {
+    const valid = field.validity.valid;
+    field.setAttribute('aria-invalid', String(!valid));
+    message.dataset.part = valid ? 'hint' : 'error';
+    message.textContent = valid ? 'Address is ready to use.' : 'Enter the full email address.';
+  });
+</script>

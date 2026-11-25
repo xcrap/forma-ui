@@ -1,0 +1,22 @@
+<div data-ui="datetime-picker">
+  <div data-part="fields">
+    <div>
+      <label for="release-slots">Publication slot</label>
+      <input
+        min="2027-04-12T09:00"
+        max="2027-04-12T18:00"
+        step="1800"
+        data-ui="input"
+        id="release-slots"
+        type="datetime-local"
+        name="release"
+        value="2027-04-12T09:00"
+      />
+    </div>
+  </div>
+  <div data-part="presets" role="group" aria-label="Presets">
+    <button type="button" data-preset="2027-04-12T09:00">Morning</button>
+    <button type="button" data-preset="2027-04-12T12:30">Midday</button>
+    <button type="button" data-preset="2027-04-12T18:00">Evening</button>
+  </div>
+</div>

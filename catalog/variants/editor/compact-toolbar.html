@@ -1,0 +1,37 @@
+<form data-ui="stack" style="inline-size: 27rem; max-inline-size: 100%">
+  <div data-ui="editor">
+    <div role="group" aria-label="Text formatting" data-part="toolbar">
+      <button type="button" data-format="bold" aria-label="Bold" title="Bold">B</button>
+      <button type="button" data-format="italic" aria-label="Italic" title="Italic">I</button>
+      <button type="button" data-format="undo" aria-label="Undo" title="Undo">↶</button>
+      <button type="button" data-format="redo" aria-label="Redo" title="Redo">↷</button>
+    </div>
+    <div
+      data-part="document"
+      aria-label="Photo caption"
+      role="textbox"
+      aria-multiline="true"
+      contenteditable="true"
+    >
+      <p></p>
+    </div>
+    <textarea name="caption" data-part="value" hidden="" readonly="">
+&lt;p&gt;&lt;strong&gt;Pico&lt;/strong&gt; — Morning above the vineyards.&lt;/p&gt;</textarea>
+  </div>
+  <div data-ui="cluster">
+    <button type="submit" data-ui="button" data-size="sm">Save caption</button>
+    <button type="reset" data-ui="button" data-size="sm" data-variant="ghost">
+      Restore original
+    </button>
+  </div>
+  <p role="status"></p>
+</form>
+<script type="module">
+  const form = document.querySelector('form');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const html = String(new FormData(form).get('caption') ?? '');
+    const text = new DOMParser().parseFromString(html, 'text/html').body.textContent.trim();
+    form.querySelector('[role="status"]').textContent = 'Caption saved · ' + text;
+  });
+</script>

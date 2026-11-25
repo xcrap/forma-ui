@@ -1,0 +1,33 @@
+<div data-ui="command" data-inline="true">
+  <section data-part="palette" aria-label="Find a publishing tool">
+    <div data-part="search">
+      <input
+        type="search"
+        data-ui="input"
+        aria-label="Find a publishing tool"
+        placeholder="Filter publishing tools…"
+      />
+    </div>
+    <div data-part="actions">
+      <div data-command-group="">
+        <strong data-part="group-title">Editorial</strong>
+        <a href="/#/editor" data-command="write">
+          Story editor
+          <small>Write and format an article</small>
+        </a>
+        <a href="/#/kanban" data-command="organize">
+          Production board
+          <small>Move work between stages</small>
+        </a>
+      </div>
+      <div data-command-group="">
+        <strong data-part="group-title">Reporting</strong>
+        <a href="/#/chart" data-command="report">
+          Readership charts
+          <small>Explore publication data</small>
+        </a>
+      </div>
+    </div>
+    <p data-part="empty" hidden="">No matching commands</p>
+  </section>
+</div>

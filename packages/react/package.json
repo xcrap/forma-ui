@@ -1,0 +1,50 @@
+{
+  "name": "@forma-ui/react",
+  "version": "0.1.0",
+  "description": "Typed React components for Forma UI",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./primitives": {
+      "types": "./dist/primitives.d.ts",
+      "default": "./dist/primitives.js"
+    },
+    "./interactions": {
+      "types": "./dist/interactions.d.ts",
+      "default": "./dist/interactions.js"
+    },
+    "./admin": {
+      "types": "./dist/admin.d.ts",
+      "default": "./dist/admin.js"
+    },
+    "./essentials": {
+      "types": "./dist/essentials.d.ts",
+      "default": "./dist/essentials.js"
+    },
+    "./advanced-forms": {
+      "types": "./dist/advanced-forms.d.ts",
+      "default": "./dist/advanced-forms.js"
+    },
+    "./rich": {
+      "types": "./dist/rich.d.ts",
+      "default": "./dist/rich.js"
+    },
+    "./composition": {
+      "types": "./dist/composition.d.ts",
+      "default": "./dist/composition.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "dependencies": {
+    "@forma-ui/core": "0.1.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "sideEffects": false
+}

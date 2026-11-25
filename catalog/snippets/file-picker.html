@@ -1,0 +1,21 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="header">
+    <h3 data-part="title">Cover photographs</h3>
+    <p data-part="description">Review your selection before submitting it.</p>
+  </div>
+  <div data-part="body">
+    <div data-ui="file-picker">
+      <label for="file-picker-example">Story photos</label>
+      <input
+        accept="image/*"
+        multiple=""
+        type="file"
+        id="file-picker-example"
+        aria-describedby="file-picker-example-hint"
+        name="photos"
+      />
+      <small id="file-picker-example-hint">Select one or more image files.</small>
+      <ul data-file-list=""></ul>
+    </div>
+  </div>
+</div>

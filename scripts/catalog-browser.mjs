@@ -1,0 +1,127 @@
+import assert from 'node:assert/strict';
+import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { chromium, expect } from '@playwright/test';
+import { preview } from 'vite';
+
+export const snippets = new URL('../catalog/snippets/', import.meta.url);
+export const variants = new URL('../catalog/variants/', import.meta.url);
+
+async function pairs(directory) {
+  const files = await readdir(directory);
+  const stems = (extension) =>
+    files
+      .filter((file) => file.endsWith(extension))
+      .map((file) => file.slice(0, -extension.length))
+      .sort();
+  assert.deepEqual(
+    stems('.html'),
+    stems('.tsx'),
+    'Missing HTML/React counterpart in ' + directory.pathname,
+  );
+  return stems('.html');
+}
+
+export async function catalogEntries() {
+  const ids = await pairs(snippets);
+  const variantDirs = await readdir(variants);
+  assert.ok(
+    variantDirs.every((id) => ids.includes(id)),
+    'Unknown variant directory',
+  );
+  const entries = await Promise.all(
+    ids.map(async (id) => ({
+      id,
+      variants: variantDirs.includes(id) ? await pairs(new URL(id + '/', variants)) : [],
+    })),
+  );
+  const requested = process.argv.slice(2);
+  assert.ok(
+    requested.every((id) => ids.includes(id)),
+    'Unknown component argument',
+  );
+  return requested.length ? entries.filter(({ id }) => requested.includes(id)) : entries;
+}
+
+export async function withCatalog(run) {
+  // A second check can rebuild dist while an earlier browser still needs its lazy chunks.
+  const build = await mkdtemp(join(tmpdir(), 'forma-catalog-check-'));
+  let server;
+  let browser;
+  try {
+    await cp(new URL('../dist/', import.meta.url), build, { recursive: true });
+    server = await preview({
+      configFile: false,
+      build: { outDir: build },
+      preview: { host: '127.0.0.1', port: 0 },
+    });
+    const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
+    browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+    await run(browser, origin);
+  } finally {
+    await browser?.close();
+    if (server) await new Promise((resolve) => server.httpServer.close(resolve));
+    await rm(build, { recursive: true, force: true });
+  }
+}
+
+export async function visitEntries(browser, origin, entries, visit) {
+  const pending = [...entries];
+  const faults = [];
+  async function worker() {
+    const page = await browser.newPage({
+      viewport: { width: 1366, height: 900 },
+      reducedMotion: 'reduce',
+    });
+    page.setDefaultTimeout(6000);
+    page.on('pageerror', (error) => faults.push(page.url() + ' ' + error.message));
+    page.on('response', (response) => {
+      if (response.status() >= 400) faults.push(response.status() + ' ' + response.url());
+    });
+    try {
+      while (pending.length) {
+        const entry = pending.shift();
+        try {
+          await page.goto(origin + '/#/' + entry.id);
+          await visit(page, entry);
+        } catch (error) {
+          faults.push(entry.id + ': ' + error.message);
+        }
+      }
+    } finally {
+      await page.close();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(4, entries.length) }, worker));
+  assert.deepEqual(faults, [], 'Catalog failures');
+}
+
+export function languageButton(page, language) {
+  return page
+    .getByRole('group', { name: 'Example language' })
+    .getByRole('button', { name: language, exact: true });
+}
+
+export function previewRoot(section, language) {
+  return language === 'HTML'
+    ? section.frameLocator('iframe').locator('[data-preview-content]')
+    : section.locator('.react-example [data-preview-content]');
+}
+
+export async function fitsViewport(page, root) {
+  const overflow = (element) =>
+    Math.max(
+      0,
+      element.ownerDocument.documentElement.scrollWidth -
+        element.ownerDocument.defaultView.innerWidth,
+    );
+  assert.ok((await root.evaluate(overflow)) <= 1, 'Preview overflows its viewport');
+  assert.ok((await page.locator('html').evaluate(overflow)) <= 1, 'Catalog overflows its viewport');
+}
+
+export async function selectLanguage(page, name) {
+  const button = languageButton(page, name);
+  await button.click();
+  await expect(button).toHaveAttribute('aria-pressed', 'true');
+}

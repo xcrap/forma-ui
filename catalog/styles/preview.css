@@ -1,0 +1,59 @@
+/* Identical demo layout around the unmodified public controls in either rendering mode. */
+[data-preview-content] {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin-inline: auto;
+  color: var(--ui-text);
+  font: 400 0.875rem/1.5 var(--ui-font);
+}
+[data-preview-content]:has(
+  > :is(
+    [data-ui='field'],
+    [data-ui='file-picker'],
+    [data-ui='card'][data-layout='panel'],
+    [data-ui='accordion'],
+    [data-ui='date-picker'],
+    [data-ui='datetime-picker'],
+    [data-ui='time-picker'],
+    [data-ui='phone-input'],
+    [data-ui='pillbox'],
+    [data-ui='autocomplete']
+  )
+) {
+  inline-size: min(100%, 25rem);
+}
+/* Settings and choice lists keep a reading measure so a control stays near its label. */
+[data-preview-content]:has(> :is([data-ui='settings-group'], [data-ui='checkbox-group'])),
+[data-preview-content]:has(> [data-ui='settings-row'] small) {
+  inline-size: min(100%, 23rem);
+}
+[data-preview-content]:has(> [data-ui='checkbox-group'][data-layout='cards']) {
+  inline-size: min(100%, 30rem);
+}
+[data-preview-content]:has(
+  > :is([data-ui='kanban'], [data-ui='table-scroll'], [data-ui='navbar'], search)
+) {
+  inline-size: min(100%, 45rem);
+}
+[data-preview-content] > form:not([data-ui]),
+[data-preview-content] > label:not([data-ui]) {
+  display: grid;
+  gap: var(--ui-space-3);
+}
+[data-preview-content] [data-ui='dialog'] :is(p, form) {
+  margin-block: var(--ui-space-4);
+}
+[data-preview-content]:has(> [data-ui='select-menu']) {
+  inline-size: min(100%, 25rem);
+}
+
+/* Give fluid components a realistic host width in both preview engines. */
+[data-preview-content]:has(> [data-ui='composer']) {
+  inline-size: min(100%, var(--ui-composer-width, 31rem));
+}
+[data-preview-content]:has(
+  > :is([data-ui='slider'], [data-ui='file-upload'], [data-ui='radio-group'], [data-ui='tabs'])
+) {
+  inline-size: min(100%, 25rem);
+}

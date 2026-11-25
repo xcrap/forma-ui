@@ -1,0 +1,229 @@
+'use client';
+import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { Button } from '../primitives.js';
+import { useBehavior } from './hooks.js';
+
+export type ComposerProps = Omit<ComponentPropsWithoutRef<'form'>, 'children'> & {
+  label: string;
+  name?: string;
+  placeholder?: string;
+  defaultMessage?: string;
+  maxLength?: number;
+  rows?: number;
+  maxRows?: number;
+  inline?: boolean;
+  variant?: 'default' | 'input';
+  submitKey?: 'enter' | 'mod-enter';
+  hideLabel?: boolean;
+  sendLabel?: string;
+  localReceipt?: string;
+  sendIcon?: ReactNode;
+  clearLabel?: string | false;
+  clearIcon?: ReactNode;
+  header?: ReactNode;
+  footer?: ReactNode;
+  attachments?: {
+    name: string;
+    label: string;
+    accept?: string;
+    multiple?: boolean;
+    icon?: ReactNode;
+  };
+  actions?: ReactNode;
+  actionsLeading?: ReactNode;
+  actionsTrailing?: ReactNode;
+  onSend?: (text: string, formData: FormData, form: HTMLFormElement) => void;
+};
+export function Composer({
+  label,
+  name = 'message',
+  placeholder,
+  defaultMessage,
+  maxLength,
+  rows = 2,
+  maxRows,
+  inline,
+  variant,
+  submitKey = 'mod-enter',
+  hideLabel,
+  sendLabel = 'Send',
+  localReceipt,
+  sendIcon,
+  clearLabel = 'Clear',
+  clearIcon,
+  header,
+  footer,
+  attachments,
+  actions,
+  actionsLeading,
+  actionsTrailing,
+  onSend,
+  ...props
+}: ComposerProps) {
+  const id = useId();
+  const ref = useBehavior<HTMLFormElement>('ui:compose', (event) => {
+    if (!onSend) return;
+    event.preventDefault();
+    onSend(event.detail.text, event.detail.formData, event.target as HTMLFormElement);
+  });
+  return (
+    <form
+      method="post"
+      encType={attachments ? 'multipart/form-data' : undefined}
+      {...props}
+      data-ui="composer"
+      data-inline={inline || undefined}
+      data-variant={variant}
+      data-submit-key={submitKey}
+      ref={ref}
+    >
+      <label htmlFor={id} data-part={hideLabel ? 'sr-label' : 'label'}>
+        {label}
+      </label>
+      {header && <div data-part="header">{header}</div>}
+      {attachments && (
+        <div data-part="attachments" hidden>
+          <span data-part="attachment-names" aria-live="polite" />
+          <button
+            type="button"
+            data-clear-files=""
+            aria-label="Remove attachments"
+            title="Remove attachments"
+          >
+            ×
+          </button>
+        </div>
+      )}
+      <textarea
+        data-part="message"
+        id={id}
+        name={name}
+        rows={inline ? 1 : rows}
+        data-max-rows={maxRows}
+        required
+        defaultValue={defaultMessage}
+        placeholder={placeholder}
+        maxLength={maxLength}
+      />
+      <div data-part="actions">
+        <div data-part="leading">
+          {attachments && (
+            <label data-part="attach" title={attachments.label}>
+              {attachments.icon ?? <span data-ui="icon" data-icon="paperclip" aria-hidden="true" />}
+              <input
+                type="file"
+                data-attachments=""
+                name={attachments.name}
+                aria-label={attachments.label}
+                accept={attachments.accept}
+                multiple={attachments.multiple}
+              />
+            </label>
+          )}
+          {actionsLeading}
+          {actions}
+        </div>
+        <div data-part="trailing">
+          {actionsTrailing}
+          {clearLabel && (
+            <Button
+              size="sm"
+              variant="ghost"
+              type="reset"
+              aria-label={clearIcon ? clearLabel : undefined}
+              title={clearIcon ? clearLabel : undefined}
+              data-part={clearIcon ? 'icon-action' : undefined}
+            >
+              {clearIcon ?? clearLabel}
+            </Button>
+          )}
+          <Button
+            size="sm"
+            type="submit"
+            aria-label={sendIcon ? sendLabel : undefined}
+            title={sendIcon ? sendLabel : undefined}
+            data-part={sendIcon ? 'icon-send' : undefined}
+          >
+            {sendIcon ?? sendLabel}
+          </Button>
+        </div>
+      </div>
+      {footer && <div data-part="footer">{footer}</div>}
+      {localReceipt && <output data-part="receipt" data-label={localReceipt} aria-live="polite" />}
+    </form>
+  );
+}
+const formats = [
+  ['bold', 'Bold', 'B'],
+  ['italic', 'Italic', 'I'],
+  ['code', 'Inline code', '</>'],
+  ['heading', 'H2 – Heading level 2', 'H2'],
+  ['paragraph', 'Paragraph', '¶'],
+  ['list', 'Bullet list', '• List'],
+  ['ordered', '1. List – Numbered list', '1. List'],
+  ['quote', 'Block quote', '❝'],
+  ['lift', 'Outdent', 'Outdent'],
+  ['undo', 'Undo', '↶'],
+  ['redo', 'Redo', '↷'],
+] as const;
+export type EditorFormat = (typeof formats)[number][0];
+export type EditorProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
+  label: string;
+  name?: string;
+  defaultText?: string;
+  defaultHTML?: string;
+  markdown?: boolean;
+  wordCount?: boolean;
+  tools?: readonly EditorFormat[];
+  onContentChange?: (html: string) => void;
+};
+export function Editor({
+  label,
+  name,
+  defaultText = '',
+  defaultHTML,
+  markdown,
+  wordCount,
+  tools = ['bold', 'italic', 'heading', 'list', 'undo', 'redo'],
+  onContentChange,
+  ...props
+}: EditorProps) {
+  const [initial] = useState(() => ({ text: defaultText, html: defaultHTML }));
+  const root = useBehavior<HTMLDivElement>('ui:editor-change', (e) =>
+    onContentChange?.(e.detail.html),
+  );
+  return (
+    <div ref={root} {...props} data-ui="editor" data-markdown={markdown || undefined}>
+      <div role="group" aria-label="Text formatting" data-part="toolbar">
+        {tools.map((tool) => {
+          const spec = formats.find(([id]) => id === tool)!;
+          return (
+            <button
+              type="button"
+              key={tool}
+              data-format={tool}
+              aria-label={spec[1]}
+              title={spec[1]}
+            >
+              {spec[2]}
+            </button>
+          );
+        })}
+      </div>
+      <div
+        data-part="document"
+        aria-label={label}
+        role="textbox"
+        aria-multiline="true"
+        contentEditable
+        suppressContentEditableWarning
+      >
+        <p>{initial.text}</p>
+      </div>
+      {wordCount && <small data-part="word-count" />}
+      {(name || initial.html != null) && (
+        <textarea name={name} data-part="value" defaultValue={initial.html} hidden readOnly />
+      )}
+    </div>
+  );
+}

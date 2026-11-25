@@ -1,0 +1,171 @@
+# Forma UI
+
+**Pre-alpha prototype.** This is the first experimental version of Forma UI. Use it to try components and give feedback. The HTML markup, `data-*` attributes, CSS variables and React APIs may all change before the first alpha release.
+
+Forma UI provides **53 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **224 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
+
+## Run the catalog
+
+Use Node.js 22.18 or later and npm.
+
+```sh
+npm ci
+npm run dev
+```
+
+Open the local URL printed by Vite. The [standalone editorial desk](examples/html/index.html) runs at `/examples/html/` and combines story filters, media selection, draft creation and status feedback.
+
+```sh
+npm run build
+npm run preview
+```
+
+The build produces a static catalog in `dist/` and a browser-ready HTML distribution in `dist/forma/`.
+
+## Start with plain HTML
+
+Copy the core styles, modules and assets into a public directory. Preserve their relative paths so fonts and optional modules resolve correctly. [Core package](packages/core)
+
+```sh
+mkdir -p /path/to/site/public/forma
+cp -R packages/core/styles packages/core/src packages/core/admin /path/to/site/public/forma/
+```
+
+Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to attach interactive behaviors. Buttons, fields, checkboxes and other native controls can use the stylesheet alone.
+
+```html
+<link rel="stylesheet" href="/forma/styles/index.css" />
+
+<button type="button" data-ui="button" data-dialog-open="review">Review article</button>
+
+<dialog id="review" data-ui="dialog" aria-labelledby="review-title">
+  <h2 id="review-title">Review article</h2>
+  <p>Your draft is ready for review.</p>
+  <button type="button" data-ui="button" data-dialog-close>Done</button>
+</dialog>
+
+<script type="module">
+  import { enhance } from '/forma/src/index.js';
+  enhance();
+</script>
+```
+
+Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. Bundled JavaScript projects can import `enhance` from `@forma-ui/core` and `@forma-ui/core/styles.css` from their application entry.
+
+The rich text editor loads its bundled ProseMirror engine through a dynamic import when an editor is enhanced. Other component pages can use the same core entry without downloading the editor engine. The distribution includes the engine and its third-party notices alongside the [editor module](packages/core/src/rich/editor.js).
+
+## Add the React components
+
+Build and pack both local workspaces to use Forma in another application.
+
+```sh
+npm run build:library
+mkdir -p /tmp/forma-packages
+npm pack --workspace @forma-ui/core --workspace @forma-ui/react --pack-destination /tmp/forma-packages
+```
+
+In the consuming React 19 project, install the matching tarballs together.
+
+```sh
+npm install /tmp/forma-packages/forma-ui-core-0.1.0.tgz /tmp/forma-packages/forma-ui-react-0.1.0.tgz
+```
+
+Import the shared CSS once. Interactive wrappers attach their own behaviors.
+
+```tsx
+import '@forma-ui/core/styles.css';
+import { Dialog, DialogClose } from '@forma-ui/react';
+
+export function ArticleReview() {
+  return (
+    <Dialog trigger="Review article" title="Review article">
+      <p>Your draft is ready for review.</p>
+      <DialogClose>Done</DialogClose>
+    </Dialog>
+  );
+}
+```
+
+The root entry exports all public components and types. These family entry points are also available.
+
+| React import                     | Examples                                                              |
+| -------------------------------- | --------------------------------------------------------------------- |
+| `@forma-ui/react/primitives`     | Button, CheckboxGroup, Input, Table                                   |
+| `@forma-ui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                        |
+| `@forma-ui/react/essentials`     | Brand, Icon, Navbar, Pagination, RadioGroup, Slider, Toggle           |
+| `@forma-ui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu |
+| `@forma-ui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Kanban                       |
+| `@forma-ui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                      |
+| `@forma-ui/react/admin`          | FilePicker, FilterBar                                                 |
+
+## Catalog
+
+| Area         | Component families                                                                                                                                                                                                         |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Actions      | Button, Command palette, Context menu, Dropdown, Toggle                                                                                                                                                                    |
+| Feedback     | Badge, Callout, Dialog, Progress, Skeleton, Toast, Tooltip                                                                                                                                                                 |
+| Forms        | Autocomplete, Calendar, Checkbox, Color picker, Composer, Date picker, Datetime picker, Field, File upload, Input, OTP input, Phone input, Pillbox, Radio, Rich text editor, Select, Slider, Switch, Textarea, Time picker |
+| Navigation   | Brand, Breadcrumbs, Carousel, Navbar, Pagination, Tabs                                                                                                                                                                     |
+| Data display | Avatar, Chart, Flag, Icon, Item, Kanban, Profile, Table, Timeline                                                                                                                                                          |
+| Layout       | Accordion, Card, Heading, Popover, Separator, Text                                                                                                                                                                         |
+
+**Admin patterns.** Filter bar submits named controls as a GET form. File picker presents the selected filenames and sizes before submission. Connect them to your search and upload endpoints. The editorial desk demonstrates both patterns with browser-local data.
+
+## Customize the theme
+
+Open **Design tokens** in the catalog to edit the global corner radius, spacing unit, control height and accent alongside a live form. The **Theme** button opens those same controls from every page. Changes apply to both example formats and the editorial desk, persist in the browser, and can be exported with **Copy CSS**.
+
+Load application overrides after the core stylesheet. Set `data-theme="light"` or `data-theme="dark"` on the document or a subtree. Shape and spacing tokens cascade into component groups, dialogs, table cells, fields and buttons.
+
+```css
+:root {
+  --ui-radius: 0.625rem;
+  --ui-space-unit: 0.3125rem;
+  --ui-control-height: 2.75rem;
+}
+
+:root,
+[data-theme='light'] {
+  --ui-accent: #17674d;
+  --ui-on-accent: #fff;
+  --ui-accent-soft: #e3eee6;
+  --ui-focus: #167350;
+}
+
+[data-theme='dark'] {
+  --ui-accent: #8bcfad;
+  --ui-on-accent: #123524;
+  --ui-accent-soft: #293f31;
+  --ui-focus: #9cddb9;
+}
+```
+
+`--ui-radius` drives the small and large corner scales. `--ui-space-unit` sets the spacing scale used by padding and gaps. `--ui-control-height` sets the base height for controls and their compact and large variants. Override `--ui-motion-duration` and `--ui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `ui.tokens` layer and component styles in `ui.components`. [Token definitions](packages/core/styles/tokens.css)
+
+The shared stylesheet loads a self-hosted Latin variable DM Sans font. Its WOFF2 and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. The catalog also bundles Instrument Serif for its own typography.
+
+For component-specific changes, target public markup such as `[data-ui='button'][data-variant='secondary']`. Sizes use `data-size`. Interactive state uses native and ARIA attributes such as `disabled`, `checked`, `open`, `aria-pressed` and `aria-selected`.
+
+## Author a component or example
+
+1. Pick semantic elements and a `data-ui` name. Put reusable styles under [core styles](packages/core/styles) in `@layer ui.components`. For an interactive component, add its setup function to the appropriate [core behavior registry](packages/core/src/index.js) and return a disposer.
+2. Add a typed wrapper to the matching [React family](packages/react/src). Use the shared styles and behaviors, then export it from the family entry point.
+3. Register the family and its public API. New families use a [ComponentDoc](catalog/families/types.ts) in [the family definitions](catalog/families), which the [catalog registry](catalog/registry.ts) combines. Original entries keep their API rows in [reference.ts](catalog/reference.ts).
+4. Add the default pair as `catalog/snippets/<id>.html` and `catalog/snippets/<id>.tsx`. Each TSX example exports a default component and imports the public package.
+5. Add each alternative as `catalog/variants/<id>/<descriptive-slug>.html` and the matching `.tsx`. The page index discovers each pair and uses the slug for a shareable link. The preview and copyable source use the same files. See [the Checkbox examples](catalog/variants/checkbox) or [the Slider examples](catalog/variants/slider).
+
+6. Define the playground’s choices and render function in [the matching playground family](catalog/playground). Return public components or native elements. Both previews and both code samples derive from that configuration.
+
+## Verify
+
+```sh
+npx playwright install chromium
+npm run check:packages
+npm run check:catalog
+npm run check:theme
+npm run check:playgrounds
+npm run check:advanced-forms
+npm run check:a11y
+```
+
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.

@@ -1,0 +1,24 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="body">
+    <div data-ui="cluster" data-align="between">
+      <div>
+        <h3 data-part="title">Editorial desk</h3>
+        <p data-part="description">Browse stories by publication status.</p>
+      </div>
+      <div data-ui="dropdown">
+        <button
+          popovertarget="dropdown-example"
+          type="button"
+          data-ui="button"
+          data-variant="secondary"
+        >
+          Browse articles
+        </button>
+        <div id="dropdown-example" popover="auto" data-part="panel">
+          <a href="/examples/html/?status=published">Published stories</a>
+          <a href="/examples/html/?status=draft">Draft stories</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

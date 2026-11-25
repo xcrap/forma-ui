@@ -1,0 +1,19 @@
+<div id="publishing-actions" data-ui="stack">
+  <div role="group" aria-label="Publishing actions" data-ui="cluster">
+    <button type="button" data-ui="button" data-result="Draft saved">Save draft</button>
+    <button type="button" data-ui="button" data-variant="secondary" data-result="Changes discarded">
+      Discard changes
+    </button>
+    <button type="button" data-ui="button" data-variant="ghost" data-result="Preview ready">
+      Preview
+    </button>
+  </div>
+  <p role="status" data-part="description">Choose an action to see its result.</p>
+</div>
+<script type="module">
+  const actions = document.getElementById('publishing-actions');
+  actions.addEventListener('click', (event) => {
+    const button = event.target.closest('button[data-result]');
+    if (button) actions.querySelector('[role="status"]').textContent = button.dataset.result;
+  });
+</script>

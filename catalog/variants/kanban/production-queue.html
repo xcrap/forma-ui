@@ -1,0 +1,81 @@
+<div role="region" aria-label="Print production queue" data-ui="kanban">
+  <div data-part="lanes">
+    <section data-lane="prep">
+      <header>
+        <h3>Prepress</h3>
+        <span data-part="count">1</span>
+      </header>
+      <div data-part="cards">
+        <article data-card="cover" draggable="true">
+          <strong data-part="title">Linen cover</strong>
+          <small><span data-ui="badge" data-variant="warning">Plate check</span></small>
+          <div data-part="moves">
+            <button
+              type="button"
+              aria-label="Move Linen cover to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button type="button" aria-label="Move Linen cover to next stage" data-move="next">
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section data-lane="press">
+      <header>
+        <h3>At press</h3>
+        <span data-part="count">1</span>
+      </header>
+      <div data-part="cards">
+        <article data-card="plates" draggable="true">
+          <strong data-part="title">Landscape plates</strong>
+          <small>32 pages · Colour</small>
+          <div data-part="moves">
+            <button
+              type="button"
+              aria-label="Move Landscape plates to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button type="button" aria-label="Move Landscape plates to next stage" data-move="next">
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+    <section data-lane="bind">
+      <header>
+        <h3>Binding</h3>
+        <span data-part="count">1</span>
+      </header>
+      <div data-part="cards">
+        <article data-card="credits" draggable="true">
+          <strong data-part="title">Contributor index</strong>
+          <small>4 pages · Black</small>
+          <div data-part="moves">
+            <button
+              type="button"
+              aria-label="Move Contributor index to previous stage"
+              data-move="previous"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              aria-label="Move Contributor index to next stage"
+              data-move="next"
+            >
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+    </section>
+  </div>
+  <span role="status" data-part="announcement"></span>
+</div>

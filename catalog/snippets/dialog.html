@@ -1,0 +1,35 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="body">
+    <div data-ui="cluster" data-align="between">
+      <div>
+        <h3 data-part="title">Publication checklist</h3>
+        <p data-part="description">Review the final checks for this story.</p>
+      </div>
+      <div data-ui="dialog-group">
+        <button
+          data-dialog-open="dialog-example"
+          type="button"
+          data-ui="button"
+          data-variant="secondary"
+        >
+          View checklist
+        </button>
+        <dialog id="dialog-example" data-ui="dialog" aria-labelledby="dialog-example-title">
+          <h1 id="dialog-example-title">Before publishing</h1>
+          <p>Confirm the headline, image credit and local publication time.</p>
+          <button data-dialog-close="" type="button" data-ui="button">Done</button>
+          <button
+            data-part="dismiss"
+            aria-label="Close dialog"
+            data-dialog-close=""
+            type="button"
+            data-ui="button"
+            data-variant="ghost"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </dialog>
+      </div>
+    </div>
+  </div>
+</div>

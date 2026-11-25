@@ -1,0 +1,294 @@
+@layer ui.components {
+  [data-ui='input'][data-size='sm'] {
+    min-block-size: var(--ui-control-sm);
+    padding-block: var(--ui-space-1);
+    font-size: 0.8125rem;
+  }
+  [data-ui='input'][data-size='lg'] {
+    min-block-size: var(--ui-control-lg);
+    font-size: 1rem;
+  }
+  [data-ui='badge'][data-appearance='solid'] {
+    color: var(--ui-surface);
+    background: var(--badge-fg);
+    border-color: var(--badge-fg);
+  }
+  [data-ui='badge'][data-size='sm'] {
+    font-size: 0.675rem;
+    padding: 0.1em 0.5em;
+  }
+  [data-ui='badge'][data-size='lg'] {
+    font-size: 0.86rem;
+    padding: 0.24em 0.68em;
+  }
+  [data-ui='avatar'][data-shape='rounded'] {
+    border-radius: var(--ui-radius);
+  }
+  [data-ui='avatar'][data-shape='square'] {
+    border-radius: 0;
+  }
+  [data-ui='checkbox-group'][data-layout='cards'],
+  [data-ui='checkbox-group'][data-layout='pills'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-2);
+  }
+  [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
+    > [data-part='option'] {
+    border: 1px solid var(--ui-control-border);
+    background: var(--ui-field);
+    box-shadow: var(--ui-shadow-field);
+    transition:
+      border-color var(--ui-motion-duration) var(--ui-ease),
+      background-color var(--ui-motion-duration) var(--ui-ease),
+      color var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='checkbox-group'][data-layout='cards'] > [data-part='option'] {
+    flex: 1 1 9rem;
+    align-content: start;
+    padding: var(--ui-space-3) var(--ui-space-4);
+    border-radius: var(--ui-radius);
+  }
+  [data-ui='checkbox-group'][data-layout='cards'] [data-part='label'] {
+    font-weight: 550;
+  }
+  /* A pill is the whole target. The native checkbox covers it and a tick slides in. */
+  [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option'] {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-block-size: var(--ui-control-sm);
+    padding: var(--ui-space-1) var(--ui-space-3);
+    border-radius: 100vmax;
+  }
+  [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option'] > [data-ui='checkbox'] {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    border-radius: inherit;
+    opacity: 0;
+  }
+  [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']::before {
+    content: '';
+    flex: none;
+    inline-size: 0;
+    block-size: 0.875rem;
+    margin-inline-end: 0;
+    background: currentColor;
+    mask: var(--ui-check-mask) center / 0.875rem no-repeat;
+    opacity: 0;
+    transition:
+      inline-size var(--ui-motion-duration) var(--ui-ease),
+      margin var(--ui-motion-duration) var(--ui-ease),
+      opacity var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:checked)::before {
+    inline-size: 0.875rem;
+    margin-inline-end: var(--ui-space-1);
+    opacity: 1;
+  }
+  [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:focus-visible) {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+  [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
+    > label:has(:checked) {
+    border-color: color-mix(in srgb, var(--ui-accent) 55%, var(--ui-control-border));
+    background: var(--ui-accent-soft);
+  }
+  [data-ui='checkbox-group'][data-layout='pills'] > label:has(:checked) {
+    color: var(--ui-accent);
+  }
+  [data-ui='checkbox-group'][data-layout='pills'] > label:has(:disabled) {
+    opacity: 0.55;
+  }
+  @media (hover: hover) {
+    [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
+      > label:has(:enabled):not(:has(:checked)):hover {
+      border-color: var(--ui-control-edge);
+    }
+  }
+  @media (forced-colors: active) {
+    [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']::before {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
+      > label:has(:checked) {
+      border-color: Highlight;
+    }
+  }
+  [data-ui='settings-row'][data-position='leading'] {
+    justify-content: start;
+    gap: var(--ui-space-3);
+  }
+  [data-ui='settings-row'][data-position='leading']
+    > :where([data-ui='switch'], [data-ui='checkbox']) {
+    order: -1;
+  }
+  [data-ui='tabs'][data-size='sm'] > [role='tablist'] {
+    padding: calc(var(--ui-space-unit) * 0.75);
+  }
+  [data-ui='tabs'][data-size='sm'] > [role='tablist'] > [role='tab'] {
+    min-block-size: calc(var(--ui-control-sm) - var(--ui-space-unit) * 1.5);
+    padding-inline: calc(var(--ui-space-unit) * 2.5);
+    font-size: 0.8125rem;
+  }
+  [data-ui='tabs']:is([data-appearance='underline'], [data-appearance='pills']) > [role='tablist'] {
+    padding: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  /* Underline tabs run the width of their container on a hairline the indicator sits on. */
+  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'] {
+    inline-size: auto;
+    gap: var(--ui-space-3);
+    box-shadow: inset 0 -1px 0 var(--ui-border);
+  }
+  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'] > [role='tab'] {
+    min-block-size: var(--ui-control-height);
+    padding-inline: var(--ui-space-2);
+  }
+  [data-ui='tabs'][data-appearance='underline'][data-size='sm'] > [role='tablist'] > [role='tab'] {
+    min-block-size: var(--ui-control-sm);
+    padding-inline: var(--ui-space-1);
+  }
+  [data-ui='tabs'][data-appearance='underline']
+    > [role='tablist']:not([data-indicator])
+    > [aria-selected='true'] {
+    border-radius: 0;
+    background-color: transparent;
+    box-shadow: inset 0 -2px 0 var(--ui-accent);
+  }
+  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'][data-indicator]::before {
+    top: calc(var(--ui-tab-height) - 2px);
+    height: 2px;
+    border-radius: 0;
+    box-shadow: none;
+    background: var(--ui-accent);
+  }
+  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'][aria-orientation='vertical'] {
+    inline-size: fit-content;
+    gap: var(--ui-space-half);
+    box-shadow: inset 1px 0 0 var(--ui-border);
+  }
+  [data-ui='tabs'][data-appearance='underline']
+    > [role='tablist'][aria-orientation='vertical']:dir(rtl) {
+    box-shadow: inset -1px 0 0 var(--ui-border);
+  }
+  [data-ui='tabs'][data-appearance='underline']
+    > [role='tablist'][aria-orientation='vertical']
+    > [role='tab'] {
+    min-block-size: var(--ui-control-sm);
+    padding-inline: var(--ui-space-4) var(--ui-space-3);
+  }
+  [data-ui='tabs'][data-appearance='underline']
+    > [role='tablist'][aria-orientation='vertical']:not([data-indicator])
+    > [aria-selected='true'] {
+    box-shadow: inset 2px 0 0 var(--ui-accent);
+  }
+  [data-ui='tabs'][data-appearance='underline']
+    > [role='tablist'][aria-orientation='vertical'][data-indicator]::before {
+    top: 0;
+    height: var(--ui-tab-height);
+    width: 2px;
+  }
+  [data-ui='tabs'][data-appearance='underline']
+    > [role='tablist'][aria-orientation='vertical'][data-indicator]:dir(rtl)::before {
+    left: calc(var(--ui-tab-width) - 2px);
+  }
+  /* Pills carry the accent tint so a themed interface shows its color in navigation. */
+  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'] {
+    gap: var(--ui-space-1);
+  }
+  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'] > [role='tab'] {
+    border-radius: 100vmax;
+  }
+  [data-ui='tabs'][data-appearance='pills']
+    > [role='tablist']:not([data-indicator])
+    > [aria-selected='true'],
+  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'][data-indicator]::before {
+    border-radius: 100vmax;
+    background-color: var(--ui-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 10%, transparent);
+  }
+  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'] > [aria-selected='true'] {
+    color: var(--ui-accent);
+  }
+  @media (hover: hover) {
+    [data-ui='tabs'][data-appearance='pills']
+      > [role='tablist']
+      > [role='tab']:enabled:hover:not([aria-selected='true']) {
+      background-color: color-mix(in srgb, var(--ui-text) 5%, transparent);
+    }
+  }
+  [data-ui='dialog'][data-layout='sheet'] {
+    margin: 0;
+    margin-inline-start: auto;
+    inset-block: 0;
+    inset-inline-end: 0;
+    max-block-size: 100dvh;
+    block-size: 100dvh;
+    max-inline-size: min(90vw, 28rem);
+    border-radius: 0;
+  }
+  [data-ui='progress'][data-tone='success'] {
+    --ui-accent: var(--ui-success);
+  }
+  [data-ui='progress'][data-tone='warning'] {
+    --ui-accent: var(--ui-warning);
+  }
+  [data-ui='accordion'][data-indicator-position='leading'] > details > summary {
+    justify-content: flex-end;
+    flex-direction: row-reverse;
+    gap: var(--ui-space-2);
+  }
+  [data-ui='field'][data-layout='inline'] {
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--ui-space-2) var(--ui-space-3);
+  }
+  [data-ui='field'][data-layout='inline'] small {
+    grid-column: 2;
+  }
+  [data-ui='textarea'][data-resize='fixed'] {
+    resize: none;
+  }
+  [data-ui='table'][data-density='compact'] :is(th, td) {
+    padding-block: var(--ui-space-1);
+  }
+  [data-ui='table'][data-appearance='striped'] tbody tr:nth-child(even) {
+    background: var(--ui-bg);
+  }
+  [data-ui='separator'][data-stroke='dashed'] {
+    border-style: dashed;
+    border-width: 1px 0 0;
+  }
+  [data-ui='separator'][data-stroke='dashed'][aria-orientation='vertical'] {
+    border-width: 0;
+    border-inline-start: 1px dashed var(--ui-border);
+  }
+  [data-ui='toast'][data-tone] {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+  [data-ui='toast'][data-tone='success'] {
+    color: var(--ui-success);
+    background: var(--ui-success-soft);
+    border: 1px solid color-mix(in srgb, var(--ui-success) 30%, transparent);
+  }
+  [data-ui='toast'][data-tone='warning'] {
+    color: var(--ui-warning);
+    background: var(--ui-warning-soft);
+    border: 1px solid color-mix(in srgb, var(--ui-warning) 30%, transparent);
+  }
+}
+@layer ui.components {
+  [data-ui='separator']:not([aria-orientation='vertical']) {
+    inline-size: 100%;
+    margin-inline: 0;
+  }
+}

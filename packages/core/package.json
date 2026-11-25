@@ -1,0 +1,30 @@
+{
+  "name": "@forma-ui/core",
+  "version": "0.1.0",
+  "description": "Forma UI styles and native HTML behaviors",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "default": "./src/index.js"
+    },
+    "./file-picker": {
+      "types": "./admin/file-picker.d.ts",
+      "default": "./admin/file-picker.js"
+    },
+    "./styles.css": "./styles/index.css",
+    "./styles/*": "./styles/*",
+    "./theme": {
+      "types": "./src/theme.d.ts",
+      "default": "./src/theme.js"
+    }
+  },
+  "files": [
+    "src",
+    "admin",
+    "styles"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ]
+}

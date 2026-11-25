@@ -1,0 +1,42 @@
+<div data-ui="command" data-shortcut="/">
+  <button
+    aria-haspopup="dialog"
+    aria-controls="command-0"
+    data-command-open=""
+    type="button"
+    data-ui="button"
+    data-variant="secondary"
+  >
+    Find a component
+  </button>
+  <dialog id="command-0" aria-label="Find a component" data-ui="dialog">
+    <div data-part="search">
+      <input
+        type="search"
+        data-ui="input"
+        aria-label="Find a component"
+        placeholder="Find a command…"
+      />
+      <button
+        data-command-close=""
+        aria-label="Esc – Close commands"
+        type="button"
+        data-ui="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        Esc
+      </button>
+    </div>
+    <div data-part="actions">
+      <a data-command="chart" data-keywords="report data" href="/#/chart">
+        Read chart documentation
+      </a>
+      <a data-command="editor" data-keywords="write copy" href="/#/editor">Open rich text editor</a>
+      <a data-command="kanban" data-keywords="kanban tasks" href="/#/kanban">
+        Explore the editorial board
+      </a>
+    </div>
+    <p data-part="empty" hidden="">No matching commands</p>
+  </dialog>
+</div>

@@ -1,0 +1,22 @@
+<div data-ui="field">
+  <div data-ui="cluster" data-align="between">
+    <label for="textarea-example">Cover caption</label>
+    <small id="textarea-example-count" data-part="hint">52/180</small>
+  </div>
+  <textarea
+    id="textarea-example"
+    name="caption"
+    rows="3"
+    maxlength="180"
+    aria-describedby="textarea-example-count"
+    data-ui="textarea"
+  >
+Dry-stone walls shelter the vines from the Atlantic.</textarea>
+</div>
+<script type="module">
+  const caption = document.getElementById('textarea-example');
+  const count = document.getElementById('textarea-example-count');
+  caption.addEventListener('input', () => {
+    count.textContent = caption.value.length + '/' + caption.maxLength;
+  });
+</script>

@@ -1,0 +1,67 @@
+<div data-ui="tabs">
+  <div role="tablist" aria-label="Workspace settings" aria-orientation="vertical">
+    <button
+      type="button"
+      role="tab"
+      id="tabs-variant-tab-0"
+      aria-controls="tabs-variant-panel-0"
+      aria-selected="true"
+      tabindex="0"
+      data-value="general"
+    >
+      General
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tabs-variant-tab-1"
+      aria-controls="tabs-variant-panel-1"
+      aria-selected="false"
+      tabindex="-1"
+      data-value="team"
+    >
+      Team
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="tabs-variant-tab-2"
+      aria-controls="tabs-variant-panel-2"
+      aria-selected="false"
+      tabindex="-1"
+      data-value="alerts"
+    >
+      Alerts
+    </button>
+  </div>
+  <div role="tabpanel" id="tabs-variant-panel-0" aria-labelledby="tabs-variant-tab-0" tabindex="0">
+    <div>
+      <strong>General settings</strong>
+      <p data-part="description">Journal name and home page.</p>
+    </div>
+  </div>
+  <div
+    role="tabpanel"
+    id="tabs-variant-panel-1"
+    aria-labelledby="tabs-variant-tab-1"
+    tabindex="0"
+    hidden=""
+  >
+    <div>
+      <strong>Editorial team</strong>
+      <p data-part="description">Three contributors have access.</p>
+    </div>
+  </div>
+  <div
+    role="tabpanel"
+    id="tabs-variant-panel-2"
+    aria-labelledby="tabs-variant-tab-2"
+    tabindex="0"
+    hidden=""
+  >
+    <div>
+      <strong>Notifications</strong>
+      <p data-part="description">Review requests are enabled.</p>
+    </div>
+  </div>
+</div>

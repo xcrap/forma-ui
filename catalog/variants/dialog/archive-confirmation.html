@@ -1,0 +1,33 @@
+<div data-ui="dialog-group">
+  <button data-dialog-open="_sample-R_0_" type="button" data-ui="button" data-variant="danger">
+    Archive issue
+  </button>
+  <dialog id="_sample-R_0_" data-ui="dialog" aria-labelledby="_sample-R_0_-title">
+    <h1 id="_sample-R_0_-title">Archive this issue?</h1>
+    <p>Archived issues are removed from the active list.</p>
+    <div data-ui="cluster" data-align="end">
+      <button data-dialog-close="" type="button" data-ui="button" data-variant="secondary">
+        Cancel
+      </button>
+      <button
+        value="confirm"
+        data-dialog-close=""
+        type="button"
+        data-ui="button"
+        data-variant="danger"
+      >
+        Archive
+      </button>
+    </div>
+    <button
+      data-part="dismiss"
+      aria-label="Close dialog"
+      data-dialog-close=""
+      type="button"
+      data-ui="button"
+      data-variant="ghost"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+  </dialog>
+</div>

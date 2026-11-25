@@ -1,0 +1,364 @@
+import {
+  GalleryHorizontal,
+  ChartNoAxesCombined,
+  Command,
+  MousePointer2,
+  Send,
+  TextCursorInput,
+  Columns3,
+  PanelsTopLeft,
+  MessageSquare,
+} from 'lucide-react';
+import type { ComponentDoc } from './types';
+
+export const rich = [
+  {
+    id: 'carousel',
+    name: 'Carousel',
+    category: 'Navigation',
+    icon: GalleryHorizontal,
+    description: 'Browse a finite collection with touch, keyboard or previous and next controls.',
+    api: [
+      {
+        html: '[data-ui="carousel"]',
+        react: '<Carousel label slides />',
+        detail: 'A labelled region containing slides with stable IDs and arbitrary content.',
+      },
+      {
+        html: '[data-part="track"]',
+        react: 'slides[].content',
+        detail: 'The scroll-snap track supports touch and keyboard navigation without a script.',
+      },
+      {
+        html: '[data-step="previous|next"]',
+        react: 'Previous / next controls',
+        detail:
+          'Step between slides and read the current position. Add data-slide-to with a zero-based index for direct navigation.',
+      },
+      {
+        html: 'data-layout="single|peek"',
+        react: 'layout',
+        detail: 'Fill the track with one slide or leave the following card in view.',
+      },
+      {
+        html: '[data-slide-to]',
+        react: 'indicators',
+        detail:
+          'Add numbered buttons. Each button jumps to a slide and exposes the current selection.',
+      },
+    ],
+  },
+  {
+    id: 'chart',
+    name: 'Chart',
+    category: 'Data display',
+    icon: ChartNoAxesCombined,
+    description:
+      'Compare series with bars, lines or filled areas and explore their values in a table.',
+    api: [
+      {
+        html: 'figure[data-ui="chart"]',
+        react: '<Chart title data />',
+        detail:
+          'Each table row supplies a text label and a numeric value. Negative values share a zero baseline.',
+      },
+      {
+        html: 'data-variant="line|bar|area"',
+        react: 'variant',
+        detail: 'Use bars for discrete comparisons, or lines and filled areas for trends.',
+      },
+      {
+        html: 'figcaption, th[scope]',
+        react: 'labelHeading, valueHeading',
+        detail: 'Name the series and columns. The plot follows live edits to its source table.',
+      },
+      {
+        html: 'thead th[scope="col"]',
+        react: 'series, data[].values',
+        detail:
+          'Give each series a heading and each row a value for every series. The table, SVG plot and legend share the same source.',
+      },
+      {
+        html: '[data-part="legend"]',
+        react: 'series',
+        detail:
+          'Display the series names and their plot colors alongside grouped bars, lines or areas.',
+      },
+    ],
+  },
+  {
+    id: 'command',
+    name: 'Command palette',
+    category: 'Actions',
+    icon: Command,
+    description: 'Find an action by name or keyword in a dialog or an inline search panel.',
+    api: [
+      {
+        html: '[data-ui="command"]',
+        react: '<CommandPalette label trigger items />',
+        detail: 'The button opens a native dialog and focuses its search field.',
+      },
+      {
+        html: '[data-command], data-keywords',
+        react: 'items[], onSelect(value)',
+        detail:
+          'Use buttons for callbacks or links for navigation. Arrow keys move among matches and Enter activates a result.',
+      },
+      {
+        html: 'data-shortcut="/"',
+        react: 'shortcut="/"',
+        detail:
+          'An optional Control or Command shortcut opens or closes this instance. Use unique shortcuts on a page.',
+      },
+      {
+        html: 'data-inline',
+        react: 'inline',
+        detail:
+          'Display the search and results directly on the page. The dialog presentation opens from a button or shortcut.',
+      },
+      {
+        html: '[data-command-group]',
+        react: 'items[].group, items[].description',
+        detail:
+          'Organize related results under headings and add a second line of context. Empty groups disappear as the query changes.',
+      },
+    ],
+  },
+  {
+    id: 'context',
+    name: 'Context menu',
+    category: 'Actions',
+    icon: MousePointer2,
+    description: 'Reveal actions for a specific item by right-clicking or opening its menu button.',
+    api: [
+      {
+        html: '[data-ui="context"]',
+        react: '<ContextMenu label trigger items />',
+        detail:
+          'The trigger supports touch, Enter, arrow down and Shift+F10. Right-click anywhere in the region.',
+      },
+      {
+        html: '[role="menuitem"][data-value]',
+        react: 'items[], onSelect(value)',
+        detail:
+          'Items can navigate or emit ui:context-select. Arrow keys, Home and End move focus.',
+      },
+      {
+        html: '[role="menuitemcheckbox"]',
+        react: 'items[].kind = "checkbox"',
+        detail: 'Toggle independent settings. Each item exposes its selection with aria-checked.',
+      },
+      {
+        html: '[role="menuitemradio"]',
+        react: 'items[].kind = "radio"',
+        detail: 'Choose one setting from an exclusive group, such as a record list’s sort order.',
+      },
+    ],
+  },
+  {
+    id: 'composer',
+    name: 'Composer',
+    category: 'Forms',
+    icon: Send,
+    description: 'Write and submit a message with a compact form and keyboard shortcut.',
+    api: [
+      {
+        html: 'form[data-ui="composer"]',
+        react: '<Composer label name />',
+        detail: 'A named textarea participates in regular form submission and native validation.',
+      },
+      {
+        html: 'ui:compose',
+        react: 'onSend(text, formData)',
+        detail:
+          'Handle a draft locally or submit it to a server. Prevent the native event to handle submission in application code.',
+      },
+      {
+        html: 'button[type="submit|reset"]',
+        react: 'sendLabel, clearLabel, actions',
+        detail: 'Control/Command+Enter submits. Reset brings back the initial message.',
+      },
+      {
+        html: 'data-inline, data-variant="input"',
+        react: 'inline, variant, rows, maxRows',
+        detail:
+          'Put actions alongside a growing one-line reply, or use the input style for a feedback field.',
+      },
+      {
+        html: '[data-part="header|footer|leading|trailing"]',
+        react: 'header, footer, actionsLeading, actionsTrailing',
+        detail:
+          'Place an attachment preview above the draft, supporting text below, or independent tools beside the submit action.',
+      },
+      {
+        html: 'input[type="file"][data-attachments]',
+        react: 'attachments',
+        detail:
+          'Choose single or multiple files, restrict accepted types and include them in FormData. Users can remove the selection before sending.',
+      },
+      {
+        html: 'data-submit-key="enter|mod-enter"',
+        react: 'submitKey',
+        detail:
+          'Choose Enter or Control/Command+Enter. Shift+Enter inserts a line break and composing text stays in the field.',
+      },
+      {
+        html: '[data-insert], [data-part="character-count"]',
+        react: 'maxLength, actionsLeading',
+        detail:
+          'Insert a saved phrase at the selection or show a character count for a limited draft.',
+      },
+      {
+        html: 'output[data-part="receipt"]',
+        react: 'localReceipt',
+        detail:
+          'Render an in-page preview of the submitted message and filenames, then reset the draft. A form without a local receipt submits normally or uses its application handler.',
+      },
+    ],
+  },
+  {
+    id: 'editor',
+    name: 'Rich text editor',
+    category: 'Forms',
+    icon: TextCursorInput,
+    description:
+      'Edit structured paragraphs, headings and lists with selection-aware formatting and undo.',
+    api: [
+      {
+        html: '[data-ui="editor"]',
+        react: 'defaultText, defaultHTML',
+        detail:
+          'Initialize with plain text or saved HTML. The lazy-loaded editor parses formatting against its schema and supports clipboard editing and undo.',
+      },
+      {
+        html: '[data-format]',
+        react: 'tools',
+        detail:
+          'Choose bold, italic, inline code, paragraph, heading, bullet or ordered list, quote, lift, undo and redo.',
+      },
+      {
+        html: 'textarea[data-part="value"]',
+        react: 'name, onContentChange(html)',
+        detail:
+          'A named field submits normalized HTML. Listen for ui:editor-change to receive edits.',
+      },
+      {
+        html: 'data-markdown',
+        react: 'markdown',
+        detail:
+          'Turn a typed heading mark, list marker or quotation mark at the start of a paragraph into structured content.',
+      },
+      {
+        html: '[data-part="word-count"]',
+        react: 'wordCount',
+        detail:
+          'Show the word count as the document changes, including pasted or restored content.',
+      },
+    ],
+  },
+  {
+    id: 'kanban',
+    name: 'Kanban',
+    category: 'Data display',
+    icon: Columns3,
+    description: 'Organize work by stage and move cards with drag and drop or labelled buttons.',
+    api: [
+      {
+        html: '[data-lane], [data-card]',
+        react: '<Kanban label lanes defaultCards />',
+        detail: 'Each card has a stable ID and belongs to a lane. Counts update after moves.',
+      },
+      {
+        html: '[data-move="previous|next"]',
+        react: 'Previous / next controls',
+        detail:
+          'Move across stages with the keyboard or on touch screens. Drag onto a card to choose its position.',
+      },
+      {
+        html: 'ui:kanban-move',
+        react: 'cards, onCardsChange(next)',
+        detail:
+          'The bubbling, cancelable event supplies card, source, destination and next sibling. React supports controlled and uncontrolled boards.',
+      },
+      {
+        html: '[data-move="up|down"]',
+        react: 'reorderable',
+        detail: 'Give a card explicit controls to change its position within a stage.',
+      },
+      {
+        html: '[data-part="brief"], [data-part="card-footer"]',
+        react: 'cards[].details, cards[].footer',
+        detail: 'Add an expandable assignment brief or a persistent category and owner.',
+      },
+      {
+        html: '[data-part="subheading"], section > footer',
+        react: 'lanes[].description, lanes[].footer',
+        detail: 'Clarify what belongs in a lane or link to its related workflow.',
+      },
+    ],
+  },
+  {
+    id: 'popover',
+    name: 'Popover',
+    category: 'Layout',
+    icon: PanelsTopLeft,
+    description: 'Open a floating panel for filters, settings or additional details.',
+    api: [
+      {
+        html: '[data-ui="popover"]',
+        react: '<Popover trigger label>',
+        detail: 'Pass arbitrary form controls or content as children.',
+      },
+      {
+        html: 'popovertarget, popover="auto"',
+        react: 'Generated invoker and panel',
+        detail:
+          'Click outside or press Escape to dismiss. The panel is repositioned within the viewport.',
+      },
+      {
+        html: 'data-position, data-gap',
+        react: 'position, gap',
+        detail:
+          'Prefer top, right, bottom or left. Set the offset in pixels. The panel is kept within the available viewport.',
+      },
+      {
+        html: 'data-hover, [data-popover-close]',
+        react: 'hover',
+        detail:
+          'Preview on pointer hover or keyboard focus. Place a close control in a panel with interactive content.',
+      },
+    ],
+  },
+  {
+    id: 'tooltip',
+    name: 'Tooltip',
+    category: 'Feedback',
+    icon: MessageSquare,
+    description: 'Give a control a short description on pointer hover or keyboard focus.',
+    api: [
+      {
+        html: '[aria-describedby], [role="tooltip"]',
+        react: '<Tooltip content>{control}</Tooltip>',
+        detail: 'The anchor keeps its own accessible name and combines existing description IDs.',
+      },
+      {
+        html: '[data-ui="tooltip"]',
+        react: 'content',
+        detail:
+          'The hint remains visible as the pointer moves over it. Escape dismisses it without moving focus.',
+      },
+      {
+        html: 'data-position',
+        react: 'position',
+        detail:
+          'Choose the preferred side of the anchor. The hint shifts or flips at a viewport edge.',
+      },
+      {
+        html: 'popovertarget, popovertargetaction="show"',
+        react: 'activatable',
+        detail:
+          'Use a labelled help button to expose the hint on touch devices and dismiss it with Escape or an outside press.',
+      },
+    ],
+  },
+] as const satisfies readonly ComponentDoc[];

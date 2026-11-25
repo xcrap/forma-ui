@@ -1,0 +1,57 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="body">
+    <div data-ui="stack">
+      <div data-ui="cluster" data-align="between">
+        <h3 data-part="title">Issue 12 proof</h3>
+        <span role="status" data-ui="badge" data-variant="info">Draft</span>
+      </div>
+      <p data-part="description">Set the proof’s production stage.</p>
+      <div data-ui="command">
+        <button
+          aria-haspopup="dialog"
+          aria-controls="quick-actions-3"
+          data-command-open=""
+          type="button"
+          data-ui="button"
+          data-variant="secondary"
+        >
+          Change stage
+        </button>
+        <dialog id="quick-actions-3" aria-label="Choose a production stage" data-ui="dialog">
+          <div data-part="search">
+            <input
+              type="search"
+              data-ui="input"
+              aria-label="Choose a production stage"
+              placeholder="Find a command…"
+            />
+            <button
+              data-command-close=""
+              aria-label="Esc – Close commands"
+              type="button"
+              data-ui="button"
+              data-size="sm"
+              data-variant="ghost"
+            >
+              Esc
+            </button>
+          </div>
+          <div data-part="actions">
+            <button type="button" data-command="Draft">Return to draft</button>
+            <button type="button" data-command="In review">Request review</button>
+            <button type="button" data-command="Ready">Mark ready for print</button>
+          </div>
+          <p data-part="empty" hidden="">No matching commands</p>
+        </dialog>
+      </div>
+    </div>
+  </div>
+</div>
+<script type="module">
+  const proof = document.querySelector('[data-ui="card"]');
+  const status = proof.querySelector('[role="status"]');
+  proof.addEventListener('ui:command', (event) => {
+    status.textContent = event.detail.value;
+    status.dataset.variant = event.detail.value === 'Ready' ? 'success' : 'info';
+  });
+</script>

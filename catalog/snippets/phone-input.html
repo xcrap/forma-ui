@@ -1,0 +1,19 @@
+<div data-ui="phone-input">
+  <label for="phone">Contact number</label>
+  <div data-part="phone-fields">
+    <select data-ui="select" aria-label="Calling code">
+      <option value="PT" data-prefix="+351">Portugal +351</option>
+      <option value="GB" data-prefix="+44" data-national-prefix="0">UK +44</option>
+      <option value="US" data-prefix="+1">US +1</option>
+    </select>
+    <input
+      data-ui="input"
+      id="phone"
+      type="tel"
+      name="phone"
+      autocomplete="tel"
+      pattern="\+[1-9][0-9]{1,14}"
+      placeholder="+351 912 345 678"
+    />
+  </div>
+</div>

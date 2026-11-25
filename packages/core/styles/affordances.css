@@ -1,0 +1,135 @@
+@layer ui.components {
+  /* Disclosures and menu triggers use a single chevron; selects use the paired indicator. */
+  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    details
+    > summary {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-chevron-gap);
+    min-block-size: var(--ui-control-height);
+    padding: var(--ui-space-2) var(--ui-chevron-inset, max(0.625em, var(--ui-space-3)));
+    border-radius: var(--ui-radius-sm);
+    list-style: none;
+    cursor: pointer;
+  }
+  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    details
+    > summary::-webkit-details-marker {
+    display: none;
+  }
+  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    details
+    > summary::after,
+  [data-ui='dropdown']
+    > button[popovertarget]:not([data-indicator='none']):not(
+      :has([data-part='indicator'], [data-icon='chevron-down'], [data-icon='chevrons-up-down'])
+    )::after,
+  [data-part='direction-icon'][data-direction],
+  [data-ui='breadcrumbs'] li + li::before {
+    content: '';
+    display: inline-block;
+    flex: none;
+    inline-size: var(--ui-chevron-size);
+    block-size: var(--ui-chevron-size);
+    background-color: currentColor;
+    mask: var(--ui-chevron-mask) center / contain no-repeat;
+    forced-color-adjust: none;
+  }
+  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    details
+    > summary::after {
+    margin-inline-start: auto;
+    color: var(--ui-muted);
+  }
+  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    details
+    > summary::after,
+  [data-ui='dropdown'] > button[popovertarget]::after {
+    transition: rotate var(--ui-motion-duration) var(--ui-ease);
+  }
+  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    details[open]
+    > summary::after,
+  [data-ui='dropdown'] > button[aria-expanded='true']::after,
+  [data-ui='dropdown']:has(> :popover-open) > button[popovertarget]::after {
+    rotate: 180deg;
+  }
+  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    details
+    > summary:focus-visible {
+    outline: 2px solid var(--ui-focus);
+    outline-offset: 2px;
+  }
+  @media (hover: hover) {
+    :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+      details
+      > summary:hover {
+      background-color: var(--ui-subtle);
+    }
+  }
+  [data-ui='dropdown'] > button[popovertarget] {
+    gap: var(--ui-chevron-gap);
+  }
+  [data-ui='dropdown'] > button[popovertarget]:not([data-indicator='none']) {
+    padding-inline-end: var(--ui-chevron-inset, max(0.625em, var(--ui-space-3)));
+  }
+
+  [data-part='direction-icon'][data-direction] {
+    /* The original arrow text still works without styles. */
+    inline-size: var(--ui-direction-icon-size, 1rem);
+    block-size: var(--ui-direction-icon-size, 1rem);
+    font-size: 0;
+    vertical-align: middle;
+  }
+  [data-part='direction-icon'][data-direction='next'],
+  [data-ui='breadcrumbs'] li + li::before {
+    rotate: -90deg;
+  }
+  [data-part='direction-icon'][data-direction='previous'],
+  [data-ui='breadcrumbs']:dir(rtl) li + li::before {
+    rotate: 90deg;
+  }
+  [data-part='direction-icon'][data-direction='previous']:dir(rtl) {
+    rotate: -90deg;
+  }
+  [data-part='direction-icon'][data-direction='next']:dir(rtl) {
+    rotate: 90deg;
+  }
+  [data-ui='breadcrumbs'] li + li::before {
+    color: var(--ui-muted);
+    margin-inline: var(--ui-space-2);
+  }
+  [data-ui='item']:dir(rtl) [data-part='trailing'] [data-icon='chevron-right'] {
+    scale: -1 1;
+  }
+  @media (forced-colors: active) {
+    :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+      details
+      > summary::after,
+    [data-ui='breadcrumbs'] li + li::before {
+      color: CanvasText;
+    }
+    [data-ui='dropdown'] > button[popovertarget]::after,
+    [data-part='direction-icon'][data-direction] {
+      color: ButtonText;
+    }
+    :is(:disabled, [aria-disabled='true']) > [data-part='direction-icon'],
+    [data-ui='dropdown'] > button:disabled::after {
+      color: GrayText;
+    }
+  }
+}
+
+@layer ui.components {
+  [data-ui='accordion'][data-indicator-position='leading'] > details > summary::after {
+    order: -1;
+    margin-inline-start: 0;
+  }
+  [data-ui='breadcrumbs'][data-separator='slash'] li + li::before {
+    mask: none;
+    rotate: 16deg;
+    inline-size: 1px;
+    block-size: 0.95em;
+  }
+}

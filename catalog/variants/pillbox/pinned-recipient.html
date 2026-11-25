@@ -1,0 +1,34 @@
+<fieldset
+  id="pinned-recipient"
+  data-ui="pillbox"
+  data-appearance="outline"
+  data-search-label="Find a recipient"
+  data-empty-label="No recipients match"
+>
+  <legend>Send proofs to</legend>
+  <div data-part="pills"></div>
+  <details>
+    <summary>Manage recipients</summary>
+    <div data-part="choices">
+      <label>
+        <input
+          type="checkbox"
+          data-ui="checkbox"
+          disabled=""
+          name="recipients"
+          checked=""
+          value="desk"
+        />
+        Editorial desk
+      </label>
+      <label>
+        <input type="checkbox" data-ui="checkbox" name="recipients" checked="" value="photo" />
+        Photo editor
+      </label>
+      <label>
+        <input type="checkbox" data-ui="checkbox" name="recipients" value="print" />
+        Print production
+      </label>
+    </div>
+  </details>
+</fieldset>

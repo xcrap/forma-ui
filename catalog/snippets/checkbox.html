@@ -1,0 +1,79 @@
+<fieldset data-ui="checkbox-group" id="editorial-notices">
+  <legend>Email notifications</legend>
+
+  <label data-part="option">
+    <input
+      data-ui="checkbox"
+      type="checkbox"
+      data-select-all
+      aria-labelledby="all-label"
+      aria-describedby="all-hint"
+    />
+    <span data-part="label" id="all-label">All optional updates</span>
+    <small data-part="description" id="all-hint">
+      Turn both editorial notifications on or off.
+    </small>
+  </label>
+
+  <label data-part="option">
+    <input
+      data-ui="checkbox"
+      type="checkbox"
+      name="updates"
+      value="reviews"
+      checked
+      aria-labelledby="reviews-label"
+      aria-describedby="reviews-hint"
+    />
+    <span data-part="label" id="reviews-label">Review requests</span>
+    <small data-part="description" id="reviews-hint">When a teammate sends you a draft.</small>
+  </label>
+
+  <label data-part="option">
+    <input
+      data-ui="checkbox"
+      type="checkbox"
+      name="updates"
+      value="publication"
+      aria-labelledby="publication-label"
+      aria-describedby="publication-hint"
+    />
+    <span data-part="label" id="publication-label">Publication updates</span>
+    <small data-part="description" id="publication-hint">When a scheduled story goes live.</small>
+  </label>
+
+  <label data-part="option">
+    <input
+      data-ui="checkbox"
+      type="checkbox"
+      checked
+      disabled
+      aria-labelledby="security-label"
+      aria-describedby="security-hint"
+    />
+    <span data-part="label" id="security-label">Security notices</span>
+    <small data-part="description" id="security-hint">
+      Required for everyone in this workspace.
+    </small>
+  </label>
+</fieldset>
+
+<script type="module">
+  const group = document.getElementById('editorial-notices');
+  const all = group.querySelector('[data-select-all]');
+  const options = [...group.querySelectorAll('input[name="updates"]')];
+
+  function syncSelection() {
+    const count = options.filter((option) => option.checked).length;
+    all.checked = count === options.length;
+    all.indeterminate = count > 0 && count < options.length;
+  }
+
+  group.addEventListener('change', (event) => {
+    if (event.target === all) {
+      for (const option of options) option.checked = all.checked;
+    }
+    syncSelection();
+  });
+  syncSelection();
+</script>
