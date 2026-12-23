@@ -221,3 +221,9 @@ npm run check:behaviors
 ```
 
 The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+
+## License
+
+[MIT](LICENSE). Use it for anything, commercial work included, and keep the copyright notice.
+
+The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs in `examples/html/art` are not covered by the MIT license. They come from Wikimedia Commons under Creative Commons licenses, and the editorial desk names each photographer in its photo credits. Replace them in your own work, or credit them the same way.

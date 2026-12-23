@@ -1,6 +1,7 @@
 {
   "name": "@forma-ui/react",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Typed React components for Forma UI",
   "type": "module",
   "exports": {

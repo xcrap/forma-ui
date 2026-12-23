@@ -1,6 +1,7 @@
 {
   "name": "@forma-ui/core",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Forma UI styles and native HTML behaviors",
   "type": "module",
   "exports": {
@@ -30,7 +31,8 @@
   "files": [
     "src",
     "admin",
-    "styles"
+    "styles",
+    "THIRD-PARTY-NOTICES.md"
   ],
   "sideEffects": [
     "**/*.css"
