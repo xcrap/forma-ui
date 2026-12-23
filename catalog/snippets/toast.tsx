@@ -13,7 +13,7 @@ import {
 export default function Example() {
   const region = useRef<HTMLDivElement>(null);
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <Cluster align="between">
           <div>

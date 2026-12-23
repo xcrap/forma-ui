@@ -3,7 +3,8 @@ export const partId = (part) => 'forma-' + part + '-' + ++sequence;
 
 // Short viewports (including embedded previews) can expand the surface in flow.
 // Elsewhere, a native top-layer popover avoids clipping by scrolling ancestors.
-export function bindFlyout(root, anchor, panel, onClose) {
+// `reference` is the element the panel lines up with, when that is not the trigger itself.
+export function bindFlyout(root, anchor, panel, onClose, { reference = anchor } = {}) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
   let listeners;
@@ -11,13 +12,12 @@ export function bindFlyout(root, anchor, panel, onClose) {
   panel.hidden = true;
   function position() {
     if (inline || panel.hidden) return;
-    const rect = anchor.getBoundingClientRect();
+    const rect = reference.getBoundingClientRect();
     const box = panel.getBoundingClientRect();
     const gap = 6;
-    const left = Math.max(
-      gap,
-      Math.min(rect.left, doc.documentElement.clientWidth - box.width - gap),
-    );
+    const start =
+      win.getComputedStyle(root).direction === 'rtl' ? rect.right - box.width : rect.left;
+    const left = Math.max(gap, Math.min(start, doc.documentElement.clientWidth - box.width - gap));
     const top =
       rect.bottom + box.height + gap <= win.innerHeight
         ? rect.bottom + gap
@@ -29,12 +29,11 @@ export function bindFlyout(root, anchor, panel, onClose) {
     if (!listeners) return;
     listeners.abort();
     listeners = undefined;
-    if (panel.hasAttribute('popover')) {
-      panel.hidePopover();
-      panel.removeAttribute('popover');
-    }
+    // The popover attribute and the placement stay until the next opening, so the panel keeps its
+    // place and its look while the stylesheet fades it out.
+    if (panel.hasAttribute('popover')) panel.hidePopover();
+    else delete panel.dataset.placement;
     panel.hidden = true;
-    delete panel.dataset.placement;
     anchor.setAttribute('aria-expanded', 'false');
     onClose?.(reason);
   }
@@ -52,7 +51,7 @@ export function bindFlyout(root, anchor, panel, onClose) {
       panel.setAttribute('popover', 'manual');
       panel.showPopover();
     }
-    inline = panel.offsetHeight + anchor.offsetHeight + 32 > win.innerHeight;
+    inline = panel.offsetHeight + reference.offsetHeight + 32 > win.innerHeight;
     if (inline) {
       if (panel.hasAttribute('popover')) {
         panel.hidePopover();

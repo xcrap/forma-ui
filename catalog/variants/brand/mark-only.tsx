@@ -4,7 +4,7 @@ export default function Example() {
   return (
     <Brand
       href="/examples/html/"
-      data-display="mark"
+      display="mark"
       aria-label="Edition home"
       mark={<Icon name="layers" />}
     >

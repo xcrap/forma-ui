@@ -11,7 +11,7 @@ import {
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <Cluster align="between">
           <div>
@@ -24,7 +24,9 @@ export default function Example() {
             triggerProps={{ variant: 'secondary' }}
           >
             <p>Confirm the headline, image credit and local publication time.</p>
-            <DialogClose>Done</DialogClose>
+            <Cluster align="end">
+              <DialogClose>Done</DialogClose>
+            </Cluster>
           </Dialog>
         </Cluster>
       </CardBody>

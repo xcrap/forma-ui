@@ -1,3 +1,6 @@
+import { createMenuKeys } from '../menu-keys.js';
+import { setOverlayOrigin } from '../overlay-origin.js';
+
 // All overlays live in the top layer where supported. Their fallback uses the
 // same viewport coordinates and dismissal behavior without a positioning dependency.
 function floating(panel, trigger) {
@@ -11,16 +14,26 @@ function floating(panel, trigger) {
   function place() {
     if (!isOpen()) return;
     const anchor = trigger.getBoundingClientRect();
-    const rect = panel.getBoundingClientRect();
+    // Layout sizes, because the entrance scales the painted box.
+    const width = panel.offsetWidth;
+    const rtl = win.getComputedStyle(trigger).direction === 'rtl';
     const root = trigger.closest('[data-ui="popover"],[data-ui="context"]');
     const gap = Math.max(0, Number(root?.dataset.gap ?? 6));
     const pos = root?.dataset.position || 'bottom';
     const h = doc.documentElement.clientHeight,
       w = doc.documentElement.clientWidth;
-    let x = origin?.x ?? anchor.left,
-      y = origin?.y ?? anchor.bottom + gap;
-    let height = rect.height;
-    if (!origin) {
+    let height = panel.offsetHeight;
+    let x, y;
+    if (origin) {
+      // A menu opened at the pointer keeps one corner under it.
+      x = rtl || origin.x + width > w - 4 ? origin.x - width : origin.x;
+      if (x < 4) x = origin.x;
+      y = origin.y + height > h - 4 && origin.y - height >= 4 ? origin.y - height : origin.y;
+    } else {
+      const start = anchor.left;
+      const end = anchor.right - width;
+      if (rtl) x = end < 4 ? start : end;
+      else x = start + width > w - 4 ? end : start;
       if (pos === 'top' || pos === 'bottom') {
         const above = Math.max(0, anchor.top - gap - 4);
         const below = Math.max(0, h - anchor.bottom - gap - 4);
@@ -33,17 +46,21 @@ function floating(panel, trigger) {
         if (available > 0 && naturalHeight > available)
           panel.style.setProperty('--ui-popover-available-height', available + 'px');
         else panel.style.removeProperty('--ui-popover-available-height');
-        height = panel.getBoundingClientRect().height;
+        height = panel.offsetHeight;
         y = placeAbove ? anchor.top - height - gap : anchor.bottom + gap;
       } else {
-        x = pos === 'left' ? anchor.left - rect.width - gap : anchor.right + gap;
+        x = pos === 'left' ? anchor.left - width - gap : anchor.right + gap;
         if (x < gap) x = anchor.right + gap;
-        else if (x + rect.width > w - gap) x = anchor.left - rect.width - gap;
-        y = anchor.top + (anchor.height - rect.height) / 2;
+        else if (x + width > w - gap) x = anchor.left - width - gap;
+        y = anchor.top + (anchor.height - height) / 2;
       }
     }
-    panel.style.left = Math.max(4, Math.min(x, w - rect.width - 4)) + 'px';
-    panel.style.top = Math.max(4, Math.min(y, h - height - 4)) + 'px';
+    x = Math.max(4, Math.min(x, w - width - 4));
+    y = Math.max(4, Math.min(y, h - height - 4));
+    panel.style.left = x + 'px';
+    panel.style.top = y + 'px';
+    const facing = origin ? { left: origin.x, top: origin.y, width: 0, height: 0 } : anchor;
+    setOverlayOrigin(panel, facing, x, y);
   }
   function hide() {
     if (!isOpen()) return;
@@ -219,9 +236,12 @@ export function enhanceContext(root) {
   const { signal } = life;
   const popup = floating(panel, trigger);
   const items = () => Array.from(panel.querySelectorAll('[role^="menuitem"]:not(:disabled)'));
-  function open(point) {
+  const moveFocus = createMenuKeys(items);
+  function open(point, last) {
     popup.show(point);
-    items()[0]?.focus();
+    items()
+      .at(last ? -1 : 0)
+      ?.focus();
   }
   root.addEventListener(
     'contextmenu',
@@ -246,10 +266,11 @@ export function enhanceContext(root) {
       if (
         event.key === 'ContextMenu' ||
         (event.shiftKey && event.key === 'F10') ||
-        event.key === 'ArrowDown'
+        event.key === 'ArrowDown' ||
+        event.key === 'ArrowUp'
       ) {
         event.preventDefault();
-        open();
+        open(undefined, event.key === 'ArrowUp');
       }
     },
     { signal },
@@ -257,19 +278,12 @@ export function enhanceContext(root) {
   panel.addEventListener(
     'keydown',
     (event) => {
-      const options = items();
-      const index = options.indexOf(root.ownerDocument.activeElement);
       if (event.key === 'Tab') {
         popup.hide();
         trigger.focus();
         return;
       }
-      if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key) || !options.length) return;
-      event.preventDefault();
-      let target = event.key === 'ArrowDown' ? index + 1 : index - 1;
-      if (event.key === 'Home') target = 0;
-      if (event.key === 'End') target = options.length - 1;
-      options[(target + options.length) % options.length].focus();
+      moveFocus(event);
     },
     { signal },
   );
@@ -314,22 +328,30 @@ export function enhanceTooltip(root) {
   function place() {
     if (!(nativePopover ? tip.matches(':popover-open') : tip.hasAttribute('data-open'))) return;
     const rect = anchor.getBoundingClientRect();
-    const hint = tip.getBoundingClientRect();
+    const { offsetWidth: width, offsetHeight: height } = tip;
     const margin = 4;
+    const gap = 6;
     const pos = root.dataset.position || 'top';
     const w = doc.documentElement.clientWidth,
       h = doc.documentElement.clientHeight;
-    let left = rect.left + (rect.width - hint.width) / 2;
-    let top = pos === 'bottom' ? rect.bottom : rect.top - hint.height;
+    const above = rect.top - height - gap;
+    const below = rect.bottom + gap;
+    let left = rect.left + (rect.width - width) / 2;
+    let top = pos === 'bottom' ? below : above;
     if (pos === 'left' || pos === 'right') {
-      left = pos === 'left' ? rect.left - hint.width : rect.right;
-      top = rect.top + (rect.height - hint.height) / 2;
-      if (left < margin) left = rect.right;
-      else if (left + hint.width > w - margin) left = rect.left - hint.width;
-    } else if (top < margin) top = rect.bottom;
-    else if (top + hint.height > h - margin) top = rect.top - hint.height;
-    tip.style.left = Math.max(margin, Math.min(left, w - hint.width - margin)) + 'px';
-    tip.style.top = Math.max(margin, Math.min(top, h - hint.height - margin)) + 'px';
+      const before = rect.left - width - gap;
+      const after = rect.right + gap;
+      left = pos === 'left' ? before : after;
+      top = rect.top + (rect.height - height) / 2;
+      if (left < margin) left = after;
+      else if (left + width > w - margin) left = before;
+    } else if (top < margin) top = below;
+    else if (top + height > h - margin) top = above;
+    left = Math.max(margin, Math.min(left, w - width - margin));
+    top = Math.max(margin, Math.min(top, h - height - margin));
+    tip.style.left = left + 'px';
+    tip.style.top = top + 'px';
+    setOverlayOrigin(tip, rect, left, top);
   }
   function localFallback() {
     let hovered = false,

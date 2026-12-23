@@ -6,7 +6,7 @@ export default function Example() {
       label="Proof scale"
       name="scale"
       min={0}
-      max={50}
+      max={100}
       step={5}
       unit="%"
       defaultValue={30}

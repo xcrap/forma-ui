@@ -16,7 +16,7 @@ export default function Example() {
           <tr>
             <th scope="row">Working the black sand</th>
             <td>
-              <Badge data-dot="" variant="success">
+              <Badge dot variant="success">
                 Live
               </Badge>
             </td>
@@ -25,7 +25,7 @@ export default function Example() {
           <tr>
             <th scope="row">Tide tables</th>
             <td>
-              <Badge data-dot="" variant="warning">
+              <Badge dot variant="warning">
                 Review
               </Badge>
             </td>
@@ -34,7 +34,7 @@ export default function Example() {
           <tr>
             <th scope="row">A walking map</th>
             <td>
-              <Badge data-dot="">Draft</Badge>
+              <Badge dot>Draft</Badge>
             </td>
             <td>João</td>
           </tr>

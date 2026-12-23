@@ -3,16 +3,16 @@ import { Badge } from '@forma-ui/react';
 export default function Example() {
   return (
     <>
-      <Badge variant="success" data-dot>
+      <Badge variant="success" dot>
         Published
       </Badge>{' '}
-      <Badge variant="warning" data-dot>
+      <Badge variant="warning" dot>
         In review
       </Badge>{' '}
-      <Badge variant="info" data-dot>
+      <Badge variant="info" dot>
         Scheduled
       </Badge>{' '}
-      <Badge data-dot>Draft</Badge>
+      <Badge dot>Draft</Badge>
     </>
   );
 }

@@ -2,14 +2,14 @@ import { Card, CardBody, CardTitle, Description, Separator, Cluster, Badge } fro
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <CardTitle>Publication details</CardTitle>
         <Description>The Island Journal · Field notes</Description>
         <Separator />
         <Cluster align="between">
           <span>Editorial review</span>
-          <Badge data-dot="" variant="success">
+          <Badge dot variant="success">
             Complete
           </Badge>
         </Cluster>

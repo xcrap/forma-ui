@@ -20,20 +20,31 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'disabled',
       detail: 'Disables activation and removes the button from the tab order.',
     },
+    {
+      react: 'loading',
+      html: 'aria-busy="true", aria-disabled="true"',
+      detail:
+        'Show a spinner while the action runs. React ignores further clicks. In HTML, block activation in your own handler.',
+    },
+    {
+      react: 'iconOnly',
+      html: 'data-icon-only',
+      detail: 'Make a square button for a single icon. Give it an aria-label.',
+    },
   ],
   badge: [
     {
-      react: 'data-size',
+      react: 'size',
       html: 'data-size',
       detail: 'Choose sm, md or lg. A dot or child icon can accompany the label.',
     },
     {
-      react: 'data-dot',
+      react: 'dot',
       html: 'data-dot',
       detail: 'Add a small marker that inherits the semantic color.',
     },
     {
-      react: 'data-appearance',
+      react: 'appearance',
       html: 'data-appearance="outline"',
       detail: 'Choose soft, outline or solid with any semantic badge color.',
     },
@@ -50,7 +61,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   switch: [
     {
-      react: 'data-size',
+      react: 'controlSize',
       html: 'data-size',
       detail: 'Choose sm, md (default) or lg. The track, thumb and travel scale together.',
     },
@@ -91,7 +102,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   input: [
     {
-      react: 'data-size',
+      react: 'controlSize',
       html: 'data-size',
       detail: 'Choose sm, md or lg. Sizes follow the global control height.',
     },
@@ -115,6 +126,11 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'required, maxLength',
       html: 'required, maxlength',
       detail: 'Applies the browser’s form constraints. Pair the control with a visible label.',
+    },
+    {
+      react: '<InputGroup size>, <InputAddon>',
+      html: 'data-ui="input-group", data-part="addon"',
+      detail: 'Join an input with an icon, a prefix, a unit or a small ghost button in one field.',
     },
   ],
   tabs: [
@@ -167,7 +183,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   avatar: [
     {
-      react: 'data-shape',
+      react: 'shape',
       html: 'data-shape',
       detail: 'Choose circle, rounded or square with either initials, an image or an icon.',
     },
@@ -183,13 +199,30 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'When the adjacent text already identifies the person, hide the duplicate avatar from assistive technology.',
     },
+    {
+      react: 'tone',
+      html: 'data-tone',
+      detail: 'Choose neutral, ochre, sage or iris to tell people apart.',
+    },
+    {
+      react: '<AvatarGroup>',
+      html: 'data-ui="avatar-group"',
+      detail:
+        'Overlap several avatars. Set --ui-avatar-ring when the group sits on another background.',
+    },
   ],
   dialog: [
     {
-      react: 'data-layout',
-      html: 'data-layout="sheet"',
+      react: 'layout="sheet", side',
+      html: 'data-layout="sheet", data-side',
       detail:
-        'Anchor the dialog to the end of the viewport as a side sheet. The same close button and Escape behavior apply.',
+        'Anchor the dialog to an edge of the window. Choose start, end (default) or bottom. Its actions stay in view while the content scrolls.',
+    },
+    {
+      react: 'dismissible',
+      html: 'closedby="any | closerequest"',
+      detail:
+        'A click outside closes the dialog by default. Pass false when it holds unsaved input. Escape and the close button still work.',
     },
     {
       react: 'trigger, triggerProps',
@@ -217,13 +250,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   checkbox: [
     {
-      react: 'data-layout',
+      react: '<CheckboxGroup layout>',
       html: 'data-layout',
       detail:
         'Choose list, cards or pills. A selected card or pill tints its border and background, and a pill shows a tick in place of the box.',
     },
     {
-      react: '<CheckboxGroup data-variant="inline">',
+      react: '<CheckboxGroup layout="inline">',
       html: 'data-variant="inline"',
       detail: 'Arrange short choices in a wrapping row with a shared legend.',
     },
@@ -254,9 +287,10 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   progress: [
     {
-      react: 'data-tone',
+      react: 'tone',
       html: 'data-tone',
-      detail: 'Choose accent, success or warning for the indicator color.',
+      detail:
+        'Choose success, warning, danger or info for the indicator color. The accent color is the default.',
     },
     {
       react: 'value',
@@ -292,7 +326,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   select: [
     {
-      react: 'data-size',
+      react: 'controlSize',
       html: 'data-size',
       detail:
         'Choose sm, md or lg. Use --ui-chevron-inset and --ui-chevron-size to adjust the indicator.',
@@ -334,7 +368,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   card: [
     {
-      react: '<Card data-layout="panel">',
+      react: 'layout="panel"',
       html: 'data-layout="panel"',
       detail: 'Use the panel layout to compose sections with shared insets and dividers.',
     },
@@ -383,7 +417,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   field: [
     {
-      react: 'data-layout',
+      react: 'layout',
       html: 'data-layout',
       detail: 'Use stacked for a label above the control or inline to align them on one row.',
     },
@@ -407,7 +441,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   textarea: [
     {
-      react: 'data-resize',
+      react: 'resize',
       html: 'data-resize',
       detail:
         'Choose fixed to keep the configured height, or vertical to let the reader resize the field.',
@@ -431,38 +465,54 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   toast: [
     {
-      react: '<ToastTrigger targetId message tone>',
-      html: 'data-toast-target, data-message, data-tone',
+      react: '<ToastTrigger targetId message>',
+      html: 'data-toast-target, data-message',
+      detail: 'Point a button at a mounted toast region and give it the text to announce.',
+    },
+    {
+      react: 'tone',
+      html: 'data-tone',
       detail:
-        'Point the trigger at a mounted toast region. Neutral, success and warning control the message appearance.',
+        'Choose neutral (default), success, warning, danger or info. Every tone except neutral adds an icon.',
+    },
+    {
+      react: 'description',
+      html: 'data-description',
+      detail: 'Add a second, quieter line below the message.',
+    },
+    {
+      react: 'duration',
+      html: 'data-duration',
+      detail:
+        'Set the time on screen in milliseconds. The default is 5000 and hover or focus pauses it. Zero keeps the message open.',
     },
     {
       react: '<ToastRegion ref={ref}>',
       html: '[data-ui="toast-region"]',
       detail:
-        'Mount the live region before posting notices. Give the HTML element role="status" and aria-atomic="true".',
+        'Mount the live region before posting messages. In HTML, add role="status" and aria-atomic="true".',
     },
     {
-      react: 'notify(ref.current, text)',
-      html: 'notify(region, text)',
+      react: 'notify(ref.current, text, options)',
+      html: 'notify(region, text, options)',
       detail:
-        'Import notify from core and pass the mounted element. Each new text message replaces the previous one in that region.',
+        'Import notify from core. Up to three messages stack, and the returned function dismisses this one.',
     },
     {
-      react: '{ duration }',
-      html: '{ duration }',
+      react: '{ action, dismissible, closeLabel }',
+      html: '{ action, dismissible, closeLabel }',
       detail:
-        'The third argument sets the duration in milliseconds. The default is 5000. Pass 0 for a persistent notice, then call the returned dismiss function.',
+        'Options for notify. Add one button with a label and onClick, leave out the close button, or rename it.',
     },
   ],
   table: [
     {
-      react: 'data-density',
+      react: 'density',
       html: 'data-density',
       detail: 'Choose comfortable or compact row padding.',
     },
     {
-      react: 'data-appearance',
+      react: 'appearance',
       html: 'data-appearance',
       detail: 'Choose plain or striped rows. Numeric cells can use data-numeric for alignment.',
     },
@@ -483,10 +533,31 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Wrap a wide table in a div with this attribute to allow horizontal scrolling within its container.',
     },
+    {
+      react: 'hover',
+      html: 'data-hover="false"',
+      detail: 'Rows respond to the pointer by default. Turn it off for a table that is only read.',
+    },
+    {
+      react: '<TableSortHeader direction onSort>',
+      html: 'th[aria-sort] > button',
+      detail:
+        'Show the sort direction in a column header. Reorder the rows yourself when it is pressed.',
+    },
+    {
+      react: '<TableEmpty columns title>',
+      html: 'td[data-part="empty"][colspan]',
+      detail: 'Explain an empty table in one row that spans its columns.',
+    },
+    {
+      react: 'aria-selected on tr',
+      html: 'aria-selected="true" on tr',
+      detail: 'Mark a selected row.',
+    },
   ],
   separator: [
     {
-      react: 'data-stroke',
+      react: 'stroke',
       html: 'data-stroke',
       detail: 'Choose solid or dashed. Both styles work horizontally and vertically.',
     },

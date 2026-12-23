@@ -2,6 +2,7 @@ import {
   Button,
   Carousel,
   Chart,
+  Checkbox,
   CommandPalette,
   Composer,
   ContextMenu,
@@ -31,7 +32,7 @@ export const richLabs = {
     ([layout, navigation]) => (
       <Carousel
         label="Island contact sheet"
-        layout={layout === 'Full slide' ? 'single' : 'peek'}
+        layout={layout === 'Full slide' ? undefined : 'peek'}
         indicators={navigation === 'Numbered indicators'}
         slides={[
           ['vineyard', 'Pico vineyards'],
@@ -47,6 +48,7 @@ export const richLabs = {
                 alt={title}
                 width={480}
                 height={260}
+                loading="lazy"
               />
               <figcaption>{title}</figcaption>
             </figure>
@@ -56,13 +58,18 @@ export const richLabs = {
     ),
   ),
   chart: defineLab(
-    [choice('Mark', ['Bars', 'Line', 'Area']), choice('Series', ['Print', 'Print and digital'])],
-    ([mark, series]) => (
+    [
+      choice('Mark', ['Bars', 'Line', 'Area']),
+      choice('Series', ['Print', 'Print and digital']),
+      choice('Density', ['Default', 'Compact']),
+    ],
+    ([mark, series, density]) => (
       <Chart
         title="Edition circulation"
         labelHeading="Issue"
         valueHeading="Print"
-        variant={mark === 'Area' ? 'area' : mark === 'Line' ? 'line' : 'bar'}
+        variant={mark === 'Area' ? 'area' : mark === 'Line' ? 'line' : undefined}
+        density={density === 'Compact' ? 'compact' : undefined}
         series={series === 'Print' ? undefined : ['Print', 'Digital']}
         data={[
           ['Spring', 42, 21],
@@ -84,6 +91,7 @@ export const richLabs = {
     ],
     ([presentation, results]) => (
       <CommandPalette
+        id="reference"
         trigger="Find a reference"
         label="Find a reference"
         inline={presentation === 'Inline'}
@@ -105,10 +113,11 @@ export const richLabs = {
   context: defineLab(
     [
       choice('Target', ['Issue record', 'Cover image']),
-      choice('Actions', ['Navigate', 'Toggle columns', 'Sort order']),
+      choice('Actions', ['Navigate', 'Manage', 'Toggle columns', 'Sort order']),
     ],
     ([target, actions]) => (
       <ContextMenu
+        id="record-options"
         trigger="Record options"
         label="Record options"
         items={
@@ -121,18 +130,30 @@ export const richLabs = {
                   href: '/examples/html/?status=draft',
                 },
               ]
-            : actions === 'Toggle columns'
+            : actions === 'Manage'
               ? [
-                  { value: 'author', label: 'Author', kind: 'checkbox', checked: true },
-                  { value: 'credit', label: 'Photo credit', kind: 'checkbox' },
+                  { value: 'rename', label: 'Rename', icon: <Icon name="pencil" /> },
+                  { value: 'copy', label: 'Copy link', icon: <Icon name="link" /> },
+                  {
+                    value: 'delete',
+                    label: 'Delete record',
+                    icon: <Icon name="trash-2" />,
+                    tone: 'danger',
+                    separator: true,
+                  },
                 ]
-              : [
-                  { value: 'new', label: 'Newest first', kind: 'radio', checked: true },
-                  { value: 'old', label: 'Oldest first', kind: 'radio' },
-                ]
+              : actions === 'Toggle columns'
+                ? [
+                    { value: 'author', label: 'Author', kind: 'checkbox', checked: true },
+                    { value: 'credit', label: 'Photo credit', kind: 'checkbox' },
+                  ]
+                : [
+                    { value: 'new', label: 'Newest first', kind: 'radio', checked: true },
+                    { value: 'old', label: 'Oldest first', kind: 'radio' },
+                  ]
         }
       >
-        {actions !== 'Navigate' && (
+        {(actions === 'Toggle columns' || actions === 'Sort order') && (
           <style>{`
           [data-ui="context"]:has([data-value="author"][aria-checked="false"]) [data-column="author"],
           [data-ui="context"]:has([data-value="credit"][aria-checked="false"]) [data-column="credit"] { display: none }
@@ -147,6 +168,7 @@ export const richLabs = {
               alt="Vineyard cover proof"
               width={280}
               height={150}
+              loading="lazy"
             />
             <figcaption>Issue 12 · Pico</figcaption>
           </figure>
@@ -190,10 +212,10 @@ export const richLabs = {
         hideLabel
         placeholder="Send a note to the editorial desk…"
         inline={layout === 'Inline'}
-        variant={layout === 'Borderless' ? 'input' : 'default'}
+        variant={layout === 'Borderless' ? 'input' : undefined}
         rows={2}
         maxRows={5}
-        submitKey={key === 'Enter' ? 'enter' : 'mod-enter'}
+        submitKey={key === 'Enter' ? 'enter' : undefined}
         sendLabel="Send note"
         sendIcon={<Icon name="send" />}
         clearLabel={tools === 'Send only' ? false : 'Clear draft'}
@@ -217,6 +239,7 @@ export const richLabs = {
                 <Icon name="slash" />
               </Button>
               <Popover
+                id="writing-tools"
                 trigger={<Icon name="sliders-horizontal" label="Writing prompts" />}
                 label="Writing prompts"
               >
@@ -312,6 +335,7 @@ export const richLabs = {
     ],
     ([trigger, side, panel]) => (
       <Popover
+        id="layout-notes"
         trigger={panel}
         label={panel}
         hover={trigger === 'Hover or focus'}
@@ -327,10 +351,10 @@ export const richLabs = {
           <Stack>
             <strong>Display preferences</strong>
             <label>
-              <input type="checkbox" defaultChecked /> Show photo credits
+              <Checkbox defaultChecked /> Show photo credits
             </label>
             <label>
-              <input type="checkbox" /> Show issue numbers
+              <Checkbox /> Show issue numbers
             </label>
             <Button type="button" size="sm" data-popover-close="">
               Done
@@ -344,13 +368,10 @@ export const richLabs = {
     [choice('Trigger', ['Hover or focus', 'Press for help']), choice('Position', positions)],
     ([trigger, side]) => (
       <Tooltip
+        id="proof-hint"
         position={position(side)}
         activatable={trigger === 'Press for help'}
-        content={
-          trigger === 'Press for help'
-            ? 'The printed copies distributed for one edition.'
-            : 'Open the sample publishing workspace.'
-        }
+        content={trigger === 'Press for help' ? 'Copies per edition' : 'Open the workspace'}
       >
         {trigger === 'Press for help' ? (
           <Button type="button" size="sm" variant="secondary">

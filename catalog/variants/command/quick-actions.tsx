@@ -18,7 +18,7 @@ const stages = [
 export default function Example() {
   const [stage, setStage] = useState('Draft');
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <Stack>
           <Cluster align="between">

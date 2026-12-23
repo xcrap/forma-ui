@@ -1,13 +1,13 @@
 import {
-  GalleryHorizontal,
   ChartNoAxesCombined,
   Command,
-  MousePointer2,
-  Send,
-  TextCursorInput,
-  Columns3,
+  GalleryHorizontal,
+  MessageCircleMore,
   PanelsTopLeft,
-  MessageSquare,
+  Send,
+  SquareKanban,
+  SquareMenu,
+  SquarePen,
 } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
@@ -84,6 +84,12 @@ export const rich = [
         detail:
           'Display the series names and their plot colors alongside grouped bars, lines or areas.',
       },
+      {
+        html: 'data-density="compact", --ui-chart-height',
+        react: 'density="compact"',
+        detail:
+          'Drop the axes for a small trend beside a stated number, or set the plot height with the variable.',
+      },
     ],
   },
   {
@@ -122,13 +128,19 @@ export const rich = [
         detail:
           'Organize related results under headings and add a second line of context. Empty groups disappear as the query changes.',
       },
+      {
+        html: '[data-ui="icon"], kbd[data-part="shortcut"], data-tone="danger"',
+        react: 'items[].icon, items[].shortcut, items[].tone',
+        detail:
+          'Add a leading icon, show a key hint at the end of the row, or mark a destructive action. Bind the keys yourself.',
+      },
     ],
   },
   {
     id: 'context',
     name: 'Context menu',
     category: 'Actions',
-    icon: MousePointer2,
+    icon: SquareMenu,
     description: 'Reveal actions for a specific item by right-clicking or opening its menu button.',
     api: [
       {
@@ -152,6 +164,17 @@ export const rich = [
         html: '[role="menuitemradio"]',
         react: 'items[].kind = "radio"',
         detail: 'Choose one setting from an exclusive group, such as a record list’s sort order.',
+      },
+      {
+        html: '[data-ui="icon"], kbd[data-part="shortcut"]',
+        react: 'items[].icon, items[].shortcut',
+        detail:
+          'Add a leading icon or show a key hint at the end of the row. Bind the keys yourself.',
+      },
+      {
+        html: 'data-tone="danger", [role="separator"]',
+        react: 'items[].tone, items[].separator',
+        detail: 'Mark a destructive action and draw a line above it to set it apart.',
       },
     ],
   },
@@ -220,7 +243,7 @@ export const rich = [
     id: 'editor',
     name: 'Rich text editor',
     category: 'Forms',
-    icon: TextCursorInput,
+    icon: SquarePen,
     description:
       'Edit structured paragraphs, headings and lists with selection-aware formatting and undo.',
     api: [
@@ -254,13 +277,18 @@ export const rich = [
         detail:
           'Show the word count as the document changes, including pasted or restored content.',
       },
+      {
+        html: 'data-placeholder on [data-part="document"]',
+        react: 'placeholder',
+        detail: 'Show a hint while the document is empty.',
+      },
     ],
   },
   {
     id: 'kanban',
     name: 'Kanban',
     category: 'Data display',
-    icon: Columns3,
+    icon: SquareKanban,
     description: 'Organize work by stage and move cards with drag and drop or labelled buttons.',
     api: [
       {
@@ -294,6 +322,11 @@ export const rich = [
         html: '[data-part="subheading"], section > footer',
         react: 'lanes[].description, lanes[].footer',
         detail: 'Clarify what belongs in a lane or link to its related workflow.',
+      },
+      {
+        html: 'data-empty on [data-part="cards"]',
+        react: 'emptyText',
+        detail: 'Show a short message in a lane that holds no cards.',
       },
     ],
   },
@@ -333,7 +366,7 @@ export const rich = [
     id: 'tooltip',
     name: 'Tooltip',
     category: 'Feedback',
-    icon: MessageSquare,
+    icon: MessageCircleMore,
     description: 'Give a control a short description on pointer hover or keyboard focus.',
     api: [
       {

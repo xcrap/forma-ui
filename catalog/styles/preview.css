@@ -5,7 +5,7 @@
   min-inline-size: 0;
   margin-inline: auto;
   color: var(--ui-text);
-  font: 400 0.875rem/1.5 var(--ui-font);
+  font: var(--ui-type-base) / 1.5 var(--ui-font);
 }
 [data-preview-content]:has(
   > :is(
@@ -40,9 +40,6 @@
 [data-preview-content] > label:not([data-ui]) {
   display: grid;
   gap: var(--ui-space-3);
-}
-[data-preview-content] [data-ui='dialog'] :is(p, form) {
-  margin-block: var(--ui-space-4);
 }
 [data-preview-content]:has(> [data-ui='select-menu']) {
   inline-size: min(100%, 25rem);

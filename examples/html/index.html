@@ -6,6 +6,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#ffffff" />
     <title>Editorial desk · Forma UI</title>
+    <script>
+      // Restores the reader's mode before the first paint. demo.js takes over from here.
+      document.documentElement.classList.add('js');
+      try {
+        if (localStorage.getItem('forma-theme') === 'dark')
+          document.documentElement.dataset.theme = 'dark';
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, ui.tokens, ui.components;
+    </style>
     <link rel="stylesheet" href="../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="./demo.css" />
     <script type="module" src="./demo.js"></script>
@@ -13,85 +27,203 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="desk-header">
-      <div class="desk-head-inner">
-        <a class="desk-brand" href="./"><span class="journal-mark">ij</span> Island Journal</a>
-        <a class="library-link" href="../../" aria-label="Component library"
-          ><span><span class="library-prefix">Component </span>library</span>
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="M4.5 11.5 11.5 4.5M5 4.5h6.5V11" /></svg
-        ></a>
+      <div class="desk-bar">
+        <nav data-ui="navbar" aria-label="Editorial navigation">
+          <a class="desk-brand" href="./"
+            ><span class="desk-mark" aria-hidden="true">IJ</span> Island Journal</a
+          >
+          <button
+            data-part="trigger"
+            type="button"
+            aria-expanded="false"
+            aria-controls="desk-links"
+          >
+            Menu
+          </button>
+          <div data-part="links" id="desk-links">
+            <a data-nav-status="" href="./" aria-current="page">Desk</a>
+            <a data-nav-status="draft" href="?status=draft">Drafts</a>
+            <a data-nav-status="published" href="?status=published">Published</a>
+          </div>
+        </nav>
+        <div class="desk-tools">
+          <a class="library-link" href="../../">Component library</a>
+          <button
+            type="button"
+            data-ui="button"
+            data-variant="ghost"
+            data-icon-only
+            data-theme-toggle
+            data-needs-js
+            hidden
+            aria-label="Use dark theme"
+          >
+            <span data-ui="icon" data-icon="moon" aria-hidden="true" data-mode="light"></span
+            ><span data-ui="icon" data-icon="sun" aria-hidden="true" data-mode="dark"></span>
+          </button>
+          <div data-ui="dropdown">
+            <button type="button" class="account" popovertarget="account-menu">
+              <span data-ui="avatar" data-size="sm" aria-hidden="true">LM</span>
+              <span class="visually-hidden">Account, Leonor Melo</span>
+            </button>
+            <div id="account-menu" popover="auto" data-part="panel">
+              <span data-ui="profile">
+                <span data-part="identity"
+                  ><strong>Leonor Melo</strong><small>Managing editor</small></span
+                >
+              </span>
+              <a href="?status=draft"
+                ><span data-ui="icon" data-icon="pencil" aria-hidden="true"></span> Open drafts</a
+              >
+              <a href="?status=review"
+                ><span data-ui="icon" data-icon="eye" aria-hidden="true"></span> Stories in
+                review</a
+              >
+              <a href="../../"
+                ><span data-ui="icon" data-icon="layers" aria-hidden="true"></span> Component
+                library</a
+              >
+            </div>
+          </div>
+        </div>
       </div>
     </header>
     <main id="main" tabindex="-1">
       <div class="desk-title">
         <div>
           <h1>Editorial desk</h1>
-          <p>Plan, review and publish stories from the Azores.</p>
+          <p>Winter issue, closing Friday 27 November</p>
         </div>
         <button type="button" data-ui="button" data-dialog-open="new-story" data-needs-js hidden>
-          <span class="plus" aria-hidden="true">+</span> New draft
+          <span data-ui="icon" data-icon="plus" aria-hidden="true"></span> New draft
         </button>
       </div>
+
+      <section class="summary" aria-label="Issue summary" data-summary>
+        <div data-ui="card" class="stat">
+          <h2>Published this month</h2>
+          <p class="stat-value">
+            <strong data-stat="published">9</strong>
+            <span data-stat="change">3 more than October</span>
+          </p>
+          <figure data-ui="chart" data-variant="bar" data-density="compact" class="stat-chart">
+            <figcaption class="visually-hidden">Stories published each week</figcaption>
+            <div data-part="plot" aria-hidden="true"></div>
+            <table class="visually-hidden">
+              <thead>
+                <tr>
+                  <th scope="col">Week of</th>
+                  <th scope="col">Stories</th>
+                </tr>
+              </thead>
+              <tbody data-weeks>
+                <tr>
+                  <th scope="row">2 Nov</th>
+                  <td>2</td>
+                </tr>
+                <tr>
+                  <th scope="row">9 Nov</th>
+                  <td>3</td>
+                </tr>
+                <tr>
+                  <th scope="row">16 Nov</th>
+                  <td>2</td>
+                </tr>
+                <tr>
+                  <th scope="row">23 Nov</th>
+                  <td>2</td>
+                </tr>
+              </tbody>
+            </table>
+          </figure>
+          <p class="stat-note stat-legend">Stories by week, latest week highlighted</p>
+        </div>
+        <div data-ui="card" class="stat">
+          <h2 id="issue-progress">Winter issue</h2>
+          <p class="stat-value">
+            <strong><span data-stat="ready">12</span> of <span data-stat="total">18</span></strong>
+            <span>stories ready</span>
+          </p>
+          <progress
+            data-ui="progress"
+            aria-labelledby="issue-progress"
+            value="12"
+            max="18"
+          ></progress>
+          <p class="stat-note">
+            <span data-stat="review">3</span> in review, <span data-stat="draft">3</span> still
+            drafts
+          </p>
+        </div>
+        <div data-ui="card" class="stat">
+          <h2>Next deadline</h2>
+          <p class="stat-value"><strong>Layout</strong> <span>Wednesday at 17:00</span></p>
+          <ol data-ui="timeline" data-orientation="horizontal" aria-label="Production schedule">
+            <li data-state="complete">
+              <strong>Copy</strong><time datetime="2026-11-20">20 Nov</time>
+            </li>
+            <li data-state="current" aria-current="step">
+              <strong>Layout</strong><time datetime="2026-11-25">25 Nov</time>
+            </li>
+            <li data-state="upcoming">
+              <strong>Print</strong><time datetime="2026-11-27">27 Nov</time>
+            </li>
+          </ol>
+        </div>
+      </section>
+
       <div class="desk-workspace">
-        <article class="cover-story">
-          <img
-            src="./art/vineyard.webp"
-            alt="Basalt walls enclosing the vineyards of Pico"
-            width="560"
-            height="270"
-            fetchpriority="high"
-          />
-          <div class="cover-copy">
-            <span class="cover-kicker">Cover story <span aria-hidden="true">/</span> Pico</span>
-            <h2>Working the black sand</h2>
-            <p>A morning with the growers who tend the vineyards on Pico.</p>
-            <a href="#story-vineyard" data-open-story
-              >View story
-              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4" /></svg
-            ></a>
-          </div>
-        </article>
         <section class="register" aria-labelledby="stories-heading">
-          <div class="register-title">
-            <h2 id="stories-heading">Story register</h2>
-            <span data-record-count role="status">4 stories</span>
-          </div>
-          <div class="register-tools" data-needs-js hidden>
-            <nav class="status-filters" aria-label="Story status">
-              <a data-status-filter="" href="./" aria-current="page">All stories <span>4</span></a>
-              <a data-status-filter="published" href="?status=published"
-                >Published <span>2</span></a
-              >
-              <a data-status-filter="draft" href="?status=draft">Drafts <span>2</span></a>
-            </nav>
-            <search aria-label="Stories">
+          <div class="register-head">
+            <div class="register-title">
+              <h2 id="stories-heading">Story register</h2>
+              <span data-record-count role="status">18 stories</span>
+            </div>
+            <search aria-label="Stories" data-needs-js hidden>
               <form data-ui="filter-bar" method="get" action="./">
-                <label class="search-field"
-                  ><svg class="search-glyph" viewBox="0 0 16 16" aria-hidden="true">
-                    <circle cx="7" cy="7" r="4.6" />
-                    <path d="m10.5 10.5 3 3" /></svg
-                  ><span class="visually-hidden">Search stories</span>
+                <div data-ui="input-group" data-size="sm">
+                  <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
                   <input
                     data-ui="input"
                     type="search"
                     id="query"
                     name="q"
+                    aria-label="Search stories"
                     placeholder="Search stories…"
                     enterkeyhint="search"
-                /></label>
-                <input type="hidden" name="status" /><button type="submit" class="visually-hidden">
-                  Search
-                </button>
+                  />
+                </div>
+                <select data-ui="select" data-size="sm" name="section" aria-label="Section">
+                  <option value="">All sections</option>
+                  <option>Field notes</option>
+                  <option>Dispatches</option>
+                  <option>Culture</option>
+                  <option>Food</option>
+                </select>
+                <input type="hidden" name="status" />
+                <button type="submit" class="visually-hidden">Search</button>
               </form>
             </search>
           </div>
+          <nav class="status-filters" aria-label="Story status" data-needs-js hidden>
+            <a data-status-filter="" href="./" aria-current="page">All <span>18</span></a>
+            <a data-status-filter="draft" href="?status=draft">Drafts <span>3</span></a>
+            <a data-status-filter="review" href="?status=review">In review <span>3</span></a>
+            <a data-status-filter="scheduled" href="?status=scheduled">Scheduled <span>3</span></a>
+            <a data-status-filter="published" href="?status=published">Published <span>9</span></a>
+          </nav>
           <div data-ui="table-scroll">
             <table data-ui="table" aria-labelledby="stories-heading">
               <thead>
                 <tr>
                   <th scope="col">Story</th>
                   <th scope="col">Section</th>
+                  <th scope="col">Editor</th>
                   <th scope="col">Status</th>
+                  <th scope="col" data-numeric>Updated</th>
+                  <th scope="col" data-needs-js hidden>
+                    <span class="visually-hidden">Actions</span>
+                  </th>
                 </tr>
               </thead>
               <tbody id="stories">
@@ -99,39 +231,86 @@
                   <th scope="row">
                     <details id="story-vineyard">
                       <summary>
-                        <img src="./art/vineyard.webp" width="64" height="46" alt="" /><span
-                          data-story-title
-                          >Working the black sand<small>Pico</small></span
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/vineyard.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 38% 20%; --zoom: 1.5"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Working the black sand</span
+                          ><small>Pico<span class="row-section">Field notes</span></small></span
                         >
                       </summary>
                       <p>A morning with the growers who tend the vineyards on Pico.</p>
                     </details>
                   </th>
                   <td>Field notes</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
+                        >AF</span
+                      >
+                      <span>Ana Freitas</span></span
+                    >
+                  </td>
                   <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-24">24 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
                 </tr>
                 <tr data-status="draft">
                   <th scope="row">
                     <details id="story-harbour">
                       <summary>
-                        <img src="./art/harbour.webp" width="64" height="46" alt="" /><span
-                          data-story-title
-                          >Tide tables from the harbour<small>Faial</small></span
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/harbour.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 20% 40%; --zoom: 1.2"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Tide tables from the harbour</span
+                          ><small>Faial<span class="row-section">Dispatches</span></small></span
                         >
                       </summary>
                       <p>What the morning catch tells us about a changing coast.</p>
                     </details>
                   </th>
                   <td>Dispatches</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
                   <td><span data-ui="badge" data-dot>Draft</span></td>
+                  <td data-numeric><time datetime="2026-11-24">24 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
                 </tr>
                 <tr data-status="published">
                   <th scope="row">
                     <details id="story-type">
                       <summary>
-                        <img src="./art/type.webp" width="64" height="46" alt="" /><span
-                          data-story-title
-                          >The last type cabinet<small>São Miguel</small></span
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/type.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 50% 60%; --zoom: 1.3"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>The last type cabinet</span
+                          ><small>São Miguel<span class="row-section">Culture</span></small></span
                         >
                       </summary>
                       <p>
@@ -141,36 +320,563 @@
                     </details>
                   </th>
                   <td>Culture</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
+                        >JC</span
+                      >
+                      <span>João Costa</span></span
+                    >
+                  </td>
                   <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-23">23 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
                 </tr>
                 <tr data-status="draft">
                   <th scope="row">
                     <details id="story-flores">
                       <summary>
-                        <img src="./art/flores.webp" width="64" height="46" alt="" /><span
-                          data-story-title
-                          >A walking map of Flores<small>Flores</small></span
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/flores.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 24% 34%; --zoom: 1.7"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>A walking map of Flores</span
+                          ><small>Flores<span class="row-section">Field notes</span></small></span
                         >
                       </summary>
                       <p>Routes that connect the villages, waterfalls and old coastal paths.</p>
                     </details>
                   </th>
                   <td>Field notes</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
+                        >AF</span
+                      >
+                      <span>Ana Freitas</span></span
+                    >
+                  </td>
                   <td><span data-ui="badge" data-dot>Draft</span></td>
+                  <td data-numeric><time datetime="2026-11-23">23 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="review">
+                  <th scope="row">
+                    <details id="story-cheese">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
+                        ></span>
+                        <span data-story-title
+                          ><span data-title>Seven months in the cheese cellar</span
+                          ><small>São Jorge<span class="row-section">Food</span></small></span
+                        >
+                      </summary>
+                      <p>How a wheel is turned, tapped and tasted before it leaves the island.</p>
+                    </details>
+                  </th>
+                  <td>Food</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="warning">In review</span></td>
+                  <td data-numeric><time datetime="2026-11-22">22 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="scheduled">
+                  <th scope="row">
+                    <details id="story-regatta">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/harbour.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 100% 45%; --zoom: 2.2"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>The whaling boats race again</span
+                          ><small>Pico<span class="row-section">Culture</span></small></span
+                        >
+                      </summary>
+                      <p>Village crews restore the long wooden boats and take them back to sea.</p>
+                    </details>
+                  </th>
+                  <td>Culture</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" aria-hidden="true">RM</span>
+                      <span>Rui Melo</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="info">Scheduled</span></td>
+                  <td data-numeric><time datetime="2026-11-21">21 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="review">
+                  <th scope="row">
+                    <details id="story-weather">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
+                        ></span>
+                        <span data-story-title
+                          ><span data-title>A year at the weather station</span
+                          ><small>Corvo<span class="row-section">Dispatches</span></small></span
+                        >
+                      </summary>
+                      <p>Four readings a day, every day, from the smallest island in the chain.</p>
+                    </details>
+                  </th>
+                  <td>Dispatches</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
+                        >JC</span
+                      >
+                      <span>João Costa</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="warning">In review</span></td>
+                  <td data-numeric><time datetime="2026-11-20">20 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-walls">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/vineyard.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 55% 85%; --zoom: 2.4"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Stone walls, metre by metre</span
+                          ><small>Pico<span class="row-section">Field notes</span></small></span
+                        >
+                      </summary>
+                      <p>The masons who rebuild the lava walls after each winter storm.</p>
+                    </details>
+                  </th>
+                  <td>Field notes</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
+                        >AF</span
+                      >
+                      <span>Ana Freitas</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-19">19 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-letters">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/type.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 96% 55%; --zoom: 2.2"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Letters to a lighthouse</span
+                          ><small>São Miguel<span class="row-section">Culture</span></small></span
+                        >
+                      </summary>
+                      <p>A box of correspondence between a keeper and the ships that passed.</p>
+                    </details>
+                  </th>
+                  <td>Culture</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
+                        >JC</span
+                      >
+                      <span>João Costa</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-18">18 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="scheduled">
+                  <th scope="row">
+                    <details id="story-lookout">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
+                        ></span>
+                        <span data-story-title
+                          ><span data-title>Where the lookouts wait</span
+                          ><small>Faial<span class="row-section">Dispatches</span></small></span
+                        >
+                      </summary>
+                      <p>The cliff-top huts that guide the boats to the whales by radio.</p>
+                    </details>
+                  </th>
+                  <td>Dispatches</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" aria-hidden="true">RM</span>
+                      <span>Rui Melo</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="info">Scheduled</span></td>
+                  <td data-numeric><time datetime="2026-11-17">17 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="scheduled">
+                  <th scope="row">
+                    <details id="story-ferry">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/harbour.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 30% 95%; --zoom: 2.2"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>The winter ferry, explained</span
+                          ><small>Faial<span class="row-section">Dispatches</span></small></span
+                        >
+                      </summary>
+                      <p>
+                        Which crossings run between November and March, and what happens when they
+                        do not.
+                      </p>
+                    </details>
+                  </th>
+                  <td>Dispatches</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="info">Scheduled</span></td>
+                  <td data-numeric><time datetime="2026-11-14">14 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-ridge">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/flores.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 30% 62%; --zoom: 2.2"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Hydrangeas on the ridge road</span
+                          ><small>Faial<span class="row-section">Field notes</span></small></span
+                        >
+                      </summary>
+                      <p>The hedges that mark the fields, and the people who cut them back.</p>
+                    </details>
+                  </th>
+                  <td>Field notes</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
+                        >AF</span
+                      >
+                      <span>Ana Freitas</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-13">13 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-tea">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/vineyard.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 92% 60%; --zoom: 2"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Tea rows on the north coast</span
+                          ><small>São Miguel<span class="row-section">Food</span></small></span
+                        >
+                      </summary>
+                      <p>Picking season on one of the few tea estates in Europe.</p>
+                    </details>
+                  </th>
+                  <td>Food</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-12">12 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="draft">
+                  <th scope="row">
+                    <details id="story-bread">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
+                        ></span>
+                        <span data-story-title
+                          ><span data-title>Sweet bread for the festival</span
+                          ><small>Terceira<span class="row-section">Food</span></small></span
+                        >
+                      </summary>
+                      <p>A village oven, eighty loaves and a recipe nobody writes down.</p>
+                    </details>
+                  </th>
+                  <td>Food</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot>Draft</span></td>
+                  <td data-numeric><time datetime="2026-11-11">11 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-street">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/harbour.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 55% 90%; --zoom: 2.8"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Notes from a street festival</span
+                          ><small>Terceira<span class="row-section">Culture</span></small></span
+                        >
+                      </summary>
+                      <p>Balconies, borrowed chairs and a procession that starts late.</p>
+                    </details>
+                  </th>
+                  <td>Culture</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
+                        >JC</span
+                      >
+                      <span>João Costa</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-10">10 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-post">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
+                        ></span>
+                        <span data-story-title
+                          ><span data-title>The smallest post office</span
+                          ><small>Corvo<span class="row-section">Dispatches</span></small></span
+                        >
+                      </summary>
+                      <p>One counter, one clerk and every parcel on the island.</p>
+                    </details>
+                  </th>
+                  <td>Dispatches</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" aria-hidden="true">RM</span>
+                      <span>Rui Melo</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-06">6 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="review">
+                  <th scope="row">
+                    <details id="story-mills">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
+                        ></span>
+                        <span data-story-title
+                          ><span data-title>Windmills with new sails</span
+                          ><small>Graciosa<span class="row-section">Culture</span></small></span
+                        >
+                      </summary>
+                      <p>Red domes, new canvas and a miller who learned from old photographs.</p>
+                    </details>
+                  </th>
+                  <td>Culture</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
+                        >JC</span
+                      >
+                      <span>João Costa</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="warning">In review</span></td>
+                  <td data-numeric><time datetime="2026-11-05">5 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
+                </tr>
+                <tr data-status="published">
+                  <th scope="row">
+                    <details id="story-clay">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><img
+                            src="./art/flores.webp"
+                            width="40"
+                            height="40"
+                            alt=""
+                            loading="lazy"
+                            style="--focus: 60% 82%; --zoom: 2.4"
+                        /></span>
+                        <span data-story-title
+                          ><span data-title>Red clay, pale dunes</span
+                          ><small
+                            >Santa Maria<span class="row-section">Field notes</span></small
+                          ></span
+                        >
+                      </summary>
+                      <p>
+                        The oldest island in the archipelago keeps its colours close to the surface.
+                      </p>
+                    </details>
+                  </th>
+                  <td>Field notes</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
+                        >AF</span
+                      >
+                      <span>Ana Freitas</span></span
+                    >
+                  </td>
+                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
+                  <td data-numeric><time datetime="2026-11-03">3 Nov</time></td>
+                  <td data-row-actions data-needs-js hidden></td>
                 </tr>
               </tbody>
             </table>
           </div>
           <div class="empty" data-empty hidden>
+            <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
             <h3>No matching stories</h3>
-            <a data-clear href="./">Clear filters</a>
+            <p>Try another title, island or editor.</p>
+            <a data-ui="button" data-variant="secondary" data-size="sm" data-clear href="./"
+              >Clear filters</a
+            >
+          </div>
+          <div class="register-foot" data-needs-js hidden>
+            <span data-page-range></span>
+            <nav data-ui="pagination" aria-label="Story pages"><ol></ol></nav>
           </div>
         </section>
+
+        <aside class="desk-aside" aria-label="Issue notes">
+          <article class="cover-story" data-ui="card">
+            <img
+              src="./art/vineyard.webp"
+              alt="Basalt walls enclosing the vineyards of Pico"
+              width="560"
+              height="327"
+              fetchpriority="high"
+            />
+            <div class="cover-copy">
+              <span class="cover-kicker">Cover story</span>
+              <h2>Working the black sand</h2>
+              <p>A morning with the growers who tend the vineyards on Pico.</p>
+              <a href="#story-vineyard" data-open-story
+                >View story
+                <span
+                  data-ui="icon"
+                  data-icon="arrow-right"
+                  aria-hidden="true"
+                  data-size="sm"
+                ></span
+              ></a>
+            </div>
+          </article>
+          <section class="activity" data-ui="card" aria-labelledby="activity-heading">
+            <h2 id="activity-heading">Recent activity</h2>
+            <ol data-ui="timeline" data-variant="activity" data-activity>
+              <li>
+                <strong>Working the black sand</strong>
+                <p>Published by Ana Freitas, <time datetime="2026-11-24T16:40">24 Nov</time></p>
+              </li>
+              <li>
+                <strong>The last type cabinet</strong>
+                <p>Published by João Costa, <time datetime="2026-11-23T11:05">23 Nov</time></p>
+              </li>
+              <li>
+                <strong>Seven months in the cheese cellar</strong>
+                <p>
+                  Sent to review by Marta Rocha, <time datetime="2026-11-22T09:20">22 Nov</time>
+                </p>
+              </li>
+              <li>
+                <strong>The whaling boats race again</strong>
+                <p>Scheduled by Rui Melo, <time datetime="2026-11-21T14:12">21 Nov</time></p>
+              </li>
+            </ol>
+          </section>
+        </aside>
       </div>
       <footer>
         <details class="credits" id="photo-credits">
           <summary>Photo credits</summary>
-          <small>Images resized and cropped for this demo.</small>
+          <p>Images resized and cropped for this demo.</p>
           <ul>
             <li>
               <a href="https://commons.wikimedia.org/wiki/File:Pico_Island_Vineyard_1.jpg"
@@ -206,21 +912,36 @@
 
     <dialog data-ui="dialog" id="new-story" aria-labelledby="draft-heading">
       <form method="dialog" id="editor">
-        <h2 id="draft-heading">New draft</h2>
-        <p data-storage-note>
-          Drafts stay in this browser. Only the selected filenames are stored.
-        </p>
+        <div>
+          <h2 id="draft-heading">New draft</h2>
+          <p data-storage-note>
+            Drafts stay in this browser. Only the selected filenames are stored.
+          </p>
+        </div>
         <div data-ui="field">
           <label for="headline">Story title (required)</label>
           <input data-ui="input" id="headline" name="headline" required maxlength="120" autofocus />
         </div>
-        <div data-ui="field">
-          <label for="section">Section</label>
-          <select data-ui="select" id="section" name="section">
-            <option>Field notes</option>
-            <option>Dispatches</option>
-            <option>Culture</option>
-          </select>
+        <div class="editor-pair">
+          <div data-ui="field">
+            <label for="section">Section</label>
+            <select data-ui="select" id="section" name="section">
+              <option>Field notes</option>
+              <option>Dispatches</option>
+              <option>Culture</option>
+              <option>Food</option>
+            </select>
+          </div>
+          <div data-ui="field">
+            <label for="story-editor">Editor</label>
+            <select data-ui="select" id="story-editor" name="editor">
+              <option>Leonor Melo</option>
+              <option>Ana Freitas</option>
+              <option>Marta Rocha</option>
+              <option>João Costa</option>
+              <option>Rui Melo</option>
+            </select>
+          </div>
         </div>
         <div data-ui="field">
           <label for="summary">Synopsis</label>
@@ -244,6 +965,40 @@
           <button type="submit" data-ui="button">Save draft</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog
+      data-ui="dialog"
+      id="delete-draft"
+      aria-labelledby="delete-heading"
+      aria-describedby="delete-note"
+    >
+      <h2 id="delete-heading">Delete this draft?</h2>
+      <p id="delete-note">
+        <strong data-delete-title></strong> will be removed from this browser. This cannot be
+        undone.
+      </p>
+      <div class="actions">
+        <button
+          type="button"
+          data-ui="button"
+          data-variant="secondary"
+          data-dialog-close
+          value="cancel"
+          autofocus
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          data-ui="button"
+          data-variant="danger"
+          data-dialog-close
+          value="delete"
+        >
+          Delete draft
+        </button>
+      </div>
     </dialog>
     <div role="status" aria-atomic="true" data-ui="toast-region"></div>
   </body>

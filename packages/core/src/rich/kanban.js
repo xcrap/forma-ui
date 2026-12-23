@@ -1,4 +1,5 @@
 import { applyDirectionIcon } from '../direction-icon.js';
+
 export function enhanceKanban(root) {
   const life = new AbortController();
   const { signal } = life;
@@ -15,12 +16,12 @@ export function enhanceKanban(root) {
         const next = card.querySelector('[data-move="next"]');
         applyDirectionIcon(previous, 'previous');
         applyDirectionIcon(next, 'next');
-        card
-          .querySelector('[data-move="up"]')
-          ?.setAttribute('aria-disabled', String(!card.previousElementSibling));
-        card
-          .querySelector('[data-move="down"]')
-          ?.setAttribute('aria-disabled', String(!card.nextElementSibling));
+        const up = card.querySelector('[data-move="up"]');
+        const down = card.querySelector('[data-move="down"]');
+        applyDirectionIcon(up, 'up');
+        applyDirectionIcon(down, 'down');
+        up?.setAttribute('aria-disabled', String(!card.previousElementSibling));
+        down?.setAttribute('aria-disabled', String(!card.nextElementSibling));
         previous?.setAttribute('aria-disabled', String(index === 0));
         next?.setAttribute('aria-disabled', String(index === columns.length - 1));
       }
@@ -114,7 +115,18 @@ export function enhanceKanban(root) {
     { signal },
   );
   function unhighlight() {
-    root.querySelector('[data-drop-target]')?.removeAttribute('data-drop-target');
+    for (const name of ['data-drop-target', 'data-drop-before', 'data-drop-after'])
+      root.querySelectorAll('[' + name + ']').forEach((element) => element.removeAttribute(name));
+  }
+  /** The card that would follow the dragged one, or null for the end of the lane. */
+  function following(lane, pointerY) {
+    const cards = Array.from(lane.querySelectorAll('[data-card]'));
+    return (
+      cards.find((card) => {
+        const { top, height } = card.getBoundingClientRect();
+        return card !== dragging && pointerY < top + height / 2;
+      }) ?? null
+    );
   }
   root.addEventListener(
     'dragover',
@@ -123,10 +135,14 @@ export function enhanceKanban(root) {
       if (!dragging || !lane) return;
       event.preventDefault();
       event.dataTransfer.dropEffect = 'move';
-      if (!lane.hasAttribute('data-drop-target')) {
-        unhighlight();
-        lane.setAttribute('data-drop-target', '');
-      }
+      const before = following(lane, event.clientY);
+      const last = Array.from(lane.querySelectorAll('[data-card]')).at(-1);
+      unhighlight();
+      lane.setAttribute('data-drop-target', '');
+      // No marker where dropping would leave the card in its place.
+      if (before ? before.previousElementSibling === dragging : last === dragging) return;
+      if (before) before.setAttribute('data-drop-before', '');
+      else last?.setAttribute('data-drop-after', '');
     },
     { signal },
   );
@@ -136,21 +152,27 @@ export function enhanceKanban(root) {
       const lane = event.target.closest('[data-lane]');
       if (!dragging || !lane) return;
       event.preventDefault();
-      unhighlight();
-      const card = event.target.closest('[data-card]');
-      const rect = card?.getBoundingClientRect();
-      const before =
-        card && event.clientY > rect.top + rect.height / 2 ? card.nextElementSibling : card;
-      move(dragging, lane, before);
+      const card = dragging;
+      const before = following(lane, event.clientY);
+      settle();
+      move(card, lane, before);
     },
     { signal },
   );
+  // A rendered move can replace the dragged element, which then never reports its own end.
+  function settle() {
+    unhighlight();
+    dragging?.removeAttribute('data-dragging');
+    dragging = null;
+  }
+  root.addEventListener('dragend', settle, { signal });
   root.addEventListener(
-    'dragend',
-    () => {
-      unhighlight();
-      dragging?.removeAttribute('data-dragging');
-      dragging = null;
+    'dragleave',
+    (event) => {
+      // This also fires between children, and not every browser names the element entered.
+      const { top, right, bottom, left } = root.getBoundingClientRect();
+      const { clientX: x, clientY: y } = event;
+      if (x <= left || x >= right || y <= top || y >= bottom) unhighlight();
     },
     { signal },
   );

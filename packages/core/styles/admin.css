@@ -14,57 +14,63 @@
 
   :where([data-ui='file-picker']) {
     display: grid;
-    gap: var(--ui-space-2);
+    gap: var(--ui-space-1-5);
     inline-size: 100%;
     min-inline-size: 0;
     color: var(--ui-text);
-    font: 0.875rem/1.45 var(--ui-font);
+    font: var(--ui-type-base) / 1.25rem var(--ui-font);
   }
   :where([data-ui='file-picker']) > label {
-    font-weight: 600;
+    font-weight: var(--ui-weight-medium);
   }
+  /* The same box as every other field, with the button resting inside it. */
   :where([data-ui='file-picker']) > input[type='file'] {
     box-sizing: border-box;
     inline-size: 100%;
     min-inline-size: 0;
-    min-block-size: var(--ui-control-lg);
-    padding: var(--ui-space-2);
-    border: 1px dashed var(--ui-control-border);
+    min-block-size: var(--ui-control-height);
+    padding: calc((var(--ui-control-height) - var(--ui-control-xs)) / 2 - 1px);
+    border: 1px solid var(--ui-control-border);
     border-radius: var(--ui-radius);
-    background: color-mix(in srgb, var(--ui-subtle) 44%, var(--ui-surface));
+    background: var(--ui-field);
+    box-shadow: var(--ui-shadow-field);
     color: var(--ui-muted);
     font: inherit;
     cursor: pointer;
-    transition:
-      background-color var(--ui-motion-duration),
-      border-color var(--ui-motion-duration);
+    transition: border-color var(--ui-duration-fast) var(--ui-ease);
   }
   :where([data-ui='file-picker']) ::file-selector-button {
+    box-sizing: border-box;
     margin-inline-end: var(--ui-space-3);
-    padding: var(--ui-space-1) var(--ui-space-3);
-    min-block-size: var(--ui-control-sm);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-surface);
-    box-shadow: var(--ui-shadow-control);
+    padding: 0 var(--ui-space-3);
+    block-size: var(--ui-control-xs);
+    border: 1px solid var(--ui-control-border);
+    border-radius: calc(var(--ui-radius) - 2px);
+    background: var(--ui-subtle);
     color: var(--ui-text);
-    font: inherit;
-    font-weight: 600;
+    font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
     cursor: pointer;
-    transition: border-color var(--ui-motion-duration);
+    transition: background-color var(--ui-duration-fast) var(--ui-ease);
   }
   @media (hover: hover) {
     :where([data-ui='file-picker']) > input:enabled:hover {
-      background: var(--ui-accent-soft);
-      border-color: var(--ui-focus);
+      border-color: var(--ui-control-edge);
+    }
+    :where([data-ui='file-picker']) > input:enabled:hover::file-selector-button {
+      background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-subtle));
     }
   }
   :where([data-ui='file-picker']) > input:focus-visible {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
+    border-color: var(--ui-focus);
+    outline: 1px solid var(--ui-focus);
+    outline-offset: -1px;
+    box-shadow: var(--ui-focus-halo);
+  }
+  :where([data-ui='file-picker']) > input:is([aria-invalid='true'], :user-invalid) {
+    border-color: var(--ui-danger);
   }
   :where([data-ui='file-picker']) > input:disabled {
-    opacity: 0.5;
+    opacity: var(--ui-disabled-opacity);
     cursor: not-allowed;
   }
   :where([data-ui='file-picker']) > input:disabled::file-selector-button {
@@ -72,7 +78,7 @@
   }
   :where([data-ui='file-picker']) small {
     color: var(--ui-muted);
-    font-size: 0.8125rem;
+    font-size: var(--ui-type-sm);
   }
   :where([data-ui='file-picker']) > [data-file-list] {
     margin: 0;
@@ -88,12 +94,24 @@
     align-items: baseline;
     gap: var(--ui-space-4);
     padding-block: var(--ui-space-2);
-    border-block-end: 1px solid var(--ui-border);
+  }
+  :where([data-ui='file-picker']) > [data-file-list] > li + li {
+    border-block-start: 1px solid var(--ui-border);
   }
   :where([data-ui='file-picker']) li > span {
     overflow-wrap: anywhere;
   }
   :where([data-ui='file-picker']) li > small {
     white-space: nowrap;
+  }
+  @media (pointer: coarse) {
+    :where([data-ui='file-picker']) > input[type='file'] {
+      min-block-size: max(3rem, var(--ui-control-height));
+      padding: 0.4375rem;
+      font-size: 1rem;
+    }
+    :where([data-ui='file-picker']) ::file-selector-button {
+      block-size: 2rem;
+    }
   }
 }

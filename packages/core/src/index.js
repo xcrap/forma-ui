@@ -3,10 +3,9 @@ import { richBehaviors } from './rich/index.js';
 import { advancedFormBehaviors } from './advanced-forms/index.js';
 import { enhanceFilePicker } from '../admin/file-picker.js';
 import { enhanceAccordion } from './accordion.js';
-import { enhanceDialogClose, enhanceDialogTrigger } from './dialog.js';
+import { enhanceDialogClose, enhanceDialogDismiss, enhanceDialogTrigger } from './dialog.js';
 import { enhanceDropdown } from './dropdown.js';
 import { enhanceTabs } from './tabs.js';
-
 import { enhanceToastTrigger } from './toast.js';
 export { notify } from './toast.js';
 
@@ -21,6 +20,7 @@ const behaviors = [
   ['[data-ui="file-picker"]', enhanceFilePicker],
   ['button[data-dialog-open]', enhanceDialogTrigger],
   ['button[data-dialog-close]', enhanceDialogClose],
+  ['dialog[data-ui="dialog"][closedby="any"]', enhanceDialogDismiss],
 ];
 const selector = behaviors.map(([pattern]) => pattern).join(',');
 const mounted = new WeakMap();

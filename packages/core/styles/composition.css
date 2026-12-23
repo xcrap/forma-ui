@@ -15,6 +15,7 @@
   }
   :where([data-ui='cluster'][data-align='between']) {
     justify-content: space-between;
+    column-gap: var(--ui-cluster-gap, var(--ui-space-4));
   }
   :where([data-ui='cluster'][data-align='end']) {
     justify-content: flex-end;
@@ -23,9 +24,7 @@
     width: var(--ui-panel-width, min(100%, 25rem));
     overflow: hidden;
     padding: 0;
-    box-shadow:
-      0 1px 2px var(--ui-edge-dark),
-      0 6px 16px -10px var(--ui-edge-dark);
+    box-shadow: var(--ui-shadow-sm);
   }
   :where([data-ui='card'][data-layout='panel'])
     > :where([data-part='header'], [data-part='body'], [data-part='footer']) {
@@ -33,22 +32,29 @@
   }
   :where([data-ui='card'][data-layout='panel']) > [data-part='header'] {
     border-block-end: 1px solid var(--ui-border);
+    padding-block: var(--ui-space-4);
   }
   :where([data-ui='card'][data-layout='panel']) > [data-part='footer'] {
     border-block-start: 1px solid var(--ui-border);
-    background: var(--ui-bg);
+    background: var(--ui-inset);
     padding-block: var(--ui-space-3);
+    font: var(--ui-type-base) / var(--ui-leading-snug) var(--ui-font);
+  }
+  /* The rows of an accordion bring their own padding to the edges of the card. */
+  :where([data-ui='card'][data-layout='panel']) > [data-part='body'] > [data-ui='accordion'] {
+    margin-block: calc(var(--ui-space-3) * -1);
   }
   :where([data-part='title']) {
     margin: 0;
     color: var(--ui-text);
-    font: 600 1rem/1.4 var(--ui-font);
-    letter-spacing: -0.012em;
+    font: var(--ui-weight-semibold) var(--ui-type-md) / 1.4 var(--ui-font);
+    letter-spacing: var(--ui-tracking-md);
   }
   :where([data-part='description']) {
     margin: var(--ui-space-half) 0 0;
     color: var(--ui-muted);
-    font: 400 0.875rem/1.5 var(--ui-font);
+    font: var(--ui-weight-regular) var(--ui-type-base) / 1.5 var(--ui-font);
+    text-wrap: pretty;
   }
   :where([data-ui='card']) > [data-part='cover'] {
     display: block;
@@ -67,7 +73,7 @@
     justify-content: space-between;
     min-inline-size: 0;
     color: var(--ui-text);
-    font: 0.875rem/1.45 var(--ui-font);
+    font: var(--ui-type-base) / var(--ui-leading-snug) var(--ui-font);
     cursor: pointer;
   }
   :where([data-ui='settings-row']) > :where(span, div):first-child {
@@ -77,17 +83,17 @@
     display: block;
     margin-block-start: 1px;
     color: var(--ui-muted);
-    font-size: 0.8125rem;
-    font-weight: 400;
-    line-height: 1.45;
+    font-size: var(--ui-type-sm);
+    font-weight: var(--ui-weight-regular);
+    line-height: var(--ui-leading-snug);
     text-wrap: pretty;
   }
   :where([data-ui='settings-row']) strong {
     display: block;
     color: var(--ui-text);
-    font-size: 0.875rem;
-    line-height: 1.45;
-    font-weight: 550;
+    font-size: var(--ui-type-base);
+    line-height: var(--ui-leading-snug);
+    font-weight: var(--ui-weight-medium);
   }
   :where([data-ui='settings-row']):has(
     > :is([data-ui='select'], [data-ui='input'], [data-ui='button'], [data-ui='dropdown'])
@@ -123,17 +129,17 @@
     padding: 0;
     border: 0;
     color: var(--ui-text);
-    font: 0.875rem/1.45 var(--ui-font);
+    font: var(--ui-type-base) / var(--ui-leading-snug) var(--ui-font);
   }
   :where([data-ui='settings-group']) > legend {
     margin-block-end: var(--ui-space-1);
     padding: 0;
-    font-weight: 600;
+    font-weight: var(--ui-weight-semibold);
   }
   :where([data-ui='settings-group']) > :where(p, [data-part='description']) {
     margin: 0 0 var(--ui-space-1);
     color: var(--ui-muted);
-    font: 400 0.8125rem/1.45 var(--ui-font);
+    font: var(--ui-weight-regular) var(--ui-type-sm) / var(--ui-leading-snug) var(--ui-font);
   }
   :where([data-ui='settings-group']) > [data-ui='settings-row'] {
     padding-block: var(--ui-space-3);
@@ -152,30 +158,34 @@
     display: flex;
     align-items: center;
     border: 1px solid var(--ui-control-border);
-    border-block-end-color: var(--ui-control-edge);
     border-radius: var(--ui-radius);
     overflow: hidden;
-    background: var(--ui-bg);
+    background: var(--ui-inset);
     box-shadow: var(--ui-shadow-field);
     color: var(--ui-muted);
     padding-inline-start: var(--ui-space-3);
     gap: var(--ui-space-2);
-    font-size: 0.875rem;
+    font-size: var(--ui-type-base);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease),
+      box-shadow var(--ui-duration-fast) var(--ui-ease);
   }
   :where([data-ui='field']) [data-part='prefix'] > input {
     border: 0;
     border-radius: 0;
     border-inline-start: 1px solid var(--ui-border);
+    min-block-size: calc(var(--ui-control-height) - 2px);
     box-shadow: none;
   }
   :where([data-ui='field']) [data-part='prefix']:focus-within {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: -1px;
     border-color: var(--ui-focus);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--ui-focus) 18%, transparent);
+    outline: 1px solid var(--ui-focus);
+    outline-offset: -1px;
+    box-shadow: var(--ui-focus-halo);
   }
   :where([data-ui='field']) [data-part='prefix'] > input:focus-visible {
     outline: 0;
+    box-shadow: none;
   }
   :where([data-ui='avatar'])[data-tone='ochre'] {
     color: #704521;
@@ -189,13 +199,33 @@
     color: #50426f;
     background: #e4dcf0;
   }
+  @supports (color: light-dark(#000, #fff)) {
+    :where([data-ui='avatar'])[data-tone='ochre'] {
+      color: light-dark(#704521, #f0cf9f);
+      background: light-dark(#f4ddba, #4a3319);
+    }
+    :where([data-ui='avatar'])[data-tone='sage'] {
+      color: light-dark(#34553b, #bfdcb4);
+      background: light-dark(#d9e6cf, #2b3f2b);
+    }
+    :where([data-ui='avatar'])[data-tone='iris'] {
+      color: light-dark(#50426f, #d6c9ef);
+      background: light-dark(#e4dcf0, #3b3253);
+    }
+  }
   :where([data-ui='cluster']) > a:not([data-ui]),
   :where([data-part='footer']) > a {
     color: var(--ui-accent);
-    text-underline-offset: 0.18em;
+    text-decoration-color: var(--ui-control-edge);
+    text-underline-offset: 0.2em;
   }
 }
 @layer ui.components {
+  /* Browsers default these to 700, which the type scale does not use. */
+  :where([data-ui='stack'], [data-ui='card'], [data-ui='dialog'], [data-ui='popover'])
+    :where(strong, b) {
+    font-weight: var(--ui-weight-semibold);
+  }
   [data-ui='tabs']:has(> [role='tablist'][aria-orientation='vertical']) {
     display: grid;
     align-items: start;

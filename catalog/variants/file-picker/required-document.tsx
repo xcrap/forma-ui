@@ -7,7 +7,6 @@ export default function Example() {
       label="Attach files"
       hint="Choose a PDF document."
       accept="application/pdf"
-      multiple={false}
       required
     />
   );

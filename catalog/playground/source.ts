@@ -54,7 +54,8 @@ function jsx(child: ReactNode, imports: Set<string>, depth: number): string {
   if (!fragment && typeof child.type !== 'string') imports.add(name);
   const { children, ...props } = child.props as { children?: ReactNode } & Record<string, unknown>;
   const attributes = Object.entries(props)
-    .filter(([, value]) => value !== undefined && value !== null)
+    // Boolean props are off by default, except the composer's clear action.
+    .filter(([key, value]) => value != null && (value !== false || key === 'clearLabel'))
     .map(([key, value]) =>
       value === true
         ? key

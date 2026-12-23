@@ -1,5 +1,5 @@
 import { useId, useMemo, useState } from 'react';
-import { RotateCcw, SlidersHorizontal } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { getLab } from '../playground';
 import type { EntryId } from '../registry';
 import { htmlCode, reactCode } from '../playground/source';
@@ -44,24 +44,10 @@ export default function Playground({
         )}
       </div>
       <div className="lab-controls">
-        <div className="lab-heading">
-          <span>
-            <SlidersHorizontal aria-hidden="true" />
-            Options
-          </span>
-          <button type="button" disabled={!dirty} onClick={() => setValues(defaults)}>
-            <RotateCcw aria-hidden="true" />
-            Reset
-          </button>
-        </div>
         <div className="lab-fields">
           {lab.choices.map((field, i) => (
             <fieldset key={field.label} data-control={field.label}>
-              {/* The legend names the group; the visible copy takes part in the row layout. */}
-              <legend className="visually-hidden">{field.label}</legend>
-              <span className="lab-label" aria-hidden="true">
-                {field.label}
-              </span>
+              <legend>{field.label}</legend>
               <div className="lab-values">
                 {field.values.map((value) => (
                   <label key={value}>
@@ -79,9 +65,18 @@ export default function Playground({
             </fieldset>
           ))}
         </div>
+        <button
+          type="button"
+          className="lab-reset"
+          disabled={!dirty}
+          onClick={() => setValues(defaults)}
+        >
+          <RotateCcw aria-hidden="true" />
+          Reset
+        </button>
       </div>
       <details className="lab-code" open>
-        <summary>Configured {mode === 'html' ? 'HTML' : 'React'} code</summary>
+        <summary>{mode === 'html' ? 'HTML' : 'React'} code</summary>
         <CodeBlock label={id + (mode === 'html' ? '.html' : '.tsx')} source={code} />
       </details>
     </div>

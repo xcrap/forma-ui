@@ -4,7 +4,7 @@ export default function Example() {
   return (
     <Cluster>
       <span>Edition</span>
-      <Separator aria-orientation="vertical" data-stroke="solid" />
+      <Separator aria-orientation="vertical" stroke="solid" />
       <span>Volume 04</span>
     </Cluster>
   );

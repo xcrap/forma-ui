@@ -1,5 +1,5 @@
 import { bindFlyout, partId } from './flyout.js';
-import { emitChange, formScope } from './shared.js';
+import { emitChange, formScope, glyph } from './shared.js';
 
 const normalize = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
 
@@ -35,10 +35,8 @@ export function enhanceSelectMenu(root) {
   const clear = make('button', 'clear');
   clear.type = 'button';
   clear.setAttribute('aria-label', 'Clear ' + label.textContent.trim());
-  const cross = make('span', 'clear-icon');
-  cross.dataset.ui = 'icon';
-  cross.dataset.icon = 'x';
-  cross.setAttribute('aria-hidden', 'true');
+  const cross = glyph(doc, 'x');
+  cross.dataset.part = 'clear-icon';
   clear.append(cross);
   actions.append(trigger, clear);
   const panel = make('div', 'picker');
@@ -108,10 +106,8 @@ export function enhanceSelectMenu(root) {
       row.id = prefix + '-option-' + i;
       row.dataset.index = String(i);
       if (option.dataset.icon) {
-        const icon = make('span', 'symbol');
-        icon.setAttribute('aria-hidden', 'true');
-        icon.dataset.ui = 'icon';
-        icon.dataset.icon = option.dataset.icon;
+        const icon = glyph(doc, option.dataset.icon);
+        icon.dataset.part = 'symbol';
         row.append(icon);
       }
       const text = make('span', 'option-text');
@@ -132,6 +128,7 @@ export function enhanceSelectMenu(root) {
   function sync() {
     value.textContent =
       select.selectedOptions[0]?.label || root.dataset.placeholder || 'Choose an option…';
+    value.toggleAttribute('data-placeholder', !select.value);
     trigger.disabled = select.matches(':disabled');
     clear.disabled = trigger.disabled;
     clear.hidden = !root.hasAttribute('data-clearable') || !select.value;

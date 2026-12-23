@@ -1,27 +1,39 @@
 <div data-ui="dialog-group">
-  <button data-dialog-open="_sample-R_0_" type="button" data-ui="button" data-variant="secondary">
+  <button data-dialog-open="review-issue" type="button" data-ui="button" data-variant="secondary">
     Review issue
   </button>
   <dialog
+    closedby="any"
     data-layout="sheet"
-    id="_sample-R_0_"
+    id="review-issue"
     data-ui="dialog"
-    aria-labelledby="_sample-R_0_-title"
+    aria-labelledby="review-issue-title"
   >
-    <h1 id="_sample-R_0_-title">Review the issue</h1>
-    <p>Check the cover and credits before sharing.</p>
+    <h1 id="review-issue-title">Review the issue</h1>
+    <p>The desk sees your notes before the issue goes to print.</p>
+    <div data-ui="field">
+      <label for="review-outcome">Outcome</label>
+      <select id="review-outcome" data-ui="select" name="outcome">
+        <option>Ready for print</option>
+        <option>Needs changes</option>
+      </select>
+    </div>
+    <div data-ui="field">
+      <label for="review-notes">Notes</label>
+      <textarea
+        id="review-notes"
+        rows="5"
+        placeholder="Check the cover, credits and page order."
+        data-ui="textarea"
+        name="notes"
+      ></textarea>
+    </div>
     <div data-ui="cluster" data-align="end">
       <button data-dialog-close="" type="button" data-ui="button" data-variant="secondary">
         Cancel
       </button>
-      <button
-        value="confirm"
-        data-dialog-close=""
-        type="button"
-        data-ui="button"
-        data-variant="primary"
-      >
-        Confirm review
+      <button value="confirm" data-dialog-close="" type="button" data-ui="button">
+        Send review
       </button>
     </div>
     <button

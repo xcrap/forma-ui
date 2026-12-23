@@ -5,7 +5,7 @@ export default function Example() {
   const fieldId = useId();
   const hintId = useId();
   return (
-    <Field data-layout="inline">
+    <Field layout="inline">
       <label htmlFor={fieldId}>Photo credit</label>
       <Input
         id={fieldId}

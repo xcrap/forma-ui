@@ -13,15 +13,21 @@
       <div data-ui="stack">
         <strong>Show editions</strong>
         <label>
-          <input type="radio" name="edition-filter" checked="" value="All stories" />
+          <input
+            type="radio"
+            data-ui="radio"
+            name="edition-filter"
+            checked=""
+            value="All stories"
+          />
           All stories
         </label>
         <label>
-          <input type="radio" name="edition-filter" value="Published only" />
+          <input type="radio" data-ui="radio" name="edition-filter" value="Published only" />
           Published only
         </label>
         <label>
-          <input type="radio" name="edition-filter" value="Drafts only" />
+          <input type="radio" data-ui="radio" name="edition-filter" value="Drafts only" />
           Drafts only
         </label>
         <button data-popover-close="" type="button" data-ui="button" data-size="sm">Done</button>

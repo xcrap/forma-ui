@@ -1,18 +1,6 @@
 import { useId, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, BookOpen, FileImage, Search } from 'lucide-react';
-import {
-  Badge,
-  Button,
-  Checkbox,
-  Field,
-  FilePicker,
-  FilterBar,
-  Input,
-  Progress,
-  Select,
-  Switch,
-  Tabs,
-} from '@forma-ui/react';
+import { ArrowRight } from 'lucide-react';
+import { Badge, Button, Checkbox, Field, Progress, Select, Switch, Tabs } from '@forma-ui/react';
 import vineyard from '../../examples/html/art/vineyard.webp';
 import harbour from '../../examples/html/art/harbour.webp';
 import flores from '../../examples/html/art/flores.webp';
@@ -247,71 +235,5 @@ export function FeaturedComponents() {
         </article>
       ))}
     </div>
-  );
-}
-
-export function PatternExamples() {
-  return (
-    <div className="pattern-examples">
-      <article className="pattern-sample">
-        <div className="pattern-stage">
-          <div className="sample-sheet">
-            <div className="sample-title">
-              <BookOpen aria-hidden="true" />
-              <strong>Find a story</strong>
-            </div>
-            <FilterBar action="/examples/html/" aria-label="Find stories" className="story-filter">
-              <label>
-                <span className="visually-hidden">Story title or island</span>
-                <Search aria-hidden="true" />
-                <Input type="search" name="q" placeholder="Title or island…" />
-              </label>
-              <Button type="submit">Search</Button>
-            </FilterBar>
-          </div>
-        </div>
-        <a className="pattern-caption" href="#/filter-bar">
-          <div>
-            <h3>Filter bar</h3>
-            <p>Search stories and preserve filters in the URL.</p>
-          </div>
-          <ArrowRight aria-hidden="true" />
-        </a>
-      </article>
-      <article className="pattern-sample">
-        <div className="pattern-stage">
-          <div className="sample-sheet">
-            <div className="sample-title">
-              <FileImage aria-hidden="true" />
-              <strong>Photo attachments</strong>
-            </div>
-            <FilePicker label="Story photos" name="photos" multiple accept="image/*" />
-          </div>
-        </div>
-        <a className="pattern-caption" href="#/file-picker">
-          <div>
-            <h3>File picker</h3>
-            <p>Select photos and inspect the list of attachments.</p>
-          </div>
-          <ArrowRight aria-hidden="true" />
-        </a>
-      </article>
-    </div>
-  );
-}
-
-export function DeskFeature() {
-  return (
-    <a className="desk-feature" href="/examples/html/">
-      <img src={vineyard} width="560" height="270" alt="" />
-      <div>
-        <Badge>Plain HTML example</Badge>
-        <h2>Island Journal</h2>
-        <p>Review stories, filter the register and prepare a new draft.</p>
-        <span>
-          Open editorial desk <ArrowUpRight aria-hidden="true" />
-        </span>
-      </div>
-    </a>
   );
 }

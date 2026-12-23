@@ -1,20 +1,25 @@
 <div style="inline-size: 27rem; max-inline-size: 100%" data-ui="stack">
-  <form data-ui="composer" method="post">
-    <label for="team-reply-1">Reply to the desk</label>
+  <form data-ui="composer" data-submit-key="mod-enter" method="post">
+    <label data-part="label" for="team-reply-1">Reply to the desk</label>
     <textarea
+      data-part="message"
       id="team-reply-1"
       name="message"
-      rows="3"
+      rows="2"
       required=""
       placeholder="Write your reply…"
     ></textarea>
     <div data-part="actions">
-      <select name="desk" aria-label="Destination desk" data-ui="select">
-        <option selected="">Photography</option>
-        <option>Copy desk</option>
-      </select>
-      <button type="reset" data-ui="button" data-size="sm" data-variant="ghost">Clear</button>
-      <button type="submit" data-ui="button" data-size="sm">Post reply</button>
+      <div data-part="leading">
+        <select name="desk" aria-label="Destination desk" data-ui="select">
+          <option selected="">Photography</option>
+          <option>Copy desk</option>
+        </select>
+      </div>
+      <div data-part="trailing">
+        <button type="reset" data-ui="button" data-size="sm" data-variant="ghost">Clear</button>
+        <button type="submit" data-ui="button" data-size="sm">Post reply</button>
+      </div>
     </div>
   </form>
   <p role="status"></p>

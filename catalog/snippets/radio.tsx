@@ -2,7 +2,7 @@ import { Radio, RadioGroup } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <RadioGroup legend="Image rights" data-variant="cards">
+    <RadioGroup legend="Image rights" layout="cards">
       <label>
         <Radio name="rights" value="staff" defaultChecked />
         <span>

@@ -5,6 +5,52 @@ export function enhanceEditor(root) {
   const content = root.querySelector('[data-part="document"]');
   if (!content) return () => {};
 
+  /** Show which kind of block holds the cursor; the engine only reports inline marks. */
+  function describe() {
+    const selection = root.ownerDocument.getSelection();
+    const start = selection?.anchorNode;
+    const inside = start && start !== content && content.contains(start);
+    const element = inside
+      ? start.nodeType === Node.ELEMENT_NODE
+        ? start
+        : start.parentElement
+      : content.firstElementChild;
+    const within = (selector) => {
+      const match = element?.closest(selector);
+      return Boolean(match && content.contains(match) && match !== content);
+    };
+    const nearest = element?.closest('ul, ol');
+    const blocks = {
+      heading: within('h1, h2, h3, h4, h5, h6'),
+      paragraph: within('p'),
+      list: within('ul') && nearest.localName === 'ul',
+      ordered: within('ol') && nearest.localName === 'ol',
+      quote: within('blockquote'),
+    };
+    for (const [format, pressed] of Object.entries(blocks))
+      root
+        .querySelector('[data-format="' + format + '"]')
+        ?.setAttribute('aria-pressed', String(pressed));
+    content.toggleAttribute(
+      'data-empty',
+      content.children.length <= 1 &&
+        !content.textContent.trim() &&
+        !content.querySelector('li, blockquote, hr'),
+    );
+  }
+
+  function watchBlocks() {
+    const life = new AbortController();
+    const { signal } = life;
+    root.ownerDocument.addEventListener('selectionchange', describe, { signal });
+    root.addEventListener('ui:editor-change', describe, { signal });
+    describe();
+    return () => {
+      life.abort();
+      content.removeAttribute('data-empty');
+    };
+  }
+
   function editSource() {
     const existing = root.querySelector('textarea[data-part="value"]');
     const source = existing ?? root.ownerDocument.createElement('textarea');
@@ -30,7 +76,13 @@ export function enhanceEditor(root) {
   }
   import('./editor-engine.js')
     .then(({ mountEditor }) => {
-      if (!disposed) unmount = mountEditor(root);
+      if (disposed) return;
+      const unmountEngine = mountEditor(root);
+      const stopWatching = watchBlocks();
+      unmount = () => {
+        stopWatching();
+        unmountEngine();
+      };
     })
     .catch(() => {
       if (!disposed) editSource();

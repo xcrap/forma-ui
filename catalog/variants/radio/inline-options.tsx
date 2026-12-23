@@ -2,7 +2,7 @@ import { Radio, RadioGroup } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <RadioGroup legend="Page orientation" data-variant="inline">
+    <RadioGroup legend="Page orientation" layout="inline">
       <label>
         <Radio name="orientation" value="portrait" defaultChecked />
         Portrait

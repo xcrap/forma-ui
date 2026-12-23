@@ -1,5 +1,9 @@
 /* Glyph positions in the accompanying Lucide SVG atlas. */
 @layer ui.components {
+  /* Keep in step with the atlas grid: 9 columns by 8 rows. */
+  [data-ui='icon'][data-icon] {
+    mask-size: 900% 800%;
+  }
   [data-ui='icon'][data-icon='activity'] {
     --glyph-x: 0%;
     --glyph-y: 0%;
@@ -38,198 +42,255 @@
   }
   [data-ui='icon'][data-icon='chart-column'] {
     --glyph-x: 0%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='check'] {
     --glyph-x: 12.5%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='chevron-down'] {
     --glyph-x: 25%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='chevron-left'] {
     --glyph-x: 37.5%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='chevron-right'] {
     --glyph-x: 50%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='circle-check'] {
     --glyph-x: 62.5%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='clock'] {
     --glyph-x: 75%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='copy'] {
     --glyph-x: 87.5%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='download'] {
     --glyph-x: 100%;
-    --glyph-y: 16.666667%;
+    --glyph-y: 14.285714%;
   }
   [data-ui='icon'][data-icon='ellipsis'] {
     --glyph-x: 0%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='external-link'] {
     --glyph-x: 12.5%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='eye'] {
     --glyph-x: 25%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='file-text'] {
     --glyph-x: 37.5%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='flag'] {
     --glyph-x: 50%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='folder'] {
     --glyph-x: 62.5%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='globe'] {
     --glyph-x: 75%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='grid'] {
     --glyph-x: 87.5%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='house'] {
     --glyph-x: 100%;
-    --glyph-y: 33.333333%;
+    --glyph-y: 28.571429%;
   }
   [data-ui='icon'][data-icon='image'] {
     --glyph-x: 0%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='inbox'] {
     --glyph-x: 12.5%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='info'] {
     --glyph-x: 25%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='layers'] {
     --glyph-x: 37.5%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='link'] {
     --glyph-x: 50%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
-  [data-ui='icon'][data-icon='list'] {
+  [data-ui='icon'][data-icon='list'],
+  [data-ui='editor'] [data-format='list'] {
     --glyph-x: 62.5%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='lock'] {
     --glyph-x: 75%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='mail'] {
     --glyph-x: 87.5%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='menu'] {
     --glyph-x: 100%;
-    --glyph-y: 50%;
+    --glyph-y: 42.857143%;
   }
   [data-ui='icon'][data-icon='message-square'] {
     --glyph-x: 0%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='minus'] {
     --glyph-x: 12.5%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='moon'] {
     --glyph-x: 25%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='pencil'] {
     --glyph-x: 37.5%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='plus'] {
     --glyph-x: 50%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='search'] {
     --glyph-x: 62.5%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='settings'] {
     --glyph-x: 75%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='sliders-horizontal'] {
     --glyph-x: 87.5%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='sparkles'] {
     --glyph-x: 100%;
-    --glyph-y: 66.666667%;
+    --glyph-y: 57.142857%;
   }
   [data-ui='icon'][data-icon='star'] {
     --glyph-x: 0%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='sun'] {
     --glyph-x: 12.5%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='trash-2'] {
     --glyph-x: 25%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='triangle-alert'] {
     --glyph-x: 37.5%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='upload'] {
     --glyph-x: 50%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='user'] {
     --glyph-x: 62.5%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='users'] {
     --glyph-x: 75%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
-  [data-ui='icon'][data-icon='x'] {
+  [data-ui='icon'][data-icon='x'],
+  [data-part='dismiss'],
+  [data-clear-files] {
     --glyph-x: 87.5%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='zap'] {
     --glyph-x: 100%;
-    --glyph-y: 83.333333%;
+    --glyph-y: 71.428571%;
   }
   [data-ui='icon'][data-icon='paperclip'] {
     --glyph-x: 0%;
-    --glyph-y: 100%;
+    --glyph-y: 85.714286%;
   }
   [data-ui='icon'][data-icon='rotate-ccw'] {
     --glyph-x: 12.5%;
-    --glyph-y: 100%;
+    --glyph-y: 85.714286%;
   }
   [data-ui='icon'][data-icon='send'] {
     --glyph-x: 25%;
-    --glyph-y: 100%;
+    --glyph-y: 85.714286%;
   }
   [data-ui='icon'][data-icon='slash'] {
     --glyph-x: 37.5%;
+    --glyph-y: 85.714286%;
+  }
+  [data-ui='icon'][data-icon='bold'],
+  [data-ui='editor'] [data-format='bold'] {
+    --glyph-x: 50%;
+    --glyph-y: 85.714286%;
+  }
+  [data-ui='icon'][data-icon='italic'],
+  [data-ui='editor'] [data-format='italic'] {
+    --glyph-x: 62.5%;
+    --glyph-y: 85.714286%;
+  }
+  [data-ui='icon'][data-icon='code'],
+  [data-ui='editor'] [data-format='code'] {
+    --glyph-x: 75%;
+    --glyph-y: 85.714286%;
+  }
+  [data-ui='icon'][data-icon='heading'],
+  [data-ui='editor'] [data-format='heading'] {
+    --glyph-x: 87.5%;
+    --glyph-y: 85.714286%;
+  }
+  [data-ui='icon'][data-icon='pilcrow'],
+  [data-ui='editor'] [data-format='paragraph'] {
+    --glyph-x: 100%;
+    --glyph-y: 85.714286%;
+  }
+  [data-ui='icon'][data-icon='list-ordered'],
+  [data-ui='editor'] [data-format='ordered'] {
+    --glyph-x: 0%;
+    --glyph-y: 100%;
+  }
+  [data-ui='icon'][data-icon='quote'],
+  [data-ui='editor'] [data-format='quote'] {
+    --glyph-x: 12.5%;
+    --glyph-y: 100%;
+  }
+  [data-ui='icon'][data-icon='outdent'],
+  [data-ui='editor'] [data-format='lift'] {
+    --glyph-x: 25%;
+    --glyph-y: 100%;
+  }
+  [data-ui='icon'][data-icon='undo'],
+  [data-ui='editor'] [data-format='undo'] {
+    --glyph-x: 37.5%;
+    --glyph-y: 100%;
+  }
+  [data-ui='icon'][data-icon='redo'],
+  [data-ui='editor'] [data-format='redo'] {
+    --glyph-x: 50%;
+    --glyph-y: 100%;
+  }
+  [data-ui='icon'][data-icon='circle-alert'] {
+    --glyph-x: 62.5%;
     --glyph-y: 100%;
   }
 }

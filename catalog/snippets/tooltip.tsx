@@ -2,7 +2,7 @@ import { Tooltip } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <Tooltip content="Edit the introduction and format paragraphs">
+    <Tooltip content="Edit introduction">
       <a data-ui="button" data-variant="secondary" href="/#/editor">
         Open editor
       </a>

@@ -1,84 +1,107 @@
-import { useState } from 'react';
-import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { entries, categories, isPattern, type Category } from '../registry';
-import { DeskFeature, FeaturedComponents, PatternExamples } from './Specimen';
+import { lazy, startTransition, Suspense, useEffect, useRef, useState } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { entries, categories, isPattern, type Category, type Entry } from '../registry';
+import { QuickTheme } from './QuickTheme';
+import { Wall } from './Wall';
 
+const Thumb = lazy(() => import('./thumbs'));
 const components = entries
   .filter((entry) => !isPattern(entry))
   .sort((left, right) => left.name.localeCompare(right.name));
 
-export function Gallery({ patterns = false }: { patterns?: boolean }) {
-  const [filter, setFilter] = useState<Category | 'All'>('All');
+function Tile({ entry, live }: { entry: Entry; live: boolean }) {
   return (
-    <div className="library-overview">
-      <header className="library-intro">
-        <h1>{patterns ? 'Admin patterns' : 'Component library'}</h1>
-        <p>
-          {patterns
-            ? 'Working examples of the forms and workflows behind an editorial desk.'
-            : 'Composable interface components for HTML and React, with shared CSS variables for color, spacing and motion.'}
-        </p>
-        {!patterns && (
-          <div className="library-actions">
-            <a href="#/installation" data-ui="button" data-size="sm">
+    <div className="tile" data-catalog-entry={entry.id}>
+      {/* A picture of the component. The link below names it and covers the tile. */}
+      <div className="tile-stage" data-thumb={entry.id} inert aria-hidden="true">
+        {live && (
+          <Suspense>
+            <div className="thumb">
+              <Thumb id={entry.id} />
+            </div>
+          </Suspense>
+        )}
+      </div>
+      <h3>
+        <a href={'#/' + entry.id}>{entry.name}</a>
+      </h3>
+    </div>
+  );
+}
+
+export function Gallery() {
+  const [filter, setFilter] = useState<Category | 'All'>('All');
+  const [live, setLive] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  // The hero and the wall paint first. The miniatures follow in an interruptible render.
+  useEffect(() => startTransition(() => setLive(true)), []);
+  const shown = components.filter((entry) => filter === 'All' || entry.category === filter);
+  function browse() {
+    heading.current?.scrollIntoView({
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
+    });
+    heading.current?.focus({ preventScroll: true });
+  }
+  return (
+    <div className="overview">
+      <div className="overview-top">
+        <header className="hero">
+          <h1>Component library for HTML and React</h1>
+          <p>
+            {components.length} components built on native elements and themed with a handful of CSS
+            variables. The same markup, from plain HTML or React.
+          </p>
+          <div className="hero-actions">
+            <a href="#/installation" data-ui="button">
               Get started <ArrowRight aria-hidden="true" />
             </a>
-            <a className="library-text-link" href="/examples/html/">
-              Open HTML demo <ArrowUpRight aria-hidden="true" />
+            <a
+              href="#/overview"
+              data-ui="button"
+              data-variant="secondary"
+              onClick={(event) => {
+                event.preventDefault();
+                browse();
+              }}
+            >
+              Browse components
             </a>
           </div>
-        )}
-      </header>
-      {patterns ? (
-        <>
-          <DeskFeature />
-          <section className="collection" aria-labelledby="collection-title">
-            <h2 id="collection-title">Patterns</h2>
-            <PatternExamples />
-          </section>
-        </>
-      ) : (
-        <>
-          <FeaturedComponents />
-          <section className="collection" aria-labelledby="collection-title">
-            <div className="collection-heading">
-              <h2 id="collection-title">Components</h2>
-              <span>{components.length} components</span>
-            </div>
-            <div className="category-list" aria-label="Filter components">
-              {(['All', ...categories] as const).map((category) => (
-                <button
-                  key={category}
-                  type="button"
-                  aria-pressed={filter === category}
-                  onClick={() => setFilter(category)}
-                >
-                  {category === 'All' ? 'All components' : category}
-                </button>
-              ))}
-            </div>
-            <div className="component-directory" aria-label="Component directory">
-              {components
-                .filter((entry) => filter === 'All' || entry.category === filter)
-                .map((entry) => (
-                  <a data-catalog-entry={entry.id} href={'#/' + entry.id} key={entry.id}>
-                    <span className="directory-icon">
-                      <entry.icon aria-hidden="true" />
-                    </span>
-                    <div>
-                      <h3>{entry.name}</h3>
-                      <p>{entry.description}</p>
-                    </div>
-                    <ArrowRight aria-hidden="true" />
-                  </a>
-                ))}
-            </div>
-          </section>
-        </>
-      )}
-      <a className="photo-credit-link" href="/examples/html/#photo-credits">
-        Photograph credits
-      </a>
+        </header>
+        <div className="hero-theme">
+          <QuickTheme />
+        </div>
+      </div>
+      <Wall />
+      <section className="directory" aria-labelledby="collection-title">
+        <div className="directory-heading">
+          <h2 id="collection-title" tabIndex={-1} ref={heading}>
+            Components
+          </h2>
+          <span role="status">
+            {shown.length === components.length
+              ? components.length + ' in total'
+              : shown.length + ' of ' + components.length}
+          </span>
+        </div>
+        <div className="category-list" role="group" aria-label="Filter by category">
+          {(['All', ...categories] as const).map((category) => (
+            <button
+              key={category}
+              type="button"
+              aria-pressed={filter === category}
+              onClick={() => setFilter(category)}
+            >
+              {category}
+            </button>
+          ))}
+        </div>
+        <div className="tiles">
+          {shown.map((entry) => (
+            <Tile entry={entry} live={live} key={entry.id} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

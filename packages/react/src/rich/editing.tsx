@@ -175,6 +175,8 @@ export type EditorProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
   markdown?: boolean;
   wordCount?: boolean;
   tools?: readonly EditorFormat[];
+  /** Shown while the document is empty. */
+  placeholder?: string;
   onContentChange?: (html: string) => void;
 };
 export function Editor({
@@ -185,6 +187,7 @@ export function Editor({
   markdown,
   wordCount,
   tools = ['bold', 'italic', 'heading', 'list', 'undo', 'redo'],
+  placeholder,
   onContentChange,
   ...props
 }: EditorProps) {
@@ -215,6 +218,7 @@ export function Editor({
         aria-label={label}
         role="textbox"
         aria-multiline="true"
+        data-placeholder={placeholder}
         contentEditable
         suppressContentEditableWarning
       >

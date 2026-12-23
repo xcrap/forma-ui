@@ -9,7 +9,7 @@ export default function Example() {
         { label: 'Published', href: '/examples/html/?status=published' },
         { label: 'Island guide' },
       ]}
-      data-separator="slash"
+      separator="slash"
     />
   );
 }

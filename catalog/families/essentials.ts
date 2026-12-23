@@ -1,20 +1,20 @@
 import {
-  BadgeCent,
-  Route,
-  MessageSquareWarning,
-  Flag,
-  Heading2,
-  Shapes,
-  Rows3,
-  PanelTop,
-  ListOrdered,
-  ContactRound,
+  Bold,
   CircleDot,
-  LoaderCircle,
-  SlidersHorizontal,
-  Pilcrow,
+  ContactRound,
+  Flag,
   GitCommitHorizontal,
-  SquareMousePointer,
+  Heading2,
+  Hexagon,
+  ListOrdered,
+  MessageSquareWarning,
+  PanelTop,
+  Pilcrow,
+  RectangleHorizontal,
+  Route,
+  Rows3,
+  Shapes,
+  SlidersHorizontal,
 } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
@@ -23,7 +23,7 @@ export const essentials = [
     id: 'brand',
     name: 'Brand',
     category: 'Navigation',
-    icon: BadgeCent,
+    icon: Hexagon,
     description: 'Link a product mark and name to its home.',
     api: [
       {
@@ -40,6 +40,11 @@ export const essentials = [
         html: 'Anchor content',
         react: 'children',
         detail: 'Supply the product or workspace name.',
+      },
+      {
+        html: 'data-display="mark"',
+        react: 'display="mark"',
+        detail: 'Show the mark alone. The name is hidden, so give the link an aria-label.',
       },
     ],
   },
@@ -64,6 +69,11 @@ export const essentials = [
         html: 'aria-label',
         react: 'label',
         detail: 'Give each breadcrumb landmark a meaningful name.',
+      },
+      {
+        html: 'data-separator="slash"',
+        react: 'separator',
+        detail: 'Choose chevron (default) or slash between the items.',
       },
     ],
   },
@@ -121,6 +131,11 @@ export const essentials = [
         react: 'size',
         detail: 'Choose sm, md or lg, or set --ui-flag-size to a CSS length.',
       },
+      {
+        html: 'data-shape',
+        react: 'shape',
+        detail: 'Switch from a rectangle to a circle.',
+      },
     ],
   },
   {
@@ -153,7 +168,7 @@ export const essentials = [
         html: 'data-icon',
         react: 'name',
         detail:
-          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, pencil, plus, search, settings, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x and zap.',
+          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, pencil, plus, search, settings, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x, zap, bold, italic, code, heading, pilcrow, list-ordered, quote, outdent, undo, redo, circle-alert, paperclip, rotate-ccw, send and slash.',
       },
       {
         html: 'role="img" and aria-label',
@@ -166,6 +181,11 @@ export const essentials = [
         react: 'size',
         detail:
           'Choose sm, md or lg. Set --ui-icon-size for a custom dimension. Icons inherit the current text color.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail: 'Choose muted or accent. The default inherits the text color.',
       },
     ],
   },
@@ -306,9 +326,9 @@ export const essentials = [
       },
       {
         html: 'fieldset[data-ui="radio-group"] + legend',
-        react: 'RadioGroup legend',
+        react: 'RadioGroup legend, layout',
         detail:
-          'Group options with a meaningful legend. Use data-variant="cards" for selectable option rows.',
+          'Group options with a meaningful legend. Set data-variant, or layout in React, to inline or cards.',
       },
     ],
   },
@@ -316,7 +336,7 @@ export const essentials = [
     id: 'skeleton',
     name: 'Skeleton',
     category: 'Feedback',
-    icon: LoaderCircle,
+    icon: RectangleHorizontal,
     description: 'Reserve space while a profile, image or text is loading.',
     api: [
       {
@@ -335,6 +355,11 @@ export const essentials = [
         react: 'surrounding status',
         detail:
           'Give the loading group one accessible name. Motion follows the visitor’s reduced-motion preference.',
+      },
+      {
+        html: 'data-animation="static"',
+        react: 'animation="static"',
+        detail: 'Turn off the shimmer for a placeholder that stays on screen.',
       },
     ],
   },
@@ -412,13 +437,19 @@ export const essentials = [
         react: 'heading, children',
         detail: 'Give each event a short label and optional timestamp or description.',
       },
+      {
+        html: 'data-orientation, data-variant',
+        react: 'orientation, variant',
+        detail:
+          'Lay the events out horizontally, or choose activity to line up the digits in their times.',
+      },
     ],
   },
   {
     id: 'toggle',
     name: 'Toggle',
     category: 'Actions',
-    icon: SquareMousePointer,
+    icon: Bold,
     description: 'Press a button to enable or disable a persistent choice.',
     api: [
       {

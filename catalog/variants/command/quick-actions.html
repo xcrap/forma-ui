@@ -17,7 +17,12 @@
         >
           Change stage
         </button>
-        <dialog id="quick-actions-3" aria-label="Choose a production stage" data-ui="dialog">
+        <dialog
+          closedby="any"
+          id="quick-actions-3"
+          aria-label="Choose a production stage"
+          data-ui="dialog"
+        >
           <div data-part="search">
             <input
               type="search"
@@ -37,9 +42,11 @@
             </button>
           </div>
           <div data-part="actions">
-            <button type="button" data-command="Draft">Return to draft</button>
-            <button type="button" data-command="In review">Request review</button>
-            <button type="button" data-command="Ready">Mark ready for print</button>
+            <div data-command-group="">
+              <button type="button" data-command="Draft">Return to draft</button>
+              <button type="button" data-command="In review">Request review</button>
+              <button type="button" data-command="Ready">Mark ready for print</button>
+            </div>
           </div>
           <p data-part="empty" hidden="">No matching commands</p>
         </dialog>

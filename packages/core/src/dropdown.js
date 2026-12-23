@@ -1,3 +1,6 @@
+import { createMenuKeys } from './menu-keys.js';
+import { setOverlayOrigin } from './overlay-origin.js';
+
 export function enhanceDropdown(root) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
@@ -7,28 +10,33 @@ export function enhanceDropdown(root) {
     win.CSS.supports('position-try-fallbacks: flip-block');
   const trigger = () => root.querySelector(':scope > button[popovertarget]');
   const panel = () => root.querySelector(':scope > [data-part="panel"][popover]');
+  const isOpen = () => Boolean(panel()?.matches(supportsPopover ? ':popover-open' : '[data-open]'));
+  const actions = () =>
+    Array.from(panel()?.querySelectorAll('button:not(:disabled), a[href]') ?? []).filter(
+      (action) => action.closest('[data-ui="dropdown"]') === root && action.getClientRects().length,
+    );
+  const moveFocus = createMenuKeys(actions);
   let openListeners;
 
   function place() {
     const surface = panel();
     const invoker = trigger();
     if (!surface || !invoker) return;
-    const { top, bottom, left, right } = invoker.getBoundingClientRect();
-    const { width, height } = surface.getBoundingClientRect();
+    const anchor = invoker.getBoundingClientRect();
+    const { top, bottom, left, right } = anchor;
+    // Layout sizes, because the entrance scales the painted box.
+    const { offsetWidth: width, offsetHeight: height } = surface;
     const viewport = doc.documentElement;
     const gap = 6;
     const below = bottom + gap;
     const above = top - height - gap;
     const start = win.getComputedStyle(invoker).direction === 'rtl' ? right - width : left;
-    surface.style.setProperty(
-      '--ui-dropdown-x',
-      Math.max(gap, Math.min(start, viewport.clientWidth - width - gap)) + 'px',
-    );
+    const x = Math.max(gap, Math.min(start, viewport.clientWidth - width - gap));
     const preferredY = below + height > viewport.clientHeight && above >= gap ? above : below;
-    surface.style.setProperty(
-      '--ui-dropdown-y',
-      Math.max(gap, Math.min(preferredY, viewport.clientHeight - height - gap)) + 'px',
-    );
+    const y = Math.max(gap, Math.min(preferredY, viewport.clientHeight - height - gap));
+    surface.style.setProperty('--ui-dropdown-x', x + 'px');
+    surface.style.setProperty('--ui-dropdown-y', y + 'px');
+    setOverlayOrigin(surface, anchor, x, y);
   }
 
   function setOpenState(open) {
@@ -41,6 +49,10 @@ export function enhanceDropdown(root) {
       place();
       win.addEventListener('resize', place, { signal });
       doc.addEventListener('scroll', place, { capture: true, passive: true, signal });
+    } else {
+      const surface = panel();
+      const box = surface.getBoundingClientRect();
+      setOverlayOrigin(surface, trigger().getBoundingClientRect(), box.left, box.top);
     }
     if (!supportsPopover) {
       doc.addEventListener(
@@ -88,6 +100,25 @@ export function enhanceDropdown(root) {
       close(true);
   }
 
+  function handleKey(event) {
+    const invoker = trigger();
+    if (invoker?.contains(event.target)) {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      // Activating the trigger keeps it as the native invoker and position anchor.
+      if (!isOpen()) invoker.click();
+      if (isOpen())
+        actions()
+          .at(event.key === 'ArrowDown' ? 0 : -1)
+          ?.focus();
+    } else if (panel()?.contains(event.target)) moveFocus(event);
+  }
+
+  function handleFocusOut(event) {
+    if (event.relatedTarget && !root.contains(event.relatedTarget) && isOpen()) close(false);
+  }
+
   function handleToggle(event) {
     if (event.target === panel()) setOpenState(event.newState === 'open');
   }
@@ -95,10 +126,14 @@ export function enhanceDropdown(root) {
   const surface = panel();
   setOpenState(Boolean(supportsPopover && surface?.matches(':popover-open')));
   root.addEventListener('click', handleClick);
+  root.addEventListener('keydown', handleKey);
+  root.addEventListener('focusout', handleFocusOut);
   root.addEventListener('toggle', handleToggle, true);
   return () => {
     openListeners?.abort();
     root.removeEventListener('click', handleClick);
+    root.removeEventListener('keydown', handleKey);
+    root.removeEventListener('focusout', handleFocusOut);
     root.removeEventListener('toggle', handleToggle, true);
     if (!supportsPopover) surface?.removeAttribute('data-open');
   };

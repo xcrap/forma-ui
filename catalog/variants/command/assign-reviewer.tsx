@@ -26,7 +26,7 @@ const people = [
 export default function Example() {
   const [person, setPerson] = useState('Unassigned');
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <Stack>
           <strong>Reviewer for issue 12</strong>

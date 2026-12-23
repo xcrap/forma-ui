@@ -14,10 +14,17 @@
         >
           View checklist
         </button>
-        <dialog id="dialog-example" data-ui="dialog" aria-labelledby="dialog-example-title">
+        <dialog
+          closedby="any"
+          id="dialog-example"
+          data-ui="dialog"
+          aria-labelledby="dialog-example-title"
+        >
           <h1 id="dialog-example-title">Before publishing</h1>
           <p>Confirm the headline, image credit and local publication time.</p>
-          <button data-dialog-close="" type="button" data-ui="button">Done</button>
+          <div data-ui="cluster" data-align="end">
+            <button data-dialog-close="" type="button" data-ui="button">Done</button>
+          </div>
           <button
             data-part="dismiss"
             aria-label="Close dialog"

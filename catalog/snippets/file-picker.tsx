@@ -2,7 +2,7 @@ import { Card, CardBody, CardHeader, CardTitle, Description, FilePicker } from '
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardHeader>
         <CardTitle>Cover photographs</CardTitle>
         <Description>Review your selection before submitting it.</Description>

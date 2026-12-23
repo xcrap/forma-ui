@@ -2,7 +2,7 @@ import { Flag, Radio, RadioGroup } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <RadioGroup legend="Default edition" data-variant="cards">
+    <RadioGroup legend="Default edition" layout="cards">
       <label>
         <Radio name="edition" value="PT" defaultChecked />
         <Flag country="PT" label="Portugal" size="sm" aria-hidden="true" />

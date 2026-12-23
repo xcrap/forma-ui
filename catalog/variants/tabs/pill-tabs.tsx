@@ -5,7 +5,6 @@ export default function Example() {
     <Tabs
       label="Issue settings"
       data-appearance="pills"
-      orientation="horizontal"
       defaultValue="history"
       items={[
         { value: 'audience', label: 'Audience', content: 'Visible to everyone in the workspace.' },

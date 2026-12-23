@@ -1,6 +1,7 @@
 'use client';
 import {
   cloneElement,
+  Fragment,
   useId,
   type ReactElement,
   type ReactNode,
@@ -19,8 +20,17 @@ export interface ActionItem {
   kind?: 'checkbox' | 'radio';
   checked?: boolean;
   disabled?: boolean;
+  /** Shown before the label, for example `<Icon name="copy" />`. */
+  icon?: ReactNode;
+  /** Shown at the end of the row. It is a hint: bind the keys yourself. */
+  shortcut?: string;
+  tone?: 'danger';
+  /** Draw a line above this item in a context menu. */
+  separator?: boolean;
 }
 export interface CommandPaletteProps {
+  /** Set this for stable markup. The ids inside are derived from it. */
+  id?: string;
   trigger: ReactNode;
   label: string;
   items: readonly ActionItem[];
@@ -31,6 +41,7 @@ export interface CommandPaletteProps {
   emptyText?: string;
 }
 export function CommandPalette({
+  id: rootId,
   trigger,
   label,
   items,
@@ -46,7 +57,8 @@ export function CommandPalette({
     (e) => onSelect?.(e.detail.value),
     presentation,
   );
-  const id = useId();
+  const generatedId = useId();
+  const id = rootId ? rootId + '-dialog' : generatedId;
   const groups = Array.from(new Set(items.map((item) => item.group ?? '')));
   const pane = (
     <>
@@ -67,7 +79,9 @@ export function CommandPalette({
               .map((item) => {
                 const content = (
                   <>
+                    {item.icon}
                     {item.label}
+                    {item.shortcut && <kbd data-part="shortcut">{item.shortcut}</kbd>}
                     {item.description && <small>{item.description}</small>}
                   </>
                 );
@@ -77,6 +91,7 @@ export function CommandPalette({
                     href={item.href}
                     data-command={item.value}
                     data-keywords={item.keywords}
+                    data-tone={item.tone}
                   >
                     {content}
                   </a>
@@ -87,6 +102,7 @@ export function CommandPalette({
                     disabled={item.disabled}
                     data-command={item.value}
                     data-keywords={item.keywords}
+                    data-tone={item.tone}
                   >
                     {content}
                   </button>
@@ -104,6 +120,7 @@ export function CommandPalette({
     <div
       key={presentation}
       ref={root}
+      id={rootId}
       data-ui="command"
       data-inline={inline || undefined}
       data-shortcut={shortcut}
@@ -123,7 +140,7 @@ export function CommandPalette({
           >
             {trigger}
           </Button>
-          <dialog id={id} aria-label={label} data-ui="dialog">
+          <dialog id={id} aria-label={label} data-ui="dialog" {...{ closedby: 'any' }}>
             {pane}
           </dialog>
         </>
@@ -132,17 +149,27 @@ export function CommandPalette({
   );
 }
 export interface ContextMenuProps {
+  /** Set this for stable markup. The id of the menu is derived from it. */
+  id?: string;
   trigger: ReactNode;
   label: string;
   items: readonly ActionItem[];
   onSelect?: (value: string) => void;
   children?: ReactNode;
 }
-export function ContextMenu({ trigger, label, items, onSelect, children }: ContextMenuProps) {
-  const id = useId();
+export function ContextMenu({
+  id: rootId,
+  trigger,
+  label,
+  items,
+  onSelect,
+  children,
+}: ContextMenuProps) {
+  const generatedId = useId();
+  const id = rootId ? rootId + '-menu' : generatedId;
   const root = useBehavior<HTMLDivElement>('ui:context-select', (e) => onSelect?.(e.detail.value));
   return (
-    <div ref={root} data-ui="context">
+    <div ref={root} id={rootId} data-ui="context">
       {children}
       <Button
         variant="secondary"
@@ -154,37 +181,49 @@ export function ContextMenu({ trigger, label, items, onSelect, children }: Conte
         {trigger}
       </Button>
       <div role="menu" id={id} aria-label={label} popover="manual" data-part="surface">
-        {items.map((item) =>
-          item.href && !item.disabled ? (
-            <a
-              key={item.value}
-              href={item.href}
-              role="menuitem"
-              tabIndex={-1}
-              data-value={item.value}
-            >
+        {items.map((item) => {
+          const content = (
+            <>
+              {item.icon}
               {item.label}
-            </a>
-          ) : (
-            <button
-              type="button"
-              key={item.value}
-              role={
-                item.kind === 'checkbox'
-                  ? 'menuitemcheckbox'
-                  : item.kind === 'radio'
-                    ? 'menuitemradio'
-                    : 'menuitem'
-              }
-              aria-checked={item.kind ? Boolean(item.checked) : undefined}
-              tabIndex={-1}
-              disabled={item.disabled}
-              data-value={item.value}
-            >
-              {item.label}
-            </button>
-          ),
-        )}
+              {item.shortcut && <kbd data-part="shortcut">{item.shortcut}</kbd>}
+            </>
+          );
+          return (
+            <Fragment key={item.value}>
+              {item.separator && <div role="separator" />}
+              {item.href && !item.disabled ? (
+                <a
+                  href={item.href}
+                  role="menuitem"
+                  tabIndex={-1}
+                  data-value={item.value}
+                  data-tone={item.tone}
+                >
+                  {content}
+                </a>
+              ) : (
+                <button
+                  type="button"
+                  role={
+                    item.kind === 'checkbox'
+                      ? 'menuitemcheckbox'
+                      : item.kind === 'radio'
+                        ? 'menuitemradio'
+                        : 'menuitem'
+                  }
+                  aria-checked={item.kind ? Boolean(item.checked) : undefined}
+                  tabIndex={-1}
+                  disabled={item.disabled}
+                  data-value={item.value}
+                  data-tone={item.tone}
+                >
+                  {content}
+                </button>
+              )}
+            </Fragment>
+          );
+        })}
       </div>
     </div>
   );
@@ -206,7 +245,8 @@ export function Popover({
   gap,
   ...props
 }: PopoverProps) {
-  const id = useId();
+  const generatedId = useId();
+  const id = props.id ? props.id + '-panel' : generatedId;
   const root = useBehavior<HTMLDivElement>();
   return (
     <div
@@ -227,6 +267,8 @@ export function Popover({
   );
 }
 export interface TooltipProps {
+  /** Set this for stable markup. The id of the hint is derived from it. */
+  id?: string;
   content: ReactNode;
   position?: OverlayPosition;
   activatable?: boolean;
@@ -238,11 +280,12 @@ export interface TooltipProps {
     'aria-expanded'?: boolean;
   }>;
 }
-export function Tooltip({ content, children, position, activatable }: TooltipProps) {
-  const id = useId();
+export function Tooltip({ id: rootId, content, children, position, activatable }: TooltipProps) {
+  const generatedId = useId();
+  const id = rootId ? rootId + '-hint' : generatedId;
   const root = useBehavior<HTMLSpanElement>();
   return (
-    <span ref={root} data-ui="tooltip" data-position={position}>
+    <span ref={root} id={rootId} data-ui="tooltip" data-position={position}>
       {cloneElement(children, {
         interestfor: id,
         ...(activatable

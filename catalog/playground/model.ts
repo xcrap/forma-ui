@@ -10,6 +10,10 @@ export type Lab = {
 export function choice(label: string, values: readonly string[], initial = values[0]): Choice {
   return { label, values, initial };
 }
+/** An option's attribute value. The component's own default stays out of the source. */
+export function unless<Option extends string>(standard: string, value: string) {
+  return value === standard ? undefined : (value.toLowerCase() as Option);
+}
 export function defineLab(
   choices: Lab['choices'],
   render: Lab['render'],

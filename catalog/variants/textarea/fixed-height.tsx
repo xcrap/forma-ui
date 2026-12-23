@@ -10,7 +10,7 @@ export default function Example() {
         id={textareaId}
         name="notes"
         rows={4}
-        data-resize="fixed"
+        resize="fixed"
         readOnly={false}
         defaultValue="The afternoon ferry brought the first visitors to the harbour."
       />

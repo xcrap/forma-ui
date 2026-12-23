@@ -4,11 +4,7 @@ export default function Example() {
     <Field>
       <Cluster>
         <label htmlFor="licence-credit">Image credit</label>
-        <Tooltip
-          activatable
-          position="right"
-          content="Use the credit line specified in the photographer’s licence."
-        >
+        <Tooltip activatable position="right" content="As written in the licence">
           <Button size="sm" variant="ghost" aria-label="About image credit">
             <Icon name="info" />
           </Button>

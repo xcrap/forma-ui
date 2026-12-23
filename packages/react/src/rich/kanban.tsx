@@ -22,6 +22,8 @@ export interface KanbanProps {
   cards?: readonly KanbanCard[];
   defaultCards?: readonly KanbanCard[];
   reorderable?: boolean;
+  /** Shown inside a lane that holds no cards. */
+  emptyText?: string;
   onCardsChange?: (next: KanbanCard[]) => void;
 }
 export function Kanban({
@@ -30,6 +32,7 @@ export function Kanban({
   cards,
   defaultCards = [],
   reorderable,
+  emptyText,
   onCardsChange,
 }: KanbanProps) {
   const [local, setLocal] = useState(defaultCards);
@@ -70,7 +73,7 @@ export function Kanban({
               </span>
             </header>
             {lane.description && <small data-part="subheading">{lane.description}</small>}
-            <div data-part="cards">
+            <div data-part="cards" data-empty={emptyText}>
               {current
                 .filter((card) => card.lane === lane.id)
                 .map((card) => (

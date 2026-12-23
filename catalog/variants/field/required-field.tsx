@@ -5,7 +5,7 @@ export default function Example() {
   const fieldId = useId();
   const hintId = useId();
   return (
-    <Field data-layout="stacked">
+    <Field layout="stacked">
       <label htmlFor={fieldId}>
         Photo credit
         {' *'}

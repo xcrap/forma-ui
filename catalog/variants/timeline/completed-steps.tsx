@@ -2,7 +2,7 @@ import { Timeline, TimelineItem } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <Timeline aria-label="Publication progress" data-orientation="vertical">
+    <Timeline aria-label="Publication progress" orientation="vertical">
       <TimelineItem heading="Submitted" state="complete">
         <small>Editorial desk</small>
       </TimelineItem>

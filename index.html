@@ -4,12 +4,21 @@
     <meta charset="utf-8" />
     <link rel="icon" href="./catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fafbf8" />
+    <meta name="theme-color" content="#fafafb" />
     <meta
       name="description"
       content="Explore Forma UI, a modular component library for React and plain HTML."
     />
     <title>Component library · Forma UI</title>
+    <script>
+      // Runs before the first paint so a saved dark theme never flashes light.
+      try {
+        if (localStorage.getItem('forma-theme') === 'dark')
+          document.documentElement.dataset.theme = 'dark';
+      } catch {
+        /* The light theme works without storage. */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

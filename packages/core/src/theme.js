@@ -16,8 +16,8 @@ export const dimensions = Object.freeze({
 export const accents = Object.freeze({
   graphite: {
     label: 'Graphite',
-    light: ['#303035', '#ffffff', '#f0f0f2', '#63636f'],
-    dark: ['#e4e4e7', '#202024', '#343438', '#d4d4d9'],
+    light: ['#1d1d20', '#ffffff', '#f0f0f2', '#63636f'],
+    dark: ['#e4e4e7', '#18181b', '#2a2a2e', '#d4d4d9'],
   },
   indigo: {
     label: 'Indigo',

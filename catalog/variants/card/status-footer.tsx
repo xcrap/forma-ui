@@ -2,13 +2,13 @@ import { Badge, Card, CardBody, CardFooter, CardTitle, Description } from '@form
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <CardTitle>Harbour notes</CardTitle>
         <Description>A field guide to the working waterfront.</Description>
       </CardBody>
       <CardFooter>
-        <Badge variant="success" data-dot="">
+        <Badge variant="success" dot>
           Published
         </Badge>
       </CardFooter>

@@ -1,4 +1,4 @@
-import { Popover, Stack } from '@forma-ui/react';
+import { Checkbox, Popover, Stack } from '@forma-ui/react';
 
 export default function Example() {
   return (
@@ -6,10 +6,10 @@ export default function Example() {
       <Stack>
         <strong>Reading settings</strong>
         <label>
-          <input type="checkbox" defaultChecked /> Show image captions
+          <Checkbox defaultChecked /> Show image captions
         </label>
         <label>
-          <input type="checkbox" /> Include author notes
+          <Checkbox /> Include author notes
         </label>
       </Stack>
     </Popover>

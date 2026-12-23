@@ -1,6 +1,6 @@
 import { lazy, Suspense, use, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Braces, Code2, Link as LinkIcon } from 'lucide-react';
-import { isPattern, type Entry } from '../registry';
+import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
+import { entries, isPattern, type Entry } from '../registry';
 import { examplePath, reactExampleFor, sourceFor, variantsFor } from '../examples';
 import { CodeBlock } from './CodeBlock';
 import { NativePreview } from './NativePreview';
@@ -102,6 +102,52 @@ const notes: Record<string, string> = {
   'select/searchable-list': 'Type to filter long lists. Arrow keys move through the matches.',
   'select/with-icons-and-descriptions': 'Icons and descriptions help tell similar options apart.',
 };
+// Every other family exports one component named after its id.
+const exportNames: Partial<Record<Entry['id'], string>> = {
+  command: 'CommandPalette',
+  context: 'ContextMenu',
+  toast: 'ToastTrigger, ToastRegion',
+  radio: 'RadioGroup, Radio',
+  checkbox: 'Checkbox, CheckboxGroup',
+  timeline: 'Timeline, TimelineItem',
+  select: 'Select, SelectMenu',
+};
+const exportsFor = (id: Entry['id']) =>
+  exportNames[id] ??
+  id
+    .split('-')
+    .map((word) => word[0].toUpperCase() + word.slice(1))
+    .join('');
+
+function Pager({ entry }: { entry: Entry }) {
+  const siblings = entries
+    .filter((item) => isPattern(item) === isPattern(entry))
+    .sort((left, right) => left.name.localeCompare(right.name));
+  const index = siblings.findIndex((item) => item.id === entry.id);
+  const previous = siblings[index - 1];
+  const next = siblings[index + 1];
+  return (
+    <nav className="doc-pager" aria-label={isPattern(entry) ? 'More patterns' : 'More components'}>
+      {previous && (
+        <a href={'#/' + previous.id} rel="prev">
+          <ArrowLeft aria-hidden="true" />
+          <span>
+            <small>Previous</small> {previous.name}
+          </span>
+        </a>
+      )}
+      {next && (
+        <a href={'#/' + next.id} rel="next">
+          <span>
+            <small>Next</small> {next.name}
+          </span>
+          <ArrowRight aria-hidden="true" />
+        </a>
+      )}
+    </nav>
+  );
+}
+
 const sectionFromHash = () =>
   new URLSearchParams(location.hash.split('?')[1]).get('section') || 'playground';
 
@@ -268,6 +314,10 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
         if (el.getBoundingClientRect().top > 150) break;
         current = el.dataset.docSection!;
       }
+      // The last section is often too short to reach the top of the window.
+      const page = document.documentElement;
+      if (window.scrollY > 0 && window.scrollY + window.innerHeight >= page.scrollHeight - 2)
+        current = 'reference';
       setActive(current);
     }
     function onScroll() {
@@ -305,13 +355,17 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
                 aria-pressed={mode === value}
                 onClick={() => setMode(value)}
               >
-                {value === 'html' ? <Code2 aria-hidden="true" /> : <Braces aria-hidden="true" />}
                 {value === 'html' ? 'HTML' : 'React'}
               </button>
             ))}
           </div>
         </div>
         <p>{entry.description}</p>
+        <code className="doc-import">
+          {mode === 'html'
+            ? 'data-ui="' + entry.id + '"'
+            : 'import { ' + exportsFor(entry.id) + " } from '@forma-ui/react';"}
+        </code>
       </header>
       <nav className="doc-index" aria-label="On this page">
         <strong>On this page</strong>
@@ -355,10 +409,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
           />
         ))}
         <ApiReference entry={entry} />
-        <a className="back-link" href={isPattern(entry) ? '#/patterns' : '#/overview'}>
-          <ArrowLeft aria-hidden="true" />
-          {isPattern(entry) ? 'All patterns' : 'All components'}
-        </a>
+        <Pager entry={entry} />
       </div>
     </article>
   );

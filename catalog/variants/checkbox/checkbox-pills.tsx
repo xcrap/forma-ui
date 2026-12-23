@@ -2,7 +2,7 @@ import { Checkbox, CheckboxGroup, CheckboxOption } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <CheckboxGroup data-layout="pills">
+    <CheckboxGroup layout="pills">
       <legend>Delivery channels</legend>
       <CheckboxOption>
         <Checkbox name="channel" value="email" defaultChecked />

@@ -16,6 +16,8 @@ async function optionalModule(name, entry) {
     target: 'es2022',
     bundle: true,
     minify: true,
+    // The polyfill announces itself in every visitor's console.
+    pure: ['console.log'],
     metafile: true,
     legalComments: 'inline',
     banner: {

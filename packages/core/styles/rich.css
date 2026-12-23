@@ -6,12 +6,13 @@
     [data-ui='editor'],
     [data-ui='kanban']
   ) {
-    font: 0.9375rem/1.5 var(--ui-font);
+    font: var(--ui-type-base) / 1.5 var(--ui-font);
     color: var(--ui-text);
     box-sizing: border-box;
     max-inline-size: 100%;
     min-inline-size: 0;
   }
+
   :where([data-ui='carousel']) {
     inline-size: 30rem;
     display: grid;
@@ -21,20 +22,27 @@
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--ui-space-2);
+    gap: var(--ui-space-1);
   }
   :where([data-ui='carousel']:not([data-ready])) [data-part='controls'] {
     visibility: hidden;
   }
+  /* Two classes of button reset: this has to outrank the small button's own padding. */
+  [data-ui='carousel'] [data-part='controls'] > button {
+    inline-size: var(--ui-control-sm);
+    min-inline-size: 0;
+    padding: 0;
+  }
   :where([data-ui='carousel']) [data-part='position'] {
-    min-inline-size: 3em;
+    min-inline-size: 3.25em;
     text-align: center;
-    font-size: 0.8rem;
+    font-family: var(--ui-font-numeric);
+    font-size: var(--ui-type-xs);
     font-variant-numeric: tabular-nums;
     color: var(--ui-muted);
   }
   :where([data-ui='carousel']) [aria-disabled='true'] {
-    opacity: 0.5;
+    opacity: var(--ui-disabled-opacity);
     cursor: default;
   }
   :where([data-ui='carousel']) [data-part='track'] {
@@ -47,6 +55,10 @@
     border-radius: var(--ui-radius-lg);
     touch-action: manipulation;
   }
+  /* The step controls replace the scrollbar once they work. */
+  :where([data-ui='carousel'][data-ready]) [data-part='track'] {
+    scrollbar-width: none;
+  }
   @media (prefers-reduced-motion: no-preference) {
     :where([data-ui='carousel']) [data-part='track'] {
       scroll-behavior: smooth;
@@ -58,401 +70,43 @@
     min-inline-size: 0;
     scroll-snap-align: center;
   }
+  :where([data-ui='carousel'][data-layout='peek']) [data-part='track'] > * {
+    flex-basis: 76%;
+  }
   :where([data-ui='carousel']) [data-part='caption'] {
     box-sizing: border-box;
     display: grid;
     align-content: end;
-    gap: var(--ui-space-2);
-    min-block-size: 9rem;
+    gap: var(--ui-space-1);
+    min-block-size: 11rem;
     margin: 0;
     padding: var(--ui-space-5);
     border: 1px solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
-    background: var(--ui-accent-soft);
+    background: var(--ui-inset);
     color: var(--ui-text);
   }
   :where([data-ui='carousel']) [data-part='caption'] :where(h3, p) {
     margin: 0;
   }
+  :where([data-ui='carousel']) [data-part='caption'] :where(h3) {
+    font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.35 var(--ui-font);
+    letter-spacing: var(--ui-tracking-lg);
+  }
+  :where([data-ui='carousel']) [data-part='caption'] :where(p) {
+    color: var(--ui-muted);
+  }
   :where([data-ui='carousel']) [data-part='caption'] small {
-    color: var(--ui-accent);
-    font-weight: 650;
-  }
-  :where([data-ui='chart']) {
-    inline-size: 29rem;
-    margin: 0;
-  }
-  :where([data-ui='chart']) figcaption {
-    font-weight: 650;
-    margin-block-end: var(--ui-space-3);
-  }
-  :where([data-ui='chart']) [data-part='plot'] svg {
-    display: block;
-    inline-size: 100%;
-    overflow: visible;
-    fill: var(--ui-accent);
-  }
-  :where([data-ui='chart']) [data-mark='grid'] {
-    stroke: var(--ui-border);
-    stroke-dasharray: 3 4;
-  }
-  :where([data-ui='chart']) [data-mark='baseline'] {
-    stroke: var(--ui-control-border);
-  }
-  :where([data-ui='chart']) [data-mark='line'] {
-    fill: none;
-    stroke: var(--ui-accent);
-    stroke-linecap: round;
-    stroke-linejoin: round;
-    stroke-width: 2.6;
-  }
-  :where([data-ui='chart']) svg text {
-    fill: var(--ui-muted);
-    font: 10px var(--ui-font);
-  }
-  :where([data-ui='chart']) details {
-    margin-block-start: var(--ui-space-3);
-    font-size: 0.8125rem;
-  }
-  :where([data-ui='chart']) summary {
-    cursor: pointer;
+    margin-block-end: auto;
     color: var(--ui-muted);
-    width: fit-content;
+    font-size: var(--ui-type-xs);
+    font-weight: var(--ui-weight-medium);
   }
-  :where([data-ui='chart']) table {
-    margin-block-start: var(--ui-space-2);
-  }
-  :where([data-ui='command']) dialog {
-    padding: var(--ui-space-3);
-    max-block-size: calc(100dvh - 1.5rem);
-  }
-  :where([data-ui='command']) [data-part='search'] {
-    display: flex;
-    align-items: center;
-    gap: var(--ui-space-2);
-  }
-  :where([data-ui='command']) [data-part='actions'] {
-    display: grid;
-    gap: var(--ui-space-half);
-    margin-block-start: var(--ui-space-2);
-  }
-  :where([data-ui='command']) [data-command]:not([hidden]),
-  :where([data-ui='context']) [role='menuitem'] {
-    box-sizing: border-box;
-    display: block;
-    text-align: start;
-    text-decoration: none;
-    cursor: pointer;
-    border: 0;
-    background: transparent;
-    color: var(--ui-text);
-    border-radius: var(--ui-radius-sm);
-    min-block-size: var(--ui-control-sm);
-    padding: var(--ui-space-2) var(--ui-space-3);
-    font: 500 0.875rem/1.45 var(--ui-font);
-    transition: background-color var(--ui-motion-duration) var(--ui-ease);
-  }
-  :where([data-ui='command']) [data-command]:is(:focus-visible, :hover),
-  :where([data-ui='context']) [role='menuitem']:is(:focus-visible, :hover) {
-    background: var(--ui-accent-soft);
-    color: var(--ui-accent);
-  }
-  :where([data-ui='command']) [data-command]:disabled,
-  :where([data-ui='context']) [role='menuitem']:disabled {
-    opacity: 0.5;
-    cursor: default;
-  }
-  :where([data-ui='command']) [data-part='empty'] {
-    margin: var(--ui-space-4) var(--ui-space-2);
-    color: var(--ui-muted);
-  }
-  :where([data-ui='context'], [data-ui='popover'], [data-ui='tooltip']) {
-    font-family: var(--ui-font);
-    color: var(--ui-text);
-  }
-  :where([data-ui='context']) {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: var(--ui-space-3);
-  }
-  :where([data-ui='context'], [data-ui='popover']) [data-part='surface'] {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    box-sizing: border-box;
-    max-inline-size: calc(100vw - 0.75rem);
-    max-block-size: min(var(--ui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
-    overflow: auto;
-    overscroll-behavior: contain;
-    z-index: 50;
-    background: var(--ui-surface);
-    color: var(--ui-text);
-    border: 1px solid var(--ui-border);
-    box-shadow: var(--ui-shadow);
-    border-radius: var(--ui-radius);
-    padding: var(--ui-space-3);
-    transition: opacity var(--ui-motion-duration) var(--ui-ease);
-  }
-  :where([data-ui='context']) [data-part='surface'] {
-    min-inline-size: min(12rem, 90vw);
-    padding: var(--ui-space-1);
-  }
-  :where([data-ui='context']) [role='menuitem'] {
-    inline-size: 100%;
-  }
-  @starting-style {
-    :where([data-ui='context'], [data-ui='popover'])
-      [data-part='surface']:is(:popover-open, [data-open]) {
-      opacity: 0;
-    }
-  }
-  @supports not selector(:popover-open) {
-    :where([data-ui='context'], [data-ui='popover']) [popover]:not([data-open]) {
-      display: none;
-    }
-  }
-  :where([data-ui='tooltip']) {
-    position: relative;
-    display: inline-flex;
-  }
-  :where([data-ui='tooltip']) [interestfor] {
-    --interest-delay-start: 0.18s;
-    --interest-delay-end: 0.16s;
-    interest-delay-start: var(--interest-delay-start);
-    interest-delay-end: var(--interest-delay-end);
-  }
-  :where([data-ui='tooltip']) [role='tooltip'] {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    z-index: 50;
-    box-sizing: border-box;
-    inline-size: max-content;
-    max-inline-size: min(16rem, calc(100vw - 0.5rem));
-    padding: var(--ui-space-2) var(--ui-space-3);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-sm);
-    box-shadow: var(--ui-shadow);
-    background: var(--ui-text);
-    color: var(--ui-bg);
-    font: 500 0.8125rem/1.4 var(--ui-font);
-    transition: opacity var(--ui-motion-duration) var(--ui-ease);
-  }
-  :where([data-ui='tooltip']) [role='tooltip']:not([popover]):not([data-open]) {
-    display: none;
-  }
-  @supports not selector(:popover-open) {
-    :where([data-ui='tooltip']) [role='tooltip']:not([data-open]) {
-      display: none;
-    }
-  }
-  @starting-style {
-    :where([data-ui='tooltip']) [role='tooltip']:is(:popover-open, [data-open]) {
-      opacity: 0;
-    }
-  }
-  :where([data-ui='composer'], [data-ui='editor']) {
-    inline-size: 27rem;
-    min-inline-size: 0;
-    border: 1px solid var(--ui-control-border);
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-surface);
-    box-shadow: var(--ui-shadow-control);
-    overflow: hidden;
-  }
-  :where([data-ui='composer'], [data-ui='editor']):focus-within {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
-  }
-  :where([data-ui='composer']) {
-    inline-size: min(var(--ui-composer-width, 27rem), 100%);
-    grid-template-columns: minmax(0, 1fr);
-    display: grid;
-    gap: var(--ui-space-2);
-    padding: var(--ui-space-3);
-  }
-  :where([data-ui='composer']) label {
-    font-weight: 650;
-  }
-  :where([data-ui='composer']) textarea {
-    box-sizing: border-box;
-    inline-size: 100%;
-    resize: vertical;
-    min-block-size: 4rem;
-    border: 0;
-    outline: 0;
-    background: transparent;
-    color: var(--ui-text);
-    font: inherit;
-  }
-  :where([data-ui='composer']) [data-part='actions'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: end;
-    gap: var(--ui-space-2);
-  }
-  :where([data-ui='editor']) [data-part='toolbar'] {
-    display: flex;
-    align-items: center;
-    gap: var(--ui-space-half);
-    flex-wrap: wrap;
-    background: var(--ui-subtle);
-    border-block-end: 1px solid var(--ui-border);
-    padding: var(--ui-space-2);
-  }
-  :where([data-ui='editor']) [data-format],
-  :where([data-ui='kanban']) [data-move] {
-    border: 1px solid transparent;
-    border-radius: var(--ui-radius-sm);
-    background: transparent;
-    color: var(--ui-text);
-    padding: var(--ui-space-1) var(--ui-space-2);
-    min-inline-size: var(--ui-control-sm);
-    min-block-size: var(--ui-control-sm);
-    font: 600 0.875rem/1 var(--ui-font);
-    cursor: pointer;
-    transition: background-color var(--ui-motion-duration) var(--ui-ease);
-  }
-  :where([data-ui='editor']) [data-format='bold'] {
-    font-weight: 850;
-  }
-  :where([data-ui='editor']) [data-format='italic'] {
-    font-style: italic;
-  }
-  :where([data-ui='editor']) [data-format]:is([aria-pressed='true'], :hover):enabled,
-  :where([data-ui='kanban']) [data-move]:hover:not([aria-disabled='true']) {
-    background: var(--ui-surface);
-    border-color: var(--ui-border);
-    box-shadow: var(--ui-shadow-control);
-  }
-  :where([data-ui='editor']) [data-format]:disabled,
-  :where([data-ui='kanban']) [data-move][aria-disabled='true'] {
-    opacity: 0.45;
-    cursor: default;
-  }
-  :where([data-ui='editor']) [data-part='document'] {
-    box-sizing: border-box;
-    min-block-size: 7rem;
-    padding: var(--ui-space-4);
-    outline: none;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-variant-ligatures: none;
-  }
-  :where([data-ui='editor']) [data-part='document'] > :first-child {
-    margin-block-start: 0;
-  }
-  :where([data-ui='editor']) [data-part='document'] > :last-child {
-    margin-block-end: 0;
-  }
-  :where([data-ui='kanban']) {
-    inline-size: 50rem;
-    container-type: inline-size;
-  }
-  :where([data-ui='kanban']) [data-part='lanes'] {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    align-items: start;
-    gap: var(--ui-space-2);
-  }
-  :where([data-ui='kanban']) [data-lane] {
-    min-inline-size: 0;
-    min-block-size: 8rem;
-    padding: var(--ui-space-2);
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-subtle);
-    transition: background-color var(--ui-motion-duration);
-  }
-  :where([data-ui='kanban']) [data-lane][data-drop-target] {
-    background: var(--ui-accent-soft);
-    outline: 2px dashed var(--ui-focus);
-    outline-offset: -2px;
-  }
-  :where([data-ui='kanban']) header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--ui-space-1);
-    padding: var(--ui-space-1) 0 var(--ui-space-2);
-  }
-  :where([data-ui='kanban']) h3 {
-    margin: 0;
-    font-size: 0.875rem;
-    line-height: 1.3;
-  }
-  :where([data-ui='kanban']) [data-part='count'] {
-    font-size: 0.75rem;
-    color: var(--ui-muted);
-    font-variant-numeric: tabular-nums;
-  }
-  :where([data-ui='kanban']) [data-part='cards'] {
-    display: grid;
-    gap: var(--ui-space-2);
-  }
-  :where([data-ui='kanban']) [data-card] {
-    display: grid;
-    gap: var(--ui-space-1);
-    overflow-wrap: anywhere;
-    cursor: grab;
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius);
-    box-shadow: var(--ui-shadow-control);
-    padding: var(--ui-space-3);
-    transition: opacity var(--ui-motion-duration);
-  }
-  :where([data-ui='kanban']) [data-card][data-dragging] {
-    opacity: 0.5;
-  }
-  :where([data-ui='kanban']) [data-card] small {
-    font-size: 0.75rem;
-    color: var(--ui-muted);
-  }
-  :where([data-ui='kanban']) [data-part='moves'] {
-    display: flex;
-    justify-content: end;
-  }
-  :where([data-ui='kanban']) [data-part='announcement'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-  }
-  @container (max-width:25rem) {
-    :where([data-ui='kanban']) [data-part='lanes'] {
-      grid-auto-flow: row;
-    }
-    :where([data-ui='kanban']) [data-lane] {
-      min-block-size: 4rem;
-    }
-  }
-  :where(
-      [data-ui='carousel'],
-      [data-ui='command'],
-      [data-ui='chart'],
-      [data-ui='context'],
-      [data-ui='editor'],
-      [data-ui='kanban'],
-      [data-ui='popover'],
-      [data-ui='tooltip']
-    )
-    :where(button, a, input, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
-  }
-}
-
-@layer ui.components {
   :where([data-ui='carousel']) [data-part='photograph'],
   :where([data-ui='context']) [data-part='photo-proof'] {
     overflow: hidden;
     margin: 0;
-    border-radius: var(--ui-radius);
+    border-radius: var(--ui-radius-lg);
     border: 1px solid var(--ui-border);
     background: var(--ui-surface);
   }
@@ -470,13 +124,384 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--ui-space-2);
-    padding: var(--ui-space-3);
+    padding: var(--ui-space-3) var(--ui-space-4);
     color: var(--ui-text);
+    font-size: var(--ui-type-base);
+    font-weight: var(--ui-weight-medium);
+  }
+  :where([data-ui='context']) [data-part='photo-proof'] figcaption {
+    padding: var(--ui-space-2) var(--ui-space-3);
+    font-size: var(--ui-type-sm);
   }
   :where([data-ui='carousel']) figcaption a,
+  :where([data-ui='kanban']) footer a,
   :where([data-ui='popover'], [data-ui='tooltip']) a:not([data-ui]) {
     color: var(--ui-accent);
-    text-underline-offset: 0.17em;
+    text-decoration-color: var(--ui-control-edge);
+    text-underline-offset: 0.2em;
+  }
+  :where([data-ui='carousel']) [data-part='markers'] {
+    display: flex;
+    gap: var(--ui-space-half);
+    justify-content: center;
+  }
+  :where([data-ui='carousel']) [data-slide-to] {
+    min-inline-size: var(--ui-control-xs);
+    min-block-size: var(--ui-control-xs);
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-muted);
+    font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+  }
+  :where([data-ui='carousel']) [data-slide-to][aria-current='true'] {
+    color: var(--ui-text);
+    background: var(--ui-subtle);
+  }
+  @media (hover: hover) {
+    :where([data-ui='carousel']) [data-slide-to]:hover {
+      color: var(--ui-text);
+    }
+  }
+
+  :where([data-ui='chart']) {
+    --_series-1: var(--ui-chart-series-1);
+    --_series-2: var(--ui-chart-series-2);
+    --_series-3: var(--ui-chart-series-3);
+    --_series-4: var(--ui-chart-series-4);
+    inline-size: 32rem;
+    margin: 0;
+  }
+  :where([data-ui='chart']) figcaption {
+    font: var(--ui-weight-semibold) var(--ui-type-md) / 1.4 var(--ui-font);
+    letter-spacing: var(--ui-tracking-md);
+    margin-block-end: var(--ui-space-4);
+  }
+  :where([data-ui='chart']) [data-part='plot'] {
+    position: relative;
+  }
+  /* Holds the space until the plot is drawn; without scripts the table stands alone. */
+  @media (scripting: enabled) {
+    :where([data-ui='chart']) [data-part='plot'] {
+      block-size: var(--ui-chart-height, 13.5rem);
+    }
+    /* No axes, for a trend beside a number that is already stated. */
+    :where([data-ui='chart'][data-density='compact']) [data-part='plot'] {
+      block-size: var(--ui-chart-height, 4rem);
+    }
+  }
+  :where([data-ui='chart']) [data-part='plot'] svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+  }
+  :where([data-ui='chart']) [data-mark='grid'] {
+    stroke: var(--ui-border);
+  }
+  :where([data-ui='chart']) [data-mark='baseline'] {
+    stroke: var(--ui-control-border);
+  }
+  :where([data-ui='chart']) :is([data-mark='grid'], [data-mark='baseline'], [data-mark='guide']) {
+    shape-rendering: crispEdges;
+  }
+  :where([data-ui='chart']) svg text {
+    fill: var(--ui-muted);
+    font: var(--ui-type-xs) var(--ui-font);
+  }
+  :where([data-ui='chart']) svg [data-axis='value'] {
+    font-family: var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-ui='chart']) [data-series] {
+    --mark: var(--_series-1);
+    fill: var(--mark);
+  }
+  :where([data-ui='chart']) [data-series='1'] {
+    --mark: var(--_series-2);
+  }
+  :where([data-ui='chart']) [data-series='2'] {
+    --mark: var(--_series-3);
+  }
+  :where([data-ui='chart']) [data-series='3'] {
+    --mark: var(--_series-4);
+  }
+  :where([data-ui='chart']) [data-mark='line'] {
+    fill: none;
+    stroke: var(--mark);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 2;
+  }
+  /* A wash under the line, fading out before it reaches the baseline. */
+  :where([data-ui='chart']) stop {
+    stop-color: var(--mark);
+    stop-opacity: 0.02;
+  }
+  :where([data-ui='chart']) stop:first-child {
+    stop-opacity: 0.24;
+  }
+  :where([data-ui='chart']) [data-mark='bar'] {
+    transition: opacity var(--ui-duration-fast) var(--ui-ease);
+  }
+  :where([data-ui='chart']) svg[data-active] [data-mark='bar']:not([data-active]) {
+    opacity: 0.4;
+  }
+  :where([data-ui='chart']) [data-mark='guide'] {
+    stroke: var(--ui-control-edge);
+  }
+  :where([data-ui='chart']) [data-mark='dot'] {
+    stroke: var(--ui-surface);
+    stroke-width: 2;
+  }
+  :where([data-ui='chart'])
+    :is([data-mark='guide'], [data-mark='dot']):not([data-active], [data-lone]) {
+    visibility: hidden;
+  }
+  :where([data-ui='chart']) [data-part='readout'] {
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    z-index: var(--ui-z-raised);
+    display: grid;
+    gap: var(--ui-space-1);
+    box-sizing: border-box;
+    min-inline-size: 7.5rem;
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow);
+    background: var(--ui-overlay);
+    color: var(--ui-muted);
+    font: var(--ui-type-xs) / 1.35 var(--ui-font);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+  :where([data-ui='chart']) [data-part='readout'][hidden] {
+    display: none;
+  }
+  :where([data-ui='chart']) [data-part='readout'] > span {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+  }
+  :where([data-ui='chart']) [data-part='readout'] > span::before {
+    content: '';
+    flex: none;
+    inline-size: 0.625rem;
+    block-size: 2px;
+    border-radius: 1px;
+    background: var(--mark);
+  }
+  :where([data-ui='chart']) [data-part='readout'] b {
+    margin-inline-start: auto;
+    padding-inline-start: var(--ui-space-3);
+    color: var(--ui-text);
+    font-family: var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ui-weight-semibold);
+  }
+  :where([data-ui='chart']) [data-part='legend'] {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-1) var(--ui-space-4);
+    list-style: none;
+    padding: 0;
+    margin: var(--ui-space-3) 0 0;
+    color: var(--ui-muted);
+    font-size: var(--ui-type-xs);
+    line-height: 1.35;
+  }
+  :where([data-ui='chart']) [data-part='legend'] li {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-1-5);
+  }
+  :where([data-ui='chart']) [data-part='legend'] li::before {
+    content: '';
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 2px;
+    background: var(--mark);
+  }
+  :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
+    [data-part='legend']
+    li::before {
+    inline-size: 0.75rem;
+    block-size: 2px;
+    border-radius: 1px;
+  }
+  :where([data-ui='chart']) details {
+    margin-block-start: var(--ui-space-3);
+  }
+  :where([data-ui='chart']) table {
+    margin-block-start: var(--ui-space-2);
+  }
+  [data-ui='chart'] table :is(thead th:not(:first-child), td) {
+    text-align: end;
+  }
+  [data-ui='chart'] table td {
+    font-family: var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (forced-colors: active) {
+    :where([data-ui='chart']) :is([data-series], [data-part='legend'] li, [data-part='readout']) {
+      forced-color-adjust: none;
+    }
+    :where([data-ui='chart']) [data-part='readout'] {
+      border-color: CanvasText;
+      background: Canvas;
+      color: CanvasText;
+    }
+    :where([data-ui='chart']) [data-part='readout'] b,
+    :where([data-ui='chart']) [data-part='legend'] li {
+      color: CanvasText;
+    }
+  }
+
+  /* Opened many times a day from a shortcut, so the palette appears without motion. */
+  [data-ui='command'] > dialog,
+  [data-ui='command'] > dialog::backdrop {
+    transition: none;
+  }
+  [data-ui='command'] > dialog {
+    inline-size: min(34rem, calc(100vw - 2rem));
+    max-block-size: min(28rem, calc(100dvh - 2rem));
+    margin-block: min(16vh, 9rem) auto;
+    padding: 0;
+    overflow: hidden;
+  }
+  [data-ui='command'] > dialog[open] {
+    display: flex;
+    flex-direction: column;
+  }
+  :where([data-ui='command'][data-inline]) [data-part='palette'] {
+    box-sizing: border-box;
+    inline-size: 26rem;
+    max-inline-size: 100%;
+    overflow: hidden;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-overlay);
+    box-shadow: var(--ui-shadow-sm);
+    font-family: var(--ui-font);
+  }
+  /* The field runs edge to edge, so the caret and the hairline carry focus instead of a ring. */
+  :where([data-ui='command']) [data-part='search'] {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--ui-space-2);
+    padding-inline: var(--ui-space-3);
+    border-block-end: 1px solid var(--ui-border);
+  }
+  :where([data-ui='command']) [data-part='search']::before {
+    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 57.142857% / 900% 800%;
+    content: '';
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline-start: var(--ui-space-1);
+    background: var(--ui-muted);
+    mask: var(--_search);
+  }
+  [data-ui='command'] [data-part='search'] > input,
+  [data-ui='command'] [data-part='search'] > input:focus-visible {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: 3rem;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    font-size: var(--ui-type-md);
+    appearance: none;
+  }
+  [data-ui='command'] [data-part='search'] > input::-webkit-search-cancel-button {
+    display: none;
+  }
+  [data-ui='command'] [data-part='search'] > [data-command-close] {
+    min-block-size: 1.375rem;
+    padding: 0 var(--ui-space-1-5);
+    border-color: var(--ui-border);
+    border-radius: var(--ui-radius-xs);
+    background: var(--ui-inset);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-2xs);
+    line-height: 1;
+  }
+  :where([data-ui='command']) [data-part='actions'] {
+    flex: 1;
+    min-block-size: 0;
+    max-block-size: 22rem;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: var(--ui-space-2);
+    padding: var(--ui-space-2);
+  }
+  :where([data-ui='command']) [data-part='actions']:not(:has([data-command]:not([hidden]))) {
+    display: none;
+  }
+  :where([data-ui='command']) [data-command]:not([hidden]) {
+    flex-wrap: wrap;
+    min-block-size: 2.25rem;
+  }
+  @media (pointer: coarse) {
+    :where([data-ui='command']) [data-command]:not([hidden]) {
+      min-block-size: 2.75rem;
+    }
+    [data-ui='command'] [data-part='search'] > [data-command-close] {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+      margin-inline-end: calc(var(--ui-space-2) * -1);
+      border-color: transparent;
+      background: none;
+    }
+    :where([data-ui='carousel']) [data-slide-to] {
+      min-inline-size: 2.75rem;
+      min-block-size: 2.75rem;
+    }
+  }
+  :where([data-ui='command']) [data-command] small {
+    display: block;
+    color: var(--ui-muted);
+    font-size: var(--ui-type-xs);
+    font-weight: var(--ui-weight-regular);
+    line-height: 1.4;
+  }
+  :where([data-ui='command']) [data-command] > small {
+    flex-basis: 100%;
+  }
+  :where([data-ui='command']) [data-command-group] + [data-command-group] {
+    margin-block-start: var(--ui-space-1);
+  }
+  :where([data-ui='command']) [data-part='empty'] {
+    margin: 0;
+    padding: var(--ui-space-8) var(--ui-space-4);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-base);
+    text-align: center;
+  }
+
+  :where([data-ui='context'], [data-ui='popover'], [data-ui='tooltip']) {
+    font-family: var(--ui-font);
+    color: var(--ui-text);
+  }
+  :where([data-ui='context']) {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--ui-space-3) var(--ui-space-4);
+  }
+  :where([data-ui='context']):has([data-part='photo-proof']) {
+    justify-content: flex-start;
+    align-items: flex-end;
   }
   :where([data-ui='context']) [data-part='photo-proof'] {
     inline-size: min(100%, 15rem);
@@ -484,13 +509,41 @@
   :where([data-ui='context']) [data-part='photo-proof'][data-tone='mono'] img {
     filter: grayscale(1);
   }
-  :where([data-ui='context']):has([data-part='photo-proof']) {
-    align-items: end;
+  :where([data-ui='context'], [data-ui='popover']) [data-part='surface'] {
+    inset: auto;
+    max-inline-size: calc(100vw - 0.75rem);
+    max-block-size: min(var(--ui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
+    overflow: auto;
+    overscroll-behavior: contain;
   }
-  :where([data-ui='composer']) [data-part='actions'] > select {
-    inline-size: auto;
-    max-inline-size: 100%;
-    margin-inline-end: auto;
+  :where([data-ui='popover']) [data-part='surface'] {
+    inline-size: max-content;
+    min-inline-size: min(12rem, 90vw);
+    max-inline-size: min(22rem, calc(100vw - 0.75rem));
+    padding: var(--ui-space-4);
+    border-radius: var(--ui-radius-lg);
+    font-size: var(--ui-type-base);
+    line-height: 1.5;
+  }
+  :where([data-ui='popover']) [data-part='surface'] > :where([data-ui='stack']) {
+    gap: var(--ui-stack-gap, var(--ui-space-3));
+  }
+  /* A floor for native controls placed in a panel without their own component. */
+  :where([data-ui='popover']) label:not([data-ui]) {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    cursor: pointer;
+  }
+  :where([data-ui='popover']) input:where(:not([data-ui])) {
+    flex: none;
+    margin: 0;
+    accent-color: var(--ui-accent);
+  }
+  :where([data-ui='popover'])
+    input:where(:not([data-ui])):where([type='checkbox'], [type='radio']) {
+    inline-size: 1rem;
+    block-size: 1rem;
   }
   :where([data-ui='popover']) [data-part='facts'] {
     display: grid;
@@ -498,7 +551,7 @@
     column-gap: var(--ui-space-5);
     row-gap: var(--ui-space-1);
     margin: 0;
-    font-size: 0.875rem;
+    font-size: var(--ui-type-sm);
   }
   :where([data-ui='popover']) [data-part='facts'] dt {
     color: var(--ui-muted);
@@ -506,39 +559,89 @@
   :where([data-ui='popover']) [data-part='facts'] dd {
     margin: 0;
   }
-}
-
-@layer ui.components {
-  :where([data-ui='editor']:not([data-ready])) [data-part='toolbar'] {
-    visibility: hidden;
+  /* Every row keeps the tick column, so labels line up whether or not they are chosen. */
+  :where([data-ui='context']) [aria-checked]::before {
+    content: '';
+    inline-size: 1rem;
+    block-size: 1rem;
+    flex: none;
   }
-  :where([data-ui='editor'][data-editor-unavailable])
-    :is([data-part='toolbar'], [data-part='document']) {
+  :where([data-ui='context']) [aria-checked='true']::before {
+    background: var(--ui-accent);
+    mask: var(--ui-check-mask) center / contain no-repeat;
+    forced-color-adjust: none;
+  }
+
+  :where([data-ui='tooltip']) {
+    position: relative;
+    display: inline-flex;
+  }
+  :where([data-ui='tooltip']) [interestfor] {
+    --interest-delay-start: 0.4s;
+    --interest-delay-end: 0.16s;
+    interest-delay-start: var(--interest-delay-start);
+    interest-delay-end: var(--interest-delay-end);
+  }
+  /* Once one hint in a toolbar is open, its neighbours answer at once. */
+  :where([role='group'], [role='toolbar']):has([role='tooltip']:popover-open) [interestfor] {
+    --interest-delay-start: 0s;
+  }
+  :where([data-ui='tooltip']) [role='tooltip'] {
+    inset: auto;
+    inline-size: max-content;
+    max-inline-size: min(15rem, calc(100vw - 0.5rem));
+    padding: var(--ui-space-1) var(--ui-space-2);
+    border-color: transparent;
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-text);
+    color: var(--ui-bg);
+    font: var(--ui-weight-medium) var(--ui-type-xs) / 1.4 var(--ui-font);
+    text-wrap: balance;
+    transition-duration: var(--ui-duration-fast);
+  }
+  :where([data-ui='tooltip']) [role='tooltip'] a {
+    color: inherit;
+  }
+  :where([data-ui='tooltip']) [role='tooltip']:not([popover]):not([data-open]) {
     display: none;
   }
-  :where([data-ui='editor'][data-editor-unavailable]) textarea[data-part='value'] {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 7rem;
-    border: 0;
-    padding: var(--ui-space-4);
-    color: var(--ui-text);
-    background: var(--ui-surface);
-    font: inherit;
-    resize: vertical;
-  }
-}
 
-@layer ui.components {
+  :where([data-ui='composer'], [data-ui='editor']) {
+    min-inline-size: 0;
+    border: 1px solid var(--ui-control-border);
+    background: var(--ui-field);
+    box-shadow: var(--ui-shadow-sm);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease),
+      box-shadow var(--ui-duration-fast) var(--ui-ease);
+  }
+  /* Only the writing area lights the frame; toolbar buttons have a ring of their own. */
+  :where([data-ui='composer']):has([data-part='message']:focus-visible),
+  :where([data-ui='editor']):has(
+    :is([data-part='document'], textarea[data-part='value']):focus-visible
+  ) {
+    border-color: var(--ui-focus);
+    outline: 1px solid var(--ui-focus);
+    outline-offset: -1px;
+    box-shadow: var(--ui-focus-halo);
+  }
+
+  /* The outer corner wraps the buttons it holds: their radius plus the padding between. */
   :where([data-ui='composer']) {
-    inline-size: min(var(--ui-composer-width, 31rem), 100%);
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
-    border-color: var(--ui-border);
-    border-radius: calc(var(--ui-radius) * 2.35);
-    padding: var(--ui-space-3);
-    row-gap: var(--ui-space-1);
-    overflow: visible;
+    row-gap: var(--ui-space-2);
+    inline-size: min(var(--ui-composer-width, 31rem), 100%);
+    padding: var(--ui-space-2);
+    border-radius: calc(var(--ui-radius) + var(--ui-space-2));
+  }
+  :where([data-ui='composer'][data-variant='input']) {
+    border-radius: var(--ui-radius);
+    box-shadow: var(--ui-shadow-field);
+  }
+  :where([data-ui='composer']) > label {
+    padding: var(--ui-space-1) var(--ui-space-1) 0;
+    font-weight: var(--ui-weight-semibold);
   }
   :where([data-ui='composer']) [data-part='sr-label'] {
     position: absolute;
@@ -549,18 +652,40 @@
     white-space: nowrap;
   }
   :where([data-ui='composer']) textarea {
+    box-sizing: border-box;
     display: block;
-    min-block-size: unset;
-    resize: none;
-    line-height: 1.5;
+    inline-size: 100%;
     min-inline-size: 0;
-    padding: 0 var(--ui-space-1);
-    font-size: 1rem;
+    resize: none;
+    padding: var(--ui-space-1);
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--ui-text);
+    font: inherit;
+    font-size: var(--ui-type-base);
+    line-height: 1.5;
+  }
+  :where([data-ui='composer']) textarea::placeholder {
+    color: var(--ui-faint);
+    opacity: 1;
+  }
+  @media (pointer: coarse) {
+    /* A 16px field keeps mobile browsers from zooming the page on focus. */
+    :where([data-ui='composer']) textarea {
+      font-size: var(--ui-type-md);
+    }
   }
   :where([data-ui='composer']) [data-part='actions'] {
-    justify-content: space-between;
+    display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
     gap: var(--ui-space-2);
+  }
+  /* Buttons placed straight into the bar gather at its end. */
+  :where([data-ui='composer']) [data-part='actions'] > :not(button) + button {
+    margin-inline-start: auto;
   }
   :where([data-ui='composer']) :is([data-part='leading'], [data-part='trailing']) {
     display: flex;
@@ -572,8 +697,23 @@
   :where([data-ui='composer']) [data-part='trailing'] {
     margin-inline-start: auto;
   }
-  :where([data-ui='composer'])
-    :is([data-part='attach'], [data-part='icon-action'], [data-part='icon-send']) {
+  :where([data-ui='composer']) [data-part='actions'] select {
+    min-block-size: var(--ui-control-sm);
+    padding-block: 0;
+    font-size: var(--ui-type-sm);
+    inline-size: auto;
+    max-inline-size: 100%;
+  }
+  /* Every icon control in the bar is one square, whichever element it is made of. */
+  [data-ui='composer']
+    :is(
+      [data-part='attach'],
+      [data-part='icon-action'],
+      [data-part='icon-send'],
+      [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
+      [data-part='leading'] > [data-ui='popover'] > button
+    ) {
+    --ui-icon-size: 1rem;
     display: inline-grid;
     place-items: center;
     position: relative;
@@ -581,20 +721,55 @@
     inline-size: var(--ui-control-sm);
     min-inline-size: 0;
     block-size: var(--ui-control-sm);
+    min-block-size: 0;
     padding: 0;
     border-radius: var(--ui-radius);
-    color: var(--ui-muted);
     cursor: pointer;
   }
-  :where([data-ui='composer']) [data-part='icon-send'] {
-    color: var(--ui-on-accent);
+  @media (pointer: coarse) {
+    [data-ui='composer']
+      :is(
+        [data-part='attach'],
+        [data-part='icon-action'],
+        [data-part='icon-send'],
+        [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
+        [data-part='leading'] > [data-ui='popover'] > button
+      ) {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
   }
-  :where([data-ui='composer']) [data-part='attach']:hover {
-    background: var(--ui-subtle);
+  [data-ui='composer']
+    :is(
+      [data-part='attach'],
+      [data-part='icon-action'],
+      [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
+      [data-part='leading'] > [data-ui='popover'] > button
+    ) {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+    color: var(--ui-muted);
+  }
+  @media (hover: hover) {
+    [data-ui='composer']
+      :is(
+        [data-part='attach'],
+        [data-part='icon-action'],
+        [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
+        [data-part='leading'] > [data-ui='popover'] > button
+      ):hover {
+      background-color: var(--ui-hover);
+      color: var(--ui-text);
+    }
+  }
+  [data-ui='composer'] [data-part='leading'] > [data-ui='popover']:has(> :popover-open) > button {
+    background-color: var(--ui-pressed);
+    color: var(--ui-text);
   }
   :where([data-ui='composer']) [data-part='attach']:focus-within {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 1px;
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: var(--ui-ring-offset);
   }
   :where([data-ui='composer']) [data-attachments] {
     position: absolute;
@@ -609,25 +784,39 @@
     align-items: center;
     gap: var(--ui-space-2);
     justify-content: space-between;
+    padding: var(--ui-space-1-5) var(--ui-space-2);
+    border-radius: var(--ui-radius);
     background: var(--ui-subtle);
-    border-radius: var(--ui-radius-sm);
-    padding: var(--ui-space-1) var(--ui-space-2);
-    margin-block-end: var(--ui-space-1);
-    font-size: 0.8rem;
+    font-size: var(--ui-type-sm);
   }
   :where([data-ui='composer']) [data-part='attachment-names'] {
     overflow-wrap: anywhere;
   }
   :where([data-ui='composer']) [data-clear-files] {
-    font: inherit;
-    color: inherit;
+    display: grid;
+    place-content: center;
+    flex: none;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    padding: 0;
     border: 0;
+    border-radius: var(--ui-radius-xs);
     background: transparent;
+    color: var(--ui-muted);
+    font-size: 0;
     cursor: pointer;
   }
   :where([data-ui='composer'][data-inline]) {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
+    gap: 0 var(--ui-space-1);
+  }
+  :where([data-ui='composer'][data-inline])
+    > :is([data-part='label'], [data-part='header'], [data-part='attachments']) {
+    margin-block-end: var(--ui-space-2);
+  }
+  :where([data-ui='composer'][data-inline]) > [data-part='footer'] {
+    margin-block-start: var(--ui-space-2);
   }
   :where([data-ui='composer'][data-inline]) [data-part='message'] {
     grid-column: 2;
@@ -651,29 +840,59 @@
     ) {
     grid-column: 1/-1;
   }
-  :where([data-ui='composer'][data-variant='input']) {
-    border-color: var(--ui-control-border);
-    border-radius: var(--ui-radius);
-  }
   :where([data-ui='composer']) [data-part='footer'] {
-    font-size: 0.8125rem;
+    padding-inline: var(--ui-space-1);
+    font-size: var(--ui-type-xs);
     color: var(--ui-muted);
   }
-  :where([data-ui='composer']) [data-part='leading'] > [data-ui='popover'] > button {
-    block-size: var(--ui-control-sm);
-    inline-size: var(--ui-control-sm);
-    min-block-size: 0;
-    padding: 0;
-    color: var(--ui-muted);
-    background: transparent;
-    box-shadow: none;
-    border-color: transparent;
-  }
-  :where([data-ui='composer']) [data-part='leading'] > [data-ui='popover'] > button:hover {
-    background: var(--ui-subtle);
+  :where([data-ui='composer']) [data-part='character-count'] {
+    font-family: var(--ui-font-numeric);
+    font-size: inherit;
+    font-variant-numeric: tabular-nums;
   }
   :where([data-ui='composer']) [data-part='leading'] label {
-    font-weight: 500;
+    font-weight: var(--ui-weight-medium);
+  }
+  :where([data-ui='composer']) [data-part='proof'] {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    padding: var(--ui-space-2);
+    border-radius: var(--ui-radius-sm);
+    background: var(--ui-subtle);
+    font-size: var(--ui-type-sm);
+  }
+  :where([data-ui='composer']) [data-part='proof'] img {
+    flex: none;
+    inline-size: 4.5rem;
+    block-size: 3rem;
+    object-fit: cover;
+    border-radius: var(--ui-radius-xs);
+  }
+  :where([data-ui='composer']) [data-part='proof'] :is(strong, small) {
+    display: block;
+  }
+  :where([data-ui='composer']) [data-part='proof'] small {
+    color: var(--ui-muted);
+    font-size: var(--ui-type-xs);
+  }
+  :where([data-ui='composer']) [data-part='proof'] button {
+    margin-inline-start: auto;
+  }
+  :where([data-ui='composer']) [data-part='proof'][hidden],
+  :where([data-ui='composer']) [data-restore-proof][hidden] {
+    display: none;
+  }
+  :where([data-ui='composer']) [data-part='receipt'] {
+    grid-column: 1 / -1;
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+    overflow-wrap: anywhere;
+  }
+  :where([data-ui='composer']) [data-part='receipt']:not(:empty) {
+    display: block;
+    border-block-start: 1px solid var(--ui-border);
+    padding: var(--ui-space-2) var(--ui-space-1) 0;
   }
   [data-part='sent-messages']:empty {
     display: none;
@@ -686,175 +905,402 @@
     padding: 0;
   }
   [data-part='sent-messages'] li {
-    border-inline-start: 2px solid var(--ui-accent);
+    border-inline-start: 2px solid var(--ui-control-border);
     padding-inline-start: var(--ui-space-3);
     overflow-wrap: anywhere;
     font: inherit;
   }
-}
-@layer ui.components {
-  :where([data-ui='carousel'][data-layout='peek']) [data-part='track'] > * {
-    flex-basis: 76%;
-  }
-  :where([data-ui='carousel']) [data-part='markers'] {
-    display: flex;
-    gap: var(--ui-space-1);
-    justify-content: center;
-  }
-  :where([data-ui='carousel']) [data-slide-to] {
-    min-inline-size: var(--ui-control-sm);
-    min-block-size: var(--ui-control-sm);
-    border: 1px solid transparent;
-    border-radius: var(--ui-radius-sm);
-    background: transparent;
-    color: var(--ui-muted);
-    font: inherit;
-    cursor: pointer;
-  }
-  :where([data-ui='carousel']) [data-slide-to][aria-current='true'] {
-    color: var(--ui-accent);
-    font-weight: 700;
-    background: var(--ui-accent-soft);
-    border-color: var(--ui-border);
-  }
-  :where([data-ui='chart']) [data-series] {
-    --mark: var(--ui-chart-series-1, var(--ui-accent));
-    fill: var(--mark);
-  }
-  :where([data-ui='chart']) [data-series='1'] {
-    --mark: var(--ui-chart-series-2, var(--ui-success));
-  }
-  :where([data-ui='chart']) [data-series='2'] {
-    --mark: var(--ui-chart-series-3, var(--ui-warning));
-  }
-  :where([data-ui='chart']) [data-series='3'] {
-    --mark: var(--ui-chart-series-4, var(--ui-info));
-  }
-  :where([data-ui='chart']) [data-mark='line'] {
-    stroke: var(--mark, var(--ui-accent));
-  }
-  :where([data-ui='chart']) [data-series='1'] [data-mark='line'] {
-    stroke-dasharray: 5 3;
-  }
-  :where([data-ui='chart']) [data-mark='area'] {
-    fill: var(--mark);
-    fill-opacity: 0.18;
-  }
-  :where([data-ui='chart']) [data-part='legend'] {
-    display: flex;
-    gap: var(--ui-space-4);
-    list-style: none;
-    padding: 0;
-    margin: var(--ui-space-2) 0;
-    font-size: 0.8rem;
-  }
-  :where([data-ui='chart']) [data-part='legend'] li::before {
-    content: '';
-    display: inline-block;
-    width: 0.6em;
-    height: 0.6em;
-    margin-inline-end: 0.5em;
-    border-radius: 2px;
-    background: var(--mark);
-  }
-  :where([data-ui='command'][data-inline]) [data-part='palette'] {
-    box-sizing: border-box;
-    width: 23rem;
-    max-width: 100%;
-    padding: var(--ui-space-3);
-    background: var(--ui-surface);
-    border: 1px solid var(--ui-border);
+
+  :where([data-ui='editor']) {
+    inline-size: 32rem;
+    overflow: hidden;
     border-radius: var(--ui-radius-lg);
-    box-shadow: var(--ui-shadow-control);
   }
-  :where([data-ui='command']) [data-command] {
-    width: 100%;
-  }
-  :where([data-ui='command']) [data-part='group-title'] {
-    display: block;
-    margin: var(--ui-space-3) var(--ui-space-3) var(--ui-space-1);
-    font: 600 0.75rem var(--ui-font);
-    color: var(--ui-muted);
-  }
-  :where([data-ui='command']) [data-command] small {
-    display: block;
-    color: var(--ui-muted);
-    font-weight: normal;
-  }
-  :where([data-ui='context']) :is([role='menuitemcheckbox'], [role='menuitemradio']) {
+  :where([data-ui='editor']) [data-part='toolbar'] {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-2);
-    width: 100%;
-    min-height: var(--ui-control-sm);
-    padding: var(--ui-space-2) var(--ui-space-3);
+    gap: var(--ui-space-half);
+    flex-wrap: wrap;
+    padding: var(--ui-space-1);
+    border-block-end: 1px solid var(--ui-border);
+    background: var(--ui-inset);
+  }
+  :where([data-ui='editor']) [data-format] {
+    --ui-icon-size: 1rem;
+    display: grid;
+    place-content: center;
+    inline-size: var(--ui-control-sm);
+    block-size: var(--ui-control-sm);
+    padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--ui-radius);
     background: transparent;
-    color: var(--ui-text);
-    font: inherit;
-    text-align: start;
+    color: var(--ui-muted);
+    /* The atlas icon stands in for the typed label. */
+    font-size: 0;
     cursor: pointer;
   }
-  :where([data-ui='context'])
-    :is([role='menuitemcheckbox'], [role='menuitemradio']):is(:hover, :focus-visible) {
-    background: var(--ui-accent-soft);
+  :where([data-ui='editor']) [data-format][aria-pressed='true'] {
+    background: var(--ui-pressed);
+    color: var(--ui-text);
   }
-  :where([data-ui='context']) [aria-checked]::before {
-    content: '';
-    inline-size: 1em;
-    block-size: 1em;
-    flex: none;
+  :where([data-ui='editor']) [data-format]:disabled:not([aria-pressed='true']) {
+    opacity: var(--ui-disabled-opacity);
+    cursor: default;
   }
-  :where([data-ui='context']) [aria-checked='true']::before {
-    background: var(--ui-accent);
-    mask: var(--ui-check-mask) center / contain no-repeat;
+  /* History sits apart from formatting when a toolbar has both. */
+  :where([data-ui='editor']) [data-format='undo']:not(:first-child) {
+    margin-inline-start: auto;
+  }
+  @media (hover: hover) {
+    :where([data-ui='editor']) [data-format]:enabled:hover:not([aria-pressed='true']) {
+      background: var(--ui-hover);
+      color: var(--ui-text);
+    }
+  }
+  @media (pointer: coarse) {
+    :where([data-ui='editor']) [data-format] {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
+  :where([data-ui='editor']) [data-part='document'] {
+    box-sizing: border-box;
+    min-block-size: 7rem;
+    padding: var(--ui-space-4);
+    outline: none;
+    line-height: var(--ui-leading-relaxed);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font-variant-ligatures: none;
+  }
+  :where([data-ui='editor']) [data-part='document'] > :where(*) {
+    margin-block: 0 var(--ui-space-3);
+  }
+  :where([data-ui='editor']) [data-part='document'] > :first-child {
+    margin-block-start: 0;
+  }
+  :where([data-ui='editor']) [data-part='document'] > :last-child {
+    margin-block-end: 0;
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(h1, h2, h3, h4, h5, h6) {
+    font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.35 var(--ui-font);
+    letter-spacing: var(--ui-tracking-lg);
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(h1) {
+    font-size: var(--ui-type-xl);
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(h3, h4, h5, h6) {
+    font-size: var(--ui-type-md);
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(ul, ol) {
+    padding-inline-start: var(--ui-space-6);
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(li > *, blockquote > *) {
+    margin-block: 0;
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(blockquote) {
+    margin-inline: 0;
+    padding-inline-start: var(--ui-space-4);
+    border-inline-start: 2px solid var(--ui-control-border);
+    color: var(--ui-muted);
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(code) {
+    padding: 0.1em 0.35em;
+    border-radius: var(--ui-radius-xs);
+    background: var(--ui-subtle);
+    font: 0.92em var(--ui-font-mono);
+  }
+  :where([data-ui='editor']) [data-part='document'][data-empty][data-placeholder]::before {
+    content: attr(data-placeholder);
+    float: inline-start;
+    block-size: 0;
+    color: var(--ui-faint);
+    pointer-events: none;
   }
   :where([data-ui='editor']) [data-part='word-count'] {
     display: block;
     padding: var(--ui-space-2) var(--ui-space-4);
-    color: var(--ui-muted);
     border-block-start: 1px solid var(--ui-border);
-    font-size: 0.8rem;
+    color: var(--ui-muted);
+    font-size: var(--ui-type-xs);
   }
-  :where([data-ui='kanban']) [data-part='subheading'] {
+  :where([data-ui='editor']:not([data-ready])) [data-part='toolbar'] {
+    visibility: hidden;
+  }
+  :where([data-ui='editor'][data-editor-unavailable])
+    :is([data-part='toolbar'], [data-part='document']) {
+    display: none;
+  }
+  :where([data-ui='editor'][data-editor-unavailable]) textarea[data-part='value'] {
     display: block;
-    color: var(--ui-muted);
-    margin-block: 0 var(--ui-space-2);
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 7rem;
+    border: 0;
+    outline: 0;
+    padding: var(--ui-space-4);
+    color: var(--ui-text);
+    background: transparent;
+    font: inherit;
+    resize: vertical;
   }
-  :where([data-ui='kanban']) [data-part='brief'] {
-    padding-block-start: var(--ui-space-2);
-    color: var(--ui-muted);
+
+  :where([data-ui='kanban']) {
+    inline-size: 50rem;
+    container-type: inline-size;
   }
-  :where([data-ui='kanban']) summary {
-    cursor: pointer;
+  :where([data-ui='kanban']) [data-part='lanes'] {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: stretch;
+    gap: var(--ui-space-3);
   }
-  :where([data-ui='kanban']) footer {
-    padding-block-start: var(--ui-space-3);
+  /* Lanes recess into the page and cards rise out of them, in both themes. */
+  :where([data-ui='kanban']) [data-lane] {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 9rem;
+    padding: var(--ui-space-2);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-inset);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease),
+      background-color var(--ui-duration-fast) var(--ui-ease);
   }
-}
-@layer ui.components {
-  :where([data-ui='composer']) [data-part='proof'] {
+  :where([data-ui='kanban']) [data-lane][data-drop-target] {
+    border-color: var(--ui-accent-line);
+    background: var(--ui-subtle);
+  }
+  :where([data-ui='kanban']) header {
     display: flex;
     align-items: center;
     gap: var(--ui-space-2);
-    padding: var(--ui-space-2);
-    border-radius: var(--ui-radius);
-    background: var(--ui-subtle);
+    padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-2);
   }
-  :where([data-ui='composer']) [data-part='proof'] img {
-    flex: none;
-    inline-size: 4.5rem;
-    block-size: 3rem;
-    object-fit: cover;
-    border-radius: var(--ui-radius-sm);
+  :where([data-ui='kanban']) h3 {
+    margin: 0;
+    font: var(--ui-weight-semibold) var(--ui-type-sm) / 1.4 var(--ui-font);
   }
-  :where([data-ui='composer']) [data-part='proof'] :is(strong, small) {
+  :where([data-ui='kanban']) [data-part='count'] {
+    min-inline-size: 1.25rem;
+    padding-inline: var(--ui-space-1);
+    border-radius: var(--ui-radius-full);
+    background: var(--ui-track-bg);
+    color: var(--ui-muted);
+    font: var(--ui-weight-medium) var(--ui-type-2xs) / 1.25rem var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+  }
+  :where([data-ui='kanban']) [data-part='subheading'] {
     display: block;
+    margin-block: calc(var(--ui-space-1) * -1) var(--ui-space-2);
+    padding-inline: var(--ui-space-1);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-xs);
   }
-  :where([data-ui='composer']) [data-part='proof'] button {
-    margin-inline-start: auto;
+  :where([data-ui='kanban']) [data-part='cards'] {
+    flex: 1;
+    display: grid;
+    align-content: start;
+    gap: var(--ui-space-2);
   }
+  /* An empty lane still shows where a card would land. */
+  :where([data-ui='kanban']) [data-part='cards']:not(:has(> [data-card])) {
+    align-content: center;
+    justify-items: center;
+    min-block-size: 4rem;
+    border: 1px dashed var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-xs);
+  }
+  :where([data-ui='kanban']) [data-part='cards'][data-empty]:not(:has(> [data-card]))::before {
+    content: attr(data-empty);
+    padding: var(--ui-space-2);
+    text-align: center;
+  }
+  :where([data-ui='kanban']) [data-card] {
+    position: relative;
+    display: grid;
+    gap: var(--ui-space-1);
+    overflow-wrap: anywhere;
+    cursor: grab;
+    padding: var(--ui-space-3);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-overlay);
+    box-shadow: var(--ui-shadow-sm);
+    transition:
+      opacity var(--ui-duration-slow) var(--ui-ease),
+      border-color var(--ui-duration-fast) var(--ui-ease);
+  }
+  @media (hover: hover) {
+    :where([data-ui='kanban']) [data-card]:hover {
+      border-color: var(--ui-control-border);
+    }
+  }
+  :where([data-ui='kanban']) [data-card][data-dragging] {
+    opacity: 0.4;
+  }
+  /* The line marks the gap the card will fill. */
+  :where([data-ui='kanban']) [data-card][data-drop-before]::before,
+  :where([data-ui='kanban']) [data-card][data-drop-after]::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    block-size: 2px;
+    border-radius: 1px;
+    background: var(--ui-focus);
+  }
+  :where([data-ui='kanban']) [data-card][data-drop-before]::before {
+    inset-block-start: calc(var(--ui-space-1) * -1 - 2px);
+  }
+  :where([data-ui='kanban']) [data-card][data-drop-after]::after {
+    inset-block-end: calc(var(--ui-space-1) * -1 - 2px);
+  }
+  :where([data-ui='kanban']) [data-card] [data-part='title'] {
+    font: var(--ui-weight-medium) var(--ui-type-base) / 1.4 var(--ui-font);
+    letter-spacing: normal;
+  }
+  :where([data-ui='kanban']) [data-card] small {
+    font-size: var(--ui-type-xs);
+    color: var(--ui-muted);
+  }
+  :where([data-ui='kanban']) [data-card] [data-ui='badge'] {
+    justify-self: start;
+  }
+  :where([data-ui='kanban']) [data-part='card-footer'] {
+    margin-block-start: var(--ui-space-1);
+  }
+  :where([data-ui='kanban']) [data-part='brief'] {
+    padding-block-start: var(--ui-space-1);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+  }
+  :where([data-ui='kanban']) [data-lane] > footer {
+    padding: var(--ui-space-3) var(--ui-space-1) var(--ui-space-1);
+    font-size: var(--ui-type-sm);
+    font-weight: var(--ui-weight-medium);
+  }
+  :where([data-ui='kanban']) [data-part='moves'] {
+    display: flex;
+    justify-content: end;
+    gap: 1px;
+  }
+  :where([data-ui='kanban']) [data-move] {
+    display: grid;
+    place-items: center;
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ui-radius-xs);
+    background: transparent;
+    color: var(--ui-muted);
+    font: var(--ui-weight-medium) var(--ui-type-base) / 1 var(--ui-font);
+    cursor: pointer;
+  }
+  :where([data-ui='kanban']) [data-move][aria-disabled='true'] {
+    opacity: var(--ui-disabled-opacity);
+    cursor: default;
+  }
+  :where([data-ui='kanban']) [data-move] [data-part='direction-icon'] {
+    --ui-direction-icon-size: 0.875rem;
+  }
+  /* With a mouse the move buttons float over the corner of the card in use. Touch and keyboard
+     users never lose them. */
+  @media (hover: hover) and (pointer: fine) {
+    :where([data-ui='kanban']) [data-part='moves'] {
+      position: absolute;
+      inset-block-start: var(--ui-space-1-5);
+      inset-inline-end: var(--ui-space-1-5);
+      border-radius: var(--ui-radius-sm);
+      background: var(--ui-overlay);
+      box-shadow:
+        0 0 0 1px var(--ui-border),
+        var(--ui-shadow-sm);
+      opacity: 0;
+      transition: opacity var(--ui-duration-fast) var(--ui-ease);
+    }
+    /* The top corner of an expandable card already holds its chevron. */
+    :where([data-ui='kanban']) [data-card]:has(> details) [data-part='moves'] {
+      inset-block: auto var(--ui-space-1-5);
+    }
+    :where([data-ui='kanban']) [data-card]:is(:hover, :focus-within) [data-part='moves'] {
+      opacity: 1;
+    }
+    :where([data-ui='kanban']) [data-card][data-dragging] [data-part='moves'] {
+      opacity: 0;
+    }
+    :where([data-ui='kanban']) [data-move] {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+    }
+    :where([data-ui='kanban']) [data-move]:hover:not([aria-disabled='true']) {
+      background: var(--ui-subtle);
+      color: var(--ui-text);
+    }
+  }
+  @media (pointer: coarse) {
+    :where([data-ui='kanban']) [data-move] {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+  }
+  :where([data-ui='kanban']) [data-part='announcement'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  @container (max-width: 25rem) {
+    :where([data-ui='kanban']) [data-part='lanes'] {
+      grid-auto-flow: row;
+    }
+    :where([data-ui='kanban']) [data-lane] {
+      min-block-size: 4rem;
+    }
+  }
+
+  :where(
+      [data-ui='carousel'],
+      [data-ui='chart'],
+      [data-ui='editor'],
+      [data-ui='kanban'],
+      [data-ui='popover'],
+      [data-ui='tooltip']
+    )
+    :where(button, a, input:not([data-ui]), summary, [tabindex]):focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: var(--ui-ring-offset);
+  }
+  /* These sit inside a clipped frame, so their ring turns inward. */
+  :where([data-ui='editor']) [data-format]:focus-visible,
+  :where([data-ui='kanban']) [data-move]:focus-visible {
+    outline-offset: -2px;
+  }
+  @media (forced-colors: active) {
+    /* Theme colors can match the user's background, so the tick takes a system color. */
+    :where([data-ui='context']) [aria-checked='true']::before {
+      background: ButtonText;
+    }
+    :where([data-ui='editor']) [data-format][aria-pressed='true'],
+    :where([data-ui='kanban']) [data-lane][data-drop-target] {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+    :where([data-ui='kanban']) [data-card]:is([data-drop-before]::before, [data-drop-after]::after),
+    :where([data-ui='command']) [data-part='search']::before {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+  }
+
   [data-ui='stack'] > [data-part='edition-list'] {
     margin: 0;
     padding: 0;
@@ -868,24 +1314,11 @@
     gap: var(--ui-space-4);
     border-block-end: 1px solid var(--ui-border);
   }
+  [data-part='edition-list'] li:last-child {
+    border-block-end: 0;
+  }
   [data-part='edition-list'] li small {
     color: var(--ui-muted);
-  }
-}
-@layer ui.components {
-  :where([data-ui='composer']) [data-part='proof'][hidden],
-  :where([data-ui='composer']) [data-restore-proof][hidden] {
-    display: none;
-  }
-  :where([data-ui='composer']) [data-part='receipt'] {
-    grid-column: 1 / -1;
-    color: var(--ui-muted);
-    font-size: 0.8rem;
-    overflow-wrap: anywhere;
-  }
-  :where([data-ui='composer']) [data-part='receipt']:not(:empty) {
-    display: block;
-    border-block-start: 1px solid var(--ui-border);
-    padding-block-start: 0.5rem;
+    font-size: var(--ui-type-xs);
   }
 }

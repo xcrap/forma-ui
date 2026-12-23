@@ -1,5 +1,5 @@
 import { Flag } from '@forma-ui/react';
 
 export default function Example() {
-  return <Flag country="JP" label="Japan" size="lg" data-shape="circle" />;
+  return <Flag country="JP" label="Japan" size="lg" shape="circle" />;
 }

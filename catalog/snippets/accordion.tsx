@@ -2,7 +2,7 @@ import { Accordion, Card, CardBody, CardHeader, CardTitle, Description } from '@
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardHeader>
         <CardTitle>Editorial guidelines</CardTitle>
         <Description>Preparation notes for contributors.</Description>

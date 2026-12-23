@@ -6,15 +6,13 @@ export default function Example() {
       label={
         <>
           <Icon name="layers" />
-          {' Issue menu'}
+          Issue menu
         </>
       }
       triggerProps={{ variant: 'secondary' }}
     >
-      <>
-        <a href="/#/composer">Write a note</a>
-        <a href="/#/editor">Open editor</a>
-      </>
+      <a href="/#/composer">Write a note</a>
+      <a href="/#/editor">Open editor</a>
     </Dropdown>
   );
 }

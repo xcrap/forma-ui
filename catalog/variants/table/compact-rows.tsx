@@ -3,7 +3,7 @@ import { Table } from '@forma-ui/react';
 export default function Example() {
   return (
     <div data-ui="table-scroll">
-      <Table aria-label="Print inventory" data-density="compact" data-appearance="plain">
+      <Table aria-label="Print inventory" density="compact" appearance="plain">
         <caption>Print inventory</caption>
         <thead>
           <tr>

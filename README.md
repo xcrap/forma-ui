@@ -86,6 +86,8 @@ export function ArticleReview() {
 }
 ```
 
+A click outside a dialog closes it. Set `dismissible={false}` when a stray click could lose someone's input. In plain HTML, add `closedby="any"` to a `<dialog>` to close it from outside.
+
 The root entry exports all public components and types. These family entry points are also available.
 
 | React import                     | Examples                                                              |
@@ -142,7 +144,9 @@ Load application overrides after the core stylesheet. Set `data-theme="light"` o
 
 `--ui-radius` drives the small and large corner scales. `--ui-space-unit` sets the spacing scale used by padding and gaps. `--ui-control-height` sets the base height for controls and their compact and large variants. Override `--ui-motion-duration` and `--ui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `ui.tokens` layer and component styles in `ui.components`. [Token definitions](packages/core/styles/tokens.css)
 
-The shared stylesheet loads a self-hosted Latin variable DM Sans font. Its WOFF2 and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. The catalog also bundles Instrument Serif for its own typography.
+The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--ui-font-numeric`. Point it at `var(--ui-font)` if your typeface supports them. The catalog also bundles Instrument Serif for its own typography.
+
+Right-to-left layouts follow the `dir` attribute through `:dir(rtl)`. Build tools that target older browsers can rewrite that selector as a list of languages, and `dir="rtl"` alone then has no effect. In Vite, set `build.cssTarget` to browsers that support it, as [this workspace does](vite.config.js).
 
 For component-specific changes, target public markup such as `[data-ui='button'][data-variant='secondary']`. Sizes use `data-size`. Interactive state uses native and ARIA attributes such as `disabled`, `checked`, `open`, `aria-pressed` and `aria-selected`.
 

@@ -1,6 +1,12 @@
 @layer ui.components {
   /* Disclosures and menu triggers use a single chevron; selects use the paired indicator. */
-  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+  :where(
+      [data-ui='accordion'],
+      [data-ui='pillbox'],
+      [data-ui='color-picker'],
+      [data-ui='chart'],
+      [data-ui='kanban']
+    )
     details
     > summary {
     box-sizing: border-box;
@@ -13,12 +19,24 @@
     list-style: none;
     cursor: pointer;
   }
-  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+  :where(
+      [data-ui='accordion'],
+      [data-ui='pillbox'],
+      [data-ui='color-picker'],
+      [data-ui='chart'],
+      [data-ui='kanban']
+    )
     details
     > summary::-webkit-details-marker {
     display: none;
   }
-  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+  :where(
+      [data-ui='accordion'],
+      [data-ui='pillbox'],
+      [data-ui='color-picker'],
+      [data-ui='chart'],
+      [data-ui='kanban']
+    )
     details
     > summary::after,
   [data-ui='dropdown']
@@ -34,38 +52,116 @@
     block-size: var(--ui-chevron-size);
     background-color: currentColor;
     mask: var(--ui-chevron-mask) center / contain no-repeat;
+    /* Keep the glyph painted, in the color the user's palette gives the text around it. */
     forced-color-adjust: none;
+    forced-color-adjust: preserve-parent-color;
   }
-  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+  :where(
+      [data-ui='accordion'],
+      [data-ui='pillbox'],
+      [data-ui='color-picker'],
+      [data-ui='chart'],
+      [data-ui='kanban']
+    )
     details
     > summary::after {
     margin-inline-start: auto;
     color: var(--ui-muted);
   }
-  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+  :where(
+      [data-ui='accordion'],
+      [data-ui='pillbox'],
+      [data-ui='color-picker'],
+      [data-ui='chart'],
+      [data-ui='kanban']
+    )
     details
     > summary::after,
   [data-ui='dropdown'] > button[popovertarget]::after {
-    transition: rotate var(--ui-motion-duration) var(--ui-ease);
+    transition:
+      rotate var(--ui-motion-duration) var(--ui-ease),
+      background-color var(--ui-duration-fast) var(--ui-ease);
   }
-  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+  :where(
+      [data-ui='accordion'],
+      [data-ui='pillbox'],
+      [data-ui='color-picker'],
+      [data-ui='chart'],
+      [data-ui='kanban']
+    )
     details[open]
     > summary::after,
   [data-ui='dropdown'] > button[aria-expanded='true']::after,
   [data-ui='dropdown']:has(> :popover-open) > button[popovertarget]::after {
     rotate: 180deg;
   }
-  :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+  :where(
+      [data-ui='accordion'],
+      [data-ui='pillbox'],
+      [data-ui='color-picker'],
+      [data-ui='chart'],
+      [data-ui='kanban']
+    )
     details
     > summary:focus-visible {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: var(--ui-ring-offset);
   }
   @media (hover: hover) {
-    :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    :where(
+        [data-ui='accordion'],
+        [data-ui='pillbox'],
+        [data-ui='color-picker'],
+        [data-ui='chart'],
+        [data-ui='kanban']
+      )
       details
       > summary:hover {
       background-color: var(--ui-subtle);
+    }
+  }
+  /* Accordion titles sit flush with the text around them, so hover marks the words, not a row. */
+  [data-ui='accordion'] > details > summary {
+    justify-content: space-between;
+    min-block-size: 2.75rem;
+    padding: var(--ui-space-3) 0;
+    border-radius: var(--ui-radius-xs);
+    font-weight: var(--ui-weight-medium);
+    text-underline-offset: 0.25em;
+    text-decoration-color: var(--ui-control-edge);
+  }
+  [data-ui='chart'] details > summary {
+    inline-size: fit-content;
+    min-block-size: var(--ui-control-xs);
+    margin-inline-start: calc(var(--ui-space-2) * -1);
+    padding: var(--ui-space-1) var(--ui-space-2);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+    font-weight: var(--ui-weight-medium);
+  }
+  [data-ui='kanban'] details > summary {
+    min-block-size: 0;
+    padding: 0;
+    border-radius: var(--ui-radius-xs);
+  }
+  @media (hover: hover) {
+    [data-ui='accordion'] > details > summary:hover {
+      background: none;
+      text-decoration-line: underline;
+    }
+    [data-ui='kanban'] details > summary:hover {
+      background: none;
+    }
+    [data-ui='chart'] details > summary:hover {
+      color: var(--ui-text);
+    }
+    :is([data-ui='accordion'], [data-ui='kanban']) details > summary:hover::after {
+      color: var(--ui-text);
+    }
+  }
+  @media (pointer: coarse) {
+    [data-ui='chart'] details > summary {
+      min-block-size: 2.75rem;
     }
   }
   [data-ui='dropdown'] > button[popovertarget] {
@@ -81,6 +177,9 @@
     block-size: var(--ui-direction-icon-size, 1rem);
     font-size: 0;
     vertical-align: middle;
+  }
+  [data-part='direction-icon'][data-direction='up'] {
+    rotate: 180deg;
   }
   [data-part='direction-icon'][data-direction='next'],
   [data-ui='breadcrumbs'] li + li::before {
@@ -104,7 +203,13 @@
     scale: -1 1;
   }
   @media (forced-colors: active) {
-    :where([data-ui='accordion'], [data-ui='pillbox'], [data-ui='color-picker'], [data-ui='chart'])
+    :where(
+        [data-ui='accordion'],
+        [data-ui='pillbox'],
+        [data-ui='color-picker'],
+        [data-ui='chart'],
+        [data-ui='kanban']
+      )
       details
       > summary::after,
     [data-ui='breadcrumbs'] li + li::before {
@@ -117,6 +222,37 @@
     :is(:disabled, [aria-disabled='true']) > [data-part='direction-icon'],
     [data-ui='dropdown'] > button:disabled::after {
       color: GrayText;
+    }
+  }
+
+  /*
+    Glyphs typed into the markup (×, B, ¶) keep working without styles. The atlas icon named by
+    --glyph-x and --glyph-y in icons.css replaces them here.
+  */
+  :where([data-ui='dialog'], [data-ui='toast'])
+    > [data-part='dismiss']
+    > span:not([data-ui='icon']),
+  :where([data-ui='composer']) [data-clear-files]:not(:has(*))::before,
+  :where([data-ui='editor']) [data-format]:not(:has([data-ui='icon']))::before {
+    content: '';
+    display: block;
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    font-size: 0;
+    background-color: currentColor;
+    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--glyph-x) var(--glyph-y) / 900%
+      800%;
+    forced-color-adjust: none;
+    forced-color-adjust: preserve-parent-color;
+  }
+  @media (forced-colors: active) {
+    :where([data-ui='dialog'], [data-ui='toast'])
+      > [data-part='dismiss']
+      > span:not([data-ui='icon']),
+    :where([data-ui='composer']) [data-clear-files]:not(:has(*))::before,
+    :where([data-ui='editor']) [data-format]:not(:has([data-ui='icon']))::before {
+      background-color: ButtonText;
     }
   }
 }

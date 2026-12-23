@@ -3,11 +3,11 @@ import { Text, Tooltip } from '@forma-ui/react';
 export default function Example() {
   return (
     <Text>
-      The article is awaiting a{' '}
-      <Tooltip content="The editorial team checks titles, credits and layout before release.">
+      Every article waits for a{' '}
+      <Tooltip content="Titles, credits and layout">
         <a href="/examples/html/">desk review</a>
-      </Tooltip>
-      .
+      </Tooltip>{' '}
+      before release.
     </Text>
   );
 }

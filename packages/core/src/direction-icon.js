@@ -2,7 +2,7 @@
 export function applyDirectionIcon(button, direction) {
   if (!button || !button.hasAttribute('aria-label') || button.childElementCount) return;
   const text = button.textContent.trim();
-  if (!['←', '→', '‹', '›'].includes(text)) return;
+  if (!['←', '→', '↑', '↓', '‹', '›'].includes(text)) return;
   const icon = button.ownerDocument.createElement('span');
   icon.dataset.part = 'direction-icon';
   icon.dataset.direction = direction;

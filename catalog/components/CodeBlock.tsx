@@ -1,12 +1,22 @@
 import { highlight } from '../code-syntax';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Check, Copy } from 'lucide-react';
+import { Check, ChevronDown, Copy } from 'lucide-react';
+import '../styles/documentation.css';
 
-export function CodeBlock({ source, label }: { source: string; label: string }) {
+export function CodeBlock({
+  source,
+  label,
+  collapsible = true,
+}: {
+  source: string;
+  label: string;
+  /** Pass false when every line matters, such as in an installation step. */
+  collapsible?: boolean;
+}) {
   const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
   const [expanded, setExpanded] = useState(false);
   const markup = useMemo(() => highlight(source, label), [source, label]);
-  const long = source.trim().split('\n').length > 14;
+  const long = collapsible && source.trim().split('\n').length > 14;
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const code = useRef<HTMLElement>(null);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -32,13 +42,13 @@ export function CodeBlock({ source, label }: { source: string; label: string }) 
       <div className="code-header">
         <span>{label}</span>
         <button type="button" onClick={copy}>
-          {status === 'copied' ? <Check /> : <Copy />}
+          {status === 'copied' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
           <span aria-live="polite">
             {status === 'copied' ? 'Copied' : status === 'failed' ? 'Selected for copying' : 'Copy'}
           </span>
         </button>
       </div>
-      <pre tabIndex={0}>
+      <pre className="code-source" tabIndex={0}>
         <code ref={code} dangerouslySetInnerHTML={{ __html: markup }} />
       </pre>
       {long && (
@@ -48,7 +58,8 @@ export function CodeBlock({ source, label }: { source: string; label: string }) 
           aria-expanded={expanded}
           onClick={() => setExpanded(!expanded)}
         >
-          {expanded ? 'Collapse source' : 'Show full source'}
+          {expanded ? 'Show less' : 'Show all'}
+          <ChevronDown aria-hidden="true" />
         </button>
       )}
     </div>

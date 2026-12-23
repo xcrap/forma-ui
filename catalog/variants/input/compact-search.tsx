@@ -10,7 +10,7 @@ export default function Example() {
         id={inputId}
         name="entry"
         type="search"
-        data-size="sm"
+        controlSize="sm"
         placeholder="Title or keyword…"
       />
     </Field>

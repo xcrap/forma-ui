@@ -12,11 +12,11 @@ import {
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardHeader>
         <Cluster align="between">
           <CardTitle>Spring edition</CardTitle>
-          <Badge data-dot="" variant="info">
+          <Badge dot variant="info">
             In production
           </Badge>
         </Cluster>

@@ -7,7 +7,7 @@ export default function Example() {
       description="International edition"
       leading={<Icon name="globe" />}
       trailing={
-        <Badge variant="success" data-dot>
+        <Badge variant="success" dot>
           Live
         </Badge>
       }

@@ -94,6 +94,8 @@ export type ChartProps = Omit<ComponentPropsWithoutRef<'figure'>, 'children' | '
   variant?: 'bar' | 'line' | 'area';
   labelHeading?: string;
   valueHeading?: string;
+  /** Compact drops the axes, for a small trend beside a stated number. */
+  density?: 'default' | 'compact';
 };
 export function Chart({
   title,
@@ -102,11 +104,18 @@ export function Chart({
   series,
   labelHeading = 'Period',
   valueHeading = 'Value',
+  density,
   ...props
 }: ChartProps) {
   const root = useBehavior<HTMLElement>();
   return (
-    <figure ref={root} {...props} data-ui="chart" data-variant={variant}>
+    <figure
+      ref={root}
+      {...props}
+      data-ui="chart"
+      data-variant={variant}
+      data-density={density === 'compact' ? density : undefined}
+    >
       <figcaption>{title}</figcaption>
       <div data-part="plot" aria-hidden="true" />
       {series && <ul data-part="legend" />}

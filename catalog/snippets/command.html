@@ -9,7 +9,7 @@
   >
     Find a component
   </button>
-  <dialog id="command-0" aria-label="Find a component" data-ui="dialog">
+  <dialog closedby="any" id="command-0" aria-label="Find a component" data-ui="dialog">
     <div data-part="search">
       <input
         type="search"
@@ -29,13 +29,17 @@
       </button>
     </div>
     <div data-part="actions">
-      <a data-command="chart" data-keywords="report data" href="/#/chart">
-        Read chart documentation
-      </a>
-      <a data-command="editor" data-keywords="write copy" href="/#/editor">Open rich text editor</a>
-      <a data-command="kanban" data-keywords="kanban tasks" href="/#/kanban">
-        Explore the editorial board
-      </a>
+      <div data-command-group="">
+        <a data-command="chart" data-keywords="report data" href="/#/chart">
+          Read chart documentation
+        </a>
+        <a data-command="editor" data-keywords="write copy" href="/#/editor">
+          Open rich text editor
+        </a>
+        <a data-command="kanban" data-keywords="kanban tasks" href="/#/kanban">
+          Explore the editorial board
+        </a>
+      </div>
     </div>
     <p data-part="empty" hidden="">No matching commands</p>
   </dialog>

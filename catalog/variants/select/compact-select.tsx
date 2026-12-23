@@ -6,7 +6,7 @@ export default function Example() {
   return (
     <Field>
       <label htmlFor={selectId}>Publication section</label>
-      <Select id={selectId} name="section" data-size="sm" defaultValue="">
+      <Select id={selectId} name="section" controlSize="sm" defaultValue="">
         <option value="" disabled>
           Choose a section…
         </option>

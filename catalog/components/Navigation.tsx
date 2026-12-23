@@ -1,11 +1,21 @@
-import { handleSearchShortcut } from '../search-shortcut';
-import { useEffect, useId, useRef, useState } from 'react';
-import { ArrowUpRight, Box, ChevronRight, CornerDownLeft, Menu, Search, X } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { ArrowUpRight, Menu, Search, X } from 'lucide-react';
 import { entries, guides, isPattern } from '../registry';
+import { handleSearchShortcut } from '../search-shortcut';
+
+type Destination = { id: string; name: string };
 
 const componentLinks = entries
   .filter((entry) => !isPattern(entry))
   .sort((left, right) => left.name.localeCompare(right.name));
+const sidebarGroups: { title: string; items: readonly Destination[] }[] = [
+  { title: 'Getting started', items: guides.filter((item) => item.id !== 'patterns') },
+  {
+    title: 'Patterns',
+    items: [{ id: 'patterns', name: 'All patterns' }, ...entries.filter(isPattern)],
+  },
+  { title: 'Components', items: componentLinks },
+];
 
 function showCurrentNavLink(pane: HTMLElement | null) {
   const active = pane?.querySelector<HTMLAnchorElement>('a[aria-current="page"]');
@@ -22,40 +32,29 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
   useEffect(() => {
     showCurrentNavLink(scroller.current);
   }, [route]);
-  const links = (items: readonly { id: string; name: string }[]) => (
-    <ul>
-      {items.map((item) => (
-        <li key={item.id}>
-          <a
-            href={'#/' + item.id}
-            aria-current={route === item.id ? 'page' : undefined}
-            onClick={onNavigate}
-          >
-            {item.name}
-          </a>
-        </li>
-      ))}
-    </ul>
-  );
   return (
-    <>
-      <div className="rail-scroll" ref={scroller}>
-        <nav aria-label="Library navigation">
-          <h2>Getting started</h2>
-          {links(guides.filter((item) => item.id !== 'patterns'))}
-          <h2>Patterns</h2>
-          {links([
-            ...guides.filter((item) => item.id === 'patterns'),
-            ...entries.filter(isPattern),
-          ])}
-          <h2>Components</h2>
-          {links(componentLinks)}
-        </nav>
-      </div>
-      <a className="html-demo-link" href="/examples/html/">
-        <Box /> Plain HTML demo <ArrowUpRight />
-      </a>
-    </>
+    <div className="rail-scroll" ref={scroller}>
+      <nav aria-label="Library navigation">
+        {sidebarGroups.map((group) => (
+          <section key={group.title}>
+            <h2>{group.title}</h2>
+            <ul>
+              {group.items.map((item) => (
+                <li key={item.id}>
+                  <a
+                    href={'#/' + item.id}
+                    aria-current={route === item.id ? 'page' : undefined}
+                    onClick={onNavigate}
+                  >
+                    {item.name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </nav>
+    </div>
   );
 }
 
@@ -95,8 +94,8 @@ export function MobileNav({ route }: { route: string }) {
         }}
       >
         <div className="drawer-body">
-          <div className="overlay-heading">
-            <strong>Library navigation</strong>
+          <div className="drawer-heading">
+            <strong>Menu</strong>
             <button
               type="button"
               className="icon-button"
@@ -107,26 +106,59 @@ export function MobileNav({ route }: { route: string }) {
             </button>
           </div>
           <NavLinks route={route} onNavigate={() => dialog.current?.close()} />
+          {/* The header hides this link on narrow screens. */}
+          <a className="drawer-showcase" href="/examples/html/">
+            Showcase <ArrowUpRight aria-hidden="true" />
+          </a>
         </div>
       </dialog>
     </div>
   );
 }
 
-const documents = [
-  ...guides.map((item) => ({ ...item, group: 'Guide' })),
-  ...entries.map((item) => ({ ...item, group: isPattern(item) ? 'Pattern' : 'Component' })),
+const searchGroups = [
+  { title: 'Guides', items: guides.map((item) => ({ ...item, category: '', description: '' })) },
+  { title: 'Patterns', items: entries.filter(isPattern) },
+  { title: 'Components', items: componentLinks },
 ];
+
+function rank(item: { name: string; category: string; description: string }, query: string) {
+  const name = item.name.toLowerCase();
+  if (name === query) return 0;
+  if (name.startsWith(query)) return 1;
+  if (name.includes(query)) return 2;
+  const text = [name, item.category, item.description].join(' ').toLowerCase();
+  return query.split(/\s+/).every((word) => text.includes(word)) ? 3 : Infinity;
+}
+
+/** The closest name leads, and the group that holds it comes first. */
+function search(text: string) {
+  const query = text.trim().toLowerCase();
+  if (!query) return searchGroups;
+  return searchGroups
+    .map(({ title, items }) => {
+      const ranked = items
+        .map((item) => ({ item, score: rank(item, query) }))
+        .filter(({ score }) => Number.isFinite(score))
+        .sort((left, right) => left.score - right.score);
+      return { title, items: ranked.map(({ item }) => item), best: ranked[0]?.score ?? Infinity };
+    })
+    .filter(({ items }) => items.length)
+    .sort((left, right) => left.best - right.best);
+}
 
 export function SearchLibrary() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
+  const results = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [shortcut, setShortcut] = useState('Ctrl K');
+  const groupId = useId();
   function open() {
     if (dialog.current?.open) return;
     setQuery('');
     dialog.current?.showModal();
+    results.current?.scrollTo({ top: 0 });
     input.current?.focus();
   }
   useEffect(() => {
@@ -142,14 +174,25 @@ export function SearchLibrary() {
       document.removeEventListener('forma:toggle-search', toggle);
     };
   }, []);
-  const words = query.trim().toLowerCase().split(/\s+/);
-  const matches = documents.filter((item) =>
-    words.every((word) =>
-      (item.name + ' ' + item.group + ('category' in item ? ' ' + item.category : ''))
-        .toLowerCase()
-        .includes(word),
-    ),
-  );
+  const groups = search(query);
+  const first = groups[0]?.items[0];
+  const links = () => Array.from(results.current?.querySelectorAll('a') ?? []);
+  function onResultKey(event: KeyboardEvent<HTMLAnchorElement>) {
+    const list = links();
+    const index = list.indexOf(event.currentTarget);
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      const next = index + (event.key === 'ArrowDown' ? 1 : -1);
+      if (next < 0) input.current?.focus();
+      else list[next]?.focus();
+    } else if (
+      (event.key.length === 1 || event.key === 'Backspace') &&
+      !(event.metaKey || event.ctrlKey || event.altKey)
+    ) {
+      // Typing always continues the query, whichever result has focus.
+      input.current?.focus();
+    }
+  }
   return (
     <>
       <button
@@ -158,7 +201,7 @@ export function SearchLibrary() {
         onClick={open}
         aria-label={'Search library ' + shortcut}
       >
-        <Search />
+        <Search aria-hidden="true" />
         <span>Search library</span>
         <kbd aria-hidden="true">{shortcut}</kbd>
       </button>
@@ -172,63 +215,80 @@ export function SearchLibrary() {
       >
         <div className="search-panel">
           <div className="search-input">
-            <Search />
+            <Search aria-hidden="true" />
             <input
               ref={input}
               aria-label="Search components and guides"
               placeholder="Search components and guides…"
+              autoComplete="off"
+              spellCheck={false}
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                results.current?.scrollTo({ top: 0 });
+              }}
               onKeyDown={(event) => {
+                if (event.nativeEvent.isComposing) return;
                 if (event.key === 'ArrowDown') {
                   event.preventDefault();
-                  dialog.current?.querySelector<HTMLAnchorElement>('.search-results a')?.focus();
+                  // The first result is already marked, so the first press moves past it.
+                  const list = links();
+                  (list[1] ?? list[0])?.focus();
                 }
-                if (event.key === 'Enter' && matches[0]) {
-                  window.location.hash = '/' + matches[0].id;
+                if (event.key === 'Enter' && first) {
+                  window.location.hash = '/' + first.id;
                   dialog.current?.close();
                 }
               }}
             />
+            <kbd aria-hidden="true">Esc</kbd>
             <button
               type="button"
-              className="icon-button"
+              className="icon-button search-close"
               aria-label="Close search"
               onClick={() => dialog.current?.close()}
             >
               <X />
             </button>
           </div>
-          <div className="search-results">
-            {matches.map((item) => (
-              <a
-                key={item.id}
-                href={'#/' + item.id}
-                onClick={() => dialog.current?.close()}
-                onKeyDown={(event) => {
-                  if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                    event.preventDefault();
-                    const neighbor =
-                      event.key === 'ArrowDown'
-                        ? event.currentTarget.nextElementSibling
-                        : event.currentTarget.previousElementSibling;
-                    if (neighbor instanceof HTMLElement) neighbor.focus();
-                    else if (event.key === 'ArrowUp') input.current?.focus();
-                  }
-                }}
+          <div className="search-results" ref={results}>
+            {groups.map((group) => (
+              <div
+                key={group.title}
+                role="group"
+                aria-labelledby={groupId + group.title}
+                className="search-group"
               >
-                <item.icon />
-                <span>{item.name}</span>
-                <small>{item.group}</small>
-                <ChevronRight />
-              </a>
+                <span id={groupId + group.title}>{group.title}</span>
+                {group.items.map((item) => (
+                  <a
+                    key={item.id}
+                    href={'#/' + item.id}
+                    data-active={item === first ? '' : undefined}
+                    onClick={() => dialog.current?.close()}
+                    onKeyDown={onResultKey}
+                  >
+                    <item.icon aria-hidden="true" />
+                    {item.name}
+                    {item.category && <small>{item.category}</small>}
+                  </a>
+                ))}
+              </div>
             ))}
-            {!matches.length && (
-              <p role="status">No matches for “{query}”. Try a component name like “button”.</p>
+            {!first && (
+              <p role="status">
+                No results for “{query.trim()}”. Try a component name such as “button”.
+              </p>
             )}
           </div>
-          <div className="search-footer">
-            <CornerDownLeft /> Open result <kbd>Esc</kbd> Close
+          <div className="search-footer" aria-hidden="true">
+            <span>
+              <kbd>↑</kbd>
+              <kbd>↓</kbd> Move
+            </span>
+            <span>
+              <kbd>↵</kbd> Open
+            </span>
           </div>
         </div>
       </dialog>

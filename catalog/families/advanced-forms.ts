@@ -1,14 +1,14 @@
 import {
+  CalendarClock,
   CalendarDays,
   CalendarRange,
-  CalendarClock,
   Clock3,
   FileUp,
-  ListFilter,
   Palette,
   Phone,
   RectangleEllipsis,
   Tags,
+  TextSearch,
 } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
@@ -28,7 +28,7 @@ export const advancedForms = [
     id: 'autocomplete',
     name: 'Autocomplete',
     category: 'Forms',
-    icon: ListFilter,
+    icon: TextSearch,
     description: 'Suggest known values while keeping free-text entry available.',
     api: [
       {

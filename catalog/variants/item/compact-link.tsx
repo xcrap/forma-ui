@@ -5,7 +5,7 @@ export default function Example() {
     <Item
       href="/examples/html/?status=draft"
       trailing={
-        <Badge data-dot="" variant="success">
+        <Badge dot variant="success">
           Ready
         </Badge>
       }

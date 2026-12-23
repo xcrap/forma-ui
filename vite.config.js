@@ -41,6 +41,8 @@ export default defineConfig({
     alias: [{ find: /^@forma-ui\/react$/, replacement: local('./packages/react/src/index.ts') }],
   },
   build: {
+    // Older targets rewrite :dir(rtl) as a list of languages, so dir="rtl" alone stops matching.
+    cssTarget: ['chrome123', 'edge123', 'firefox121', 'safari17.5'],
     rolldownOptions: {
       input: { catalog: local('./index.html'), html: local('./examples/html/index.html') },
     },

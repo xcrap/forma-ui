@@ -2,7 +2,7 @@ import { Checkbox, CheckboxGroup, Cluster } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <CheckboxGroup data-variant="inline">
+    <CheckboxGroup layout="inline">
       <legend>Export formats</legend>
       <Cluster>
         <label>

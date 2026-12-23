@@ -2,7 +2,7 @@ import { Tooltip, Cluster, Icon } from '@forma-ui/react';
 export default function Example() {
   return (
     <Cluster role="group" aria-label="Publication tools">
-      <Tooltip position="bottom" content="Format headings, lists and paragraphs">
+      <Tooltip position="bottom" content="Edit the story">
         <a
           data-ui="button"
           data-size="sm"
@@ -13,7 +13,7 @@ export default function Example() {
           <Icon name="pencil" />
         </a>
       </Tooltip>
-      <Tooltip position="right" content="Move stories through production stages">
+      <Tooltip position="right" content="Track production">
         <a
           data-ui="button"
           data-size="sm"

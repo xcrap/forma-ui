@@ -9,9 +9,11 @@ function htmlDocument(markup: string, title: string) {
     <meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
     <link rel="stylesheet" href="/forma/styles/index.css">
     <style>
-      *{box-sizing:border-box} html,body{margin:0;min-height:100%;color:var(--ui-text)}
-      body{font:15px/1.5 var(--ui-font);display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;min-height:100vh;padding:1rem}
-      :where(:not([data-ui])):focus-visible{outline:2px solid var(--ui-focus);outline-offset:2px}
+      /* Shares the token layer, like the catalog's own reset, so component rules always win. */
+      @layer ui.tokens{*,*::before,*::after{box-sizing:border-box}
+        :where(:not([data-ui])):focus-visible{outline:var(--ui-ring-width) solid var(--ui-focus);outline-offset:var(--ui-ring-offset)}}
+      html,body{margin:0;min-height:100%;color:var(--ui-text)}
+      body{font:14px/1.5 var(--ui-font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;min-height:100vh;padding:1rem}
       ${previewStyles}
     </style></head><body><main data-preview-content>${markup}</main>
     <script type="module">import { enhance } from '/forma/src/index.js'; import { syncTheme } from '/forma/src/theme.js'; enhance(); syncTheme(document, window.parent);</script></body></html>`;

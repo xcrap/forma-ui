@@ -2,7 +2,7 @@ import { Timeline, TimelineItem } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <Timeline data-variant="activity" aria-label="Issue history">
+    <Timeline variant="activity" aria-label="Issue history">
       <TimelineItem state="complete" heading="Cover approved">
         <time dateTime="2026-05-14">14 May 2026</time>
       </TimelineItem>

@@ -1,93 +1,115 @@
 @layer ui.components {
   [data-ui='select-menu'] {
     display: grid;
-    min-width: 0;
-    gap: var(--ui-space-1);
-    font: 400 0.875rem/1.5 var(--ui-font);
+    min-inline-size: 0;
+    gap: var(--ui-space-1-5);
+    font: var(--ui-weight-regular) var(--ui-type-base) / 1.25rem var(--ui-font);
     color: var(--ui-text);
   }
   [data-ui='select-menu'] > label {
-    font-weight: 550;
+    font-weight: var(--ui-weight-medium);
   }
+  /* The parts below set display, so the attribute needs the last word. */
   [data-ui='select-menu'] [hidden] {
-    display: none;
+    display: none !important;
   }
   [data-ui='select-menu'] > [data-part='actions'] {
-    display: flex;
-    align-items: center;
-    gap: var(--ui-space-1);
-    min-width: 0;
+    position: relative;
+    min-inline-size: 0;
   }
   [data-ui='select-menu'] [data-part='trigger'] {
-    flex: 1;
-    min-width: 0;
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    min-inline-size: 0;
     text-align: start;
   }
+  [data-ui='select-menu'] [data-part='trigger'][aria-expanded='true'] {
+    border-color: var(--ui-focus);
+  }
+  [data-ui='select-menu']
+    [data-part='trigger']:has(+ [data-part='clear']:not([hidden])):not([multiple]) {
+    padding-inline-end: calc(var(--_inset) + var(--ui-chevron-size) + 2rem);
+  }
   [data-ui='select-menu'] [data-part='value'] {
+    flex: 1;
+    min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  [data-ui='select-menu'] [data-part='value'][data-placeholder] {
+    color: var(--ui-faint);
+  }
+  /* Clearing happens inside the field, just before the chevrons. */
   [data-ui='select-menu'] [data-part='clear'] {
+    --control-icon: 0.875rem;
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(max(0.625rem, calc(var(--ui-space-unit) * 2.5)) + 1.125rem);
     display: grid;
     place-items: center;
-    width: var(--ui-control-sm);
-    height: var(--ui-control-sm);
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin-block: auto;
     padding: 0;
-    background: transparent;
     border: 0;
+    border-radius: var(--ui-radius-xs);
+    background: transparent;
     color: var(--ui-muted);
-    border-radius: var(--ui-radius-sm);
     cursor: pointer;
     transition:
-      background-color var(--ui-motion-duration) var(--ui-ease),
-      color var(--ui-motion-duration) var(--ui-ease);
+      background-color var(--ui-duration-fast) var(--ui-ease),
+      color var(--ui-duration-fast) var(--ui-ease);
   }
-  [data-ui='select-menu'] [data-part='clear']:hover {
-    background: var(--ui-subtle);
-    color: var(--ui-text);
+  [data-ui='select-menu'] [data-part='clear']:focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: 0;
   }
   [data-ui='select-menu'] [data-part='picker'] {
-    box-sizing: border-box;
-    width: min(var(--ui-picker-width, 18rem), 100%);
-    margin: 0;
-    padding: var(--ui-space-1);
-    border-radius: var(--ui-radius);
-    border: 1px solid var(--ui-border);
-    background: var(--ui-surface);
-    box-shadow: var(--ui-shadow);
-    color: var(--ui-text);
-    font: inherit;
+    inline-size: min(var(--ui-picker-width, 18rem), 100%);
+    padding: 0;
+    overflow: hidden;
   }
-  [data-ui='select-menu'] [data-placement='floating'] {
-    position: fixed;
-    inset: auto;
-    z-index: 2;
-  }
-  [data-ui='select-menu'] [data-placement='inline'] {
-    position: static;
-  }
+  /* The search is the first row of the panel. The moving highlight shows where the keys go. */
   [data-ui='select-menu'] [data-part='search'] {
-    min-height: var(--ui-control-sm);
-    width: 100%;
+    inline-size: 100%;
+    border: 0;
+    border-block-end: 1px solid var(--ui-border);
+    border-radius: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
   }
   [data-ui='select-menu'] [data-part='list'] {
     position: relative;
     overflow: auto;
-    max-height: 13rem;
-    margin-top: var(--ui-space-1);
+    max-block-size: 15rem;
+    padding: var(--ui-space-1);
     overscroll-behavior: contain;
   }
+  [data-ui='select-menu'] [data-part='list']:empty {
+    display: none;
+  }
   [data-ui='select-menu'] [data-part='option'] {
+    --control-icon: 1rem;
     display: flex;
     align-items: center;
     gap: var(--ui-space-2);
-    padding: var(--ui-space-2) var(--ui-space-3);
+    min-block-size: 2rem;
+    padding: var(--ui-space-1-5) var(--ui-space-2);
     border-radius: var(--ui-radius-sm);
     cursor: pointer;
   }
-  [data-ui='select-menu'] [data-part='option']:is([data-active], :hover) {
+  [data-ui='select-menu'] [data-part='option'][data-active] {
     background: var(--ui-subtle);
+  }
+  [data-ui='select-menu'] [data-part='option'] > [data-part='symbol'] {
+    color: var(--ui-muted);
+  }
+  [data-ui='select-menu'] [data-part='option']:has(small) > [data-part='symbol'] {
+    align-self: start;
+    margin-block-start: 0.125rem;
   }
   /* The same drawn tick as the checkbox, set on the trailing edge of the chosen option. */
   [data-ui='select-menu'] [aria-selected='true']::after {
@@ -100,20 +122,45 @@
     mask: var(--ui-check-mask) center / contain no-repeat;
     forced-color-adjust: none;
   }
-  [data-ui='select-menu'] [data-part='option-text'] {
-    font-weight: 500;
+  [data-ui='select-menu'] [aria-selected='true'] > [data-part='option-text'],
+  [data-ui='select-menu'] [data-part='option-text']:has(small) {
+    font-weight: var(--ui-weight-medium);
   }
   [data-ui='select-menu'] [data-part='option-text'] small {
     display: block;
     color: var(--ui-muted);
-    font-weight: 400;
+    font-size: var(--ui-type-sm);
+    font-weight: var(--ui-weight-regular);
+    line-height: 1.125rem;
   }
   [data-ui='select-menu'] [data-part='empty'] {
-    margin: var(--ui-space-2);
+    margin: 0;
+    padding: var(--ui-space-5) var(--ui-space-3);
     color: var(--ui-muted);
+    text-align: center;
   }
   [data-ui='select-menu'] [data-part='error'] {
     color: var(--ui-danger);
+    font-size: var(--ui-type-sm);
+  }
+  @media (hover: hover) {
+    [data-ui='select-menu'] [data-part='clear']:enabled:hover {
+      background: var(--ui-hover);
+      color: var(--ui-text);
+    }
+    [data-ui='select-menu'] [data-part='option']:hover {
+      background: var(--ui-subtle);
+    }
+  }
+  @media (pointer: coarse) {
+    [data-ui='select-menu'] [data-part='option'] {
+      min-block-size: 2.75rem;
+    }
+    [data-ui='select-menu'] [data-part='clear']::after {
+      content: '';
+      position: absolute;
+      inset: -0.625rem -0.25rem;
+    }
   }
   @media (forced-colors: active) {
     [data-ui='select-menu'] [data-active] {

@@ -1,4 +1,4 @@
-import { formScope, emitChange } from './shared.js';
+import { formScope, emitChange, glyph } from './shared.js';
 
 function accepts(file, accept) {
   const types = accept
@@ -48,8 +48,9 @@ export function enhanceUpload(root) {
         if (!previews.has(file)) previews.set(file, URL.createObjectURL(file));
         thumbnail.src = previews.get(file);
         row.append(thumbnail);
-      }
+      } else row.append(glyph(doc, 'file-text'));
       const label = doc.createElement('span');
+      label.dataset.part = 'name';
       label.textContent = file.name;
       const size = doc.createElement('small');
       size.textContent =
@@ -58,7 +59,7 @@ export function enhanceUpload(root) {
       remove.type = 'button';
       remove.dataset.remove = String(index);
       remove.disabled = input.matches(':disabled');
-      remove.textContent = '×';
+      remove.append(glyph(doc, 'x'));
       remove.setAttribute('aria-label', 'Remove ' + file.name);
       row.append(label, size, remove);
       rows.append(row);

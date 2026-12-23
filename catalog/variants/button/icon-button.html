@@ -1,27 +1,24 @@
-<div data-ui="dialog-group">
+<div role="group" aria-label="Story actions" data-ui="cluster">
+  <button type="button" data-ui="button" data-variant="secondary">
+    <span data-ui="icon" data-icon="download" aria-hidden="true"></span>
+    Download
+  </button>
   <button
-    data-dialog-open="_sample-R_0_"
     type="button"
     data-ui="button"
-    data-size="sm"
     data-variant="secondary"
+    data-icon-only=""
+    aria-label="Copy link"
   >
-    <span data-ui="icon" data-icon="file-text" aria-hidden="true"></span>
-    View issue
+    <span data-ui="icon" data-icon="link" aria-hidden="true"></span>
   </button>
-  <dialog id="_sample-R_0_" data-ui="dialog" aria-labelledby="_sample-R_0_-title">
-    <h1 id="_sample-R_0_-title">Issue details</h1>
-    <p>The Atlantic edition is ready for review.</p>
-    <button data-dialog-close="" type="button" data-ui="button">Done</button>
-    <button
-      data-part="dismiss"
-      aria-label="Close dialog"
-      data-dialog-close=""
-      type="button"
-      data-ui="button"
-      data-variant="ghost"
-    >
-      <span aria-hidden="true">×</span>
-    </button>
-  </dialog>
+  <button
+    type="button"
+    data-ui="button"
+    data-variant="ghost"
+    data-icon-only=""
+    aria-label="More actions"
+  >
+    <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+  </button>
 </div>

@@ -40,6 +40,7 @@ export function enhanceCalendar(root, { onPick } = {}) {
   const heading = format({ month: 'long', year: 'numeric' });
   const weekday = format({ weekday: 'narrow' });
   const fullDay = format({ dateStyle: 'full' });
+  const shortDay = format({ dateStyle: 'medium' });
   const number = new Intl.NumberFormat(locale);
   function clamp(value) {
     if (start.min && value < start.min) return start.min;
@@ -97,8 +98,10 @@ export function enhanceCalendar(root, { onPick } = {}) {
   function draw() {
     lastState = currentState();
     if (end) {
-      const message =
-        start.value && !end.value ? 'Choose the end of the range' : 'Choose the start of a range';
+      let message = 'Choose the start of a range';
+      if (start.value && !end.value) message = 'Choose the end of the range';
+      else if (start.value && end.value >= start.value)
+        message = shortDay.formatRange(parse(start.value), parse(end.value));
       if (status.textContent !== message) status.textContent = message;
     }
     const date = parse(cursor);
@@ -122,11 +125,14 @@ export function enhanceCalendar(root, { onPick } = {}) {
       button.setAttribute('aria-label', fullDay.format(day));
       button.setAttribute('aria-pressed', String(selected));
       if (value === localToday) button.setAttribute('aria-current', 'date');
-      button.toggleAttribute('data-outside', value.slice(0, 7) !== month);
-      button.toggleAttribute(
-        'data-in-range',
-        Boolean(end && start.value && value > start.value && value < end.value),
-      );
+      const outside = value.slice(0, 7) !== month;
+      button.toggleAttribute('data-outside', outside);
+      // The band stays inside the month on show. Days around it are only there for orientation.
+      if (end && start.value && end.value > start.value && !outside) {
+        button.toggleAttribute('data-in-range', value > start.value && value < end.value);
+        if (value === start.value) button.dataset.range = 'start';
+        else if (value === end.value) button.dataset.range = 'end';
+      }
       button.textContent = number.format(day.getUTCDate());
       days.append(button);
     }

@@ -3,13 +3,13 @@ import { Badge, Cluster } from '@forma-ui/react';
 export default function Example() {
   return (
     <Cluster>
-      <Badge variant="success" data-appearance="outline" data-dot="">
+      <Badge variant="success" appearance="outline" dot>
         Approved
       </Badge>
-      <Badge variant="danger" data-appearance="outline" data-dot="">
+      <Badge variant="danger" appearance="outline" dot>
         Blocked
       </Badge>
-      <Badge data-appearance="outline">Archived</Badge>
+      <Badge appearance="outline">Archived</Badge>
     </Cluster>
   );
 }

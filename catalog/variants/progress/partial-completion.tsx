@@ -9,7 +9,7 @@ export default function Example() {
         Issue preparation
         {' · 25%'}
       </label>
-      <Progress id={progressId} max={100} value={25} data-tone="warning" />
+      <Progress id={progressId} max={100} value={25} tone="warning" />
     </Field>
   );
 }

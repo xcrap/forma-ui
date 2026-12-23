@@ -31,10 +31,10 @@ import {
   ToastTrigger,
   ToastRegion,
 } from '@forma-ui/react';
-import { choice, defineLab } from './model';
+import { choice, defineLab, unless } from './model';
 
 const scale = choice('Size', ['Small', 'Regular', 'Large'], 'Regular');
-const size = (name: string) => (name === 'Small' ? 'sm' : name === 'Large' ? 'lg' : 'md');
+const size = (name: string) => (name === 'Small' ? 'sm' : name === 'Large' ? 'lg' : undefined);
 const states = choice('State', ['Ready', 'Invalid', 'Disabled']);
 const sections = ['Field notes', 'Dispatches', 'Culture'];
 const messages = [
@@ -78,32 +78,32 @@ const channels = [
   { value: 'sms', label: 'Text message', detail: 'Urgent requests only.' },
 ];
 
+const notices: Record<string, readonly [string, string]> = {
+  Neutral: ['Cover image uploaded.', 'It replaces the previous cover.'],
+  Success: ['Draft saved.', 'Only you can see it until it is published.'],
+  Warning: ['Two captions are missing.', 'Add them before the proof is sent.'],
+  Danger: ['The proof was not sent.', 'Check your connection and try again.'],
+  Info: ['A new edition opens on Monday.', 'Stories filed today go into this issue.'],
+};
+
 export const primitiveLabs = {
   button: defineLab(
     [
       choice('Appearance', ['Primary', 'Secondary', 'Ghost', 'Danger']),
       scale,
-      choice('Icon', ['Trailing', 'Leading', 'None']),
+      choice('Icon', ['None', 'Leading', 'Trailing']),
       choice('State', ['Ready', 'Disabled']),
     ],
     ([tone, s, icon, state]) => (
-      <Dialog
-        title="Issue details"
-        trigger={
-          <>
-            {icon === 'Leading' && <Icon name="file-text" />}View issue
-            {icon === 'Trailing' && <Icon name="arrow-right" />}
-          </>
-        }
-        triggerProps={{
-          variant: tone.toLowerCase() as 'primary' | 'secondary' | 'ghost' | 'danger',
-          size: size(s),
-          disabled: state === 'Disabled',
-        }}
+      <Button
+        variant={unless('Primary', tone) as 'secondary' | 'ghost' | 'danger' | undefined}
+        size={size(s)}
+        disabled={state === 'Disabled'}
       >
-        <p>The Atlantic edition is ready for review.</p>
-        <DialogClose>Done</DialogClose>
-      </Dialog>
+        {icon === 'Leading' && <Icon name="send" />}
+        Publish story
+        {icon === 'Trailing' && <Icon name="arrow-right" />}
+      </Button>
     ),
   ),
   badge: defineLab(
@@ -115,10 +115,10 @@ export const primitiveLabs = {
     ],
     ([tone, appearance, marker, s]) => (
       <Badge
-        variant={tone.toLowerCase() as 'neutral' | 'success' | 'warning' | 'danger' | 'info'}
-        data-appearance={appearance.toLowerCase()}
-        data-dot={marker === 'Dot' ? '' : undefined}
-        data-size={size(s)}
+        variant={unless('Neutral', tone) as 'success' | 'warning' | 'danger' | 'info' | undefined}
+        appearance={unless('Soft', appearance)}
+        dot={marker === 'Dot'}
+        size={size(s)}
       >
         {marker === 'Icon' && <Icon name="check" size="sm" />}
         {
@@ -143,7 +143,7 @@ export const primitiveLabs = {
       choice('Starting selection', ['Email', 'All', 'None']),
     ],
     ([layout, description, state, start]) => (
-      <CheckboxGroup data-layout={layout.toLowerCase()} disabled={state === 'Disabled'}>
+      <CheckboxGroup layout={unless('List', layout)} disabled={state === 'Disabled'}>
         <legend>Delivery channels</legend>
         {channels.map((channel) => (
           <CheckboxOption key={channel.value}>
@@ -173,14 +173,18 @@ export const primitiveLabs = {
       <fieldset data-ui="settings-group">
         <legend>Email notifications</legend>
         {notifications.map((item) => (
-          <label key={item.name} data-ui="settings-row" data-position={alignment.toLowerCase()}>
+          <label
+            key={item.name}
+            data-ui="settings-row"
+            data-position={unless('Trailing', alignment)}
+          >
             <span>
               <strong>{item.title}</strong>
               {description === 'Shown' && <small>{item.detail}</small>}
             </span>
             <Switch
               name={item.name}
-              data-size={size(s)}
+              controlSize={size(s)}
               defaultChecked={start === 'On' || (start === 'Mixed' && item.on)}
               disabled={state === 'Disabled' || undefined}
             />
@@ -204,7 +208,7 @@ export const primitiveLabs = {
           id="workbench-input"
           name="entry"
           type={type.toLowerCase()}
-          data-size={size(s)}
+          controlSize={size(s)}
           disabled={state === 'Disabled'}
           aria-invalid={state === 'Invalid' || undefined}
           aria-describedby={state === 'Invalid' ? 'input-help' : undefined}
@@ -226,7 +230,7 @@ export const primitiveLabs = {
   ),
   tabs: defineLab(
     [
-      choice('Appearance', ['Underline', 'Segmented', 'Pills']),
+      choice('Appearance', ['Segmented', 'Underline', 'Pills']),
       choice('Size', ['Regular', 'Small']),
       choice('Orientation', ['Horizontal', 'Vertical']),
       choice('Icons', ['Hidden', 'Shown']),
@@ -234,11 +238,12 @@ export const primitiveLabs = {
     ],
     ([appearance, s, orientation, icons, selected]) => (
       <Tabs
+        id="article"
         label="Issue settings"
-        defaultValue={selected.toLowerCase()}
-        data-appearance={appearance.toLowerCase()}
+        defaultValue={unless('Audience', selected)}
+        data-appearance={unless('Segmented', appearance)}
         data-size={s === 'Small' ? 'sm' : undefined}
-        orientation={orientation === 'Vertical' ? 'vertical' : 'horizontal'}
+        orientation={unless('Horizontal', orientation) as 'vertical' | undefined}
         items={messages.map(({ value, label, icon, content }) => ({
           value,
           label:
@@ -264,12 +269,12 @@ export const primitiveLabs = {
     ([s, shape, content]) => (
       <Avatar
         size={size(s)}
-        data-shape={shape.toLowerCase()}
+        shape={unless('Circle', shape)}
         role="img"
-        aria-label={content === 'Photo' ? 'Pico vineyard' : 'Mara Rocha'}
+        aria-label={content === 'Photo' ? 'Letterpress studio' : 'Mara Rocha'}
       >
         {content === 'Photo' ? (
-          <img src="/examples/html/art/vineyard.webp" alt="" />
+          <img src="/examples/html/art/type.webp" alt="" loading="lazy" />
         ) : content === 'Icon' ? (
           <Icon name="user" />
         ) : (
@@ -279,10 +284,15 @@ export const primitiveLabs = {
     ),
   ),
   dialog: defineLab(
-    [choice('Placement', ['Center', 'Side sheet']), choice('Intent', ['Review', 'Destructive'])],
+    [
+      choice('Placement', ['Center', 'Side sheet', 'Bottom sheet']),
+      choice('Intent', ['Review', 'Destructive']),
+    ],
     ([position, intent]) => (
       <Dialog
-        data-layout={position === 'Side sheet' ? 'sheet' : undefined}
+        id="issue-dialog"
+        layout={position === 'Center' ? undefined : 'sheet'}
+        side={position === 'Bottom sheet' ? 'bottom' : undefined}
         title={intent === 'Review' ? 'Review the issue' : 'Archive this issue?'}
         trigger={intent === 'Review' ? 'Review issue' : 'Archive issue'}
         triggerProps={{ variant: intent === 'Review' ? 'secondary' : 'danger' }}
@@ -294,7 +304,7 @@ export const primitiveLabs = {
         </p>
         <Cluster align="end">
           <DialogClose variant="secondary">Cancel</DialogClose>
-          <DialogClose value="confirm" variant={intent === 'Review' ? 'primary' : 'danger'}>
+          <DialogClose value="confirm" variant={intent === 'Review' ? undefined : 'danger'}>
             {intent === 'Review' ? 'Confirm review' : 'Archive'}
           </DialogClose>
         </Cluster>
@@ -309,6 +319,7 @@ export const primitiveLabs = {
     ],
     ([trigger, items, tone]) => (
       <Dropdown
+        id="issue-menu"
         label={
           trigger === 'Text' ? (
             'Issue menu'
@@ -348,7 +359,7 @@ export const primitiveLabs = {
           id="issue-progress"
           max={100}
           value={amount === 'Indeterminate' ? undefined : parseInt(amount)}
-          data-tone={tone.toLowerCase()}
+          tone={unless('Accent', tone)}
         />
       </Field>
     ),
@@ -373,7 +384,7 @@ export const primitiveLabs = {
             id="section-field"
             name="section"
             aria-describedby={state === 'Invalid' ? 'section-field-error' : undefined}
-            data-size={size(s)}
+            controlSize={size(s)}
             defaultValue={start === 'Placeholder' ? '' : start}
             disabled={state === 'Disabled'}
             aria-invalid={state === 'Invalid' || undefined}
@@ -399,9 +410,14 @@ export const primitiveLabs = {
   card: defineLab(
     [choice('Layout', ['Standard', 'With cover']), choice('Footer', ['Action', 'Status', 'None'])],
     ([layout, footer]) => (
-      <Card data-layout="panel">
+      <Card layout="panel">
         {layout === 'With cover' && (
-          <img data-part="cover" src="/examples/html/art/harbour.webp" alt="Boats in the harbour" />
+          <img
+            data-part="cover"
+            src="/examples/html/art/harbour.webp"
+            alt="Boats in the harbour"
+            loading="lazy"
+          />
         )}
         <CardBody>
           <CardTitle>Harbour notes</CardTitle>
@@ -412,7 +428,7 @@ export const primitiveLabs = {
             {footer === 'Action' ? (
               <a href="/examples/html/">Open journal →</a>
             ) : (
-              <Badge variant="success" data-dot="">
+              <Badge variant="success" dot>
                 Published
               </Badge>
             )}
@@ -430,7 +446,7 @@ export const primitiveLabs = {
     ([opening, initial, indicator]) => (
       <Accordion
         exclusive={opening === 'Exclusive'}
-        data-indicator-position={indicator.toLowerCase()}
+        data-indicator-position={unless('Trailing', indicator)}
         defaultValue={
           initial === 'Closed' ? undefined : initial === 'First' ? 'delivery' : 'returns'
         }
@@ -456,7 +472,7 @@ export const primitiveLabs = {
       choice('Requirement', ['Optional', 'Required']),
     ],
     ([layout, kind, required]) => (
-      <Field data-layout={layout.toLowerCase()}>
+      <Field layout={unless('Stacked', layout)}>
         <label htmlFor="credit-field">Photo credit{required === 'Required' ? ' *' : ''}</label>
         <Input
           id="credit-field"
@@ -487,7 +503,7 @@ export const primitiveLabs = {
           id="fieldnotes"
           name="notes"
           rows={height === 'Tall' ? 7 : height === 'Medium' ? 4 : 2}
-          data-resize={resize.toLowerCase()}
+          resize={unless('Vertical', resize)}
           readOnly={state === 'Read only'}
           disabled={state === 'Disabled'}
           defaultValue="The afternoon ferry brought the first visitors to the harbour."
@@ -496,13 +512,17 @@ export const primitiveLabs = {
     ),
   ),
   toast: defineLab(
-    [choice('Tone', ['Neutral', 'Success', 'Warning']), choice('Message', ['Saved', 'Uploaded'])],
-    ([tone, message]) => (
+    [
+      choice('Tone', ['Neutral', 'Success', 'Warning', 'Danger', 'Info']),
+      choice('Description', ['Hidden', 'Visible']),
+    ],
+    ([tone, description]) => (
       <Stack>
         <ToastTrigger
           targetId="issue-feedback"
-          tone={tone.toLowerCase() as 'neutral' | 'success' | 'warning'}
-          message={message === 'Saved' ? 'Draft saved to this device.' : 'Cover image uploaded.'}
+          tone={unless('Neutral', tone)}
+          message={notices[tone][0]}
+          description={description === 'Visible' ? notices[tone][1] : undefined}
         >
           Show notification
         </ToastTrigger>
@@ -520,8 +540,8 @@ export const primitiveLabs = {
       <div data-ui="table-scroll">
         <Table
           aria-label="Print inventory"
-          data-density={density.toLowerCase()}
-          data-appearance={style.toLowerCase()}
+          density={unless('Comfortable', density)}
+          appearance={unless('Plain', style)}
         >
           {caption === 'Visible' && <caption>Print inventory</caption>}
           <thead>
@@ -556,13 +576,13 @@ export const primitiveLabs = {
       dir === 'Vertical' ? (
         <Cluster>
           <span>Edition</span>
-          <Separator aria-orientation="vertical" data-stroke={stroke.toLowerCase()} />
+          <Separator aria-orientation="vertical" stroke={unless('Solid', stroke)} />
           <span>Volume 04</span>
         </Cluster>
       ) : (
         <Stack>
           <strong>Edition notes</strong>
-          <Separator data-stroke={stroke.toLowerCase()} />
+          <Separator stroke={unless('Solid', stroke)} />
           <span>Volume 04 · Atlantic</span>
         </Stack>
       ),
@@ -584,7 +604,7 @@ export const primitiveLabs = {
             <option value="published">Published</option>
           </Select>
         )}
-        <Button type="submit" variant={tone === 'Primary' ? 'primary' : 'secondary'}>
+        <Button type="submit" variant={tone === 'Primary' ? undefined : 'secondary'}>
           Filter stories
         </Button>
       </FilterBar>
@@ -598,6 +618,7 @@ export const primitiveLabs = {
     ],
     ([type, count, required]) => (
       <FilePicker
+        id="issue-files"
         name="assets"
         label="Attach files"
         hint={

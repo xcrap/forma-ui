@@ -1,4 +1,4 @@
-import { formScope } from './shared.js';
+import { formScope, glyph } from './shared.js';
 
 export function enhancePillbox(root) {
   const list = root.querySelector('[data-part="pills"]');
@@ -62,10 +62,7 @@ export function enhancePillbox(root) {
       button.disabled = checkbox.matches(':disabled');
       button.setAttribute('aria-label', button.disabled ? label : 'Remove ' + label);
       button.append(label);
-      const mark = doc.createElement('span');
-      mark.setAttribute('aria-hidden', 'true');
-      mark.textContent = '×';
-      if (!button.disabled) button.append(mark);
+      if (!button.disabled) button.append(glyph(doc, 'x'));
       chips.append(button);
     }
     list.replaceChildren(chips);

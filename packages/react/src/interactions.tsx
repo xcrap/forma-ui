@@ -9,7 +9,7 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from 'react';
-import { enhance } from '@forma-ui/core';
+import { enhance, type NotifyTone } from '@forma-ui/core';
 import { Button, type ButtonProps } from './primitives.js';
 
 function useEnhancedRoot() {
@@ -45,7 +45,8 @@ export function Tabs({
   onValueChange,
   ...props
 }: TabsProps) {
-  const prefix = useId();
+  const generatedId = useId();
+  const prefix = props.id ?? generatedId;
   const root = useEnhancedRoot();
   const [selection, setSelection] = useState(defaultValue);
   const active =
@@ -148,6 +149,12 @@ export type DialogProps = Omit<ComponentProps<'dialog'>, 'open' | 'title'> & {
   trigger: ReactNode;
   triggerProps?: Omit<ButtonProps, 'children' | 'type'>;
   closeLabel?: string;
+  /** A sheet slides in from one side of the window and keeps its actions in view. */
+  layout?: 'center' | 'sheet';
+  /** The edge a sheet belongs to. The default is the end of the reading direction. */
+  side?: 'start' | 'end' | 'bottom';
+  /** Close on a click outside. Turn it off when the dialog holds unsaved input. */
+  dismissible?: boolean;
 };
 
 export function Dialog({
@@ -157,6 +164,9 @@ export function Dialog({
   children,
   id,
   closeLabel = 'Close dialog',
+  layout,
+  side,
+  dismissible = true,
   ...props
 }: DialogProps) {
   const generatedId = useId();
@@ -168,7 +178,14 @@ export function Dialog({
       <Button {...triggerProps} type="button" data-dialog-open={dialogId}>
         {trigger}
       </Button>
-      <dialog {...props} id={dialogId} data-ui="dialog" aria-labelledby={titleId}>
+      <dialog
+        {...(layout === 'sheet' ? { 'data-layout': 'sheet', 'data-side': side } : {})}
+        {...{ closedby: dismissible ? 'any' : 'closerequest' }}
+        {...props}
+        id={dialogId}
+        data-ui="dialog"
+        aria-labelledby={titleId}
+      >
         <h1 id={titleId}>{title}</h1>
         {children}
         <DialogClose variant="ghost" data-part="dismiss" aria-label={closeLabel}>
@@ -189,7 +206,8 @@ export type DropdownProps = Omit<ComponentPropsWithoutRef<'div'>, 'title'> & {
 };
 
 export function Dropdown({ label, children, triggerProps, ...props }: DropdownProps) {
-  const panelId = useId();
+  const generatedId = useId();
+  const panelId = props.id ? props.id + '-panel' : generatedId;
   const root = useEnhancedRoot();
   return (
     <div {...props} data-ui="dropdown" ref={root}>
@@ -211,12 +229,17 @@ export function ToastTrigger({
   targetId,
   message,
   tone,
+  description,
+  duration,
   children,
   ...props
 }: Omit<ButtonProps, 'ref'> & {
   targetId: string;
   message: string;
-  tone?: 'neutral' | 'success' | 'warning';
+  tone?: NotifyTone;
+  description?: string;
+  /** Milliseconds on screen. Zero keeps the message until it is dismissed. */
+  duration?: number;
 }) {
   const ref = useRef<HTMLButtonElement>(null);
   useEffect(() => {
@@ -229,6 +252,8 @@ export function ToastTrigger({
       data-toast-target={targetId}
       data-message={message}
       data-tone={tone}
+      data-description={description}
+      data-duration={duration}
     >
       {children}
     </Button>

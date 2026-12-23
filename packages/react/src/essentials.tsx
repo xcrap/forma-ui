@@ -1,17 +1,23 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 import type { ComponentSize } from './primitives.js';
 import type { IconName } from './essentials/icon-names.js';
+import { styleOptions } from './essentials/options.js';
 
 export { iconNames, type IconName } from './essentials/icon-names.js';
 export { Navbar, Pagination, Slider, Toggle } from './essentials/controls.js';
 
 export function Brand({
   mark,
+  display,
   children,
   ...props
-}: ComponentPropsWithRef<'a'> & { mark?: ReactNode }) {
+}: ComponentPropsWithRef<'a'> & {
+  mark?: ReactNode;
+  /** `mark` shows the symbol alone and keeps the name for assistive technology. */
+  display?: 'full' | 'mark';
+}) {
   return (
-    <a {...props} data-ui="brand">
+    <a {...props} {...styleOptions({ display })} data-ui="brand">
       {mark != null && (
         <span data-part="mark" aria-hidden="true">
           {mark}
@@ -25,13 +31,20 @@ export function Brand({
 export function Breadcrumbs({
   items,
   label = 'Breadcrumb',
+  separator,
   ...props
 }: ComponentPropsWithRef<'nav'> & {
   items: readonly { label: ReactNode; href?: string }[];
   label?: string;
+  separator?: 'chevron' | 'slash';
 }) {
   return (
-    <nav {...props} data-ui="breadcrumbs" aria-label={props['aria-label'] ?? label}>
+    <nav
+      {...props}
+      {...styleOptions({ separator })}
+      data-ui="breadcrumbs"
+      aria-label={props['aria-label'] ?? label}
+    >
       <ol>
         {items.map((item, i) => (
           <li key={i}>
@@ -79,11 +92,18 @@ export function Flag({
   country,
   label,
   size,
+  shape,
   ...props
-}: ComponentPropsWithRef<'span'> & { country: string; label: string; size?: ComponentSize }) {
+}: ComponentPropsWithRef<'span'> & {
+  country: string;
+  label: string;
+  size?: ComponentSize;
+  shape?: 'rectangle' | 'circle';
+}) {
   return (
     <span
       {...props}
+      {...styleOptions({ shape })}
       role="img"
       aria-label={label}
       data-ui="flag"
@@ -108,11 +128,18 @@ export function Icon({
   name,
   label,
   size,
+  tone,
   ...props
-}: ComponentPropsWithRef<'span'> & { name: IconName; label?: string; size?: ComponentSize }) {
+}: ComponentPropsWithRef<'span'> & {
+  name: IconName;
+  label?: string;
+  size?: ComponentSize;
+  tone?: 'default' | 'muted' | 'accent';
+}) {
   return (
     <span
       {...props}
+      {...styleOptions({ tone })}
       data-ui="icon"
       data-icon={name}
       data-size={size}
@@ -175,11 +202,15 @@ export function Radio(props: Omit<ComponentPropsWithRef<'input'>, 'type' | 'chil
 
 export function RadioGroup({
   legend,
+  layout,
   children,
   ...props
-}: ComponentPropsWithRef<'fieldset'> & { legend: ReactNode }) {
+}: ComponentPropsWithRef<'fieldset'> & {
+  legend: ReactNode;
+  layout?: 'list' | 'inline' | 'cards';
+}) {
   return (
-    <fieldset {...props} data-ui="radio-group">
+    <fieldset {...props} {...styleOptions({ variant: layout })} data-ui="radio-group">
       <legend>{legend}</legend>
       {children}
     </fieldset>
@@ -188,9 +219,21 @@ export function RadioGroup({
 
 export function Skeleton({
   shape,
+  animation,
   ...props
-}: ComponentPropsWithRef<'span'> & { shape?: 'line' | 'avatar' | 'block' }) {
-  return <span {...props} data-ui="skeleton" data-shape={shape} aria-hidden="true" />;
+}: ComponentPropsWithRef<'span'> & {
+  shape?: 'line' | 'avatar' | 'block';
+  animation?: 'shimmer' | 'static';
+}) {
+  return (
+    <span
+      {...props}
+      {...styleOptions({ animation })}
+      data-ui="skeleton"
+      data-shape={shape}
+      aria-hidden="true"
+    />
+  );
 }
 
 export function Text({
@@ -201,8 +244,15 @@ export function Text({
   return <p {...props} data-ui="text" data-size={size} data-tone={tone} />;
 }
 
-export function Timeline(props: ComponentPropsWithRef<'ol'>) {
-  return <ol {...props} data-ui="timeline" />;
+export function Timeline({
+  orientation,
+  variant,
+  ...props
+}: ComponentPropsWithRef<'ol'> & {
+  orientation?: 'vertical' | 'horizontal';
+  variant?: 'steps' | 'activity';
+}) {
+  return <ol {...props} {...styleOptions({ orientation, variant })} data-ui="timeline" />;
 }
 
 export function TimelineItem({

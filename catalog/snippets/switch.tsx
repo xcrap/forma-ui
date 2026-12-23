@@ -10,7 +10,7 @@ import {
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardHeader>
         <CardTitle>Notifications</CardTitle>
         <Description>Choose which updates reach your inbox.</Description>

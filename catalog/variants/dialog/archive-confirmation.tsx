@@ -3,6 +3,7 @@ import { Cluster, Dialog, DialogClose } from '@forma-ui/react';
 export default function Example() {
   return (
     <Dialog
+      id="archive-issue"
       title="Archive this issue?"
       trigger="Archive issue"
       triggerProps={{ variant: 'danger' }}

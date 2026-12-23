@@ -4,7 +4,6 @@ export default function Example() {
   return (
     <Accordion
       exclusive
-      data-indicator-position="trailing"
       defaultValue="delivery"
       items={[
         {

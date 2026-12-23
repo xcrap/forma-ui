@@ -2,8 +2,8 @@ import { Avatar } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <Avatar size="lg" data-shape="rounded" role="img" aria-label="Pico vineyard">
-      <img src="/examples/html/art/vineyard.webp" alt="" />
+    <Avatar size="lg" shape="rounded" role="img" aria-label="Letterpress studio">
+      <img src="/examples/html/art/type.webp" alt="" />
     </Avatar>
   );
 }

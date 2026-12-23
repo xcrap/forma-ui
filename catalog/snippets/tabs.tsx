@@ -12,7 +12,7 @@ import {
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardHeader>
         <CardTitle>Working the black sand</CardTitle>
         <Description>Story workspace · Field notes</Description>
@@ -27,7 +27,7 @@ export default function Example() {
               content: (
                 <Cluster align="between">
                   <span>Publication status</span>
-                  <Badge variant="success" data-dot="">
+                  <Badge variant="success" dot>
                     Published
                   </Badge>
                 </Cluster>

@@ -21,10 +21,10 @@ import {
   TimelineItem,
   Toggle,
 } from '@forma-ui/react';
-import { choice, defineLab } from './model';
+import { choice, defineLab, unless } from './model';
 
 const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
-const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : 'md');
+const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
 const desk = '/examples/html/';
 const drafts = desk + '?status=draft';
 const published = desk + '?status=published';
@@ -38,7 +38,7 @@ export const essentialLabs = {
     ([lockup, mark]) => (
       <Brand
         href={desk}
-        data-display={lockup === 'Mark only' ? 'mark' : undefined}
+        display={lockup === 'Mark only' ? 'mark' : undefined}
         aria-label={lockup === 'Mark only' ? 'Edition home' : undefined}
         mark={
           <Icon name={mark === 'Layers' ? 'layers' : mark === 'Archive' ? 'archive' : 'globe'} />
@@ -65,7 +65,7 @@ export const essentialLabs = {
         <Breadcrumbs
           label="Story location"
           items={items}
-          data-separator={separator.toLowerCase()}
+          separator={unless('Chevron', separator)}
         />
       );
     },
@@ -119,7 +119,7 @@ export const essentialLabs = {
           country={codes[country as keyof typeof codes]}
           label={country}
           size={sizes(size)}
-          data-shape={shape === 'Circle' ? 'circle' : undefined}
+          shape={shape === 'Circle' ? 'circle' : undefined}
         />
       );
     },
@@ -164,7 +164,7 @@ export const essentialLabs = {
           name={glyphs[icon as keyof typeof glyphs]}
           size={sizes(size)}
           label={icon}
-          data-tone={tone.toLowerCase()}
+          tone={unless('Default', tone)}
         />
       );
     },
@@ -187,7 +187,7 @@ export const essentialLabs = {
           trailing === 'Chevron' ? (
             <Icon name="chevron-right" />
           ) : trailing === 'Status' ? (
-            <Badge data-dot="" variant="success">
+            <Badge dot variant="success">
               Ready
             </Badge>
           ) : undefined
@@ -281,10 +281,7 @@ export const essentialLabs = {
       choice('Initial choice', ['Standard', 'Express']),
     ],
     ([layout, detail, initial]) => (
-      <RadioGroup
-        legend="Print delivery"
-        data-variant={layout === 'Stacked' ? undefined : layout.toLowerCase()}
-      >
+      <RadioGroup legend="Print delivery" layout={unless('Stacked', layout)}>
         {(['Standard', 'Express'] as const).map((option, i) => (
           <label key={option}>
             <Radio
@@ -309,24 +306,24 @@ export const essentialLabs = {
       const animation = motion === 'Static' ? 'static' : undefined;
       return content === 'Profile' ? (
         <div data-part="skeleton-profile" role="status" aria-label="Loading profile">
-          <Skeleton shape="avatar" data-animation={animation} />
+          <Skeleton shape="avatar" animation={animation} />
           <div>
-            <Skeleton data-animation={animation} />
-            <Skeleton data-animation={animation} />
+            <Skeleton animation={animation} />
+            <Skeleton animation={animation} />
           </div>
         </div>
       ) : (
         <Stack
           role="status"
           aria-label={'Loading ' + content.toLowerCase()}
-          style={{ width: 'min(18rem, 100%)' }}
+          style={{ width: '18rem', maxWidth: '100%' }}
         >
           {content === 'Image' ? (
-            <Skeleton shape="block" data-animation={animation} />
+            <Skeleton shape="block" animation={animation} />
           ) : (
             <>
-              <Skeleton data-animation={animation} />
-              <Skeleton data-animation={animation} />
+              <Skeleton animation={animation} />
+              <Skeleton animation={animation} />
             </>
           )}
         </Stack>
@@ -356,10 +353,7 @@ export const essentialLabs = {
   text: defineLab(
     [scale, choice('Color', ['Default', 'Muted', 'Accent']), choice('Link', ['None', 'Inline'])],
     ([size, tone, link]) => (
-      <Text
-        size={sizes(size)}
-        tone={tone === 'Default' ? 'default' : tone === 'Muted' ? 'muted' : 'accent'}
-      >
+      <Text size={sizes(size)} tone={unless('Default', tone) as 'muted' | 'accent' | undefined}>
         The print edition is ready.
         {link === 'Inline' && (
           <>
@@ -380,7 +374,7 @@ export const essentialLabs = {
       const steps = ['Submitted', 'In review', 'Published'];
       const index = steps.indexOf(current);
       return (
-        <Timeline aria-label="Publication progress" data-orientation={direction.toLowerCase()}>
+        <Timeline aria-label="Publication progress" orientation={unless('Vertical', direction)}>
           {steps.map((step, i) => (
             <TimelineItem
               key={step}

@@ -57,5 +57,16 @@ export const iconNames = [
   'users',
   'x',
   'zap',
+  'bold',
+  'italic',
+  'code',
+  'heading',
+  'pilcrow',
+  'list-ordered',
+  'quote',
+  'outdent',
+  'undo',
+  'redo',
+  'circle-alert',
 ] as const;
 export type IconName = (typeof iconNames)[number];

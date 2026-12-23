@@ -11,7 +11,6 @@ export default function Example() {
         id={inputId}
         name="entry"
         type="email"
-        data-size="md"
         aria-invalid
         aria-describedby={hintId}
         placeholder="name@studio.com"

@@ -14,7 +14,7 @@ import {
 export default function Example() {
   const [finished, setFinished] = useState(2);
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <Stack>
           <Cluster align="between">

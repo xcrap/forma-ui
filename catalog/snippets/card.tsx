@@ -10,7 +10,7 @@ import {
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <img
         data-part="cover"
         src="/examples/html/art/vineyard.webp"
@@ -22,7 +22,7 @@ export default function Example() {
       </CardBody>
       <CardFooter>
         <Cluster align="between">
-          <Badge variant="success" data-dot="">
+          <Badge variant="success" dot>
             Published
           </Badge>
           <a href="/examples/html/#story-vineyard">View story →</a>

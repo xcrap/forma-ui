@@ -4,7 +4,7 @@ import { Radio, RadioGroup } from '@forma-ui/react';
 export default function Example() {
   const groupName = useId();
   return (
-    <RadioGroup legend="Print delivery" data-variant="inline">
+    <RadioGroup legend="Print delivery" layout="inline">
       <label>
         <Radio name={groupName} value="standard" defaultChecked={false} />
         <span>

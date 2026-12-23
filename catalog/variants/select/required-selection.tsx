@@ -10,7 +10,6 @@ export default function Example() {
       <Select
         id={selectId}
         name="section"
-        data-size="md"
         defaultValue=""
         required
         aria-describedby={errorId}

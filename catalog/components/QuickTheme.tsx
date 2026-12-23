@@ -1,33 +1,19 @@
-import { useEffect, useId, useState } from 'react';
-import { SlidersHorizontal } from 'lucide-react';
-import { dimensions, readTheme, saveTheme, watchTheme } from '@forma-ui/core/theme';
-import { AccentPicker } from './ThemeControls';
+import { useEffect, useState } from 'react';
+import { readTheme, saveTheme, watchTheme } from '@forma-ui/core/theme';
+import { AccentPicker, DimensionSlider } from './ThemeControls';
 
+/** Accent and radius on one line. Whatever is on the page follows. */
 export function QuickTheme() {
   const [theme, setTheme] = useState(readTheme);
-  const id = useId();
   useEffect(() => watchTheme(setTheme), []);
   return (
-    <div className="quick-theme">
-      <div className="quick-header">
-        <SlidersHorizontal aria-hidden="true" />
-        <strong>Appearance</strong>
-      </div>
-      <AccentPicker
-        compact
-        value={theme.accent}
-        onChange={(accent) => saveTheme({ ...theme, accent })}
-      />
-      <label className="quick-radius" htmlFor={id}>
-        Radius <output>{theme.radius}px</output>
-      </label>
-      <input
-        id={id}
-        type="range"
-        min={dimensions.radius.min}
-        max={dimensions.radius.max}
-        value={theme.radius}
-        onChange={(event) => saveTheme({ ...theme, radius: event.currentTarget.valueAsNumber })}
+    <div className="theme-strip" role="group" aria-label="Try a theme">
+      <AccentPicker value={theme.accent} onChange={(accent) => saveTheme({ ...theme, accent })} />
+      <DimensionSlider
+        dimension="radius"
+        label="Radius"
+        theme={theme}
+        update={(patch) => saveTheme({ ...theme, ...patch })}
       />
     </div>
   );

@@ -1,6 +1,6 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import { CheckCheck, Copy, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
-import { Badge, Button, Card, Field, Input } from '@forma-ui/react';
+import { useEffect, useId, useRef, useState, type MouseEvent } from 'react';
+import { Check, ChevronDown, Copy, RotateCcw, SlidersHorizontal, X } from 'lucide-react';
+import { Button } from '@forma-ui/react';
 import {
   defaultTheme,
   readTheme,
@@ -11,7 +11,16 @@ import {
   type ThemeSettings,
 } from '@forma-ui/core/theme';
 import { ThemeControls } from './ThemeControls';
-import '../styles/theme-editor.css';
+
+// React's types do not know the attribute yet.
+const lightDismiss = { closedby: 'any' } as object;
+
+/** Browsers without closedby still close the panel on a click beside it. */
+function closeOutside({ currentTarget, target, clientX, clientY }: MouseEvent<HTMLDialogElement>) {
+  if ('closedBy' in HTMLDialogElement.prototype || target !== currentTarget) return;
+  const { left, right, top, bottom } = currentTarget.getBoundingClientRect();
+  if (clientX < left || clientX > right || clientY < top || clientY > bottom) currentTarget.close();
+}
 
 export function ThemeEditor() {
   const id = useId();
@@ -69,7 +78,14 @@ export function ThemeEditor() {
       >
         <SlidersHorizontal aria-hidden="true" /> Theme
       </button>
-      <dialog className="theme-editor" id={id} ref={panel} aria-labelledby={id + '-heading'}>
+      <dialog
+        className="theme-editor"
+        id={id}
+        ref={panel}
+        aria-labelledby={id + '-heading'}
+        onClick={closeOutside}
+        {...lightDismiss}
+      >
         <div className="theme-heading">
           <h1 id={id + '-heading'}>Theme editor</h1>
           <form method="dialog">
@@ -79,27 +95,16 @@ export function ThemeEditor() {
           </form>
         </div>
         <div className="theme-body">
-          <div className="theme-preview">
-            <Card>
-              <div className="theme-preview-head">
-                <strong>Article settings</strong>
-                <Badge>Draft</Badge>
-              </div>
-              <Field>
-                <label htmlFor={id + '-sample'}>Title</label>
-                <Input id={id + '-sample'} defaultValue="Field notes" />
-              </Field>
-              <Button onClick={() => panel.current?.close()}>Done</Button>
-            </Card>
-          </div>
           <ThemeControls theme={theme} update={update} />
           <details
             className="theme-source"
             open={showCss}
             onToggle={(event) => setShowCss(event.currentTarget.open)}
           >
-            <summary>CSS variables</summary>
-            <p>Load these rules after the Forma stylesheet in your HTML or React app.</p>
+            <summary>
+              CSS variables <ChevronDown aria-hidden="true" />
+            </summary>
+            <p>Load these rules after the Forma stylesheet.</p>
             <textarea
               aria-label="Theme CSS"
               ref={manualCopy}
@@ -110,15 +115,11 @@ export function ThemeEditor() {
           </details>
         </div>
         <div className="theme-footer">
-          <button type="button" className="theme-reset" onClick={() => update(defaultTheme)}>
+          <Button variant="ghost" size="sm" onClick={() => update(defaultTheme)}>
             <RotateCcw aria-hidden="true" /> Reset defaults
-          </button>
+          </Button>
           <Button onClick={copy} size="sm">
-            {copyState === 'copied' ? (
-              <CheckCheck aria-hidden="true" />
-            ) : (
-              <Copy aria-hidden="true" />
-            )}
+            {copyState === 'copied' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
             <span aria-live="polite">
               {copyState === 'copied'
                 ? 'Copied'

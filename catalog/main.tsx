@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ChevronRight, Moon, PanelLeft, Sun } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import '@fontsource/instrument-serif/latin-400.css';
 import '@forma-ui/core/styles.css';
 import './styles/shell.css';
@@ -8,9 +8,8 @@ import './styles/gallery.css';
 import './styles/pages.css';
 import { Brand } from './components/Brand';
 import { ThemeEditor } from './components/ThemeEditor';
-
 import { Gallery } from './components/Gallery';
-
+import { Patterns } from './components/Patterns';
 import { MobileNav, SearchLibrary, Sidebar } from './components/Navigation';
 import { entries, guides, isPattern } from './registry';
 
@@ -59,6 +58,9 @@ function App() {
     } catch {
       /* Theme works without storage. */
     }
+    // Browser chrome follows the page rather than the system preference.
+    const page = getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim();
+    if (page) document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = page;
   }, [dark]);
   const entry = entries.find((item) => item.id === route);
   const title = entry?.name ?? guides.find((guide) => guide.id === route)?.name ?? 'Page not found';
@@ -106,7 +108,6 @@ function App() {
         <div className="header-actions">
           <SearchLibrary />
           <ThemeEditor />
-          <span className="action-divider" />
           <button
             type="button"
             className="icon-button"
@@ -120,25 +121,24 @@ function App() {
       <Sidebar route={route} />
       <main id="main-content" tabIndex={-1} ref={main}>
         <div className="page-width">
-          <nav className="breadcrumb" aria-label="Breadcrumb">
-            <PanelLeft aria-hidden="true" />
-            <a href="#/overview">Library</a>
-            <ChevronRight aria-hidden="true" />
-            {entry && (
-              <>
-                <a href={isPattern(entry) ? '#/patterns' : '#/overview'}>
-                  {isPattern(entry) ? 'Patterns' : 'Components'}
-                </a>
-                <ChevronRight aria-hidden="true" />
-              </>
-            )}
-            <span aria-current="page">{title}</span>
-          </nav>
+          {entry && (
+            <nav className="breadcrumb" aria-label="Breadcrumb">
+              <a href={isPattern(entry) ? '#/patterns' : '#/overview'}>
+                {isPattern(entry) ? 'Patterns' : 'Components'}
+              </a>
+              <span className="breadcrumb-divider" aria-hidden="true">
+                /
+              </span>
+              <span aria-current="page">{title}</span>
+            </nav>
+          )}
           <Suspense fallback={<div role="status">Loading page…</div>}>
             {entry ? (
               <Detail key={entry.id} entry={entry} dark={dark} />
-            ) : route === 'overview' || route === 'patterns' ? (
-              <Gallery key={route} patterns={route === 'patterns'} />
+            ) : route === 'overview' ? (
+              <Gallery />
+            ) : route === 'patterns' ? (
+              <Patterns />
             ) : route === 'tokens' ? (
               <Tokens />
             ) : route === 'installation' ? (

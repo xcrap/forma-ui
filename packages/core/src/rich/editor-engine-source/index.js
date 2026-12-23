@@ -25,15 +25,40 @@ const schema = new Schema({
   marks: basic.spec.marks.remove('link'),
 });
 const { nodes, marks } = schema;
+// The innermost ancestor of the given types, so a nested list answers for itself.
+function enclosing(state, ...types) {
+  const { $from } = state.selection;
+  for (let depth = $from.depth; depth > 0; depth--) {
+    if (types.includes($from.node(depth).type)) return $from.node(depth).type;
+  }
+}
+// Pressing the control of an active block returns it to plain text, as the marks do.
+const toggle = (active, off, on) => (state, dispatch) =>
+  (active(state) ? off : on)(state, dispatch);
+const list = (type) =>
+  toggle(
+    (state) => enclosing(state, nodes.bullet_list, nodes.ordered_list) === type,
+    liftListItem(nodes.list_item),
+    wrapInList(type),
+  );
 const operations = {
   bold: toggleMark(marks.strong),
   italic: toggleMark(marks.em),
   code: toggleMark(marks.code),
-  heading: setBlockType(nodes.heading, { level: 2 }),
+  heading: toggle(
+    ({ selection }) =>
+      selection.$from.parent.type === nodes.heading && selection.$from.parent.attrs.level === 2,
+    setBlockType(nodes.paragraph),
+    setBlockType(nodes.heading, { level: 2 }),
+  ),
   paragraph: setBlockType(nodes.paragraph),
-  list: wrapInList(nodes.bullet_list),
-  ordered: wrapInList(nodes.ordered_list),
-  quote: wrapIn(nodes.blockquote),
+  list: list(nodes.bullet_list),
+  ordered: list(nodes.ordered_list),
+  quote: toggle(
+    (state) => Boolean(enclosing(state, nodes.blockquote)),
+    lift,
+    wrapIn(nodes.blockquote),
+  ),
   lift,
   undo,
   redo,

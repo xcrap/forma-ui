@@ -22,6 +22,15 @@ export function formScope(root, control, refresh) {
   return { options, dispose: () => controller.abort() };
 }
 
+/** A glyph from the shared icon set, for controls that these behaviors create. */
+export function glyph(doc, name) {
+  const icon = doc.createElement('span');
+  icon.dataset.ui = 'icon';
+  icon.dataset.icon = name;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
 export function emitChange(input) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));

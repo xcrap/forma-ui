@@ -2,11 +2,13 @@
   [data-ui='input'][data-size='sm'] {
     min-block-size: var(--ui-control-sm);
     padding-block: var(--ui-space-1);
-    font-size: 0.8125rem;
+    font-size: var(--ui-type-sm);
+    line-height: 1.125rem;
   }
   [data-ui='input'][data-size='lg'] {
     min-block-size: var(--ui-control-lg);
-    font-size: 1rem;
+    font-size: var(--ui-type-md);
+    line-height: 1.5rem;
   }
   [data-ui='badge'][data-appearance='solid'] {
     color: var(--ui-surface);
@@ -14,12 +16,14 @@
     border-color: var(--badge-fg);
   }
   [data-ui='badge'][data-size='sm'] {
-    font-size: 0.675rem;
-    padding: 0.1em 0.5em;
+    padding: 1px 0.375rem;
+    font-size: var(--ui-type-2xs);
+    line-height: 0.875rem;
   }
   [data-ui='badge'][data-size='lg'] {
-    font-size: 0.86rem;
-    padding: 0.24em 0.68em;
+    padding: 0.1875rem 0.625rem;
+    font-size: var(--ui-type-sm);
+    line-height: 1.125rem;
   }
   [data-ui='avatar'][data-shape='rounded'] {
     border-radius: var(--ui-radius);
@@ -39,9 +43,9 @@
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
     transition:
-      border-color var(--ui-motion-duration) var(--ui-ease),
-      background-color var(--ui-motion-duration) var(--ui-ease),
-      color var(--ui-motion-duration) var(--ui-ease);
+      border-color var(--ui-duration-fast) var(--ui-ease),
+      background-color var(--ui-duration-fast) var(--ui-ease),
+      color var(--ui-duration-fast) var(--ui-ease);
   }
   [data-ui='checkbox-group'][data-layout='cards'] > [data-part='option'] {
     flex: 1 1 9rem;
@@ -50,16 +54,17 @@
     border-radius: var(--ui-radius);
   }
   [data-ui='checkbox-group'][data-layout='cards'] [data-part='label'] {
-    font-weight: 550;
+    font-weight: var(--ui-weight-medium);
   }
   /* A pill is the whole target. The native checkbox covers it and a tick slides in. */
   [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option'] {
     position: relative;
     display: inline-flex;
     align-items: center;
+    column-gap: 0;
     min-block-size: var(--ui-control-sm);
     padding: var(--ui-space-1) var(--ui-space-3);
-    border-radius: 100vmax;
+    border-radius: var(--ui-radius-full);
   }
   [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option'] > [data-ui='checkbox'] {
     position: absolute;
@@ -90,19 +95,19 @@
     opacity: 1;
   }
   [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:focus-visible) {
-    outline: 2px solid var(--ui-focus);
-    outline-offset: 2px;
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: var(--ui-ring-offset);
   }
   [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
     > label:has(:checked) {
-    border-color: color-mix(in srgb, var(--ui-accent) 55%, var(--ui-control-border));
+    border-color: var(--ui-accent-line);
     background: var(--ui-accent-soft);
   }
   [data-ui='checkbox-group'][data-layout='pills'] > label:has(:checked) {
     color: var(--ui-accent);
   }
   [data-ui='checkbox-group'][data-layout='pills'] > label:has(:disabled) {
-    opacity: 0.55;
+    opacity: var(--ui-disabled-opacity);
   }
   @media (hover: hover) {
     [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
@@ -129,12 +134,17 @@
     order: -1;
   }
   [data-ui='tabs'][data-size='sm'] > [role='tablist'] {
-    padding: calc(var(--ui-space-unit) * 0.75);
+    --_inset: calc(var(--ui-space-unit) * 0.75);
+    padding: var(--_inset);
+  }
+  [data-ui='tabs'][data-size='sm']:not([data-appearance]) > [role='tablist'] > [role='tab'],
+  [data-ui='tabs'][data-size='sm']:not([data-appearance]) > [role='tablist']::before {
+    border-radius: max(0px, calc(var(--ui-radius) - var(--_inset)));
   }
   [data-ui='tabs'][data-size='sm'] > [role='tablist'] > [role='tab'] {
     min-block-size: calc(var(--ui-control-sm) - var(--ui-space-unit) * 1.5);
     padding-inline: calc(var(--ui-space-unit) * 2.5);
-    font-size: 0.8125rem;
+    font-size: var(--ui-type-sm);
   }
   [data-ui='tabs']:is([data-appearance='underline'], [data-appearance='pills']) > [role='tablist'] {
     padding: 0;
@@ -144,12 +154,12 @@
   /* Underline tabs run the width of their container on a hairline the indicator sits on. */
   [data-ui='tabs'][data-appearance='underline'] > [role='tablist'] {
     inline-size: auto;
-    gap: var(--ui-space-3);
+    gap: var(--ui-space-4);
     box-shadow: inset 0 -1px 0 var(--ui-border);
   }
   [data-ui='tabs'][data-appearance='underline'] > [role='tablist'] > [role='tab'] {
     min-block-size: var(--ui-control-height);
-    padding-inline: var(--ui-space-2);
+    padding-inline: var(--ui-space-1);
   }
   [data-ui='tabs'][data-appearance='underline'][data-size='sm'] > [role='tablist'] > [role='tab'] {
     min-block-size: var(--ui-control-sm);
@@ -204,13 +214,13 @@
     gap: var(--ui-space-1);
   }
   [data-ui='tabs'][data-appearance='pills'] > [role='tablist'] > [role='tab'] {
-    border-radius: 100vmax;
+    border-radius: var(--ui-radius-full);
   }
   [data-ui='tabs'][data-appearance='pills']
     > [role='tablist']:not([data-indicator])
     > [aria-selected='true'],
   [data-ui='tabs'][data-appearance='pills'] > [role='tablist'][data-indicator]::before {
-    border-radius: 100vmax;
+    border-radius: var(--ui-radius-full);
     background-color: var(--ui-accent-soft);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 10%, transparent);
   }
@@ -221,29 +231,95 @@
     [data-ui='tabs'][data-appearance='pills']
       > [role='tablist']
       > [role='tab']:enabled:hover:not([aria-selected='true']) {
-      background-color: color-mix(in srgb, var(--ui-text) 5%, transparent);
+      background-color: var(--ui-hover);
     }
   }
+  /*
+    A sheet slides from the edge it belongs to, so it moves its own size instead of scaling.
+    The body scrolls; the actions stay pinned to the far edge.
+  */
   [data-ui='dialog'][data-layout='sheet'] {
-    margin: 0;
-    margin-inline-start: auto;
+    --_away: 100% 0;
     inset-block: 0;
-    inset-inline-end: 0;
-    max-block-size: 100dvh;
+    inset-inline: auto 0;
+    inline-size: min(28rem, 90vw);
+    max-inline-size: none;
     block-size: 100dvh;
-    max-inline-size: min(90vw, 28rem);
+    max-block-size: 100dvh;
+    margin: 0;
+    border-width: 0;
+    border-inline-start-width: 1px;
     border-radius: 0;
+    opacity: 1;
+    transform: none;
+    translate: var(--_away);
+    transition:
+      translate calc(var(--ui-motion-duration) * 1.2) var(--ui-ease),
+      overlay calc(var(--ui-motion-duration) * 1.2) allow-discrete,
+      display calc(var(--ui-motion-duration) * 1.2) allow-discrete;
+  }
+  [data-ui='dialog'][data-layout='sheet']:dir(rtl) {
+    --_away: -100% 0;
+  }
+  [data-ui='dialog'][data-layout='sheet'][data-side='start'] {
+    --_away: -100% 0;
+    inset-inline: 0 auto;
+    border-inline-width: 0 1px;
+  }
+  [data-ui='dialog'][data-layout='sheet'][data-side='start']:dir(rtl) {
+    --_away: 100% 0;
+  }
+  [data-ui='dialog'][data-layout='sheet'][data-side='bottom'] {
+    --_away: 0 100%;
+    inset: auto 0 0;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 85dvh;
+    border-width: 1px 0 0;
+    border-start-start-radius: var(--ui-radius-lg);
+    border-start-end-radius: var(--ui-radius-lg);
+    padding-block-end: max(var(--ui-dialog-pad), env(safe-area-inset-bottom));
+  }
+  [data-ui='dialog'][data-layout='sheet'][open] {
+    display: flex;
+    flex-direction: column;
+    translate: none;
+    transition-duration: calc(var(--ui-motion-duration) * 1.8);
+  }
+  @starting-style {
+    [data-ui='dialog'][data-layout='sheet'][open] {
+      translate: var(--_away);
+    }
+  }
+  [data-ui='dialog'][data-layout='sheet']
+    > :is([data-part='footer'], [data-ui='cluster'][data-align='end']) {
+    position: sticky;
+    inset-block-end: calc(var(--ui-dialog-pad) * -1);
+    flex: none;
+    margin: auto calc(var(--ui-dialog-pad) * -1) calc(var(--ui-dialog-pad) * -1);
+    padding: var(--ui-space-4) var(--ui-dialog-pad);
+    border-block-start: 1px solid var(--ui-border);
+    background: var(--ui-overlay);
   }
   [data-ui='progress'][data-tone='success'] {
-    --ui-accent: var(--ui-success);
+    --ui-accent: var(--ui-success-solid);
   }
   [data-ui='progress'][data-tone='warning'] {
-    --ui-accent: var(--ui-warning);
+    --ui-accent: var(--ui-warning-solid);
   }
+  [data-ui='progress'][data-tone='danger'] {
+    --ui-accent: var(--ui-danger-solid);
+  }
+  [data-ui='progress'][data-tone='info'] {
+    --ui-accent: var(--ui-info-solid);
+  }
+  /* The chevron leads and the panel lines up with the title, not with the chevron. */
   [data-ui='accordion'][data-indicator-position='leading'] > details > summary {
-    justify-content: flex-end;
-    flex-direction: row-reverse;
+    justify-content: flex-start;
     gap: var(--ui-space-2);
+  }
+  [data-ui='accordion'][data-indicator-position='leading'] > details > div {
+    padding-inline-start: calc(var(--ui-chevron-size) + var(--ui-space-2));
   }
   [data-ui='field'][data-layout='inline'] {
     grid-template-columns: auto minmax(0, 1fr);
@@ -260,7 +336,7 @@
     padding-block: var(--ui-space-1);
   }
   [data-ui='table'][data-appearance='striped'] tbody tr:nth-child(even) {
-    background: var(--ui-bg);
+    background: var(--ui-inset);
   }
   [data-ui='separator'][data-stroke='dashed'] {
     border-style: dashed;
@@ -270,20 +346,18 @@
     border-width: 0;
     border-inline-start: 1px dashed var(--ui-border);
   }
-  [data-ui='toast'][data-tone] {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--ui-space-2);
-  }
+  /* Every tone shares one surface; only the icon carries the color. */
   [data-ui='toast'][data-tone='success'] {
-    color: var(--ui-success);
-    background: var(--ui-success-soft);
-    border: 1px solid color-mix(in srgb, var(--ui-success) 30%, transparent);
+    --toast-tone: var(--ui-success);
   }
   [data-ui='toast'][data-tone='warning'] {
-    color: var(--ui-warning);
-    background: var(--ui-warning-soft);
-    border: 1px solid color-mix(in srgb, var(--ui-warning) 30%, transparent);
+    --toast-tone: var(--ui-warning);
+  }
+  [data-ui='toast'][data-tone='danger'] {
+    --toast-tone: var(--ui-danger);
+  }
+  [data-ui='toast'][data-tone='info'] {
+    --toast-tone: var(--ui-info);
   }
 }
 @layer ui.components {

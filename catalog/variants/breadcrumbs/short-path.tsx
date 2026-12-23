@@ -8,7 +8,7 @@ export default function Example() {
         { label: <Icon name="house" label="Desk" />, href: '/examples/html/' },
         { label: 'Island guide' },
       ]}
-      data-separator="chevron"
+      separator="chevron"
     />
   );
 }

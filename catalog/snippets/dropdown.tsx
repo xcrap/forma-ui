@@ -2,7 +2,7 @@ import { Badge, Card, CardBody, CardTitle, Cluster, Description, Dropdown } from
 
 export default function Example() {
   return (
-    <Card data-layout="panel">
+    <Card layout="panel">
       <CardBody>
         <Cluster align="between">
           <div>

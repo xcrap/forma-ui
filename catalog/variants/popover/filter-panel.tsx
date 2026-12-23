@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Popover, Stack } from '@forma-ui/react';
+import { Button, Popover, Radio, Stack } from '@forma-ui/react';
 const editions = [
   { title: 'Grass on the lava coast', state: 'Published' },
   { title: 'The island printmakers', state: 'Draft' },
@@ -14,8 +14,7 @@ export default function Example() {
           <strong>Show editions</strong>
           {['All stories', 'Published only', 'Drafts only'].map((value) => (
             <label key={value}>
-              <input
-                type="radio"
+              <Radio
                 name="edition-filter"
                 value={value}
                 checked={filter === value}
