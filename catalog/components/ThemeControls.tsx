@@ -1,14 +1,67 @@
-import { useId } from 'react';
-import { Check } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Check, Monitor, Moon, Sun } from 'lucide-react';
 import { Slider } from '@forma-ui/react';
 import {
   accents,
+  appearances,
   dimensions,
+  readAppearance,
+  saveAppearance,
+  watchAppearance,
   type Accent,
   type Dimension,
   type ThemeSettings,
 } from '@forma-ui/core/theme';
 import '../styles/theme-editor.css';
+
+const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
+
+/** The saved choice, and the mode it comes to on this screen right now. */
+export function useAppearance() {
+  const [appearance, setAppearance] = useState(() => readAppearance());
+  const [prefersDark, setPrefersDark] = useState(systemDark.matches);
+  useEffect(() => watchAppearance(setAppearance), []);
+  useEffect(() => {
+    const follow = () => setPrefersDark(systemDark.matches);
+    systemDark.addEventListener('change', follow);
+    return () => systemDark.removeEventListener('change', follow);
+  }, []);
+  return { appearance, dark: appearance === 'system' ? prefersDark : appearance === 'dark' };
+}
+
+const appearanceLabels = {
+  light: { label: 'Light', Glyph: Sun },
+  dark: { label: 'Dark', Glyph: Moon },
+  system: { label: 'System', Glyph: Monitor },
+};
+
+export function AppearancePicker() {
+  const name = useId();
+  const { appearance } = useAppearance();
+  return (
+    <fieldset className="appearance-picker">
+      <legend>Appearance</legend>
+      <div>
+        {appearances.map((value) => {
+          const { label, Glyph } = appearanceLabels[value];
+          return (
+            <label key={value}>
+              <input
+                type="radio"
+                name={name}
+                value={value}
+                checked={appearance === value}
+                onChange={() => saveAppearance(value)}
+              />
+              <Glyph aria-hidden="true" />
+              {label}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
+  );
+}
 
 export function AccentPicker({
   value,

@@ -1,3 +1,6 @@
+import { closeDialog, followDialog, openDialog } from '../dialog.js';
+import { fold } from '../fold.js';
+
 let count = 0;
 
 export function enhanceCommand(root) {
@@ -6,7 +9,7 @@ export function enhanceCommand(root) {
   const search = panel.querySelector('input[type="search"]');
   const list = panel.querySelector('[data-part="actions"]');
   const trigger = root.querySelector('[data-command-open]');
-  if (!search || (dialog && !trigger)) return () => {};
+  if (!search) return () => {};
   const doc = root.ownerDocument;
   const life = new AbortController();
   const { signal } = life;
@@ -55,32 +58,50 @@ export function enhanceCommand(root) {
   }
 
   function filter() {
-    const words = search.value.trim().toLocaleLowerCase().split(/\s+/);
+    match();
+    activate(visible()[0]);
+    if (list) list.scrollTop = 0;
+  }
+
+  function match() {
+    const words = fold(search.value).trim().split(/\s+/);
     items().forEach((item) => {
-      const haystack = (item.textContent + ' ' + (item.dataset.keywords || '')).toLocaleLowerCase();
+      const haystack = fold(item.textContent + ' ' + (item.dataset.keywords || ''));
       item.hidden = !words.every((word) => haystack.includes(word));
     });
     panel.querySelectorAll('[data-command-group]').forEach((group) => {
       group.hidden = !group.querySelector('[data-command]:not([hidden])');
     });
-    const options = visible();
+    const found = visible().length > 0;
     const empty = panel.querySelector('[data-part="empty"]');
-    if (empty) empty.hidden = options.length > 0;
-    search.setAttribute('aria-expanded', String(options.length > 0));
-    activate(options[0]);
-    if (list) list.scrollTop = 0;
+    if (empty) empty.hidden = found;
+    search.setAttribute('aria-expanded', String(found));
   }
-  function open() {
-    if (dialog?.open) return;
+
+  function start() {
     search.value = '';
     filter();
-    if (dialog) {
-      trigger?.focus({ preventScroll: true });
-      dialog.showModal();
-    }
     search.focus();
   }
-  trigger?.addEventListener('click', open, { signal });
+  // However it opens, the palette starts from an empty search.
+  dialog?.addEventListener(
+    'ui:open-change',
+    (event) => {
+      if (event.target === dialog && event.detail.open) start();
+    },
+    { signal },
+  );
+  const unfollow = dialog && followDialog(dialog);
+  trigger?.addEventListener(
+    'click',
+    () => {
+      // Safari does not focus a clicked button, and focus has to come back to it.
+      trigger.focus({ preventScroll: true });
+      if (dialog) openDialog(dialog);
+      else start();
+    },
+    { signal },
+  );
   search.addEventListener('input', filter, { signal });
   doc.addEventListener(
     'keydown',
@@ -97,8 +118,9 @@ export function enhanceCommand(root) {
         event.key.toLowerCase() === root.dataset.shortcut.toLowerCase()
       ) {
         event.preventDefault();
-        if (dialog?.open) dialog.close();
-        else open();
+        if (!dialog) start();
+        else if (dialog.open) closeDialog(dialog);
+        else openDialog(dialog);
       }
     },
     { signal },
@@ -107,12 +129,12 @@ export function enhanceCommand(root) {
     'click',
     (event) => {
       if (event.target.closest('[data-command-close]')) {
-        dialog?.close();
+        if (dialog) closeDialog(dialog);
         return;
       }
       const action = event.target.closest('[data-command]');
       if (!action || action.matches(':disabled')) return;
-      dialog?.close();
+      if (dialog) closeDialog(dialog);
       root.dispatchEvent(
         new CustomEvent('ui:command', { bubbles: true, detail: { value: action.dataset.command } }),
       );
@@ -127,14 +149,17 @@ export function enhanceCommand(root) {
     { signal },
   );
   // Move, not enter: a list that scrolls under a still pointer must not steal the highlight.
-  panel.addEventListener(
-    'pointermove',
-    (event) => {
-      const item = event.target.closest('[data-command]');
-      if (item && item !== active && !item.matches(':disabled')) activate(item);
-    },
-    { signal },
-  );
+  // Down is for touch, where the pressed row would otherwise light up beside the active one.
+  for (const type of ['pointermove', 'pointerdown']) {
+    panel.addEventListener(
+      type,
+      (event) => {
+        const item = event.target.closest('[data-command]');
+        if (item && item !== active && !item.matches(':disabled')) activate(item);
+      },
+      { signal },
+    );
+  }
   search.addEventListener(
     'keydown',
     (event) => {
@@ -153,9 +178,11 @@ export function enhanceCommand(root) {
     },
     { signal },
   );
+  // Rows can arrive or change while the palette is open. Keep the reader's place among them.
   const observer = new MutationObserver(() => {
     decorate();
-    filter();
+    match();
+    activate(visible().includes(active) ? active : visible()[0]);
   });
   if (list) {
     decorate();
@@ -165,7 +192,8 @@ export function enhanceCommand(root) {
   return () => {
     life.abort();
     observer.disconnect();
-    if (dialog?.open) dialog.close();
+    unfollow?.();
+    if (dialog?.isConnected && dialog.open) dialog.close();
     for (const name of ['role', 'aria-expanded', 'aria-activedescendant'])
       search.removeAttribute(name);
     list?.removeAttribute('role');

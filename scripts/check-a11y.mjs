@@ -47,19 +47,28 @@ async function nativeFrame(section) {
 }
 
 const overlays = {
+  'alert-dialog': ['[data-dialog-open]', 'dialog[open]'],
   dialog: ['[data-dialog-open]', 'dialog[open]'],
   command: ['[data-command-open]', 'dialog[open]'],
   context: ['[data-context-trigger]', ':popover-open'],
   dropdown: ['[popovertarget]', ':popover-open'],
+  'hover-card': ['[data-ui="hover-card"] > a', ':popover-open', 'hover'],
   popover: ['[popovertarget]', ':popover-open'],
 };
 
 async function checkOverlay(page, section, mode, id) {
   if (!Object.hasOwn(overlays, id)) return;
-  const [selector, opened] = overlays[id];
+  const [selector, opened, action = 'click'] = overlays[id];
   const root = previewRoot(section, mode);
-  await root.locator(selector).first().click();
+  const opener = root.locator(selector).first();
+  await opener[action]();
+  // Hovering does not give the preview frame the keyboard, which Escape needs below.
+  if (action === 'hover') await opener.focus();
   await expect(root.locator(opened)).toBeVisible();
+  // Text is only readable at its real contrast once the surface has faded in.
+  await root
+    .locator(opened)
+    .evaluate((element) => Promise.all(element.getAnimations().map(({ finished }) => finished)));
   const target = mode === 'HTML' ? await nativeFrame(section) : page;
   await audit(target, id + '/' + mode + '/open', mode === 'HTML' ? '[data-preview-content]' : null);
   await page.keyboard.press('Escape');

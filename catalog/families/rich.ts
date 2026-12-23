@@ -22,7 +22,7 @@ export const rich = [
       {
         html: '[data-ui="carousel"]',
         react: '<Carousel label slides />',
-        detail: 'A labelled region containing slides with stable IDs and arbitrary content.',
+        detail: 'A labeled region containing slides with stable IDs and arbitrary content.',
       },
       {
         html: '[data-part="track"]',
@@ -117,6 +117,12 @@ export const rich = [
           'An optional Control or Command shortcut opens or closes this instance. Use unique shortcuts on a page.',
       },
       {
+        html: 'ui:before-open-change, ui:open-change',
+        react: 'open, defaultOpen, onOpenChange(open)',
+        detail:
+          'Control the palette or follow it. In HTML the events come from the dialog element, preventDefault() on the first refuses it, and dialog.showModal() opens it from a script. The trigger is optional.',
+      },
+      {
         html: 'data-inline',
         react: 'inline',
         detail:
@@ -175,6 +181,17 @@ export const rich = [
         html: 'data-tone="danger", [role="separator"]',
         react: 'items[].tone, items[].separator',
         detail: 'Mark a destructive action and draw a line above it to set it apart.',
+      },
+      {
+        html: '[role="group"], [data-part="label"]',
+        react: 'items[].group',
+        detail: 'Put neighboring rows under a heading. Radio rows are exclusive within it.',
+      },
+      {
+        html: 'ui:before-open-change, ui:open-change',
+        react: 'open, defaultOpen, onOpenChange(open)',
+        detail:
+          'Control the menu or follow it. In HTML, preventDefault() on the first event refuses the change, and menu.showPopover() opens it from a script. Dropdown accepts the same items.',
       },
     ],
   },
@@ -289,7 +306,7 @@ export const rich = [
     name: 'Kanban',
     category: 'Data display',
     icon: SquareKanban,
-    description: 'Organize work by stage and move cards with drag and drop or labelled buttons.',
+    description: 'Organize work by stage and move cards with drag and drop or labeled buttons.',
     api: [
       {
         html: '[data-lane], [data-card]',
@@ -300,7 +317,7 @@ export const rich = [
         html: '[data-move="previous|next"]',
         react: 'Previous / next controls',
         detail:
-          'Move across stages with the keyboard or on touch screens. Drag onto a card to choose its position.',
+          'Move across stages with a button. Or drag a card onto another to choose its position. On a touch screen, hold the card first.',
       },
       {
         html: 'ui:kanban-move',
@@ -360,6 +377,12 @@ export const rich = [
         detail:
           'Preview on pointer hover or keyboard focus. Place a close control in a panel with interactive content.',
       },
+      {
+        html: 'ui:before-open-change, ui:open-change',
+        react: 'open, defaultOpen, onOpenChange(open)',
+        detail:
+          'Control the panel or follow it. In HTML, preventDefault() on the first event refuses the change and panel.showPopover() opens it from a script. Use popover="manual" to refuse an outside click as well. The trigger is optional.',
+      },
     ],
   },
   {
@@ -390,7 +413,7 @@ export const rich = [
         html: 'popovertarget, popovertargetaction="show"',
         react: 'activatable',
         detail:
-          'Use a labelled help button to expose the hint on touch devices and dismiss it with Escape or an outside press.',
+          'Use a labeled help button to expose the hint on touch devices and dismiss it with Escape or an outside press.',
       },
     ],
   },

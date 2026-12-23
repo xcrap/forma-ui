@@ -1,23 +1,9 @@
-import { useId } from 'react';
-import { Field, Input } from '@forma-ui/react';
+import { FormField, Input } from '@forma-ui/react';
 
 export default function Example() {
-  const inputId = useId();
-  const hintId = useId();
   return (
-    <Field>
-      <label htmlFor={inputId}>Contact email</label>
-      <Input
-        id={inputId}
-        name="entry"
-        type="email"
-        aria-invalid
-        aria-describedby={hintId}
-        placeholder="name@studio.com"
-      />
-      <small id={hintId} data-part="error">
-        Enter a valid value.
-      </small>
-    </Field>
+    <FormField label="Contact email" error="Enter an address such as name@studio.com.">
+      <Input name="entry" type="email" defaultValue="name@studio" />
+    </FormField>
   );
 }

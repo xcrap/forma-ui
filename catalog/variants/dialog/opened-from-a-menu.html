@@ -1,0 +1,73 @@
+<div data-ui="cluster">
+  <strong>Harbor lights</strong>
+  <div id="story-actions" data-ui="dropdown">
+    <button
+      id="story-actions-panel-trigger"
+      popovertarget="story-actions-panel"
+      aria-haspopup="menu"
+      type="button"
+      data-ui="button"
+      data-variant="secondary"
+    >
+      Story actions
+    </button>
+    <div
+      id="story-actions-panel"
+      popover="auto"
+      data-part="panel"
+      role="menu"
+      aria-labelledby="story-actions-panel-trigger"
+    >
+      <button type="button" role="menuitem" data-value="rename">Rename story…</button>
+      <a href="/#/editor" role="menuitem" data-value="open">Open the editor</a>
+    </div>
+  </div>
+  <div data-ui="dialog-group">
+    <dialog
+      closedby="closerequest"
+      id="rename-story"
+      data-ui="dialog"
+      aria-labelledby="rename-story-title"
+    >
+      <h1 id="rename-story-title">Rename story</h1>
+      <form method="dialog">
+        <div data-ui="field">
+          <label for="story-title">Title</label>
+          <input
+            id="story-title"
+            name="story-title"
+            required=""
+            data-ui="input"
+            value="Harbor lights"
+          />
+        </div>
+        <div data-ui="cluster" data-align="end">
+          <button data-dialog-close="" type="button" data-ui="button" data-variant="secondary">
+            Cancel
+          </button>
+          <button type="submit" data-ui="button">Rename</button>
+        </div>
+      </form>
+      <button
+        data-part="dismiss"
+        aria-label="Close dialog"
+        data-dialog-close=""
+        type="button"
+        data-ui="button"
+        data-variant="ghost"
+      >
+        <span aria-hidden="true">×</span>
+      </button>
+    </dialog>
+  </div>
+</div>
+<script type="module">
+  const dialog = document.getElementById('rename-story');
+  const form = dialog.querySelector('form');
+  document.getElementById('story-actions').addEventListener('ui:dropdown-select', (event) => {
+    if (event.detail.value === 'rename') dialog.showModal();
+  });
+  form.addEventListener('submit', () => {
+    document.querySelector('strong').textContent = new FormData(form).get('story-title');
+  });
+</script>

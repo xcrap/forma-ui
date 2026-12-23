@@ -1,15 +1,9 @@
-import { useId } from 'react';
-import { Field, Progress } from '@forma-ui/react';
+import { FormField, Progress } from '@forma-ui/react';
 
 export default function Example() {
-  const progressId = useId();
   return (
-    <Field>
-      <label htmlFor={progressId}>
-        Issue preparation
-        {' · 100%'}
-      </label>
-      <Progress id={progressId} max={100} value={100} tone="success" />
-    </Field>
+    <FormField label="Issue preparation · 100%">
+      <Progress max={100} value={100} tone="success" />
+    </FormField>
   );
 }

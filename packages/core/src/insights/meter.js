@@ -1,0 +1,27 @@
+/** The browser colors a native bar by these rules. A ring is drawn in CSS and has to be told. */
+function levelOf({ value, low, high, optimum }) {
+  if (optimum < low) return value <= low ? '' : value <= high ? 'warning' : 'danger';
+  if (optimum > high) return value >= high ? '' : value >= low ? 'warning' : 'danger';
+  return value < low || value > high ? 'warning' : '';
+}
+
+/** Keep a ring in step with the native meter inside it when a script changes the value. */
+export function enhanceMeterRing(root) {
+  const meter = root.querySelector('meter');
+  if (!meter) return () => {};
+  function update() {
+    const { value, min, max } = meter;
+    const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
+    root.style.setProperty('--ui-meter-fill', String(Number(fill.toFixed(2))));
+    const level = levelOf(meter);
+    if (level) root.dataset.level = level;
+    else delete root.dataset.level;
+  }
+  const observer = new MutationObserver(update);
+  observer.observe(meter, {
+    attributes: true,
+    attributeFilter: ['value', 'min', 'max', 'low', 'high', 'optimum'],
+  });
+  update();
+  return () => observer.disconnect();
+}

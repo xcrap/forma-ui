@@ -31,6 +31,11 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-icon-only',
       detail: 'Make a square button for a single icon. Give it an aria-label.',
     },
+    {
+      react: '<ButtonLink href>',
+      html: 'a[data-ui="button"]',
+      detail: 'A link that looks like a button, for going to another page.',
+    },
   ],
   badge: [
     {
@@ -66,13 +71,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Choose sm, md (default) or lg. The track, thumb and travel scale together.',
     },
     {
-      react: 'data-position on label',
+      react: '<SettingsRow controlPosition>',
       html: 'data-position on [data-ui="settings-row"]',
       detail:
         'Set leading or trailing to place the switch before or after its label and description.',
     },
     {
-      react: '<fieldset data-ui="settings-group">',
+      react: '<SettingsGroup>',
       html: 'fieldset[data-ui="settings-group"]',
       detail:
         'Group related rows under a legend. Rows are separated by a hairline and accept a switch, checkbox or select.',
@@ -107,9 +112,10 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Choose sm, md or lg. Sizes follow the global control height.',
     },
     {
-      react: 'aria-invalid',
+      react: '<FormField label hint error>',
       html: 'aria-invalid, aria-describedby',
-      detail: 'Mark an invalid value and connect the visible error message to the input.',
+      detail:
+        'Wrap the input to give it a label and messages. An error marks the value as invalid and is read with the input.',
     },
     {
       react: 'type',
@@ -213,6 +219,24 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   dialog: [
     {
+      react: 'open, onOpenChange(open)',
+      html: 'ui:before-open-change',
+      detail:
+        'Set open to decide yourself. Every request to open or close arrives in onOpenChange, and nothing happens until open changes. In HTML, call preventDefault() on the event to refuse. Read detail.open to tell which it is.',
+    },
+    {
+      react: 'defaultOpen, onOpenChange(open)',
+      html: 'ui:open-change',
+      detail:
+        'Without open the dialog keeps its own state and reports every change, however it closed. The event bubbles from the dialog element with the same detail.open.',
+    },
+    {
+      react: 'ref.current.showModal()',
+      html: 'dialog.showModal(), dialog.close()',
+      detail:
+        'Open or close it from a script with the platform’s own methods. They are reported but never refused. Focus returns to the control that was in use.',
+    },
+    {
       react: 'layout="sheet", side',
       html: 'data-layout="sheet", data-side',
       detail:
@@ -228,7 +252,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'trigger, triggerProps',
       html: 'data-dialog-open',
       detail:
-        'Give the trigger a label. Its HTML attribute points to the dialog ID. React accepts button options through triggerProps.',
+        'Give the trigger a label, or leave it out when something else opens the dialog. Its HTML attribute points to the dialog ID. React accepts button options through triggerProps.',
     },
     {
       react: 'title',
@@ -315,13 +339,43 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'label, triggerProps',
       html: 'button[popovertarget]',
       detail:
-        'The trigger names the dropdown and points to the panel ID. React accepts button options through triggerProps.',
+        'The trigger names the dropdown and points to the panel ID. React accepts button options through triggerProps. Add data-indicator="none" to leave out the chevron.',
     },
     {
       react: 'children',
       html: '[data-part="panel"][popover]',
       detail:
         'Place links or buttons in the panel. Tab moves between these controls and choosing an action closes the panel.',
+    },
+    {
+      react: 'items[], onSelect(value)',
+      html: '[role="menu"], ui:dropdown-select',
+      detail:
+        'Render a menu from data instead. Arrow keys, Home, End and typing move between rows. The event arrives after the menu has closed and carries detail.value.',
+    },
+    {
+      react: 'items[].icon, shortcut, tone, separator',
+      html: '[data-ui="icon"], kbd[data-part="shortcut"], data-tone="danger", [role="separator"]',
+      detail:
+        'Add a leading icon or a key hint, mark a destructive action, or draw a line above a row. Bind the keys yourself. Set disabled or href on an item too.',
+    },
+    {
+      react: 'items[].group, kind, checked',
+      html: '[role="group"], [role="menuitemcheckbox"], [role="menuitemradio"]',
+      detail:
+        'Put neighboring rows under a heading. A checkbox row toggles a setting and a radio row is exclusive within its group.',
+    },
+    {
+      react: 'open, defaultOpen, onOpenChange(open)',
+      html: 'ui:before-open-change, ui:open-change',
+      detail:
+        'Control the panel or follow it. In HTML, refuse the first event with preventDefault() and read detail.open. The browser closes popover="auto" on an outside click without asking, so use popover="manual" to refuse that too.',
+    },
+    {
+      react: 'menuLabel',
+      html: 'panel.showPopover(), panel.hidePopover()',
+      detail:
+        'Open the panel from a script with the platform’s own methods. It appears beside the trigger, or where the dropdown sits when it has none. Such a menu takes its name from menuLabel, or aria-label in HTML.',
     },
   ],
   select: [
@@ -412,31 +466,43 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'exclusive',
       html: 'name on details',
       detail:
-        'Defaults to false. To allow one open section, give all items the same name, unique to that group.',
+        'Defaults to false. To allow one open section, give all items the same name, unique to that group. React derives it from id when you pass one.',
     },
   ],
   field: [
+    {
+      react: '<FormField label>',
+      html: 'data-ui="field", <label for>',
+      detail:
+        'Put one control or group of choices inside. React connects the label, hint and error to it, and in HTML you write the matching ids yourself. A label cannot point at a group, so name a fieldset with aria-labelledby.',
+    },
+    {
+      react: 'hint, error',
+      html: '<small data-part="hint | error" id>',
+      detail:
+        'Text below the control. An error also marks the control as invalid. In HTML, set aria-describedby and aria-invalid.',
+    },
+    {
+      react: 'required, optional',
+      html: 'required, data-part="required | optional"',
+      detail:
+        'Mark the label, and make the control required. Pass optional a word to replace the English one.',
+    },
+    {
+      react: 'id',
+      html: 'id',
+      detail:
+        'The id of the control. The ids of the hint and error start with it. An id on the control itself wins. React makes one up when there is none.',
+    },
     {
       react: 'layout',
       html: 'data-layout',
       detail: 'Use stacked for a label above the control or inline to align them on one row.',
     },
     {
-      react: 'children',
+      react: '<Field>',
       html: 'Direct child elements',
-      detail: 'Compose a label, a form control and optional helper text inside the field.',
-    },
-    {
-      react: 'htmlFor, id',
-      html: 'for, id',
-      detail:
-        'Connect the label to the control with a matching ID. Generate a unique ID for repeated fields.',
-    },
-    {
-      react: 'data-part',
-      html: 'data-part="hint" or "error"',
-      detail:
-        'Styles supporting text. Give it an ID and point the control’s aria-describedby to that ID.',
+      detail: 'The same frame without the wiring, for a label row or controls of your own.',
     },
   ],
   textarea: [
@@ -499,6 +565,18 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Import notify from core. Up to three messages stack, and the returned function dismisses this one.',
     },
     {
+      react: 'const toast = notify(…); toast.update(text, options)',
+      html: 'toast.update(text, options)',
+      detail:
+        'Change a message in place. It appears again if it was already dismissed. Pass loading: true for a spinner.',
+    },
+    {
+      react: 'notify.promise(ref.current, promise, texts)',
+      html: 'notify.promise(region, promise, texts)',
+      detail:
+        'Show texts.loading until the promise settles, then texts.success or texts.error in the same place. Each outcome is a string, an object with message and options, or a function of the result. Returns the same promise.',
+    },
+    {
       react: '{ action, dismissible, closeLabel }',
       html: '{ action, dismissible, closeLabel }',
       detail:
@@ -528,10 +606,9 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'A caption inside the table supplies a visible name for the dataset.',
     },
     {
-      react: 'data-ui="table-scroll"',
-      html: 'data-ui="table-scroll"',
-      detail:
-        'Wrap a wide table in a div with this attribute to allow horizontal scrolling within its container.',
+      react: '<TableScroll>',
+      html: 'div[data-ui="table-scroll"]',
+      detail: 'Wrap a wide table to let it scroll sideways inside its own container.',
     },
     {
       react: 'hover',
@@ -562,7 +639,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Choose solid or dashed. Both styles work horizontally and vertically.',
     },
     {
-      react: 'aria-orientation',
+      react: 'orientation',
       html: 'aria-orientation="vertical"',
       detail: 'Render a vertical divider between related inline items.',
     },

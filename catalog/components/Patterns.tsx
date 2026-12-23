@@ -9,6 +9,7 @@ import {
   FilterBar,
   Icon,
   Input,
+  PasswordInput,
   Profile,
   Select,
   Switch,
@@ -129,7 +130,7 @@ const tones: Record<string, BadgeVariant> = {
 };
 const stories = [
   ['Working the black sand', 'Pico', 'Field notes', 'Published', '24 Nov'],
-  ['Tide tables from the harbour', 'Faial', 'Dispatches', 'Draft', '24 Nov'],
+  ['Tide tables from the harbor', 'Faial', 'Dispatches', 'Draft', '24 Nov'],
   ['Seven months in the cheese cellar', 'São Jorge', 'Food', 'In review', '22 Nov'],
   ['The whaling boats race again', 'Pico', 'Culture', 'Scheduled', '21 Nov'],
 ];
@@ -245,7 +246,7 @@ function PhotoForm() {
     const input = form.current!.querySelector<HTMLInputElement>('input[type="file"]')!;
     const files = new DataTransfer();
     for (const [name, bytes] of [
-      ['harbour-morning.webp', 148_300],
+      ['harbor-morning.webp', 148_300],
       ['tide-gauge.webp', 96_700],
     ] as const)
       files.items.add(new File([new Uint8Array(bytes)], name, { type: 'image/webp' }));
@@ -320,15 +321,7 @@ function SignIn() {
       </Field>
       <Field>
         <label htmlFor={id + '-password'}>Password</label>
-        <Input
-          id={id + '-password'}
-          name="password"
-          type="password"
-          autoComplete="off"
-          required
-          minLength={8}
-        />
-        <small>At least 8 characters.</small>
+        <PasswordInput id={id + '-password'} name="password" autoComplete="off" required />
       </Field>
       <footer>
         <Button type="submit">{sent ? 'Signed in' : 'Sign in'}</Button>

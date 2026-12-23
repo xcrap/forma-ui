@@ -1,0 +1,19 @@
+<div data-ui="field">
+  <label for="page-budget">Page budget</label>
+  <div data-ui="input-group">
+    <input
+      id="page-budget"
+      name="pages"
+      type="number"
+      min="4"
+      max="24"
+      value="32"
+      aria-invalid="true"
+      aria-describedby="page-budget-hint page-budget-error"
+      data-ui="input"
+    />
+    <span data-part="addon">pages</span>
+  </div>
+  <small data-part="hint" id="page-budget-hint">A feature runs from 4 to 24 pages.</small>
+  <small data-part="error" id="page-budget-error">Enter 24 pages or fewer.</small>
+</div>

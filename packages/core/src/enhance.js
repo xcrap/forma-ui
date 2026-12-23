@@ -11,12 +11,22 @@ function selectorFor(behaviors) {
   return selector;
 }
 
+// One component that cannot start is reported and stays plain HTML. The others still mount.
+function start(mount, element) {
+  try {
+    return mount(element);
+  } catch (error) {
+    reportError(error);
+    return () => {};
+  }
+}
+
 function acquire(element, mount) {
   let instances = mounted.get(element);
   if (!instances) mounted.set(element, (instances = new Map()));
   let instance = instances.get(mount);
   if (!instance) {
-    instance = { users: 0, dispose: mount(element) };
+    instance = { users: 0, dispose: start(mount, element) };
     instances.set(mount, instance);
   }
   instance.users++;

@@ -177,6 +177,10 @@
     min-block-size: calc(var(--ui-control-height) - 2px);
     box-shadow: none;
   }
+  :where([data-ui='field'])
+    [data-part='prefix']:has(> input:is([aria-invalid='true'], :user-invalid)) {
+    border-color: var(--ui-danger);
+  }
   :where([data-ui='field']) [data-part='prefix']:focus-within {
     border-color: var(--ui-focus);
     outline: 1px solid var(--ui-focus);
@@ -188,30 +192,16 @@
     box-shadow: none;
   }
   :where([data-ui='avatar'])[data-tone='ochre'] {
-    color: #704521;
-    background: #f4ddba;
+    color: light-dark(#704521, #f0cf9f);
+    background: light-dark(#f4ddba, #4a3319);
   }
   :where([data-ui='avatar'])[data-tone='sage'] {
-    color: #34553b;
-    background: #d9e6cf;
+    color: light-dark(#34553b, #bfdcb4);
+    background: light-dark(#d9e6cf, #2b3f2b);
   }
   :where([data-ui='avatar'])[data-tone='iris'] {
-    color: #50426f;
-    background: #e4dcf0;
-  }
-  @supports (color: light-dark(#000, #fff)) {
-    :where([data-ui='avatar'])[data-tone='ochre'] {
-      color: light-dark(#704521, #f0cf9f);
-      background: light-dark(#f4ddba, #4a3319);
-    }
-    :where([data-ui='avatar'])[data-tone='sage'] {
-      color: light-dark(#34553b, #bfdcb4);
-      background: light-dark(#d9e6cf, #2b3f2b);
-    }
-    :where([data-ui='avatar'])[data-tone='iris'] {
-      color: light-dark(#50426f, #d6c9ef);
-      background: light-dark(#e4dcf0, #3b3253);
-    }
+    color: light-dark(#50426f, #d6c9ef);
+    background: light-dark(#e4dcf0, #3b3253);
   }
   :where([data-ui='cluster']) > a:not([data-ui]),
   :where([data-part='footer']) > a {

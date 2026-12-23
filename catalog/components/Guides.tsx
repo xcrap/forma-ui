@@ -40,8 +40,15 @@ function declarations(selector: string) {
 }
 const base = declarations(':root {');
 const derived = declarations(':where(:root, [data-theme], [data-ui]) {');
-const light = declarations("[data-theme='light'] {");
-const dark = declarations("[data-theme='dark'] {");
+/** Both modes share one block, where each value reads var(--_light, …) var(--_dark, …). */
+const modes = Object.entries(declarations("[data-theme='system'] {\n    --ui-")).map(
+  ([name, value]) => {
+    const pair = value.match(/^var\(\s*--_light, (.+?)\s*\)\s*var\(\s*--_dark, (.+?)\s*\)$/);
+    return [name, pair?.[1] ?? value, pair?.[2] ?? value];
+  },
+);
+const light = Object.fromEntries(modes.map(([name, value]) => [name, value]));
+const dark = Object.fromEntries(modes.map(([name, , value]) => [name, value]));
 
 const variable = (name: string) => '--ui-' + name;
 const reference = (name: string) => 'var(--ui-' + name + ')';
@@ -101,6 +108,11 @@ const colors: [group: string, text: string, tokens: [label: string, name: string
         [label + ' solid', tone + '-solid'],
       ];
     }),
+  ],
+  [
+    'Charts',
+    'Up to four series, in this order. Each clears 3:1 on the surface, and they carry no status.',
+    [1, 2, 3, 4].map((series) => ['Series ' + series, 'chart-series-' + series]),
   ],
 ];
 
@@ -485,7 +497,7 @@ function Motion() {
   return (
     <Section
       id="motion"
-      text="All durations derive from --ui-motion-duration. It becomes 0s when the reader prefers reduced motion."
+      text="All durations derive from --ui-motion-duration. It becomes 0s when the reader prefers reduced motion, and only short fades stay."
     >
       <Group name="Easing" text="Played five times slower than in the interface.">
         <div className="motion">
@@ -542,20 +554,42 @@ const referenceRows = [
   ['radius', 'Corner of controls. Every other radius derives from it.'],
   ['space-unit', 'One step of padding and gaps.'],
   ['control-height', 'Height of buttons, inputs and selects.'],
+  ['control-xs', 'Smallest rows, such as pills and chart details.'],
+  ['leading-none', 'Line height of a single line, such as an avatar’s initials.'],
+  ['leading-tight', 'Line height of titles.'],
+  ['leading-snug', 'Line height of controls and short text.'],
+  ['leading-relaxed', 'Line height of long text.'],
+  ['tracking-md', 'Letter spacing of card titles and long text.'],
+  ['tracking-lg', 'Letter spacing of section headings.'],
+  ['tracking-xl', 'Letter spacing of figures and dialog titles.'],
+  ['tracking-2xl', 'Letter spacing of page titles.'],
+  ['tracking-3xl', 'Letter spacing of page titles on wide screens.'],
   ['motion-duration', 'Length of a state change. Set it to 0s to switch motion off.'],
+  ['duration-fade', 'Opacity of things that appear. Reduced motion keeps a 0.1s fade.'],
   ['accent-hover', 'Hover fill of primary controls.'],
   ['accent-line', 'Outline around an accent-soft fill.'],
+  ['on-danger', 'Text on a fill of the danger color itself.'],
+  ['on-danger-solid', 'Text on danger-solid.'],
+  ['danger-solid-hover', 'Hover fill of dangerous buttons.'],
   ['hover', 'Fill of a quiet control under the pointer.'],
   ['pressed', 'Fill of a quiet control while pressed.'],
-  ['track-bg', 'Unfilled part of progress bars and switches.'],
+  ['track-bg', 'Recessed strip behind segmented controls, tabs and counts.'],
+  ['rail-bg', 'Unfilled part of sliders, meters and progress bars.'],
   ['ring-width', 'Focus ring width.'],
   ['ring-offset', 'Gap between a control and its focus ring.'],
   ['focus-halo', 'Soft ring around a focused field.'],
   ['danger-halo', 'The same ring on an invalid field.'],
   ['scrim', 'Layer behind a dialog.'],
+  ['rim', 'Mixed into the edge of solid buttons.'],
+  ['edge-light', 'Highlight along the top of solid buttons.'],
+  ['edge-dark', 'Shadow under solid buttons and the outline of flags.'],
   ['disabled-opacity', 'Opacity of disabled controls.'],
   ['chevron-size', 'Size of disclosure arrows.'],
   ['chevron-gap', 'Space between a label and its arrow.'],
+  ['chevron-mask', 'Shape of disclosure arrows.'],
+  ['check-mask', 'Shape of check marks.'],
+  ['select-indicator', 'Paired arrows of a select.'],
+  ['z-raised', 'Parts that sit above their neighbors, such as a card being dragged.'],
   ['z-sticky', 'Sticky headers.'],
   ['z-overlay', 'Menus when the top layer is not available.'],
   ['z-toast', 'Toasts.'],
@@ -623,6 +657,23 @@ const layerNote = `<style>
   }
 </style>
 <link rel="stylesheet" href="/forma/styles/index.css">`;
+
+const systemNote = `:root,
+[data-theme='light'],
+[data-theme='system'] {
+  --ui-accent: #17674d;
+  --ui-on-accent: #fff;
+}
+[data-theme='dark'] {
+  --ui-accent: #8bcfad;
+  --ui-on-accent: #123524;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] {
+    --ui-accent: #8bcfad;
+    --ui-on-accent: #123524;
+  }
+}`;
 
 export function Install() {
   return (
@@ -774,13 +825,20 @@ export function Preferences() {
         <h2 id="notes-title">Good to know</h2>
         <h3>Dark mode</h3>
         <p>
-          Set <code>data-theme=&quot;dark&quot;</code> on the <code>html</code> element, or on any
-          part of the page.
+          Set <code>data-theme</code> to <code>dark</code>, <code>light</code> or{' '}
+          <code>system</code> on the <code>html</code> element, or on any part of the page. System
+          follows the reader’s device, and changes with it.
         </p>
+        <p>
+          System has to know your own colors as well. Name it in your light block, and repeat your
+          dark block for it in a media query. <a href="#/tokens?section=css">The theme editor</a>{' '}
+          writes all three for you.
+        </p>
+        <CodeBlock label="theme.css" collapsible={false} source={systemNote} />
         <h3>If your site has a CSS reset</h3>
         <p>
-          Forma lives in cascade layers, and CSS outside a layer always wins over them. Put your
-          reset in a layer that comes first, or it will strip the components.
+          Forma’s styles are in cascade layers. CSS outside a layer overrides them, so put your
+          reset in an earlier layer.
         </p>
         <CodeBlock label="index.html" collapsible={false} source={layerNote} />
       </section>

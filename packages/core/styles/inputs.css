@@ -1,2 +1,990 @@
 @layer ui.components {
+  :is([data-ui='segmented'], [data-ui='rating']) > legend {
+    margin-block-end: var(--ui-space-1-5);
+    padding: 0;
+    color: var(--ui-text);
+    font: var(--ui-weight-medium) var(--ui-type-base) / var(--ui-leading-snug) var(--ui-font);
+    overflow-wrap: anywhere;
+  }
+  :is([data-ui='segmented'], [data-ui='rating']) > legend[data-part='sr-label'],
+  [data-ui='rating'] label > span,
+  [data-ui='password-input'] > [data-part='status'],
+  [data-ui='password-input'] [data-part='state'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /*
+    Segmented control. Native radios in columns of one width. When those do not fit, each column
+    takes the width of its text, and when that does not fit either, the track scrolls.
+  */
+  [data-ui='segmented'] {
+    --control-icon: 1rem;
+    --_height: var(--ui-control-height);
+    --_inset: var(--ui-space-1);
+    --_gap: var(--ui-space-half);
+    --_thumb: var(--ui-raised);
+    --_thumb-shadow: var(--ui-shadow-raised);
+    position: relative;
+    /* This column asks for no width of its own, so a long track cannot widen the page. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--ui-muted);
+    font: var(--ui-weight-medium) var(--ui-type-base) / 1.25rem var(--ui-font);
+  }
+  [data-ui='segmented'][data-size='sm'] {
+    --control-icon: 0.875rem;
+    --_height: var(--ui-control-sm);
+    --_inset: calc(var(--ui-space-unit) * 0.75);
+    font-size: var(--ui-type-sm);
+    line-height: 1.125rem;
+  }
+  [data-ui='segmented'][data-size='lg'] {
+    --control-icon: 1.125rem;
+    --_height: var(--ui-control-lg);
+    font-size: var(--ui-type-md);
+    line-height: 1.5rem;
+  }
+  [data-ui='segmented'][data-full-width] {
+    inline-size: 100%;
+  }
+  [data-ui='segmented'] > [data-part='track'] {
+    position: relative;
+    isolation: isolate;
+    box-sizing: border-box;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(max-content, 1fr);
+    gap: var(--_gap);
+    min-block-size: var(--_height);
+    padding: var(--_inset);
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    border-radius: var(--ui-radius);
+    background: var(--ui-track-bg);
+  }
+  [data-ui='segmented'] > [data-part='track']::before,
+  [data-ui='segmented'] label {
+    border-radius: max(0px, calc(var(--ui-radius) - var(--_inset)));
+  }
+  [data-ui='segmented'] label:has(:checked) {
+    background: var(--_thumb);
+    box-shadow: var(--_thumb-shadow);
+  }
+  /*
+    One thumb travels between the options, whatever their widths, where the browser can anchor it.
+    Safari animates neither logical sides here, nor a thumb that exists only while :has(:checked).
+  */
+  @supports (anchor-name: --a) and (left: anchor(left)) {
+    [data-ui='segmented'] label:has(:checked) {
+      anchor-name: --ui-segment;
+      background: none;
+      box-shadow: none;
+    }
+    [data-ui='segmented'] > [data-part='track']::before {
+      content: '';
+      position: absolute;
+      position-anchor: --ui-segment;
+      inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+      background: var(--_thumb);
+      box-shadow: var(--_thumb-shadow);
+    }
+    [data-ui='segmented'] > [data-part='track']:not(:has(:checked))::before {
+      display: none;
+    }
+    /* It glides for a pointer only. Arrow keys repeat, and a new layout is not a choice. */
+    [data-ui='segmented'] > [data-part='track']:hover:not(:has(:focus-visible))::before {
+      transition:
+        left var(--ui-motion-duration) var(--ui-ease),
+        right var(--ui-motion-duration) var(--ui-ease);
+    }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-ui='segmented'] > [data-part='track']:hover:not(:has(:focus-visible)) {
+      scroll-behavior: smooth;
+    }
+  }
+  [data-ui='segmented'] label {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-space-2);
+    padding-inline: var(--ui-space-3);
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: color var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='segmented'][data-size='sm'] label {
+    gap: var(--ui-space-1-5);
+    padding-inline: calc(var(--ui-space-unit) * 2.5);
+  }
+  [data-ui='segmented'][data-size='lg'] label {
+    padding-inline: var(--ui-space-4);
+  }
+  [data-ui='segmented'][data-icon-only] label {
+    min-inline-size: var(--_height);
+    padding-inline: 0;
+  }
+  [data-ui='segmented'] label:has(:checked) {
+    color: var(--ui-text);
+  }
+  @media (hover: hover) {
+    [data-ui='segmented'] label:has(:enabled):hover {
+      color: var(--ui-text);
+    }
+  }
+  /* The radio covers its segment and the track around it, so no pixel in the control is dead. */
+  [data-ui='segmented'] input {
+    appearance: none;
+    position: absolute;
+    inset: calc(var(--_inset) * -1) calc(var(--_gap) * -0.5);
+    margin: 0;
+    border-radius: inherit;
+    outline: 0;
+    cursor: inherit;
+  }
+  [data-ui='segmented'] label:first-child > input {
+    inset-inline-start: calc(var(--_inset) * -1);
+  }
+  [data-ui='segmented'] label:last-child > input {
+    inset-inline-end: calc(var(--_inset) * -1);
+  }
+  [data-ui='segmented'] label:has(:focus-visible) {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: 0;
+    scroll-snap-align: center;
+  }
+  [data-ui='segmented']:is([aria-invalid='true'], :has(:is([aria-invalid='true'], :user-invalid)))
+    > [data-part='track'] {
+    outline: 1px solid var(--ui-danger);
+    outline-offset: -1px;
+  }
+  [data-ui='segmented']:disabled > [data-part='track'],
+  [data-ui='segmented']:enabled label:has(:disabled) {
+    opacity: var(--ui-disabled-opacity);
+  }
+  [data-ui='segmented'] label:has(:disabled) {
+    cursor: not-allowed;
+  }
+
+  /*
+    Fields with buttons of their own. The shell draws the field exactly as Input does and the
+    native input inside drops its frame.
+  */
+  :is([data-ui='number-input'], [data-ui='password-input']) {
+    --control-icon: 1rem;
+    --_height: var(--ui-control-height);
+    --_text: var(--ui-type-base);
+    --_line: 1.25rem;
+    min-inline-size: 0;
+  }
+  :is([data-ui='number-input'], [data-ui='password-input'])[data-size='sm'] {
+    --control-icon: 0.875rem;
+    --_height: var(--ui-control-sm);
+    --_text: var(--ui-type-sm);
+    --_line: 1.125rem;
+  }
+  :is([data-ui='number-input'], [data-ui='password-input'])[data-size='lg'] {
+    --control-icon: 1.125rem;
+    --_height: var(--ui-control-lg);
+    --_text: var(--ui-type-md);
+    --_line: 1.5rem;
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']) {
+    box-sizing: border-box;
+    display: flex;
+    align-items: stretch;
+    min-block-size: var(--_height);
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-field);
+    box-shadow: var(--ui-shadow-field);
+    color: var(--ui-muted);
+    font: var(--ui-weight-regular) var(--_text) / var(--_line) var(--ui-font);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease),
+      box-shadow var(--ui-duration-fast) var(--ui-ease);
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']) > input {
+    box-sizing: border-box;
+    flex: 1 1 auto;
+    /* What the field asks for where nothing stretches it. */
+    inline-size: 10rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0 var(--ui-space-3);
+    border: 0;
+    border-radius: calc(var(--ui-radius) - 1px);
+    outline: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--ui-text);
+    font: inherit;
+    text-overflow: ellipsis;
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control'])
+    > input::placeholder {
+    color: var(--ui-faint);
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):not(
+        :has(
+          > input:is(:focus-visible, :disabled, [readonly], [aria-invalid='true'], :user-invalid)
+        )
+      ):hover {
+      border-color: var(--ui-control-edge);
+    }
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):has(
+    > input[readonly]
+  ) {
+    background: var(--ui-inset);
+    box-shadow: none;
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):has(
+    > input:focus-visible
+  ) {
+    border-color: var(--ui-focus);
+    outline: 1px solid var(--ui-focus);
+    outline-offset: -1px;
+    box-shadow: var(--ui-focus-halo);
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):has(
+    > input:is([aria-invalid='true'], :user-invalid)
+  ) {
+    border-color: var(--ui-danger);
+    outline-color: var(--ui-danger);
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):has(
+    > input:is([aria-invalid='true'], :user-invalid):focus-visible
+  ) {
+    box-shadow: var(--ui-danger-halo);
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):has(
+    > input:disabled
+  ) {
+    opacity: var(--ui-disabled-opacity);
+    cursor: not-allowed;
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']) > :disabled {
+    cursor: not-allowed;
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']) > button {
+    box-sizing: border-box;
+    flex: none;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease),
+      color var(--ui-duration-fast) var(--ui-ease);
+  }
+  :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control'])
+    > button:focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: 0;
+  }
+  /* The buttons need their script. Until it runs they hold their place, and without it they go. */
+  [data-ui='number-input']:not([data-enhanced]) > button,
+  [data-ui='password-input']:not([data-enhanced]) > [data-part='control'] > button,
+  [data-ui='password-input']:not([data-enhanced]) > meter {
+    visibility: hidden;
+  }
+  @media (scripting: none) {
+    :where([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']) > button,
+    [data-ui='password-input']:not([data-enhanced]) > meter {
+      display: none;
+    }
+  }
+
+  /* Number input */
+  [data-ui='number-input'] > input {
+    inline-size: 5rem;
+    font-variant-numeric: tabular-nums;
+  }
+  @media not (scripting: none) {
+    [data-ui='number-input'] > input {
+      appearance: textfield;
+    }
+    /* Only `display: none` also stops Chrome from stepping a focused field with the wheel. */
+    [data-ui='number-input'] > input::-webkit-inner-spin-button {
+      display: none;
+    }
+  }
+  [data-ui='number-input'] > [data-part='addon'] {
+    flex: none;
+    align-self: center;
+    cursor: text;
+  }
+  [data-ui='number-input'] > [data-part='addon']:has(+ input) {
+    margin-inline: var(--ui-space-3) calc(var(--ui-space-1) * -1);
+  }
+  [data-ui='number-input'] > input + [data-part='addon'] {
+    margin-inline-end: var(--ui-space-3);
+  }
+  [data-ui='number-input'] > button {
+    --_corner: calc(var(--ui-radius) - 1px);
+    inline-size: calc(var(--_height) * 0.9);
+    border-inline-start: 1px solid var(--ui-border);
+  }
+  [data-ui='number-input'] > [data-part='increment'] {
+    border-start-end-radius: var(--_corner);
+    border-end-end-radius: var(--_corner);
+  }
+  [data-ui='number-input'][data-layout='split'] > [data-part='decrement'] {
+    order: -1;
+    border-inline: 0 solid var(--ui-border);
+    border-inline-end-width: 1px;
+    border-start-start-radius: var(--_corner);
+    border-end-start-radius: var(--_corner);
+  }
+  /* Four digits and a caret always fit, however narrow the row and however wide the buttons. */
+  [data-ui='number-input'][data-layout='split'] {
+    min-inline-size: min-content;
+  }
+  [data-ui='number-input'][data-layout='split'] > input {
+    inline-size: max(3.25rem, 4.5ch + 2 * var(--ui-space-1));
+    padding-inline: var(--ui-space-1);
+    text-align: center;
+  }
+  @media (hover: hover) {
+    [data-ui='number-input'] > button:enabled:hover {
+      background: var(--ui-subtle);
+      color: var(--ui-text);
+    }
+  }
+  [data-ui='number-input'] > button:enabled:active {
+    background: color-mix(in srgb, var(--ui-subtle), var(--ui-text) 6%);
+    color: var(--ui-text);
+  }
+  [data-ui='number-input'] > input:enabled ~ button:disabled > * {
+    opacity: var(--ui-disabled-opacity);
+  }
+  /* A value that cannot change needs no buttons. Their space stays, so the text does not move. */
+  [data-ui='number-input'] > input[readonly] ~ button {
+    visibility: hidden;
+  }
+
+  /* Password input */
+  [data-ui='password-input'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--ui-space-2);
+    color: var(--ui-muted);
+    font: var(--ui-type-sm) / var(--ui-leading-snug) var(--ui-font);
+  }
+  [data-ui='password-input'] input::-ms-reveal {
+    display: none;
+  }
+  /* Safari can miss the masking dot in a web font that is split into subsets, and draws boxes. */
+  @supports (font: -apple-system-body) {
+    [data-ui='password-input'] input[type='password']:not(:placeholder-shown) {
+      font-family: system-ui, sans-serif;
+    }
+  }
+  [data-ui='password-input'] input:has(~ button) {
+    padding-inline-end: var(--ui-space-2);
+  }
+  [data-ui='password-input'] [data-part='reveal'] {
+    --_box: calc(var(--_height) * 0.7);
+    align-self: center;
+    inline-size: var(--_box);
+    block-size: var(--_box);
+    margin-inline-end: calc((var(--_height) - var(--_box)) / 2 - 1px);
+    border-radius: var(--ui-radius-xs);
+  }
+  [data-part='reveal'][aria-pressed='true'] > [data-icon='eye'],
+  [data-part='reveal']:not([aria-pressed='true']) > [data-icon='eye-off'] {
+    display: none;
+  }
+  @media (hover: hover) {
+    [data-ui='password-input'] [data-part='reveal']:enabled:hover {
+      background: var(--ui-hover);
+      color: var(--ui-text);
+    }
+  }
+  [data-ui='password-input'] [data-part='reveal']:enabled:active {
+    background: var(--ui-pressed);
+  }
+  [data-ui='password-input'] [data-part='caps-lock'] {
+    align-self: center;
+    flex: none;
+  }
+  [data-ui='password-input'] [data-part='caps-lock'] > :not([hidden]) {
+    display: block;
+    margin-inline-end: var(--ui-space-2);
+    color: var(--ui-warning);
+    font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
+  }
+  /* One segment for each requirement. It stays neutral until everything is met. */
+  [data-ui='password-input'] > meter {
+    --_gap: 0.1875rem;
+    appearance: none;
+    display: block;
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 0.25rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ui-radius-full);
+    background: linear-gradient(currentColor, currentColor) no-repeat left /
+      calc(var(--ui-strength, 0) * 100%) 100%
+      color-mix(in srgb, var(--ui-text) 6%, var(--ui-track-bg));
+    mask: linear-gradient(#000, #000) 0 0 /
+      calc((100% - (var(--ui-strength-steps, 1) - 1) * var(--_gap)) / var(--ui-strength-steps, 1))
+      100% space no-repeat;
+    color: var(--ui-muted);
+    transition:
+      background-size var(--ui-motion-duration) var(--ui-ease),
+      color var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='password-input'] > meter:dir(rtl) {
+    background-position: right;
+  }
+  [data-ui='password-input'] > meter[data-complete] {
+    color: var(--ui-success-solid);
+  }
+  [data-ui='password-input'] > meter::-webkit-meter-inner-element,
+  [data-ui='password-input'] > meter::-webkit-meter-bar {
+    appearance: none;
+    display: none;
+  }
+  [data-ui='password-input'] > meter::-moz-meter-bar {
+    background: none;
+  }
+  [data-ui='password-input'] > [data-part='requirements'] {
+    display: grid;
+    gap: var(--ui-space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  [data-ui='password-input'] > [data-part='requirements'] > li {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--ui-space-2);
+    overflow-wrap: anywhere;
+    transition: color var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='password-input'] > [data-part='requirements'] > li::before,
+  [data-ui='password-input'] > [data-part='requirements'] > li::after {
+    content: '';
+    grid-area: 1 / 1;
+    justify-self: center;
+  }
+  [data-ui='password-input'] > [data-part='requirements'] > li::before {
+    box-sizing: border-box;
+    inline-size: 0.375rem;
+    block-size: 0.375rem;
+    border-radius: 50%;
+    background: var(--ui-control-strong);
+    transition: scale var(--ui-motion-duration) var(--ui-ease);
+  }
+  /* The tick is drawn from its short stroke to its long one, as in a checkbox. */
+  [data-ui='password-input'] > [data-part='requirements'] > li::after {
+    inline-size: 1rem;
+    block-size: 1rem;
+    background: var(--ui-success);
+    mask: var(--ui-check-mask) center / contain no-repeat;
+    clip-path: inset(0 100% 0 0);
+    transition: clip-path var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='password-input'] > [data-part='requirements'] > li[data-met] {
+    color: var(--ui-text);
+  }
+  [data-ui='password-input'] > [data-part='requirements'] > li[data-met]::before {
+    scale: 0;
+  }
+  [data-ui='password-input'] > [data-part='requirements'] > li[data-met]::after {
+    clip-path: inset(0);
+  }
+
+  /*
+    Rating. Radios again: a star is lit when it, or a later one, is chosen or under the pointer.
+  */
+  [data-ui='rating'] {
+    --_star: 1.25rem;
+    --_gap: 0.125rem;
+    --_ink: var(--ui-rating-color, var(--ui-text));
+    --_full: url('./icons/star.svg');
+    --_empty: url('./icons/star-outline.svg');
+  }
+  [data-ui='rating'][data-size='sm'] {
+    --_star: 1rem;
+  }
+  [data-ui='rating'][data-size='lg'] {
+    --_star: 1.75rem;
+  }
+  fieldset[data-ui='rating'] {
+    position: relative;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  [data-ui='rating'] > [data-part='stars'] {
+    --_pad: var(--ui-space-1);
+    display: flex;
+    align-items: center;
+    inline-size: fit-content;
+    margin-inline: calc(var(--_pad) * -1);
+  }
+  [data-ui='rating'] label {
+    position: relative;
+    display: grid;
+    padding: var(--_pad);
+    border-radius: var(--ui-radius-xs);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-ui='rating'] label::before,
+  [data-ui='rating'] label::after {
+    content: '';
+    grid-area: 1 / 1;
+    inline-size: var(--_star);
+    block-size: var(--_star);
+    background: var(--ui-control-strong);
+    mask: var(--_empty) center / contain no-repeat;
+    opacity: calc(1 - var(--_lit, 0));
+    transition:
+      opacity var(--ui-duration-fast) var(--ui-ease),
+      scale var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='rating'] label::after {
+    background: var(--_ink);
+    mask-image: var(--_full);
+    opacity: var(--_lit, 0);
+  }
+  [data-ui='rating'] label:is(:has(:checked), :has(~ label:not([data-part]) > :checked)) {
+    --_lit: 1;
+  }
+  @media (hover: hover) {
+    [data-ui='rating']:enabled > [data-part='stars']:hover > label {
+      --_lit: 0;
+    }
+    [data-ui='rating']:enabled
+      > [data-part='stars']:hover
+      > label:is(:hover, :has(~ label:not([data-part]):hover)) {
+      --_lit: 1;
+    }
+  }
+  [data-ui='rating']:enabled label:active::after {
+    scale: 0.9;
+  }
+  [data-ui='rating'] input {
+    appearance: none;
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    margin: 0;
+    border-radius: inherit;
+    cursor: inherit;
+  }
+  [data-ui='rating'] input:focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: 0;
+  }
+  /*
+    The empty choice is offered once there is something to clear. Its padding, not a gap, keeps it
+    apart from the stars, so the preview does not blink on the way.
+  */
+  [data-ui='rating'] label[data-part='clear'] {
+    padding-inline-start: calc(var(--_pad) + var(--ui-space-1));
+    color: var(--ui-muted);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='rating'] label[data-part='clear']::before {
+    background: currentColor;
+    mask: url('../src/advanced-forms/icons/x.svg') center / 1rem no-repeat;
+    opacity: 1;
+  }
+  [data-ui='rating'] label[data-part='clear']::after {
+    content: none;
+  }
+  [data-ui='rating'] label[data-part='clear'] > input {
+    inset-inline-start: var(--ui-space-1);
+  }
+  [data-ui='rating'] :has(> label:not([data-part]) > :checked) > [data-part='clear'] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  [data-ui='rating'] > * > [data-part='clear']:has(:focus-visible) {
+    opacity: 1;
+  }
+  @media (hover: hover) {
+    [data-ui='rating']:enabled label[data-part='clear']:hover {
+      color: var(--ui-text);
+    }
+  }
+  [data-ui='rating']:is([aria-invalid='true'], :has(:is([aria-invalid='true'], :user-invalid)))
+    label::before {
+    background: var(--ui-danger);
+  }
+  [data-ui='rating']:disabled > [data-part='stars'] {
+    opacity: var(--ui-disabled-opacity);
+  }
+  [data-ui='rating']:disabled label {
+    cursor: not-allowed;
+  }
+
+  /* A score to read, in half steps. The label carries the exact figure. */
+  [data-ui='rating'][role='img'] {
+    --_unlit: calc(100% - var(--_value, 0) * (var(--_star) + var(--_gap)) + var(--_gap) / 2);
+    position: relative;
+    display: inline-block;
+    flex: none;
+    inline-size: calc(var(--_star) * 5 + var(--_gap) * 4);
+    block-size: var(--_star);
+    vertical-align: -0.2em;
+  }
+  [data-ui='rating'][role='img']::before,
+  [data-ui='rating'][role='img']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ui-control-strong);
+    mask: var(--_empty) 0 0 / var(--_star) var(--_star) space no-repeat;
+  }
+  [data-ui='rating'][role='img']::after {
+    background: var(--_ink);
+    mask-image: var(--_full);
+    clip-path: inset(0 var(--_unlit) 0 0);
+  }
+  [data-ui='rating'][role='img']:dir(rtl)::after {
+    clip-path: inset(0 0 0 var(--_unlit));
+  }
+  [data-ui='rating'][data-value='0.5'] {
+    --_value: 0.5;
+  }
+  [data-ui='rating'][data-value='1'] {
+    --_value: 1;
+  }
+  [data-ui='rating'][data-value='1.5'] {
+    --_value: 1.5;
+  }
+  [data-ui='rating'][data-value='2'] {
+    --_value: 2;
+  }
+  [data-ui='rating'][data-value='2.5'] {
+    --_value: 2.5;
+  }
+  [data-ui='rating'][data-value='3'] {
+    --_value: 3;
+  }
+  [data-ui='rating'][data-value='3.5'] {
+    --_value: 3.5;
+  }
+  [data-ui='rating'][data-value='4'] {
+    --_value: 4;
+  }
+  [data-ui='rating'][data-value='4.5'] {
+    --_value: 4.5;
+  }
+  [data-ui='rating'][data-value='5'] {
+    --_value: 5;
+  }
+
+  /*
+    Button group. Neighbors share one line, so each member overlaps the one before it. Dropdowns,
+    popovers, tooltips and dialogs wrap their trigger, so the trigger takes the corners that belong
+    to its wrapper's place. Whatever stands beside the buttons without being seen does not count.
+    `:is(& > *)` comes first so that only members are counted: Chrome would count every element on
+    the page otherwise, and restyle whole subtrees when a node is added.
+  */
+  [data-ui='button-group'] {
+    isolation: isolate;
+    display: inline-flex;
+    flex-shrink: 0;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    vertical-align: middle;
+  }
+  [data-ui='button-group'] > :is([data-ui='dropdown'], [data-ui='popover'], [data-ui='tooltip']),
+  [data-ui='button-group'] > [data-ui='dialog-group']:has(> button) {
+    display: grid;
+  }
+  [data-ui='button-group']:not([data-orientation='vertical']) {
+    /* A long group scrolls. The padding holds the shadows, and the margin gives its room back. */
+    --_room: var(--ui-space-1);
+    max-inline-size: calc(100% + 2 * var(--_room));
+    margin: calc(var(--_room) * -1);
+    padding: var(--_room);
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    > * {
+      flex: none;
+    }
+    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))) {
+      margin-inline-start: -1px;
+      &,
+      > :is([popovertarget], [interestfor], [data-dialog-open]) {
+        border-start-start-radius: 0;
+        border-end-start-radius: 0;
+      }
+      /* Solid neighbors of one color would run together, so their shared line turns light. */
+      &[data-ui='button']:is(
+          :not([data-variant]),
+          [data-variant='primary'],
+          [data-variant='danger']
+        ),
+      > :is([popovertarget], [interestfor], [data-dialog-open])[data-ui='button']:is(
+          :not([data-variant]),
+          [data-variant='primary'],
+          [data-variant='danger']
+        ) {
+        border-inline-start-color: color-mix(in srgb, var(--button-fg) 28%, var(--button-bg));
+      }
+    }
+    :is(& > *):nth-last-child(
+      n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))
+    ) {
+      &,
+      > :is([popovertarget], [interestfor], [data-dialog-open]) {
+        border-start-end-radius: 0;
+        border-end-end-radius: 0;
+      }
+    }
+  }
+  [data-ui='button-group'][data-orientation='vertical'] {
+    flex-direction: column;
+    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))) {
+      margin-block-start: -1px;
+      &,
+      > :is([popovertarget], [interestfor], [data-dialog-open]) {
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+      }
+      &[data-ui='button']:is(
+          :not([data-variant]),
+          [data-variant='primary'],
+          [data-variant='danger']
+        ),
+      > :is([popovertarget], [interestfor], [data-dialog-open])[data-ui='button']:is(
+          :not([data-variant]),
+          [data-variant='primary'],
+          [data-variant='danger']
+        ) {
+        border-block-start-color: color-mix(in srgb, var(--button-fg) 28%, var(--button-bg));
+      }
+    }
+    :is(& > *):nth-last-child(
+      n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))
+    ) {
+      &,
+      > :is([popovertarget], [interestfor], [data-dialog-open]) {
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+    }
+  }
+  /* A solid button's shadow would smudge the neighbor it overlaps, so it only falls down. */
+  [data-ui='button-group']
+    [data-ui='button']:is(:not([data-variant]), [data-variant='primary'], [data-variant='danger']) {
+    --button-shadow: inset 0 1px var(--ui-edge-light), 0 2px 2px -1px var(--ui-edge-dark);
+  }
+  /*
+    A pressed or focused member rises, so its whole outline shows. The wrappers are named because a
+    bare `:has(> :focus-visible)` makes Chrome restyle the whole page whenever focus moves.
+  */
+  [data-ui='button-group']
+    > :is(
+      [aria-pressed='true'],
+      :is([data-ui='tooltip'], [data-ui='popover']):has(> [aria-pressed='true'])
+    ) {
+    z-index: 1;
+  }
+  [data-ui='button-group']
+    > :is(
+      :focus-visible,
+      :is(
+        [data-ui='dropdown'],
+        [data-ui='popover'],
+        [data-ui='tooltip'],
+        [data-ui='dialog-group']
+      ):has(> :focus-visible)
+    ) {
+    z-index: 2;
+    scroll-snap-align: center;
+  }
+  /* Browsers leave a focused member where it is when only a part of it shows. */
+  [data-ui='button-group']:has(:focus-visible),
+  [data-ui='segmented'] > [data-part='track']:has(:focus-visible) {
+    scroll-snap-type: inline mandatory;
+  }
+  [data-ui='button-group'] > :is([data-ui='button'], [data-ui='toggle']),
+  [data-ui='button-group'] > * > :is([popovertarget], [interestfor], [data-dialog-open]) {
+    /* The ring runs inside the member, along its own corners, and never over a neighbor. */
+    &:focus-visible {
+      outline-offset: calc(var(--ui-ring-width) * -1);
+    }
+    /* On a solid color a line in the label's color sets the ring apart. */
+    &[data-ui='button']:is(
+        :not([data-variant]),
+        [data-variant='primary'],
+        [data-variant='danger']
+      ):focus-visible {
+      box-shadow: inset 0 0 0 calc(var(--ui-ring-width) + var(--ui-ring-offset) - 1px)
+        var(--button-fg);
+    }
+    /* The border is also the neighbor's, so only the label fades. */
+    &:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+      --_label: var(--button-fg, var(--ui-muted));
+      opacity: 1;
+      color: color-mix(in srgb, var(--_label) calc(var(--ui-disabled-opacity) * 100%), transparent);
+    }
+    &[aria-pressed='true']:is(:disabled, [aria-disabled='true']) {
+      --_label: var(--ui-accent);
+    }
+    &:is(:enabled, :any-link):not([aria-disabled='true']):active {
+      transform: none;
+    }
+  }
+  /* The menu half of a split button is slimmer than an icon button and opens toward its partner. */
+  [data-ui='button-group'] > [data-ui='dropdown'] > button[popovertarget][data-icon-only] {
+    inline-size: calc(var(--button-box) * 0.85);
+    min-inline-size: 0;
+    padding: 0;
+    > [data-icon='chevron-down'] {
+      transition: rotate var(--ui-motion-duration) var(--ui-ease);
+    }
+    &[aria-expanded='true'] > [data-icon='chevron-down'] {
+      rotate: 180deg;
+    }
+  }
+  @supports (position-area: block-end span-inline-start) {
+    :is([data-ui='button-group'] > [data-ui='dropdown']):nth-last-child(
+        1 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))
+      )
+      > [data-part='panel'] {
+      position-area: block-end span-inline-start;
+      justify-self: end;
+    }
+  }
+
+  @media (prefers-contrast: more) {
+    [data-ui='segmented'] {
+      --_thumb-shadow: inset 0 0 0 1px var(--ui-control-strong);
+    }
+  }
+  @media (pointer: coarse) {
+    [data-ui='segmented']:is(*, [data-size]),
+    :is([data-ui='number-input'], [data-ui='password-input']):is(*, [data-size]) {
+      --_height: max(3rem, var(--ui-control-height));
+    }
+    /* A 16px field keeps mobile browsers from zooming the page on focus. */
+    :is([data-ui='number-input'], [data-ui='password-input']):is(*, [data-size]) {
+      --_text: 1rem;
+    }
+    [data-ui='number-input'] > button {
+      inline-size: var(--_height);
+    }
+    [data-ui='password-input'] [data-part='reveal'] {
+      --_box: calc(var(--_height) - 0.5rem);
+    }
+    [data-ui='button-group'] > [data-ui='toggle']:is(*, [data-size]),
+    [data-ui='button-group'] > [data-ui='tooltip'] > [data-ui='toggle']:is(*, [data-size]) {
+      min-inline-size: max(3rem, var(--ui-control-height));
+      min-block-size: max(3rem, var(--ui-control-height));
+    }
+    fieldset[data-ui='rating'] > [data-part='stars'] {
+      --_pad: max(var(--ui-space-1), calc((2.75rem - var(--_star)) / 2));
+    }
+  }
+  @media (forced-colors: active) {
+    [data-ui='segmented'] > [data-part='track'] {
+      outline: 1px solid ButtonText;
+      outline-offset: -1px;
+    }
+    [data-ui='segmented'] {
+      --_thumb: Highlight;
+      --_thumb-shadow: none;
+    }
+    [data-ui='segmented'] > [data-part='track']::before,
+    [data-ui='segmented'] label:has(:checked) {
+      forced-color-adjust: none;
+    }
+    [data-ui='segmented'] label:has(:checked) {
+      outline-color: CanvasText;
+      color: HighlightText;
+    }
+    [data-ui='segmented']:disabled > [data-part='track'],
+    [data-ui='segmented']:enabled label:has(:disabled) {
+      opacity: 1;
+      color: GrayText;
+    }
+    [data-ui='segmented']:disabled {
+      --_thumb: GrayText;
+    }
+    [data-ui='segmented']:disabled label:has(:checked) {
+      color: Canvas;
+    }
+    /* The red outline is lost here, so an invalid control gets the dashed frame that Input has. */
+    :is([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):has(
+      > input:is([aria-invalid='true'], :user-invalid):not(:focus-visible)
+    ),
+    :is([data-ui='segmented'], [data-ui='rating']):is(
+        [aria-invalid='true'],
+        :has(:is([aria-invalid='true'], :user-invalid))
+      )
+      > :is([data-part='track'], [data-part='stars']) {
+      outline: 2px dashed CanvasText;
+      outline-offset: 2px;
+    }
+    [data-ui='password-input'] > [data-part='requirements'] > li::before,
+    [data-ui='password-input'] > [data-part='requirements'] > li::after,
+    [data-ui='password-input'] > meter,
+    [data-ui='rating'] label::before,
+    [data-ui='rating'] label::after,
+    [data-ui='rating'][role='img']::before,
+    [data-ui='rating'][role='img']::after {
+      forced-color-adjust: none;
+      --ui-control-strong: CanvasText;
+      --ui-success: CanvasText;
+      --ui-success-solid: Highlight;
+      --ui-muted: Highlight;
+      --ui-track-bg: GrayText;
+      --_ink: Highlight;
+    }
+    [data-ui='rating'] label[data-part='clear']::before {
+      background: CanvasText;
+    }
+  }
 }

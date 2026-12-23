@@ -280,7 +280,7 @@ async function probe(root, family, group) {
 }
 
 async function readSample(page, lab, mode, definition, values, family, group, label) {
-  const disclosure = lab.locator('.lab-code');
+  const disclosure = lab.locator('.lab-code').first();
   if (!(await disclosure.evaluate((element) => element.open))) {
     await disclosure.locator('summary').click();
   }
@@ -450,7 +450,7 @@ try {
           }
           await reset.click();
           await expect(reset).toBeDisabled();
-          await expect(lab.locator('pre code')).toHaveText(baseline.source, {
+          await expect(lab.locator('pre code').first()).toHaveText(baseline.source, {
             useInnerText: false,
           });
           await expect

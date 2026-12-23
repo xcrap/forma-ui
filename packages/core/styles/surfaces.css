@@ -1,2 +1,955 @@
 @layer ui.components {
+  /*
+    Alert dialog. The dialog itself, its backdrop and its motion come from [data-ui='dialog'].
+    The wrapper only connects a trigger to it, so it takes no part in the layout around it.
+  */
+  [data-ui='alert-dialog'] {
+    display: contents;
+  }
+  [data-ui='alert-dialog'] > dialog {
+    inline-size: min(26rem, calc(100vw - 2rem));
+    transition:
+      opacity var(--ui-duration-fade) var(--ui-ease),
+      transform var(--ui-duration-fast) var(--ui-ease),
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
+  }
+  [data-ui='alert-dialog'] > dialog[open] {
+    transition-duration:
+      var(--ui-duration-fade), var(--ui-motion-duration), var(--ui-duration-fade),
+      var(--ui-duration-fade);
+  }
+  [data-ui='alert-dialog'] > dialog::backdrop {
+    transition:
+      background-color var(--ui-duration-fade),
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
+  }
+  [data-ui='alert-dialog'] > dialog > [data-part='icon'] {
+    --control-icon: 1.125rem;
+    display: grid;
+    place-items: center;
+    inline-size: 2.25rem;
+    block-size: 2.25rem;
+    margin-block-end: var(--ui-space-4);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-inset);
+    color: var(--ui-muted);
+  }
+  [data-ui='alert-dialog'] > [data-tone='danger'] > [data-part='icon'] {
+    border-color: var(--ui-danger-line);
+    background: var(--ui-danger-soft);
+    color: var(--ui-danger);
+  }
+  [data-ui='alert-dialog'] > dialog > h1 {
+    margin: 0 0 var(--ui-space-1-5);
+    font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.35 var(--ui-font);
+    letter-spacing: var(--ui-tracking-lg);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  [data-ui='alert-dialog'] > dialog > [data-part='description'] {
+    margin: 0;
+  }
+  [data-ui='alert-dialog'] > dialog > [data-ui='field'] {
+    margin-block-start: var(--ui-space-5);
+  }
+  /* The phrase stands out from the instruction around it. */
+  [data-ui='alert-dialog'] > dialog > [data-ui='field'] label {
+    color: var(--ui-muted);
+    font-weight: var(--ui-weight-regular);
+    overflow-wrap: anywhere;
+  }
+  [data-ui='alert-dialog'] > dialog > [data-ui='field'] label strong {
+    color: var(--ui-text);
+  }
+  [data-ui='alert-dialog'] > dialog > [data-part='error']:not([hidden]) {
+    margin: var(--ui-space-4) 0 0;
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 1px solid var(--ui-danger-line);
+    border-radius: var(--ui-radius);
+    background: var(--ui-danger-soft);
+    color: var(--ui-danger);
+    font-size: var(--ui-type-sm);
+    line-height: var(--ui-leading-snug);
+  }
+  @media (max-width: 30rem) {
+    [data-ui='alert-dialog'] > dialog > [data-part='footer'] > [data-ui='button'] {
+      flex: 1 1 8rem;
+    }
+  }
+
+  /*
+    Hover card. It opens inside running text, so everything a paragraph or a heading passes on is
+    set again here. The motion is the one that menus and popovers share.
+  */
+  [data-ui='hover-card'] > a:not([data-ui]) {
+    color: var(--ui-accent);
+    font-weight: var(--ui-weight-medium);
+    text-decoration-color: var(--ui-control-edge);
+    text-underline-offset: 0.2em;
+  }
+  @media (hover: hover) {
+    [data-ui='hover-card'] > a:not([data-ui]):hover {
+      text-decoration-color: currentColor;
+    }
+  }
+  [data-ui='hover-card'] > [data-part='surface'] {
+    position: fixed;
+    inset: auto;
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: min(20rem, calc(100vw - 1rem));
+    /* Set here and not in the open state, or the card would shrink while it fades out. */
+    gap: var(--ui-space-3);
+    margin: 0;
+    padding: var(--ui-space-4);
+    overflow: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    box-shadow: var(--ui-shadow);
+    background: var(--ui-overlay);
+    color: var(--ui-text);
+    font: var(--ui-weight-regular) var(--ui-type-base) / 1.5 var(--ui-font);
+    letter-spacing: normal;
+    text-align: start;
+    text-transform: none;
+    white-space: normal;
+    opacity: 0;
+    transform: scale(0.97);
+    transform-origin: var(--ui-overlay-origin, top left);
+    transition:
+      opacity var(--ui-duration-fade) var(--ui-ease),
+      transform var(--ui-duration-fast) var(--ui-ease),
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
+  }
+  [data-ui='hover-card'] > [data-part='surface']:where(:popover-open, [data-open]) {
+    z-index: var(--ui-z-overlay);
+    display: grid;
+    opacity: 1;
+    transform: none;
+    transition-duration:
+      var(--ui-duration-fade), var(--ui-motion-duration), var(--ui-duration-fade),
+      var(--ui-duration-fade);
+  }
+  @starting-style {
+    [data-ui='hover-card'] > [data-part='surface']:popover-open {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+  }
+  @supports not selector(:popover-open) {
+    [data-ui='hover-card'] > [data-part='surface']:not([data-open]) {
+      display: none;
+    }
+  }
+  /* Phrasing elements keep the card valid inside a paragraph, so they are laid out as blocks. */
+  [data-ui='hover-card']
+    > [data-part='surface']
+    > :is([data-part='title'], [data-part='description']) {
+    display: block;
+    margin: 0;
+  }
+  [data-ui='hover-card'] > [data-part='surface'] > [data-part='title'] + [data-part='description'] {
+    margin-block-start: calc(var(--ui-space-2) * -1);
+  }
+  [data-ui='hover-card'] > [data-part='surface'] > [data-part='cover'] {
+    display: block;
+    inline-size: calc(100% + var(--ui-space-4) * 2);
+    max-inline-size: none;
+    block-size: auto;
+    aspect-ratio: 2;
+    margin: calc(var(--ui-space-4) * -1) calc(var(--ui-space-4) * -1) 0;
+    object-fit: cover;
+  }
+  [data-ui='hover-card'] > [data-part='surface'] > [data-part='meta'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-1) var(--ui-space-4);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+  }
+  [data-ui='hover-card'] > [data-part='surface'] > [data-part='meta'] strong {
+    color: var(--ui-text);
+    font-family: var(--ui-font-numeric);
+    font-weight: var(--ui-weight-medium);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /*
+    Banner. The root collapses around the strip, so the page below moves up with it. Only a strip
+    that comes back later slides in: one that is there from the start never moves the page.
+  */
+  [data-ui='banner'] {
+    --banner-ink: var(--ui-text);
+    --banner-fill: var(--ui-subtle);
+    --banner-line: var(--ui-border);
+    container-type: inline-size;
+    /* A size container is empty to its parent, so it would collapse in a flex row. */
+    inline-size: 100%;
+    color: var(--banner-ink);
+    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    transition:
+      grid-template-rows var(--ui-motion-duration) var(--ui-ease),
+      opacity var(--ui-duration-fade) var(--ui-ease),
+      display max(var(--ui-motion-duration), var(--ui-duration-fade)) allow-discrete;
+  }
+  [data-ui='banner']:not([hidden]) {
+    display: grid;
+    grid-template-rows: 1fr;
+  }
+  [data-ui='banner'][hidden] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+  @starting-style {
+    [data-ui='banner'][data-ready]:not([hidden]) {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+  }
+  [data-ui='banner'][data-tone='info'] {
+    --banner-ink: var(--ui-info);
+    --banner-fill: var(--ui-info-soft);
+    --banner-line: var(--ui-info-line);
+  }
+  [data-ui='banner'][data-tone='success'] {
+    --banner-ink: var(--ui-success);
+    --banner-fill: var(--ui-success-soft);
+    --banner-line: var(--ui-success-line);
+  }
+  [data-ui='banner'][data-tone='warning'] {
+    --banner-ink: var(--ui-warning);
+    --banner-fill: var(--ui-warning-soft);
+    --banner-line: var(--ui-warning-line);
+  }
+  [data-ui='banner'][data-tone='danger'] {
+    --banner-ink: var(--ui-danger);
+    --banner-fill: var(--ui-danger-soft);
+    --banner-line: var(--ui-danger-line);
+  }
+  [data-ui='banner'] > [data-part='strip'] {
+    --control-icon: 1rem;
+    display: grid;
+    grid-template-columns: 1fr auto auto auto 1fr;
+    align-items: center;
+    min-block-size: 0;
+    overflow: hidden;
+    padding-inline: var(--ui-space-3);
+    background: var(--banner-fill);
+    box-shadow: inset 0 -1px var(--banner-line);
+  }
+  [data-ui='banner'] > [data-part='strip']::before {
+    content: '';
+  }
+  [data-ui='banner'] [data-part='icon'] {
+    display: inline-flex;
+    grid-column: 2;
+    margin-inline-end: var(--ui-space-2);
+  }
+  [data-ui='banner'] [data-part='message'] {
+    grid-column: 3;
+    margin: 0;
+    padding-block: calc(var(--ui-space-unit) * 2.5);
+    color: var(--ui-text);
+    text-wrap: pretty;
+    overflow-wrap: anywhere;
+  }
+  [data-ui='banner'] [data-part='message'] strong {
+    font-weight: var(--ui-weight-semibold);
+  }
+  [data-ui='banner'] [data-part='action'] {
+    grid-column: 4;
+    margin-inline-start: var(--ui-space-3);
+    white-space: nowrap;
+  }
+  [data-ui='banner'] a:not([data-ui]) {
+    color: inherit;
+    font-weight: var(--ui-weight-medium);
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 0.2em;
+  }
+  @media (hover: hover) {
+    [data-ui='banner'] a:not([data-ui]):hover {
+      text-decoration-color: currentColor;
+    }
+  }
+  [data-ui='banner'] [data-part='dismiss'] {
+    position: relative;
+    grid-column: 5;
+    justify-self: end;
+    margin-inline-start: var(--ui-space-2);
+    display: grid;
+    place-items: center;
+    inline-size: var(--ui-control-xs);
+    block-size: var(--ui-control-xs);
+    padding: 0;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: transparent;
+    color: var(--ui-muted);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='banner'] [data-part='dismiss']::after {
+    content: '';
+    position: absolute;
+    inset: -0.5rem;
+  }
+  @media (hover: hover) {
+    [data-ui='banner'] [data-part='dismiss']:hover {
+      background: var(--ui-hover);
+      color: var(--ui-text);
+    }
+  }
+  [data-ui='banner'] [data-part='dismiss']:active {
+    background: var(--ui-pressed);
+  }
+  [data-ui='banner'] :is(a, button):not([data-ui]):focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: 1px;
+    border-radius: var(--ui-radius-xs);
+  }
+  /* The ink of a tone becomes the fill, and the surface color the ink. Both pairs are AA. */
+  [data-ui='banner'][data-appearance='solid'] {
+    --ui-focus: currentColor;
+    --banner-fill: var(--banner-ink);
+    color: var(--ui-surface);
+  }
+  [data-ui='banner'][data-appearance='solid'] > [data-part='strip'] {
+    box-shadow: none;
+  }
+  [data-ui='banner'][data-appearance='solid']
+    > [data-part='strip']
+    > :is([data-part='message'], [data-part='dismiss']) {
+    color: inherit;
+  }
+  [data-ui='banner'][data-appearance='solid'] [data-part='dismiss']:is(:hover, :active) {
+    background: color-mix(in srgb, currentColor 18%, transparent);
+  }
+  /* Nothing can dismiss it without scripts, so the button does not pretend to. */
+  @media (scripting: none) {
+    [data-ui='banner'] [data-part='dismiss'] {
+      display: none;
+    }
+  }
+  /* On a phone the text starts at the edge and the action moves under it. */
+  @container (max-width: 40rem) {
+    [data-ui='banner'] > [data-part='strip'] {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: start;
+      padding-inline: var(--ui-space-4);
+    }
+    [data-ui='banner'] > [data-part='strip']::before {
+      content: none;
+    }
+    [data-ui='banner'] [data-part='icon'] {
+      grid-column: 1;
+      block-size: 1.25rem;
+      align-items: center;
+      margin-block-start: calc(var(--ui-space-unit) * 2.5);
+    }
+    [data-ui='banner'] [data-part='message'] {
+      grid-column: 2;
+    }
+    [data-ui='banner'] [data-part='action'] {
+      grid-area: 2 / 2;
+      margin: calc(var(--ui-space-1-5) * -1) 0 calc(var(--ui-space-unit) * 2.5);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    [data-ui='banner'] [data-part='dismiss'] {
+      grid-column: 3;
+      margin-block-start: var(--ui-space-1-5);
+      margin-inline-end: calc(var(--ui-space-1-5) * -1);
+    }
+  }
+
+  /* A button on a touch screen stays as low as the strip, and takes the taps around it as well. */
+  @media (pointer: coarse) {
+    [data-ui='banner'] [data-part='action'] > [data-ui='button'] {
+      position: relative;
+      min-block-size: 2.25rem;
+      margin-block: 0.375rem;
+      padding-block: 0;
+      font-size: var(--ui-type-base);
+    }
+    [data-ui='banner'] [data-part='action'] > [data-ui='button']::after {
+      content: '';
+      position: absolute;
+      inset: calc(-0.375rem - 1px) -1px;
+    }
+  }
+
+  /*
+    Empty state. The picture is a small stack of pages that borrows the paper and the lines of the
+    theme, with a sign for the reason. Every length is in em, so a size only sets one font size.
+  */
+  [data-ui='empty-state'] {
+    display: grid;
+    justify-items: center;
+    padding: var(--ui-space-8) var(--ui-space-5);
+    color: var(--ui-text);
+    font: var(--ui-type-base) / 1.5 var(--ui-font);
+    text-align: center;
+  }
+  [data-ui='empty-state'][data-surface='dashed'] {
+    border: 1px dashed var(--ui-control-border);
+    border-radius: var(--ui-radius-lg);
+  }
+  [data-ui='empty-state'] > [data-part='illustration'] {
+    margin-block-end: var(--ui-space-5);
+    font-size: 1rem;
+    line-height: 1;
+  }
+  [data-ui='empty-state'] > [data-part='title'] {
+    margin: 0;
+    font: var(--ui-weight-semibold) var(--ui-type-md) / 1.4 var(--ui-font);
+    letter-spacing: var(--ui-tracking-md);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  [data-ui='empty-state'] > [data-part='description'] {
+    max-inline-size: 22rem;
+    margin: var(--ui-space-1) 0 0;
+    color: var(--ui-muted);
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
+  [data-ui='empty-state'] > [data-part='actions'] {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--ui-space-2);
+    margin-block-start: var(--ui-space-5);
+  }
+  [data-ui='empty-state'] a:not([data-ui]) {
+    color: var(--ui-accent);
+    font-weight: var(--ui-weight-medium);
+    text-decoration-color: var(--ui-control-edge);
+    text-underline-offset: 0.2em;
+  }
+  [data-ui='empty-state'][data-size='sm'] {
+    padding: var(--ui-space-6) var(--ui-space-4);
+  }
+  [data-ui='empty-state'][data-size='sm'] > [data-part='illustration'] {
+    margin-block-end: var(--ui-space-3);
+    font-size: 0.6875rem;
+  }
+  [data-ui='empty-state'][data-size='sm'] > [data-part='title'] {
+    font-size: var(--ui-type-base);
+    letter-spacing: normal;
+  }
+  [data-ui='empty-state'][data-size='sm'] > [data-part='description'] {
+    margin-block-start: var(--ui-space-half);
+    font-size: var(--ui-type-sm);
+  }
+  [data-ui='empty-state'][data-size='sm'] > [data-part='actions'] {
+    margin-block-start: var(--ui-space-4);
+  }
+  [data-ui='empty-state'][data-size='lg'] {
+    padding: calc(var(--ui-space-8) * 1.75) var(--ui-space-6);
+  }
+  [data-ui='empty-state'][data-size='lg'] > [data-part='illustration'] {
+    margin-block-end: var(--ui-space-6);
+    font-size: 1.375rem;
+  }
+  [data-ui='empty-state'][data-size='lg'] > [data-part='title'] {
+    font-size: var(--ui-type-xl);
+    letter-spacing: var(--ui-tracking-xl);
+  }
+  [data-ui='empty-state'][data-size='lg'] > [data-part='description'] {
+    max-inline-size: 26rem;
+    margin-block-start: var(--ui-space-1-5);
+    font-size: var(--ui-type-md);
+  }
+  [data-ui='empty-state'] [data-part='pages'] {
+    --_paper: var(--ui-surface);
+    --_print: color-mix(in srgb, var(--ui-text) 11%, transparent);
+    position: relative;
+    isolation: isolate;
+    display: block;
+    inline-size: 6.5em;
+    block-size: 5em;
+  }
+  [data-ui='empty-state'] [data-part='page'],
+  [data-ui='empty-state'] [data-part='pages']::before,
+  [data-ui='empty-state'] [data-part='pages']::after {
+    content: '';
+    position: absolute;
+    box-sizing: border-box;
+    inset-block-start: 0.375em;
+    left: 1.5em;
+    inline-size: 3.5em;
+    block-size: 4.5em;
+    border: 1px solid var(--ui-control-border);
+    border-radius: 0.375em;
+    background: var(--_paper);
+  }
+  [data-ui='empty-state'] [data-part='pages']::before {
+    border-color: var(--ui-border);
+    transform: translate(-1em, 0.125em) rotate(-9deg);
+  }
+  [data-ui='empty-state'] [data-part='pages']::after {
+    border-color: var(--ui-border);
+    transform: translate(1em, 0.125em) rotate(9deg);
+  }
+  /* Four lines of print: a picture, a headline and two rows of text. */
+  [data-ui='empty-state'] [data-part='page'] {
+    z-index: 1;
+    box-shadow: var(--ui-shadow-sm);
+    background:
+      linear-gradient(var(--_print) 0 0) 0.5em 0.5em / 2.375em 1.25em no-repeat,
+      linear-gradient(var(--_print) 0 0) 0.5em 2.125em / 1.75em 0.1875em no-repeat,
+      linear-gradient(var(--_print) 0 0) 0.5em 2.625em / 2.375em 0.125em no-repeat,
+      linear-gradient(var(--_print) 0 0) 0.5em 3em / 2em 0.125em no-repeat,
+      var(--_paper);
+  }
+  [data-ui='empty-state'] [data-part='sign'] {
+    --ui-icon-size: 1em;
+    position: absolute;
+    z-index: 2;
+    inset-block-end: -0.25em;
+    left: 4em;
+    display: grid;
+    place-items: center;
+    inline-size: 1.75em;
+    block-size: 1.75em;
+    border-radius: 50%;
+    background: var(--ui-accent);
+    color: var(--ui-on-accent);
+  }
+  /* The first page is still blank, and a page that failed has slipped out of the stack. */
+  [data-ui='empty-state'][data-kind='first-use'] [data-part='page'] {
+    border-style: dashed;
+    border-color: var(--ui-control-edge);
+    background: var(--_paper);
+  }
+  [data-ui='empty-state'][data-kind='error'] [data-part='page'] {
+    transform: translate(0.25em, 0.125em) rotate(6deg);
+  }
+  [data-ui='empty-state'][data-kind='error'] [data-part='sign'] {
+    background: var(--ui-danger-solid);
+    color: var(--ui-on-danger-solid);
+  }
+
+  /*
+    Compare. Two images side by side until scripts can lay one over the other. The range input
+    covers both, one thumb wider than the frame, so the middle of its thumb runs edge to edge.
+  */
+  [data-ui='compare'] {
+    /* These sit on photographs, so they are the same in light and dark. */
+    --_chrome: #fff;
+    --_chrome-ink: #18181b;
+    --_shade: #101018;
+    --_grip: 2.75rem;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--ui-text);
+    font: var(--ui-type-base) / 1.5 var(--ui-font);
+  }
+  [data-ui='compare'] > [data-part='frame'] {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+    gap: 2px;
+    overflow: hidden;
+    isolation: isolate;
+    border-radius: var(--ui-radius-lg);
+  }
+  /* A hairline keeps a pale sky from melting into the page. */
+  [data-ui='compare'] > [data-part='frame']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  /* The fill keeps one image from showing through the other while it loads, or if it fails. */
+  [data-ui='compare'] :is([data-part='before'], [data-part='after']) {
+    position: relative;
+    min-inline-size: 0;
+    background: var(--ui-inset);
+  }
+  [data-ui='compare']
+    :is([data-part='before'], [data-part='after'])
+    > :is(img, picture, video, svg) {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    object-fit: cover;
+  }
+  [data-ui='compare'] [data-part='label'] {
+    position: absolute;
+    inset-block-start: var(--ui-space-3);
+    inset-inline-start: var(--ui-space-3);
+    max-inline-size: calc(50% - var(--ui-space-5));
+    padding: var(--ui-space-half) var(--ui-space-2);
+    overflow: hidden;
+    border-radius: var(--ui-radius-sm);
+    background: color-mix(in srgb, var(--_shade) 72%, transparent);
+    color: var(--_chrome);
+    font: var(--ui-weight-medium) var(--ui-type-xs) / 1.25rem var(--ui-font);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-ui='compare'] :where([data-part='divider'], input) {
+    display: none;
+  }
+  [data-ui='compare'] > figcaption {
+    margin-block-start: var(--ui-space-2);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+    text-wrap: pretty;
+  }
+  @media (scripting: enabled) {
+    [data-ui='compare'] > [data-part='frame'] {
+      display: block;
+    }
+    [data-ui='compare'] [data-part='before'] {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      clip-path: inset(0 calc(100% - var(--ui-compare-position, 50%)) 0 0);
+    }
+    [data-ui='compare'] [data-part='before']:dir(rtl) {
+      clip-path: inset(0 0 0 calc(100% - var(--ui-compare-position, 50%)));
+    }
+    [data-ui='compare'] [data-part='after'] > [data-part='label'] {
+      inset-inline: auto var(--ui-space-3);
+    }
+    [data-ui='compare'] [data-part='divider'] {
+      position: absolute;
+      z-index: 2;
+      inset-block: 0;
+      inset-inline-start: calc(var(--ui-compare-position, 50%) - 1px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.1875rem;
+      inline-size: 2px;
+      background: var(--_chrome);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--_shade) 16%, transparent);
+      color: var(--_chrome-ink);
+      forced-color-adjust: none;
+    }
+    [data-ui='compare'] [data-part='divider']::before {
+      content: '';
+      position: absolute;
+      inset: calc(50% - 1.125rem);
+      border-radius: 50%;
+      background: var(--_chrome);
+      box-shadow:
+        0 0 0 1px color-mix(in srgb, var(--_shade) 10%, transparent),
+        0 2px 8px color-mix(in srgb, var(--_shade) 28%, transparent);
+      transition: scale var(--ui-duration-fast) var(--ui-ease);
+    }
+    [data-ui='compare'] [data-part='divider'] > [data-ui='icon'] {
+      --ui-icon-size: 0.875rem;
+      position: relative;
+    }
+    /* A chevron takes up a third of its box, so the boxes overlap to bring the two together. */
+    [data-ui='compare'] [data-part='divider'] > [data-ui='icon'] + [data-ui='icon'] {
+      margin-left: -0.375rem;
+    }
+    [data-ui='compare'] [data-part='divider']:dir(rtl) {
+      flex-direction: row-reverse;
+    }
+    [data-ui='compare'] input {
+      position: absolute;
+      z-index: 3;
+      inset-block: 0;
+      inset-inline-start: calc(var(--_grip) / -2);
+      display: block;
+      inline-size: calc(100% + var(--_grip));
+      block-size: 100%;
+      margin: 0;
+      padding: 0;
+      appearance: none;
+      opacity: 0;
+      cursor: ew-resize;
+      /* Sideways moves the divider. Up and down still scrolls the page. */
+      touch-action: pan-y;
+    }
+    [data-ui='compare'] input::-webkit-slider-runnable-track {
+      block-size: 100%;
+    }
+    [data-ui='compare'] input::-webkit-slider-thumb {
+      appearance: none;
+      inline-size: var(--_grip);
+      block-size: 100%;
+    }
+    [data-ui='compare'] input::-moz-range-thumb {
+      inline-size: var(--_grip);
+      block-size: 100%;
+      border: 0;
+    }
+    [data-ui='compare'] input:active + [data-part='divider']::before {
+      scale: 0.92;
+    }
+    [data-ui='compare'] input:focus-visible + [data-part='divider']::before {
+      outline: var(--ui-ring-width) solid var(--_chrome);
+      outline-offset: 2px;
+      box-shadow: 0 0 0 6px var(--_chrome-ink);
+    }
+
+    [data-ui='compare'][data-orientation='vertical'] [data-part='before'],
+    [data-ui='compare'][data-orientation='vertical'] [data-part='before']:dir(rtl) {
+      clip-path: inset(0 0 calc(100% - var(--ui-compare-position, 50%)) 0);
+    }
+    [data-ui='compare'][data-orientation='vertical'] [data-part='after'] > [data-part='label'] {
+      inset-block: auto var(--ui-space-3);
+      inset-inline: var(--ui-space-3) auto;
+    }
+    [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] {
+      inset-block: calc(var(--ui-compare-position, 50%) - 1px) auto;
+      inset-inline: 0;
+      inline-size: auto;
+      block-size: 2px;
+    }
+    [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] {
+      flex-direction: column;
+    }
+    [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] > [data-ui='icon'] {
+      margin: 0;
+      rotate: 90deg;
+    }
+    [data-ui='compare'][data-orientation='vertical']
+      [data-part='divider']
+      > [data-ui='icon']
+      + [data-ui='icon'] {
+      margin-block-start: -0.375rem;
+    }
+    [data-ui='compare'][data-orientation='vertical'] input {
+      inset: calc(var(--_grip) / -2) 0 auto;
+      writing-mode: vertical-lr;
+      direction: ltr;
+      inline-size: calc(100% + var(--_grip));
+      block-size: 100%;
+      cursor: ns-resize;
+    }
+  }
+  /*
+    A swipe that scrolls the page would first pull the divider to the finger. So on touch screens
+    only the line and its grip take hold, over their whole length.
+  */
+  @media (scripting: enabled) and (pointer: coarse) {
+    [data-ui='compare'] input {
+      pointer-events: none;
+    }
+    [data-ui='compare'] input::-webkit-slider-thumb {
+      pointer-events: auto;
+    }
+    [data-ui='compare'] input::-moz-range-thumb {
+      pointer-events: auto;
+    }
+    [data-ui='compare'][data-orientation='vertical'] input {
+      touch-action: none;
+    }
+  }
+
+  /*
+    Keyboard key. A small raised cap that sits on the baseline of its line. Inside a control it
+    lies flat, in the color of that control.
+  */
+  [data-ui='kbd'] {
+    --_cap: 1.25rem;
+    --_cap-fill: var(--ui-raised);
+    --_cap-line: var(--ui-control-border);
+    --_cap-shadow: var(--ui-shadow-control);
+    display: inline-flex;
+    gap: 0.1875rem;
+    color: var(--ui-text);
+    font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font);
+    white-space: nowrap;
+    unicode-bidi: plaintext;
+  }
+  /* Keys are pressed in the same order in every language. */
+  [data-ui='kbd']:dir(rtl) {
+    flex-direction: row-reverse;
+  }
+  [data-ui='kbd']:not(:has(> kbd)),
+  [data-ui='kbd'] > kbd {
+    display: inline-grid;
+    place-content: center;
+    align-items: baseline;
+    gap: 0;
+    box-sizing: border-box;
+    min-inline-size: var(--_cap);
+    block-size: var(--_cap);
+    padding-inline: 0.3em;
+    border: 1px solid var(--_cap-line);
+    border-radius: min(0.3125rem, var(--ui-radius-sm));
+    background: var(--_cap-fill);
+    box-shadow: var(--_cap-shadow);
+  }
+  [data-ui='kbd'] > kbd {
+    font: inherit;
+  }
+  [data-ui='kbd'][data-size='sm'] {
+    --_cap: 1.125rem;
+    font-size: var(--ui-type-2xs);
+  }
+  [data-ui='kbd'][data-size='lg'] {
+    --_cap: 1.75rem;
+    font-size: var(--ui-type-base);
+  }
+  /*
+    A named key draws its symbol and pushes its name out of the cap, where it is still read out.
+    The name keeps every cap on the same baseline.
+  */
+  [data-ui='kbd'][data-key],
+  [data-ui='kbd'] > [data-key] {
+    grid-template-columns: auto 0;
+    overflow: clip;
+    text-indent: 1em;
+    /* The name has to run out of the cap on the side the page reads towards. */
+    unicode-bidi: normal;
+  }
+  [data-ui='kbd'][data-key]::before,
+  [data-ui='kbd'] > [data-key]::before {
+    content: '';
+    align-self: center;
+    inline-size: 1em;
+    block-size: 1em;
+    text-indent: 0;
+    forced-color-adjust: none;
+    forced-color-adjust: preserve-parent-color;
+    background: currentColor;
+    mask: url('./icons/keys.svg') var(--_key, 0%) 0 / 900% 100% no-repeat;
+  }
+  [data-ui='kbd'] [data-key='option'],
+  [data-ui='kbd'][data-key='option'] {
+    --_key: 12.5%;
+  }
+  [data-ui='kbd'] [data-key='shift'],
+  [data-ui='kbd'][data-key='shift'] {
+    --_key: 25%;
+  }
+  [data-ui='kbd'] [data-key='enter'],
+  [data-ui='kbd'][data-key='enter'] {
+    --_key: 37.5%;
+  }
+  [data-ui='kbd'] [data-key='backspace'],
+  [data-ui='kbd'][data-key='backspace'] {
+    --_key: 50%;
+  }
+  [data-ui='kbd'] [data-key='up'],
+  [data-ui='kbd'][data-key='up'] {
+    --_key: 62.5%;
+  }
+  [data-ui='kbd'] [data-key='down'],
+  [data-ui='kbd'][data-key='down'] {
+    --_key: 75%;
+  }
+  [data-ui='kbd'] [data-key='left'],
+  [data-ui='kbd'][data-key='left'] {
+    --_key: 87.5%;
+  }
+  [data-ui='kbd'] [data-key='right'],
+  [data-ui='kbd'][data-key='right'] {
+    --_key: 100%;
+  }
+  /* These two are printed as words. The empty alternative keeps them from being read twice. */
+  [data-ui='kbd'] [data-key='escape']::before,
+  [data-ui='kbd'][data-key='escape']::before {
+    content: 'Esc';
+    content: 'Esc' / '';
+  }
+  [data-ui='kbd'] [data-key='control']::before,
+  [data-ui='kbd'][data-key='control']::before {
+    content: 'Ctrl';
+    content: 'Ctrl' / '';
+  }
+  [data-ui='kbd'] :is([data-key='escape'], [data-key='control'])::before,
+  [data-ui='kbd']:is([data-key='escape'], [data-key='control'])::before {
+    align-self: baseline;
+    inline-size: auto;
+    block-size: auto;
+    background: none;
+    mask: none;
+  }
+  :where([data-ui='button'], [data-ui='toggle'], [role='tooltip'], [data-ui='banner'])
+    [data-ui='kbd'] {
+    --_cap-fill: color-mix(in srgb, currentColor 12%, transparent);
+    --_cap-line: transparent;
+    --_cap-shadow: none;
+    color: inherit;
+  }
+  /* Menus already set their shortcuts as plain text at the end of the row. */
+  :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'],
+      [data-ui='command'] [data-command]
+    )
+    [data-ui='kbd'] {
+    --_cap: auto;
+    --_cap-fill: none;
+    --_cap-shadow: none;
+    gap: 1px;
+    margin-inline-start: auto;
+    padding-inline-start: var(--ui-space-5);
+    color: var(--ui-faint);
+    font: var(--ui-weight-regular) var(--ui-type-xs) / 1 var(--ui-font);
+  }
+  :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'],
+      [data-ui='command'] [data-command]
+    )
+    [data-ui='kbd']:not(:has(> kbd)),
+  :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'],
+      [data-ui='command'] [data-command]
+    )
+    [data-ui='kbd']
+    > kbd {
+    border: 0;
+  }
+  :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'],
+      [data-ui='command'] [data-command]
+    )
+    [data-ui='kbd']
+    > kbd {
+    padding: 0;
+  }
+
+  @media (forced-colors: active) {
+    [data-ui='banner'] > [data-part='strip'] {
+      border-block-end: 1px solid;
+    }
+    [data-ui='empty-state'] [data-part='sign'] {
+      border: 1px solid;
+    }
+  }
+
+  /* Only the fade is left here, so nothing may change size or place while it runs. */
+  @media (prefers-reduced-motion: reduce) {
+    [data-ui='alert-dialog'] > dialog,
+    [data-ui='hover-card'] > [data-part='surface'] {
+      transform: none;
+    }
+    [data-ui='banner'][hidden] {
+      grid-template-rows: 1fr;
+    }
+    @starting-style {
+      [data-ui='alert-dialog'] > dialog[open],
+      [data-ui='hover-card'] > [data-part='surface']:popover-open {
+        transform: none;
+      }
+      [data-ui='banner'][data-ready]:not([hidden]) {
+        grid-template-rows: 1fr;
+      }
+    }
+  }
 }

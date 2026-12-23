@@ -143,7 +143,7 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   card: (
     <Card data-layout="panel">
       <CardBody>
-        <CardTitle>Harbour notes</CardTitle>
+        <CardTitle>Harbor notes</CardTitle>
         <Description>A field guide to the working waterfront.</Description>
       </CardBody>
       <CardFooter>
@@ -416,11 +416,13 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
     </Stack>
   ),
   skeleton: (
-    <div data-part="skeleton-profile">
+    <div
+      style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: 'min(16rem, 100%)' }}
+    >
       <Skeleton shape="avatar" />
-      <div>
+      <div style={{ display: 'grid', flex: 1, gap: '0.5rem', minWidth: '4rem' }}>
         <Skeleton />
-        <Skeleton />
+        <Skeleton style={{ width: '64%' }} />
       </div>
     </div>
   ),
@@ -481,7 +483,7 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   textarea: (
     <Textarea
       rows={3}
-      defaultValue="The afternoon ferry brought the first visitors to the harbour."
+      defaultValue="The afternoon ferry brought the first visitors to the harbor."
     />
   ),
   'time-picker': <TimePicker label="Opening time" defaultValue="09:00" />,

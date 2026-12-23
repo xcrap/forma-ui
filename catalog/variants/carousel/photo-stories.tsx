@@ -2,7 +2,7 @@ import { Carousel } from '@forma-ui/react';
 
 const stories = [
   { id: 'vineyard', title: 'Pico vineyards', alt: 'Basalt walls enclosing vineyard plots on Pico' },
-  { id: 'harbour', title: 'Faial harbour', alt: 'Harbour and waterfront on Faial' },
+  { id: 'harbour', title: 'Faial harbor', alt: 'Harbor and waterfront on Faial' },
   { id: 'flores', title: 'Walking Flores', alt: 'Green slopes on Flores' },
 ];
 export default function Example() {

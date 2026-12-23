@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
 import { entries, isPattern, type Entry } from '../registry';
 import { examplePath, reactExampleFor, sourceFor, variantsFor } from '../examples';
 import { CodeBlock } from './CodeBlock';
+import { LayoutStyles } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
 import { ApiReference } from './ApiReference';
 import '../styles/documentation.css';
@@ -67,7 +68,10 @@ const overviewNames: Record<string, string> = {
   timeline: 'Publication history',
   toggle: 'Bookmark',
 };
-const titleFor = (id: string) => id[0].toUpperCase() + id.slice(1).replaceAll('-', ' ');
+const titleFor = (id: string) =>
+  (id[0].toUpperCase() + id.slice(1).replaceAll('-', ' '))
+    .replace(/^Uk\b/, 'UK')
+    .replace(/\bpin\b/, 'PIN');
 
 // One line on when to reach for an example. Keys are the family and variant slug.
 const notes: Record<string, string> = {
@@ -86,14 +90,13 @@ const notes: Record<string, string> = {
   'checkbox/checkbox-pills':
     'Pills suit short labels. The whole pill is the target and a tick marks each selection.',
   'checkbox/inline-options': 'Short, related choices can share a single wrapping row.',
-  'tabs/': 'The default segmented control hugs its tabs, so it sits comfortably inside a card.',
+  'tabs/': 'The default tabs share one track, so they sit comfortably inside a card.',
   'tabs/pill-tabs': 'Pills carry the accent tint and suit filters above a list.',
   'tabs/underline-tabs':
     'Underline tabs span their container and mark the selected view on a shared rule.',
   'tabs/vertical-navigation':
     'A vertical list places the panel beside it. Up and Down move between tabs.',
-  'select/':
-    'Option groups label related choices. The paired chevron stays inset from the trailing edge at every size.',
+  'select/': 'Option groups label related choices.',
   'select/compact-select': 'The small size matches small buttons in toolbars and filter rows.',
   'select/clearable-choice': 'A clear action appears once an optional choice has been made.',
   'select/multiple-sections': 'A list box keeps several selections visible at once.',
@@ -101,6 +104,16 @@ const notes: Record<string, string> = {
     'A required select marks a missing choice and links its error message.',
   'select/searchable-list': 'Type to filter long lists. Arrow keys move through the matches.',
   'select/with-icons-and-descriptions': 'Icons and descriptions help tell similar options apart.',
+  'dialog/closes-after-saving':
+    'The dialog opens and closes from your own state, and stays open while the request is running.',
+  'dialog/opened-from-a-menu':
+    'A dialog needs no button of its own. Here a menu item opens it, and focus returns to the menu button.',
+  'dialog/confirm-discard':
+    'For a question that must be answered, use an alert dialog. It cannot be closed by a click outside.',
+  'dropdown/row-actions':
+    'Build the menu from a list of items. Each can be an action, a link, a checkbox or a radio choice.',
+  'toast/progress-and-result':
+    'One message follows a request from start to finish, so results never pile up.',
 };
 // Every other family exports one component named after its id.
 const exportNames: Partial<Record<Entry['id'], string>> = {
@@ -108,7 +121,12 @@ const exportNames: Partial<Record<Entry['id'], string>> = {
   context: 'ContextMenu',
   toast: 'ToastTrigger, ToastRegion',
   radio: 'RadioGroup, Radio',
-  checkbox: 'Checkbox, CheckboxGroup',
+  card: 'Card, CardHeader, CardTitle, CardBody, CardFooter',
+  checkbox: 'Checkbox, CheckboxGroup, CheckboxOption',
+  dialog: 'Dialog, DialogClose',
+  field: 'FormField, Field',
+  switch: 'Switch, SettingsGroup, SettingsRow',
+  table: 'Table, TableScroll',
   timeline: 'Timeline, TimelineItem',
   select: 'Select, SelectMenu',
 };
@@ -168,6 +186,8 @@ function ExampleContent({
 }) {
   const source = use(sourceFor(file + (mode === 'html' ? '.html' : '.tsx')));
   const Component = reactExampleFor(file);
+  // Both formats share their data attributes, so the HTML finds the rules for either.
+  const markup = use(sourceFor(file + '.html'));
   return (
     <div className="doc-example-frame">
       <div className="detail-stage" data-example={id}>
@@ -184,6 +204,7 @@ function ExampleContent({
         )}
       </div>
       <CodeBlock source={source} label={(slug || id) + (mode === 'html' ? '.html' : '.tsx')} />
+      <LayoutStyles markup={markup} name={slug || id} />
     </div>
   );
 }

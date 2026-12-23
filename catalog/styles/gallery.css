@@ -144,27 +144,6 @@
   color: var(--ui-muted);
   font-size: var(--ui-type-sm);
 }
-.stat {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 0.125rem 0.625rem;
-}
-.stat > span:first-child {
-  grid-column: 1 / -1;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  font-weight: var(--ui-weight-regular);
-}
-.stat > strong {
-  font-size: 1.625rem;
-  font-weight: var(--ui-weight-semibold);
-  line-height: 1.2;
-  letter-spacing: var(--ui-tracking-xl);
-}
-.stat > [data-ui='badge'] {
-  justify-self: start;
-}
 .story-form {
   display: grid;
   gap: 1rem;
@@ -174,9 +153,14 @@
   flex-wrap: wrap;
   gap: 0.5rem;
 }
-.issue-progress {
-  display: grid;
-  gap: 0.75rem;
+.print-run {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.print-run label {
+  font-weight: var(--ui-weight-medium);
 }
 
 /* The directory */
@@ -367,9 +351,13 @@
   [data-thumb='carousel'],
   [data-thumb='chart'],
   [data-thumb='command'],
+  [data-thumb='compare'],
   [data-thumb='editor'],
   [data-thumb='file-upload'],
+  [data-thumb='heatmap'],
   [data-thumb='kanban'],
+  [data-thumb='sidebar'],
+  [data-thumb='stat'],
   [data-thumb='table'],
   [data-thumb='timeline']
 ) {
@@ -385,6 +373,10 @@
     inline-size: 100%;
     max-inline-size: none;
   }
+}
+/* Its axis labels end inside the stage. */
+.tile-stage[data-thumb='chart'] .thumb {
+  mask-image: none;
 }
 
 @container overview (inline-size < 60rem) {

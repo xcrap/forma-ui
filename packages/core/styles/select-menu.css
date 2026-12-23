@@ -148,9 +148,6 @@
       background: var(--ui-hover);
       color: var(--ui-text);
     }
-    [data-ui='select-menu'] [data-part='option']:hover {
-      background: var(--ui-subtle);
-    }
   }
   @media (pointer: coarse) {
     [data-ui='select-menu'] [data-part='option'] {

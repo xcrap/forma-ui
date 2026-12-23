@@ -63,7 +63,7 @@ export function ProofChecklist() {
 
 const editions = [
   { island: 'Pico', title: 'Working the black sand', art: vineyard, section: 'Field notes' },
-  { island: 'Faial', title: 'Tide tables from the harbour', art: harbour, section: 'Dispatches' },
+  { island: 'Faial', title: 'Tide tables from the harbor', art: harbour, section: 'Dispatches' },
   { island: 'Flores', title: 'A walking map of Flores', art: flores, section: 'Field notes' },
 ];
 export function EditionSelect() {
@@ -166,7 +166,7 @@ export function PublishActions() {
   return (
     <div className="publish-sheet">
       <div className="publish-status" role="status">
-        <strong>Tide tables from the harbour</strong>
+        <strong>Tide tables from the harbor</strong>
         <Badge variant={stages[stage].tone} data-dot="">
           {stages[stage].label}
         </Badge>

@@ -1,0 +1,54 @@
+import previewStyles from './styles/preview.css?raw';
+
+/*
+  Some examples lay out their own text or pictures with a few rules from preview.css. Those rules
+  are not in the library, so the page prints the ones that a sample matches next to its code.
+*/
+const sheet = new CSSStyleSheet();
+sheet.replaceSync(previewStyles);
+
+/** Rules about the stage around a sample, which a copied sample does not need. */
+const stage = /\[data-preview-content\]|\[data-example|\.detail-stage|\[data-doc-example/;
+/** What a parsed document can never match: states, directions and generated boxes. */
+const unmatched =
+  /::[\w-]+(\([^)]*\))?|:(hover|active|focus-visible|focus-within|focus|checked|open|popover-open|dir\([^)]*\))/g;
+
+/** Without those parts. What is left empty, like `:has()`, would not parse. */
+const plain = (selector: string) =>
+  selector.replaceAll(unmatched, '').replaceAll(/:(has|is|where|not)\(\s*\)/g, '');
+
+const indent = (text: string) => text.replace(/^(?=.)/gm, '  ');
+
+function declarations({ cssText }: CSSStyleDeclaration) {
+  return cssText
+    .split(/;\s*/)
+    .filter(Boolean)
+    .map((line) => line + ';\n')
+    .join('');
+}
+
+function print(rules: CSSRuleList, sample: Document, nested = false): string {
+  return Array.from(rules, (rule) => {
+    if (rule instanceof CSSStyleRule) {
+      const inner = print(rule.cssRules, sample, true);
+      if (!nested) {
+        if (stage.test(rule.selectorText)) return '';
+        if (!sample.querySelector(plain(rule.selectorText) || '*')) return '';
+      }
+      const body = declarations(rule.style) + inner;
+      return body && rule.selectorText + ' {\n' + indent(body) + '}\n';
+    }
+    if (rule instanceof CSSGroupingRule) {
+      const body = print(rule.cssRules, sample, nested);
+      return (
+        body && rule.cssText.slice(0, rule.cssText.indexOf('{')) + '{\n' + indent(body) + '}\n'
+      );
+    }
+    // Declarations that follow a nested rule.
+    return 'style' in rule ? declarations(rule.style as CSSStyleDeclaration) : '';
+  }).join('');
+}
+
+export function stylesFor(html: string) {
+  return print(sheet.cssRules, new DOMParser().parseFromString(html, 'text/html')).trim();
+}

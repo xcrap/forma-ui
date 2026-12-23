@@ -1,3 +1,5 @@
+import { around, focusedIn, openLayers } from './overlay-state.js';
+
 const LIMIT = 3;
 const toneIcons = {
   success: 'circle-check',
@@ -19,16 +21,31 @@ function createStack(region) {
   let focused = false;
   let paused = false;
   let returnFocus;
+  // A dialog that is removed while it is open has no close event.
+  const removal = new win.MutationObserver(() => {
+    if (!host.isConnected) follow();
+  });
 
+  /**
+   * The modal dialog on top. The document cannot list the ones in shadow roots, but the followed
+   * ones are known, and any other has the focus.
+   */
   function modalAbove() {
-    const modals = Array.from(doc.querySelectorAll('dialog[open]')).filter((dialog) => {
+    let holder = doc.activeElement;
+    while (holder?.shadowRoot?.activeElement) holder = holder.shadowRoot.activeElement;
+    const followed = openLayers(doc).filter((element) => element.matches('dialog'));
+    const others = [...doc.querySelectorAll('dialog[open]'), holder?.closest('dialog[open]')];
+    const known = new Set([...others.filter((dialog) => !followed.includes(dialog)), ...followed]);
+    const modals = [...known].filter((dialog) => {
       try {
-        return dialog.matches(':modal') && !dialog.contains(region);
+        // Another component's shadow root does not have the styles of a message.
+        const styled = dialog?.getRootNode() === doc || dialog?.dataset.ui === 'dialog';
+        return styled && dialog.matches(':modal') && !around(region).includes(dialog);
       } catch {
         return false;
       }
     });
-    return modals.find((dialog) => dialog.contains(doc.activeElement)) ?? modals.at(-1);
+    return modals.findLast((dialog) => dialog.contains(focusedIn(dialog))) ?? modals.at(-1);
   }
 
   function watch(target, signal) {
@@ -52,8 +69,9 @@ function createStack(region) {
    */
   function rehost() {
     const modal = modalAbove();
-    if (modal ? host.parentElement === modal : host === region) return;
+    if (modal ? host.parentElement === modal : host === region) return false;
     const previous = host;
+    removal.disconnect();
     if (modal) {
       host = doc.createElement('div');
       host.dataset.ui = 'toast-region';
@@ -61,17 +79,26 @@ function createStack(region) {
       if (!('ariaNotify' in host)) host.setAttribute('role', 'status');
       modal.append(host);
       watch(host, listeners.signal);
+      // This event does not leave a shadow root.
+      if (modal.getRootNode() !== doc) modal.addEventListener('close', follow, listeners);
+      for (const root of new Set([doc, modal.getRootNode()]))
+        removal.observe(root, { childList: true, subtree: true });
     } else host = region;
     for (const { element } of entries) {
       if (host.moveBefore && element.isConnected) host.moveBefore(element, null);
       else host.append(element);
     }
     if (previous !== region) previous.remove();
+    return true;
+  }
+  function follow() {
+    rehost();
+    raise();
   }
 
   /** Reopening the popover puts the region above anything opened since. */
   function raise() {
-    if (!canPopover || !host.isConnected || host.contains(doc.activeElement)) return;
+    if (!canPopover || !host.isConnected || host.contains(focusedIn(host))) return;
     host.popover = 'manual';
     if (host.matches(':popover-open')) host.hidePopover();
     host.showPopover();
@@ -87,18 +114,19 @@ function createStack(region) {
       doc.addEventListener(
         type,
         (event) => {
-          if (!event.target.matches?.('dialog')) return;
-          rehost();
-          raise();
+          if (event.target.matches?.('dialog')) follow();
         },
         { signal, capture: true },
       );
     }
+    // A dialog that opens in a shadow root only shows by the focus it takes.
+    doc.addEventListener('focusin', () => rehost() && raise(), { signal });
   }
 
   function rest() {
     listeners?.abort();
     listeners = undefined;
+    removal.disconnect();
     hovered = focused = paused = false;
     returnFocus = undefined;
     if (host !== region) host.remove();
@@ -157,7 +185,7 @@ function createStack(region) {
   function remove(entry) {
     if (!entries.includes(entry)) return;
     win.clearTimeout(entry.timer);
-    const hadFocus = entry.element.contains(doc.activeElement);
+    const hadFocus = entry.element.contains(focusedIn(entry.element));
     reflow(() => {
       entries = entries.filter((other) => other !== entry);
       entry.element.remove();
@@ -183,20 +211,27 @@ function createStack(region) {
     else Promise.allSettled(exits.map(({ finished }) => finished)).then(() => remove(entry));
   }
 
-  function build(message, options, entry) {
-    const { tone, description, action, dismissible, closeLabel } = options;
-    const element = doc.createElement('div');
-    element.dataset.ui = 'toast';
-    element.setAttribute('aria-atomic', 'true');
+  function icon(name) {
+    const glyph = doc.createElement('span');
+    glyph.dataset.ui = 'icon';
+    glyph.dataset.icon = name;
+    glyph.setAttribute('aria-hidden', 'true');
+    return glyph;
+  }
+
+  /** Fill a new toast, or give one already on screen something else to say. */
+  function fill(entry, message, options) {
+    const { duration, tone, description, action, dismissible, closeLabel, loading } = options;
+    const { element } = entry;
+    // Focus on a button survives its replacement.
+    const focusedPart = element.contains(focusedIn(element)) && focusedIn(element).dataset.part;
+    entry.key = JSON.stringify([message, tone, description]);
+    entry.remaining = duration;
+    element.toggleAttribute('data-loading', Boolean(loading));
     if (tone) element.dataset.tone = tone;
-    const icon = (name) => {
-      const glyph = doc.createElement('span');
-      glyph.dataset.ui = 'icon';
-      glyph.dataset.icon = name;
-      glyph.setAttribute('aria-hidden', 'true');
-      return glyph;
-    };
-    if (toneIcons[tone]) element.append(icon(toneIcons[tone]));
+    else delete element.dataset.tone;
+    const glyph = loading ? 'loader-circle' : toneIcons[tone];
+    const parts = glyph ? [icon(glyph)] : [];
     const content = doc.createElement('div');
     content.dataset.part = 'content';
     content.textContent = message;
@@ -206,7 +241,7 @@ function createStack(region) {
       detail.textContent = description;
       content.append(detail);
     }
-    element.append(content);
+    parts.push(content);
     if (action) {
       const button = doc.createElement('button');
       button.type = 'button';
@@ -216,7 +251,7 @@ function createStack(region) {
         action.onClick?.(event);
         if (!event.defaultPrevented) close(entry);
       });
-      element.append(button);
+      parts.push(button);
     }
     if (dismissible) {
       const button = doc.createElement('button');
@@ -225,15 +260,25 @@ function createStack(region) {
       button.setAttribute('aria-label', closeLabel);
       button.append(icon('x'));
       button.addEventListener('click', () => close(entry));
-      element.append(button);
+      parts.push(button);
     }
-    return element;
+    element.replaceChildren(...parts);
+    if (focusedPart) {
+      const next = element.querySelector(`[data-part="${focusedPart}"]`);
+      (next ?? element.querySelector('button') ?? returnFocus)?.focus({ preventScroll: true });
+    }
   }
 
-  return function add(message, options) {
-    const { duration, tone, description } = options;
-    const entry = { key: JSON.stringify([message, tone, description]), remaining: duration };
-    entry.element = build(message, options, entry);
+  function announce(message, { description }) {
+    if (host !== region) host.ariaNotify?.([message, description].filter(Boolean).join('. '));
+  }
+
+  function add(message, options) {
+    const element = doc.createElement('div');
+    element.dataset.ui = 'toast';
+    element.setAttribute('aria-atomic', 'true');
+    const entry = { element };
+    fill(entry, message, options);
     // Each message is announced on its own instead of rereading the whole stack.
     region.setAttribute('aria-atomic', 'false');
     if (host !== region && !host.isConnected) host = region;
@@ -253,32 +298,72 @@ function createStack(region) {
       for (const extra of open.slice(0, Math.max(0, open.length - LIMIT))) close(extra);
     }
     raise();
-    if (host !== region) host.ariaNotify?.([message, description].filter(Boolean).join('. '));
+    announce(message, options);
     start(entry);
-    return () => close(entry);
+    return entry;
+  }
+
+  return function show(message, options) {
+    let entry = add(message, options);
+    const dismiss = () => close(entry);
+    dismiss.update = (next, changes) => {
+      // The outcome still matters after the reader has dismissed what came before it.
+      if (entry.closing || !entries.includes(entry)) {
+        entry = add(next, changes);
+        return;
+      }
+      win.clearTimeout(entry.timer);
+      entry.timer = undefined;
+      reflow(() => fill(entry, next, changes));
+      announce(next, changes);
+      start(entry);
+    };
+    return dismiss;
   };
+}
+
+function complete({
+  duration = 5000,
+  dismissible = true,
+  closeLabel = 'Dismiss notification',
+  ...options
+} = {}) {
+  return { ...options, duration, dismissible, closeLabel };
 }
 
 /**
  * Show a message in the region. Up to three stack, newest last; a repeated message replaces
  * its earlier copy. Pass a zero duration to keep it visible until it is dismissed.
+ * Returns a function that dismisses it, whose `update()` changes it in place.
  */
-export function notify(
-  region,
-  message,
-  {
-    duration = 5000,
-    tone,
-    description,
-    action,
-    dismissible = true,
-    closeLabel = 'Dismiss notification',
-  } = {},
-) {
-  let add = stacks.get(region);
-  if (!add) stacks.set(region, (add = createStack(region)));
-  return add(message, { duration, tone, description, action, dismissible, closeLabel });
+export function notify(region, message, options) {
+  let show = stacks.get(region);
+  if (!show) stacks.set(region, (show = createStack(region)));
+  const dismiss = show(message, complete(options));
+  const { update } = dismiss;
+  dismiss.update = (next, changes) => update(next, complete(changes));
+  return dismiss;
 }
+
+/** One message that follows a promise: loading until it settles, then the outcome in place. */
+notify.promise = (region, promise, { loading, success, error, ...shared }) => {
+  const toast = notify(region, loading, { ...shared, loading: true, duration: 0 });
+  const settle = (tone, outcome) => (value) => {
+    let result = outcome;
+    try {
+      if (typeof outcome === 'function') result = outcome(value);
+    } catch (problem) {
+      result = undefined;
+      reportError(problem);
+    }
+    const { message, ...options } =
+      typeof result === 'string' ? { message: result } : { ...result };
+    if (message) toast.update(message, { ...shared, tone, ...options });
+    else toast();
+  };
+  promise.then(settle('success', success), settle('danger', error));
+  return promise;
+};
 
 export function enhanceToastTrigger(button) {
   let dismiss;

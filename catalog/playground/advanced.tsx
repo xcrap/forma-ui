@@ -205,13 +205,7 @@ export const advancedLabs = {
         defaultCountry={countries.find((item) => item.label === country)?.code}
         layout={layout === 'Joined' ? 'joined' : 'separate'}
         readOnly={state === 'Read only'}
-        defaultValue={
-          country === 'Portugal'
-            ? '+351912345678'
-            : country === 'UK'
-              ? '+442079460321'
-              : '+34912345678'
-        }
+        defaultValue={country === 'UK' ? '020 7946 0321' : '912 345 678'}
       />
     ),
   ),

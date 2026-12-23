@@ -174,6 +174,12 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
   gap: 1rem;
 }
+/* Two columns up to here, so the third screen takes a row of its own. */
+@media (max-width: 79rem) {
+  .screen:last-child {
+    grid-column: 1 / -1;
+  }
+}
 .screen {
   display: flex;
   flex-direction: column;
@@ -215,6 +221,12 @@
 .team-list [data-ui='select'] {
   flex: none;
   inline-size: 8.25rem;
+}
+@media (pointer: coarse) {
+  /* The text of a field is larger here. */
+  .team-list [data-ui='select'] {
+    inline-size: 9.25rem;
+  }
 }
 .setting {
   display: flex;

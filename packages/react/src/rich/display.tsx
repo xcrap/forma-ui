@@ -1,6 +1,6 @@
 'use client';
 import { carouselBehaviors, chartBehaviors } from '@forma-ui/core/behaviors';
-import { type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { useImperativeHandle, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { Button } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
 
@@ -9,14 +9,15 @@ export interface CarouselSlide {
   content: ReactNode;
   label?: string;
 }
-export type CarouselProps = Omit<ComponentPropsWithoutRef<'section'>, 'children'> & {
+export type CarouselProps = Omit<ComponentPropsWithRef<'section'>, 'children'> & {
   label: string;
   slides: readonly CarouselSlide[];
   indicators?: boolean;
   layout?: 'single' | 'peek';
 };
-export function Carousel({ slides, label, indicators, layout, ...props }: CarouselProps) {
+export function Carousel({ slides, label, indicators, layout, ref, ...props }: CarouselProps) {
   const root = useBehavior<HTMLElement>(carouselBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <section
       {...props}
@@ -88,7 +89,7 @@ export interface GroupedChartPoint {
   label: string;
   values: readonly number[];
 }
-export type ChartProps = Omit<ComponentPropsWithoutRef<'figure'>, 'children' | 'title'> & {
+export type ChartProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'title'> & {
   title: ReactNode;
   data: readonly (ChartPoint | GroupedChartPoint)[];
   series?: readonly string[];
@@ -106,13 +107,15 @@ export function Chart({
   labelHeading = 'Period',
   valueHeading = 'Value',
   density,
+  ref,
   ...props
 }: ChartProps) {
   const root = useBehavior<HTMLElement>(chartBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <figure
-      ref={root}
       {...props}
+      ref={root}
       data-ui="chart"
       data-variant={variant}
       data-density={density === 'compact' ? density : undefined}

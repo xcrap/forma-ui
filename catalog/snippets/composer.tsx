@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Composer, Icon, Popover, Stack } from '@forma-ui/react';
+import { Button, Checkbox, Composer, Icon, Popover, Stack } from '@forma-ui/react';
 
 export default function Example() {
   const [notes, setNotes] = useState<string[]>([]);
@@ -35,7 +35,7 @@ export default function Example() {
               label="Delivery options"
             >
               <label>
-                <input type="checkbox" name="priority" value="urgent" /> Mark as urgent
+                <Checkbox name="priority" value="urgent" /> Mark as urgent
               </label>
             </Popover>
           </>

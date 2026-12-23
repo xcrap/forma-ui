@@ -1,0 +1,47 @@
+<div data-layout="panel" data-ui="card">
+  <form id="feedback-form" data-part="body" data-ui="stack">
+    <fieldset data-size="lg" data-ui="rating">
+      <legend>How was the island guide?</legend>
+      <div data-part="stars">
+        <label>
+          <input type="radio" name="guide-rating" value="1" required />
+          <span>1 star</span>
+        </label>
+        <label>
+          <input type="radio" name="guide-rating" value="2" required />
+          <span>2 stars</span>
+        </label>
+        <label>
+          <input type="radio" name="guide-rating" value="3" required />
+          <span>3 stars</span>
+        </label>
+        <label>
+          <input type="radio" name="guide-rating" value="4" required />
+          <span>4 stars</span>
+        </label>
+        <label>
+          <input type="radio" name="guide-rating" value="5" required />
+          <span>5 stars</span>
+        </label>
+      </div>
+    </fieldset>
+    <div data-ui="field">
+      <label for="feedback-note">Anything to add?</label>
+      <textarea id="feedback-note" name="note" rows="2" data-ui="textarea"></textarea>
+    </div>
+    <div data-ui="cluster" data-align="between">
+      <span data-ui="text" data-size="sm" data-tone="muted" role="status">
+        The rating is required.
+      </span>
+      <button type="submit" data-ui="button">Send feedback</button>
+    </div>
+  </form>
+</div>
+<script type="module">
+  const form = document.getElementById('feedback-form');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const stars = new FormData(form).get('guide-rating');
+    form.querySelector('[role="status"]').textContent = 'Sent with a rating of ' + stars + '.';
+  });
+</script>

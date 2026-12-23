@@ -5,6 +5,7 @@ import {
   CardTitle,
   Description,
   Separator,
+  SettingsRow,
   Switch,
 } from '@forma-ui/react';
 
@@ -16,21 +17,21 @@ export default function Example() {
         <Description>Choose which updates reach your inbox.</Description>
       </CardHeader>
       <CardBody>
-        <label data-ui="settings-row">
+        <SettingsRow>
           <span>
             <strong>Review requests</strong>
             <small>When an editor assigns you a story.</small>
           </span>
           <Switch name="review" defaultChecked />
-        </label>
+        </SettingsRow>
         <Separator />
-        <label data-ui="settings-row">
+        <SettingsRow>
           <span>
             <strong>Weekly digest</strong>
             <small>A summary each Friday morning.</small>
           </span>
           <Switch name="digest" />
-        </label>
+        </SettingsRow>
       </CardBody>
     </Card>
   );

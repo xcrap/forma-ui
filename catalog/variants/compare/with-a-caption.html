@@ -1,0 +1,38 @@
+<figure data-ui="compare">
+  <div data-part="frame" style="--ui-compare-position: 32%">
+    <div data-part="before">
+      <img
+        src="/examples/html/art/vineyard.webp"
+        alt="Vineyard walls on Pico as they print on newsprint, warm and soft"
+        width="560"
+        height="327"
+        style="filter: sepia(0.55) contrast(0.82) brightness(1.08)"
+      />
+      <span data-part="label">Newsprint</span>
+    </div>
+    <div data-part="after">
+      <img
+        src="/examples/html/art/vineyard.webp"
+        alt="The same walls on coated paper, dark and sharp"
+        width="560"
+        height="327"
+      />
+      <span data-part="label">Coated</span>
+    </div>
+    <input
+      type="range"
+      aria-label="Divider between newsprint and coated paper"
+      min="0"
+      max="100"
+      step="any"
+      value="32"
+    />
+    <span data-part="divider" aria-hidden="true">
+      <span data-ui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+      <span data-ui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+    </span>
+  </div>
+  <figcaption>
+    Lava walls near Criação Velha. The coated stock keeps detail in the shadows.
+  </figcaption>
+</figure>

@@ -1,0 +1,31 @@
+<div data-part="page-top">
+  <div
+    role="region"
+    aria-label="Style guide"
+    id="style-guide-notice"
+    data-ui="banner"
+    data-tone="info"
+  >
+    <div data-part="strip">
+      <p data-part="message">The house style for place names has a new section.</p>
+      <div data-part="action"><a href="/examples/html/">Read what changed</a></div>
+      <button type="button" data-part="dismiss" aria-label="Dismiss the style guide notice">
+        <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+  <div data-ui="cluster">
+    <button type="button" data-ui="button" data-size="sm" data-variant="secondary">
+      Show the notice again
+    </button>
+  </div>
+</div>
+<script type="module">
+  const banner = document.getElementById('style-guide-notice');
+  banner.addEventListener('ui:dismiss', () => {
+    // Save the choice here if it should last longer than this page.
+  });
+  document.querySelector('[data-ui="cluster"] button').addEventListener('click', () => {
+    banner.hidden = false;
+  });
+</script>

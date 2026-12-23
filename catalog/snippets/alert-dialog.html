@@ -1,0 +1,50 @@
+<div data-layout="panel" data-ui="card">
+  <div data-part="body">
+    <div data-ui="cluster" data-align="between">
+      <div>
+        <h3 data-part="title">Harbor notes</h3>
+        <p data-part="description">Draft, last edited by Leonor.</p>
+      </div>
+      <div data-ui="alert-dialog">
+        <button
+          data-dialog-open="delete-draft"
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="secondary"
+        >
+          Delete
+        </button>
+        <dialog
+          aria-describedby="delete-draft-description"
+          closedby="closerequest"
+          id="delete-draft"
+          role="alertdialog"
+          data-ui="dialog"
+          data-tone="danger"
+          aria-labelledby="delete-draft-title"
+        >
+          <h1 id="delete-draft-title">Delete “Harbor notes”?</h1>
+          <p id="delete-draft-description" data-part="description">
+            The draft, its nine photographs and every comment go with it. You cannot undo this.
+          </p>
+          <div data-part="footer">
+            <button
+              data-part="cancel"
+              data-dialog-close=""
+              value="cancel"
+              type="button"
+              data-ui="button"
+              data-variant="secondary"
+            >
+              Keep draft
+            </button>
+            <button data-part="confirm" type="button" data-ui="button" data-variant="danger">
+              Delete draft
+            </button>
+          </div>
+        </dialog>
+      </div>
+    </div>
+  </div>
+</div>

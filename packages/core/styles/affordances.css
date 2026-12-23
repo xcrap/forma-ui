@@ -130,6 +130,10 @@
     text-underline-offset: 0.25em;
     text-decoration-color: var(--ui-control-edge);
   }
+  /* Room for the focus ring of the title. */
+  :where([data-ui='accordion']) > details > div {
+    padding-block-start: var(--ui-space-1);
+  }
   [data-ui='chart'] details > summary {
     inline-size: fit-content;
     min-block-size: var(--ui-control-xs);
@@ -163,6 +167,22 @@
     [data-ui='chart'] details > summary {
       min-block-size: 2.75rem;
     }
+  }
+  /* A finger that holds a card picks it up, so it must not select the text instead. */
+  @media (pointer: coarse) {
+    [data-ui='kanban'] [data-card][draggable='true'] {
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+  }
+  [data-ui='kanban'] [data-card][data-lifted] {
+    z-index: var(--ui-z-raised);
+    border-color: var(--ui-control-border);
+    box-shadow: var(--ui-shadow);
+    opacity: 1;
+    pointer-events: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
   [data-ui='dropdown'] > button[popovertarget] {
     gap: var(--ui-chevron-gap);
@@ -267,5 +287,25 @@
     rotate: 16deg;
     inline-size: 1px;
     block-size: 0.95em;
+  }
+
+  /* Undo keeps room for redo and redo moves back into it, so a full toolbar wraps both at once. */
+  [data-ui='editor'] [data-part='toolbar'] {
+    --_step: var(--ui-control-sm);
+  }
+  @media (pointer: coarse) {
+    [data-ui='editor'] [data-part='toolbar'] {
+      --_step: 2.75rem;
+    }
+    /* As wide as every button is tall here. */
+    [data-ui='carousel'] [data-part='controls'] > button {
+      inline-size: 3rem;
+    }
+  }
+  [data-ui='editor'] [data-format='undo']:has(+ [data-format='redo']) {
+    margin-inline-end: var(--_step);
+  }
+  [data-ui='editor'] [data-format='undo'] + [data-format='redo'] {
+    margin-inline-start: calc(var(--_step) * -1);
   }
 }

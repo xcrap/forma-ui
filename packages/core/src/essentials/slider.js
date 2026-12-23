@@ -1,8 +1,9 @@
+import { formScope } from '../advanced-forms/shared.js';
+
 export function enhanceSlider(root) {
   const range = root.querySelector('input[type="range"]');
   if (!range) return () => {};
   const output = root.querySelector('output');
-  const tree = root.getRootNode();
   const originalText = range.getAttribute('aria-valuetext');
   let suppliesText = false;
   function update() {
@@ -21,20 +22,14 @@ export function enhanceSlider(root) {
       suppliesText = false;
     }
   }
-  function reset(event) {
-    if (event.target === range.form) queueMicrotask(update);
-  }
   const observer = new MutationObserver(update);
   observer.observe(range, { attributes: true, attributeFilter: ['min', 'max', 'step', 'value'] });
   observer.observe(root, { attributes: true, attributeFilter: ['data-unit'] });
-  range.addEventListener('input', update);
-  root.addEventListener('ui:refresh', update);
-  tree.addEventListener('reset', reset, true);
+  const scope = formScope(root, range, update);
+  range.addEventListener('input', update, scope.options);
   update();
   return () => {
     observer.disconnect();
-    range.removeEventListener('input', update);
-    root.removeEventListener('ui:refresh', update);
-    tree.removeEventListener('reset', reset, true);
+    scope.dispose();
   };
 }

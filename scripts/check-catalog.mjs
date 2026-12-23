@@ -87,8 +87,10 @@ async function checkSection(page, id, slug, mode) {
   const filename = (slug || id) + (mode === 'HTML' ? '.html' : '.tsx');
   const path = slug ? new URL(id + '/' + filename, variants) : new URL(filename, snippets);
   const source = (await readFile(path, 'utf8')).trim();
-  await expect(section.locator('.code-header')).toContainText(filename);
-  await expect.poll(() => section.locator('pre code').textContent()).toBe(source);
+  // Beside its own styles, when it has any.
+  const code = section.locator('.doc-example-frame > .code-block');
+  await expect(code.locator('.code-header')).toContainText(filename);
+  await expect.poll(() => code.locator('pre code').textContent()).toBe(source);
   const root = previewRoot(section, mode);
   await expect(root.locator('[data-ui]').first()).toBeAttached();
   if (mode === 'HTML') {

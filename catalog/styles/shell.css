@@ -2,7 +2,7 @@
   --shell: 90rem;
   --rail: 15.5rem;
   --mast: 3.5rem;
-  /* One centred frame: masthead, sidebar and page all measure from the same edge. */
+  /* One centered frame: masthead, sidebar and page all measure from the same edge. */
   --gutter: max(0px, calc((100% - var(--shell)) / 2));
   --page-pad: 2.5rem;
   --serif: 'Instrument Serif', Georgia, serif;
@@ -17,7 +17,7 @@
 }
 /* The recessed canvas behind live samples. Panels and controls rise from it in both themes. */
 :root,
-[data-theme='dark'] {
+[data-theme] {
   --stage: var(--ui-inset);
 }
 

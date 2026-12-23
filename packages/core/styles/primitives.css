@@ -229,7 +229,21 @@
   [data-ui='field'] label:not(:has(input, select, textarea)) {
     font-weight: var(--ui-weight-medium);
   }
-  [data-ui='field'] > :where(small, [data-part='hint'], [data-part='error']) {
+  [data-ui='field']:has(:is(input, select, textarea):disabled) > label {
+    color: var(--ui-muted);
+  }
+  :is([data-ui='field'], [data-ui='file-picker'])
+    label
+    > :is([data-part='required'], [data-part='optional']) {
+    color: var(--ui-muted);
+    font-weight: var(--ui-weight-regular);
+  }
+  [data-ui='field'] label > [data-part='optional'] {
+    margin-inline-start: var(--ui-space-1);
+    font-size: var(--ui-type-sm);
+  }
+  [data-ui='field'] > :where(small, [data-part='hint'], [data-part='error']),
+  [data-ui='field'] > [data-ui='cluster'] > [data-part='hint'] {
     margin: 0;
     color: var(--ui-muted);
     font-size: var(--ui-type-sm);
@@ -258,6 +272,12 @@
   :where([data-ui='input'], [data-ui='textarea'])::placeholder {
     color: var(--ui-faint);
     opacity: 1;
+  }
+  /* Safari can miss the masking dot in a web font that is split into subsets, and draws boxes. */
+  @supports (font: -apple-system-body) {
+    [data-ui='input'][type='password']:not(:placeholder-shown) {
+      font-family: system-ui, sans-serif;
+    }
   }
   :where([data-ui='input'], [data-ui='textarea'])[readonly] {
     background-color: var(--ui-inset);
@@ -560,7 +580,7 @@
         box-shadow: var(--ui-shadow);
         font: var(--ui-type-base) / 1.25rem var(--ui-font);
         transition:
-          opacity var(--ui-duration-fast) var(--ui-ease),
+          opacity var(--ui-duration-fade) var(--ui-ease),
           translate var(--ui-duration-fast) var(--ui-ease);
       }
       /* Entry only: the resting state stays visible in engines that skip this rule. */
@@ -574,6 +594,11 @@
         optgroup {
         color: var(--ui-muted);
         font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
+        /* The browser sets its label 2px before the text of the options. */
+        text-indent: 2px;
+        :is(option, optgroup) + & {
+          margin-block-start: var(--ui-space-2);
+        }
       }
       [data-ui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size=''])
         option {
@@ -582,6 +607,7 @@
         padding: var(--ui-space-1-5) var(--ui-space-2);
         border-radius: var(--ui-radius-sm);
         font: var(--ui-weight-regular) var(--ui-type-base) / 1.25rem var(--ui-font);
+        text-indent: 0;
         cursor: pointer;
       }
       [data-ui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size=''])
@@ -721,6 +747,7 @@
   }
   [data-ui='checkbox-group'] [data-part='description'] {
     grid-column: 2;
+    margin: 0;
     color: var(--ui-muted);
     font-size: var(--ui-type-sm);
   }
@@ -840,7 +867,7 @@
     block-size: 0.375rem;
     border: 0;
     border-radius: var(--ui-radius-full);
-    background: var(--ui-track-bg);
+    background: var(--ui-rail-bg);
     accent-color: var(--ui-accent);
   }
   [data-ui='progress']::-webkit-progress-bar {
@@ -863,7 +890,7 @@
   [data-ui='progress']:not([value]) {
     background:
       linear-gradient(var(--ui-accent), var(--ui-accent)) -60% 0 / 40% 100% no-repeat,
-      var(--ui-track-bg);
+      var(--ui-rail-bg);
     animation: ui-progress-travel 1.4s var(--ui-ease-in-out) infinite;
   }
   @keyframes ui-progress-travel {
@@ -880,7 +907,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     [data-ui='progress']:not([value]) {
-      background: color-mix(in srgb, var(--ui-accent) 55%, var(--ui-track-bg));
+      background: color-mix(in srgb, var(--ui-accent) 55%, var(--ui-rail-bg));
       animation: ui-progress-pulse 2.4s ease-in-out infinite;
     }
   }
@@ -1088,7 +1115,9 @@
     [data-ui='button'],
     [data-ui='button'][data-size='sm'],
     [data-ui='input-group']:is(*, [data-size]),
-    :where([data-ui='input'], [data-ui='select']) {
+    :where([data-ui='input'], [data-ui='select']),
+    input[data-ui='input'][data-size],
+    select[data-ui='select'][data-size] {
       min-block-size: max(3rem, var(--ui-control-height));
     }
     [data-ui='button'][data-icon-only]:is(*, [data-size]) {
@@ -1176,6 +1205,21 @@
     :where([data-ui]):focus-visible {
       outline-color: Highlight;
     }
+    /* The red outline is lost here, so an invalid control gets a dashed frame of its own. */
+    [data-ui]:is(input, select, textarea, button):is([aria-invalid='true'], :user-invalid):not(
+        :focus-visible,
+        :is([data-ui='input-group'], [data-part='prefix'], [data-part='code']) > *
+      ),
+    [data-ui='file-picker'] > input:is([aria-invalid='true'], :user-invalid):not(:focus-visible),
+    :is(
+      [data-ui='input-group'],
+      [data-part='prefix'],
+      [data-part='code'],
+      [data-part='dropzone']
+    ):has(> input:is([aria-invalid='true'], :user-invalid):not(:focus-visible)) {
+      outline: 2px dashed CanvasText;
+      outline-offset: 2px;
+    }
     /* Forced colors ignore a transparent label, so hide it with the button's own face. */
     [data-ui='button'][aria-busy='true'] {
       color: ButtonFace;
@@ -1210,10 +1254,16 @@
   [data-ui='checkbox-group'][data-variant='inline'] label {
     display: inline-flex;
     align-items: center;
-    gap: var(--ui-space-2);
+    gap: var(--ui-space-3);
     min-block-size: var(--ui-control-sm);
     font-weight: var(--ui-weight-medium);
     cursor: pointer;
+  }
+  @media (pointer: coarse) {
+    [data-ui='checkbox-group']:is(*, [data-layout]) > label:is(*, [data-part]),
+    [data-ui='checkbox-group'][data-variant='inline'] label {
+      min-block-size: 2.75rem;
+    }
   }
   [data-ui='checkbox-group'][data-variant='inline'] > [data-ui='cluster'] {
     gap: var(--ui-space-1) var(--ui-space-5);
@@ -1227,14 +1277,17 @@
     padding: var(--ui-space-1);
   }
   [data-ui='select']:is([multiple], [size]:not([size='1'], [size='0'], [size=''])) option {
-    margin-block-end: 2px;
+    /* A border, because the height that `size` asks for leaves margins out and cut the last row. */
+    border-block-end: 2px solid transparent;
     padding: var(--ui-space-1-5) var(--ui-space-2);
     border-radius: var(--ui-radius-sm);
   }
   /* A gradient, because the browser's selection color overrides a plain background. */
   [data-ui='select']:is([multiple], [size]:not([size='1'], [size='0'], [size=''])) option:checked {
-    background: linear-gradient(var(--ui-accent-soft), var(--ui-accent-soft));
-    color: var(--ui-text);
+    background: linear-gradient(var(--ui-accent-soft), var(--ui-accent-soft)) padding-box;
+    background-clip: padding-box;
+    /* The fill, because the browser's own color for a focused list is dark on dark and important. */
+    -webkit-text-fill-color: var(--ui-text);
     font-weight: var(--ui-weight-medium);
   }
   [data-ui='table'] [data-numeric] {

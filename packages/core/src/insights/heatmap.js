@@ -1,0 +1,223 @@
+import { localeOf } from '../locale.js';
+
+const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+const dayCells = 'td[data-level]';
+
+/** Name the day under the pointer or the focus, and let arrow keys walk the table. */
+export function enhanceHeatmap(root) {
+  const table = root.querySelector('table');
+  const scroller = root.querySelector('[data-part="scroll"]');
+  if (!table?.tHead || !table.tBodies[0] || !scroller) return () => {};
+  const doc = root.ownerDocument;
+  const win = doc.defaultView;
+  const life = new AbortController();
+  const { signal } = life;
+  let fullDate;
+  const readout = doc.createElement('div');
+  readout.dataset.part = 'readout';
+  readout.setAttribute('aria-hidden', 'true');
+  readout.hidden = true;
+  root.append(readout);
+  let shown;
+  // The day whose value was closed with Escape, until the pointer goes somewhere else.
+  let dismissed;
+  const role = table.getAttribute('role');
+  function restoreRole() {
+    if (role == null) table.removeAttribute('role');
+    else table.setAttribute('role', role);
+  }
+
+  const rows = () => Array.from(table.tBodies[0].rows);
+  function dateOf(cell) {
+    const week = table.tHead.querySelectorAll('time')[cell.cellIndex - 1];
+    const date = new Date(week.dateTime + 'T12:00:00Z');
+    date.setUTCDate(date.getUTCDate() + cell.parentElement.sectionRowIndex);
+    return fullDate.format(date);
+  }
+  /** The first and the last day in time, which runs down the weeks and not along the rows. */
+  function ends() {
+    const order = (cell) => cell.cellIndex * 7 + cell.parentElement.sectionRowIndex;
+    const days = Array.from(table.querySelectorAll('tbody ' + dayCells));
+    days.sort((a, b) => order(a) - order(b));
+    return [days[0], days.at(-1)];
+  }
+
+  function place() {
+    const cell = shown.getBoundingClientRect();
+    const view = scroller.getBoundingClientRect();
+    const frame = root.getBoundingClientRect();
+    const middle = cell.left + cell.width / 2;
+    // Scrolled under the edge: there is nothing left to point at.
+    if (middle < view.left || middle > view.right) return hide();
+    const { offsetWidth: width, offsetHeight: height } = readout;
+    const left = Math.min(middle - frame.left - width / 2, frame.width - width);
+    const above = cell.top - height - 6;
+    readout.style.left = Math.max(0, left) + 'px';
+    readout.style.top = (above < 0 ? cell.bottom + 6 : above) - frame.top + 'px';
+  }
+  function show(cell) {
+    shown?.removeAttribute('data-active');
+    shown = cell;
+    cell.setAttribute('data-active', '');
+    const day = doc.createElement('div');
+    day.textContent = dateOf(cell);
+    const line = doc.createElement('span');
+    const value = doc.createElement('b');
+    value.textContent = cell.textContent.trim();
+    line.append(root.dataset.measure ?? '', value);
+    readout.replaceChildren(day, line);
+    readout.hidden = false;
+    place();
+  }
+  function hide() {
+    shown?.removeAttribute('data-active');
+    shown = undefined;
+    readout.hidden = true;
+  }
+
+  function makeCurrent(cell) {
+    for (const other of table.querySelectorAll('td[tabindex="0"]')) {
+      other.tabIndex = -1;
+      other.removeAttribute('aria-label');
+    }
+    cell.tabIndex = 0;
+    cell.setAttribute(
+      'aria-label',
+      [dateOf(cell), root.dataset.measure, cell.textContent.trim()].filter(Boolean).join(', '),
+    );
+  }
+  /** React and scripts may replace days, so name them again and check that one is a tab stop. */
+  function sync() {
+    // The date is a civil date, so it is read and written in UTC and never shifts with the visitor.
+    fullDate = new Intl.DateTimeFormat(localeOf(root), { dateStyle: 'full', timeZone: 'UTC' });
+    for (const cell of table.querySelectorAll('tbody td')) {
+      cell.removeAttribute('aria-label');
+      if (cell.matches(dayCells)) cell.tabIndex = cell.tabIndex === 0 ? 0 : -1;
+      else cell.removeAttribute('tabindex');
+    }
+    const current = table.querySelector(dayCells + '[tabindex="0"]') ?? ends()[1];
+    if (current) makeCurrent(current);
+    // A grid promises something to move through. Without a day this is a table with empty cells.
+    if (current) table.setAttribute('role', 'grid');
+    else restoreRole();
+    if (shown?.isConnected && shown.matches(dayCells)) show(shown);
+    else hide();
+  }
+
+  function neighbor(cell, [across, down]) {
+    const all = rows();
+    let column = cell.cellIndex;
+    let row = cell.parentElement.sectionRowIndex;
+    let next;
+    do {
+      next = all[(row += down)]?.cells[(column += across)];
+    } while (next && !next.matches(dayCells + ', th'));
+    return next?.matches(dayCells) ? next : undefined;
+  }
+  function target(event, cell) {
+    if (event.key in arrows) {
+      const [across, down] = arrows[event.key];
+      const rtl = win.getComputedStyle(table).direction === 'rtl';
+      return neighbor(cell, [rtl ? -across : across, down]);
+    }
+    if (event.key !== 'Home' && event.key !== 'End') return;
+    const [first, last] = event.ctrlKey
+      ? ends()
+      : [0, -1].map((at) => Array.from(cell.parentElement.querySelectorAll(dayCells)).at(at));
+    return event.key === 'Home' ? first : last;
+  }
+  // The value also opens on hover, where the focus can be anywhere.
+  doc.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape' || !shown) return;
+      dismissed = shown;
+      hide();
+    },
+    { signal },
+  );
+  table.addEventListener(
+    'keydown',
+    (event) => {
+      const cell = event.target;
+      if (!cell.matches(dayCells) || event.altKey || event.metaKey || event.shiftKey) return;
+      const next = target(event, cell);
+      // At the edge the key keeps its usual meaning and scrolls the page.
+      if (!next) return;
+      event.preventDefault();
+      makeCurrent(next);
+      next.focus();
+    },
+    { signal },
+  );
+  table.addEventListener(
+    'focusin',
+    ({ target }) => {
+      if (!target.matches(dayCells)) return;
+      makeCurrent(target);
+      show(target);
+    },
+    { signal },
+  );
+  table.addEventListener('focusout', hide, { signal });
+  table.addEventListener(
+    'pointerover',
+    ({ target }) => {
+      const cell = target.closest(dayCells);
+      // Browsers enter a day again when its content changes under a pointer that rests on it.
+      if (!cell || cell === shown || cell === dismissed) return;
+      dismissed = undefined;
+      show(cell);
+    },
+    { signal },
+  );
+  table.addEventListener(
+    'pointerleave',
+    (event) => {
+      dismissed = undefined;
+      // A lifted finger also leaves, and should not take the value with it.
+      if (event.pointerType === 'touch') return;
+      const focused = table.querySelector(dayCells + ':focus-visible');
+      if (focused) show(focused);
+      else hide();
+    },
+    { signal },
+  );
+  doc.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (!event.composedPath().includes(table)) hide();
+    },
+    { signal },
+  );
+  scroller.addEventListener('scroll', () => shown && place(), { signal, passive: true });
+
+  sync();
+  const observer = new MutationObserver(sync);
+  const resize = new win.ResizeObserver(() =>
+    root.toggleAttribute('data-scrolls', scroller.scrollWidth > scroller.clientWidth),
+  );
+  resize.observe(scroller);
+  resize.observe(table);
+  observer.observe(table, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ['data-level', 'datetime'],
+  });
+  observer.observe(root, { attributes: true, attributeFilter: ['data-measure', 'data-locale'] });
+  return () => {
+    life.abort();
+    observer.disconnect();
+    resize.disconnect();
+    root.removeAttribute('data-scrolls');
+    readout.remove();
+    hide();
+    restoreRole();
+    for (const cell of table.querySelectorAll('tbody td')) {
+      cell.removeAttribute('tabindex');
+      cell.removeAttribute('aria-label');
+    }
+  };
+}

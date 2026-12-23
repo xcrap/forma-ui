@@ -362,12 +362,9 @@
     }
   }
 
-  /* Opened many times a day from a shortcut, so the palette appears without motion. */
-  [data-ui='command'] > dialog,
-  [data-ui='command'] > dialog::backdrop {
-    transition: none;
-  }
+  /* Opened many times a day from a shortcut, so the palette fades without moving. */
   [data-ui='command'] > dialog {
+    transform: none;
     inline-size: min(34rem, calc(100vw - 2rem));
     max-block-size: min(28rem, calc(100dvh - 2rem));
     margin-block: min(16vh, 9rem) auto;
@@ -559,14 +556,16 @@
   :where([data-ui='popover']) [data-part='facts'] dd {
     margin: 0;
   }
-  /* Every row keeps the tick column, so labels line up whether or not they are chosen. */
-  :where([data-ui='context']) [aria-checked]::before {
+  /* Every row keeps the column of ticks and icons, so labels line up whether or not it has one. */
+  :where([role='menu']) [role^='menuitem'][aria-checked]::before,
+  :where([role='menu']:has([aria-checked], [role^='menuitem'] > [data-ui='icon']))
+    [role^='menuitem']:not(:has(> [data-ui='icon']))::before {
     content: '';
     inline-size: 1rem;
     block-size: 1rem;
     flex: none;
   }
-  :where([data-ui='context']) [aria-checked='true']::before {
+  :where([role='menu']) [role^='menuitem'][aria-checked='true']::before {
     background: var(--ui-accent);
     mask: var(--ui-check-mask) center / contain no-repeat;
     forced-color-adjust: none;
@@ -582,7 +581,7 @@
     interest-delay-start: var(--interest-delay-start);
     interest-delay-end: var(--interest-delay-end);
   }
-  /* Once one hint in a toolbar is open, its neighbours answer at once. */
+  /* Once one hint in a toolbar is open, its neighbors answer at once. */
   :where([role='group'], [role='toolbar']):has([role='tooltip']:popover-open) [interestfor] {
     --interest-delay-start: 0s;
   }
@@ -597,7 +596,9 @@
     color: var(--ui-bg);
     font: var(--ui-weight-medium) var(--ui-type-xs) / 1.4 var(--ui-font);
     text-wrap: balance;
-    transition-duration: var(--ui-duration-fast);
+    transition-duration:
+      var(--ui-duration-fade), var(--ui-duration-fast), var(--ui-duration-fade),
+      var(--ui-duration-fade);
   }
   :where([data-ui='tooltip']) [role='tooltip'] a {
     color: inherit;
@@ -1286,7 +1287,7 @@
   }
   @media (forced-colors: active) {
     /* Theme colors can match the user's background, so the tick takes a system color. */
-    :where([data-ui='context']) [aria-checked='true']::before {
+    :where([role='menu']) [role^='menuitem'][aria-checked='true']::before {
       background: ButtonText;
     }
     :where([data-ui='editor']) [data-format][aria-pressed='true'],

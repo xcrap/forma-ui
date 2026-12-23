@@ -1,2 +1,5 @@
-// Declare each list from index.js: export const nameBehaviors: BehaviorList;
-export {};
+import type { BehaviorList } from '../enhance.js';
+
+export const resizableBehaviors: BehaviorList;
+export const sidebarBehaviors: BehaviorList;
+export const treeBehaviors: BehaviorList;

@@ -1,2 +1,908 @@
 @layer ui.components {
+  :where(
+    [data-ui='stat'],
+    [data-ui='stat-group'],
+    [data-ui='meter'],
+    [data-ui='heatmap'],
+    [data-ui='description-list']
+  ) {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    color: var(--ui-text);
+    font: var(--ui-type-base) / var(--ui-leading-snug) var(--ui-font);
+  }
+  :where([data-ui='stat'], [data-ui='description-list']) :where(dt, dd) {
+    min-inline-size: 0;
+    margin: 0;
+  }
+
+  /*
+    Stat. Every part has its own row, so stats that share a grid can share the rows as well:
+    labels, figures and trends line up even when one label wraps or one change is missing.
+  */
+  [data-ui='stat'] {
+    --_figure: var(--ui-type-2xl);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(5, auto);
+    align-content: start;
+  }
+  [data-ui='stat'][data-size='sm'] {
+    --_figure: var(--ui-type-xl);
+  }
+  [data-ui='stat'][data-size='lg'] {
+    --_figure: var(--ui-type-3xl);
+  }
+  [data-ui='stat'] > dt {
+    grid-row: 1;
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+    font-weight: var(--ui-weight-medium);
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  [data-ui='stat'] > [data-part='value'] {
+    grid-row: 2;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: var(--ui-space-1);
+    margin-block-start: var(--ui-space-1-5);
+    font-family: var(--ui-font-numeric);
+    font-size: var(--_figure);
+    font-weight: var(--ui-weight-semibold);
+    line-height: 1.2;
+    letter-spacing: var(--ui-tracking-xl);
+    overflow-wrap: anywhere;
+  }
+  [data-ui='stat'] [data-part='unit'] {
+    color: var(--ui-muted);
+    font: var(--ui-weight-medium) max(0.5em, var(--ui-type-sm)) / 1 var(--ui-font);
+    letter-spacing: 0;
+  }
+  [data-ui='stat'] > [data-part='change'] {
+    --_tone: var(--ui-text);
+    --control-icon: 0.875rem;
+    grid-row: 3;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--ui-space-1-5);
+    margin-block-start: var(--ui-space-1-5);
+    font-size: var(--ui-type-sm);
+  }
+  [data-ui='stat'] > [data-tone='success'] {
+    --_tone: var(--ui-success);
+  }
+  [data-ui='stat'] > [data-tone='warning'] {
+    --_tone: var(--ui-warning);
+  }
+  [data-ui='stat'] > [data-tone='danger'] {
+    --_tone: var(--ui-danger);
+  }
+  [data-ui='stat'] > [data-tone='info'] {
+    --_tone: var(--ui-info);
+  }
+  [data-ui='stat'] [data-part='delta'] {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ui-space-half);
+    color: var(--_tone);
+    font-weight: var(--ui-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  /* An empty icon has no baseline of its own and would stand on the line. */
+  [data-ui='stat'] [data-part='delta'] > [data-ui='icon'] {
+    translate: 0 0.16em;
+  }
+  [data-ui='stat'] :is([data-part='period'], [data-part='help']) {
+    color: var(--ui-muted);
+  }
+  [data-ui='stat'] > [data-part='help'] {
+    grid-row: 4;
+    margin-block-start: var(--ui-space-1);
+    font-size: var(--ui-type-sm);
+    text-wrap: pretty;
+  }
+
+  /*
+    The points are the data itself: one unit across per period, the value upwards. SVG counts
+    downwards, so the picture is turned over here, and mirrored where time runs right to left.
+  */
+  [data-ui='stat'] > [data-part='trend'] {
+    grid-row: 5;
+    box-sizing: border-box;
+    block-size: var(--ui-stat-trend-height, 2.5rem);
+    margin-block-start: var(--ui-space-4);
+    /* Room for the last point and its ring. */
+    padding-block: 5px;
+    padding-inline-end: 6px;
+  }
+  [data-ui='stat'] > [data-part='trend'][data-variant='bars'] {
+    padding: 0;
+  }
+  [data-ui='stat'] [data-part='trend'] > svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: visible;
+    scale: 1 -1;
+  }
+  [data-ui='stat'] [data-part='trend'] > svg:dir(rtl) {
+    scale: -1 -1;
+  }
+  [data-ui='stat'] [data-part='trend'] :is(polyline, path) {
+    fill: none;
+    stroke: var(--ui-chart-series-1);
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-width: 1.75;
+    vector-effect: non-scaling-stroke;
+  }
+  [data-ui='stat'] [data-part='trend'] [data-mark='last'] {
+    stroke-width: 7;
+  }
+  [data-ui='stat'] [data-part='trend'] [data-mark='ring'] {
+    stroke: var(--ui-surface);
+    stroke-width: 11;
+  }
+  [data-ui='stat'] [data-part='trend'] rect {
+    fill: color-mix(in srgb, var(--ui-chart-series-1) 36%, var(--ui-surface));
+  }
+  [data-ui='stat'] [data-part='trend'] rect:last-child {
+    fill: var(--ui-chart-series-1);
+  }
+
+  /* The trend keeps to the end of the figure and spans what is written beside it. */
+  [data-ui='stat'][data-layout='split'] {
+    grid-template-columns: minmax(min-content, 1fr) minmax(4rem, 42%);
+    column-gap: var(--ui-space-4);
+  }
+  [data-ui='stat'][data-layout='split'] > :is(dt, [data-part='help']) {
+    grid-column: 1 / -1;
+  }
+  [data-ui='stat'][data-layout='split'] > [data-part='trend'] {
+    grid-area: 2 / 2 / 4 / 3;
+    align-self: end;
+    margin-block-start: var(--ui-space-1-5);
+  }
+
+  /*
+    The number of columns follows the group's own width: all of them, then two, then one.
+    Where the last row holds fewer stats, its line still runs to the end of the group.
+  */
+  [data-ui='stat-group'] {
+    --_share: 24.9%;
+    --_half: 49.9%;
+    --_wide: 46rem;
+    --_narrow: 25rem;
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(
+        max(
+          var(--_share),
+          min(var(--_half), (var(--_wide) - 100%) * 999),
+          min(100%, (var(--_narrow) - 100%) * 999)
+        ),
+        1fr
+      )
+    );
+    overflow: hidden;
+    inline-size: 100%;
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-sm);
+  }
+  [data-ui='stat-group'][data-columns='3'],
+  [data-ui='stat-group']:not([data-columns]):has(> :nth-child(3):last-child) {
+    --_share: 33.2%;
+    --_half: 100%;
+    --_wide: 34rem;
+  }
+  [data-ui='stat-group'][data-columns='2'] {
+    --_share: 49.9%;
+  }
+  [data-ui='stat-group'] > [data-ui='stat'] {
+    grid-row: span 5;
+    grid-template-rows: subgrid;
+    padding: var(--ui-space-5);
+    /* The first lines fall outside the group, whichever stats come to start a row. */
+    margin-block-start: -1px;
+    margin-inline-start: -1px;
+    border: solid var(--ui-border);
+    border-width: 1px 0 0;
+    border-inline-start-width: 1px;
+  }
+  [data-ui='stat-group'] > [data-ui='stat']:last-child {
+    position: relative;
+  }
+  [data-ui='stat-group'] > [data-ui='stat']:last-child::after {
+    content: '';
+    position: absolute;
+    inset-block-start: -1px;
+    inset-inline-start: 100%;
+    inline-size: 100vmax;
+    border-block-start: 1px solid var(--ui-border);
+  }
+
+  /*
+    Meter. The native element carries the amount, the range and its thresholds, and browsers
+    color the bar by them. One selector per engine: an unknown one would drop the whole rule.
+  */
+  [data-ui='meter'] {
+    --_fill: var(--ui-accent);
+    /* The rail of the slider. The empty part is half of the reading and has to be seen. */
+    --_track: var(--ui-rail-bg);
+    --_thickness: 0.5rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    /* In a row with something taller the bar would grow with the row. */
+    align-content: start;
+    gap: var(--ui-space-2) var(--ui-space-4);
+    inline-size: 100%;
+  }
+  [data-ui='meter'][data-size='sm'] {
+    --_thickness: 0.25rem;
+    row-gap: var(--ui-space-1-5);
+    font-size: var(--ui-type-sm);
+  }
+  [data-ui='meter'][data-size='lg'] {
+    --_thickness: 0.75rem;
+  }
+  [data-ui='meter'] > label {
+    font-weight: var(--ui-weight-medium);
+    overflow-wrap: anywhere;
+  }
+  [data-ui='meter'] > [data-part='value'] {
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+  [data-ui='meter'] > [data-part='help'] {
+    grid-column: 1 / -1;
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+    text-wrap: pretty;
+  }
+  [data-ui='meter'] > meter {
+    appearance: none;
+    grid-column: 1 / -1;
+    display: block;
+    overflow: hidden;
+    inline-size: 100%;
+    block-size: var(--_thickness);
+    border: 0;
+    border-radius: var(--ui-radius-full);
+    background: var(--_track);
+    accent-color: var(--_fill);
+  }
+  [data-ui='meter'] > meter::-webkit-meter-inner-element {
+    display: block;
+    block-size: 100%;
+  }
+  /* Chrome lifts this box by half its height for the thinner bar of its own design. */
+  [data-ui='meter'] > meter::-webkit-meter-bar {
+    position: static;
+    block-size: 100%;
+    border: 0;
+    border-radius: var(--ui-radius-full);
+    background: transparent;
+  }
+  [data-ui='meter'] > meter::-webkit-meter-optimum-value {
+    border-radius: var(--ui-radius-full);
+    background: var(--_fill);
+    transition: inline-size var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='meter'] > meter::-webkit-meter-suboptimum-value {
+    border-radius: var(--ui-radius-full);
+    background: var(--_warning, var(--ui-warning-solid));
+    transition: inline-size var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='meter'] > meter::-webkit-meter-even-less-good-value {
+    border-radius: var(--ui-radius-full);
+    background: var(--_danger, var(--ui-danger-solid));
+    transition: inline-size var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='meter'] > meter::-moz-meter-bar {
+    border-radius: var(--ui-radius-full);
+    background: var(--_fill);
+  }
+  [data-ui='meter'] > meter:-moz-meter-sub-optimum::-moz-meter-bar {
+    background: var(--_warning, var(--ui-warning-solid));
+  }
+  [data-ui='meter'] > meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+    background: var(--_danger, var(--ui-danger-solid));
+  }
+  [data-ui='meter'][data-level='warning'] {
+    --_fill: var(--ui-warning-solid);
+  }
+  [data-ui='meter'][data-level='danger'] {
+    --_fill: var(--ui-danger-solid);
+  }
+  /* A tone chosen by the author wins over the thresholds. */
+  [data-ui='meter'][data-tone] {
+    --_warning: var(--_fill);
+    --_danger: var(--_fill);
+  }
+  [data-ui='meter'][data-tone='success'] {
+    --_fill: var(--ui-success-solid);
+  }
+  [data-ui='meter'][data-tone='warning'] {
+    --_fill: var(--ui-warning-solid);
+  }
+  [data-ui='meter'][data-tone='danger'] {
+    --_fill: var(--ui-danger-solid);
+  }
+  [data-ui='meter'][data-tone='info'] {
+    --_fill: var(--ui-info-solid);
+  }
+
+  /* The parts lie over the native bar, which stays for the total and for its empty track. */
+  [data-ui='meter'][data-variant='segmented'] > meter {
+    grid-row: 2;
+    --_fill: transparent;
+    --_warning: transparent;
+    --_danger: transparent;
+  }
+  [data-ui='meter'] > [data-part='bar'] {
+    grid-area: 2 / 1 / 3 / -1;
+    align-self: stretch;
+    display: flex;
+    gap: 2px;
+    overflow: hidden;
+    border-radius: var(--ui-radius-full);
+  }
+  [data-ui='meter'] > [data-part='bar'] > span {
+    min-inline-size: 2px;
+    background: var(--_part);
+  }
+  [data-ui='meter'][data-variant='segmented'] {
+    --_part: var(--ui-control-strong);
+  }
+  [data-ui='meter'][data-variant='segmented'] [data-series='0'] {
+    --_part: var(--ui-chart-series-1);
+  }
+  [data-ui='meter'][data-variant='segmented'] [data-series='1'] {
+    --_part: var(--ui-chart-series-2);
+  }
+  [data-ui='meter'][data-variant='segmented'] [data-series='2'] {
+    --_part: var(--ui-chart-series-3);
+  }
+  [data-ui='meter'][data-variant='segmented'] [data-series='3'] {
+    --_part: var(--ui-chart-series-4);
+  }
+  [data-ui='meter'] > [data-part='legend'] {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--ui-space-1) var(--ui-space-5);
+    margin: var(--ui-space-1) 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+  }
+  [data-ui='meter'] > [data-part='legend'] > li {
+    display: flex;
+    align-items: baseline;
+    gap: var(--ui-space-1-5);
+    overflow-wrap: anywhere;
+  }
+  [data-ui='meter'] > [data-part='legend'] > li::before {
+    content: '';
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 2px;
+    background: var(--_part);
+  }
+  [data-ui='meter'] > [data-part='legend'] b {
+    color: var(--ui-text);
+    font-weight: var(--ui-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  /*
+    The ring is drawn from --ui-meter-fill, a number from 0 to 100. Its path is 100 long, so a
+    stroke of 3 adds about 3 with its two round caps. That is taken off, or 97 would look full.
+  */
+  [data-ui='meter'][data-variant='ring'] {
+    --_diameter: 5.5rem;
+    --_stroke: 3;
+    grid-template-columns: var(--_diameter) minmax(0, 1fr);
+    grid-template-rows: 1fr auto auto auto 1fr;
+    gap: 0 var(--ui-space-4);
+    align-items: center;
+    inline-size: auto;
+  }
+  [data-ui='meter'][data-variant='ring'][data-size='sm'] {
+    --_diameter: 3rem;
+    --_stroke: 3.5;
+    column-gap: var(--ui-space-3);
+  }
+  [data-ui='meter'][data-variant='ring'][data-size='lg'] {
+    --_diameter: 8.5rem;
+    --_stroke: 2.5;
+    column-gap: var(--ui-space-5);
+  }
+  [data-ui='meter'][data-variant='ring'] > label {
+    grid-area: 2 / 2;
+  }
+  [data-ui='meter'][data-variant='ring'] > [data-part='amount'] {
+    grid-area: 3 / 2;
+    font-size: var(--ui-type-sm);
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  [data-ui='meter'][data-variant='ring'] > [data-part='help'] {
+    grid-area: 4 / 2;
+    margin-block-start: var(--ui-space-half);
+  }
+  [data-ui='meter'][data-variant='ring'] > :is([data-part='ring'], [data-part='value'], meter) {
+    grid-area: 1 / 1 / -1 / 2;
+  }
+  [data-ui='meter'][data-variant='ring'] > [data-part='value'] {
+    color: var(--ui-text);
+    font-size: var(--ui-type-lg);
+    font-weight: var(--ui-weight-semibold);
+    line-height: 1.1;
+    letter-spacing: var(--ui-tracking-lg);
+    text-align: center;
+    /* Five digits fit on a line. Wider text breaks before it can reach the stroke. */
+    justify-self: center;
+    max-inline-size: calc(var(--_diameter) * 0.65);
+    overflow-wrap: anywhere;
+  }
+  [data-ui='meter'][data-variant='ring'][data-size='sm'] > [data-part='value'] {
+    font-size: var(--ui-type-2xs);
+    letter-spacing: 0;
+  }
+  [data-ui='meter'][data-variant='ring'][data-size='lg'] > [data-part='value'] {
+    font-size: var(--ui-type-2xl);
+    letter-spacing: var(--ui-tracking-xl);
+  }
+  [data-ui='meter'][data-variant='ring'] > meter {
+    inline-size: 1px;
+    block-size: 1px;
+    clip-path: inset(50%);
+  }
+  [data-ui='meter'] > [data-part='ring'] {
+    display: block;
+    inline-size: var(--_diameter);
+    block-size: var(--_diameter);
+    rotate: -90deg;
+  }
+  [data-ui='meter'] > [data-part='ring'] circle {
+    fill: none;
+    stroke: var(--_track);
+    stroke-width: var(--_stroke);
+  }
+  [data-ui='meter'] > [data-part='ring'] circle + circle {
+    stroke: var(--_fill);
+    stroke-linecap: round;
+    stroke-dasharray: calc(max(0, var(--ui-meter-fill, 0) - var(--_stroke)) * 1px) 200px;
+    stroke-dashoffset: calc(var(--_stroke) * -0.5px);
+    /* Nothing measured, nothing drawn: a round cap would leave a dot. */
+    stroke-opacity: calc(var(--ui-meter-fill, 0) * 100);
+    transition:
+      stroke-dasharray var(--ui-motion-duration) var(--ui-ease),
+      stroke var(--ui-motion-duration) var(--ui-ease);
+  }
+
+  /* Heatmap. A real table: a row per weekday, a column per week, a number in every day. */
+  [data-ui='heatmap'] {
+    --_ink: var(--ui-heatmap-color, var(--ui-chart-series-1));
+    --_cell: var(--ui-heatmap-cell, 0.8125rem);
+    --_gap: 3px;
+    --_labels: 1.875rem;
+    --_week: calc(var(--_cell) + var(--_gap));
+    position: relative;
+    /* A column that may shrink tells the parent that all these weeks need not fit. */
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    inline-size: fit-content;
+    min-inline-size: min(100%, 10rem);
+    /* Only whole weeks fit beside the weekdays. Half a pixel keeps rounding from losing one. */
+    max-inline-size: calc(
+      var(--_labels) + round(down, 100% - var(--_labels) + 0.5px, var(--_week))
+    );
+  }
+  [data-ui='heatmap'][data-size='sm'] {
+    --_cell: var(--ui-heatmap-cell, 0.625rem);
+    --_gap: 2px;
+  }
+  [data-ui='heatmap'][data-size='lg'] {
+    --_cell: var(--ui-heatmap-cell, 1.25rem);
+    --_gap: 4px;
+  }
+  @media (pointer: coarse) {
+    [data-ui='heatmap'],
+    [data-ui='heatmap'][data-size] {
+      --_cell: var(--ui-heatmap-cell, 1.25rem);
+      --_gap: 4px;
+    }
+  }
+  [data-ui='heatmap'] > figcaption {
+    margin-block-end: var(--ui-space-3);
+    font: var(--ui-weight-semibold) var(--ui-type-md) / 1.4 var(--ui-font);
+    letter-spacing: var(--ui-tracking-md);
+  }
+  /*
+    A scroller starts where its text would start. Turning only the scroller around makes it open
+    at the latest week, before and without any script. The table inside keeps its own direction.
+  */
+  [data-ui='heatmap'] > [data-part='scroll'] {
+    position: relative;
+    /* The gap around the outer cells holds their focus ring. It is not an indent. */
+    margin-inline: calc(var(--_gap) * -1);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    scroll-padding-inline: var(--_gap) calc(var(--_labels) + var(--_gap) * 2);
+    scroll-snap-type: x mandatory;
+    direction: rtl;
+  }
+  /* A swipe rests between two weeks, never in the middle of one. */
+  [data-ui='heatmap'] tbody tr:first-child > td {
+    scroll-snap-align: start;
+  }
+  [data-ui='heatmap'] > [data-part='scroll'] > table {
+    direction: ltr;
+  }
+  [data-ui='heatmap'] > [data-part='scroll']:dir(rtl) {
+    direction: ltr;
+  }
+  [data-ui='heatmap'] > [data-part='scroll']:dir(rtl) > table {
+    direction: rtl;
+  }
+  /* With a fixed layout the columns set the width, and the numbers inside cannot stretch them. */
+  [data-ui='heatmap'] table {
+    table-layout: fixed;
+    inline-size: 1px;
+    margin-inline: 0 auto;
+    border-spacing: var(--_gap);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-2xs);
+    line-height: 1;
+  }
+  [data-ui='heatmap'] col {
+    inline-size: var(--_cell);
+  }
+  [data-ui='heatmap'] col:first-child {
+    inline-size: var(--_labels);
+  }
+  [data-ui='heatmap'] :is(td, th) {
+    box-sizing: border-box;
+    padding: 0;
+    font-weight: var(--ui-weight-regular);
+    text-align: start;
+    white-space: nowrap;
+  }
+  [data-ui='heatmap'] thead th {
+    block-size: 1rem;
+    vertical-align: top;
+  }
+  /* A month that has begun off screen keeps its name beside the weekdays, not under them. */
+  [data-ui='heatmap'] thead th > span {
+    position: sticky;
+    inset-inline-start: calc(var(--_labels) + var(--_gap) * 2);
+    display: inline-block;
+    margin-inline-end: calc(var(--_gap) * -1);
+    vertical-align: top;
+  }
+  /* Read out with each day, but too many to show. */
+  [data-ui='heatmap'] [data-part='weeks'] :is(td, th) {
+    block-size: 0;
+    line-height: 0;
+  }
+  [data-ui='heatmap'] [data-part='weeks'] time {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  [data-ui='heatmap'] tbody th {
+    line-height: 0;
+  }
+  /* The weeks pass under the weekdays, which need a ground of their own to stay readable. */
+  [data-ui='heatmap'][data-scrolls] tr > :first-child {
+    position: sticky;
+    inset-inline-start: var(--_gap);
+    z-index: var(--ui-z-raised);
+    background: var(--ui-heatmap-surface, var(--ui-surface));
+    box-shadow:
+      calc(var(--_gap) * -1) 0 var(--ui-heatmap-surface, var(--ui-surface)),
+      var(--_gap) 0 var(--ui-heatmap-surface, var(--ui-surface));
+  }
+  /* Text that has no room moves out of its box. Screen readers still find it. */
+  [data-ui='heatmap'] tbody td,
+  [data-ui='heatmap'] thead th:is(:not([colspan]), [colspan='1'], [colspan='2']),
+  [data-ui='heatmap']:not([data-size='lg']) tbody tr:nth-child(even) > th {
+    overflow: hidden;
+    text-indent: 200%;
+  }
+  /* The only month has no neighbor to run into. */
+  [data-ui='heatmap'] thead th[colspan]:only-of-type {
+    overflow: visible;
+    text-indent: 0;
+  }
+  [data-ui='heatmap'] [data-level] {
+    --_step: color-mix(in srgb, var(--ui-text) 7%, var(--ui-surface));
+    border-radius: min(var(--ui-radius-xs), 3px);
+    background: var(--_step);
+  }
+  /* The row has the height, not its days: a weekday can be without any. */
+  [data-ui='heatmap'] tbody tr {
+    block-size: var(--_cell);
+  }
+  [data-ui='heatmap'] tbody [data-level] {
+    cursor: default;
+  }
+  /* Nothing measured yet: the days are outlined, and there is nothing to scroll to. */
+  [data-ui='heatmap']:not(:has(tbody [data-level])) tbody td {
+    border-radius: min(var(--ui-radius-xs), 3px);
+    box-shadow: inset 0 0 0 1px var(--ui-border);
+  }
+  [data-ui='heatmap']:not(:has(tbody [data-level])) > [data-part='scroll'] {
+    overflow: hidden;
+  }
+  /* Each step is larger than the one before, so quiet days recede and busy days stand out. */
+  [data-ui='heatmap'] [data-level='1'] {
+    --_step: color-mix(in oklab, var(--_ink) 36%, var(--ui-surface));
+  }
+  [data-ui='heatmap'] [data-level='2'] {
+    --_step: color-mix(in oklab, var(--_ink) 66%, var(--ui-surface));
+  }
+  [data-ui='heatmap'] [data-level='3'] {
+    --_step: var(--_ink);
+  }
+  [data-ui='heatmap'] [data-level='4'] {
+    --_step: color-mix(in oklab, var(--_ink) 60%, var(--ui-rim));
+  }
+  [data-ui='heatmap'] td[data-active] {
+    outline: 1px solid var(--ui-text);
+    outline-offset: 1px;
+  }
+  [data-ui='heatmap'] td:focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: 1px;
+  }
+  [data-ui='heatmap'] > [data-part='footer'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--ui-space-1) var(--ui-space-4);
+    margin-block-start: var(--ui-space-2);
+    color: var(--ui-muted);
+    font-size: var(--ui-type-xs);
+  }
+  [data-ui='heatmap'] > [data-part='footer'] > p {
+    margin: 0;
+  }
+  [data-ui='heatmap'] [data-part='legend'] {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    margin-inline-start: auto;
+  }
+  [data-ui='heatmap'] [data-part='legend'] > span {
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+  }
+  [data-ui='heatmap'] [data-part='legend'] > :first-child {
+    margin-inline-start: var(--ui-space-1);
+  }
+  [data-ui='heatmap'] [data-part='legend'] > :last-child {
+    margin-inline-end: var(--ui-space-1);
+  }
+  [data-ui='heatmap'] > [data-part='readout'] {
+    position: absolute;
+    top: 0;
+    left: 0;
+    z-index: calc(var(--ui-z-raised) + 1);
+    display: grid;
+    gap: var(--ui-space-half);
+    box-sizing: border-box;
+    inline-size: max-content;
+    max-inline-size: 100%;
+    padding: var(--ui-space-2) var(--ui-space-3);
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-overlay);
+    box-shadow: var(--ui-shadow);
+    color: var(--ui-muted);
+    font: var(--ui-type-xs) / 1.35 var(--ui-font);
+    pointer-events: none;
+  }
+  [data-ui='heatmap'] > [data-part='readout'][hidden] {
+    display: none;
+  }
+  [data-ui='heatmap'] > [data-part='readout'] > span {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--ui-space-4);
+  }
+  [data-ui='heatmap'] > [data-part='readout'] b {
+    color: var(--ui-text);
+    font-family: var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--ui-weight-semibold);
+  }
+
+  /*
+    Description list. A row is a line that wraps. Its term takes one width in every row, or a
+    whole line once the list is narrow, so all rows turn at the same point without a container
+    query. That would need size containment, and a contained list cannot shrink to fit.
+  */
+  [data-ui='description-list'] {
+    --_term: max(var(--ui-term-width, 8rem), (24rem - 100%) * 999);
+  }
+  [data-ui='description-list']:is([data-layout='stacked'], [data-layout='grid']) {
+    --_term: 100%;
+  }
+  /* Where the parent shrinks to fit, the list asks for this width but gives all of it back. */
+  [data-ui='description-list']:not([data-layout='grid'])::before {
+    content: '';
+    display: grid;
+    grid-template-columns: minmax(0, 26rem);
+  }
+  [data-ui='description-list'] > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--ui-space-1) var(--ui-space-4);
+    min-inline-size: 0;
+    padding-block: var(--ui-space-1-5);
+  }
+  [data-ui='description-list'] dt {
+    flex: 0 1 var(--_term);
+    max-inline-size: 100%;
+    color: var(--ui-muted);
+    overflow-wrap: anywhere;
+  }
+  [data-ui='description-list']:is([data-layout='stacked'], [data-layout='grid']) dt {
+    font-size: var(--ui-type-sm);
+  }
+  [data-ui='description-list'] dd {
+    flex: 1 1 0;
+    overflow-wrap: anywhere;
+  }
+  [data-ui='description-list'] dd > :is(code, kbd) {
+    font-family: var(--ui-font-mono);
+    font-size: 0.93em;
+  }
+  /* A badge is taller than the text. It shares the baseline and lends its height to the row. */
+  [data-ui='description-list'] dd > [data-ui='badge'] {
+    margin-block: calc(var(--ui-space-1) * -1);
+    vertical-align: baseline;
+  }
+  [data-ui='description-list'] dd > a:not([data-ui]) {
+    color: var(--ui-accent);
+    text-decoration-color: var(--ui-control-edge);
+    text-underline-offset: 0.2em;
+  }
+  /* A control is taller than a line of text. It may use the padding, so rows keep their rhythm. */
+  [data-ui='description-list'] > div > [data-part='action'] {
+    flex: none;
+    max-inline-size: 100%;
+    margin-block: calc(var(--ui-space-2) * -1);
+    overflow-wrap: normal;
+  }
+  [data-ui='description-list'] > div > [data-part='action'] > [data-ui='button'] {
+    vertical-align: baseline;
+  }
+  /* The words of a ghost button line up with the end of the row, not the edge it shows on hover. */
+  [data-ui='description-list'] [data-part='action']:has(> [data-variant='ghost']:last-child) {
+    margin-inline-end: calc(var(--ui-space-3) * -1);
+  }
+
+  [data-ui='description-list'][data-dividers] > div {
+    padding-block: var(--ui-space-3);
+  }
+  [data-ui='description-list'][data-dividers]:not([data-layout='grid']) > div + div {
+    border-block-start: 1px solid var(--ui-border);
+  }
+  [data-ui='description-list']:not([data-layout='grid']) > div:first-child {
+    padding-block-start: 0;
+  }
+  [data-ui='description-list']:not([data-layout='grid']) > div:last-child {
+    padding-block-end: 0;
+  }
+
+  [data-ui='description-list'][data-layout='grid'] {
+    display: grid;
+    grid-template-columns: repeat(
+      auto-fill,
+      minmax(min(100%, var(--ui-description-width, 11rem)), 1fr)
+    );
+    align-content: start;
+    gap: var(--ui-space-5) var(--ui-space-6);
+  }
+  [data-ui='description-list'][data-layout='grid'] > div {
+    align-content: start;
+    padding-block: 0;
+  }
+  /*
+    Lines stand in the middle of the row gap, above each pair. Those of the first row fall outside
+    the list, however many columns there are, and are cut off there.
+  */
+  [data-ui='description-list'][data-layout='grid'][data-dividers] {
+    row-gap: var(--ui-space-6);
+    clip-path: inset(calc(var(--ui-space-2) * -1) -100vmax -100vmax);
+  }
+  [data-ui='description-list'][data-layout='grid'][data-dividers] > div {
+    position: relative;
+  }
+  [data-ui='description-list'][data-layout='grid'][data-dividers] > div::before {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: calc(var(--ui-space-6) / -2);
+    border-block-start: 1px solid var(--ui-border);
+  }
+
+  @media (prefers-contrast: more) {
+    [data-ui='heatmap'] [data-level] {
+      box-shadow: inset 0 0 0 1px var(--ui-control-border);
+    }
+  }
+
+  /* Amounts are drawn with fills, which forced colors remove. The user's own two colors do it. */
+  @media (forced-colors: active) {
+    [data-ui='stat'] [data-part='trend'] > svg,
+    [data-ui='meter'] > :is(meter, [data-part='bar'], [data-part='ring']),
+    [data-ui='meter'] > [data-part='legend'] > li::before,
+    [data-ui='heatmap'] [data-level] {
+      forced-color-adjust: none;
+    }
+    [data-ui='stat'] {
+      --ui-chart-series-1: CanvasText;
+      --ui-surface: Canvas;
+    }
+    [data-ui='meter'] {
+      --_track: Canvas;
+      --_fill: Highlight !important;
+      --_warning: Highlight;
+      --_danger: Highlight;
+    }
+    [data-ui='meter'] > meter {
+      border: 1px solid CanvasText;
+    }
+    [data-ui='heatmap'] [data-level='0'] {
+      --_step: Canvas;
+    }
+    [data-ui='heatmap'] [data-level='1'] {
+      --_step: color-mix(in srgb, CanvasText 25%, Canvas);
+    }
+    [data-ui='heatmap'] [data-level='2'] {
+      --_step: color-mix(in srgb, CanvasText 50%, Canvas);
+    }
+    [data-ui='heatmap'] [data-level='3'] {
+      --_step: color-mix(in srgb, CanvasText 75%, Canvas);
+    }
+    [data-ui='heatmap'] [data-level='4'] {
+      --_step: CanvasText;
+    }
+    [data-ui='heatmap'] [data-level] {
+      box-shadow: inset 0 0 0 1px CanvasText;
+    }
+    [data-ui='heatmap'] tbody td {
+      outline-color: Highlight;
+    }
+    /* Every button shows its edge here, so the edge is what lines up. */
+    [data-ui='description-list'] [data-part='action']:has(> [data-variant='ghost']:last-child) {
+      margin-inline-end: 0;
+    }
+  }
 }

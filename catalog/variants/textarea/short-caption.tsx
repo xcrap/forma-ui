@@ -1,19 +1,14 @@
-import { useId } from 'react';
-import { Field, Textarea } from '@forma-ui/react';
+import { FormField, Textarea } from '@forma-ui/react';
 
 export default function Example() {
-  const textareaId = useId();
   return (
-    <Field>
-      <label htmlFor={textareaId}>Field notes</label>
+    <FormField label="Field notes">
       <Textarea
-        id={textareaId}
         name="notes"
         rows={2}
         resize="vertical"
-        readOnly={false}
-        defaultValue="The afternoon ferry brought the first visitors to the harbour."
+        defaultValue="The afternoon ferry brought the first visitors to the harbor."
       />
-    </Field>
+    </FormField>
   );
 }

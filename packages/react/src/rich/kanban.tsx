@@ -1,6 +1,12 @@
 'use client';
 import { kanbanBehaviors } from '@forma-ui/core/behaviors';
-import { useRef, useState, type ReactNode } from 'react';
+import {
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from 'react';
 import { useBehavior } from '../use-behavior.js';
 
 export interface KanbanCard {
@@ -17,7 +23,7 @@ export interface KanbanLane {
   description?: ReactNode;
   footer?: ReactNode;
 }
-export interface KanbanProps {
+export type KanbanProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: string;
   lanes: readonly KanbanLane[];
   cards?: readonly KanbanCard[];
@@ -26,7 +32,7 @@ export interface KanbanProps {
   /** Shown inside a lane that holds no cards. */
   emptyText?: string;
   onCardsChange?: (next: KanbanCard[]) => void;
-}
+};
 export function Kanban({
   label,
   lanes,
@@ -35,6 +41,8 @@ export function Kanban({
   reorderable,
   emptyText,
   onCardsChange,
+  ref,
+  ...props
 }: KanbanProps) {
   const [local, setLocal] = useState(defaultCards);
   const current = cards ?? local;
@@ -66,8 +74,9 @@ export function Kanban({
         });
     },
   });
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
-    <div ref={root} role="region" aria-label={label} data-ui="kanban">
+    <div {...props} ref={root} role="region" aria-label={label} data-ui="kanban">
       <div ref={board} data-part="lanes">
         {lanes.map((lane) => (
           <section key={lane.id} data-lane={lane.id}>

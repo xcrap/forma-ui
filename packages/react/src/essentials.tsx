@@ -206,12 +206,13 @@ export function RadioGroup({
   children,
   ...props
 }: ComponentPropsWithRef<'fieldset'> & {
-  legend: ReactNode;
+  /** Leave it out only inside a FormField, which brings its own label. */
+  legend?: ReactNode;
   layout?: 'list' | 'inline' | 'cards';
 }) {
   return (
     <fieldset {...props} {...styleOptions({ variant: layout })} data-ui="radio-group">
-      <legend>{legend}</legend>
+      {legend != null && <legend>{legend}</legend>}
       {children}
     </fieldset>
   );

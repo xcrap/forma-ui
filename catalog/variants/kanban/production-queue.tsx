@@ -16,7 +16,7 @@ export default function Example() {
           title: 'Linen cover',
           meta: <Badge variant="warning">Plate check</Badge>,
         },
-        { id: 'plates', lane: 'press', title: 'Landscape plates', meta: '32 pages · Colour' },
+        { id: 'plates', lane: 'press', title: 'Landscape plates', meta: '32 pages · Color' },
         { id: 'credits', lane: 'bind', title: 'Contributor index', meta: '4 pages · Black' },
       ]}
     />

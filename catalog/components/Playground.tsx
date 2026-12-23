@@ -5,6 +5,7 @@ import type { EntryId } from '../registry';
 import { htmlCode, reactCode } from '../playground/source';
 import { NativePreview } from './NativePreview';
 import { CodeBlock } from './CodeBlock';
+import { LayoutStyles } from './LayoutStyles';
 
 export default function Playground({
   id,
@@ -22,9 +23,10 @@ export default function Playground({
   const defaults = useMemo(() => lab.choices.map((c) => c.initial), [lab]);
   const [values, setValues] = useState<readonly string[]>(defaults);
   const element = useMemo(() => lab.render(values), [lab, values]);
+  const markup = useMemo(() => htmlCode(element, lab.nativeScript), [element, lab]);
   const code = useMemo(
-    () => (mode === 'html' ? htmlCode(element, lab.nativeScript) : reactCode(element)),
-    [element, lab, mode],
+    () => (mode === 'html' ? markup : reactCode(element)),
+    [element, markup, mode],
   );
   const dirty = values.some((v, i) => v !== defaults[i]);
   function change(index: number, value: string) {
@@ -79,6 +81,7 @@ export default function Playground({
         <summary>{mode === 'html' ? 'HTML' : 'React'} code</summary>
         <CodeBlock label={id + (mode === 'html' ? '.html' : '.tsx')} source={code} />
       </details>
+      <LayoutStyles markup={markup} name={id} />
     </div>
   );
 }

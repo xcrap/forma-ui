@@ -46,7 +46,12 @@ export function FilePicker({
     <div data-ui="file-picker" ref={root}>
       <label htmlFor={inputId}>
         {label}
-        {required && <span aria-hidden="true"> *</span>}
+        {required && ' '}
+        {required && (
+          <span data-part="required" aria-hidden="true">
+            *
+          </span>
+        )}
       </label>
       <input
         {...props}

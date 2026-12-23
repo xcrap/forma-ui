@@ -98,10 +98,12 @@ main {
   border-radius: 0;
   background: none;
 }
+/* As tall as the bar, so an open menu below does not move it. */
 .desk-brand {
   display: inline-flex;
   align-items: center;
   gap: 0.625rem;
+  min-block-size: 3.5rem;
   color: var(--ui-text);
   font:
     400 1.1875rem/1.2 Georgia,
@@ -164,8 +166,8 @@ main {
   --ui-icon-size: 1rem;
   color: var(--ui-muted);
 }
-:root:not([data-theme='dark']) [data-theme-toggle] [data-mode='dark'],
-[data-theme='dark'] [data-theme-toggle] [data-mode='light'] {
+[data-theme-toggle]:not([data-showing='dark']) [data-mode='dark'],
+[data-theme-toggle][data-showing='dark'] [data-mode='light'] {
   display: none;
 }
 
@@ -400,7 +402,7 @@ main {
 .register thead th:nth-child(6) {
   inline-size: 3.5rem;
 }
-/* Every cell is one 2.5rem line, so an opened synopsis does not move its neighbours. */
+/* Every cell starts with one 2.5rem line, so an opened synopsis does not move its neighbors. */
 .register tbody :is(th, td) {
   padding: 0.5rem var(--ui-space-3);
   vertical-align: top;
@@ -419,9 +421,15 @@ main {
   text-align: end;
 }
 [data-row-actions] > [data-ui='dropdown'] {
-  display: block;
-  margin-block: calc((2.5rem - var(--ui-control-sm)) / 2);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  block-size: 2.5rem;
   line-height: 1;
+}
+/* The cell clips a ring around the button. */
+[data-row-actions] [data-ui='button']:focus-visible {
+  outline-offset: calc(var(--ui-ring-width) * -1);
 }
 /* Middle alignment sits below the optical center of the text beside it. */
 .register td > [data-ui='badge'] {
@@ -441,7 +449,7 @@ main {
 }
 .register summary {
   display: flex;
-  align-items: center;
+  align-items: start;
   gap: 0.75rem;
   min-block-size: 2.5rem;
   border-radius: var(--ui-radius-sm);
@@ -463,6 +471,7 @@ main {
   transition: rotate var(--ui-motion-duration) var(--ui-ease);
 }
 .register summary::after {
+  margin-block-start: 0.8125rem;
   margin-inline-start: auto;
 }
 :is(.register, .credits) details[open] summary::after,
@@ -491,8 +500,11 @@ main {
 .thumb > [data-ui='icon'] {
   --ui-icon-size: 1rem;
 }
+/* A title of one line is centered on the row like the rest. A longer one goes on below. */
 [data-story-title] {
+  align-content: center;
   min-inline-size: 0;
+  min-block-size: 2.5rem;
   line-height: 1.3;
 }
 [data-title] {
@@ -836,6 +848,13 @@ footer > a:hover {
 @media (pointer: coarse) {
   .status-filters a {
     min-block-size: 2.75rem;
+  }
+  /* The whole 3rem button fits in the column. */
+  .register thead th:nth-child(6) {
+    inline-size: 3.25rem;
+  }
+  .register tbody [data-row-actions] {
+    padding-inline-end: 0.25rem;
   }
   [data-open-story],
   .credits summary,

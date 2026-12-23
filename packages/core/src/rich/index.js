@@ -3,7 +3,7 @@ import { enhanceChart } from './chart.js';
 import { enhanceCommand } from './command.js';
 import { enhanceContext, enhancePopover, enhanceTooltip } from './overlays.js';
 import { enhanceComposer } from './composer.js';
-import { enhanceDialogDismiss } from '../dialog.js';
+import { followDialog } from '../dialog.js';
 import { enhanceEditor } from './editor.js';
 import { enhanceKanban } from './kanban.js';
 
@@ -11,7 +11,7 @@ export const carouselBehaviors = [['[data-ui="carousel"]', enhanceCarousel]];
 export const chartBehaviors = [['[data-ui="chart"]', enhanceChart]];
 export const commandBehaviors = [
   ['[data-ui="command"]', enhanceCommand],
-  ['dialog[data-ui="dialog"][closedby="any"]', enhanceDialogDismiss],
+  ['dialog[data-ui="dialog"]', followDialog],
 ];
 export const contextBehaviors = [['[data-ui="context"]', enhanceContext]];
 export const composerBehaviors = [['[data-ui="composer"]', enhanceComposer]];

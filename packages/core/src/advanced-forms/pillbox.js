@@ -1,4 +1,5 @@
-import { formScope, glyph } from './shared.js';
+import { fold } from '../fold.js';
+import { focusLeft, formScope, glyph } from './shared.js';
 
 export function enhancePillbox(root) {
   const list = root.querySelector('[data-part="pills"]');
@@ -33,9 +34,9 @@ export function enhancePillbox(root) {
   const visibleOptions = () =>
     Array.from(choices.querySelectorAll('label:not([hidden]) input:not(:disabled)'));
   function filter() {
-    const term = search.value.toLocaleLowerCase().trim();
+    const term = fold(search.value.trim());
     const rows = Array.from(choices.querySelectorAll('label'));
-    for (const row of rows) row.hidden = !row.textContent.toLocaleLowerCase().includes(term);
+    for (const row of rows) row.hidden = !fold(row.textContent).includes(term);
     empty.hidden = !rows.length || rows.some((row) => !row.hidden);
   }
   function render() {
@@ -81,6 +82,21 @@ export function enhancePillbox(root) {
 
   const scope = formScope(root, root, render);
   root.addEventListener('change', render, scope.options);
+  // Safari does not focus a checkbox that is clicked, and the keys work from the focused one.
+  choices.addEventListener(
+    'change',
+    ({ target }) => {
+      if (!root.contains(doc.activeElement)) target.focus({ preventScroll: true });
+    },
+    scope.options,
+  );
+  doc.addEventListener(
+    'pointerdown',
+    (event) => {
+      if (details.open && !event.composedPath().includes(root)) details.open = false;
+    },
+    { ...scope.options, capture: true },
+  );
   search.addEventListener('input', filter, scope.options);
   details.addEventListener(
     'toggle',
@@ -135,7 +151,7 @@ export function enhancePillbox(root) {
   root.addEventListener(
     'focusout',
     (event) => {
-      if (event.relatedTarget && !root.contains(event.relatedTarget)) details.open = false;
+      if (focusLeft(root, event)) details.open = false;
     },
     scope.options,
   );

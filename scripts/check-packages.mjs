@@ -60,6 +60,22 @@ try {
     recursive: true,
   });
 
+  const importsOf = async (name) => {
+    const css = await readFile(join(publicDir, 'forma/styles', name), 'utf8');
+    return Array.from(css.matchAll(/@import '\.\/(.+?)'/g), (match) => match[1]);
+  };
+  assert.deepEqual(
+    await importsOf('index.css'),
+    [
+      ...(await importsOf('base.css')),
+      'workspace.css',
+      'inputs.css',
+      'insights.css',
+      'surfaces.css',
+    ],
+    'index.css is base.css and the files that can be left out, in that order',
+  );
+
   const tsconfig = {
     compilerOptions: {
       target: 'ES2022',

@@ -38,40 +38,21 @@
 .hljs-name,
 .hljs-keyword,
 .hljs-built_in {
-  color: #79459c;
+  color: light-dark(#79459c, #d9b1ed);
 }
 .hljs-attr,
 .hljs-attribute,
 .hljs-title {
-  color: #244c94;
+  color: light-dark(#244c94, #a9c8ff);
 }
 .hljs-string,
 .hljs-number,
 .hljs-literal {
-  color: #1c6456;
+  color: light-dark(#1c6456, #9fe0bd);
 }
 .hljs-comment {
-  color: #6a6976;
+  color: light-dark(#6a6976, #b1abb8);
   font-style: italic;
-}
-[data-theme='dark'] .hljs-tag,
-[data-theme='dark'] .hljs-name,
-[data-theme='dark'] .hljs-keyword,
-[data-theme='dark'] .hljs-built_in {
-  color: #d9b1ed;
-}
-[data-theme='dark'] .hljs-attr,
-[data-theme='dark'] .hljs-attribute,
-[data-theme='dark'] .hljs-title {
-  color: #a9c8ff;
-}
-[data-theme='dark'] .hljs-string,
-[data-theme='dark'] .hljs-number,
-[data-theme='dark'] .hljs-literal {
-  color: #9fe0bd;
-}
-[data-theme='dark'] .hljs-comment {
-  color: #b1abb8;
 }
 @media (prefers-reduced-motion: no-preference) {
   .tokens,
@@ -461,7 +442,7 @@
 
 /* Reference */
 .tokens-table table {
-  min-inline-size: 52rem;
+  min-inline-size: 44rem;
 }
 .tokens-table th code {
   color: var(--ui-text);
@@ -553,6 +534,15 @@
 }
 .install-notes h3 {
   margin-block-start: 1rem;
+}
+.install-notes p + p {
+  margin-block-start: 0.75rem;
+}
+.install-notes p a {
+  color: var(--ui-text);
+  text-decoration: underline;
+  text-decoration-color: var(--ui-control-edge);
+  text-underline-offset: 0.2em;
 }
 .install-next {
   display: grid;

@@ -1,13 +1,16 @@
-<div data-layout="stacked" data-ui="field">
-  <label for="credit-field">Photo credit *</label>
+<div data-ui="field">
+  <label for="credit-field">
+    Photo credit
+    <span data-part="required" aria-hidden="true">*</span>
+  </label>
   <input
     id="credit-field"
     placeholder="Photographer’s name"
-    required=""
+    required
     aria-invalid="true"
-    aria-describedby="credit-message"
+    aria-describedby="credit-field-error"
     data-ui="input"
     name="credit"
   />
-  <small id="credit-message" data-part="error">Add the photographer’s name.</small>
+  <small data-part="error" id="credit-field-error">Add the photographer’s name.</small>
 </div>

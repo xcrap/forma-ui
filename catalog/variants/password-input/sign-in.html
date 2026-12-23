@@ -1,0 +1,52 @@
+<form data-ui="stack" id="desk-sign-in">
+  <div data-ui="field">
+    <label for="sign-in-email">Email</label>
+    <input
+      id="sign-in-email"
+      name="email"
+      type="email"
+      autocomplete="username"
+      value="leonor@example.com"
+      required
+      data-ui="input"
+    />
+  </div>
+  <div data-ui="field">
+    <label for="sign-in-password">Password</label>
+    <div data-ui="password-input">
+      <div data-part="control">
+        <input
+          id="sign-in-password"
+          name="password"
+          type="password"
+          autocomplete="current-password"
+          autocapitalize="none"
+          autocorrect="off"
+          spellcheck="false"
+          value="not-a-real-password"
+          required
+        />
+        <span data-part="caps-lock" role="status"><span hidden>Caps lock is on</span></span>
+        <button
+          type="button"
+          data-part="reveal"
+          aria-label="Show password"
+          aria-pressed="false"
+          aria-controls="sign-in-password"
+        >
+          <span data-ui="icon" data-icon="eye" aria-hidden="true"></span>
+          <span data-ui="icon" data-icon="eye-off" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+  <button type="submit" data-ui="button">Sign in to the desk</button>
+  <p data-ui="text" data-size="sm" data-tone="muted" role="status">Nothing leaves this page.</p>
+</form>
+<script type="module">
+  const form = document.getElementById('desk-sign-in');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    form.querySelector('p').textContent = 'Signed in. The password is hidden again.';
+  });
+</script>

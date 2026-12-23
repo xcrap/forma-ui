@@ -1,20 +1,7 @@
-const activePickers = new WeakMap();
+import { fileSize } from '../src/file-size.js';
+import { localeOf } from '../src/locale.js';
 
-function readableSize(bytes, locale) {
-  const units = ['byte', 'kilobyte', 'megabyte', 'gigabyte', 'terabyte'];
-  let unit = 0;
-  let value = bytes;
-  while (value >= 1000 && unit < units.length - 1) {
-    value /= 1000;
-    unit++;
-  }
-  return new Intl.NumberFormat(locale, {
-    style: 'unit',
-    unit: units[unit],
-    unitDisplay: 'short',
-    maximumFractionDigits: 1,
-  }).format(value);
-}
+const activePickers = new WeakMap();
 
 /** Display the native selection alongside the form control; callers retain ownership of upload. */
 export function enhanceFilePicker(root) {
@@ -33,7 +20,7 @@ export function enhanceFilePicker(root) {
         const name = document.createElement('span');
         const size = document.createElement('small');
         name.textContent = file.name;
-        size.textContent = readableSize(file.size, document.documentElement.lang || undefined);
+        size.textContent = fileSize(file.size, localeOf(root));
         row.append(name, size);
         rows.append(row);
       }

@@ -56,6 +56,77 @@
   stroke-width: 2.5;
 }
 
+/* Light, dark or system: one row of three, with the choice raised out of it. */
+.appearance-picker {
+  min-inline-size: 0;
+  margin: 0 0 1.125rem;
+  padding: 0;
+  border: 0;
+}
+.appearance-picker legend {
+  padding: 0;
+  font-weight: var(--ui-weight-medium);
+}
+.appearance-picker > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.125rem;
+  margin-block-start: 0.5rem;
+  padding: 0.1875rem;
+  border-radius: 0.5rem;
+  background: var(--ui-track-bg);
+}
+.appearance-picker label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  min-block-size: 1.75rem;
+  border-radius: 0.3125rem;
+  color: var(--ui-muted);
+  font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
+  transition: color var(--ui-duration-fast) var(--ui-ease);
+}
+.appearance-picker label:has(:checked) {
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-raised);
+  color: var(--ui-text);
+}
+.appearance-picker label:has(:focus-visible) {
+  outline: var(--ui-ring-width) solid var(--ui-focus);
+  outline-offset: 1px;
+}
+.appearance-picker input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.appearance-picker svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+@media (hover: hover) {
+  .appearance-picker label:hover {
+    color: var(--ui-text);
+  }
+}
+@media (pointer: coarse) {
+  .appearance-picker label {
+    min-block-size: 2.75rem;
+  }
+}
+@media (forced-colors: active) {
+  .appearance-picker label:has(:checked) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 /*
   The controls keep their own geometry. Otherwise the slider being dragged would move
   under the pointer as it changes the height or spacing of everything on the page.

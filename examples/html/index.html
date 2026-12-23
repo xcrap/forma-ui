@@ -10,8 +10,8 @@
       // Restores the reader's mode before the first paint. demo.js takes over from here.
       document.documentElement.classList.add('js');
       try {
-        if (localStorage.getItem('forma-theme') === 'dark')
-          document.documentElement.dataset.theme = 'dark';
+        const saved = localStorage.getItem('forma-theme');
+        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -275,7 +275,7 @@
                             style="--focus: 20% 40%; --zoom: 1.2"
                         /></span>
                         <span data-story-title
-                          ><span data-title>Tide tables from the harbour</span
+                          ><span data-title>Tide tables from the harbor</span
                           ><small>Faial<span class="row-section">Dispatches</span></small></span
                         >
                       </summary>
@@ -468,7 +468,7 @@
                             style="--focus: 55% 85%; --zoom: 2.4"
                         /></span>
                         <span data-story-title
-                          ><span data-title>Stone walls, metre by metre</span
+                          ><span data-title>Stone walls, meter by meter</span
                           ><small>Pico<span class="row-section">Field notes</span></small></span
                         >
                       </summary>
@@ -790,7 +790,7 @@
                         >
                       </summary>
                       <p>
-                        The oldest island in the archipelago keeps its colours close to the surface.
+                        The oldest island in the archipelago keeps its colors close to the surface.
                       </p>
                     </details>
                   </th>
@@ -919,8 +919,11 @@
           </p>
         </div>
         <div data-ui="field">
-          <label for="headline">Story title (required)</label>
+          <label for="headline"
+            >Story title <span data-part="required" aria-hidden="true">*</span></label
+          >
           <input data-ui="input" id="headline" name="headline" required maxlength="120" autofocus />
+          <small data-part="error" id="headline-error" hidden>Enter a story title.</small>
         </div>
         <div class="editor-pair">
           <div data-ui="field">

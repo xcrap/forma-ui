@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Pagination, Stack, Text } from '@forma-ui/react';
+import { Pagination, Text } from '@forma-ui/react';
 
 export default function Example() {
   const listId = useId();
@@ -7,13 +7,13 @@ export default function Example() {
   const page2Id = useId();
   const page3Id = useId();
   return (
-    <Stack>
+    <div>
       <div id={listId} aria-live="polite">
         <Text id={page1Id} data-page={1}>
           Into the caldera
         </Text>
         <Text id={page2Id} data-page={2}>
-          The harbour at dusk
+          The harbor at dusk
         </Text>
         <Text id={page3Id} data-page={3}>
           A vineyard on lava
@@ -27,6 +27,6 @@ export default function Example() {
         previousLabel="Previous"
         nextLabel="Next"
       />
-    </Stack>
+    </div>
   );
 }

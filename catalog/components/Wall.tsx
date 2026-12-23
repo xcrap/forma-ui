@@ -10,9 +10,10 @@ import {
   Field,
   Icon,
   Input,
-  Progress,
+  NumberInput,
   Select,
-  Slider,
+  Stat,
+  Stepper,
   Switch,
   Table,
   Timeline,
@@ -63,11 +64,11 @@ export function Readership() {
   return (
     <Chart
       title={
-        <span className="stat">
-          <span>Weekly readers</span>
-          <strong>6,190</strong>
-          <Badge variant="success">+12%</Badge>
-        </span>
+        <Stat
+          label="Weekly readers"
+          value="6,190"
+          change={{ value: '+12%', direction: 'up', tone: 'success', period: 'vs last week' }}
+        />
       }
       variant="area"
       labelHeading="Day"
@@ -111,7 +112,7 @@ export function StoryForm() {
       </div>
       <Field>
         <label htmlFor="wall-title">Title</label>
-        <Input id="wall-title" name="title" defaultValue="Tide tables from the harbour" required />
+        <Input id="wall-title" name="title" defaultValue="Tide tables from the harbor" required />
       </Field>
       <Field>
         <label htmlFor="wall-section">Section</label>
@@ -205,13 +206,15 @@ export function Notifications() {
 
 function IssueProgress() {
   return (
-    <div className="issue-progress">
-      <div className="panel-heading">
-        <strong>Issue 12</strong>
-        <span>7 of 10 stories ready</span>
-      </div>
-      <Progress max={10} value={7} aria-label="Stories ready" />
-    </div>
+    <Stepper
+      label="Issue 12"
+      current="proof"
+      steps={[
+        { value: 'edit', label: 'Edit' },
+        { value: 'proof', label: 'Proof' },
+        { value: 'print', label: 'Print' },
+      ]}
+    />
   );
 }
 
@@ -233,13 +236,13 @@ export function Wall() {
   return (
     <section className="wall" aria-label="Live examples">
       <div className="wall-column">
-        <Specimen parts={['chart', 'badge']} grow>
+        <Specimen parts={['stat', 'chart']} grow>
           <Readership />
         </Specimen>
         <Specimen parts={['input', 'select', 'button']}>
           <StoryForm />
         </Specimen>
-        <Specimen parts={['progress']} className="specimen-extra">
+        <Specimen parts={['stepper']} className="specimen-extra">
           <IssueProgress />
         </Specimen>
       </div>
@@ -285,8 +288,18 @@ export function Wall() {
         <Specimen parts={['calendar']} bare>
           <Calendar label="Edition date" name="edition" defaultValue={today()} />
         </Specimen>
-        <Specimen parts={['slider']}>
-          <Slider label="Image quality" name="quality" unit="%" defaultValue={70} />
+        <Specimen parts={['number-input']}>
+          <div className="print-run">
+            <label htmlFor="wall-copies">Copies</label>
+            <NumberInput
+              id="wall-copies"
+              name="copies"
+              layout="split"
+              defaultValue={1200}
+              min={0}
+              step={50}
+            />
+          </div>
         </Specimen>
         <Specimen parts={['timeline']} grow>
           <Timeline data-variant="activity" aria-label="Issue activity" aria-live="polite">

@@ -1,0 +1,30 @@
+<div data-ui="stack">
+  <div data-ui="cluster">
+    <button type="button" data-ui="button" data-accepted="">Schedule edition</button>
+    <button type="button" data-ui="button" data-variant="secondary">
+      Schedule without a cover
+    </button>
+  </div>
+  <div id="edition-notices" data-ui="toast-region" role="status" aria-atomic="true"></div>
+</div>
+<script type="module">
+  import { notify } from '/forma/src/index.js';
+
+  // Stands in for a request to your server.
+  const publish = (accepted) =>
+    new Promise((resolve, reject) =>
+      setTimeout(() => (accepted ? resolve('07:30') : reject(new Error('No cover image'))), 1200),
+    );
+
+  document.querySelector('[data-ui="cluster"]').addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (!button) return;
+    notify
+      .promise(document.getElementById('edition-notices'), publish('accepted' in button.dataset), {
+        loading: 'Scheduling the edition…',
+        success: (time) => 'The edition goes out at ' + time + '.',
+        error: { message: 'The edition was not scheduled.', description: 'Add a cover image.' },
+      })
+      .catch(() => {});
+  });
+</script>

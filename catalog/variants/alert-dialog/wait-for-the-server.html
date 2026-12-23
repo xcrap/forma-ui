@@ -1,0 +1,43 @@
+<div data-ui="alert-dialog">
+  <button data-dialog-open="send-to-print" type="button" data-ui="button">Send to print</button>
+  <dialog
+    aria-describedby="send-to-print-description"
+    closedby="closerequest"
+    id="send-to-print"
+    role="alertdialog"
+    data-ui="dialog"
+    aria-labelledby="send-to-print-title"
+  >
+    <h1 id="send-to-print-title">Send issue 12 to print?</h1>
+    <p id="send-to-print-description" data-part="description">
+      The printer starts tonight with 2,400 copies. Changes after that need a new proof.
+    </p>
+    <p data-part="error" role="alert" hidden="">
+      The printer did not answer. Your issue is safe, so try again.
+    </p>
+    <div data-part="footer">
+      <button
+        data-part="cancel"
+        data-dialog-close=""
+        value="cancel"
+        type="button"
+        data-ui="button"
+        data-variant="secondary"
+      >
+        Not yet
+      </button>
+      <button data-part="confirm" type="button" data-ui="button">Send to print</button>
+    </div>
+  </dialog>
+</div>
+<script type="module">
+  let attempts = 0;
+  document.querySelector('[data-ui="alert-dialog"]').addEventListener('ui:confirm', (event) => {
+    event.detail.waitUntil(send());
+  });
+  async function send() {
+    await new Promise((resolve) => setTimeout(resolve, 900));
+    attempts += 1;
+    if (attempts === 1) throw new Error('The printer did not answer');
+  }
+</script>

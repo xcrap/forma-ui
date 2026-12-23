@@ -1,0 +1,215 @@
+import { focusedIn } from '../overlay-state.js';
+import { createRailTip } from './rail-tip.js';
+
+const focusable =
+  'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]';
+
+/*
+  One toggle serves two layouts. A wide shell folds the panel to an icon rail; a narrow one opens
+  it as a modal sheet inside the shell. The stylesheet picks the layout from the shell's width.
+*/
+export function enhanceSidebar(root) {
+  const panel = root.querySelector(':scope > [data-part="panel"]');
+  if (!panel) return () => {};
+  const groups = panel.querySelector(':scope > nav > [data-part="groups"]');
+  const content = root.querySelector(':scope > [data-part="content"]');
+  const win = root.ownerDocument.defaultView;
+  const life = new AbortController();
+  const { signal } = life;
+  let returnFocus;
+
+  const isSheet = () => win.getComputedStyle(panel).position === 'absolute';
+  const isOpen = () => root.hasAttribute('data-open');
+  const isCollapsed = () => root.hasAttribute('data-collapsed') && !isSheet();
+  const hides = () => root.dataset.collapseMode === 'hide';
+  const isRail = () => isCollapsed() && !hides();
+  // Menus and dialogs can live in the panel, but what is inside them is not part of the shell.
+  const isWithin = (node, selector) => panel.contains(node.closest?.(selector));
+  const owns = (node) => panel.contains(node) && !isWithin(node, 'dialog, [popover]');
+  const openPopover =
+    'popover' in win.HTMLElement.prototype ? ':popover-open' : '[popover][data-open]';
+  const toggles = () =>
+    Array.from(root.querySelectorAll('[data-sidebar-toggle]')).filter(
+      (toggle) => toggle.closest('[data-ui="sidebar"]') === root,
+    );
+  const outerToggle = () => toggles().find((toggle) => !panel.contains(toggle));
+  const stops = () =>
+    Array.from(panel.querySelectorAll(focusable)).filter((stop) => stop.checkVisibility());
+
+  function emit(name, detail, cancelable = true) {
+    return root.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable, detail }));
+  }
+
+  /** Focus leaves what has just gone: the whole panel, or the links inside a section. */
+  function rescueFocus() {
+    const focused = focusedIn(root);
+    if (!panel.contains(focused)) return;
+    if (isSheet() ? !isOpen() : isCollapsed() && hides()) outerToggle()?.focus();
+    else if (isRail())
+      focused.closest('details > ul')?.parentElement.querySelector('summary').focus();
+  }
+
+  const sections = (state) =>
+    groups?.querySelectorAll(':scope > [data-part="group"] > ul > li > details' + state) ?? [];
+
+  /**
+   * The rail has no room for the links of a section. The stylesheet folds a marked one together
+   * with the panel, and then it closes, so it is not announced as open.
+   */
+  function foldSections() {
+    if (!isRail()) return unfoldSections();
+    const open = [...sections('[open]:not([data-folded])')];
+    if (!open.length) return;
+    for (const section of open) section.setAttribute('data-folded', '');
+    const close = () => {
+      for (const section of open)
+        if (isRail() && section.hasAttribute('data-folded')) section.open = false;
+    };
+    // A toggle in between cancels the movement of the panel, and with it the closing.
+    Promise.all(panel.getAnimations().map((move) => move.finished)).then(close, () => {});
+  }
+
+  function unfoldSections() {
+    const folded = sections('[data-folded]');
+    if (!folded.length) return;
+    for (const section of folded) section.open = true;
+    // Reading the layout starts the movement, in time with the panel. The mark has then done its job.
+    panel.getBoundingClientRect();
+    for (const section of folded) section.removeAttribute('data-folded');
+  }
+
+  function sync() {
+    // First, because the browser drops focus from what is hidden as soon as that changes.
+    rescueFocus();
+    const open = isOpen();
+    const expanded = isSheet() ? open : !isCollapsed();
+    for (const toggle of toggles()) {
+      if (panel.contains(toggle)) continue;
+      toggle.setAttribute('aria-expanded', String(expanded));
+      if (panel.id) toggle.setAttribute('aria-controls', panel.id);
+    }
+    if (content) content.inert = open;
+    if (open) {
+      const name = panel.querySelector('nav')?.getAttribute('aria-label');
+      panel.setAttribute('role', 'dialog');
+      panel.setAttribute('aria-modal', 'true');
+      // A click beside the links leaves focus here, so Escape and Tab still arrive.
+      panel.tabIndex = -1;
+      if (name) panel.setAttribute('aria-label', name);
+    } else {
+      for (const name of ['role', 'aria-modal', 'tabindex', 'aria-label'])
+        panel.removeAttribute(name);
+    }
+    foldSections();
+  }
+
+  function collapse(collapsed) {
+    if (!emit('ui:sidebar-change', { collapsed })) return;
+    root.toggleAttribute('data-collapsed', collapsed);
+    sync();
+  }
+
+  function openSheet(trigger) {
+    if (!emit('ui:sidebar-sheet', { open: true })) return;
+    returnFocus = trigger;
+    root.setAttribute('data-open', '');
+    sync();
+    const all = stops();
+    (all.find((stop) => stop.hasAttribute('aria-current')) ?? all[0])?.focus({
+      preventScroll: true,
+    });
+  }
+
+  function closeSheet() {
+    if (!isOpen() || !emit('ui:sidebar-sheet', { open: false })) return;
+    root.removeAttribute('data-open');
+    sync();
+    returnFocus?.focus({ preventScroll: true });
+  }
+
+  function click(event) {
+    if (event.target === root) return closeSheet();
+    const toggle = event.target.closest?.('[data-sidebar-toggle]');
+    if (toggle && toggles().includes(toggle)) {
+      if (!isSheet()) collapse(!isCollapsed());
+      else if (isOpen()) closeSheet();
+      else openSheet(toggle);
+      return;
+    }
+    if (!panel.contains(event.target)) return;
+    const summary = event.target.closest('summary');
+    if (summary && owns(summary) && isRail()) {
+      // A section has nowhere to unfold on the rail, so the panel makes room for it.
+      event.preventDefault();
+      summary.parentElement.setAttribute('data-folded', '');
+      collapse(false);
+    }
+    const link = event.target.closest('a[href]');
+    const newTab = event.metaKey || event.ctrlKey || event.shiftKey;
+    if (link && !newTab && !isWithin(link, 'dialog')) closeSheet();
+  }
+
+  function keydown(event) {
+    if (!isOpen() || event.defaultPrevented) return;
+    // What is open on top of the sheet has Escape and Tab to itself.
+    if (isWithin(event.target, 'dialog[open], [popover]')) return;
+    if (event.key === 'Escape') {
+      // So does a menu or a tip that leaves focus on its button.
+      if (panel.querySelector(openPopover)) return;
+      event.preventDefault();
+      closeSheet();
+    }
+    if (event.key !== 'Tab') return;
+    const all = stops();
+    const focused = focusedIn(root);
+    const edge = event.shiftKey ? all[0] : all.at(-1);
+    const leaves = focused === edge || (focused === panel && event.shiftKey);
+    if (!leaves && panel.contains(focused)) return;
+    event.preventDefault();
+    (event.shiftKey ? all.at(-1) : all[0])?.focus();
+  }
+
+  /** A long list starts at the page on screen. Only the list scrolls, never the window. */
+  function showCurrent() {
+    const row = groups?.querySelector('[aria-current]');
+    if (!row?.checkVisibility()) return;
+    const list = groups.getBoundingClientRect();
+    const { top, bottom, height } = row.getBoundingClientRect();
+    if (top < list.top || bottom > list.bottom)
+      groups.scrollTop += top - list.top - (list.height - height) / 2;
+  }
+
+  const resize = new win.ResizeObserver(() => {
+    if (isOpen() && !isSheet()) {
+      // A wide shell has no sheet, so there is nothing to refuse here.
+      emit('ui:sidebar-sheet', { open: false }, false);
+      root.removeAttribute('data-open');
+    }
+    sync();
+  });
+  const attributes = new win.MutationObserver(sync);
+  const disposeTip = createRailTip(root, panel, { isRail, owns });
+
+  // A page that starts as a rail has nothing to fold on screen.
+  if (isRail())
+    for (const section of sections('[open]')) {
+      section.setAttribute('data-folded', '');
+      section.open = false;
+    }
+  sync();
+  showCurrent();
+  resize.observe(root);
+  attributes.observe(root, { attributes: true, attributeFilter: ['data-collapsed', 'data-open'] });
+  root.addEventListener('ui:refresh', sync, { signal });
+  root.addEventListener('click', click, { signal });
+  root.addEventListener('keydown', keydown, { signal });
+  return () => {
+    life.abort();
+    resize.disconnect();
+    attributes.disconnect();
+    disposeTip();
+    root.removeAttribute('data-open');
+    sync();
+    unfoldSections();
+  };
+}

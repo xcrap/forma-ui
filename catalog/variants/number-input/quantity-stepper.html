@@ -1,0 +1,23 @@
+<div data-ui="settings-row">
+  <span>
+    <label for="signed-prints"><strong>Signed prints</strong></label>
+    <small id="signed-prints-hint">Eight left of the caldera edition.</small>
+  </span>
+  <div data-size="sm" data-layout="split" data-ui="number-input">
+    <input
+      id="signed-prints"
+      name="prints"
+      type="number"
+      min="1"
+      max="8"
+      value="2"
+      aria-describedby="signed-prints-hint"
+    />
+    <button type="button" data-part="decrement" tabindex="-1" aria-label="One print fewer">
+      <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-part="increment" tabindex="-1" aria-label="One more print">
+      <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+    </button>
+  </div>
+</div>

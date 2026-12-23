@@ -1,59 +1,52 @@
-import { createMenuKeys } from '../menu-keys.js';
-import { setOverlayOrigin } from '../overlay-origin.js';
+import { checkRow, createMenuKeys, followPointer, pressLink } from '../menu-keys.js';
+import { placeBeside, setOverlayOrigin } from '../overlay-origin.js';
+import {
+  answersEscape,
+  askOpen,
+  createFocusReturn,
+  focusedIn,
+  trackOpen,
+} from '../overlay-state.js';
 
 // All overlays live in the top layer where supported. Their fallback uses the
 // same viewport coordinates and dismissal behavior without a positioning dependency.
-function floating(panel, trigger) {
-  const doc = trigger.ownerDocument;
+// Without a trigger the panel belongs to its root, wherever that sits in the page.
+function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
+  const doc = root.ownerDocument;
   const win = doc.defaultView;
   const native = typeof panel.showPopover === 'function';
   const life = new AbortController();
   const { signal } = life;
+  const focus = createFocusReturn(panel, signal);
   let origin;
+  let returning = false;
+  let refocus = false;
   const isOpen = () => (native ? panel.matches(':popover-open') : panel.hasAttribute('data-open'));
+  const report = trackOpen(root, { isOpen, show, hide, signal });
   function place() {
     if (!isOpen()) return;
-    const anchor = trigger.getBoundingClientRect();
-    // Layout sizes, because the entrance scales the painted box.
-    const width = panel.offsetWidth;
-    const rtl = win.getComputedStyle(trigger).direction === 'rtl';
-    const root = trigger.closest('[data-ui="popover"],[data-ui="context"]');
-    const gap = Math.max(0, Number(root?.dataset.gap ?? 6));
-    const pos = root?.dataset.position || 'bottom';
-    const h = doc.documentElement.clientHeight,
-      w = doc.documentElement.clientWidth;
-    let height = panel.offsetHeight;
+    const anchor = (trigger ?? root).getBoundingClientRect();
+    const rtl = win.getComputedStyle(trigger ?? root).direction === 'rtl';
+    const gap = Math.max(0, Number(root.dataset.gap ?? 6));
+    const pos = root.dataset.position || 'bottom';
+    const cap = '--ui-popover-available-height';
+    const { clientWidth: w, clientHeight: h } = doc.documentElement;
+    const beside = origin || pos === 'left' || pos === 'right';
     let x, y;
+    if (beside) panel.style.removeProperty(cap);
+    else ({ x, y } = placeBeside(panel, anchor, { gap, cap, rtl, above: pos === 'top' }));
+    // Layout sizes, because the entrance scales the painted box.
+    const { offsetWidth: width, offsetHeight: height } = panel;
     if (origin) {
       // A menu opened at the pointer keeps one corner under it.
       x = rtl || origin.x + width > w - 4 ? origin.x - width : origin.x;
       if (x < 4) x = origin.x;
       y = origin.y + height > h - 4 && origin.y - height >= 4 ? origin.y - height : origin.y;
-    } else {
-      const start = anchor.left;
-      const end = anchor.right - width;
-      if (rtl) x = end < 4 ? start : end;
-      else x = start + width > w - 4 ? end : start;
-      if (pos === 'top' || pos === 'bottom') {
-        const above = Math.max(0, anchor.top - gap - 4);
-        const below = Math.max(0, h - anchor.bottom - gap - 4);
-        const naturalHeight = panel.scrollHeight + panel.offsetHeight - panel.clientHeight;
-        const placeAbove =
-          pos === 'top'
-            ? above >= naturalHeight || above >= below
-            : below < naturalHeight && above > below;
-        const available = placeAbove ? above : below;
-        if (available > 0 && naturalHeight > available)
-          panel.style.setProperty('--ui-popover-available-height', available + 'px');
-        else panel.style.removeProperty('--ui-popover-available-height');
-        height = panel.offsetHeight;
-        y = placeAbove ? anchor.top - height - gap : anchor.bottom + gap;
-      } else {
-        x = pos === 'left' ? anchor.left - width - gap : anchor.right + gap;
-        if (x < gap) x = anchor.right + gap;
-        else if (x + width > w - gap) x = anchor.left - width - gap;
-        y = anchor.top + (anchor.height - height) / 2;
-      }
+    } else if (beside) {
+      x = pos === 'left' ? anchor.left - width - gap : anchor.right + gap;
+      if (x < gap) x = anchor.right + gap;
+      else if (x + width > w - gap) x = anchor.left - width - gap;
+      y = anchor.top + (anchor.height - height) / 2;
     }
     x = Math.max(4, Math.min(x, w - width - 4));
     y = Math.max(4, Math.min(y, h - height - 4));
@@ -62,29 +55,45 @@ function floating(panel, trigger) {
     const facing = origin ? { left: origin.x, top: origin.y, width: 0, height: 0 } : anchor;
     setOverlayOrigin(panel, facing, x, y);
   }
+  /** Catch up with the panel, whoever opened or closed it. */
+  function sync() {
+    trigger?.setAttribute('aria-expanded', String(isOpen()));
+    place();
+    if (isOpen()) focus.remember();
+    else focus.forget();
+    if (!signal.aborted && report() && isOpen()) onOpen?.();
+  }
   function hide() {
     if (!isOpen()) return;
+    returning = true;
+    if (refocus) focus.restore(trigger);
+    else focus.restoreLost(trigger);
+    refocus = false;
     if (native) panel.hidePopover();
     else panel.removeAttribute('data-open');
-    trigger.setAttribute('aria-expanded', 'false');
+    returning = false;
+    sync();
   }
-  function show(point) {
-    origin = point;
+  function show() {
+    if (!root.isConnected) return;
+    focus.remember();
     if (!isOpen()) {
       if (native) panel.showPopover();
       else panel.setAttribute('data-open', '');
     }
-    trigger.setAttribute('aria-expanded', 'true');
-    place();
+    sync();
   }
-  panel.addEventListener(
-    'toggle',
-    () => {
-      trigger.setAttribute('aria-expanded', String(isOpen()));
-      place();
-    },
-    { signal },
-  );
+  function open(point) {
+    origin = point;
+    if (isOpen() || askOpen(root, true)) show();
+  }
+  /** Pass true to bring focus back even when the panel does not hold it. */
+  function close(returnFocus = false) {
+    if (!isOpen()) return;
+    refocus = returnFocus;
+    if (askOpen(root, false)) hide();
+  }
+  panel.addEventListener('toggle', sync, { signal });
   win.addEventListener('resize', place, { signal });
   doc.addEventListener(
     'scroll',
@@ -96,92 +105,89 @@ function floating(panel, trigger) {
   doc.addEventListener(
     'pointerdown',
     (event) => {
+      // The browser closes an auto popover whatever the answer is, so there is nothing to ask.
+      if (native && panel.popover !== 'manual') return;
       if (
         isOpen() &&
         !event.composedPath().includes(panel) &&
-        !event.composedPath().includes(trigger)
+        !(trigger && event.composedPath().includes(trigger))
       )
-        hide();
+        close();
     },
     { signal },
   );
   doc.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Escape' && isOpen()) {
-        const restore = panel.contains(doc.activeElement);
-        hide();
-        if (restore) trigger.focus();
-        event.preventDefault();
-      }
+      if (!isOpen() || !answersEscape(event, root, panel)) return;
+      event.preventDefault();
+      onEscape?.();
+      close();
     },
     { signal },
   );
   return {
-    show,
-    hide,
-    place,
+    open,
+    close,
     isOpen,
+    isReturning: () => returning,
     dispose() {
-      hide();
       life.abort();
+      if (root.isConnected) hide();
+      else focus.restoreLost();
     },
   };
 }
 
 export function enhancePopover(root) {
-  const trigger = root.querySelector('[popovertarget]');
   const panel = root.querySelector('[popover]');
-  if (!trigger || !panel) return () => {};
-  const popup = floating(panel, trigger);
+  if (!panel) return () => {};
+  const trigger = Array.from(root.querySelectorAll('[popovertarget]')).find(
+    (button) => !panel.contains(button),
+  );
+  const doc = root.ownerDocument;
   const life = new AbortController();
   const { signal } = life;
   let timer;
+  // Escape and the close control hold a hover preview shut until the pointer or focus comes back.
   let dismissed = false;
-  let restoringFocus = false;
+  const popup = floating(root, panel, trigger, { onEscape: () => (dismissed = true) });
   const hover = () => root.hasAttribute('data-hover');
-  function dismiss() {
-    dismissed = true;
-    restoringFocus = true;
-    queueMicrotask(() => {
-      restoringFocus = false;
-    });
-  }
-  trigger.addEventListener(
+  trigger?.addEventListener(
     'click',
     (event) => {
       if (hover()) {
         // A pointer or focus can open the preview before the click default runs.
         event.preventDefault();
         dismissed = false;
-        popup.show();
+        popup.open();
       } else if (!panel.showPopover) {
-        if (popup.isOpen()) popup.hide();
-        else popup.show();
-      }
+        if (popup.isOpen()) popup.close();
+        else popup.open();
+      } else if (!askOpen(root, !popup.isOpen())) event.preventDefault();
     },
     { signal },
   );
   const enter = () => {
     clearTimeout(timer);
-    if (hover() && !dismissed) popup.show();
+    if (hover() && !dismissed && !popup.isOpen()) popup.open();
   };
   const leave = () => {
     clearTimeout(timer);
     if (!hover()) return;
     timer = setTimeout(() => {
       if (
-        !trigger.matches(':hover') &&
+        !trigger?.matches(':hover') &&
         !panel.matches(':hover') &&
-        !root.contains(root.ownerDocument.activeElement)
+        !root.contains(focusedIn(root))
       ) {
         dismissed = false;
-        popup.hide();
+        popup.close();
       }
     }, 180);
   };
   for (const part of [trigger, panel]) {
-    part.addEventListener(
+    part?.addEventListener(
       'pointerenter',
       (event) => {
         if (event.pointerType === 'touch') return;
@@ -191,33 +197,24 @@ export function enhancePopover(root) {
       },
       { signal },
     );
-    part.addEventListener('pointerleave', leave, { signal });
+    part?.addEventListener('pointerleave', leave, { signal });
   }
   root.addEventListener(
     'focusin',
     (event) => {
-      if (restoringFocus) return;
+      if (popup.isReturning()) return;
       if (event.relatedTarget && !root.contains(event.relatedTarget)) dismissed = false;
       enter();
     },
     { signal },
   );
   root.addEventListener('focusout', leave, { signal });
-  root.ownerDocument.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key === 'Escape' && popup.isOpen()) dismiss();
-    },
-    { signal, capture: true },
-  );
   panel.addEventListener(
     'click',
     (event) => {
-      if (event.target.closest('[data-popover-close]')) {
-        dismiss();
-        popup.hide();
-        trigger.focus({ preventScroll: true });
-      }
+      if (!event.target.closest('[data-popover-close]')) return;
+      dismissed = true;
+      popup.close(true);
     },
     { signal },
   );
@@ -231,18 +228,27 @@ export function enhancePopover(root) {
 export function enhanceContext(root) {
   const trigger = root.querySelector('[data-context-trigger]');
   const panel = root.querySelector('[role="menu"]');
-  if (!trigger || !panel) return () => {};
+  if (!panel) return () => {};
   const life = new AbortController();
   const { signal } = life;
-  const popup = floating(panel, trigger);
   const items = () => Array.from(panel.querySelectorAll('[role^="menuitem"]:not(:disabled)'));
   const moveFocus = createMenuKeys(items);
-  function open(point, last) {
-    popup.show(point);
-    items()
-      .at(last ? -1 : 0)
-      ?.focus();
+  // The row that takes focus on opening: 0 for the first, -1 for the last.
+  let entry;
+  const popup = floating(root, panel, trigger, { onOpen: enter });
+  function enter() {
+    if (entry === undefined) panel.focus({ preventScroll: true });
+    else items().at(entry)?.focus();
+    entry = undefined;
   }
+  function open(point, row) {
+    const wasOpen = popup.isOpen();
+    entry = row;
+    popup.open(point);
+    if (wasOpen) enter();
+  }
+  panel.tabIndex = -1;
+  followPointer(panel, items, signal);
   root.addEventListener(
     'contextmenu',
     (event) => {
@@ -252,15 +258,16 @@ export function enhanceContext(root) {
     },
     { signal },
   );
-  trigger.addEventListener(
+  trigger?.addEventListener(
     'click',
-    () => {
-      if (popup.isOpen()) popup.hide();
-      else open();
+    (event) => {
+      if (popup.isOpen()) popup.close();
+      // A click from the keyboard has no count, and starts on the first row.
+      else open(undefined, event.detail ? undefined : 0);
     },
     { signal },
   );
-  trigger.addEventListener(
+  trigger?.addEventListener(
     'keydown',
     (event) => {
       if (
@@ -270,7 +277,7 @@ export function enhanceContext(root) {
         event.key === 'ArrowUp'
       ) {
         event.preventDefault();
-        open(undefined, event.key === 'ArrowUp');
+        open(undefined, event.key === 'ArrowUp' ? -1 : 0);
       }
     },
     { signal },
@@ -278,12 +285,9 @@ export function enhanceContext(root) {
   panel.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Tab') {
-        popup.hide();
-        trigger.focus();
-        return;
-      }
-      moveFocus(event);
+      // Focus goes back to the trigger, and the browser tabs on from there.
+      if (event.key === 'Tab') popup.close(true);
+      else if (!moveFocus(event)) pressLink(event);
     },
     { signal },
   );
@@ -292,15 +296,8 @@ export function enhanceContext(root) {
     (event) => {
       const item = event.target.closest('[role^="menuitem"]');
       if (!item || item.matches(':disabled')) return;
-      const kind = item.getAttribute('role');
-      if (kind === 'menuitemcheckbox')
-        item.setAttribute('aria-checked', String(item.getAttribute('aria-checked') !== 'true'));
-      if (kind === 'menuitemradio') {
-        for (const other of panel.querySelectorAll('[role="menuitemradio"]'))
-          other.setAttribute('aria-checked', String(other === item));
-      }
-      popup.hide();
-      trigger.focus({ preventScroll: true });
+      checkRow(item, panel);
+      popup.close(true);
       root.dispatchEvent(
         new CustomEvent('ui:context-select', {
           bubbles: true,
@@ -410,7 +407,7 @@ export function enhanceTooltip(root) {
   else if (!('interestForElement' in win.HTMLButtonElement.prototype)) {
     import('./interest-polyfill.js')
       .then(() => {
-        if (!signal.aborted && doc.activeElement === anchor && !tip.matches(':popover-open'))
+        if (!signal.aborted && focusedIn(anchor) === anchor && !tip.matches(':popover-open'))
           tip.showPopover();
       })
       .catch(() => {

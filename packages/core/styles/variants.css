@@ -94,9 +94,13 @@
     margin-inline-end: var(--ui-space-1);
     opacity: 1;
   }
-  [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:focus-visible) {
+  [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
+    > [data-part='option']:has(:focus-visible) {
     outline: var(--ui-ring-width) solid var(--ui-focus);
     outline-offset: var(--ui-ring-offset);
+  }
+  [data-ui='checkbox-group'][data-layout='cards'] > [data-part='option'] > :focus-visible {
+    outline: 0;
   }
   [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
     > label:has(:checked) {
@@ -105,6 +109,9 @@
   }
   [data-ui='checkbox-group'][data-layout='pills'] > label:has(:checked) {
     color: var(--ui-accent);
+  }
+  [data-ui='checkbox-group'][data-layout='cards'] > label:has(:checked) {
+    border-color: var(--ui-accent);
   }
   [data-ui='checkbox-group'][data-layout='pills'] > label:has(:disabled) {
     opacity: var(--ui-disabled-opacity);
@@ -341,10 +348,11 @@
   [data-ui='separator'][data-stroke='dashed'] {
     border-style: dashed;
     border-width: 1px 0 0;
+    border-color: var(--ui-control-border);
   }
   [data-ui='separator'][data-stroke='dashed'][aria-orientation='vertical'] {
     border-width: 0;
-    border-inline-start: 1px dashed var(--ui-border);
+    border-inline-start: 1px dashed var(--ui-control-border);
   }
   /* Every tone shares one surface; only the icon carries the color. */
   [data-ui='toast'][data-tone='success'] {
@@ -364,5 +372,13 @@
   [data-ui='separator']:not([aria-orientation='vertical']) {
     inline-size: 100%;
     margin-inline: 0;
+  }
+  /* The gap of a stack is the space around a line in it. */
+  [data-ui='stack'] > [data-ui='separator']:not([aria-orientation='vertical']) {
+    margin-block: 0;
+  }
+  /* A component's own `display` would otherwise win over the attribute. */
+  [data-ui][hidden]:not([hidden='until-found' i]) {
+    display: none !important;
   }
 }

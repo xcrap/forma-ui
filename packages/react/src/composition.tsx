@@ -1,4 +1,6 @@
 import type { ComponentProps } from 'react';
+import { styleOptions } from './essentials/options.js';
+
 export function Stack(props: ComponentProps<'div'>) {
   return <div {...props} data-ui="stack" />;
 }
@@ -22,4 +24,17 @@ export function CardTitle(props: ComponentProps<'h3'>) {
 }
 export function Description(props: ComponentProps<'p'>) {
   return <p {...props} data-part="description" />;
+}
+/** Related rows under one `<legend>`. */
+export function SettingsGroup(props: ComponentProps<'fieldset'>) {
+  return <fieldset {...props} data-ui="settings-group" />;
+}
+/** A label that holds one text block and one switch, checkbox or select. */
+export function SettingsRow({
+  controlPosition,
+  ...props
+}: ComponentProps<'label'> & { controlPosition?: 'leading' | 'trailing' }) {
+  return (
+    <label {...props} {...styleOptions({ position: controlPosition })} data-ui="settings-row" />
+  );
 }

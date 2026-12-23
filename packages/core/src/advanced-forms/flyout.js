@@ -1,3 +1,5 @@
+import { focusLeft } from './shared.js';
+
 let sequence = 0;
 export const partId = (part) => 'forma-' + part + '-' + ++sequence;
 
@@ -71,7 +73,7 @@ export function bindFlyout(root, anchor, panel, onClose, { reference = anchor } 
     root.addEventListener(
       'focusout',
       (e) => {
-        if (e.relatedTarget && !root.contains(e.relatedTarget)) close('blur');
+        if (focusLeft(root, e)) close('blur');
       },
       { signal },
     );

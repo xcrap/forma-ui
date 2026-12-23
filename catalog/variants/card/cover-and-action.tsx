@@ -3,9 +3,9 @@ import { Card, CardBody, CardFooter, CardTitle, Description } from '@forma-ui/re
 export default function Example() {
   return (
     <Card layout="panel">
-      <img data-part="cover" src="/examples/html/art/harbour.webp" alt="Boats in the harbour" />
+      <img data-part="cover" src="/examples/html/art/harbour.webp" alt="Boats in the harbor" />
       <CardBody>
-        <CardTitle>Harbour notes</CardTitle>
+        <CardTitle>Harbor notes</CardTitle>
         <Description>A field guide to the working waterfront.</Description>
       </CardBody>
       <CardFooter>

@@ -206,6 +206,7 @@ export const essentialLabs = {
     ],
     ([style, active, brand]) => (
       <Navbar
+        id="edition"
         label="Edition navigation"
         brand={
           brand === 'Visible' ? (
@@ -236,7 +237,7 @@ export const essentialLabs = {
       choice('Initial page', ['1', '2', '3']),
     ],
     ([nav, selected]) => {
-      const stories = ['Into the caldera', 'The harbour at dusk', 'A vineyard on lava'];
+      const stories = ['Into the caldera', 'The harbor at dusk', 'A vineyard on lava'];
       return (
         <Stack>
           <div id="issue-proof-list" aria-live="polite">

@@ -1,3 +1,5 @@
+import { fileSize } from '../file-size.js';
+import { localeOf } from '../locale.js';
 import { formScope, emitChange, glyph } from './shared.js';
 
 function accepts(file, accept) {
@@ -24,9 +26,6 @@ export function enhanceUpload(root) {
   root.setAttribute('data-enhanced', '');
   const doc = root.ownerDocument;
   const status = root.querySelector('[data-part="status"]');
-  const formatter = new Intl.NumberFormat(root.closest('[lang]')?.lang || undefined, {
-    maximumFractionDigits: 1,
-  });
   const previews = new Map();
   function render() {
     const files = Array.from(input.files);
@@ -53,8 +52,7 @@ export function enhanceUpload(root) {
       label.dataset.part = 'name';
       label.textContent = file.name;
       const size = doc.createElement('small');
-      size.textContent =
-        file.size < 1000 ? file.size + ' B' : formatter.format(file.size / 1000) + ' kB';
+      size.textContent = fileSize(file.size, localeOf(root));
       const remove = doc.createElement('button');
       remove.type = 'button';
       remove.dataset.remove = String(index);

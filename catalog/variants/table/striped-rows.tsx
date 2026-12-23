@@ -1,8 +1,8 @@
-import { Table } from '@forma-ui/react';
+import { Table, TableScroll } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <div data-ui="table-scroll">
+    <TableScroll>
       <Table aria-label="Print inventory" density="comfortable" appearance="striped">
         <caption>Print inventory</caption>
         <thead>
@@ -23,11 +23,11 @@ export default function Example() {
             <td data-numeric="">185</td>
           </tr>
           <tr>
-            <th scope="row">Harbour</th>
+            <th scope="row">Harbor</th>
             <td data-numeric="">310</td>
           </tr>
         </tbody>
       </Table>
-    </div>
+    </TableScroll>
   );
 }

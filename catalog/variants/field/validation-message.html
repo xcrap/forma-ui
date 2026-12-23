@@ -1,16 +1,19 @@
 <div data-ui="field">
-  <label for="field-variant">Contact email</label>
+  <label for="field-variant">
+    Contact email
+    <span data-part="required" aria-hidden="true">*</span>
+  </label>
   <input
     id="field-variant"
     type="email"
-    required=""
+    required
     aria-invalid="true"
     aria-describedby="field-variant-message"
     data-ui="input"
     name="email"
     value="editor@"
   />
-  <small id="field-variant-message" data-part="error">Enter the full email address.</small>
+  <small data-part="error" id="field-variant-message">Enter the full email address.</small>
 </div>
 
 <script type="module">

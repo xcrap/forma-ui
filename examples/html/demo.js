@@ -1,6 +1,6 @@
 import { enhance, notify } from '../../packages/core/src/index.js';
 
-import { syncTheme } from '../../packages/core/src/theme.js';
+import { saveAppearance, syncTheme } from '../../packages/core/src/theme.js';
 // The inline script in the head set the mode early. syncTheme owns it from now on.
 delete document.documentElement.dataset.theme;
 syncTheme();
@@ -526,34 +526,45 @@ new ResizeObserver(() => {
 
 const themeToggle = find('[data-theme-toggle]');
 const themeColor = find('meta[name="theme-color"]');
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+function showsDark() {
+  const { theme } = document.documentElement.dataset;
+  return theme === 'dark' || (theme === 'system' && systemDark.matches);
+}
 function describeMode() {
-  const dark = document.documentElement.dataset.theme === 'dark';
+  const dark = showsDark();
+  themeToggle.dataset.showing = dark ? 'dark' : 'light';
   themeToggle.setAttribute('aria-label', dark ? 'Use light theme' : 'Use dark theme');
-  themeColor.content = getComputedStyle(document.body).backgroundColor;
+  themeColor.content = getComputedStyle(document.documentElement).getPropertyValue('--ui-bg');
 }
 themeToggle.addEventListener('click', () => {
-  const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-  document.documentElement.dataset.theme = next;
-  try {
-    localStorage.setItem('forma-theme', next);
-  } catch {
-    // The choice lasts for this visit only.
-  }
+  saveAppearance(showsDark() ? 'light' : 'dark');
 });
+systemDark.addEventListener('change', describeMode);
 new MutationObserver(describeMode).observe(document.documentElement, {
   attributes: true,
   attributeFilter: ['data-theme'],
 });
 describeMode();
 
+const headline = editor.elements.namedItem('headline');
+const headlineError = find('#headline-error');
+function showHeadlineError(shown) {
+  headlineError.hidden = !shown;
+  const state = { 'aria-invalid': 'true', 'aria-describedby': headlineError.id };
+  for (const [name, value] of Object.entries(state))
+    if (shown) headline.setAttribute(name, value);
+    else headline.removeAttribute(name);
+}
+// The message below the field replaces the browser's own bubble.
+editor.noValidate = true;
 editor.addEventListener('submit', (event) => {
   event.preventDefault();
   const data = new FormData(editor);
   const title = data.get('headline').trim();
-  const headline = editor.elements.namedItem('headline');
   if (!title) {
-    headline.setCustomValidity('Enter a story title.');
-    headline.reportValidity();
+    showHeadlineError(true);
+    headline.focus();
     return;
   }
   const draft = {
@@ -578,6 +589,5 @@ editor.addEventListener('submit', (event) => {
   notify(notice, message + (row.hidden ? ' Clear the filters to see it.' : ''));
 });
 
-editor.elements.namedItem('headline').addEventListener('input', (event) => {
-  event.target.setCustomValidity('');
-});
+headline.addEventListener('input', () => showHeadlineError(false));
+editor.closest('dialog').addEventListener('close', () => showHeadlineError(false));

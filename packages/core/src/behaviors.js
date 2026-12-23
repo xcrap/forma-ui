@@ -4,7 +4,7 @@
 */
 import { enhanceFilePicker } from '../admin/file-picker.js';
 import { enhanceAccordion } from './accordion.js';
-import { enhanceDialogClose, enhanceDialogDismiss, enhanceDialogTrigger } from './dialog.js';
+import { enhanceDialogClose, enhanceDialogTrigger, followDialog } from './dialog.js';
 import { enhanceDropdown } from './dropdown.js';
 import { enhanceTabs } from './tabs.js';
 import { enhanceToastTrigger } from './toast.js';
@@ -26,5 +26,5 @@ export const toastBehaviors = [['button[data-toast-target]', enhanceToastTrigger
 export const dialogBehaviors = [
   ['button[data-dialog-open]', enhanceDialogTrigger],
   ['button[data-dialog-close]', enhanceDialogClose],
-  ['dialog[data-ui="dialog"][closedby="any"]', enhanceDialogDismiss],
+  ['dialog[data-ui="dialog"]', followDialog],
 ];

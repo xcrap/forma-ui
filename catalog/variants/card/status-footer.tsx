@@ -4,7 +4,7 @@ export default function Example() {
   return (
     <Card layout="panel">
       <CardBody>
-        <CardTitle>Harbour notes</CardTitle>
+        <CardTitle>Harbor notes</CardTitle>
         <Description>A field guide to the working waterfront.</Description>
       </CardBody>
       <CardFooter>

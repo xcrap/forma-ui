@@ -1,10 +1,16 @@
 'use client';
 import { composerBehaviors, editorBehaviors } from '@forma-ui/core/behaviors';
-import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import {
+  useId,
+  useImperativeHandle,
+  useState,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from 'react';
 import { Button } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
 
-export type ComposerProps = Omit<ComponentPropsWithoutRef<'form'>, 'children'> & {
+export type ComposerProps = Omit<ComponentPropsWithRef<'form'>, 'children'> & {
   label: string;
   name?: string;
   placeholder?: string;
@@ -59,10 +65,13 @@ export function Composer({
   actionsLeading,
   actionsTrailing,
   onSend,
+  id,
+  ref,
   ...props
 }: ComposerProps) {
-  const id = useId();
-  const ref = useBehavior<HTMLFormElement>(composerBehaviors, {
+  const generated = useId();
+  const messageId = (id ?? generated) + '-message';
+  const root = useBehavior<HTMLFormElement>(composerBehaviors, {
     event: 'ui:compose',
     onEvent(event) {
       if (!onSend) return;
@@ -70,18 +79,20 @@ export function Composer({
       onSend(event.detail.text, event.detail.formData, event.target as HTMLFormElement);
     },
   });
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <form
       method="post"
       encType={attachments ? 'multipart/form-data' : undefined}
       {...props}
+      id={id}
       data-ui="composer"
       data-inline={inline || undefined}
       data-variant={variant}
       data-submit-key={submitKey}
-      ref={ref}
+      ref={root}
     >
-      <label htmlFor={id} data-part={hideLabel ? 'sr-label' : 'label'}>
+      <label htmlFor={messageId} data-part={hideLabel ? 'sr-label' : 'label'}>
         {label}
       </label>
       {header && <div data-part="header">{header}</div>}
@@ -100,7 +111,7 @@ export function Composer({
       )}
       <textarea
         data-part="message"
-        id={id}
+        id={messageId}
         name={name}
         rows={inline ? 1 : rows}
         data-max-rows={maxRows}
@@ -171,7 +182,7 @@ const formats = [
   ['redo', 'Redo', '↷'],
 ] as const;
 export type EditorFormat = (typeof formats)[number][0];
-export type EditorProps = Omit<ComponentPropsWithoutRef<'div'>, 'children'> & {
+export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: string;
   name?: string;
   defaultText?: string;
@@ -193,6 +204,7 @@ export function Editor({
   tools = ['bold', 'italic', 'heading', 'list', 'undo', 'redo'],
   placeholder,
   onContentChange,
+  ref,
   ...props
 }: EditorProps) {
   const [initial] = useState(() => ({ text: defaultText, html: defaultHTML }));
@@ -200,8 +212,9 @@ export function Editor({
     event: 'ui:editor-change',
     onEvent: (event) => onContentChange?.(event.detail.html),
   });
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
-    <div ref={root} {...props} data-ui="editor" data-markdown={markdown || undefined}>
+    <div {...props} ref={root} data-ui="editor" data-markdown={markdown || undefined}>
       <div role="group" aria-label="Text formatting" data-part="toolbar">
         {tools.map((tool) => {
           const spec = formats.find(([id]) => id === tool)!;

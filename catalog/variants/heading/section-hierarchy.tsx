@@ -1,4 +1,4 @@
-import { Heading, Text } from '@forma-ui/react';
+import { Heading, Separator, Text } from '@forma-ui/react';
 
 export default function Example() {
   return (
@@ -9,7 +9,7 @@ export default function Example() {
       <Text size="sm" tone="muted">
         Practical notes for island reporting.
       </Text>
-      <hr data-ui="separator" />
+      <Separator />
       <Heading level={3} size="sm">
         Before departure
       </Heading>

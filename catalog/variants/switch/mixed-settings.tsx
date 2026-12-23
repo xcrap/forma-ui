@@ -1,10 +1,10 @@
-import { Checkbox, Select, Switch } from '@forma-ui/react';
+import { Checkbox, Select, SettingsGroup, SettingsRow, Switch } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <fieldset data-ui="settings-group">
+    <SettingsGroup>
       <legend>Reading preferences</legend>
-      <label data-ui="settings-row">
+      <SettingsRow>
         <span>
           <strong>Edition</strong>
           <small>Sets the stories on your front page.</small>
@@ -14,21 +14,21 @@ export default function Example() {
           <option>Faial</option>
           <option>Flores</option>
         </Select>
-      </label>
-      <label data-ui="settings-row">
+      </SettingsRow>
+      <SettingsRow>
         <span>
           <strong>Morning briefing</strong>
           <small>Five stories by email at seven.</small>
         </span>
         <Switch name="briefing" defaultChecked />
-      </label>
-      <label data-ui="settings-row">
+      </SettingsRow>
+      <SettingsRow>
         <span>
           <strong>Show photo credits</strong>
           <small>List photographers under each image.</small>
         </span>
         <Checkbox name="credits" defaultChecked />
-      </label>
-    </fieldset>
+      </SettingsRow>
+    </SettingsGroup>
   );
 }

@@ -448,6 +448,10 @@
   :where([data-ui='file-upload']) [data-part='dropzone'] > strong {
     font-weight: var(--ui-weight-medium);
   }
+  :where([data-ui='file-upload'])
+    [data-part='dropzone']:has(> input:is([aria-invalid='true'], :user-invalid)) {
+    border-color: var(--ui-danger);
+  }
   :where([data-ui='file-upload']) [data-part='dropzone'][data-dragging] {
     border-color: var(--ui-accent);
     background: var(--ui-accent-soft);
@@ -593,9 +597,9 @@
     inset: auto;
     opacity: 0;
     transition:
-      opacity var(--ui-duration-fast) var(--ui-ease),
-      overlay var(--ui-duration-fast) allow-discrete,
-      display var(--ui-duration-fast) allow-discrete;
+      opacity var(--ui-duration-fade) var(--ui-ease),
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
   }
   /* On its way out the panel must not catch a click meant for the page under it. */
   :where([data-ui='autocomplete'], [data-ui='date-picker'], [data-ui='select-menu'])
@@ -634,11 +638,6 @@
   }
   :where([data-ui='autocomplete']) [role='option'][aria-selected='true'] {
     background: var(--ui-subtle);
-  }
-  @media (hover: hover) {
-    :where([data-ui='autocomplete']) [role='option']:hover {
-      background: var(--ui-subtle);
-    }
   }
   :where([data-ui='autocomplete']) [data-current] {
     font-weight: var(--ui-weight-medium);

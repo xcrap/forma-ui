@@ -1,3 +1,5 @@
+import { localeOf } from '../locale.js';
+
 const svgNs = 'http://www.w3.org/2000/svg';
 let count = 0;
 
@@ -109,7 +111,7 @@ export function enhanceChart(root) {
     const trend = compact && variant === 'line' && smallest < maximum;
     const low = trend ? smallest : compact ? minimum : ticks[0];
     const high = compact ? maximum || 1 : ticks.at(-1);
-    const format = new Intl.NumberFormat(undefined, {
+    const format = new Intl.NumberFormat(localeOf(root), {
       notation: 'compact',
       maximumFractionDigits: 1,
     });
@@ -323,7 +325,12 @@ export function enhanceChart(root) {
   );
   const observer = new MutationObserver(render);
   observer.observe(table, { childList: true, subtree: true, characterData: true });
-  observer.observe(root, { attributes: true, attributeFilter: ['data-variant', 'data-density'] });
+  observer.observe(root, {
+    attributes: true,
+    attributeFilter: ['data-variant', 'data-density', 'dir'],
+  });
+  // Text anchors flip as soon as the page changes direction, so the drawing has to follow.
+  observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['dir'] });
   const resize = new win.ResizeObserver(() => {
     const { width, height } = plot.querySelector('svg')?.viewBox.baseVal ?? {};
     if (plot.clientWidth !== width || plot.clientHeight !== height) render();

@@ -1,0 +1,157 @@
+<div id="edition-flow" style="--ui-panel-width: 100%" data-layout="panel" data-ui="card">
+  <div data-part="header">
+    <ol data-ui="stepper" aria-label="New edition">
+      <li data-state="complete">
+        <button data-part="step" type="button">
+          <span data-part="marker" aria-hidden="true"></span>
+          <span data-part="text">
+            <span data-part="label">Title</span>
+            <span data-part="state">Completed</span>
+          </span>
+        </button>
+      </li>
+      <li data-state="current">
+        <button data-part="step" aria-current="step" type="button">
+          <span data-part="marker" aria-hidden="true"></span>
+          <span data-part="text">
+            <span data-part="label">Islands</span>
+            <span data-part="state">In progress</span>
+          </span>
+        </button>
+      </li>
+      <li data-state="upcoming">
+        <div data-part="step">
+          <span data-part="marker" aria-hidden="true"></span>
+          <span data-part="text">
+            <span data-part="label">Date</span>
+            <span data-part="state">Not started</span>
+          </span>
+        </div>
+      </li>
+      <li data-state="upcoming">
+        <div data-part="step">
+          <span data-part="marker" aria-hidden="true"></span>
+          <span data-part="text">
+            <span data-part="label">Confirm</span>
+            <span data-part="state">Not started</span>
+          </span>
+        </div>
+      </li>
+    </ol>
+  </div>
+  <div style="min-block-size: 8.5rem" data-part="body">
+    <div hidden="">
+      <div data-ui="field">
+        <label for="edition-title">Title</label>
+        <input
+          id="edition-title"
+          aria-describedby="edition-title-hint"
+          data-ui="input"
+          name="edition"
+          value="Between the tides"
+        />
+        <small data-part="hint" id="edition-title-hint">Readers see it on the cover.</small>
+      </div>
+    </div>
+    <div>
+      <fieldset data-variant="inline" data-ui="checkbox-group">
+        <legend>Islands in this edition</legend>
+        <div data-ui="cluster">
+          <label>
+            <input type="checkbox" data-ui="checkbox" name="island" checked="" value="Faial" />
+            Faial
+          </label>
+          <label>
+            <input type="checkbox" data-ui="checkbox" name="island" checked="" value="Flores" />
+            Flores
+          </label>
+          <label>
+            <input type="checkbox" data-ui="checkbox" name="island" value="Pico" />
+            Pico
+          </label>
+          <label>
+            <input type="checkbox" data-ui="checkbox" name="island" value="São Jorge" />
+            São Jorge
+          </label>
+        </div>
+      </fieldset>
+    </div>
+    <div hidden="">
+      <div data-ui="field">
+        <label for="edition-date">Publication date</label>
+        <input
+          id="edition-date"
+          type="date"
+          aria-describedby="edition-date-hint"
+          data-ui="input"
+          name="date"
+          value="2027-05-12"
+        />
+        <small data-part="hint" id="edition-date-hint">The printer needs nine days.</small>
+      </div>
+    </div>
+    <div hidden="">
+      <p data-ui="text">
+        The desk can add stories as soon as the edition exists. You can still change its title and
+        date later.
+      </p>
+    </div>
+    <div hidden=""><p data-ui="text">The edition is ready. Its first stories can go in.</p></div>
+  </div>
+  <div data-part="footer">
+    <div data-ui="cluster" data-align="between">
+      <button type="button" data-ui="button" data-size="sm" data-variant="secondary">Back</button>
+      <button type="button" data-ui="button" data-size="sm">Continue</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  const flow = document.getElementById('edition-flow');
+  const steps = [...flow.querySelectorAll('[data-ui="stepper"] > li')];
+  const forms = [...flow.querySelectorAll('[data-part="body"] > div')];
+  const [back, next] = flow.querySelectorAll('[data-part="footer"] button');
+  const words = { complete: 'Completed', current: 'In progress', upcoming: 'Not started' };
+  let at = 1;
+  let reached = 1;
+
+  function go(index) {
+    at = index;
+    reached = Math.max(reached, index);
+    const done = at === steps.length;
+    steps.forEach((item, position) => {
+      const state = position === at ? 'current' : position < reached ? 'complete' : 'upcoming';
+      const kind = position <= reached && !done ? 'button' : 'div';
+      let step = item.firstElementChild;
+      if (step.localName !== kind) {
+        const other = document.createElement(kind);
+        if (kind === 'button') other.type = kind;
+        other.dataset.part = 'step';
+        other.append(...step.childNodes);
+        step.replaceWith(other);
+        step = other;
+      }
+      if (position === at) step.setAttribute('aria-current', 'step');
+      else step.removeAttribute('aria-current');
+      item.dataset.state = state;
+      item.querySelector('[data-part="state"]').textContent = words[state];
+    });
+    forms.forEach((form, position) => (form.hidden = position !== at));
+    back.disabled = at === 0 || done;
+    next.textContent = done
+      ? 'Start again'
+      : at === steps.length - 1
+        ? 'Create edition'
+        : 'Continue';
+  }
+
+  flow.addEventListener('click', (event) => {
+    const button = event.target.closest('button');
+    if (button === back) go(at - 1);
+    else if (button === next && at === steps.length) {
+      reached = 0;
+      go(0);
+    } else if (button === next) go(at + 1);
+    else if (button) go(steps.indexOf(button.parentElement));
+  });
+</script>

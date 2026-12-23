@@ -7,6 +7,8 @@ import './styles/shell.css';
 import './styles/gallery.css';
 import './styles/pages.css';
 import { Brand } from './components/Brand';
+import { saveAppearance } from '@forma-ui/core/theme';
+import { useAppearance } from './components/ThemeControls';
 import { ThemeEditor } from './components/ThemeEditor';
 import { Gallery } from './components/Gallery';
 import { Patterns } from './components/Patterns';
@@ -32,13 +34,7 @@ const currentRoute = () => {
 
 function App() {
   const [route, setRoute] = useState(currentRoute);
-  const [dark, setDark] = useState(() => {
-    try {
-      return localStorage.getItem('forma-theme') === 'dark';
-    } catch {
-      return false;
-    }
-  });
+  const { appearance, dark } = useAppearance();
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     function navigate() {
@@ -52,16 +48,11 @@ function App() {
     return () => window.removeEventListener('hashchange', navigate);
   }, [route]);
   useEffect(() => {
-    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-    try {
-      localStorage.setItem('forma-theme', dark ? 'dark' : 'light');
-    } catch {
-      /* Theme works without storage. */
-    }
+    document.documentElement.dataset.theme = appearance;
     // Browser chrome follows the page rather than the system preference.
     const page = getComputedStyle(document.documentElement).getPropertyValue('--ui-bg').trim();
     if (page) document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = page;
-  }, [dark]);
+  }, [appearance, dark]);
   const entry = entries.find((item) => item.id === route);
   const title = entry?.name ?? guides.find((guide) => guide.id === route)?.name ?? 'Page not found';
   const tab =
@@ -112,7 +103,7 @@ function App() {
             type="button"
             className="icon-button"
             aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-            onClick={() => setDark(!dark)}
+            onClick={() => saveAppearance(dark ? 'light' : 'dark')}
           >
             {dark ? <Moon /> : <Sun />}
           </button>

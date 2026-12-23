@@ -1,5 +1,5 @@
 'use client';
-import { useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { useEffect, useId, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { selectMenuBehaviors } from '@forma-ui/core/behaviors';
 import type { IconName } from './essentials/icon-names.js';
 import { useBehavior } from './use-behavior.js';
@@ -12,8 +12,9 @@ export interface SelectMenuOption {
   keywords?: string;
   disabled?: boolean;
 }
-export type SelectMenuProps = Omit<ComponentPropsWithoutRef<'select'>, 'children' | 'multiple'> & {
-  label: ReactNode;
+export type SelectMenuProps = Omit<ComponentPropsWithRef<'select'>, 'children' | 'multiple'> & {
+  /** Leave it out only inside a FormField, which brings its own label. */
+  label?: ReactNode;
   options: readonly SelectMenuOption[];
   placeholder?: string;
   clearable?: boolean;
@@ -29,6 +30,13 @@ export function SelectMenu({
   const uid = useId();
   const controlId = id || uid;
   const root = useBehavior<HTMLDivElement>(selectMenuBehaviors, { refresh: true });
+  const { value } = props;
+  // A form reset selects the default option, and React marks none when it controls the value.
+  useEffect(() => {
+    if (value == null) return;
+    for (const option of root.current!.querySelector('select')!.options)
+      option.defaultSelected = option.value === String(value);
+  }, [root, value, options]);
   return (
     <div
       data-ui="select-menu"
@@ -36,7 +44,7 @@ export function SelectMenu({
       data-clearable={clearable ? '' : undefined}
       ref={root}
     >
-      <label htmlFor={controlId}>{label}</label>
+      {label != null && <label htmlFor={controlId}>{label}</label>}
       <select {...props} id={controlId} data-ui="select">
         <option value="">{placeholder}</option>
         {options.map((option) => (

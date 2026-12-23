@@ -2,9 +2,8 @@
 import {
   useEffect,
   useId,
-  useRef,
+  useImperativeHandle,
   type ComponentPropsWithRef,
-  type ComponentPropsWithoutRef,
   type ReactNode,
 } from 'react';
 import {
@@ -21,17 +20,21 @@ export function Navbar({
   label,
   menuLabel = 'Menu',
   children,
+  id,
+  ref,
   ...props
-}: ComponentPropsWithoutRef<'nav'> & { brand?: ReactNode; label: string; menuLabel?: string }) {
+}: ComponentPropsWithRef<'nav'> & { brand?: ReactNode; label: string; menuLabel?: string }) {
   const root = useBehavior<HTMLElement>(navbarBehaviors);
-  const id = useId();
+  useImperativeHandle(ref, () => root.current!, [root]);
+  const generated = useId();
+  const linksId = (id ?? generated) + '-links';
   return (
-    <nav {...props} data-ui="navbar" aria-label={label} ref={root}>
+    <nav {...props} id={id} data-ui="navbar" aria-label={label} ref={root}>
       {brand}
-      <button data-part="trigger" type="button" aria-expanded="false" aria-controls={id}>
+      <button data-part="trigger" type="button" aria-expanded="false" aria-controls={linksId}>
         {menuLabel}
       </button>
-      <div data-part="links" id={id}>
+      <div data-part="links" id={linksId}>
         {children}
       </div>
     </nav>
@@ -45,8 +48,9 @@ export function Pagination({
   label = 'Pagination',
   previousLabel,
   nextLabel,
+  ref,
   ...props
-}: ComponentPropsWithoutRef<'nav'> & {
+}: ComponentPropsWithRef<'nav'> & {
   pages: readonly { href: string; label?: ReactNode; accessibleLabel?: string }[];
   previousLabel?: ReactNode;
   nextLabel?: ReactNode;
@@ -55,6 +59,7 @@ export function Pagination({
   label?: string;
 }) {
   const root = useBehavior<HTMLElement>(paginationBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
   useEffect(() => {
     root.current?.dispatchEvent(new CustomEvent('ui:refresh', { detail: { page: current } }));
   }, [current, targetId, root]);
@@ -130,15 +135,17 @@ export function Toggle({
   defaultPressed = false,
   onPressedChange,
   size,
+  ref,
   children,
   ...props
-}: Omit<ComponentPropsWithoutRef<'button'>, 'type'> & {
+}: Omit<ComponentPropsWithRef<'button'>, 'type'> & {
   pressed?: boolean;
   defaultPressed?: boolean;
   onPressedChange?: (pressed: boolean) => void;
   size?: ComponentSize;
 }) {
   const root = useBehavior<HTMLButtonElement>(toggleBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
   useEffect(() => {
     const button = root.current;
     const changed = (event: Event) =>

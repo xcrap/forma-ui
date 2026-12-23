@@ -1,0 +1,121 @@
+<div data-part="page-top">
+  <div data-ui="cluster" data-align="between">
+    <div role="group" aria-label="Story tools" data-ui="cluster">
+      <span id="bold-hint" data-ui="tooltip">
+        <button
+          aria-label="Bold"
+          interestfor="bold-hint-hint"
+          aria-describedby="bold-hint-hint"
+          data-icon-only=""
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="ghost"
+        >
+          <span data-ui="icon" data-icon="bold" aria-hidden="true"></span>
+        </button>
+        <span role="tooltip" popover="hint" id="bold-hint-hint">
+          Bold
+          <kbd data-ui="kbd">
+            <kbd data-key="command">Command</kbd>
+            <kbd>B</kbd>
+          </kbd>
+        </span>
+      </span>
+      <span id="italic-hint" data-ui="tooltip">
+        <button
+          aria-label="Italic"
+          interestfor="italic-hint-hint"
+          aria-describedby="italic-hint-hint"
+          data-icon-only=""
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="ghost"
+        >
+          <span data-ui="icon" data-icon="italic" aria-hidden="true"></span>
+        </button>
+        <span role="tooltip" popover="hint" id="italic-hint-hint">
+          Italic
+          <kbd data-ui="kbd">
+            <kbd data-key="command">Command</kbd>
+            <kbd>I</kbd>
+          </kbd>
+        </span>
+      </span>
+      <span id="comment-hint" data-ui="tooltip">
+        <button
+          aria-label="Comment"
+          interestfor="comment-hint-hint"
+          aria-describedby="comment-hint-hint"
+          data-icon-only=""
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="ghost"
+        >
+          <span data-ui="icon" data-icon="message-square" aria-hidden="true"></span>
+        </button>
+        <span role="tooltip" popover="hint" id="comment-hint-hint">
+          Comment
+          <kbd data-ui="kbd">
+            <kbd data-key="option">Option</kbd>
+            <kbd data-key="command">Command</kbd>
+            <kbd>M</kbd>
+          </kbd>
+        </span>
+      </span>
+      <div id="page-actions" data-ui="dropdown">
+        <button
+          popovertarget="page-actions-panel"
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="ghost"
+        >
+          Page
+        </button>
+        <div id="page-actions-panel" popover="auto" data-part="panel">
+          <button type="button">
+            <span data-ui="icon" data-icon="copy" aria-hidden="true"></span>
+            Duplicate
+            <kbd data-ui="kbd">
+              <kbd data-key="command">Command</kbd>
+              <kbd>D</kbd>
+            </kbd>
+          </button>
+          <button type="button">
+            <span data-ui="icon" data-icon="link" aria-hidden="true"></span>
+            Copy link
+            <kbd data-ui="kbd">
+              <kbd data-key="shift">Shift</kbd>
+              <kbd data-key="command">Command</kbd>
+              <kbd>C</kbd>
+            </kbd>
+          </button>
+          <button type="button">
+            <span data-ui="icon" data-icon="archive" aria-hidden="true"></span>
+            Archive
+            <kbd data-ui="kbd">
+              <kbd data-key="command">Command</kbd>
+              <kbd data-key="backspace">Backspace</kbd>
+            </kbd>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div data-ui="cluster">
+      <button type="button" data-ui="button" data-size="sm" data-variant="secondary">
+        Preview
+        <kbd data-size="sm" data-ui="kbd">P</kbd>
+      </button>
+      <button type="button" data-ui="button" data-size="sm">
+        Publish
+        <kbd data-size="sm" data-ui="kbd">
+          <kbd data-key="command">Command</kbd>
+          <kbd data-key="enter">Enter</kbd>
+        </kbd>
+      </button>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,35 @@
+<figure data-ui="compare">
+  <div data-part="frame">
+    <div data-part="before">
+      <img
+        src="/examples/html/art/harbour.webp"
+        alt="Horta marina in black and white, before the color pass"
+        width="560"
+        height="420"
+        style="filter: grayscale(1) contrast(0.92)"
+      />
+      <span data-part="label">First proof</span>
+    </div>
+    <div data-part="after">
+      <img
+        src="/examples/html/art/harbour.webp"
+        alt="Horta marina in full color, with painted flagstones and moored yachts"
+        width="560"
+        height="420"
+      />
+      <span data-part="label">Final print</span>
+    </div>
+    <input
+      type="range"
+      aria-label="Divider between the proof and the final print"
+      min="0"
+      max="100"
+      step="any"
+      value="50"
+    />
+    <span data-part="divider" aria-hidden="true">
+      <span data-ui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+      <span data-ui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+    </span>
+  </div>
+</figure>

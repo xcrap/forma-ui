@@ -152,10 +152,10 @@
     transform: scale(0.97);
     transform-origin: var(--ui-overlay-origin, top left);
     transition:
-      opacity var(--ui-duration-fast) var(--ui-ease),
+      opacity var(--ui-duration-fade) var(--ui-ease),
       transform var(--ui-duration-fast) var(--ui-ease),
-      overlay var(--ui-duration-fast) allow-discrete,
-      display var(--ui-duration-fast) allow-discrete;
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
   }
   :where(
     [data-ui='dropdown'] > [data-part='panel'],
@@ -172,7 +172,9 @@
   ):where(:popover-open, [data-open]) {
     opacity: 1;
     transform: none;
-    transition-duration: var(--ui-motion-duration);
+    transition-duration:
+      var(--ui-duration-fade), var(--ui-motion-duration), var(--ui-duration-fade),
+      var(--ui-duration-fade);
   }
   @starting-style {
     :where(
@@ -206,7 +208,24 @@
     }
   }
 
-  /* One specification for every list of actions. */
+  /*
+    A panel can close with a dialog inside it still open, when a row opens the dialog or the page
+    closes the panel. Without boxes that dialog would block the page and not be seen, so the panel
+    keeps them, transparent and out of reach under the modal.
+  */
+  :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'] [data-part='surface'],
+      [data-ui='popover'] [data-part='surface']
+    ):not(:is(:popover-open, [data-open])):has(dialog:modal) {
+    display: block;
+  }
+  /* A menu that is opened before it has rows shows once they arrive. */
+  :where([data-ui='dropdown'], [data-ui='context']) > [role='menu']:not(:has(*)) {
+    display: none;
+  }
+
+  /* One specification for every list of actions. What a dialog in the panel holds is not a row. */
   :where([data-ui='dropdown'] > [data-part='panel'], [data-ui='context'] [data-part='surface']) {
     overflow: auto;
     overscroll-behavior: contain;
@@ -217,7 +236,9 @@
     border-radius: var(--ui-radius-menu);
   }
   :where(
-    [data-ui='dropdown'] > [data-part='panel'] :where(button, a[href]),
+    [data-ui='dropdown']
+      > [data-part='panel']
+      :where(button, a[href]):where(:not([data-ui='dropdown'] > [data-part] dialog *)),
     [data-ui='context'] [role^='menuitem'],
     [data-ui='command'] [data-command]
   ):where(:not([hidden])) {
@@ -240,25 +261,41 @@
     -webkit-tap-highlight-color: transparent;
   }
   :where([data-ui='dropdown'] > [data-part='panel'], [data-ui='context'], [data-ui='command'])
-    :where(button, a[href])
+    :where(button, a[href]):where(:not([data-ui='dropdown'] > [data-part] dialog *))
     > :where([data-ui='icon']) {
     color: var(--ui-muted);
   }
-  /* No transition here: a fading highlight leaves a trail behind quick arrowing. */
+  /*
+    One row is highlighted at a time: the pressed one, else the focused one, else the one under the
+    pointer. Scripts move focus with the pointer, and the palette marks its row with data-active.
+    There is no transition, because a fading highlight leaves a trail behind quick arrowing. The
+    clear outline is what forced colors show in place of the background.
+  */
   :where(
-      [data-ui='dropdown'] > [data-part='panel'] :where(button, a[href]),
-      [data-ui='context'] [role^='menuitem'],
-      [data-ui='command'] [data-command]
-    ):where(:focus-visible, :active, [data-active]):where(:not(:disabled)) {
-    background: var(--ui-subtle);
+    [data-ui='dropdown']
+      > [data-part='panel']
+      :where(button, a[href]):where(:not([data-ui='dropdown'] > [data-part] dialog *)),
+    [data-ui='context'] [role^='menuitem']
+  ):where(:active:not(:disabled)),
+  :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'] [data-part='surface']
+    ):where(:not(:has(:where(button, a[href]):active)))
+    :where(button, a[href]):where(:focus):where(:not([data-ui='dropdown'] > [data-part] dialog *)),
+  :where([data-ui='command'] [data-command]):where([data-active], :focus-visible) {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+    background: var(--_row, var(--ui-subtle));
   }
-  /* The command palette is absent here: its script moves the one highlight with the pointer. */
   @media (hover: hover) {
     :where(
-        [data-ui='dropdown'] > [data-part='panel'] :where(button, a[href]),
-        [data-ui='context'] [role^='menuitem']
-      ):where(:hover):where(:not(:disabled)) {
-      background: var(--ui-subtle);
+        [data-ui='dropdown'] > [data-part='panel'],
+        [data-ui='context'] [data-part='surface']
+      ):where(:not(:has(:where(button, a[href]):is(:active, :focus))))
+      :where(button, a[href]):where(:hover:not(:disabled)):where(
+        :not([data-ui='dropdown'] > [data-part] dialog *)
+      ) {
+      background: var(--_row, var(--ui-subtle));
     }
   }
   :where(
@@ -270,7 +307,9 @@
     cursor: not-allowed;
   }
   :where(
-    [data-ui='dropdown'] > [data-part='panel'] :where(button, a[href]),
+    [data-ui='dropdown']
+      > [data-part='panel']
+      :where(button, a[href]):where(:not([data-ui='dropdown'] > [data-part] dialog *)),
     [data-ui='context'] [role^='menuitem']
   ):focus-visible {
     outline: 1px solid var(--ui-focus);
@@ -279,19 +318,13 @@
   [data-ui='dropdown'] > [data-part='panel'] :where(button, a[href])[data-tone='danger'],
   [data-ui='context'] [role^='menuitem'][data-tone='danger'],
   [data-ui='command'] [data-command][data-tone='danger'] {
+    --_row: var(--ui-danger-soft);
     color: var(--ui-danger);
   }
   :where([data-ui='dropdown'], [data-ui='context'], [data-ui='command'])
     :where([data-tone='danger'])
     > :where([data-ui='icon']) {
     color: inherit;
-  }
-  [data-ui='dropdown']
-    > [data-part='panel']
-    :where(button, a[href])[data-tone='danger']:is(:hover, :focus-visible),
-  [data-ui='context'] [role^='menuitem'][data-tone='danger']:is(:hover, :focus-visible),
-  [data-ui='command'] [data-command][data-tone='danger'][data-active] {
-    background: var(--ui-danger-soft);
   }
   :where([data-ui='dropdown'] > [data-part='panel'], [data-ui='context'], [data-ui='command'])
     [data-part='shortcut'] {
@@ -301,7 +334,20 @@
     font: var(--ui-weight-regular) var(--ui-type-xs) / 1 var(--ui-font);
     letter-spacing: 0.04em;
   }
-  :where([data-ui='dropdown'] > [data-part='panel'], [data-ui='context'] [data-part='surface'])
+  /* A panel that no row has focus in yet. Its ring only shows to keyboard users. */
+  :where([data-ui='dropdown'] > [data-part='panel']):focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: -1px;
+  }
+  /* The keyboard opens this one on its first row, so the whole menu only has focus after a click. */
+  :where([data-ui='context']) > [role='menu']:focus-visible {
+    outline: none;
+  }
+  :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'] [data-part='surface'],
+      [role='menu'] > [role='group']
+    )
     > :where(hr, [role='separator'], [data-ui='separator']) {
     block-size: 0;
     margin: var(--ui-space-1) calc(var(--ui-space-1) * -1);
@@ -316,6 +362,7 @@
   :where(
     [data-ui='dropdown'] > [data-part='panel'] > [data-part='label'],
     [data-ui='context'] [data-part='surface'] > [data-part='label'],
+    [role='menu'] > [role='group'] > [data-part='label'],
     [data-ui='command'] [data-part='group-title']
   ) {
     display: block;
@@ -338,22 +385,50 @@
   :where([data-ui='dropdown']) {
     display: inline-block;
   }
+  /* Opened from elsewhere, so the wrapper must not take up a gap in a row or a stack. */
+  :where([data-ui='dialog-group'], [data-ui='command']:not([data-inline])):not(:has(> button)) {
+    display: contents;
+  }
   :where([data-ui='dropdown']) > [data-part='panel'] {
     inset: var(--ui-dropdown-y, auto) auto auto var(--ui-dropdown-x, auto);
-    max-block-size: calc(100% - 0.75rem);
+    max-block-size: min(var(--ui-dropdown-height, 100dvh), calc(100dvh - 0.75rem));
+  }
+  /*
+    The panel may shrink to the room on its side and scroll. The minimum is what makes it flip:
+    all of its content, or half of the height that the trigger leaves free, which only the roomier
+    side can hold. A script measures the trigger, as Safari takes no anchor-size() in calc-size().
+    The last two options are for a panel too wide to start or end at its trigger. Chrome tries
+    five at most, so there is no place for more.
+  */
+  @position-try --ui-dropdown-wide {
+    position-area: block-end span-all;
+    justify-self: anchor-center;
+    margin-inline: 0.375rem;
   }
   @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) and
-    selector(:popover-open) {
+    (min-block-size: calc-size(fit-content, size)) and selector(:popover-open) {
     :where([data-ui='dropdown']) > [data-part='panel'] {
       inset: auto;
       position-area: block-end span-inline-end;
       position-try-fallbacks:
         flip-block,
         flip-inline,
-        flip-block flip-inline;
+        flip-block flip-inline,
+        --ui-dropdown-wide,
+        --ui-dropdown-wide flip-block;
       justify-self: start;
+      max-block-size: calc(100% - 0.75rem);
+      min-block-size: calc-size(
+        fit-content,
+        min(size, max(6rem, 50dvh - var(--ui-dropdown-trigger, 3rem) / 2 - 1.25rem))
+      );
       margin-block: var(--ui-space-1-5);
       min-inline-size: max(min(11rem, 90vw), anchor-size(width, 0px));
+    }
+    /* Row actions end where their table does. */
+    :where([data-ui='table'] td:last-child [data-ui='dropdown']) > [data-part='panel'] {
+      position-area: block-end span-inline-start;
+      justify-self: end;
     }
   }
 
@@ -373,15 +448,17 @@
     opacity: 0;
     transform: scale(0.97);
     transition:
-      opacity var(--ui-duration-fast) var(--ui-ease),
+      opacity var(--ui-duration-fade) var(--ui-ease),
       transform var(--ui-duration-fast) var(--ui-ease),
-      overlay var(--ui-duration-fast) allow-discrete,
-      display var(--ui-duration-fast) allow-discrete;
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
   }
   :where([data-ui='dialog'][open]) {
     opacity: 1;
     transform: none;
-    transition-duration: var(--ui-motion-duration);
+    transition-duration:
+      var(--ui-duration-fade), var(--ui-motion-duration), var(--ui-duration-fade),
+      var(--ui-duration-fade);
   }
   :where([data-ui='dialog']) > :where(h1, h2, h3):first-child {
     margin: 0 0 var(--ui-space-1-5);
@@ -397,10 +474,15 @@
     line-height: 1.55;
     text-wrap: pretty;
   }
-  :where([data-ui='dialog']) > :where([data-ui='field']) + :where([data-ui='field']) {
+  /* A form around the fields and the actions keeps the same rhythm as a dialog without one. */
+  :where([data-ui='dialog']) > :where(h1, h2, h3):first-child + :where(form, [data-ui='field']),
+  :where([data-ui='dialog'], [data-ui='dialog'] > form)
+    > :where([data-ui='field'])
+    + :where([data-ui='field']) {
     margin-block-start: var(--ui-space-4);
   }
-  :where([data-ui='dialog']) > :where([data-ui='cluster'][data-align='end']) {
+  :where([data-ui='dialog'], [data-ui='dialog'] > form)
+    > :where([data-ui='cluster'][data-align='end']) {
     margin-block-start: var(--ui-space-6);
   }
   :where([data-ui='dialog']):has(> [data-part='dismiss']) > :where(h1, h2, h3):first-child {
@@ -435,7 +517,7 @@
     inset: -0.5rem;
   }
   /* Optional regions let a long body scroll between a fixed title and a footer. */
-  :where([data-ui='dialog']) > [data-part='footer'] {
+  :where([data-ui='dialog'], [data-ui='dialog'] > form) > [data-part='footer'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -456,13 +538,12 @@
     overscroll-behavior: contain;
     background: transparent;
     transition:
-      background-color var(--ui-duration-fast),
-      overlay var(--ui-duration-fast) allow-discrete,
-      display var(--ui-duration-fast) allow-discrete;
+      background-color var(--ui-duration-fade),
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
   }
   :where([data-ui='dialog'][open])::backdrop {
     background-color: var(--ui-scrim);
-    transition-duration: var(--ui-motion-duration);
   }
   @starting-style {
     :where([data-ui='dialog'][open]) {
@@ -517,8 +598,9 @@
     font: var(--ui-weight-medium) var(--ui-type-base) / 1.25rem var(--ui-font);
     overflow-wrap: anywhere;
     pointer-events: auto;
+    /* The script moves the other messages in the time of the last transition. */
     transition:
-      opacity var(--ui-motion-duration) var(--ui-ease),
+      opacity var(--ui-duration-fade) var(--ui-ease),
       translate var(--ui-duration-slow) var(--ui-ease);
   }
   @starting-style {
@@ -531,12 +613,22 @@
     opacity: 0;
     translate: 0 0.25rem;
     pointer-events: none;
-    transition-duration: var(--ui-duration-fast);
+    transition-duration: var(--ui-duration-fade), var(--ui-duration-fast);
   }
   :where([data-ui='toast']) > :where([data-ui='icon']) {
     --ui-icon-size: 1rem;
     margin-block-start: 0.125rem;
     color: var(--toast-tone);
+    transition: opacity var(--ui-duration-fade) var(--ui-ease);
+  }
+  /* An outcome replaces the spinner in place. */
+  @starting-style {
+    :where([data-ui='toast']) > :where([data-ui='icon']) {
+      opacity: 0;
+    }
+  }
+  :where([data-ui='toast'][data-loading]) > :where([data-ui='icon']) {
+    animation: ui-spin 900ms linear infinite;
   }
   :where([data-ui='toast']) > [data-part='content'] {
     flex: 1;
@@ -624,10 +716,48 @@
     :where(
       [data-ui='dropdown'] > [data-part='panel'] :where(button, a[href]),
       [data-ui='context'] [role^='menuitem']
-    ):is(:hover, :focus-visible),
+    ):focus-visible,
     :where([data-ui='command'] [data-command])[data-active] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
+    }
+  }
+
+  /* Only the fades are left here, so nothing may change size or place while they run. */
+  @media (prefers-reduced-motion: reduce) {
+    :where(
+      [data-ui='dropdown'] > [data-part='panel'],
+      [data-ui='context'] [data-part='surface'],
+      [data-ui='popover'] [data-part='surface'],
+      [data-ui='tooltip'] [role='tooltip'],
+      [data-ui='dialog']
+    ) {
+      transform: none;
+    }
+    :where([data-ui='toast'][data-state='closing']) {
+      translate: none;
+    }
+    :where([data-ui='toast'][data-loading]) > :where([data-ui='icon']) {
+      animation-duration: 1.8s;
+    }
+    /* A sheet slides at full opacity otherwise. */
+    dialog[data-ui='dialog'][data-layout='sheet'] {
+      opacity: 0;
+      translate: none;
+      transition:
+        opacity var(--ui-duration-fade) var(--ui-ease),
+        overlay var(--ui-duration-fade) allow-discrete,
+        display var(--ui-duration-fade) allow-discrete;
+    }
+    dialog[data-ui='dialog'][data-layout='sheet'][open] {
+      opacity: 1;
+      transition-duration: var(--ui-duration-fade);
+    }
+    @starting-style {
+      dialog[data-ui='dialog'][data-layout='sheet'][open] {
+        opacity: 0;
+        translate: none;
+      }
     }
   }
 }

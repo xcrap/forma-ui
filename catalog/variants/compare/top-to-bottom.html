@@ -1,0 +1,36 @@
+<figure data-orientation="vertical" data-ui="compare">
+  <div data-part="frame" style="--ui-compare-position: 58%">
+    <div data-part="before">
+      <img
+        src="/examples/html/art/flores.webp"
+        alt="A waterfall on Flores, flat and pale as it left the camera"
+        width="560"
+        height="747"
+        style="aspect-ratio: 4 / 5; filter: saturate(0.35) contrast(0.8) brightness(1.1)"
+      />
+      <span data-part="label">Raw file</span>
+    </div>
+    <div data-part="after">
+      <img
+        src="/examples/html/art/flores.webp"
+        alt="The same waterfall with deep greens and a clear sky"
+        width="560"
+        height="747"
+        style="aspect-ratio: 4 / 5; filter: saturate(1.15) contrast(1.05)"
+      />
+      <span data-part="label">Graded</span>
+    </div>
+    <input
+      type="range"
+      aria-label="Divider between the raw file and the graded one"
+      min="0"
+      max="100"
+      step="any"
+      value="58"
+    />
+    <span data-part="divider" aria-hidden="true">
+      <span data-ui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+      <span data-ui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+    </span>
+  </div>
+</figure>

@@ -1,0 +1,192 @@
+import { createMenuKeys } from '../menu-keys.js';
+import { focusedIn } from '../overlay-state.js';
+
+const itemSelector = '[data-part="item"]';
+const controls = 'a[href], button, input, select, textarea, label, dialog, [popover]';
+
+/** Turn a nested list into a tree. The list items hold the state; ARIA mirrors it here. */
+export function enhanceTree(root) {
+  const win = root.ownerDocument.defaultView;
+  const life = new AbortController();
+  const { signal } = life;
+  let active;
+  let chosen;
+
+  const all = () => Array.from(root.querySelectorAll(itemSelector));
+  const itemOf = (node) => node?.querySelector(':scope > ' + itemSelector);
+  const nodeOf = (item) => item.closest('li');
+  const branchOf = (item) => nodeOf(item).querySelector(':scope > ul');
+  const isExpanded = (item) => nodeOf(item).hasAttribute('data-expanded');
+  const isDisabled = (item) => nodeOf(item).hasAttribute('data-disabled');
+  const parentOf = (item) => itemOf(nodeOf(item).parentElement.closest('li'));
+  function isVisible(item) {
+    for (let parent = parentOf(item); parent; parent = parentOf(parent))
+      if (!isExpanded(parent)) return false;
+    return true;
+  }
+  const visible = () => all().filter(isVisible);
+  const moveFocus = createMenuKeys(visible);
+
+  function activate(item) {
+    if (active) active.tabIndex = -1;
+    active = item;
+    active.tabIndex = 0;
+  }
+
+  function syncList(list, level) {
+    const nodes = list.querySelectorAll(':scope > li');
+    nodes.forEach((node, index) => {
+      const item = itemOf(node);
+      const branch = node.querySelector(':scope > ul');
+      node.setAttribute('role', 'none');
+      branch?.setAttribute('role', 'group');
+      if (branch) syncList(branch, level + 1);
+      if (!item) return;
+      item.tabIndex = -1;
+      item.setAttribute('role', 'treeitem');
+      item.setAttribute('aria-level', level);
+      item.setAttribute('aria-setsize', nodes.length);
+      item.setAttribute('aria-posinset', index + 1);
+      item.setAttribute('aria-selected', String(node.hasAttribute('data-selected')));
+      if (branch) item.setAttribute('aria-expanded', String(isExpanded(item)));
+      else item.removeAttribute('aria-expanded');
+      if (isDisabled(item)) item.setAttribute('aria-disabled', 'true');
+      else item.removeAttribute('aria-disabled');
+    });
+  }
+
+  function sync() {
+    // Read first, because the browser drops focus from a hidden row as soon as that row changes.
+    const focused = focusedIn(root)?.closest(itemSelector);
+    const lost = root.contains(focused) && !isVisible(focused);
+    // An item that was away comes back with its old mark. The latest choice wins.
+    const marked = Array.from(root.querySelectorAll('li[data-selected]'));
+    const kept = marked.includes(chosen) ? chosen : marked[0];
+    for (const node of marked) node.toggleAttribute('data-selected', node === kept);
+    root.setAttribute('role', 'tree');
+    syncList(root, 1);
+    // One item answers Tab: the last one used or what it folded into, the selection, or the top.
+    let next = lost ? focused : active?.isConnected ? active : undefined;
+    while (next && !isVisible(next)) next = parentOf(next);
+    if (!next) {
+      const shown = visible();
+      next = shown.find((item) => nodeOf(item).hasAttribute('data-selected')) ?? shown[0];
+    }
+    if (!next) return;
+    activate(next);
+    if (lost) next.focus();
+  }
+
+  function emit(name, detail) {
+    return root.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable: true, detail }));
+  }
+
+  function expand(targets, expanded) {
+    const changing = targets.filter((item) => branchOf(item) && isExpanded(item) !== expanded);
+    if (!changing.length) return;
+    const values = all()
+      .filter((item) => (changing.includes(item) ? expanded : isExpanded(item)))
+      .map((item) => nodeOf(item).dataset.value);
+    const value = nodeOf(changing[0]).dataset.value;
+    if (!emit('ui:tree-expand', { value, expanded, values })) return;
+    for (const item of changing) nodeOf(item).toggleAttribute('data-expanded', expanded);
+    sync();
+  }
+
+  function select(item) {
+    const node = nodeOf(item);
+    if (isDisabled(item) || node.hasAttribute('data-selected')) return;
+    if (!emit('ui:tree-select', { value: node.dataset.value })) return;
+    chosen = node;
+    node.setAttribute('data-selected', '');
+    sync();
+  }
+
+  function click(event) {
+    const item = event.target.closest?.(itemSelector);
+    if (!item) return;
+    // A button or a field inside a row keeps its own clicks.
+    const control = event.target.closest(controls);
+    if (control !== item && item.contains(control)) return;
+    // The page you are on stays selected when a link opens somewhere else.
+    if (item.matches('a[href]') && (event.metaKey || event.ctrlKey || event.shiftKey)) return;
+    activate(item);
+    if (event.target.closest('[data-part="chevron"]')) {
+      event.preventDefault();
+      item.focus({ preventScroll: true });
+      return expand([item], !isExpanded(item));
+    }
+    if (isDisabled(item)) return event.preventDefault();
+    select(item);
+    // A link opens its page and shows what is below it. It never folds the branch you chose.
+    expand([item], item.matches('a[href]') || !isExpanded(item));
+  }
+
+  function keydown(event) {
+    const item = event.target;
+    // A button or a field inside a row keeps its own keys.
+    if (!item.matches(itemSelector) || event.altKey || event.ctrlKey || event.metaKey) return;
+    const rtl = win.getComputedStyle(root).direction === 'rtl';
+    const shown = visible();
+    const index = shown.indexOf(item);
+    switch (event.key) {
+      case 'ArrowDown':
+        shown[index + 1]?.focus();
+        break;
+      case 'ArrowUp':
+        shown[index - 1]?.focus();
+        break;
+      case rtl ? 'ArrowLeft' : 'ArrowRight':
+        if (!branchOf(item)) break;
+        if (isExpanded(item)) itemOf(branchOf(item).querySelector('li'))?.focus();
+        else expand([item], true);
+        break;
+      case rtl ? 'ArrowRight' : 'ArrowLeft':
+        if (branchOf(item) && isExpanded(item)) expand([item], false);
+        else parentOf(item)?.focus();
+        break;
+      case 'Enter':
+        // Links follow themselves.
+        if (item.matches('a[href]')) return;
+        item.click();
+        break;
+      case ' ':
+        select(item);
+        break;
+      case '*':
+        expand(
+          shown.filter((other) => nodeOf(other).parentElement === nodeOf(item).parentElement),
+          true,
+        );
+        break;
+      default:
+        moveFocus(event);
+        return;
+    }
+    event.preventDefault();
+  }
+
+  sync();
+  const observer = new win.MutationObserver(sync);
+  observer.observe(root, { childList: true, subtree: true });
+  root.addEventListener('ui:refresh', sync, { signal });
+  root.addEventListener('click', click, { signal });
+  root.addEventListener('keydown', keydown, { signal });
+  root.addEventListener(
+    'focusin',
+    (event) => {
+      if (event.target.matches(itemSelector)) activate(event.target);
+    },
+    { signal },
+  );
+  return () => {
+    life.abort();
+    observer.disconnect();
+    root.removeAttribute('role');
+    for (const node of root.querySelectorAll('li, ul')) node.removeAttribute('role');
+    for (const item of all())
+      for (const name of item.getAttributeNames())
+        if (name === 'role' || name === 'tabindex' || name.startsWith('aria-'))
+          item.removeAttribute(name);
+  };
+}

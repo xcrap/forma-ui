@@ -136,25 +136,25 @@
 .doc-api {
   margin-block-start: 3.5rem;
 }
-.doc-example h2,
+.doc-example > h2,
 .doc-api h2 {
   margin: 0;
   font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.35 var(--ui-font);
   letter-spacing: var(--ui-tracking-lg);
 }
-.doc-example h2 a {
+.doc-example > h2 a {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
 }
-.doc-example h2 svg {
+.doc-example > h2 svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
   color: var(--ui-muted);
   opacity: 0;
   transition: opacity var(--ui-duration-fast) var(--ui-ease);
 }
-.doc-example h2 a:is(:hover, :focus-visible) svg {
+.doc-example > h2 a:is(:hover, :focus-visible) svg {
   opacity: 1;
 }
 .doc-note {
@@ -189,6 +189,9 @@
   background: var(--stage);
 }
 .component-doc .detail-stage iframe {
+  /* Above the code, which the frame covers while a menu inside it is open. */
+  position: relative;
+  z-index: 1;
   display: block;
   inline-size: 100%;
   block-size: var(--stage-height);
@@ -221,6 +224,10 @@
 }
 .component-doc :is([data-example='popover'], [data-example='command']).detail-stage {
   --stage-height: 25rem;
+}
+/* The whole sheet, so its footer does not cover the notes. */
+.component-doc [data-doc-example='side-sheet'] .detail-stage {
+  --stage-height: 28rem;
 }
 
 .lab-controls {

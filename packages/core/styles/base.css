@@ -1,0 +1,17 @@
+/*
+  Everything but the last four files of index.css. Add the ones you use after it:
+  workspace.css, inputs.css, insights.css and surfaces.css.
+*/
+@layer ui.tokens, ui.components;
+@import './typography.css';
+@import './tokens.css';
+@import './primitives.css';
+@import './interactions.css';
+@import './admin.css';
+@import './advanced-forms.css';
+@import './composition.css';
+@import './rich.css';
+@import './essentials.css';
+@import './affordances.css';
+@import './variants.css';
+@import './select-menu.css';

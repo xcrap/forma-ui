@@ -41,9 +41,14 @@ export const accents = Object.freeze({
   },
 });
 
+/** `system` follows the operating system, and changes with it while a page is open. */
+export const appearances = Object.freeze(['light', 'dark', 'system']);
+
 const colorProperties = ['--ui-accent', '--ui-on-accent', '--ui-accent-soft', '--ui-focus'];
 const storageKey = 'forma-theme-settings-v1';
 const changeEvent = 'forma:theme-settings';
+const appearanceKey = 'forma-theme';
+const appearanceEvent = 'forma:appearance';
 const styleSelector = 'style[data-forma-theme-settings]';
 
 export function normalizeTheme(input) {
@@ -88,7 +93,13 @@ export function themeCss(input) {
     .join('\n');
   const colors = (mode) =>
     colorProperties.map((name, i) => `  ${name}: ${palette[mode][i]};`).join('\n');
-  return `:root {\n${lengths}\n}\n\n:root, [data-theme="light"] {\n${colors('light')}\n}\n\n[data-theme="dark"] {\n${colors('dark')}\n}`;
+  const dark = colors('dark');
+  return (
+    `:root {\n${lengths}\n}\n\n` +
+    `:root, [data-theme="light"], [data-theme="system"] {\n${colors('light')}\n}\n\n` +
+    `[data-theme="dark"] {\n${dark}\n}\n\n` +
+    `@media (prefers-color-scheme: dark) {\n  [data-theme="system"] {\n${dark.replace(/^/gm, '  ')}\n  }\n}`
+  );
 }
 
 function isDefault(preferences) {
@@ -132,31 +143,57 @@ export function watchTheme(callback, source = window) {
   };
 }
 
+const asAppearance = (value) => (appearances.includes(value) ? value : 'light');
+
+/** The saved choice of light, dark or system. Light when nothing is saved. */
+export function readAppearance(source = window) {
+  try {
+    return asAppearance(source.localStorage.getItem(appearanceKey));
+  } catch {
+    return 'light';
+  }
+}
+
+export function saveAppearance(value, source = window) {
+  const appearance = asAppearance(value);
+  try {
+    source.localStorage.setItem(appearanceKey, appearance);
+  } catch {
+    // The choice still applies to the open page when storage is unavailable.
+  }
+  source.dispatchEvent(new CustomEvent(appearanceEvent, { detail: appearance }));
+}
+
+export function watchAppearance(callback, source = window) {
+  const changedHere = (event) => callback(asAppearance(event.detail));
+  const changedElsewhere = (event) => {
+    if (event.key === appearanceKey || event.key === null) callback(asAppearance(event.newValue));
+  };
+  source.addEventListener(appearanceEvent, changedHere);
+  source.addEventListener('storage', changedElsewhere);
+  return () => {
+    source.removeEventListener(appearanceEvent, changedHere);
+    source.removeEventListener('storage', changedElsewhere);
+  };
+}
+
 /** Subscribe a document to its own preferences or those of a same-origin host window. */
 export function syncTheme(doc = document, source = window, { appearance = true } = {}) {
   applyTheme(doc, readTheme(source));
   const stopWatching = watchTheme((value) => applyTheme(doc, value), source);
-  function setAppearance(value) {
-    doc.documentElement.dataset.theme = value === 'dark' ? 'dark' : 'light';
-  }
+  const apply = (value) => {
+    doc.documentElement.dataset.theme = value;
+  };
   // A catalog that sets its own mode retains ownership; a standalone sample restores it.
-  const restoreAppearance = appearance && !doc.documentElement.hasAttribute('data-theme');
-  if (restoreAppearance) {
-    try {
-      setAppearance(source.localStorage.getItem('forma-theme'));
-    } catch {
-      setAppearance('light');
-    }
+  let stopAppearance;
+  if (appearance && !doc.documentElement.hasAttribute('data-theme')) {
+    apply(readAppearance(source));
+    stopAppearance = watchAppearance(apply, source);
   }
-  function onAppearanceChange(event) {
-    if (restoreAppearance && (event.key === 'forma-theme' || event.key === null))
-      setAppearance(event.newValue);
-  }
-  source.addEventListener('storage', onAppearanceChange);
   const targetWindow = doc.defaultView;
   function dispose() {
     stopWatching();
-    source.removeEventListener('storage', onAppearanceChange);
+    stopAppearance?.();
     targetWindow?.removeEventListener('pagehide', onPageHide);
   }
   function onPageHide(event) {

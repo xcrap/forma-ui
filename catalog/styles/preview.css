@@ -54,3 +54,187 @@
 ) {
   inline-size: min(100%, 25rem);
 }
+
+/* Surfaces */
+[data-preview-content]:has([data-part='page-top']) {
+  inline-size: min(100%, 45rem);
+}
+/* The photographs are 560 pixels wide, so this is the widest they are sharp on a dense screen. */
+[data-preview-content]:has(> [data-ui='compare']) {
+  inline-size: min(100%, 17.5rem);
+}
+[data-example='alert-dialog'].detail-stage.detail-stage {
+  --stage-height: 25rem;
+}
+/* A column of text, so a hover card has something to float over. */
+[data-part='story-text'] {
+  display: grid;
+  gap: 0.75rem;
+  max-inline-size: 34rem;
+  padding-block: 1.5rem;
+}
+/* The top of a page, so a banner has something to sit on. */
+[data-part='page-top'] {
+  overflow: hidden;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  background: var(--ui-surface);
+}
+[data-part='page-top'] > :not([data-ui='banner']) {
+  padding: 1rem 1.25rem;
+}
+[data-part='shortcut-list'] {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+}
+[data-part='shortcut-list'] > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+}
+[data-part='shortcut-list'] dd {
+  margin: 0;
+  color: var(--ui-muted);
+}
+
+/* inputs: segmented, number-input, password-input, rating and button-group */
+[data-preview-content]:has(> [data-ui='segmented'][data-full-width]) {
+  inline-size: min(100%, 22rem);
+}
+[data-preview-content]:has(> [data-ui='field'] > [data-ui='number-input']) {
+  inline-size: min(100%, 18rem);
+}
+[data-preview-content]:has(> form > [data-ui='field'] > [data-ui='password-input']),
+[data-preview-content]:has(> [data-ui='field'] > [data-ui='password-input']) {
+  inline-size: min(100%, 21rem);
+}
+[data-preview-content]:has(> [data-ui='stack'] > [data-ui='field'] > [data-ui='number-input']) {
+  inline-size: min(100%, 18rem);
+}
+[data-preview-content]:has(> [data-ui='cluster'] [data-ui='segmented']) {
+  inline-size: min(100%, 34rem);
+}
+
+/* Insights: figures and facts fill the card or column they are given. */
+[data-preview-content]:has(> [data-ui='stat-group']) {
+  inline-size: min(100%, 56rem);
+}
+[data-preview-content]:has(> [data-ui='stat-group'][data-columns='2']) {
+  inline-size: min(100%, 40rem);
+}
+[data-preview-content] > [data-ui='card']:has(> [data-ui='stat']) {
+  inline-size: min(100%, 20rem);
+}
+[data-preview-content]:has(> [data-ui='meter']:not([data-variant='ring'])),
+[data-preview-content]:has(> [data-ui='stack'] > [data-ui='meter']) {
+  inline-size: min(100%, 25rem);
+}
+[data-preview-content]:has(> [data-ui='description-list']) {
+  inline-size: min(100%, 36rem);
+}
+[data-preview-content]:has(> [data-ui='description-list'][data-layout='grid']) {
+  inline-size: min(100%, 40rem);
+}
+[data-preview-content]:has(> [data-part='scores']) {
+  inline-size: min(100%, 27rem);
+}
+[data-doc-example='split-button'] .detail-stage.detail-stage {
+  --stage-height: 19rem;
+}
+[data-part='scores'] {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-part='scores'] > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  padding-block: 0.75rem;
+}
+[data-part='scores'] > li + li {
+  border-block-start: 1px solid var(--ui-border);
+}
+[data-part='scores'] > li > :first-child {
+  font-weight: var(--ui-weight-medium);
+}
+[data-part='scores'] > li > :last-child {
+  display: grid;
+  grid-template-columns: auto 1.75rem 4.75rem;
+  align-items: baseline;
+  column-gap: 0.5rem;
+}
+[data-part='scores'] [data-ui='rating'] {
+  align-self: center;
+}
+[data-part='scores'] strong {
+  font-family: var(--ui-font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--ui-weight-medium);
+}
+[data-part='scores'] small {
+  color: var(--ui-muted);
+  font-size: var(--ui-type-sm);
+  text-align: end;
+}
+
+/* Workspace: the sidebar frames an app, so its previews show a small window of one. */
+[data-preview-content]:has(> [data-ui='sidebar']) {
+  inline-size: min(100%, 58rem);
+}
+[data-preview-content] > [data-ui='sidebar'] {
+  --ui-sidebar-height: 34rem;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius-lg);
+  box-shadow: var(--ui-shadow);
+}
+[data-preview-content]:has(> [data-ui='tree']) {
+  inline-size: min(100%, 23rem);
+}
+[data-preview-content]:has(> [data-ui='resizable']) {
+  inline-size: min(100%, 58rem);
+}
+[data-preview-content]:has(> [data-ui='stepper']) {
+  inline-size: min(100%, 44rem);
+}
+[data-preview-content]:has(> [data-ui='card'] > [data-part='header'] > [data-ui='stepper']) {
+  inline-size: min(100%, 40rem);
+  > [data-ui='card'] {
+    width: 100%;
+  }
+}
+[data-preview-content]:has(> [data-ui='stepper'][data-orientation='vertical']) {
+  inline-size: min(100%, 20rem);
+}
+
+/* Overlays: where single examples sit on their stage. */
+[data-preview-content]:has([data-ui='popover'] [data-part='facts']) {
+  /* Room for the whole panel below its button. Padding would ask for the room of a menu. */
+  margin-block-end: 2rem;
+}
+@layer ui.components {
+  :where([data-preview-content] [data-ui='filter-bar']):has(> [data-ui='cluster']:only-child) {
+    justify-content: center;
+  }
+  :where([data-preview-content] [data-ui='context']):has([data-part='photo-proof']) {
+    justify-content: center;
+  }
+}
+
+/*
+  An HTML preview is a frame, which cuts off what opens past its edge. While a menu is open the
+  content asks for room below, and NativePreview lets the frame hang over the code by as much.
+  An open dialog fills the frame, and would move with its edge.
+*/
+main[data-preview-content]:not(:has(dialog[open])):has(select[data-ui='select']:open) {
+  padding-block-end: 12rem;
+}
+main[data-preview-content][data-menu-open]:not(:has(dialog[open])) {
+  padding-block-end: 17rem;
+}

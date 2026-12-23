@@ -2,10 +2,9 @@ import { useEffect, useMemo, useRef } from 'react';
 import '../styles/preview.css';
 import previewStyles from '../styles/preview.css?raw';
 import { handleSearchShortcut } from '../search-shortcut';
-function htmlDocument(markup: string, title: string) {
+function htmlDocument(markup: string, title: string, dark: boolean) {
   // Only checked-in examples are rendered here. The module and stylesheet are the public native entry points.
-  const initialTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-  return `<!doctype html><html lang="en" data-theme="${initialTheme}"><head><meta charset="utf-8"><title>${title}</title>
+  return `<!doctype html><html lang="en" data-theme="${dark ? 'dark' : 'light'}"><head><meta charset="utf-8"><title>${title}</title>
     <meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
     <link rel="stylesheet" href="/forma/styles/index.css">
     <style>
@@ -19,6 +18,12 @@ function htmlDocument(markup: string, title: string) {
     <script type="module">import { enhance } from '/forma/src/index.js'; import { syncTheme } from '/forma/src/theme.js'; enhance(); syncTheme(document, window.parent);</script></body></html>`;
 }
 
+/**
+ * What opens below its trigger and takes the next click. An autocomplete is left out: its list stays
+ * open while typing, and the frame would cover the controls below. A date picker is taller than this.
+ */
+const menus = `[data-ui='dropdown'] > [popover], [data-ui='select-menu'] [data-placement='floating']`;
+
 export function NativePreview({
   title,
   source,
@@ -28,7 +33,8 @@ export function NativePreview({
   source: string;
   dark: boolean;
 }) {
-  const nativeDocument = useMemo(() => htmlDocument(source, title), [source, title]);
+  // The mode only sets the first paint. Later changes reach the open document in the effect below.
+  const nativeDocument = useMemo(() => htmlDocument(source, title, dark), [source, title]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const theme = dark ? 'dark' : 'light';
   useEffect(() => {
@@ -53,12 +59,26 @@ export function NativePreview({
         document.addEventListener('keydown', handleSearchShortcut);
         const fit = () => {
           // Measure the content, whose height is independent of the centered viewport.
-          const height = Math.max(168, Math.ceil(content.getBoundingClientRect().height) + 80);
-          frame.style.height = height + 'px';
+          const room = parseFloat(getComputedStyle(content).paddingBlockEnd) || 0;
+          const height = Math.ceil(content.getBoundingClientRect().height - room) + 80;
+          const least = room && parseFloat(getComputedStyle(frame).getPropertyValue('min-height'));
+          frame.style.height = Math.max(168, least, height) + room + 'px';
+          // The extra room hangs over the code below, so nothing on the page moves.
+          frame.style.marginBlockEnd = -room + 'px';
         };
         observer.current = new ResizeObserver(fit);
-        observer.current.observe(content);
+        observer.current.observe(content, { box: 'border-box' });
         fit();
+        // Before the menu looks for a side, or it would open towards the smaller one.
+        const makeRoom = ({ target, newState }: ToggleEvent) => {
+          const menu = target as Element;
+          if (!menu.matches(menus)) return;
+          // The sidebar fills its frame like a window, so its menus stay inside.
+          if (menu.closest("[data-ui='sidebar']")) return;
+          content.toggleAttribute('data-menu-open', newState === 'open');
+          fit();
+        };
+        document.addEventListener('beforetoggle', makeRoom, true);
       }}
     />
   );

@@ -1,0 +1,22 @@
+<div data-ui="field">
+  <label for="shop-copies">Copies for each shop</label>
+  <div data-ui="number-input">
+    <input
+      id="shop-copies"
+      name="copies"
+      type="number"
+      min="10"
+      max="200"
+      step="5"
+      value="40"
+      aria-describedby="shop-copies-hint"
+    />
+    <button type="button" data-part="decrement" tabindex="-1" aria-label="Decrease">
+      <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-part="increment" tabindex="-1" aria-label="Increase">
+      <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+    </button>
+  </div>
+  <small data-part="hint" id="shop-copies-hint">Bundles of five, from 10 to 200.</small>
+</div>

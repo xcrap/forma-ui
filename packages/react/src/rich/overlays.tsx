@@ -7,47 +7,34 @@ import {
 } from '@forma-ui/core/behaviors';
 import {
   cloneElement,
-  Fragment,
   useId,
+  useImperativeHandle,
+  useRef,
+  type ComponentPropsWithRef,
   type ReactElement,
   type ReactNode,
-  type ComponentPropsWithoutRef,
 } from 'react';
-import { Button } from '../primitives.js';
+import { MenuItems, type ActionItem } from '../menu-items.js';
+import { Button, type ButtonProps } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
+import { useOpenState, type OpenStateProps } from '../use-open-state.js';
 
-export interface ActionItem {
-  value: string;
-  label: string;
-  href?: string;
-  keywords?: string;
-  group?: string;
-  description?: string;
-  kind?: 'checkbox' | 'radio';
-  checked?: boolean;
-  disabled?: boolean;
-  /** Shown before the label, for example `<Icon name="copy" />`. */
-  icon?: ReactNode;
-  /** Shown at the end of the row. It is a hint: bind the keys yourself. */
-  shortcut?: string;
-  tone?: 'danger';
-  /** Draw a line above this item in a context menu. */
-  separator?: boolean;
-}
-export interface CommandPaletteProps {
-  /** Set this for stable markup. The ids inside are derived from it. */
-  id?: string;
-  trigger: ReactNode;
-  label: string;
-  items: readonly ActionItem[];
-  shortcut?: string;
-  inline?: boolean;
-  onSelect?: (value: string) => void;
-  placeholder?: string;
-  emptyText?: string;
-}
+export type { ActionItem } from '../menu-items.js';
+export type { OpenStateProps } from '../use-open-state.js';
+
+export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onSelect'> &
+  OpenStateProps & {
+    /** The label of a button that opens it. Leave it out when a shortcut or `open` does. */
+    trigger?: ReactNode;
+    label: string;
+    items: readonly ActionItem[];
+    shortcut?: string;
+    inline?: boolean;
+    onSelect?: (value: string) => void;
+    placeholder?: string;
+    emptyText?: string;
+  };
 export function CommandPalette({
-  id: rootId,
   trigger,
   label,
   items,
@@ -56,6 +43,11 @@ export function CommandPalette({
   onSelect,
   placeholder = 'Find a command…',
   emptyText = 'No matching commands',
+  open,
+  defaultOpen,
+  onOpenChange,
+  ref,
+  ...props
 }: CommandPaletteProps) {
   const presentation = inline ? 'inline' : 'dialog';
   const root = useBehavior<HTMLDivElement>(commandBehaviors, {
@@ -63,8 +55,11 @@ export function CommandPalette({
     onEvent: (event) => onSelect?.(event.detail.value),
     structure: presentation,
   });
+  const dialog = useRef<HTMLDialogElement>(null);
+  useImperativeHandle(ref, () => root.current!, [root, presentation]);
+  useOpenState(dialog, { open, defaultOpen, onOpenChange }, presentation);
   const generatedId = useId();
-  const id = rootId ? rootId + '-dialog' : generatedId;
+  const id = props.id ? props.id + '-dialog' : generatedId;
   const groups = Array.from(new Set(items.map((item) => item.group ?? '')));
   const pane = (
     <>
@@ -124,9 +119,9 @@ export function CommandPalette({
   );
   return (
     <div
+      {...props}
       key={presentation}
       ref={root}
-      id={rootId}
       data-ui="command"
       data-inline={inline || undefined}
       data-shortcut={shortcut}
@@ -137,16 +132,18 @@ export function CommandPalette({
         </section>
       ) : (
         <>
-          <Button
-            type="button"
-            variant="secondary"
-            aria-haspopup="dialog"
-            aria-controls={id}
-            data-command-open=""
-          >
-            {trigger}
-          </Button>
-          <dialog id={id} aria-label={label} data-ui="dialog" {...{ closedby: 'any' }}>
+          {trigger != null && (
+            <Button
+              type="button"
+              variant="secondary"
+              aria-haspopup="dialog"
+              aria-controls={id}
+              data-command-open=""
+            >
+              {trigger}
+            </Button>
+          )}
+          <dialog ref={dialog} id={id} aria-label={label} data-ui="dialog" {...{ closedby: 'any' }}>
             {pane}
           </dialog>
         </>
@@ -154,130 +151,112 @@ export function CommandPalette({
     </div>
   );
 }
-export interface ContextMenuProps {
-  /** Set this for stable markup. The id of the menu is derived from it. */
-  id?: string;
-  trigger: ReactNode;
-  label: string;
-  items: readonly ActionItem[];
-  onSelect?: (value: string) => void;
-  children?: ReactNode;
-}
+export type ContextMenuProps = Omit<ComponentPropsWithRef<'div'>, 'onSelect'> &
+  OpenStateProps & {
+    /** The label of the menu button. Leave it out only when the actions are also elsewhere. */
+    trigger?: ReactNode;
+    label: string;
+    items: readonly ActionItem[];
+    onSelect?: (value: string) => void;
+  };
 export function ContextMenu({
-  id: rootId,
   trigger,
   label,
   items,
   onSelect,
   children,
+  open,
+  defaultOpen,
+  onOpenChange,
+  ref,
+  ...props
 }: ContextMenuProps) {
   const generatedId = useId();
-  const id = rootId ? rootId + '-menu' : generatedId;
+  const id = props.id ? props.id + '-menu' : generatedId;
   const root = useBehavior<HTMLDivElement>(contextBehaviors, {
     event: 'ui:context-select',
     onEvent: (event) => onSelect?.(event.detail.value),
   });
+  useImperativeHandle(ref, () => root.current!, [root]);
+  useOpenState(root, { open, defaultOpen, onOpenChange });
   return (
-    <div ref={root} id={rootId} data-ui="context">
+    <div {...props} ref={root} data-ui="context">
       {children}
-      <Button
-        variant="secondary"
-        data-context-trigger=""
-        aria-haspopup="menu"
-        aria-expanded="false"
-        aria-controls={id}
-      >
-        {trigger}
-      </Button>
+      {trigger != null && (
+        <Button
+          variant="secondary"
+          data-context-trigger=""
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-controls={id}
+        >
+          {trigger}
+        </Button>
+      )}
       <div role="menu" id={id} aria-label={label} popover="manual" data-part="surface">
-        {items.map((item) => {
-          const content = (
-            <>
-              {item.icon}
-              {item.label}
-              {item.shortcut && <kbd data-part="shortcut">{item.shortcut}</kbd>}
-            </>
-          );
-          return (
-            <Fragment key={item.value}>
-              {item.separator && <div role="separator" />}
-              {item.href && !item.disabled ? (
-                <a
-                  href={item.href}
-                  role="menuitem"
-                  tabIndex={-1}
-                  data-value={item.value}
-                  data-tone={item.tone}
-                >
-                  {content}
-                </a>
-              ) : (
-                <button
-                  type="button"
-                  role={
-                    item.kind === 'checkbox'
-                      ? 'menuitemcheckbox'
-                      : item.kind === 'radio'
-                        ? 'menuitemradio'
-                        : 'menuitem'
-                  }
-                  aria-checked={item.kind ? Boolean(item.checked) : undefined}
-                  tabIndex={-1}
-                  disabled={item.disabled}
-                  data-value={item.value}
-                  data-tone={item.tone}
-                >
-                  {content}
-                </button>
-              )}
-            </Fragment>
-          );
-        })}
+        <MenuItems id={id} items={items} />
       </div>
     </div>
   );
 }
 export type OverlayPosition = 'top' | 'bottom' | 'left' | 'right';
-export type PopoverProps = ComponentPropsWithoutRef<'div'> & {
-  trigger: ReactNode;
-  label?: string;
-  position?: OverlayPosition;
-  hover?: boolean;
-  gap?: number;
-};
+export type PopoverProps = ComponentPropsWithRef<'div'> &
+  OpenStateProps & {
+    /** The label of the button. Leave it out and use `open` to open the panel from elsewhere. */
+    trigger?: ReactNode;
+    triggerProps?: Omit<ButtonProps, 'children' | 'type' | 'popoverTarget'>;
+    label?: string;
+    position?: OverlayPosition;
+    hover?: boolean;
+    gap?: number;
+  };
 export function Popover({
   trigger,
+  triggerProps,
   label,
   children,
   position,
   hover,
   gap,
+  open,
+  defaultOpen,
+  onOpenChange,
+  ref,
   ...props
 }: PopoverProps) {
   const generatedId = useId();
   const id = props.id ? props.id + '-panel' : generatedId;
   const root = useBehavior<HTMLDivElement>(popoverBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
+  useOpenState(root, { open, defaultOpen, onOpenChange });
   return (
     <div
-      ref={root}
       {...props}
+      ref={root}
       data-ui="popover"
       data-position={position}
       data-hover={hover || undefined}
       data-gap={gap}
     >
-      <Button variant="secondary" popoverTarget={id}>
-        {trigger}
-      </Button>
-      <div id={id} popover="auto" role="group" aria-label={label} data-part="surface">
+      {trigger != null && (
+        <Button variant="secondary" {...triggerProps} type="button" popoverTarget={id}>
+          {trigger}
+        </Button>
+      )}
+      <div
+        id={id}
+        // The browser closes an auto popover on its own, which would overrule `open`.
+        popover={open === undefined ? 'auto' : 'manual'}
+        role="group"
+        aria-label={label}
+        data-part="surface"
+      >
         {children}
       </div>
     </div>
   );
 }
-export interface TooltipProps {
-  /** Set this for stable markup. The id of the hint is derived from it. */
-  id?: string;
+export type TooltipProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 'content'> & {
   content: ReactNode;
   position?: OverlayPosition;
   activatable?: boolean;
@@ -288,13 +267,14 @@ export interface TooltipProps {
     popoverTargetAction?: 'show';
     'aria-expanded'?: boolean;
   }>;
-}
-export function Tooltip({ id: rootId, content, children, position, activatable }: TooltipProps) {
+};
+export function Tooltip({ content, children, position, activatable, ref, ...props }: TooltipProps) {
   const generatedId = useId();
-  const id = rootId ? rootId + '-hint' : generatedId;
+  const id = props.id ? props.id + '-hint' : generatedId;
   const root = useBehavior<HTMLSpanElement>(tooltipBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
-    <span ref={root} id={rootId} data-ui="tooltip" data-position={position}>
+    <span {...props} ref={root} data-ui="tooltip" data-position={position}>
       {cloneElement(children, {
         interestfor: id,
         ...(activatable

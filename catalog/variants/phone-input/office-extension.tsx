@@ -1,4 +1,4 @@
-import { PhoneInput, Stack, Field, Input } from '@forma-ui/react';
+import { FormField, Input, PhoneInput, Stack } from '@forma-ui/react';
 
 export default function Example() {
   return (
@@ -16,10 +16,8 @@ export default function Example() {
         defaultCountry="GB"
         defaultValue="+442079460321"
       />
-      <Field>
-        <label htmlFor="desk-extension">Extension</label>
+      <FormField label="Extension">
         <Input
-          id="desk-extension"
           name="extension"
           type="text"
           autoComplete="tel-extension"
@@ -28,7 +26,7 @@ export default function Example() {
           maxLength={6}
           placeholder="e.g. 204"
         />
-      </Field>
+      </FormField>
     </Stack>
   );
 }

@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { ArrowUpRight, Menu, Search, X } from 'lucide-react';
 import { entries, guides, isPattern } from '../registry';
 import { handleSearchShortcut } from '../search-shortcut';
+import { searchWords } from '../search-words';
 
 type Destination = { id: string; name: string };
 
@@ -122,13 +123,18 @@ const searchGroups = [
   { title: 'Components', items: componentLinks },
 ];
 
-function rank(item: { name: string; category: string; description: string }, query: string) {
+function rank(
+  item: { id: string; name: string; category: string; description: string },
+  query: string,
+) {
   const name = item.name.toLowerCase();
   if (name === query) return 0;
   if (name.startsWith(query)) return 1;
   if (name.includes(query)) return 2;
-  const text = [name, item.category, item.description].join(' ').toLowerCase();
-  return query.split(/\s+/).every((word) => text.includes(word)) ? 3 : Infinity;
+  const words = searchWords[item.id as keyof typeof searchWords] ?? '';
+  if (words.split(' ').some((word) => word.startsWith(query))) return 3;
+  const text = [name, words, item.category, item.description].join(' ').toLowerCase();
+  return query.split(/\s+/).every((word) => text.includes(word)) ? 4 : Infinity;
 }
 
 /** The closest name leads, and the group that holds it comes first. */

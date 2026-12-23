@@ -1,6 +1,13 @@
 <div data-ui="field">
   <label for="textarea-variant">Final editor’s note</label>
-  <textarea id="textarea-variant" name="note" rows="3" readonly="" data-ui="textarea">
+  <textarea
+    id="textarea-variant"
+    name="note"
+    rows="3"
+    readonly
+    aria-describedby="textarea-variant-hint"
+    data-ui="textarea"
+  >
 Spelling, captions and the map legend have been checked.</textarea>
-  <small data-part="hint">The handoff is locked after sign-off.</small>
+  <small data-part="hint" id="textarea-variant-hint">The handoff is locked after sign-off.</small>
 </div>

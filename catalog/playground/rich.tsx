@@ -36,7 +36,7 @@ export const richLabs = {
         indicators={navigation === 'Numbered indicators'}
         slides={[
           ['vineyard', 'Pico vineyards'],
-          ['harbour', 'Harbour at first light'],
+          ['harbour', 'Harbor at first light'],
           ['flores', 'The highlands of Flores'],
         ].map(([id, title]) => ({
           id,
@@ -206,6 +206,7 @@ export const richLabs = {
     ],
     ([layout, tools, key]) => (
       <Composer
+        id="desk-note"
         label="Editorial message"
         localReceipt="Local message"
         name="message"
@@ -305,12 +306,7 @@ export const richLabs = {
         lanes={stages}
         reorderable={ordering === 'Across and within stages'}
         defaultCards={[
-          [
-            'ferry',
-            'The morning ferry',
-            'desk',
-            'Verify the harbour timetable and the lead image.',
-          ],
+          ['ferry', 'The morning ferry', 'desk', 'Verify the harbor timetable and the lead image.'],
           [
             'studio',
             'Letterpress on São Miguel',

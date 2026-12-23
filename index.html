@@ -11,10 +11,10 @@
     />
     <title>Component library · Forma UI</title>
     <script>
-      // Runs before the first paint so a saved dark theme never flashes light.
+      // Runs before the first paint so a saved dark or system theme never flashes light.
       try {
-        if (localStorage.getItem('forma-theme') === 'dark')
-          document.documentElement.dataset.theme = 'dark';
+        const saved = localStorage.getItem('forma-theme');
+        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
       } catch {
         /* The light theme works without storage. */
       }

@@ -1,3 +1,4 @@
+import { localeOf } from '../locale.js';
 import { applyDirectionIcon } from '../direction-icon.js';
 import { formScope, updateInput, enhanceRange } from './shared.js';
 
@@ -34,7 +35,7 @@ export function enhanceCalendar(root, { onPick } = {}) {
     String(today.getMonth() + 1).padStart(2, '0') +
     '-' +
     String(today.getDate()).padStart(2, '0');
-  const locale = root.closest('[lang]')?.lang || undefined;
+  const locale = localeOf(root);
   const format = (options) =>
     new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' });
   const heading = format({ month: 'long', year: 'numeric' });

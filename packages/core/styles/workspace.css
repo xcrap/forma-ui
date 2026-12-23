@@ -1,2 +1,1518 @@
 @layer ui.components {
+  /*
+    Sidebar: a shell with a side navigation and a content area. Icons keep their place when the
+    panel folds to a rail; only the words leave. Selectors go child by child, because pages, menus
+    and dialogs inside the shell have navs, labels and panels of their own.
+
+    A fold is one movement: the panel and its open sections share a curve and a duration. The words
+    go first when it closes, and come last when it opens, once there is room for them.
+  */
+  [data-ui='sidebar'] {
+    --_item: var(--ui-control-sm);
+    --_head: calc(var(--ui-control-height) * 0.9);
+    --_mark: 1.5rem;
+    --_pad: var(--ui-space-2);
+    --_rail: calc(var(--_item) + var(--_pad) * 2);
+    --_bar: calc(var(--_head) + var(--_pad) * 2);
+    --_width: var(--ui-sidebar-width, 15.5rem);
+    --_hover: color-mix(in srgb, var(--ui-text) 4%, transparent);
+    --_current: color-mix(in srgb, var(--ui-text) 8%, transparent);
+    --_fold: calc(var(--ui-motion-duration) * 1.3) var(--ui-ease-in-out);
+    --_words: var(--ui-duration-fade) var(--ui-ease);
+    --_late: calc(var(--ui-motion-duration) * 0.6);
+    container: ui-sidebar / inline-size;
+    contain-intrinsic-inline-size: 48rem;
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: var(--ui-sidebar-height, 100dvh);
+    overflow: clip;
+    background: var(--ui-inset);
+    color: var(--ui-text);
+    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+  }
+  [data-ui='sidebar'] > [data-part='panel'] {
+    box-sizing: border-box;
+    flex: none;
+    inline-size: calc(var(--_width) + 1px);
+    border-inline-end: 1px solid var(--ui-border);
+    outline: 0;
+    background: var(--ui-inset);
+  }
+  [data-ui='sidebar'] > [data-part='panel'] > nav {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    > [data-part='close'] {
+      display: none;
+    }
+    > [data-part='groups'] {
+      --control-icon: 1rem;
+      flex: 1;
+      min-block-size: 0;
+      padding: var(--ui-space-1) var(--_pad) var(--ui-space-3);
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--ui-control-border) transparent;
+    }
+  }
+  /* Rows dissolve under the header and footer instead of being cut by them. */
+  @supports (animation-timeline: scroll()) and (animation-range: 0 1rem) {
+    [data-ui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] {
+      --_fade-start: 0rem;
+      --_fade-end: 0rem;
+      mask: linear-gradient(
+        transparent,
+        #000 var(--_fade-start) calc(100% - var(--_fade-end)),
+        transparent
+      );
+      animation:
+        ui-sidebar-fade-start linear both,
+        ui-sidebar-fade-end linear both;
+      animation-timeline: scroll(self);
+      animation-range:
+        0 1.5rem,
+        calc(100% - 1.5rem) 100%;
+    }
+    @property --_fade-start {
+      syntax: '<length>';
+      inherits: false;
+      initial-value: 0;
+    }
+    @property --_fade-end {
+      syntax: '<length>';
+      inherits: false;
+      initial-value: 0;
+    }
+    @keyframes ui-sidebar-fade-start {
+      to {
+        --_fade-start: 1.25rem;
+      }
+    }
+    @keyframes ui-sidebar-fade-end {
+      from {
+        --_fade-end: 1.25rem;
+      }
+    }
+  }
+  [data-ui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] > [data-part='group'] {
+    position: relative;
+    & + [data-part='group'] {
+      margin-block-start: var(--ui-space-3);
+    }
+    > [data-part='group-label'] {
+      display: flex;
+      align-items: center;
+      block-size: 1.75rem;
+      margin: 0;
+      padding-inline: calc((var(--_item) - 1rem) / 2);
+      color: var(--ui-muted);
+      font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
+      white-space: nowrap;
+    }
+    > ul,
+    > ul > li > details > ul {
+      display: grid;
+      gap: var(--ui-space-half);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      > li {
+        min-inline-size: 0;
+      }
+    }
+    /* The guide hangs from the middle of the section's icon. */
+    > ul > li > details > ul {
+      margin-block-start: var(--ui-space-half);
+      margin-inline-start: calc(var(--_item) / 2);
+      padding-inline-start: var(--ui-space-2);
+      border-inline-start: 1px solid var(--ui-border);
+    }
+    /* The rows */
+    > ul > li > a,
+    > ul > li > details > summary,
+    > ul > li > details > ul > li > a {
+      position: relative;
+      display: flex;
+      align-items: center;
+      /* Lines the labels up with the words beside the larger mark: 0.4375rem from its edge. */
+      gap: calc((var(--_mark) - 1rem) / 2 + 0.4375rem);
+      min-inline-size: 0;
+      block-size: var(--_item);
+      padding-inline: calc((var(--_item) - 1rem) / 2);
+      border-radius: var(--ui-radius-sm);
+      overflow: clip;
+      color: var(--ui-muted);
+      font-weight: var(--ui-weight-medium);
+      text-decoration: none;
+      white-space: nowrap;
+      list-style: none;
+      cursor: pointer;
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        color var(--ui-duration-fast) var(--ui-ease),
+        background-color var(--ui-duration-fast) var(--ui-ease);
+      @media (hover: hover) {
+        &:hover {
+          background: var(--_hover);
+          color: var(--ui-text);
+        }
+      }
+      &[aria-current='page'],
+      &:active {
+        background: var(--_current);
+        color: var(--ui-text);
+      }
+      &:focus-visible {
+        outline: var(--ui-ring-width) solid var(--ui-focus);
+        outline-offset: calc(var(--ui-ring-width) * -1);
+      }
+      > [data-part='label'] {
+        flex: 1;
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      > [data-part='count'] {
+        color: var(--ui-muted);
+        font: var(--ui-weight-regular) var(--ui-type-xs) / 1 var(--ui-font-numeric);
+        font-variant-numeric: tabular-nums;
+      }
+      > [data-part='badge'] {
+        display: inline-flex;
+        margin-inline-end: calc(var(--ui-space-1) * -1);
+      }
+    }
+    > ul > li > details > ul > li > a {
+      padding-inline-start: calc((var(--_mark) - 1rem) / 2 + 0.4375rem - 1px);
+    }
+    > ul > li > details {
+      &:not([open]):has([aria-current='page']) > summary {
+        background: var(--_current);
+        color: var(--ui-text);
+      }
+      > summary::-webkit-details-marker {
+        display: none;
+      }
+      > summary::after {
+        content: '';
+        flex: none;
+        inline-size: 0.875rem;
+        block-size: 0.875rem;
+        margin-inline: auto -1px;
+        background-color: currentColor;
+        mask: var(--ui-chevron-mask) center / contain no-repeat;
+        rotate: -90deg;
+        opacity: 0.8;
+        forced-color-adjust: none;
+        forced-color-adjust: preserve-parent-color;
+        transition: rotate var(--ui-motion-duration) var(--ui-ease);
+      }
+      > summary:dir(rtl)::after {
+        rotate: 90deg;
+      }
+      &[open] > summary::after {
+        rotate: 0deg;
+      }
+      @supports (interpolate-size: allow-keywords) and selector(::details-content) {
+        &::details-content {
+          /* Keeps the margin of the list inside, so the movement ends without a step. */
+          display: flow-root;
+          overflow: clip;
+          interpolate-size: allow-keywords;
+          block-size: 0;
+          opacity: 0;
+          transition:
+            block-size var(--ui-motion-duration) var(--ui-ease),
+            opacity var(--ui-duration-fade) var(--ui-ease),
+            content-visibility max(var(--ui-motion-duration), var(--ui-duration-fade))
+              allow-discrete;
+        }
+        &[open]::details-content {
+          block-size: auto;
+          opacity: 1;
+        }
+      }
+    }
+  }
+
+  /* Header and footer accept a brand, a profile or a menu that opens from one. */
+  [data-ui='sidebar']
+    > [data-part='panel']
+    > nav
+    > :is([data-part='header'], [data-part='footer']) {
+    flex: none;
+    /* Centers the mark or avatar over the icons below it. */
+    padding: var(--_pad) calc((var(--_rail) - var(--_head)) / 2);
+    > :is([data-ui='brand'], [data-ui='profile']),
+    > [data-ui='dropdown'] > [data-ui='button'] {
+      --control-icon: 1rem;
+      box-sizing: border-box;
+      display: flex;
+      justify-content: start;
+      gap: 0.4375rem;
+      inline-size: 100%;
+      block-size: var(--_head);
+      min-block-size: 0;
+      padding: 0 calc((var(--_head) - var(--_mark)) / 2);
+      border: 0;
+      border-radius: var(--ui-radius-sm);
+      overflow: hidden;
+      font-weight: var(--ui-weight-medium);
+      text-align: start;
+      white-space: nowrap;
+    }
+    > [data-ui='dropdown'] {
+      display: block;
+      /* Two lines need a taller button. It grows into the padding, so nothing around it moves. */
+      > [data-ui='button']:has([data-part='identity'] > small) {
+        --_tall: max(var(--_head), 2.75rem);
+        block-size: var(--_tall);
+        margin-block: calc((var(--_head) - var(--_tall)) / 2);
+      }
+      > [data-ui='button'] > [data-ui='icon'] {
+        margin-inline-start: auto;
+        color: var(--ui-muted);
+      }
+    }
+    /* A brand or profile at any depth, except in what opens from here. */
+    & [data-ui='brand']:not(& :is([popover], dialog) *) {
+      font-weight: var(--ui-weight-semibold);
+      > [data-part='mark'] {
+        --control-icon: 0.875rem;
+        flex: none;
+        inline-size: var(--_mark);
+        border-radius: var(--ui-radius-xs);
+      }
+    }
+    & [data-ui='profile']:not(& :is([popover], dialog) *) {
+      flex: 1;
+      gap: 0.4375rem;
+      [data-ui='avatar'] {
+        --avatar-size: var(--_mark);
+        font-size: 0.625rem;
+      }
+      [data-ui='avatar'][data-shape='rounded'] {
+        border-radius: var(--ui-radius-xs);
+      }
+      > [data-part='identity'] > * {
+        overflow: hidden;
+        line-height: 1rem;
+        text-overflow: ellipsis;
+      }
+      > [data-part='identity'] > strong {
+        font-size: var(--ui-type-sm);
+      }
+      > [data-part='identity'] > small {
+        font-size: var(--ui-type-xs);
+        font-weight: var(--ui-weight-regular);
+      }
+    }
+  }
+
+  [data-ui='sidebar'] > [data-part='content'] {
+    box-sizing: border-box;
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    /* A sticky header in the page stays below the sheet and its backdrop. */
+    isolation: isolate;
+    background: var(--ui-surface);
+    > [data-part='bar'] {
+      box-sizing: border-box;
+      flex: none;
+      display: flex;
+      align-items: center;
+      gap: var(--ui-space-2);
+      min-block-size: var(--_bar);
+      padding-inline: var(--ui-space-2) var(--ui-space-4);
+      border-block-end: 1px solid var(--ui-border);
+      > strong {
+        font-weight: var(--ui-weight-semibold);
+      }
+    }
+    > [data-part='body'] {
+      box-sizing: border-box;
+      flex: 1;
+      min-block-size: 0;
+      padding: var(--ui-sidebar-body-padding, var(--ui-space-5));
+      overflow: auto;
+      overscroll-behavior: contain;
+    }
+  }
+  [data-ui='sidebar'] [data-sidebar-toggle][data-variant='ghost'] {
+    color: var(--ui-muted);
+  }
+  [data-ui='sidebar'] [data-sidebar-toggle] > [data-icon='panel-left']:dir(rtl) {
+    scale: -1 1;
+  }
+
+  [data-ui='sidebar'][data-variant='inset'] {
+    > [data-part='panel'] {
+      border-color: transparent;
+      /* The margin and border of the content, so the header lines up with the bar. */
+      > nav {
+        padding-block: calc(var(--ui-space-2) + 1px);
+      }
+    }
+    > [data-part='content'] {
+      margin: var(--ui-space-2);
+      margin-inline-start: 0;
+      border: 1px solid var(--ui-border);
+      border-radius: var(--ui-radius-lg);
+      box-shadow: var(--ui-shadow-sm);
+      overflow: clip;
+    }
+  }
+
+  /* Without scripts the panel stays open, and stacks over the content when both cannot fit. */
+  @media (scripting: none) {
+    [data-ui='sidebar'] {
+      flex-wrap: wrap;
+      overflow: auto;
+    }
+    [data-ui='sidebar'] [data-sidebar-toggle] {
+      display: none;
+    }
+    [data-ui='sidebar'] > [data-part='content'] > [data-part='bar'] {
+      padding-inline-start: var(--ui-space-4);
+    }
+    @container ui-sidebar (inline-size >= 40rem) {
+      [data-ui='sidebar'] > :is([data-part='panel'], [data-part='content']) {
+        max-block-size: 100%;
+      }
+    }
+    @container ui-sidebar (inline-size < 40rem) {
+      [data-ui='sidebar'] > :is([data-part='panel'], [data-part='content']) {
+        flex: 1 0 100%;
+        margin: 0;
+        border-inline: 0;
+        > nav {
+          padding-block: 0;
+        }
+      }
+    }
+  }
+
+  @media (scripting: enabled) {
+    @container ui-sidebar (inline-size >= 40rem) {
+      [data-ui='sidebar'] > [data-part='panel'] {
+        transition: inline-size var(--_fold);
+      }
+      [data-ui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] > [data-part='group'] {
+        > [data-part='group-label'],
+        > ul > li > a > :is([data-part='label'], [data-part='count'], [data-part='badge']),
+        > ul > li > details > summary > [data-part='label'] {
+          transition: opacity var(--_words) var(--_late);
+        }
+        > ul > li > details > summary::after {
+          transition:
+            opacity var(--_words) var(--_late),
+            rotate var(--ui-motion-duration) var(--ui-ease);
+        }
+        /* What stands in on the rail: a line for a group's name and a dot for a badge. */
+        & + [data-part='group']:has(> [data-part='group-label'])::before,
+        > ul > li > a:has(> [data-part='badge'])::after {
+          content: '';
+          position: absolute;
+          opacity: 0;
+          transition: opacity var(--_words);
+        }
+        & + [data-part='group']:has(> [data-part='group-label'])::before {
+          inset-block-start: 0.875rem;
+          inset-inline-start: calc((var(--_item) - 1rem) / 2);
+          inline-size: 1rem;
+          border-block-start: 1px solid var(--ui-control-border);
+        }
+        > ul > li > a:has(> [data-part='badge'])::after {
+          inset-block-start: calc((var(--_item) - 1rem) / 2 - 0.125rem);
+          inset-inline-start: calc((var(--_item) + 1rem) / 2 - 0.25rem);
+          box-sizing: border-box;
+          inline-size: 0.5rem;
+          block-size: 0.5rem;
+          border: 1.5px solid var(--ui-inset);
+          border-radius: 50%;
+          background: var(--ui-accent);
+        }
+        /* The script marks the sections that fold and unfold with the panel. */
+        > ul > li > details[data-folded] {
+          > summary::after {
+            rotate: 0deg;
+            transition: opacity var(--_words) var(--_late);
+          }
+          &::details-content {
+            transition:
+              block-size var(--_fold),
+              opacity var(--_words) var(--_late);
+          }
+        }
+      }
+      [data-ui='sidebar']
+        > [data-part='panel']
+        > nav
+        > :is([data-part='header'], [data-part='footer']) {
+        &
+          :is([data-part='identity'], [data-ui='brand'] > [data-part='mark'] + span):not(
+            & :is([popover], dialog) *
+          ) {
+          transition: opacity var(--_words) var(--_late);
+        }
+        > [data-ui='dropdown'] > [data-ui='button'] > [data-ui='icon'] {
+          transition: opacity var(--_words) var(--_late);
+        }
+      }
+
+      /* The rail */
+      [data-ui='sidebar'][data-collapsed]:not([data-collapse-mode='hide']) > [data-part='panel'] {
+        inline-size: calc(var(--_rail) + 1px);
+        > nav > [data-part='groups'] {
+          scrollbar-width: none;
+        }
+        > nav > :is([data-part='header'], [data-part='footer']) {
+          &
+            :is([data-part='identity'], [data-ui='brand'] > [data-part='mark'] + span):not(
+              & :is([popover], dialog) *
+            ),
+          > [data-ui='dropdown'] > [data-ui='button'] > [data-ui='icon'] {
+            opacity: 0;
+            transition-delay: 0s;
+          }
+        }
+        > nav > [data-part='groups'] > [data-part='group'] {
+          > [data-part='group-label'],
+          > ul > li > a > :is([data-part='label'], [data-part='count'], [data-part='badge']),
+          > ul > li > details > summary > [data-part='label'],
+          > ul > li > details > summary::after {
+            opacity: 0;
+            transition: opacity var(--_words);
+          }
+          > ul > li > a > [data-part='label'],
+          > ul > li > details > summary > [data-part='label'] {
+            text-overflow: clip;
+          }
+          & + [data-part='group']:has(> [data-part='group-label'])::before,
+          > ul > li > a:has(> [data-part='badge'])::after {
+            opacity: 1;
+            transition-delay: var(--_late);
+          }
+          > ul > li > details {
+            /* Until the script has closed them. */
+            &[open]:not([data-folded]) > ul {
+              display: none;
+            }
+            &[data-folded]::details-content {
+              block-size: 0;
+              opacity: 0;
+              transition-delay: 0s;
+            }
+            &:has([aria-current='page']) > summary {
+              background: var(--_current);
+              color: var(--ui-text);
+            }
+          }
+        }
+      }
+
+      [data-ui='sidebar'][data-collapse-mode='hide'] > [data-part='panel'] {
+        transition:
+          margin-inline-start var(--_fold),
+          visibility 0s;
+      }
+      [data-ui='sidebar'][data-collapse-mode='hide'][data-collapsed] > [data-part='panel'] {
+        margin-inline-start: calc(-1px - var(--_width));
+        visibility: hidden;
+        transition-delay: 0s, calc(var(--ui-motion-duration) * 1.3);
+      }
+      [data-ui='sidebar'][data-variant='inset'][data-collapse-mode='hide'][data-collapsed]
+        > [data-part='content'] {
+        margin-inline-start: var(--ui-space-2);
+      }
+    }
+
+    @container ui-sidebar (inline-size < 40rem) {
+      [data-ui='sidebar'] > [data-part='panel'] {
+        position: absolute;
+        z-index: 2;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: min(17.5rem, 100% - 3rem);
+        border-color: var(--ui-border);
+        background: var(--ui-overlay);
+        box-shadow: var(--ui-shadow-lg);
+        visibility: hidden;
+        transform: translateX(-102%);
+        transition:
+          transform var(--ui-duration-fast) var(--ui-ease),
+          opacity var(--ui-duration-fade) var(--ui-ease),
+          visibility 0s max(var(--ui-duration-fast), var(--ui-duration-fade));
+      }
+      [data-ui='sidebar'] > [data-part='panel']:dir(rtl) {
+        transform: translateX(102%);
+      }
+      [data-ui='sidebar'][data-open] > [data-part='panel'] {
+        visibility: visible;
+        transform: none;
+        opacity: 1;
+        transition:
+          transform var(--ui-duration-slow) var(--ui-ease),
+          opacity var(--ui-duration-fade) var(--ui-ease);
+      }
+      /* The sheet slides. With less motion it stays in place and fades. */
+      @media (prefers-reduced-motion: reduce) {
+        [data-ui='sidebar']:not([data-open]) > [data-part='panel']:is(*, :dir(rtl)) {
+          transform: none;
+          opacity: 0;
+        }
+      }
+      [data-ui='sidebar'] > [data-part='panel'] > nav {
+        > [data-part='header'] {
+          padding-inline-end: calc(var(--ui-control-sm) + var(--ui-space-4));
+        }
+        > [data-part='close'] {
+          position: absolute;
+          inset-block-start: calc(var(--_bar) / 2);
+          inset-inline-end: var(--ui-space-2);
+          display: inline-flex;
+          translate: 0 -50%;
+        }
+        > [data-part='close']:first-child {
+          position: static;
+          translate: none;
+          align-self: end;
+          margin: var(--ui-space-2) var(--ui-space-2) 0;
+        }
+      }
+      [data-ui='sidebar'][data-variant='inset'] {
+        > [data-part='panel'] > nav {
+          padding-block: 0;
+        }
+        > [data-part='content'] {
+          margin: 0;
+          border: 0;
+          border-radius: 0;
+        }
+      }
+    }
+    [data-ui='sidebar']::after {
+      content: '';
+      position: absolute;
+      z-index: 1;
+      inset: 0;
+      background: var(--ui-scrim);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--ui-duration-fade) var(--ui-ease);
+    }
+    [data-ui='sidebar'][data-open]::after {
+      opacity: 1;
+      pointer-events: auto;
+    }
+  }
+
+  [data-ui='sidebar'] > [data-part='rail-tip'] {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    padding: var(--ui-space-1) var(--ui-space-2);
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    overflow: visible;
+    background: var(--ui-text);
+    color: var(--ui-bg);
+    font: var(--ui-weight-medium) var(--ui-type-xs) / 1.125rem var(--ui-font);
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-3px);
+    transition:
+      opacity var(--ui-duration-fade) var(--ui-ease),
+      transform var(--ui-duration-fast) var(--ui-ease),
+      overlay var(--ui-duration-fade) allow-discrete,
+      display var(--ui-duration-fade) allow-discrete;
+  }
+  [data-ui='sidebar'] > [data-part='rail-tip']:dir(rtl) {
+    transform: translateX(3px);
+  }
+  [data-ui='sidebar'] > [data-part='rail-tip'][data-instant] {
+    transition: none;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-ui='sidebar'] > [data-part='rail-tip']:is(*, :dir(rtl)) {
+      transform: none;
+    }
+  }
+  @supports selector(:popover-open) {
+    [data-ui='sidebar'] > [data-part='rail-tip']:popover-open {
+      opacity: 1;
+      transform: none;
+    }
+    @starting-style {
+      [data-ui='sidebar'] > [data-part='rail-tip']:popover-open {
+        opacity: 0;
+        transform: translateX(-3px);
+      }
+    }
+  }
+  /* Bridges the gap to the row, so the pointer can reach the tip. */
+  [data-ui='sidebar'] > [data-part='rail-tip']::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.5rem;
+  }
+  [data-ui='sidebar'] > [data-part='rail-tip'] > small {
+    margin-inline-start: var(--ui-space-2);
+    font: var(--ui-weight-regular) var(--ui-type-xs) / 1 var(--ui-font-numeric);
+    opacity: 0.72;
+  }
+
+  @media (pointer: coarse) {
+    [data-ui='sidebar'] {
+      --_item: 2.75rem;
+      --_head: 2.75rem;
+    }
+    [data-ui='sidebar'] [data-sidebar-toggle]::after {
+      content: '';
+      position: absolute;
+      inset: -0.375rem;
+    }
+    [data-ui='sidebar'] > [data-part='content'] [data-sidebar-toggle] {
+      position: relative;
+    }
+    /* A button with words keeps its proportions in the bar. The finger still gets 48px. */
+    [data-ui='sidebar']
+      > [data-part='content']
+      > [data-part='bar']
+      > [data-ui='button']:not([data-icon-only]) {
+      position: relative;
+      min-block-size: 2.5rem;
+      font-size: var(--ui-type-base);
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -0.25rem 0;
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    [data-ui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] > [data-part='group'] {
+      > ul > li > a,
+      > ul > li > details > summary,
+      > ul > li > details > ul > li > a {
+        &[aria-current='page'],
+        details:not([open]):has([aria-current='page']) > & {
+          outline: 1px solid Highlight;
+          outline-offset: -1px;
+        }
+        &:focus-visible {
+          outline: 2px solid Highlight;
+          outline-offset: -2px;
+        }
+      }
+    }
+    [data-ui='sidebar'] > [data-part='rail-tip'] {
+      border: 1px solid CanvasText;
+    }
+    [data-ui='sidebar'] > [data-part='rail-tip'] > small {
+      opacity: 1;
+    }
+  }
+  /* Paper gets the page alone, at its full length. */
+  @media print {
+    [data-ui='sidebar']:is(*, [data-variant]) {
+      container-type: normal;
+      display: block;
+      block-size: auto;
+      overflow: visible;
+      background: none;
+      &::after,
+      > :is([data-part='panel'], [data-part='rail-tip']),
+      [data-sidebar-toggle] {
+        display: none;
+      }
+      > [data-part='content'] {
+        display: block;
+        margin: 0;
+        border: 0;
+        box-shadow: none;
+        overflow: visible;
+        background: none;
+        > [data-part='body'] {
+          overflow: visible;
+        }
+      }
+    }
+  }
+
+  /* Tree */
+  [data-ui='tree'] {
+    --_indent: 0rem;
+    --_row: 2rem;
+    --_step: 1.125rem;
+    --control-icon: 1rem;
+    display: grid;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ui-text);
+    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+  }
+  [data-ui='tree'][data-size='sm'] {
+    --_row: 1.625rem;
+    --_step: 1rem;
+    --control-icon: 0.875rem;
+    font-size: var(--ui-type-sm);
+    line-height: 1.125rem;
+  }
+  /* The list and its items hand the indent down in turns, so any depth works and rows stay full width. */
+  [data-ui='tree'] li {
+    --_parent: var(--_indent);
+    position: relative;
+    min-inline-size: 0;
+  }
+  [data-ui='tree'] ul {
+    --_indent: calc(var(--_parent) + var(--_step));
+    position: relative;
+    display: grid;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (scripting: enabled) {
+    [data-ui='tree'] li:not([data-expanded]) > ul {
+      display: none;
+    }
+  }
+  [data-ui='tree'] [data-part='item'] {
+    /* Very deep levels stop moving in, so their labels keep most of the row. */
+    --_start: min(var(--_indent), 40%);
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-2);
+    min-block-size: var(--_row);
+    padding-block: var(--ui-space-half);
+    /* The chevron column comes first: a leaf leaves it empty. */
+    padding-inline: calc(var(--_start) + 1.75rem) var(--ui-space-2);
+    border-radius: var(--ui-radius-sm);
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='tree'] [data-part='item'][role] {
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  [data-ui='tree'] [data-part='chevron'] {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(var(--_start) + 0.25rem);
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+  }
+  [data-ui='tree'] [data-part='chevron']::before {
+    content: '';
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background-color: var(--ui-muted);
+    mask: var(--ui-chevron-mask) center / contain no-repeat;
+    rotate: -90deg;
+    forced-color-adjust: none;
+    transition: rotate var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='tree'] [data-part='chevron']:dir(rtl)::before {
+    rotate: 90deg;
+  }
+  [data-ui='tree'] li[data-expanded] > [data-part='item'] > [data-part='chevron']::before {
+    rotate: 0deg;
+  }
+  @media (scripting: none) {
+    [data-ui='tree'] [data-part='chevron']::before {
+      rotate: 0deg;
+    }
+  }
+  [data-ui='tree'] [data-part='item'] > [data-ui='icon'] {
+    color: var(--ui-muted);
+  }
+  /* A folder opens with its branch. */
+  [data-ui='tree'] li[data-expanded] > [data-part='item'] > [data-icon='folder'] {
+    --glyph-x: 75%;
+    --glyph-y: 88.888889%;
+  }
+  [data-ui='tree'] [data-part='label'] {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  [data-ui='tree'] [data-part='meta'] {
+    flex: none;
+    color: var(--ui-muted);
+    font: var(--ui-type-xs) / 1rem var(--ui-font);
+    font-variant-numeric: tabular-nums;
+  }
+  /* A guide drops from the chevron that opened the branch. */
+  [data-ui='tree']:not([data-guides='none']) ul::before {
+    content: '';
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: calc(min(var(--_parent), 40%) + 1rem);
+    inline-size: 1px;
+    background: var(--ui-border);
+    pointer-events: none;
+  }
+  @media (hover: hover) {
+    [data-ui='tree'] li:not([data-disabled], [data-selected]) > [data-part='item'][role]:hover {
+      background: color-mix(in srgb, var(--ui-text) 4%, transparent);
+    }
+  }
+  [data-ui='tree'] li[data-selected] > [data-part='item'] {
+    background: color-mix(in srgb, var(--ui-text) 8%, transparent);
+  }
+  [data-ui='tree'] li[data-selected] > [data-part='item'] > [data-ui='icon'] {
+    color: inherit;
+  }
+  [data-ui='tree'] [data-part='item']:focus-visible {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: calc(var(--ui-ring-width) * -1);
+  }
+  [data-ui='tree'] li[data-disabled] > [data-part='item'] {
+    cursor: not-allowed;
+  }
+  [data-ui='tree'] li[data-disabled] > [data-part='item'] > * {
+    opacity: var(--ui-disabled-opacity);
+  }
+  @media (pointer: coarse) {
+    [data-ui='tree']:is(*, [data-size]) {
+      --_row: 2.75rem;
+    }
+  }
+  @media (forced-colors: active) {
+    [data-ui='tree'] li[data-selected] > [data-part='item'] {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+    [data-ui='tree'] li[data-selected] > [data-part='item'] > * {
+      color: HighlightText;
+    }
+    [data-ui='tree'] [data-part='item'] > [data-ui='icon'] {
+      color: CanvasText;
+    }
+    [data-ui='tree'] [data-part='chevron']::before {
+      background-color: CanvasText;
+    }
+    [data-ui='tree'] li[data-selected] > [data-part='item'] > [data-part='chevron']::before {
+      background-color: HighlightText;
+    }
+    [data-ui='tree'] li[data-disabled] > [data-part='item'] > * {
+      color: GrayText;
+      opacity: 1;
+    }
+  }
+
+  /*
+    Resizable. The group fills a parent that has a height. In any other place the panels take
+    `--ui-resizable-height`, so without room to stand side by side they can let go of it and stack.
+  */
+  [data-ui='resizable'] {
+    --_line: 1px;
+    container: ui-resizable / inline-size;
+    contain-intrinsic-inline-size: 40rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    min-inline-size: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    overflow: auto;
+    color: var(--ui-text);
+    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+  }
+  [data-ui='resizable']:is([data-orientation='vertical'], [data-stack='never']) {
+    flex-wrap: nowrap;
+    block-size: var(--ui-resizable-height, 100%);
+  }
+  [data-ui='resizable'][data-orientation='vertical'] {
+    flex-direction: column;
+  }
+  [data-ui='resizable'][data-variant='framed'] {
+    border: 1px solid var(--ui-border);
+    border-radius: var(--ui-radius-lg);
+    background: var(--ui-surface);
+    box-shadow: var(--ui-shadow-sm);
+  }
+  [data-ui='resizable'] > [data-part='panel'] {
+    box-sizing: border-box;
+    flex: var(--ui-panel-size, 50) 1 0;
+    min-inline-size: 0;
+    min-block-size: 0;
+    overflow: auto;
+  }
+  [data-ui='resizable']:not([data-orientation='vertical'], [data-stack='never'])
+    > [data-part='panel'] {
+    block-size: var(--ui-resizable-height, auto);
+    max-block-size: 100%;
+  }
+  /* A size belongs to one panel and not to a group nested in it. */
+  [data-ui='resizable'] > [data-part='panel'] > * {
+    --ui-panel-size: initial;
+  }
+  [data-ui='resizable'] > [data-part='panel'][data-collapsed] {
+    overflow: hidden;
+    visibility: hidden;
+  }
+  [data-ui='resizable'] > [data-part='handle'] {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    display: grid;
+    place-content: center;
+    inline-size: var(--_line);
+    background: var(--ui-border);
+  }
+  [data-ui='resizable'] > [data-part='handle'][aria-orientation='horizontal'] {
+    inline-size: auto;
+    block-size: var(--_line);
+  }
+  [data-ui='resizable'] > [data-part='handle'][tabindex] {
+    cursor: col-resize;
+    outline: 0;
+    touch-action: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-ui='resizable'] > [data-part='handle'][tabindex][aria-orientation='horizontal'] {
+    cursor: row-resize;
+  }
+  /* The line is a hair wide. This is what the pointer meets. */
+  [data-ui='resizable'] > [data-part='handle'][tabindex]::before {
+    content: '';
+    position: absolute;
+    inset: 0 -0.375rem;
+  }
+  [data-ui='resizable'] > [data-part='handle'][tabindex][aria-orientation='horizontal']::before {
+    inset: -0.375rem 0;
+  }
+  [data-ui='resizable'] > [data-part='handle']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--ui-control-strong);
+    opacity: 0;
+    transition: opacity var(--ui-duration-fade) var(--ui-ease);
+    pointer-events: none;
+  }
+  [data-ui='resizable'] [data-part='grip'] {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    inline-size: 0.375rem;
+    block-size: 1.75rem;
+    border: 1px solid var(--ui-control-border);
+    border-radius: var(--ui-radius-full);
+    background: var(--ui-raised);
+    transform: scale(0.8);
+    transition:
+      border-color var(--ui-duration-fade) var(--ui-ease),
+      transform var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='resizable'] > [aria-orientation='horizontal'] > [data-part='grip'] {
+    inline-size: 1.75rem;
+    block-size: 0.375rem;
+  }
+  [data-ui='resizable']
+    > [data-part='panel'][data-collapsed]
+    + [data-part='handle']
+    > [data-part='grip'],
+  [data-ui='resizable'] > [data-part='handle']:has(+ [data-collapsed]) > [data-part='grip'],
+  [data-ui='resizable']
+    > [data-part='handle']:is(:focus:not([data-pointer]), :active)
+    > [data-part='grip'] {
+    border-color: var(--ui-control-strong);
+    box-shadow: var(--ui-shadow-raised);
+    transform: none;
+  }
+  /* At the edge of the frame the grip leans into the room it can open. */
+  [data-ui='resizable'] > [data-collapsed]:first-child + [data-part='handle'] {
+    place-content: center start;
+  }
+  [data-ui='resizable'] > [data-part='handle']:has(+ [data-collapsed]:last-child) {
+    place-content: center end;
+  }
+  [data-ui='resizable']
+    > [data-collapsed]:first-child
+    + [data-part='handle'][aria-orientation='horizontal'] {
+    place-content: start center;
+  }
+  [data-ui='resizable']
+    > [data-part='handle'][aria-orientation='horizontal']:has(+ [data-collapsed]:last-child) {
+    place-content: end center;
+  }
+  [data-ui='resizable'] > [data-part='handle']:is(:focus:not([data-pointer]), :active)::after {
+    opacity: 1;
+  }
+  [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer])::after {
+    inset: 0 -1px;
+  }
+  [data-ui='resizable']
+    > [data-part='handle'][aria-orientation='horizontal']:focus:not([data-pointer])::after {
+    inset: -1px 0;
+  }
+  [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer])::after,
+  [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer]) > [data-part='grip'] {
+    border-color: var(--ui-focus);
+    background: var(--ui-focus);
+  }
+  @media (hover: hover) {
+    [data-ui='resizable']:not([data-dragging]) > [data-part='handle'][tabindex]:hover::after {
+      opacity: 1;
+    }
+    [data-ui='resizable']:not([data-dragging])
+      > [data-part='handle'][tabindex]:hover
+      > [data-part='grip'] {
+      border-color: var(--ui-control-strong);
+      box-shadow: var(--ui-shadow-raised);
+      transform: none;
+    }
+  }
+  [data-ui='resizable'][data-dragging] > [data-part='panel'] {
+    pointer-events: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  /* No room to stand side by side: each panel takes a row of its own, at its natural height. */
+  @container ui-resizable (inline-size < 40rem) {
+    [data-ui='resizable']:not([data-orientation='vertical'], [data-stack='never']) {
+      > [data-part='handle'],
+      > [data-part='panel'][data-collapsed] {
+        display: none;
+      }
+      > [data-part='panel'] {
+        flex: 1 0 100%;
+        block-size: auto;
+        max-block-size: none;
+      }
+      > [data-part='panel']:not([data-collapsed]) ~ [data-part='panel'] {
+        border-block-start: 1px solid var(--ui-border);
+      }
+    }
+  }
+  @media (pointer: coarse) {
+    [data-ui='resizable'] > [data-part='handle'][tabindex]::before {
+      inset: 0 -0.75rem;
+    }
+    [data-ui='resizable'] > [data-part='handle'][tabindex][aria-orientation='horizontal']::before {
+      inset: -0.75rem 0;
+    }
+    [data-ui='resizable'] > [data-part='handle'][tabindex] > [data-part='grip'] {
+      border-color: var(--ui-control-strong);
+      transform: none;
+    }
+    /* A 44px square around the grip, on a line that only takes 24. */
+    [data-ui='resizable'] > [data-part='handle'][tabindex] > [data-part='grip']::before {
+      content: '';
+      position: absolute;
+      inset: 50%;
+      margin: -1.375rem;
+    }
+  }
+  @media (forced-colors: active) {
+    [data-ui='resizable'] > [data-part='handle'],
+    [data-ui='resizable'] > [data-part='handle']::after {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    [data-ui='resizable'] [data-part='grip'] {
+      border-color: CanvasText;
+    }
+    [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer])::after,
+    [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer]) > [data-part='grip'] {
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background: Highlight;
+    }
+  }
+
+  /* Stepper */
+  [data-ui='stepper'] {
+    --_marker: 1.75rem;
+    --_gap: calc(var(--ui-space-unit) * 2.5);
+    --_steps: 2;
+    container: ui-stepper / inline-size;
+    contain-intrinsic-inline-size: 32rem;
+    counter-reset: ui-step;
+    position: relative;
+    display: flex;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ui-text);
+    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    font-size: calc(max(4, var(--_steps)) * 0.25rem);
+  }
+  [data-ui='stepper'] > li {
+    --_fill: var(--ui-surface);
+    --_ink: var(--ui-muted);
+    --_edge: var(--ui-control-strong);
+    counter-increment: ui-step;
+    position: relative;
+    box-sizing: border-box;
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline-end: var(--ui-space-4);
+    font-size: var(--ui-type-base);
+  }
+  /* Takes the width of its words and no more, so the row ends where they do. */
+  [data-ui='stepper']:where(:not([data-orientation='vertical'])) > li:last-child {
+    flex: 0 1 auto;
+    max-inline-size: calc(100% / var(--_steps));
+    padding-inline-end: 0;
+  }
+  [data-ui='stepper'] > li[data-state='complete'] {
+    --_fill: var(--ui-accent);
+    --_ink: var(--ui-on-accent);
+    --_edge: var(--ui-accent);
+  }
+  [data-ui='stepper'] > li[data-state='error'] {
+    --_fill: var(--ui-danger-soft);
+    --_ink: var(--ui-danger);
+    --_edge: var(--ui-danger);
+  }
+  [data-ui='stepper'] > li[data-state='current'] {
+    --_ink: var(--ui-text);
+    --_edge: var(--ui-accent);
+  }
+  [data-ui='stepper'] [data-part='step'] {
+    box-sizing: border-box;
+    display: grid;
+    gap: var(--_gap);
+    justify-items: start;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--ui-radius-sm);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  [data-ui='stepper'] button[data-part='step'] {
+    cursor: pointer;
+  }
+  [data-ui='stepper'] [data-part='marker'] {
+    box-sizing: border-box;
+    flex: none;
+    display: grid;
+    place-items: center;
+    inline-size: var(--_marker);
+    block-size: var(--_marker);
+    border: 1px solid var(--_edge);
+    border-radius: 50%;
+    background: var(--_fill);
+    color: var(--_ink);
+    font: var(--ui-weight-medium) min(var(--ui-type-sm), var(--_marker) * 0.55) / 1
+      var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease),
+      border-color var(--ui-duration-fast) var(--ui-ease),
+      box-shadow var(--ui-duration-fast) var(--ui-ease);
+  }
+  [data-ui='stepper'] [data-part='marker']::before {
+    content: counter(ui-step);
+  }
+  [data-ui='stepper'] > li[data-state='complete'] [data-part='marker']::before {
+    content: '';
+    inline-size: min(0.875rem, var(--_marker) * 0.6);
+    aspect-ratio: 1;
+    background: currentColor;
+    mask: var(--ui-check-mask) center / contain no-repeat;
+    forced-color-adjust: none;
+    forced-color-adjust: preserve-parent-color;
+  }
+  [data-ui='stepper'] > li[data-state='error'] [data-part='marker']::before {
+    content: '!';
+    font-weight: var(--ui-weight-semibold);
+  }
+  /* The step on screen wears a halo, whatever its own state is. */
+  [data-ui='stepper'] [aria-current='step'] > [data-part='marker'] {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--_edge) 16%, transparent);
+  }
+  [data-ui='stepper'] [data-part='text'] {
+    display: grid;
+    min-inline-size: 0;
+  }
+  [data-ui='stepper'] [data-part='label'] {
+    font-weight: var(--ui-weight-medium);
+  }
+  /* A word that is longer than its step ends in an ellipsis. It never breaks. */
+  [data-ui='stepper'] :is([data-part='label'], small) {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  [data-ui='stepper'] > li[data-state='upcoming'] [data-part='label'] {
+    color: var(--ui-muted);
+  }
+  [data-ui='stepper'] > li[data-state='error'] :is([data-part='label'], small) {
+    color: var(--ui-danger);
+  }
+  [data-ui='stepper'] small {
+    color: var(--ui-muted);
+    font-size: var(--ui-type-sm);
+    line-height: 1.125rem;
+    text-wrap: pretty;
+  }
+  [data-ui='stepper'] [data-part='state'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  /* The line to the next step fills in once this one is done. */
+  [data-ui='stepper'] > li:not(:last-child)::after {
+    content: '';
+    position: absolute;
+    inset-block-start: calc(var(--_marker) / 2 - 0.5px);
+    inset-inline: calc(var(--_marker) + var(--ui-space-2)) var(--ui-space-2);
+    block-size: 1px;
+    background: linear-gradient(var(--ui-accent) 0 0) 0 0 / 0 100% no-repeat
+      var(--ui-control-border);
+    transition: background-size var(--ui-motion-duration) var(--ui-ease);
+  }
+  [data-ui='stepper'] > li:not(:last-child):dir(rtl)::after {
+    background-position-x: 100%;
+  }
+  [data-ui='stepper'][data-orientation='vertical'] > li:not(:last-child)::after {
+    background-size: 100% 0;
+  }
+  [data-ui='stepper']:is(*, [data-orientation])
+    > li[data-state='complete']:not(:last-child)::after {
+    background-size: 100% 100%;
+  }
+  /* Around the marker, clear of the line that starts beside it. */
+  [data-ui='stepper'] :is(a, button):focus-visible {
+    outline: 0;
+    > [data-part='marker'] {
+      outline: var(--ui-ring-width) solid var(--ui-focus);
+      outline-offset: 2px;
+    }
+  }
+  @media (hover: hover) {
+    [data-ui='stepper'] :is(a, button):hover [data-part='label'] {
+      text-decoration: underline;
+      text-decoration-color: var(--ui-control-edge);
+      text-underline-offset: 0.25em;
+    }
+  }
+
+  [data-ui='stepper'][data-orientation='vertical'] {
+    flex-direction: column;
+  }
+  [data-ui='stepper'][data-orientation='vertical'] > li {
+    flex: none;
+    padding: 0 0 var(--ui-space-6);
+  }
+  [data-ui='stepper'][data-orientation='vertical'] > li:last-child {
+    padding-block-end: 0;
+  }
+  [data-ui='stepper'][data-orientation='vertical'] [data-part='step'] {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--ui-space-3);
+  }
+  [data-ui='stepper'][data-orientation='vertical'] [data-part='text'] {
+    overflow-wrap: anywhere;
+    padding-block-start: calc((var(--_marker) - 1.25rem) / 2);
+  }
+  [data-ui='stepper'][data-orientation='vertical'] > li:not(:last-child)::after {
+    inset-block: calc(var(--_marker) + var(--ui-space-1)) var(--ui-space-1);
+    inset-inline: calc(var(--_marker) / 2 - 0.5px) auto;
+    inline-size: 1px;
+    block-size: auto;
+  }
+
+  /* The number of steps, and how many come before each one. The compact layout reads both. */
+  [data-ui='stepper']:has(> li:nth-child(3)) {
+    --_steps: 3;
+  }
+  [data-ui='stepper']:has(> li:nth-child(4)) {
+    --_steps: 4;
+  }
+  [data-ui='stepper']:has(> li:nth-child(5)) {
+    --_steps: 5;
+  }
+  [data-ui='stepper']:has(> li:nth-child(6)) {
+    --_steps: 6;
+  }
+  [data-ui='stepper']:has(> li:nth-child(7)) {
+    --_steps: 7;
+  }
+  [data-ui='stepper']:has(> li:nth-child(8)) {
+    --_steps: 8;
+  }
+  [data-ui='stepper']:has(> li:nth-child(9)) {
+    --_steps: 9;
+  }
+  [data-ui='stepper']:has(> li:nth-child(10)) {
+    --_steps: 10;
+  }
+  [data-ui='stepper']:has(> li:nth-child(11)) {
+    --_steps: 11;
+  }
+  [data-ui='stepper']:has(> li:nth-child(12)) {
+    --_steps: 12;
+  }
+  [data-ui='stepper'] > li {
+    --_before: 11;
+  }
+  [data-ui='stepper'] > li:nth-child(1) {
+    --_before: 0;
+  }
+  [data-ui='stepper'] > li:nth-child(2) {
+    --_before: 1;
+  }
+  [data-ui='stepper'] > li:nth-child(3) {
+    --_before: 2;
+  }
+  [data-ui='stepper'] > li:nth-child(4) {
+    --_before: 3;
+  }
+  [data-ui='stepper'] > li:nth-child(5) {
+    --_before: 4;
+  }
+  [data-ui='stepper'] > li:nth-child(6) {
+    --_before: 5;
+  }
+  [data-ui='stepper'] > li:nth-child(7) {
+    --_before: 6;
+  }
+  [data-ui='stepper'] > li:nth-child(8) {
+    --_before: 7;
+  }
+  [data-ui='stepper'] > li:nth-child(9) {
+    --_before: 8;
+  }
+  [data-ui='stepper'] > li:nth-child(10) {
+    --_before: 9;
+  }
+  [data-ui='stepper'] > li:nth-child(11) {
+    --_before: 10;
+  }
+
+  /*
+    Too narrow for every label: the markers share one line, and only the step on screen keeps its
+    words, on a line of their own. The query counts in em, which are those of the list, and its font
+    grows with every step: so each one needs 7.5rem. The room for the words is a margin because a
+    container cannot restyle itself.
+  */
+  @container ui-stepper (inline-size < 30em) {
+    [data-ui='stepper']:not([data-orientation='vertical']) > li {
+      /* With many steps the lines get shorter first, down to 0.25rem, and then the markers. */
+      --_marker: min(1.5rem, (100cqi - (var(--_steps) - 1) * 0.25rem) / var(--_steps));
+      position: static;
+      display: flex;
+      flex: 1 1 auto;
+      align-items: center;
+      align-self: start;
+      padding: 0;
+    }
+    [data-ui='stepper']:not([data-orientation='vertical']) > li:last-child {
+      flex-grow: 0;
+    }
+    [data-ui='stepper']:not([data-orientation='vertical']) > li:not(:last-child)::after {
+      position: static;
+      flex: 1;
+      margin-inline: min(
+        var(--ui-space-1),
+        (100cqi - var(--_steps) * var(--_marker)) / (var(--_steps) - 1) / 4
+      );
+    }
+    [data-ui='stepper']:not([data-orientation='vertical']) > li:has(> [aria-current]) {
+      margin-block-end: calc(var(--_gap) + 1.25rem);
+    }
+    [data-ui='stepper']:not([data-orientation='vertical']) > li:has(> [aria-current] small) {
+      margin-block-end: calc(var(--_gap) + 1.25rem + 1.125rem);
+    }
+    [data-ui='stepper']:not([data-orientation='vertical']) [data-part='text'] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    [data-ui='stepper']:not([data-orientation='vertical']) [aria-current] > [data-part='text'] {
+      inset-block-start: calc(var(--_marker) + var(--_gap));
+      inset-inline: 0;
+      inline-size: auto;
+      block-size: auto;
+      clip-path: none;
+    }
+    /*
+      The words are centered under the marker. Near either end a long name moves inward instead, so
+      it never leaves the box and is only cut when it is longer than the whole row.
+    */
+    [data-ui='stepper']:not([data-orientation='vertical'])
+      [aria-current]
+      > [data-part='text']
+      > :is([data-part='label'], small) {
+      --_center: calc(
+        var(--_marker) / 2 + (100cqi - var(--_marker)) * var(--_before) / (var(--_steps) - 1)
+      );
+      position: relative;
+      inset-inline-start: var(--_center);
+      justify-self: start;
+      max-inline-size: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      translate: min(max(-50%, -1 * var(--_center)), 100cqi - var(--_center) - 100%);
+    }
+    [data-ui='stepper']:not([data-orientation='vertical'])
+      [aria-current]
+      > [data-part='text']
+      > :is([data-part='label'], small):dir(rtl) {
+      translate: max(min(50%, var(--_center)), var(--_center) + 100% - 100cqi);
+    }
+  }
+
+  @media (pointer: coarse) {
+    [data-ui='stepper'] :is(a, button)[data-part='step']:not([aria-current]) {
+      position: relative;
+    }
+    [data-ui='stepper'] :is(a, button)[data-part='step']:not([aria-current])::after {
+      content: '';
+      position: absolute;
+      inset: -0.5rem;
+    }
+  }
+  @media (forced-colors: active) {
+    [data-ui='stepper'] > li:not(:last-child)::after {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
+    [data-ui='stepper'] [aria-current='step'] > [data-part='marker'] {
+      outline: 2px solid Highlight;
+      outline-offset: 1px;
+    }
+    [data-ui='stepper'] :is(a, button):focus-visible {
+      outline: 2px solid Highlight;
+      outline-offset: var(--ui-space-1);
+    }
+  }
 }

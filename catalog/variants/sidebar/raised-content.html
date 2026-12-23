@@ -1,0 +1,178 @@
+<div id="photo-library" data-variant="inset" data-ui="sidebar">
+  <div data-part="panel" id="photo-library-panel">
+    <nav aria-label="Photo library">
+      <div data-part="header">
+        <a href="/examples/html/?library=home" data-ui="brand">
+          <span data-part="mark" aria-hidden="true">
+            <span data-ui="icon" data-icon="image" aria-hidden="true"></span>
+          </span>
+          <span>Photo library</span>
+        </a>
+      </div>
+      <button
+        data-part="close"
+        data-sidebar-toggle=""
+        aria-label="Close sidebar"
+        data-icon-only=""
+        type="button"
+        data-ui="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+      </button>
+      <div data-part="groups">
+        <div data-part="group">
+          <ul>
+            <li>
+              <a href="/examples/html/?library=recent" aria-current="page">
+                <span data-ui="icon" data-icon="clock" aria-hidden="true"></span>
+                <span data-part="label">Recent</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?library=selected">
+                <span data-ui="icon" data-icon="star" aria-hidden="true"></span>
+                <span data-part="label">Selected</span>
+                <span data-part="count">24</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?library=credits">
+                <span data-ui="icon" data-icon="circle-alert" aria-hidden="true"></span>
+                <span data-part="label">Missing credits</span>
+                <span data-part="count">3</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+        <div data-part="group">
+          <p data-part="group-label" id="photo-library-group-1">Islands</p>
+          <ul aria-labelledby="photo-library-group-1">
+            <li>
+              <a href="/examples/html/?library=faial">
+                <span data-ui="icon" data-icon="folder" aria-hidden="true"></span>
+                <span data-part="label">Faial</span>
+                <span data-part="count">86</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?library=flores">
+                <span data-ui="icon" data-icon="folder" aria-hidden="true"></span>
+                <span data-part="label">Flores</span>
+                <span data-part="count">41</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?library=pico">
+                <span data-ui="icon" data-icon="folder" aria-hidden="true"></span>
+                <span data-part="label">Pico</span>
+                <span data-part="count">112</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div data-part="footer">
+        <span data-ui="profile">
+          <span data-part="avatar" aria-hidden="true"><span data-ui="avatar">RM</span></span>
+          <span data-part="identity">
+            <strong>Rui Melo</strong>
+            <small>Photographer</small>
+          </span>
+        </span>
+      </div>
+    </nav>
+  </div>
+  <div data-part="content">
+    <div data-part="bar">
+      <button
+        aria-expanded="true"
+        aria-controls="photo-library-panel"
+        aria-label="Toggle sidebar"
+        data-sidebar-toggle=""
+        data-icon-only=""
+        type="button"
+        data-ui="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        <span data-ui="icon" data-icon="panel-left" aria-hidden="true"></span>
+      </button>
+      <strong>Recent</strong>
+    </div>
+    <div data-part="body">
+      <div
+        style="
+          display: grid;
+          grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+          gap: 1.25rem 1rem;
+        "
+      >
+        <div style="gap: 0.25rem" data-ui="stack">
+          <img
+            src="/examples/html/art/harbour.webp"
+            alt=""
+            width="560"
+            height="340"
+            loading="lazy"
+            style="
+              inline-size: 100%;
+              block-size: auto;
+              aspect-ratio: 4 / 3;
+              object-fit: cover;
+              border-radius: var(--ui-radius);
+              margin-block-end: 0.375rem;
+            "
+          />
+          <p data-ui="text" data-size="sm">
+            <a href="/examples/html/?library=harbour">Harbor at first light</a>
+          </p>
+          <p data-part="description">Rui Melo, Faial</p>
+        </div>
+        <div style="gap: 0.25rem" data-ui="stack">
+          <img
+            src="/examples/html/art/vineyard.webp"
+            alt=""
+            width="560"
+            height="340"
+            loading="lazy"
+            style="
+              inline-size: 100%;
+              block-size: auto;
+              aspect-ratio: 4 / 3;
+              object-fit: cover;
+              border-radius: var(--ui-radius);
+              margin-block-end: 0.375rem;
+            "
+          />
+          <p data-ui="text" data-size="sm">
+            <a href="/examples/html/?library=vineyard">Pico vineyards</a>
+          </p>
+          <p data-part="description">Ana Freitas, Pico</p>
+        </div>
+        <div style="gap: 0.25rem" data-ui="stack">
+          <img
+            src="/examples/html/art/flores.webp"
+            alt=""
+            width="560"
+            height="340"
+            loading="lazy"
+            style="
+              inline-size: 100%;
+              block-size: auto;
+              aspect-ratio: 4 / 3;
+              object-fit: cover;
+              border-radius: var(--ui-radius);
+              margin-block-end: 0.375rem;
+            "
+          />
+          <p data-ui="text" data-size="sm">
+            <a href="/examples/html/?library=flores">The highlands</a>
+          </p>
+          <p data-part="description">Rui Melo, Flores</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

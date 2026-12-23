@@ -1,0 +1,39 @@
+<div data-ui="cluster" style="gap: var(--ui-space-6) var(--ui-space-8)">
+  <div data-ui="meter" data-variant="ring" style="--ui-meter-fill: 75">
+    <label for="pages-meter">Pages sold</label>
+    <span data-part="value">75%</span>
+    <meter
+      id="pages-meter"
+      min="0"
+      max="36"
+      value="27"
+      aria-valuetext="75%"
+      aria-describedby="pages-meter-help"
+    ></meter>
+    <svg data-part="ring" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" />
+      <circle cx="18" cy="18" r="16" pathLength="100" />
+    </svg>
+    <small data-part="help" id="pages-meter-help">27 of 36 advertising pages</small>
+  </div>
+  <div data-ui="meter" data-variant="ring" data-level="warning" style="--ui-meter-fill: 92">
+    <label for="budget-meter">Freelance budget</label>
+    <span data-part="value">92%</span>
+    <meter
+      id="budget-meter"
+      min="0"
+      max="5000"
+      low="4000"
+      high="4800"
+      optimum="0"
+      value="4600"
+      aria-valuetext="92%"
+      aria-describedby="budget-meter-help"
+    ></meter>
+    <svg data-part="ring" viewBox="0 0 36 36" aria-hidden="true">
+      <circle cx="18" cy="18" r="16" />
+      <circle cx="18" cy="18" r="16" pathLength="100" />
+    </svg>
+    <small data-part="help" id="budget-meter-help">€400 left until January</small>
+  </div>
+</div>

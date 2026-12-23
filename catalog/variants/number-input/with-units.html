@@ -1,0 +1,28 @@
+<div data-ui="stack">
+  <div data-ui="field">
+    <label for="cover-price">Cover price</label>
+    <div data-ui="number-input">
+      <span data-part="addon">€</span>
+      <input id="cover-price" name="price" type="number" min="0" step="0.5" value="7.5" />
+      <button type="button" data-part="decrement" tabindex="-1" aria-label="Lower the price">
+        <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+      </button>
+      <button type="button" data-part="increment" tabindex="-1" aria-label="Raise the price">
+        <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+  <div data-ui="field">
+    <label for="column-width">Column width in millimeters</label>
+    <div data-ui="number-input">
+      <input id="column-width" name="column" type="number" min="30" max="120" value="62" />
+      <span data-part="addon">mm</span>
+      <button type="button" data-part="decrement" tabindex="-1" aria-label="Narrower">
+        <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+      </button>
+      <button type="button" data-part="increment" tabindex="-1" aria-label="Wider">
+        <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+</div>

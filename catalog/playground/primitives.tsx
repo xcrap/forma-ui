@@ -15,17 +15,20 @@ import {
   Dialog,
   DialogClose,
   Dropdown,
-  Field,
   FilePicker,
   FilterBar,
+  FormField,
   Icon,
   Input,
   Progress,
   Select,
   Separator,
+  SettingsGroup,
+  SettingsRow,
   Stack,
   Switch,
   Table,
+  TableScroll,
   Tabs,
   Textarea,
   ToastTrigger,
@@ -170,14 +173,10 @@ export const primitiveLabs = {
       choice('Initial state', ['Mixed', 'On', 'Off']),
     ],
     ([s, alignment, description, state, start]) => (
-      <fieldset data-ui="settings-group">
+      <SettingsGroup>
         <legend>Email notifications</legend>
         {notifications.map((item) => (
-          <label
-            key={item.name}
-            data-ui="settings-row"
-            data-position={unless('Trailing', alignment)}
-          >
+          <SettingsRow key={item.name} controlPosition={unless('Trailing', alignment)}>
             <span>
               <strong>{item.title}</strong>
               {description === 'Shown' && <small>{item.detail}</small>}
@@ -188,30 +187,34 @@ export const primitiveLabs = {
               defaultChecked={start === 'On' || (start === 'Mixed' && item.on)}
               disabled={state === 'Disabled' || undefined}
             />
-          </label>
+          </SettingsRow>
         ))}
-      </fieldset>
+      </SettingsGroup>
     ),
   ),
   input: defineLab(
     [choice('Type', ['Text', 'Email', 'Search']), scale, states],
     ([type, s, state]) => (
-      <Field>
-        <label htmlFor="workbench-input">
-          {type === 'Email'
-            ? 'Contact email'
-            : type === 'Search'
-              ? 'Search stories'
-              : 'Display name'}
-        </label>
+      <FormField
+        id="workbench-input"
+        label={
+          type === 'Email' ? 'Contact email' : type === 'Search' ? 'Search stories' : 'Display name'
+        }
+        error={
+          state !== 'Invalid'
+            ? undefined
+            : type === 'Email'
+              ? 'Enter the full email address.'
+              : type === 'Search'
+                ? 'Enter a title or keyword.'
+                : 'Enter your name.'
+        }
+      >
         <Input
-          id="workbench-input"
           name="entry"
           type={type.toLowerCase()}
           controlSize={size(s)}
           disabled={state === 'Disabled'}
-          aria-invalid={state === 'Invalid' || undefined}
-          aria-describedby={state === 'Invalid' ? 'input-help' : undefined}
           placeholder={
             type === 'Email'
               ? 'name@studio.com'
@@ -220,12 +223,7 @@ export const primitiveLabs = {
                 : 'Alex Morgan'
           }
         />
-        {state === 'Invalid' && (
-          <small id="input-help" data-part="error">
-            Enter a valid value.
-          </small>
-        )}
-      </Field>
+      </FormField>
     ),
   ),
   tabs: defineLab(
@@ -313,8 +311,8 @@ export const primitiveLabs = {
   ),
   dropdown: defineLab(
     [
-      choice('Trigger', ['Text', 'With icon']),
-      choice('Contents', ['Navigation', 'Statuses']),
+      choice('Trigger', ['Text', 'With icon', 'Icon only']),
+      choice('Contents', ['Navigation', 'Statuses', 'Menu items']),
       choice('Button', ['Secondary', 'Primary', 'Ghost']),
     ],
     ([trigger, items, tone]) => (
@@ -323,13 +321,39 @@ export const primitiveLabs = {
         label={
           trigger === 'Text' ? (
             'Issue menu'
+          ) : trigger === 'Icon only' ? (
+            <Icon name="ellipsis" />
           ) : (
             <>
               <Icon name="layers" /> Issue menu
             </>
           )
         }
-        triggerProps={{ variant: tone.toLowerCase() as 'secondary' | 'primary' | 'ghost' }}
+        triggerProps={{
+          variant: tone.toLowerCase() as 'secondary' | 'primary' | 'ghost',
+          ...(trigger === 'Icon only' && {
+            'aria-label': 'Issue menu',
+            'data-indicator': 'none',
+            iconOnly: true,
+          }),
+        }}
+        items={
+          items === 'Menu items'
+            ? [
+                { value: 'edit', label: 'Edit issue', icon: <Icon name="pencil" />, shortcut: 'E' },
+                { value: 'copy', label: 'Duplicate', icon: <Icon name="copy" /> },
+                { value: 'list', label: 'List', group: 'View', kind: 'radio', checked: true },
+                { value: 'grid', label: 'Grid', group: 'View', kind: 'radio' },
+                {
+                  value: 'delete',
+                  label: 'Delete issue',
+                  icon: <Icon name="trash-2" />,
+                  tone: 'danger',
+                  separator: true,
+                },
+              ]
+            : undefined
+        }
       >
         {items === 'Navigation' ? (
           <>
@@ -351,17 +375,16 @@ export const primitiveLabs = {
       choice('Color', ['Accent', 'Success', 'Warning']),
     ],
     ([amount, tone]) => (
-      <Field>
-        <label htmlFor="issue-progress">
-          Issue preparation{amount !== 'Indeterminate' ? ' · ' + amount : ''}
-        </label>
+      <FormField
+        id="issue-progress"
+        label={'Issue preparation' + (amount !== 'Indeterminate' ? ' · ' + amount : '')}
+      >
         <Progress
-          id="issue-progress"
           max={100}
           value={amount === 'Indeterminate' ? undefined : parseInt(amount)}
           tone={unless('Accent', tone)}
         />
-      </Field>
+      </FormField>
     ),
   ),
   select: defineLab(
@@ -378,16 +401,16 @@ export const primitiveLabs = {
         </option>
       ));
       return (
-        <Field>
-          <label htmlFor="section-field">Publication section</label>
+        <FormField
+          id="section-field"
+          label="Publication section"
+          error={state === 'Invalid' ? 'Choose a section to continue.' : undefined}
+        >
           <Select
-            id="section-field"
             name="section"
-            aria-describedby={state === 'Invalid' ? 'section-field-error' : undefined}
             controlSize={size(s)}
             defaultValue={start === 'Placeholder' ? '' : start}
             disabled={state === 'Disabled'}
-            aria-invalid={state === 'Invalid' || undefined}
           >
             <option value="" disabled>
               Choose a section…
@@ -398,12 +421,7 @@ export const primitiveLabs = {
               options
             )}
           </Select>
-          {state === 'Invalid' && (
-            <small id="section-field-error" data-part="error">
-              Choose a section to continue.
-            </small>
-          )}
-        </Field>
+        </FormField>
       );
     },
   ),
@@ -415,12 +433,12 @@ export const primitiveLabs = {
           <img
             data-part="cover"
             src="/examples/html/art/harbour.webp"
-            alt="Boats in the harbour"
+            alt="Boats in the harbor"
             loading="lazy"
           />
         )}
         <CardBody>
-          <CardTitle>Harbour notes</CardTitle>
+          <CardTitle>Harbor notes</CardTitle>
           <Description>A field guide to the working waterfront.</Description>
         </CardBody>
         {footer !== 'None' && (
@@ -445,6 +463,7 @@ export const primitiveLabs = {
     ],
     ([opening, initial, indicator]) => (
       <Accordion
+        id="issue-help"
         exclusive={opening === 'Exclusive'}
         data-indicator-position={unless('Trailing', indicator)}
         defaultValue={
@@ -469,25 +488,20 @@ export const primitiveLabs = {
     [
       choice('Layout', ['Stacked', 'Inline']),
       choice('Message', ['Hint', 'Error', 'None']),
-      choice('Requirement', ['Optional', 'Required']),
+      choice('Requirement', ['Not marked', 'Required', 'Optional']),
     ],
     ([layout, kind, required]) => (
-      <Field layout={unless('Stacked', layout)}>
-        <label htmlFor="credit-field">Photo credit{required === 'Required' ? ' *' : ''}</label>
-        <Input
-          id="credit-field"
-          name="credit"
-          placeholder="Photographer’s name"
-          required={required === 'Required'}
-          aria-invalid={kind === 'Error' || undefined}
-          aria-describedby={kind === 'None' ? undefined : 'credit-message'}
-        />
-        {kind !== 'None' && (
-          <small id="credit-message" data-part={kind === 'Hint' ? 'hint' : 'error'}>
-            {kind === 'Hint' ? 'Shown below the photograph.' : 'Add the photographer’s name.'}
-          </small>
-        )}
-      </Field>
+      <FormField
+        id="credit-field"
+        label="Photo credit"
+        layout={unless('Stacked', layout)}
+        hint={kind === 'Hint' ? 'Shown below the photograph.' : undefined}
+        error={kind === 'Error' ? 'Add the photographer’s name.' : undefined}
+        required={required === 'Required' || undefined}
+        optional={required === 'Optional' || undefined}
+      >
+        <Input name="credit" placeholder="Photographer’s name" />
+      </FormField>
     ),
   ),
   textarea: defineLab(
@@ -497,18 +511,16 @@ export const primitiveLabs = {
       choice('Resize', ['Vertical', 'Fixed']),
     ],
     ([height, state, resize]) => (
-      <Field>
-        <label htmlFor="fieldnotes">Field notes</label>
+      <FormField id="fieldnotes" label="Field notes">
         <Textarea
-          id="fieldnotes"
           name="notes"
           rows={height === 'Tall' ? 7 : height === 'Medium' ? 4 : 2}
           resize={unless('Vertical', resize)}
           readOnly={state === 'Read only'}
           disabled={state === 'Disabled'}
-          defaultValue="The afternoon ferry brought the first visitors to the harbour."
+          defaultValue="The afternoon ferry brought the first visitors to the harbor."
         />
-      </Field>
+      </FormField>
     ),
   ),
   toast: defineLab(
@@ -537,7 +549,7 @@ export const primitiveLabs = {
       choice('Caption', ['Visible', 'Hidden']),
     ],
     ([density, style, caption]) => (
-      <div data-ui="table-scroll">
+      <TableScroll>
         <Table
           aria-label="Print inventory"
           density={unless('Comfortable', density)}
@@ -562,12 +574,12 @@ export const primitiveLabs = {
               <td data-numeric="">185</td>
             </tr>
             <tr>
-              <th scope="row">Harbour</th>
+              <th scope="row">Harbor</th>
               <td data-numeric="">310</td>
             </tr>
           </tbody>
         </Table>
-      </div>
+      </TableScroll>
     ),
   ),
   separator: defineLab(
@@ -576,7 +588,7 @@ export const primitiveLabs = {
       dir === 'Vertical' ? (
         <Cluster>
           <span>Edition</span>
-          <Separator aria-orientation="vertical" stroke={unless('Solid', stroke)} />
+          <Separator orientation="vertical" stroke={unless('Solid', stroke)} />
           <span>Volume 04</span>
         </Cluster>
       ) : (

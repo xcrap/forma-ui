@@ -1,7 +1,6 @@
+import { fold } from '../fold.js';
 import { bindFlyout, partId } from './flyout.js';
-import { updateInput } from './shared.js';
-
-const fold = (text) => text.normalize('NFD').replace(/\p{M}/gu, '').toLocaleLowerCase();
+import { followPointer, updateInput } from './shared.js';
 
 export function enhanceAutocomplete(root) {
   const input = root.querySelector('input[list]');
@@ -39,6 +38,7 @@ export function enhanceAutocomplete(root) {
   });
 
   function highlight(index) {
+    if (index === active) return;
     active = index;
     Array.from(panel.children).forEach((row, i) =>
       row.setAttribute('aria-selected', String(i === index)),
@@ -118,10 +118,15 @@ export function enhanceAutocomplete(root) {
     },
     options,
   );
+  followPointer(panel, highlight, options);
+  // Enter should not pick a row that the pointer has already left.
+  panel.addEventListener('pointerleave', () => highlight(-1), options);
   panel.addEventListener('pointerdown', (e) => e.preventDefault(), options);
   panel.addEventListener(
     'click',
     (e) => {
+      // Inside a label, a click would also click the input and open the list again.
+      e.preventDefault();
       const row = e.target.closest('[role="option"]');
       if (row) choose(Number(row.dataset.index));
     },

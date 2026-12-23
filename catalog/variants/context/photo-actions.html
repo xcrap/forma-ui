@@ -1,7 +1,7 @@
 <div data-ui="context">
-  <figure data-part="photo-proof" data-tone="colour">
-    <img src="/examples/html/art/harbour.webp" width="280" height="155" alt="Harbour on Faial" />
-    <figcaption><span role="status">Faial · Colour</span></figcaption>
+  <figure data-part="photo-proof" data-tone="color">
+    <img src="/examples/html/art/harbour.webp" width="280" height="155" alt="Harbor on Faial" />
+    <figcaption><span role="status">Faial · Color</span></figcaption>
   </figure>
   <button
     data-context-trigger=""
@@ -21,12 +21,8 @@
     popover="manual"
     data-part="surface"
   >
-    <button type="button" role="menuitem" tabindex="-1" data-value="colour">
-      Use colour proof
-    </button>
-    <button type="button" role="menuitem" tabindex="-1" data-value="mono">
-      Use monochrome proof
-    </button>
+    <button type="button" role="menuitem" data-value="color">Use color proof</button>
+    <button type="button" role="menuitem" data-value="mono">Use monochrome proof</button>
   </div>
 </div>
 <script type="module">
@@ -35,6 +31,6 @@
   photo.addEventListener('ui:context-select', (event) => {
     figure.dataset.tone = event.detail.value;
     figure.querySelector('[role="status"]').textContent =
-      'Faial · ' + (event.detail.value === 'mono' ? 'Monochrome' : 'Colour');
+      'Faial · ' + (event.detail.value === 'mono' ? 'Monochrome' : 'Color');
   });
 </script>

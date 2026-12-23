@@ -1,8 +1,8 @@
-import { Badge, Table } from '@forma-ui/react';
+import { Badge, Table, TableScroll } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <div data-ui="table-scroll">
+    <TableScroll>
       <Table>
         <caption>Editorial queue</caption>
         <thead>
@@ -40,6 +40,6 @@ export default function Example() {
           </tr>
         </tbody>
       </Table>
-    </div>
+    </TableScroll>
   );
 }

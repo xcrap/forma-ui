@@ -5,7 +5,7 @@ export default function Example() {
     <FilePicker
       name="assets"
       label="Attach files"
-      hint="Choose a photograph."
+      hint="Choose one or more photographs."
       accept="image/*"
       multiple
     />

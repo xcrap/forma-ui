@@ -1,0 +1,85 @@
+<div
+  id="story-notes"
+  style="--ui-resizable-height: 15rem"
+  data-variant="framed"
+  data-ui="resizable"
+>
+  <div data-part="panel" id="story-notes-panel-story" data-min="40">
+    <div style="gap: 0.75rem; padding: 0.75rem 1rem 1rem" data-ui="stack">
+      <div data-ui="cluster" data-align="between">
+        <strong>Working the black sand</strong>
+        <button
+          aria-expanded="true"
+          aria-controls="story-notes-panel-notes"
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="secondary"
+        >
+          Notes
+        </button>
+      </div>
+      <p data-ui="text" data-size="sm">
+        On Pico the vines grow in cracks in the lava. Low walls of black stone keep the salt wind
+        out and give back at night the heat they took in by day.
+      </p>
+      <p data-ui="text" data-size="sm">
+        The harvest starts in the last days of August, before the sun reaches the harbor wall. By
+        nine the stone is already too warm to sit on.
+      </p>
+    </div>
+  </div>
+  <div
+    data-part="handle"
+    role="separator"
+    aria-label="Story"
+    aria-controls="story-notes-panel-story"
+    aria-orientation="vertical"
+  >
+    <span data-part="grip"></span>
+  </div>
+  <div
+    data-part="panel"
+    id="story-notes-panel-notes"
+    data-min="24"
+    data-collapsible=""
+    style="--ui-panel-size: 34"
+  >
+    <div style="gap: 1.25rem; padding: 1rem" data-ui="stack">
+      <div style="gap: 0.375rem" data-ui="stack">
+        <span data-ui="profile">
+          <span data-part="avatar" aria-hidden="true">
+            <span data-ui="avatar" data-size="sm">LM</span>
+          </span>
+          <span data-part="identity">
+            <strong>Leonor Melo</strong>
+            <small>08:50</small>
+          </span>
+        </span>
+        <p data-ui="text" data-size="sm">Ask Rui for a wider crop, with the wall at both edges.</p>
+      </div>
+      <div style="gap: 0.375rem" data-ui="stack">
+        <span data-ui="profile">
+          <span data-part="avatar" aria-hidden="true">
+            <span data-ui="avatar" data-size="sm">RM</span>
+          </span>
+          <span data-part="identity">
+            <strong>Rui Melo</strong>
+            <small>09:12</small>
+          </span>
+        </span>
+        <p data-ui="text" data-size="sm">Sent. The second frame has more sky.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  const group = document.getElementById('story-notes');
+  const button = group.querySelector('button');
+  const notes = document.getElementById(button.getAttribute('aria-controls'));
+  button.addEventListener('click', () => notes.toggleAttribute('data-collapsed'));
+  group.addEventListener('ui:resize', () => {
+    button.setAttribute('aria-expanded', String(!notes.hasAttribute('data-collapsed')));
+  });
+</script>

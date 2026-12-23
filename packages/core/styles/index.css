@@ -8,10 +8,11 @@
 @import './composition.css';
 @import './rich.css';
 @import './essentials.css';
+@import './affordances.css';
+@import './variants.css';
+@import './select-menu.css';
+/* From here on each file stands alone. To load only some of them, start from base.css. */
 @import './workspace.css';
 @import './inputs.css';
 @import './insights.css';
 @import './surfaces.css';
-@import './affordances.css';
-@import './variants.css';
-@import './select-menu.css';

@@ -1,2 +1,5 @@
-// Export one list per component: export const nameBehaviors = [[selector, mount]];
-export {};
+import { enhanceHeatmap } from './heatmap.js';
+import { enhanceMeterRing } from './meter.js';
+
+export const heatmapBehaviors = [['[data-ui="heatmap"]', enhanceHeatmap]];
+export const meterBehaviors = [['[data-ui="meter"][data-variant="ring"]', enhanceMeterRing]];

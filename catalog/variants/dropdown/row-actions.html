@@ -1,0 +1,208 @@
+<div data-ui="table-scroll">
+  <table data-ui="table">
+    <caption>Editorial queue</caption>
+    <thead>
+      <tr>
+        <th scope="col">Story</th>
+        <th scope="col">Status</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Working the black sand</th>
+        <td>Published</td>
+        <td>
+          <div id="black-sand" data-ui="dropdown">
+            <button
+              aria-label="Actions for Working the black sand"
+              data-indicator="none"
+              id="black-sand-panel-trigger"
+              popovertarget="black-sand-panel"
+              aria-haspopup="menu"
+              type="button"
+              data-icon-only=""
+              data-ui="button"
+              data-size="sm"
+              data-variant="ghost"
+            >
+              <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+            </button>
+            <div
+              id="black-sand-panel"
+              popover="auto"
+              data-part="panel"
+              role="menu"
+              aria-labelledby="black-sand-panel-trigger"
+            >
+              <a href="/#/editor" role="menuitem" data-value="open">
+                <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+                Open the editor
+              </a>
+              <div role="separator"></div>
+              <div role="group" aria-labelledby="black-sand-panel-group-1">
+                <span data-part="label" id="black-sand-panel-group-1">Status</span>
+                <button type="button" role="menuitemradio" aria-checked="false" data-value="Draft">
+                  Draft
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-value="In review"
+                >
+                  In review
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="true"
+                  data-value="Published"
+                >
+                  Published
+                </button>
+              </div>
+              <div role="separator"></div>
+              <button type="button" role="menuitem" data-value="remove" data-tone="danger">
+                <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+                Remove from queue
+              </button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">Tide tables</th>
+        <td>In review</td>
+        <td>
+          <div id="tide-tables" data-ui="dropdown">
+            <button
+              aria-label="Actions for Tide tables"
+              data-indicator="none"
+              id="tide-tables-panel-trigger"
+              popovertarget="tide-tables-panel"
+              aria-haspopup="menu"
+              type="button"
+              data-icon-only=""
+              data-ui="button"
+              data-size="sm"
+              data-variant="ghost"
+            >
+              <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+            </button>
+            <div
+              id="tide-tables-panel"
+              popover="auto"
+              data-part="panel"
+              role="menu"
+              aria-labelledby="tide-tables-panel-trigger"
+            >
+              <a href="/#/editor" role="menuitem" data-value="open">
+                <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+                Open the editor
+              </a>
+              <div role="separator"></div>
+              <div role="group" aria-labelledby="tide-tables-panel-group-1">
+                <span data-part="label" id="tide-tables-panel-group-1">Status</span>
+                <button type="button" role="menuitemradio" aria-checked="false" data-value="Draft">
+                  Draft
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="true"
+                  data-value="In review"
+                >
+                  In review
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-value="Published"
+                >
+                  Published
+                </button>
+              </div>
+              <div role="separator"></div>
+              <button type="button" role="menuitem" data-value="remove" data-tone="danger">
+                <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+                Remove from queue
+              </button>
+            </div>
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">A walking map</th>
+        <td>Draft</td>
+        <td>
+          <div id="walking-map" data-ui="dropdown">
+            <button
+              aria-label="Actions for A walking map"
+              data-indicator="none"
+              id="walking-map-panel-trigger"
+              popovertarget="walking-map-panel"
+              aria-haspopup="menu"
+              type="button"
+              data-icon-only=""
+              data-ui="button"
+              data-size="sm"
+              data-variant="ghost"
+            >
+              <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+            </button>
+            <div
+              id="walking-map-panel"
+              popover="auto"
+              data-part="panel"
+              role="menu"
+              aria-labelledby="walking-map-panel-trigger"
+            >
+              <a href="/#/editor" role="menuitem" data-value="open">
+                <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+                Open the editor
+              </a>
+              <div role="separator"></div>
+              <div role="group" aria-labelledby="walking-map-panel-group-1">
+                <span data-part="label" id="walking-map-panel-group-1">Status</span>
+                <button type="button" role="menuitemradio" aria-checked="true" data-value="Draft">
+                  Draft
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-value="In review"
+                >
+                  In review
+                </button>
+                <button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-value="Published"
+                >
+                  Published
+                </button>
+              </div>
+              <div role="separator"></div>
+              <button type="button" role="menuitem" data-value="remove" data-tone="danger">
+                <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+                Remove from queue
+              </button>
+            </div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+<script type="module">
+  document.querySelector('table').addEventListener('ui:dropdown-select', (event) => {
+    const action = event.detail.value;
+    const row = event.target.closest('tr');
+    if (action === 'remove') row.remove();
+    else if (action !== 'open') row.cells[1].textContent = action;
+  });
+</script>

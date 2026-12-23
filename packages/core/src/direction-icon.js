@@ -1,4 +1,4 @@
-/** Upgrade a labelled glyph-only navigation button; keep custom labels and icons intact. */
+/** Upgrade a labeled glyph-only navigation button; keep custom labels and icons intact. */
 export function applyDirectionIcon(button, direction) {
   if (!button || !button.hasAttribute('aria-label') || button.childElementCount) return;
   const text = button.textContent.trim();

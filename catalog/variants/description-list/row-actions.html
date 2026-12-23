@@ -1,0 +1,58 @@
+<dl data-ui="description-list" data-dividers="">
+  <div>
+    <dt>Preview link</dt>
+    <dd><code>https://preview.edition.example/tide-tables</code></dd>
+    <dd data-part="action">
+      <button data-ui="button" data-copy="" type="button" data-size="sm" data-variant="ghost">
+        Copy
+      </button>
+    </dd>
+  </div>
+  <div>
+    <dt>Release</dt>
+    <dd>Friday 12 December, 07:00</dd>
+    <dd data-part="action">
+      <button
+        data-ui="button"
+        aria-label="Change release"
+        type="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        Change
+      </button>
+    </dd>
+  </div>
+  <div>
+    <dt>Access</dt>
+    <dd>
+      Subscribers
+      <span data-ui="badge">Print and digital</span>
+    </dd>
+    <dd data-part="action">
+      <button
+        data-ui="button"
+        aria-label="Change access"
+        type="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
+        Change
+      </button>
+    </dd>
+  </div>
+</dl>
+<script type="module">
+  for (const button of document.querySelectorAll('[data-ui="description-list"] [data-copy]')) {
+    const link = button.closest('div').querySelector('code');
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(link.textContent);
+        button.textContent = 'Copied';
+      } catch {
+        // Without permission to copy, leave the link selected for the keyboard.
+        getSelection().selectAllChildren(link);
+      }
+    });
+  }
+</script>

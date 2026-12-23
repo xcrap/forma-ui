@@ -1,6 +1,6 @@
 import { enhanceCalendar } from './calendar.js';
 import { bindFlyout, partId } from './flyout.js';
-import { glyph } from './shared.js';
+import { formScope, glyph } from './shared.js';
 
 export function enhanceDatePicker(root) {
   const inputs = root.querySelectorAll('input[type="date"]');
@@ -47,10 +47,10 @@ export function enhanceDatePicker(root) {
       if (complete) flyout.close('pick');
     },
   });
-  const controller = new AbortController();
   function sync() {
     trigger.disabled = start.matches(':disabled') || start.readOnly;
   }
+  const scope = formScope(root, start, sync);
   trigger.addEventListener(
     'click',
     () => {
@@ -60,12 +60,11 @@ export function enhanceDatePicker(root) {
         month.querySelector('button[tabindex="0"]')?.focus({ preventScroll: true });
       }
     },
-    { signal: controller.signal },
+    scope.options,
   );
   sync();
-  root.addEventListener('ui:refresh', sync, { signal: controller.signal });
   return () => {
-    controller.abort();
+    scope.dispose();
     flyout.close();
     stop();
     trigger.remove();

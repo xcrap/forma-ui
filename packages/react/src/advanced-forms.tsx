@@ -3,6 +3,7 @@
 import {
   useEffect,
   useId,
+  useImperativeHandle,
   useRef,
   type ComponentProps,
   type CSSProperties,
@@ -23,7 +24,10 @@ import {
 } from '@forma-ui/core/behaviors';
 import { useBehavior } from './use-behavior.js';
 
-type InputFieldProps = Omit<ComponentProps<'input'>, 'children' | 'type'> & { label: ReactNode };
+type InputFieldProps = Omit<ComponentProps<'input'>, 'children' | 'type'> & {
+  /** Leave it out only inside a FormField, which brings its own label. */
+  label?: ReactNode;
+};
 
 export type AutocompleteSuggestion = string | { value: string; label: string };
 export type AutocompleteProps = InputFieldProps & {
@@ -47,7 +51,7 @@ export function Autocomplete({
   });
   return (
     <div data-ui="autocomplete" data-min-query={minQueryLength} ref={root}>
-      <label htmlFor={control}>{label}</label>
+      {label != null && <label htmlFor={control}>{label}</label>}
       <input {...props} type="text" data-ui="input" id={control} list={list} />
       <datalist id={list}>
         {suggestions.map((item) =>
@@ -99,7 +103,7 @@ function TemporalField({
     <div ref={root} data-ui={kind} data-week-start={weekStartsOn}>
       <div data-part="fields">
         <div>
-          <label htmlFor={control}>{label}</label>
+          {label != null && <label htmlFor={control}>{label}</label>}
           <input {...props} data-ui="input" id={control} type={type} />
         </div>
         {end && (
@@ -181,7 +185,7 @@ export function ColorPicker({
   });
   return (
     <div ref={root} data-ui="color-picker" data-mixer={mixer}>
-      <label htmlFor={control}>{label}</label>
+      {label != null && <label htmlFor={control}>{label}</label>}
       <div data-part="color-fields">
         <input {...props} id={control} type="color" />
         <input
@@ -243,7 +247,7 @@ export function OtpInput({
   });
   return (
     <div data-ui="otp-input" data-appearance={appearance} ref={root}>
-      <label htmlFor={control}>{label}</label>
+      {label != null && <label htmlFor={control}>{label}</label>}
       <div data-part="code">
         <input
           inputMode={format === 'numeric' ? 'numeric' : 'text'}
@@ -289,7 +293,7 @@ export function PhoneInput({
   const root = useBehavior<HTMLDivElement>(phoneInputBehaviors, { refresh: true });
   return (
     <div ref={root} data-ui="phone-input" data-layout={layout}>
-      <label htmlFor={control}>{label}</label>
+      {label != null && <label htmlFor={control}>{label}</label>}
       <div data-part="phone-fields">
         <select
           data-ui="select"
@@ -329,9 +333,10 @@ export interface PillboxOption {
 }
 export type PillboxProps = Omit<
   ComponentProps<'fieldset'>,
-  'children' | 'defaultValue' | 'onChange' | 'ref'
+  'children' | 'defaultValue' | 'onChange'
 > & {
-  label: ReactNode;
+  /** Leave it out only inside a FormField, which brings its own label. */
+  label?: ReactNode;
   options: readonly PillboxOption[];
   summary?: string;
   searchLabel?: string;
@@ -356,12 +361,14 @@ export function Pillbox({
   emptyLabel,
   appearance,
   form,
+  ref,
   ...props
 }: PillboxProps) {
   const root = useBehavior<HTMLFieldSetElement>(pillboxBehaviors, {
     structure: options.length > 0,
     refresh: true,
   });
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <fieldset
       {...props}
@@ -373,7 +380,7 @@ export function Pillbox({
       data-search-label={searchLabel}
       data-empty-label={emptyLabel}
     >
-      <legend>{label}</legend>
+      {label != null && <legend>{label}</legend>}
       <div data-part="pills" />
       <details>
         <summary>{summary}</summary>
@@ -436,7 +443,7 @@ export function FileUpload({
       data-layout={layout}
       data-preview-images={previewImages ? '' : undefined}
     >
-      <label htmlFor={control}>{label}</label>
+      {label != null && <label htmlFor={control}>{label}</label>}
       <div data-part="dropzone">
         <span data-part="upload-icon" aria-hidden="true">
           <span data-ui="icon" data-icon="upload" />

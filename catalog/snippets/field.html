@@ -1,11 +1,11 @@
 <div data-ui="field">
-  <div data-ui="cluster" data-align="between">
-    <label for="field-example">Photo credit</label>
-    <span data-ui="badge">Required</span>
-  </div>
+  <label for="field-example">
+    Photo credit
+    <span data-part="required" aria-hidden="true">*</span>
+  </label>
   <input
     id="field-example"
-    required=""
+    required
     aria-describedby="field-example-hint"
     data-ui="input"
     name="credit"

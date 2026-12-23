@@ -1,20 +1,9 @@
-import { useId } from 'react';
-import { Field, Select } from '@forma-ui/react';
+import { FormField, Select } from '@forma-ui/react';
 
 export default function Example() {
-  const selectId = useId();
-  const errorId = useId();
   return (
-    <Field>
-      <label htmlFor={selectId}>Publication section</label>
-      <Select
-        id={selectId}
-        name="section"
-        defaultValue=""
-        required
-        aria-describedby={errorId}
-        aria-invalid
-      >
+    <FormField label="Publication section" error="Choose a section to continue." required>
+      <Select name="section" defaultValue="">
         <option value="" disabled>
           Choose a section…
         </option>
@@ -24,9 +13,6 @@ export default function Example() {
           <option value="Culture">Culture</option>
         </optgroup>
       </Select>
-      <small id={errorId} data-part="error">
-        Choose a section to continue.
-      </small>
-    </Field>
+    </FormField>
   );
 }

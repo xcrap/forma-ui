@@ -10,7 +10,7 @@ import {
   watchTheme,
   type ThemeSettings,
 } from '@forma-ui/core/theme';
-import { ThemeControls } from './ThemeControls';
+import { AppearancePicker, ThemeControls } from './ThemeControls';
 
 // React's types do not know the attribute yet.
 const lightDismiss = { closedby: 'any' } as object;
@@ -95,6 +95,7 @@ export function ThemeEditor() {
           </form>
         </div>
         <div className="theme-body">
+          <AppearancePicker />
           <ThemeControls theme={theme} update={update} />
           <details
             className="theme-source"
