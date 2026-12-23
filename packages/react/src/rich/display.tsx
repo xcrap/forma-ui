@@ -1,7 +1,8 @@
 'use client';
+import { carouselBehaviors, chartBehaviors } from '@forma-ui/core/behaviors';
 import { type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { Button } from '../primitives.js';
-import { useBehavior } from './hooks.js';
+import { useBehavior } from '../use-behavior.js';
 
 export interface CarouselSlide {
   id: string;
@@ -15,7 +16,7 @@ export type CarouselProps = Omit<ComponentPropsWithoutRef<'section'>, 'children'
   layout?: 'single' | 'peek';
 };
 export function Carousel({ slides, label, indicators, layout, ...props }: CarouselProps) {
-  const root = useBehavior<HTMLElement>();
+  const root = useBehavior<HTMLElement>(carouselBehaviors);
   return (
     <section
       {...props}
@@ -107,7 +108,7 @@ export function Chart({
   density,
   ...props
 }: ChartProps) {
-  const root = useBehavior<HTMLElement>();
+  const root = useBehavior<HTMLElement>(chartBehaviors);
   return (
     <figure
       ref={root}

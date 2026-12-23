@@ -1,7 +1,8 @@
 'use client';
+import { composerBehaviors, editorBehaviors } from '@forma-ui/core/behaviors';
 import { useId, useState, type ComponentPropsWithoutRef, type ReactNode } from 'react';
 import { Button } from '../primitives.js';
-import { useBehavior } from './hooks.js';
+import { useBehavior } from '../use-behavior.js';
 
 export type ComposerProps = Omit<ComponentPropsWithoutRef<'form'>, 'children'> & {
   label: string;
@@ -61,10 +62,13 @@ export function Composer({
   ...props
 }: ComposerProps) {
   const id = useId();
-  const ref = useBehavior<HTMLFormElement>('ui:compose', (event) => {
-    if (!onSend) return;
-    event.preventDefault();
-    onSend(event.detail.text, event.detail.formData, event.target as HTMLFormElement);
+  const ref = useBehavior<HTMLFormElement>(composerBehaviors, {
+    event: 'ui:compose',
+    onEvent(event) {
+      if (!onSend) return;
+      event.preventDefault();
+      onSend(event.detail.text, event.detail.formData, event.target as HTMLFormElement);
+    },
   });
   return (
     <form
@@ -192,9 +196,10 @@ export function Editor({
   ...props
 }: EditorProps) {
   const [initial] = useState(() => ({ text: defaultText, html: defaultHTML }));
-  const root = useBehavior<HTMLDivElement>('ui:editor-change', (e) =>
-    onContentChange?.(e.detail.html),
-  );
+  const root = useBehavior<HTMLDivElement>(editorBehaviors, {
+    event: 'ui:editor-change',
+    onEvent: (event) => onContentChange?.(event.detail.html),
+  });
   return (
     <div ref={root} {...props} data-ui="editor" data-markdown={markdown || undefined}>
       <div role="group" aria-label="Text formatting" data-part="toolbar">

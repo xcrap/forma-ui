@@ -1,6 +1,7 @@
 'use client';
+import { kanbanBehaviors } from '@forma-ui/core/behaviors';
 import { useRef, useState, type ReactNode } from 'react';
-import { useBehavior } from './hooks.js';
+import { useBehavior } from '../use-behavior.js';
 
 export interface KanbanCard {
   id: string;
@@ -38,28 +39,32 @@ export function Kanban({
   const [local, setLocal] = useState(defaultCards);
   const current = cards ?? local;
   const board = useRef<HTMLDivElement>(null);
-  const root = useBehavior<HTMLDivElement>('ui:kanban-move', (event) => {
-    event.preventDefault();
-    const { card: id, to, before } = event.detail;
-    const moving = current.find((card) => card.id === id);
-    if (!moving) return;
-    const result = current.filter((card) => card.id !== id);
-    const index = before == null ? -1 : result.findIndex((card) => card.id === before);
-    result.splice(index < 0 ? result.length : index, 0, { ...moving, lane: to });
-    const focus = board.current?.ownerDocument.activeElement;
-    const direction =
-      focus instanceof HTMLElement && focus.closest('[data-card]')?.getAttribute('data-card') === id
-        ? focus.dataset.move
-        : undefined;
-    if (!cards) setLocal(result);
-    onCardsChange?.(result);
-    if (direction)
-      requestAnimationFrame(() => {
-        const moved = Array.from(
-          board.current?.querySelectorAll<HTMLElement>('[data-card]') || [],
-        ).find((el) => el.dataset.card === id);
-        moved?.querySelector<HTMLButtonElement>('[data-move="' + direction + '"]')?.focus();
-      });
+  const root = useBehavior<HTMLDivElement>(kanbanBehaviors, {
+    event: 'ui:kanban-move',
+    onEvent(event) {
+      event.preventDefault();
+      const { card: id, to, before } = event.detail;
+      const moving = current.find((card) => card.id === id);
+      if (!moving) return;
+      const result = current.filter((card) => card.id !== id);
+      const index = before == null ? -1 : result.findIndex((card) => card.id === before);
+      result.splice(index < 0 ? result.length : index, 0, { ...moving, lane: to });
+      const focus = board.current?.ownerDocument.activeElement;
+      const direction =
+        focus instanceof HTMLElement &&
+        focus.closest('[data-card]')?.getAttribute('data-card') === id
+          ? focus.dataset.move
+          : undefined;
+      if (!cards) setLocal(result);
+      onCardsChange?.(result);
+      if (direction)
+        requestAnimationFrame(() => {
+          const moved = Array.from(
+            board.current?.querySelectorAll<HTMLElement>('[data-card]') || [],
+          ).find((el) => el.dataset.card === id);
+          moved?.querySelector<HTMLButtonElement>('[data-move="' + direction + '"]')?.focus();
+        });
+    },
   });
   return (
     <div ref={root} role="region" aria-label={label} data-ui="kanban">

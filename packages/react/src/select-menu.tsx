@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useId, useRef, type ComponentPropsWithoutRef, type ReactNode } from 'react';
-import { enhance } from '@forma-ui/core';
+import { useId, type ComponentPropsWithoutRef, type ReactNode } from 'react';
+import { selectMenuBehaviors } from '@forma-ui/core/behaviors';
 import type { IconName } from './essentials/icon-names.js';
+import { useBehavior } from './use-behavior.js';
 
 export interface SelectMenuOption {
   value: string;
@@ -27,13 +28,7 @@ export function SelectMenu({
 }: SelectMenuProps) {
   const uid = useId();
   const controlId = id || uid;
-  const root = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (root.current) return enhance(root.current);
-  }, []);
-  useEffect(() => {
-    root.current?.dispatchEvent(new Event('ui:refresh'));
-  });
+  const root = useBehavior<HTMLDivElement>(selectMenuBehaviors, { refresh: true });
   return (
     <div
       data-ui="select-menu"

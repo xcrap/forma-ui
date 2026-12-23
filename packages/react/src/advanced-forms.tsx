@@ -8,21 +8,22 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { enhance } from '@forma-ui/core';
+import {
+  autocompleteBehaviors,
+  calendarBehaviors,
+  colorPickerBehaviors,
+  datePickerBehaviors,
+  datetimePickerBehaviors,
+  fileUploadBehaviors,
+  otpInputBehaviors,
+  phoneInputBehaviors,
+  pillboxBehaviors,
+  timePickerBehaviors,
+  type BehaviorList,
+} from '@forma-ui/core/behaviors';
+import { useBehavior } from './use-behavior.js';
 
 type InputFieldProps = Omit<ComponentProps<'input'>, 'children' | 'type'> & { label: ReactNode };
-
-function useFormWidget<T extends HTMLElement>(structure?: string | boolean) {
-  const ref = useRef<T>(null);
-  useEffect(() => {
-    if (ref.current) return enhance(ref.current);
-  }, [structure]);
-  // Derived views also follow controlled value changes delivered through props.
-  useEffect(() => {
-    ref.current?.dispatchEvent(new Event('ui:refresh'));
-  });
-  return ref;
-}
 
 export type AutocompleteSuggestion = string | { value: string; label: string };
 export type AutocompleteProps = InputFieldProps & {
@@ -40,7 +41,10 @@ export function Autocomplete({
   const generated = useId();
   const control = id ?? generated;
   const list = control + '-suggestions';
-  const root = useFormWidget<HTMLDivElement>(list);
+  const root = useBehavior<HTMLDivElement>(autocompleteBehaviors, {
+    structure: list,
+    refresh: true,
+  });
   return (
     <div data-ui="autocomplete" data-min-query={minQueryLength} ref={root}>
       <label htmlFor={control}>{label}</label>
@@ -73,14 +77,18 @@ type TemporalKind = 'calendar' | 'date-picker' | 'datetime-picker' | 'time-picke
 
 function TemporalField({
   kind,
+  behaviors,
   presets,
   weekStartsOn,
   label,
   id,
   end,
   ...props
-}: CalendarProps & { kind: TemporalKind }) {
-  const root = useFormWidget<HTMLDivElement>([Boolean(end), weekStartsOn].join(':'));
+}: CalendarProps & { kind: TemporalKind; behaviors: BehaviorList }) {
+  const root = useBehavior<HTMLDivElement>(behaviors, {
+    structure: [Boolean(end), weekStartsOn].join(':'),
+    refresh: true,
+  });
   const generated = useId();
   const control = id ?? generated;
   const endId = end?.id ?? control + '-end';
@@ -133,16 +141,16 @@ function TemporalField({
 }
 
 export function Calendar(props: CalendarProps) {
-  return <TemporalField {...props} kind="calendar" />;
+  return <TemporalField {...props} kind="calendar" behaviors={calendarBehaviors} />;
 }
 export function DatePicker(props: CalendarProps) {
-  return <TemporalField {...props} kind="date-picker" />;
+  return <TemporalField {...props} kind="date-picker" behaviors={datePickerBehaviors} />;
 }
 export function DatetimePicker(props: TemporalFieldProps) {
-  return <TemporalField {...props} kind="datetime-picker" />;
+  return <TemporalField {...props} kind="datetime-picker" behaviors={datetimePickerBehaviors} />;
 }
 export function TimePicker(props: TemporalFieldProps) {
-  return <TemporalField {...props} kind="time-picker" />;
+  return <TemporalField {...props} kind="time-picker" behaviors={timePickerBehaviors} />;
 }
 
 export interface ColorSwatch {
@@ -167,7 +175,10 @@ export function ColorPicker({
 }: ColorPickerProps) {
   const generated = useId();
   const control = id ?? generated;
-  const root = useFormWidget<HTMLDivElement>(mixer);
+  const root = useBehavior<HTMLDivElement>(colorPickerBehaviors, {
+    structure: mixer,
+    refresh: true,
+  });
   return (
     <div ref={root} data-ui="color-picker" data-mixer={mixer}>
       <label htmlFor={control}>{label}</label>
@@ -226,7 +237,10 @@ export function OtpInput({
 }: OtpInputProps) {
   const generated = useId();
   const control = id ?? generated;
-  const root = useFormWidget<HTMLDivElement>(String(length));
+  const root = useBehavior<HTMLDivElement>(otpInputBehaviors, {
+    structure: String(length),
+    refresh: true,
+  });
   return (
     <div data-ui="otp-input" data-appearance={appearance} ref={root}>
       <label htmlFor={control}>{label}</label>
@@ -272,7 +286,7 @@ export function PhoneInput({
 }: PhoneInputProps) {
   const generated = useId();
   const control = id ?? generated;
-  const root = useFormWidget<HTMLDivElement>();
+  const root = useBehavior<HTMLDivElement>(phoneInputBehaviors, { refresh: true });
   return (
     <div ref={root} data-ui="phone-input" data-layout={layout}>
       <label htmlFor={control}>{label}</label>
@@ -344,7 +358,10 @@ export function Pillbox({
   form,
   ...props
 }: PillboxProps) {
-  const root = useFormWidget<HTMLFieldSetElement>(options.length > 0);
+  const root = useBehavior<HTMLFieldSetElement>(pillboxBehaviors, {
+    structure: options.length > 0,
+    refresh: true,
+  });
   return (
     <fieldset
       {...props}
@@ -408,7 +425,7 @@ export function FileUpload({
   'aria-describedby': describedBy,
   ...props
 }: FileUploadProps) {
-  const root = useFormWidget<HTMLDivElement>();
+  const root = useBehavior<HTMLDivElement>(fileUploadBehaviors, { refresh: true });
   const generated = useId();
   const control = id ?? generated;
   const hintId = hint ? control + '-hint' : undefined;

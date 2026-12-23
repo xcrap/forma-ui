@@ -7,16 +7,14 @@ import {
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from 'react';
-import { enhance } from '@forma-ui/core';
+import {
+  navbarBehaviors,
+  paginationBehaviors,
+  sliderBehaviors,
+  toggleBehaviors,
+} from '@forma-ui/core/behaviors';
 import type { ComponentSize } from '../primitives.js';
-
-function useEnhancement<T extends HTMLElement>() {
-  const root = useRef<T>(null);
-  useEffect(() => {
-    if (root.current) return enhance(root.current);
-  }, []);
-  return root;
-}
+import { useBehavior } from '../use-behavior.js';
 
 export function Navbar({
   brand,
@@ -25,7 +23,7 @@ export function Navbar({
   children,
   ...props
 }: ComponentPropsWithoutRef<'nav'> & { brand?: ReactNode; label: string; menuLabel?: string }) {
-  const root = useEnhancement<HTMLElement>();
+  const root = useBehavior<HTMLElement>(navbarBehaviors);
   const id = useId();
   return (
     <nav {...props} data-ui="navbar" aria-label={label} ref={root}>
@@ -56,7 +54,7 @@ export function Pagination({
   targetId?: string;
   label?: string;
 }) {
-  const root = useEnhancement<HTMLElement>();
+  const root = useBehavior<HTMLElement>(paginationBehaviors);
   useEffect(() => {
     root.current?.dispatchEvent(new CustomEvent('ui:refresh', { detail: { page: current } }));
   }, [current, targetId, root]);
@@ -109,7 +107,7 @@ export function Slider({
   label: ReactNode;
   unit?: string;
 }) {
-  const root = useEnhancement<HTMLDivElement>();
+  const root = useBehavior<HTMLDivElement>(sliderBehaviors);
   const generated = useId();
   const inputId = id ?? generated;
   useEffect(() => {
@@ -140,7 +138,7 @@ export function Toggle({
   onPressedChange?: (pressed: boolean) => void;
   size?: ComponentSize;
 }) {
-  const root = useEnhancement<HTMLButtonElement>();
+  const root = useBehavior<HTMLButtonElement>(toggleBehaviors);
   useEffect(() => {
     const button = root.current;
     const changed = (event: Event) =>

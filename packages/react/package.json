@@ -32,6 +32,22 @@
       "types": "./dist/rich.d.ts",
       "default": "./dist/rich.js"
     },
+    "./workspace": {
+      "types": "./dist/workspace.d.ts",
+      "default": "./dist/workspace.js"
+    },
+    "./inputs": {
+      "types": "./dist/inputs.d.ts",
+      "default": "./dist/inputs.js"
+    },
+    "./insights": {
+      "types": "./dist/insights.d.ts",
+      "default": "./dist/insights.js"
+    },
+    "./surfaces": {
+      "types": "./dist/surfaces.d.ts",
+      "default": "./dist/surfaces.js"
+    },
     "./composition": {
       "types": "./dist/composition.d.ts",
       "default": "./dist/composition.js"

@@ -54,6 +54,10 @@ import {
   Toggle,
 } from '@forma-ui/react';
 import type { EntryId } from '../registry';
+import { workspaceThumbs } from './thumbs/workspace';
+import { inputsThumbs } from './thumbs/inputs';
+import { insightsThumbs } from './thumbs/insights';
+import { surfacesThumbs } from './thumbs/surfaces';
 
 /** Miniatures are inert, so links and handlers inside them never run. */
 const nowhere = '#/overview';
@@ -63,6 +67,10 @@ const nowhere = '#/overview';
   the component would download its document engine for a picture.
 */
 const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> = {
+  ...workspaceThumbs,
+  ...inputsThumbs,
+  ...insightsThumbs,
+  ...surfacesThumbs,
   accordion: (
     <Accordion
       defaultValue="credits"

@@ -3,22 +3,21 @@
 import {
   useEffect,
   useId,
-  useRef,
   useState,
   type ComponentProps,
   type ComponentPropsWithoutRef,
   type ReactNode,
 } from 'react';
-import { enhance, type NotifyTone } from '@forma-ui/core';
+import {
+  accordionBehaviors,
+  dialogBehaviors,
+  dropdownBehaviors,
+  tabsBehaviors,
+  toastBehaviors,
+} from '@forma-ui/core/behaviors';
+import type { NotifyTone } from '@forma-ui/core/toast';
 import { Button, type ButtonProps } from './primitives.js';
-
-function useEnhancedRoot() {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (ref.current) return enhance(ref.current);
-  }, []);
-  return ref;
-}
+import { useBehavior } from './use-behavior.js';
 
 export interface TabItem {
   value: string;
@@ -47,7 +46,7 @@ export function Tabs({
 }: TabsProps) {
   const generatedId = useId();
   const prefix = props.id ?? generatedId;
-  const root = useEnhancedRoot();
+  const root = useBehavior<HTMLDivElement>(tabsBehaviors);
   const [selection, setSelection] = useState(defaultValue);
   const active =
     items.find((item) => item.value === (value ?? selection) && !item.disabled) ??
@@ -127,7 +126,7 @@ export type AccordionProps = Omit<ComponentPropsWithoutRef<'div'>, 'children' | 
 
 export function Accordion({ items, exclusive = false, defaultValue, ...props }: AccordionProps) {
   const group = useId();
-  const root = useEnhancedRoot();
+  const root = useBehavior<HTMLDivElement>(accordionBehaviors);
   return (
     <div {...props} data-ui="accordion" ref={root}>
       {items.map((item) => (
@@ -172,7 +171,7 @@ export function Dialog({
   const generatedId = useId();
   const dialogId = id ?? generatedId;
   const titleId = `${dialogId}-title`;
-  const root = useEnhancedRoot();
+  const root = useBehavior<HTMLDivElement>(dialogBehaviors);
   return (
     <div data-ui="dialog-group" ref={root}>
       <Button {...triggerProps} type="button" data-dialog-open={dialogId}>
@@ -208,7 +207,7 @@ export type DropdownProps = Omit<ComponentPropsWithoutRef<'div'>, 'title'> & {
 export function Dropdown({ label, children, triggerProps, ...props }: DropdownProps) {
   const generatedId = useId();
   const panelId = props.id ? props.id + '-panel' : generatedId;
-  const root = useEnhancedRoot();
+  const root = useBehavior<HTMLDivElement>(dropdownBehaviors);
   return (
     <div {...props} data-ui="dropdown" ref={root}>
       <Button {...triggerProps} type="button" popoverTarget={panelId}>
@@ -241,10 +240,7 @@ export function ToastTrigger({
   /** Milliseconds on screen. Zero keeps the message until it is dismissed. */
   duration?: number;
 }) {
-  const ref = useRef<HTMLButtonElement>(null);
-  useEffect(() => {
-    if (ref.current) return enhance(ref.current);
-  }, []);
+  const ref = useBehavior<HTMLButtonElement>(toastBehaviors);
   return (
     <Button
       {...props}

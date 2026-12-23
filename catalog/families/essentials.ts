@@ -168,7 +168,7 @@ export const essentials = [
         html: 'data-icon',
         react: 'name',
         detail:
-          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, pencil, plus, search, settings, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x, zap, bold, italic, code, heading, pilcrow, list-ordered, quote, outdent, undo, redo, circle-alert, paperclip, rotate-ccw, send and slash.',
+          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, pencil, plus, search, settings, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x, zap, bold, italic, code, heading, pilcrow, list-ordered, quote, outdent, undo, redo, circle-alert, paperclip, rotate-ccw, send, slash, eye-off, panel-left, chevrons-up-down, chevron-up, grip-vertical, trending-up, trending-down, maximize-2, megaphone, folder-open, file, columns-2, key-round, credit-card, life-buoy, command, refresh-cw, sliders-vertical, panel-right, circle-x and loader-circle.',
       },
       {
         html: 'role="img" and aria-label',

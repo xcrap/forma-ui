@@ -399,7 +399,7 @@
     border-block-end: 1px solid var(--ui-border);
   }
   :where([data-ui='command']) [data-part='search']::before {
-    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 57.142857% / 900% 800%;
+    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 44.444444% / 900% 1000%;
     content: '';
     flex: none;
     inline-size: 1rem;

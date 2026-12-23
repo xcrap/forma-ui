@@ -8,6 +8,10 @@
 @import './composition.css';
 @import './rich.css';
 @import './essentials.css';
+@import './workspace.css';
+@import './inputs.css';
+@import './insights.css';
+@import './surfaces.css';
 @import './affordances.css';
 @import './variants.css';
 @import './select-menu.css';

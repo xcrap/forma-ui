@@ -9,16 +9,14 @@ import { enhancePillbox } from './pillbox.js';
 import { enhanceRange } from './shared.js';
 import { enhanceUpload } from './upload.js';
 
-export const advancedFormBehaviors = [
-  ['[data-ui="select-menu"]', enhanceSelectMenu],
-  ['[data-ui="autocomplete"]', enhanceAutocomplete],
-  ['[data-ui="calendar"]', enhanceCalendar],
-  ['[data-ui="date-picker"]', enhanceDatePicker],
-  ['[data-ui="datetime-picker"]', enhanceRange],
-  ['[data-ui="time-picker"]', enhanceRange],
-  ['[data-ui="color-picker"]', enhanceColor],
-  ['[data-ui="otp-input"]', enhanceOtp],
-  ['[data-ui="phone-input"]', enhancePhone],
-  ['[data-ui="pillbox"]', enhancePillbox],
-  ['[data-ui="file-upload"]', enhanceUpload],
-];
+export const selectMenuBehaviors = [['[data-ui="select-menu"]', enhanceSelectMenu]];
+export const autocompleteBehaviors = [['[data-ui="autocomplete"]', enhanceAutocomplete]];
+export const calendarBehaviors = [['[data-ui="calendar"]', enhanceCalendar]];
+export const datePickerBehaviors = [['[data-ui="date-picker"]', enhanceDatePicker]];
+export const datetimePickerBehaviors = [['[data-ui="datetime-picker"]', enhanceRange]];
+export const timePickerBehaviors = [['[data-ui="time-picker"]', enhanceRange]];
+export const colorPickerBehaviors = [['[data-ui="color-picker"]', enhanceColor]];
+export const otpInputBehaviors = [['[data-ui="otp-input"]', enhanceOtp]];
+export const phoneInputBehaviors = [['[data-ui="phone-input"]', enhancePhone]];
+export const pillboxBehaviors = [['[data-ui="pillbox"]', enhancePillbox]];
+export const fileUploadBehaviors = [['[data-ui="file-upload"]', enhanceUpload]];

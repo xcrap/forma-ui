@@ -1,5 +1,11 @@
 'use client';
 import {
+  commandBehaviors,
+  contextBehaviors,
+  popoverBehaviors,
+  tooltipBehaviors,
+} from '@forma-ui/core/behaviors';
+import {
   cloneElement,
   Fragment,
   useId,
@@ -8,7 +14,7 @@ import {
   type ComponentPropsWithoutRef,
 } from 'react';
 import { Button } from '../primitives.js';
-import { useBehavior } from './hooks.js';
+import { useBehavior } from '../use-behavior.js';
 
 export interface ActionItem {
   value: string;
@@ -52,11 +58,11 @@ export function CommandPalette({
   emptyText = 'No matching commands',
 }: CommandPaletteProps) {
   const presentation = inline ? 'inline' : 'dialog';
-  const root = useBehavior<HTMLDivElement>(
-    'ui:command',
-    (e) => onSelect?.(e.detail.value),
-    presentation,
-  );
+  const root = useBehavior<HTMLDivElement>(commandBehaviors, {
+    event: 'ui:command',
+    onEvent: (event) => onSelect?.(event.detail.value),
+    structure: presentation,
+  });
   const generatedId = useId();
   const id = rootId ? rootId + '-dialog' : generatedId;
   const groups = Array.from(new Set(items.map((item) => item.group ?? '')));
@@ -167,7 +173,10 @@ export function ContextMenu({
 }: ContextMenuProps) {
   const generatedId = useId();
   const id = rootId ? rootId + '-menu' : generatedId;
-  const root = useBehavior<HTMLDivElement>('ui:context-select', (e) => onSelect?.(e.detail.value));
+  const root = useBehavior<HTMLDivElement>(contextBehaviors, {
+    event: 'ui:context-select',
+    onEvent: (event) => onSelect?.(event.detail.value),
+  });
   return (
     <div ref={root} id={rootId} data-ui="context">
       {children}
@@ -247,7 +256,7 @@ export function Popover({
 }: PopoverProps) {
   const generatedId = useId();
   const id = props.id ? props.id + '-panel' : generatedId;
-  const root = useBehavior<HTMLDivElement>();
+  const root = useBehavior<HTMLDivElement>(popoverBehaviors);
   return (
     <div
       ref={root}
@@ -283,7 +292,7 @@ export interface TooltipProps {
 export function Tooltip({ id: rootId, content, children, position, activatable }: TooltipProps) {
   const generatedId = useId();
   const id = rootId ? rootId + '-hint' : generatedId;
-  const root = useBehavior<HTMLSpanElement>();
+  const root = useBehavior<HTMLSpanElement>(tooltipBehaviors);
   return (
     <span ref={root} id={rootId} data-ui="tooltip" data-position={position}>
       {cloneElement(children, {

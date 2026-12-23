@@ -242,7 +242,7 @@
     font-size: 0;
     background-color: currentColor;
     mask: url('../src/essentials/assets/icons.svg') no-repeat var(--glyph-x) var(--glyph-y) / 900%
-      800%;
+      1000%;
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
   }

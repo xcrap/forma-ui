@@ -4,12 +4,20 @@ import { advancedLabs } from './advanced';
 import { essentialLabs } from './essentials';
 import { primitiveLabs } from './primitives';
 import { richLabs } from './rich';
+import { workspaceLabs } from './workspace';
+import { inputsLabs } from './inputs';
+import { insightsLabs } from './insights';
+import { surfacesLabs } from './surfaces';
 
 const labs = {
   ...primitiveLabs,
   ...essentialLabs,
   ...advancedLabs,
   ...richLabs,
+  ...workspaceLabs,
+  ...inputsLabs,
+  ...insightsLabs,
+  ...surfacesLabs,
 } satisfies Record<EntryId, Lab>;
 
 export const getLab = (id: EntryId): Lab => labs[id];

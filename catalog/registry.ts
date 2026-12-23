@@ -1,6 +1,10 @@
 import { essentials } from './families/essentials';
 import { advancedForms } from './families/advanced-forms';
 import { rich } from './families/rich';
+import { workspace } from './families/workspace';
+import { inputs } from './families/inputs';
+import { insights } from './families/insights';
+import { surfaces } from './families/surfaces';
 import {
   AppWindow,
   BadgeCheck,
@@ -184,7 +188,16 @@ export const originalEntries = [
   },
 ] as const;
 
-export const entries = [...originalEntries, ...advancedForms, ...rich, ...essentials] as const;
+export const entries = [
+  ...originalEntries,
+  ...advancedForms,
+  ...rich,
+  ...essentials,
+  ...workspace,
+  ...inputs,
+  ...insights,
+  ...surfaces,
+] as const;
 export type OriginalId = (typeof originalEntries)[number]['id'];
 export type Entry = (typeof entries)[number];
 export type EntryId = Entry['id'];

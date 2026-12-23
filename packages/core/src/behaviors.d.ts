@@ -1,0 +1,17 @@
+import type { BehaviorList } from './enhance.js';
+
+export { enhanceWith, type Behavior, type BehaviorList } from './enhance.js';
+export * from './advanced-forms/index.js';
+export * from './rich/index.js';
+export * from './essentials/index.js';
+export * from './workspace/index.js';
+export * from './inputs/index.js';
+export * from './insights/index.js';
+export * from './surfaces/index.js';
+
+export const tabsBehaviors: BehaviorList;
+export const accordionBehaviors: BehaviorList;
+export const dropdownBehaviors: BehaviorList;
+export const filePickerBehaviors: BehaviorList;
+export const toastBehaviors: BehaviorList;
+export const dialogBehaviors: BehaviorList;
