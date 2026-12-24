@@ -1066,7 +1066,7 @@
       var(--_menu-rule, color-mix(in srgb, var(--fui-text) 8%, transparent));
   }
   :where([data-fui='command']) [data-part='search']::before {
-    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 36.363636% / 900% 1200%;
+    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 33.333333% / 900% 1300%;
     content: '';
     flex: none;
     inline-size: 1rem;

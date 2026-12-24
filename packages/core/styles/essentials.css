@@ -61,7 +61,7 @@
     forced-color-adjust: preserve-parent-color;
     background: currentColor;
     mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph, -9999px -9999px) / 900%
-      1200%;
+      1300%;
   }
   [data-fui='icon'][data-size='sm'] {
     --_glyph-size: var(--fui-icon-size, 0.875rem);

@@ -106,5 +106,11 @@ export const iconNames = [
   'circle',
   'circle-dashed',
   'circle-check-solid',
+  'strikethrough',
+  'underline',
+  'highlighter',
+  'text-align-start',
+  'text-align-center',
+  'text-align-end',
 ] as const;
 export type IconName = (typeof iconNames)[number];

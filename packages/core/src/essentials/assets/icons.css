@@ -1,9 +1,9 @@
 /* Glyph positions in the accompanying Lucide SVG atlas. */
 @layer fui.components {
   [data-fui='icon'] {
-    /* Keep in step with the atlas grid: 9 columns by 12 rows. */
+    /* Keep in step with the atlas grid: 9 columns by 13 rows. */
     &[data-icon] {
-      mask-size: 900% 1200%;
+      mask-size: 900% 1300%;
     }
     &[data-icon='activity'] {
       --_glyph: 0% 0%;
@@ -33,338 +33,356 @@
       --_glyph: 100% 0%;
     }
     &[data-icon='chart-column'] {
-      --_glyph: 0% 9.090909%;
+      --_glyph: 0% 8.333333%;
     }
     &[data-icon='check'] {
-      --_glyph: 12.5% 9.090909%;
+      --_glyph: 12.5% 8.333333%;
     }
     &[data-icon='chevron-down'] {
-      --_glyph: 25% 9.090909%;
+      --_glyph: 25% 8.333333%;
     }
     &[data-icon='chevron-left'] {
-      --_glyph: 37.5% 9.090909%;
+      --_glyph: 37.5% 8.333333%;
     }
     &[data-icon='chevron-right'] {
-      --_glyph: 50% 9.090909%;
+      --_glyph: 50% 8.333333%;
     }
     &[data-icon='circle-check'] {
-      --_glyph: 62.5% 9.090909%;
+      --_glyph: 62.5% 8.333333%;
     }
     &[data-icon='clock'] {
-      --_glyph: 75% 9.090909%;
+      --_glyph: 75% 8.333333%;
     }
     &[data-icon='copy'] {
-      --_glyph: 87.5% 9.090909%;
+      --_glyph: 87.5% 8.333333%;
     }
     &[data-icon='download'] {
-      --_glyph: 100% 9.090909%;
+      --_glyph: 100% 8.333333%;
     }
     &[data-icon='ellipsis'] {
-      --_glyph: 0% 18.181818%;
+      --_glyph: 0% 16.666667%;
     }
     &[data-icon='external-link'] {
-      --_glyph: 12.5% 18.181818%;
+      --_glyph: 12.5% 16.666667%;
     }
     &[data-icon='eye'] {
-      --_glyph: 25% 18.181818%;
+      --_glyph: 25% 16.666667%;
     }
     &[data-icon='file-text'] {
-      --_glyph: 37.5% 18.181818%;
+      --_glyph: 37.5% 16.666667%;
     }
     &[data-icon='flag'] {
-      --_glyph: 50% 18.181818%;
+      --_glyph: 50% 16.666667%;
     }
     &[data-icon='folder'] {
-      --_glyph: 62.5% 18.181818%;
+      --_glyph: 62.5% 16.666667%;
     }
     &[data-icon='globe'] {
-      --_glyph: 75% 18.181818%;
+      --_glyph: 75% 16.666667%;
     }
     &[data-icon='grid'] {
-      --_glyph: 87.5% 18.181818%;
+      --_glyph: 87.5% 16.666667%;
     }
     &[data-icon='house'] {
-      --_glyph: 100% 18.181818%;
+      --_glyph: 100% 16.666667%;
     }
     &[data-icon='image'] {
-      --_glyph: 0% 27.272727%;
+      --_glyph: 0% 25%;
     }
     &[data-icon='inbox'] {
-      --_glyph: 12.5% 27.272727%;
+      --_glyph: 12.5% 25%;
     }
     &[data-icon='info'] {
-      --_glyph: 25% 27.272727%;
+      --_glyph: 25% 25%;
     }
     &[data-icon='layers'] {
-      --_glyph: 37.5% 27.272727%;
+      --_glyph: 37.5% 25%;
     }
     &[data-icon='link'] {
-      --_glyph: 50% 27.272727%;
+      --_glyph: 50% 25%;
     }
     &[data-icon='list'] {
-      --_glyph: 62.5% 27.272727%;
+      --_glyph: 62.5% 25%;
     }
     &[data-icon='lock'] {
-      --_glyph: 75% 27.272727%;
+      --_glyph: 75% 25%;
     }
     &[data-icon='mail'] {
-      --_glyph: 87.5% 27.272727%;
+      --_glyph: 87.5% 25%;
     }
     &[data-icon='menu'] {
-      --_glyph: 100% 27.272727%;
+      --_glyph: 100% 25%;
     }
     &[data-icon='message-square'] {
-      --_glyph: 0% 36.363636%;
+      --_glyph: 0% 33.333333%;
     }
     &[data-icon='minus'] {
-      --_glyph: 12.5% 36.363636%;
+      --_glyph: 12.5% 33.333333%;
     }
     &[data-icon='moon'] {
-      --_glyph: 25% 36.363636%;
+      --_glyph: 25% 33.333333%;
     }
     &[data-icon='pencil'] {
-      --_glyph: 37.5% 36.363636%;
+      --_glyph: 37.5% 33.333333%;
     }
     &[data-icon='plus'] {
-      --_glyph: 50% 36.363636%;
+      --_glyph: 50% 33.333333%;
     }
     &[data-icon='search'] {
-      --_glyph: 62.5% 36.363636%;
+      --_glyph: 62.5% 33.333333%;
     }
     &[data-icon='settings'] {
-      --_glyph: 75% 36.363636%;
+      --_glyph: 75% 33.333333%;
     }
     &[data-icon='sliders-horizontal'] {
-      --_glyph: 87.5% 36.363636%;
+      --_glyph: 87.5% 33.333333%;
     }
     &[data-icon='sparkles'] {
-      --_glyph: 100% 36.363636%;
+      --_glyph: 100% 33.333333%;
     }
     &[data-icon='star'] {
-      --_glyph: 0% 45.454545%;
+      --_glyph: 0% 41.666667%;
     }
     &[data-icon='sun'] {
-      --_glyph: 12.5% 45.454545%;
+      --_glyph: 12.5% 41.666667%;
     }
     &[data-icon='trash-2'] {
-      --_glyph: 25% 45.454545%;
+      --_glyph: 25% 41.666667%;
     }
     &[data-icon='triangle-alert'] {
-      --_glyph: 37.5% 45.454545%;
+      --_glyph: 37.5% 41.666667%;
     }
     &[data-icon='upload'] {
-      --_glyph: 50% 45.454545%;
+      --_glyph: 50% 41.666667%;
     }
     &[data-icon='user'] {
-      --_glyph: 62.5% 45.454545%;
+      --_glyph: 62.5% 41.666667%;
     }
     &[data-icon='users'] {
-      --_glyph: 75% 45.454545%;
+      --_glyph: 75% 41.666667%;
     }
     &[data-icon='x'] {
-      --_glyph: 87.5% 45.454545%;
+      --_glyph: 87.5% 41.666667%;
     }
     &[data-icon='zap'] {
-      --_glyph: 100% 45.454545%;
+      --_glyph: 100% 41.666667%;
     }
     &[data-icon='paperclip'] {
-      --_glyph: 0% 54.545455%;
+      --_glyph: 0% 50%;
     }
     &[data-icon='rotate-ccw'] {
-      --_glyph: 12.5% 54.545455%;
+      --_glyph: 12.5% 50%;
     }
     &[data-icon='send'] {
-      --_glyph: 25% 54.545455%;
+      --_glyph: 25% 50%;
     }
     &[data-icon='slash'] {
-      --_glyph: 37.5% 54.545455%;
+      --_glyph: 37.5% 50%;
     }
     &[data-icon='bold'] {
-      --_glyph: 50% 54.545455%;
+      --_glyph: 50% 50%;
     }
     &[data-icon='italic'] {
-      --_glyph: 62.5% 54.545455%;
+      --_glyph: 62.5% 50%;
     }
     &[data-icon='code'] {
-      --_glyph: 75% 54.545455%;
+      --_glyph: 75% 50%;
     }
     &[data-icon='heading'] {
-      --_glyph: 87.5% 54.545455%;
+      --_glyph: 87.5% 50%;
     }
     &[data-icon='pilcrow'] {
-      --_glyph: 100% 54.545455%;
+      --_glyph: 100% 50%;
     }
     &[data-icon='list-ordered'] {
-      --_glyph: 0% 63.636364%;
+      --_glyph: 0% 58.333333%;
     }
     &[data-icon='quote'] {
-      --_glyph: 12.5% 63.636364%;
+      --_glyph: 12.5% 58.333333%;
     }
     &[data-icon='outdent'] {
-      --_glyph: 25% 63.636364%;
+      --_glyph: 25% 58.333333%;
     }
     &[data-icon='undo'] {
-      --_glyph: 37.5% 63.636364%;
+      --_glyph: 37.5% 58.333333%;
     }
     &[data-icon='redo'] {
-      --_glyph: 50% 63.636364%;
+      --_glyph: 50% 58.333333%;
     }
     &[data-icon='circle-alert'] {
-      --_glyph: 62.5% 63.636364%;
+      --_glyph: 62.5% 58.333333%;
     }
     &[data-icon='eye-off'] {
-      --_glyph: 75% 63.636364%;
+      --_glyph: 75% 58.333333%;
     }
     &[data-icon='panel-left'] {
-      --_glyph: 87.5% 63.636364%;
+      --_glyph: 87.5% 58.333333%;
     }
     &[data-icon='chevrons-up-down'] {
-      --_glyph: 100% 63.636364%;
+      --_glyph: 100% 58.333333%;
     }
     &[data-icon='chevron-up'] {
-      --_glyph: 0% 72.727273%;
+      --_glyph: 0% 66.666667%;
     }
     &[data-icon='grip-vertical'] {
-      --_glyph: 12.5% 72.727273%;
+      --_glyph: 12.5% 66.666667%;
     }
     &[data-icon='trending-up'] {
-      --_glyph: 25% 72.727273%;
+      --_glyph: 25% 66.666667%;
     }
     &[data-icon='trending-down'] {
-      --_glyph: 37.5% 72.727273%;
+      --_glyph: 37.5% 66.666667%;
     }
     &[data-icon='maximize-2'] {
-      --_glyph: 50% 72.727273%;
+      --_glyph: 50% 66.666667%;
     }
     &[data-icon='megaphone'] {
-      --_glyph: 62.5% 72.727273%;
+      --_glyph: 62.5% 66.666667%;
     }
     &[data-icon='folder-open'] {
-      --_glyph: 75% 72.727273%;
+      --_glyph: 75% 66.666667%;
     }
     &[data-icon='file'] {
-      --_glyph: 87.5% 72.727273%;
+      --_glyph: 87.5% 66.666667%;
     }
     &[data-icon='columns-2'] {
-      --_glyph: 100% 72.727273%;
+      --_glyph: 100% 66.666667%;
     }
     &[data-icon='key-round'] {
-      --_glyph: 0% 81.818182%;
+      --_glyph: 0% 75%;
     }
     &[data-icon='credit-card'] {
-      --_glyph: 12.5% 81.818182%;
+      --_glyph: 12.5% 75%;
     }
     &[data-icon='life-buoy'] {
-      --_glyph: 25% 81.818182%;
+      --_glyph: 25% 75%;
     }
     &[data-icon='command'] {
-      --_glyph: 37.5% 81.818182%;
+      --_glyph: 37.5% 75%;
     }
     &[data-icon='refresh-cw'] {
-      --_glyph: 50% 81.818182%;
+      --_glyph: 50% 75%;
     }
     &[data-icon='sliders-vertical'] {
-      --_glyph: 62.5% 81.818182%;
+      --_glyph: 62.5% 75%;
     }
     &[data-icon='panel-right'] {
-      --_glyph: 75% 81.818182%;
+      --_glyph: 75% 75%;
     }
     &[data-icon='circle-x'] {
-      --_glyph: 87.5% 81.818182%;
+      --_glyph: 87.5% 75%;
     }
     &[data-icon='loader-circle'] {
-      --_glyph: 100% 81.818182%;
+      --_glyph: 100% 75%;
     }
     &[data-icon='truck'] {
-      --_glyph: 0% 90.909091%;
+      --_glyph: 0% 83.333333%;
     }
     &[data-icon='package'] {
-      --_glyph: 12.5% 90.909091%;
+      --_glyph: 12.5% 83.333333%;
     }
     &[data-icon='shopping-bag'] {
-      --_glyph: 25% 90.909091%;
+      --_glyph: 25% 83.333333%;
     }
     &[data-icon='tag'] {
-      --_glyph: 37.5% 90.909091%;
+      --_glyph: 37.5% 83.333333%;
     }
     &[data-icon='ticket-percent'] {
-      --_glyph: 50% 90.909091%;
+      --_glyph: 50% 83.333333%;
     }
     &[data-icon='map-pin'] {
-      --_glyph: 62.5% 90.909091%;
+      --_glyph: 62.5% 83.333333%;
     }
     &[data-icon='printer'] {
-      --_glyph: 75% 90.909091%;
+      --_glyph: 75% 83.333333%;
     }
     &[data-icon='log-out'] {
-      --_glyph: 87.5% 90.909091%;
+      --_glyph: 87.5% 83.333333%;
     }
     &[data-icon='store'] {
-      --_glyph: 100% 90.909091%;
+      --_glyph: 100% 83.333333%;
     }
     &[data-icon='funnel'] {
-      --_glyph: 0% 100%;
+      --_glyph: 0% 91.666667%;
     }
     &[data-icon='wallet'] {
-      --_glyph: 12.5% 100%;
+      --_glyph: 12.5% 91.666667%;
     }
     &[data-icon='receipt'] {
-      --_glyph: 25% 100%;
+      --_glyph: 25% 91.666667%;
     }
     &[data-icon='layout-dashboard'] {
-      --_glyph: 37.5% 100%;
+      --_glyph: 37.5% 91.666667%;
     }
     &[data-icon='history'] {
-      --_glyph: 50% 100%;
+      --_glyph: 50% 91.666667%;
     }
     &[data-icon='circle'] {
-      --_glyph: 62.5% 100%;
+      --_glyph: 62.5% 91.666667%;
     }
     &[data-icon='circle-dashed'] {
-      --_glyph: 75% 100%;
+      --_glyph: 75% 91.666667%;
     }
     &[data-icon='circle-check-solid'] {
-      --_glyph: 87.5% 100%;
+      --_glyph: 87.5% 91.666667%;
+    }
+    &[data-icon='strikethrough'] {
+      --_glyph: 100% 91.666667%;
+    }
+    &[data-icon='underline'] {
+      --_glyph: 0% 100%;
+    }
+    &[data-icon='highlighter'] {
+      --_glyph: 12.5% 100%;
+    }
+    &[data-icon='text-align-start'] {
+      --_glyph: 25% 100%;
+    }
+    &[data-icon='text-align-center'] {
+      --_glyph: 37.5% 100%;
+    }
+    &[data-icon='text-align-end'] {
+      --_glyph: 50% 100%;
     }
   }
   /* The same glyphs, for buttons that hold a sign of their own. */
   [data-part='dismiss'],
   [data-clear-files] {
-    --_glyph: 87.5% 45.454545%;
+    --_glyph: 87.5% 41.666667%;
   }
   [data-fui='editor'] {
     [data-format='list'] {
-      --_glyph: 62.5% 27.272727%;
+      --_glyph: 62.5% 25%;
     }
     [data-format='bold'] {
-      --_glyph: 50% 54.545455%;
+      --_glyph: 50% 50%;
     }
     [data-format='italic'] {
-      --_glyph: 62.5% 54.545455%;
+      --_glyph: 62.5% 50%;
     }
     [data-format='code'] {
-      --_glyph: 75% 54.545455%;
+      --_glyph: 75% 50%;
     }
     [data-format='heading'] {
-      --_glyph: 87.5% 54.545455%;
+      --_glyph: 87.5% 50%;
     }
     [data-format='paragraph'] {
-      --_glyph: 100% 54.545455%;
+      --_glyph: 100% 50%;
     }
     [data-format='ordered'] {
-      --_glyph: 0% 63.636364%;
+      --_glyph: 0% 58.333333%;
     }
     [data-format='quote'] {
-      --_glyph: 12.5% 63.636364%;
+      --_glyph: 12.5% 58.333333%;
     }
     [data-format='lift'] {
-      --_glyph: 25% 63.636364%;
+      --_glyph: 25% 58.333333%;
     }
     [data-format='undo'] {
-      --_glyph: 37.5% 63.636364%;
+      --_glyph: 37.5% 58.333333%;
     }
     [data-format='redo'] {
-      --_glyph: 50% 63.636364%;
+      --_glyph: 50% 58.333333%;
     }
   }
 }

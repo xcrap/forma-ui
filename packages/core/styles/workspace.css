@@ -964,7 +964,7 @@
   }
   /* A folder opens with its branch. */
   [data-fui='tree'] li[data-expanded] > [data-part='item'] > [data-icon='folder'] {
-    --_glyph: 75% 72.727273%;
+    --_glyph: 75% 66.666667%;
   }
   [data-fui='tree'] [data-part='label'] {
     flex: 1;
