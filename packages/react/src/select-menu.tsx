@@ -1,6 +1,7 @@
 'use client';
 import {
   useId,
+  useMemo,
   type ChangeEvent,
   type ComponentPropsWithRef,
   type ReactElement,
@@ -151,6 +152,8 @@ export function SelectMenu({
   });
   const say = useWords('select-menu');
   const empty = placeholder ?? say('placeholder');
+  // Another choice is no reason to go through thousands of options again.
+  const rows = useMemo(() => renderOptions(options), [options]);
   return (
     <div
       {...parts?.root}
@@ -187,7 +190,7 @@ export function SelectMenu({
         {!multiple && !options.some((option) => option.value === '') && (
           <option value="">{empty}</option>
         )}
-        {renderOptions(options)}
+        {rows}
       </NativeSelect>
     </div>
   );
