@@ -21,6 +21,7 @@ export function prepare(root?: Document | DocumentFragment | Element): Promise<v
 export function contextOf(menu: Element): ContextAbout | undefined;
 
 export type { ContextAbout, FormaEventMap, OpenReason } from './events.js';
+export { copyText } from './copy.js';
 export {
   notify,
   type NotifyAction,

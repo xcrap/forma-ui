@@ -21,5 +21,9 @@ export const avatarBehaviors: BehaviorList;
 export const accordionBehaviors: BehaviorList;
 export const dropdownBehaviors: BehaviorList;
 export const filePickerBehaviors: BehaviorList;
+/** A form or a button with `data-busy="auto"`, which is busy while its work runs. */
+export const busyBehaviors: BehaviorList;
+/** A button with `data-copy` or `data-copy-from`. */
+export const copyBehaviors: BehaviorList;
 export const toastBehaviors: BehaviorList;
 export const dialogBehaviors: BehaviorList;

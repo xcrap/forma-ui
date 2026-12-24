@@ -459,18 +459,29 @@ await withCatalog(async (browser, origin) => {
     );
 
     // By its role, because a status that a style takes away is never read out.
-    const says = async (path, button, refused = 'The browser did not allow copying.') => {
+    const says = async (
+      path,
+      button,
+      refused = 'The browser did not allow copying.',
+      copied = 'Copied to the clipboard.',
+    ) => {
       // A page of its own, because the last sentence stays for two seconds.
       await page.goto('about:blank');
       await page.goto(origin + '/#/' + path);
       await button.click();
-      const said = allowed ? 'Copied to the clipboard.' : refused;
+      const said = allowed ? copied : refused;
       await expect(
         page.getByRole('status').getByText(said, { exact: true }),
         path + ': ' + button,
       ).toHaveCount(1);
     };
-    await says('', page.locator('.front-begin').getByRole('button').first());
+    // This one is a Button that copies by itself, in the words of the library.
+    await says(
+      '',
+      page.locator('.front-begin').getByRole('button').first(),
+      'Not copied. The text is selected.',
+      'Copied',
+    );
     await says('button', page.getByRole('button', { name: 'Copy link' }).first());
     await says('button', page.locator('.doc-import').first());
     await says(

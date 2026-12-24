@@ -1,0 +1,46 @@
+<div data-fui="card" data-layout="panel" data-full-width="">
+  <div data-part="header">
+    <div>
+      <h3 data-part="title">Print run</h3>
+      <p data-part="description">Issue 12, closes on Friday</p>
+    </div>
+    <div data-part="actions">
+      <button
+        type="button"
+        data-fui="button"
+        data-variant="ghost"
+        data-size="sm"
+        data-icon-only=""
+        data-inset="end"
+        aria-label="Print run options"
+      >
+        <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+      </button>
+    </div>
+  </div>
+  <div data-part="body">
+    <div data-fui="stack">
+      <div data-fui="progress-group">
+        <span id="copies-ordered" data-part="label">Copies ordered</span>
+        <span data-part="value">3,200 of 4,000</span>
+        <progress
+          max="4000"
+          value="3200"
+          aria-labelledby="copies-ordered"
+          data-fui="progress"
+        ></progress>
+      </div>
+      <div data-fui="cluster">
+        <button
+          type="button"
+          data-fui="button"
+          data-variant="ghost"
+          data-size="sm"
+          data-inset="start"
+        >
+          Order more
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

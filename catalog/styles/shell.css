@@ -640,17 +640,6 @@ main#main-content:focus {
       text-underline-offset: 0.25em;
     }
   }
-  /* Both of its texts share one cell, so the longer one sets the width. */
-  .search-copy {
-    display: inline-grid;
-    text-align: start;
-    &::before {
-      content: attr(data-label);
-      block-size: 0;
-      overflow: hidden;
-      visibility: hidden;
-    }
-  }
 }
 /* Beside the list there is no room for the examples here. Their names find them, too. */
 @media (48rem <= width < 64rem) {

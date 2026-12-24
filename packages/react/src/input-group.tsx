@@ -11,6 +11,10 @@ export type InputGroupProps = ComponentPropsWithRef<'div'> &
     clearable?: boolean;
     /** Its name, in front of the name of the input. */
     clearLabel?: string;
+    /** A button at the end that copies what is in the input, also in one that is only to be read. */
+    copyable?: boolean;
+    /** Its name, in front of the name of the input. */
+    copyLabel?: string;
     /** Show that the value is being checked. */
     loading?: boolean;
   };
@@ -26,13 +30,15 @@ export function InputGroup({
   fullWidth,
   clearable,
   clearLabel,
+  copyable,
+  copyLabel,
   loading,
   ref,
   ...props
 }: InputGroupProps) {
   const root = useBehavior<HTMLDivElement>(inputGroupBehaviors, {
-    structure: clearable,
-    refresh: clearable,
+    structure: `${clearable} ${copyable}`,
+    refresh: clearable || copyable,
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
@@ -43,9 +49,11 @@ export function InputGroup({
         tone,
         appearance,
         clearable,
+        copyable,
         loading,
         'full-width': fullWidth,
         'clear-label': clearLabel,
+        'copy-label': copyLabel,
       })}
       data-fui="input-group"
       ref={root}

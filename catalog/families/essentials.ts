@@ -791,6 +791,12 @@ export const essentials = [
         react: 'count',
         detail: 'A number after the label, such as how many people saved the story.',
       },
+      {
+        html: 'data-inset',
+        react: 'inset',
+        detail:
+          'Line up the words or the glyph of a ghost toggle with the edge around it: start, end or block, or several with a space between them.',
+      },
     ],
   },
 ] as const satisfies readonly ComponentDoc[];

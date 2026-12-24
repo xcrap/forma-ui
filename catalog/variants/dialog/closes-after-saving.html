@@ -11,7 +11,7 @@
       aria-labelledby="edit-credit-title"
     >
       <h1 id="edit-credit-title">Edit photo credit</h1>
-      <form>
+      <form data-busy="auto">
         <div data-fui="field">
           <label for="photo-credit">Photographer</label>
           <input
@@ -48,30 +48,22 @@
 
   const dialog = document.getElementById('edit-credit');
   const form = dialog.querySelector('form');
-  const [cancel, submit] = form.querySelectorAll('button');
+  const cancel = form.querySelector('[data-dialog-close]');
   let saving = false;
 
   // Nothing closes it while the request is running.
   dialog.addEventListener('fui:before-open-change', (event) => {
     if (saving && !event.detail.open) event.preventDefault();
   });
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    if (saving) return;
+  // The save button is busy until this is over.
+  form.addEventListener('fui:action', (event) => event.detail.waitUntil(save()));
+
+  async function save() {
     const credit = new FormData(form).get('photo-credit');
-    setSaving(true);
+    saving = cancel.disabled = true;
     await saveCredit();
     document.querySelector('[role="status"]').textContent = 'Photograph by ' + credit;
-    setSaving(false);
+    saving = cancel.disabled = false;
     dialog.close();
-  });
-
-  function setSaving(next) {
-    saving = next;
-    cancel.disabled = next;
-    for (const name of ['aria-busy', 'aria-disabled']) {
-      if (next) submit.setAttribute(name, 'true');
-      else submit.removeAttribute(name);
-    }
   }
 </script>

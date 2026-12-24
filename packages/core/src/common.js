@@ -5,6 +5,8 @@
 import { enhanceFilePicker } from '../admin/file-picker.js';
 import { enhanceAccordion } from './accordion.js';
 import { enhanceAvatarPicture } from './avatar.js';
+import { enhanceBusy } from './busy.js';
+import { enhanceCopy } from './copy.js';
 import { dialogBehavior, enhanceDialogClose, enhanceDialogTrigger } from './dialog.js';
 import { enhanceDropdown } from './dropdown.js';
 import { enhanceTabs } from './tabs.js';
@@ -37,6 +39,11 @@ export const accordionBehaviors = [['[data-fui="accordion"]', enhanceAccordion]]
 export const dropdownBehaviors = [['[data-fui="dropdown"]', enhanceDropdown]];
 export const filePickerBehaviors = [
   ['[data-fui="file-picker"]', enhanceFilePicker, ['input[type="file"]', '[data-file-list]']],
+];
+/** A form or a button that is busy by itself, and a button that copies. */
+export const busyBehaviors = [['form[data-busy="auto"], button[data-busy="auto"]', enhanceBusy]];
+export const copyBehaviors = [
+  ['button[data-fui="button"]:is([data-copy], [data-copy-from])', enhanceCopy],
 ];
 export const toastBehaviors = [['button[data-toast-target]', enhanceToastTrigger]];
 export const dialogBehaviors = [

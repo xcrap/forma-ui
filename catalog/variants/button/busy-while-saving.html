@@ -1,0 +1,26 @@
+<div data-fui="cluster">
+  <button type="button" data-fui="button" data-variant="secondary" data-busy="auto" id="save-draft">
+    Save draft
+  </button>
+  <button type="button" data-fui="button" data-busy="auto" id="publish-issue">Publish issue</button>
+  <span data-fui="text" data-size="sm" data-tone="muted" role="status" id="issue-state">
+    Not saved yet
+  </span>
+</div>
+<script type="module">
+  // Stands in for a request to your server.
+  const send = () => new Promise((resolve) => setTimeout(resolve, 1200));
+
+  const state = document.getElementById('issue-state');
+  async function finish(words) {
+    await send();
+    state.textContent = words;
+  }
+  // Each button is busy until its promise is over.
+  document
+    .getElementById('save-draft')
+    .addEventListener('fui:action', (event) => event.detail.waitUntil(finish('Draft saved')));
+  document
+    .getElementById('publish-issue')
+    .addEventListener('fui:action', (event) => event.detail.waitUntil(finish('Issue published')));
+</script>

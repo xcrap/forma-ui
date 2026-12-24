@@ -16,7 +16,7 @@ import {
   sliderBehaviors,
   toggleBehaviors,
 } from '@forma-ui/core/behaviors';
-import type { ComponentSize, Tone } from '../primitives.js';
+import type { ComponentSize, Inset, Tone } from '../primitives.js';
 import { join, type Parts } from '../parts.js';
 import { useBehavior } from '../use-behavior.js';
 import { useWords } from '../words.js';
@@ -462,6 +462,8 @@ export type ToggleProps = Omit<ComponentPropsWithRef<'button'>, 'type'> & {
   appearance?: 'soft' | 'solid' | 'ghost';
   /** A number at the end, such as how many people liked it. */
   count?: ReactNode;
+  /** Line up the words or the glyph with the edge around it, as `inset` on a Button does. */
+  inset?: Inset;
 };
 
 export function Toggle({
@@ -472,6 +474,7 @@ export function Toggle({
   tone,
   appearance,
   count,
+  inset,
   ref,
   children,
   ...props
@@ -490,7 +493,7 @@ export function Toggle({
       {...props}
       ref={root}
       type="button"
-      {...styleOptions({ size, tone, appearance })}
+      {...styleOptions({ size, tone, appearance, inset })}
       data-fui="toggle"
       data-controlled={pressed !== undefined ? '' : undefined}
       aria-pressed={pressed ?? defaultPressed}

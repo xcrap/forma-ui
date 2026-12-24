@@ -12,11 +12,7 @@ password.addEventListener('submit', (event) => {
   step(password, code, find('#digits'));
 });
 find('#back').addEventListener('click', () => step(code, password, find('#email')));
-code.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const button = find('[type="submit"]', code);
-  button.setAttribute('aria-busy', 'true');
-  button.setAttribute('aria-disabled', 'true');
-  // As long as a server would take.
-  setTimeout(() => (location.href = '../'), 500);
-});
+// The button stays busy until the next page is here, which takes as long as a server would.
+code.addEventListener('fui:action', (event) =>
+  event.detail.waitUntil(new Promise(() => setTimeout(() => (location.href = '../'), 500))),
+);

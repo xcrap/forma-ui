@@ -12,6 +12,10 @@
 */
 export const english = {
   clearLabel: 'Clear',
+  // What a button says after copying: it worked, it did not, or a key can still do it.
+  copiedLabel: 'Copied',
+  copyFailedLabel: 'The browser did not allow copying.',
+  copySelectedLabel: 'Not copied. The text is selected.',
   dismissLabel: 'Dismiss',
   doneLabel: 'Done',
   removeLabel: 'Remove {name}',
@@ -193,6 +197,7 @@ export const english = {
   },
   heatmap: { lessLabel: 'Less', moreLabel: 'More' },
   'filter-bar': { moreLabel: 'More filters', applyLabel: 'Apply' },
+  'input-group': { copyLabel: 'Copy {name}' },
   kanban: {
     upLabel: 'Move {name} up',
     downLabel: 'Move {name} down',

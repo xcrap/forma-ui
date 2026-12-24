@@ -1,4 +1,5 @@
 import { formScope, glyph, updateInput, wordOf } from '../advanced-forms/shared.js';
+import { copyText } from '../copy.js';
 import { made } from '../enhance.js';
 
 /** Run now and once more after the page, which can put the old text back when it refuses this one. */
@@ -66,39 +67,59 @@ export function enhanceCount(root) {
   };
 }
 
-/** The group empties its input with one press, and the text can be typed again at once. */
+/** A small button that a group adds to its input. It leaves the focus where it is. */
+function addButton(root, name, icon, press, options) {
+  const doc = root.ownerDocument;
+  const button = made(doc.createElement('button'));
+  button.type = 'button';
+  button.dataset.part = name;
+  button.append(glyph(doc, icon));
+  button.addEventListener('pointerdown', (event) => event.preventDefault(), options);
+  button.addEventListener('click', press, options);
+  return button;
+}
+
+/**
+ * The group empties its input with one press, and the text can be typed again at once. With another
+ * it copies what is in it, also from a field that is only there to read.
+ */
 export function enhanceInputGroup(root) {
   const input = root.querySelector('input');
-  if (!input || !root.hasAttribute('data-clearable')) return () => {};
-  const doc = root.ownerDocument;
-  const clear = doc.createElement('button');
-  clear.type = 'button';
-  clear.dataset.part = 'clear';
-  clear.append(glyph(doc, 'x'));
-  input.after(made(clear));
+  const has = (option) => root.hasAttribute('data-' + option);
+  if (!input || !(has('clearable') || has('copyable'))) return () => {};
+  const scope = formScope(root, input, render);
+  const empty = () => {
+    updateInput(input, '');
+    input.focus();
+  };
+  const take = () => copyText(copy, input.value, input);
+  const clear = has('clearable') && addButton(root, 'clear', 'x', empty, scope.options);
+  const copy = has('copyable') && addButton(root, 'copy', 'copy', take, scope.options);
+  if (clear) input.after(clear);
+  // At the very end, after a unit that belongs to the text.
+  if (copy) root.append(copy);
   function render() {
     const name = input.getAttribute('aria-label') ?? input.labels[0]?.textContent.trim();
-    clear.setAttribute('aria-label', wordOf(root, 'clearLabel', 'Clear', name && { name }));
-    // It keeps its place, so nothing beside the text moves.
-    clear.toggleAttribute('data-idle', !input.value || input.matches(':disabled, [readonly]'));
+    if (clear) {
+      clear.setAttribute('aria-label', wordOf(root, 'clearLabel', 'Clear', name && { name }));
+      // It keeps its place, so nothing beside the text moves.
+      clear.toggleAttribute('data-idle', !input.value || input.matches(':disabled, [readonly]'));
+    }
+    if (copy) {
+      const label = wordOf(root, 'copyLabel', 'Copy', { name: name ?? '' });
+      copy.setAttribute('aria-label', label.trim());
+      // Not hidden from an empty field: a script can fill it in without a word.
+      copy.disabled = input.matches(':disabled');
+    }
   }
-  const scope = formScope(root, input, render);
   onInput(input, render, scope.options);
-  clear.addEventListener('pointerdown', (event) => event.preventDefault(), scope.options);
-  clear.addEventListener(
-    'click',
-    () => {
-      updateInput(input, '');
-      input.focus();
-    },
-    scope.options,
-  );
   const observer = new MutationObserver(render);
   observer.observe(input, { attributeFilter: ['value', 'disabled', 'readonly', 'aria-label'] });
   render();
   return () => {
     scope.dispose();
     observer.disconnect();
-    clear.remove();
+    if (clear) clear.remove();
+    if (copy) copy.remove();
   };
 }

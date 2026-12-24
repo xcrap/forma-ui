@@ -1,3 +1,4 @@
+import { askForWork, failuresOf, showBusy } from '../busy.js';
 import { composing } from '../composing.js';
 import { closeDialog, followDialog } from '../dialog.js';
 
@@ -35,11 +36,7 @@ export function enhanceAlertDialog(root) {
   function setBusy(value) {
     if (value === busy) return;
     busy = value;
-    const confirm = part('confirm');
-    for (const name of ['aria-busy', 'aria-disabled']) {
-      if (value) confirm.setAttribute(name, 'true');
-      else confirm.removeAttribute(name);
-    }
+    showBusy(part('confirm'), value);
     const cancel = part('cancel');
     if (cancel) cancel.disabled = value;
   }
@@ -65,8 +62,7 @@ export function enhanceAlertDialog(root) {
     const asked = turn;
     showError(false);
     setBusy(true);
-    const results = await Promise.allSettled(work);
-    const failures = results.filter(({ status }) => status === 'rejected');
+    const failures = await failuresOf(work);
     const waiting = !signal.aborted && asked === turn;
     if (waiting) {
       setBusy(false);
@@ -74,22 +70,13 @@ export function enhanceAlertDialog(root) {
       else if (part('error')) return showError(true);
     }
     // With nowhere to show it, a failure still has to reach someone.
-    for (const { reason } of failures) reportError(reason);
+    for (const reason of failures) reportError(reason);
   }
   function confirm() {
     checkPhrase();
     if (busy || part('confirm').disabled) return;
-    const work = [];
-    const event = new CustomEvent('fui:confirm', {
-      bubbles: true,
-      cancelable: true,
-      detail: {
-        waitUntil(promise) {
-          work.push(promise);
-        },
-      },
-    });
-    if (!root.dispatchEvent(event)) return;
+    const work = askForWork(root, 'fui:confirm');
+    if (!work) return;
     if (work.length) finish(work);
     else closeDialog(dialog, 'confirm');
   }

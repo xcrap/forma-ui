@@ -4,5 +4,5 @@ export const numberInputBehaviors: BehaviorList;
 export const passwordInputBehaviors: BehaviorList;
 export const segmentedBehaviors: BehaviorList;
 export const ratingBehaviors: BehaviorList;
-/** The button that empties an input group with `data-clearable`. */
+/** The buttons of an input group with `data-clearable` or `data-copyable`. */
 export const inputGroupBehaviors: BehaviorList;

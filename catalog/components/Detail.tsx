@@ -120,6 +120,11 @@ const notes: Record<string, string> = {
   'checkbox/checkbox-pills':
     'Pills suit short labels. The whole pill is the target and a tick marks each selection.',
   'checkbox/inline-options': 'Short, related choices can share a single wrapping row.',
+  'button/busy-while-saving':
+    'Each button is busy by itself while its request runs. It keeps its width and the focus.',
+  'button/lined-up-with-the-edge':
+    'What is seen of a quiet button lines up with the text around it. The button keeps its size.',
+  'input/copy-a-key': 'The button copies the value, and selects it where copying is not allowed.',
   'tabs/': 'The default tabs share one track, so they sit comfortably inside a card.',
   'tabs/pill-tabs': 'Pills carry the accent tint and suit filters above a list.',
   'tabs/underline-tabs':

@@ -2,7 +2,7 @@ import { webkit } from '@playwright/test';
 import { only } from '../catalog-browser.mjs';
 
 /** A page of its own, with nothing but the library and this markup. */
-async function plain(page, body, { headers = {}, root = '', style = '', origin } = {}) {
+export async function plain(page, body, { headers = {}, root = '', style = '', origin } = {}) {
   const at = (origin ?? new URL(page.url()).origin) + '/plain-' + Math.random();
   await page.route(at, (route) =>
     route.fulfill({

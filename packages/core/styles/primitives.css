@@ -332,10 +332,11 @@
   }
   /* A key at the end sits as far from that edge as from the top and the bottom. */
   [data-fui='button']:has(> [data-fui='kbd']:last-child) {
-    padding-inline-end: min(
+    --_button-pad-end: min(
       var(--_button-pad),
       calc((var(--_button-box) - var(--_button-cap, 1.25rem)) / 2 - var(--fui-line-width))
     );
+    padding-inline-end: var(--_button-pad-end);
   }
   [data-fui='button'][data-size='sm'] {
     --_button-cap: 1.125rem;
@@ -364,12 +365,53 @@
     padding: 0;
   }
 
+  /*
+    A quiet button lines up with the edge around it by what is seen of it: its words, or the stroke
+    of its glyph, which has the same air here as beside a word. The box goes over the edge, so the
+    target stays as large as it is.
+  */
+  [data-fui='button'][data-inset] {
+    --_over-start: calc(var(--fui-line-width) + var(--_button-pad));
+    --_over-end: calc(var(--fui-line-width) + var(--_button-pad-end, var(--_button-pad)));
+    --_over-block: calc((max(1.5rem, var(--_button-box)) - 1lh) / 2);
+  }
+  [data-fui='button'][data-inset][data-icon-only] {
+    --_over: calc(
+      (max(1.5rem, var(--_button-box)) - var(--fui-icon-size, var(--_control-icon))) / 2 + 0.125rem
+    );
+    --_over-start: var(--_over);
+    --_over-end: var(--_over);
+    --_over-block: var(--_over);
+  }
+  :is([data-fui='button'], [data-fui='toggle'])[data-inset] {
+    --_start: 0px;
+    --_end: 0px;
+    margin-inline: calc(var(--_start) * -1) calc(var(--_end) * -1);
+    /* In a grid the area gets smaller by the margins, and the button must not. */
+    max-inline-size: calc(100% + var(--_start) + var(--_end));
+    &[data-inset~='start'] {
+      --_start: var(--_over-start);
+    }
+    &[data-inset~='end'] {
+      --_end: var(--_over-end);
+    }
+    &[data-inset~='block'] {
+      margin-block: calc(var(--_over-block) * -1);
+    }
+  }
+
   /* The label turns transparent instead of leaving, so the width and the name both hold. */
   [data-fui='button'][aria-busy='true'] {
     position: relative;
     color: transparent;
     cursor: progress;
     pointer-events: none;
+    /* What is over in a blink shows no spinner, so nothing flickers. */
+    transition:
+      color 0s 100ms,
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      border-color var(--fui-duration-fast) var(--fui-ease),
+      transform var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='button'][aria-busy='true']::before {
     content: '';
@@ -382,18 +424,71 @@
     border: 2px solid var(--_button-fg);
     border-block-start-color: transparent;
     border-radius: 50%;
-    animation: fui-spin 640ms linear infinite;
+    animation:
+      fui-spin 640ms linear infinite,
+      fui-wait 100ms;
   }
   @keyframes fui-spin {
     to {
       rotate: 1turn;
     }
   }
+  @keyframes fui-wait {
+    from,
+    to {
+      opacity: 0;
+    }
+  }
   /* A spinner reports that work is still running, so it slows down rather than freezing. */
   @media (prefers-reduced-motion: reduce) {
     [data-fui='button'][aria-busy='true']::before {
-      animation-duration: 1.8s;
+      animation-duration: 1.8s, 100ms;
     }
+  }
+
+  /*
+    The tick after copying lies over the icon, or over the words where there is none, so nothing
+    moves. A script measures where the icon is.
+  */
+  :is([data-fui='button'], [data-fui='input-group'] > [data-part='copy'])[data-tick] {
+    --_tick: var(--_tick-size, var(--_control-icon));
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      left: var(--_tick-left, calc(50% - var(--_tick) / 2));
+      top: var(--_tick-top, calc(50% - var(--_tick) / 2));
+      inline-size: var(--_tick);
+      block-size: var(--_tick);
+      background: var(--_button-fg, currentColor);
+      mask: var(--fui-check-mask) center / contain no-repeat;
+      forced-color-adjust: none;
+      forced-color-adjust: preserve-parent-color;
+    }
+    &::after,
+    > :is([data-fui='icon'], svg) {
+      transition:
+        opacity var(--fui-duration-fade) var(--fui-ease),
+        scale var(--fui-motion-duration) var(--fui-ease);
+    }
+    &[data-tick='on'] > :nth-child(1 of [data-fui='icon'], svg),
+    &:not([data-tick='on'])::after {
+      opacity: 0;
+      scale: 0.6;
+    }
+    &[data-tick='on']:not(:has(> :is([data-fui='icon'], svg))) {
+      color: transparent;
+      @media (forced-colors: active) {
+        color: ButtonFace;
+      }
+    }
+  }
+  [data-part='announcement'][data-for='copy'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
 
   [data-fui='badge'] {
@@ -1502,8 +1597,9 @@
   [data-fui='input-group'] > [data-fui='button']:first-child {
     margin-inline-start: var(--_pull);
   }
-  /* The cross that empties a field, here and in the select menu. */
-  :is([data-fui='input-group'], [data-fui='select-menu']) [data-part='clear'] {
+  /* The cross that empties a field, here and in the select menu, and the button that copies one. */
+  :is([data-fui='input-group'], [data-fui='select-menu']) [data-part='clear'],
+  [data-fui='input-group'] > [data-part='copy'] {
     --_control-icon: 1rem;
     position: relative;
     flex: none;
@@ -1542,11 +1638,21 @@
       color: var(--fui-text);
     }
     @media (pointer: coarse) {
-      &::after {
+      &:not([data-part='copy'])::after,
+      &[data-part='copy']::before {
         content: '';
         position: absolute;
         inset: -0.625rem;
       }
+    }
+  }
+  /* Side by side, each grows away from the other. */
+  @media (pointer: coarse) {
+    [data-fui='input-group'] > [data-part='clear']:has(+ [data-part='copy'])::after {
+      inset-inline-end: 0;
+    }
+    [data-fui='input-group'] > [data-part='clear'] + [data-part='copy']::before {
+      inset-inline-start: 0;
     }
   }
   [data-fui='input-group'][data-clearable] > input::-webkit-search-cancel-button {

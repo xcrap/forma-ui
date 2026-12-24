@@ -61,7 +61,12 @@
     align-items: center;
     gap: var(--fui-space-2);
     /* Small buttons are centered on the first line of the title, and do not make the header taller. */
-    margin-block: calc((var(--fui-type-md) * var(--fui-leading-title) - var(--fui-control-sm)) / 2);
+    --_low: var(--fui-control-sm);
+    margin-block: calc((var(--fui-type-md) * var(--fui-leading-title) - var(--_low)) / 2);
+    /* A finger gets them a little taller. */
+    @media (pointer: coarse) {
+      --_low: max(2.25rem, var(--fui-control-sm));
+    }
   }
   /* A table, a list or a timeline that brings its own padding runs to the edges. */
   [data-fui='card'] > [data-part='body'][data-flush] {

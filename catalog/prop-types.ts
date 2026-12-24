@@ -9,8 +9,13 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     count: 'ReactNode',
     type: 'string',
     disabled: 'boolean',
+    onClick: '(event) => void',
     loading: 'boolean',
+    copy: 'string | () => string | Promise<string>',
+    copyFrom: 'string',
     iconOnly: 'boolean',
+    inset:
+      "'block' | 'end' | 'end block' | 'start' | 'start block' | 'start end' | 'start end block'",
     href: 'string',
     linkAs: 'string | ComponentClass<any, any> | FunctionComponent<any>',
   },
@@ -57,6 +62,8 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     clearable: 'boolean',
     clearLabel: 'string',
     loading: 'boolean',
+    copyable: 'boolean',
+    copyLabel: 'string',
     fullWidth: 'boolean',
   },
   tabs: {
@@ -918,6 +925,8 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     tone: "'accent' | 'danger' | 'info' | 'success' | 'warning'",
     appearance: "'ghost' | 'soft' | 'solid'",
     count: 'ReactNode',
+    inset:
+      "'block' | 'end' | 'end block' | 'start' | 'start block' | 'start end' | 'start end block'",
   },
   sidebar: {
     groups: 'SidebarGroup[]',

@@ -43,15 +43,33 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Disables activation and removes the button from the tab order.',
     },
     {
+      react: 'onClick, returning a promise',
+      html: 'data-busy="auto", fui:action',
+      detail:
+        'The button is busy by itself while the work runs, and a second press does nothing. In HTML the attribute goes on a form or a button. A form that is sent keeps its button busy until the next page is here, so leave it off a form that is answered with a download. A page that sends it itself hands its promise to event.detail.waitUntil().',
+    },
+    {
       react: 'loading',
       html: 'aria-busy="true", aria-disabled="true"',
       detail:
-        'Show a spinner while the action runs. React ignores further clicks. In HTML, block activation in your own handler.',
+        'Show the spinner yourself. In React this wins over the promise and further clicks are ignored. In HTML, block activation in your own handler.',
+    },
+    {
+      react: 'copy, copyFrom',
+      html: 'data-copy, data-copy-from',
+      detail:
+        'Copy a text, or what is in the element with that id. In React, copy can be a function that returns the text or a promise of it. In HTML, an empty data-copy takes the field beside the button. A tick shows for a moment, and fui:copy tells the page. Where the browser does not allow it, the element is selected and the button says so.',
     },
     {
       react: 'iconOnly',
       html: 'data-icon-only',
       detail: 'Make a square button for a single icon. Give it an aria-label.',
+    },
+    {
+      react: 'inset',
+      html: 'data-inset',
+      detail:
+        'Line up the words or the glyph of a ghost or frameless button with the edge around it. Choose start, end or block, or several with a space between them.',
     },
     {
       react: '<ButtonLink href linkAs>',
@@ -243,6 +261,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-fui="input-group" with data-clearable, data-clear-label, data-loading',
       detail:
         'A button that empties the field and sends an input event, the word before the label on that button, and a spinner while the value is being checked. In React, Input takes clearable and loading as well and puts the group around itself, which then has the className and the style. Pass false, not undefined, while there is no button, so the input keeps the focus.',
+    },
+    {
+      react: 'copyable, copyLabel',
+      html: 'data-fui="input-group" with data-copyable, data-copy-label',
+      detail:
+        'A button at the end that copies what is in the field, also in one that is read-only. In React, Input takes copyable as well, with the group around itself.',
     },
     {
       react: 'fullWidth',

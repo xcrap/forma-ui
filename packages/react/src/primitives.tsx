@@ -11,6 +11,7 @@ import {
   type Ref,
 } from 'react';
 import { awaitedChild } from './awaited-child.js';
+import { ButtonRoot } from './button-root.js';
 import { Checkbox } from './checkbox.js';
 import { Icon, RadioGroup } from './essentials.js';
 import {
@@ -37,6 +38,10 @@ export type StatusTone = 'success' | 'warning' | 'danger' | 'info';
 export type Tone = 'accent' | 'info' | 'success' | 'warning' | 'danger';
 export type ButtonAppearance = 'solid' | 'soft' | 'outline' | 'ghost' | 'frameless';
 
+/** The edges that a quiet button lines up with by what is seen of it. */
+export type Inset =
+  'start' | 'end' | 'block' | 'start end' | 'start block' | 'end block' | 'start end block';
+
 export type ButtonProps = ComponentPropsWithRef<'button'> & {
   size?: ComponentSize;
   variant?: ButtonVariant;
@@ -48,10 +53,22 @@ export type ButtonProps = ComponentPropsWithRef<'button'> & {
   fullWidth?: boolean;
   /** A number at the end, such as unread replies. */
   count?: ReactNode;
-  /** Show a spinner and ignore activation. The button keeps its width, name and focus. */
+  /**
+   * Show a spinner and ignore activation. The button keeps its width, name and focus. Without this
+   * prop it does so by itself while a promise runs that `onClick` returns.
+   */
   loading?: boolean;
   /** A square button for one icon. Give it an `aria-label`. */
   iconOnly?: boolean;
+  /**
+   * Line up the words or the glyph of a quiet button with the edge around it, in place of the box
+   * that nobody sees.
+   */
+  inset?: Inset;
+  /** A text to copy, or a function that returns one or the promise of one. */
+  copy?: string | (() => string | Promise<string>);
+  /** The id of the element to copy from. It is selected where the browser does not allow copying. */
+  copyFrom?: string;
 };
 
 const buttonOptions = ({
@@ -61,7 +78,11 @@ const buttonOptions = ({
   appearance,
   fullWidth,
   iconOnly,
-}: Pick<ButtonProps, 'size' | 'variant' | 'tone' | 'appearance' | 'fullWidth' | 'iconOnly'>) => ({
+  inset,
+}: Pick<
+  ButtonProps,
+  'size' | 'variant' | 'tone' | 'appearance' | 'fullWidth' | 'iconOnly' | 'inset'
+>) => ({
   ...styleOptions({
     size,
     variant,
@@ -69,6 +90,7 @@ const buttonOptions = ({
     appearance,
     'full-width': fullWidth,
     'icon-only': iconOnly,
+    inset,
   }),
   'data-fui': 'button',
 });
@@ -91,21 +113,31 @@ export function Button({
   count,
   loading,
   iconOnly,
+  inset,
+  copy,
+  copyFrom,
   type = 'button',
-  onClick,
   children,
   ...props
 }: ButtonProps) {
+  const looks = buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly, inset });
+  const content = withCount(children, count);
+  // Only a button that a script answers needs one. Any other stays plain, also from a server.
+  if ('onClick' in props || copy !== undefined || copyFrom !== undefined)
+    return (
+      <ButtonRoot {...props} {...looks} {...{ type, loading, copy, copyFrom }}>
+        {content}
+      </ButtonRoot>
+    );
   return (
     <button
       {...props}
-      {...buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly })}
+      {...looks}
       {...(loading && { 'aria-busy': true, 'aria-disabled': true })}
       // A plain button cannot submit the form a second time while the first request runs.
       type={loading ? 'button' : type}
-      onClick={loading ? undefined : onClick}
     >
-      {withCount(children, count)}
+      {content}
     </button>
   );
 }
@@ -113,7 +145,7 @@ export function Button({
 export type ButtonLinkProps = ComponentPropsWithRef<'a'> &
   Pick<
     ButtonProps,
-    'size' | 'variant' | 'tone' | 'appearance' | 'fullWidth' | 'count' | 'iconOnly'
+    'size' | 'variant' | 'tone' | 'appearance' | 'fullWidth' | 'count' | 'iconOnly' | 'inset'
   > & {
     /** The link component of your router. It receives every prop of the link. */
     linkAs?: ElementType;
@@ -128,12 +160,16 @@ export function ButtonLink({
   fullWidth,
   count,
   iconOnly,
+  inset,
   linkAs: Link = 'a',
   children,
   ...props
 }: ButtonLinkProps) {
   return (
-    <Link {...props} {...buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly })}>
+    <Link
+      {...props}
+      {...buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly, inset })}
+    >
       {withCount(children, count)}
     </Link>
   );
@@ -251,20 +287,22 @@ export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size'> &
      * later does not lose the focus.
      */
     clearable?: boolean;
+    /** A button at the end that copies what is in it, also with `readOnly`. In a group as well. */
+    copyable?: boolean;
     /** Show that the value is being checked. `false` keeps the group as well. */
     loading?: boolean;
   };
 
-export function Input({ clearable, loading, ...props }: InputProps) {
+export function Input({ clearable, copyable, loading, ...props }: InputProps) {
   const [looks, input] = takeLooks(props);
-  if (clearable === undefined && loading === undefined)
+  if (clearable === undefined && copyable === undefined && loading === undefined)
     return <input {...input} {...looks} data-fui="input" />;
   const { tone, appearance, fullWidth } = props;
   const { className, style, ...control } = input;
   return (
     <InputGroup
       size={heightOf(props)}
-      {...{ className, style, tone, appearance, fullWidth, clearable, loading }}
+      {...{ className, style, tone, appearance, fullWidth, clearable, copyable, loading }}
     >
       <input {...control} data-fui="input" />
     </InputGroup>

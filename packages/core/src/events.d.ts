@@ -27,6 +27,14 @@ export interface ContextAbout {
  */
 export interface FormaEventMap {
   'fui:accordion-change': CustomEvent<Section>;
+  /**
+   * From a form or a button with `data-busy="auto"`. It is busy until the promises that it is handed
+   * are over. `button` is the one that was pressed.
+   */
+  'fui:action': CustomEvent<{
+    button?: HTMLButtonElement;
+    waitUntil(work: Promise<unknown>): void;
+  }>;
   'fui:autocomplete-select': CustomEvent<Value & { label: string }>;
   'fui:before-accordion-change': CustomEvent<Section>;
   'fui:before-open-change': CustomEvent<OpenChange & ContextAbout>;
@@ -41,6 +49,8 @@ export interface FormaEventMap {
   /** The dialog waits for the promise that it is handed, and stays open if that fails. */
   'fui:confirm': CustomEvent<{ waitUntil(work: Promise<unknown>): void }>;
   'fui:context-select': CustomEvent<Value & ContextAbout>;
+  /** After the press. `copied` is false where the browser refused. */
+  'fui:copy': CustomEvent<{ text: string; copied: boolean }>;
   'fui:country-change': CustomEvent<{ country: string }>;
   'fui:create': CustomEvent<Value>;
   'fui:day-select': CustomEvent<Value & { date: string }>;

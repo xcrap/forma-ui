@@ -7,7 +7,7 @@ import { only as onlyIn } from '../catalog-browser.mjs';
 */
 
 /** Puts one component on the page. `body` is what stands in it, and `said` collects its calls. */
-async function mount({ page }, body, before = '') {
+export async function mount({ page }, body, before = '') {
   const { outputFiles } = await build({
     stdin: {
       contents: `
@@ -35,7 +35,7 @@ async function mount({ page }, body, before = '') {
   await page.addScriptTag({ content: outputFiles[0].text });
   return page.locator('#scene');
 }
-const said = (page) => page.evaluate(() => window.said);
+export const said = (page) => page.evaluate(() => window.said);
 const only = (run) => onlyIn('React', run);
 
 /** A field that tells its value, and what it told after "12". */

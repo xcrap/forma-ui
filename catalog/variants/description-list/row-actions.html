@@ -1,9 +1,15 @@
 <dl data-fui="description-list" data-dividers="">
   <div>
     <dt>Preview link</dt>
-    <dd><code>https://preview.edition.example/tide-tables</code></dd>
+    <dd><code id="preview-link">https://preview.edition.example/tide-tables</code></dd>
     <dd data-part="action">
-      <button data-fui="button" data-copy="" type="button" data-size="sm" data-variant="ghost">
+      <button
+        data-fui="button"
+        data-copy-from="preview-link"
+        type="button"
+        data-size="sm"
+        data-variant="ghost"
+      >
         Copy
       </button>
     </dd>
@@ -42,17 +48,3 @@
     </dd>
   </div>
 </dl>
-<script type="module">
-  for (const button of document.querySelectorAll('[data-fui="description-list"] [data-copy]')) {
-    const link = button.closest('div').querySelector('code');
-    button.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(link.textContent);
-        button.textContent = 'Copied';
-      } catch {
-        // Without permission to copy, leave the link selected for the keyboard.
-        getSelection().selectAllChildren(link);
-      }
-    });
-  }
-</script>

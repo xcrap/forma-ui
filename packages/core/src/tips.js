@@ -24,7 +24,7 @@ function keysOf(element) {
  * Beside the theme it takes its colors from, and never between the children of a layout. What is
  * outside an open dialog cannot be reached with the pointer, so there it stays inside.
  */
-function hostFor(root) {
+export function hostFor(root) {
   const doc = root.ownerDocument;
   const tree = root.getRootNode();
   const themed = root.closest('[data-theme], [data-look], [data-density], dialog:modal');

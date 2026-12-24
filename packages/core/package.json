@@ -17,6 +17,10 @@
       "types": "./src/toast.d.ts",
       "default": "./src/toast.js"
     },
+    "./copy": {
+      "types": "./src/copy.d.ts",
+      "default": "./src/copy.js"
+    },
     "./file-picker": {
       "types": "./admin/file-picker.d.ts",
       "default": "./admin/file-picker.js"

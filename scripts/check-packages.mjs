@@ -166,17 +166,24 @@ async function checkDevelopment(page, config) {
   }
 }
 
-/** One component brings its own code and not that of the others. */
+/** One component brings its own code and not that of the others, nor what it loads when needed. */
 async function checkSize() {
-  const { outputFiles } = await bundle({
+  const { metafile } = await bundle({
     stdin: { contents: "export { Button } from '@forma-ui/react';", resolveDir: consumer },
     external: ['react', 'react/*'],
     bundle: true,
     minify: true,
     format: 'esm',
     write: false,
+    metafile: true,
+    splitting: true,
+    outdir: 'out',
   });
-  const size = outputFiles[0].contents.length;
+  const files = new Set(['out/stdin.js']);
+  for (const file of files)
+    for (const { path, kind, external } of metafile.outputs[file].imports)
+      if (kind === 'import-statement' && !external) files.add(path);
+  const size = [...files].reduce((sum, file) => sum + metafile.outputs[file].bytes, 0);
   assert.ok(size < 2000, `A Button alone is ${size} bytes, without React`);
 }
 

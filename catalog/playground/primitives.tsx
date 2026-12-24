@@ -285,8 +285,9 @@ export const primitiveLabs = {
       scale,
       states,
       choice('Clear button', ['Hidden', 'Shown']),
+      choice('Copy button', ['Hidden', 'Shown']),
     ],
-    ([type, look, s, state, clear]) => (
+    ([type, look, s, state, clear, copy]) => (
       <FormField
         id="workbench-input"
         label={
@@ -308,7 +309,8 @@ export const primitiveLabs = {
           appearance={unless<FieldLook>('Outline', look)}
           size={size(s)}
           clearable={clear === 'Shown' || undefined}
-          defaultValue={clear === 'Shown' ? 'Leonor' : undefined}
+          copyable={copy === 'Shown' || undefined}
+          defaultValue={clear === 'Shown' || copy === 'Shown' ? 'Leonor' : undefined}
           disabled={state === 'Disabled'}
           placeholder={
             type === 'Email'

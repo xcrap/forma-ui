@@ -3,6 +3,7 @@ import { enhanceWith, onDemand, prepareWith } from './enhance.js';
 import { commandOpenBehavior } from './rich/command-open.js';
 export { whenReady } from './enhance.js';
 export { contextOf } from './rich/overlays.js';
+export { copyText } from './copy.js';
 export { notify } from './toast.js';
 export { setWords } from './words.js';
 export { clearProblem, reportProblems, showProblem, standFor } from './validation.js';
