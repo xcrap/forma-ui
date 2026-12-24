@@ -117,8 +117,8 @@ export function Autocomplete({
     structure: [list, Boolean(onCreate)].join(':'),
     refresh: true,
   });
-  useEvent(root, 'ui:autocomplete-select', onSelectSuggestion);
-  useEvent(root, 'ui:create', onCreate && (({ value }: { value: string }) => onCreate(value)));
+  useEvent(root, 'fui:autocomplete-select', onSelectSuggestion);
+  useEvent(root, 'fui:create', onCreate && (({ value }: { value: string }) => onCreate(value)));
   return (
     <div
       {...parts?.root}
@@ -126,7 +126,7 @@ export function Autocomplete({
       style={style}
       {...looks}
       {...styleOptions({ create: Boolean(onCreate), filter: filter ? undefined : 'none' })}
-      data-ui="autocomplete"
+      data-fui="autocomplete"
       data-min-query={minQueryLength}
       data-loading={loading ? '' : undefined}
       data-empty-label={emptyLabel}
@@ -143,7 +143,7 @@ export function Autocomplete({
           onChange: reportValue(onChange, onValueChange, textOf),
         })}
         type="text"
-        data-ui="input"
+        data-fui="input"
         id={control}
         list={list}
       />
@@ -337,7 +337,7 @@ function TemporalField({
   const root = useBehavior<HTMLDivElement>(behaviors, {
     structure,
     refresh: true,
-    event: 'ui:month-change',
+    event: 'fui:month-change',
     onEvent: (event: CustomEvent<{ month: string }>) => onMonthChange?.(event.detail.month),
   });
   useOpenState(root, { open, defaultOpen, onOpenChange }, structure);
@@ -366,7 +366,7 @@ function TemporalField({
       style={style}
       {...parts?.root}
       ref={root}
-      data-ui={kind}
+      data-fui={kind}
       {...fieldLook({ size, tone, appearance, fullWidth })}
       {...styleOptions({
         layout,
@@ -397,7 +397,7 @@ function TemporalField({
                 note('start', event.currentTarget);
               },
             })}
-            data-ui="input"
+            data-fui="input"
             id={control}
             type={type}
           />
@@ -421,7 +421,7 @@ function TemporalField({
                   note('end', event.currentTarget);
                 },
               })}
-              data-ui="input"
+              data-fui="input"
               type={type}
               id={endId}
             />
@@ -562,11 +562,11 @@ export function ColorPicker({
   const nativeOf = (color?: string) =>
     color && (known.get(color) ?? (/^#[\da-f]{8}$/i.test(color) ? color.slice(0, 7) : color));
   useEvents(root, {
-    'ui:color-change': (event) => {
+    'fui:color-change': (event) => {
       written.current = event.detail.value;
       known.set(event.detail.value, native()!.value);
     },
-    'ui:swatch-add': (event) => {
+    'fui:swatch-add': (event) => {
       if (!onSwatchAdd) return;
       event.preventDefault();
       onSwatchAdd(event.detail.value);
@@ -576,7 +576,7 @@ export function ColorPicker({
   function report() {
     onValueChange?.(written.current ?? native()!.value);
     // The page can refuse a color, and then the core has to look again.
-    queueMicrotask(() => root.current?.dispatchEvent(new Event('ui:refresh')));
+    queueMicrotask(() => root.current?.dispatchEvent(new Event('fui:refresh')));
   }
   const plain = !alpha && (format === undefined || format === 'hex');
   const opacity = typeof alpha === 'object' ? alpha : {};
@@ -586,7 +586,7 @@ export function ColorPicker({
       className={className}
       style={style}
       ref={root}
-      data-ui="color-picker"
+      data-fui="color-picker"
       {...fieldLook({ size, tone, appearance, fullWidth })}
       data-mixer={mixer}
       data-format={format}
@@ -614,7 +614,7 @@ export function ColorPicker({
         />
         <input
           {...parts?.hex}
-          data-ui="input"
+          data-fui="input"
           data-part="hex"
           aria-label={hexLabel ?? say('hexLabel')}
           type="text"
@@ -701,14 +701,14 @@ export function OtpInput({
     structure: [length, groups].join(':'),
     refresh: true,
   });
-  useEvent(root, 'ui:complete', onComplete && (({ code }: { code: string }) => onComplete(code)));
+  useEvent(root, 'fui:complete', onComplete && (({ code }: { code: string }) => onComplete(code)));
   return (
     <div
       {...parts?.root}
       className={className}
       style={style}
       {...looks}
-      data-ui="otp-input"
+      data-fui="otp-input"
       data-appearance={appearance}
       data-groups={groups?.join(' ')}
       ref={root}
@@ -730,7 +730,7 @@ export function OtpInput({
             ...input,
             onChange: reportValue(onChange, onValueChange, textOf),
           })}
-          data-ui="input"
+          data-fui="input"
           id={control}
           type={masked ? 'password' : 'text'}
         />
@@ -787,7 +787,7 @@ export function PhoneInput({
   const say = useWords('phone-input');
   const [, recheck] = useReducer((count: number) => count + 1, 0);
   const root = useBehavior<HTMLDivElement>(phoneInputBehaviors, {
-    event: 'ui:country-change',
+    event: 'fui:country-change',
     onEvent: (event: CustomEvent<{ country: string }>) => {
       // What the parent has set is no news to it.
       if (event.detail.country === country) return;
@@ -808,7 +808,7 @@ export function PhoneInput({
       style={style}
       {...looks}
       ref={root}
-      data-ui="phone-input"
+      data-fui="phone-input"
       data-layout={layout}
     >
       {label != null && (
@@ -819,7 +819,7 @@ export function PhoneInput({
       <div {...parts?.['phone-fields']} data-part="phone-fields">
         <select
           {...parts?.select}
-          data-ui="select"
+          data-fui="select"
           aria-label={countryLabel ?? say('countryLabel')}
           defaultValue={country ?? defaultCountry}
           disabled={props.disabled || props.readOnly}
@@ -843,7 +843,7 @@ export function PhoneInput({
             ...input,
             onChange: reportValue(onChange, onValueChange, textOf),
           })}
-          data-ui="input"
+          data-fui="input"
           type="tel"
           id={control}
         />
@@ -918,7 +918,7 @@ export function Pillbox<Value extends string = string>({
       {...props}
       {...styleOptions({ size, tone, required })}
       form={form}
-      data-ui="pillbox"
+      data-fui="pillbox"
       ref={root}
       data-limit={maxSelections}
       data-appearance={appearance}
@@ -944,7 +944,7 @@ export function Pillbox<Value extends string = string>({
                   },
                 })}
                 type="checkbox"
-                data-ui="checkbox"
+                data-fui="checkbox"
                 name={name}
                 form={form}
                 value={option.value}
@@ -1054,7 +1054,7 @@ export function FileUpload({
   const say = useWords('file-upload');
   const root = useBehavior<HTMLDivElement>(fileUploadBehaviors, { refresh: true });
   useEvents(root, {
-    'ui:upload': (event) => {
+    'fui:upload': (event) => {
       if (!onUpload) return;
       event.preventDefault();
       const { file, progress, signal, done, fail } = event.detail;
@@ -1064,8 +1064,8 @@ export function FileUpload({
         (error) => fail(error?.message),
       );
     },
-    'ui:sort': (event) => onSort?.(event.detail.order),
-    'ui:file-remove': (event) => {
+    'fui:sort': (event) => onSort?.(event.detail.order),
+    'fui:file-remove': (event) => {
       event.preventDefault();
       onItemRemove?.(event.detail.value);
     },
@@ -1078,7 +1078,7 @@ export function FileUpload({
       {...parts?.root}
       className={className}
       style={style}
-      data-ui="file-upload"
+      data-fui="file-upload"
       ref={root}
       {...styleOptions({
         layout,
@@ -1100,7 +1100,7 @@ export function FileUpload({
       )}
       <div {...parts?.dropzone} data-part="dropzone">
         <span {...parts?.['upload-icon']} data-part="upload-icon" aria-hidden="true">
-          <span data-ui="icon" data-icon="upload" />
+          <span data-fui="icon" data-icon="upload" />
         </span>
         <strong>{dropLabel ?? say('dropLabel')}</strong>
         {hint && <small id={hintId}>{hint}</small>}
@@ -1114,7 +1114,7 @@ export function FileUpload({
       <ul role="list" {...parts?.files} data-part="files">
         {items?.map(({ value, name, src, detail, actions }) => (
           <li key={value} data-part="file" data-value={value}>
-            {src ? <img src={src} alt="" /> : <span data-ui="icon" data-icon="file" />}
+            {src ? <img src={src} alt="" /> : <span data-fui="icon" data-icon="file" />}
             <span data-part="name">
               <span>{name}</span>
             </span>
@@ -1127,7 +1127,7 @@ export function FileUpload({
                 aria-label={say('removeLabel', { name })}
                 disabled={props.disabled}
               >
-                <span data-ui="icon" data-icon="x" aria-hidden="true" />
+                <span data-fui="icon" data-icon="x" aria-hidden="true" />
               </button>
             )}
           </li>

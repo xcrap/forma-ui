@@ -9,8 +9,8 @@ import { made } from './enhance.js';
 import { around, focusedIn } from './overlay-state.js';
 import { word } from './words.js';
 
-const fieldSelector = '[data-ui="field"]';
-const rowSelector = '[data-ui="settings-row"]';
+const fieldSelector = '[data-fui="field"]';
+const rowSelector = '[data-fui="settings-row"]';
 // With a legend or a label inside, these are a field of their own.
 const groupSelector = [
   'radio-group',
@@ -31,7 +31,7 @@ const groupSelector = [
   'select-menu',
   'time-picker',
 ]
-  .map((name) => '[data-ui="' + name + '"]')
+  .map((name) => '[data-fui="' + name + '"]')
   .join(',');
 const reasons = [
   ['valueMissing', 'required'],
@@ -94,13 +94,13 @@ const prefix = 'fui-problem-';
 const tokensOf = (value) => new Set(value?.split(/\s+/).filter(Boolean));
 
 // A line of text has no place inside these.
-const tight = 'label, [data-ui="input-group"], [data-ui="number-input"]';
+const tight = 'label, [data-fui="input-group"], [data-fui="number-input"]';
 
 function noteFor(control, within) {
   let host = within ?? fieldOf(control);
   // Under the text of a row, where its hint is.
   if (host?.matches(rowSelector))
-    host = host.querySelector(':scope > :is(span, div):not([data-ui])') ?? host;
+    host = host.querySelector(':scope > :is(span, div):not([data-fui])') ?? host;
   const beside = !host || host.matches(tight);
   if (beside) {
     const face = faceOf(control);
@@ -308,7 +308,7 @@ function take(face) {
 }
 const tabOf = (panel) =>
   panel
-    .closest('[data-ui="tabs"]')
+    .closest('[data-fui="tabs"]')
     ?.querySelector('[role="tab"][aria-controls="' + CSS.escape(panel.id) + '"]');
 /** What has to open before a person can see an element, the outermost first. */
 const coversOf = (face) =>
@@ -600,9 +600,10 @@ export function enhanceField(root) {
   // An application that draws its errors itself also takes them away itself.
   if (root.matches(fieldSelector + ':not([data-controlled])'))
     endAnswer(root, Array.from(root.querySelectorAll(entries)).filter(owns), signal);
-  if (root.matches('[data-ui="checkbox-group"], [data-ui="pillbox"]')) requireChoice(root, signal);
+  if (root.matches('[data-fui="checkbox-group"], [data-fui="pillbox"]'))
+    requireChoice(root, signal);
   root.addEventListener(
-    'ui:refresh',
+    'fui:refresh',
     () => {
       prepareAll();
       applyRules();

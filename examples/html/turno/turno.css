@@ -105,7 +105,7 @@ dd {
   font-size: var(--note);
   line-height: 1.375rem;
 }
-a:where(:not([data-ui])) {
+a:where(:not([data-fui])) {
   color: inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
@@ -272,7 +272,7 @@ a:where(:not([data-ui])) {
   outline: 2px solid var(--fui-focus);
   outline-offset: -3px;
 }
-.week td > [data-ui='dropdown'] {
+.week td > [data-fui='dropdown'] {
   display: block;
   block-size: 100%;
 }
@@ -340,7 +340,7 @@ a:where(:not([data-ui])) {
   font-size: 1rem;
   line-height: 1.5rem;
 }
-.problems > [data-ui='button'] {
+.problems > [data-fui='button'] {
   justify-self: start;
 }
 .problems > div {
@@ -434,7 +434,7 @@ a:where(:not([data-ui])) {
   gap: 3rem clamp(3rem, 9vw, 9rem);
   margin-block-start: var(--room);
 }
-.words [data-ui='button'] {
+.words [data-fui='button'] {
   margin-block-start: 1.75rem;
 }
 .price-line {
@@ -544,7 +544,7 @@ a:where(:not([data-ui])) {
   display: grid;
   gap: 1.5rem;
 }
-.start [data-ui='button'] {
+.start [data-fui='button'] {
   justify-self: start;
 }
 #start-title:focus {
@@ -554,7 +554,7 @@ a:where(:not([data-ui])) {
 #start-deck {
   overflow-wrap: anywhere;
 }
-#start-deck + [data-ui='button'] {
+#start-deck + [data-fui='button'] {
   margin-block-start: 1.75rem;
 }
 

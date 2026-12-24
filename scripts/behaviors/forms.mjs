@@ -45,7 +45,7 @@ export default {
     });
     const said = () => page.evaluate(() => window.said.splice(0));
     const root = (id) =>
-      page.locator('[data-ui="color-picker"]').filter({ has: page.locator('#' + id) });
+      page.locator('[data-fui="color-picker"]').filter({ has: page.locator('#' + id) });
     for (const [id, value] of [
       ['hex', '#196652'],
       ['oklch', 'oklch(0.459 0.08 171.4)'],
@@ -106,11 +106,11 @@ export default {
     const box = (
       name,
       more,
-    ) => `<fieldset data-ui="pillbox" ${more}><legend>${name}</legend><details>
+    ) => `<fieldset data-fui="pillbox" ${more}><legend>${name}</legend><details>
       <summary>${name}</summary><div data-part="choices">${eval(options)
         .map(
           ([value, text]) =>
-            `<label><input data-ui="checkbox" type="checkbox" name="${name}" value="${value}" />${text}</label>`,
+            `<label><input data-fui="checkbox" type="checkbox" name="${name}" value="${value}" />${text}</label>`,
         )
         .join('')}</div></details><div data-part="pills"></div></fieldset>`;
     const boxIn = (
@@ -155,8 +155,8 @@ export default {
   async 'datetime-picker'(tools) {
     const { page, expect } = tools;
     await openForm(tools, {
-      html: `<form><div data-ui="datetime-picker"><div data-part="fields"><div><label for="at">At</label>
-        <input data-ui="input" type="datetime-local" id="at" name="at" value="2026-11-30T09:30" /></div></div>
+      html: `<form><div data-fui="datetime-picker"><div data-part="fields"><div><label for="at">At</label>
+        <input data-fui="input" type="datetime-local" id="at" name="at" value="2026-11-30T09:30" /></div></div>
         <div data-part="presets" role="group" aria-label="Shortcuts">
         <button type="button" data-preset="2026-12-24">Holiday</button></div></div>${save}</form>`,
       jsx: `return <form><Forma.DatetimePicker id="at" name="at" label="At" defaultValue="2026-11-30T09:30"
@@ -174,13 +174,13 @@ export default {
   async 'time-picker'(tools) {
     const { page, expect } = tools;
     const field = (id, value) => `<div><label for="${id}">${id}</label>
-      <input data-ui="input" type="time" id="${id}" name="${id}" value="${value}" /></div>`;
+      <input data-fui="input" type="time" id="${id}" name="${id}" value="${value}" /></div>`;
     for (const [overnight, fine] of [
       ['', false],
       ['overnight', true],
     ]) {
       await openForm(tools, {
-        html: `<form><div data-ui="time-picker" data-range="${overnight}"><div data-part="fields">
+        html: `<form><div data-fui="time-picker" data-range="${overnight}"><div data-part="fields">
           ${field('opens', '18:00')}${field('closes', '02:00')}</div></div>${save}</form>`,
         jsx: `return <form><Forma.TimePicker id="opens" name="opens" label="Opens" defaultValue="18:00" ${overnight}
           end={{ id: 'closes', name: 'closes', label: 'Closes', defaultValue: '02:00' }} />${saveIn}</form>;`,
@@ -195,8 +195,8 @@ export default {
     await openForm(tools, {
       html: `<form>${(await read('file-upload'))
         .replace(
-          'data-ui="file-upload"',
-          'data-ui="file-upload" data-upload-url="/answer" data-sortable',
+          'data-fui="file-upload"',
+          'data-fui="file-upload" data-upload-url="/answer" data-sortable',
         )
         .replace('multiple', 'multiple required')}${save}</form>`,
       jsx: `return <form><Forma.FileUpload id="files" name="images" label="Images" multiple required sortable
@@ -263,7 +263,7 @@ export default {
     await page.keyboard.type('abc');
     await expect(field, 'the button comes without taking the focus').toHaveValue('abc');
     await expect(field).toBeFocused();
-    await expect(page.locator('[data-ui="input-group"]')).toHaveCSS('width', '240px');
+    await expect(page.locator('[data-fui="input-group"]')).toHaveCSS('width', '240px');
   }),
 
   slider: only('React', async (tools) => {
@@ -300,8 +300,8 @@ export default {
   async 'otp-input'(tools) {
     const { page, expect } = tools;
     await openForm(tools, {
-      html: `<form><div data-ui="otp-input"><label for="code">Code</label><div data-part="code">
-        <input data-ui="input" id="code" name="code" inputmode="numeric" maxlength="6" size="6" /></div></div>${save}</form>`,
+      html: `<form><div data-fui="otp-input"><label for="code">Code</label><div data-part="code">
+        <input data-fui="input" id="code" name="code" inputmode="numeric" maxlength="6" size="6" /></div></div>${save}</form>`,
       jsx: `return <form><Forma.OtpInput id="code" name="code" label="Code" />${saveIn}</form>;`,
     });
     const field = page.locator('#code');
@@ -319,8 +319,8 @@ export default {
       .map(([name, value]) => `${name}="${value}"`)
       .join(' ');
     await openForm(tools, {
-      html: `<form><div data-ui="calendar"><div data-part="fields"><div><label for="day">Day</label>
-        <input data-ui="input" type="date" id="day" name="day" value="2027-01-11" ${list} /></div></div>
+      html: `<form><div data-fui="calendar"><div data-part="fields"><div><label for="day">Day</label>
+        <input data-fui="input" type="date" id="day" name="day" value="2027-01-11" ${list} /></div></div>
         <div data-part="month"></div></div>${save}</form>`,
       jsx: `return <form><Forma.Calendar id="day" name="day" label="Day" defaultValue="2027-01-11" ${list} />${saveIn}</form>;`,
     });
@@ -345,9 +345,9 @@ export default {
   async 'date-picker'(tools) {
     const { page, expect } = tools;
     await openForm(tools, {
-      html: `<form><div data-ui="date-picker"><div data-part="fields"><div>
+      html: `<form><div data-fui="date-picker"><div data-part="fields"><div>
         <label for="day">Date of first registration of the vehicle</label>
-        <input data-ui="input" type="date" id="day" name="day" /></div></div></div>${save}</form>`,
+        <input data-fui="input" type="date" id="day" name="day" /></div></div></div>${save}</form>`,
       jsx: `return <form><Forma.DatePicker id="day" name="day" label="Date of first registration of the vehicle" />${saveIn}</form>;`,
     });
     const button = page.locator('[data-part="calendar-trigger"]');

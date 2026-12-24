@@ -44,7 +44,7 @@ const names = [
 */
 const derived = new Map(
   Array.from(
-    (/\[data-ui\]\)[^{]*\{([^}]*--fui-space-half:[^}]*)\}/.exec(stylesheet)?.[1] ?? '').matchAll(
+    (/\[data-fui\]\)[^{]*\{([^}]*--fui-space-half:[^}]*)\}/.exec(stylesheet)?.[1] ?? '').matchAll(
       /^\s*--([\w-]+):([^;]*);/gm,
     ),
     ([, name, value]) => [name, value] as const,
@@ -516,7 +516,7 @@ function Type() {
           <span style={{ fontFamily: token('font') }}>High water</span>
         </Token>
         <Token name="font-mono" value="Code">
-          <span style={{ fontFamily: token('font-mono') }}>data-ui</span>
+          <span style={{ fontFamily: token('font-mono') }}>data-fui</span>
         </Token>
         <Token name="font-numeric" value="Numbers in columns">
           <span style={{ fontFamily: token('font-numeric'), fontVariantNumeric: 'tabular-nums' }}>

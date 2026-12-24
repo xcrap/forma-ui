@@ -13,11 +13,11 @@ const example = async (path) =>
   );
 const looks = ['graphite', 'mist', 'linen', 'dusk'];
 const table = (rows, attributes = '') =>
-  `<div data-ui="table-scroll"><table data-ui="table" ${attributes}><thead><tr><td></td>
+  `<div data-fui="table-scroll"><table data-fui="table" ${attributes}><thead><tr><td></td>
     <th scope="col">Name</th><th scope="col">State</th><td></td></tr></thead>${rows}</table></div>`;
 const row = (name, more = '') =>
-  `<tr ${more}><td><input type="checkbox" aria-label="${name}" data-ui="checkbox"></td>
-    <th scope="row">${name}</th><td>Open</td><td><button data-ui="button">Edit</button></td></tr>`;
+  `<tr ${more}><td><input type="checkbox" aria-label="${name}" data-fui="checkbox"></td>
+    <th scope="row">${name}</th><td>Open</td><td><button data-fui="button">Edit</button></td></tr>`;
 
 export async function checkFinish(browser, url) {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
@@ -25,7 +25,7 @@ export async function checkFinish(browser, url) {
   await page.goto(url + 'examples/html/');
   const draw = async (body) => {
     await page.setContent(
-      `<!doctype html><html lang="en" data-ui="page"><head><meta name="viewport" content="width=device-width">
+      `<!doctype html><html lang="en" data-fui="page"><head><meta name="viewport" content="width=device-width">
         <link rel="stylesheet" href="/forma/styles/index.css">${looks
           .map((look) => `<link rel="stylesheet" href="/forma/styles/themes/${look}.css">`)
           .join('')}<style>body { margin: 16px }</style></head><body>${body}</body></html>`,
@@ -65,9 +65,9 @@ async function checkLines(page, draw) {
           (theme) =>
             `<section data-look="${look}" data-theme="${theme}">${grounds
               .map((ground) => `<i style="background: var(--fui-${ground})"></i>`)
-              .join('')}<ol data-ui="timeline"><li>One</li><li>Two</li></ol>
-              <span data-ui="skeleton"></span>
-              <span data-ui="badge" data-tone="danger" data-appearance="solid">Late</span>
+              .join('')}<ol data-fui="timeline"><li>One</li><li>Two</li></ol>
+              <span data-fui="skeleton"></span>
+              <span data-fui="badge" data-tone="danger" data-appearance="solid">Late</span>
               <b style="background: var(--fui-danger-solid)"></b></section>`,
         ),
       )
@@ -103,9 +103,9 @@ async function checkLines(page, draw) {
       return {
         name: section.dataset.look + ' ' + section.dataset.theme,
         line: Math.min(...sheets.map((sheet) => contrast(sheet, line))),
-        rail: contrast(page, color('[data-ui="timeline"] > li', '::after')),
-        blank: contrast(page, color('[data-ui="skeleton"]')),
-        badge: color('[data-ui="badge"]') === color('b'),
+        rail: contrast(page, color('[data-fui="timeline"] > li', '::after')),
+        blank: contrast(page, color('[data-fui="skeleton"]')),
+        badge: color('[data-fui="badge"]') === color('b'),
       };
     });
   });
@@ -121,14 +121,14 @@ async function checkLines(page, draw) {
 async function checkEdges(page, draw, near) {
   await draw(
     `<div style="inline-size: 400px">${await example('variants/card/header-buttons')}</div>
-    <article data-ui="card" id="plain"><h3 data-part="title">Orders</h3><div data-part="body" data-flush>
-      <div data-ui="table-scroll"><table data-ui="table"><tr><td>One</td></tr></table></div></div></article>
+    <article data-fui="card" id="plain"><h3 data-part="title">Orders</h3><div data-part="body" data-flush>
+      <div data-fui="table-scroll"><table data-fui="table"><tr><td>One</td></tr></table></div></div></article>
     <div data-look="mist">${await example('variants/tree/choose-several')}</div>
     <div>${await example('variants/meter/upright')}</div>
     <div>${await example('variants/timeline/dated-history')}</div>
     <div style="inline-size: 900px">${await example('variants/sidebar/text-navigation')}</div>
-    <dialog data-ui="dialog" id="ask"><h2>Which copies?</h2><fieldset data-ui="radio-group">
-      <label><input type="radio" data-ui="radio" name="a">All</label></fieldset></dialog>`,
+    <dialog data-fui="dialog" id="ask"><h2>Which copies?</h2><fieldset data-fui="radio-group">
+      <label><input type="radio" data-fui="radio" name="a">All</label></fieldset></dialog>`,
   );
   const found = await page.evaluate(() => {
     document.querySelector('#ask').showModal();
@@ -136,11 +136,11 @@ async function checkEdges(page, draw, near) {
     const label = document.querySelector('[data-part="group-label"]').getBoundingClientRect();
     const urgent = document.querySelector('[data-variant="upright"]');
     return {
-      title: words('[data-ui="card"] [data-part="title"]').left,
-      cell: words('[data-ui="card"] tbody td').left,
+      title: words('[data-fui="card"] [data-part="title"]').left,
+      cell: words('[data-fui="card"] tbody td').left,
       plain: words('#plain td').left - words('#plain h3').left,
-      corner: parseFloat(styleOf('[data-ui="tree"] [data-part="check"]').borderRadius),
-      cut: [...document.querySelectorAll('[data-ui="tree"] [data-part="label"]')]
+      corner: parseFloat(styleOf('[data-fui="tree"] [data-part="check"]').borderRadius),
+      cut: [...document.querySelectorAll('[data-fui="tree"] [data-part="label"]')]
         .filter((node) => node.scrollWidth > node.clientWidth)
         .map((node) => node.textContent),
       word: words(urgent.nextSibling).bottom,
@@ -194,8 +194,8 @@ async function checkPhone(page, draw) {
   await draw(
     (await example('variants/table/select-and-sort')) +
       (await example('variants/table/quiet-fields')) +
-      `<dialog data-ui="dialog" id="ask"><h2>Sure?</h2><div data-ui="cluster" data-align="end">
-        <button data-ui="button">No</button><button data-ui="button">Yes</button></div></dialog>`,
+      `<dialog data-fui="dialog" id="ask"><h2>Sure?</h2><div data-fui="cluster" data-align="end">
+        <button data-fui="button">No</button><button data-fui="button">Yes</button></div></dialog>`,
   );
   const found = await page.evaluate(() => {
     document.querySelector('#ask').showModal();
@@ -208,7 +208,7 @@ async function checkPhone(page, draw) {
     );
     return {
       lines: Math.max(
-        ...[...document.querySelectorAll('[data-ui="table-frame"] tbody th')].map(lines),
+        ...[...document.querySelectorAll('[data-fui="table-frame"] tbody th')].map(lines),
       ),
       selects: Math.min(...[...quiet.querySelectorAll('select')].map((node) => node.offsetWidth)),
       fits: quiet.offsetWidth <= quiet.parentElement.clientWidth,
@@ -226,7 +226,7 @@ async function checkPhone(page, draw) {
 async function checkCost(page, draw) {
   const rows = Array.from({ length: 300 }, (_, index) => row('Row ' + index)).join('');
   await draw(
-    `<div data-ui="table-frame"><div data-part="toolbar"><button data-ui="button">New</button></div>
+    `<div data-fui="table-frame"><div data-part="toolbar"><button data-fui="button">New</button></div>
       <div data-part="selection"><span>1 chosen</span></div>${table(`<tbody>${rows}</tbody>`)}</div>`,
   );
   const client = await page.context().newCDPSession(page);

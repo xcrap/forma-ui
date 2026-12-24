@@ -18,7 +18,7 @@ export function Words({ lang, words, children }: WordsProps) {
   return <Language value={lang}>{children}</Language>;
 }
 
-/** The built-in words of one component, by the name it has in `data-ui`. */
+/** The built-in words of one component, by the name it has in `data-fui`. */
 export function useWords(component: string) {
   const language = useContext(Language);
   return (name: string, values?: WordValues) => wordFor(component, name, values, language) ?? '';

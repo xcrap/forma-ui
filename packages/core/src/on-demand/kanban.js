@@ -1,3 +1,3 @@
 import { enhanceKanban } from '../rich/kanban.js';
 
-export const kanbanBehaviors = [['[data-ui="kanban"]', enhanceKanban]];
+export const kanbanBehaviors = [['[data-fui="kanban"]', enhanceKanban]];

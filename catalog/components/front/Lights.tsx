@@ -35,7 +35,7 @@ export function Lights() {
     <section
       className="front-lights"
       aria-labelledby="front-lights"
-      data-ui="theme"
+      data-fui="theme"
       data-look={look}
       onPointerEnter={loadAll}
       onFocus={loadAll}

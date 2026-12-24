@@ -41,14 +41,14 @@ const bodyRule = `body {
   color: var(--fui-text);
   font: var(--fui-type-base) / 1.5 var(--fui-font);
 }`;
-const firstDialog = `<button type="button" data-ui="button" data-dialog-open="review">
+const firstDialog = `<button type="button" data-fui="button" data-dialog-open="review">
   Review article
 </button>
 
-<dialog data-ui="dialog" id="review" aria-labelledby="review-title">
+<dialog data-fui="dialog" id="review" aria-labelledby="review-title">
   <h2 id="review-title">Article review</h2>
   <p>Check the byline and photo credit before publishing.</p>
-  <button type="button" data-ui="button" data-dialog-close>Done</button>
+  <button type="button" data-fui="button" data-dialog-close>Done</button>
 </dialog>`;
 const layerNote = `<style>
   @layer reset, fui.tokens, fui.looks, fui.components;
@@ -170,7 +170,7 @@ ${bodyRule.replace(/^/gm, '  ')}
                   </Step>
                   <Step title="Add markup">
                     <p>
-                      Components are native elements with a <code>data-ui</code> attribute.
+                      Components are native elements with a <code>data-fui</code> attribute.
                     </p>
                     <CodeBlock label="index.html" collapsible={false} source={firstDialog} />
                   </Step>
@@ -282,15 +282,15 @@ export function Preferences() {
         <h2 id="notes-title">Good to know</h2>
         <NoteTitle id="page" />
         <p>
-          Forma styles only what has a <code>data-ui</code> attribute. Put{' '}
-          <code>data-ui="page"</code> on the <code>html</code> element to give your theme to what
+          Forma styles only what has a <code>data-fui</code> attribute. Put{' '}
+          <code>data-fui="page"</code> on the <code>html</code> element to give your theme to what
           the browser draws by itself as well: selected text, scrollbars, the caret, list markers,
           focus rings and native controls.
         </p>
         <CodeBlock
           label="index.html"
           collapsible={false}
-          source={`<html lang="en" data-ui="page" data-theme="system">`}
+          source={`<html lang="en" data-fui="page" data-theme="system">`}
         />
         <NoteTitle id="reset" />
         <p>

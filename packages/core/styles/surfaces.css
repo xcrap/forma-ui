@@ -1,21 +1,21 @@
 @layer fui.components {
   /*
-    Alert dialog. The dialog itself, its backdrop and its motion come from [data-ui='dialog'].
+    Alert dialog. The dialog itself, its backdrop and its motion come from [data-fui='dialog'].
     The wrapper only connects a trigger to it, so it takes no part in the layout around it.
   */
-  [data-ui='alert-dialog'] {
+  [data-fui='alert-dialog'] {
     display: contents;
   }
-  [data-ui='alert-dialog'] > dialog {
+  [data-fui='alert-dialog'] > dialog {
     --_wide: var(--fui-alert-dialog-width, 26rem);
   }
-  [data-ui='alert-dialog'] > dialog[data-size='sm'] {
+  [data-fui='alert-dialog'] > dialog[data-size='sm'] {
     --_wide: var(--fui-alert-dialog-width, 20rem);
   }
-  [data-ui='alert-dialog'] > dialog[data-size='lg'] {
+  [data-fui='alert-dialog'] > dialog[data-size='lg'] {
     --_wide: var(--fui-alert-dialog-width, 32rem);
   }
-  [data-ui='alert-dialog'] > dialog > [data-part='icon'] {
+  [data-fui='alert-dialog'] > dialog > [data-part='icon'] {
     --_control-icon: 1.125rem;
     display: grid;
     place-items: center;
@@ -26,34 +26,34 @@
     background: var(--fui-subtle);
     color: var(--fui-muted);
   }
-  [data-ui='alert-dialog'] > [data-tone]:not([data-tone='neutral']) > [data-part='icon'] {
+  [data-fui='alert-dialog'] > [data-tone]:not([data-tone='neutral']) > [data-part='icon'] {
     background: var(--fui-tone-soft);
     color: var(--fui-tone);
   }
   /* A sign stands between the start of the dialog and its title. */
-  [data-ui='alert-dialog'] > dialog > h1 {
+  [data-fui='alert-dialog'] > dialog > h1 {
     margin: 0 0 var(--fui-space-1-5);
     font: var(--fui-weight-medium) var(--_title) / 1.3334 var(--fui-font);
     letter-spacing: var(--fui-tracking-lg);
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
-  [data-ui='alert-dialog'] > dialog > [data-part='description'] {
+  [data-fui='alert-dialog'] > dialog > [data-part='description'] {
     margin: 0;
   }
-  [data-ui='alert-dialog'] > dialog > [data-ui='field'] {
+  [data-fui='alert-dialog'] > dialog > [data-fui='field'] {
     margin-block-start: var(--fui-space-5);
   }
   /* The phrase stands out from the instruction around it. */
-  [data-ui='alert-dialog'] > dialog > [data-ui='field'] label {
+  [data-fui='alert-dialog'] > dialog > [data-fui='field'] label {
     color: var(--fui-muted);
     font-weight: var(--fui-weight-regular);
     overflow-wrap: anywhere;
   }
-  [data-ui='alert-dialog'] > dialog > [data-ui='field'] label strong {
+  [data-fui='alert-dialog'] > dialog > [data-fui='field'] label strong {
     color: var(--fui-text);
   }
-  [data-ui='alert-dialog'] > dialog > [data-part='error']:not([hidden]) {
+  [data-fui='alert-dialog'] > dialog > [data-part='error']:not([hidden]) {
     margin: var(--fui-space-4) 0 0;
     padding: var(--fui-space-2) var(--fui-space-3);
     border-radius: var(--fui-radius);
@@ -63,7 +63,7 @@
     line-height: var(--fui-leading-note);
   }
   @media (max-width: 30rem) {
-    [data-ui='alert-dialog'] > dialog > [data-part='footer'] > [data-ui='button'] {
+    [data-fui='alert-dialog'] > dialog > [data-part='footer'] > [data-fui='button'] {
       flex: 1 1 8rem;
     }
   }
@@ -72,7 +72,7 @@
     Hover card. It opens inside running text, so everything a paragraph or a heading passes on is
     set again here. The motion is the one that menus and popovers share.
   */
-  [data-ui='hover-card'] > a:not([data-ui]) {
+  [data-fui='hover-card'] > a:not([data-fui]) {
     color: var(--fui-accent);
     font-weight: var(--fui-weight-medium);
     text-decoration-line: underline;
@@ -80,24 +80,24 @@
     text-underline-offset: 0.2em;
   }
   @media (hover: hover) {
-    [data-ui='hover-card'] > a:not([data-ui]):hover {
+    [data-fui='hover-card'] > a:not([data-fui]):hover {
       text-decoration-color: currentColor;
     }
   }
-  [data-ui='hover-card'] {
+  [data-fui='hover-card'] {
     --_line: transparent;
     --_most: 20rem;
     --_pad: var(--fui-hover-card-padding, var(--fui-space-4));
   }
-  [data-ui='hover-card'][data-size='sm'] {
+  [data-fui='hover-card'][data-size='sm'] {
     --_most: 15rem;
     --_pad: var(--fui-hover-card-padding, var(--fui-space-3));
   }
-  [data-ui='hover-card'][data-size='lg'] {
+  [data-fui='hover-card'][data-size='lg'] {
     --_most: 26rem;
     --_pad: var(--fui-hover-card-padding, var(--fui-space-5));
   }
-  [data-ui='hover-card'] > [data-part='surface'] {
+  [data-fui='hover-card'] > [data-part='surface'] {
     --_corner: var(--fui-hover-card-radius, var(--fui-radius-lg));
     inset: auto;
     inline-size: var(--fui-hover-card-width, max-content);
@@ -119,21 +119,24 @@
     text-transform: none;
     white-space: normal;
   }
-  [data-ui='hover-card'] > [data-part='surface']:where(:popover-open, [data-open]) {
+  [data-fui='hover-card'] > [data-part='surface']:where(:popover-open, [data-open]) {
     z-index: var(--fui-z-overlay);
     display: grid;
   }
   /* Phrasing elements keep the card valid inside a paragraph, so they are laid out as blocks. */
-  [data-ui='hover-card']
+  [data-fui='hover-card']
     > [data-part='surface']
     > :is([data-part='title'], [data-part='description']) {
     display: block;
     margin: 0;
   }
-  [data-ui='hover-card'] > [data-part='surface'] > [data-part='title'] + [data-part='description'] {
+  [data-fui='hover-card']
+    > [data-part='surface']
+    > [data-part='title']
+    + [data-part='description'] {
     margin-block-start: calc(var(--fui-space-2) * -1);
   }
-  [data-ui='hover-card'] > [data-part='surface'] > [data-part='cover'] {
+  [data-fui='hover-card'] > [data-part='surface'] > [data-part='cover'] {
     display: block;
     inline-size: calc(100% + var(--_pad) * 2);
     max-inline-size: none;
@@ -143,7 +146,7 @@
     border-radius: var(--_corner) var(--_corner) 0 0;
     object-fit: cover;
   }
-  [data-ui='hover-card'] > [data-part='surface'] > [data-part='meta'] {
+  [data-fui='hover-card'] > [data-part='surface'] > [data-part='meta'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -151,7 +154,7 @@
     color: var(--fui-muted);
     font-size: var(--fui-type-sm);
   }
-  [data-ui='hover-card'] > [data-part='surface'] > [data-part='meta'] strong {
+  [data-fui='hover-card'] > [data-part='surface'] > [data-part='meta'] strong {
     color: var(--fui-text);
     font-weight: var(--fui-weight-medium);
   }
@@ -160,7 +163,7 @@
     Banner. The root collapses around the strip, so the page below moves up with it. Only a strip
     that comes back later slides in: one that is there from the start never moves the page.
   */
-  [data-ui='banner'] {
+  [data-fui='banner'] {
     --_ink: var(--fui-muted);
     --_fill: var(--fui-subtle);
     --_line: transparent;
@@ -178,36 +181,36 @@
       display max(var(--fui-motion-duration), var(--fui-duration-fade));
     transition-behavior: allow-discrete;
   }
-  [data-ui='banner']:not([hidden]) {
+  [data-fui='banner']:not([hidden]) {
     display: grid;
     grid-template-rows: 1fr;
   }
-  [data-ui='banner'][hidden] {
+  [data-fui='banner'][hidden] {
     grid-template-rows: 0fr;
     opacity: 0;
   }
   @starting-style {
-    [data-ui='banner'][data-ready]:not([hidden]) {
+    [data-fui='banner'][data-ready]:not([hidden]) {
       grid-template-rows: 0fr;
       opacity: 0;
     }
   }
-  [data-ui='banner']:where([data-tone]:not([data-tone='neutral'])) {
+  [data-fui='banner']:where([data-tone]:not([data-tone='neutral'])) {
     --_ink: var(--fui-tone);
     --_fill: var(--fui-tone-soft);
     --_full: var(--fui-tone-solid);
     --_on: var(--fui-on-tone);
   }
-  [data-ui='banner'][data-size='sm'] {
+  [data-fui='banner'][data-size='sm'] {
     --_pad: var(--fui-space-1-5);
     font-size: var(--fui-type-sm);
   }
-  [data-ui='banner'][data-size='lg'] {
+  [data-fui='banner'][data-size='lg'] {
     --_pad: var(--fui-space-4);
     font-size: var(--fui-type-md);
     line-height: 1.5rem;
   }
-  [data-ui='banner'] > [data-part='strip'] {
+  [data-fui='banner'] > [data-part='strip'] {
     --_control-icon: 1rem;
     display: grid;
     grid-template-columns: 1fr auto auto auto 1fr;
@@ -218,17 +221,17 @@
     background: var(--fui-banner-bg, var(--_fill));
     box-shadow: inset 0 -1px var(--fui-banner-border, var(--_line));
   }
-  [data-ui='banner'] > [data-part='strip']::before {
+  [data-fui='banner'] > [data-part='strip']::before {
     content: '';
   }
   /* The tone is in the icon and in the ground. The words are for reading. */
-  [data-ui='banner'] [data-part='icon'] {
+  [data-fui='banner'] [data-part='icon'] {
     display: inline-flex;
     grid-column: 2;
     margin-inline-end: calc(var(--fui-space-1) * 2.5);
     color: var(--_ink);
   }
-  [data-ui='banner'] [data-part='message'] {
+  [data-fui='banner'] [data-part='message'] {
     grid-column: 3;
     margin: 0;
     padding-block: var(--fui-banner-padding, var(--_pad));
@@ -236,16 +239,16 @@
     text-wrap: pretty;
     overflow-wrap: anywhere;
   }
-  [data-ui='banner'] [data-part='message'] strong {
+  [data-fui='banner'] [data-part='message'] strong {
     font-weight: var(--fui-weight-medium);
   }
-  [data-ui='banner'] [data-part='action'] {
+  [data-fui='banner'] [data-part='action'] {
     grid-column: 4;
     margin-inline-start: var(--fui-space-3);
     white-space: nowrap;
   }
   /* One line of text is lower than a target may be. */
-  [data-ui='banner'] [data-part='action'] > a:not([data-ui]) {
+  [data-fui='banner'] [data-part='action'] > a:not([data-fui]) {
     position: relative;
     &::after {
       content: '';
@@ -253,7 +256,7 @@
       inset: -0.25rem;
     }
   }
-  [data-ui='banner'] a:not([data-ui]) {
+  [data-fui='banner'] a:not([data-fui]) {
     color: inherit;
     font-weight: var(--fui-weight-medium);
     text-decoration-line: underline;
@@ -261,11 +264,11 @@
     text-underline-offset: 0.2em;
   }
   @media (hover: hover) {
-    [data-ui='banner'] a:not([data-ui]):hover {
+    [data-fui='banner'] a:not([data-fui]):hover {
       text-decoration-color: currentColor;
     }
   }
-  [data-ui='banner'] [data-part='dismiss'] {
+  [data-fui='banner'] [data-part='dismiss'] {
     position: relative;
     grid-column: 5;
     justify-self: end;
@@ -286,93 +289,93 @@
       color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
-  [data-ui='banner'] [data-part='dismiss']::after {
+  [data-fui='banner'] [data-part='dismiss']::after {
     content: '';
     position: absolute;
     inset: -0.625rem;
   }
   @media (hover: hover) {
-    [data-ui='banner'] [data-part='dismiss']:hover {
+    [data-fui='banner'] [data-part='dismiss']:hover {
       background: var(--fui-hover);
       color: var(--fui-text);
     }
   }
-  [data-ui='banner'] [data-part='dismiss']:active {
+  [data-fui='banner'] [data-part='dismiss']:active {
     background: var(--fui-pressed);
     color: var(--fui-text);
   }
-  [data-ui='banner'] :is(a, button):not([data-ui]):focus-visible {
+  [data-fui='banner'] :is(a, button):not([data-fui]):focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
-  [data-ui='banner'] a:not([data-ui]):focus-visible {
+  [data-fui='banner'] a:not([data-fui]):focus-visible {
     border-radius: var(--fui-radius-xs);
   }
   /* Ink, or the full color of a tone. */
-  [data-ui='banner'][data-appearance='solid'] {
+  [data-fui='banner'][data-appearance='solid'] {
     --fui-focus: currentColor;
     --_ink: currentColor;
     --_fill: var(--_full);
     color: var(--fui-banner-text, var(--_on));
   }
   /* The page, with a line under it. The tone is left in the icon. */
-  [data-ui='banner'][data-appearance='outline'] {
+  [data-fui='banner'][data-appearance='outline'] {
     --_fill: var(--fui-surface);
     --_line: var(--fui-border);
   }
   /* In line with a page that starts at the edge. A narrow strip does that by itself. */
   @container (min-width: 40.01rem) {
-    [data-ui='banner'][data-align='start'] > [data-part='strip'] {
+    [data-fui='banner'][data-align='start'] > [data-part='strip'] {
       grid-template-columns: 0 auto minmax(0, max-content) auto 1fr;
       padding-inline: var(--fui-space-4);
     }
   }
-  [data-ui='banner'][data-appearance='solid'] > [data-part='strip'] {
+  [data-fui='banner'][data-appearance='solid'] > [data-part='strip'] {
     box-shadow: none;
   }
-  [data-ui='banner'][data-appearance='solid'] > [data-part='strip'] > [data-part='dismiss'] {
+  [data-fui='banner'][data-appearance='solid'] > [data-part='strip'] > [data-part='dismiss'] {
     color: inherit;
   }
   @media (hover: hover) {
-    [data-ui='banner'][data-appearance='solid'] [data-part='dismiss']:hover {
+    [data-fui='banner'][data-appearance='solid'] [data-part='dismiss']:hover {
       background: color-mix(in srgb, currentColor 14%, transparent);
     }
   }
-  [data-ui='banner'][data-appearance='solid'] [data-part='dismiss']:active {
+  [data-fui='banner'][data-appearance='solid'] [data-part='dismiss']:active {
     background: color-mix(in srgb, currentColor 22%, transparent);
   }
   /* Nothing can dismiss it without scripts, so the button does not pretend to. */
   @media (scripting: none) {
-    [data-ui='banner'] [data-part='dismiss'] {
+    [data-fui='banner'] [data-part='dismiss'] {
       display: none;
     }
   }
   /* On a phone the text starts at the edge and the action moves under it. */
   @container (max-width: 40rem) {
-    [data-ui='banner'] > [data-part='strip'] {
+    [data-fui='banner'] > [data-part='strip'] {
       grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: start;
       padding-inline: var(--fui-space-4);
     }
-    [data-ui='banner'] > [data-part='strip']::before {
+    [data-fui='banner'] > [data-part='strip']::before {
       content: none;
     }
-    [data-ui='banner'] [data-part='icon'] {
+    [data-fui='banner'] [data-part='icon'] {
       grid-column: 1;
       block-size: 1lh;
       align-items: center;
       margin-block-start: var(--fui-banner-padding, var(--_pad));
     }
-    [data-ui='banner'] [data-part='message'] {
+    [data-fui='banner'] [data-part='message'] {
       grid-column: 2;
     }
-    [data-ui='banner'] [data-part='action'] {
+    [data-fui='banner'] [data-part='action'] {
       grid-area: 2 / 2;
       margin: calc(var(--fui-space-1-5) * -1) 0 var(--fui-banner-padding, var(--_pad));
       white-space: normal;
       overflow-wrap: anywhere;
     }
-    [data-ui='banner'] [data-part='dismiss'] {
+    [data-fui='banner'] [data-part='dismiss'] {
       grid-column: 3;
       /* Its middle is on the first line of the text. */
       margin-block-start: calc(
@@ -384,7 +387,7 @@
 
   /* An action on a touch screen stays as low as the strip, and takes the taps around it as well. */
   @media (pointer: coarse) {
-    [data-ui='banner'] [data-part='action'] > a:not([data-ui]) {
+    [data-fui='banner'] [data-part='action'] > a:not([data-fui]) {
       position: relative;
       &::after {
         content: '';
@@ -392,14 +395,14 @@
         inset: -0.8125rem -0.5rem;
       }
     }
-    [data-ui='banner'] [data-part='action'] > [data-ui='button'] {
+    [data-fui='banner'] [data-part='action'] > [data-fui='button'] {
       position: relative;
       min-block-size: 2.25rem;
       margin-block: 0.375rem;
       padding-block: 0;
       font-size: var(--fui-type-base);
     }
-    [data-ui='banner'] [data-part='action'] > [data-ui='button']::after {
+    [data-fui='banner'] [data-part='action'] > [data-fui='button']::after {
       content: '';
       position: absolute;
       inset: calc(-0.375rem - 1px) -1px;
@@ -410,7 +413,7 @@
     Empty state. One icon says why there is nothing, in quiet ink until something went wrong or a
     tone is set.
   */
-  [data-ui='empty-state'] {
+  [data-fui='empty-state'] {
     --_pad: calc(var(--fui-space-6) * 2) var(--fui-space-6);
     --_measure: 22rem;
     --_sign: var(--fui-muted);
@@ -424,94 +427,94 @@
     font: var(--fui-type-base) / 1.5 var(--fui-font);
     text-align: center;
   }
-  [data-ui='empty-state'][data-surface='dashed'] {
+  [data-fui='empty-state'][data-surface='dashed'] {
     border: var(--fui-line-width) dashed var(--fui-empty-state-border, var(--fui-control-border));
   }
-  [data-ui='empty-state'][data-surface='soft'] {
+  [data-fui='empty-state'][data-surface='soft'] {
     background: var(--fui-empty-state-bg, var(--fui-subtle));
   }
-  [data-ui='empty-state'][data-align='start'] {
+  [data-fui='empty-state'][data-align='start'] {
     justify-items: start;
     text-align: start;
   }
-  [data-ui='empty-state'][data-align='start'] > [data-part='actions'] {
+  [data-fui='empty-state'][data-align='start'] > [data-part='actions'] {
     justify-content: flex-start;
   }
-  [data-ui='empty-state'] > [data-part='illustration'] {
+  [data-fui='empty-state'] > [data-part='illustration'] {
     margin-block-end: var(--fui-space-3);
     font-size: 1rem;
     line-height: 1;
   }
-  [data-ui='empty-state'] > [data-part='title'] {
+  [data-fui='empty-state'] > [data-part='title'] {
     margin: 0;
     font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
     letter-spacing: var(--fui-tracking-md);
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
-  [data-ui='empty-state'] > [data-part='description'] {
+  [data-fui='empty-state'] > [data-part='description'] {
     max-inline-size: var(--fui-empty-state-width, var(--_measure));
     margin: var(--fui-space-1) 0 0;
     color: var(--fui-muted);
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
-  [data-ui='empty-state'] > [data-part='actions'] {
+  [data-fui='empty-state'] > [data-part='actions'] {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
     gap: var(--fui-space-2);
     margin-block-start: var(--fui-space-5);
   }
-  [data-ui='empty-state'] a:not([data-ui]) {
+  [data-fui='empty-state'] a:not([data-fui]) {
     color: var(--fui-accent);
     font-weight: var(--fui-weight-medium);
     text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
-  [data-ui='empty-state'][data-size='sm'] {
+  [data-fui='empty-state'][data-size='sm'] {
     --_pad: var(--fui-space-8) var(--fui-space-4);
     --_icon: 1.25rem;
   }
-  [data-ui='empty-state'][data-size='sm'] > [data-part='illustration'] {
+  [data-fui='empty-state'][data-size='sm'] > [data-part='illustration'] {
     margin-block-end: var(--fui-space-2);
   }
-  [data-ui='empty-state'][data-size='sm'] > [data-part='title'] {
+  [data-fui='empty-state'][data-size='sm'] > [data-part='title'] {
     font-size: var(--fui-type-base);
     letter-spacing: normal;
   }
-  [data-ui='empty-state'][data-size='sm'] > [data-part='description'] {
+  [data-fui='empty-state'][data-size='sm'] > [data-part='description'] {
     font-size: var(--fui-type-sm);
   }
-  [data-ui='empty-state'][data-size='sm'] > [data-part='actions'] {
+  [data-fui='empty-state'][data-size='sm'] > [data-part='actions'] {
     margin-block-start: var(--fui-space-4);
   }
-  [data-ui='empty-state'][data-size='lg'] {
+  [data-fui='empty-state'][data-size='lg'] {
     --_pad: calc(var(--fui-space-8) * 2.25) var(--fui-space-8);
     --_measure: 26rem;
     --_icon: 2rem;
   }
-  [data-ui='empty-state'][data-size='lg'] > [data-part='illustration'] {
+  [data-fui='empty-state'][data-size='lg'] > [data-part='illustration'] {
     margin-block-end: var(--fui-space-4);
   }
-  [data-ui='empty-state'][data-size='lg'] > [data-part='title'] {
+  [data-fui='empty-state'][data-size='lg'] > [data-part='title'] {
     font-size: var(--fui-type-xl);
     letter-spacing: var(--fui-tracking-xl);
   }
-  [data-ui='empty-state'][data-size='lg'] > [data-part='description'] {
+  [data-fui='empty-state'][data-size='lg'] > [data-part='description'] {
     margin-block-start: var(--fui-space-1-5);
     font-size: var(--fui-type-md);
   }
-  [data-ui='empty-state'] [data-part='sign'] {
+  [data-fui='empty-state'] [data-part='sign'] {
     --fui-icon-size: var(--_icon);
     display: grid;
     color: var(--_sign);
   }
-  [data-ui='empty-state'][data-kind='error'] {
+  [data-fui='empty-state'][data-kind='error'] {
     --_sign: var(--fui-danger);
   }
-  [data-ui='empty-state'][data-tone]:not([data-tone='neutral']) {
+  [data-fui='empty-state'][data-tone]:not([data-tone='neutral']) {
     --_sign: var(--fui-tone);
   }
 
@@ -519,7 +522,7 @@
     Compare. Two images side by side until scripts can lay one over the other. The range input
     covers both, one thumb wider than the frame, so the middle of its thumb runs edge to edge.
   */
-  [data-ui='compare'] {
+  [data-fui='compare'] {
     /* These sit on photographs, so they are the same in light and dark. */
     --_chrome: var(--fui-compare-color, #fff);
     --_chrome-ink: var(--fui-compare-ink, #18181b);
@@ -532,7 +535,7 @@
     color: var(--fui-text);
     font: var(--fui-type-base) / 1.5 var(--fui-font);
   }
-  [data-ui='compare'] > [data-part='frame'] {
+  [data-fui='compare'] > [data-part='frame'] {
     position: relative;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
@@ -543,7 +546,7 @@
     border-radius: var(--fui-compare-radius, var(--fui-radius-lg));
   }
   /* A hairline keeps a pale sky from melting into the page. */
-  [data-ui='compare'] > [data-part='frame']::after {
+  [data-fui='compare'] > [data-part='frame']::after {
     content: '';
     position: absolute;
     inset: 0;
@@ -553,12 +556,12 @@
     pointer-events: none;
   }
   /* The fill keeps one image from showing through the other while it loads, or if it fails. */
-  [data-ui='compare'] :is([data-part='before'], [data-part='after']) {
+  [data-fui='compare'] :is([data-part='before'], [data-part='after']) {
     position: relative;
     min-inline-size: 0;
     background: var(--fui-inset);
   }
-  [data-ui='compare']
+  [data-fui='compare']
     :is([data-part='before'], [data-part='after'])
     > :is(img, picture, video, svg) {
     display: block;
@@ -566,7 +569,7 @@
     block-size: 100%;
     object-fit: cover;
   }
-  [data-ui='compare'] [data-part='label'] {
+  [data-fui='compare'] [data-part='label'] {
     position: absolute;
     inset-block-start: var(--fui-space-3);
     inset-inline-start: var(--fui-space-3);
@@ -582,36 +585,36 @@
     /* On a right-to-left page a Latin label that is cut keeps its beginning. */
     unicode-bidi: plaintext;
   }
-  [data-ui='compare'] :where([data-part='divider'], input) {
+  [data-fui='compare'] :where([data-part='divider'], input) {
     display: none;
   }
-  [data-ui='compare'] > figcaption {
+  [data-fui='compare'] > figcaption {
     margin-block-start: var(--fui-space-2);
     color: var(--fui-muted);
     font-size: var(--fui-type-sm);
     text-wrap: pretty;
   }
   @media (scripting: enabled) {
-    [data-ui='compare'] > [data-part='frame'] {
+    [data-fui='compare'] > [data-part='frame'] {
       display: block;
     }
     /* A frame with a shape of its own is filled by both pictures. */
-    [data-ui='compare'] [data-part='after'] {
+    [data-fui='compare'] [data-part='after'] {
       block-size: 100%;
     }
-    [data-ui='compare'] [data-part='before'] {
+    [data-fui='compare'] [data-part='before'] {
       position: absolute;
       inset: 0;
       z-index: 1;
       clip-path: inset(0 calc(100% - var(--fui-compare-position, 50%)) 0 0);
     }
-    [data-ui='compare'] [data-part='before']:dir(rtl) {
+    [data-fui='compare'] [data-part='before']:dir(rtl) {
       clip-path: inset(0 0 0 calc(100% - var(--fui-compare-position, 50%)));
     }
-    [data-ui='compare'] [data-part='after'] > [data-part='label'] {
+    [data-fui='compare'] [data-part='after'] > [data-part='label'] {
       inset-inline: auto var(--fui-space-3);
     }
-    [data-ui='compare'] [data-part='divider'] {
+    [data-fui='compare'] [data-part='divider'] {
       position: absolute;
       z-index: 2;
       inset-block: 0;
@@ -626,7 +629,7 @@
       color: var(--_chrome-ink);
       forced-color-adjust: none;
     }
-    [data-ui='compare'] [data-part='divider']::before {
+    [data-fui='compare'] [data-part='divider']::before {
       content: '';
       position: absolute;
       inset: calc(50% - var(--_round) / 2);
@@ -639,18 +642,18 @@
         scale var(--fui-duration-fast) var(--fui-ease),
         box-shadow var(--fui-duration-fast) var(--fui-ease);
     }
-    [data-ui='compare'] [data-part='divider'] > [data-ui='icon'] {
+    [data-fui='compare'] [data-part='divider'] > [data-fui='icon'] {
       --fui-icon-size: 0.875rem;
       position: relative;
     }
     /* A chevron takes up a third of its box, so the boxes overlap to bring the two together. */
-    [data-ui='compare'] [data-part='divider'] > [data-ui='icon'] + [data-ui='icon'] {
+    [data-fui='compare'] [data-part='divider'] > [data-fui='icon'] + [data-fui='icon'] {
       margin-left: -0.375rem;
     }
-    [data-ui='compare'] [data-part='divider']:dir(rtl) {
+    [data-fui='compare'] [data-part='divider']:dir(rtl) {
       flex-direction: row-reverse;
     }
-    [data-ui='compare'] input {
+    [data-fui='compare'] input {
       position: absolute;
       z-index: 3;
       inset-block: 0;
@@ -666,60 +669,60 @@
       /* Sideways moves the divider. Up and down still scrolls the page. */
       touch-action: pan-y;
     }
-    [data-ui='compare'] input::-webkit-slider-runnable-track {
+    [data-fui='compare'] input::-webkit-slider-runnable-track {
       block-size: 100%;
     }
-    [data-ui='compare'] input::-webkit-slider-thumb {
+    [data-fui='compare'] input::-webkit-slider-thumb {
       appearance: none;
       inline-size: var(--_grip);
       block-size: 100%;
     }
-    [data-ui='compare'] input::-moz-range-thumb {
+    [data-fui='compare'] input::-moz-range-thumb {
       inline-size: var(--_grip);
       block-size: 100%;
       border: 0;
     }
     /* A deeper shadow for the pointer, as on the thumb of a slider. */
-    [data-ui='compare'] input:is(:hover, :active) + [data-part='divider']::before {
+    [data-fui='compare'] input:is(:hover, :active) + [data-part='divider']::before {
       --_handle-shade: 48%;
     }
-    [data-ui='compare'] input:active + [data-part='divider']::before {
+    [data-fui='compare'] input:active + [data-part='divider']::before {
       scale: var(--fui-press-scale);
     }
-    [data-ui='compare'] input:focus-visible + [data-part='divider']::before {
+    [data-fui='compare'] input:focus-visible + [data-part='divider']::before {
       outline: var(--fui-ring-width) solid var(--_chrome);
       outline-offset: 2px;
       box-shadow: 0 0 0 6px var(--_chrome-ink);
     }
 
-    [data-ui='compare'][data-orientation='vertical'] [data-part='before'],
-    [data-ui='compare'][data-orientation='vertical'] [data-part='before']:dir(rtl) {
+    [data-fui='compare'][data-orientation='vertical'] [data-part='before'],
+    [data-fui='compare'][data-orientation='vertical'] [data-part='before']:dir(rtl) {
       clip-path: inset(0 0 calc(100% - var(--fui-compare-position, 50%)) 0);
     }
-    [data-ui='compare'][data-orientation='vertical'] [data-part='after'] > [data-part='label'] {
+    [data-fui='compare'][data-orientation='vertical'] [data-part='after'] > [data-part='label'] {
       inset-block: auto var(--fui-space-3);
       inset-inline: var(--fui-space-3) auto;
     }
-    [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] {
+    [data-fui='compare'][data-orientation='vertical'] [data-part='divider'] {
       inset-block: calc(var(--fui-compare-position, 50%) - var(--_thin) / 2) auto;
       inset-inline: 0;
       inline-size: auto;
       block-size: var(--_thin);
     }
-    [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] {
+    [data-fui='compare'][data-orientation='vertical'] [data-part='divider'] {
       flex-direction: column;
     }
-    [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] > [data-ui='icon'] {
+    [data-fui='compare'][data-orientation='vertical'] [data-part='divider'] > [data-fui='icon'] {
       margin: 0;
       rotate: 90deg;
     }
-    [data-ui='compare'][data-orientation='vertical']
+    [data-fui='compare'][data-orientation='vertical']
       [data-part='divider']
-      > [data-ui='icon']
-      + [data-ui='icon'] {
+      > [data-fui='icon']
+      + [data-fui='icon'] {
       margin-block-start: -0.375rem;
     }
-    [data-ui='compare'][data-orientation='vertical'] input {
+    [data-fui='compare'][data-orientation='vertical'] input {
       inset: calc(var(--_grip) / -2) 0 auto;
       writing-mode: vertical-lr;
       direction: ltr;
@@ -733,16 +736,16 @@
     only the line and its grip take hold, over their whole length.
   */
   @media (scripting: enabled) and (pointer: coarse) {
-    [data-ui='compare'] input {
+    [data-fui='compare'] input {
       pointer-events: none;
     }
-    [data-ui='compare'] input::-webkit-slider-thumb {
+    [data-fui='compare'] input::-webkit-slider-thumb {
       pointer-events: auto;
     }
-    [data-ui='compare'] input::-moz-range-thumb {
+    [data-fui='compare'] input::-moz-range-thumb {
       pointer-events: auto;
     }
-    [data-ui='compare'][data-orientation='vertical'] input {
+    [data-fui='compare'][data-orientation='vertical'] input {
       touch-action: none;
     }
   }
@@ -751,7 +754,7 @@
     Keyboard key. A small raised cap that sits on the baseline of its line. Inside a control it
     lies flat, in the color of that control.
   */
-  [data-ui='kbd'] {
+  [data-fui='kbd'] {
     --_cap: 1.25rem;
     --_cap-fill: var(--fui-kbd-bg, var(--fui-raised));
     --_cap-ink: var(--fui-kbd-text, var(--fui-on-raised));
@@ -765,18 +768,18 @@
     unicode-bidi: plaintext;
   }
   /* A theme with dark caps names the ink that reads on them. Words between the caps keep theirs. */
-  [data-ui='kbd']:where(:not(:has(> kbd))) {
+  [data-fui='kbd']:where(:not(:has(> kbd))) {
     color: var(--fui-kbd-text, var(--fui-on-raised, var(--fui-text)));
   }
-  [data-ui='kbd'] > kbd {
+  [data-fui='kbd'] > kbd {
     color: var(--_cap-ink, inherit);
   }
   /* Keys are pressed in the same order in every language. */
-  [data-ui='kbd']:dir(rtl) {
+  [data-fui='kbd']:dir(rtl) {
     flex-direction: row-reverse;
   }
-  [data-ui='kbd']:not(:has(> kbd)),
-  [data-ui='kbd'] > kbd {
+  [data-fui='kbd']:not(:has(> kbd)),
+  [data-fui='kbd'] > kbd {
     display: inline-grid;
     place-content: center;
     align-items: baseline;
@@ -790,20 +793,20 @@
     background: var(--_cap-fill);
     box-shadow: var(--_cap-shadow);
   }
-  [data-ui='kbd'] > kbd {
+  [data-fui='kbd'] > kbd {
     font: inherit;
   }
-  [data-ui='kbd'][data-size='sm'] {
+  [data-fui='kbd'][data-size='sm'] {
     --_cap: 1.125rem;
     --_symbol: 0.625rem;
     font-size: var(--fui-type-2xs);
   }
-  [data-ui='kbd'][data-size='lg'] {
+  [data-fui='kbd'][data-size='lg'] {
     --_cap: 1.75rem;
     font-size: var(--fui-type-base);
   }
   /* What each shortcut does, with its keys at the end of the row. */
-  :where([data-ui='kbd-list']) {
+  :where([data-fui='kbd-list']) {
     display: grid;
     gap: var(--fui-space-3);
     min-inline-size: 0;
@@ -828,14 +831,14 @@
     }
   }
   /* Flat, for a table full of keys. Or without a cap, for a hint at the end of a line. */
-  [data-ui='kbd']:is([data-appearance='soft'], [data-appearance='ghost']) {
+  [data-fui='kbd']:is([data-appearance='soft'], [data-appearance='ghost']) {
     --_cap-fill: var(--fui-kbd-bg, var(--fui-pressed));
     --_cap-line: var(--fui-kbd-border, transparent);
     --_cap-shadow: var(--fui-kbd-shadow, none);
     --_cap-ink: var(--fui-kbd-text, var(--fui-text));
     color: var(--fui-kbd-text, var(--fui-text));
   }
-  [data-ui='kbd'][data-appearance='ghost'] {
+  [data-fui='kbd'][data-appearance='ghost'] {
     --_cap-fill: none;
     --_cap-ink: var(--fui-kbd-text, var(--fui-muted));
     gap: 1px;
@@ -851,8 +854,8 @@
     A named key draws its symbol and pushes its name out of the cap, where it is still read out.
     The name keeps every cap on the same baseline.
   */
-  [data-ui='kbd'][data-key],
-  [data-ui='kbd'] > [data-key] {
+  [data-fui='kbd'][data-key],
+  [data-fui='kbd'] > [data-key] {
     grid-template-columns: auto 0;
     padding-inline: 0.1875rem;
     overflow: clip;
@@ -860,8 +863,8 @@
     /* The name has to run out of the cap on the side the page reads towards. */
     unicode-bidi: normal;
   }
-  [data-ui='kbd'][data-key]::before,
-  [data-ui='kbd'] > [data-key]::before {
+  [data-fui='kbd'][data-key]::before,
+  [data-fui='kbd'] > [data-key]::before {
     content: '';
     align-self: center;
     inline-size: var(--_symbol, 1em);
@@ -872,59 +875,59 @@
     background: currentColor;
     mask: url('./icons/keys.svg') var(--_key, 0%) 0 / 900% 100% no-repeat;
   }
-  [data-ui='kbd'] [data-key='option'],
-  [data-ui='kbd'][data-key='option'] {
+  [data-fui='kbd'] [data-key='option'],
+  [data-fui='kbd'][data-key='option'] {
     --_key: 12.5%;
   }
-  [data-ui='kbd'] [data-key='shift'],
-  [data-ui='kbd'][data-key='shift'] {
+  [data-fui='kbd'] [data-key='shift'],
+  [data-fui='kbd'][data-key='shift'] {
     --_key: 25%;
   }
-  [data-ui='kbd'] [data-key='enter'],
-  [data-ui='kbd'][data-key='enter'] {
+  [data-fui='kbd'] [data-key='enter'],
+  [data-fui='kbd'][data-key='enter'] {
     --_key: 37.5%;
   }
-  [data-ui='kbd'] [data-key='backspace'],
-  [data-ui='kbd'][data-key='backspace'] {
+  [data-fui='kbd'] [data-key='backspace'],
+  [data-fui='kbd'][data-key='backspace'] {
     --_key: 50%;
   }
-  [data-ui='kbd'] [data-key='up'],
-  [data-ui='kbd'][data-key='up'] {
+  [data-fui='kbd'] [data-key='up'],
+  [data-fui='kbd'][data-key='up'] {
     --_key: 62.5%;
   }
-  [data-ui='kbd'] [data-key='down'],
-  [data-ui='kbd'][data-key='down'] {
+  [data-fui='kbd'] [data-key='down'],
+  [data-fui='kbd'][data-key='down'] {
     --_key: 75%;
   }
-  [data-ui='kbd'] [data-key='left'],
-  [data-ui='kbd'][data-key='left'] {
+  [data-fui='kbd'] [data-key='left'],
+  [data-fui='kbd'][data-key='left'] {
     --_key: 87.5%;
   }
-  [data-ui='kbd'] [data-key='right'],
-  [data-ui='kbd'][data-key='right'] {
+  [data-fui='kbd'] [data-key='right'],
+  [data-fui='kbd'][data-key='right'] {
     --_key: 100%;
   }
   /* These two are printed as words. The empty alternative keeps them from being read twice. */
-  [data-ui='kbd'] [data-key='escape']::before,
-  [data-ui='kbd'][data-key='escape']::before {
+  [data-fui='kbd'] [data-key='escape']::before,
+  [data-fui='kbd'][data-key='escape']::before {
     content: 'Esc';
     content: 'Esc' / '';
   }
-  [data-ui='kbd'] [data-key='control']::before,
-  [data-ui='kbd'][data-key='control']::before {
+  [data-fui='kbd'] [data-key='control']::before,
+  [data-fui='kbd'][data-key='control']::before {
     content: 'Ctrl';
     content: 'Ctrl' / '';
   }
-  [data-ui='kbd'] :is([data-key='escape'], [data-key='control'])::before,
-  [data-ui='kbd']:is([data-key='escape'], [data-key='control'])::before {
+  [data-fui='kbd'] :is([data-key='escape'], [data-key='control'])::before,
+  [data-fui='kbd']:is([data-key='escape'], [data-key='control'])::before {
     align-self: baseline;
     inline-size: auto;
     block-size: auto;
     background: none;
     mask: none;
   }
-  :where([data-ui='button'], [data-ui='toggle'], [role='tooltip'], [data-ui='banner'])
-    [data-ui='kbd'] {
+  :where([data-fui='button'], [data-fui='toggle'], [role='tooltip'], [data-fui='banner'])
+    [data-fui='kbd'] {
     --_cap-fill: color-mix(in srgb, currentColor 12%, transparent);
     --_cap-ink: initial;
     --_cap-line: transparent;
@@ -933,11 +936,11 @@
   }
   /* Menus already set their shortcuts as plain text at the end of the row. */
   :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'],
-      [data-ui='command'] [data-command]
+      [data-fui='dropdown'] > [data-part='panel'],
+      [data-fui='context'],
+      [data-fui='command'] [data-command]
     )
-    [data-ui='kbd'] {
+    [data-fui='kbd'] {
     --_cap: auto;
     --_cap-fill: none;
     --_cap-ink: initial;
@@ -949,68 +952,68 @@
     font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font);
   }
   :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'],
-      [data-ui='command'] [data-command]
+      [data-fui='dropdown'] > [data-part='panel'],
+      [data-fui='context'],
+      [data-fui='command'] [data-command]
     )
-    [data-ui='kbd']:not(:has(> kbd)),
+    [data-fui='kbd']:not(:has(> kbd)),
   :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'],
-      [data-ui='command'] [data-command]
+      [data-fui='dropdown'] > [data-part='panel'],
+      [data-fui='context'],
+      [data-fui='command'] [data-command]
     )
-    [data-ui='kbd']
+    [data-fui='kbd']
     > kbd {
     border: 0;
   }
   :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'],
-      [data-ui='command'] [data-command]
+      [data-fui='dropdown'] > [data-part='panel'],
+      [data-fui='context'],
+      [data-fui='command'] [data-command]
     )
-    [data-ui='kbd']
+    [data-fui='kbd']
     > kbd {
     padding: 0;
   }
 
   @media (forced-colors: active) {
-    [data-ui='banner'] > [data-part='strip'] {
+    [data-fui='banner'] > [data-part='strip'] {
       border-block-end: 1px solid;
     }
   }
 
   /* A soft light is not an edge for everyone, so more contrast draws the line again. */
   @media (prefers-contrast: more) {
-    [data-ui='card']:not([data-appearance='frameless'], [data-selected]),
-    [data-ui='dialog'],
-    [data-ui='alert-dialog'] > dialog,
-    [data-ui='popover'],
-    [data-ui='hover-card'],
-    [data-ui='toast'],
-    [data-ui='banner']:not([data-appearance='solid']),
-    [data-ui='callout']:not([data-appearance='ghost']) {
+    [data-fui='card']:not([data-appearance='frameless'], [data-selected]),
+    [data-fui='dialog'],
+    [data-fui='alert-dialog'] > dialog,
+    [data-fui='popover'],
+    [data-fui='hover-card'],
+    [data-fui='toast'],
+    [data-fui='banner']:not([data-appearance='solid']),
+    [data-fui='callout']:not([data-appearance='ghost']) {
       --_line: var(--fui-control-border);
     }
-    [data-ui='tooltip'][data-appearance='outline'] > [role='tooltip'] {
+    [data-fui='tooltip'][data-appearance='outline'] > [role='tooltip'] {
       border-color: var(--fui-control-border);
     }
   }
 
   /* Only the fade is left here, so nothing may change size or place while it runs. */
   @media (prefers-reduced-motion: reduce) {
-    [data-ui='alert-dialog'] > dialog,
-    [data-ui='hover-card'] > [data-part='surface'] {
+    [data-fui='alert-dialog'] > dialog,
+    [data-fui='hover-card'] > [data-part='surface'] {
       transform: none;
     }
-    [data-ui='banner'][hidden] {
+    [data-fui='banner'][hidden] {
       grid-template-rows: 1fr;
     }
     @starting-style {
-      [data-ui='alert-dialog'] > dialog[open],
-      [data-ui='hover-card'] > [data-part='surface']:popover-open {
+      [data-fui='alert-dialog'] > dialog[open],
+      [data-fui='hover-card'] > [data-part='surface']:popover-open {
         transform: none;
       }
-      [data-ui='banner'][data-ready]:not([hidden]) {
+      [data-fui='banner'][data-ready]:not([hidden]) {
         grid-template-rows: 1fr;
       }
     }

@@ -5,7 +5,7 @@
     setWords({ clearLabel: 'Limpar' });         everywhere
     setWords('pt', { clearLabel: 'Limpar' });   where the closest lang is Portuguese
 
-  A component can have words of its own, under its data-ui name: { dialog: { closeLabel: 'Fechar' } }.
+  A component can have words of its own, under its name: { dialog: { closeLabel: 'Fechar' } }.
   Between braces stands what the component knows, as in 'Remove {name}'. A word can have a form for
   each number: { one: '{count} star', other: '{count} stars' }. One element goes before all of this
   with an attribute of the same name: data-clear-label="Limpar".
@@ -313,7 +313,7 @@ export function word(element, name, values) {
       if (text)
         return fill(text, values) + (values?.name && !/\{\w/.test(text) ? ' ' + values.name : '');
     }
-  return wordFor(element.dataset.ui, name, values, element.closest('[lang]')?.lang);
+  return wordFor(element.dataset.fui, name, values, element.closest('[lang]')?.lang);
 }
 
 /** Put the values into the places that a text has for them. */

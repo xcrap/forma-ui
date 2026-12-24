@@ -2,15 +2,15 @@ import { composing } from './composing.js';
 
 /*
   One protocol for every overlay. Before its own controls open or close it, a component asks with
-  `ui:before-open-change`, which a listener refuses with preventDefault(). A dialog adds the `reason`:
-  `trigger`, `close`, `escape`, `outside` or `swipe`. `ui:open-change` then
-  reports what happened, whoever did it. React applies its `open` prop with `ui:set-open`.
+  `fui:before-open-change`, which a listener refuses with preventDefault(). A dialog adds the `reason`:
+  `trigger`, `close`, `escape`, `outside` or `swipe`. `fui:open-change` then
+  reports what happened, whoever did it. React applies its `open` prop with `fui:set-open`.
 */
 const stateEvent = (type, detail, cancelable) =>
   new CustomEvent(type, { bubbles: true, cancelable, detail });
 
 export function askOpen(element, open, reason) {
-  return element.dispatchEvent(stateEvent('ui:before-open-change', { open, reason }, true));
+  return element.dispatchEvent(stateEvent('fui:before-open-change', { open, reason }, true));
 }
 
 /*
@@ -67,7 +67,7 @@ export function trackOpen(element, { isOpen, show, hide, signal }) {
   if (known) layers.add(layer);
   signal.addEventListener('abort', () => layers.delete(layer));
   element.addEventListener(
-    'ui:set-open',
+    'fui:set-open',
     (event) => {
       if (event.target !== element || event.detail.open === isOpen()) return;
       if (event.detail.open) show();
@@ -81,7 +81,7 @@ export function trackOpen(element, { isOpen, show, hide, signal }) {
     known = open;
     if (open) layers.add(layer);
     else layers.delete(layer);
-    element.dispatchEvent(stateEvent('ui:open-change', { open }, false));
+    element.dispatchEvent(stateEvent('fui:open-change', { open }, false));
     return true;
   };
 }

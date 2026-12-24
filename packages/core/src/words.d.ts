@@ -19,7 +19,7 @@ export const english: WordList;
 export function setWords(words: WordList): void;
 /** Replace words where the page is in one language, by the closest `lang`. */
 export function setWords(language: string, words: WordList): void;
-/** One word of a component, by its `data-ui` name. */
+/** One word of a component, by its `data-fui` name. */
 export function wordFor(
   component: string,
   name: string,

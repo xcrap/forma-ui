@@ -54,8 +54,8 @@ export const forms = {
     </FormField>
   ),
   autocomplete: (
-    <div data-ui="autocomplete" className="specimen-open">
-      <input type="text" data-ui="input" defaultValue="São" aria-label="Island" />
+    <div data-fui="autocomplete" className="specimen-open">
+      <input type="text" data-fui="input" defaultValue="São" aria-label="Island" />
       <div data-part="suggestions" data-placement="inline">
         <div data-part="list" role="listbox" aria-label="Islands">
           {['Miguel', 'Jorge'].map((name, index) => (
@@ -166,7 +166,7 @@ export const forms = {
   ),
   // Plain markup, because the component loads its document engine.
   editor: (
-    <div data-ui="editor" data-ready="">
+    <div data-fui="editor" data-ready="">
       <div data-part="toolbar">
         {[
           ['bold', 'B'],

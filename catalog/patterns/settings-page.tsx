@@ -33,7 +33,7 @@ export default function SettingsPage() {
         setSaving(false);
         if (toasts.current) notify(toasts.current, 'Settings saved.', { tone: 'success' });
         // What is in the form now is what counts as unchanged from here on.
-        bar.current?.dispatchEvent(new Event('ui:saved'));
+        bar.current?.dispatchEvent(new Event('fui:saved'));
       }}
     >
       <Stack>

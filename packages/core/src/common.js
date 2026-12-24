@@ -24,17 +24,17 @@ export * from './admin/index.js';
 
 /** A field, a row of settings and a group of choices say what is wrong with the controls inside. */
 export const fieldBehaviors = [
-  ['[data-ui="field"], [data-ui="settings-row"]', enhanceField],
-  ['[data-ui="radio-group"], [data-ui="checkbox-group"]', enhanceField],
-  ['[data-ui="field"]', enhanceCount, ['[data-part="count"]', 'input, textarea']],
+  ['[data-fui="field"], [data-fui="settings-row"]', enhanceField],
+  ['[data-fui="radio-group"], [data-fui="checkbox-group"]', enhanceField],
+  ['[data-fui="field"]', enhanceCount, ['[data-part="count"]', 'input, textarea']],
 ];
 export const tipsBehaviors = [['[data-tips]', enhanceTips]];
-export const tabsBehaviors = [['[data-ui="tabs"]', enhanceTabs]];
-export const avatarBehaviors = [['[data-ui="avatar"] > img', enhanceAvatarPicture]];
-export const accordionBehaviors = [['[data-ui="accordion"]', enhanceAccordion]];
-export const dropdownBehaviors = [['[data-ui="dropdown"]', enhanceDropdown]];
+export const tabsBehaviors = [['[data-fui="tabs"]', enhanceTabs]];
+export const avatarBehaviors = [['[data-fui="avatar"] > img', enhanceAvatarPicture]];
+export const accordionBehaviors = [['[data-fui="accordion"]', enhanceAccordion]];
+export const dropdownBehaviors = [['[data-fui="dropdown"]', enhanceDropdown]];
 export const filePickerBehaviors = [
-  ['[data-ui="file-picker"]', enhanceFilePicker, ['input[type="file"]', '[data-file-list]']],
+  ['[data-fui="file-picker"]', enhanceFilePicker, ['input[type="file"]', '[data-file-list]']],
 ];
 export const toastBehaviors = [['button[data-toast-target]', enhanceToastTrigger]];
 export const dialogBehaviors = [

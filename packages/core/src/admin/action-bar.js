@@ -66,7 +66,7 @@ export function enhanceActionBar(bar) {
       known = count;
       bar.toggleAttribute('data-open', count > 0);
       bar.dispatchEvent(
-        new CustomEvent('ui:changes', { bubbles: true, detail: { count, changed: count > 0 } }),
+        new CustomEvent('fui:changes', { bubbles: true, detail: { count, changed: count > 0 } }),
       );
     };
     const save = () => {
@@ -75,11 +75,11 @@ export function enhanceActionBar(bar) {
     };
     // A picker writes to its field after the event that caused it.
     const soon = () => win.setTimeout(compare);
-    const said = ['ui:editor-change', 'ui:color-change', 'ui:file-remove', 'ui:sort'];
+    const said = ['fui:editor-change', 'fui:color-change', 'fui:file-remove', 'fui:sort'];
     for (const type of ['input', 'change', 'reset', ...said])
       form.addEventListener(type, soon, { signal });
     // After saving without leaving the page.
-    bar.addEventListener('ui:saved', save, { signal });
+    bar.addEventListener('fui:saved', save, { signal });
     form.addEventListener(
       'submit',
       (event) => {
@@ -95,7 +95,7 @@ export function enhanceActionBar(bar) {
       },
       { signal },
     );
-    bar.addEventListener('ui:refresh', compare, { signal });
+    bar.addEventListener('fui:refresh', compare, { signal });
     /*
       The components in the form write their first values while they start, and an editor starts
       late. So the form begins with what it holds when someone first touches it.

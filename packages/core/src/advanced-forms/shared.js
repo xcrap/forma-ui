@@ -12,7 +12,7 @@ export function formScope(root, control, refresh, others = []) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
   root.addEventListener(
-    'ui:refresh',
+    'fui:refresh',
     (event) => {
       if (event.target === root) refresh();
     },
@@ -100,7 +100,7 @@ export function closeOnEscape(root, close, signal) {
 /** A glyph from the shared icon set, for controls that these behaviors create. */
 export function glyph(doc, name) {
   const icon = doc.createElement('span');
-  icon.dataset.ui = 'icon';
+  icon.dataset.fui = 'icon';
   icon.dataset.icon = name;
   icon.setAttribute('aria-hidden', 'true');
   return icon;

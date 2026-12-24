@@ -93,7 +93,7 @@ export function Stat({
 }: StatProps) {
   const say = useWords('stat');
   return (
-    <dl {...props} {...styleOptions({ size, layout, tone, appearance })} data-ui="stat">
+    <dl {...props} {...styleOptions({ size, layout, tone, appearance })} data-fui="stat">
       <dt {...parts?.label}>
         {icon != null && (
           <span {...parts?.icon} data-part="icon" data-tone={iconTone} aria-hidden="true">
@@ -243,7 +243,7 @@ export function StatGroup({ label, columns, appearance, ...props }: StatGroupPro
       aria-label={label}
       {...props}
       {...styleOptions({ columns, appearance })}
-      data-ui="stat-group"
+      data-fui="stat-group"
     />
   );
 }

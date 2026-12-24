@@ -446,7 +446,7 @@ function Messages() {
           <span id={id} hidden>
             The menu below stays open as a sample.
           </span>
-          <div data-ui="dropdown">
+          <div data-fui="dropdown">
             <div data-part="panel" data-open="">
               {orders.map((name) => (
                 <button type="button" key={name} onClick={() => setOrder(name)}>
@@ -456,7 +456,7 @@ function Messages() {
             </div>
           </div>
         </div>
-        <div data-ui="toast">
+        <div data-fui="toast">
           <Icon name="check" />
           <div data-part="content">Draft saved to this device.</div>
         </div>

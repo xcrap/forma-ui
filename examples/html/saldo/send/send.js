@@ -93,13 +93,13 @@ const back = (steps) =>
 
 const views = {
   who: () => html`
-    <h1 class="title" data-ui="heading" id="question">Who is it for?</h1>
+    <h1 class="title" data-fui="heading" id="question">Who is it for?</h1>
     <form novalidate class="step-form">
-      <div data-ui="field">
-        <div data-ui="input-group" data-size="lg" data-clearable id="who-group">
-          <span data-ui="icon" data-icon="search" aria-hidden="true"></span
+      <div data-fui="field">
+        <div data-fui="input-group" data-size="lg" data-clearable id="who-group">
+          <span data-fui="icon" data-icon="search" aria-hidden="true"></span
           ><input
-            data-ui="input"
+            data-fui="input"
             id="who"
             name="who"
             autocomplete="off"
@@ -118,13 +118,13 @@ const views = {
   `,
   amount: () => html`
     ${back(['who'])}
-    <h1 class="title" data-ui="heading" id="question">How much?</h1>
+    <h1 class="title" data-fui="heading" id="question">How much?</h1>
     <form novalidate class="step-form">
-      <div class="much" data-ui="field">
-        <div data-ui="input-group" data-appearance="underline">
+      <div class="much" data-fui="field">
+        <div data-fui="input-group" data-appearance="underline">
           <span>€</span
           ><input
-            data-ui="input"
+            data-fui="input"
             id="much"
             name="amount"
             inputmode="decimal"
@@ -137,10 +137,10 @@ const views = {
         </div>
       </div>
       <p class="from">
-        <span data-ui="dropdown" id="from">
+        <span data-fui="dropdown" id="from">
           <button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-appearance="frameless"
             popovertarget="from-menu"
             aria-haspopup="menu"
@@ -153,18 +153,18 @@ const views = {
             aria-label="From which account"
           ></span>
         </span>
-        <span id="stays" data-ui="text" data-tone="muted" role="status"></span>
+        <span id="stays" data-fui="text" data-tone="muted" role="status"></span>
       </p>
       <div class="step-end">
-        <button type="submit" data-ui="button" data-size="lg">Continue</button>
+        <button type="submit" data-fui="button" data-size="lg">Continue</button>
       </div>
     </form>
   `,
   when: () => html`
     ${back(['who', 'amount'])}
-    <h1 class="title" data-ui="heading" id="question">When, and what for?</h1>
+    <h1 class="title" data-fui="heading" id="question">When, and what for?</h1>
     <form novalidate class="step-form">
-      <fieldset data-ui="segmented" data-full-width id="on">
+      <fieldset data-fui="segmented" data-full-width id="on">
         <legend data-part="sr-label">When</legend>
         <div data-part="track">
           ${Object.entries({ today: 'Today', tomorrow: 'Tomorrow', day: 'Another day' }).map(
@@ -181,7 +181,7 @@ const views = {
         </div>
       </fieldset>
       <div
-        data-ui="date-picker"
+        data-fui="date-picker"
         data-layout="button"
         data-label="On"
         id="day-field"
@@ -191,7 +191,7 @@ const views = {
           <div>
             <label for="day">Day</label
             ><input
-              data-ui="input"
+              data-fui="input"
               type="date"
               id="day"
               name="day"
@@ -203,10 +203,10 @@ const views = {
           </div>
         </div>
       </div>
-      <div data-ui="field">
+      <div data-fui="field">
         <label for="note">A line for ${firstName(answers.name)}</label>
         <input
-          data-ui="input"
+          data-fui="input"
           id="note"
           name="note"
           maxlength="80"
@@ -216,7 +216,7 @@ const views = {
         />
       </div>
       <div class="step-end">
-        <button type="submit" data-ui="button" data-size="lg">Continue</button>
+        <button type="submit" data-fui="button" data-size="lg">Continue</button>
       </div>
     </form>
   `,
@@ -224,7 +224,7 @@ const views = {
     const change = (step, text) => html`<a href="#${step}" data-go="${step}">${text}</a>`;
     return html`
       <h1 class="quiet" id="question" tabindex="-1">Check before it goes</h1>
-      <p class="sentence" data-ui="heading">
+      <p class="sentence" data-fui="heading">
         ${change('amount', money(answers.amount))} goes to ${change('who', answers.name)}
         ${change('when', dayWords())}, from
         ${change('amount', accounts[answers.from].name)}${
@@ -233,11 +233,11 @@ const views = {
       </p>
       ${
         answers.iban &&
-        html`<p data-ui="text" data-tone="muted">Account ${answers.iban}. ${before()}</p>`
+        html`<p data-fui="text" data-tone="muted">Account ${answers.iban}. ${before()}</p>`
       }
       <form novalidate class="step-form">
         <div class="step-end">
-          <button type="submit" data-ui="button" data-size="lg">
+          <button type="submit" data-fui="button" data-size="lg">
             ${goesOn() ? 'Plan' : 'Send'} ${money(answers.amount)}
           </button>
         </div>
@@ -245,11 +245,11 @@ const views = {
     `;
   },
   sent: () => html`
-    <h1 class="sentence" data-ui="heading" id="question" tabindex="-1">
+    <h1 class="sentence" data-fui="heading" id="question" tabindex="-1">
       ${money(answers.amount)}
       ${goesOn() ? `goes to ${answers.name} ${dayWords()}.` : `is on its way to ${answers.name}.`}
     </h1>
-    <p data-ui="text" data-tone="muted" id="after">
+    <p data-fui="text" data-tone="muted" id="after">
       ${
         goesOn()
           ? `Until then it stays in ${accounts[answers.from].name}, and you can stop it under Coming up on the overview.`
@@ -257,8 +257,14 @@ const views = {
       }
     </p>
     <div class="step-end">
-      <a data-ui="button" data-size="lg" href="${home}">Done</a>
-      <button type="button" data-ui="button" data-size="lg" data-variant="secondary" data-take-back>
+      <a data-fui="button" data-size="lg" href="${home}">Done</a>
+      <button
+        type="button"
+        data-fui="button"
+        data-size="lg"
+        data-variant="secondary"
+        data-take-back
+      >
         Take it back
       </button>
     </div>
@@ -338,7 +344,7 @@ const ready = {
                 </li>`;
               })}
             </ul>`
-          : html`<p data-ui="text" data-tone="muted">
+          : html`<p data-fui="text" data-tone="muted">
               Nobody you know has that name. For somebody new, type the account number.
             </p>`,
       );
@@ -383,7 +389,7 @@ const ready = {
       clearProblem(field);
       names();
     });
-    find('#from').addEventListener('ui:dropdown-select', ({ detail }) => {
+    find('#from').addEventListener('fui:dropdown-select', ({ detail }) => {
       answers.from = detail.value;
       names();
     });
@@ -421,10 +427,10 @@ function drawNumber(text, group) {
   if (good && !known) {
     fill(
       find('#known'),
-      html`<div data-ui="field">
+      html`<div data-fui="field">
           <label for="new-name">Name on the account</label>
           <input
-            data-ui="input"
+            data-fui="input"
             data-size="lg"
             id="new-name"
             name="name"
@@ -434,7 +440,7 @@ function drawNumber(text, group) {
           />
         </div>
         <div class="step-end">
-          <button type="submit" data-ui="button" data-size="lg">Continue</button>
+          <button type="submit" data-fui="button" data-size="lg">Continue</button>
         </div>`,
     );
   } else if (!good) fill(find('#known'), '');

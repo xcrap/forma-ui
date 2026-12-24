@@ -1,5 +1,5 @@
-<div data-ui="dropdown">
-  <button popovertarget="account-menu" type="button" data-ui="button" data-variant="ghost">
+<div data-fui="dropdown">
+  <button popovertarget="account-menu" type="button" data-fui="button" data-variant="ghost">
     All accounts
   </button>
   <div id="account-menu" popover="auto" data-part="panel" role="menu" aria-label="Account">
@@ -19,7 +19,7 @@
 </div>
 <script type="module">
   const menu = document.getElementById('account-menu');
-  menu.parentElement.addEventListener('ui:dropdown-select', ({ detail }) => {
+  menu.parentElement.addEventListener('fui:dropdown-select', ({ detail }) => {
     for (const row of menu.querySelectorAll('[role="menuitemradio"]')) {
       row.setAttribute('aria-checked', row.dataset.value === detail.value);
       if (row.dataset.value === detail.value)

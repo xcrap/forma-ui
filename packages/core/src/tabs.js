@@ -4,7 +4,7 @@ const tabSelector = 'button[role="tab"]';
 
 function ownedTabs(root) {
   return Array.from(root.querySelectorAll(tabSelector)).filter(
-    (tab) => tab.closest('[data-ui="tabs"]') === root,
+    (tab) => tab.closest('[data-fui="tabs"]') === root,
   );
 }
 
@@ -12,7 +12,7 @@ function panelFor(root, tab) {
   const id = tab.getAttribute('aria-controls');
   if (!id) return null;
   const panel = root.querySelector(`#${CSS.escape(id)}`);
-  return panel?.closest('[data-ui="tabs"]') === root ? panel : null;
+  return panel?.closest('[data-fui="tabs"]') === root ? panel : null;
 }
 
 /** Links that look like tabs need nothing but the current one in view. */
@@ -42,7 +42,7 @@ export function enhanceTabs(root) {
 
   function select(active, announce) {
     if (announce && active) {
-      const change = new CustomEvent('ui:before-tab-change', {
+      const change = new CustomEvent('fui:before-tab-change', {
         bubbles: true,
         cancelable: true,
         detail: { value: active.dataset.value ?? active.id },
@@ -65,7 +65,7 @@ export function enhanceTabs(root) {
     showActive();
     if (announce && active) {
       root.dispatchEvent(
-        new CustomEvent('ui:tab-change', {
+        new CustomEvent('fui:tab-change', {
           bubbles: true,
           detail: { value: active.dataset.value ?? active.id },
         }),
@@ -91,7 +91,7 @@ export function enhanceTabs(root) {
       selected: tab.getAttribute('aria-selected') === 'true',
       focused: tab === tab.getRootNode().activeElement,
     };
-    const event = new CustomEvent('ui:tab-close', {
+    const event = new CustomEvent('fui:tab-close', {
       bubbles: true,
       cancelable: true,
       detail: { value: tab.dataset.value ?? tab.id },
@@ -114,7 +114,7 @@ export function enhanceTabs(root) {
 
   function handleClick(event) {
     const tab = event.target.closest?.(tabSelector);
-    if (!tab || tab.disabled || tab.closest('[data-ui="tabs"]') !== root) return;
+    if (!tab || tab.disabled || tab.closest('[data-fui="tabs"]') !== root) return;
     if (event.target.closest('[data-part="close"]')) return close(tab);
     if (tab.getAttribute('aria-selected') === 'true') return;
     // Only a click sends the mark across. After a key, or when the tabs change size, it is there.
@@ -140,7 +140,7 @@ export function enhanceTabs(root) {
   function handleKey(event) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const tab = event.target.closest?.(tabSelector);
-    if (!tab || tab.closest('[data-ui="tabs"]') !== root) return;
+    if (!tab || tab.closest('[data-fui="tabs"]') !== root) return;
     const tabs = ownedTabs(root).filter((item) => !item.disabled);
     const index = tabs.indexOf(tab);
     const list = tab.closest('[role="tablist"]');
@@ -178,7 +178,7 @@ export function enhanceTabs(root) {
 
   refresh();
   resize.observe(root);
-  root.addEventListener('ui:refresh', refresh, { signal });
+  root.addEventListener('fui:refresh', refresh, { signal });
   root.addEventListener('click', handleClick, { signal });
   root.addEventListener('keydown', handleKey, { signal });
   root.addEventListener('transitionend', handleArrival, { signal });

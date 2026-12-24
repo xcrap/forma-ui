@@ -54,7 +54,7 @@ const caps = (keys) =>
       one === 'then'
         ? ' then '
         : html`${at > 0 && one.includes('+') && all[at - 1] !== 'then' && ' or '}
-            <kbd data-ui="kbd">${one.split('+').map(cap)}</kbd>`,
+            <kbd data-fui="kbd">${one.split('+').map(cap)}</kbd>`,
     );
 /** Everything the keyboard does here, in groups of what it does and with which keys. */
 const everywhere = [
@@ -85,7 +85,7 @@ const holder = document.createElement('template');
 fill(
   holder,
   html`<dialog
-      data-ui="dialog"
+      data-fui="dialog"
       id="new-task"
       aria-labelledby="new-title"
       style="--fui-dialog-width: 38rem; --fui-dialog-padding: 1.5rem"
@@ -93,7 +93,7 @@ fill(
       <h2 id="new-title">New task</h2>
       <form novalidate>
         <input
-          data-ui="input"
+          data-fui="input"
           data-appearance="ghost"
           data-size="lg"
           name="title"
@@ -103,7 +103,7 @@ fill(
           autofocus
         />
         <textarea
-          data-ui="textarea"
+          data-fui="textarea"
           data-appearance="ghost"
           data-resize="auto"
           name="text"
@@ -114,28 +114,29 @@ fill(
         <div class="properties"></div>
         <footer>
           <label class="more"
-            ><input type="checkbox" data-ui="switch" role="switch" name="more" /> Add another</label
+            ><input type="checkbox" data-fui="switch" role="switch" name="more" /> Add
+            another</label
           >
-          <button type="button" data-ui="button" data-variant="ghost" data-throw-away>
+          <button type="button" data-fui="button" data-variant="ghost" data-throw-away>
             Cancel
           </button>
-          <button type="submit" data-ui="button">Add task</button>
+          <button type="submit" data-fui="button">Add task</button>
         </footer>
       </form>
     </dialog>
     <dialog
-      data-ui="dialog"
+      data-fui="dialog"
       id="keys"
       closedby="any"
       aria-labelledby="keys-title"
       style="--fui-dialog-width: 44rem"
     >
       <h2 id="keys-title">Keyboard</h2>
-      <label data-ui="settings-row"
+      <label data-fui="settings-row"
         ><span
           ><strong>Single-letter shortcuts</strong
           ><small>Turn them off if you dictate, or press keys by accident.</small></span
-        ><input type="checkbox" data-ui="switch" role="switch" name="letters"
+        ><input type="checkbox" data-fui="switch" role="switch" name="letters"
       /></label>
       <div class="keys"></div>
       <button
@@ -144,14 +145,14 @@ fill(
         autofocus
         data-dialog-close
         type="button"
-        data-ui="button"
+        data-fui="button"
         data-variant="ghost"
       >
         ${icon('x')}
       </button>
     </dialog>
-    <div data-ui="command" id="palette">
-      <dialog closedby="any" id="palette-dialog" aria-label="Find anything" data-ui="dialog">
+    <div data-fui="command" id="palette">
+      <dialog closedby="any" id="palette-dialog" aria-label="Find anything" data-fui="dialog">
         <div data-part="search">
           <button
             type="button"
@@ -161,13 +162,13 @@ fill(
             data-size="sm"
             data-variant="ghost"
             data-icon-only
-            data-ui="button"
+            data-fui="button"
           >
             ${icon('chevron-left')}
           </button>
           <input
             type="search"
-            data-ui="input"
+            data-fui="input"
             aria-label="Find anything"
             placeholder="Find a task or something to do"
           />
@@ -175,7 +176,7 @@ fill(
             data-command-close
             aria-label="Esc, close"
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-size="sm"
             data-variant="ghost"
           >
@@ -215,7 +216,7 @@ export function showKeys() {
       ([name, rows]) =>
         html`<section>
           <h3>${name}</h3>
-          <dl data-ui="kbd-list">
+          <dl data-fui="kbd-list">
             ${rows.map(
               ([words, keys]) =>
                 html`<div>
@@ -434,7 +435,7 @@ export const openPalette = () => {
   fillPalette();
   find('dialog', palette).showModal();
 };
-palette.addEventListener('ui:command', ({ detail: { value } }) => {
+palette.addEventListener('fui:command', ({ detail: { value } }) => {
   if (value.startsWith('give:')) choose(subject(), value.slice(5));
   ({
     new: () => compose(),
@@ -458,7 +459,7 @@ document.addEventListener('keydown', (event) => {
   const letter = key.toLowerCase();
   if (command && letter === 'k' && !document.querySelector('dialog:modal')) {
     // In the text of a task the same keys make a link, once something is selected.
-    if (target.closest?.('[data-ui="editor"]') && !getSelection().isCollapsed) return;
+    if (target.closest?.('[data-fui="editor"]') && !getSelection().isCollapsed) return;
     event.preventDefault();
     return openPalette();
   }

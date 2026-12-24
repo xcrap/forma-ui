@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-ui="page" data-look="mist">
+<html lang="en" data-fui="page" data-look="mist">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -45,13 +45,13 @@
     <a class="skip" href="#main">Skip to the content</a>
     <header class="top">
       <nav
-        data-ui="navbar"
+        data-fui="navbar"
         data-appearance="frameless"
         data-breakpoint="md"
         data-current="text"
         aria-label="Turno"
       >
-        <a data-ui="brand" href="../">Turno</a>
+        <a data-fui="brand" href="../">Turno</a>
         <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
           Menu
         </button>
@@ -64,14 +64,14 @@
         <div data-part="actions">
           <button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="ghost"
             data-icon-only
             data-mode
             aria-label="Dark mode"
             aria-pressed="false"
           >
-            <span data-ui="icon" data-icon="moon" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="moon" aria-hidden="true"></span>
           </button>
         </div>
       </nav>
@@ -86,12 +86,12 @@
       </div>
       <form class="sheet sum-up" id="price">
         <div class="ask">
-          <div data-ui="slider">
+          <div data-fui="slider">
             <label for="people">People with a shift</label
             ><output for="people" aria-live="off">12</output
             ><input id="people" type="range" name="people" min="1" max="50" value="12" />
           </div>
-          <fieldset data-ui="segmented">
+          <fieldset data-fui="segmented">
             <legend>Pay</legend>
             <div data-part="track">
               <label
@@ -108,7 +108,7 @@
         <div class="answer" aria-live="polite">
           <p class="big"><span id="total">€24</span> <small id="per">a month</small></p>
           <p class="note" id="because">12 people at €2 each.</p>
-          <a data-ui="button" href="../start/">Start with next week</a>
+          <a data-fui="button" href="../start/">Start with next week</a>
         </div>
       </form>
       <section class="split plain">
@@ -124,7 +124,7 @@
       </section>
       <section class="split plain">
         <h2>Questions</h2>
-        <div data-ui="accordion">
+        <div data-fui="accordion">
           <details name="faq" open>
             <summary>Who counts as a person?</summary>
             <div>

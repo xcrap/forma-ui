@@ -169,7 +169,7 @@ export const data = {
     </DescriptionList>
   ),
   'hover-card': (
-    <span data-ui="hover-card">
+    <span data-fui="hover-card">
       <span data-part="surface" data-open="">
         <Profile
           avatar={<Avatar tone="ochre">LM</Avatar>}

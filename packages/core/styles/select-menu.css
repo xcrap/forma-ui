@@ -1,5 +1,5 @@
 @layer fui.components {
-  [data-ui='select-menu'] {
+  [data-fui='select-menu'] {
     display: grid;
     min-inline-size: 0;
     gap: var(--fui-field-gap, var(--fui-space-2));
@@ -7,19 +7,19 @@
       var(--_field-line, 1.25rem) var(--fui-font);
     color: var(--fui-text);
   }
-  [data-ui='select-menu'] > label {
+  [data-fui='select-menu'] > label {
     font-weight: var(--fui-weight-medium);
     line-height: max(var(--_field-line, 1.25rem), 1.25em);
   }
   /* The parts below set display, so the attribute needs the last word. */
-  [data-ui='select-menu'] [hidden] {
+  [data-fui='select-menu'] [hidden] {
     display: none !important;
   }
-  [data-ui='select-menu'] > [data-part='actions'] {
+  [data-fui='select-menu'] > [data-part='actions'] {
     position: relative;
     min-inline-size: 0;
   }
-  [data-ui='select-menu'] [data-part='trigger'] {
+  [data-fui='select-menu'] [data-part='trigger'] {
     display: flex;
     align-items: center;
     gap: var(--fui-space-2);
@@ -27,25 +27,25 @@
     min-inline-size: 0;
     text-align: start;
   }
-  [data-ui='select-menu'] [data-part='trigger'][aria-expanded='true'] {
+  [data-fui='select-menu'] [data-part='trigger'][aria-expanded='true'] {
     --_frame: var(--fui-focus);
   }
-  [data-ui='select-menu']
+  [data-fui='select-menu']
     [data-part='trigger']:has(+ [data-part='clear']:not([hidden])):not([multiple]) {
     padding-inline-end: calc(var(--_inset) + var(--fui-chevron-size) + 2rem);
   }
-  [data-ui='select-menu'] [data-part='value'] {
+  [data-fui='select-menu'] [data-part='value'] {
     flex: 1;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  [data-ui='select-menu'] [data-part='value'][data-placeholder] {
+  [data-fui='select-menu'] [data-part='value'][data-placeholder] {
     color: var(--fui-faint);
   }
   /* Clearing happens inside the field, just before the chevrons. */
-  [data-ui='select-menu'] [data-part='clear'] {
+  [data-fui='select-menu'] [data-part='clear'] {
     --_control-icon: 0.875rem;
     position: absolute;
     inset-block: 0;
@@ -62,7 +62,7 @@
     );
     margin: auto 0;
   }
-  [data-ui='select-menu'] [data-part='picker'] {
+  [data-fui='select-menu'] [data-part='picker'] {
     display: flex;
     flex-direction: column;
     inline-size: min(var(--fui-picker-width, 18rem), 100%);
@@ -71,7 +71,7 @@
     overflow: hidden;
   }
   /* The search is the first row of the panel. The moving highlight shows where the keys go. */
-  [data-ui='select-menu'] [data-part='search'] {
+  [data-fui='select-menu'] [data-part='search'] {
     flex: none;
     /* The line starts and ends with the words, as in the palette. */
     inline-size: calc(100% - var(--fui-space-3) * 2);
@@ -88,31 +88,31 @@
     background: transparent;
     box-shadow: none;
   }
-  [data-ui='select-menu'] [data-part='list'] {
+  [data-fui='select-menu'] [data-part='list'] {
     min-block-size: 0;
     max-block-size: var(--fui-select-list-height, 15.5rem);
     outline: 0;
     padding: var(--fui-space-1-5);
     scroll-padding-block: var(--fui-space-6);
   }
-  [data-ui='select-menu'] [data-part='list']:empty {
+  [data-fui='select-menu'] [data-part='list']:empty {
     display: none;
   }
   /* The panel keeps its height while someone searches, so the message stands in the middle of it. */
-  [data-ui='select-menu'] [data-part='empty'] {
+  [data-fui='select-menu'] [data-part='empty'] {
     flex: 1;
   }
-  [data-ui='select-menu'] [data-part='option'][data-active] {
+  [data-fui='select-menu'] [data-part='option'][data-active] {
     background: var(--fui-hover);
   }
-  [data-ui='select-menu'] [data-part='option']:not([aria-disabled='true']):active {
+  [data-fui='select-menu'] [data-part='option']:not([aria-disabled='true']):active {
     background: var(--fui-pressed);
   }
   /*
     A filter in a toolbar: the label is inside the button, before the value, and the button is as
     wide as both. One that is in use stands out.
   */
-  [data-ui='select-menu'][data-layout='inline'] {
+  [data-fui='select-menu'][data-layout='inline'] {
     inline-size: var(--fui-field-width, fit-content);
     max-inline-size: 100%;
     &[data-enhanced] > label {
@@ -149,16 +149,16 @@
   }
   @media (pointer: coarse) {
     /* The arrow beside it opens the list. */
-    [data-ui='select-menu'] [data-part='clear']::after {
+    [data-fui='select-menu'] [data-part='clear']::after {
       inset-inline: -0.25rem;
     }
   }
   @media (forced-colors: active) {
-    [data-ui='select-menu'] [data-part='option'][data-active] {
+    [data-fui='select-menu'] [data-part='option'][data-active] {
       outline: 1px solid Highlight;
       outline-offset: -1px;
     }
-    [data-ui='select-menu'] [aria-selected='true']::after {
+    [data-fui='select-menu'] [aria-selected='true']::after {
       background: CanvasText;
     }
   }

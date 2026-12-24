@@ -20,7 +20,7 @@ export function Theme({ look, appearance, density, ...props }: ThemeProps) {
   return (
     <div
       // Paints the background, so not for a density alone, which may stand inside a card.
-      data-ui={look || appearance ? 'theme' : undefined}
+      data-fui={look || appearance ? 'theme' : undefined}
       {...props}
       data-look={look}
       data-theme={appearance}

@@ -72,7 +72,7 @@ async function shrink(file) {
   context.drawImage(picture, 0, 0, canvas.width, canvas.height);
   return canvas.toDataURL('image/jpeg', 0.82);
 }
-find('#photos').addEventListener('ui:upload', (event) => {
+find('#photos').addEventListener('fui:upload', (event) => {
   event.preventDefault();
   const { file, done, fail } = event.detail;
   const work = shrink(file)
@@ -94,16 +94,16 @@ function rows() {
       ({ glaze, size, sku, price, stock }, i) =>
         html`<tr>
           <th scope="row">
-            <div data-ui="select-menu" data-search="never">
+            <div data-fui="select-menu" data-search="never">
               <label for="glaze-${i}" class="unseen">Glaze</label>
-              <select data-ui="select" id="glaze-${i}" name="glaze">
+              <select data-fui="select" id="glaze-${i}" name="glaze">
                 ${Object.keys(glazes).map((name) => html`<option ${name === glaze && 'selected'}>${name}</option>`)}
               </select>
             </div>
           </th>
           <td>
             <input
-              data-ui="input"
+              data-fui="input"
               name="size"
               value="${size}"
               aria-label="Size"
@@ -113,7 +113,7 @@ function rows() {
           </td>
           <td>
             <input
-              data-ui="input"
+              data-fui="input"
               name="sku"
               value="${sku}"
               aria-label="SKU"
@@ -123,7 +123,7 @@ function rows() {
           </td>
           <td data-numeric>
             <input
-              data-ui="input"
+              data-fui="input"
               type="number"
               name="variant-price"
               value="${price}"
@@ -135,7 +135,7 @@ function rows() {
           </td>
           <td data-numeric>
             <input
-              data-ui="input"
+              data-fui="input"
               type="number"
               name="stock"
               value="${stock}"
@@ -147,7 +147,7 @@ function rows() {
           <td data-part="actions">
             <button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-size="sm"
               data-icon-only
@@ -197,7 +197,7 @@ function set() {
   elements.featured.checked = start.featured;
   fill(find('#photos [data-part="files"]'), start.photos.map(photo));
   // The grid gives new photos their handles, and notes their order.
-  find('#photos').dispatchEvent(new Event('ui:refresh'));
+  find('#photos').dispatchEvent(new Event('fui:refresh'));
   ({ variants } = start);
   rows();
   found();
@@ -209,14 +209,14 @@ find('#text [data-part="document"]').innerHTML = start.text || '<p></p>';
 elements.text.value = start.text;
 set();
 
-const bar = find('[data-ui="action-bar"]');
+const bar = find('[data-fui="action-bar"]');
 const asked = params.get('id') ?? params.get('copy');
 if (asked && !known && !copied) {
   missing('product', asked);
 } else if (!known) {
   // Nothing has it yet, so the way to keep it is there from the start.
   const open = () => bar.setAttribute('data-open', '');
-  bar.addEventListener('ui:changes', open);
+  bar.addEventListener('fui:changes', open);
   open();
   find('[data-part="message"]', bar).textContent = 'Not in the shop yet';
   find('[type="submit"]', bar).textContent = 'Add product';
@@ -230,11 +230,11 @@ if (asked && !known && !copied) {
   find('#crumb').textContent = known.name;
   fill(
     find('#actions'),
-    html`<a data-ui="button" data-variant="secondary" href="?copy=${encodeURIComponent(known.id)}"
+    html`<a data-fui="button" data-variant="secondary" href="?copy=${encodeURIComponent(known.id)}"
         >${icon('copy')} Duplicate</a
       >
       <a
-        data-ui="button"
+        data-fui="button"
         data-variant="secondary"
         href="../orders/?q=${encodeURIComponent(known.id)}"
         >${icon('package')} Orders</a
@@ -268,7 +268,7 @@ form.addEventListener('reset', () =>
   setTimeout(() => {
     set();
     // The variants were put back here, so the bar has to look again.
-    bar.dispatchEvent(new Event('ui:refresh'));
+    bar.dispatchEvent(new Event('fui:refresh'));
   }),
 );
 form.addEventListener('submit', async (event) => {
@@ -302,7 +302,7 @@ form.addEventListener('submit', async (event) => {
     return say('This browser cannot keep it. Fewer photos may help.', { tone: 'danger' });
   }
   if (!known) {
-    bar.dispatchEvent(new Event('ui:saved'));
+    bar.dispatchEvent(new Event('fui:saved'));
     location.href = '?id=' + encodeURIComponent(next.id);
     return;
   }
@@ -310,7 +310,7 @@ form.addEventListener('submit', async (event) => {
   find('#title').textContent = next.name;
   find('#crumb').textContent = next.name;
   for (const field of elements) if ('defaultValue' in field) field.defaultValue = field.value;
-  bar.dispatchEvent(new Event('ui:saved'));
+  bar.dispatchEvent(new Event('fui:saved'));
   say(`${next.name} saved, from ${money(Math.min(...next.variants.map(({ price }) => price)))}`, {
     undo() {
       undo();

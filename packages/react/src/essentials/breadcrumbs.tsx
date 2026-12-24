@@ -45,7 +45,7 @@ export function Breadcrumbs({
     <nav
       {...props}
       {...styleOptions({ separator, size, truncate })}
-      data-ui="breadcrumbs"
+      data-fui="breadcrumbs"
       aria-label={props['aria-label'] ?? label ?? word('label')}
     >
       <ol {...parts?.list}>

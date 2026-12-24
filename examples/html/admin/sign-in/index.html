@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-ui="page" data-look="graphite">
+<html lang="en" data-fui="page" data-look="graphite">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../../../../catalog/brand.ico" />
@@ -34,24 +34,24 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <main id="main" class="door" tabindex="-1">
-      <a data-ui="brand" href="../"
+      <a data-fui="brand" href="../"
         ><span data-part="mark" aria-hidden="true"
-          ><span data-ui="icon" data-icon="store" aria-hidden="true"></span></span
+          ><span data-fui="icon" data-icon="store" aria-hidden="true"></span></span
         ><span data-shop>Tidewheel</span></a
       >
-      <section data-ui="card" data-layout="panel" data-full-width aria-labelledby="title">
+      <section data-fui="card" data-layout="panel" data-full-width aria-labelledby="title">
         <div data-part="body">
-          <form id="password" data-ui="stack">
+          <form id="password" data-fui="stack">
             <div>
-              <h1 data-ui="heading" data-size="md" id="title">Sign in</h1>
-              <p data-ui="text" data-size="sm" data-tone="muted">
+              <h1 data-fui="heading" data-size="md" id="title">Sign in</h1>
+              <p data-fui="text" data-size="sm" data-tone="muted">
                 This is a demo. Any email and password will do.
               </p>
             </div>
-            <div data-ui="field">
+            <div data-fui="field">
               <label for="email">Email</label
               ><input
-                data-ui="input"
+                data-fui="input"
                 type="email"
                 id="email"
                 name="email"
@@ -59,12 +59,12 @@
                 required
               />
             </div>
-            <div data-ui="field">
+            <div data-fui="field">
               <label for="secret">Password</label>
-              <div data-ui="password-input">
+              <div data-fui="password-input">
                 <div data-part="control">
                   <input
-                    data-ui="input"
+                    data-fui="input"
                     type="password"
                     id="secret"
                     name="password"
@@ -78,33 +78,33 @@
                     aria-pressed="false"
                     aria-controls="secret"
                   >
-                    <span data-ui="icon" data-icon="eye" aria-hidden="true"></span
-                    ><span data-ui="icon" data-icon="eye-off" aria-hidden="true"></span>
+                    <span data-fui="icon" data-icon="eye" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="eye-off" aria-hidden="true"></span>
                   </button>
                 </div>
               </div>
             </div>
             <label
-              ><input type="checkbox" data-ui="checkbox" name="keep" /> Keep me signed in on this
+              ><input type="checkbox" data-fui="checkbox" name="keep" /> Keep me signed in on this
               device</label
             >
-            <button type="submit" data-ui="button" data-full-width>Continue</button>
+            <button type="submit" data-fui="button" data-full-width>Continue</button>
           </form>
-          <form id="code" data-ui="stack" hidden>
+          <form id="code" data-fui="stack" hidden>
             <div>
-              <h2 data-ui="heading" data-size="md" tabindex="-1" id="code-title">
+              <h2 data-fui="heading" data-size="md" tabindex="-1" id="code-title">
                 Check your email
               </h2>
-              <p data-ui="text" data-size="sm" data-tone="muted">
+              <p data-fui="text" data-size="sm" data-tone="muted">
                 Type the six digits sent to <strong id="where"></strong>. In this demo any six will
                 do.
               </p>
             </div>
-            <div data-ui="otp-input">
+            <div data-fui="otp-input">
               <label for="digits">Six-digit code</label>
               <div data-part="code">
                 <input
-                  data-ui="input"
+                  data-fui="input"
                   id="digits"
                   type="text"
                   name="code"
@@ -119,8 +119,8 @@
                 />
               </div>
             </div>
-            <button type="submit" data-ui="button" data-full-width>Sign in</button>
-            <button type="button" data-ui="button" data-variant="ghost" data-full-width id="back">
+            <button type="submit" data-fui="button" data-full-width>Sign in</button>
+            <button type="button" data-fui="button" data-variant="ghost" data-full-width id="back">
               Use another email
             </button>
           </form>
@@ -130,7 +130,7 @@
 
     <div
       id="messages"
-      data-ui="toast-region"
+      data-fui="toast-region"
       data-position="bottom"
       role="status"
       aria-atomic="true"

@@ -7,7 +7,7 @@ const plain = (text) => text.normalize('NFC').replace(/\s+/g, ' ').trim();
 
 /**
  * A decision to make before anything else. dialog.js opens and cancels it. Confirming dispatches
- * a cancelable `ui:confirm` from the root: pass promises to `detail.waitUntil()` to hold the
+ * a cancelable `fui:confirm` from the root: pass promises to `detail.waitUntil()` to hold the
  * dialog open and busy until all the work is done, and open with its error if any of it fails.
  */
 export function enhanceAlertDialog(root) {
@@ -80,7 +80,7 @@ export function enhanceAlertDialog(root) {
     checkPhrase();
     if (busy || part('confirm').disabled) return;
     const work = [];
-    const event = new CustomEvent('ui:confirm', {
+    const event = new CustomEvent('fui:confirm', {
       bubbles: true,
       cancelable: true,
       detail: {
@@ -114,7 +114,7 @@ export function enhanceAlertDialog(root) {
   );
   // Caught on the way down, so an owner is not even asked to close while the work runs.
   root.addEventListener(
-    'ui:before-open-change',
+    'fui:before-open-change',
     (event) => {
       if (!busy || event.target !== dialog || event.detail.open) return;
       event.preventDefault();

@@ -8,7 +8,7 @@ import { showExample } from '../catalog-browser.mjs';
 async function variant({ page, example }, slug, id) {
   await showExample(page, slug);
   return example(slug)
-    .locator('[data-ui="' + id + '"]')
+    .locator('[data-fui="' + id + '"]')
     .first();
 }
 const part = (root, name) => root.locator('[data-part="' + name + '"]');
@@ -175,7 +175,7 @@ export default {
       stop.dataset.part = 'stop';
       stop.setAttribute('aria-label', 'Stop');
       node.querySelector('[type="submit"]').after(stop);
-      node.addEventListener('ui:stop', () => node.removeAttribute('data-busy'));
+      node.addEventListener('fui:stop', () => node.removeAttribute('data-busy'));
     });
     await message.fill('One more');
     await send.focus();

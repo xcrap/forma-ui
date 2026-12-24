@@ -1,16 +1,16 @@
-<div data-layout="panel" data-ui="card">
+<div data-layout="panel" data-fui="card">
   <div data-part="body">
-    <div data-ui="stack">
+    <div data-fui="stack">
       <strong>Reviewer for issue 12</strong>
       <p role="status" data-part="description">Unassigned</p>
-      <div data-ui="cluster">
-        <div data-ui="command">
+      <div data-fui="cluster">
+        <div data-fui="command">
           <button
             aria-haspopup="dialog"
             aria-controls="assign-reviewer-3"
             data-command-open=""
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="secondary"
           >
             Choose reviewer
@@ -19,12 +19,12 @@
             closedby="any"
             id="assign-reviewer-3"
             aria-label="Assign reviewer"
-            data-ui="dialog"
+            data-fui="dialog"
           >
             <div data-part="search">
               <input
                 type="search"
-                data-ui="input"
+                data-fui="input"
                 aria-label="Assign reviewer"
                 placeholder="Search by name or desk…"
               />
@@ -32,7 +32,7 @@
                 data-command-close=""
                 aria-label="Esc – Close commands"
                 type="button"
-                data-ui="button"
+                data-fui="button"
                 data-size="sm"
                 data-variant="ghost"
               >
@@ -78,8 +78,8 @@
   </div>
 </div>
 <script type="module">
-  const palette = document.querySelector('[data-ui="command"]');
-  palette.addEventListener('ui:command', (event) => {
+  const palette = document.querySelector('[data-fui="command"]');
+  palette.addEventListener('fui:command', (event) => {
     const selected = palette.querySelector(
       '[data-command="' + CSS.escape(event.detail.value) + '"]',
     );

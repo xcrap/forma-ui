@@ -21,7 +21,7 @@ export function enhanceCompare(root) {
   const options = { signal: life.signal };
   range.addEventListener('input', update, options);
   range.addEventListener('keydown', step, options);
-  root.addEventListener('ui:refresh', update, options);
+  root.addEventListener('fui:refresh', update, options);
   // The input only has its first value back after the event, and after its microtasks too.
   root.getRootNode().addEventListener(
     'reset',

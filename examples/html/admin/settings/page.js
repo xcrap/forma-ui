@@ -2,7 +2,7 @@ import { saveSettings, settings } from '../data.js';
 import { countMenu, find, say, title } from '../admin.js';
 
 const form = find('#settings');
-const bar = find('[data-ui="action-bar"]');
+const bar = find('[data-fui="action-bar"]');
 /** What is saved is what the form starts from, so Discard is the reset button of the browser. */
 function set() {
   for (const control of form.elements) {
@@ -30,7 +30,7 @@ form.addEventListener('submit', (event) => {
     set();
     title();
     countMenu();
-    bar.dispatchEvent(new Event('ui:saved'));
+    bar.dispatchEvent(new Event('fui:saved'));
   };
   show();
   say('Settings saved', {

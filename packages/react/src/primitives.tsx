@@ -70,7 +70,7 @@ const buttonOptions = ({
     'full-width': fullWidth,
     'icon-only': iconOnly,
   }),
-  'data-ui': 'button',
+  'data-fui': 'button',
 });
 const withCount = (children: ReactNode, count: ReactNode) =>
   count == null ? (
@@ -200,7 +200,7 @@ export function Badge({
         placement,
         indicator,
       })}
-      data-ui="badge"
+      data-fui="badge"
     >
       {count === undefined ? children : count > max ? `${max}+` : count}
       {onRemove && <RemoveButton name={name} label={removeLabel} onRemove={onRemove} />}
@@ -227,7 +227,7 @@ export function Card({ layout, size, appearance, tone, selected, fullWidth, ...p
     <div
       {...props}
       {...styleOptions({ layout, size, appearance, tone, selected, 'full-width': fullWidth })}
-      data-ui="card"
+      data-fui="card"
     />
   );
 }
@@ -258,7 +258,7 @@ export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size'> &
 export function Input({ clearable, loading, ...props }: InputProps) {
   const [looks, input] = takeLooks(props);
   if (clearable === undefined && loading === undefined)
-    return <input {...input} {...looks} data-ui="input" />;
+    return <input {...input} {...looks} data-fui="input" />;
   const { tone, appearance, fullWidth } = props;
   const { className, style, ...control } = input;
   return (
@@ -266,7 +266,7 @@ export function Input({ clearable, loading, ...props }: InputProps) {
       size={heightOf(props)}
       {...{ className, style, tone, appearance, fullWidth, clearable, loading }}
     >
-      <input {...control} data-ui="input" />
+      <input {...control} data-fui="input" />
     </InputGroup>
   );
 }
@@ -275,7 +275,7 @@ export type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'size'> & FieldL
 
 export function Select(props: SelectProps) {
   const [looks, select] = takeLooks(props);
-  return <select {...select} {...looks} data-ui="select" />;
+  return <select {...select} {...looks} data-fui="select" />;
 }
 
 export type TextareaProps = ComponentPropsWithRef<'textarea'> &
@@ -297,7 +297,7 @@ export function Textarea({ resize, maxRows, style, ...props }: TextareaProps) {
       {...looks}
       {...styleOptions({ resize })}
       style={{ ...cap, ...style } as CSSProperties}
-      data-ui="textarea"
+      data-fui="textarea"
     />
   );
 }
@@ -492,7 +492,7 @@ export function Switch({ onLabel, offLabel, mark, ...props }: SwitchProps) {
       {...{ switch: '' }}
       type="checkbox"
       role="switch"
-      data-ui="switch"
+      data-fui="switch"
     />
   );
 }
@@ -536,7 +536,7 @@ export function Separator({
   // Words inside an element with the role of a separator would not be read out.
   if (children != null)
     return (
-      <div {...props} {...look} data-ui="separator">
+      <div {...props} {...look} data-fui="separator">
         <span>{children}</span>
       </div>
     );
@@ -545,7 +545,7 @@ export function Separator({
       {...props}
       {...look}
       aria-orientation={orientation ?? props['aria-orientation']}
-      data-ui="separator"
+      data-fui="separator"
     />
   );
 }
@@ -606,7 +606,7 @@ export function Table({
         fields: fields === 'framed' ? undefined : fields,
         hover: hover === undefined ? undefined : String(hover),
       })}
-      data-ui="table"
+      data-fui="table"
     />
   );
 }

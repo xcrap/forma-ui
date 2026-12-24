@@ -9,7 +9,7 @@ export function CardTable({ ref, ...props }: ComponentPropsWithRef<'table'>) {
   useEffect(() => {
     const table = root.current!;
     // A frame around it already does.
-    if (!table.closest('[data-ui="table-frame"]')) return enhanceWith(tableBehaviors, table);
+    if (!table.closest('[data-fui="table-frame"]')) return enhanceWith(tableBehaviors, table);
   }, []);
   return <table {...props} ref={root} />;
 }

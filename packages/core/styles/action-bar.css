@@ -5,7 +5,7 @@
     thing in the box it works for and stands there, under the last field, so it never lies on top of
     it. Above that place it holds on to the bottom of the window. Only its visibility needs a script.
   */
-  [data-ui='action-bar'] {
+  [data-fui='action-bar'] {
     --_gap: var(--fui-action-bar-gap, var(--fui-space-2));
     --_inset: var(--fui-action-bar-padding, var(--fui-space-2));
     --_rise: 0.75rem;
@@ -42,23 +42,23 @@
       transform: translateY(var(--_rise));
     }
   }
-  [data-ui='action-bar'][data-size='sm'] {
+  [data-fui='action-bar'][data-size='sm'] {
     --_inset: var(--fui-action-bar-padding, var(--fui-space-1-5));
     font-size: var(--fui-type-sm);
     line-height: 1.125rem;
   }
-  [data-ui='action-bar'][data-size='lg'] {
+  [data-fui='action-bar'][data-size='lg'] {
     --_inset: var(--fui-action-bar-padding, var(--fui-space-3));
     font-size: var(--fui-type-md);
     line-height: 1.5rem;
   }
   /* As wide as what is in it, in the middle. */
-  [data-ui='action-bar'][data-layout='floating'] {
+  [data-fui='action-bar'][data-layout='floating'] {
     inline-size: fit-content;
     max-inline-size: min(100%, var(--fui-action-bar-width, 100%));
     margin-inline: auto;
   }
-  [data-ui='action-bar'] > [data-part='message'] {
+  [data-fui='action-bar'] > [data-part='message'] {
     flex: 1 1 auto;
     min-inline-size: 0;
     margin: 0;
@@ -76,7 +76,7 @@
       font-variant-numeric: tabular-nums;
     }
   }
-  [data-ui='action-bar'] > [data-part='actions'] {
+  [data-fui='action-bar'] > [data-part='actions'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -90,11 +90,11 @@
     for with data-show="changes" and data-part="selection". The table also marks the bar itself,
     because Safari does not look again when checked rows leave the page.
   */
-  [data-ui='action-bar']:is(
+  [data-fui='action-bar']:is(
     [hidden]:not([hidden='until-found' i]),
     [data-show='changes']:not([data-open]),
     [data-part='selection'][data-empty],
-    [data-ui='table-frame']:not(:has(tbody > tr > :first-child > [data-ui='checkbox']:checked))
+    [data-fui='table-frame']:not(:has(tbody > tr > :first-child > [data-fui='checkbox']:checked))
       > [data-part='selection']
   ) {
     display: none;
@@ -105,14 +105,14 @@
   }
   /* A form still has to be sent when no script can tell that it has changed. */
   @media (scripting: none) {
-    [data-ui='action-bar'][data-show='changes']:not([hidden]) {
+    [data-fui='action-bar'][data-show='changes']:not([hidden]) {
       display: flex;
       opacity: 1;
       transform: none;
     }
   }
   /* The box ends with the bar, which keeps its distance from the edges of a frame. */
-  [data-ui='table-frame'] > [data-ui='action-bar'] {
+  [data-fui='table-frame'] > [data-fui='action-bar'] {
     --_edge: var(--fui-space-2);
     inline-size: calc(100% - var(--_edge) * 2);
     margin: var(--fui-space-2) auto var(--_edge);
@@ -138,25 +138,25 @@
     only passes a length on: a rule for what is inside "any element with a bar" would make the
     browser look at the whole page again each time something is added to it.
   */
-  :where(:has(> [data-ui='action-bar'])) {
+  :where(:has(> [data-fui='action-bar'])) {
     --_bar-room: calc(var(--fui-control-lg) + var(--fui-space-8));
   }
   :where(a, button, input, select, textarea, summary, [tabindex], [contenteditable]) {
     scroll-margin-block-end: var(--_bar-room, 0);
   }
-  [data-ui='action-bar'] {
+  [data-fui='action-bar'] {
     --_bar-room: 0;
   }
   /* Writing on a phone, and any window that is hardly higher than the bar: back to its own place. */
   @media (pointer: coarse) {
-    :where(:has(> [data-ui='action-bar'])):has(
+    :where(:has(> [data-fui='action-bar'])):has(
       :is(textarea, [contenteditable], input:not([type='checkbox'], [type='radio'])):focus
     ) {
       --_bar-place: static;
     }
   }
   @media (height < 22rem) {
-    [data-ui='action-bar'] {
+    [data-fui='action-bar'] {
       position: static;
     }
   }
@@ -166,7 +166,7 @@
     the bar beside them, and the icons before the words of a button leave.
   */
   @media (width < 40rem) {
-    [data-ui='action-bar'] {
+    [data-fui='action-bar'] {
       --_gap: var(--fui-action-bar-gap, var(--fui-space-1));
       flex-wrap: wrap;
       > [data-part='actions'] {
@@ -175,7 +175,7 @@
         > * {
           flex: 1 1 auto;
         }
-        > [data-ui='button']:not([data-icon-only]) > [data-ui='icon'] {
+        > [data-fui='button']:not([data-icon-only]) > [data-fui='icon'] {
           display: none;
         }
       }
@@ -190,17 +190,17 @@
     }
   }
   @media (prefers-contrast: more) {
-    [data-ui='action-bar'] {
+    [data-fui='action-bar'] {
       --_bar-line: var(--fui-control-border);
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-ui='action-bar'] {
+    [data-fui='action-bar'] {
       --_rise: 0rem;
     }
   }
   @media print {
-    [data-ui='action-bar'] {
+    [data-fui='action-bar'] {
       display: none;
     }
   }

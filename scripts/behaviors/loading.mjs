@@ -5,7 +5,7 @@ const sizes = (content) =>
   content.evaluate(async (node) => {
     await node.ownerDocument.fonts.ready;
     const parts = node.querySelectorAll(
-      '[data-part="legend"], input[data-ui="input"], [data-layout="button"]',
+      '[data-part="legend"], input[data-fui="input"], [data-layout="button"]',
     );
     return [node, ...parts].map((part) => {
       const { width, height } = part.getBoundingClientRect();

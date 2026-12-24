@@ -10,11 +10,11 @@
 
   Inside a shadow root :root matches nothing. Most hosts take their values from the page around them,
   and a plain :host would cut those off. A host that brings the stylesheet along by itself says
-  data-ui="page", like <html>, and starts afresh.
+  data-fui="page", like <html>, and starts afresh.
 */
 @layer fui.tokens {
   :root,
-  :host([data-ui='page']) {
+  :host([data-fui='page']) {
     /* Chrome and Firefox ignore ui-monospace, so a named face must follow it. */
     --fui-font-mono:
       ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, 'Cascadia Mono', 'Segoe UI Mono',
@@ -182,7 +182,7 @@
 
   :root,
   [data-look],
-  :host(:is([data-ui='page'], [data-look])) {
+  :host(:is([data-fui='page'], [data-look])) {
     /* Set --fui-font-numeric with it, to the same face if that has tabular figures. */
     --fui-font: var(--fui-look-font, 'DM Sans Variable', 'DM Sans', system-ui, sans-serif);
     /* For columns of numbers and numbers that count in place: digits of one width, and the text
@@ -238,7 +238,7 @@
     Compact takes 8 pixels off a control; comfortable is more room around controls of the same size.
     A table and a chart have a compact form of their own under the same word.
   */
-  [data-density]:not([data-ui='table'], [data-ui='chart']),
+  [data-density]:not([data-fui='table'], [data-fui='chart']),
   :host([data-density]) {
     --_dense-height: 0rem;
     --_step-1: initial;
@@ -251,7 +251,7 @@
     --_step-7: initial;
     --_step-8: initial;
   }
-  [data-density='compact']:not([data-ui='table'], [data-ui='chart']),
+  [data-density='compact']:not([data-fui='table'], [data-fui='chart']),
   :host([data-density='compact']) {
     --_dense-height: -0.5rem;
     --_step-1: 0.75;
@@ -264,7 +264,7 @@
     --_step-7: 5;
     --_step-8: 6;
   }
-  [data-density='comfortable']:not([data-ui='table'], [data-ui='chart']),
+  [data-density='comfortable']:not([data-fui='table'], [data-fui='chart']),
   :host([data-density='comfortable']) {
     --_step-1-5: 2;
     --_step-2: 2.5;
@@ -276,8 +276,8 @@
     --_step-8: 10;
   }
 
-  :where(:root, [data-look], [data-theme], [data-density], [data-ui]),
-  :host(:is([data-ui='page'], [data-look], [data-theme], [data-density])) {
+  :where(:root, [data-look], [data-theme], [data-density], [data-fui]),
+  :host(:is([data-fui='page'], [data-look], [data-theme], [data-density])) {
     --fui-space-half: calc(var(--fui-space-unit) * 0.5);
     --fui-space-1: calc(var(--fui-space-unit) * var(--_step-1, 1));
     --fui-space-1-5: calc(var(--fui-space-unit) * var(--_step-1-5, 1.5));
@@ -335,7 +335,7 @@
   */
   :root,
   [data-theme='light'],
-  :host([data-ui='page']),
+  :host([data-fui='page']),
   :host([data-theme='light']) {
     color-scheme: light;
     --_light: initial;
@@ -383,7 +383,7 @@
   @media print {
     :root,
     [data-theme],
-    :host(:is([data-ui='page'], [data-theme])) {
+    :host(:is([data-fui='page'], [data-theme])) {
       color-scheme: light;
       --_light: initial;
       --_dark: ;
@@ -409,7 +409,7 @@
   :root,
   [data-look],
   [data-theme],
-  :host(:is([data-ui='page'], [data-look], [data-theme])) {
+  :host(:is([data-fui='page'], [data-look], [data-theme])) {
     --fui-bg: var(--_light, var(--fui-look-bg, #f6f6f8))var(--_dark, var(--fui-look-bg-dark, #0f0f12));
     --fui-surface: var(--_light, var(--fui-look-surface, #fff))var(--_dark, var(--fui-look-surface-dark, #17171b));
     --fui-field: var(--_light, var(--fui-look-field, #fff))var(--_dark, var(--fui-look-field-dark, #1c1c21));
@@ -496,7 +496,7 @@
     :root,
     [data-look],
     [data-theme],
-    :host(:is([data-ui='page'], [data-look], [data-theme])) {
+    :host(:is([data-fui='page'], [data-look], [data-theme])) {
       --fui-border: color-mix(in srgb, var(--fui-muted) 46%, var(--fui-surface));
       --fui-control-border: color-mix(in srgb, var(--fui-muted) 82%, var(--fui-surface));
       --fui-control-edge: var(--fui-muted);
@@ -513,7 +513,7 @@
     :root,
     [data-look],
     [data-theme],
-    :host(:is([data-ui='page'], [data-look], [data-theme])) {
+    :host(:is([data-fui='page'], [data-look], [data-theme])) {
       --fui-scrim: var(--_light, rgb(16 16 24 / 82%))var(--_dark, rgb(0 0 0 / 88%));
     }
   }
@@ -521,8 +521,8 @@
   @media (prefers-reduced-motion: reduce) {
     :root,
     [data-look],
-    :host(:is([data-ui='page'], [data-look], [data-theme])),
-    :where([data-theme], [data-ui]) {
+    :host(:is([data-fui='page'], [data-look], [data-theme])),
+    :where([data-theme], [data-fui]) {
       --fui-motion-duration: 0s;
       --fui-duration-fade: 0.1s;
       --fui-press-scale: 1;
@@ -531,9 +531,9 @@
   }
 }
 
-/* A section with a look or a mode of its own: <section data-ui="theme" data-look="mist">. */
+/* A section with a look or a mode of its own: <section data-fui="theme" data-look="mist">. */
 @layer fui.components {
-  :where([data-ui='theme']) {
+  :where([data-fui='theme']) {
     background-color: var(--fui-bg);
     color: var(--fui-text);
     font-family: var(--fui-font);

@@ -10,7 +10,7 @@ import { onSwipe } from './on-swipe.js';
 
 // The value of the button that asked to close, kept for a close that is confirmed later.
 const answers = new WeakMap();
-export const dialogBehavior = ['dialog[data-ui="dialog"]', enhanceDialog];
+export const dialogBehavior = ['dialog[data-fui="dialog"]', enhanceDialog];
 
 /** Follow a dialog. Each of its controls calls this, and it is mounted only once. */
 export const followDialog = (dialog) => share(dialog, dialogBehavior);
@@ -111,7 +111,7 @@ function enableSheetDrag(dialog, signal) {
   });
   // Opened again while it was on its way out.
   dialog.addEventListener(
-    'ui:open-change',
+    'fui:open-change',
     ({ target, detail }) => target === dialog && detail.open && reset(),
     { signal },
   );
@@ -210,7 +210,7 @@ function enhanceDialog(dialog) {
 export function enhanceDialogTrigger(button) {
   function target() {
     const dialog = button.getRootNode().getElementById?.(button.getAttribute('data-dialog-open'));
-    return dialog?.matches('dialog[data-ui="dialog"]') ? dialog : undefined;
+    return dialog?.matches('dialog[data-fui="dialog"]') ? dialog : undefined;
   }
   function open() {
     const dialog = target();
@@ -230,7 +230,7 @@ export function enhanceDialogTrigger(button) {
 }
 
 export function enhanceDialogClose(button) {
-  const target = () => button.closest('dialog[data-ui="dialog"]');
+  const target = () => button.closest('dialog[data-fui="dialog"]');
   function close() {
     const dialog = target();
     if (dialog) closeDialog(dialog, button.value);

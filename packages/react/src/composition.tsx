@@ -3,7 +3,7 @@ import { styleOptions } from './essentials/options.js';
 import { TipCluster } from './tips.js';
 
 export function Stack(props: ComponentProps<'div'>) {
-  return <div {...props} data-ui="stack" />;
+  return <div {...props} data-fui="stack" />;
 }
 export function Cluster({
   align,
@@ -15,7 +15,7 @@ export function Cluster({
   tips?: boolean;
 }) {
   if (tips) return <TipCluster {...props} data-align={align} />;
-  return <div {...props} data-ui="cluster" data-align={align} />;
+  return <div {...props} data-fui="cluster" data-align={align} />;
 }
 export function CardHeader({
   actions,
@@ -64,7 +64,7 @@ export function SettingsGroup({
   /** `cards` frames every row, with the options that belong to it. */
   layout?: 'list' | 'cards';
 }) {
-  return <fieldset {...props} data-ui="settings-group" data-layout={layout} />;
+  return <fieldset {...props} data-fui="settings-group" data-layout={layout} />;
 }
 /** Settings that depend on the SettingsRow before it, and show while that one is on. */
 export function SettingsOptions(props: ComponentProps<'div'>) {

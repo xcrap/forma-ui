@@ -18,7 +18,7 @@ function showsHalves(input) {
   const doc = input.ownerDocument;
   const field = doc.createElement('input');
   field.type = 'time';
-  field.dataset.ui = 'input';
+  field.dataset.fui = 'input';
   field.value = '10:00';
   const text = doc.createElement('span');
   text.textContent = '10:00';

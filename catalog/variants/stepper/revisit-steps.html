@@ -1,6 +1,6 @@
-<div id="edition-flow" style="--fui-panel-width: 100%" data-layout="panel" data-ui="card">
+<div id="edition-flow" style="--fui-panel-width: 100%" data-layout="panel" data-fui="card">
   <div data-part="header">
-    <ol role="list" data-ui="stepper" aria-label="New edition">
+    <ol role="list" data-fui="stepper" aria-label="New edition">
       <li data-state="complete">
         <button data-part="step" type="button">
           <span data-part="marker" aria-hidden="true"></span>
@@ -41,12 +41,12 @@
   </div>
   <div style="min-block-size: 8.5rem" data-part="body">
     <div hidden="">
-      <div data-ui="field">
+      <div data-fui="field">
         <label for="edition-title">Title</label>
         <input
           id="edition-title"
           aria-describedby="edition-title-hint"
-          data-ui="input"
+          data-fui="input"
           name="edition"
           value="Between the tides"
         />
@@ -54,36 +54,36 @@
       </div>
     </div>
     <div>
-      <fieldset data-variant="inline" data-ui="checkbox-group">
+      <fieldset data-variant="inline" data-fui="checkbox-group">
         <legend>Islands in this edition</legend>
-        <div data-ui="cluster">
+        <div data-fui="cluster">
           <label>
-            <input type="checkbox" data-ui="checkbox" name="island" checked="" value="Faial" />
+            <input type="checkbox" data-fui="checkbox" name="island" checked="" value="Faial" />
             Faial
           </label>
           <label>
-            <input type="checkbox" data-ui="checkbox" name="island" checked="" value="Flores" />
+            <input type="checkbox" data-fui="checkbox" name="island" checked="" value="Flores" />
             Flores
           </label>
           <label>
-            <input type="checkbox" data-ui="checkbox" name="island" value="Pico" />
+            <input type="checkbox" data-fui="checkbox" name="island" value="Pico" />
             Pico
           </label>
           <label>
-            <input type="checkbox" data-ui="checkbox" name="island" value="São Jorge" />
+            <input type="checkbox" data-fui="checkbox" name="island" value="São Jorge" />
             São Jorge
           </label>
         </div>
       </fieldset>
     </div>
     <div hidden="">
-      <div data-ui="field">
+      <div data-fui="field">
         <label for="edition-date">Publication date</label>
         <input
           id="edition-date"
           type="date"
           aria-describedby="edition-date-hint"
-          data-ui="input"
+          data-fui="input"
           name="date"
           value="2027-05-12"
         />
@@ -91,24 +91,24 @@
       </div>
     </div>
     <div hidden="">
-      <p data-ui="text">
+      <p data-fui="text">
         The desk can add stories as soon as the edition exists. You can still change its title and
         date later.
       </p>
     </div>
-    <div hidden=""><p data-ui="text">The edition is ready. Its first stories can go in.</p></div>
+    <div hidden=""><p data-fui="text">The edition is ready. Its first stories can go in.</p></div>
   </div>
   <div data-part="footer">
-    <div data-ui="cluster" data-align="between">
-      <button type="button" data-ui="button" data-size="sm" data-variant="secondary">Back</button>
-      <button type="button" data-ui="button" data-size="sm">Continue</button>
+    <div data-fui="cluster" data-align="between">
+      <button type="button" data-fui="button" data-size="sm" data-variant="secondary">Back</button>
+      <button type="button" data-fui="button" data-size="sm">Continue</button>
     </div>
   </div>
 </div>
 
 <script type="module">
   const flow = document.getElementById('edition-flow');
-  const steps = [...flow.querySelectorAll('[data-ui="stepper"] > li')];
+  const steps = [...flow.querySelectorAll('[data-fui="stepper"] > li')];
   const forms = [...flow.querySelectorAll('[data-part="body"] > div')];
   const [back, next] = flow.querySelectorAll('[data-part="footer"] button');
   const words = { complete: 'Completed', current: 'In progress', upcoming: 'Not started' };

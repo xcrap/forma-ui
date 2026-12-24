@@ -54,11 +54,11 @@ main#main-content[data-front] {
     color: var(--fui-muted);
     font-size: inherit;
   }
-  [data-ui='chart'] {
+  [data-fui='chart'] {
     --fui-chart-width: 100%;
   }
   /* Take a closer look has the same chart with its table. */
-  [data-ui='chart'] details {
+  [data-fui='chart'] details {
     display: none;
   }
 }
@@ -67,7 +67,7 @@ main#main-content[data-front] {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  [data-ui='number-input'] {
+  [data-fui='number-input'] {
     inline-size: 7.5rem;
   }
 }
@@ -180,7 +180,7 @@ main#main-content[data-front] {
   gap: 1rem;
 }
 /* The fields stay for whoever does not see the month. */
-:is(.front-calendar, [data-piece='calendar']) [data-ui='calendar'] {
+:is(.front-calendar, [data-piece='calendar']) [data-fui='calendar'] {
   --fui-calendar-bg: transparent;
   --fui-calendar-border: transparent;
   --fui-calendar-shadow: none;
@@ -263,14 +263,14 @@ main#main-content[data-front] {
     font-weight: 400;
     white-space: nowrap;
   }
-  [data-ui='dropdown'] {
+  [data-fui='dropdown'] {
     display: inline-block;
     margin-inline: 0.0625rem;
     vertical-align: baseline;
     letter-spacing: 0;
     /* The hanging indent is for the lines of the code only. */
     text-indent: 0;
-    > [data-ui='button'] {
+    > [data-fui='button'] {
       gap: 0.25rem;
       min-block-size: 0;
       block-size: 1.75rem;
@@ -284,7 +284,7 @@ main#main-content[data-front] {
       line-height: 1.75rem;
       letter-spacing: -0.02em;
       vertical-align: baseline;
-      > [data-ui='icon'] {
+      > [data-fui='icon'] {
         inline-size: 0.75rem;
         block-size: 0.75rem;
         color: var(--fui-muted);
@@ -344,7 +344,7 @@ main#main-content[data-front] {
   p {
     margin-block-start: 1.25rem;
   }
-  [data-ui='switch'] {
+  [data-fui='switch'] {
     --fui-switch-height: clamp(8.5rem, min(21vw, 36svh), 19rem);
     --fui-switch-width: calc(var(--fui-switch-height) * 1.76);
     &::before {
@@ -366,7 +366,7 @@ main#main-content[data-front] {
 .front-closer {
   padding: clamp(6rem, 16vh, 10rem) var(--front-side);
   background: var(--fui-surface);
-  > [data-ui='segmented'] {
+  > [data-fui='segmented'] {
     margin: 1.75rem auto 0;
   }
 }
@@ -499,7 +499,7 @@ main#main-content[data-front] {
       gap: 2.5rem;
     }
   }
-  .front-row:has(> [data-ui='button']) {
+  .front-row:has(> [data-fui='button']) {
     justify-content: start;
     gap: 0.5rem;
   }
@@ -654,7 +654,7 @@ main#main-content[data-front] {
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
   }
-  [data-ui='button'] {
+  [data-fui='button'] {
     min-inline-size: 5.5rem;
   }
 }
@@ -756,7 +756,7 @@ main#main-content[data-front] {
 @media (width < 23rem) {
   .front-revenue > header {
     grid-template-columns: minmax(0, 1fr);
-    > [data-ui='segmented'] {
+    > [data-fui='segmented'] {
       order: 1;
       margin-block-start: 0.75rem;
     }

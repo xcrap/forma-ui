@@ -10,11 +10,11 @@ enhance();
 ```
 
 ```html
-<button type="button" data-ui="button" data-dialog-open="review">Review article</button>
+<button type="button" data-fui="button" data-dialog-open="review">Review article</button>
 
-<dialog id="review" data-ui="dialog" aria-labelledby="title">
+<dialog id="review" data-fui="dialog" aria-labelledby="title">
   <h2 id="title">Review article</h2>
-  <button type="button" data-ui="button" data-dialog-close>Done</button>
+  <button type="button" data-fui="button" data-dialog-close>Done</button>
 </dialog>
 ```
 

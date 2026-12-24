@@ -1,4 +1,4 @@
-<div data-ui="context">
+<div data-fui="context">
   <figure data-part="photo-proof" data-tone="color">
     <img
       src="/examples/html/art/horizon.webp"
@@ -14,7 +14,7 @@
     aria-expanded="false"
     aria-controls="photo-actions-0"
     type="button"
-    data-ui="button"
+    data-fui="button"
     data-variant="secondary"
   >
     Proof options
@@ -31,9 +31,9 @@
   </div>
 </div>
 <script type="module">
-  const photo = document.querySelector('[data-ui="context"]');
+  const photo = document.querySelector('[data-fui="context"]');
   const figure = photo.querySelector('figure');
-  photo.addEventListener('ui:context-select', (event) => {
+  photo.addEventListener('fui:context-select', (event) => {
     figure.dataset.tone = event.detail.value;
     figure.querySelector('[role="status"]').textContent =
       'Faial · ' + (event.detail.value === 'mono' ? 'Monochrome' : 'Color');

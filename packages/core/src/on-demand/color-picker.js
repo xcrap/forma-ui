@@ -3,7 +3,7 @@ import { enhanceField } from '../validation.js';
 
 export const colorPickerBehaviors = [
   [
-    '[data-ui="color-picker"]',
+    '[data-fui="color-picker"]',
     enhanceColor,
     [
       'input[type="color"]',
@@ -12,5 +12,5 @@ export const colorPickerBehaviors = [
       '[data-part="swatches"]',
     ],
   ],
-  ['[data-ui="color-picker"]', enhanceField],
+  ['[data-fui="color-picker"]', enhanceField],
 ];

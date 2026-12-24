@@ -1,7 +1,7 @@
 const focusable =
   'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]:not([tabindex="-1"])';
 
-/** Dismissing dispatches a cancelable `ui:dismiss`, then hides the strip. Nothing is stored. */
+/** Dismissing dispatches a cancelable `fui:dismiss`, then hides the strip. Nothing is stored. */
 export function enhanceBanner(root) {
   const tree = root.getRootNode();
   let tapped = false;
@@ -21,7 +21,7 @@ export function enhanceBanner(root) {
     if (!event.target.closest('[data-part="dismiss"]')) return;
     tapped = event.pointerType === 'touch';
     const allowed = root.dispatchEvent(
-      new CustomEvent('ui:dismiss', { bubbles: true, cancelable: true }),
+      new CustomEvent('fui:dismiss', { bubbles: true, cancelable: true }),
     );
     if (allowed) root.hidden = true;
     handFocusOn();

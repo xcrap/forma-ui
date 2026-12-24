@@ -1,16 +1,16 @@
-<div data-ui="stack">
+<div data-fui="stack">
   <p data-part="description">
     <span data-left>14</span>
     stories in the issue
   </p>
-  <div data-ui="cluster">
+  <div data-fui="cluster">
     <button
       data-toast-target="archive-notices"
       data-message="Story archived."
       data-action="Undo"
       data-duration="8000"
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-variant="secondary"
     >
       Archive a story
@@ -18,7 +18,7 @@
   </div>
   <div
     id="archive-notices"
-    data-ui="toast-region"
+    data-fui="toast-region"
     data-stack=""
     role="status"
     aria-atomic="true"
@@ -29,5 +29,5 @@
   const left = document.querySelector('[data-left]');
   const change = (by) => (left.textContent = Number(left.textContent) + by);
   button.addEventListener('click', () => change(-1));
-  button.addEventListener('ui:toast-action', () => change(1));
+  button.addEventListener('fui:toast-action', () => change(1));
 </script>

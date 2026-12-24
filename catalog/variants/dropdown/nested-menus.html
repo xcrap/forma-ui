@@ -1,11 +1,11 @@
-<div data-ui="cluster">
-  <div id="story-menu" data-ui="dropdown">
+<div data-fui="cluster">
+  <div id="story-menu" data-fui="dropdown">
     <button
       id="story-menu-panel-trigger"
       popovertarget="story-menu-panel"
       aria-haspopup="menu"
       data-variant="secondary"
-      data-ui="button"
+      data-fui="button"
       type="button"
     >
       Story
@@ -18,12 +18,12 @@
       aria-labelledby="story-menu-panel-trigger"
     >
       <button type="button" role="menuitem" data-value="edit">
-        <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+        <span data-fui="icon" data-icon="pencil" aria-hidden="true"></span>
         Open the editor
         <kbd data-part="shortcut">⌘E</kbd>
       </button>
       <button type="button" role="menuitem" data-value="copy">
-        <span data-ui="icon" data-icon="copy" aria-hidden="true"></span>
+        <span data-fui="icon" data-icon="copy" aria-hidden="true"></span>
         <span>
           Make a copy
           <small>Without the notes</small>
@@ -37,7 +37,7 @@
         popovertarget="story-menu-panel-0-2"
         data-value="move"
       >
-        <span data-ui="icon" data-icon="folder" aria-hidden="true"></span>
+        <span data-fui="icon" data-icon="folder" aria-hidden="true"></span>
         Move to
       </button>
       <div
@@ -78,7 +78,7 @@
       </button>
       <div role="separator"></div>
       <button type="button" role="menuitem" data-value="delete" data-tone="danger">
-        <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+        <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
         Delete
       </button>
     </div>
@@ -88,7 +88,7 @@
 <script type="module">
   const menu = document.querySelector('#story-menu');
   const status = document.querySelector('[data-part="description"]');
-  menu.addEventListener('ui:dropdown-select', (event) => {
+  menu.addEventListener('fui:dropdown-select', (event) => {
     if (event.detail.value.startsWith('Issue')) status.textContent = 'In ' + event.detail.value;
   });
 </script>

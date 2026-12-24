@@ -128,7 +128,7 @@ const exported: Record<string, readonly string[]> = {
   select: ['Select', 'SelectMenu'],
   'select-menu': ['SelectMenu'],
 };
-type Props = { children?: ReactNode; style?: CSSProperties; 'data-ui'?: string };
+type Props = { children?: ReactNode; style?: CSSProperties; 'data-fui'?: string };
 
 const withStyle = (element: ReactElement<Props>, values: KnobValues) =>
   cloneElement(element, { style: { ...element.props.style, ...values } as CSSProperties });
@@ -172,7 +172,7 @@ function pathOf(element: ReactElement, id: string) {
   template.innerHTML = renderToStaticMarkup(element, { identifierPrefix: 'sample-' });
   const carrier = template.content.querySelector(`[style*="${probe}"]`);
   // A toast is not there yet. Its region is, and hands the variables on.
-  const component = `[data-ui="${CSS.escape(id)}"], [data-ui="${CSS.escape(id)}-region"]`;
+  const component = `[data-fui="${CSS.escape(id)}"], [data-fui="${CSS.escape(id)}-region"]`;
   if (!carrier || !(carrier.matches(component) || carrier.querySelector(component))) return;
   const path: number[] = [];
   for (let node: Element = carrier; ; node = node.parentElement) {
@@ -190,7 +190,7 @@ export function targetIn(sample: ReactElement, id: string): Target {
   const types = new Set<unknown>(
     names.map((name) => (components as Record<string, unknown>)[name]).filter(Boolean),
   );
-  const own = find(sample, (node) => types.has(node.type) || node.props['data-ui'] === id);
+  const own = find(sample, (node) => types.has(node.type) || node.props['data-fui'] === id);
   const candidates: ((values: KnobValues) => ReactElement)[] = [];
   if (own.length === 1)
     candidates.push((values) => replace(sample, own[0], withStyle(own[0], values)) as ReactElement);

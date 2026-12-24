@@ -9,7 +9,7 @@ import { CopyStatus, useCopy } from './copying';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */
 const attributes = new Set(
-  ['data-ui', 'data-part'].concat(
+  ['data-fui', 'data-part'].concat(
     entries.flatMap((entry) =>
       ('api' in entry ? entry.api : reference[entry.id]).flatMap(
         ({ html }) => html.match(/data-[\w-]+/g) ?? [],

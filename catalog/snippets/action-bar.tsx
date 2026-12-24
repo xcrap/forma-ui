@@ -5,7 +5,7 @@ export default function Example() {
     <form
       method="post"
       action="/examples/html/"
-      data-ui="stack"
+      data-fui="stack"
       style={{ inlineSize: '24rem', maxInlineSize: '100%' }}
     >
       <FormField label="Title">

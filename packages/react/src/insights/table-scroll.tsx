@@ -13,5 +13,5 @@ export type TableScrollProps = ComponentPropsWithRef<'div'> & {
 export function TableScroll({ sticky, ref, ...props }: TableScrollProps) {
   const root = useBehavior<HTMLDivElement>(tableBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
-  return <div {...props} {...styleOptions({ sticky })} ref={root} data-ui="table-scroll" />;
+  return <div {...props} {...styleOptions({ sticky })} ref={root} data-fui="table-scroll" />;
 }

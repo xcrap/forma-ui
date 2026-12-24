@@ -42,7 +42,7 @@ export function Brand({
   parts?: Parts<{ mark: 'span' }>;
 }) {
   return (
-    <Link {...props} {...styleOptions({ size, display })} data-ui="brand">
+    <Link {...props} {...styleOptions({ size, display })} data-fui="brand">
       {mark != null && (
         <span {...parts?.mark} data-part="mark" aria-hidden="true">
           {mark}
@@ -72,7 +72,7 @@ export function Flag({
       {...styleOptions({ shape })}
       role="img"
       aria-label={label}
-      data-ui="flag"
+      data-fui="flag"
       data-country={country}
       data-size={size}
     >
@@ -102,7 +102,7 @@ export function Heading({
     size?: ComponentSize | 'xl' | '2xl' | 'display';
   }) {
   const Head = `h${level}` as const;
-  return <Head {...props} {...styleOptions({ size, tone, align, lines })} data-ui="heading" />;
+  return <Head {...props} {...styleOptions({ size, tone, align, lines })} data-fui="heading" />;
 }
 
 export type IconProps = ComponentPropsWithRef<'span'> & {
@@ -125,7 +125,7 @@ export function Icon({ name, src, label, size, tone, style, ...props }: IconProp
       {...props}
       {...styleOptions({ size, tone, icon: name ?? (src && 'custom') })}
       style={image ? { ...style, ...image } : style}
-      data-ui="icon"
+      data-fui="icon"
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
@@ -192,7 +192,7 @@ export function Item({
       {...(props as ComponentPropsWithRef<'div'>)}
       {...styleOptions({ size, tone, appearance, selected })}
       ref={ref as Ref<HTMLDivElement>}
-      data-ui="item"
+      data-fui="item"
     >
       {leading != null && (
         <span {...parts?.leading} data-part="leading">
@@ -241,7 +241,7 @@ export function ItemList({
   /** One frame around all rows. In a card the list needs none. */
   appearance?: 'outline';
 }) {
-  return <ul role="list" {...props} {...styleOptions({ appearance })} data-ui="item-list" />;
+  return <ul role="list" {...props} {...styleOptions({ appearance })} data-fui="item-list" />;
 }
 
 export type ProfileProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
@@ -268,7 +268,7 @@ export function Profile({
   ...props
 }: ProfileProps) {
   return (
-    <span {...props} {...styleOptions({ size, orientation })} data-ui="profile">
+    <span {...props} {...styleOptions({ size, orientation })} data-fui="profile">
       {/* The name stands beside it, so the picture only says whether the person is there. */}
       <span
         {...parts?.avatar}
@@ -290,7 +290,7 @@ export type RadioProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' | 
 
 export function Radio(props: RadioProps) {
   const [looks, input] = takeLooks(props);
-  return <input {...input} {...looks} data-ui="radio" type="radio" />;
+  return <input {...input} {...looks} data-fui="radio" type="radio" />;
 }
 
 export type SkeletonProps = ComponentPropsWithRef<'span'> & {
@@ -310,7 +310,7 @@ export function Skeleton({ shape, size, lines, animation, children, ...props }: 
     <span
       {...props}
       {...styleOptions({ animation, size })}
-      data-ui="skeleton"
+      data-fui="skeleton"
       data-shape={lines ? 'text' : shape}
       aria-hidden="true"
     >
@@ -342,7 +342,7 @@ export function Text({
     <Copy
       {...props}
       {...styleOptions({ size, tone, align, lines, layout, paragraphs })}
-      data-ui="text"
+      data-fui="text"
     />
   );
 }
@@ -365,7 +365,7 @@ export function Timeline({
       role="list"
       {...props}
       {...styleOptions({ size, orientation, variant, times })}
-      data-ui="timeline"
+      data-fui="timeline"
     />
   );
 }

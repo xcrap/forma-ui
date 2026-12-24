@@ -1,15 +1,15 @@
-<ul id="photo-archive" data-ui="tree" aria-label="Photo archive">
+<ul id="photo-archive" data-fui="tree" aria-label="Photo archive">
   <li data-value="flores" data-lazy="">
     <div data-part="item">
       <span data-part="chevron" aria-hidden="true"></span>
-      <span data-icon="folder" data-ui="icon" aria-hidden="true"></span>
+      <span data-icon="folder" data-fui="icon" aria-hidden="true"></span>
       <span data-part="label">Flores</span>
     </div>
   </li>
   <li data-value="pico" data-lazy="">
     <div data-part="item">
       <span data-part="chevron" aria-hidden="true"></span>
-      <span data-icon="folder" data-ui="icon" aria-hidden="true"></span>
+      <span data-icon="folder" data-fui="icon" aria-hidden="true"></span>
       <span data-part="label">Pico</span>
     </div>
   </li>
@@ -17,13 +17,13 @@
 <script type="module">
   const tree = document.querySelector('#photo-archive');
   const photographs = ['Harbor at first light', 'Nets on the quay', 'The last ferry'];
-  tree.addEventListener('ui:tree-load', async (event) => {
+  tree.addEventListener('fui:tree-load', async (event) => {
     await new Promise((done) => setTimeout(done, 600));
     const { value } = event.detail;
     const rows = photographs.map(
       (label, index) => `<li data-value="${value}-${index}">
         <div data-part="item">
-          <span data-ui="icon" data-icon="image" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="image" aria-hidden="true"></span>
           <span data-part="label">${label}</span>
         </div>
       </li>`,

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-ui="page" data-look="linen">
+<html lang="en-GB" data-fui="page" data-look="linen">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../../../../catalog/brand.ico" />
@@ -57,8 +57,8 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="top">
-      <nav data-ui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
-        <a data-ui="brand" href="../">Saldo</a>
+      <nav data-fui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
+        <a data-fui="brand" href="../">Saldo</a>
         <div data-part="links">
           <a href="../">Overview</a>
           <a href="../payments/" aria-current="page">Payments</a>
@@ -66,10 +66,10 @@
           <a href="../goals/">Goals</a>
         </div>
         <div data-part="actions">
-          <div data-ui="command" data-shortcut="k" id="search">
+          <div data-fui="command" data-shortcut="k" id="search">
             <button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               data-command-open
@@ -77,24 +77,24 @@
               aria-controls="search-dialog"
               aria-label="Search"
             >
-              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="search" aria-hidden="true"></span>
             </button>
             <dialog
               id="search-dialog"
-              data-ui="dialog"
+              data-fui="dialog"
               closedby="any"
               aria-label="Search payments, people and pages"
             >
               <div data-part="search">
                 <input
                   type="search"
-                  data-ui="input"
+                  data-fui="input"
                   aria-label="Search payments, people and pages"
                   placeholder="Payment, person or page"
                 />
                 <button
                   type="button"
-                  data-ui="button"
+                  data-fui="button"
                   data-size="sm"
                   data-variant="ghost"
                   data-command-close
@@ -107,17 +107,17 @@
               <p data-part="empty" hidden>Nothing has that name.</p>
             </dialog>
           </div>
-          <div data-ui="dropdown" data-align="end">
+          <div data-fui="dropdown" data-align="end">
             <button
               type="button"
               class="who"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               popovertarget="account-menu"
               aria-label="HV, Helena Voss, your account"
             >
-              <span data-ui="avatar" data-size="sm" aria-hidden="true">HV</span>
+              <span data-fui="avatar" data-size="sm" aria-hidden="true">HV</span>
             </button>
             <div
               id="account-menu"
@@ -163,12 +163,12 @@
     <main id="main" tabindex="-1" class="payments">
       <header class="head">
         <div>
-          <h1 class="title" data-ui="heading" tabindex="-1">Payments</h1>
-          <p data-ui="text" data-tone="muted" role="status" id="summary"></p>
+          <h1 class="title" data-fui="heading" tabindex="-1">Payments</h1>
+          <p data-fui="text" data-tone="muted" role="status" id="summary"></p>
         </div>
         <button
           type="button"
-          data-ui="button"
+          data-fui="button"
           data-size="sm"
           data-variant="secondary"
           class="wide"
@@ -178,7 +178,7 @@
         </button>
         <button
           type="button"
-          data-ui="button"
+          data-fui="button"
           data-size="sm"
           data-variant="ghost"
           data-icon-only
@@ -186,21 +186,21 @@
           data-export
           aria-label="Export"
         >
-          <span data-ui="icon" data-icon="download" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="download" aria-hidden="true"></span>
         </button>
       </header>
       <search aria-label="Filter payments">
         <form
-          data-ui="filter-bar"
+          data-fui="filter-bar"
           data-layout="toolbar"
           data-auto-submit
           id="filters"
           aria-label="Filter payments"
         >
-          <div data-ui="input-group">
-            <span data-ui="icon" data-icon="search" aria-hidden="true"></span
+          <div data-fui="input-group">
+            <span data-fui="icon" data-icon="search" aria-hidden="true"></span
             ><input
-              data-ui="input"
+              data-fui="input"
               type="search"
               name="q"
               autocomplete="off"
@@ -210,7 +210,7 @@
           </div>
           <div class="filters">
             <div
-              data-ui="date-picker"
+              data-fui="date-picker"
               data-layout="button"
               data-presets="panel"
               data-label="Period"
@@ -219,10 +219,10 @@
               <div data-part="fields">
                 <div>
                   <label for="from">From</label
-                  ><input data-ui="input" type="date" id="from" name="from" />
+                  ><input data-fui="input" type="date" id="from" name="from" />
                 </div>
                 <div>
-                  <label for="to">To</label><input data-ui="input" type="date" id="to" name="to" />
+                  <label for="to">To</label><input data-fui="input" type="date" id="to" name="to" />
                 </div>
               </div>
               <div data-part="presets">
@@ -232,30 +232,30 @@
                 ><button type="button" data-preset="last-month">Last month</button>
               </div>
             </div>
-            <div data-ui="select-menu" data-layout="inline" data-search="never">
+            <div data-fui="select-menu" data-layout="inline" data-search="never">
               <label for="category">Category</label
-              ><select data-ui="select" id="category" name="category">
+              ><select data-fui="select" id="category" name="category">
                 <option value="">All</option>
               </select>
             </div>
-            <div data-ui="select-menu" data-layout="inline" data-search="never">
+            <div data-fui="select-menu" data-layout="inline" data-search="never">
               <label for="account">Account</label
-              ><select data-ui="select" id="account" name="account">
+              ><select data-fui="select" id="account" name="account">
                 <option value="">All</option>
               </select>
             </div>
-            <button type="button" data-ui="button" data-variant="ghost" data-part="clear" hidden>
+            <button type="button" data-fui="button" data-variant="ghost" data-part="clear" hidden>
               Clear
             </button>
           </div>
         </form>
       </search>
-      <div class="sheet ledger" data-ui="card">
+      <div class="sheet ledger" data-fui="card">
         <div id="ledger"></div>
       </div>
 
       <noscript
-        ><p data-ui="banner" data-tone="warning">
+        ><p data-fui="banner" data-tone="warning">
           This page is filled by a script, and this browser has scripts turned off.
         </p></noscript
       >
@@ -263,7 +263,7 @@
       <dialog
         id="payment"
         class="payment"
-        data-ui="dialog"
+        data-fui="dialog"
         data-layout="sheet"
         closedby="any"
         aria-labelledby="payment-title"
@@ -271,29 +271,29 @@
     </main>
 
     <footer class="foot">
-      <p data-ui="text" data-size="sm" data-tone="muted">
+      <p data-fui="text" data-size="sm" data-tone="muted">
         This is an example made with <a href="../../../../#/overview">Forma UI</a>. No money moves.
       </p>
     </footer>
 
-    <nav class="dock" data-ui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
+    <nav class="dock" data-fui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
       <div data-part="links">
-        <a href="../"><span data-ui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
+        <a href="../"><span data-fui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
         <a href="../payments/" aria-current="page"
-          ><span data-ui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
+          ><span data-fui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
         >
         <a href="../cards/"
-          ><span data-ui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
+          ><span data-fui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
         >
         <a href="../goals/"
-          ><span data-ui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
+          ><span data-fui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
         >
       </div>
     </nav>
 
     <div
       id="messages"
-      data-ui="toast-region"
+      data-fui="toast-region"
       data-position="bottom"
       data-stack
       role="status"

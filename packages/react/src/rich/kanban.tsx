@@ -87,7 +87,7 @@ export function Kanban({
   const [local, setLocal] = useState(defaultCards);
   const current = cards ?? local;
   const root = useBehavior<HTMLDivElement>(kanbanBehaviors, {
-    event: 'ui:kanban-move',
+    event: 'fui:kanban-move',
     onEvent(event) {
       event.preventDefault();
       const { card: id, to, before } = event.detail;
@@ -137,7 +137,7 @@ export function Kanban({
       ref={root}
       role="region"
       aria-label={label}
-      data-ui="kanban"
+      data-fui="kanban"
       {...styleOptions({ size })}
     >
       <div {...parts?.lanes} data-part="lanes">

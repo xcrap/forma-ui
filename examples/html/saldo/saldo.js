@@ -8,7 +8,7 @@ import {
 import { dayOf, payments, people, reset } from './data.js';
 
 /** This folder, from whatever page. The name at the top leads there, also after a build. */
-export const home = document.querySelector('[data-ui="brand"]').pathname;
+export const home = document.querySelector('[data-fui="brand"]').pathname;
 
 /* Markup. Everything put into html`` is escaped, unless it was made by html`` itself. */
 class Markup {
@@ -93,7 +93,7 @@ export const onDay = (at) => {
 export function tile({ name, person, own }) {
   const words = name.replace(/^(To|From) /, '').match(/\p{Lu}/gu) ?? [name[0]];
   return html`<span
-    data-ui="avatar"
+    data-fui="avatar"
     ${!person && html`data-shape="rounded"`}
     ${own && html`data-own`}
     aria-hidden="true"
@@ -103,7 +103,7 @@ export function tile({ name, person, own }) {
 export const row = (payment, { kind } = {}) =>
   html`<li>
     <a
-      data-ui="item"
+      data-fui="item"
       data-appearance="ghost"
       data-id="${payment.id}"
       href="${home}payments/?id=${payment.id}"

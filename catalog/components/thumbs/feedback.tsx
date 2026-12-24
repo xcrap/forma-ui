@@ -29,7 +29,7 @@ export const feedback = {
     </Cluster>
   ),
   toast: (
-    <div data-ui="toast" data-tone="success">
+    <div data-fui="toast" data-tone="success">
       <Icon name="circle-check" />
       <div data-part="content">Story archived</div>
       <button type="button" data-part="action">
@@ -42,7 +42,7 @@ export const feedback = {
   ),
   tooltip: (
     <div className="specimen-open" data-centered="">
-      <span data-ui="tooltip">
+      <span data-fui="tooltip">
         <span role="tooltip" data-open="">
           Edit introduction
         </span>
@@ -63,7 +63,7 @@ export const feedback = {
     </Banner>
   ),
   dialog: (
-    <dialog open data-ui="dialog" data-size="sm" aria-label="Rename the story">
+    <dialog open data-fui="dialog" data-size="sm" aria-label="Rename the story">
       <h1>Rename the story</h1>
       <FormField label="Title">
         <Input defaultValue="Tide tables" autoComplete="off" />
@@ -75,8 +75,8 @@ export const feedback = {
     </dialog>
   ),
   'alert-dialog': (
-    <div data-ui="alert-dialog">
-      <dialog open data-ui="dialog" data-tone="danger" aria-label="Delete this draft?">
+    <div data-fui="alert-dialog">
+      <dialog open data-fui="dialog" data-tone="danger" aria-label="Delete this draft?">
         <span data-part="icon" aria-hidden="true">
           <Icon name="trash-2" />
         </span>

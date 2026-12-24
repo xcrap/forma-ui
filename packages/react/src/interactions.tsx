@@ -134,18 +134,18 @@ export function Tabs<Value extends string = string>({
       event.preventDefault();
       onClose?.((event as CustomEvent<{ value: Value }>).detail.value);
     }
-    element.addEventListener('ui:tab-close', close);
-    element.addEventListener('ui:before-tab-change', beforeChange);
-    element.addEventListener('ui:tab-change', onChange);
+    element.addEventListener('fui:tab-close', close);
+    element.addEventListener('fui:before-tab-change', beforeChange);
+    element.addEventListener('fui:tab-change', onChange);
     return () => {
-      element.removeEventListener('ui:tab-close', close);
-      element.removeEventListener('ui:before-tab-change', beforeChange);
-      element.removeEventListener('ui:tab-change', onChange);
+      element.removeEventListener('fui:tab-close', close);
+      element.removeEventListener('fui:before-tab-change', beforeChange);
+      element.removeEventListener('fui:tab-change', onChange);
     };
   }, [root, onValueChange, onClose, value]);
   // Also after a choice that the script made: React then writes a plain `hidden` on the old panel.
   useEffect(() => {
-    root.current?.dispatchEvent(new Event('ui:refresh'));
+    root.current?.dispatchEvent(new Event('fui:refresh'));
   }, [root, active?.value, orientation]);
 
   return (
@@ -153,7 +153,7 @@ export function Tabs<Value extends string = string>({
       {...props}
       {...tabsLook({ appearance, size, tone, fullWidth })}
       {...styleOptions({ activation })}
-      data-ui="tabs"
+      data-fui="tabs"
       ref={root}
     >
       <div {...parts?.list} role="tablist" aria-label={label} aria-orientation={orientation}>
@@ -228,7 +228,7 @@ export function TabLinks({
       aria-label={label}
       {...props}
       {...tabsLook({ appearance, size, tone, fullWidth })}
-      data-ui="tabs"
+      data-fui="tabs"
       ref={root}
     >
       {items.map((item) => (
@@ -317,7 +317,7 @@ export function Accordion({
     function listen(event: Event) {
       if (event.target !== element) return;
       const { values } = (event as CustomEvent<{ values: string[] }>).detail;
-      if (event.type === 'ui:before-accordion-change') {
+      if (event.type === 'fui:before-accordion-change') {
         if (!controlled) return;
         event.preventDefault();
         return onValueChange?.(values);
@@ -330,11 +330,11 @@ export function Accordion({
       // The browser opened it, to show a word that someone searched for.
       if (controlled) recheck();
     }
-    element.addEventListener('ui:before-accordion-change', listen);
-    element.addEventListener('ui:accordion-change', listen);
+    element.addEventListener('fui:before-accordion-change', listen);
+    element.addEventListener('fui:accordion-change', listen);
     return () => {
-      element.removeEventListener('ui:before-accordion-change', listen);
-      element.removeEventListener('ui:accordion-change', listen);
+      element.removeEventListener('fui:before-accordion-change', listen);
+      element.removeEventListener('fui:accordion-change', listen);
     };
   }, [root, controlled, onValueChange]);
   useEffect(() => {
@@ -354,7 +354,7 @@ export function Accordion({
         indicator: indicator === 'chevron' ? undefined : indicator,
         'indicator-position': indicatorPosition === 'trailing' ? undefined : indicatorPosition,
       })}
-      data-ui="accordion"
+      data-fui="accordion"
       ref={root}
     >
       {items.map((item) => (
@@ -451,7 +451,7 @@ export function Dialog({
   return (
     <div
       {...parts?.group}
-      data-ui="dialog-group"
+      data-fui="dialog-group"
       data-trigger={trigger == null ? 'none' : undefined}
       ref={root}
     >
@@ -471,7 +471,7 @@ export function Dialog({
         {...props}
         ref={dialog}
         id={dialogId}
-        data-ui="dialog"
+        data-fui="dialog"
         aria-labelledby={titleId}
       >
         <h1 {...parts?.title} id={titleId}>
@@ -556,13 +556,13 @@ export function Dropdown({
   const panelId = props.id ? props.id + '-panel' : generatedId;
   const triggerId = triggerProps?.id ?? (items && panelId + '-trigger');
   const root = useBehavior<HTMLDivElement>(dropdownBehaviors, {
-    event: 'ui:dropdown-select',
+    event: 'fui:dropdown-select',
     onEvent: (event) => onSelect?.(event.detail.value),
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   useOpenState(root, { open, defaultOpen, onOpenChange });
   return (
-    <div {...props} {...styleOptions({ size, align })} data-ui="dropdown" ref={root}>
+    <div {...props} {...styleOptions({ size, align })} data-fui="dropdown" ref={root}>
       {label != null && (
         <Button
           size={size}
@@ -608,7 +608,7 @@ export function ToastRegion({ position, stack, limit, appearance, ...props }: To
     <div
       {...props}
       {...styleOptions({ position, stack, limit, appearance })}
-      data-ui="toast-region"
+      data-fui="toast-region"
       role="status"
       aria-atomic="true"
     />
@@ -647,7 +647,7 @@ export function ToastTrigger({
   });
   useEffect(() => {
     // For good. “Undo” is there to be pressed after the row has gone, and this button with it.
-    button.current?.addEventListener('ui:toast-action', act);
+    button.current?.addEventListener('fui:toast-action', act);
   }, [button, act]);
   return (
     <Button

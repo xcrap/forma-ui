@@ -44,7 +44,7 @@ export function Avatar({
       aria-label={label && !props['aria-hidden'] ? label : undefined}
       {...props}
       {...styleOptions({ size, shape, tone, fit, presence })}
-      data-ui="avatar"
+      data-fui="avatar"
     >
       {children ?? (name && fit !== 'contain' ? initialsOf(name) : undefined)}
       {src && src !== broken && (
@@ -79,11 +79,11 @@ export function AvatarGroup({ max, total, size, children, ...props }: AvatarGrou
   const shown = max === undefined ? people : people.slice(0, max);
   const rest = (total ?? people.length) - shown.length;
   return (
-    <div role="group" {...props} {...styleOptions({ size })} data-ui="avatar-group">
+    <div role="group" {...props} {...styleOptions({ size })} data-fui="avatar-group">
       {shown}
       {rest > 0 && (
         <span
-          data-ui="avatar"
+          data-fui="avatar"
           data-part="rest"
           role="img"
           aria-label={say('moreLabel', { count: rest })}

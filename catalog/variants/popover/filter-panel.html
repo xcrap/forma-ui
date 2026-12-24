@@ -1,6 +1,6 @@
-<div data-ui="stack">
-  <div data-ui="popover" data-position="right" data-gap="10">
-    <button popovertarget="filter-panel-1" type="button" data-ui="button" data-variant="secondary">
+<div data-fui="stack">
+  <div data-fui="popover" data-position="right" data-gap="10">
+    <button popovertarget="filter-panel-1" type="button" data-fui="button" data-variant="secondary">
       Filter editions
     </button>
     <div
@@ -10,12 +10,12 @@
       aria-label="Edition filter"
       data-part="surface"
     >
-      <div data-ui="stack">
+      <div data-fui="stack">
         <strong>Show editions</strong>
         <label>
           <input
             type="radio"
-            data-ui="radio"
+            data-fui="radio"
             name="edition-filter"
             checked=""
             value="All stories"
@@ -23,14 +23,14 @@
           All stories
         </label>
         <label>
-          <input type="radio" data-ui="radio" name="edition-filter" value="Published only" />
+          <input type="radio" data-fui="radio" name="edition-filter" value="Published only" />
           Published only
         </label>
         <label>
-          <input type="radio" data-ui="radio" name="edition-filter" value="Drafts only" />
+          <input type="radio" data-fui="radio" name="edition-filter" value="Drafts only" />
           Drafts only
         </label>
-        <button data-popover-close="" type="button" data-ui="button" data-size="sm">Done</button>
+        <button data-popover-close="" type="button" data-fui="button" data-size="sm">Done</button>
       </div>
     </div>
   </div>
@@ -51,7 +51,7 @@
   </ul>
 </div>
 <script type="module">
-  const filter = document.querySelector('[data-ui="popover"]');
+  const filter = document.querySelector('[data-fui="popover"]');
   const list = document.querySelector('[data-part="edition-list"]');
   const editions = [...list.children];
   filter.addEventListener('change', (event) => {

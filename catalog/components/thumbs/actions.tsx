@@ -59,7 +59,7 @@ export const actions = {
     </ActionBar>
   ),
   dropdown: (
-    <div data-ui="dropdown" className="specimen-open">
+    <div data-fui="dropdown" className="specimen-open">
       <Button variant="secondary" aria-haspopup="menu" aria-expanded>
         Published
       </Button>
@@ -73,7 +73,7 @@ export const actions = {
     </div>
   ),
   context: (
-    <div data-ui="context">
+    <div data-fui="context">
       <div data-part="surface" role="menu" aria-label="Story" data-open="">
         <button type="button" role="menuitem">
           Rename <kbd data-part="shortcut">F2</kbd>

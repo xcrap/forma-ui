@@ -3,7 +3,7 @@ import { applyDirectionIcon } from '../direction-icon.js';
 /** A slide can hold a carousel too, whose parts are its own. */
 const own = (root, selector) =>
   Array.from(root.querySelectorAll(selector)).filter(
-    (part) => part.closest('[data-ui="carousel"]') === root,
+    (part) => part.closest('[data-fui="carousel"]') === root,
   );
 export const carouselParts = (root) =>
   [
@@ -70,7 +70,7 @@ export function enhanceCarousel(root) {
     const range = pages > 1 ? index + 1 + '–' + Math.min(count, index + pages) : index + 1;
     if (status) status.textContent = count ? range + ' / ' + count : '';
     if (moved)
-      root.dispatchEvent(new CustomEvent('ui:slide-change', { bubbles: true, detail: { index } }));
+      root.dispatchEvent(new CustomEvent('fui:slide-change', { bubbles: true, detail: { index } }));
   }
   /** Bring a thumbnail into its own row, and leave the page where it is. */
   function reveal(button) {
@@ -129,7 +129,7 @@ export function enhanceCarousel(root) {
     'click',
     (event) => {
       const control = event.target.closest('[data-step], [data-slide-to]');
-      if (control?.closest('[data-ui="carousel"]') !== root) return;
+      if (control?.closest('[data-fui="carousel"]') !== root) return;
       if (control.getAttribute('aria-disabled') === 'true') return;
       const delta = control.dataset.step === 'next' ? visible() : -visible();
       go(
@@ -152,7 +152,7 @@ export function enhanceCarousel(root) {
     );
   // React and other scripts choose a slide with this.
   root.addEventListener(
-    'ui:set-slide',
+    'fui:set-slide',
     (event) => {
       if (event.target === root && event.detail.index !== (pending ?? shown))
         go(event.detail.index, event.detail.instant);

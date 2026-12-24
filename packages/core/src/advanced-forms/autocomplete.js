@@ -159,7 +159,7 @@ export function enhanceAutocomplete(root) {
     const option = matches[index];
     const value = option ? option.value : created;
     // A page that does something else with a choice keeps it out of the input.
-    const event = new CustomEvent(option ? 'ui:autocomplete-select' : 'ui:create', {
+    const event = new CustomEvent(option ? 'fui:autocomplete-select' : 'fui:create', {
       bubbles: true,
       cancelable: true,
       detail: option ? { value, label: option.label || value } : { value },

@@ -1,11 +1,11 @@
-<div data-ui="stack">
-  <dl data-ui="stat" data-size="lg">
+<div data-fui="stack">
+  <dl data-fui="stat" data-size="lg">
     <dt>Everyday account</dt>
     <dd data-part="value"><bdi>€2,406</bdi></dd>
     <dd data-part="help">Today</dd>
   </dl>
   <figure
-    data-ui="chart"
+    data-fui="chart"
     data-variant="line"
     data-density="compact"
     data-scale="fit"
@@ -18,7 +18,7 @@
     <div data-part="plot" aria-hidden="true"></div>
     <details>
       <summary>View data</summary>
-      <table data-ui="table">
+      <table data-fui="table">
         <thead>
           <tr>
             <th scope="col">Day</th>
@@ -52,11 +52,13 @@
   </figure>
 </div>
 <script type="module">
-  const value = document.querySelector('[data-ui="stat"] [data-part="value"] bdi');
-  const day = document.querySelector('[data-ui="stat"] [data-part="help"]');
+  const value = document.querySelector('[data-fui="stat"] [data-part="value"] bdi');
+  const day = document.querySelector('[data-fui="stat"] [data-part="help"]');
   const today = [value.textContent, day.textContent];
-  document.querySelector('[data-ui="chart"]').addEventListener('ui:point-change', ({ detail }) => {
-    [value.textContent, day.textContent] =
-      detail.index < 0 ? today : [detail.values[0].text, detail.label];
-  });
+  document
+    .querySelector('[data-fui="chart"]')
+    .addEventListener('fui:point-change', ({ detail }) => {
+      [value.textContent, day.textContent] =
+        detail.index < 0 ? today : [detail.values[0].text, detail.label];
+    });
 </script>

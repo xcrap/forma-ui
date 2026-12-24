@@ -76,9 +76,9 @@ export async function openForm({ page, mode }, { html, jsx }, script) {
     bubble: () => page.evaluate(() => window.bubble),
   };
 }
-const fieldOf = (id, label, words) => `<div data-ui="field">
+const fieldOf = (id, label, words) => `<div data-fui="field">
   <label for="${id}">${label}</label>
-  <input id="${id}" name="${id}" data-ui="input" required data-error-required="${words}" />
+  <input id="${id}" name="${id}" data-fui="input" required data-error-required="${words}" />
 </div>`;
 const fieldIn = (id, label, words) => `<FormField label="${label}" required
   messages={{ required: '${words}' }}><Input id="${id}" name="${id}" /></FormField>`;
@@ -90,9 +90,9 @@ async function answersMeet(tools) {
   const { page, expect } = tools;
   const scene = {
     html: `<form>
-      <div data-ui="field">
+      <div data-fui="field">
         <label for="slug">Slug</label>
-        <input id="slug" data-ui="input" value="taken" required aria-invalid="true"
+        <input id="slug" data-fui="input" value="taken" required aria-invalid="true"
           data-error-required="Enter a slug." aria-describedby="answer" />
         <small data-part="error" id="answer">That slug is taken.</small>
       </div>
@@ -351,7 +351,7 @@ async function noBubble(tools) {
   const words = ['Enter a slug.', 'Name the desk.'];
   const scene = {
     html: `<form>${fieldOf('slug', 'Slug', words[0])}
-      <input id="desk" aria-label="Desk" data-ui="input" required data-error="${words[1]}" />
+      <input id="desk" aria-label="Desk" data-fui="input" required data-error="${words[1]}" />
       <button>Save</button></form>`,
     jsx: `return <form onSubmit={(event) => event.preventDefault()}>
       ${fieldIn('slug', 'Slug', words[0])}
@@ -513,7 +513,7 @@ export default {
   },
 
   async dropdown({ page, example, expect }) {
-    const root = (await reveal(page, example, 'overview')).locator('[data-ui="dropdown"]').first();
+    const root = (await reveal(page, example, 'overview')).locator('[data-fui="dropdown"]').first();
     const trigger = root.locator('button[popovertarget]');
     const panel = root.locator('[data-part="panel"]');
     await trigger.click();
@@ -557,7 +557,7 @@ export default {
     const panel = (name, off, content) => `<div role="tabpanel" id="${name}"
       aria-labelledby="${name}-tab" ${off}>${content}</div>`;
     const scene = {
-      html: `<form><div data-ui="tabs">
+      html: `<form><div data-fui="tabs">
           <div role="tablist" aria-label="Parts">${tab('Address', false)}${tab('Text', true)}</div>
           ${panel('Address', 'hidden', fieldOf('slug', 'Slug', words[0]))}
           ${panel('Text', '', fieldOf('headline', 'Headline', words[1]))}
@@ -599,7 +599,7 @@ export default {
     // An app can refuse that one as well.
     await page.evaluate(() => {
       document.addEventListener(
-        'ui:before-tab-change',
+        'fui:before-tab-change',
         (event) => {
           event.preventDefault();
           event.stopPropagation();
@@ -631,16 +631,16 @@ export default {
     const { page, expect } = tools;
     const { save, errors } = await openForm(tools, {
       html: `<form>
-        <fieldset data-ui="checkbox-group" data-error-required="Choose a desk.">
+        <fieldset data-fui="checkbox-group" data-error-required="Choose a desk.">
           <legend>Desk</legend>
-          <label><input type="checkbox" data-ui="checkbox" id="desk" required /> Culture</label>
+          <label><input type="checkbox" data-fui="checkbox" id="desk" required /> Culture</label>
         </fieldset>
-        <label data-ui="settings-row">
+        <label data-fui="settings-row">
           <span><strong>Rights</strong><small>For print.</small></span>
-          <input type="checkbox" role="switch" data-ui="switch" id="rights" required
+          <input type="checkbox" role="switch" data-fui="switch" id="rights" required
             data-error-required="Turn this on to print it." />
         </label>
-        <div data-ui="number-input">
+        <div data-fui="number-input">
           <input type="number" id="pages" aria-label="Pages" max="8" value="9"
             data-error-max="Eight pages at most." />
           <button type="button" data-part="decrement" aria-label="Decrease"></button>
@@ -680,7 +680,7 @@ export default {
     const off = await (
       await reveal(page, example, 'overview')
     )
-      .locator('[data-ui="checkbox"]')
+      .locator('[data-fui="checkbox"]')
       .first()
       .evaluate((control) => {
         const line = document.createElement('p');
@@ -690,7 +690,7 @@ export default {
           kinds.map((kind) => {
             line.style.fontSize = size + 'px';
             line.innerHTML =
-              '<input type="checkbox" data-ui="' +
+              '<input type="checkbox" data-fui="' +
               kind +
               '"><b style="display:inline-block;inline-size:1px"></b> Hx';
             const { top, height } = line.firstChild.getBoundingClientRect();
@@ -709,7 +709,7 @@ export default {
     const heights = await (
       await reveal(page, example, 'overview')
     )
-      .locator('[data-ui="table"]')
+      .locator('[data-fui="table"]')
       .first()
       .evaluate((table) => {
         const [row] = table.tBodies[0].rows;
@@ -720,9 +720,9 @@ export default {
         };
         return [
           'Words',
-          '<span data-ui="badge" data-dot>Draft</span>',
-          '<span data-ui="avatar" data-size="sm">AF</span>',
-          '<button data-ui="button" data-size="sm">Open</button>',
+          '<span data-fui="badge" data-dot>Draft</span>',
+          '<span data-fui="avatar" data-size="sm">AF</span>',
+          '<button data-fui="button" data-size="sm">Open</button>',
         ].map(measure);
       });
     assert.equal(new Set(heights).size, 1, 'one height: ' + heights);
@@ -751,7 +751,7 @@ export default {
         characterData: true,
         subtree: true,
       });
-      slider.dataset.ui = 'slider';
+      slider.dataset.fui = 'slider';
       node.append(slider);
       const next = () => new Promise((resolve) => setTimeout(resolve, 50));
       await next();

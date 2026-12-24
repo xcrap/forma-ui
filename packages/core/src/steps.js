@@ -44,13 +44,13 @@ function show(handle, spot, { root, vertical, step, signal }) {
   for (const [way, name, icon] of ways) {
     const button = doc.createElement('button');
     button.type = 'button';
-    button.dataset.ui = 'button';
+    button.dataset.fui = 'button';
     button.dataset.variant = 'ghost';
     button.dataset.size = 'sm';
     button.dataset.iconOnly = '';
     button.setAttribute('aria-label', word(root, name));
     const glyph = doc.createElement('span');
-    glyph.dataset.ui = 'icon';
+    glyph.dataset.fui = 'icon';
     glyph.dataset.icon = icon;
     glyph.setAttribute('aria-hidden', 'true');
     button.append(glyph);

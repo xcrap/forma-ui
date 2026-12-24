@@ -11,11 +11,11 @@
 
 @layer fui.components {
   :where(
-    [data-ui='carousel'],
-    [data-ui='chart'],
-    [data-ui='composer'],
-    [data-ui='editor'],
-    [data-ui='kanban']
+    [data-fui='carousel'],
+    [data-fui='chart'],
+    [data-fui='composer'],
+    [data-fui='editor'],
+    [data-fui='kanban']
   ) {
     font: var(--fui-type-base) / 1.5 var(--fui-font);
     color: var(--fui-text);
@@ -24,7 +24,7 @@
     min-inline-size: 0;
   }
 
-  :where([data-ui='carousel']) {
+  :where([data-fui='carousel']) {
     --_apart: var(--fui-carousel-gap, var(--fui-space-3));
     --_corner: var(--fui-carousel-radius, var(--fui-radius-lg));
     inline-size: var(--fui-carousel-width, 30rem);
@@ -32,27 +32,27 @@
     grid-template-columns: minmax(0, 1fr);
     gap: var(--fui-space-3);
   }
-  :where([data-ui='carousel']) [data-part='controls'] {
+  :where([data-fui='carousel']) [data-part='controls'] {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: var(--fui-space-1);
   }
-  :where([data-ui='carousel']:not([data-ready])) [data-part='controls'] {
+  :where([data-fui='carousel']:not([data-ready])) [data-part='controls'] {
     visibility: hidden;
   }
   /* One slide has nowhere to go. */
-  [data-ui='carousel']:has(> [data-part='track'] > :only-child)
+  [data-fui='carousel']:has(> [data-part='track'] > :only-child)
     > :is([data-part='controls'], [data-part='markers']) {
     display: none;
   }
   /* Two classes of button reset: this has to outrank the small button's own padding. */
-  [data-ui='carousel'] [data-part='controls'] > button {
+  [data-fui='carousel'] [data-part='controls'] > button {
     inline-size: var(--fui-control-sm);
     min-inline-size: 0;
     padding: 0;
   }
-  :where([data-ui='carousel']) [data-part='position'] {
+  :where([data-fui='carousel']) [data-part='position'] {
     min-inline-size: 3.25em;
     padding-inline: var(--fui-space-1);
     text-align: center;
@@ -61,11 +61,11 @@
     font-variant-numeric: tabular-nums;
     color: var(--fui-muted);
   }
-  :where([data-ui='carousel']) [aria-disabled='true'] {
+  :where([data-fui='carousel']) [aria-disabled='true'] {
     opacity: var(--fui-disabled-opacity);
     cursor: not-allowed;
   }
-  :where([data-ui='carousel']) [data-part='track'] {
+  :where([data-fui='carousel']) [data-part='track'] {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
@@ -76,48 +76,48 @@
     touch-action: manipulation;
   }
   /* The step controls replace the scrollbar once they work. */
-  :where([data-ui='carousel'][data-ready]) [data-part='track'] {
+  :where([data-fui='carousel'][data-ready]) [data-part='track'] {
     scrollbar-width: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :where([data-ui='carousel']) [data-part='track'] {
+    :where([data-fui='carousel']) [data-part='track'] {
       scroll-behavior: smooth;
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    :where([data-ui='carousel']) [data-part='track'][data-draggable] {
+    :where([data-fui='carousel']) [data-part='track'][data-draggable] {
       cursor: grab;
     }
-    :where([data-ui='carousel']) [data-part='track']:is([data-draggable]:active, [data-dragging]) {
+    :where([data-fui='carousel']) [data-part='track']:is([data-draggable]:active, [data-dragging]) {
       cursor: grabbing;
       user-select: none;
     }
-    :where([data-ui='carousel']) [data-part='track'][data-dragging] a {
+    :where([data-fui='carousel']) [data-part='track'][data-dragging] a {
       cursor: inherit;
     }
   }
   /* In the hand and on its way to rest, the script says where the track is. */
-  :where([data-ui='carousel']) [data-part='track'][data-free] {
+  :where([data-fui='carousel']) [data-part='track'][data-free] {
     scroll-snap-type: none;
     scroll-behavior: auto;
   }
-  :where([data-ui='carousel']) [data-part='track'] > * {
+  :where([data-fui='carousel']) [data-part='track'] > * {
     box-sizing: border-box;
     flex: 0 0 100%;
     min-inline-size: 0;
     scroll-snap-align: center;
   }
-  :where([data-ui='carousel'][data-layout='peek']) [data-part='track'] > * {
+  :where([data-fui='carousel'][data-layout='peek']) [data-part='track'] > * {
     flex-basis: var(--fui-carousel-slide-width, 76%);
   }
   /*
     As many in view as `--fui-carousel-per-view` says, and fewer where each would get narrower than
     `--fui-carousel-slide-width`.
   */
-  [data-ui='carousel'][data-per-view] {
+  [data-fui='carousel'][data-per-view] {
     container: fui-carousel / inline-size;
   }
-  :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+  :where([data-fui='carousel'][data-per-view]) [data-part='track'] > * {
     --_most: 6;
     --_n: min(var(--fui-carousel-per-view, 3), var(--_most));
     flex-basis: max(
@@ -128,29 +128,29 @@
   }
   /* What fits at 8rem each, so that no slide is cut a little. */
   @container fui-carousel (width < 34.25rem) {
-    :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+    :where([data-fui='carousel'][data-per-view]) [data-part='track'] > * {
       --_most: 3;
     }
   }
   @container fui-carousel (width < 25.5rem) {
-    :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+    :where([data-fui='carousel'][data-per-view]) [data-part='track'] > * {
       --_most: 2;
     }
   }
   @container fui-carousel (width < 16.75rem) {
-    :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+    :where([data-fui='carousel'][data-per-view]) [data-part='track'] > * {
       --_most: 1;
     }
   }
   /* The buttons on the pictures, for a row that needs all of its height. */
-  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] {
+  [data-fui='carousel'][data-controls='over'] > [data-part='controls'] {
     display: contents;
   }
-  [data-ui='carousel'][data-controls='over'] > [data-part='track'],
-  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] > button {
+  [data-fui='carousel'][data-controls='over'] > [data-part='track'],
+  [data-fui='carousel'][data-controls='over'] > [data-part='controls'] > button {
     grid-area: 1 / 1;
   }
-  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] > button {
+  [data-fui='carousel'][data-controls='over'] > [data-part='controls'] > button {
     z-index: 1;
     align-self: center;
     justify-self: start;
@@ -161,29 +161,29 @@
     box-shadow: var(--fui-shadow);
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
-  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] > button[data-step='next'] {
+  [data-fui='carousel'][data-controls='over'] > [data-part='controls'] > button[data-step='next'] {
     justify-self: end;
   }
   /* Nothing dim lies on a picture. The focus stays on the button until it goes elsewhere. */
-  [data-ui='carousel'][data-controls='over']
+  [data-fui='carousel'][data-controls='over']
     > [data-part='controls']
     > button[aria-disabled='true'] {
     opacity: 0;
     pointer-events: none;
   }
-  [data-ui='carousel'][data-controls='over']
+  [data-fui='carousel'][data-controls='over']
     > [data-part='controls']
     > button[aria-disabled='true']:focus-visible {
     opacity: 1;
   }
-  [data-ui='carousel'][data-controls='over'] [data-part='position'] {
+  [data-fui='carousel'][data-controls='over'] [data-part='position'] {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  :where([data-ui='carousel']) [data-part='caption'] {
+  :where([data-fui='carousel']) [data-part='caption'] {
     box-sizing: border-box;
     display: grid;
     align-content: end;
@@ -196,45 +196,45 @@
     background: var(--fui-subtle);
     color: var(--fui-text);
   }
-  :where([data-ui='carousel']) [data-part='caption'] :where(h3, p) {
+  :where([data-fui='carousel']) [data-part='caption'] :where(h3, p) {
     margin: 0;
   }
-  :where([data-ui='carousel']) [data-part='caption'] :where(h3) {
+  :where([data-fui='carousel']) [data-part='caption'] :where(h3) {
     font: var(--fui-weight-medium) var(--fui-type-lg) / 1.3334 var(--fui-font);
     letter-spacing: var(--fui-tracking-lg);
   }
-  :where([data-ui='carousel']) [data-part='caption'] :where(p) {
+  :where([data-fui='carousel']) [data-part='caption'] :where(p) {
     color: var(--fui-muted);
   }
-  :where([data-ui='carousel']) [data-part='caption'] small {
+  :where([data-fui='carousel']) [data-part='caption'] small {
     margin-block-end: auto;
     color: var(--fui-muted);
     font-size: var(--fui-type-xs);
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='carousel']) figcaption a,
-  :where([data-ui='kanban']) footer a,
-  :where([data-ui='popover'], [data-ui='tooltip']) a:not([data-ui]) {
+  :where([data-fui='carousel']) figcaption a,
+  :where([data-fui='kanban']) footer a,
+  :where([data-fui='popover'], [data-fui='tooltip']) a:not([data-fui]) {
     color: var(--fui-accent);
     text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
-  :where([data-ui='carousel']) [data-part='markers'] {
+  :where([data-fui='carousel']) [data-part='markers'] {
     display: flex;
     gap: var(--fui-space-half);
     justify-content: center;
   }
   /* A dot is drawn small in the middle of what a finger can hit. The current one is a dash. */
-  :where([data-ui='carousel']) [data-part='markers'][data-kind='dots'] {
+  :where([data-fui='carousel']) [data-part='markers'][data-kind='dots'] {
     gap: 0;
   }
-  [data-ui='carousel'] [data-kind='dots'] > [data-slide-to] {
+  [data-fui='carousel'] [data-kind='dots'] > [data-slide-to] {
     position: relative;
     background: none;
     font-size: 0;
   }
-  [data-ui='carousel'] [data-kind='dots'] > [data-slide-to]::before {
+  [data-fui='carousel'] [data-kind='dots'] > [data-slide-to]::before {
     content: '';
     position: absolute;
     inset: calc(50% - 0.1875rem);
@@ -242,11 +242,11 @@
     background: var(--fui-control-strong);
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
-  [data-ui='carousel'] [data-kind='dots'] > [data-slide-to][aria-current='true']::before {
+  [data-fui='carousel'] [data-kind='dots'] > [data-slide-to][aria-current='true']::before {
     inset-inline: calc(50% - 0.5rem);
     background: var(--fui-text);
   }
-  :where([data-ui='carousel']) [data-part='markers'][data-kind='thumbnails'] {
+  :where([data-fui='carousel']) [data-part='markers'][data-kind='thumbnails'] {
     gap: var(--fui-space-2);
     justify-content: safe center;
     overflow-x: auto;
@@ -255,7 +255,7 @@
     margin: -0.25rem;
     padding: 0.25rem;
   }
-  [data-ui='carousel'] [data-kind='thumbnails'] > [data-slide-to] {
+  [data-fui='carousel'] [data-kind='thumbnails'] > [data-slide-to] {
     flex: none;
     inline-size: 4rem;
     padding: 0;
@@ -263,7 +263,7 @@
     background: none;
     transition: box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
-  [data-ui='carousel'] [data-kind='thumbnails'] img {
+  [data-fui='carousel'] [data-kind='thumbnails'] img {
     display: block;
     inline-size: 100%;
     aspect-ratio: 1.5;
@@ -272,27 +272,27 @@
     background: var(--fui-subtle);
   }
   @media (hover: hover) {
-    [data-ui='carousel'] [data-kind='thumbnails'] > [data-slide-to]:hover {
+    [data-fui='carousel'] [data-kind='thumbnails'] > [data-slide-to]:hover {
       box-shadow:
         0 0 0 2px var(--fui-surface),
         0 0 0 4px var(--fui-control-border);
     }
   }
-  [data-ui='carousel'] [data-kind='thumbnails'] > [data-slide-to]:active {
+  [data-fui='carousel'] [data-kind='thumbnails'] > [data-slide-to]:active {
     box-shadow:
       0 0 0 2px var(--fui-surface),
       0 0 0 4px var(--fui-control-edge);
   }
-  [data-ui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:is(*, :hover, :active) {
+  [data-fui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:is(*, :hover, :active) {
     box-shadow:
       0 0 0 2px var(--fui-surface),
       0 0 0 4px var(--fui-text);
   }
   /* The focus takes the place of the frame, so a thin one moves in to the picture. */
-  [data-ui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:focus-visible {
+  [data-fui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:focus-visible {
     box-shadow: 0 0 0 1px var(--fui-text);
   }
-  :where([data-ui='carousel']) [data-slide-to] {
+  :where([data-fui='carousel']) [data-slide-to] {
     min-inline-size: var(--fui-control-xs);
     min-block-size: var(--fui-control-xs);
     border: 0;
@@ -303,22 +303,22 @@
     font-variant-numeric: tabular-nums;
     cursor: pointer;
   }
-  :where([data-ui='carousel']) [data-slide-to][aria-current='true'] {
+  :where([data-fui='carousel']) [data-slide-to][aria-current='true'] {
     color: var(--fui-text);
     background: var(--fui-subtle);
   }
   @media (hover: hover) {
-    :where([data-ui='carousel']) [data-slide-to]:hover {
+    :where([data-fui='carousel']) [data-slide-to]:hover {
       background: var(--fui-hover);
       color: var(--fui-text);
     }
   }
-  :where([data-ui='carousel']) [data-slide-to]:active {
+  :where([data-fui='carousel']) [data-slide-to]:active {
     background: var(--fui-pressed);
     color: var(--fui-text);
   }
 
-  :where([data-ui='chart']) {
+  :where([data-fui='chart']) {
     --_series-1: var(--fui-chart-series-1);
     --_series-2: var(--fui-chart-series-2);
     --_series-3: var(--fui-chart-series-3);
@@ -344,27 +344,27 @@
       min-inline-size: 0;
     }
   }
-  :where([data-ui='card'], dialog, [popover]) :where([data-ui='chart']) {
+  :where([data-fui='card'], dialog, [popover]) :where([data-fui='chart']) {
     --_floor: var(--fui-surface);
   }
-  :where([data-ui='chart'][data-size='sm']) {
+  :where([data-fui='chart'][data-size='sm']) {
     --_height: 10rem;
     --_trend: 2.5rem;
     --_row: 1.75rem;
     --_title: var(--fui-type-base);
   }
-  :where([data-ui='chart'][data-size='lg']) {
+  :where([data-fui='chart'][data-size='lg']) {
     --_height: 18rem;
     --_trend: 6rem;
     --_row: 2.75rem;
     --_title: var(--fui-type-lg);
     --_text: var(--fui-type-sm);
   }
-  :where([data-ui='chart'][data-tone]) {
+  :where([data-fui='chart'][data-tone]) {
     --_series-1: var(--fui-tone);
   }
   /* A control for the period, beside the title or under it when there is no room. */
-  :where([data-ui='chart']:has(> [data-part='actions'])) {
+  :where([data-fui='chart']:has(> [data-part='actions'])) {
     > figcaption {
       flex: 1 1 10rem;
     }
@@ -377,47 +377,47 @@
       margin-block-end: var(--fui-space-4);
     }
   }
-  :where([data-ui='chart']) figcaption {
+  :where([data-fui='chart']) figcaption {
     font: var(--fui-weight-medium) var(--_title) / var(--fui-leading-title) var(--fui-font);
     letter-spacing: var(--fui-tracking-md);
     margin-block-end: var(--fui-space-5);
   }
-  :where([data-ui='chart']) figcaption > small {
+  :where([data-fui='chart']) figcaption > small {
     display: block;
     color: var(--fui-muted);
     font-size: var(--fui-type-sm);
     font-weight: var(--fui-weight-regular);
     letter-spacing: normal;
   }
-  :where([data-ui='chart']) [data-part='plot'] {
+  :where([data-fui='chart']) [data-part='plot'] {
     position: relative;
     /* A finger that moves sideways reads the values. Up and down it scrolls the page. */
     touch-action: pan-y;
   }
   /* The drawing is replaced when the data changes. Safari would lose a pointer that rests on it. */
-  :where([data-ui='chart']) [data-part='plot'] > * {
+  :where([data-fui='chart']) [data-part='plot'] > * {
     pointer-events: none;
   }
   /* It takes focus when the arrow keys read it. */
-  :where([data-ui='chart']) [data-part='plot']:focus-visible {
+  :where([data-fui='chart']) [data-part='plot']:focus-visible {
     border-radius: var(--fui-radius-sm);
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
   /* Holds the space until the plot is drawn; without scripts the table stands alone. */
   @media (scripting: enabled) {
-    :where([data-ui='chart']) [data-part='plot'] {
+    :where([data-fui='chart']) [data-part='plot'] {
       block-size: var(--fui-chart-height, var(--_height));
     }
     /* No axes, for a trend beside a number that is already stated. */
-    :where([data-ui='chart'][data-density='compact']) [data-part='plot'] {
+    :where([data-fui='chart'][data-density='compact']) [data-part='plot'] {
       block-size: var(--fui-chart-height, var(--_trend));
     }
     /* One line of names, or of the switches that they can be. */
-    :where([data-ui='chart']) [data-part='legend']:empty {
+    :where([data-fui='chart']) [data-part='legend']:empty {
       min-block-size: 1lh;
     }
-    :where([data-ui='chart'][data-legend='filter']) [data-part='legend']:empty {
+    :where([data-fui='chart'][data-legend='filter']) [data-part='legend']:empty {
       min-block-size: var(--fui-control-xs);
       margin-block-start: var(--fui-space-2);
       @media (pointer: coarse) {
@@ -425,7 +425,7 @@
       }
     }
     /* Each row keeps its height, so a longer list makes a taller chart. The script counts any. */
-    :where([data-ui='chart'][data-orientation='horizontal']) {
+    :where([data-fui='chart'][data-orientation='horizontal']) {
       &:has(tbody > :nth-child(1):last-child) {
         --_rows: 1;
       }
@@ -454,74 +454,76 @@
         --_rows: 10;
       }
     }
-    :where([data-ui='chart'][data-orientation='horizontal']:not([data-no-data]))
+    :where([data-fui='chart'][data-orientation='horizontal']:not([data-no-data]))
       [data-part='plot'] {
       block-size: var(--fui-chart-height, calc(var(--_rows, 5) * var(--_row) + 1.625rem));
     }
     :where(
-        [data-ui='chart'][data-orientation='horizontal'][data-density='compact']:not([data-no-data])
+        [data-fui='chart'][data-orientation='horizontal'][data-density='compact']:not(
+            [data-no-data]
+          )
       )
       [data-part='plot'] {
       block-size: var(--fui-chart-height, calc(var(--_rows, 5) * var(--_row)));
     }
   }
-  :where([data-ui='chart']) [data-part='plot'] svg {
+  :where([data-fui='chart']) [data-part='plot'] svg {
     display: block;
     inline-size: 100%;
     block-size: 100%;
     overflow: visible;
   }
-  :where([data-ui='chart']) [data-mark='grid'] {
+  :where([data-fui='chart']) [data-mark='grid'] {
     stroke: var(--fui-chart-grid);
   }
   /* Only where values lie on both sides of zero. */
-  :where([data-ui='chart']) [data-mark='baseline'] {
+  :where([data-fui='chart']) [data-mark='baseline'] {
     stroke: var(--fui-control-border);
   }
-  :where([data-ui='chart']) :is([data-mark='grid'], [data-mark='baseline'], [data-mark='guide']) {
+  :where([data-fui='chart']) :is([data-mark='grid'], [data-mark='baseline'], [data-mark='guide']) {
     shape-rendering: crispEdges;
   }
-  :where([data-ui='chart']) svg text {
+  :where([data-fui='chart']) svg text {
     fill: var(--fui-chart-text, var(--fui-faint));
     font: var(--fui-chart-font-size, var(--_text)) var(--fui-font);
   }
-  :where([data-ui='chart']) svg [data-axis='value'] {
+  :where([data-fui='chart']) svg [data-axis='value'] {
     font-family: var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
   }
-  :where([data-ui='chart']) [data-series] {
+  :where([data-fui='chart']) [data-series] {
     --_ink-of-series: var(--_series-1);
     fill: var(--_ink-of-series);
   }
-  :where([data-ui='chart']) [data-series='1'] {
+  :where([data-fui='chart']) [data-series='1'] {
     --_ink-of-series: var(--_series-2);
   }
-  :where([data-ui='chart']) [data-series='2'] {
+  :where([data-fui='chart']) [data-series='2'] {
     --_ink-of-series: var(--_series-3);
   }
-  :where([data-ui='chart']) [data-series='3'] {
+  :where([data-fui='chart']) [data-series='3'] {
     --_ink-of-series: var(--_series-4);
   }
   /* The period before, to compare with: there, and not one of the colors. */
-  :where([data-ui='chart']) [data-previous] {
+  :where([data-fui='chart']) [data-previous] {
     --_ink-of-series: var(--fui-control-strong);
   }
   /* Bars need less ink than a line to be seen. Mixed and not see-through, or the grid would show. */
-  :where([data-ui='chart']:not([data-variant='line'], [data-variant='area'])) [data-previous] {
+  :where([data-fui='chart']:not([data-variant='line'], [data-variant='area'])) [data-previous] {
     --_ink-of-series: color-mix(in srgb, var(--fui-control-strong) 65%, var(--_floor));
   }
-  :where([data-ui='chart']) [data-mark='line'] {
+  :where([data-fui='chart']) [data-mark='line'] {
     fill: none;
     stroke: var(--_ink-of-series);
     stroke-linecap: round;
     stroke-linejoin: round;
     stroke-width: var(--fui-chart-line-width, 1.75px);
   }
-  :where([data-ui='chart']) [data-previous] [data-mark='line'] {
+  :where([data-fui='chart']) [data-previous] [data-mark='line'] {
     stroke-width: min(1.5px, var(--fui-chart-line-width, 1.75px));
   }
   /* Lines that cannot say their names, because there is no room, differ in more than their color. */
-  :where([data-ui='chart'][data-dashed]) {
+  :where([data-fui='chart'][data-dashed]) {
     [data-series='1']:not([data-previous]) {
       --_dashes: 6 5;
       --_key: var(--_ink-of-series) 0 6px, transparent 0 10px;
@@ -545,63 +547,63 @@
     }
   }
   /* From the fifth series on the colors come back in dashes, and from the ninth in dots. */
-  :where([data-ui='chart']) [data-round='1'] [data-mark='line'] {
+  :where([data-fui='chart']) [data-round='1'] [data-mark='line'] {
     stroke-dasharray: 5 6;
   }
-  :where([data-ui='chart']) [data-round='2'] [data-mark='line'] {
+  :where([data-fui='chart']) [data-round='2'] [data-mark='line'] {
     stroke-dasharray: 0 5;
     stroke-width: 2.5;
   }
-  :where([data-ui='chart']) [data-mark='tint'] {
+  :where([data-fui='chart']) [data-mark='tint'] {
     opacity: 0.3;
   }
-  :where([data-ui='chart']) [data-round='2'] [data-mark='bar'] {
+  :where([data-fui='chart']) [data-round='2'] [data-mark='bar'] {
     fill: color-mix(in srgb, var(--_ink-of-series) 12%, transparent);
     stroke: var(--_ink-of-series);
     stroke-width: 1.5;
   }
   /* A wash under the line, fading out before it reaches the baseline. */
-  :where([data-ui='chart']) stop {
+  :where([data-fui='chart']) stop {
     stop-color: var(--_ink-of-series);
     stop-opacity: 0;
   }
-  :where([data-ui='chart']) stop:first-child {
+  :where([data-fui='chart']) stop:first-child {
     stop-opacity: 0.14;
   }
-  :where([data-ui='chart'][data-stacked]) [data-mark='area'] {
+  :where([data-fui='chart'][data-stacked]) [data-mark='area'] {
     fill-opacity: 0.32;
   }
-  :where([data-ui='chart']) :is([data-mark='bar'], g[data-series]) {
+  :where([data-fui='chart']) :is([data-mark='bar'], g[data-series]) {
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
-  :where([data-ui='chart'])
+  :where([data-fui='chart'])
     svg[data-highlighted]:not([data-active])
     [data-mark='bar']:not([data-highlight], [style]) {
     fill: color-mix(in srgb, var(--_ink-of-series) 40%, var(--_floor));
   }
-  :where([data-ui='chart'])
+  :where([data-fui='chart'])
     :is(
       svg[data-active] [data-mark='bar']:not([data-active]),
       svg[data-highlighted]:not([data-active]) [data-mark='bar'][style]:not([data-highlight])
     ) {
     opacity: 0.4;
   }
-  :where([data-ui='chart']) g[data-quiet] {
+  :where([data-fui='chart']) g[data-quiet] {
     opacity: 0.16;
   }
-  :where([data-ui='chart']) [data-mark='guide'] {
+  :where([data-fui='chart']) [data-mark='guide'] {
     stroke: var(--fui-control-edge);
   }
   /* The point that is read has a ring of its own color, on whatever ground it stands. */
-  :where([data-ui='chart']) [data-mark='dot'][data-active] {
+  :where([data-fui='chart']) [data-mark='dot'][data-active] {
     stroke: var(--_ink-of-series);
     stroke-opacity: 0.2;
     stroke-width: 6;
   }
-  :where([data-ui='chart']) [data-mark='now'] {
+  :where([data-fui='chart']) [data-mark='now'] {
     stroke: color-mix(in srgb, var(--_series-1) 40%, transparent);
   }
-  :where([data-ui='chart'])
+  :where([data-fui='chart'])
     :is([data-mark='guide'], [data-mark='dot']):not(
       [data-active],
       [data-lone],
@@ -611,42 +613,42 @@
     visibility: hidden;
   }
   /* What the reader came for: the latest value, at the end of its line. */
-  :where([data-ui='chart']) svg [data-mark='end'] {
+  :where([data-fui='chart']) svg [data-mark='end'] {
     fill: var(--fui-text);
     font: var(--fui-weight-medium) var(--fui-chart-font-size, var(--_text)) var(--fui-font-numeric);
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   /* While another point is read, its own label is the one that stands out. */
-  :where([data-ui='chart']) [data-mark='end'] tspan {
+  :where([data-fui='chart']) [data-mark='end'] tspan {
     fill: var(--fui-muted);
     font-family: var(--fui-font);
     font-weight: var(--fui-weight-regular);
   }
-  :where([data-ui='chart']) svg[data-active] [data-mark='end'] {
+  :where([data-fui='chart']) svg[data-active] [data-mark='end'] {
     opacity: 0.4;
   }
-  :where([data-ui='chart']) svg [data-axis='row']:is([data-active], [data-highlight]) {
+  :where([data-fui='chart']) svg [data-axis='row']:is([data-active], [data-highlight]) {
     fill: var(--fui-text);
   }
-  :where([data-ui='chart']) svg [data-axis='row'][data-highlight] {
+  :where([data-fui='chart']) svg [data-axis='row'][data-highlight] {
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='chart']) svg [data-mark='value'] {
+  :where([data-fui='chart']) svg [data-mark='value'] {
     fill: var(--fui-text);
     font-family: var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
   }
-  :where([data-ui='chart']) svg [data-mark='target'] {
+  :where([data-fui='chart']) svg [data-mark='target'] {
     stroke: var(--fui-text);
     stroke-width: 1.5;
     stroke-dasharray: 4 4;
   }
-  :where([data-ui='chart']) svg [data-mark='target-gap'] {
+  :where([data-fui='chart']) svg [data-mark='target-gap'] {
     stroke: var(--_floor);
     stroke-width: 1.5;
   }
   /* Read over the marks as well as beside them. */
-  :where([data-ui='chart']) svg :is([data-mark='target-label'], [data-mark='note-label']) {
+  :where([data-fui='chart']) svg :is([data-mark='target-label'], [data-mark='note-label']) {
     fill: var(--fui-text);
     font-weight: var(--fui-weight-medium);
     paint-order: stroke;
@@ -655,20 +657,20 @@
     stroke-linejoin: round;
   }
   /* The number of a lying bar with the goal close to it: the line stops around it. */
-  :where([data-ui='chart']) svg [data-crossed] {
+  :where([data-fui='chart']) svg [data-crossed] {
     paint-order: stroke;
     stroke: var(--_floor);
     stroke-width: 12px;
     stroke-linejoin: round;
   }
-  :where([data-ui='chart']) [data-mark='note'] {
+  :where([data-fui='chart']) [data-mark='note'] {
     stroke: var(--fui-control-edge);
     shape-rendering: crispEdges;
   }
-  :where([data-ui='chart']) [data-part='plot'][data-pressable] {
+  :where([data-fui='chart']) [data-part='plot'][data-pressable] {
     cursor: pointer;
   }
-  :where([data-ui='chart']) [data-part='plot'] > [data-part='empty'] {
+  :where([data-fui='chart']) [data-part='plot'] > [data-part='empty'] {
     position: absolute;
     inset: 0 0 var(--fui-space-6);
     display: grid;
@@ -678,14 +680,14 @@
     font-size: var(--fui-type-sm);
     text-align: center;
   }
-  :where([data-ui='chart'][data-density='compact']) [data-part='plot'] > [data-part='empty'] {
+  :where([data-fui='chart'][data-density='compact']) [data-part='plot'] > [data-part='empty'] {
     inset: 0;
     border-block-end: 1px solid var(--fui-border);
   }
-  :where([data-ui='chart'][data-no-data]) :is([data-part='legend'], details) {
+  :where([data-fui='chart'][data-no-data]) :is([data-part='legend'], details) {
     display: none;
   }
-  :where([data-ui='chart']) [data-part='readout'] {
+  :where([data-fui='chart']) [data-part='readout'] {
     position: absolute;
     inset-block-start: 0;
     left: 0;
@@ -710,33 +712,33 @@
       opacity: 0;
     }
   }
-  :where([data-ui='chart']) [data-part='readout'][data-moving] {
+  :where([data-fui='chart']) [data-part='readout'][data-moving] {
     transition: translate var(--fui-duration-fast) var(--fui-ease);
   }
-  :where([data-ui='chart']) [data-part='readout'][hidden] {
+  :where([data-fui='chart']) [data-part='readout'][hidden] {
     display: none;
   }
-  :where([data-ui='chart']) [data-part='readout'] > div {
+  :where([data-fui='chart']) [data-part='readout'] > div {
     color: var(--fui-text);
     font-weight: var(--fui-weight-medium);
     overflow-wrap: anywhere;
   }
-  :where([data-ui='chart']) [data-part='readout'] > p {
+  :where([data-fui='chart']) [data-part='readout'] > p {
     margin: var(--fui-space-half) 0 0;
     padding-block-start: var(--fui-space-1-5);
     border-block-start: 1px solid var(--fui-border);
     color: var(--fui-text);
     overflow-wrap: anywhere;
   }
-  :where([data-ui='chart']) [data-part='readout'] > [data-part='total']::before {
+  :where([data-fui='chart']) [data-part='readout'] > [data-part='total']::before {
     visibility: hidden;
   }
-  :where([data-ui='chart']) [data-part='readout'] > span {
+  :where([data-fui='chart']) [data-part='readout'] > span {
     display: flex;
     align-items: center;
     gap: var(--fui-space-2);
   }
-  :where([data-ui='chart']) [data-part='readout'] > span::before {
+  :where([data-fui='chart']) [data-part='readout'] > span::before {
     content: '';
     flex: none;
     inline-size: 0.5rem;
@@ -744,21 +746,21 @@
     border-radius: 2px;
     background: var(--_ink-of-series);
   }
-  :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
+  :where([data-fui='chart']:is([data-variant='line'], [data-variant='area']))
     [data-part='readout']
     > span::before {
     inline-size: 0.625rem;
     block-size: 2px;
     border-radius: 1px;
   }
-  :where([data-ui='chart']) [data-part='readout'] i {
+  :where([data-fui='chart']) [data-part='readout'] i {
     min-inline-size: 0;
     overflow: hidden;
     font-style: normal;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  :where([data-ui='chart']) [data-part='readout'] b {
+  :where([data-fui='chart']) [data-part='readout'] b {
     margin-inline-start: auto;
     padding-inline-start: var(--fui-space-3);
     color: var(--fui-text);
@@ -767,7 +769,7 @@
     font-weight: var(--fui-weight-medium);
     white-space: nowrap;
   }
-  :where([data-ui='chart']) [data-part='legend'] {
+  :where([data-fui='chart']) [data-part='legend'] {
     display: flex;
     flex-wrap: wrap;
     gap: var(--fui-space-1) var(--fui-space-4);
@@ -778,12 +780,12 @@
     font-size: var(--fui-type-xs);
     line-height: 1.35;
   }
-  :where([data-ui='chart']) [data-part='legend'] li {
+  :where([data-fui='chart']) [data-part='legend'] li {
     display: flex;
     align-items: center;
     gap: var(--fui-space-1-5);
   }
-  :where([data-ui='chart']) [data-part='legend'] li::before {
+  :where([data-fui='chart']) [data-part='legend'] li::before {
     content: '';
     flex: none;
     inline-size: 0.5rem;
@@ -791,23 +793,23 @@
     border-radius: 2px;
     background: var(--_ink-of-series);
   }
-  :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
+  :where([data-fui='chart']:is([data-variant='line'], [data-variant='area']))
     [data-part='legend']
     li::before {
     inline-size: 0.75rem;
     block-size: 2px;
     border-radius: 1px;
   }
-  :where([data-ui='chart'][data-legend='none']) [data-part='legend'] {
+  :where([data-fui='chart'][data-legend='none']) [data-part='legend'] {
     display: none;
   }
   /* Each name switches its series, so a crowded plot can be read one line at a time. */
-  :where([data-ui='chart']) [data-part='legend']:has(> li > button) {
+  :where([data-fui='chart']) [data-part='legend']:has(> li > button) {
     gap: var(--fui-space-half);
     margin-block-start: var(--fui-space-2);
     margin-inline: calc(var(--fui-space-2) * -1);
   }
-  :where([data-ui='chart']) [data-part='legend'] li:has(> button) {
+  :where([data-fui='chart']) [data-part='legend'] li:has(> button) {
     position: relative;
     min-block-size: var(--fui-control-xs);
     padding-inline: var(--fui-space-2);
@@ -815,7 +817,7 @@
     color: var(--fui-text);
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
-  :where([data-ui='chart']) [data-part='legend'] button {
+  :where([data-fui='chart']) [data-part='legend'] button {
     padding: 0;
     border: 0;
     outline: 0;
@@ -825,57 +827,57 @@
     text-align: start;
     cursor: pointer;
   }
-  :where([data-ui='chart']) [data-part='legend'] button::after {
+  :where([data-fui='chart']) [data-part='legend'] button::after {
     content: '';
     position: absolute;
     inset: 0;
   }
-  :where([data-ui='chart']) [data-part='legend'] li:has(> [aria-pressed='false']) {
+  :where([data-fui='chart']) [data-part='legend'] li:has(> [aria-pressed='false']) {
     --_ink-of-series: var(--fui-control-edge);
     color: var(--fui-muted);
     text-decoration: line-through;
   }
-  :where([data-ui='chart']) [data-part='legend'] li:has(> :focus-visible) {
+  :where([data-fui='chart']) [data-part='legend'] li:has(> :focus-visible) {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 0;
   }
   @media (hover: hover) {
-    :where([data-ui='chart']) [data-part='legend'] li:has(> button):hover {
+    :where([data-fui='chart']) [data-part='legend'] li:has(> button):hover {
       background: var(--fui-hover);
     }
   }
-  :where([data-ui='chart']) [data-part='legend'] li:has(> button:active) {
+  :where([data-fui='chart']) [data-part='legend'] li:has(> button:active) {
     background: var(--fui-pressed);
   }
   @media (pointer: coarse) {
-    :where([data-ui='chart']) [data-part='legend'] li:has(> button) {
+    :where([data-fui='chart']) [data-part='legend'] li:has(> button) {
       min-block-size: 2.75rem;
       padding-inline: var(--fui-space-3);
     }
-    :where([data-ui='chart']) [data-part='legend']:has(> li > button) {
+    :where([data-fui='chart']) [data-part='legend']:has(> li > button) {
       margin-inline: calc(var(--fui-space-3) * -1);
     }
   }
   /* The keys, in the legend and beside the pointer, are drawn like the marks they stand for. */
-  :where([data-ui='chart']) :is(li, span)[data-round='1']::before {
+  :where([data-fui='chart']) :is(li, span)[data-round='1']::before {
     background: repeating-linear-gradient(
       -45deg,
       var(--_ink-of-series) 0 1.5px,
       color-mix(in srgb, var(--_ink-of-series) 30%, transparent) 0 3px
     );
   }
-  :where([data-ui='chart']) :is(li, span)[data-round='2']::before {
+  :where([data-fui='chart']) :is(li, span)[data-round='2']::before {
     background: color-mix(in srgb, var(--_ink-of-series) 12%, transparent);
     box-shadow: inset 0 0 0 1.5px var(--_ink-of-series);
   }
-  :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
+  :where([data-fui='chart']:is([data-variant='line'], [data-variant='area']))
     :is(li, span)[data-round]::before {
     inline-size: 1rem;
     border-radius: 0;
     background: repeating-linear-gradient(90deg, var(--_ink-of-series) 0 6px, transparent 0 10px);
     box-shadow: none;
   }
-  :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
+  :where([data-fui='chart']:is([data-variant='line'], [data-variant='area']))
     :is(li, span)[data-round='2']::before {
     background: repeating-linear-gradient(
       90deg,
@@ -883,18 +885,18 @@
       transparent 0 4.667px
     );
   }
-  :where([data-ui='chart'][data-dashed]:is([data-variant='line'], [data-variant='area']))
+  :where([data-fui='chart'][data-dashed]:is([data-variant='line'], [data-variant='area']))
     :is(li, span):is([data-previous], [data-series]:not([data-round], [data-series='0']))::before {
     inline-size: 1.0625rem;
     border-radius: 0;
     background: repeating-linear-gradient(90deg, var(--_key));
   }
-  :where([data-ui='chart']) details {
+  :where([data-fui='chart']) details {
     margin-block-start: var(--fui-space-2);
   }
   /* The line that opens the table stands at the end of the legend, and the table under both. */
   @supports selector(::details-content) {
-    :where([data-ui='chart']) {
+    :where([data-fui='chart']) {
       > [data-part='legend']:has(+ details) {
         flex: 1 1 8rem;
       }
@@ -924,10 +926,10 @@
     reader. It appears over the end of the chart, so nothing moves.
   */
   @media (scripting: enabled) {
-    :where([data-ui='chart'][data-table='focus']) {
+    :where([data-fui='chart'][data-table='focus']) {
       position: relative;
     }
-    [data-ui='chart'][data-table='focus'] > details:not([open]) {
+    [data-fui='chart'][data-table='focus'] > details:not([open]) {
       position: absolute;
       inset: auto 0 0 auto;
       display: block;
@@ -944,11 +946,11 @@
       }
     }
   }
-  :where([data-ui='chart']) table {
+  :where([data-fui='chart']) table {
     margin-block-start: var(--fui-space-2);
   }
   /* A name that opens its row, which a press in the plot does as well. */
-  :where([data-ui='chart']) tbody th > button {
+  :where([data-fui='chart']) tbody th > button {
     padding: 0;
     border: 0;
     background: none;
@@ -961,34 +963,34 @@
     cursor: pointer;
   }
   @media (hover: hover) {
-    :where([data-ui='chart']) tbody th > button:hover {
+    :where([data-fui='chart']) tbody th > button:hover {
       text-decoration-color: currentColor;
     }
   }
-  [data-ui='chart'] table :is(thead th:not(:first-child), td) {
+  [data-fui='chart'] table :is(thead th:not(:first-child), td) {
     text-align: end;
   }
-  [data-ui='chart'] table td {
+  [data-fui='chart'] table td {
     font-family: var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
   }
   @media (forced-colors: active) {
-    :where([data-ui='chart']) :is([data-series], [data-part='legend'] li, [data-part='readout']) {
+    :where([data-fui='chart']) :is([data-series], [data-part='legend'] li, [data-part='readout']) {
       forced-color-adjust: none;
     }
-    :where([data-ui='chart']) [data-part='readout'] {
+    :where([data-fui='chart']) [data-part='readout'] {
       border-color: CanvasText;
       background: Canvas;
       color: CanvasText;
     }
-    :where([data-ui='chart']) [data-part='readout'] b,
-    :where([data-ui='chart']) [data-part='legend'] li:is(*, :has(> [aria-pressed])) {
+    :where([data-fui='chart']) [data-part='readout'] b,
+    :where([data-fui='chart']) [data-part='legend'] li:is(*, :has(> [aria-pressed])) {
       color: CanvasText;
     }
   }
 
   /* Opened many times a day from a shortcut, so the palette fades without moving. */
-  [data-ui='command'] > dialog {
+  [data-fui='command'] > dialog {
     transform: none;
     inline-size: min(var(--fui-command-width, 34rem), calc(100vw - 2rem));
     max-block-size: min(var(--fui-command-height, 28rem), calc(100dvh - 2rem));
@@ -1002,16 +1004,16 @@
     /* Here and not in the open state, or the parts would run into columns while it fades out. */
     flex-direction: column;
   }
-  [data-ui='command'] > dialog[open] {
+  [data-fui='command'] > dialog[open] {
     display: flex;
   }
   /* In a track, because a width of its own would hold a column of the page open on a phone. */
-  :where([data-ui='command'][data-inline]) {
+  :where([data-fui='command'][data-inline]) {
     --_wide: 26rem;
     display: grid;
     grid-template-columns: minmax(0, var(--fui-command-width, var(--_wide)));
   }
-  :where([data-ui='command'][data-inline]) [data-part='palette'] {
+  :where([data-fui='command'][data-inline]) [data-part='palette'] {
     box-sizing: border-box;
     display: flex;
     flex-direction: column;
@@ -1023,27 +1025,27 @@
     box-shadow: var(--fui-command-shadow, var(--fui-shadow-sm));
     font-family: var(--fui-font);
   }
-  :where([data-ui='command'][data-appearance='frameless']) [data-part='palette'] {
+  :where([data-fui='command'][data-appearance='frameless']) [data-part='palette'] {
     border-color: transparent;
     border-width: 0;
     background: var(--fui-command-bg, none);
     box-shadow: var(--fui-command-shadow, none);
   }
   /* A menu with a filter: the list fills the panel, and its field is the edge. */
-  :where([data-ui='dropdown'], [data-ui='popover'])
-    :where([data-part='panel'], [data-part='surface']):has(> [data-ui='command'][data-inline]) {
+  :where([data-fui='dropdown'], [data-fui='popover'])
+    :where([data-part='panel'], [data-part='surface']):has(> [data-fui='command'][data-inline]) {
     padding: 0;
     overflow: hidden;
   }
-  :where([data-ui='dropdown'], [data-ui='popover'])
+  :where([data-fui='dropdown'], [data-fui='popover'])
     :where([data-part='panel'], [data-part='surface'])
-    > :where([data-ui='command']) {
+    > :where([data-fui='command']) {
     --_wide: 16rem;
   }
   :where(
-      :where([data-ui='dropdown'], [data-ui='popover'])
+      :where([data-fui='dropdown'], [data-fui='popover'])
         :where([data-part='panel'], [data-part='surface'])
-        > [data-ui='command']
+        > [data-fui='command']
     )
     [data-part='palette'] {
     max-block-size: inherit;
@@ -1053,7 +1055,7 @@
     }
   }
   /* The field runs edge to edge, so the caret and the hairline carry focus instead of a ring. */
-  :where([data-ui='command']) [data-part='search'] {
+  :where([data-fui='command']) [data-part='search'] {
     display: flex;
     flex: none;
     align-items: center;
@@ -1063,7 +1065,7 @@
     border-block-end: 1px solid
       var(--_menu-rule, color-mix(in srgb, var(--fui-text) 8%, transparent));
   }
-  :where([data-ui='command']) [data-part='search']::before {
+  :where([data-fui='command']) [data-part='search']::before {
     --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 36.363636% / 900% 1200%;
     content: '';
     flex: none;
@@ -1072,8 +1074,8 @@
     background: var(--fui-muted);
     mask: var(--_search);
   }
-  [data-ui='command'] [data-part='search'] > input,
-  [data-ui='command'] [data-part='search'] > input:focus-visible {
+  [data-fui='command'] [data-part='search'] > input,
+  [data-fui='command'] [data-part='search'] > input:focus-visible {
     flex: 1;
     min-inline-size: 0;
     min-block-size: calc(var(--_row-size) + var(--fui-space-5));
@@ -1087,18 +1089,18 @@
     appearance: none;
   }
   /* On a page inside the list the way back takes the place of the lens. */
-  :where([data-ui='command']) [data-part='search'] > [data-command-back] {
+  :where([data-fui='command']) [data-part='search'] > [data-command-back] {
     /* Its arrow stands where the lens stood, so the words beside it stay. */
     margin-inline: calc((1rem - var(--fui-control-sm)) / 2);
   }
-  :where([data-ui='command'])
+  :where([data-fui='command'])
     [data-part='search']:has(> [data-command-back]:not([hidden]))::before {
     display: none;
   }
-  [data-ui='command'] [data-part='search'] > input::-webkit-search-cancel-button {
+  [data-fui='command'] [data-part='search'] > input::-webkit-search-cancel-button {
     display: none;
   }
-  [data-ui='command'] [data-part='search'] > [data-command-close] {
+  [data-fui='command'] [data-part='search'] > [data-command-close] {
     min-block-size: 1.5rem;
     padding: 0 var(--fui-space-1-5);
     border-color: transparent;
@@ -1108,7 +1110,7 @@
     font-size: var(--fui-type-2xs);
     line-height: 1;
   }
-  :where([data-ui='command']) [data-part='actions'] {
+  :where([data-fui='command']) [data-part='actions'] {
     flex: 1;
     min-block-size: 0;
     max-block-size: 22rem;
@@ -1117,17 +1119,17 @@
     padding: var(--_list-pad, var(--fui-space-2));
   }
   /* In a page the wheel goes on to the page. Behind the open palette nothing moves. */
-  [data-ui='command'] > dialog [data-part='actions'] {
+  [data-fui='command'] > dialog [data-part='actions'] {
     overscroll-behavior: contain;
   }
-  :where([data-ui='command']) [data-part='actions']:not(:has([data-command]:not([hidden]))) {
+  :where([data-fui='command']) [data-part='actions']:not(:has([data-command]:not([hidden]))) {
     display: none;
   }
   /*
     What leads, name and key each keep a column, so a long name wraps inside its own. A row that
     opens a page has one more, for its chevron.
   */
-  :where([data-ui='command']) [data-command]:not([hidden]) {
+  :where([data-fui='command']) [data-command]:not([hidden]) {
     display: grid;
     grid-template-columns: var(--_lead,) minmax(0, 1fr) auto var(--_two,) var(--_opens,);
     align-items: start;
@@ -1135,14 +1137,15 @@
     min-block-size: max(1.5rem, var(--_row-height, var(--_row-size)));
     overflow-wrap: anywhere;
   }
-  :where([data-ui='command'])
+  :where([data-fui='command'])
     [data-command]:has(> [data-part='trailing'] ~ [data-part='shortcut']) {
     --_two: auto;
   }
-  :where([data-ui='command']) [data-opens]:has(> [data-part='shortcut'], > [data-part='trailing']) {
+  :where([data-fui='command'])
+    [data-opens]:has(> [data-part='shortcut'], > [data-part='trailing']) {
     --_opens: auto;
   }
-  :where([data-ui='command']) [data-opens]::after {
+  :where([data-fui='command']) [data-opens]::after {
     content: '';
     grid-area: 1 / -2;
     inline-size: 1em;
@@ -1153,26 +1156,26 @@
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
   }
-  :where([data-ui='command']) [data-opens]:dir(rtl)::after {
+  :where([data-fui='command']) [data-opens]:dir(rtl)::after {
     rotate: 90deg;
   }
   /* Rows from a server are on their way: the ones in view stay, fainter. */
-  :where([data-ui='command'][data-loading]) [data-part='actions'] {
+  :where([data-fui='command'][data-loading]) [data-part='actions'] {
     opacity: var(--fui-disabled-opacity);
     transition: opacity var(--fui-duration-fast) 200ms;
   }
-  :where([data-ui='command']) [data-command] > [data-ui='icon'] {
+  :where([data-fui='command']) [data-command] > [data-fui='icon'] {
     margin-block-start: calc((1lh - var(--_row-icon, 1rem)) / 2);
   }
-  :where([data-ui='command'])
-    [data-command]:has(> :is([data-ui='icon'], [data-part='leading']):first-child) {
+  :where([data-fui='command'])
+    [data-command]:has(> :is([data-fui='icon'], [data-part='leading']):first-child) {
     --_lead: auto;
   }
   /*
     An icon, a face, a ring or a dot. All take the width of an icon, so the names under each other
     begin on one line. A face is a little larger and stands over both edges.
   */
-  :where([data-ui='command']) [data-command] > [data-part='leading'] {
+  :where([data-fui='command']) [data-command] > [data-part='leading'] {
     --fui-avatar-size: calc(var(--_row-icon, 1rem) * 1.25);
     --fui-progress-height: calc(var(--_row-icon, 1rem) * 0.875);
     display: grid;
@@ -1181,66 +1184,66 @@
     block-size: 1lh;
     color: var(--fui-muted);
     /* A badge without words is a dot, and has no line of text to stand on. */
-    > [data-ui='badge']:empty::before {
+    > [data-fui='badge']:empty::before {
       inset-block-end: 0;
     }
   }
-  :where([data-ui='command'])
+  :where([data-fui='command'])
     [data-command]:where([data-tone]:not([data-tone='neutral']))
     > [data-part='leading'] {
     color: inherit;
   }
   /* While someone types, the letters they typed keep the ink and the rest of the name steps back. */
-  :where([data-ui='command']) [data-command][data-matched]:not([data-tone='danger']) {
+  :where([data-fui='command']) [data-command][data-matched]:not([data-tone='danger']) {
     color: var(--fui-muted);
   }
   ::highlight(fui-command-match) {
     color: var(--fui-text);
   }
   @media (pointer: coarse) {
-    :where([data-ui='command']) [data-command]:not([hidden]) {
+    :where([data-fui='command']) [data-command]:not([hidden]) {
       min-block-size: 2.75rem;
     }
-    [data-ui='command'] [data-part='search'] > [data-command-close] {
+    [data-fui='command'] [data-part='search'] > [data-command-close] {
       min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
       margin-inline-end: calc(var(--fui-space-2) * -1);
       border-color: transparent;
       background: none;
     }
-    :where([data-ui='carousel']) [data-slide-to] {
+    :where([data-fui='carousel']) [data-slide-to] {
       min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
     }
   }
-  :where([data-ui='command']) [data-command] > small {
+  :where([data-fui='command']) [data-command] > small {
     grid-column: 1 / -1;
   }
   /* The second line starts where the name does. */
-  :where([data-ui='command'])
+  :where([data-fui='command'])
     [data-command]
-    > :is([data-ui='icon'], [data-part='leading']):first-child
+    > :is([data-fui='icon'], [data-part='leading']):first-child
     ~ small {
     grid-column: 2 / -1;
   }
-  [data-ui='command'] [data-part='group-title'] {
+  [data-fui='command'] [data-part='group-title'] {
     font-weight: var(--fui-weight-regular);
   }
-  :where([data-ui='command']) [data-command-group]:not([hidden]) ~ [data-command-group] {
+  :where([data-fui='command']) [data-command-group]:not([hidden]) ~ [data-command-group] {
     margin-block-start: var(--fui-space-2);
   }
   /* The script opens on the first page. Until it has run, the others wait too. */
   @media (scripting: enabled) {
-    [data-ui='command'] [data-part='actions']:not([role]) > [data-page] {
+    [data-fui='command'] [data-part='actions']:not([role]) > [data-page] {
       display: none;
     }
   }
   /* The keys that work here, for those who have them. */
-  :where([data-ui='command']) [data-part='hints'] {
+  :where([data-fui='command']) [data-part='hints'] {
     display: none;
   }
   @media (hover: hover) and (pointer: fine) {
-    :where([data-ui='command']) [data-part='hints'] {
+    :where([data-fui='command']) [data-part='hints'] {
       display: flex;
       flex: none;
       flex-wrap: wrap;
@@ -1251,12 +1254,12 @@
       font: var(--fui-type-xs) / 1.25rem var(--fui-font);
     }
   }
-  :where([data-ui='command']) [data-part='hints'] > span {
+  :where([data-fui='command']) [data-part='hints'] > span {
     display: flex;
     align-items: center;
     gap: var(--fui-space-half);
   }
-  :where([data-ui='command']) [data-part='hints'] kbd {
+  :where([data-fui='command']) [data-part='hints'] kbd {
     display: grid;
     place-items: center;
     box-sizing: border-box;
@@ -1267,10 +1270,10 @@
     background: var(--fui-subtle);
     font: var(--fui-type-2xs) / 1 var(--fui-font);
   }
-  :where([data-ui='command']) [data-part='hints'] kbd:last-of-type {
+  :where([data-fui='command']) [data-part='hints'] kbd:last-of-type {
     margin-inline-end: var(--fui-space-1);
   }
-  :where([data-ui='command']) [data-part='empty'] {
+  :where([data-fui='command']) [data-part='empty'] {
     margin: 0;
     padding: var(--fui-space-8) var(--fui-space-4);
     color: var(--fui-muted);
@@ -1278,11 +1281,11 @@
     text-align: center;
   }
 
-  :where([data-ui='context'], [data-ui='popover'], [data-ui='tooltip']) {
+  :where([data-fui='context'], [data-fui='popover'], [data-fui='tooltip']) {
     font-family: var(--fui-font);
     color: var(--fui-text);
   }
-  :where([data-ui='context']) {
+  :where([data-fui='context']) {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
@@ -1291,35 +1294,35 @@
   }
   /* A resting finger opens the menu, and nothing that the phone would offer there itself. */
   @media (pointer: coarse) {
-    :where([data-ui='context']) {
+    :where([data-fui='context']) {
       -webkit-touch-callout: none;
       -webkit-user-select: none;
       user-select: none;
     }
   }
-  :where([data-ui='context'], [data-ui='popover']) [data-part='surface'] {
+  :where([data-fui='context'], [data-fui='popover']) [data-part='surface'] {
     inset: auto;
     max-inline-size: calc(100vw - 0.75rem);
     max-block-size: min(var(--fui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
     overflow: auto;
     overscroll-behavior: contain;
   }
-  :where([data-ui='popover']) {
+  :where([data-fui='popover']) {
     --_line: transparent;
     --_least: 12rem;
     --_most: 22rem;
     --_pad: var(--fui-space-4);
   }
-  :where([data-ui='popover'][data-size='sm']) {
+  :where([data-fui='popover'][data-size='sm']) {
     --_least: 8rem;
     --_most: 16rem;
     --_pad: var(--fui-space-3);
   }
-  :where([data-ui='popover'][data-size='lg']) {
+  :where([data-fui='popover'][data-size='lg']) {
     --_most: 32rem;
     --_pad: var(--fui-space-5);
   }
-  :where([data-ui='popover']) > [data-part='surface'] {
+  :where([data-fui='popover']) > [data-part='surface'] {
     inline-size: max-content;
     min-inline-size: min(var(--fui-popover-width, var(--_least)), 90vw);
     max-inline-size: min(var(--fui-popover-width, var(--_most)), calc(100vw - 0.75rem));
@@ -1331,17 +1334,17 @@
     font-size: var(--fui-type-base);
     line-height: 1.5;
   }
-  :where([data-ui='popover'][data-size='sm']) > [data-part='surface'] {
+  :where([data-fui='popover'][data-size='sm']) > [data-part='surface'] {
     font-size: var(--fui-type-sm);
   }
-  :where([data-ui='popover'][data-width='trigger']) > [data-part='surface'] {
+  :where([data-fui='popover'][data-width='trigger']) > [data-part='surface'] {
     inline-size: var(--fui-popover-trigger-width);
     min-inline-size: 0;
     max-inline-size: calc(100vw - 0.75rem);
   }
   /* Beside a button at the edge of a phone there is no room for a form or a list. */
   @media (width < 30rem) {
-    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface'] {
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'] {
       inset: auto 0 0 !important;
       inline-size: auto;
       max-inline-size: none;
@@ -1359,19 +1362,19 @@
         display calc(var(--fui-motion-duration) * 1.2);
       transition-behavior: allow-discrete;
     }
-    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:not(:popover-open) {
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:not(:popover-open) {
       translate: 0 100%;
     }
-    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
       transition-duration: var(--fui-duration-slow);
     }
-    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface'][data-dragging] {
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'][data-dragging] {
       transition: none;
     }
-    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']::before {
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']::before {
       content: none;
     }
-    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']::backdrop {
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']::backdrop {
       background: transparent;
       transition:
         background-color var(--fui-duration-fade),
@@ -1379,84 +1382,84 @@
         display var(--fui-duration-fade);
       transition-behavior: allow-discrete;
     }
-    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
+    [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
       background-color: var(--fui-scrim);
     }
     @starting-style {
-      [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
+      [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
         translate: 0 100%;
       }
-      [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
+      [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
         background-color: transparent;
       }
     }
     @media (prefers-reduced-motion: reduce) {
-      [data-ui='popover'][data-narrow='sheet'] > [data-part='surface'] {
+      [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'] {
         translate: none !important;
       }
     }
   }
-  :where([data-ui='popover']) > [data-part='surface'] > :where([data-ui='stack']) {
+  :where([data-fui='popover']) > [data-part='surface'] > :where([data-fui='stack']) {
     gap: var(--fui-stack-gap, var(--fui-space-3));
   }
   /* A floor for native controls placed in a panel without their own component. */
-  :where([data-ui='popover'] label:not([data-ui]):has(> input:not([data-ui]))) {
+  :where([data-fui='popover'] label:not([data-fui]):has(> input:not([data-fui]))) {
     display: flex;
     align-items: center;
     gap: var(--fui-space-2);
     cursor: pointer;
   }
-  :where([data-ui='popover']) input:where(:not([data-ui])) {
+  :where([data-fui='popover']) input:where(:not([data-fui])) {
     flex: none;
     margin: 0;
     accent-color: var(--fui-accent);
   }
-  :where([data-ui='popover'])
-    input:where(:not([data-ui])):where([type='checkbox'], [type='radio']) {
+  :where([data-fui='popover'])
+    input:where(:not([data-fui])):where([type='checkbox'], [type='radio']) {
     inline-size: 1rem;
     block-size: 1rem;
   }
   /* Every row keeps the column of ticks and icons, so labels line up whether or not it has one. */
-  :where(:is([data-ui='dropdown'], [data-ui='context']) [role='menu'])
+  :where(:is([data-fui='dropdown'], [data-fui='context']) [role='menu'])
     [role^='menuitem'][aria-checked]::before,
   :where(
-      :is([data-ui='dropdown'], [data-ui='context'])
+      :is([data-fui='dropdown'], [data-fui='context'])
         [role='menu']:has(
-          > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
-          > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
+          > [role^='menuitem']:is([aria-checked], :has(> [data-fui='icon'])),
+          > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-fui='icon']))
         )
     )
-    > [role^='menuitem']:not(:has(> [data-ui='icon']))::before,
+    > [role^='menuitem']:not(:has(> [data-fui='icon']))::before,
   :where(
-      :is([data-ui='dropdown'], [data-ui='context'])
+      :is([data-fui='dropdown'], [data-fui='context'])
         [role='menu']:has(
-          > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
-          > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
+          > [role^='menuitem']:is([aria-checked], :has(> [data-fui='icon'])),
+          > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-fui='icon']))
         )
     )
     > [role='group']
-    > [role^='menuitem']:not(:has(> [data-ui='icon']))::before {
+    > [role^='menuitem']:not(:has(> [data-fui='icon']))::before {
     content: '';
     inline-size: var(--_row-icon, 1rem);
     block-size: 1rem;
     flex: none;
   }
-  :where(:is([data-ui='dropdown'], [data-ui='context']) [role='menu'])
+  :where(:is([data-fui='dropdown'], [data-fui='context']) [role='menu'])
     [role^='menuitem'][aria-checked='true']::before {
     background: var(--fui-accent);
     mask: var(--fui-check-mask) center / 0.875rem no-repeat;
     forced-color-adjust: none;
   }
 
-  :where([data-ui='composer']) {
+  :where([data-fui='composer']) {
     --_bg: var(--fui-composer-bg, var(--fui-field));
     --_line: var(--fui-composer-border, var(--fui-control-border));
   }
-  :where([data-ui='editor']) {
+  :where([data-fui='editor']) {
     --_bg: var(--fui-editor-bg, var(--fui-field));
     --_line: var(--fui-editor-border, var(--fui-control-border));
   }
-  :where([data-ui='composer'], [data-ui='editor']) {
+  :where([data-fui='composer'], [data-fui='editor']) {
     min-inline-size: 0;
     border: var(--fui-line-width) solid var(--_line);
     background: var(--_bg);
@@ -1466,13 +1469,13 @@
       box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
-    :where([data-ui='composer'], [data-ui='editor']):hover {
+    :where([data-fui='composer'], [data-fui='editor']):hover {
       border-color: var(--fui-control-edge);
     }
   }
   /* Only the writing area lights the frame; toolbar buttons have a ring of their own. */
-  :where([data-ui='composer']):has([data-part='message']:focus-visible),
-  :where([data-ui='editor']:not([data-appearance='frameless'])):has(
+  :where([data-fui='composer']):has([data-part='message']:focus-visible),
+  :where([data-fui='editor']:not([data-appearance='frameless'])):has(
     :is([data-part='document'], textarea[data-part='value']):focus-visible
   ) {
     border-color: var(--fui-focus);
@@ -1481,13 +1484,13 @@
     box-shadow: var(--fui-focus-halo);
   }
 
-  :where([data-ui='composer'], [data-ui='editor'])[data-appearance='soft'] {
+  :where([data-fui='composer'], [data-fui='editor'])[data-appearance='soft'] {
     --_bg: var(--fui-composer-bg, var(--fui-editor-bg, var(--fui-subtle)));
     --_line: transparent;
     box-shadow: none;
   }
   /* The text sits in the page, without a box of its own. The caret shows where the focus is. */
-  :where([data-ui='editor'])[data-appearance='frameless'] {
+  :where([data-fui='editor'])[data-appearance='frameless'] {
     border-color: transparent;
     border-radius: 0;
     background: transparent;
@@ -1505,17 +1508,17 @@
     }
   }
   /* A note that only the team reads must not look like the answer to a reader. */
-  :where([data-ui='composer'])[data-tone] {
+  :where([data-fui='composer'])[data-tone] {
     --_bg: var(--fui-composer-bg, color-mix(in srgb, var(--fui-tone-soft) 60%, var(--fui-field)));
     --_line: var(--fui-composer-border, var(--fui-tone-line));
   }
-  :where([data-ui='composer'])[data-dragging] {
+  :where([data-fui='composer'])[data-dragging] {
     --_line: var(--fui-accent);
     --_bg: var(--fui-accent-soft);
   }
 
   /* The outer corner wraps the buttons it holds: their radius plus the padding between. */
-  :where([data-ui='composer']) {
+  :where([data-fui='composer']) {
     --_button: var(--fui-composer-button-height, var(--fui-control-sm));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
@@ -1529,20 +1532,20 @@
       min(var(--fui-radius) + var(--_inset) + var(--fui-line-width), var(--fui-radius) * 99)
     );
   }
-  :where([data-ui='composer'][data-size='sm']) {
+  :where([data-fui='composer'][data-size='sm']) {
     --_button: var(--fui-composer-button-height, var(--fui-control-xs));
     --_inset: var(--fui-composer-padding, var(--fui-space-1-5));
   }
-  :where([data-ui='composer'][data-size='lg']) {
+  :where([data-fui='composer'][data-size='lg']) {
     --_button: var(--fui-composer-button-height, var(--fui-control-md));
     --_inset: var(--fui-composer-padding, var(--fui-space-3));
   }
-  :where([data-ui='composer'][data-variant='input']) {
+  :where([data-fui='composer'][data-variant='input']) {
     border-radius: var(--fui-radius);
     box-shadow: var(--fui-shadow-field);
   }
   /* As any other field that cannot be used. */
-  [data-ui='composer']:has(textarea:disabled) {
+  [data-fui='composer']:has(textarea:disabled) {
     opacity: var(--fui-disabled-opacity);
     cursor: not-allowed;
     :disabled {
@@ -1550,11 +1553,11 @@
       cursor: not-allowed;
     }
   }
-  :where([data-ui='composer']) > label {
+  :where([data-fui='composer']) > label {
     padding: var(--fui-space-1) var(--fui-space-2) 0;
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='composer']) [data-part='sr-label'] {
+  :where([data-fui='composer']) [data-part='sr-label'] {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -1562,7 +1565,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  :where([data-ui='composer']) textarea {
+  :where([data-fui='composer']) textarea {
     box-sizing: border-box;
     display: block;
     inline-size: 100%;
@@ -1580,23 +1583,23 @@
     font-size: var(--fui-composer-font-size, var(--fui-type-base));
     line-height: 1.5;
   }
-  :where([data-ui='composer'][data-size='sm']) textarea {
+  :where([data-fui='composer'][data-size='sm']) textarea {
     font-size: var(--fui-composer-font-size, var(--fui-type-sm));
   }
-  :where([data-ui='composer'][data-size='lg']) textarea {
+  :where([data-fui='composer'][data-size='lg']) textarea {
     font-size: var(--fui-composer-font-size, var(--fui-type-md));
   }
-  :where([data-ui='composer']) textarea::placeholder {
+  :where([data-fui='composer']) textarea::placeholder {
     color: var(--fui-faint);
     opacity: 1;
   }
   @media (pointer: coarse) {
     /* A 16px field keeps mobile browsers from zooming the page on focus. */
-    [data-ui='composer'] textarea {
+    [data-fui='composer'] textarea {
       font-size: max(var(--fui-composer-font-size, var(--fui-type-md)), var(--fui-type-md));
     }
   }
-  :where([data-ui='composer']) [data-part='actions'] {
+  :where([data-fui='composer']) [data-part='actions'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -1604,20 +1607,20 @@
     gap: var(--fui-space-2);
   }
   /* Buttons placed straight into the bar gather at its end. */
-  :where([data-ui='composer']) [data-part='actions'] > :not(button) + button {
+  :where([data-fui='composer']) [data-part='actions'] > :not(button) + button {
     margin-inline-start: auto;
   }
-  :where([data-ui='composer']) :is([data-part='leading'], [data-part='trailing']) {
+  :where([data-fui='composer']) :is([data-part='leading'], [data-part='trailing']) {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
     gap: var(--fui-space-1);
     min-inline-size: 0;
   }
-  :where([data-ui='composer']) [data-part='trailing'] {
+  :where([data-fui='composer']) [data-part='trailing'] {
     margin-inline-start: auto;
   }
-  :where([data-ui='composer']) [data-part='actions'] select {
+  :where([data-fui='composer']) [data-part='actions'] select {
     min-block-size: var(--fui-control-sm);
     padding-block: 0;
     font-size: var(--fui-type-sm);
@@ -1625,14 +1628,14 @@
     max-inline-size: 100%;
   }
   /* Every icon control in the bar is one square, whichever element it is made of. */
-  [data-ui='composer']
+  [data-fui='composer']
     :is(
       [data-part='attach'],
       [data-part='icon-action'],
       [data-part='icon-send'],
       [data-part='stop'],
-      [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
-      [data-part='leading'] > [data-ui='popover'] > button
+      [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
+      [data-part='leading'] > [data-fui='popover'] > button
     ):not([hidden]) {
     --fui-icon-size: 1rem;
     display: inline-grid;
@@ -1648,43 +1651,43 @@
     cursor: pointer;
   }
   /* A square means stop, as on every player. */
-  [data-ui='composer'] [data-part='stop']:not(:has(*))::before {
+  [data-fui='composer'] [data-part='stop']:not(:has(*))::before {
     content: '';
     inline-size: 0.625rem;
     block-size: 0.625rem;
     border-radius: 2px;
     background: currentColor;
   }
-  [data-ui='composer'] [data-part='stop'] {
+  [data-fui='composer'] [data-part='stop'] {
     font-size: 0;
   }
   @media (pointer: coarse) {
-    [data-ui='composer']
+    [data-fui='composer']
       :is(
         [data-part='attach'],
         [data-part='icon-action'],
         [data-part='icon-send'],
         [data-part='stop'],
-        [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
-        [data-part='leading'] > [data-ui='popover'] > button
+        [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
+        [data-part='leading'] > [data-fui='popover'] > button
       ):not([hidden]) {
       inline-size: var(--fui-touch-target);
       block-size: var(--fui-touch-target);
     }
     /* As high as the icon buttons, in one row and with one size of type. */
-    :where([data-ui='composer']) [data-part='actions'] :is(select, [data-ui='button']) {
+    :where([data-fui='composer']) [data-part='actions'] :is(select, [data-fui='button']) {
       min-block-size: var(--fui-touch-target);
     }
-    :where([data-ui='composer']) [data-part='actions'] select {
+    :where([data-fui='composer']) [data-part='actions'] select {
       font-size: 0.875rem;
     }
   }
-  [data-ui='composer']
+  [data-fui='composer']
     :is(
       [data-part='attach'],
       [data-part='icon-action'],
-      [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
-      [data-part='leading'] > [data-ui='popover'] > button
+      [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
+      [data-part='leading'] > [data-fui='popover'] > button
     ) {
     border-color: transparent;
     background-color: transparent;
@@ -1692,36 +1695,36 @@
     color: var(--fui-muted);
   }
   @media (hover: hover) {
-    [data-ui='composer']
+    [data-fui='composer']
       :is(
         [data-part='attach'],
         [data-part='icon-action'],
-        [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
-        [data-part='leading'] > [data-ui='popover'] > button
+        [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
+        [data-part='leading'] > [data-fui='popover'] > button
       ):hover {
       background-color: var(--fui-hover);
       color: var(--fui-text);
     }
   }
-  [data-ui='composer'] [data-part='leading'] > [data-ui='popover']:has(> :popover-open) > button {
+  [data-fui='composer'] [data-part='leading'] > [data-fui='popover']:has(> :popover-open) > button {
     background-color: var(--fui-pressed);
     color: var(--fui-text);
   }
-  [data-ui='composer']
+  [data-fui='composer']
     :is(
       [data-part='attach'],
       [data-part='icon-action'],
-      [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
-      [data-part='leading'] > [data-ui='popover'] > button
+      [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
+      [data-part='leading'] > [data-fui='popover'] > button
     ):active {
     background-color: var(--fui-pressed);
     color: var(--fui-text);
   }
-  :where([data-ui='composer']) [data-part='attach']:has(:focus-visible) {
+  :where([data-fui='composer']) [data-part='attach']:has(:focus-visible) {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
-  :where([data-ui='composer']) [data-attachments] {
+  :where([data-fui='composer']) [data-attachments] {
     position: absolute;
     inset: 0;
     opacity: 0;
@@ -1729,21 +1732,21 @@
     block-size: 100%;
     cursor: pointer;
   }
-  :where([data-ui='composer']) [data-part='attachments']:not([hidden]) {
+  :where([data-fui='composer']) [data-part='attachments']:not([hidden]) {
     display: flex;
     align-items: flex-start;
     gap: var(--fui-space-1);
     justify-content: space-between;
     font-size: var(--fui-type-sm);
   }
-  :where([data-ui='composer']) [data-part='attachment-names'] {
+  :where([data-fui='composer']) [data-part='attachment-names'] {
     display: flex;
     flex-wrap: wrap;
     gap: var(--fui-space-1);
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
-  :where([data-ui='composer']) [data-part='file'] {
+  :where([data-fui='composer']) [data-part='file'] {
     display: flex;
     align-items: center;
     box-sizing: border-box;
@@ -1796,7 +1799,7 @@
     }
   }
   /* What the text brings up while it is written: names, blocks. */
-  :where([data-ui='composer'], [data-ui='editor']) > [data-part='suggestions'] {
+  :where([data-fui='composer'], [data-fui='editor']) > [data-part='suggestions'] {
     box-sizing: border-box;
     position: fixed;
     inset: auto;
@@ -1844,7 +1847,7 @@
       }
     }
   }
-  :where([data-ui='composer']) [data-clear-files] {
+  :where([data-fui='composer']) [data-clear-files] {
     display: grid;
     place-content: center;
     flex: none;
@@ -1859,42 +1862,42 @@
     cursor: pointer;
   }
   @media (hover: hover) {
-    :where([data-ui='composer']) [data-clear-files]:hover {
+    :where([data-fui='composer']) [data-clear-files]:hover {
       background: var(--fui-hover);
       color: var(--fui-text);
     }
   }
-  :where([data-ui='composer']) [data-clear-files]:active {
+  :where([data-fui='composer']) [data-clear-files]:active {
     background: var(--fui-pressed);
     color: var(--fui-text);
   }
-  :where([data-ui='composer'][data-inline]) {
+  :where([data-fui='composer'][data-inline]) {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
     gap: 0 var(--fui-space-1);
   }
-  :where([data-ui='composer'][data-inline])
+  :where([data-fui='composer'][data-inline])
     > :is([data-part='label'], [data-part='header'], [data-part='attachments']) {
     margin-block-end: var(--fui-space-2);
   }
-  :where([data-ui='composer'][data-inline]) > [data-part='footer'] {
+  :where([data-fui='composer'][data-inline]) > [data-part='footer'] {
     grid-row: 3;
     margin-block-start: var(--fui-space-2);
   }
-  :where([data-ui='composer'][data-inline]) [data-part='message'] {
+  :where([data-fui='composer'][data-inline]) [data-part='message'] {
     grid-column: 2;
     grid-row: 2;
   }
-  :where([data-ui='composer'][data-inline]) [data-part='leading'] {
+  :where([data-fui='composer'][data-inline]) [data-part='leading'] {
     grid-area: 2/1;
   }
-  :where([data-ui='composer'][data-inline]) [data-part='trailing'] {
+  :where([data-fui='composer'][data-inline]) [data-part='trailing'] {
     grid-area: 2/3;
   }
-  :where([data-ui='composer'][data-inline]) [data-part='actions'] {
+  :where([data-fui='composer'][data-inline]) [data-part='actions'] {
     display: contents;
   }
-  :where([data-ui='composer'][data-inline])
+  :where([data-fui='composer'][data-inline])
     :is(
       [data-part='label'],
       [data-part='header'],
@@ -1903,59 +1906,59 @@
     ) {
     grid-column: 1/-1;
   }
-  :where([data-ui='composer']) [data-part='footer'] {
+  :where([data-fui='composer']) [data-part='footer'] {
     padding-inline: var(--fui-space-1);
     font-size: var(--fui-type-xs);
     color: var(--fui-muted);
   }
   /* It starts where the message starts. */
-  :where([data-ui='composer']) [data-part='character-count'] {
+  :where([data-fui='composer']) [data-part='character-count'] {
     padding-inline: var(--fui-space-2);
     color: var(--fui-muted);
     font-family: var(--fui-font-numeric);
     font-size: var(--fui-type-xs);
     font-variant-numeric: tabular-nums;
   }
-  :where([data-ui='composer']) [data-part='footer'] [data-part='character-count'] {
+  :where([data-fui='composer']) [data-part='footer'] [data-part='character-count'] {
     padding-inline: 0;
   }
-  :where([data-ui='composer']) [data-part='character-count'][data-near] {
+  :where([data-fui='composer']) [data-part='character-count'][data-near] {
     color: var(--fui-danger);
     font-weight: var(--fui-weight-medium);
   }
   /* The message shows under the row it is about, and the frame carries its color. */
-  [data-ui='composer'] > [data-part='error'] {
+  [data-fui='composer'] > [data-part='error'] {
     grid-column: 1 / -1;
     margin: 0 var(--fui-space-1) var(--fui-space-1);
     line-height: 1.4;
   }
-  [data-ui='composer'][data-inline] > [data-part='error'] {
+  [data-fui='composer'][data-inline] > [data-part='error'] {
     grid-row: 4;
     margin-block-start: var(--fui-space-1-5);
   }
-  :where([data-ui='composer']):has(> [data-part='message'][aria-invalid='true']) {
+  :where([data-fui='composer']):has(> [data-part='message'][aria-invalid='true']) {
     border-color: var(--fui-danger);
   }
-  :where([data-ui='composer']):has(> [data-part='message'][aria-invalid='true']:focus-visible) {
+  :where([data-fui='composer']):has(> [data-part='message'][aria-invalid='true']:focus-visible) {
     outline-color: var(--fui-danger);
     box-shadow: var(--fui-danger-halo);
   }
-  :where([data-ui='composer']) [data-part='leading'] label {
+  :where([data-fui='composer']) [data-part='leading'] label {
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='composer']) [data-part='receipt'] {
+  :where([data-fui='composer']) [data-part='receipt'] {
     grid-column: 1 / -1;
     color: var(--fui-muted);
     font-size: var(--fui-type-sm);
     overflow-wrap: anywhere;
   }
-  :where([data-ui='composer']) [data-part='receipt']:not(:empty) {
+  :where([data-fui='composer']) [data-part='receipt']:not(:empty) {
     display: block;
     border-block-start: 1px solid var(--fui-border);
     padding: var(--fui-space-2) var(--fui-space-1) 0;
   }
 
-  :where([data-ui='editor']) {
+  :where([data-fui='editor']) {
     --_button: var(--fui-editor-button-height, var(--fui-control-sm));
     --_side: var(--fui-editor-padding, var(--fui-space-5));
     --_text: var(--fui-type-md);
@@ -1964,17 +1967,17 @@
     border-radius: var(--fui-editor-radius, var(--fui-radius-lg));
   }
   /* In a form it is one of the fields: as wide, with their corners, their inset and their text. */
-  :where([data-ui='field']) > :where([data-ui='editor']) {
+  :where([data-fui='field']) > :where([data-fui='editor']) {
     --_side: var(--fui-editor-padding, var(--fui-space-3));
     --_text: var(--fui-type-base);
     inline-size: var(--fui-editor-width, 100%);
     border-radius: var(--fui-editor-radius, var(--fui-radius));
   }
-  :where([data-ui='field']) > :where([data-ui='composer']) {
+  :where([data-fui='field']) > :where([data-fui='composer']) {
     inline-size: var(--fui-composer-width, 100%);
     border-radius: var(--fui-composer-radius, var(--fui-radius));
   }
-  :where([data-ui='editor'][data-size='sm']) {
+  :where([data-fui='editor'][data-size='sm']) {
     --_button: var(--fui-editor-button-height, var(--fui-control-xs));
     --_side: var(--fui-editor-padding, var(--fui-space-3));
     --_text: var(--fui-type-base);
@@ -1983,7 +1986,7 @@
       padding-block: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
     }
   }
-  :where([data-ui='editor'][data-size='lg']) {
+  :where([data-fui='editor'][data-size='lg']) {
     --_text: 1.125rem;
     --_button: var(--fui-editor-button-height, var(--fui-control-md));
     --_side: var(--fui-editor-padding, var(--fui-space-6));
@@ -1992,10 +1995,10 @@
       padding-block: var(--fui-space-5) var(--fui-space-6);
     }
   }
-  [data-ui='editor'][data-readonly] > [data-part='toolbar'] {
+  [data-fui='editor'][data-readonly] > [data-part='toolbar'] {
     display: none;
   }
-  :where([data-ui='editor']) [data-part='toolbar'] {
+  :where([data-fui='editor']) [data-part='toolbar'] {
     --_beside: var(--fui-space-half);
     --_apart: var(--fui-space-3);
     display: flex;
@@ -2005,7 +2008,7 @@
     /* The first icon starts where the text under it does. */
     padding: var(--fui-space-2) calc(var(--_side) + (1rem - var(--_button)) / 2) 0;
   }
-  :where([data-ui='editor']) [data-format] {
+  :where([data-fui='editor']) [data-format] {
     --fui-icon-size: 1rem;
     display: grid;
     place-content: center;
@@ -2020,12 +2023,12 @@
     font-size: 0;
     cursor: pointer;
   }
-  :where([data-ui='editor']) [data-format][aria-pressed='true'] {
+  :where([data-fui='editor']) [data-format][aria-pressed='true'] {
     background: var(--fui-accent-soft);
     color: var(--fui-text);
   }
   /* Marks, blocks and lists are three groups, and the space between them says so. */
-  :where([data-ui='editor'])
+  :where([data-fui='editor'])
     :is(
       :is([data-format='bold'], [data-format='italic'], [data-format='code'])
         + :is(
@@ -2046,42 +2049,42 @@
     ) {
     margin-inline-start: var(--_apart);
   }
-  :where([data-ui='editor']) [data-format]:disabled {
+  :where([data-fui='editor']) [data-format]:disabled {
     cursor: not-allowed;
     &:not([aria-pressed='true']) {
       opacity: var(--fui-disabled-opacity);
     }
   }
   /* History sits apart from formatting when a toolbar has both. */
-  :where([data-ui='editor']) [data-format='undo']:not(:first-child) {
+  :where([data-fui='editor']) [data-format='undo']:not(:first-child) {
     margin-inline-start: auto;
   }
   @media (hover: hover) {
-    :where([data-ui='editor']) [data-format]:enabled:hover:not([aria-pressed='true']) {
+    :where([data-fui='editor']) [data-format]:enabled:hover:not([aria-pressed='true']) {
       background: var(--fui-hover);
       color: var(--fui-text);
     }
   }
-  :where([data-ui='editor']) [data-format]:enabled:active:not([aria-pressed='true']) {
+  :where([data-fui='editor']) [data-format]:enabled:active:not([aria-pressed='true']) {
     background: var(--fui-pressed);
     color: var(--fui-text);
   }
-  :where([data-ui='editor']) [data-format][aria-pressed='true']:enabled:active {
+  :where([data-fui='editor']) [data-format][aria-pressed='true']:enabled:active {
     background: color-mix(in srgb, var(--fui-text) 16%, transparent);
   }
   /* The targets are large enough to touch, so two groups and the history fit one row on a phone. */
   @media (pointer: coarse) {
-    :where([data-ui='editor']) [data-part='toolbar'] {
+    :where([data-fui='editor']) [data-part='toolbar'] {
       --_beside: 0px;
       --_apart: var(--fui-space-1);
     }
-    :where([data-ui='editor']) [data-format] {
+    :where([data-fui='editor']) [data-format] {
       inline-size: var(--fui-touch-target);
       block-size: var(--fui-touch-target);
     }
   }
   /* Set like the page the text is for: 16 pixels, about 60 characters a line. */
-  :where([data-ui='editor']) [data-part='document'] {
+  :where([data-fui='editor']) [data-part='document'] {
     box-sizing: border-box;
     min-block-size: var(--fui-editor-height, 7rem);
     padding: var(--fui-space-3) var(--_side) var(--fui-space-5);
@@ -2093,60 +2096,60 @@
     tab-size: 4;
   }
   /* Until the editor runs, the spaces of the markup are only that. */
-  :where([data-ui='editor']) [data-part='document'].ProseMirror {
+  :where([data-fui='editor']) [data-part='document'].ProseMirror {
     white-space: pre-wrap;
   }
-  :where([data-ui='editor']) [data-part='document'] > :where(*) {
+  :where([data-fui='editor']) [data-part='document'] > :where(*) {
     margin-block: 0 var(--fui-space-3);
   }
-  :where([data-ui='editor']) [data-part='document'] :where(h1, h2, h3, h4, h5, h6) {
+  :where([data-fui='editor']) [data-part='document'] :where(h1, h2, h3, h4, h5, h6) {
     /* A heading belongs to the text under it. */
     margin-block: var(--fui-space-6) var(--fui-space-1-5);
     font: var(--fui-weight-medium) 1.25em / 1.3 var(--fui-font);
     letter-spacing: var(--fui-tracking-lg);
     text-wrap: balance;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(h1) {
+  :where([data-fui='editor']) [data-part='document'] :where(h1) {
     font-size: 1.5em;
     line-height: 1.25;
     letter-spacing: var(--fui-tracking-xl);
   }
-  :where([data-ui='editor']) [data-part='document'] :where(h3, h4, h5, h6) {
+  :where([data-fui='editor']) [data-part='document'] :where(h3, h4, h5, h6) {
     margin-block: var(--fui-space-5) var(--fui-space-1);
     font-size: 1em;
     line-height: 1.4;
     letter-spacing: var(--fui-tracking-md);
   }
-  :where([data-ui='editor']) [data-part='document'] > :first-child {
+  :where([data-fui='editor']) [data-part='document'] > :first-child {
     margin-block-start: 0;
   }
-  :where([data-ui='editor']) [data-part='document'] > :last-child {
+  :where([data-fui='editor']) [data-part='document'] > :last-child {
     margin-block-end: 0;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(ul, ol) {
+  :where([data-fui='editor']) [data-part='document'] :where(ul, ol) {
     padding-inline-start: 1.5em;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(li + li, li > :is(ul, ol)) {
+  :where([data-fui='editor']) [data-part='document'] :where(li + li, li > :is(ul, ol)) {
     margin-block-start: var(--fui-space-1);
   }
-  :where([data-ui='editor']) [data-part='document'] :where(li)::marker {
+  :where([data-fui='editor']) [data-part='document'] :where(li)::marker {
     color: var(--fui-muted);
     font-variant-numeric: tabular-nums;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(li > *, blockquote > *) {
+  :where([data-fui='editor']) [data-part='document'] :where(li > *, blockquote > *) {
     margin-block: 0;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(blockquote > * + *) {
+  :where([data-fui='editor']) [data-part='document'] :where(blockquote > * + *) {
     margin-block-start: var(--fui-space-2);
   }
-  :where([data-ui='editor']) [data-part='document'] :where(blockquote) {
+  :where([data-fui='editor']) [data-part='document'] :where(blockquote) {
     margin-block: var(--fui-space-4);
     margin-inline: 0;
     padding-inline-start: calc(var(--fui-space-4) - 2px);
     border-inline-start: 2px solid var(--fui-control-edge);
     color: var(--fui-muted);
   }
-  :where([data-ui='editor']) [data-part='document'] :where(code) {
+  :where([data-fui='editor']) [data-part='document'] :where(code) {
     padding: 0.15em 0.35em;
     border-radius: var(--fui-radius-xs);
     background: var(--fui-subtle);
@@ -2154,7 +2157,7 @@
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(pre) {
+  :where([data-fui='editor']) [data-part='document'] :where(pre) {
     margin-block: var(--fui-space-4);
     overflow-x: auto;
     padding: var(--fui-space-3) var(--fui-space-4);
@@ -2163,28 +2166,28 @@
     font: var(--fui-type-sm) / 1.6 var(--fui-font-mono);
     white-space: pre-wrap;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(pre code) {
+  :where([data-fui='editor']) [data-part='document'] :where(pre code) {
     padding: 0;
     background: none;
     font-size: inherit;
   }
-  :where([data-ui='editor']) [data-part='document'] :where(hr) {
+  :where([data-fui='editor']) [data-part='document'] :where(hr) {
     margin-block: var(--fui-space-6);
     border: 0;
     border-block-start: 1px solid var(--fui-control-border);
   }
-  :where([data-ui='editor']) [data-part='document'] :where(hr).ProseMirror-selectednode {
+  :where([data-fui='editor']) [data-part='document'] :where(hr).ProseMirror-selectednode {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 3px;
   }
-  :where([data-ui='editor']) [data-part='document'][data-empty][data-placeholder]::before {
+  :where([data-fui='editor']) [data-part='document'][data-empty][data-placeholder]::before {
     content: attr(data-placeholder);
     float: inline-start;
     block-size: 0;
     color: var(--fui-faint);
     pointer-events: none;
   }
-  :where([data-ui='editor']) :is([data-part='word-count'], [data-part='character-count']) {
+  :where([data-fui='editor']) :is([data-part='word-count'], [data-part='character-count']) {
     display: block;
     padding: 0 var(--_side) var(--fui-space-3);
     color: var(--fui-muted);
@@ -2195,7 +2198,7 @@
       font-weight: var(--fui-weight-medium);
     }
   }
-  :where([data-ui='editor']) [data-part='footer'] {
+  :where([data-fui='editor']) [data-part='footer'] {
     display: flex;
     justify-content: space-between;
     gap: var(--fui-space-3);
@@ -2207,13 +2210,13 @@
       margin-inline-start: auto;
     }
   }
-  :where([data-ui='editor']) [data-part='document'] :where(a) {
+  :where([data-fui='editor']) [data-part='document'] :where(a) {
     color: var(--fui-accent);
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
   /* The toolbar as a bubble over the selection, and the form for the address of a link. */
-  :where([data-ui='editor']) > :is([data-part='toolbar'][popover], [data-part='link-form']) {
+  :where([data-fui='editor']) > :is([data-part='toolbar'][popover], [data-part='link-form']) {
     position: fixed;
     inset: auto;
     margin: 0;
@@ -2225,7 +2228,7 @@
       border-color: var(--fui-border);
     }
   }
-  [data-ui='editor'] > [data-part='toolbar'][popover] {
+  [data-fui='editor'] > [data-part='toolbar'][popover] {
     padding: var(--fui-space-1);
     flex-wrap: nowrap;
     max-inline-size: calc(100vw - 1rem);
@@ -2237,7 +2240,7 @@
       margin-inline: 0;
     }
   }
-  :where([data-ui='editor']) > [data-part='link-form'] {
+  :where([data-fui='editor']) > [data-part='link-form'] {
     display: flex;
     gap: var(--fui-space-1);
     max-inline-size: calc(100vw - 1rem);
@@ -2300,23 +2303,23 @@
   ::highlight(forma-link) {
     background-color: color-mix(in srgb, var(--fui-focus) 24%, transparent);
   }
-  :where([data-ui='editor']:not([data-ready])) [data-part='toolbar'] {
+  :where([data-fui='editor']:not([data-ready])) [data-part='toolbar'] {
     visibility: hidden;
   }
   /* The room that the script leaves and takes. */
   @media (scripting: enabled) {
-    [data-ui='editor'][data-toolbar='bubble']:not([data-ready]) > [data-part='toolbar'] {
+    [data-fui='editor'][data-toolbar='bubble']:not([data-ready]) > [data-part='toolbar'] {
       display: none;
     }
-    [data-ui='editor'] :is([data-part='word-count'], [data-part='character-count']):empty::before {
+    [data-fui='editor'] :is([data-part='word-count'], [data-part='character-count']):empty::before {
       content: '\200b';
     }
   }
-  :where([data-ui='editor'][data-editor-unavailable])
+  :where([data-fui='editor'][data-editor-unavailable])
     :is([data-part='toolbar'], [data-part='document']) {
     display: none;
   }
-  :where([data-ui='editor'][data-editor-unavailable]) textarea[data-part='value'] {
+  :where([data-fui='editor'][data-editor-unavailable]) textarea[data-part='value'] {
     display: block;
     box-sizing: border-box;
     width: 100%;
@@ -2334,7 +2337,7 @@
     A lane has no box of its own, only the room around its cards. That room lies outside the board,
     so the cards line up with what stands above it. A lane shows itself while a card is over it.
   */
-  :where([data-ui='kanban']) {
+  :where([data-fui='kanban']) {
     --_text: var(--fui-type-base);
     --_note: var(--fui-type-sm);
     --_inset: var(--fui-kanban-card-padding, var(--fui-space-4));
@@ -2348,7 +2351,7 @@
     /* The width it asks for where the parent shrinks to fit. */
     contain-intrinsic-inline-size: 50rem;
   }
-  :where([data-ui='kanban'][data-size='sm']) {
+  :where([data-fui='kanban'][data-size='sm']) {
     --_text: var(--fui-type-sm);
     --_note: var(--fui-type-xs);
     --_text-line: var(--fui-leading-note);
@@ -2356,7 +2359,7 @@
     --_inset: var(--fui-kanban-card-padding, var(--fui-space-3));
     --_between: var(--fui-kanban-card-gap, var(--fui-space-1-5));
   }
-  :where([data-ui='kanban'][data-size='lg']) {
+  :where([data-fui='kanban'][data-size='lg']) {
     --_text: var(--fui-type-md);
     --_note: var(--fui-type-base);
     --_text-line: 1.5;
@@ -2364,7 +2367,7 @@
     --_inset: var(--fui-kanban-card-padding, var(--fui-space-5));
     --_between: var(--fui-kanban-card-gap, var(--fui-space-3));
   }
-  :where([data-ui='kanban']) [data-part='lanes'] {
+  :where([data-fui='kanban']) [data-part='lanes'] {
     display: grid;
     grid-auto-columns: minmax(var(--fui-kanban-lane-width, 12rem), 1fr);
     grid-auto-flow: column;
@@ -2377,10 +2380,10 @@
     /* What scrolls also cuts, so the shadow of the last card needs its room in here. */
     padding-block-end: var(--_fall);
   }
-  :where([data-ui='kanban']) :is([data-lane], [data-card]) {
+  :where([data-fui='kanban']) :is([data-lane], [data-card]) {
     box-sizing: border-box;
   }
-  :where([data-ui='kanban']) [data-lane] {
+  :where([data-fui='kanban']) [data-lane] {
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
@@ -2391,23 +2394,23 @@
     /* The script reads the first duration for everything that slides on the board. */
     transition: background-color var(--fui-motion-duration) var(--fui-ease);
   }
-  :where([data-ui='kanban']) [data-lane][data-drop-target] {
+  :where([data-fui='kanban']) [data-lane][data-drop-target] {
     background: var(--fui-hover);
   }
-  :where([data-ui='kanban']) header {
+  :where([data-fui='kanban']) header {
     display: flex;
     align-items: center;
     gap: var(--fui-space-2);
     min-block-size: var(--fui-control-sm);
     margin-block-end: var(--fui-space-2);
   }
-  :where([data-ui='kanban']) h3 {
+  :where([data-fui='kanban']) h3 {
     min-inline-size: 0;
     margin: 0;
     overflow-wrap: anywhere;
     font: var(--fui-weight-medium) var(--_text) / var(--_text-line) var(--fui-font);
   }
-  :where([data-ui='kanban']) [data-lane][data-tone] > header::before {
+  :where([data-fui='kanban']) [data-lane][data-tone] > header::before {
     content: '';
     flex: none;
     inline-size: 0.5rem;
@@ -2415,7 +2418,7 @@
     border-radius: 50%;
     background: var(--fui-tone-solid, var(--fui-control-strong));
   }
-  :where([data-ui='kanban']) [data-part='count'] {
+  :where([data-fui='kanban']) [data-part='count'] {
     /* On the line of the name beside it. */
     position: relative;
     inset-block-start: 0.03em;
@@ -2425,32 +2428,32 @@
     font-variant-numeric: tabular-nums;
   }
   /* More cards than the lane was meant to hold. */
-  :where([data-ui='kanban']) [data-lane][data-over] [data-part='count'] {
+  :where([data-fui='kanban']) [data-lane][data-over] [data-part='count'] {
     color: var(--fui-warning);
     font-weight: var(--fui-weight-medium);
   }
   /* The icon ends where the cards do, not the button around it. */
-  :where([data-ui='kanban']) header > [data-part='actions'] {
+  :where([data-fui='kanban']) header > [data-part='actions'] {
     display: flex;
     margin-inline: auto calc((1rem - var(--fui-control-sm)) / 2);
   }
-  :where([data-ui='kanban']) [data-part='subheading'] {
+  :where([data-fui='kanban']) [data-part='subheading'] {
     display: block;
     margin-block: calc(var(--fui-space-2) * -1) var(--fui-space-3);
     color: var(--fui-muted);
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
-  :where([data-ui='kanban']) [data-part='cards'] {
+  :where([data-fui='kanban']) [data-part='cards'] {
     flex: 1;
     display: grid;
     align-content: start;
     gap: var(--_between);
   }
-  :where([data-ui='kanban']) [data-part='cards']:has(+ [data-part='add']) {
+  :where([data-fui='kanban']) [data-part='cards']:has(+ [data-part='add']) {
     flex: none;
   }
-  :where([data-ui='kanban'])
+  :where([data-fui='kanban'])
     [data-part='cards'][data-empty]:not(
       :has(> :is([data-card]:not([data-lifted]), [data-part='slot']))
     )::before {
@@ -2459,7 +2462,7 @@
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
-  :where([data-ui='kanban']) [data-card] {
+  :where([data-fui='kanban']) [data-card] {
     position: relative;
     scroll-margin: var(--fui-space-3);
     display: grid;
@@ -2476,23 +2479,23 @@
       scale var(--fui-duration-fast) var(--fui-ease),
       box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
-  :where([data-ui='kanban']) [data-card]:not([draggable='true'], [data-lifted]) {
+  :where([data-fui='kanban']) [data-card]:not([draggable='true'], [data-lifted]) {
     cursor: default;
   }
-  :where([data-ui='kanban']) [data-card]:has(> :is(a, button)[data-part='title']) {
+  :where([data-fui='kanban']) [data-card]:has(> :is(a, button)[data-part='title']) {
     cursor: pointer;
   }
   @media (hover: hover) {
-    :where([data-ui='kanban'])
+    :where([data-fui='kanban'])
       [data-card]:is([draggable='true'], :has(> :is(a, button)[data-part='title'])):hover {
       box-shadow: var(--fui-shadow);
     }
   }
-  :where([data-ui='kanban']) [data-card][draggable='true']:active {
+  :where([data-fui='kanban']) [data-card][draggable='true']:active {
     cursor: grabbing;
   }
   /* In the air: the card itself, in the top layer, where no lane can cut it off. */
-  :where([data-ui='kanban']) [data-card][data-lifted] {
+  :where([data-fui='kanban']) [data-card][data-lifted] {
     position: fixed;
     z-index: var(--fui-z-overlay);
     inset: auto;
@@ -2505,26 +2508,26 @@
     user-select: none;
   }
   @media (prefers-reduced-motion: no-preference) {
-    :where([data-ui='kanban']) [data-card][data-lifted] {
+    :where([data-fui='kanban']) [data-card][data-lifted] {
       scale: 1.03;
     }
   }
   /* On its way down it still passes over its neighbors. */
-  :where([data-ui='kanban']) [data-card][data-settling] {
+  :where([data-fui='kanban']) [data-card][data-settling] {
     z-index: var(--fui-z-raised);
   }
   /* The place that waits for it: a well with the outline of the card and nothing else. */
-  :where([data-ui='kanban']) [data-part='slot'] {
+  :where([data-fui='kanban']) [data-part='slot'] {
     box-sizing: border-box;
     border-radius: var(--_corner);
     background: var(--fui-track-bg);
   }
-  :where([data-ui='kanban']) [data-card] [data-part='title'] {
+  :where([data-fui='kanban']) [data-card] [data-part='title'] {
     font: var(--fui-weight-medium) var(--_text) / var(--_text-line) var(--fui-font);
     letter-spacing: normal;
   }
   /* A title that opens the card. A press anywhere on the card does the same. */
-  :where([data-ui='kanban']) [data-card] > :is(a, button)[data-part='title'] {
+  :where([data-fui='kanban']) [data-card] > :is(a, button)[data-part='title'] {
     justify-self: start;
     max-inline-size: 100%;
     margin: 0;
@@ -2537,34 +2540,34 @@
     text-decoration: none;
     cursor: pointer;
   }
-  :where([data-ui='kanban']) [data-card] small {
+  :where([data-fui='kanban']) [data-card] small {
     font-size: var(--_note);
     line-height: var(--_note-line);
     color: var(--fui-muted);
   }
-  :where([data-ui='kanban']) [data-card] [data-ui='badge'] {
+  :where([data-fui='kanban']) [data-card] [data-fui='badge'] {
     justify-self: start;
   }
-  [data-ui='kanban'] [data-card] [data-ui='badge'][data-dot]:not([data-appearance]) {
+  [data-fui='kanban'] [data-card] [data-fui='badge'][data-dot]:not([data-appearance]) {
     font-size: var(--fui-badge-font-size, var(--_note));
   }
-  :where([data-ui='kanban']) [data-part='card-footer'] {
+  :where([data-fui='kanban']) [data-part='card-footer'] {
     margin-block-start: var(--fui-space-1);
   }
-  :where([data-ui='kanban']) [data-part='brief'] {
+  :where([data-fui='kanban']) [data-part='brief'] {
     padding-block-start: var(--fui-space-1);
     color: var(--fui-muted);
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
-  :where([data-ui='kanban']) [data-lane] > footer {
+  :where([data-fui='kanban']) [data-lane] > footer {
     margin-block-start: auto;
     padding-block-start: var(--fui-space-3);
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
   /* Its sign stands under the edge of the cards, and its fill reaches as far as they do. */
-  :where([data-ui='kanban']) [data-lane] > [data-part='add'] {
+  :where([data-fui='kanban']) [data-lane] > [data-part='add'] {
     display: flex;
     align-items: center;
     gap: var(--fui-space-2);
@@ -2593,12 +2596,12 @@
       min-block-size: var(--fui-touch-target);
     }
   }
-  :where([data-ui='kanban']) [data-part='moves'] {
+  :where([data-fui='kanban']) [data-part='moves'] {
     display: flex;
     justify-content: end;
     gap: 1px;
   }
-  :where([data-ui='kanban']) [data-move] {
+  :where([data-fui='kanban']) [data-move] {
     display: grid;
     place-items: center;
     inline-size: 1.75rem;
@@ -2611,17 +2614,17 @@
     font: var(--fui-weight-medium) var(--fui-type-base) / 1 var(--fui-font);
     cursor: pointer;
   }
-  :where([data-ui='kanban']) [data-move][aria-disabled='true'] {
+  :where([data-fui='kanban']) [data-move][aria-disabled='true'] {
     opacity: var(--fui-disabled-opacity);
     cursor: not-allowed;
   }
-  :where([data-ui='kanban']) [data-move] [data-part='direction-icon'] {
+  :where([data-fui='kanban']) [data-move] [data-part='direction-icon'] {
     --fui-direction-icon-size: 0.875rem;
   }
   /* With a mouse the move buttons float over the corner of the card in use, away from its title.
      Touch and keyboard users never lose them. */
   @media (hover: hover) and (pointer: fine) {
-    :where([data-ui='kanban']) [data-part='moves'] {
+    :where([data-fui='kanban']) [data-part='moves'] {
       position: absolute;
       inset-block-end: var(--fui-space-1-5);
       inset-inline-end: var(--fui-space-1-5);
@@ -2631,43 +2634,43 @@
       opacity: 0;
       transition: opacity var(--fui-duration-fast) var(--fui-ease);
     }
-    :where([data-ui='kanban']) [data-card]:is(:hover, :focus-within) [data-part='moves'] {
+    :where([data-fui='kanban']) [data-card]:is(:hover, :focus-within) [data-part='moves'] {
       opacity: 1;
     }
-    :where([data-ui='kanban'])
+    :where([data-fui='kanban'])
       [data-card]:is([data-lifted], [data-settling]):not(:focus-within)
       [data-part='moves'] {
       opacity: 0;
     }
-    :where([data-ui='kanban']) [data-move] {
+    :where([data-fui='kanban']) [data-move] {
       inline-size: 1.5rem;
       block-size: 1.5rem;
     }
-    :where([data-ui='kanban']) [data-move]:hover:not([aria-disabled='true']) {
+    :where([data-fui='kanban']) [data-move]:hover:not([aria-disabled='true']) {
       background: var(--fui-hover);
       color: var(--fui-text);
     }
   }
-  :where([data-ui='kanban']) [data-move]:active:not([aria-disabled='true']) {
+  :where([data-fui='kanban']) [data-move]:active:not([aria-disabled='true']) {
     background: var(--fui-pressed);
     color: var(--fui-text);
   }
   @media (pointer: coarse) {
     /* The targets reach into the padding of the card, so their icons sit where the text ends. */
-    :where([data-ui='kanban']) [data-part='moves'] {
+    :where([data-fui='kanban']) [data-part='moves'] {
       margin-block: calc(var(--fui-space-2) * -1) calc(var(--_inset) * -1);
       margin-inline-end: calc(var(--_inset) * -1);
     }
-    :where([data-ui='kanban']) [data-move] {
+    :where([data-fui='kanban']) [data-move] {
       inline-size: var(--fui-touch-target);
       block-size: var(--fui-touch-target);
     }
     /* A menu in the head of one lane is larger here, and the other lanes start as low as that one. */
-    :where([data-ui='kanban']:has(header > [data-part='actions'])) header {
+    :where([data-fui='kanban']:has(header > [data-part='actions'])) header {
       min-block-size: 2.25rem;
     }
   }
-  :where([data-ui='kanban']) [data-part='announcement'] {
+  :where([data-fui='kanban']) [data-part='announcement'] {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
@@ -2675,26 +2678,26 @@
     clip-path: inset(50%);
   }
   /* Where all lanes fit, that room lies over what follows. Where they scroll, the bar is there. */
-  :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(3))) {
+  :where([data-fui='kanban']) [data-part='lanes']:not(:has(> :nth-child(3))) {
     margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
   }
   @container (min-width: 36.5rem) {
-    :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(4))) {
+    :where([data-fui='kanban']) [data-part='lanes']:not(:has(> :nth-child(4))) {
       margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
     }
   }
   @container (min-width: 49rem) {
-    :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(5))) {
+    :where([data-fui='kanban']) [data-part='lanes']:not(:has(> :nth-child(5))) {
       margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
     }
   }
   @container (min-width: 61.5rem) {
-    :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(6))) {
+    :where([data-fui='kanban']) [data-part='lanes']:not(:has(> :nth-child(6))) {
       margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
     }
   }
   @container (max-width: 25rem) {
-    :where([data-ui='kanban']) [data-part='lanes'] {
+    :where([data-fui='kanban']) [data-part='lanes'] {
       overflow: visible;
       mask: none;
       margin-block-end: calc(var(--_room) * -1);
@@ -2703,50 +2706,50 @@
       grid-template-columns: minmax(0, 1fr);
       gap: var(--fui-kanban-gap, var(--fui-space-4));
     }
-    :where([data-ui='kanban']) [data-lane] {
+    :where([data-fui='kanban']) [data-lane] {
       min-block-size: 4rem;
     }
   }
 
   :where(
-      [data-ui='carousel'],
-      [data-ui='chart'],
-      [data-ui='editor'],
-      [data-ui='kanban'],
-      [data-ui='popover'],
-      [data-ui='tooltip']
+      [data-fui='carousel'],
+      [data-fui='chart'],
+      [data-fui='editor'],
+      [data-fui='kanban'],
+      [data-fui='popover'],
+      [data-fui='tooltip']
     )
-    :where(button, a, input:not([data-ui]), summary, [tabindex]):focus-visible {
+    :where(button, a, input:not([data-fui]), summary, [tabindex]):focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
   /* These sit inside a clipped frame, so their ring turns inward. */
-  :where([data-ui='editor']) [data-format]:focus-visible,
-  :where([data-ui='kanban']) :is([data-move], [data-part='add']):focus-visible {
+  :where([data-fui='editor']) [data-format]:focus-visible,
+  :where([data-fui='kanban']) :is([data-move], [data-part='add']):focus-visible {
     outline-offset: calc(var(--fui-ring-width) * -1);
   }
   @media (forced-colors: active) {
     /* Theme colors can match the user's background, so the tick takes a system color. */
-    :where(:is([data-ui='dropdown'], [data-ui='context']) [role='menu'])
+    :where(:is([data-fui='dropdown'], [data-fui='context']) [role='menu'])
       [role^='menuitem'][aria-checked='true']::before {
       background: ButtonText;
     }
-    :where([data-ui='editor']) [data-format][aria-pressed='true'],
-    :where([data-ui='kanban']) [data-lane][data-drop-target] {
+    :where([data-fui='editor']) [data-format][aria-pressed='true'],
+    :where([data-fui='kanban']) [data-lane][data-drop-target] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
     }
     /* Beside the text there is room for a frame, which these colors ask for. */
-    [data-ui='editor'][data-appearance='frameless']:has(
+    [data-fui='editor'][data-appearance='frameless']:has(
         :is([data-part='document'], textarea[data-part='value']):focus-visible
       ) {
       outline: 2px solid Highlight;
       outline-offset: var(--fui-space-1);
     }
-    :where([data-ui='kanban']) [data-part='slot'] {
+    :where([data-fui='kanban']) [data-part='slot'] {
       border: 2px dashed Highlight;
     }
-    :where([data-ui='command']) [data-part='search']::before {
+    :where([data-fui='command']) [data-part='search']::before {
       forced-color-adjust: none;
       background: CanvasText;
     }

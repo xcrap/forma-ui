@@ -14,7 +14,7 @@ export function enhancePillbox(root) {
   const doc = root.ownerDocument;
   const search = doc.createElement('input');
   search.type = 'search';
-  search.dataset.ui = 'input';
+  search.dataset.fui = 'input';
   search.dataset.part = 'option-search';
   search.placeholder = word(root, 'searchLabel');
   search.setAttribute('aria-label', search.placeholder);

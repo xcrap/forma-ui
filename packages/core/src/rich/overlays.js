@@ -245,7 +245,7 @@ export function enhanceContext(root) {
   const { signal } = life;
   // An area can stand in another one, as a file does in its folder. The inner one answers.
   const isMine = ({ target }) =>
-    target.closest('[data-ui="context"]') === root && !panel.contains(target);
+    target.closest('[data-fui="context"]') === root && !panel.contains(target);
   const submenus = createSubmenus(panel, signal);
   const items = submenus.rows;
   const moveFocus = createMenuKeys(items);
@@ -266,7 +266,7 @@ export function enhanceContext(root) {
   panel.tabIndex = -1;
   followPointer(panel, items, signal, submenus.heading);
   root.addEventListener(
-    'ui:open-change',
+    'fui:open-change',
     (event) => {
       if (event.target === root && !event.detail.open) submenus.close();
     },
@@ -364,7 +364,7 @@ export function enhanceContext(root) {
       checkRow(item, menuOf(item));
       if (!item.hasAttribute('data-keep-open')) popup.close(true);
       root.dispatchEvent(
-        new CustomEvent('ui:context-select', {
+        new CustomEvent('fui:context-select', {
           bubbles: true,
           detail: { value: item.dataset.value },
         }),

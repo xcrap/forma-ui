@@ -125,7 +125,7 @@ export function enhanceKanban(root) {
       before: before?.dataset.card ?? null,
     };
     pending = { ...detail, title: lane.querySelector('h3')?.textContent, list };
-    const event = new CustomEvent('ui:kanban-move', { bubbles: true, cancelable: true, detail });
+    const event = new CustomEvent('fui:kanban-move', { bubbles: true, cancelable: true, detail });
     if (root.dispatchEvent(event)) {
       const active = focusedIn(root);
       const focus = card.contains(active) ? active : undefined;

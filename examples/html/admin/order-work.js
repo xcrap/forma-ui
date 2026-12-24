@@ -7,7 +7,7 @@ const piecesOf = (list) =>
   list.reduce((all, { items }) => all + items.reduce((sum, item) => sum + item.count, 0), 0);
 
 const dialog = document.createElement('dialog');
-dialog.dataset.ui = 'dialog';
+dialog.dataset.fui = 'dialog';
 dialog.dataset.size = 'sm';
 dialog.setAttribute('aria-labelledby', 'cancel-title');
 fill(
@@ -15,19 +15,19 @@ fill(
   html`<form method="dialog">
     <h2 id="cancel-title"></h2>
     <div data-part="body">
-      <div data-ui="stack">
+      <div data-fui="stack">
         <p id="cancel-text"></p>
         <label
-          ><input type="checkbox" data-ui="checkbox" name="restock" checked />
+          ><input type="checkbox" data-fui="checkbox" name="restock" checked />
           <span id="cancel-stock"></span
         ></label>
       </div>
     </div>
     <div data-part="footer">
-      <button type="button" data-ui="button" data-variant="secondary" data-dialog-close>
+      <button type="button" data-fui="button" data-variant="secondary" data-dialog-close>
         Keep
       </button>
-      <button type="submit" data-ui="button" data-variant="danger" id="cancel-do"></button>
+      <button type="submit" data-fui="button" data-variant="danger" id="cancel-do"></button>
     </div>
   </form>`,
 );
@@ -95,15 +95,15 @@ export function printSlips(chosen) {
       return html`<article>
         <header class="page-head">
           <div>
-            <p data-ui="text">${settings.shop}</p>
-            <h1 data-ui="heading" data-size="lg">Order ${order.id}</h1>
-            <p data-ui="text" data-size="sm">${date(order.created)}</p>
+            <p data-fui="text">${settings.shop}</p>
+            <h1 data-fui="heading" data-size="lg">Order ${order.id}</h1>
+            <p data-fui="text" data-size="sm">${date(order.created)}</p>
           </div>
-          <address data-ui="text">
+          <address data-fui="text">
             <strong>${name}</strong><br />${street}<br />${postcode} ${city}<br />${names.get(country) ?? country}
           </address>
         </header>
-        <table data-ui="table">
+        <table data-fui="table">
           <thead>
             <tr>
               <th scope="col">Product</th>

@@ -204,7 +204,7 @@ export type EntryId = Entry['id'];
 export const isPattern = (entry: Entry) => 'pattern' in entry;
 /** The attribute that makes the component in HTML. */
 export const attributeOf = (entry: Entry) =>
-  `data-ui="${'attribute' in entry ? entry.attribute : entry.id}"`;
+  `data-fui="${'attribute' in entry ? entry.attribute : entry.id}"`;
 export const guides = [
   {
     id: 'overview',

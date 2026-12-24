@@ -1,5 +1,5 @@
-<form data-ui="stack" id="desk-sign-in">
-  <div data-ui="field">
+<form data-fui="stack" id="desk-sign-in">
+  <div data-fui="field">
     <label for="sign-in-email">Email</label>
     <input
       id="sign-in-email"
@@ -8,12 +8,12 @@
       autocomplete="username"
       value="leonor@example.com"
       required
-      data-ui="input"
+      data-fui="input"
     />
   </div>
-  <div data-ui="field">
+  <div data-fui="field">
     <label for="sign-in-password">Password</label>
-    <div data-ui="password-input">
+    <div data-fui="password-input">
       <div data-part="control">
         <input
           id="sign-in-password"
@@ -34,14 +34,14 @@
           aria-pressed="false"
           aria-controls="sign-in-password"
         >
-          <span data-ui="icon" data-icon="eye" aria-hidden="true"></span>
-          <span data-ui="icon" data-icon="eye-off" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="eye" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="eye-off" aria-hidden="true"></span>
         </button>
       </div>
     </div>
   </div>
-  <button type="submit" data-ui="button">Sign in to the desk</button>
-  <p data-ui="text" data-size="sm" data-tone="muted" role="status">Nothing leaves this page.</p>
+  <button type="submit" data-fui="button">Sign in to the desk</button>
+  <p data-fui="text" data-size="sm" data-tone="muted" role="status">Nothing leaves this page.</p>
 </form>
 <script type="module">
   const form = document.getElementById('desk-sign-in');

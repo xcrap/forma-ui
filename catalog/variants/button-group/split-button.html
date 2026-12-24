@@ -1,36 +1,36 @@
-<div data-ui="stack" id="publish-story">
-  <div role="group" aria-label="Publish story" data-ui="button-group">
-    <button type="button" data-ui="button" data-result="Published to every edition.">
+<div data-fui="stack" id="publish-story">
+  <div role="group" aria-label="Publish story" data-fui="button-group">
+    <button type="button" data-fui="button" data-result="Published to every edition.">
       Publish
     </button>
-    <div data-ui="dropdown">
+    <div data-fui="dropdown">
       <button
         type="button"
         popovertarget="publish-menu"
-        data-ui="button"
+        data-fui="button"
         data-icon-only
         aria-label="More ways to publish"
       >
-        <span data-ui="icon" data-icon="chevron-down" aria-hidden="true"></span>
+        <span data-fui="icon" data-icon="chevron-down" aria-hidden="true"></span>
       </button>
       <div id="publish-menu" popover="auto" data-part="panel">
         <button type="button" data-result="Scheduled for tomorrow at 08:00.">
-          <span data-ui="icon" data-icon="clock" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="clock" aria-hidden="true"></span>
           Schedule for tomorrow
         </button>
         <button type="button" data-result="Published to subscribers.">
-          <span data-ui="icon" data-icon="lock" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="lock" aria-hidden="true"></span>
           Publish to subscribers
         </button>
         <hr />
         <button type="button" data-result="Saved as a draft.">
-          <span data-ui="icon" data-icon="file-text" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="file-text" aria-hidden="true"></span>
           Save as a draft
         </button>
       </div>
     </div>
   </div>
-  <p data-ui="text" data-size="sm" data-tone="muted" role="status">Not published yet.</p>
+  <p data-fui="text" data-size="sm" data-tone="muted" role="status">Not published yet.</p>
 </div>
 <script type="module">
   const example = document.getElementById('publish-story');

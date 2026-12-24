@@ -111,7 +111,7 @@ export default function SearchPreview({
         {entry && <code>{attributeOf(entry)}</code>}
       </div>
       <div className="search-actions">
-        <a data-ui="button" data-size="sm" href={'#/' + item.id} onClick={onLeave}>
+        <a data-fui="button" data-size="sm" href={'#/' + item.id} onClick={onLeave}>
           Open
         </a>
         {entry && <CopySource id={id} slug={section ?? ''} />}

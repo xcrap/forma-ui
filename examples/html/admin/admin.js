@@ -29,18 +29,20 @@ export const fill = (element, markup) => {
 export const find = (selector, root = document) => root.querySelector(selector);
 
 export const icon = (name) =>
-  html`<span data-ui="icon" data-icon="${name}" aria-hidden="true"></span>`;
+  html`<span data-fui="icon" data-icon="${name}" aria-hidden="true"></span>`;
 /** The glaze of a piece. The words beside it say which. */
 export const swatch = (glaze) =>
-  html`<span data-ui="avatar" data-shape="rounded"><img src="${tile(glaze)}" alt="" /></span>`;
+  html`<span data-fui="avatar" data-shape="rounded"><img src="${tile(glaze)}" alt="" /></span>`;
 /** The first photo of a product, or its glaze while it has none. */
 export const picture = ({ photos, variants }) =>
   photos[0]?.src
-    ? html`<span data-ui="avatar" data-shape="rounded"><img src="${photos[0].src}" alt="" /></span>`
+    ? html`<span data-fui="avatar" data-shape="rounded"
+        ><img src="${photos[0].src}" alt=""
+      /></span>`
     : swatch((photos[0] ?? variants[0]).glaze);
 export const badge = (words, tone, more) =>
   html`<span
-    data-ui="badge"
+    data-fui="badge"
     data-appearance="frameless"
     data-dot
     ${tone && html`data-tone="${tone}"`}
@@ -110,10 +112,10 @@ export const shippingOf = ({ sent, payment }) =>
   sent || payment === 'paid' ? shippings[sent] : ['Not shipped'];
 /** A state that can be changed: a badge that opens its choices. */
 export function choice({ id, label, words, tone, name, options }) {
-  return html`<div data-ui="dropdown" data-choice="${name}">
+  return html`<div data-fui="dropdown" data-choice="${name}">
     <button
       type="button"
-      data-ui="badge"
+      data-fui="badge"
       data-appearance="frameless"
       data-dot
       data-indicator
@@ -165,11 +167,11 @@ export function missing(kind, id) {
   title(`No ${kind} here`);
   fill(
     find('.page'),
-    html`<div data-ui="empty-state">
+    html`<div data-fui="empty-state">
       <h1 data-part="title">There is no ${kind} ${id}</h1>
       <p data-part="description">It may have been deleted, or the number is not right.</p>
       <div data-part="actions">
-        <a data-ui="button" data-variant="secondary" href="../${kind}s/">Show all ${kind}s</a>
+        <a data-fui="button" data-variant="secondary" href="../${kind}s/">Show all ${kind}s</a>
       </div>
     </div>`,
   );
@@ -260,7 +262,7 @@ export function list({
       if (/^(checkbox|radio)$/.test(control.type)) control.checked = values.includes(control.value);
       else control.value = values[0] ?? '';
     }
-    form.dispatchEvent(new Event('ui:refresh'));
+    form.dispatchEvent(new Event('fui:refresh'));
   }
   function show(keep) {
     const params = read();
@@ -314,12 +316,12 @@ export function list({
   */
   fill(
     foot,
-    html`<nav data-ui="pagination" aria-label="Pages">
+    html`<nav data-fui="pagination" aria-label="Pages">
       <p data-part="summary" role="status"></p>
       <div data-part="page-size">
-        <div data-ui="select-menu" data-layout="inline" data-search="never">
+        <div data-fui="select-menu" data-layout="inline" data-search="never">
           <label for="page-size">Rows</label>
-          <select data-ui="select" id="page-size">
+          <select data-fui="select" id="page-size">
             ${sizes.map((step) => html`<option>${step}</option>`)}
           </select>
         </div>
@@ -337,7 +339,7 @@ export function list({
     if (summary.textContent !== words) summary.textContent = words;
     if (perPage.value !== String(size)) {
       perPage.value = size;
-      perPage.parentElement.dispatchEvent(new Event('ui:refresh'));
+      perPage.parentElement.dispatchEvent(new Event('fui:refresh'));
     }
     // First, last, and the ones around this page.
     const near = [1, page - 1, page, page + 1, last].filter((at) => at >= 1 && at <= last);
@@ -367,7 +369,7 @@ export function list({
     if (held) find('[aria-current]', steps).focus({ preventScroll: true });
   }
 
-  form.addEventListener('ui:filter-change', (event) => {
+  form.addEventListener('fui:filter-change', (event) => {
     event.preventDefault();
     const { params } = event.detail;
     const now = read();
@@ -379,18 +381,18 @@ export function list({
     else history.pushState(null, '', to);
     show(true);
   });
-  table.addEventListener('ui:table-sort', (event) => {
+  table.addEventListener('fui:table-sort', (event) => {
     event.preventDefault();
     const { key: name, direction } = event.detail;
     go(address({ sort: (direction === 'descending' ? '-' : '') + name, page: undefined }));
   });
   document.addEventListener('click', (event) => {
-    const link = event.target.closest('a[data-stay], [data-ui="pagination"] a[href]');
+    const link = event.target.closest('a[data-stay], [data-fui="pagination"] a[href]');
     if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
     event.preventDefault();
     const turned = foot.contains(link);
     go(link.href);
-    if (turned) table.closest('[data-ui="table-frame"]').scrollIntoView({ block: 'start' });
+    if (turned) table.closest('[data-fui="table-frame"]').scrollIntoView({ block: 'start' });
   });
   perPage.addEventListener('change', () => go(address({ size: perPage.value, page: undefined })));
   window.addEventListener('popstate', () => show());
@@ -398,13 +400,13 @@ export function list({
     What can be done with the checked rows comes after all of them, so one key goes there and back.
     The words are said once, together with the number of rows.
   */
-  const bar = find('[data-part="selection"]', table.closest('[data-ui="table-frame"]'));
+  const bar = find('[data-part="selection"]', table.closest('[data-fui="table-frame"]'));
   if (bar) {
     const hint = document.createElement('span');
     hint.className = 'unseen';
     find('[data-part="message"]', bar).append(hint);
     let back;
-    table.addEventListener('ui:table-select', ({ detail: { values } }) => {
+    table.addEventListener('fui:table-select', ({ detail: { values } }) => {
       hint.textContent = checked ? '' : '. Shift and F6 go to the actions and back.';
       checked = values.length > 0;
     });

@@ -59,10 +59,10 @@ function drawList() {
         html`<li>
           <a href="?goal=${id}" data-goal="${id}" ${id === shown && html`aria-current="true"`}>
             <span>${name}</span>
-            <strong data-ui="heading">${whole(holds)}</strong>
+            <strong data-fui="heading">${whole(holds)}</strong>
             <small>${holds >= target ? 'Full' : `of ${whole(target)}`}</small>
           </a>
-          <div data-ui="meter" data-size="sm">
+          <div data-fui="meter" data-size="sm">
             <meter
               max="${target / 100}"
               value="${Math.min(holds, target) / 100}"
@@ -157,7 +157,7 @@ function drawHistory(goal) {
       ? html`<ul role="list">
             ${list.slice(0, everything ? undefined : few).map(
               ({ at, note, amount: cents, after }) =>
-                html`<li data-ui="item" data-appearance="ghost">
+                html`<li data-fui="item" data-appearance="ghost">
                   <span data-part="content"
                     ><strong>${note}</strong><small>${fullDate(at)}</small></span
                   >
@@ -170,11 +170,16 @@ function drawHistory(goal) {
           ${
             list.length > few &&
             !everything &&
-            html`<button type="button" data-ui="button" data-appearance="frameless" data-everything>
+            html`<button
+              type="button"
+              data-fui="button"
+              data-appearance="frameless"
+              data-everything
+            >
               Show all ${list.length}
             </button>`
           }`
-      : html`<p data-ui="text" data-tone="muted">
+      : html`<p data-fui="text" data-tone="muted">
           Nothing yet. The first transfer is on ${fullDate(transfer(0))}.
         </p>`,
   );
@@ -201,7 +206,7 @@ function drawGoal() {
   find('[data-move="out"]').disabled = !holds;
   drawHistory(goal);
 }
-find('#monthly').addEventListener('ui:format', ({ detail }) => {
+find('#monthly').addEventListener('fui:format', ({ detail }) => {
   detail.text = whole(detail.value * 100);
 });
 const planned = () => ({ ...goalOf(shown), monthly: find('#each-month').valueAsNumber * 100 });

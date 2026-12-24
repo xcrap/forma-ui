@@ -74,7 +74,7 @@ export function Navbar({
         current,
       })}
       id={id}
-      data-ui="navbar"
+      data-fui="navbar"
       aria-label={label}
       ref={root}
     >
@@ -186,12 +186,12 @@ export function Pagination({
   const root = useBehavior<HTMLElement>(paginationBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   useEffect(() => {
-    root.current?.dispatchEvent(new CustomEvent('ui:refresh', { detail: { page: current } }));
+    root.current?.dispatchEvent(new CustomEvent('fui:refresh', { detail: { page: current } }));
   }, [current, targetId, root]);
   useEffect(() => {
     const element = root.current;
     // With a target the script has turned the page already. Without one the app does.
-    const name = targetId ? 'ui:page-change' : 'ui:before-page-change';
+    const name = targetId ? 'fui:page-change' : 'fui:before-page-change';
     const turn = (event: Event) => {
       if (!onPageChange) return;
       event.preventDefault();
@@ -231,7 +231,7 @@ export function Pagination({
     <nav
       {...props}
       {...styleOptions({ layout, size, tone, appearance })}
-      data-ui="pagination"
+      data-fui="pagination"
       data-page-target={targetId}
       aria-label={label ?? word('label')}
       ref={root}
@@ -274,7 +274,7 @@ export function Pagination({
         <label {...parts?.['page-size']} data-part="page-size">
           {word('pageSizeLabel')}
           <select
-            data-ui="select"
+            data-fui="select"
             data-size={size}
             value={pageSize}
             onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
@@ -365,7 +365,10 @@ export function Slider({
   const speak = ({ detail }: CustomEvent<{ value: number; text: string }>) => {
     if (format) detail.text = format(detail.value);
   };
-  const root = useBehavior<HTMLDivElement>(sliderBehaviors, { event: 'ui:format', onEvent: speak });
+  const root = useBehavior<HTMLDivElement>(sliderBehaviors, {
+    event: 'fui:format',
+    onEvent: speak,
+  });
   const word = useWords('slider');
   const [looks, input] = takeLooks(props);
   const shown = value ?? defaultValue;
@@ -374,7 +377,7 @@ export function Slider({
   const inputId = id ?? generated;
   const marksId = marks && inputId + '-marks';
   useEffect(() => {
-    root.current?.dispatchEvent(new Event('ui:refresh'));
+    root.current?.dispatchEvent(new Event('fui:refresh'));
   }, [root, value, unit, format, props.min, props.max, props.step]);
   const say = (one: number | string) => (format ? format(Number(one)) : `${one}${unit ?? ''}`);
   const report: SliderInput['onChange'] = (event) => {
@@ -383,7 +386,7 @@ export function Slider({
     const [low, high] = Array.from(inputs, (one) => one.valueAsNumber);
     onValueChange?.(high === undefined ? low! : [low!, high]);
     // The page can keep the old value without a new render, and then the track has to follow it.
-    queueMicrotask(() => root.current?.dispatchEvent(new Event('ui:refresh')));
+    queueMicrotask(() => root.current?.dispatchEvent(new Event('fui:refresh')));
   };
   const thumb = (index: 0 | 1) => (
     <input
@@ -408,7 +411,7 @@ export function Slider({
       className={className}
       style={style}
       {...looks}
-      data-ui="slider"
+      data-fui="slider"
       data-orientation={orientation}
       data-unit={unit}
       ref={root}
@@ -479,8 +482,8 @@ export function Toggle({
     const button = root.current;
     const changed = (event: Event) =>
       onPressedChange?.((event as CustomEvent<{ pressed: boolean }>).detail.pressed);
-    button?.addEventListener('ui:toggle', changed);
-    return () => button?.removeEventListener('ui:toggle', changed);
+    button?.addEventListener('fui:toggle', changed);
+    return () => button?.removeEventListener('fui:toggle', changed);
   }, [onPressedChange, root]);
   return (
     <button
@@ -488,7 +491,7 @@ export function Toggle({
       ref={root}
       type="button"
       {...styleOptions({ size, tone, appearance })}
-      data-ui="toggle"
+      data-fui="toggle"
       data-controlled={pressed !== undefined ? '' : undefined}
       aria-pressed={pressed ?? defaultPressed}
     >
@@ -549,7 +552,7 @@ export function RadioGroup<Value extends string = string>({
     <label key={option.value}>
       <input
         type="radio"
-        data-ui="radio"
+        data-fui="radio"
         name={radioName}
         form={props.form}
         value={option.value}
@@ -573,7 +576,7 @@ export function RadioGroup<Value extends string = string>({
     <fieldset
       {...props}
       {...styleOptions({ variant: layout, size, tone })}
-      data-ui="radio-group"
+      data-fui="radio-group"
       ref={root}
     >
       {legend != null && <legend data-part={hideLegend ? 'sr-label' : undefined}>{legend}</legend>}
@@ -610,18 +613,18 @@ export function MoreSteps({
   const root = useBehavior<HTMLDivElement>(dropdownBehaviors);
   const id = useId();
   return (
-    <div data-ui="dropdown" ref={root}>
+    <div data-fui="dropdown" ref={root}>
       <button
         {...parts?.more}
         type="button"
-        data-ui="button"
+        data-fui="button"
         data-size="sm"
         data-variant="ghost"
         data-icon-only=""
         aria-label={word('moreLabel', { count: steps.length })}
         popoverTarget={id}
       >
-        <span data-ui="icon" data-icon="ellipsis" aria-hidden="true" />
+        <span data-fui="icon" data-icon="ellipsis" aria-hidden="true" />
       </button>
       <div {...parts?.panel} id={id} popover="auto" data-part="panel">
         {steps.map((step, index) => {

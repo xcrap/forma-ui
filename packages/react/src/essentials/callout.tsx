@@ -46,7 +46,7 @@ export function Callout({
 }: CalloutProps) {
   const say = useWords('callout');
   const root = useBehavior<HTMLElement>(calloutBehaviors, {
-    event: 'ui:dismiss',
+    event: 'fui:dismiss',
     onEvent(event) {
       onDismiss?.(event);
       if (hidden !== undefined) event.preventDefault();
@@ -60,7 +60,7 @@ export function Callout({
       {...styleOptions({ appearance, size })}
       ref={root}
       hidden={hidden}
-      data-ui="callout"
+      data-fui="callout"
       data-tone={tone}
     >
       {icon && (

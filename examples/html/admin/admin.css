@@ -20,7 +20,7 @@
   }
 }
 /* The menu and the page share one ground, so the sheets are all that stands out. */
-[data-ui='sidebar'] {
+[data-fui='sidebar'] {
   --fui-sidebar-bg: var(--fui-bg);
   --fui-sidebar-content-bg: var(--fui-bg);
   --fui-sidebar-body-padding: var(--fui-space-6) clamp(var(--fui-space-4), 3cqi, var(--fui-space-8))
@@ -83,7 +83,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: var(--fui-space-6);
   align-items: start;
-  > :not([data-ui]) {
+  > :not([data-fui]) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--fui-space-6);
@@ -107,7 +107,7 @@
   }
 }
 /* A quiet field in a table: its words begin where the column begins, and its frame outside of it. */
-#variants [data-ui='select-menu'] {
+#variants [data-fui='select-menu'] {
   margin: calc(var(--fui-space-1) * -1.5) calc((var(--fui-space-3) + var(--fui-line-width)) * -1);
 }
 

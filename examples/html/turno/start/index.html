@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-ui="page" data-look="mist">
+<html lang="en" data-fui="page" data-look="mist">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -42,13 +42,13 @@
     <a class="skip" href="#main">Skip to the content</a>
     <header class="top">
       <nav
-        data-ui="navbar"
+        data-fui="navbar"
         data-appearance="frameless"
         data-breakpoint="md"
         data-current="text"
         aria-label="Turno"
       >
-        <a data-ui="brand" href="../">Turno</a>
+        <a data-fui="brand" href="../">Turno</a>
         <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
           Menu
         </button>
@@ -61,14 +61,14 @@
         <div data-part="actions">
           <button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="ghost"
             data-icon-only
             data-mode
             aria-label="Dark mode"
             aria-pressed="false"
           >
-            <span data-ui="icon" data-icon="moon" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="moon" aria-hidden="true"></span>
           </button>
         </div>
       </nav>
@@ -82,10 +82,10 @@
       </div>
       <div class="sheet">
         <form id="start">
-          <div data-ui="field">
+          <div data-fui="field">
             <label for="cafe">Name of the café</label
             ><input
-              data-ui="input"
+              data-fui="input"
               id="cafe"
               name="cafe"
               autocomplete="organization"
@@ -93,10 +93,10 @@
               data-error-required="What is it called? People see the name in their message."
             />
           </div>
-          <div data-ui="field">
+          <div data-fui="field">
             <label for="email">Your email</label
             ><input
-              data-ui="input"
+              data-fui="input"
               id="email"
               name="email"
               type="email"
@@ -107,9 +107,9 @@
             />
             <p data-part="description">We send you a link instead of asking for a password.</p>
           </div>
-          <div data-ui="field">
+          <div data-fui="field">
             <label for="team">People with a shift</label>
-            <div data-ui="number-input">
+            <div data-fui="number-input">
               <input
                 id="team"
                 name="team"
@@ -120,16 +120,16 @@
                 required
                 data-error-required="Roughly is fine."
               /><button type="button" data-part="decrement" tabindex="-1" aria-label="Fewer">
-                <span data-ui="icon" data-icon="minus" aria-hidden="true"></span></button
+                <span data-fui="icon" data-icon="minus" aria-hidden="true"></span></button
               ><button type="button" data-part="increment" tabindex="-1" aria-label="More">
-                <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
               </button>
             </div>
           </div>
           <p class="note" id="team-price" aria-live="polite">
             Free, for as long as you are five or fewer.
           </p>
-          <button type="submit" data-ui="button" data-size="lg">Send me the link</button>
+          <button type="submit" data-fui="button" data-size="lg">Send me the link</button>
         </form>
       </div>
     </main>

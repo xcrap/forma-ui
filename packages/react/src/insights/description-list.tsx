@@ -26,7 +26,7 @@ export function DescriptionList({
     <dl
       {...props}
       {...styleOptions({ layout, dividers, size, align, columns })}
-      data-ui="description-list"
+      data-fui="description-list"
     />
   );
 }

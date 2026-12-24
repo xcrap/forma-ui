@@ -77,7 +77,7 @@ export function TableFrame({
     let table: Element | null = null;
     let stop: (() => void) | undefined;
     const mount = () => {
-      const next = frame.querySelector<HTMLElement>('[data-ui="table"]');
+      const next = frame.querySelector<HTMLElement>('[data-fui="table"]');
       if (next === table) return;
       stop?.();
       table = next;
@@ -85,7 +85,7 @@ export function TableFrame({
     };
     const life = new AbortController();
     const on = (name: string, run: (event: CustomEvent) => void) =>
-      frame.addEventListener('ui:table-' + name, run as EventListener, { signal: life.signal });
+      frame.addEventListener('fui:table-' + name, run as EventListener, { signal: life.signal });
     on('select', (event) => {
       handlers.current.onSelectedChange?.(event.detail.values);
       // The boxes have changed already. Put them back unless the parent agrees.
@@ -107,16 +107,16 @@ export function TableFrame({
     };
   }, []);
   useEffect(() => {
-    const table = root.current?.querySelector('[data-ui="table"]');
+    const table = root.current?.querySelector('[data-fui="table"]');
     if (!table || !selected) return;
     const wanted = new Set(selected);
-    const boxes = 'tbody > tr > :first-child > [data-ui="checkbox"]';
+    const boxes = 'tbody > tr > :first-child > [data-fui="checkbox"]';
     for (const box of table.querySelectorAll<HTMLInputElement>(boxes))
       box.checked = wanted.has(box.value);
-    table.dispatchEvent(new Event('ui:refresh'));
+    table.dispatchEvent(new Event('fui:refresh'));
   });
   return (
-    <section {...props} ref={root} {...styleOptions({ appearance })} data-ui="table-frame">
+    <section {...props} ref={root} {...styleOptions({ appearance })} data-fui="table-frame">
       {toolbar != null && (
         <div {...parts?.toolbar} data-part="toolbar">
           {toolbar}

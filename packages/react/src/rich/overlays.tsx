@@ -137,7 +137,7 @@ export function CommandPalette({
   const say = useWords('command');
   if (hints === undefined && !inline) hints = paletteKeys(say('moveHint'), say('chooseHint'));
   const root = useBehavior<HTMLDivElement>(commandBehaviors, {
-    event: 'ui:command',
+    event: 'fui:command',
     onEvent: (event) => onSelect?.(event.detail.value),
     structure: presentation,
   });
@@ -151,8 +151,8 @@ export function CommandPalette({
     const element = root.current;
     const typed = (event: Event) =>
       onQueryChange?.((event as CustomEvent<{ query: string }>).detail.query);
-    element?.addEventListener('ui:command-query', typed);
-    return () => element?.removeEventListener('ui:command-query', typed);
+    element?.addEventListener('fui:command-query', typed);
+    return () => element?.removeEventListener('fui:command-query', typed);
   }, [root, onQueryChange, presentation]);
   const pages = pagesOf(items);
   const pane = (
@@ -173,7 +173,7 @@ export function CommandPalette({
         <input
           {...parts?.input}
           type="search"
-          data-ui="input"
+          data-fui="input"
           aria-label={label}
           placeholder={placeholder ?? say('placeholder')}
         />
@@ -264,7 +264,7 @@ export function CommandPalette({
       {...props}
       key={presentation}
       ref={root}
-      data-ui="command"
+      data-fui="command"
       data-trigger={!inline && trigger == null ? 'none' : undefined}
       {...styleOptions({ appearance, size, loading, filter: filter ? undefined : 'none' })}
       data-inline={inline || undefined}
@@ -292,7 +292,7 @@ export function CommandPalette({
             ref={dialog}
             id={id}
             aria-label={label}
-            data-ui="dialog"
+            data-fui="dialog"
             {...{ closedby: 'any' }}
           >
             {pane}
@@ -335,13 +335,13 @@ export function ContextMenu({
   const generatedId = useId();
   const id = props.id ? props.id + '-menu' : generatedId;
   const root = useBehavior<HTMLDivElement>(contextBehaviors, {
-    event: 'ui:context-select',
+    event: 'fui:context-select',
     onEvent: (event) => onSelect?.(event.detail.value),
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   useOpenState(root, { open, defaultOpen, onOpenChange });
   return (
-    <div {...props} {...styleOptions({ size })} ref={root} data-ui="context">
+    <div {...props} {...styleOptions({ size })} ref={root} data-fui="context">
       {children}
       {trigger != null && (
         <Button
@@ -426,7 +426,7 @@ export function Popover({
       {...props}
       {...styleOptions({ size, width, narrow, position, align, gap, arrow, hover })}
       ref={root}
-      data-ui="popover"
+      data-fui="popover"
     >
       {trigger != null && (
         <Button variant="secondary" {...triggerProps} type="button" popoverTarget={id}>
@@ -492,7 +492,7 @@ export function Tooltip({
       {...props}
       {...styleOptions({ size, appearance, position, align, gap, arrow, 'open-delay': openDelay })}
       ref={root}
-      data-ui="tooltip"
+      data-fui="tooltip"
     >
       {cloneElement(child, {
         interestfor: id,

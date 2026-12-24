@@ -20,7 +20,9 @@ export function enhancePasswordInput(root) {
     input.type = show ? 'text' : 'password';
     input.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
     toggle.setAttribute('aria-pressed', String(show));
-    root.dispatchEvent(new CustomEvent('ui:reveal', { bubbles: true, detail: { revealed: show } }));
+    root.dispatchEvent(
+      new CustomEvent('fui:reveal', { bubbles: true, detail: { revealed: show } }),
+    );
   }
 
   const invalidPatterns = new Set();

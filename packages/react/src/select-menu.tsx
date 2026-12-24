@@ -118,7 +118,7 @@ export function SelectMenu({
   const uid = useId();
   const controlId = id || uid;
   const root = useBehavior<HTMLDivElement>(selectMenuBehaviors, {
-    event: 'ui:search',
+    event: 'fui:search',
     onEvent: (event: CustomEvent<{ query: string }>) => onSearchChange?.(event.detail.query),
     structure: [layout, search].join(':'),
     refresh: true,
@@ -139,7 +139,7 @@ export function SelectMenu({
       style={style}
       {...looks}
       {...styleOptions({ layout, search, filter: filter ? undefined : 'none' })}
-      data-ui="select-menu"
+      data-fui="select-menu"
       data-placeholder={empty}
       data-clearable={clearable ? '' : undefined}
       data-loading={loading ? '' : undefined}
@@ -160,7 +160,7 @@ export function SelectMenu({
           },
         })}
         id={controlId}
-        data-ui="select"
+        data-fui="select"
       >
         {!options.some((option) => option.value === '') && <option value="">{empty}</option>}
         {renderOptions(options)}

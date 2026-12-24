@@ -42,7 +42,7 @@ export function enhancePhone(root) {
     if (countries.value === told) return;
     told = countries.value;
     const detail = { country: told };
-    root.dispatchEvent(new CustomEvent('ui:country-change', { bubbles: true, detail }));
+    root.dispatchEvent(new CustomEvent('fui:country-change', { bubbles: true, detail }));
   }
   function sync() {
     const number = bare(input.value);

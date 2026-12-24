@@ -65,7 +65,7 @@ export default {
     const { expect, assert } = tools;
     const root = await variant(tools, 'checked-address');
     const input = root.locator('input');
-    const group = root.locator('[data-ui="input-group"]');
+    const group = root.locator('[data-fui="input-group"]');
     const clear = root.getByRole('button', { name: /^Clear/ });
     await expect(clear).toBeVisible();
     await expect(group).toHaveAttribute('data-tone', 'success');
@@ -107,7 +107,7 @@ export default {
   select: async (tools) => {
     const { page, expect } = tools;
     const root = await variant(tools, 'filters-above-a-list');
-    const status = root.locator('[data-ui="select-menu"]').first();
+    const status = root.locator('[data-fui="select-menu"]').first();
     const button = status.getByRole('button');
     const list = status.getByRole('listbox');
     await expect(button).toContainText('Status');
@@ -187,8 +187,8 @@ export default {
     await input.evaluate((node) => {
       window.codes = [];
       node
-        .closest('[data-ui="otp-input"]')
-        .addEventListener('ui:complete', (event) => window.codes.push(event.detail.code));
+        .closest('[data-fui="otp-input"]')
+        .addEventListener('fui:complete', (event) => window.codes.push(event.detail.code));
     });
     // Codes are often copied as they are printed.
     await input.focus();

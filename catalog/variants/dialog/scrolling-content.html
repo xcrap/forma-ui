@@ -1,18 +1,18 @@
-<div data-ui="dialog-group">
-  <button data-dialog-open="photo-credits" type="button" data-ui="button" data-variant="secondary">
+<div data-fui="dialog-group">
+  <button data-dialog-open="photo-credits" type="button" data-fui="button" data-variant="secondary">
     Check the credits
   </button>
   <dialog
     closedby="any"
     id="photo-credits"
-    data-ui="dialog"
+    data-fui="dialog"
     aria-labelledby="photo-credits-title"
     aria-describedby="photo-credits-description"
   >
     <h1 id="photo-credits-title">Photo credits</h1>
     <p id="photo-credits-description">Twelve pictures in issue 12, in page order.</p>
     <div data-part="body">
-      <dl data-ui="description-list">
+      <dl data-fui="description-list">
         <div>
           <dt>Cover, harbor at dawn</dt>
           <dd>Ana Freitas</dd>
@@ -64,10 +64,10 @@
       </dl>
     </div>
     <div data-part="footer">
-      <button data-dialog-close="" type="button" data-ui="button" data-variant="secondary">
+      <button data-dialog-close="" type="button" data-fui="button" data-variant="secondary">
         Not yet
       </button>
-      <button value="approve" data-dialog-close="" type="button" data-ui="button">
+      <button value="approve" data-dialog-close="" type="button" data-fui="button">
         Approve credits
       </button>
     </div>
@@ -76,7 +76,7 @@
       aria-label="Close dialog"
       data-dialog-close=""
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-variant="ghost"
     >
       <span aria-hidden="true">×</span>

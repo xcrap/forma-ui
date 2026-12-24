@@ -21,7 +21,7 @@ export const rich = [
       'Browse a finite collection by dragging, with the keyboard or with previous and next controls.',
     api: [
       {
-        html: '[data-ui="carousel"]',
+        html: '[data-fui="carousel"]',
         react: '<Carousel label slides />',
         detail: 'A labeled region containing slides with stable IDs and arbitrary content.',
       },
@@ -65,10 +65,10 @@ export const rich = [
         detail: 'Puts the two buttons on the slides.',
       },
       {
-        html: 'ui:slide-change, ui:set-slide',
+        html: 'fui:slide-change, fui:set-slide',
         react: 'index, defaultIndex, onIndexChange(index)',
         detail:
-          'Reports { index } however the slides move. Send ui:set-slide with { index } to choose one.',
+          'Reports { index } however the slides move. Send fui:set-slide with { index } to choose one.',
       },
     ],
   },
@@ -81,7 +81,7 @@ export const rich = [
       'Compare series with bars, lines or filled areas and explore their values in a table.',
     api: [
       {
-        html: 'figure[data-ui="chart"]',
+        html: 'figure[data-fui="chart"]',
         react: '<Chart title data />',
         detail:
           'Each table row supplies a text label and a numeric value. Negative values share a zero baseline.',
@@ -202,7 +202,7 @@ export const rich = [
         detail: 'Makes the bar or the point pressable as well.',
       },
       {
-        html: 'ui:point-change',
+        html: 'fui:point-change',
         react: 'onPointChange',
         detail:
           'Says which point the pointer or the arrow keys read, so that a figure outside the chart can follow. detail has the index, the label and the values. The index is -1 when nobody reads any more.',
@@ -234,7 +234,7 @@ export const rich = [
     description: 'Find an action by name or keyword in a dialog or an inline search panel.',
     api: [
       {
-        html: '[data-ui="command"]',
+        html: '[data-fui="command"]',
         react: '<CommandPalette label trigger items />',
         detail: 'The button opens a native dialog and focuses its search field.',
       },
@@ -251,7 +251,7 @@ export const rich = [
           'An optional Control or Command shortcut opens or closes this instance. Use unique shortcuts on a page.',
       },
       {
-        html: 'ui:before-open-change, ui:open-change',
+        html: 'fui:before-open-change, fui:open-change',
         react: 'open, defaultOpen, onOpenChange(open)',
         detail:
           'Control the palette or follow it. In HTML the events come from the dialog element, preventDefault() on the first refuses it, and dialog.showModal() opens it from a script. The trigger is optional.',
@@ -263,7 +263,7 @@ export const rich = [
           'Display the search and results directly on the page. The dialog presentation opens from a button or shortcut.',
       },
       {
-        html: 'ui:command',
+        html: 'fui:command',
         react: 'onSelect(value)',
         detail:
           'Sent when a command is chosen, with { value } from its data-command. A dialog closes first.',
@@ -275,7 +275,7 @@ export const rich = [
           'Organize related results under headings and add a second line of context. Empty groups disappear as the query changes.',
       },
       {
-        html: '[data-ui="icon"], kbd[data-part="shortcut"], data-tone="danger"',
+        html: '[data-fui="icon"], kbd[data-part="shortcut"], data-tone="danger"',
         react: 'items[].icon, items[].shortcut, items[].tone',
         detail:
           'Add a leading icon, show a key hint at the end of the row, or mark a destructive action. Bind the keys yourself.',
@@ -298,7 +298,7 @@ export const rich = [
         detail: 'What people read when nothing matches, and the name of the button that goes back.',
       },
       {
-        html: 'ui:command-query, data-filter="none", data-loading',
+        html: 'fui:command-query, data-filter="none", data-loading',
         react: 'onQueryChange(query), filter={false}, loading',
         detail:
           'Search on your server: listen to the query, turn off the built-in filter, and mark the list while results are on their way. The detail of the event is { query }.',
@@ -330,7 +330,7 @@ export const rich = [
     description: 'Reveal actions for a specific item by right-clicking or opening its menu button.',
     api: [
       {
-        html: '[data-ui="context"]',
+        html: '[data-fui="context"]',
         react: '<ContextMenu label trigger items />',
         detail:
           'The trigger supports touch, Enter, arrow down and Shift+F10. Right-click anywhere in the region, or rest a finger on it.',
@@ -344,7 +344,7 @@ export const rich = [
         html: '[role="menuitem"][data-value]',
         react: 'items[], onSelect(value)',
         detail:
-          'An item is a link, or sends ui:context-select with { value } from its data-value. Arrow keys, Home and End move focus.',
+          'An item is a link, or sends fui:context-select with { value } from its data-value. Arrow keys, Home and End move focus.',
       },
       {
         html: '[role="menuitemcheckbox"]',
@@ -357,7 +357,7 @@ export const rich = [
         detail: 'Choose one setting from an exclusive group, such as a record list’s sort order.',
       },
       {
-        html: '[data-ui="icon"], kbd[data-part="shortcut"]',
+        html: '[data-fui="icon"], kbd[data-part="shortcut"]',
         react: 'items[].icon, items[].shortcut',
         detail:
           'Add a leading icon or show a key hint at the end of the row. Bind the keys yourself.',
@@ -388,7 +388,7 @@ export const rich = [
         detail: 'Choose sm, md (default) or lg.',
       },
       {
-        html: 'ui:before-open-change, ui:open-change',
+        html: 'fui:before-open-change, fui:open-change',
         react: 'open, defaultOpen, onOpenChange(open)',
         detail:
           'Control the menu or follow it. In HTML, preventDefault() on the first event refuses the change, and menu.showPopover() opens it from a script. Dropdown accepts the same items.',
@@ -408,13 +408,13 @@ export const rich = [
     description: 'Write and submit a message with a compact form and keyboard shortcut.',
     api: [
       {
-        html: 'form[data-ui="composer"]',
+        html: 'form[data-fui="composer"]',
         react: '<Composer label hideLabel name />',
         detail:
           'A named textarea participates in regular form submission and native validation. A hidden label is still read out.',
       },
       {
-        html: 'ui:compose',
+        html: 'fui:compose',
         react: 'onSend(text, formData)',
         detail:
           'Sent before the form is submitted, with { text, formData }. preventDefault() stops the submission, so your own code can send the message.',
@@ -462,7 +462,7 @@ export const rich = [
           'List names while someone writes. The sign can be another one, and there can be several lists.',
       },
       {
-        html: 'data-busy / [data-part="stop"] / ui:stop',
+        html: 'data-busy / [data-part="stop"] / fui:stop',
         react: 'busy / onStop / stopLabel',
         detail:
           'While the message is on its way, a stop button takes the place of the send button. In React, a promise from onSend does the same until it settles.',
@@ -496,7 +496,7 @@ export const rich = [
       'Edit structured paragraphs, headings and lists with selection-aware formatting and undo.',
     api: [
       {
-        html: '[data-ui="editor"]',
+        html: '[data-fui="editor"]',
         react: 'defaultText, defaultHTML',
         detail:
           'Initialize with plain text or saved HTML. The lazy-loaded editor parses formatting against its schema and supports clipboard editing and undo. Lists pasted from Word or a web page stay lists, and Shift+Enter starts a new line in the same paragraph.',
@@ -514,10 +514,10 @@ export const rich = [
           'Choose bold, italic, inline code, link, paragraph, heading, bullet or ordered list, quote, lift, undo and redo.',
       },
       {
-        html: 'data-format="" / ui:editor-insert',
+        html: 'data-format="" / fui:editor-insert',
         react: 'tools={[{ id, label, icon, run }]}',
         detail:
-          'Add a button of your own. It gets insert(html). In HTML, send ui:editor-insert to the editor with { html } or { text } as its detail.',
+          'Add a button of your own. It gets insert(html). In HTML, send fui:editor-insert to the editor with { html } or { text } as its detail.',
       },
       {
         html: 'data-toolbar="bubble"',
@@ -552,10 +552,10 @@ export const rich = [
         html: 'textarea[data-part="value"]',
         react: 'name, onContentChange(html)',
         detail:
-          'A named field submits normalized HTML. Listen for ui:editor-change with { html } to receive edits.',
+          'A named field submits normalized HTML. Listen for fui:editor-change with { html } to receive edits.',
       },
       {
-        html: 'ui:editor-error',
+        html: 'fui:editor-error',
         react: 'The same event, through a ref',
         detail:
           'Sent when the code of the editor did not load. A plain field with the HTML takes its place, so nothing that was written is lost.',
@@ -598,7 +598,7 @@ export const rich = [
           'Move across stages with a button, or drag a card. An empty slot shows where it will land, and Escape puts it back. On a touch screen, hold the card first. The focus stays with the card that a button moved.',
       },
       {
-        html: 'ui:kanban-move',
+        html: 'fui:kanban-move',
         react: 'cards, onCardsChange(next)',
         detail:
           'Sent before a card moves, with { card, from, to, before }: its id, the two lanes, and the card it goes in front of, or null at the end. preventDefault() leaves it where it is. In React pass cards to hold the board in your own state.',
@@ -676,7 +676,7 @@ export const rich = [
     description: 'Open a floating panel for filters, settings or additional details.',
     api: [
       {
-        html: '[data-ui="popover"]',
+        html: '[data-fui="popover"]',
         react: '<Popover trigger label triggerProps>',
         detail:
           'Pass form controls or any other content as children. triggerProps gives the button its own variant, size or tone.',
@@ -700,7 +700,7 @@ export const rich = [
           'Preview on pointer hover or keyboard focus. Place a close control in a panel with interactive content.',
       },
       {
-        html: 'ui:before-open-change, ui:open-change',
+        html: 'fui:before-open-change, fui:open-change',
         react: 'open, defaultOpen, onOpenChange(open)',
         detail:
           'Control the panel or follow it. In HTML, preventDefault() on the first event refuses the change and panel.showPopover() opens it from a script. Use popover="manual" to refuse an outside click as well. The trigger is optional.',
@@ -747,7 +747,7 @@ export const rich = [
         detail: 'The anchor keeps its own accessible name and combines existing description IDs.',
       },
       {
-        html: '[data-ui="tooltip"]',
+        html: '[data-fui="tooltip"]',
         react: 'content',
         detail:
           'The hint remains visible as the pointer moves over it. Escape dismisses it without moving focus.',

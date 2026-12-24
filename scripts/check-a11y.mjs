@@ -73,7 +73,7 @@ const overlays = {
   command: ['[data-command-open]', 'dialog[open]'],
   context: ['[data-context-trigger]', ':popover-open'],
   dropdown: ['[popovertarget]', ':popover-open'],
-  'hover-card': ['[data-ui="hover-card"] > a', ':popover-open', 'hover'],
+  'hover-card': ['[data-fui="hover-card"] > a', ':popover-open', 'hover'],
   popover: ['[popovertarget]', ':popover-open'],
 };
 
@@ -118,7 +118,7 @@ await withCatalog(async (browser, origin) => {
         const rules = theme === 'dark' ? colorRules : null;
         for (const section of await sections.all()) {
           await section.scrollIntoViewIfNeeded();
-          await expect(previewRoot(section, mode).locator('[data-ui]').first()).toBeAttached();
+          await expect(previewRoot(section, mode).locator('[data-fui]').first()).toBeAttached();
           if (mode === 'HTML') {
             const example = (await section.getAttribute('data-doc-example')) || 'playground';
             const frame = await nativeFrame(section);

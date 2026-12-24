@@ -1,6 +1,6 @@
 /* Glyph positions in the accompanying Lucide SVG atlas. */
 @layer fui.components {
-  [data-ui='icon'] {
+  [data-fui='icon'] {
     /* Keep in step with the atlas grid: 9 columns by 12 rows. */
     &[data-icon] {
       mask-size: 900% 1200%;
@@ -332,7 +332,7 @@
   [data-clear-files] {
     --_glyph: 87.5% 45.454545%;
   }
-  [data-ui='editor'] {
+  [data-fui='editor'] {
     [data-format='list'] {
       --_glyph: 62.5% 27.272727%;
     }

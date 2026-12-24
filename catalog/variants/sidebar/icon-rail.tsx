@@ -50,7 +50,7 @@ export default function Example() {
       ]}
       bar={<strong>Proofs</strong>}
     >
-      <div data-ui="stack">
+      <div data-fui="stack">
         <Item
           href="/examples/html/?proof=cover"
           leading={<Icon name="image" />}

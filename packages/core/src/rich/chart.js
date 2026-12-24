@@ -851,7 +851,7 @@ export function enhanceChart(root) {
             label: drawing.rows[index].label,
             values: valuesAt(index).map(({ label, value, text }) => ({ label, value, text })),
           };
-    root.dispatchEvent(new win.CustomEvent('ui:point-change', { bubbles: true, detail }));
+    root.dispatchEvent(new win.CustomEvent('fui:point-change', { bubbles: true, detail }));
   }
 
   /** Name every series at one position, so the reader never has to hit a thin mark. */

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-ui="page" data-look="mist">
+<html lang="en" data-fui="page" data-look="mist">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -45,13 +45,13 @@
     <a class="skip" href="#main">Skip to the content</a>
     <header class="top">
       <nav
-        data-ui="navbar"
+        data-fui="navbar"
         data-appearance="frameless"
         data-breakpoint="md"
         data-current="text"
         aria-label="Turno"
       >
-        <a data-ui="brand" href="./">Turno</a>
+        <a data-fui="brand" href="./">Turno</a>
         <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
           Menu
         </button>
@@ -64,14 +64,14 @@
         <div data-part="actions">
           <button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="ghost"
             data-icon-only
             data-mode
             aria-label="Dark mode"
             aria-pressed="false"
           >
-            <span data-ui="icon" data-icon="moon" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="moon" aria-hidden="true"></span>
           </button>
         </div>
       </nav>
@@ -90,7 +90,7 @@
             <h2 id="plan-title">January 11 to 17</h2>
             <p class="note" data-hint>
               Every shift can be changed. Try one.
-              <button type="button" data-ui="button" data-appearance="frameless" id="again" hidden>
+              <button type="button" data-fui="button" data-appearance="frameless" id="again" hidden>
                 Start again
               </button>
             </p>
@@ -105,9 +105,9 @@
               <dd id="wages">€1,509</dd>
             </div>
           </dl>
-          <button type="button" data-ui="button" id="send">Send the week</button>
+          <button type="button" data-fui="button" id="send">Send the week</button>
         </header>
-        <fieldset data-ui="segmented" data-full-width class="pick-day">
+        <fieldset data-fui="segmented" data-full-width class="pick-day">
           <legend class="unseen">Day</legend>
           <div data-part="track">
             <label
@@ -261,7 +261,7 @@
           </p>
         </div>
         <div class="sheet phone">
-          <fieldset data-ui="segmented" data-full-width>
+          <fieldset data-fui="segmented" data-full-width>
             <legend>Show what arrives for</legend>
             <div data-part="track">
               <label><input type="radio" name="who" value="ana" /><span>Ana</span></label>
@@ -301,33 +301,33 @@
         <form class="sheet rules" id="rules">
           <div class="rule">
             <label for="rule-rest">Rest between two shifts</label>
-            <div data-ui="number-input">
+            <div data-fui="number-input">
               <input id="rule-rest" name="rest" type="number" min="8" max="16" value="11" /><span
                 data-part="addon"
                 >hours</span
               ><button type="button" data-part="decrement" tabindex="-1" aria-label="Less">
-                <span data-ui="icon" data-icon="minus" aria-hidden="true"></span></button
+                <span data-fui="icon" data-icon="minus" aria-hidden="true"></span></button
               ><button type="button" data-part="increment" tabindex="-1" aria-label="More">
-                <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
               </button>
             </div>
           </div>
           <div class="rule">
             <label for="rule-hours">Most hours in a week</label>
-            <div data-ui="number-input">
+            <div data-fui="number-input">
               <input id="rule-hours" name="hours" type="number" min="16" max="48" value="40" /><span
                 data-part="addon"
                 >hours</span
               ><button type="button" data-part="decrement" tabindex="-1" aria-label="Less">
-                <span data-ui="icon" data-icon="minus" aria-hidden="true"></span></button
+                <span data-fui="icon" data-icon="minus" aria-hidden="true"></span></button
               ><button type="button" data-part="increment" tabindex="-1" aria-label="More">
-                <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
               </button>
             </div>
           </div>
           <div class="rule">
             <label for="rule-morning">People in the morning</label>
-            <div data-ui="number-input">
+            <div data-fui="number-input">
               <input
                 id="rule-morning"
                 name="morning"
@@ -336,15 +336,15 @@
                 max="5"
                 value="2"
               /><button type="button" data-part="decrement" tabindex="-1" aria-label="Less">
-                <span data-ui="icon" data-icon="minus" aria-hidden="true"></span></button
+                <span data-fui="icon" data-icon="minus" aria-hidden="true"></span></button
               ><button type="button" data-part="increment" tabindex="-1" aria-label="More">
-                <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
               </button>
             </div>
           </div>
           <div class="rule">
             <label for="rule-evening">People in the evening</label>
-            <div data-ui="number-input">
+            <div data-fui="number-input">
               <input
                 id="rule-evening"
                 name="evening"
@@ -353,9 +353,9 @@
                 max="5"
                 value="1"
               /><button type="button" data-part="decrement" tabindex="-1" aria-label="Less">
-                <span data-ui="icon" data-icon="minus" aria-hidden="true"></span></button
+                <span data-fui="icon" data-icon="minus" aria-hidden="true"></span></button
               ><button type="button" data-part="increment" tabindex="-1" aria-label="More">
-                <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="plus" aria-hidden="true"></span>
               </button>
             </div>
           </div>
@@ -372,12 +372,12 @@
             Download them as a table and send it to whoever does the wages. These are the hours of
             the week above, with your changes.
           </p>
-          <button type="button" data-ui="button" data-variant="secondary" id="download">
-            <span data-ui="icon" data-icon="download" aria-hidden="true"></span>Download as CSV
+          <button type="button" data-fui="button" data-variant="secondary" id="download">
+            <span data-fui="icon" data-icon="download" aria-hidden="true"></span>Download as CSV
           </button>
         </div>
-        <div data-ui="table-scroll">
-          <table data-ui="table" data-appearance="frameless" id="wage-table">
+        <div data-fui="table-scroll">
+          <table data-fui="table" data-appearance="frameless" id="wage-table">
             <thead>
               <tr>
                 <th scope="col">Name</th>
@@ -432,8 +432,8 @@
         <h2>€2 a month for each person, and nothing for cafés with up to five</h2>
         <p class="deck">No contract, and everything is included.</p>
         <div class="buttons">
-          <a data-ui="button" data-size="lg" href="start/">Start with next week</a
-          ><a data-ui="button" data-size="lg" data-variant="ghost" href="pricing/"
+          <a data-fui="button" data-size="lg" href="start/">Start with next week</a
+          ><a data-fui="button" data-size="lg" data-variant="ghost" href="pricing/"
             >See what you would pay</a
           >
         </div>

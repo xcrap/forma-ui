@@ -166,7 +166,7 @@ export function enhanceColor(root) {
     }
     compare(color);
     if (last !== undefined && value !== last)
-      root.dispatchEvent(new CustomEvent('ui:color-change', { bubbles: true, detail: { value } }));
+      root.dispatchEvent(new CustomEvent('fui:color-change', { bubbles: true, detail: { value } }));
     last = value;
   }
   function choose(color) {
@@ -207,7 +207,7 @@ export function enhanceColor(root) {
     if (color) choose(color);
     if (!add?.contains(event.target)) return;
     const value = write();
-    const asked = new CustomEvent('ui:swatch-add', {
+    const asked = new CustomEvent('fui:swatch-add', {
       bubbles: true,
       cancelable: true,
       detail: { value },

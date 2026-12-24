@@ -105,7 +105,7 @@ function watch() {
     if (stage) {
       const preview = stage.querySelector('.native-preview, .react-example');
       const drawn = preview?.matches('[data-drawn], .react-example');
-      const still = preview?.querySelector('.native-still [data-ui]');
+      const still = preview?.querySelector('.native-still [data-fui]');
       if (!drawn && !still?.checkVisibility()) seen.empty++;
       // By title, because the page before stays for a frame after its address has gone.
       const page = document.querySelector('#main-content h1').textContent;
@@ -183,7 +183,7 @@ function compare() {
   /** Every component in the example: where it is, how large it is, and all of the words. */
   const shape = (content, { left, top }) => ({
     words: content.innerText.replace(/\s+/g, ' ').trim(),
-    boxes: [...content.querySelectorAll('[data-ui]')]
+    boxes: [...content.querySelectorAll('[data-fui]')]
       .filter(
         (element) =>
           element.checkVisibility({ visibilityProperty: true }) &&
@@ -191,7 +191,7 @@ function compare() {
       )
       .map((element) => {
         const { x, y, width, height } = element.getBoundingClientRect();
-        return { name: element.dataset.ui, place: [x + left, y + top, width, height] };
+        return { name: element.dataset.fui, place: [x + left, y + top, width, height] };
       }),
   });
   const look = () => {
@@ -291,7 +291,7 @@ async function restyled(page, change) {
 }
 
 /**
- * A rule such as `:has(> [data-ui='x']) button` can begin at any element, so Chrome styles most of
+ * A rule such as `:has(> [data-fui='x']) button` can begin at any element, so Chrome styles most of
  * the page again for each small change. The element with `:has()` hands a variable on instead.
  */
 async function checkRestyling(browser, origin) {
@@ -299,10 +299,10 @@ async function checkRestyling(browser, origin) {
   await page.route('**/restyling.html', (route) =>
     route.fulfill({
       contentType: 'text/html',
-      body: `<!doctype html><html lang="en" data-ui="page">
+      body: `<!doctype html><html lang="en" data-fui="page">
         <link rel="stylesheet" href="/forma/styles/index.css">
         <main><section><div><p id="word">0</p></div></section></main>
-        <main>${'<div><button data-ui="button">Edit</button><input type="checkbox" data-ui="checkbox"></div>'.repeat(200)}</main>`,
+        <main>${'<div><button data-fui="button">Edit</button><input type="checkbox" data-fui="checkbox"></div>'.repeat(200)}</main>`,
     }),
   );
   await page.goto(origin + '/restyling.html');

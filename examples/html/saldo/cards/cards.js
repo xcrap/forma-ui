@@ -73,7 +73,7 @@ function drawLimits(card) {
     Object.entries(limits).map(
       ([id, { name, most, step }]) =>
         html`<div>
-          <div data-ui="slider">
+          <div data-fui="slider">
             <label for="limit-${id}">${name}</label>
             <output for="limit-${id}" aria-live="off">${whole(card.limits[id])}</output>
             <input
@@ -104,13 +104,13 @@ function drawUses(card) {
     find('#uses'),
     Object.entries(uses).map(
       ([id, [name, words]]) =>
-        html`<label data-ui="settings-row">
+        html`<label data-fui="settings-row">
           <span><strong>${name}</strong><small>${words}</small></span>
           <input
             switch
             type="checkbox"
             role="switch"
-            data-ui="switch"
+            data-fui="switch"
             name="${id}"
             ${card.uses[id] && html`checked`}
           />
@@ -126,7 +126,7 @@ function drawPaid(card) {
       ? html`<ul role="list">
           ${list.map((payment) => row({ ...payment, note: `${near(payment.at)}, ${lower(payment.note)}` }))}
         </ul>`
-      : html`<p data-ui="text" data-tone="muted">Nothing was paid with this card yet.</p>`,
+      : html`<p data-fui="text" data-tone="muted">Nothing was paid with this card yet.</p>`,
   );
   find('#all-paid').href = `${home}payments/?account=${card.id}`;
 }
@@ -232,7 +232,7 @@ find('#copy').addEventListener('click', async () => {
 // Somebody else may be looking when the window comes back.
 document.addEventListener('visibilitychange', () => document.hidden && hide());
 
-find('#limits').addEventListener('ui:format', ({ detail }) => {
+find('#limits').addEventListener('fui:format', ({ detail }) => {
   detail.text = whole(detail.value);
 });
 find('#limits').addEventListener('change', ({ target }) => {

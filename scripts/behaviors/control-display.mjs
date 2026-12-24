@@ -4,7 +4,7 @@ import { showExample } from '../catalog-browser.mjs';
 async function reach({ page, example }, slug) {
   await showExample(page, slug);
   const root = example(slug);
-  await root.locator('[data-ui]').first().waitFor();
+  await root.locator('[data-fui]').first().waitFor();
   return root;
 }
 
@@ -20,9 +20,9 @@ const baseline = (element) => {
 
 /** Buttons of plain HTML whose typed character gives way to an icon: the markup and that icon. */
 const typed = [
-  ['x', '<div data-ui="dialog"><button data-part="dismiss"><span>×</span></button></div>', 'span'],
-  ['x', '<div data-ui="toast"><button data-part="dismiss"><span>×</span></button></div>', 'span'],
-  ['x', '<div data-ui="composer"><button data-clear-files>×</button></div>', 'button'],
+  ['x', '<div data-fui="dialog"><button data-part="dismiss"><span>×</span></button></div>', 'span'],
+  ['x', '<div data-fui="toast"><button data-part="dismiss"><span>×</span></button></div>', 'span'],
+  ['x', '<div data-fui="composer"><button data-clear-files>×</button></div>', 'button'],
   ...Object.entries({
     bold: 'bold',
     italic: 'italic',
@@ -37,7 +37,7 @@ const typed = [
     redo: 'redo',
   }).map(([format, icon]) => [
     icon,
-    `<div data-ui="editor"><button data-format="${format}">A</button></div>`,
+    `<div data-fui="editor"><button data-format="${format}">A</button></div>`,
     'button',
   ]),
 ];
@@ -55,7 +55,7 @@ export default {
     await table.evaluate((element) => {
       element.heard = [];
       for (const name of ['select', 'sort', 'resize'])
-        element.addEventListener('ui:table-' + name, ({ detail }) =>
+        element.addEventListener('fui:table-' + name, ({ detail }) =>
           element.heard.push([name, detail]),
         );
     });
@@ -183,7 +183,7 @@ export default {
     const { page, expect, assert } = tools;
     // Two lines are never told apart by their color alone: each says its name, or one is dashed.
     const root = await reach(tools, 'two-weeks-compared');
-    const chart = root.locator('[data-ui="chart"]');
+    const chart = root.locator('[data-fui="chart"]');
     const told = () =>
       chart.evaluate((element) => {
         const ends = Array.from(element.querySelectorAll('[data-mark="end"]'), (end) => {
@@ -224,7 +224,7 @@ export default {
 
     // A figure outside the chart follows the pointer and the arrow keys, and comes back.
     const story = await reach(tools, 'figure-that-follows');
-    const figure = story.locator('[data-ui="stat"]');
+    const figure = story.locator('[data-fui="stat"]');
     const plot = story.locator('[data-part="plot"]');
     const summary = story.locator('summary');
     const hidden = () => summary.evaluate((node) => getComputedStyle(node.parentElement).clipPath);
@@ -269,7 +269,7 @@ export default {
 
   kanban: async (tools) => {
     const { expect } = tools;
-    const board = (await reach(tools, 'limits-and-actions')).locator('[data-ui="kanban"]');
+    const board = (await reach(tools, 'limits-and-actions')).locator('[data-fui="kanban"]');
     const lane = (id) => board.locator('[data-lane="' + id + '"]');
     const count = (id) => lane(id).locator('header [data-part="count"]');
     // Over its limit, and then as many as it holds.
@@ -291,7 +291,7 @@ export default {
     // The keyboard goes on to the next one, so that several can be removed in a row.
     await filters.getByRole('button', { name: 'Remove Travel' }).focus();
     await page.keyboard.press('Enter');
-    await expect(filters.locator('[data-ui="badge"]')).toHaveCount(2);
+    await expect(filters.locator('[data-fui="badge"]')).toHaveCount(2);
     await expect(filters.getByRole('button', { name: 'Remove In review' })).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(filters.getByRole('button', { name: 'Remove Rui Melo' })).toBeFocused();
@@ -299,11 +299,11 @@ export default {
 
   heatmap: async (tools) => {
     const { page, example, assert } = tools;
-    const figure = example().locator('[data-ui="heatmap"]');
+    const figure = example().locator('[data-fui="heatmap"]');
     await figure.evaluate((element) => {
       element.dataset.selectable = '';
       element.heard = [];
-      element.addEventListener('ui:day-select', ({ detail }) => element.heard.push(detail));
+      element.addEventListener('fui:day-select', ({ detail }) => element.heard.push(detail));
     });
     await figure.locator('td[tabindex="0"]').focus();
     await page.keyboard.press('Enter');
@@ -320,7 +320,7 @@ export default {
         return { sheet: maskImage.includes('icons'), maskPosition, maskSize };
       };
       const results = typed.map(([icon, markup, selector]) => {
-        host.innerHTML = markup + `<span data-ui="icon" data-icon="${icon}"></span>`;
+        host.innerHTML = markup + `<span data-fui="icon" data-icon="${icon}"></span>`;
         const button = host.querySelector(selector);
         return {
           name: markup,

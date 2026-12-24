@@ -4,7 +4,7 @@ export function enhanceToggle(button) {
     const pressed = button.getAttribute('aria-pressed') !== 'true';
     if (!button.hasAttribute('data-controlled'))
       button.setAttribute('aria-pressed', String(pressed));
-    button.dispatchEvent(new CustomEvent('ui:toggle', { bubbles: true, detail: { pressed } }));
+    button.dispatchEvent(new CustomEvent('fui:toggle', { bubbles: true, detail: { pressed } }));
   }
   button.addEventListener('click', toggle);
   return () => button.removeEventListener('click', toggle);

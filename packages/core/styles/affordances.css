@@ -1,11 +1,11 @@
 @layer fui.components {
   /* Disclosures and menu triggers use a single chevron. A select and a pillbox use the pair. */
   :where(
-      [data-ui='accordion'],
-      [data-ui='pillbox'],
-      [data-ui='color-picker'],
-      [data-ui='chart'],
-      [data-ui='kanban']
+      [data-fui='accordion'],
+      [data-fui='pillbox'],
+      [data-fui='color-picker'],
+      [data-fui='chart'],
+      [data-fui='kanban']
     )
     details
     > summary {
@@ -27,31 +27,31 @@
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
   :where(
-      [data-ui='accordion'],
-      [data-ui='pillbox'],
-      [data-ui='color-picker'],
-      [data-ui='chart'],
-      [data-ui='kanban']
+      [data-fui='accordion'],
+      [data-fui='pillbox'],
+      [data-fui='color-picker'],
+      [data-fui='chart'],
+      [data-fui='kanban']
     )
     details
     > summary::-webkit-details-marker {
     display: none;
   }
   :where(
-      [data-ui='accordion'],
-      [data-ui='pillbox'],
-      [data-ui='color-picker'],
-      [data-ui='chart'],
-      [data-ui='kanban']
+      [data-fui='accordion'],
+      [data-fui='pillbox'],
+      [data-fui='color-picker'],
+      [data-fui='chart'],
+      [data-fui='kanban']
     )
     details
     > summary::after,
-  [data-ui='dropdown']
+  [data-fui='dropdown']
     > button[popovertarget]:not([data-indicator='none'], [data-icon-only]:has(> *)):not(
       :has([data-part='indicator'], [data-icon='chevron-down'], [data-icon='chevrons-up-down'])
     )::after,
   [data-part='direction-icon'][data-direction],
-  [data-ui='breadcrumbs'] li + li::before {
+  [data-fui='breadcrumbs'] li + li::before {
     content: '';
     display: inline-block;
     flex: none;
@@ -64,11 +64,11 @@
     forced-color-adjust: preserve-parent-color;
   }
   :where(
-      [data-ui='accordion'],
-      [data-ui='pillbox'],
-      [data-ui='color-picker'],
-      [data-ui='chart'],
-      [data-ui='kanban']
+      [data-fui='accordion'],
+      [data-fui='pillbox'],
+      [data-fui='color-picker'],
+      [data-fui='chart'],
+      [data-fui='kanban']
     )
     details
     > summary::after {
@@ -76,42 +76,42 @@
     color: var(--fui-muted);
   }
   :where(
-      [data-ui='accordion'],
-      [data-ui='pillbox'],
-      [data-ui='color-picker'],
-      [data-ui='chart'],
-      [data-ui='kanban']
+      [data-fui='accordion'],
+      [data-fui='pillbox'],
+      [data-fui='color-picker'],
+      [data-fui='chart'],
+      [data-fui='kanban']
     )
     details
     > summary::after,
-  [data-ui='dropdown'] > button[popovertarget]::after {
+  [data-fui='dropdown'] > button[popovertarget]::after {
     transition:
       rotate var(--fui-motion-duration) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
   /* A key opens the menu at once, so the arrow does not lag behind it. */
-  [data-ui='dropdown']:has(> [data-part='panel'][data-instant]) > button[popovertarget]::after {
+  [data-fui='dropdown']:has(> [data-part='panel'][data-instant]) > button[popovertarget]::after {
     transition: none;
   }
   :where(
-      [data-ui='accordion'],
-      [data-ui='pillbox'],
-      [data-ui='color-picker'],
-      [data-ui='chart'],
-      [data-ui='kanban']
+      [data-fui='accordion'],
+      [data-fui='pillbox'],
+      [data-fui='color-picker'],
+      [data-fui='chart'],
+      [data-fui='kanban']
     )
     details[open]
     > summary::after,
-  [data-ui='dropdown'] > button[aria-expanded='true']::after,
-  [data-ui='dropdown']:has(> :popover-open) > button[popovertarget]::after {
+  [data-fui='dropdown'] > button[aria-expanded='true']::after,
+  [data-fui='dropdown']:has(> :popover-open) > button[popovertarget]::after {
     rotate: 180deg;
   }
   :where(
-      [data-ui='accordion'],
-      [data-ui='pillbox'],
-      [data-ui='color-picker'],
-      [data-ui='chart'],
-      [data-ui='kanban']
+      [data-fui='accordion'],
+      [data-fui='pillbox'],
+      [data-fui='color-picker'],
+      [data-fui='chart'],
+      [data-fui='kanban']
     )
     details
     > summary:focus-visible {
@@ -120,28 +120,28 @@
   }
   @media (hover: hover) {
     :where(
-        [data-ui='accordion'],
-        [data-ui='pillbox'],
-        [data-ui='color-picker'],
-        [data-ui='chart'],
-        [data-ui='kanban']
+        [data-fui='accordion'],
+        [data-fui='pillbox'],
+        [data-fui='color-picker'],
+        [data-fui='chart'],
+        [data-fui='kanban']
       )
       details
       > summary:hover {
       background-color: var(--fui-hover);
     }
   }
-  :where([data-ui='color-picker'], [data-ui='chart']) details > summary:active {
+  :where([data-fui='color-picker'], [data-fui='chart']) details > summary:active {
     background-color: var(--fui-pressed);
   }
   /* Small buttons without a frame: the ink and the fill of one fade together. */
   :where(
-    [data-ui='editor'] [data-format],
-    [data-ui='kanban'] [data-move],
-    [data-ui='composer'] :is([data-part='attach'], [data-clear-files]),
-    [data-ui='carousel'] [data-slide-to],
-    [data-ui='tabs'] [data-part='close'],
-    [data-ui='table'] [data-part='expand'],
+    [data-fui='editor'] [data-format],
+    [data-fui='kanban'] [data-move],
+    [data-fui='composer'] :is([data-part='attach'], [data-clear-files]),
+    [data-fui='carousel'] [data-slide-to],
+    [data-fui='tabs'] [data-part='close'],
+    [data-fui='table'] [data-part='expand'],
     [data-part='month-header'] > button,
     [data-part='picker-footer'] > button
   ) {
@@ -150,16 +150,16 @@
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
   /* The line under a link in running text is faint at rest and takes the full ink on hover. */
-  :where([data-ui]:not([data-ui='page']) a:not([data-ui])) {
+  :where([data-fui]:not([data-fui='page']) a:not([data-fui])) {
     transition: text-decoration-color var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
-    :where([data-ui]:not([data-ui='page'])) a:any-link:not([data-ui], [data-part]):hover {
+    :where([data-fui]:not([data-fui='page'])) a:any-link:not([data-fui], [data-part]):hover {
       text-decoration-color: currentColor;
     }
   }
   /* A label that somebody writes around one of our boxes is as much a target as the box. */
-  :where(label:has(> :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch']):enabled)) {
+  :where(label:has(> :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):enabled)) {
     cursor: pointer;
   }
   /*
@@ -168,40 +168,40 @@
   */
   :where(
       label:not(
-        [data-ui],
+        [data-fui],
         [data-part],
         [class],
         [style],
-        [data-ui='checkbox-group'] > *,
-        [data-ui='checkbox-group'][data-variant='inline'] *,
-        [data-ui='checkbox-group'][data-variant='inline'] *,
-        [data-ui='radio-group'] *,
-        [data-ui='pillbox'] *
+        [data-fui='checkbox-group'] > *,
+        [data-fui='checkbox-group'][data-variant='inline'] *,
+        [data-fui='checkbox-group'][data-variant='inline'] *,
+        [data-fui='radio-group'] *,
+        [data-fui='pillbox'] *
       )
     )
-    > :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch']):first-child {
+    > :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):first-child {
     margin-inline-end: var(--fui-space-2);
   }
   @media (pointer: coarse) {
     :where(
       label:not(
-          [data-ui],
+          [data-fui],
           [data-part],
           [class],
           [style],
-          [data-ui='checkbox-group'] > *,
-          [data-ui='checkbox-group'][data-variant='inline'] *,
-          [data-ui='checkbox-group'][data-variant='inline'] *,
-          [data-ui='radio-group'] *,
-          [data-ui='pillbox'] *
-        ):has(> :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch']):first-child)
+          [data-fui='checkbox-group'] > *,
+          [data-fui='checkbox-group'][data-variant='inline'] *,
+          [data-fui='checkbox-group'][data-variant='inline'] *,
+          [data-fui='radio-group'] *,
+          [data-fui='pillbox'] *
+        ):has(> :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):first-child)
     ) {
       display: inline-block;
       padding-block: calc((3rem - 1lh) / 2);
     }
   }
   /* Accordion titles sit flush with the text around them, so hover marks the words, not a row. */
-  [data-ui='accordion'] > details > summary {
+  [data-fui='accordion'] > details > summary {
     justify-content: space-between;
     min-block-size: var(--fui-accordion-height, var(--_row));
     padding: var(--fui-space-2) var(--_side);
@@ -212,31 +212,33 @@
   }
   /* The glyph ends inside its box. This puts the stroke on the end of the hairline. */
   /* What a section says lines up with its title, not with the sign before it. */
-  [data-ui='accordion'] > details:has(> summary > :is([data-ui='icon'], [data-part='icon'])) > div {
+  [data-fui='accordion']
+    > details:has(> summary > :is([data-fui='icon'], [data-part='icon']))
+    > div {
     padding-inline-start: calc(var(--_side) + var(--_before) + 1rem + var(--fui-space-3));
   }
-  [data-ui='accordion'][data-indicator-position='leading'] {
+  [data-fui='accordion'][data-indicator-position='leading'] {
     --_before: calc(var(--fui-chevron-size) + var(--fui-space-3));
   }
-  [data-ui='accordion']:not([data-indicator-position='leading']) > details > summary::after {
+  [data-fui='accordion']:not([data-indicator-position='leading']) > details > summary::after {
     margin-inline-end: -0.125rem;
   }
   /*
     One frame around all of them, or with `separate` one around each. Then a row reaches the edges,
     so the row is what answers the pointer.
   */
-  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft']) {
+  [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft']) {
     --_side: var(--fui-accordion-padding, var(--fui-space-4));
     --_corner: var(--fui-accordion-radius, var(--fui-radius-lg));
     --_fill: var(--fui-accordion-bg, var(--fui-surface));
   }
-  [data-ui='accordion'][data-appearance='soft'] {
+  [data-fui='accordion'][data-appearance='soft'] {
     --_fill: var(--fui-accordion-bg, var(--fui-subtle));
   }
-  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft']):not(
+  [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft']):not(
       [data-layout='separate']
     ),
-  [data-ui='accordion'][data-layout='separate']:is(
+  [data-fui='accordion'][data-layout='separate']:is(
       [data-appearance='outline'],
       [data-appearance='soft']
     )
@@ -246,66 +248,66 @@
     border-radius: var(--_corner);
     background: var(--_fill);
   }
-  [data-ui='accordion'][data-appearance='soft']:not([data-layout='separate']),
-  [data-ui='accordion'][data-appearance='soft'][data-layout='separate'] > details {
+  [data-fui='accordion'][data-appearance='soft']:not([data-layout='separate']),
+  [data-fui='accordion'][data-appearance='soft'][data-layout='separate'] > details {
     border-color: var(--fui-accordion-border, transparent);
   }
-  [data-ui='accordion'][data-layout='separate'] {
+  [data-fui='accordion'][data-layout='separate'] {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--fui-accordion-gap, var(--fui-space-2));
   }
-  [data-ui='accordion'][data-layout='separate']:not([data-appearance]) > details {
+  [data-fui='accordion'][data-layout='separate']:not([data-appearance]) > details {
     border-block-end: 0;
   }
-  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+  [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
     > details
     > summary {
     border-radius: 0;
     outline-offset: calc(var(--fui-ring-width) * -1);
   }
   /* The ring of a row follows the corners that the frame has around it. */
-  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+  [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
     > details:first-child
     > summary {
     border-start-start-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
     border-start-end-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
   }
-  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+  [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
     > details:last-child:not([open])
     > summary {
     border-end-start-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
     border-end-end-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
   }
-  [data-ui='accordion'][data-layout='separate'][data-appearance] > details > summary {
+  [data-fui='accordion'][data-layout='separate'][data-appearance] > details > summary {
     border-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
   }
   /* A sign and a second line belong to the title. */
-  [data-ui='accordion'] > details > summary > [data-ui='icon'],
-  [data-ui='accordion'] > details > summary > [data-part='icon'] {
+  [data-fui='accordion'] > details > summary > [data-fui='icon'],
+  [data-fui='accordion'] > details > summary > [data-part='icon'] {
     --_control-icon: 1rem;
     flex: none;
     color: var(--fui-muted);
   }
-  [data-ui='accordion'] > details > summary:has(> [data-ui='icon'], > [data-part='icon']) {
+  [data-fui='accordion'] > details > summary:has(> [data-fui='icon'], > [data-part='icon']) {
     justify-content: flex-start;
     gap: var(--fui-space-3);
   }
-  [data-ui='accordion'] > details > summary [data-part='description'] {
+  [data-fui='accordion'] > details > summary [data-part='description'] {
     display: block;
     margin: 0;
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
   }
-  [data-ui='accordion'] > details[data-disabled] > summary {
+  [data-fui='accordion'] > details[data-disabled] > summary {
     opacity: var(--fui-disabled-opacity);
     pointer-events: none;
   }
-  [data-ui='accordion'][data-indicator='none'] > details > summary::after {
+  [data-fui='accordion'][data-indicator='none'] > details > summary::after {
     content: none;
   }
   /* The plus makes a quarter turn while its other stroke shrinks away, and a minus is left. */
-  [data-ui='accordion'][data-indicator='plus'] > details > summary::after {
+  [data-fui='accordion'][data-indicator='plus'] > details > summary::after {
     mask:
       linear-gradient(#000 0 0) center / 0.75em 1.5px no-repeat,
       linear-gradient(#000 0 0) center / 1.5px 0.75em no-repeat;
@@ -316,17 +318,17 @@
       mask-size var(--fui-motion-duration) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
-  [data-ui='accordion'][data-indicator='plus'] > details[open] > summary::after {
+  [data-fui='accordion'][data-indicator='plus'] > details[open] > summary::after {
     transform: none;
     mask-size:
       0.75em 1.5px,
       1.5px 0;
   }
   /* Room for the focus ring of the title. */
-  :where([data-ui='accordion']) > details > div {
+  :where([data-fui='accordion']) > details > div {
     padding-block-start: var(--fui-space-1);
   }
-  [data-ui='chart'] details > summary {
+  [data-fui='chart'] details > summary {
     inline-size: fit-content;
     min-block-size: var(--fui-control-xs);
     margin-inline-start: calc(var(--fui-space-2) * -1);
@@ -336,58 +338,58 @@
     font-weight: var(--fui-weight-regular);
     line-height: 1rem;
   }
-  [data-ui='kanban'] details > summary {
+  [data-fui='kanban'] details > summary {
     min-block-size: 0;
     padding: 0;
     border-radius: var(--fui-radius-xs);
   }
   @media (hover: hover) {
-    [data-ui='accordion'] > details > summary:hover {
+    [data-fui='accordion'] > details > summary:hover {
       background: none;
       text-decoration-line: underline;
     }
-    [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+    [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
       > details
       > summary:hover {
       background: var(--fui-hover);
       text-decoration-line: none;
     }
-    [data-ui='kanban'] details > summary:hover {
+    [data-fui='kanban'] details > summary:hover {
       background: none;
     }
-    [data-ui='chart'] details > summary:hover {
+    [data-fui='chart'] details > summary:hover {
       color: var(--fui-text);
     }
-    :is([data-ui='accordion'], [data-ui='kanban']) details > summary:hover::after {
+    :is([data-fui='accordion'], [data-fui='kanban']) details > summary:hover::after {
       color: var(--fui-text);
     }
   }
-  [data-ui='accordion'] > details > summary:active {
+  [data-fui='accordion'] > details > summary:active {
     text-decoration-line: underline;
     text-decoration-color: currentColor;
   }
-  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+  [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
     > details
     > summary:active {
     background: var(--fui-pressed);
     text-decoration-line: none;
   }
-  :is([data-ui='accordion'], [data-ui='kanban']) details > summary:active::after {
+  :is([data-fui='accordion'], [data-fui='kanban']) details > summary:active::after {
     color: var(--fui-text);
   }
   @media (pointer: coarse) {
-    [data-ui='chart'] details > summary {
+    [data-fui='chart'] details > summary {
       min-block-size: 2.75rem;
     }
   }
   /* A finger that holds a card picks it up, so it must not select the text instead. */
   @media (pointer: coarse) {
-    [data-ui='kanban'] [data-card][draggable='true'] {
+    [data-fui='kanban'] [data-card][draggable='true'] {
       user-select: none;
       -webkit-touch-callout: none;
     }
   }
-  [data-ui='kanban'] [data-card][data-lifted] {
+  [data-fui='kanban'] [data-card][data-lifted] {
     z-index: var(--fui-z-raised);
     box-shadow: var(--fui-shadow);
     opacity: 1;
@@ -395,10 +397,10 @@
     user-select: none;
     -webkit-touch-callout: none;
   }
-  [data-ui='dropdown'] > button[popovertarget] {
+  [data-fui='dropdown'] > button[popovertarget] {
     gap: var(--fui-chevron-gap);
   }
-  [data-ui='dropdown']
+  [data-fui='dropdown']
     > button[popovertarget]:not([data-indicator='none'], [data-icon-only]:has(> *)) {
     padding-inline-end: var(
       --fui-chevron-inset,
@@ -423,11 +425,11 @@
     rotate: 180deg;
   }
   [data-part='direction-icon'][data-direction='next'],
-  [data-ui='breadcrumbs'] li + li::before {
+  [data-fui='breadcrumbs'] li + li::before {
     rotate: -90deg;
   }
   [data-part='direction-icon'][data-direction='previous'],
-  [data-ui='breadcrumbs']:dir(rtl) li + li::before {
+  [data-fui='breadcrumbs']:dir(rtl) li + li::before {
     rotate: 90deg;
   }
   [data-part='direction-icon'][data-direction='previous']:dir(rtl) {
@@ -436,32 +438,32 @@
   [data-part='direction-icon'][data-direction='next']:dir(rtl) {
     rotate: 90deg;
   }
-  [data-ui='breadcrumbs'] li + li::before {
+  [data-fui='breadcrumbs'] li + li::before {
     color: var(--fui-faint);
     margin-inline: var(--fui-breadcrumbs-gap, var(--fui-space-2));
   }
-  [data-ui='item']:dir(rtl) [data-part='trailing'] [data-icon='chevron-right'] {
+  [data-fui='item']:dir(rtl) [data-part='trailing'] [data-icon='chevron-right'] {
     scale: -1 1;
   }
   @media (forced-colors: active) {
     :where(
-        [data-ui='accordion'],
-        [data-ui='pillbox'],
-        [data-ui='color-picker'],
-        [data-ui='chart'],
-        [data-ui='kanban']
+        [data-fui='accordion'],
+        [data-fui='pillbox'],
+        [data-fui='color-picker'],
+        [data-fui='chart'],
+        [data-fui='kanban']
       )
       details
       > summary::after,
-    [data-ui='breadcrumbs'] li + li::before {
+    [data-fui='breadcrumbs'] li + li::before {
       color: CanvasText;
     }
-    [data-ui='dropdown'] > button[popovertarget]::after,
+    [data-fui='dropdown'] > button[popovertarget]::after,
     [data-part='direction-icon'][data-direction] {
       color: ButtonText;
     }
     :is(:disabled, [aria-disabled='true']) > [data-part='direction-icon'],
-    [data-ui='dropdown'] > button:disabled::after {
+    [data-fui='dropdown'] > button:disabled::after {
       color: GrayText;
     }
   }
@@ -470,11 +472,11 @@
     Glyphs typed into the markup (×, B, ¶) keep working without styles. The atlas icon that
     --_glyph names in icons.css replaces them here.
   */
-  :where([data-ui='dialog'], [data-ui='toast'])
+  :where([data-fui='dialog'], [data-fui='toast'])
     > [data-part='dismiss']
-    > span:not([data-ui='icon']),
-  :where([data-ui='composer']) [data-clear-files]:not(:has(*))::before,
-  :where([data-ui='editor']) [data-format]:not(:has([data-ui='icon']))::before {
+    > span:not([data-fui='icon']),
+  :where([data-fui='composer']) [data-clear-files]:not(:has(*))::before,
+  :where([data-fui='editor']) [data-format]:not(:has([data-fui='icon']))::before {
     content: '';
     display: block;
     flex: none;
@@ -487,22 +489,22 @@
     forced-color-adjust: preserve-parent-color;
   }
   @media (forced-colors: active) {
-    :where([data-ui='dialog'], [data-ui='toast'])
+    :where([data-fui='dialog'], [data-fui='toast'])
       > [data-part='dismiss']
-      > span:not([data-ui='icon']),
-    :where([data-ui='composer']) [data-clear-files]:not(:has(*))::before,
-    :where([data-ui='editor']) [data-format]:not(:has([data-ui='icon']))::before {
+      > span:not([data-fui='icon']),
+    :where([data-fui='composer']) [data-clear-files]:not(:has(*))::before,
+    :where([data-fui='editor']) [data-format]:not(:has([data-fui='icon']))::before {
       background-color: ButtonText;
     }
   }
 }
 
 @layer fui.components {
-  [data-ui='accordion'][data-indicator-position='leading'] > details > summary::after {
+  [data-fui='accordion'][data-indicator-position='leading'] > details > summary::after {
     order: -1;
     margin-inline-start: 0;
   }
-  [data-ui='breadcrumbs'][data-separator='slash'] li + li::before {
+  [data-fui='breadcrumbs'][data-separator='slash'] li + li::before {
     mask: none;
     rotate: 16deg;
     inline-size: 1px;
@@ -510,22 +512,22 @@
   }
 
   /* Undo keeps room for redo and redo moves back into it, so a full toolbar wraps both at once. */
-  [data-ui='editor'] [data-part='toolbar'] {
+  [data-fui='editor'] [data-part='toolbar'] {
     --_step: var(--fui-control-sm);
   }
   @media (pointer: coarse) {
-    [data-ui='editor'] [data-part='toolbar'] {
+    [data-fui='editor'] [data-part='toolbar'] {
       --_step: 2.75rem;
     }
     /* As wide as every button is tall here. */
-    [data-ui='carousel'] [data-part='controls'] > button {
+    [data-fui='carousel'] [data-part='controls'] > button {
       inline-size: 3rem;
     }
   }
-  [data-ui='editor'] [data-format='undo']:has(+ [data-format='redo']) {
+  [data-fui='editor'] [data-format='undo']:has(+ [data-format='redo']) {
     margin-inline-end: var(--_step);
   }
-  [data-ui='editor'] [data-format='undo'] + [data-format='redo'] {
+  [data-fui='editor'] [data-format='undo'] + [data-format='redo'] {
     margin-inline-start: calc(var(--_step) * -1);
   }
 }

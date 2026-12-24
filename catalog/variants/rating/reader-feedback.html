@@ -1,6 +1,6 @@
-<div data-layout="panel" data-ui="card">
-  <form id="feedback-form" data-part="body" data-ui="stack">
-    <fieldset data-size="lg" data-error-required="Choose from one to five stars." data-ui="rating">
+<div data-layout="panel" data-fui="card">
+  <form id="feedback-form" data-part="body" data-fui="stack">
+    <fieldset data-size="lg" data-error-required="Choose from one to five stars." data-fui="rating">
       <legend>How was the island guide?</legend>
       <div data-part="stars">
         <label>
@@ -25,15 +25,15 @@
         </label>
       </div>
     </fieldset>
-    <div data-ui="field">
+    <div data-fui="field">
       <label for="feedback-note">Anything to add?</label>
-      <textarea id="feedback-note" name="note" rows="2" data-ui="textarea"></textarea>
+      <textarea id="feedback-note" name="note" rows="2" data-fui="textarea"></textarea>
     </div>
-    <div data-ui="cluster" data-align="between">
-      <span data-ui="text" data-size="sm" data-tone="muted" role="status">
+    <div data-fui="cluster" data-align="between">
+      <span data-fui="text" data-size="sm" data-tone="muted" role="status">
         The rating is required.
       </span>
-      <button type="submit" data-ui="button">Send feedback</button>
+      <button type="submit" data-fui="button">Send feedback</button>
     </div>
   </form>
 </div>

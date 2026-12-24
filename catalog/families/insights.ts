@@ -10,7 +10,7 @@ export const insights = [
     description: 'Show a key figure, how it changed and where it is heading.',
     api: [
       {
-        html: 'dl[data-ui="stat"] > dt, [data-part="value"]',
+        html: 'dl[data-fui="stat"] > dt, [data-part="value"]',
         react: 'label, value, unit',
         detail:
           'The label is a term and the figure is its detail, so they are read together. Write the figure as people should read it. A unit is set smaller beside it.',
@@ -51,7 +51,7 @@ export const insights = [
           'Choose sm, md or lg. Split places the trend beside the figure instead of below it.',
       },
       {
-        html: '[data-ui="stat-group"], data-columns',
+        html: '[data-fui="stat-group"], data-columns',
         react: '<StatGroup label columns>',
         detail:
           'Several stats in a row. Four columns become two on a phone, and the parts line up across each row. Choose 2, 3 or 4 columns, and set --fui-stat-gap for the space between them.',
@@ -200,7 +200,7 @@ export const insights = [
         detail: 'Choose success, warning, danger, info or accent for the color of the steps.',
       },
       {
-        html: 'data-selectable, ui:day-select',
+        html: 'data-selectable, fui:day-select',
         react: 'onDaySelect, selected',
         detail:
           'Makes the days buttons. The event carries the date as YYYY-MM-DD and the value. Prevent it to keep the choice in your own code.',

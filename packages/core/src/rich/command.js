@@ -182,11 +182,11 @@ export function enhanceCommand(root) {
   }
   const report = () =>
     root.dispatchEvent(
-      new CustomEvent('ui:command-query', { bubbles: true, detail: { query: search.value } }),
+      new CustomEvent('fui:command-query', { bubbles: true, detail: { query: search.value } }),
     );
   // However it opens, the palette starts from an empty search.
   dialog?.addEventListener(
-    'ui:open-change',
+    'fui:open-change',
     (event) => {
       if (event.target === dialog && event.detail.open) start();
     },
@@ -237,7 +237,10 @@ export function enhanceCommand(root) {
       }
       if (dialog) closeDialog(dialog);
       root.dispatchEvent(
-        new CustomEvent('ui:command', { bubbles: true, detail: { value: action.dataset.command } }),
+        new CustomEvent('fui:command', {
+          bubbles: true,
+          detail: { value: action.dataset.command },
+        }),
       );
     },
     { signal },

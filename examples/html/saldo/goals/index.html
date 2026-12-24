@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-ui="page" data-look="linen">
+<html lang="en-GB" data-fui="page" data-look="linen">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../../../../catalog/brand.ico" />
@@ -57,8 +57,8 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="top">
-      <nav data-ui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
-        <a data-ui="brand" href="../">Saldo</a>
+      <nav data-fui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
+        <a data-fui="brand" href="../">Saldo</a>
         <div data-part="links">
           <a href="../">Overview</a>
           <a href="../payments/">Payments</a>
@@ -66,10 +66,10 @@
           <a href="../goals/" aria-current="page">Goals</a>
         </div>
         <div data-part="actions">
-          <div data-ui="command" data-shortcut="k" id="search">
+          <div data-fui="command" data-shortcut="k" id="search">
             <button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               data-command-open
@@ -77,24 +77,24 @@
               aria-controls="search-dialog"
               aria-label="Search"
             >
-              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="search" aria-hidden="true"></span>
             </button>
             <dialog
               id="search-dialog"
-              data-ui="dialog"
+              data-fui="dialog"
               closedby="any"
               aria-label="Search payments, people and pages"
             >
               <div data-part="search">
                 <input
                   type="search"
-                  data-ui="input"
+                  data-fui="input"
                   aria-label="Search payments, people and pages"
                   placeholder="Payment, person or page"
                 />
                 <button
                   type="button"
-                  data-ui="button"
+                  data-fui="button"
                   data-size="sm"
                   data-variant="ghost"
                   data-command-close
@@ -107,17 +107,17 @@
               <p data-part="empty" hidden>Nothing has that name.</p>
             </dialog>
           </div>
-          <div data-ui="dropdown" data-align="end">
+          <div data-fui="dropdown" data-align="end">
             <button
               type="button"
               class="who"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               popovertarget="account-menu"
               aria-label="HV, Helena Voss, your account"
             >
-              <span data-ui="avatar" data-size="sm" aria-hidden="true">HV</span>
+              <span data-fui="avatar" data-size="sm" aria-hidden="true">HV</span>
             </button>
             <div
               id="account-menu"
@@ -163,12 +163,12 @@
     <main id="main" tabindex="-1" class="goals">
       <header class="head">
         <div>
-          <h1 class="title" data-ui="heading">Goals</h1>
-          <p data-ui="text" data-tone="muted" id="summary"></p>
+          <h1 class="title" data-fui="heading">Goals</h1>
+          <p data-fui="text" data-tone="muted" id="summary"></p>
         </div>
         <button
           type="button"
-          data-ui="button"
+          data-fui="button"
           data-size="sm"
           data-variant="secondary"
           data-new-goal
@@ -177,7 +177,7 @@
         </button>
       </header>
       <div id="no-goals" hidden>
-        <div data-ui="empty-state">
+        <div data-fui="empty-state">
           <h2 data-part="title">No goals</h2>
           <p data-part="description">
             A goal keeps a part of your savings for one thing, and puts something in every month.
@@ -186,19 +186,21 @@
       </div>
       <div class="goals-both">
         <nav aria-label="Your goals"><ul class="goals-list" id="goals"></ul></nav>
-        <article class="sheet goal-open" data-ui="card" aria-labelledby="goal-name">
-          <a class="goal-back" data-ui="button" data-appearance="frameless" href="../">All goals</a>
+        <article class="sheet goal-open" data-fui="card" aria-labelledby="goal-name">
+          <a class="goal-back" data-fui="button" data-appearance="frameless" href="../"
+            >All goals</a
+          >
           <header class="goal-head">
-            <h2 data-ui="heading" data-size="sm" id="goal-name" tabindex="-1"></h2>
-            <div data-ui="cluster">
-              <button type="button" data-ui="button" data-variant="ghost" data-move="out">
+            <h2 data-fui="heading" data-size="sm" id="goal-name" tabindex="-1"></h2>
+            <div data-fui="cluster">
+              <button type="button" data-fui="button" data-variant="ghost" data-move="out">
                 Take out
               </button>
-              <button type="button" data-ui="button" data-move="in">Put in</button>
-              <div data-ui="dropdown">
+              <button type="button" data-fui="button" data-move="in">Put in</button>
+              <div data-fui="dropdown">
                 <button
                   type="button"
-                  data-ui="button"
+                  data-fui="button"
                   data-variant="ghost"
                   data-icon-only
                   data-indicator="none"
@@ -206,7 +208,7 @@
                   aria-haspopup="menu"
                   aria-label="Change this goal"
                 >
-                  <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+                  <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
                 </button>
                 <div
                   id="goal-menu"
@@ -216,19 +218,19 @@
                   aria-label="Change this goal"
                 >
                   <button type="button" role="menuitem" data-edit>
-                    <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span> Edit
+                    <span data-fui="icon" data-icon="pencil" aria-hidden="true"></span> Edit
                   </button>
                   <button type="button" role="menuitem" data-tone="danger" data-remove>
-                    <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span> Delete
+                    <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span> Delete
                   </button>
                 </div>
               </div>
             </div>
           </header>
-          <p class="figure" data-ui="heading" id="holds"></p>
-          <p data-ui="text" data-tone="muted" id="until" role="status"></p>
+          <p class="figure" data-fui="heading" id="holds"></p>
+          <p data-fui="text" data-tone="muted" id="until" role="status"></p>
           <figure
-            data-ui="chart"
+            data-fui="chart"
             data-variant="line"
             data-legend="none"
             data-focusable
@@ -241,7 +243,7 @@
             <div data-part="plot" aria-hidden="true"></div>
             <details>
               <summary>View data</summary>
-              <table data-ui="table">
+              <table data-fui="table">
                 <thead>
                   <tr>
                     <th scope="col">Month</th>
@@ -255,7 +257,7 @@
             </details>
           </figure>
           <div class="monthly">
-            <div data-ui="slider" id="monthly">
+            <div data-fui="slider" id="monthly">
               <label for="each-month">Every month</label>
               <output for="each-month" aria-live="off"></output>
               <input
@@ -271,27 +273,27 @@
             <small id="together"></small>
           </div>
           <section aria-labelledby="history-title">
-            <h3 data-ui="heading" data-size="sm" id="history-title">In and out</h3>
+            <h3 data-fui="heading" data-size="sm" id="history-title">In and out</h3>
             <div id="history"></div>
           </section>
         </article>
       </div>
 
       <noscript
-        ><p data-ui="banner" data-tone="warning">
+        ><p data-fui="banner" data-tone="warning">
           This page is filled by a script, and this browser has scripts turned off.
         </p></noscript
       >
 
-      <dialog id="new-goal" data-ui="dialog" closedby="any" aria-labelledby="new-goal-title">
+      <dialog id="new-goal" data-fui="dialog" closedby="any" aria-labelledby="new-goal-title">
         <h2 id="new-goal-title">New goal</h2>
         <form novalidate>
           <div data-part="body">
-            <div data-ui="stack">
-              <div data-ui="field">
+            <div data-fui="stack">
+              <div data-fui="field">
                 <label for="goal-for">What for</label>
                 <input
-                  data-ui="input"
+                  data-fui="input"
                   id="goal-for"
                   name="name"
                   maxlength="32"
@@ -300,12 +302,12 @@
                   autofocus
                 />
               </div>
-              <div data-ui="field">
+              <div data-fui="field">
                 <label for="goal-target">How much</label>
                 <div data-part="prefix">
                   <span>€</span>
                   <input
-                    data-ui="input"
+                    data-fui="input"
                     id="goal-target"
                     name="target"
                     inputmode="decimal"
@@ -314,34 +316,34 @@
                   />
                 </div>
               </div>
-              <div data-ui="field">
-                <div data-ui="date-picker" data-layout="button" data-label="By when">
+              <div data-fui="field">
+                <div data-fui="date-picker" data-layout="button" data-label="By when">
                   <div data-part="fields">
                     <div>
                       <label for="goal-by">By when</label>
-                      <input data-ui="input" type="date" id="goal-by" name="by" required />
+                      <input data-fui="input" type="date" id="goal-by" name="by" required />
                     </div>
                   </div>
                 </div>
               </div>
-              <p data-ui="text" data-size="sm" data-tone="muted" role="status" id="goal-needs"></p>
+              <p data-fui="text" data-size="sm" data-tone="muted" role="status" id="goal-needs"></p>
             </div>
           </div>
           <div data-part="footer">
-            <button type="button" data-ui="button" data-variant="ghost" data-dialog-close>
+            <button type="button" data-fui="button" data-variant="ghost" data-dialog-close>
               Cancel
             </button>
-            <button type="submit" data-ui="button" id="new-goal-do">Add goal</button>
+            <button type="submit" data-fui="button" id="new-goal-do">Add goal</button>
           </div>
         </form>
       </dialog>
-      <dialog id="move-goal" data-ui="dialog" closedby="any" aria-labelledby="move-goal-title">
+      <dialog id="move-goal" data-fui="dialog" closedby="any" aria-labelledby="move-goal-title">
         <h2 id="move-goal-title"></h2>
         <form novalidate>
           <div data-part="body">
-            <div data-ui="stack">
-              <div data-ui="field" id="move-from">
-                <fieldset data-ui="segmented" data-full-width aria-describedby="move-goal-hint">
+            <div data-fui="stack">
+              <div data-fui="field" id="move-from">
+                <fieldset data-fui="segmented" data-full-width aria-describedby="move-goal-hint">
                   <legend>From</legend>
                   <div data-part="track">
                     <label
@@ -357,12 +359,12 @@
                   </div>
                 </fieldset>
               </div>
-              <div data-ui="field">
+              <div data-fui="field">
                 <label for="move-goal-amount">Amount</label>
                 <div data-part="prefix">
                   <span>€</span>
                   <input
-                    data-ui="input"
+                    data-fui="input"
                     id="move-goal-amount"
                     name="amount"
                     inputmode="decimal"
@@ -377,39 +379,39 @@
             </div>
           </div>
           <div data-part="footer">
-            <button type="button" data-ui="button" data-variant="ghost" data-dialog-close>
+            <button type="button" data-fui="button" data-variant="ghost" data-dialog-close>
               Cancel
             </button>
-            <button type="submit" data-ui="button" id="move-goal-do"></button>
+            <button type="submit" data-fui="button" id="move-goal-do"></button>
           </div>
         </form>
       </dialog>
     </main>
 
     <footer class="foot">
-      <p data-ui="text" data-size="sm" data-tone="muted">
+      <p data-fui="text" data-size="sm" data-tone="muted">
         This is an example made with <a href="../../../../#/overview">Forma UI</a>. No money moves.
       </p>
     </footer>
 
-    <nav class="dock" data-ui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
+    <nav class="dock" data-fui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
       <div data-part="links">
-        <a href="../"><span data-ui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
+        <a href="../"><span data-fui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
         <a href="../payments/"
-          ><span data-ui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
+          ><span data-fui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
         >
         <a href="../cards/"
-          ><span data-ui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
+          ><span data-fui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
         >
         <a href="../goals/" aria-current="page"
-          ><span data-ui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
+          ><span data-fui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
         >
       </div>
     </nav>
 
     <div
       id="messages"
-      data-ui="toast-region"
+      data-fui="toast-region"
       data-position="bottom"
       data-stack
       role="status"

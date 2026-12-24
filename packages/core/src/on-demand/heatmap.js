@@ -2,7 +2,7 @@ import { enhanceHeatmap } from '../insights/heatmap.js';
 
 export const heatmapBehaviors = [
   [
-    '[data-ui="heatmap"]',
+    '[data-fui="heatmap"]',
     enhanceHeatmap,
     ['table:has(> thead):has(> tbody)', '[data-part="scroll"]'],
   ],

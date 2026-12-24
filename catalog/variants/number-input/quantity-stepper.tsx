@@ -4,7 +4,7 @@ import { NumberInput } from '@forma-ui/react';
 export default function Example() {
   const id = useId();
   return (
-    <div data-ui="settings-row">
+    <div data-fui="settings-row">
       <span>
         <label htmlFor={id}>
           <strong>Signed prints</strong>

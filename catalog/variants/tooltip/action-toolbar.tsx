@@ -4,7 +4,7 @@ export default function Example() {
     <Cluster role="group" aria-label="Publication tools">
       <Tooltip position="bottom" content="Edit the story">
         <a
-          data-ui="button"
+          data-fui="button"
           data-size="sm"
           data-variant="secondary"
           data-icon-only=""
@@ -16,7 +16,7 @@ export default function Example() {
       </Tooltip>
       <Tooltip position="right" content="Track production">
         <a
-          data-ui="button"
+          data-fui="button"
           data-size="sm"
           data-variant="secondary"
           data-icon-only=""

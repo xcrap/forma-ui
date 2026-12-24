@@ -34,9 +34,9 @@ function row(product) {
   const kinds = new Set(variants.map(({ glaze }) => glaze)).size;
   const address = encodeURIComponent(id);
   return html`<tr data-id="${id}" ${state !== 'live' && 'data-muted'}>
-    <td><input type="checkbox" data-ui="checkbox" value="${id}" aria-label="Select ${name}" /></td>
+    <td><input type="checkbox" data-fui="checkbox" value="${id}" aria-label="Select ${name}" /></td>
     <th scope="row">
-      <span data-ui="profile">
+      <span data-fui="profile">
         <span data-part="avatar">${picture(product)}</span>
         <span data-part="identity"
           ><a data-part="row-link" href="../product/?id=${address}">${name}</a
@@ -49,13 +49,13 @@ function row(product) {
     </th>
     <td data-hide-below="md">${category}</td>
     <td data-numeric data-value="${stock}">
-      <div data-ui="popover">
+      <div data-fui="popover">
         <button
           type="button"
           ${
             stock > settings.lowLimit
-              ? html`data-ui="button" data-appearance="frameless" style="--fui-button-weight: 400"`
-              : html`data-ui="badge" data-appearance="frameless" data-dot
+              ? html`data-fui="button" data-appearance="frameless" style="--fui-button-weight: 400"`
+              : html`data-fui="badge" data-appearance="frameless" data-dot
                 data-tone="${stock ? 'warning' : 'danger'}"`
           }
           popovertarget="stock-${id}"
@@ -85,7 +85,7 @@ function row(product) {
               type="checkbox"
               switch
               role="switch"
-              data-ui="switch"
+              data-fui="switch"
               data-state
               aria-label="${name} in the shop"
               ${state === 'live' && 'checked'}
@@ -94,7 +94,7 @@ function row(product) {
     </td>
     <td data-part="actions">
       <a
-        data-ui="button"
+        data-fui="button"
         data-variant="ghost"
         data-size="sm"
         data-icon-only
@@ -102,10 +102,10 @@ function row(product) {
         aria-label="Edit ${name}"
         >${icon('pencil')}</a
       >
-      <div data-ui="dropdown">
+      <div data-fui="dropdown">
         <button
           type="button"
-          data-ui="button"
+          data-fui="button"
           data-variant="ghost"
           data-size="sm"
           data-icon-only
@@ -176,7 +176,7 @@ const productList = list({
   draw: row,
   empty(filtered, view) {
     const [, , title, words] = views[view] ?? [];
-    return html`<div data-ui="empty-state">
+    return html`<div data-fui="empty-state">
       <h3 data-part="title">
         ${title ?? (filtered ? 'No products match these filters' : 'No products yet')}
       </h3>
@@ -185,7 +185,7 @@ const productList = list({
       </p>
       <div data-part="actions">
         <a
-          data-ui="button"
+          data-fui="button"
           data-variant="secondary"
           ${filtered ? html`data-stay href="./"` : html`href="../product/"`}
           >${filtered ? 'Show all products' : 'New product'}</a
@@ -312,13 +312,13 @@ find('#products').addEventListener(
     const { id, variants } = products.find((product) => 'stock-' + product.id === target.id);
     fill(
       target,
-      html`<form data-stock="${id}" data-ui="stack" style="--fui-field-label-width: 8rem">
+      html`<form data-stock="${id}" data-fui="stack" style="--fui-field-label-width: 8rem">
         ${variants.map(
           ({ glaze, size, stock }, i) =>
-            html`<div data-ui="field" data-layout="inline" data-size="sm">
+            html`<div data-fui="field" data-layout="inline" data-size="sm">
               <label for="pieces-${id}-${i}">${[glaze, size].filter(Boolean).join(', ')}</label>
               <input
-                data-ui="input"
+                data-fui="input"
                 type="number"
                 id="pieces-${id}-${i}"
                 name="${i}"
@@ -329,8 +329,8 @@ find('#products').addEventListener(
               />
             </div>`,
         )}
-        <div data-ui="cluster" data-align="end">
-          <button type="submit" data-ui="button" data-size="sm">Save stock</button>
+        <div data-fui="cluster" data-align="end">
+          <button type="submit" data-fui="button" data-size="sm">Save stock</button>
         </div>
       </form>`,
     );

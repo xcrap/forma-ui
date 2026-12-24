@@ -14,7 +14,7 @@ export interface OpenStateProps {
 }
 
 /**
- * Connect an overlay's `ui:before-open-change` and `ui:open-change` events to props. Call it after
+ * Connect an overlay's `fui:before-open-change` and `fui:open-change` events to props. Call it after
  * `useBehavior`, and pass the same `structure`, so the behavior is mounted when this one runs.
  */
 export function useOpenState(
@@ -42,11 +42,11 @@ export function useOpenState(
       // The browser or a script got there first. Put it back unless the parent agrees.
       if (controlled) recheck();
     }
-    element.addEventListener('ui:before-open-change', before);
-    element.addEventListener('ui:open-change', after);
+    element.addEventListener('fui:before-open-change', before);
+    element.addEventListener('fui:open-change', after);
     return () => {
-      element.removeEventListener('ui:before-open-change', before);
-      element.removeEventListener('ui:open-change', after);
+      element.removeEventListener('fui:before-open-change', before);
+      element.removeEventListener('fui:open-change', after);
     };
   }, [target, controlled, onOpenChange, structure]);
 
@@ -59,6 +59,6 @@ export function useOpenState(
 
   function apply(next: boolean) {
     expected.current = next;
-    target.current?.dispatchEvent(new CustomEvent('ui:set-open', { detail: { open: next } }));
+    target.current?.dispatchEvent(new CustomEvent('fui:set-open', { detail: { open: next } }));
   }
 }

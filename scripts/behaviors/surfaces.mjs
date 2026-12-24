@@ -31,11 +31,11 @@ const overlap = (a, b) =>
 
 export default {
   'alert-dialog': async ({ page, mode, example, expect, assert }) => {
-    const root = example().locator('[data-ui="alert-dialog"]').first();
+    const root = example().locator('[data-fui="alert-dialog"]').first();
     const dialog = root.locator('dialog');
     const trigger = root.getByRole('button', { name: 'Delete', exact: true });
     const cancel = dialog.getByRole('button', { name: 'Keep draft' });
-    await record(root, 'ui:confirm', 'ui:open-change');
+    await record(root, 'fui:confirm', 'fui:open-change');
 
     await trigger.click();
     await expect(dialog).toBeVisible();
@@ -49,18 +49,18 @@ export default {
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await expect(trigger, 'focus comes back').toBeFocused();
-    assert.deepEqual(await log(root), ['ui:open-change:true', 'ui:open-change:false']);
+    assert.deepEqual(await log(root), ['fui:open-change:true', 'fui:open-change:false']);
 
     // Someone who presses Enter twice has not deleted anything.
     await page.keyboard.press('Enter');
     await expect(cancel).toBeFocused();
     await page.keyboard.press('Enter');
     await expect(dialog).toBeHidden();
-    assert.ok(!(await log(root)).includes('ui:confirm'), 'cancel does not confirm');
+    assert.ok(!(await log(root)).includes('fui:confirm'), 'cancel does not confirm');
     await trigger.click();
     await dialog.getByRole('button', { name: 'Delete draft' }).click();
     await expect(dialog).toBeHidden();
-    assert.equal((await log(root)).filter((name) => name === 'ui:confirm').length, 1);
+    assert.equal((await log(root)).filter((name) => name === 'fui:confirm').length, 1);
     assert.equal(await dialog.evaluate((element) => element.returnValue), 'confirm');
 
     // A question inside the question answers only for itself.
@@ -72,12 +72,12 @@ export default {
       element.log = [];
       element.querySelector('dialog').append(inner);
     });
-    await root.locator('#delete-draft > [data-ui="alert-dialog"] > [data-dialog-open]').click();
+    await root.locator('#delete-draft > [data-fui="alert-dialog"] > [data-dialog-open]').click();
     await root.locator('#inner-delete-draft [data-part="confirm"]').click();
     await expect(root.locator('#inner-delete-draft')).toBeHidden();
     await expect(root.locator('#delete-draft'), 'the outer question still waits').toBeVisible();
     // The inner one bubbles through here. The outer one would add a second.
-    assert.equal((await log(root)).filter((name) => name === 'ui:confirm').length, 1);
+    assert.equal((await log(root)).filter((name) => name === 'fui:confirm').length, 1);
     await page.keyboard.press('Escape');
 
     const guarded = await reveal(page, example, 'type-the-name');
@@ -106,7 +106,7 @@ export default {
     await expect(remove).toBeEnabled();
     await page.keyboard.press('Escape');
     if (mode === 'HTML') {
-      const early = await guarded.locator('[data-ui="alert-dialog"]').evaluate(async (element) => {
+      const early = await guarded.locator('[data-fui="alert-dialog"]').evaluate(async (element) => {
         const copy = element.cloneNode(true);
         copy.querySelectorAll('[id]').forEach((node) => (node.id = 'early-' + node.id));
         copy.querySelector('[data-part="confirm"]').disabled = false;
@@ -164,12 +164,12 @@ export default {
   },
 
   'hover-card': async ({ page, example, expect, assert }) => {
-    const root = example().locator('[data-ui="hover-card"]').first();
+    const root = example().locator('[data-fui="hover-card"]').first();
     const link = root.getByRole('link');
     const card = root.locator('[data-part="surface"]');
     const away = () => page.mouse.move(2, 2);
     await root.evaluate((element) => element.scrollIntoView({ block: 'center' }));
-    await record(root, 'ui:open-change');
+    await record(root, 'fui:open-change');
 
     // Timed inside the page, because a busy machine can hold up a real pointer.
     await link.evaluate(async (element) => {
@@ -211,7 +211,7 @@ export default {
     await root.evaluate((element) => delete element.dataset.closeDelay);
     await away();
     await expect(card).toBeHidden();
-    assert.deepEqual(await log(root), ['ui:open-change:true', 'ui:open-change:false']);
+    assert.deepEqual(await log(root), ['fui:open-change:true', 'fui:open-change:false']);
 
     await link.focus();
     await page.keyboard.press('Shift+Tab');
@@ -230,7 +230,7 @@ export default {
     await page.waitForTimeout(600);
     await expect(card, 'a tap only follows the link').toBeHidden();
 
-    const above = (await reveal(page, example, 'story-preview')).locator('[data-ui="hover-card"]');
+    const above = (await reveal(page, example, 'story-preview')).locator('[data-fui="hover-card"]');
     await above.getByRole('link').hover();
     await expect(above.locator('[data-part="surface"]')).toBeVisible();
     const cover = await box(above.locator('[data-part="surface"]'));
@@ -248,7 +248,7 @@ export default {
     await expect(cards.nth(1)).toBeHidden();
 
     // A link that is replaced, as when a name has loaded, still brings its card along.
-    const swapped = credits.locator('[data-ui="hover-card"]').first();
+    const swapped = credits.locator('[data-fui="hover-card"]').first();
     await swapped.evaluate((element) => {
       const old = element.querySelector('a');
       const link = old.cloneNode(true);
@@ -266,7 +266,7 @@ export default {
     const before = await box(plain);
     assert.ok(before.bottom - before.top < 64, 'one line on a wide page');
     await plain.evaluate((element) =>
-      element.addEventListener('ui:dismiss', (event) => event.preventDefault(), { once: true }),
+      element.addEventListener('fui:dismiss', (event) => event.preventDefault(), { once: true }),
     );
     const dismiss = plain.getByRole('button', { name: 'Dismiss the new issue notice' });
     await dismiss.click();
@@ -276,13 +276,13 @@ export default {
     await expect(plain).toBeHidden();
 
     const notice = await reveal(page, example, 'remember-the-choice');
-    const strip = notice.locator('[data-ui="banner"]');
-    await record(strip, 'ui:dismiss');
+    const strip = notice.locator('[data-fui="banner"]');
+    await record(strip, 'fui:dismiss');
     const refused = strip.evaluate(
       (element) =>
         new Promise((resolve) =>
           element.addEventListener(
-            'ui:dismiss',
+            'fui:dismiss',
             (event) => setTimeout(() => resolve(event.defaultPrevented)),
             { once: true },
           ),
@@ -299,12 +299,12 @@ export default {
       await notice.getByRole('button', { name: 'Show the notice again' }).click();
       await expect(strip).toBeVisible();
     }
-    assert.deepEqual(await log(strip), ['ui:dismiss', 'ui:dismiss']);
+    assert.deepEqual(await log(strip), ['fui:dismiss', 'fui:dismiss']);
     assert.equal(await refused, mode === 'React', 'the hidden prop decides, not the script');
   },
 
   compare: async ({ page, example, expect, assert }) => {
-    const root = (await reveal(page, example, 'overview')).locator('[data-ui="compare"]');
+    const root = (await reveal(page, example, 'overview')).locator('[data-fui="compare"]');
     const range = root.getByRole('slider');
     const value = async (locator = range) => Math.round(Number(await locator.inputValue()));
     const line = (locator) =>
@@ -349,7 +349,7 @@ export default {
       'the page scrolls under a finger',
     );
 
-    const tall = (await reveal(page, example, 'top-to-bottom')).locator('[data-ui="compare"]');
+    const tall = (await reveal(page, example, 'top-to-bottom')).locator('[data-fui="compare"]');
     const upright = tall.getByRole('slider');
     await upright.focus();
     assert.equal(await value(upright), 58);

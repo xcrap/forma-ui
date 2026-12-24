@@ -10,21 +10,21 @@ const fields = (root) =>
 // One file for the four, because they share most of their code.
 export const calendarBehaviors = [
   [
-    '[data-ui="calendar"]',
+    '[data-fui="calendar"]',
     enhanceCalendar,
     (root) => [root.querySelector('[data-part="month"]'), ...fields(root)],
   ],
-  ['[data-ui="calendar"]', enhanceField],
+  ['[data-fui="calendar"]', enhanceField],
 ];
 export const datePickerBehaviors = [
-  ['[data-ui="date-picker"]', enhanceDatePicker, fields],
-  ['[data-ui="date-picker"]', enhanceField],
+  ['[data-fui="date-picker"]', enhanceDatePicker, fields],
+  ['[data-fui="date-picker"]', enhanceField],
 ];
 export const datetimePickerBehaviors = [
-  ['[data-ui="datetime-picker"]', enhanceTimePicker, fields],
-  ['[data-ui="datetime-picker"]', enhanceField],
+  ['[data-fui="datetime-picker"]', enhanceTimePicker, fields],
+  ['[data-fui="datetime-picker"]', enhanceField],
 ];
 export const timePickerBehaviors = [
-  ['[data-ui="time-picker"]', enhanceTimePicker, fields],
-  ['[data-ui="time-picker"]', enhanceField],
+  ['[data-fui="time-picker"]', enhanceTimePicker, fields],
+  ['[data-fui="time-picker"]', enhanceField],
 ];

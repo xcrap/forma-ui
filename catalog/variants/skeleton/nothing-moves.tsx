@@ -19,7 +19,7 @@ export default function Example() {
           </ButtonLink>
         ) : (
           <Skeleton>
-            <span data-ui="button" data-size="sm">
+            <span data-fui="button" data-size="sm">
               Read the story
             </span>
           </Skeleton>

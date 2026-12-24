@@ -7,5 +7,5 @@ import { useBehavior } from './use-behavior.js';
 export function TipCluster({ ref, ...props }: ComponentPropsWithRef<'div'>) {
   const root = useBehavior<HTMLDivElement>(tipsBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
-  return <div {...props} data-ui="cluster" data-tips="" ref={root} />;
+  return <div {...props} data-fui="cluster" data-tips="" ref={root} />;
 }

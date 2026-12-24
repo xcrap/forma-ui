@@ -21,7 +21,7 @@ This is the first rule, and it has no exceptions.
 
 ## Work
 
-- Public variables start with `--fui-`, private ones with `--_`.
+- Everything public carries our own name, so nothing mixes with another library: the attribute is `data-fui`, events are `fui:…`, variables `--fui-…`. Private variables start with `--_`.
 - Before a control is written, check what the browser already does (Modern Web Guidance), and build on the native element.
 - Look at every change in light and dark, on a wide screen and on a phone, before it is called done.
 - Run the checks (`npm run check:catalog`, `check:playgrounds`, `check:a11y`, `check:behaviors`, `check:control`, `check:theme`, `check:advanced-forms`, `check:packages`) before a commit. Commit on `main`.

@@ -1,20 +1,20 @@
-<div data-ui="cluster">
-  <div data-ui="dropdown">
+<div data-fui="cluster">
+  <div data-fui="dropdown">
     <button
       popovertarget="filter-a-long-list"
       data-variant="secondary"
-      data-ui="button"
+      data-fui="button"
       type="button"
     >
       Choose an island
     </button>
     <div id="filter-a-long-list" popover="auto" data-part="panel">
-      <div data-ui="command" data-appearance="frameless" data-inline="true">
+      <div data-fui="command" data-appearance="frameless" data-inline="true">
         <section data-part="palette" aria-label="Find an island">
           <div data-part="search">
             <input
               type="search"
-              data-ui="input"
+              data-fui="input"
               aria-label="Find an island"
               placeholder="Find an island…"
             />
@@ -41,7 +41,7 @@
 </div>
 <script type="module">
   const status = document.querySelector('[data-part="description"]');
-  document.querySelector('[data-ui="command"]').addEventListener('ui:command', (event) => {
+  document.querySelector('[data-fui="command"]').addEventListener('fui:command', (event) => {
     status.textContent = event.detail.value;
   });
 </script>

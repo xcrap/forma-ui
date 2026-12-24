@@ -195,10 +195,10 @@ export const richLabs = {
       >
         {(actions === 'Toggle columns' || actions === 'Sort order') && (
           <style>{`
-          [data-ui="context"]:has([data-value="author"][aria-checked="false"]) [data-column="author"],
-          [data-ui="context"]:has([data-value="credit"][aria-checked="false"]) [data-column="credit"] { display: none }
+          [data-fui="context"]:has([data-value="author"][aria-checked="false"]) [data-column="author"],
+          [data-fui="context"]:has([data-value="credit"][aria-checked="false"]) [data-column="credit"] { display: none }
           [data-editions] { flex-direction: column }
-          [data-ui="context"]:has([data-value="old"][aria-checked="true"]) [data-editions] { flex-direction: column-reverse }
+          [data-fui="context"]:has([data-value="old"][aria-checked="true"]) [data-editions] { flex-direction: column-reverse }
         `}</style>
         )}
         {target === 'Cover image' ? (

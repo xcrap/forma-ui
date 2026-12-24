@@ -12,7 +12,7 @@ import {
 
 /**
  * A button and its panel. A panel of links and buttons keeps them as ordinary tab stops; with
- * role="menu" it becomes one, and choosing a row dispatches `ui:dropdown-select`.
+ * role="menu" it becomes one, and choosing a row dispatches `fui:dropdown-select`.
  */
 export function enhanceDropdown(root) {
   const doc = root.ownerDocument;
@@ -33,7 +33,7 @@ export function enhanceDropdown(root) {
   const actions = () =>
     Array.from(panel()?.querySelectorAll('button:not(:disabled), a[href]') ?? []).filter(
       (action) =>
-        action.closest('[data-ui="dropdown"]') === root &&
+        action.closest('[data-fui="dropdown"]') === root &&
         (!isMenu() || menuOf(action) === panel()) &&
         action.getClientRects().length &&
         !inDialog(action),
@@ -174,7 +174,7 @@ export function enhanceDropdown(root) {
       return;
     }
     const action = event.target.closest?.('button:not(:disabled), a[href]');
-    if (!action || !surface.contains(action) || action.closest('[data-ui="dropdown"]') !== root)
+    if (!action || !surface.contains(action) || action.closest('[data-fui="dropdown"]') !== root)
       return;
     if (!isMenu()) return close();
     if (submenus.click(event)) return;
@@ -182,7 +182,7 @@ export function enhanceDropdown(root) {
     // A setting can stay in view, to change the next one too.
     if (!action.hasAttribute('data-keep-open')) close();
     root.dispatchEvent(
-      new CustomEvent('ui:dropdown-select', {
+      new CustomEvent('fui:dropdown-select', {
         bubbles: true,
         detail: { value: action.dataset.value },
       }),

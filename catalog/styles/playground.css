@@ -206,7 +206,7 @@
   margin-inline-end: auto;
 }
 /* As small as the settings of the stage beside them. */
-.lab-head [data-ui='button'] {
+.lab-head [data-fui='button'] {
   --fui-button-height: 1.75rem;
   --fui-button-padding: 0.5rem;
   --fui-button-text: var(--fui-muted);
@@ -215,7 +215,7 @@
 .lab-head [data-copied] {
   --fui-button-text: var(--pencil);
 }
-:is(.lab-head, .code-header) [data-ui='button'] svg {
+:is(.lab-head, .code-header) [data-fui='button'] svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
 }
@@ -236,12 +236,12 @@
   --fui-segmented-thumb-bg: var(--pencil-soft);
   --fui-segmented-thumb-text: var(--pencil);
 }
-.lab-fields > [data-ui='field'] {
+.lab-fields > [data-fui='field'] {
   --fui-field-gap: 0;
   --fui-field-label-weight: var(--fui-weight-regular);
   grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr);
 }
-.lab-fields > [data-ui='field'] > label:first-child {
+.lab-fields > [data-fui='field'] > label:first-child {
   padding: 0.3125rem 0.5rem 0.3125rem 0;
   font-size: var(--fui-type-sm);
   line-height: 1.125rem;
@@ -407,15 +407,15 @@
   min-inline-size: 0;
   max-inline-size: none;
 }
-.knob-color [data-ui='color-picker'] [data-part='mixer'] {
+.knob-color [data-fui='color-picker'] [data-part='mixer'] {
   border: 0;
   background: none;
   box-shadow: none;
 }
-.knob-color [data-ui='color-picker'] [data-part='mixer'] > summary {
+.knob-color [data-fui='color-picker'] [data-part='mixer'] > summary {
   display: none;
 }
-.knob-color [data-ui='color-picker'] :is([data-part='plane'], input[data-channel='hue']) {
+.knob-color [data-fui='color-picker'] :is([data-part='plane'], input[data-channel='hue']) {
   inline-size: 100%;
   margin-inline: 0;
 }
@@ -502,10 +502,10 @@
   .lab-controls {
     --knob-row: 2.75rem;
   }
-  .lab-fields > [data-ui='field'] {
+  .lab-fields > [data-fui='field'] {
     grid-template-columns: calc(var(--names) - 0.75rem) minmax(0, 1fr);
   }
-  .lab-fields > [data-ui='field'] > label:first-child {
+  .lab-fields > [data-fui='field'] > label:first-child {
     padding-block: 0.8125rem;
   }
   .knob {

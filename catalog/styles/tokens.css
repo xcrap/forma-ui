@@ -71,7 +71,7 @@
   align-content: start;
   gap: 2rem;
 }
-.workbench-controls > [data-ui='button'] {
+.workbench-controls > [data-fui='button'] {
   justify-self: start;
   margin-inline-start: -0.625rem;
 }
@@ -198,11 +198,11 @@
 .look-strip > * {
   flex: none;
 }
-.look-strip [data-ui='input'] {
+.look-strip [data-fui='input'] {
   flex: 0 1 11rem;
   min-inline-size: 0;
 }
-.look-strip [data-ui='badge'] {
+.look-strip [data-fui='badge'] {
   margin-inline-start: auto;
 }
 /* In columns, so that one measure can be read down all looks. */
@@ -249,11 +249,11 @@
   justify-content: space-between;
   gap: var(--fui-space-2);
 }
-.density-sample [data-ui='select'] {
+.density-sample [data-fui='select'] {
   flex: 0 1 9rem;
   min-inline-size: 0;
 }
-.density-sample [data-ui='button'] {
+.density-sample [data-fui='button'] {
   flex: none;
 }
 .density-sample ul {
@@ -277,7 +277,7 @@
     grid-column: 1;
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  .look-strip :is([data-ui='switch'], [data-variant='secondary']) {
+  .look-strip :is([data-fui='switch'], [data-variant='secondary']) {
     display: none;
   }
 }

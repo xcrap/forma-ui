@@ -71,10 +71,10 @@ fill(
 /* One row. */
 function items(order) {
   const id = 'items-' + order.id;
-  return html`<div data-ui="popover">
+  return html`<div data-fui="popover">
     <button
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-appearance="frameless"
       style="--fui-button-weight: 400"
       popovertarget="${id}"
@@ -89,11 +89,11 @@ function items(order) {
       role="group"
       aria-label="Products of ${order.id}"
     >
-      <ul role="list" data-ui="item-list">
+      <ul role="list" data-fui="item-list">
         ${order.items.map(
           (item) =>
             html`<li>
-              <span data-ui="item" data-size="sm">
+              <span data-fui="item" data-size="sm">
                 <span data-part="leading">${swatch(item.glaze)}</span>
                 <span data-part="content"
                   ><strong>${item.name}</strong
@@ -110,10 +110,10 @@ function items(order) {
 function address(order) {
   const id = 'address-' + order.id;
   const { name, street, city, country, phone } = customerOf(order);
-  return html`<div data-ui="popover">
+  return html`<div data-fui="popover">
     <button
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-variant="ghost"
       data-size="sm"
       data-icon-only
@@ -130,20 +130,20 @@ function address(order) {
       role="group"
       aria-label="Address of ${name}"
     >
-      <address data-ui="text">
+      <address data-fui="text">
         <strong>${name}</strong
         ><br />${street}<br />${city}<br />${names.get(country) ?? country}${phone && html`<br /><bdi>${phone}</bdi>`}
       </address>
-      ${order.note && html`<p data-ui="text" data-tone="muted">${order.note}</p>`}
+      ${order.note && html`<p data-fui="text" data-tone="muted">${order.note}</p>`}
     </div>
   </div>`;
 }
 function menu(order) {
   const id = 'menu-' + order.id;
-  return html`<div data-ui="dropdown">
+  return html`<div data-fui="dropdown">
     <button
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-variant="ghost"
       data-size="sm"
       data-icon-only
@@ -192,7 +192,7 @@ function row(order) {
     <td>
       <input
         type="checkbox"
-        data-ui="checkbox"
+        data-fui="checkbox"
         value="${order.id}"
         aria-label="Select ${order.id}"
       />
@@ -221,7 +221,7 @@ function row(order) {
         over
           ? html`<span aria-label="None">–</span>`
           : order.payment !== 'paid'
-            ? html`<div data-ui="dropdown">${badge(sent, sentTone)}</div>`
+            ? html`<div data-fui="dropdown">${badge(sent, sentTone)}</div>`
             : choice({
                 id: 'sent-' + order.id,
                 name: 'sent',
@@ -276,14 +276,14 @@ const orderList = list({
   draw: row,
   empty(filtered, view) {
     const [, , title, words] = views[view] ?? [];
-    return html`<div data-ui="empty-state">
+    return html`<div data-fui="empty-state">
       <h3 data-part="title">
         ${title ?? (filtered ? 'No orders match these filters' : 'No orders yet')}
       </h3>
       <p data-part="description">
         ${words ?? (filtered ? 'Take one away, or search for something shorter.' : 'The first one will show up here.')}
       </p>
-      ${filtered && html`<div data-part="actions"><a data-ui="button" data-variant="secondary" data-stay href="./">Show all orders</a></div>`}
+      ${filtered && html`<div data-part="actions"><a data-fui="button" data-variant="secondary" data-stay href="./">Show all orders</a></div>`}
     </div>`;
   },
   after({ params, address: to }) {

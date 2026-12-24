@@ -175,7 +175,7 @@ export function enhanceTree(root) {
       .filter((item) => (changing.includes(item) ? expanded : isExpanded(item)))
       .map((item) => nodeOf(item).dataset.value);
     const value = nodeOf(changing[0]).dataset.value;
-    if (!emit('ui:tree-expand', { value, expanded, values })) return;
+    if (!emit('fui:tree-expand', { value, expanded, values })) return;
     for (const item of changing) nodeOf(item).toggleAttribute('data-expanded', expanded);
     sync();
     if (expanded) for (const item of changing) if (isLazy(item)) load(item);
@@ -188,7 +188,7 @@ export function enhanceTree(root) {
     node.setAttribute('data-loading', '');
     item.setAttribute('aria-busy', 'true');
     root.dispatchEvent(
-      new CustomEvent('ui:tree-load', {
+      new CustomEvent('fui:tree-load', {
         bubbles: true,
         // Without rows the branch folds again, and the next try asks once more.
         detail: { value: node.dataset.value, fail: () => expand([item], false) },
@@ -206,7 +206,7 @@ export function enhanceTree(root) {
       .filter((end) => (targets.includes(end) ? selected : isChosen(end)))
       .map((end) => nodeOf(end).dataset.value);
     const { value } = nodeOf(item).dataset;
-    if (!emit('ui:tree-select', { value, selected, values })) return;
+    if (!emit('fui:tree-select', { value, selected, values })) return;
     for (const target of targets) nodeOf(target).toggleAttribute('data-selected', selected);
     sync();
   }
@@ -215,7 +215,7 @@ export function enhanceTree(root) {
     if (isMultiple()) return check(item);
     const node = nodeOf(item);
     if (isDisabled(item) || node.hasAttribute('data-selected')) return;
-    if (!emit('ui:tree-select', { value: node.dataset.value })) return;
+    if (!emit('fui:tree-select', { value: node.dataset.value })) return;
     chosen = node;
     node.setAttribute('data-selected', '');
     sync();
@@ -292,7 +292,7 @@ export function enhanceTree(root) {
   sync();
   const observer = new win.MutationObserver(sync);
   observer.observe(root, { childList: true, subtree: true });
-  root.addEventListener('ui:refresh', sync, { signal });
+  root.addEventListener('fui:refresh', sync, { signal });
   root.addEventListener('click', click, { signal });
   root.addEventListener('keydown', keydown, { signal });
   root.addEventListener(

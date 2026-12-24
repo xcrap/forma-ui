@@ -203,7 +203,7 @@ export default {
   },
 
   async 'number-input'({ page, example, expect, assert }) {
-    const control = example().locator('[data-ui="number-input"]');
+    const control = example().locator('[data-fui="number-input"]');
     const input = control.getByRole('spinbutton', { name: 'Copies for each shop' });
     const more = control.getByRole('button', { name: 'Increase' });
     const less = control.getByRole('button', { name: 'Decrease' });
@@ -330,7 +330,7 @@ export default {
   },
 
   async 'password-input'({ page, example, expect, assert }) {
-    const control = example().locator('[data-ui="password-input"]');
+    const control = example().locator('[data-fui="password-input"]');
     const input = control.locator('input');
     const toggle = control.getByRole('button', { name: 'Show password' });
     const items = control.getByRole('listitem');
@@ -365,7 +365,7 @@ export default {
     // A pattern that does not compile is reported and left out. The others still count.
     const { messages, score } = await items.first().evaluate((node) => {
       const { console, Event } = node.ownerDocument.defaultView;
-      const root = node.closest('[data-ui]');
+      const root = node.closest('[data-fui]');
       const field = root.querySelector('input');
       const { error } = console;
       const { pattern } = node.dataset;
@@ -392,7 +392,7 @@ export default {
 
     await scrollTo(page, 'sign-in');
     const form = example('sign-in');
-    const password = form.locator('[data-ui="password-input"] input');
+    const password = form.locator('[data-fui="password-input"] input');
     await form.getByRole('button', { name: 'Show password' }).click();
     await expect(password).toHaveAttribute('type', 'text');
     await password.press('Enter');
@@ -529,7 +529,7 @@ export default {
       for (const button of node.querySelectorAll('button')) {
         const tooltip = node.ownerDocument.createElement('span');
         const trigger = button.cloneNode(true);
-        tooltip.dataset.ui = 'tooltip';
+        tooltip.dataset.fui = 'tooltip';
         trigger.setAttribute('interestfor', 'nothing');
         tooltip.append(trigger);
         group.append(tooltip);

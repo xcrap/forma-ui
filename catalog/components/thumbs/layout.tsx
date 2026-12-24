@@ -59,7 +59,7 @@ export const layout = {
     </Card>
   ),
   popover: (
-    <div data-ui="popover" className="specimen-open">
+    <div data-fui="popover" className="specimen-open">
       <Button variant="secondary" aria-expanded>
         Reading settings
       </Button>

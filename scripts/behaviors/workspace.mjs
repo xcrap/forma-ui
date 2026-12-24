@@ -64,13 +64,13 @@ const mount = async (page, source) => {
 
 export default {
   sidebar: async ({ page, mode, example, expect, assert }) => {
-    const root = example().locator('[data-ui="sidebar"]');
+    const root = example().locator('[data-fui="sidebar"]');
     const panel = root.locator(':scope > [data-part="panel"]');
     const content = root.locator(':scope > [data-part="content"]');
     const toggle = root.getByRole('button', { name: 'Toggle sidebar' });
     const calendar = root.getByRole('link', { name: 'Calendar', exact: true });
     const tip = root.locator('[data-part="rail-tip"]');
-    await record(root, 'ui:sidebar-change', 'ui:sidebar-sheet');
+    await record(root, 'fui:sidebar-change', 'fui:sidebar-sheet');
     await stayOnPage(root);
 
     await expect(root.getByRole('navigation', { name: 'Editorial desk' })).toBeVisible();
@@ -82,7 +82,7 @@ export default {
     const start = await top();
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await toggle.evaluate((button) => {
-      const shell = button.closest('[data-ui="sidebar"]');
+      const shell = button.closest('[data-fui="sidebar"]');
       const link = [...shell.querySelectorAll('a')].find((item) =>
         /Published/.test(item.textContent),
       );
@@ -101,7 +101,7 @@ export default {
     await expect.poll(() => width(panel)).toBeLessThan(wide / 3);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     assert.ok((await width(panel)) < wide / 3, 'the panel folds to a rail');
-    assert.deepEqual(await log(root), [['ui:sidebar-change', { collapsed: true }]]);
+    assert.deepEqual(await log(root), [['fui:sidebar-change', { collapsed: true }]]);
 
     await calendar.hover();
     await expect(tip, 'the rail names what it hides').toHaveText('Calendar');
@@ -137,7 +137,7 @@ export default {
     await expect(root).not.toHaveAttribute('data-collapsed');
     await log(root);
 
-    await refuse(root, 'ui:sidebar-change');
+    await refuse(root, 'fui:sidebar-change');
     await toggle.click();
     await expect(root, 'the app can refuse').not.toHaveAttribute('data-collapsed');
 
@@ -149,7 +149,7 @@ export default {
       false,
     );
 
-    const account = panel.locator('[data-part="footer"] [data-ui="dropdown"]');
+    const account = panel.locator('[data-part="footer"] [data-fui="dropdown"]');
     await account.locator('[popover]').evaluate((menu) => {
       menu.insertAdjacentHTML('beforeend', '<a href="#"><span data-part="label">Team</span></a>');
     });
@@ -258,8 +258,8 @@ export default {
     await expect(toggle, 'focus comes back').toBeFocused();
     await expect(content).toHaveJSProperty('inert', false);
     assert.deepEqual(await log(root), [
-      ['ui:sidebar-sheet', { open: true }],
-      ['ui:sidebar-sheet', { open: false }],
+      ['fui:sidebar-sheet', { open: true }],
+      ['fui:sidebar-sheet', { open: false }],
     ]);
 
     await toggle.click();
@@ -283,7 +283,7 @@ export default {
     await expect(panel).not.toHaveAttribute('role');
     await expect(content).toHaveJSProperty('inert', false);
 
-    const guide = (await reveal(page, example, 'text-navigation')).locator('[data-ui="sidebar"]');
+    const guide = (await reveal(page, example, 'text-navigation')).locator('[data-fui="sidebar"]');
     await guide.getByRole('button', { name: 'Toggle sidebar' }).click();
     await expect(guide.getByRole('navigation', { name: 'Style guide' })).toBeHidden();
 
@@ -320,7 +320,7 @@ export default {
   tree: async ({ page, mode, example, expect, assert }) => {
     const root = example().getByRole('tree', { name: 'Issue files' });
     const item = (name) => root.getByRole('treeitem', { name });
-    await record(root, 'ui:tree-expand', 'ui:tree-select');
+    await record(root, 'fui:tree-expand', 'fui:tree-select');
     await expect(item(/^Tide tables/)).toHaveAttribute('aria-selected', 'true');
     await expect(item(/^Tide tables/)).toHaveAttribute('aria-level', '3');
     await expect(item(/^Photographs/)).toHaveAttribute('aria-expanded', 'false');
@@ -339,7 +339,7 @@ export default {
     await expect(item(/^Photographs/)).toHaveAttribute('aria-expanded', 'false');
     assert.deepEqual(await log(root), [
       [
-        'ui:tree-expand',
+        'fui:tree-expand',
         {
           value: 'photographs',
           expanded: true,
@@ -347,7 +347,7 @@ export default {
         },
       ],
       [
-        'ui:tree-expand',
+        'fui:tree-expand',
         { value: 'photographs', expanded: false, values: ['issue-12', 'stories'] },
       ],
     ]);
@@ -361,10 +361,10 @@ export default {
     await expect(item(/^Cover/), 'typing finds an item').toBeFocused();
     await page.keyboard.press('Space');
     await expect(item(/^Cover/)).toHaveAttribute('aria-selected', 'true');
-    assert.deepEqual(await log(root), [['ui:tree-select', { value: 'cover' }]]);
+    assert.deepEqual(await log(root), [['fui:tree-select', { value: 'cover' }]]);
     assert.equal(await root.locator('[aria-selected="true"]').count(), 1);
 
-    await refuse(root, 'ui:tree-select');
+    await refuse(root, 'fui:tree-select');
     await item(/^Working/).click();
     await expect(item(/^Cover/), 'the app can refuse').toHaveAttribute('aria-selected', 'true');
     await log(root);
@@ -422,7 +422,7 @@ export default {
       nodes[2].querySelector('[data-part="label"]').innerHTML = '<input value="Harbor">';
       tree.append(...nodes);
       const start = performance.now();
-      tree.dispatchEvent(new Event('ui:refresh'));
+      tree.dispatchEvent(new Event('fui:refresh'));
       const time = performance.now() - start;
       const input = tree.querySelector('input');
       const key = (target, name) => {
@@ -505,17 +505,17 @@ export default {
   },
 
   resizable: async ({ page, mode, example, expect, assert }) => {
-    const root = example().locator('[data-ui="resizable"]');
+    const root = example().locator('[data-fui="resizable"]');
     const handle = root.getByRole('separator', { name: 'Stories' });
     const value = async (locator = handle) => Number(await locator.getAttribute('aria-valuenow'));
-    await record(root, 'ui:resize');
+    await record(root, 'fui:resize');
     await expect(handle).toHaveAttribute('aria-valuenow', '28');
     await expect(handle, 'it can close').toHaveAttribute('aria-valuemin', '0');
     await expect(handle).toHaveAttribute('aria-valuemax', '42');
 
     await handle.focus();
     await page.keyboard.press('ArrowRight');
-    assert.deepEqual(await log(root), [['ui:resize', { sizes: [30, 42, 28] }]]);
+    assert.deepEqual(await log(root), [['fui:resize', { sizes: [30, 42, 28] }]]);
     await page.keyboard.press('Shift+ArrowRight');
     assert.equal(await value(), 40);
     await page.keyboard.press('Home');
@@ -643,8 +643,8 @@ export default {
     await expect(button).toHaveAttribute('aria-expanded', 'true');
 
     if (mode === 'HTML') {
-      const group = notes.locator('[data-ui="resizable"]');
-      await refuse(group, 'ui:panel-change');
+      const group = notes.locator('[data-fui="resizable"]');
+      await refuse(group, 'fui:panel-change');
       await story.press('Enter');
       assert.equal(await value(story), wide, 'the app can refuse');
       // The script starts again, and then again with a saved size of 0.

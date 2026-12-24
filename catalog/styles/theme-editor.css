@@ -15,7 +15,7 @@
   color: var(--fui-muted);
   font-weight: var(--fui-weight-regular);
 }
-.accent-picker > [data-ui='cluster'] {
+.accent-picker > [data-fui='cluster'] {
   gap: 0.625rem;
 }
 
@@ -65,12 +65,12 @@
   mix-blend-mode: difference;
 }
 /* The mixer stands on the panel itself: the field, the strip of hues and then the value. */
-.any-color [data-ui='color-picker'] {
+.any-color [data-fui='color-picker'] {
   inline-size: 100%;
   max-inline-size: none;
   gap: 0.75rem;
 }
-.any-color [data-ui='color-picker'] > label,
+.any-color [data-fui='color-picker'] > label,
 .any-color [data-part='mixer'] > summary {
   position: absolute;
   inline-size: 1px;
@@ -118,7 +118,7 @@
   visibility: hidden;
 }
 /* Drawn at its own size and then made smaller, so lines and corners keep their proportion. */
-.look-sample > [data-ui='card'] {
+.look-sample > [data-fui='card'] {
   zoom: 0.75;
   display: grid;
   align-self: center;
@@ -127,7 +127,7 @@
   margin-inline: 1.25rem;
   padding: 0.75rem 0.875rem 0.875rem;
 }
-.look-sample [data-ui='card'] > div {
+.look-sample [data-fui='card'] > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -167,7 +167,7 @@
   display: grid;
   gap: 1.375rem;
 }
-.theme-controls [data-ui='slider'] {
+.theme-controls [data-fui='slider'] {
   inline-size: auto;
   max-inline-size: none;
 }

@@ -6,7 +6,7 @@ export default function Example() {
   const [sent, setSent] = useState(false);
   return (
     <form
-      data-ui="stack"
+      data-fui="stack"
       onSubmit={(event) => {
         event.preventDefault();
         setSent(true);

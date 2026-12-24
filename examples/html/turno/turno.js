@@ -68,7 +68,7 @@ function openWeek() {
       const rowOf = (key) =>
         `<button type="button" role="menuitemradio" aria-checked="false" data-value="${key}">${key ? `${shifts[key].name}, ${short(key)}` : 'Day off'}</button>`;
       cell.innerHTML =
-        `<div data-ui="dropdown"><button type="button" class="slot" data-indicator="none" popovertarget="${id}" aria-haspopup="menu"></button>` +
+        `<div data-fui="dropdown"><button type="button" class="slot" data-indicator="none" popovertarget="${id}" aria-haspopup="menu"></button>` +
         `<div id="${id}" popover="auto" role="menu" data-part="panel" aria-label="${days[cell.dataset.day]}, ${nameOf(row.dataset.person)}">` +
         `${[...Object.keys(shifts), ''].map(rowOf).join('')}</div></div>`;
     }
@@ -121,7 +121,7 @@ function show() {
       if (fix) {
         const button = document.createElement('button');
         Object.assign(button, { type: 'button', textContent: fix.label });
-        Object.assign(button.dataset, { ui: 'button', variant: 'secondary', size: 'sm' });
+        Object.assign(button.dataset, { fui: 'button', variant: 'secondary', size: 'sm' });
         button.addEventListener('click', () => {
           change(fix.plan);
           $('#send').focus();
@@ -136,7 +136,7 @@ function show() {
   else if (problems.length > few && !everything) {
     const more = document.createElement('button');
     Object.assign(more, { type: 'button', textContent: `Show ${problems.length - few} more` });
-    Object.assign(more.dataset, { ui: 'button', appearance: 'frameless' });
+    Object.assign(more.dataset, { fui: 'button', appearance: 'frameless' });
     more.addEventListener('click', () => {
       everything = true;
       show();
@@ -195,7 +195,7 @@ if (week) {
 enhance();
 
 if (week) {
-  week.addEventListener('ui:dropdown-select', ({ target, detail }) => {
+  week.addEventListener('fui:dropdown-select', ({ target, detail }) => {
     const { day } = target.closest('[data-day]').dataset;
     const { person } = target.closest('[data-person]').dataset;
     if (plan[person][day] === detail.value) return;
@@ -335,7 +335,7 @@ if (form) {
     form.closest('.sheet').remove();
     const back = document.createElement('a');
     Object.assign(back, { href: '../#plan', textContent: 'Go to the example schedule' });
-    Object.assign(back.dataset, { ui: 'button', size: 'lg' });
+    Object.assign(back.dataset, { fui: 'button', size: 'lg' });
     $('#start-deck').after(back);
     $('#start-title').focus();
   });

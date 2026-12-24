@@ -15,7 +15,7 @@ function moveMenu(root, signal, onPick) {
   const doc = root.ownerDocument;
   const menu = made(part(doc, 'div', 'move'));
   const panel = part(doc, 'div', 'panel');
-  menu.dataset.ui = 'dropdown';
+  menu.dataset.fui = 'dropdown';
   panel.id = partId('move');
   panel.popover = 'auto';
   panel.setAttribute('role', 'menu');
@@ -36,16 +36,16 @@ function moveMenu(root, signal, onPick) {
     menu.addEventListener(
       type,
       (event) => {
-        // Only a means to an end, which the page hears of as `ui:sort`.
+        // Only a means to an end, which the page hears of as `fui:sort`.
         event.stopPropagation();
         run(event.detail);
       },
       { signal },
     );
-  own('ui:before-open-change', () => {});
-  own('ui:open-change', ({ open }) => handle?.setAttribute('aria-expanded', String(open)));
-  own('ui:dropdown-select', ({ value }) => handle && onPick(handle, value));
-  const dispose = share(menu, ['[data-ui="dropdown"]', enhanceDropdown]);
+  own('fui:before-open-change', () => {});
+  own('fui:open-change', ({ open }) => handle?.setAttribute('aria-expanded', String(open)));
+  own('fui:dropdown-select', ({ value }) => handle && onPick(handle, value));
+  const dispose = share(menu, ['[data-fui="dropdown"]', enhanceDropdown]);
   signal.addEventListener('abort', () => {
     dispose();
     menu.remove();
@@ -67,7 +67,7 @@ function moveMenu(root, signal, onPick) {
       style.height = height + 'px';
       // Safari does not focus what is pressed, and the focus comes back here.
       handle.focus();
-      menu.dispatchEvent(new CustomEvent('ui:set-open', { detail: { open: true } }));
+      menu.dispatchEvent(new CustomEvent('fui:set-open', { detail: { open: true } }));
       if (byKeys) rows.find((row) => !row.disabled).focus();
     },
   };

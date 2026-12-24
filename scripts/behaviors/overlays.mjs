@@ -9,10 +9,10 @@ import { selectLanguage, showExample } from '../catalog-browser.mjs';
 const follow = (target) =>
   target.evaluate((element) => {
     element.dataset.log = '';
-    element.addEventListener('ui:before-open-change', (event) => {
+    element.addEventListener('fui:before-open-change', (event) => {
       if ('refuse' in element.dataset) event.preventDefault();
     });
-    element.addEventListener('ui:open-change', (event) => {
+    element.addEventListener('fui:open-change', (event) => {
       element.dataset.log += event.detail.open ? 'open ' : 'close ';
     });
   });
@@ -109,7 +109,7 @@ async function checkDialogInside({ page, mode, expect }, { root, trigger, panel 
     const holder = element.ownerDocument.createElement('div');
     holder.innerHTML =
       '<button type="button">Clear the queue</button>' +
-      '<dialog data-ui="dialog" aria-label="Clear the queue?"><button type="button">Clear</button></dialog>';
+      '<dialog data-fui="dialog" aria-label="Clear the queue?"><button type="button">Clear</button></dialog>';
     const [opener, dialog] = holder.children;
     opener.addEventListener('click', () => dialog.showModal());
     element.append(holder);
@@ -233,7 +233,7 @@ async function pointAndClick(page, target) {
 async function variant({ page, example }, slug) {
   const section = page.locator('[data-doc-example="' + slug + '"]');
   await showExample(page, slug);
-  await example(slug).locator('[data-ui]').first().waitFor({ state: 'attached' });
+  await example(slug).locator('[data-fui]').first().waitFor({ state: 'attached' });
   await page.waitForTimeout(300);
   await section.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   return example(slug);
@@ -277,11 +277,11 @@ export default {
     // Unsaved changes: the refused close asks in a second dialog, which has the next Escape.
     await checklist.evaluate((element) => {
       const question = element.ownerDocument.createElement('dialog');
-      question.dataset.ui = 'dialog';
+      question.dataset.fui = 'dialog';
       question.setAttribute('aria-label', 'Discard changes?');
       question.innerHTML = '<button type="button">Keep editing</button>';
       element.after(question);
-      element.addEventListener('ui:before-open-change', (event) => {
+      element.addEventListener('fui:before-open-change', (event) => {
         if (event.detail.open || !question.isConnected) return;
         event.preventDefault();
         question.showModal();
@@ -343,13 +343,13 @@ export default {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     // What the dialog was about can be gone when it closes, together with the button that opened it.
     await actions.evaluate((element) => {
-      const opener = element.closest('[data-ui="dropdown"]');
+      const opener = element.closest('[data-fui="dropdown"]');
       const next = element.ownerDocument.createElement('p');
       next.innerHTML = '<button type="button">Next story</button>';
       opener.after(next);
       element.ownerDocument
         .getElementById('rename-story')
-        .addEventListener('ui:open-change', (event) => event.detail.open || opener.remove());
+        .addEventListener('fui:open-change', (event) => event.detail.open || opener.remove());
     });
     await actions.click();
     await menu.getByRole('menuitem', { name: 'Rename story…' }).click();
@@ -402,7 +402,7 @@ export default {
   dropdown: async (context) => {
     const { page, example, expect } = context;
     const overview = example();
-    const root = overview.locator('[data-ui="dropdown"]');
+    const root = overview.locator('[data-fui="dropdown"]');
     const trigger = overview.getByRole('button', { name: 'Browse articles' });
     const panel = root.locator('[data-part="panel"]');
     await checkOpenState(context, { target: root, trigger, surface: panel, open: 'showPopover' });
@@ -438,14 +438,14 @@ export default {
     const next = table.getByRole('button', { name: 'Actions for A walking map' });
     await expect(next, 'the row beside the one that has gone').toBeFocused();
 
-    await overview.locator('[data-ui="dropdown"]').scrollIntoViewIfNeeded();
+    await overview.locator('[data-fui="dropdown"]').scrollIntoViewIfNeeded();
     await checkPlacement(context, { root, trigger, panel });
     await checkOlderPlacement(context);
   },
 
   popover: async (context) => {
     const { page, mode, example, expect } = context;
-    const root = example().locator('[data-ui="popover"]').first();
+    const root = example().locator('[data-fui="popover"]').first();
     const trigger = root.getByRole('button', { name: 'Reading settings' });
     const panel = root.locator('[data-part="surface"]');
     await checkOpenState(context, { target: root, trigger, surface: panel, open: 'showPopover' });
@@ -453,9 +453,9 @@ export default {
 
     // Several can be open when the page decides. Escape closes the one that opened last. An HTML
     // example is a page of its own, so the second one is a copy there.
-    let other = example().locator('[data-ui="popover"]').nth(1);
+    let other = example().locator('[data-fui="popover"]').nth(1);
     if (mode === 'React')
-      other = (await variant(context, 'filter-panel')).locator('[data-ui="popover"]');
+      other = (await variant(context, 'filter-panel')).locator('[data-fui="popover"]');
     else
       await root.evaluate((element) => {
         const copy = element.cloneNode(true);
@@ -486,7 +486,7 @@ export default {
 
   context: async (context) => {
     const { page, mode, example, expect } = context;
-    const root = example().locator('[data-ui="context"]');
+    const root = example().locator('[data-fui="context"]');
     const trigger = root.getByRole('button', { name: 'Article tools' });
     const menu = root.locator('[role="menu"]');
     await checkOpenState(context, { target: root, trigger, surface: menu, open: 'showPopover' });
@@ -513,11 +513,11 @@ export default {
 
     // An area inside another one answers alone, as a file does in its folder.
     if (mode === 'HTML') {
-      const outer = example().locator('[data-ui="context"]').first();
+      const outer = example().locator('[data-fui="context"]').first();
       await outer.evaluate((element) =>
         element.insertAdjacentHTML(
           'beforeend',
-          `<div data-ui="context"><p>Inner area</p><div role="menu" data-part="surface"
+          `<div data-fui="context"><p>Inner area</p><div role="menu" data-part="surface"
             popover="auto" aria-label="Inner"><button type="button" role="menuitem">Rename</button>
             </div></div>`,
         ),
@@ -528,7 +528,7 @@ export default {
       // The menu itself has the focus after a click, so that no row looks chosen.
       await expect(outer.getByRole('menu')).toBeFocused();
       await page.keyboard.press('Escape');
-      await outer.locator('[data-ui="context"]').evaluate((element) => element.remove());
+      await outer.locator('[data-fui="context"]').evaluate((element) => element.remove());
     }
 
     const sorting = await variant(context, 'sort-records');
@@ -541,7 +541,7 @@ export default {
 
   command: async (context) => {
     const { page, example, expect } = context;
-    const root = example().locator('[data-ui="command"]');
+    const root = example().locator('[data-fui="command"]');
     const trigger = root.getByRole('button', { name: 'Find a component' });
     const dialog = root.locator('dialog');
     await checkOpenState(context, { target: dialog, trigger, surface: dialog, open: 'showModal' });
@@ -629,7 +629,7 @@ export default {
   },
 
   accordion: async ({ example, expect }) => {
-    const sections = example().locator('[data-ui="accordion"] > details');
+    const sections = example().locator('[data-fui="accordion"] > details');
     await expect(sections.first()).toHaveAttribute('open');
     await sections.nth(1).locator('summary').click();
     await expect(sections.nth(1)).toHaveAttribute('open');
@@ -640,7 +640,7 @@ export default {
     const { page, mode, example, expect } = context;
     const root = example();
     const hint = root.getByRole('tooltip', { includeHidden: true }).first();
-    const anchor = root.locator('[data-ui="tooltip"] [interestfor]').first();
+    const anchor = root.locator('[data-fui="tooltip"] [interestfor]').first();
     await anchor.focus();
     await expect(hint).toBeVisible();
     await page.keyboard.press('Escape');
@@ -652,7 +652,7 @@ export default {
       await root.evaluate((element) => {
         const dialog = element.ownerDocument.createElement('dialog');
         dialog.innerHTML = `<input aria-label="Name" />
-          <span data-ui="tooltip"><button type="button" aria-describedby="in-dialog"
+          <span data-fui="tooltip"><button type="button" aria-describedby="in-dialog"
             interestfor="in-dialog">Help</button><span role="tooltip" id="in-dialog"
             popover="hint">Words</span></span>
           <span data-tips><button type="button" aria-label="Bold">B</button></span>`;
@@ -691,7 +691,7 @@ export default {
     await page.reload();
     await selectLanguage(page, mode);
     const help = await variant(context, 'definition-button');
-    const button = help.locator('[data-ui="tooltip"] button');
+    const button = help.locator('[data-fui="tooltip"] button');
     const words = help.locator('[role="tooltip"]');
     const touch = (target, type) =>
       target.evaluate((element, type) => {
@@ -719,7 +719,7 @@ export default {
   toast: async (context) => {
     const { expect } = context;
     const root = await variant(context, 'progress-and-result');
-    const toast = root.locator('[data-ui="toast"]');
+    const toast = root.locator('[data-fui="toast"]');
     for (const [name, outcome] of [
       ['Schedule edition', 'The edition goes out at 07:30.'],
       ['Schedule without a cover', 'The edition was not scheduled.'],
@@ -734,7 +734,7 @@ export default {
     if (context.mode !== 'HTML') return;
 
     // The button leaves with the row that it deletes. Its message stays, and so does the way back.
-    const region = root.locator('[data-ui="toast-region"]');
+    const region = root.locator('[data-fui="toast-region"]');
     await region.evaluate((element) => {
       element.id ||= 'messages';
       element.insertAdjacentHTML(
@@ -742,7 +742,7 @@ export default {
         `<button type="button" data-toast-target="${element.id}" data-message="Row deleted"
           data-action="Undo">Delete row</button>`,
       );
-      element.addEventListener('ui:toast-action', ({ detail }) => {
+      element.addEventListener('fui:toast-action', ({ detail }) => {
         element.dataset.undone = detail.trigger.textContent;
       });
     });

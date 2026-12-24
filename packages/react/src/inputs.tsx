@@ -105,7 +105,7 @@ export function Segmented<Value extends string = string>({
         'icon-only': iconOnly,
         'full-width': fullWidth,
       })}
-      data-ui="segmented"
+      data-fui="segmented"
       ref={root}
     >
       {legend != null && (
@@ -183,7 +183,7 @@ export function NumberInput({
       {...styleOptions({ layout })}
       className={className}
       style={style}
-      data-ui="number-input"
+      data-fui="number-input"
       ref={root}
     >
       {prefix != null && (
@@ -276,7 +276,7 @@ export function PasswordInput({
   // The input's type belongs to React here, or its next render would hide the password again.
   const [revealed, setRevealed] = useState(false);
   const root = useBehavior<HTMLDivElement>(passwordInputBehaviors, {
-    event: 'ui:reveal',
+    event: 'fui:reveal',
     onEvent: (event) => setRevealed(event.detail.revealed),
     refresh: true,
   });
@@ -285,7 +285,7 @@ export function PasswordInput({
   const listId = inputId + '-requirements';
   const described = [describedBy, requirements && listId].filter(Boolean).join(' ');
   return (
-    <div {...looks} className={className} style={style} data-ui="password-input" ref={root}>
+    <div {...looks} className={className} style={style} data-fui="password-input" ref={root}>
       <div {...parts?.control} data-part="control">
         <input
           autoCapitalize="none"
@@ -404,7 +404,7 @@ export function Rating({
     <fieldset
       {...props}
       {...styleOptions({ size, tone, readonly: readOnly })}
-      data-ui="rating"
+      data-fui="rating"
       ref={root}
     >
       <legend {...parts?.legend} data-part={hideLegend ? 'sr-label' : undefined}>
@@ -475,7 +475,7 @@ export function RatingValue({
       }
       role="img"
       aria-label={label ?? say('scoreLabel', { value: Math.round(score * 10) / 10, max })}
-      data-ui="rating"
+      data-fui="rating"
     />
   );
 }
@@ -505,7 +505,7 @@ export function ButtonGroup({
       {...styleOptions({ orientation, size, 'full-width': fullWidth })}
       role={role}
       aria-label={label}
-      data-ui="button-group"
+      data-fui="button-group"
     />
   );
 }

@@ -4,7 +4,7 @@ import { selectLanguage, showExample } from '../catalog-browser.mjs';
 async function variant({ page, example }, slug) {
   const section = page.locator('[data-doc-example="' + slug + '"]');
   await showExample(page, slug);
-  await example(slug).locator('[data-ui]').first().waitFor({ state: 'attached' });
+  await example(slug).locator('[data-fui]').first().waitFor({ state: 'attached' });
   await section.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   return example(slug);
 }
@@ -81,7 +81,7 @@ export default {
     const trigger = sheet.getByRole('button', { name: 'Sort stories' });
     await dialog.evaluate((element) => {
       element.reasons = [];
-      element.addEventListener('ui:before-open-change', (event) => {
+      element.addEventListener('fui:before-open-change', (event) => {
         element.reasons.push(event.detail.reason);
         if (element.keep) event.preventDefault();
       });
@@ -165,8 +165,8 @@ export default {
     await touchable(tools);
     const root = await variant(tools, 'undo-in-a-pile');
     const archive = root.getByRole('button', { name: 'Archive a story' });
-    const region = root.locator('[data-ui="toast-region"]');
-    const toasts = region.locator('[data-ui="toast"]:not([data-state="closing"])');
+    const region = root.locator('[data-fui="toast-region"]');
+    const toasts = region.locator('[data-fui="toast"]:not([data-state="closing"])');
     const left = root.locator('[data-left]');
     // Four at once: the messages cover the button of a small preview, and the first one must not end.
     await archive.click();
@@ -210,11 +210,11 @@ export default {
 
   accordion: async (tools) => {
     const { page, mode, expect, assert } = tools;
-    const root = (await variant(tools, 'separate-sections')).locator('[data-ui="accordion"]');
+    const root = (await variant(tools, 'separate-sections')).locator('[data-fui="accordion"]');
     const sections = root.locator('> details');
     await root.evaluate((element) => {
       element.said = [];
-      element.addEventListener('ui:accordion-change', ({ detail }) => element.said.push(detail));
+      element.addEventListener('fui:accordion-change', ({ detail }) => element.said.push(detail));
     });
     await sections.nth(1).locator('summary').focus();
     await page.keyboard.press('Enter');
@@ -224,7 +224,7 @@ export default {
       .poll(() => root.evaluate((element) => element.said.at(-1)?.values))
       .toEqual(mode === 'React' ? ['pictures', 'text'] : ['0', '1']);
     await root.evaluate((element) =>
-      element.addEventListener('ui:before-accordion-change', (event) => event.preventDefault(), {
+      element.addEventListener('fui:before-accordion-change', (event) => event.preventDefault(), {
         once: true,
       }),
     );
@@ -239,12 +239,12 @@ export default {
     // It takes no pointer, so the click has to go to its place on the page and not to the element.
     await sections.nth(2).locator('summary').click({ force: true });
     await expect(sections.nth(2), 'disabled').not.toHaveAttribute('open');
-    assert.equal(await root.getAttribute('data-ui'), 'accordion');
+    assert.equal(await root.getAttribute('data-fui'), 'accordion');
   },
 
   carousel: async (tools) => {
     const { page, expect, assert } = tools;
-    const row = (await variant(tools, 'several-at-once')).locator('[data-ui="carousel"]');
+    const row = (await variant(tools, 'several-at-once')).locator('[data-fui="carousel"]');
     const next = row.getByRole('button', { name: 'Next slide' });
     const position = row.locator('[data-part="position"]');
     await expect(position).toHaveText('1–3 / 6');
@@ -261,10 +261,10 @@ export default {
     });
     assert.equal(whole, 3, 'three whole slides');
 
-    const pictures = (await variant(tools, 'thumbnails')).locator('[data-ui="carousel"]');
+    const pictures = (await variant(tools, 'thumbnails')).locator('[data-fui="carousel"]');
     await pictures.evaluate((element) => {
       element.said = [];
-      element.addEventListener('ui:slide-change', ({ detail }) => element.said.push(detail.index));
+      element.addEventListener('fui:slide-change', ({ detail }) => element.said.push(detail.index));
     });
     const third = pictures.getByRole('button', { name: /^Slide 3/ });
     const top = await page.evaluate(() => scrollY);
@@ -273,7 +273,7 @@ export default {
     await expect.poll(() => pictures.evaluate((element) => element.said.at(-1))).toBe(2);
     assert.equal(await page.evaluate(() => scrollY), top, 'the page stays where it is');
     await pictures.evaluate((element) =>
-      element.dispatchEvent(new CustomEvent('ui:set-slide', { detail: { index: 0 } })),
+      element.dispatchEvent(new CustomEvent('fui:set-slide', { detail: { index: 0 } })),
     );
     await expect(pictures.getByRole('button', { name: /^Slide 1/ })).toHaveAttribute(
       'aria-current',
@@ -300,7 +300,7 @@ export default {
 
   card: async (tools) => {
     const { expect, assert } = tools;
-    const card = (await variant(tools, 'one-link')).locator('[data-ui="card"]');
+    const card = (await variant(tools, 'one-link')).locator('[data-fui="card"]');
     // The whole card belongs to its one link, down to the corner of the picture.
     const hits = await card.evaluate((element) => {
       const box = element.getBoundingClientRect();
@@ -317,10 +317,10 @@ export default {
 
   callout: async (tools) => {
     const { expect } = tools;
-    const note = (await variant(tools, 'dismiss-and-act')).locator('[data-ui="callout"]');
+    const note = (await variant(tools, 'dismiss-and-act')).locator('[data-fui="callout"]');
     const dismiss = note.getByRole('button', { name: 'Dismiss' });
     await note.evaluate((element) =>
-      element.addEventListener('ui:dismiss', (event) => event.preventDefault(), { once: true }),
+      element.addEventListener('fui:dismiss', (event) => event.preventDefault(), { once: true }),
     );
     await dismiss.click();
     await expect(note, 'refused').toBeVisible();
@@ -340,7 +340,7 @@ export default {
   },
 
   resizable: async ({ example, expect }) => {
-    const group = example().locator('[data-ui="resizable"]').first();
+    const group = example().locator('[data-fui="resizable"]').first();
     const handle = group.locator('> [data-part="handle"]').first();
     // The behavior makes it reachable, and only then does it hear the event.
     await expect(handle).toHaveAttribute('tabindex', '0');
@@ -348,7 +348,7 @@ export default {
     const sizes = count === 2 ? [40, 60] : [40, ...Array(count - 1).fill(60 / (count - 1))];
     await group.evaluate(
       (element, sizes) =>
-        element.dispatchEvent(new CustomEvent('ui:set-sizes', { detail: { sizes } })),
+        element.dispatchEvent(new CustomEvent('fui:set-sizes', { detail: { sizes } })),
       sizes,
     );
     await expect(handle).toHaveAttribute('aria-valuenow', '40');

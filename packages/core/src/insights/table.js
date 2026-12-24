@@ -4,7 +4,7 @@ import { moveNode } from '../move.js';
 import { offerSteps, SLIP } from '../steps.js';
 import { word } from '../words.js';
 
-const box = '[data-ui="checkbox"]';
+const box = '[data-fui="checkbox"]';
 const textOf = (cell) => cell?.textContent.trim() ?? '';
 const least = 48;
 
@@ -17,10 +17,10 @@ export function enhanceTable(table) {
   const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
-  const frame = table.closest('[data-ui="table-frame"]');
+  const frame = table.closest('[data-fui="table-frame"]');
   const on = (name) => name in table.dataset;
   // A row that was opened can hold a table too, which looks after itself.
-  const isMine = ({ target }) => target.closest('[data-ui="table"]') === table;
+  const isMine = ({ target }) => target.closest('[data-fui="table"]') === table;
   const listen = (type, run) =>
     table.addEventListener(type, (event) => isMine(event) && run(event), { signal });
   const send = (name, detail, cancelable = false) =>
@@ -75,7 +75,7 @@ export function enhanceTable(table) {
     if (now === known) return;
     known = now;
     if (!tell) return;
-    send('ui:table-select', { values });
+    send('fui:table-select', { values });
     if (!values.length) say(word(table, 'noneLabel'));
     else say(textOf(bar?.firstElementChild) || String(values.length));
   }
@@ -96,7 +96,7 @@ export function enhanceTable(table) {
   function sort(head) {
     const direction = head.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
     const column = head.cellIndex;
-    if (!send('ui:table-sort', { column, key: head.dataset.key, direction }, true)) return;
+    if (!send('fui:table-sort', { column, key: head.dataset.key, direction }, true)) return;
     for (const other of heads()) if (other !== head) other.removeAttribute('aria-sort');
     head.setAttribute('aria-sort', direction);
     sortedBy = head;
@@ -148,7 +148,7 @@ export function enhanceTable(table) {
   const detailOf = (button) => doc.getElementById(button.getAttribute('aria-controls'));
   function toggle(button) {
     const detail = detailOf(button);
-    if (!detail || !send('ui:table-expand', { id: detail.id, open: detail.hidden }, true)) return;
+    if (!detail || !send('fui:table-expand', { id: detail.id, open: detail.hidden }, true)) return;
     detail.hidden = !detail.hidden;
     button.setAttribute('aria-expanded', String(!detail.hidden));
   }
@@ -206,7 +206,7 @@ export function enhanceTable(table) {
   function resized(grip) {
     const head = grip.parentElement;
     const { cellIndex: column, dataset, offsetWidth: width } = head;
-    send('ui:table-resize', { column, key: dataset.key, width });
+    send('fui:table-resize', { column, key: dataset.key, width });
   }
   function addGrips() {
     for (const head of heads().slice(0, -1)) {
@@ -347,7 +347,7 @@ export function enhanceTable(table) {
   function sync() {
     if (table.dataset.narrow === 'cards') label();
     if (on('resizable')) addGrips();
-    for (const button of table.tHead?.querySelectorAll('th > button:not([data-ui])') ?? [])
+    for (const button of table.tHead?.querySelectorAll('th > button:not([data-fui])') ?? [])
       button.setAttribute('aria-description', word(table, 'sortLabel'));
     for (const button of table.querySelectorAll('button[data-part="expand"]')) {
       if (!isMine({ target: button })) continue;
@@ -385,7 +385,7 @@ export function enhanceTable(table) {
     attributes: true,
     attributeFilter: ['aria-sort', 'data-narrow', 'data-resizable', 'data-selectable'],
   });
-  table.addEventListener('ui:refresh', () => count(false), { signal });
+  table.addEventListener('fui:refresh', () => count(false), { signal });
   return () => {
     life.abort();
     observer.disconnect();
@@ -409,7 +409,7 @@ export function enhanceTableScroll(frame) {
   const observer = new ResizeObserver(() => {
     const { scrollWidth, clientWidth, scrollHeight, clientHeight } = frame;
     if (scrollWidth <= clientWidth + 1 && scrollHeight <= clientHeight + 1) return write({});
-    const table = frame.querySelector('[data-ui="table"]');
+    const table = frame.querySelector('[data-fui="table"]');
     const title = table?.getAttribute('aria-labelledby');
     const label = title ? '' : (table?.getAttribute('aria-label') ?? textOf(table?.caption));
     write({

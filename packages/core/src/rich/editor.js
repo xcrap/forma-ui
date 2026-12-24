@@ -49,7 +49,7 @@ export function enhanceEditor(root) {
     const life = new AbortController();
     const { signal } = life;
     root.ownerDocument.addEventListener('selectionchange', describe, { signal });
-    root.addEventListener('ui:editor-change', describe, { signal });
+    root.addEventListener('fui:editor-change', describe, { signal });
     describe();
     return () => {
       life.abort();
@@ -74,7 +74,7 @@ export function enhanceEditor(root) {
     source.readOnly = false;
     source.hidden = false;
     root.setAttribute('data-editor-unavailable', '');
-    root.dispatchEvent(new CustomEvent('ui:editor-error', { bubbles: true }));
+    root.dispatchEvent(new CustomEvent('fui:editor-error', { bubbles: true }));
     unmount = () => {
       source.defaultValue = source.value;
       source.readOnly = true;

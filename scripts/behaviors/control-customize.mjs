@@ -149,7 +149,7 @@ const englishLeft = () => {
   for (const element of [main, ...main.querySelectorAll('*')]) {
     // What stands in a text area is its value.
     if (element.matches('script, style, textarea')) continue;
-    const name = element.dataset.part ?? element.dataset.ui ?? element.localName;
+    const name = element.dataset.part ?? element.dataset.fui ?? element.localName;
     for (const attribute of names) {
       const said = element.getAttribute(attribute);
       // A chart puts the words and the numbers of a row one after the other.
@@ -232,7 +232,7 @@ const checks = {
         (listed) => {
           const main = document.querySelector('main');
           const reached = [
-            '[data-part], [data-ui], [role], [contenteditable] *, svg *, summary, option',
+            '[data-part], [data-fui], [role], [contenteditable] *, svg *, summary, option',
             ...listed,
           ].join();
           const nameless = [...main.querySelectorAll('*')].filter(
@@ -269,7 +269,7 @@ const checks = {
             .filter(
               (element) =>
                 !element.fromAuthor &&
-                homes.includes(element.parentElement.closest('[data-ui]')?.dataset.ui),
+                homes.includes(element.parentElement.closest('[data-fui]')?.dataset.fui),
             )
             .map((element) => element.dataset.part),
         homes,
@@ -303,7 +303,7 @@ const checks = {
               !element.style[short[property]]
             )
               lost.add(
-                (element.dataset.part ?? element.dataset.ui ?? element.localName) +
+                (element.dataset.part ?? element.dataset.fui ?? element.localName) +
                   ' ' +
                   property +
                   ' ' +
@@ -344,7 +344,7 @@ const checks = {
             .filter((element) => !element.fromAuthor)
             .map((element) => element.dataset.part)
             .sort(),
-        '[data-ui="' + id + '"]',
+        '[data-fui="' + id + '"]',
       );
       return { found, parts: [...new Set(parts)] };
     };
@@ -361,8 +361,8 @@ const checks = {
       const [element] = outer;
       return {
         count: outer.length,
-        named: element?.dataset.ui,
-        above: element?.parentElement.closest('main [data-ui]')?.dataset.ui,
+        named: element?.dataset.fui,
+        above: element?.parentElement.closest('main [data-fui]')?.dataset.fui,
         style: element?.style.getPropertyValue('--mine'),
         attribute: document.querySelectorAll('main [data-mine="yes"]').length,
         ref: window.ref.current instanceof Element,
@@ -374,7 +374,7 @@ const checks = {
       };
     });
     assert.equal(reach.count, 1, 'className belongs to one element');
-    assert.ok(reach.named, 'className is on an element without data-ui');
+    assert.ok(reach.named, 'className is on an element without data-fui');
     const wrappers = {
       dialog: 'dialog-group',
       'alert-dialog': 'alert-dialog',

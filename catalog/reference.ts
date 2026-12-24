@@ -55,7 +55,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<ButtonLink href linkAs>',
-      html: 'a[data-ui="button"]',
+      html: 'a[data-fui="button"]',
       detail:
         'A link that looks like a button, for going to another page. linkAs takes the link component of your router.',
     },
@@ -125,13 +125,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<SettingsRow controlPosition>',
-      html: 'data-position on [data-ui="settings-row"]',
+      html: 'data-position on [data-fui="settings-row"]',
       detail:
         'Set leading or trailing to place the switch before or after its label and description.',
     },
     {
       react: '<SettingsGroup>',
-      html: 'fieldset[data-ui="settings-group"]',
+      html: 'fieldset[data-fui="settings-group"]',
       detail:
         'Group related rows under a legend. Rows are separated by a hairline and accept a switch, checkbox or select.',
     },
@@ -228,7 +228,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<InputGroup size>, <InputAddon>',
-      html: 'data-ui="input-group", data-part="addon"',
+      html: 'data-fui="input-group", data-part="addon"',
       detail:
         'Join an input with an icon, a prefix, a unit or a small ghost button in one field. With a tone of success, warning or danger the group also shows its sign.',
     },
@@ -240,7 +240,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'clearable, clearLabel, loading',
-      html: 'data-ui="input-group" with data-clearable, data-clear-label, data-loading',
+      html: 'data-fui="input-group" with data-clearable, data-clear-label, data-loading',
       detail:
         'A button that empties the field and sends an input event, the word before the label on that button, and a spinner while the value is being checked. In React, Input takes clearable and loading as well and puts the group around itself, which then has the className and the style. Pass false, not undefined, while there is no button, so the input keeps the focus.',
     },
@@ -266,12 +266,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'items[].icon, items[].count',
-      html: '[data-ui="icon"], [data-part="count"]',
+      html: '[data-fui="icon"], [data-part="count"]',
       detail: 'An icon before the label and a number after it.',
     },
     {
       react: 'items[].closable, onClose(value)',
-      html: '[data-part="close"], ui:tab-close',
+      html: '[data-part="close"], fui:tab-close',
       detail:
         'A cross that closes the tab, as Delete does. In React remove the item. In HTML the tab goes with its panel, unless you call preventDefault(). The tab beside it opens.',
     },
@@ -283,7 +283,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<TabLinks items label linkAs />',
-      html: '<nav data-ui="tabs"> with links',
+      html: '<nav data-fui="tabs"> with links',
       detail:
         'The same look for views with an address of their own. Mark the current one with aria-current="page", or current in React.',
     },
@@ -295,7 +295,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'value',
-      html: 'ui:before-tab-change',
+      html: 'fui:before-tab-change',
       detail:
         'Pair value with onValueChange to control the active panel in React. Native listeners can cancel the change with preventDefault().',
     },
@@ -318,7 +318,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'onValueChange',
-      html: 'ui:tab-change',
+      html: 'fui:tab-change',
       detail:
         'Receives the selected value. The bubbling HTML event carries data-value or the tab ID in event.detail.value.',
     },
@@ -365,7 +365,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<AvatarGroup max total>',
-      html: '[data-ui="avatar-group"][role="group"], [data-part="rest"]',
+      html: '[data-fui="avatar-group"][role="group"], [data-part="rest"]',
       detail: 'Overlaps several. After max of them a number says how many more there are.',
     },
     {
@@ -378,13 +378,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   dialog: [
     {
       react: 'open, onOpenChange(open)',
-      html: 'ui:before-open-change',
+      html: 'fui:before-open-change',
       detail:
         'Set open to decide yourself. Every request to open or close arrives in onOpenChange, and nothing happens until open changes. In HTML, call preventDefault() on the event to refuse. Read detail.open to tell which it is.',
     },
     {
       react: 'defaultOpen, onOpenChange(open)',
-      html: 'ui:open-change',
+      html: 'fui:open-change',
       detail:
         'Without open the dialog keeps its own state and reports every change, however it closed. The event bubbles from the dialog element with the same detail.open.',
     },
@@ -483,7 +483,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<CheckboxGroup> / <CheckboxOption>',
-      html: 'fieldset[data-ui="checkbox-group"] / label[data-part="option"]',
+      html: 'fieldset[data-fui="checkbox-group"] / label[data-part="option"]',
       detail:
         'Name the group with a legend. Add spans with data-part="label" and optional data-part="description" for each choice.',
     },
@@ -564,7 +564,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Cuts the bar into as many pieces as the work has parts.',
     },
     {
-      html: '[data-ui="progress-group"] with [data-part="label"], [data-part="value"]',
+      html: '[data-fui="progress-group"] with [data-part="label"], [data-part="value"]',
       react: 'label, showValue, valueText',
       detail:
         'Puts a name and the amount over the bar, or beside the ring. The label also names the element. valueText replaces the percentage, for example with “2 of 5 files”.',
@@ -585,13 +585,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'items[], onSelect(value)',
-      html: '[role="menu"], ui:dropdown-select',
+      html: '[role="menu"], fui:dropdown-select',
       detail:
         'Render a menu from data instead. Arrow keys, Home, End and typing move between rows. The event arrives after the menu has closed and carries detail.value.',
     },
     {
       react: 'items[].icon, shortcut, tone, separator',
-      html: '[data-ui="icon"], kbd[data-part="shortcut"], data-tone="danger", [role="separator"]',
+      html: '[data-fui="icon"], kbd[data-part="shortcut"], data-tone="danger", [role="separator"]',
       detail:
         'Add a leading icon or a key hint, mark a destructive action, or draw a line above a row. Bind the keys yourself. Set disabled or href on an item too.',
     },
@@ -627,7 +627,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'open, defaultOpen, onOpenChange(open)',
-      html: 'ui:before-open-change, ui:open-change',
+      html: 'fui:before-open-change, fui:open-change',
       detail:
         'Control the panel or follow it. In HTML, refuse the first event with preventDefault() and read detail.open. The browser closes popover="auto" on an outside click without asking, so use popover="manual" to refuse that too.',
     },
@@ -658,7 +658,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<SelectMenu options={…} onValueChange={…}>',
-      html: 'data-ui="select-menu", change event',
+      html: 'data-fui="select-menu", change event',
       detail:
         'Wrap a labeled native select to enable a searchable list. Arrow keys highlight a result, Enter selects it and Escape closes the picker.',
     },
@@ -709,7 +709,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<Select>',
-      html: 'select[data-ui="select"]',
+      html: 'select[data-fui="select"]',
       detail:
         'On a desktop, browsers that let a page style the list of a native select, such as Chrome and Edge from version 135, draw it in your theme. Others, and touch devices, open the list of the system. Use the select menu where the list has to look the same everywhere.',
     },
@@ -739,7 +739,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'filter={false}, onSearchChange',
-      html: 'data-filter="none", ui:search',
+      html: 'data-filter="none", fui:search',
       detail:
         'For SelectMenu: let the server find the options. Listen to the search, whose detail is { query }, and replace the options.',
     },
@@ -800,7 +800,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-selected, or a radio or checkbox inside a label',
       react: 'selected',
       detail:
-        'Marks a chosen card. A <label data-ui="card"> around a radio or a checkbox marks itself.',
+        'Marks a chosen card. A <label data-fui="card"> around a radio or a checkbox marks itself.',
     },
     {
       html: '[data-part="actions"] in the header',
@@ -876,16 +876,16 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Shows the title and keeps the section closed.',
     },
     {
-      html: 'ui:accordion-change',
+      html: 'fui:accordion-change',
       react: 'value, onValueChange',
       detail:
-        'Reports { value, open, values } after a change. In React, pass value to decide yourself what is open. In HTML, call preventDefault() on ui:before-accordion-change to refuse.',
+        'Reports { value, open, values } after a change. In React, pass value to decide yourself what is open. In HTML, call preventDefault() on fui:before-accordion-change to refuse.',
     },
   ],
   field: [
     {
       react: '<FormField label>',
-      html: 'data-ui="field", <label for>',
+      html: 'data-fui="field", <label for>',
       detail:
         'Put one control or group of choices inside. React connects the label, hint and error to it, and in HTML you write the matching ids yourself. A label cannot point at a group, so name a fieldset with aria-labelledby.',
     },
@@ -1019,7 +1019,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<ToastRegion ref={ref}>',
-      html: '[data-ui="toast-region"]',
+      html: '[data-fui="toast-region"]',
       detail:
         'Mount the live region before posting messages. In HTML, add role="status" and aria-atomic="true".',
     },
@@ -1064,7 +1064,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Ink instead of a panel, or the full color of a message with a tone.',
     },
     {
-      html: 'data-action, ui:toast-action',
+      html: 'data-action, fui:toast-action',
       react: 'action, onAction',
       detail:
         'Adds one button, such as Undo, to a message that a button shows. The event comes from that button, or from the region when the button has left the page, with the button as detail.trigger. preventDefault() keeps the message.',
@@ -1107,13 +1107,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<TableScroll sticky>',
-      html: '[data-ui="table-scroll"], data-sticky="head | column | both"',
+      html: '[data-fui="table-scroll"], data-sticky="head | column | both"',
       detail:
         'Lets a wide table scroll sideways inside its own container. The head, the first column or both can stay in place. Set --fui-table-height on it for the height at which the rows start to scroll.',
     },
     {
       react: '<TableFrame toolbar footer>',
-      html: '[data-ui="table-frame"], [data-part="toolbar"], [data-part="footer"]',
+      html: '[data-fui="table-frame"], [data-part="toolbar"], [data-part="footer"]',
       detail:
         'One sheet for the tools, the table and the pages. Inside a card, or with appearance="frameless", it has no box of its own.',
     },
@@ -1121,7 +1121,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'selectable, selection, selected, onSelectedChange',
       html: 'data-selectable, [data-part="selection"]',
       detail:
-        'A checkbox in the first column selects a row, the one in the head selects all, and Shift with a click selects a range. The selection bar takes the place of the tools. In HTML listen for ui:table-select with { values }.',
+        'A checkbox in the first column selects a row, the one in the head selects all, and Shift with a click selects a range. The selection bar takes the place of the tools. In HTML listen for fui:table-select with { values }.',
     },
     {
       react: '<TableCount>',
@@ -1132,7 +1132,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'sortable, onSort',
       html: 'data-sortable, th > button',
       detail:
-        'A press on a header sorts the rows on the page, and rows that come later go where they belong. A column with data-numeric on its header sorts by number, and what is no number goes last. For dates and other values that do not sort as they are written, put one that does in data-value on the cell, such as 2026-03-01. To order them yourself, prevent ui:table-sort or pass onSort. Both get { column, key, direction }, where key is the data-key of the header.',
+        'A press on a header sorts the rows on the page, and rows that come later go where they belong. A column with data-numeric on its header sorts by number, and what is no number goes last. For dates and other values that do not sort as they are written, put one that does in data-value on the cell, such as 2026-03-01. To order them yourself, prevent fui:table-sort or pass onSort. Both get { column, key, direction }, where key is the data-key of the header.',
     },
     {
       react: '<TableSortHeader direction onSort>',
@@ -1143,7 +1143,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'resizable, onColumnResize',
       html: 'data-resizable',
       detail:
-        'Drag the end of a header to set the width of its column, or use the arrow keys on it. A click on it shows two buttons for who cannot drag. Enter or a double click makes it as wide as its longest text. ui:table-resize tells { column, key, width } once the width is set.',
+        'Drag the end of a header to set the width of its column, or use the arrow keys on it. A click on it shows two buttons for who cannot drag. Enter or a double click makes it as wide as its longest text. fui:table-resize tells { column, key, width } once the width is set.',
     },
     {
       react: '<TableExpand>, <TableDetail>',
@@ -1153,7 +1153,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'The same event, through a ref',
-      html: 'ui:table-expand',
+      html: 'fui:table-expand',
       detail:
         'Sent before a row opens or closes, with { id, open }, where id is that of the detail row. preventDefault() leaves it as it is.',
     },
@@ -1222,7 +1222,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<Separator />',
-      html: '<hr data-ui="separator">',
+      html: '<hr data-fui="separator">',
       detail: 'Marks a thematic break between neighboring sections. Renders a horizontal rule.',
     },
     {
@@ -1232,7 +1232,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Apply a class to adjust spacing or border styling. The default block margin is 1rem.',
     },
     {
-      html: '<div data-ui="separator"><span>or</span></div>',
+      html: '<div data-fui="separator"><span>or</span></div>',
       react: '<Separator>or</Separator>',
       detail:
         'A word or two between the lines. It is a div then, because the text inside an hr is not read out.',
@@ -1281,7 +1281,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'onFilterChange',
-      html: 'ui:filter-change',
+      html: 'fui:filter-change',
       detail:
         'Comes before the form is sent, with { params, count }. Empty filters are left out of both the params and the address. Prevent it to filter in the page.',
     },
@@ -1292,7 +1292,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<MoreFilters>',
-      html: '[data-ui="popover"][data-part="more"]',
+      html: '[data-fui="popover"][data-part="more"]',
       detail:
         'A panel for the filters that few people need. Its own submit button applies them together, closing it puts them back, and [data-part="count"] on the button says how many are in use.',
     },
@@ -1303,7 +1303,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: '<MoreFilters defaultOpen onOpenChange>',
-      html: 'ui:open-change',
+      html: 'fui:open-change',
       detail: 'Start with the panel open, and hear when it opens or closes.',
     },
     {

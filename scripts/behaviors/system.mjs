@@ -134,7 +134,7 @@ async function checkReset({ mode, assert }, root, change, { controlled = false }
         ),
       });
       const found = state();
-      element.dispatchEvent(new Event('ui:refresh'));
+      element.dispatchEvent(new Event('fui:refresh'));
       return { ...found, refreshed: state() };
     });
   const { values: initial } = await read();
@@ -207,7 +207,7 @@ async function checkFormField({ page, expect, assert }) {
 }
 
 const picker = `
-  <div data-ui="select-menu">
+  <div data-fui="select-menu">
     <select name="island"><option value="">Choose</option><option>Faial</option><option>Pico</option></select>
   </div>`;
 
@@ -233,7 +233,7 @@ async function checkSelectMenuInLabel({ page, mode, expect }) {
   // The words of the label can change, for instance with the language of the page.
   await scene.evaluate((root) => {
     root.querySelector('span').textContent = 'Ilha';
-    root.querySelector('[data-ui="select-menu"]').dispatchEvent(new Event('ui:refresh'));
+    root.querySelector('[data-fui="select-menu"]').dispatchEvent(new Event('fui:refresh'));
   });
   await expect(trigger).toHaveAccessibleName('Ilha Pico');
 }
@@ -244,7 +244,7 @@ async function checkFieldset({ page, expect }) {
     html:
       '<fieldset disabled><div>' +
       picker.replace('<select', '<label for="island">Island</label><select id="island"') +
-      '<div data-ui="date-picker"><label for="day">Day</label><input id="day" type="date" /></div>' +
+      '<div data-fui="date-picker"><label for="day">Day</label><input id="day" type="date" /></div>' +
       '</div></fieldset>',
   });
   const fieldset = scene.locator('fieldset');
@@ -262,7 +262,7 @@ async function checkFieldset({ page, expect }) {
   await disable(true);
   await expect(scene.locator('[data-part="picker"]')).toBeHidden();
 }
-const part = (root, name) => root.locator('[data-ui="' + name + '"]');
+const part = (root, name) => root.locator('[data-fui="' + name + '"]');
 const choosePreset = (root) => root.locator('button[data-preset]').last().click();
 const pickThird = async (root) => {
   await root.locator('summary').click();
@@ -374,7 +374,7 @@ export default {
       await expect(control).toBeFocused();
     }
     await page.emulateMedia({ forcedColors: 'active' });
-    const group = example('hint-and-error').locator('[data-ui="input-group"]');
+    const group = example('hint-and-error').locator('[data-fui="input-group"]');
     await expect(group).toHaveCSS('outline-style', 'dashed');
     await group.locator('input').focus();
     await expect(group).toHaveCSS('outline-style', 'solid');
@@ -414,7 +414,7 @@ export default {
   },
 
   async radio({ example, expect }) {
-    const group = example().locator('[data-ui="radio-group"]');
+    const group = example().locator('[data-fui="radio-group"]');
     for (const variant of [null, 'inline', 'cards']) {
       await group.evaluate((element, value) => {
         if (value) element.dataset.variant = value;
@@ -435,10 +435,10 @@ export default {
             : rule.cssText,
         ).join(''),
       ).join('');
-      const names = new Set(Array.from(text.matchAll(/data-ui="([\w-]+)"/g), ([, name]) => name));
+      const names = new Set(Array.from(text.matchAll(/data-fui="([\w-]+)"/g), ([, name]) => name));
       const display = (name, hidden) => {
         const element = doc.createElement('div');
-        element.dataset.ui = name;
+        element.dataset.fui = name;
         element.setAttribute('hidden', hidden);
         root.append(element);
         const value = getComputedStyle(element).display;
@@ -468,7 +468,7 @@ export default {
   },
 
   async card({ page, example, expect, assert }) {
-    const card = example().locator('[data-ui="card"]').first();
+    const card = example().locator('[data-fui="card"]').first();
     const surface = (theme) =>
       card.evaluate((element, theme) => {
         const probe = document.createElement('div');
@@ -557,7 +557,7 @@ export default {
     // In a label, a click also reaches the input, which would open the list again.
     await input.press('Escape');
     await root
-      .locator('[data-ui="autocomplete"]')
+      .locator('[data-fui="autocomplete"]')
       .first()
       .evaluate((element) => {
         const label = element.ownerDocument.createElement('label');
@@ -578,7 +578,7 @@ export default {
     await checkReset(tools, range, choosePreset);
 
     // Movement stops for a reader who asks for that. A short fade stays.
-    const root = example().locator('[data-ui="date-picker"]');
+    const root = example().locator('[data-fui="date-picker"]');
     const seconds = (name) =>
       root.evaluate(
         (element, name) => parseFloat(getComputedStyle(element).getPropertyValue(name)),
@@ -589,7 +589,7 @@ export default {
   },
 
   async chart({ example, expect }) {
-    const chart = example().locator('[data-ui="chart"]');
+    const chart = example().locator('[data-fui="chart"]');
     /** The space between the nearest value label and the lines, on whichever side it is. */
     const gap = () =>
       chart.evaluate((root) => {
@@ -626,7 +626,7 @@ export default {
           began && began + step * 0.016,
         );
     };
-    const board = example().locator('[data-ui="kanban"]');
+    const board = example().locator('[data-fui="kanban"]');
     await board.scrollIntoViewIfNeeded();
     const card = board.locator('[data-card]').first();
     const id = await card.getAttribute('data-card');
@@ -687,7 +687,7 @@ export default {
   },
 
   async navbar({ example, expect }) {
-    const bar = example().locator('[data-ui="navbar"]');
+    const bar = example().locator('[data-fui="navbar"]');
     const links = await bar.locator('[data-part="links"]').getAttribute('id');
     await expect(bar.locator('[data-part="trigger"]')).toHaveAttribute('aria-controls', links);
   },

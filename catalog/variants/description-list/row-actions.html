@@ -1,9 +1,9 @@
-<dl data-ui="description-list" data-dividers="">
+<dl data-fui="description-list" data-dividers="">
   <div>
     <dt>Preview link</dt>
     <dd><code>https://preview.edition.example/tide-tables</code></dd>
     <dd data-part="action">
-      <button data-ui="button" data-copy="" type="button" data-size="sm" data-variant="ghost">
+      <button data-fui="button" data-copy="" type="button" data-size="sm" data-variant="ghost">
         Copy
       </button>
     </dd>
@@ -13,7 +13,7 @@
     <dd>Friday, December 12, 07:00</dd>
     <dd data-part="action">
       <button
-        data-ui="button"
+        data-fui="button"
         aria-label="Change release"
         type="button"
         data-size="sm"
@@ -27,11 +27,11 @@
     <dt>Access</dt>
     <dd>
       Subscribers
-      <span data-ui="badge">Print and digital</span>
+      <span data-fui="badge">Print and digital</span>
     </dd>
     <dd data-part="action">
       <button
-        data-ui="button"
+        data-fui="button"
         aria-label="Change access"
         type="button"
         data-size="sm"
@@ -43,7 +43,7 @@
   </div>
 </dl>
 <script type="module">
-  for (const button of document.querySelectorAll('[data-ui="description-list"] [data-copy]')) {
+  for (const button of document.querySelectorAll('[data-fui="description-list"] [data-copy]')) {
     const link = button.closest('div').querySelector('code');
     button.addEventListener('click', async () => {
       try {

@@ -108,7 +108,7 @@
   font-size: var(--fui-type-base);
 }
 /* A look brings its own paper, edge to edge. */
-.guide [data-preview-content] > [data-ui='theme'] {
+.guide [data-preview-content] > [data-fui='theme'] {
   padding: 1.5rem;
   border-radius: var(--fui-radius-lg);
 }

@@ -9,13 +9,13 @@ export type Part = {
   element?: string;
   /** A script makes it, so it is not in the markup people copy, and React has no props for it. */
   script?: true;
-  /** The `data-ui` of the element it is in, where that is not the component's own. */
+  /** The `data-fui` of the element it is in, where that is not the component's own. */
   inside?: string;
 };
 
 /** The selector that reaches a part from anywhere on the page. */
 export function selectorOf(id: string, { name, element, inside = id }: Part) {
-  const own = `[data-ui='${inside}']`;
+  const own = `[data-fui='${inside}']`;
   return element === '' ? own : `${own} ${element ?? `[data-part='${name}']`}`;
 }
 

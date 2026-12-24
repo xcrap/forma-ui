@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en-GB" data-ui="page" data-look="linen">
+<html lang="en-GB" data-fui="page" data-look="linen">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../../../../catalog/brand.ico" />
@@ -57,8 +57,8 @@
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="top">
-      <nav data-ui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
-        <a data-ui="brand" href="../">Saldo</a>
+      <nav data-fui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
+        <a data-fui="brand" href="../">Saldo</a>
         <div data-part="links">
           <a href="../">Overview</a>
           <a href="../payments/">Payments</a>
@@ -66,10 +66,10 @@
           <a href="../goals/">Goals</a>
         </div>
         <div data-part="actions">
-          <div data-ui="command" data-shortcut="k" id="search">
+          <div data-fui="command" data-shortcut="k" id="search">
             <button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               data-command-open
@@ -77,24 +77,24 @@
               aria-controls="search-dialog"
               aria-label="Search"
             >
-              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="search" aria-hidden="true"></span>
             </button>
             <dialog
               id="search-dialog"
-              data-ui="dialog"
+              data-fui="dialog"
               closedby="any"
               aria-label="Search payments, people and pages"
             >
               <div data-part="search">
                 <input
                   type="search"
-                  data-ui="input"
+                  data-fui="input"
                   aria-label="Search payments, people and pages"
                   placeholder="Payment, person or page"
                 />
                 <button
                   type="button"
-                  data-ui="button"
+                  data-fui="button"
                   data-size="sm"
                   data-variant="ghost"
                   data-command-close
@@ -107,17 +107,17 @@
               <p data-part="empty" hidden>Nothing has that name.</p>
             </dialog>
           </div>
-          <div data-ui="dropdown" data-align="end">
+          <div data-fui="dropdown" data-align="end">
             <button
               type="button"
               class="who"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               popovertarget="account-menu"
               aria-label="HV, Helena Voss, your account"
             >
-              <span data-ui="avatar" data-size="sm" aria-hidden="true">HV</span>
+              <span data-fui="avatar" data-size="sm" aria-hidden="true">HV</span>
             </button>
             <div
               id="account-menu"
@@ -162,12 +162,12 @@
 
     <main id="main" tabindex="-1" class="cards">
       <header class="head">
-        <h1 class="title" data-ui="heading">Cards</h1>
+        <h1 class="title" data-fui="heading">Cards</h1>
       </header>
       <div class="cards-top">
         <div class="wallet" id="wallet"></div>
         <section class="card-now" aria-labelledby="card-name">
-          <fieldset data-ui="segmented" id="which">
+          <fieldset data-fui="segmented" id="which">
             <legend data-part="sr-label">Card</legend>
             <div data-part="track">
               <label
@@ -181,48 +181,53 @@
             </div>
           </fieldset>
           <div>
-            <h2 data-ui="heading" data-size="sm" id="card-name"></h2>
-            <p data-ui="text" data-tone="muted" id="card-pays"></p>
+            <h2 data-fui="heading" data-size="sm" id="card-name"></h2>
+            <p data-fui="text" data-tone="muted" id="card-pays"></p>
           </div>
-          <label data-ui="settings-row" class="freeze">
+          <label data-fui="settings-row" class="freeze">
             <span>
               <strong>Freeze</strong>
               <small id="freeze-words"></small>
             </span>
-            <input switch type="checkbox" role="switch" data-ui="switch" id="freeze" />
+            <input switch type="checkbox" role="switch" data-fui="switch" id="freeze" />
           </label>
           <div class="reveal">
             <button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-variant="secondary"
               id="show"
               aria-pressed="false"
             >
               Show the number
             </button>
-            <button type="button" data-ui="button" data-variant="ghost" id="copy" hidden>
+            <button type="button" data-fui="button" data-variant="ghost" id="copy" hidden>
               Copy
             </button>
-            <span data-ui="text" data-size="sm" data-tone="muted" id="left" hidden></span>
+            <span data-fui="text" data-size="sm" data-tone="muted" id="left" hidden></span>
           </div>
         </section>
       </div>
-      <div class="sheet cards-sheet" data-ui="card">
+      <div class="sheet cards-sheet" data-fui="card">
         <div class="side">
           <section aria-labelledby="limits-title">
-            <h2 data-ui="heading" data-size="sm" id="limits-title">Limits</h2>
+            <h2 data-fui="heading" data-size="sm" id="limits-title">Limits</h2>
             <div class="limits" id="limits"></div>
           </section>
           <section aria-labelledby="uses-title">
-            <h2 data-ui="heading" data-size="sm" id="uses-title">Where it works</h2>
-            <div data-ui="settings-group" role="group" aria-labelledby="uses-title" id="uses"></div>
+            <h2 data-fui="heading" data-size="sm" id="uses-title">Where it works</h2>
+            <div
+              data-fui="settings-group"
+              role="group"
+              aria-labelledby="uses-title"
+              id="uses"
+            ></div>
           </section>
         </div>
         <section aria-labelledby="paid-title">
           <header class="section-head">
-            <h2 data-ui="heading" data-size="sm" id="paid-title">Paid with this card</h2>
-            <a data-ui="button" data-appearance="frameless" href="../payments/" id="all-paid"
+            <h2 data-fui="heading" data-size="sm" id="paid-title">Paid with this card</h2>
+            <a data-fui="button" data-appearance="frameless" href="../payments/" id="all-paid"
               >See all</a
             >
           </header>
@@ -231,36 +236,36 @@
       </div>
 
       <noscript
-        ><p data-ui="banner" data-tone="warning">
+        ><p data-fui="banner" data-tone="warning">
           This page is filled by a script, and this browser has scripts turned off.
         </p></noscript
       >
     </main>
 
     <footer class="foot">
-      <p data-ui="text" data-size="sm" data-tone="muted">
+      <p data-fui="text" data-size="sm" data-tone="muted">
         This is an example made with <a href="../../../../#/overview">Forma UI</a>. No money moves.
       </p>
     </footer>
 
-    <nav class="dock" data-ui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
+    <nav class="dock" data-fui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
       <div data-part="links">
-        <a href="../"><span data-ui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
+        <a href="../"><span data-fui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
         <a href="../payments/"
-          ><span data-ui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
+          ><span data-fui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
         >
         <a href="../cards/" aria-current="page"
-          ><span data-ui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
+          ><span data-fui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
         >
         <a href="../goals/"
-          ><span data-ui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
+          ><span data-fui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
         >
       </div>
     </nav>
 
     <div
       id="messages"
-      data-ui="toast-region"
+      data-fui="toast-region"
       data-position="bottom"
       data-stack
       role="status"

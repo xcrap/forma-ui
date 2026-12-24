@@ -123,7 +123,7 @@ export function enhanceResizable(root) {
   function commit(next) {
     sizes = next;
     render();
-    emit('ui:resize', { sizes: sizes.map(Math.round) });
+    emit('fui:resize', { sizes: sizes.map(Math.round) });
   }
 
   /** Says whether a panel may open or close. */
@@ -132,7 +132,7 @@ export function enhanceResizable(root) {
     const question = index + (collapsed ? ' closes' : ' opens');
     if (dragging && asked === question) return false;
     asked = question;
-    return emit('ui:panel-change', { index, collapsed }, true);
+    return emit('fui:panel-change', { index, collapsed }, true);
   }
 
   // A panel opens at the size it had before the drag or the key that closed it.
@@ -289,7 +289,7 @@ export function enhanceResizable(root) {
   });
   // Puts back what a page has saved. A size of 0 closes its panel.
   root.addEventListener(
-    'ui:set-sizes',
+    'fui:set-sizes',
     ({ target, detail }) => {
       if (target !== root || detail.sizes.length !== panels.length) return;
       const next = settle(divide([...detail.sizes]));

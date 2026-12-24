@@ -1,32 +1,32 @@
-<div data-ui="cluster">
+<div data-fui="cluster">
   <span role="status">Photograph by Rui Melo</span>
-  <div data-ui="dialog-group">
-    <button data-dialog-open="edit-credit" type="button" data-ui="button" data-variant="secondary">
+  <div data-fui="dialog-group">
+    <button data-dialog-open="edit-credit" type="button" data-fui="button" data-variant="secondary">
       Edit credit
     </button>
     <dialog
       closedby="closerequest"
       id="edit-credit"
-      data-ui="dialog"
+      data-fui="dialog"
       aria-labelledby="edit-credit-title"
     >
       <h1 id="edit-credit-title">Edit photo credit</h1>
       <form>
-        <div data-ui="field">
+        <div data-fui="field">
           <label for="photo-credit">Photographer</label>
           <input
             id="photo-credit"
             name="photo-credit"
             required=""
-            data-ui="input"
+            data-fui="input"
             value="Rui Melo"
           />
         </div>
-        <div data-ui="cluster" data-align="end">
-          <button data-dialog-close="" type="button" data-ui="button" data-variant="secondary">
+        <div data-fui="cluster" data-align="end">
+          <button data-dialog-close="" type="button" data-fui="button" data-variant="secondary">
             Cancel
           </button>
-          <button type="submit" data-ui="button">Save credit</button>
+          <button type="submit" data-fui="button">Save credit</button>
         </div>
       </form>
       <button
@@ -34,7 +34,7 @@
         aria-label="Close dialog"
         data-dialog-close=""
         type="button"
-        data-ui="button"
+        data-fui="button"
         data-variant="ghost"
       >
         <span aria-hidden="true">×</span>
@@ -52,7 +52,7 @@
   let saving = false;
 
   // Nothing closes it while the request is running.
-  dialog.addEventListener('ui:before-open-change', (event) => {
+  dialog.addEventListener('fui:before-open-change', (event) => {
     if (saving && !event.detail.open) event.preventDefault();
   });
   form.addEventListener('submit', async (event) => {

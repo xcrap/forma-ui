@@ -62,7 +62,7 @@ function show() {
   const step = (other, glyph, words) =>
     other
       ? html`<a
-          data-ui="button"
+          data-fui="button"
           data-variant="secondary"
           data-icon-only
           href="?id=${other.id}"
@@ -70,7 +70,7 @@ function show() {
           >${icon(glyph)}</a
         >`
       : html`<a
-          data-ui="button"
+          data-fui="button"
           data-variant="secondary"
           data-icon-only
           aria-disabled="true"
@@ -80,19 +80,19 @@ function show() {
         >`;
   fill(
     find('#actions'),
-    html`<div data-ui="button-group" role="group" aria-label="Other orders">
+    html`<div data-fui="button-group" role="group" aria-label="Other orders">
         ${step(newer, 'chevron-left', 'Newer order')}${step(older, 'chevron-right', 'Older order')}
       </div>
-      <button type="button" data-ui="button" data-variant="secondary" data-do="print">
+      <button type="button" data-fui="button" data-variant="secondary" data-do="print">
         ${icon('printer')} Print
       </button>
       ${
         order.payment === 'unpaid'
-          ? html`<button type="button" data-ui="button" data-do="pay">
+          ? html`<button type="button" data-fui="button" data-do="pay">
               ${icon('circle-check')} Mark as paid
             </button>`
           : canShip(order) &&
-            html`<button type="button" data-ui="button" data-do="ship">
+            html`<button type="button" data-fui="button" data-do="ship">
               ${icon('truck')} Mark as shipped
             </button>`
       }`,
@@ -103,7 +103,7 @@ function show() {
       (item) =>
         html`<tr>
           <th scope="row">
-            <span data-ui="profile">
+            <span data-fui="profile">
               <span data-part="avatar">${swatch(item.glaze)}</span>
               <span data-part="identity"
                 ><a data-part="link" href="../product/?id=${item.product}"
@@ -150,10 +150,10 @@ function show() {
   for (const control of find('#shipping').elements) control.disabled = over;
   fill(
     find('#customer'),
-    html`<div data-ui="stack">
-      <div data-ui="profile">
+    html`<div data-fui="stack">
+      <div data-fui="profile">
         <span data-part="avatar" aria-hidden="true"
-          ><span data-ui="avatar">${[...customer.name][0]}</span></span
+          ><span data-fui="avatar">${[...customer.name][0]}</span></span
         ><span data-part="identity"
           ><strong>${customer.name}</strong
           ><small
@@ -161,10 +161,10 @@ function show() {
           ></span
         >
       </div>
-      <address data-ui="text" data-size="sm">
+      <address data-fui="text" data-size="sm">
         ${customer.street}<br />${customer.postcode} ${customer.city}<br />${names.get(customer.country) ?? customer.country}
       </address>
-      <dl data-ui="description-list">
+      <dl data-fui="description-list">
         <div>
           <dt>Email</dt>
           <dd><a href="mailto:${customer.email}">${customer.email}</a></dd>
@@ -183,7 +183,7 @@ function show() {
   );
   fill(
     find('#payment'),
-    html`<dl data-ui="description-list" data-align="end">
+    html`<dl data-fui="description-list" data-align="end">
       <div>
         <dt>Method</dt>
         <dd>${order.method}</dd>

@@ -28,7 +28,7 @@ export function enhanceSidebar(root) {
   const owns = (node) => panel.contains(node) && !isWithin(node, 'dialog, [popover]');
   const toggles = () =>
     Array.from(root.querySelectorAll('[data-sidebar-toggle]')).filter(
-      (toggle) => toggle.closest('[data-ui="sidebar"]') === root,
+      (toggle) => toggle.closest('[data-fui="sidebar"]') === root,
     );
   const outerToggle = () => toggles().find((toggle) => !panel.contains(toggle));
   const stops = () =>
@@ -135,7 +135,7 @@ export function enhanceSidebar(root) {
     }
     const { collapsed } = known;
     if (root.hasAttribute('data-collapsed') !== collapsed)
-      if (emit('ui:sidebar-change', { collapsed }))
+      if (emit('fui:sidebar-change', { collapsed }))
         root.toggleAttribute('data-collapsed', collapsed);
       else asked = { collapsed, then: settle };
     settle();
@@ -169,7 +169,7 @@ export function enhanceSidebar(root) {
   }
 
   function collapse(collapsed) {
-    if (!emit('ui:sidebar-change', { collapsed })) {
+    if (!emit('fui:sidebar-change', { collapsed })) {
       asked = { collapsed, then: remember };
       return;
     }
@@ -179,7 +179,7 @@ export function enhanceSidebar(root) {
   }
 
   function openSheet(trigger) {
-    if (!emit('ui:sidebar-sheet', { open: true })) return;
+    if (!emit('fui:sidebar-sheet', { open: true })) return;
     returnFocus = trigger;
     root.setAttribute('data-open', '');
     sync();
@@ -190,7 +190,7 @@ export function enhanceSidebar(root) {
   }
 
   function closeSheet() {
-    if (!isOpen() || !emit('ui:sidebar-sheet', { open: false })) return;
+    if (!isOpen() || !emit('fui:sidebar-sheet', { open: false })) return;
     root.removeAttribute('data-open');
     sync();
     returnFocus?.focus({ preventScroll: true });
@@ -252,7 +252,7 @@ export function enhanceSidebar(root) {
   const resize = new win.ResizeObserver(() => {
     if (isOpen() && !isSheet()) {
       // A wide shell has no sheet, so there is nothing to refuse here.
-      emit('ui:sidebar-sheet', { open: false }, false);
+      emit('fui:sidebar-sheet', { open: false }, false);
       root.removeAttribute('data-open');
     }
     if (!isSheet()) root.removeAttribute('data-slides');
@@ -285,7 +285,7 @@ export function enhanceSidebar(root) {
   showCurrent();
   resize.observe(root);
   attributes.observe(root, { attributes: true, attributeFilter: ['data-collapsed', 'data-open'] });
-  root.addEventListener('ui:refresh', sync, { signal });
+  root.addEventListener('fui:refresh', sync, { signal });
   groups?.addEventListener('toggle', () => isRail() || remember(), { signal, capture: true });
   root.addEventListener('click', click, { signal });
   root.addEventListener('keydown', keydown, { signal });

@@ -106,7 +106,7 @@ export default function Example() {
         </>
       }
     >
-      <div data-ui="table-scroll">
+      <div data-fui="table-scroll">
         <Table>
           <thead>
             <tr>

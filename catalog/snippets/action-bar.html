@@ -1,30 +1,30 @@
 <form
   method="post"
   action="/examples/html/"
-  data-ui="stack"
+  data-fui="stack"
   style="inline-size: 24rem; max-inline-size: 100%"
 >
-  <div data-ui="field">
+  <div data-fui="field">
     <label for="story-title">Title</label>
-    <input id="story-title" name="title" value="Working the black sand" data-ui="input" />
+    <input id="story-title" name="title" value="Working the black sand" data-fui="input" />
   </div>
-  <div data-ui="field">
+  <div data-fui="field">
     <label for="story-section">Section</label>
-    <select id="story-section" name="section" data-ui="select">
+    <select id="story-section" name="section" data-fui="select">
       <option>Field notes</option>
       <option>Dispatches</option>
       <option>Culture</option>
     </select>
   </div>
   <label>
-    <input type="checkbox" name="cover" data-ui="checkbox" />
+    <input type="checkbox" name="cover" data-fui="checkbox" />
     Use it on the cover
   </label>
-  <div role="group" aria-label="Unsaved changes" data-show="changes" data-ui="action-bar">
+  <div role="group" aria-label="Unsaved changes" data-show="changes" data-fui="action-bar">
     <p data-part="message">Unsaved changes</p>
     <div data-part="actions">
-      <button type="reset" data-ui="button" data-variant="ghost">Discard</button>
-      <button type="submit" data-ui="button">Save story</button>
+      <button type="reset" data-fui="button" data-variant="ghost">Discard</button>
+      <button type="submit" data-fui="button">Save story</button>
     </div>
   </div>
 </form>

@@ -118,7 +118,7 @@ export function enhanceOtp(root) {
       const complete = code.length === input.maxLength && code !== last;
       last = code;
       if (!complete || input.validity.patternMismatch) return;
-      root.dispatchEvent(new CustomEvent('ui:complete', { bubbles: true, detail: { code } }));
+      root.dispatchEvent(new CustomEvent('fui:complete', { bubbles: true, detail: { code } }));
     },
     scope.options,
   );

@@ -1,5 +1,5 @@
 // Without a target, links navigate normally and the server owns the current page, unless a listener
-// of `ui:before-page-change` cancels that and shows the page itself.
+// of `fui:before-page-change` cancels that and shows the page itself.
 export function enhancePagination(nav) {
   const originalVisibility = new Map();
   const links = () => Array.from(nav.querySelectorAll('a[data-page]:not([rel])'));
@@ -58,7 +58,7 @@ export function enhancePagination(nav) {
         : clicked;
     const page = link?.dataset.page ?? pageBeside(clicked);
     if (!page) return;
-    const before = new CustomEvent('ui:before-page-change', {
+    const before = new CustomEvent('fui:before-page-change', {
       bubbles: true,
       cancelable: true,
       detail: { page },
@@ -67,7 +67,7 @@ export function enhancePagination(nav) {
     if (!nav.dataset.pageTarget || !link || !select(link)) return;
     event.preventDefault();
     nav.dispatchEvent(
-      new CustomEvent('ui:page-change', { bubbles: true, detail: { page: link.dataset.page } }),
+      new CustomEvent('fui:page-change', { bubbles: true, detail: { page: link.dataset.page } }),
     );
   }
   function sync(event) {
@@ -80,11 +80,11 @@ export function enhancePagination(nav) {
     select(current ?? links()[0]);
   }
   sync();
-  nav.addEventListener('ui:refresh', sync);
+  nav.addEventListener('fui:refresh', sync);
   nav.addEventListener('click', click);
   return () => {
     nav.removeEventListener('click', click);
-    nav.removeEventListener('ui:refresh', sync);
+    nav.removeEventListener('fui:refresh', sync);
     for (const [page, hidden] of originalVisibility) page.hidden = hidden;
   };
 }

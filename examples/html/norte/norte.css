@@ -86,7 +86,7 @@
 #shell > [data-part='panel'] [data-part='header'] {
   display: flex;
   align-items: center;
-  > [data-ui='brand'] {
+  > [data-fui='brand'] {
     flex: 1;
   }
   > button {
@@ -166,7 +166,7 @@
     gap: var(--fui-space-1);
     min-inline-size: 0;
   }
-  [data-ui='dropdown'] > [data-ui='button'] {
+  [data-fui='dropdown'] > [data-fui='button'] {
     --fui-button-weight: 400;
     --fui-button-text: var(--fui-muted);
   }
@@ -275,11 +275,11 @@ tr[data-id] {
   }
   /* A mark takes the press on all sides, and is drawn at the start of its column. */
   > :is(.priority, .state) {
-    > [data-ui='dropdown'] {
+    > [data-fui='dropdown'] {
       display: flex;
       margin: 0;
     }
-    [data-ui='button'] {
+    [data-fui='button'] {
       --fui-button-padding: 0;
       flex: none;
       max-inline-size: none;
@@ -287,28 +287,28 @@ tr[data-id] {
       block-size: 1.75rem;
     }
   }
-  > .priority [data-ui='button'] {
+  > .priority [data-fui='button'] {
     justify-content: start;
     padding-inline-start: 0.625rem;
     margin-inline-start: -0.6875rem;
   }
-  > .state [data-ui='button'] {
+  > .state [data-fui='button'] {
     margin-inline-start: -0.375rem;
   }
   > :is(.due, .person) {
-    > [data-ui='dropdown'],
-    > [data-ui='popover'] {
+    > [data-fui='dropdown'],
+    > [data-fui='popover'] {
       display: flex;
       margin: 0;
     }
-    [data-ui='button'] {
+    [data-fui='button'] {
       --fui-button-weight: 400;
       --fui-button-text: var(--fui-muted);
       --fui-button-padding: 0.5rem;
       margin-inline-start: calc(-0.5rem - 1px);
     }
   }
-  > .person [data-ui='button'] {
+  > .person [data-fui='button'] {
     --fui-button-padding: 0.25rem;
     margin-inline-start: calc(-0.25rem - 1px);
     padding-inline-end: 0.5rem;
@@ -317,7 +317,7 @@ tr[data-id] {
   &[data-done] > .title a {
     color: var(--fui-muted);
   }
-  > [data-late] [data-ui='button'] {
+  > [data-late] [data-fui='button'] {
     --fui-button-text: var(--fui-danger);
   }
 }
@@ -362,11 +362,11 @@ table:has(.check > input:checked) .check > input {
     --fui-button-padding: var(--fui-space-2);
     gap: var(--fui-space-2);
     margin-inline-start: calc(var(--fui-space-2) * -1 - 1px);
-    > [data-ui='icon'] {
+    > [data-fui='icon'] {
       color: var(--fui-muted);
       transition: rotate var(--fui-duration-fast) var(--fui-ease);
     }
-    &[aria-expanded='false'] > [data-ui='icon'] {
+    &[aria-expanded='false'] > [data-fui='icon'] {
       rotate: -90deg;
     }
   }
@@ -392,7 +392,7 @@ table:has(.check > input:checked) .check > input {
 }
 
 /* Marks. A gauge, a ring and a circle of one size, so they stand in one line in every list. */
-[data-ui='meter'][data-variant='upright'] {
+[data-fui='meter'][data-variant='upright'] {
   --fui-meter-bg: var(--fui-muted);
   display: block;
   &[data-tone='danger'] {
@@ -403,7 +403,7 @@ table:has(.check > input:checked) .check > input {
   --fui-icon-size: 1rem;
   color: var(--fui-control-strong);
 }
-[data-ui='progress'][data-layout='ring'] {
+[data-fui='progress'][data-layout='ring'] {
   --fui-progress-height: 0.875rem;
   --fui-progress-bar-bg: var(--fui-chart-series-1);
   --fui-progress-bg: var(--fui-control-border);
@@ -441,7 +441,7 @@ table:has(.check > input:checked) .check > input {
 [data-label='account'] {
   --label: var(--fui-control-strong);
 }
-[data-ui='avatar'] {
+[data-fui='avatar'] {
   --fui-avatar-size: 1.5rem;
 }
 .nobody {
@@ -449,7 +449,7 @@ table:has(.check > input:checked) .check > input {
   background: none;
 }
 /* What only has a dot has no line of text to stand on. */
-[data-ui='badge'][data-dot]:empty::before {
+[data-fui='badge'][data-dot]:empty::before {
   inset-block-end: 0;
 }
 /* Marks of any size take the same place before the words of a menu. */
@@ -467,7 +467,7 @@ table:has(.check > input:checked) .check > input {
   gap: var(--fui-space-1);
   margin-block-start: var(--fui-space-3);
   /* Text until someone writes, so its words stand on the edge and not its box. */
-  > :is([data-ui='input'], [data-ui='textarea']) {
+  > :is([data-fui='input'], [data-fui='textarea']) {
     --fui-field-padding: var(--fui-space-3);
     inline-size: calc(100% + 2 * (var(--fui-space-3) + 1px));
     margin-inline: calc(var(--fui-space-3) * -1 - 1px);
@@ -477,13 +477,13 @@ table:has(.check > input:checked) .check > input {
     flex-wrap: wrap;
     gap: var(--fui-space-1-5);
     margin-block-start: var(--fui-space-2);
-    [data-ui='button'] {
+    [data-fui='button'] {
       --fui-button-weight: 400;
     }
     [data-blank] {
       --fui-button-text: var(--fui-muted);
     }
-    [data-ui='avatar'] {
+    [data-fui='avatar'] {
       --fui-avatar-size: 1rem;
       font-size: 0.4375rem;
     }
@@ -503,7 +503,7 @@ table:has(.check > input:checked) .check > input {
     }
   }
 }
-#keys > [data-ui='settings-row'] {
+#keys > [data-fui='settings-row'] {
   margin-block-start: var(--fui-space-5);
 }
 .keys {
@@ -529,7 +529,7 @@ table:has(.check > input:checked) .check > input {
       inline-size: 21.75rem;
     }
   }
-  > [data-ui='calendar'] {
+  > [data-fui='calendar'] {
     > [data-part='fields'] {
       display: none;
     }
@@ -609,7 +609,7 @@ table:has(.check > input:checked) .check > input {
       font-weight: 400;
       text-wrap: pretty;
     }
-    > [data-ui='avatar'] {
+    > [data-fui='avatar'] {
       --fui-avatar-size: 1.25rem;
     }
     > .facts {
@@ -686,7 +686,7 @@ table:has(.check > input:checked) .check > input {
     letter-spacing: -0.012em;
     min-block-size: 0;
   }
-  [data-ui='editor'] {
+  [data-fui='editor'] {
     --fui-editor-width: 42rem;
     margin-block-start: 0.25rem;
     color: var(--fui-text);
@@ -708,12 +708,12 @@ table:has(.check > input:checked) .check > input {
   }
   dd {
     min-inline-size: 0;
-    > [data-ui] {
+    > [data-fui] {
       display: flex;
       margin: 0;
     }
   }
-  [data-ui='button'] {
+  [data-fui='button'] {
     --fui-button-weight: 400;
     --fui-button-font-size: var(--fui-type-base);
     --fui-button-padding: 0.5rem;
@@ -725,13 +725,13 @@ table:has(.check > input:checked) .check > input {
       text-overflow: ellipsis;
     }
   }
-  [data-blank] [data-ui='button'] {
+  [data-blank] [data-fui='button'] {
     --fui-button-text: var(--fui-muted);
   }
   /* All faces and marks have one slot, so the words behind them stand in one line. */
   .mark {
     justify-items: start;
-    > [data-ui='avatar'] {
+    > [data-fui='avatar'] {
       --fui-avatar-size: 1.25rem;
     }
   }
@@ -791,7 +791,7 @@ table:has(.check > input:checked) .check > input {
   form {
     display: flex;
     align-items: center;
-    > [data-ui='icon'] {
+    > [data-fui='icon'] {
       color: var(--fui-muted);
     }
     > input {
@@ -803,7 +803,7 @@ table:has(.check > input:checked) .check > input {
 }
 .activity {
   --fui-composer-width: 100%;
-  > [data-ui='timeline'] {
+  > [data-fui='timeline'] {
     --fui-timeline-gap: var(--fui-space-4);
     margin-block: var(--fui-space-4) var(--fui-space-6);
     strong {
@@ -965,7 +965,7 @@ table:has(.check > input:checked) .check > input {
       text-wrap: pretty;
     }
   }
-  > [data-ui='chart'] {
+  > [data-fui='chart'] {
     --fui-chart-width: 100%;
     > [data-part='legend'] {
       flex: 1 1 100%;
@@ -1023,7 +1023,7 @@ table:has(.check > input:checked) .check > input {
       color: var(--fui-danger);
     }
   }
-  > [data-ui='dropdown'] {
+  > [data-fui='dropdown'] {
     margin: 0;
     > button {
       --fui-button-padding: 0.25rem;
@@ -1140,7 +1140,7 @@ table:has(.check > input:checked) .check > input {
       border: 0;
       border-radius: var(--fui-radius-sm);
     }
-    [data-ui='meter'] {
+    [data-fui='meter'] {
       --fui-meter-height: 1.25rem;
       --fui-meter-radius: var(--fui-radius-sm);
       --fui-meter-bg: color-mix(in srgb, var(--fui-control-strong) 80%, var(--fui-surface));
@@ -1153,13 +1153,13 @@ table:has(.check > input:checked) .check > input {
         display: none;
       }
     }
-    &[data-before] [data-ui='meter'] {
+    &[data-before] [data-fui='meter'] {
       mask: linear-gradient(to right, transparent, #000 1.5rem);
       &:dir(rtl) {
         mask: linear-gradient(to left, transparent, #000 1.5rem);
       }
     }
-    &[data-after] [data-ui='meter'] {
+    &[data-after] [data-fui='meter'] {
       mask: linear-gradient(to left, transparent, #000 1.5rem);
       &:dir(rtl) {
         mask: linear-gradient(to right, transparent, #000 1.5rem);
@@ -1238,7 +1238,7 @@ table:has(.check > input:checked) .check > input {
       text-wrap: pretty;
     }
   }
-  > [data-ui='description-list'] {
+  > [data-fui='description-list'] {
     gap: var(--fui-space-3) var(--fui-space-5);
     --fui-description-width: 8rem;
   }
@@ -1284,7 +1284,7 @@ table:has(.check > input:checked) .check > input {
     padding: 0;
     list-style: none;
     /* What is open is a quiet surface. The dot says what waits. */
-    [data-ui='item'] {
+    [data-fui='item'] {
       --fui-accent-line: transparent;
       --fui-item-border: transparent;
     }
@@ -1306,7 +1306,7 @@ table:has(.check > input:checked) .check > input {
       font-weight: 400;
       color: var(--fui-muted);
     }
-    small > [data-ui='icon'] {
+    small > [data-fui='icon'] {
       --fui-icon-size: 0.75rem;
       vertical-align: -0.0625rem;
     }
@@ -1318,7 +1318,7 @@ table:has(.check > input:checked) .check > input {
     display: flex;
     align-items: center;
     gap: var(--fui-space-3);
-    > [data-ui='avatar'] {
+    > [data-fui='avatar'] {
       --fui-avatar-size: 2rem;
     }
     > p {
@@ -1377,7 +1377,7 @@ table:has(.check > input:checked) .check > input {
       --fui-button-height: 2.5rem;
     }
   }
-  > [data-ui='composer'] {
+  > [data-fui='composer'] {
     --fui-composer-width: 100%;
   }
   .quote {
@@ -1452,7 +1452,7 @@ table:has(.check > input:checked) .check > input {
   col.labels {
     inline-size: 12rem;
   }
-  tr[data-id] > .person [data-ui='button'] {
+  tr[data-id] > .person [data-fui='button'] {
     padding-inline-end: 0.25rem;
     > .first {
       display: none;
@@ -1547,18 +1547,18 @@ table:has(.check > input:checked) .check > input {
       grid-area: person;
     }
     /* Drawn as small as on a desk. The library makes the place to touch larger around them. */
-    > :is(.priority, .state) [data-ui='button'] {
+    > :is(.priority, .state) [data-fui='button'] {
       --_button-box: 1.375rem;
       inline-size: 1.75rem;
       block-size: 1.375rem;
       min-block-size: 0;
     }
-    > .due [data-ui='button'] {
+    > .due [data-fui='button'] {
       --_button-box: 1.375rem;
       min-block-size: 0;
       font-size: var(--fui-type-sm);
     }
-    > .person [data-ui='button'] {
+    > .person [data-fui='button'] {
       --_button-box: 2rem;
       min-block-size: 0;
       margin-inline-end: -0.5625rem;
@@ -1611,7 +1611,7 @@ table:has(.check > input:checked) .check > input {
         display: none;
       }
     }
-    > [data-ui='dropdown'] > button > span:last-child {
+    > [data-fui='dropdown'] > button > span:last-child {
       display: none;
     }
     > #chips:empty {
@@ -1665,7 +1665,7 @@ table:has(.check > input:checked) .check > input {
         align-items: center;
         block-size: 2.75rem;
       }
-      [data-ui='meter'] {
+      [data-fui='meter'] {
         --fui-meter-height: 0.375rem;
         --fui-meter-radius: var(--fui-radius-full);
         display: grid;
@@ -1699,7 +1699,7 @@ table:has(.check > input:checked) .check > input {
       inset: -0.125rem 0;
     }
   }
-  #risks > li > [data-ui='dropdown'] > button {
+  #risks > li > [data-fui='dropdown'] > button {
     min-inline-size: 2.75rem;
   }
   .task .title {
@@ -1709,7 +1709,7 @@ table:has(.check > input:checked) .check > input {
   #tasks table {
     --row: 2.75rem;
   }
-  tr[data-id] > td [data-ui='button'] {
+  tr[data-id] > td [data-fui='button'] {
     pointer-events: none;
   }
   /* Nobody presses a letter here. */

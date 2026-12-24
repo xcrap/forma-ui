@@ -85,7 +85,7 @@ export function Meter({
       {...styleOptions({ level: drawn && levelOf(amount, low, high, optimum) })}
       id={id}
       style={drawn ? ({ ...style, '--fui-meter-fill': fill } as CSSProperties) : style}
-      data-ui="meter"
+      data-fui="meter"
     >
       <label htmlFor={meter}>{label}</label>
       {(ring || !drawn) && <span data-part="value">{beside ? percent : text}</span>}

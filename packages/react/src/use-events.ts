@@ -3,7 +3,7 @@ import { useEffect, useRef, type RefObject } from 'react';
 
 type Handlers = Record<string, ((event: CustomEvent) => void) | undefined>;
 
-/** Listen to several `ui:*` events of a component. An event without a handler is left alone. */
+/** Listen to several `fui:*` events of a component. An event without a handler is left alone. */
 export function useEvents(
   root: RefObject<HTMLElement | null>,
   handlers: Handlers,

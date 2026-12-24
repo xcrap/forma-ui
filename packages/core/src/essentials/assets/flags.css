@@ -1,6 +1,6 @@
 /* Country Flag Icons 1.6.20. Each cell contains one 3:2 flag. */
 @layer fui.components {
-  [data-ui='flag'] {
+  [data-fui='flag'] {
     &[data-country='AC' i] {
       --_flag: 0% 0%;
     }

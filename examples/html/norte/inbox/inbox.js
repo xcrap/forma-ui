@@ -55,7 +55,7 @@ function draw() {
       const said = answerTo(message);
       return html`<li>
         <a
-          data-ui="item"
+          data-fui="item"
           data-appearance="ghost"
           href="?message=${id}"
           data-id="${id}"
@@ -72,7 +72,7 @@ function draw() {
           <span data-part="trailing"
             >${when(message)}${
               !said &&
-              html`<span data-ui="badge" data-dot data-tone="accent"
+              html`<span data-fui="badge" data-dot data-tone="accent"
                 ><span class="unseen">Waits for you</span></span
               >`
             }</span
@@ -96,11 +96,13 @@ function show(message) {
   if (!message)
     return fill(
       pane,
-      html`<div data-ui="empty-state">
+      html`<div data-fui="empty-state">
         <h2 data-part="title">Nothing waits for you</h2>
         <p data-part="description">Your answers stand under their tasks.</p>
         <div data-part="actions">
-          <a data-ui="button" data-variant="secondary" href="${home}?person=${me}">Go to my work</a>
+          <a data-fui="button" data-variant="secondary" href="${home}?person=${me}"
+            >Go to my work</a
+          >
         </div>
       </div>`,
     );
@@ -116,7 +118,7 @@ function show(message) {
         .reverse();
   fill(
     pane,
-    html`<a class="back" data-ui="button" data-variant="ghost" data-size="sm" href="./"
+    html`<a class="back" data-fui="button" data-variant="ghost" data-size="sm" href="./"
         >${icon('chevron-left')}Inbox</a
       >
       <header>
@@ -144,18 +146,18 @@ function show(message) {
                   ({ words }, at) =>
                     html`<button
                       type="button"
-                      data-ui="button"
+                      data-fui="button"
                       data-variant="secondary"
                       data-answer="${at}"
                       aria-keyshortcuts="${at + 1}"
                     >
-                      ${words}<kbd data-ui="kbd" data-size="sm" data-appearance="soft"
+                      ${words}<kbd data-fui="kbd" data-size="sm" data-appearance="soft"
                         >${at + 1}</kbd
                       >
                     </button>`,
                 )}
               </div>
-              <form data-ui="composer" data-inline data-submit-key="mod-enter">
+              <form data-fui="composer" data-inline data-submit-key="mod-enter">
                 <label data-part="sr-label" for="answer">Your answer</label>
                 <textarea
                   data-part="message"
@@ -171,7 +173,7 @@ function show(message) {
                     <button
                       type="submit"
                       data-part="icon-send"
-                      data-ui="button"
+                      data-fui="button"
                       data-size="sm"
                       aria-label="Send the answer"
                     >
@@ -224,7 +226,7 @@ document.addEventListener('click', (event) => {
   event.preventDefault();
   go(link.dataset.id);
 });
-pane.addEventListener('ui:compose', (event) => {
+pane.addEventListener('fui:compose', (event) => {
   event.preventDefault();
   reply({ says: event.detail.text });
 });

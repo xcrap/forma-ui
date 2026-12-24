@@ -10,14 +10,14 @@ const near = (left, right) => Math.abs(left - right) < 1;
 async function reach(page, example, slug) {
   await showExample(page, slug);
   const root = example(slug);
-  await root.locator('[data-ui]').first().waitFor();
+  await root.locator('[data-fui]').first().waitFor();
   return root;
 }
 
 export default {
   stat: async ({ page, example, expect, assert }) => {
     const group = example().getByRole('group', { name: 'The desk this week' });
-    const stats = group.locator('[data-ui="stat"]');
+    const stats = group.locator('[data-fui="stat"]');
     await expect(stats).toHaveCount(4);
     // The arrow carries its direction as a word, and the trend a sentence.
     await expect(stats.nth(2).getByRole('img', { name: 'Down', exact: true })).toBeVisible();
@@ -80,14 +80,14 @@ export default {
       'Parts follow their amounts: ' + parts,
     );
 
-    const gauges = (await reach(page, example, 'upright')).locator('[data-ui="meter"]');
+    const gauges = (await reach(page, example, 'upright')).locator('[data-fui="meter"]');
     const gauge = await box(gauges.first());
     assert.ok(gauge.height > gauge.width * 3, 'It stands up: ' + JSON.stringify(gauge));
     await expect(gauges.nth(1).getByRole('meter')).toHaveAccessibleName('Urgency');
     await expect(gauges.nth(1).getByRole('meter')).toHaveAttribute('aria-valuetext', 'Medium');
 
     const rings = await reach(page, example, 'rings');
-    const ring = rings.locator('[data-ui="meter"]').nth(1);
+    const ring = rings.locator('[data-fui="meter"]').nth(1);
     await expect(ring).toHaveAttribute('data-level', 'warning');
     const fill = () => ring.evaluate((el) => el.style.getPropertyValue('--fui-meter-fill').trim());
     assert.equal(await fill(), '92');

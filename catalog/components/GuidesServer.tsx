@@ -40,10 +40,10 @@ export function ServerHtml() {
               <CodeBlock
                 label="answer.html"
                 collapsible={false}
-                source={`<div data-ui="field">
+                source={`<div data-fui="field">
   <label for="email">Email</label>
   <input
-    data-ui="input"
+    data-fui="input"
     id="email"
     name="email"
     value="ana@"
@@ -80,15 +80,15 @@ stop();`}
               <p>
                 Styles stop at a shadow root, so link the stylesheet inside it, and in the page as
                 well: a browser takes fonts only from there. If the page does not use Forma, write{' '}
-                <code>data-ui="page"</code> on the host of the root.
+                <code>data-fui="page"</code> on the host of the root.
               </p>
               <CodeBlock
                 label="widget.html"
                 collapsible={false}
-                source={`<story-notes data-ui="page" data-theme="dark">
+                source={`<story-notes data-fui="page" data-theme="dark">
   <template shadowrootmode="open">
     <link rel="stylesheet" href="/forma/styles/index.css" />
-    <button data-ui="button">Add a note</button>
+    <button data-fui="button">Add a note</button>
   </template>
 </story-notes>`}
               />
@@ -107,7 +107,7 @@ stop();`}
               <CodeBlock
                 label="site.js"
                 collapsible={false}
-                source={`document.addEventListener('ui:tab-change', (event) => {
+                source={`document.addEventListener('fui:tab-change', (event) => {
   console.log(event.target, event.detail);
 });`}
               />

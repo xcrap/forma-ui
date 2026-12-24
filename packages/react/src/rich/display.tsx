@@ -72,7 +72,7 @@ export function Carousel({
 }: CarouselProps) {
   const say = useWords('carousel');
   const root = useBehavior<HTMLElement>(carouselBehaviors, {
-    event: 'ui:slide-change',
+    event: 'fui:slide-change',
     onEvent: (event) => onIndexChange?.(event.detail.index),
   });
   useImperativeHandle(ref, () => root.current!, [root]);
@@ -82,7 +82,7 @@ export function Carousel({
     if (target !== undefined)
       root.current?.dispatchEvent(
         // The first one is where the carousel starts, so nothing moves there.
-        new CustomEvent('ui:set-slide', { detail: { index: target, instant: !placed.current } }),
+        new CustomEvent('fui:set-slide', { detail: { index: target, instant: !placed.current } }),
       );
     placed.current = true;
   }, [root, target]);
@@ -90,7 +90,7 @@ export function Carousel({
     <section
       {...props}
       ref={root}
-      data-ui="carousel"
+      data-fui="carousel"
       data-layout={layout}
       {...styleOptions({
         'per-view': perView,
@@ -300,7 +300,7 @@ export function Chart({
 }: ChartProps) {
   const say = useWords('chart');
   const root = useBehavior<HTMLElement>(chartBehaviors, {
-    event: 'ui:point-change',
+    event: 'fui:point-change',
     onEvent: ({ detail: { index } }) => onPointChange?.(data[index], index),
   });
   // The page is asked for its language once it is there, so the server can write the same text.
@@ -327,7 +327,7 @@ export function Chart({
     <figure
       {...props}
       ref={root}
-      data-ui="chart"
+      data-fui="chart"
       data-variant={variant}
       data-density={density === 'compact' ? density : undefined}
       data-format={format && JSON.stringify(format)}
@@ -359,7 +359,7 @@ export function Chart({
       {series && <ul role="list" {...parts?.legend} data-part="legend" />}
       <details {...parts?.data}>
         <summary {...parts?.summary}>{say('dataLabel')}</summary>
-        <table {...parts?.table} data-ui="table">
+        <table {...parts?.table} data-fui="table">
           <thead>
             <tr>
               <th scope="col">{labelHeading ?? say('labelHeading')}</th>

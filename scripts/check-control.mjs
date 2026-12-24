@@ -46,7 +46,7 @@ const scenes = {
   toast: {
     carrier: 'toast-region',
     async show(root) {
-      const toasts = root.locator("[data-ui='toast']:not([data-state='closing'])");
+      const toasts = root.locator("[data-fui='toast']:not([data-state='closing'])");
       // Two where they stack, because the gap is between them.
       for (let clicks = 0; clicks < 2 && (await toasts.count()) < 2; clicks++)
         await root.getByRole('button').first().click();
@@ -82,7 +82,7 @@ function workbench(container, [id, carrier]) {
         const { width, height } = element.getBoundingClientRect();
         return parts.map((part) => read(element, part)).join('|') + width + 'x' + height;
       });
-  const all = (name) => container.querySelectorAll(`[data-ui='${name}']`);
+  const all = (name) => container.querySelectorAll(`[data-fui='${name}']`);
   const frames = () =>
     new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
   /** Gives the component the attributes that a variable needs. */
@@ -182,7 +182,7 @@ async function* examples(page, { id, variants }, language) {
     const root = previewRoot(section, language);
     await expect(root.locator('> *').first()).toBeAttached();
     await scenes[id]?.show(root);
-    if (!(await root.locator(`[data-ui='${id}']`).count())) continue;
+    if (!(await root.locator(`[data-fui='${id}']`).count())) continue;
     try {
       yield { page, root, bench: await root.evaluateHandle(workbench, [id, carrierOf(id)]) };
     } finally {

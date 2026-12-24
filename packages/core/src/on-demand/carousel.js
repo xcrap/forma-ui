@@ -1,3 +1,3 @@
 import { carouselParts, enhanceCarousel } from '../rich/carousel.js';
 
-export const carouselBehaviors = [['[data-ui="carousel"]', enhanceCarousel, carouselParts]];
+export const carouselBehaviors = [['[data-fui="carousel"]', enhanceCarousel, carouselParts]];

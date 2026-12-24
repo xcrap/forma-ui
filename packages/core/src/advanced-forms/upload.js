@@ -22,7 +22,7 @@ function post(url, name, { file, signal, progress, done, fail }) {
 
 /**
  * Files to send with a form, or one by one as they are added. A page takes them with the event
- * `ui:upload`, and `data-upload-url` sends them by itself. The list can also hold what the server
+ * `fui:upload`, and `data-upload-url` sends them by itself. The list can also hold what the server
  * has already, as `<li data-part="file" data-value="id">`. The form sends those values under a name
  * of their own, `data-order-name` or `uploaded-` and the name of the input, so a page that also
  * sends them itself does not get them twice.
@@ -47,7 +47,7 @@ export function enhanceUpload(root) {
     const own = new AbortController();
     const detail = { file, signal: own.signal, progress, done, fail };
     const taken = !root.dispatchEvent(
-      new CustomEvent('ui:upload', { bubbles: true, cancelable: true, detail }),
+      new CustomEvent('fui:upload', { bubbles: true, cancelable: true, detail }),
     );
     const { uploadUrl } = root.dataset;
     if (!taken && !uploadUrl) return;
@@ -208,7 +208,7 @@ export function enhanceUpload(root) {
       );
     }
     root.dispatchEvent(
-      new CustomEvent('ui:sort', { bubbles: true, detail: { order: orderNow() } }),
+      new CustomEvent('fui:sort', { bubbles: true, detail: { order: orderNow() } }),
     );
   }
 
@@ -244,7 +244,7 @@ export function enhanceUpload(root) {
     const tile = event.target.closest('[data-part="remove"]')?.closest('li[data-value]');
     if (!tile || input.matches(':disabled')) return;
     const { value } = tile.dataset;
-    const asked = new CustomEvent('ui:file-remove', {
+    const asked = new CustomEvent('fui:file-remove', {
       bubbles: true,
       cancelable: true,
       detail: { value },

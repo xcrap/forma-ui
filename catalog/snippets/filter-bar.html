@@ -1,28 +1,28 @@
 <search aria-label="Filter editorial stories">
   <form
     aria-label="Filter editorial stories"
-    data-ui="filter-bar"
+    data-fui="filter-bar"
     action="/examples/html/"
     method="get"
   >
-    <div data-ui="field">
+    <div data-fui="field">
       <label for="filter-bar-example-query">Story title</label>
       <input
         type="search"
         id="filter-bar-example-query"
         placeholder="Search stories…"
-        data-ui="input"
+        data-fui="input"
         name="q"
       />
     </div>
-    <div data-ui="field">
+    <div data-fui="field">
       <label for="filter-bar-example-status">Status</label>
-      <select id="filter-bar-example-status" name="status" data-ui="select">
+      <select id="filter-bar-example-status" name="status" data-fui="select">
         <option value="">Any status</option>
         <option value="draft">Draft</option>
         <option value="published">Published</option>
       </select>
     </div>
-    <button type="submit" data-ui="button">Apply filters</button>
+    <button type="submit" data-fui="button">Apply filters</button>
   </form>
 </search>

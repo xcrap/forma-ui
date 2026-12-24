@@ -18,7 +18,7 @@
   background: var(--pencil-soft);
   color: var(--pencil);
 }
-.workshop-notice > [data-ui='button'] {
+.workshop-notice > [data-fui='button'] {
   --fui-button-text: var(--pencil);
 }
 
@@ -147,7 +147,7 @@
   gap: 0.5rem;
   min-block-size: 1.5rem;
 }
-.panel-group > header > [data-ui='button'] {
+.panel-group > header > [data-fui='button'] {
   margin-block: -0.25rem;
   margin-inline-end: -0.625rem;
 }
@@ -171,7 +171,7 @@
   margin: 0;
   text-wrap: pretty;
 }
-.panel-group [data-ui='slider'] {
+.panel-group [data-fui='slider'] {
   inline-size: auto;
   max-inline-size: none;
 }
@@ -256,7 +256,7 @@
   color: var(--fui-muted);
   text-wrap: pretty;
 }
-.adjusted [data-ui='button'] {
+.adjusted [data-fui='button'] {
   --fui-button-text: var(--pencil);
   display: flex;
 }
@@ -265,43 +265,43 @@
   While the pointer is on a setting, blue pencil goes around the parts of the screen that it shapes.
   A moment late, so that passing over the settings leaves the screen alone.
 */
-.workshop-frame :is([data-ui], input, h3, h4, p, label, th, td) {
+.workshop-frame :is([data-fui], input, h3, h4, p, label, th, td) {
   outline-offset: 2px;
 }
 .workshop-frame:is([data-point='radius'], [data-point='line'], [data-point='height'])
   :is(
-    [data-ui='button'],
-    [data-ui='input'],
-    [data-ui='select'],
-    [data-ui='textarea'],
-    [data-ui='segmented'] [data-part='track']
+    [data-fui='button'],
+    [data-fui='input'],
+    [data-fui='select'],
+    [data-fui='textarea'],
+    [data-fui='segmented'] [data-part='track']
   ),
 .workshop-frame[data-point='radius']
-  :is([data-ui='card'], [data-ui='callout'], [data-ui='dropdown'] [data-part='panel']),
+  :is([data-fui='card'], [data-fui='callout'], [data-fui='dropdown'] [data-part='panel']),
 .workshop-frame:is([data-point='accent'], [data-point='Text on accent'])
   :is(
-    [data-ui='button']:not([data-variant]),
-    [data-ui='checkbox']:is(:checked, :indeterminate),
-    [data-ui='switch']:checked
+    [data-fui='button']:not([data-variant]),
+    [data-fui='checkbox']:is(:checked, :indeterminate),
+    [data-fui='switch']:checked
   ),
 .workshop-frame[data-point='Accent as text'] :is([role='tab'][aria-selected='true'], a),
 .workshop-frame[data-point='Accent on its soft fill'] tr[aria-selected='true'],
 .workshop-frame[data-point='spacing'] .proof > div > *,
 .workshop-frame[data-point='type']
-  :is(h3, h4, p, label > span, legend, th, td, [data-ui='button'], [data-ui='badge']),
+  :is(h3, h4, p, label > span, legend, th, td, [data-fui='button'], [data-fui='badge']),
 .workshop-frame[data-point='motion']
   :is(
-    [data-ui='button'],
-    [data-ui='switch'],
+    [data-fui='button'],
+    [data-fui='switch'],
     [role='tablist'],
-    [data-ui='segmented'] [data-part='track']
+    [data-fui='segmented'] [data-part='track']
   ) {
   outline: 1.5px solid var(--pencil);
   animation: point 120ms 160ms backwards;
 }
 /* For the ring itself, the ring. */
 .workshop-frame[data-point='Focus ring']
-  :is([data-ui='button']:not([data-variant]), [data-ui='input']) {
+  :is([data-fui='button']:not([data-variant]), [data-fui='input']) {
   outline: var(--fui-ring-width) solid var(--fui-focus);
 }
 @keyframes point {
@@ -339,7 +339,7 @@
   align-items: center;
   gap: 0.625rem;
 }
-.output-name [data-ui='input'] {
+.output-name [data-fui='input'] {
   inline-size: 12rem;
 }
 .output-actions {

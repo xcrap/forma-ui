@@ -1,10 +1,10 @@
 @layer fui.components {
   :where(
-    [data-ui='stat'],
-    [data-ui='stat-group'],
-    [data-ui='meter'],
-    [data-ui='heatmap'],
-    [data-ui='description-list']
+    [data-fui='stat'],
+    [data-fui='stat-group'],
+    [data-fui='meter'],
+    [data-fui='heatmap'],
+    [data-fui='description-list']
   ) {
     box-sizing: border-box;
     min-inline-size: 0;
@@ -13,7 +13,7 @@
     color: var(--fui-text);
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
   }
-  :where([data-ui='stat'], [data-ui='description-list']) :where(dt, dd) {
+  :where([data-fui='stat'], [data-fui='description-list']) :where(dt, dd) {
     min-inline-size: 0;
     margin: 0;
     text-wrap: pretty;
@@ -23,7 +23,7 @@
     Stat. Every part has its own row, so stats that share a grid can share the rows as well:
     labels, figures and trends line up even when one label wraps or one change is missing.
   */
-  [data-ui='stat'] {
+  [data-fui='stat'] {
     /* 40px, and less on a phone, where two of them share a row. */
     --_figure: var(
       --fui-stat-value-font-size,
@@ -35,30 +35,30 @@
     grid-template-rows: repeat(6, auto);
     align-content: start;
   }
-  [data-ui='stat'][data-size='sm'] {
+  [data-fui='stat'][data-size='sm'] {
     --_figure: var(--fui-stat-value-font-size, var(--fui-type-xl));
   }
-  [data-ui='stat'][data-size='lg'] {
+  [data-fui='stat'][data-size='lg'] {
     --_figure: var(
       --fui-stat-value-font-size,
       calc(clamp(2.25rem, 1.375rem + 3 * var(--_vw, 1vw), 3.25rem) * var(--fui-type-scale))
     );
   }
   /* The figure and its trend in the color of what they mean, for a stat that is an alarm. */
-  [data-ui='stat'][data-tone]:where(:not([data-tone='neutral'])) {
+  [data-fui='stat'][data-tone]:where(:not([data-tone='neutral'])) {
     --_ink: var(--fui-stat-trend-text, var(--fui-tone-solid));
     > [data-part='value'] {
       color: var(--fui-stat-value-text, var(--fui-tone));
     }
   }
   /* A surface of its own, for a stat that stands alone. */
-  [data-ui='stat'][data-appearance='outline'] {
+  [data-fui='stat'][data-appearance='outline'] {
     padding: var(--fui-stat-padding, var(--fui-space-6));
     border-radius: var(--fui-stat-radius, var(--fui-radius-lg));
     background: var(--fui-stat-bg, var(--fui-surface));
     box-shadow: var(--fui-shadow-sm);
   }
-  [data-ui='stat'] > dt {
+  [data-fui='stat'] > dt {
     grid-row: 1;
     color: var(--fui-stat-text, var(--fui-muted));
     font-size: var(--fui-type-sm);
@@ -68,12 +68,12 @@
     text-wrap: balance;
   }
   /* What it counts, on a quiet ground before the label. */
-  [data-ui='stat'] > dt:has(> [data-part='icon']) {
+  [data-fui='stat'] > dt:has(> [data-part='icon']) {
     display: flex;
     align-items: center;
     gap: var(--fui-space-2);
   }
-  [data-ui='stat'] > dt > [data-part='icon'] {
+  [data-fui='stat'] > dt > [data-part='icon'] {
     --_control-icon: 1rem;
     display: grid;
     place-items: center;
@@ -89,10 +89,10 @@
     }
   }
   /* The label is the link, and the whole figure follows it. */
-  [data-ui='stat']:has(> dt > a[data-part='link']) {
+  [data-fui='stat']:has(> dt > a[data-part='link']) {
     position: relative;
   }
-  [data-ui='stat'] > dt > a[data-part='link'] {
+  [data-fui='stat'] > dt > a[data-part='link'] {
     color: inherit;
     text-decoration: none;
     outline: 0;
@@ -115,7 +115,7 @@
       }
     }
   }
-  [data-ui='stat'] > [data-part='value'] {
+  [data-fui='stat'] > [data-part='value'] {
     grid-row: 2;
     display: flex;
     flex-wrap: wrap;
@@ -132,12 +132,12 @@
     letter-spacing: 0.02em;
     overflow-wrap: anywhere;
   }
-  [data-ui='stat'] [data-part='unit'] {
+  [data-fui='stat'] [data-part='unit'] {
     color: var(--fui-muted);
     font: var(--fui-weight-regular) max(0.425em, var(--fui-type-sm)) / 1 var(--fui-font);
     letter-spacing: 0;
   }
-  [data-ui='stat'] > [data-part='change'] {
+  [data-fui='stat'] > [data-part='change'] {
     --_tone: var(--fui-text);
     --_control-icon: 0.875rem;
     grid-row: 3;
@@ -149,10 +149,10 @@
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
   }
-  [data-ui='stat'] > [data-part='change'][data-tone]:where(:not([data-tone='neutral'])) {
+  [data-fui='stat'] > [data-part='change'][data-tone]:where(:not([data-tone='neutral'])) {
     --_tone: var(--fui-tone);
   }
-  [data-ui='stat'] [data-part='delta'] {
+  [data-fui='stat'] [data-part='delta'] {
     display: flex;
     align-items: baseline;
     gap: var(--fui-space-half);
@@ -162,14 +162,14 @@
     white-space: nowrap;
   }
   /* Two whole pixels in from the edge of its box, so that is where its stroke starts. */
-  [data-ui='stat'] [data-part='delta'] > [data-ui='icon'] {
+  [data-fui='stat'] [data-part='delta'] > [data-fui='icon'] {
     align-self: center;
     margin-inline-start: -0.125rem;
   }
-  [data-ui='stat'] :is([data-part='period'], [data-part='help']) {
+  [data-fui='stat'] :is([data-part='period'], [data-part='help']) {
     color: var(--fui-muted);
   }
-  [data-ui='stat'] > [data-part='help'] {
+  [data-fui='stat'] > [data-part='help'] {
     grid-row: 4;
     margin-block-start: var(--fui-space-1);
     font-size: var(--fui-type-sm);
@@ -178,7 +178,7 @@
   }
 
   /* How far the figure is from its goal: a thin bar over the words that say it. */
-  [data-ui='stat'] > [data-part='target'] {
+  [data-fui='stat'] > [data-part='target'] {
     grid-row: 5;
     display: grid;
     gap: var(--fui-space-1-5);
@@ -188,7 +188,7 @@
     line-height: var(--fui-leading-note);
     font-variant-numeric: tabular-nums;
   }
-  [data-ui='stat'] > [data-part='target'] > [data-ui='progress'] {
+  [data-fui='stat'] > [data-part='target'] > [data-fui='progress'] {
     --fui-progress-height: 0.25rem;
     inline-size: 100%;
   }
@@ -197,7 +197,7 @@
     The points are the data itself: one unit across per period, the value upwards. SVG counts
     downwards, so the picture is turned over here, and mirrored where time runs right to left.
   */
-  [data-ui='stat'] > [data-part='trend'] {
+  [data-fui='stat'] > [data-part='trend'] {
     grid-row: 6;
     box-sizing: border-box;
     block-size: var(--fui-stat-trend-height, 2.5rem);
@@ -206,20 +206,20 @@
     padding-block: 4px;
     padding-inline-end: 4px;
   }
-  [data-ui='stat'] > [data-part='trend'][data-variant='bars'] {
+  [data-fui='stat'] > [data-part='trend'][data-variant='bars'] {
     padding: 0;
   }
-  [data-ui='stat'] [data-part='trend'] > svg {
+  [data-fui='stat'] [data-part='trend'] > svg {
     display: block;
     inline-size: 100%;
     block-size: 100%;
     overflow: visible;
     scale: 1 -1;
   }
-  [data-ui='stat'] [data-part='trend'] > svg:dir(rtl) {
+  [data-fui='stat'] [data-part='trend'] > svg:dir(rtl) {
     scale: -1 -1;
   }
-  [data-ui='stat'] [data-part='trend'] :is(polyline, path) {
+  [data-fui='stat'] [data-part='trend'] :is(polyline, path) {
     fill: none;
     stroke: var(--_ink);
     stroke-linecap: round;
@@ -227,29 +227,29 @@
     stroke-width: 1.75;
     vector-effect: non-scaling-stroke;
   }
-  [data-ui='stat'] [data-part='trend'] [data-mark='last'] {
+  [data-fui='stat'] [data-part='trend'] [data-mark='last'] {
     stroke-width: 7;
   }
   /* Older markup draws a ring around the last point, in the color of one ground only. */
-  [data-ui='stat'] [data-part='trend'] [data-mark='ring'] {
+  [data-fui='stat'] [data-part='trend'] [data-mark='ring'] {
     display: none;
   }
-  [data-ui='stat'] [data-part='trend'] rect {
+  [data-fui='stat'] [data-part='trend'] rect {
     fill: color-mix(in srgb, var(--_ink) 36%, var(--fui-surface));
   }
-  [data-ui='stat'] [data-part='trend'] rect:last-child {
+  [data-fui='stat'] [data-part='trend'] rect:last-child {
     fill: var(--_ink);
   }
 
   /* The trend keeps to the end of the figure and spans what is written beside it. */
-  [data-ui='stat'][data-layout='split'] {
+  [data-fui='stat'][data-layout='split'] {
     grid-template-columns: minmax(min-content, 1fr) minmax(4rem, 42%);
     column-gap: var(--fui-space-4);
   }
-  [data-ui='stat'][data-layout='split'] > :is(dt, [data-part='help']) {
+  [data-fui='stat'][data-layout='split'] > :is(dt, [data-part='help']) {
     grid-column: 1 / -1;
   }
-  [data-ui='stat'][data-layout='split'] > [data-part='trend'] {
+  [data-fui='stat'][data-layout='split'] > [data-part='trend'] {
     grid-area: 2 / 2 / 4 / 3;
     align-self: end;
     margin-block-start: var(--fui-space-1-5);
@@ -259,7 +259,7 @@
     The number of columns follows the group's own width: all of them, then two, then one. The
     space after a row of stats is part of them, because they share the rows of the group.
   */
-  [data-ui='stat-group'] {
+  [data-fui='stat-group'] {
     --_gap: var(--fui-stat-gap, var(--fui-space-8));
     --_rows: var(--_gap);
     --_share: calc(25% - var(--_gap) * 0.75 - 0.1px);
@@ -282,22 +282,22 @@
     inline-size: 100%;
     margin-block-end: calc(var(--_rows) * -1);
   }
-  [data-ui='stat-group'][data-columns='3'],
-  [data-ui='stat-group']:not([data-columns]):has(> :nth-child(3):last-child) {
+  [data-fui='stat-group'][data-columns='3'],
+  [data-fui='stat-group']:not([data-columns]):has(> :nth-child(3):last-child) {
     --_share: calc(100% / 3 - var(--_gap) * 2 / 3 - 0.1px);
     --_half: 100%;
     --_wide: 28rem;
   }
-  [data-ui='stat-group'][data-columns='2'] {
+  [data-fui='stat-group'][data-columns='2'] {
     --_share: var(--_half);
   }
-  [data-ui='stat-group'] > [data-ui='stat'] {
+  [data-fui='stat-group'] > [data-fui='stat'] {
     grid-row: span 6;
     grid-template-rows: subgrid;
     padding-block-end: var(--_rows);
   }
   /* A frame with a line between the stats, for a group that stands on a colored page by itself. */
-  [data-ui='stat-group'][data-appearance='framed'] {
+  [data-fui='stat-group'][data-appearance='framed'] {
     --_gap: 0px;
     --_narrow: 22rem;
     overflow: hidden;
@@ -305,7 +305,7 @@
     border: var(--fui-line-width) solid var(--fui-border);
     border-radius: var(--fui-stat-radius, var(--fui-radius-lg));
     background: var(--fui-stat-bg, var(--fui-surface));
-    > [data-ui='stat'] {
+    > [data-fui='stat'] {
       padding: var(--fui-stat-padding, var(--fui-space-6));
       /* The first lines fall outside the group, whichever stats come to start a row. */
       margin-block-start: -1px;
@@ -315,10 +315,10 @@
       border-inline-start-width: 1px;
     }
     /* Where the last row holds fewer stats, its line still runs to the end of the group. */
-    > [data-ui='stat']:last-child {
+    > [data-fui='stat']:last-child {
       position: relative;
     }
-    > [data-ui='stat']:last-child::after {
+    > [data-fui='stat']:last-child::after {
       content: '';
       position: absolute;
       inset-block-start: -1px;
@@ -328,7 +328,7 @@
     }
   }
   /* With the trend beside the figure each stat needs more room, so the group folds earlier. */
-  [data-ui='stat-group']:has(> [data-layout='split']) {
+  [data-fui='stat-group']:has(> [data-layout='split']) {
     --_narrow: 27rem;
     --_wide: 50rem;
     &:is([data-columns='3'], :has(> :nth-child(3):last-child)) {
@@ -340,7 +340,7 @@
     Meter. The native element carries the amount, the range and its thresholds, and browsers
     color the bar by them. One selector per engine: an unknown one would drop the whole rule.
   */
-  [data-ui='meter'] {
+  [data-fui='meter'] {
     --_fill: var(--fui-meter-bg, var(--fui-accent));
     /* The rail of the slider. The empty part is half of the reading and has to be seen. */
     --_track: var(--fui-meter-track-bg, var(--fui-rail-bg));
@@ -354,34 +354,34 @@
     gap: var(--fui-space-2) var(--fui-space-4);
     inline-size: 100%;
   }
-  [data-ui='meter'][data-size='sm'] {
+  [data-fui='meter'][data-size='sm'] {
     --_thickness: var(--fui-meter-height, 0.25rem);
     row-gap: var(--fui-space-1-5);
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
   }
-  [data-ui='meter'][data-size='lg'] {
+  [data-fui='meter'][data-size='lg'] {
     --_thickness: var(--fui-meter-height, 0.75rem);
   }
-  [data-ui='meter'] > label {
+  [data-fui='meter'] > label {
     font-weight: var(--fui-weight-medium);
     overflow-wrap: anywhere;
   }
-  [data-ui='meter'] > [data-part='value'] {
+  [data-fui='meter'] > [data-part='value'] {
     color: var(--fui-muted);
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
     font-variant-numeric: tabular-nums;
     text-align: end;
   }
-  [data-ui='meter'] > [data-part='help'] {
+  [data-fui='meter'] > [data-part='help'] {
     grid-column: 1 / -1;
     color: var(--fui-muted);
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
     text-wrap: pretty;
   }
-  [data-ui='meter'] > meter {
+  [data-fui='meter'] > meter {
     appearance: none;
     grid-column: 1 / -1;
     display: block;
@@ -392,51 +392,51 @@
     border-radius: var(--_round);
     background: var(--_track);
   }
-  [data-ui='meter'] > meter::-webkit-meter-inner-element {
+  [data-fui='meter'] > meter::-webkit-meter-inner-element {
     display: block;
     block-size: 100%;
   }
   /* Chrome lifts this box by half its height for the thinner bar of its own design. */
-  [data-ui='meter'] > meter::-webkit-meter-bar {
+  [data-fui='meter'] > meter::-webkit-meter-bar {
     position: static;
     block-size: 100%;
     border: 0;
     border-radius: var(--_round);
     background: transparent;
   }
-  [data-ui='meter'] > meter::-webkit-meter-optimum-value {
+  [data-fui='meter'] > meter::-webkit-meter-optimum-value {
     border-radius: var(--_round);
     background: var(--_fill);
     transition: inline-size var(--fui-motion-duration) var(--fui-ease);
   }
-  [data-ui='meter'] > meter::-webkit-meter-suboptimum-value {
+  [data-fui='meter'] > meter::-webkit-meter-suboptimum-value {
     border-radius: var(--_round);
     background: var(--_warning, var(--fui-warning-solid));
     transition: inline-size var(--fui-motion-duration) var(--fui-ease);
   }
-  [data-ui='meter'] > meter::-webkit-meter-even-less-good-value {
+  [data-fui='meter'] > meter::-webkit-meter-even-less-good-value {
     border-radius: var(--_round);
     background: var(--_danger, var(--fui-danger-solid));
     transition: inline-size var(--fui-motion-duration) var(--fui-ease);
   }
-  [data-ui='meter'] > meter::-moz-meter-bar {
+  [data-fui='meter'] > meter::-moz-meter-bar {
     border-radius: var(--_round);
     background: var(--_fill);
   }
-  [data-ui='meter'] > meter:-moz-meter-sub-optimum::-moz-meter-bar {
+  [data-fui='meter'] > meter:-moz-meter-sub-optimum::-moz-meter-bar {
     background: var(--_warning, var(--fui-warning-solid));
   }
-  [data-ui='meter'] > meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
+  [data-fui='meter'] > meter:-moz-meter-sub-sub-optimum::-moz-meter-bar {
     background: var(--_danger, var(--fui-danger-solid));
   }
-  [data-ui='meter'][data-level='warning'] {
+  [data-fui='meter'][data-level='warning'] {
     --_fill: var(--fui-warning-solid);
   }
-  [data-ui='meter'][data-level='danger'] {
+  [data-fui='meter'][data-level='danger'] {
     --_fill: var(--fui-danger-solid);
   }
   /* A tone chosen by the author wins over the thresholds. */
-  [data-ui='meter'][data-tone]:where(:not([data-tone='neutral'])) {
+  [data-fui='meter'][data-tone]:where(:not([data-tone='neutral'])) {
     --_fill: var(--fui-tone-solid);
     --_warning: var(--_fill);
     --_danger: var(--_fill);
@@ -446,7 +446,7 @@
     Where the amount should be, from 0 to 100 like --fui-meter-fill. A gap on both sides keeps the
     line visible on the fill and on the track.
   */
-  [data-ui='meter'] > [data-part='target'] {
+  [data-fui='meter'] > [data-part='target'] {
     grid-area: 2 / 1 / 3 / -1;
     align-self: stretch;
     inline-size: 2px;
@@ -457,18 +457,18 @@
     box-shadow: 0 0 0 1.5px var(--fui-surface);
     forced-color-adjust: none;
   }
-  [data-ui='meter']:has(> [data-part='target']) > meter {
+  [data-fui='meter']:has(> [data-part='target']) > meter {
     grid-row: 2;
   }
 
   /* The parts lie over the native bar, which stays for the total and for its empty track. */
-  [data-ui='meter'][data-variant='segmented'] > meter {
+  [data-fui='meter'][data-variant='segmented'] > meter {
     grid-row: 2;
     --_fill: transparent;
     --_warning: transparent;
     --_danger: transparent;
   }
-  [data-ui='meter'] > [data-part='bar'] {
+  [data-fui='meter'] > [data-part='bar'] {
     grid-area: 2 / 1 / 3 / -1;
     align-self: stretch;
     display: flex;
@@ -476,26 +476,26 @@
     overflow: hidden;
     border-radius: var(--_round);
   }
-  [data-ui='meter'] > [data-part='bar'] > span {
+  [data-fui='meter'] > [data-part='bar'] > span {
     min-inline-size: 2px;
     background: var(--_part);
   }
-  [data-ui='meter'][data-variant='segmented'] {
+  [data-fui='meter'][data-variant='segmented'] {
     --_part: var(--fui-control-strong);
   }
-  [data-ui='meter'][data-variant='segmented'] [data-series='0'] {
+  [data-fui='meter'][data-variant='segmented'] [data-series='0'] {
     --_part: var(--fui-chart-series-1);
   }
-  [data-ui='meter'][data-variant='segmented'] [data-series='1'] {
+  [data-fui='meter'][data-variant='segmented'] [data-series='1'] {
     --_part: var(--fui-chart-series-2);
   }
-  [data-ui='meter'][data-variant='segmented'] [data-series='2'] {
+  [data-fui='meter'][data-variant='segmented'] [data-series='2'] {
     --_part: var(--fui-chart-series-3);
   }
-  [data-ui='meter'][data-variant='segmented'] [data-series='3'] {
+  [data-fui='meter'][data-variant='segmented'] [data-series='3'] {
     --_part: var(--fui-chart-series-4);
   }
-  [data-ui='meter'] > [data-part='legend'] {
+  [data-fui='meter'] > [data-part='legend'] {
     grid-column: 1 / -1;
     display: flex;
     flex-wrap: wrap;
@@ -507,13 +507,13 @@
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
   }
-  [data-ui='meter'] > [data-part='legend'] > li {
+  [data-fui='meter'] > [data-part='legend'] > li {
     display: flex;
     align-items: baseline;
     gap: var(--fui-space-1-5);
     overflow-wrap: anywhere;
   }
-  [data-ui='meter'] > [data-part='legend'] > li::before {
+  [data-fui='meter'] > [data-part='legend'] > li::before {
     content: '';
     flex: none;
     inline-size: 0.5rem;
@@ -521,7 +521,7 @@
     border-radius: 2px;
     background: var(--_part);
   }
-  [data-ui='meter'] > [data-part='legend'] b {
+  [data-fui='meter'] > [data-part='legend'] b {
     color: var(--fui-text);
     font-weight: var(--fui-weight-medium);
     font-variant-numeric: tabular-nums;
@@ -533,7 +533,7 @@
     stroke of 3 adds about 3 with its two round caps. That is taken off, or 97 would look full. At
     100 it is given back, because two round caps that only touch leave a notch.
   */
-  [data-ui='meter'][data-variant='ring'] {
+  [data-fui='meter'][data-variant='ring'] {
     --_diameter: var(--fui-meter-width, 5.5rem);
     --_ring: 3;
     grid-template-columns: var(--_diameter) minmax(0, 1fr);
@@ -542,34 +542,34 @@
     align-items: center;
     inline-size: auto;
   }
-  [data-ui='meter'][data-variant='ring'][data-size='sm'] {
+  [data-fui='meter'][data-variant='ring'][data-size='sm'] {
     --_diameter: var(--fui-meter-width, 3rem);
     --_ring: 3.5;
     column-gap: var(--fui-space-3);
   }
-  [data-ui='meter'][data-variant='ring'][data-size='lg'] {
+  [data-fui='meter'][data-variant='ring'][data-size='lg'] {
     --_diameter: var(--fui-meter-width, 8.5rem);
     --_ring: 2.5;
     column-gap: var(--fui-space-5);
   }
-  [data-ui='meter'][data-variant='ring'] > label {
+  [data-fui='meter'][data-variant='ring'] > label {
     grid-area: 2 / 2;
   }
-  [data-ui='meter'][data-variant='ring'] > [data-part='amount'] {
+  [data-fui='meter'][data-variant='ring'] > [data-part='amount'] {
     grid-area: 3 / 2;
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
     font-variant-numeric: tabular-nums;
     overflow-wrap: anywhere;
   }
-  [data-ui='meter'][data-variant='ring'] > [data-part='help'] {
+  [data-fui='meter'][data-variant='ring'] > [data-part='help'] {
     grid-area: 4 / 2;
     margin-block-start: var(--fui-space-half);
   }
-  [data-ui='meter'][data-variant='ring'] > :is([data-part='ring'], [data-part='value'], meter) {
+  [data-fui='meter'][data-variant='ring'] > :is([data-part='ring'], [data-part='value'], meter) {
     grid-area: 1 / 1 / -1 / 2;
   }
-  [data-ui='meter'][data-variant='ring'] > [data-part='value'] {
+  [data-fui='meter'][data-variant='ring'] > [data-part='value'] {
     color: var(--fui-text);
     font-size: var(--fui-type-lg);
     font-weight: var(--fui-weight-medium);
@@ -581,31 +581,31 @@
     max-inline-size: calc(var(--_diameter) * 0.65);
     overflow-wrap: anywhere;
   }
-  [data-ui='meter'][data-variant='ring'][data-size='sm'] > [data-part='value'] {
+  [data-fui='meter'][data-variant='ring'][data-size='sm'] > [data-part='value'] {
     font-size: var(--fui-type-2xs);
     letter-spacing: 0;
   }
-  [data-ui='meter'][data-variant='ring'][data-size='lg'] > [data-part='value'] {
+  [data-fui='meter'][data-variant='ring'][data-size='lg'] > [data-part='value'] {
     font-size: var(--fui-type-2xl);
     letter-spacing: var(--fui-tracking-xl);
   }
-  [data-ui='meter'][data-variant='ring'] > meter {
+  [data-fui='meter'][data-variant='ring'] > meter {
     inline-size: 1px;
     block-size: 1px;
     clip-path: inset(50%);
   }
-  [data-ui='meter'] > [data-part='ring'] {
+  [data-fui='meter'] > [data-part='ring'] {
     display: block;
     inline-size: var(--_diameter);
     block-size: var(--_diameter);
     rotate: -90deg;
   }
-  [data-ui='meter'] > [data-part='ring'] circle {
+  [data-fui='meter'] > [data-part='ring'] circle {
     fill: none;
     stroke: var(--_track);
     stroke-width: var(--_ring);
   }
-  [data-ui='meter'] > [data-part='ring'] circle + circle {
+  [data-fui='meter'] > [data-part='ring'] circle + circle {
     stroke: var(--_fill);
     stroke-linecap: round;
     stroke-dasharray: calc(
@@ -629,7 +629,7 @@
     that changes it. It is drawn from --fui-meter-fill like the ring, and what it is called and how
     much it is are only read out.
   */
-  [data-ui='meter'][data-variant='upright'] {
+  [data-fui='meter'][data-variant='upright'] {
     --_thickness: var(--fui-meter-height, 0.875rem);
     position: relative;
     display: inline-block;
@@ -677,7 +677,7 @@
   }
 
   /* Heatmap. A real table: a row per weekday, a column per week, a number in every day. */
-  [data-ui='heatmap'] {
+  [data-fui='heatmap'] {
     --_ink: var(--fui-heatmap-color, var(--fui-chart-series-1));
     --_cell: var(--fui-heatmap-cell, 0.8125rem);
     --_gap: var(--fui-heatmap-gap, 3px);
@@ -696,25 +696,25 @@
       var(--_labels) + round(down, 100% - var(--_labels) + 0.5px, var(--_week))
     );
   }
-  [data-ui='heatmap'][data-tone]:where(:not([data-tone='neutral'])) {
+  [data-fui='heatmap'][data-tone]:where(:not([data-tone='neutral'])) {
     --_ink: var(--fui-heatmap-color, var(--fui-tone-solid));
   }
-  [data-ui='heatmap'][data-size='sm'] {
+  [data-fui='heatmap'][data-size='sm'] {
     --_cell: var(--fui-heatmap-cell, 0.625rem);
     --_gap: var(--fui-heatmap-gap, 2px);
   }
-  [data-ui='heatmap'][data-size='lg'] {
+  [data-fui='heatmap'][data-size='lg'] {
     --_cell: var(--fui-heatmap-cell, 1.25rem);
     --_gap: var(--fui-heatmap-gap, 4px);
   }
   @media (pointer: coarse) {
-    [data-ui='heatmap'],
-    [data-ui='heatmap'][data-size] {
+    [data-fui='heatmap'],
+    [data-fui='heatmap'][data-size] {
       --_cell: var(--fui-heatmap-cell, 1.25rem);
       --_gap: var(--fui-heatmap-gap, 4px);
     }
   }
-  [data-ui='heatmap'] > figcaption {
+  [data-fui='heatmap'] > figcaption {
     margin-block-end: var(--fui-space-3);
     font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
     letter-spacing: var(--fui-tracking-md);
@@ -723,7 +723,7 @@
     A scroller starts where its text would start. Turning only the scroller around makes it open
     at the latest week, before and without any script. The table inside keeps its own direction.
   */
-  [data-ui='heatmap'] > [data-part='scroll'] {
+  [data-fui='heatmap'] > [data-part='scroll'] {
     position: relative;
     /* The gap around the outer cells holds their focus ring. It is not an indent. */
     margin-inline: calc(var(--_gap) * -1);
@@ -735,20 +735,20 @@
     direction: rtl;
   }
   /* A swipe rests between two weeks, never in the middle of one. */
-  [data-ui='heatmap'] tbody tr:first-child > td {
+  [data-fui='heatmap'] tbody tr:first-child > td {
     scroll-snap-align: start;
   }
-  [data-ui='heatmap'] > [data-part='scroll'] > table {
+  [data-fui='heatmap'] > [data-part='scroll'] > table {
     direction: ltr;
   }
-  [data-ui='heatmap'] > [data-part='scroll']:dir(rtl) {
+  [data-fui='heatmap'] > [data-part='scroll']:dir(rtl) {
     direction: ltr;
   }
-  [data-ui='heatmap'] > [data-part='scroll']:dir(rtl) > table {
+  [data-fui='heatmap'] > [data-part='scroll']:dir(rtl) > table {
     direction: rtl;
   }
   /* With a fixed layout the columns set the width, and the numbers inside cannot stretch them. */
-  [data-ui='heatmap'] table {
+  [data-fui='heatmap'] table {
     table-layout: fixed;
     inline-size: 1px;
     margin-inline: 0 auto;
@@ -757,25 +757,25 @@
     font-size: var(--fui-type-2xs);
     line-height: 1;
   }
-  [data-ui='heatmap'] col {
+  [data-fui='heatmap'] col {
     inline-size: var(--_cell);
   }
-  [data-ui='heatmap'] col:first-child {
+  [data-fui='heatmap'] col:first-child {
     inline-size: var(--_labels);
   }
-  [data-ui='heatmap'] :is(td, th) {
+  [data-fui='heatmap'] :is(td, th) {
     box-sizing: border-box;
     padding: 0;
     font-weight: var(--fui-weight-regular);
     text-align: start;
     white-space: nowrap;
   }
-  [data-ui='heatmap'] thead th {
+  [data-fui='heatmap'] thead th {
     block-size: 1rem;
     vertical-align: top;
   }
   /* A month that has begun off screen keeps its name beside the weekdays, not under them. */
-  [data-ui='heatmap'] thead th > span {
+  [data-fui='heatmap'] thead th > span {
     position: sticky;
     inset-inline-start: calc(var(--_labels) + var(--_gap) * 2);
     display: inline-block;
@@ -783,22 +783,22 @@
     vertical-align: top;
   }
   /* Read out with each day, but too many to show. */
-  [data-ui='heatmap'] [data-part='weeks'] :is(td, th) {
+  [data-fui='heatmap'] [data-part='weeks'] :is(td, th) {
     block-size: 0;
     line-height: 0;
   }
-  [data-ui='heatmap'] [data-part='weeks'] time {
+  [data-fui='heatmap'] [data-part='weeks'] time {
     position: absolute;
     inline-size: 1px;
     block-size: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
-  [data-ui='heatmap'] tbody th {
+  [data-fui='heatmap'] tbody th {
     line-height: 0;
   }
   /* The weeks pass under the weekdays, which need a ground of their own to stay readable. */
-  [data-ui='heatmap'][data-scrolls] tr > :first-child {
+  [data-fui='heatmap'][data-scrolls] tr > :first-child {
     position: sticky;
     inset-inline-start: var(--_gap);
     z-index: var(--fui-z-raised);
@@ -817,71 +817,71 @@
     }
   }
   /* Text that has no room moves out of its box. Screen readers still find it. */
-  [data-ui='heatmap'] tbody td,
-  [data-ui='heatmap'] thead th:is(:not([colspan]), [colspan='1'], [colspan='2']),
-  [data-ui='heatmap']:not([data-size='lg']) tbody tr:nth-child(even) > th {
+  [data-fui='heatmap'] tbody td,
+  [data-fui='heatmap'] thead th:is(:not([colspan]), [colspan='1'], [colspan='2']),
+  [data-fui='heatmap']:not([data-size='lg']) tbody tr:nth-child(even) > th {
     overflow: hidden;
     text-indent: 200%;
   }
   /* The only month has no neighbor to run into. */
-  [data-ui='heatmap'] thead th[colspan]:only-of-type {
+  [data-fui='heatmap'] thead th[colspan]:only-of-type {
     overflow: visible;
     text-indent: 0;
   }
-  [data-ui='heatmap'] [data-level] {
+  [data-fui='heatmap'] [data-level] {
     --_step: var(--_empty);
     border-radius: var(--fui-heatmap-radius, min(var(--fui-radius-xs), 3px));
     background: var(--_step);
   }
-  [data-ui='heatmap'] tbody [data-level] {
+  [data-fui='heatmap'] tbody [data-level] {
     cursor: default;
   }
   /* A day that can be chosen. The table keeps one tab stop, and Enter chooses. */
-  [data-ui='heatmap'][data-selectable] tbody [data-level] {
+  [data-fui='heatmap'][data-selectable] tbody [data-level] {
     cursor: pointer;
   }
-  [data-ui='heatmap'] td[aria-selected='true'] {
+  [data-fui='heatmap'] td[aria-selected='true'] {
     outline: var(--fui-ring-width) solid var(--fui-text);
     outline-offset: 1px;
   }
   /* The row has the height, not its days: a weekday can be without any. */
-  [data-ui='heatmap'] tbody tr {
+  [data-fui='heatmap'] tbody tr {
     block-size: var(--_cell);
   }
   /* Nothing measured yet: the days are outlined, and there is nothing to scroll to. */
-  [data-ui='heatmap']:not(:has(tbody [data-level])) tbody td {
+  [data-fui='heatmap']:not(:has(tbody [data-level])) tbody td {
     border-radius: var(--fui-heatmap-radius, min(var(--fui-radius-xs), 3px));
     box-shadow: inset 0 0 0 1px var(--fui-chart-grid, var(--fui-border));
   }
-  [data-ui='heatmap']:not(:has(tbody [data-level])) > [data-part='scroll'] {
+  [data-fui='heatmap']:not(:has(tbody [data-level])) > [data-part='scroll'] {
     overflow: hidden;
   }
   /* Each step is larger than the one before, so quiet days recede and busy days stand out. */
-  [data-ui='heatmap'] [data-level='1'] {
+  [data-fui='heatmap'] [data-level='1'] {
     --_step: color-mix(in oklab, var(--_ink) 36%, var(--fui-surface));
   }
-  [data-ui='heatmap'] [data-level='2'] {
+  [data-fui='heatmap'] [data-level='2'] {
     --_step: color-mix(in oklab, var(--_ink) 66%, var(--fui-surface));
   }
-  [data-ui='heatmap'] [data-level='3'] {
+  [data-fui='heatmap'] [data-level='3'] {
     --_step: var(--_ink);
   }
-  [data-ui='heatmap'] [data-level='4'] {
+  [data-fui='heatmap'] [data-level='4'] {
     --_step: color-mix(in oklab, var(--_ink) 60%, var(--fui-rim));
   }
-  [data-ui='heatmap'] td[data-active]:not([aria-selected='true']) {
+  [data-fui='heatmap'] td[data-active]:not([aria-selected='true']) {
     outline: 1px solid var(--fui-text);
     outline-offset: 1px;
   }
-  [data-ui='heatmap'] td:is(:focus-visible, [data-active]:focus-visible) {
+  [data-fui='heatmap'] td:is(:focus-visible, [data-active]:focus-visible) {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 1px;
   }
   /* The ring of the focus lies where the one of the chosen day was, so the day keeps a mark. */
-  [data-ui='heatmap'] td[aria-selected='true']:focus-visible {
+  [data-fui='heatmap'] td[aria-selected='true']:focus-visible {
     box-shadow: inset 0 0 0 2px var(--fui-surface);
   }
-  [data-ui='heatmap'] > [data-part='footer'] {
+  [data-fui='heatmap'] > [data-part='footer'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -890,26 +890,26 @@
     color: var(--fui-muted);
     font-size: var(--fui-type-xs);
   }
-  [data-ui='heatmap'] > [data-part='footer'] > p {
+  [data-fui='heatmap'] > [data-part='footer'] > p {
     margin: 0;
   }
-  [data-ui='heatmap'] [data-part='legend'] {
+  [data-fui='heatmap'] [data-part='legend'] {
     display: flex;
     align-items: center;
     gap: 3px;
     margin-inline-start: auto;
   }
-  [data-ui='heatmap'] [data-part='legend'] > span {
+  [data-fui='heatmap'] [data-part='legend'] > span {
     inline-size: 0.625rem;
     block-size: 0.625rem;
   }
-  [data-ui='heatmap'] [data-part='legend'] > :first-child {
+  [data-fui='heatmap'] [data-part='legend'] > :first-child {
     margin-inline-start: var(--fui-space-1);
   }
-  [data-ui='heatmap'] [data-part='legend'] > :last-child {
+  [data-fui='heatmap'] [data-part='legend'] > :last-child {
     margin-inline-end: var(--fui-space-1);
   }
-  [data-ui='heatmap'] > [data-part='readout'] {
+  [data-fui='heatmap'] > [data-part='readout'] {
     position: absolute;
     top: 0;
     left: 0;
@@ -928,16 +928,16 @@
     font: var(--fui-type-xs) / 1.35 var(--fui-font);
     pointer-events: none;
   }
-  [data-ui='heatmap'] > [data-part='readout'][hidden] {
+  [data-fui='heatmap'] > [data-part='readout'][hidden] {
     display: none;
   }
-  [data-ui='heatmap'] > [data-part='readout'] > span {
+  [data-fui='heatmap'] > [data-part='readout'] > span {
     display: flex;
     align-items: baseline;
     justify-content: space-between;
     gap: var(--fui-space-4);
   }
-  [data-ui='heatmap'] > [data-part='readout'] b {
+  [data-fui='heatmap'] > [data-part='readout'] b {
     color: var(--fui-text);
     font-family: var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
@@ -949,28 +949,28 @@
     whole line once the list is narrow, so all rows turn at the same point without a container
     query. That would need size containment, and a contained list cannot shrink to fit.
   */
-  [data-ui='description-list'] {
+  [data-fui='description-list'] {
     --_term: max(var(--fui-term-width, 8rem), (24rem - 100%) * 999);
   }
-  [data-ui='description-list']:is([data-layout='stacked'], [data-layout='grid']) {
+  [data-fui='description-list']:is([data-layout='stacked'], [data-layout='grid']) {
     --_term: 100%;
   }
-  [data-ui='description-list'][data-size='sm'] {
+  [data-fui='description-list'][data-size='sm'] {
     --_gap: var(--fui-space-1);
     font-size: var(--fui-type-sm);
     line-height: var(--fui-leading-note);
   }
-  [data-ui='description-list'][data-size='lg'] {
+  [data-fui='description-list'][data-size='lg'] {
     --_gap: var(--fui-space-3);
     font-size: var(--fui-type-md);
   }
   /* Where the parent shrinks to fit, the list asks for this width but gives all of it back. */
-  [data-ui='description-list']:not([data-layout='grid'])::before {
+  [data-fui='description-list']:not([data-layout='grid'])::before {
     content: '';
     display: grid;
     grid-template-columns: minmax(0, 26rem);
   }
-  [data-ui='description-list'] > div {
+  [data-fui='description-list'] > div {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
@@ -978,51 +978,51 @@
     min-inline-size: 0;
     padding-block: var(--fui-description-gap, var(--_gap, var(--fui-space-2)));
   }
-  [data-ui='description-list'] dt {
+  [data-fui='description-list'] dt {
     flex: 0 1 var(--_term);
     max-inline-size: 100%;
     color: var(--fui-term-text, var(--fui-muted));
     overflow-wrap: anywhere;
   }
-  [data-ui='description-list']:is([data-layout='stacked'], [data-layout='grid']) dt {
+  [data-fui='description-list']:is([data-layout='stacked'], [data-layout='grid']) dt {
     font-size: calc(1em * 13 / 14);
   }
-  [data-ui='description-list'] dd {
+  [data-fui='description-list'] dd {
     flex: 1 1 0;
     overflow-wrap: anywhere;
   }
-  [data-ui='description-list'] dd > :is(code, kbd) {
+  [data-fui='description-list'] dd > :is(code, kbd) {
     font-family: var(--fui-font-mono);
     font-size: 0.93em;
   }
   /* A badge is taller than the text. It shares the baseline and lends its height to the row. */
-  [data-ui='description-list'] dd > [data-ui='badge'] {
+  [data-fui='description-list'] dd > [data-fui='badge'] {
     margin-block: calc(var(--fui-space-1) * -1);
     vertical-align: baseline;
   }
-  [data-ui='description-list'] dd > a:not([data-ui]) {
+  [data-fui='description-list'] dd > a:not([data-fui]) {
     color: var(--fui-accent);
     text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
   /* A control is taller than a line of text. It may use the padding, so rows keep their rhythm. */
-  [data-ui='description-list'] > div > [data-part='action'] {
+  [data-fui='description-list'] > div > [data-part='action'] {
     flex: none;
     max-inline-size: 100%;
     margin-block: calc(var(--fui-space-2) * -1);
     overflow-wrap: normal;
   }
-  [data-ui='description-list'] > div > [data-part='action'] > [data-ui='button'] {
+  [data-fui='description-list'] > div > [data-part='action'] > [data-fui='button'] {
     vertical-align: baseline;
   }
   /* The words of a ghost button line up with the end of the row, not the edge it shows on hover. */
-  [data-ui='description-list'] [data-part='action']:has(> [data-variant='ghost']:last-child) {
+  [data-fui='description-list'] [data-part='action']:has(> [data-variant='ghost']:last-child) {
     margin-inline-end: calc(var(--fui-space-1) * -2.5 - var(--fui-line-width));
   }
 
   /* Amounts under each other, as on a receipt, with the sum in stronger ink under a line. */
-  [data-ui='description-list'][data-align='end'] {
+  [data-fui='description-list'][data-align='end'] {
     --_term: auto;
     dt {
       flex: 1 1 auto;
@@ -1034,7 +1034,7 @@
       text-align: end;
     }
   }
-  [data-ui='description-list'] > [data-part='total'] {
+  [data-fui='description-list'] > [data-part='total'] {
     margin-block-start: var(--fui-space-2);
     padding-block-start: var(--fui-space-4);
     border-block-start: 1px solid var(--fui-border);
@@ -1044,23 +1044,23 @@
     }
   }
 
-  [data-ui='description-list'][data-dividers] > div {
+  [data-fui='description-list'][data-dividers] > div {
     padding-block: var(
       --fui-description-gap,
       calc(var(--_gap, var(--fui-space-2)) + var(--fui-space-1-5))
     );
   }
-  [data-ui='description-list'][data-dividers]:not([data-layout='grid']) > div + div {
+  [data-fui='description-list'][data-dividers]:not([data-layout='grid']) > div + div {
     border-block-start: 1px solid var(--fui-border);
   }
-  [data-ui='description-list']:not([data-layout='grid']) > div:first-child {
+  [data-fui='description-list']:not([data-layout='grid']) > div:first-child {
     padding-block-start: 0;
   }
-  [data-ui='description-list']:not([data-layout='grid']) > div:last-child {
+  [data-fui='description-list']:not([data-layout='grid']) > div:last-child {
     padding-block-end: 0;
   }
 
-  [data-ui='description-list'][data-layout='grid'] {
+  [data-fui='description-list'][data-layout='grid'] {
     display: grid;
     grid-template-columns: repeat(
       auto-fill,
@@ -1070,7 +1070,7 @@
     gap: var(--fui-space-6) var(--fui-space-8);
   }
   /* The most columns in a row. A narrow list has fewer. */
-  [data-ui='description-list'][data-layout='grid'][data-columns] {
+  [data-fui='description-list'][data-layout='grid'][data-columns] {
     --_most: 2;
     grid-template-columns: repeat(
       auto-fill,
@@ -1083,13 +1083,13 @@
       )
     );
   }
-  [data-ui='description-list'][data-layout='grid'][data-columns='3'] {
+  [data-fui='description-list'][data-layout='grid'][data-columns='3'] {
     --_most: 3;
   }
-  [data-ui='description-list'][data-layout='grid'][data-columns='4'] {
+  [data-fui='description-list'][data-layout='grid'][data-columns='4'] {
     --_most: 4;
   }
-  [data-ui='description-list'][data-layout='grid'] > div {
+  [data-fui='description-list'][data-layout='grid'] > div {
     align-content: start;
     padding-block: 0;
   }
@@ -1097,14 +1097,14 @@
     Lines stand in the middle of the row gap, above each pair. Those of the first row fall outside
     the list, however many columns there are, and are cut off there.
   */
-  [data-ui='description-list'][data-layout='grid'][data-dividers] {
+  [data-fui='description-list'][data-layout='grid'][data-dividers] {
     row-gap: var(--fui-space-8);
     clip-path: inset(calc(var(--fui-space-2) * -1) -100vmax -100vmax);
   }
-  [data-ui='description-list'][data-layout='grid'][data-dividers] > div {
+  [data-fui='description-list'][data-layout='grid'][data-dividers] > div {
     position: relative;
   }
-  [data-ui='description-list'][data-layout='grid'][data-dividers] > div::before {
+  [data-fui='description-list'][data-layout='grid'][data-dividers] > div::before {
     content: '';
     position: absolute;
     inset-inline: 0;
@@ -1113,59 +1113,59 @@
   }
 
   @media (prefers-contrast: more) {
-    [data-ui='heatmap'] [data-level] {
+    [data-fui='heatmap'] [data-level] {
       box-shadow: inset 0 0 0 1px var(--fui-control-border);
     }
   }
 
   /* Amounts are drawn with fills, which forced colors remove. The user's own two colors do it. */
   @media (forced-colors: active) {
-    [data-ui='stat'] [data-part='trend'] > svg,
-    [data-ui='meter'] > :is(meter, [data-part='bar'], [data-part='ring']),
-    [data-ui='meter'] > [data-part='legend'] > li::before,
-    [data-ui='heatmap'] [data-level] {
+    [data-fui='stat'] [data-part='trend'] > svg,
+    [data-fui='meter'] > :is(meter, [data-part='bar'], [data-part='ring']),
+    [data-fui='meter'] > [data-part='legend'] > li::before,
+    [data-fui='heatmap'] [data-level] {
       forced-color-adjust: none;
     }
-    [data-ui='stat'] {
+    [data-fui='stat'] {
       --fui-chart-series-1: CanvasText;
       --fui-surface: Canvas;
     }
-    [data-ui='meter'] {
+    [data-fui='meter'] {
       --_track: Canvas;
       --_fill: Highlight !important;
       --_warning: Highlight;
       --_danger: Highlight;
     }
-    [data-ui='meter'] > meter {
+    [data-fui='meter'] > meter {
       border: 1px solid CanvasText;
     }
-    [data-ui='heatmap'] [data-level='0'] {
+    [data-fui='heatmap'] [data-level='0'] {
       --_step: Canvas;
     }
-    [data-ui='heatmap'] [data-level='1'] {
+    [data-fui='heatmap'] [data-level='1'] {
       --_step: color-mix(in srgb, CanvasText 25%, Canvas);
     }
-    [data-ui='heatmap'] [data-level='2'] {
+    [data-fui='heatmap'] [data-level='2'] {
       --_step: color-mix(in srgb, CanvasText 50%, Canvas);
     }
-    [data-ui='heatmap'] [data-level='3'] {
+    [data-fui='heatmap'] [data-level='3'] {
       --_step: color-mix(in srgb, CanvasText 75%, Canvas);
     }
-    [data-ui='heatmap'] [data-level='4'] {
+    [data-fui='heatmap'] [data-level='4'] {
       --_step: CanvasText;
     }
-    [data-ui='heatmap'] [data-level] {
+    [data-fui='heatmap'] [data-level] {
       box-shadow: inset 0 0 0 1px CanvasText;
     }
-    [data-ui='heatmap'] tbody td {
+    [data-fui='heatmap'] tbody td {
       outline-color: Highlight;
     }
     /* Shadows are gone, so an outline covers the weeks around the weekdays. */
-    [data-ui='heatmap'][data-scrolls] tr > :first-child {
+    [data-fui='heatmap'][data-scrolls] tr > :first-child {
       outline: var(--_gap) solid Canvas;
     }
     /* Every button shows its edge here, so the edge is what lines up. */
-    [data-ui='description-list'] [data-part='action']:has(> [data-variant='ghost']:last-child) {
+    [data-fui='description-list'] [data-part='action']:has(> [data-variant='ghost']:last-child) {
       margin-inline-end: 0;
     }
   }

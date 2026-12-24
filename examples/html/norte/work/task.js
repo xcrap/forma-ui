@@ -35,11 +35,11 @@ function draw() {
     shown = false;
     return fill(
       root,
-      html`<div data-ui="empty-state">
+      html`<div data-fui="empty-state">
         <h1 data-part="title">There is no task ${id}</h1>
         <p data-part="description">It may have been deleted, or the number is not right.</p>
         <div data-part="actions">
-          <a data-ui="button" data-variant="secondary" href="${home}">Show all work</a>
+          <a data-fui="button" data-variant="secondary" href="${home}">Show all work</a>
         </div>
       </div>`,
     );

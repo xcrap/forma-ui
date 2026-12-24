@@ -370,7 +370,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.code-block .code-header [data-ui='button'] {
+.code-block .code-header [data-fui='button'] {
   --fui-button-height: 1.75rem;
   --fui-button-padding: 0.5rem;
   --fui-button-text: var(--fui-muted);
@@ -452,7 +452,7 @@
 }
 
 /* Copying runs a marker over the lines that were taken. */
-.code-block[data-copied] .code-header [data-ui='button'] {
+.code-block[data-copied] .code-header [data-fui='button'] {
   --fui-button-text: var(--pencil);
 }
 .code-source::before {

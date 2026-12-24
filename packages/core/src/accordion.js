@@ -1,6 +1,6 @@
 /**
  * The browser opens and closes the sections. This asks before a change with a cancelable
- * `ui:before-accordion-change` and reports it with `ui:accordion-change`. Both carry the `value` of
+ * `fui:before-accordion-change` and reports it with `fui:accordion-change`. Both carry the `value` of
  * the section, from `data-value` or else its place, whether it is `open`, and the open `values`.
  */
 export function enhanceAccordion(root) {
@@ -29,7 +29,7 @@ export function enhanceAccordion(root) {
       const stays = (other) =>
         other.open && !(next && group && other.getAttribute('name') === group);
       const open = items().filter((other) => (other === item ? next : stays(other)));
-      if (!send('ui:before-accordion-change', item, next, open.map(valueOf), true))
+      if (!send('fui:before-accordion-change', item, next, open.map(valueOf), true))
         event.preventDefault();
     },
     { signal },
@@ -39,7 +39,7 @@ export function enhanceAccordion(root) {
     ({ target: item }) => {
       if (item.parentElement !== root || !item.matches('details')) return;
       const open = items().filter((other) => other.open);
-      send('ui:accordion-change', item, item.open, open.map(valueOf), false);
+      send('fui:accordion-change', item, item.open, open.map(valueOf), false);
     },
     { signal, capture: true },
   );

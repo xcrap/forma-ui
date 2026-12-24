@@ -21,7 +21,7 @@ export async function checkStyles(browser, url) {
   await page.goto(url + 'examples/html/');
   const draw = (body, head = link) =>
     page.setContent(
-      `<!doctype html><html lang="en" data-ui="page"><head>${head}</head><body>${body}</body></html>`,
+      `<!doctype html><html lang="en" data-fui="page"><head>${head}</head><body>${body}</body></html>`,
       { waitUntil: 'load' },
     );
   const css = (selector, ...names) =>
@@ -48,17 +48,17 @@ export async function checkStyles(browser, url) {
 /** A tick, a dot and an icon are backgrounds, which paper leaves out unless they ask. */
 async function checkPaper(page, draw, css) {
   await draw(
-    `<input type="checkbox" checked data-ui="checkbox"><span data-ui="icon" data-icon="bell"></span>
-    <span data-ui="badge" data-dot>Live</span><button data-ui="button">Save</button>
-    <article data-ui="card"><p>Text</p></article>
+    `<input type="checkbox" checked data-fui="checkbox"><span data-fui="icon" data-icon="bell"></span>
+    <span data-fui="badge" data-dot>Live</span><button data-fui="button">Save</button>
+    <article data-fui="card"><p>Text</p></article>
     <section data-theme="dark"><p id="night" style="color: var(--fui-text)">Text</p></section>
     <p id="day" style="color: var(--fui-text)">Text</p>`,
   );
   await page.emulateMedia({ media: 'print' });
-  for (const mark of ['input', '[data-ui="icon"]', '[data-ui="button"]'])
+  for (const mark of ['input', '[data-fui="icon"]', '[data-fui="button"]'])
     assert.equal(await css(mark, 'printColorAdjust'), 'exact', mark + ' on paper');
-  assert.equal(await css('[data-ui="badge"]', 'before::printColorAdjust'), 'exact', 'a dot');
-  assert.equal(await css('[data-ui="card"]', 'printColorAdjust'), 'economy', 'a card saves ink');
+  assert.equal(await css('[data-fui="badge"]', 'before::printColorAdjust'), 'exact', 'a dot');
+  assert.equal(await css('[data-fui="card"]', 'printColorAdjust'), 'economy', 'a card saves ink');
   assert.equal(await css('#night', 'color'), await css('#day', 'color'), 'dark ink on paper');
   await page.emulateMedia({ media: null });
 }
@@ -66,7 +66,7 @@ async function checkPaper(page, draw, css) {
 async function checkForcedColors(page, draw, css) {
   await draw(
     (await example('snippets/tree')) +
-      '<div data-ui="editor" data-appearance="frameless"><div data-part="document" contenteditable>A</div></div>',
+      '<div data-fui="editor" data-appearance="frameless"><div data-part="document" contenteditable>A</div></div>',
   );
   await page.emulateMedia({ forcedColors: 'active' });
   const row = 'li[data-selected] > [data-part="item"]';
@@ -75,23 +75,23 @@ async function checkForcedColors(page, draw, css) {
   assert.deepEqual(await css(row, 'backgroundColor', 'color'), still, 'the chosen row, pointed at');
   await page.locator('[contenteditable]').focus();
   assert.equal(
-    await css('[data-ui="editor"]', 'outlineStyle'),
+    await css('[data-fui="editor"]', 'outlineStyle'),
     'solid',
     'focus in a frameless editor',
   );
   await page.emulateMedia({ forcedColors: 'none' });
-  assert.equal(await css('[data-ui="editor"]', 'outlineStyle'), 'none', 'the caret is enough');
+  assert.equal(await css('[data-fui="editor"]', 'outlineStyle'), 'none', 'the caret is enough');
 }
 
 /** Chrome and Edge 123, Firefox 125 and Safari 17.5 do not have all of these. */
 async function checkOlderBrowsers(page, draw, css) {
   const samples =
-    '<div><input type="checkbox" role="switch" checked data-ui="switch"></div>' +
+    '<div><input type="checkbox" role="switch" checked data-fui="switch"></div>' +
     (await example('snippets/stepper'));
   await draw(samples);
   const sizes = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll('[data-ui="switch"], [data-ui="stepper"] li')].flatMap(
+      [...document.querySelectorAll('[data-fui="switch"], [data-fui="stepper"] li')].flatMap(
         (node) => {
           const { x, width } = node.getBoundingClientRect();
           const thumb = getComputedStyle(node, '::before');
@@ -119,7 +119,7 @@ async function checkOlderBrowsers(page, draw, css) {
   then.forEach((value, at) =>
     assert.ok(Math.abs(value - now[at]) <= 1, `measure ${at}: ${value}, not ${now[at]}`),
   );
-  assert.notEqual(await css('[data-ui="switch"]', 'width'), '0px');
+  assert.notEqual(await css('[data-fui="switch"]', 'width'), '0px');
 
   // esbuild once turned "/ 4 * 1rem" into "/4rem", which is no length.
   const { code } = await transform(sources, { loader: 'css', minify: true, target: browsers });
@@ -135,8 +135,8 @@ async function checkNeighbors(page, draw, css) {
   assert.ok(layers, 'the README has the line for Tailwind');
   const links = ['description-list', 'banner', 'empty-state'];
   await draw(
-    `<button data-ui="button" id="plain">Save</button>
-    <button data-ui="button" class="wide">Save</button><div data-ui="card">Text</div>` +
+    `<button data-fui="button" id="plain">Save</button>
+    <button data-fui="button" class="wide">Save</button><div data-fui="card">Text</div>` +
       (await Promise.all(links.map((id) => example('snippets/' + id)))).join(''),
     `<style>${layers}</style>${link}
     <style>
@@ -159,7 +159,7 @@ async function checkNeighbors(page, draw, css) {
     'a utility wins',
   );
   const lost = await page.evaluate(() =>
-    [...document.querySelectorAll('a[href]:not([data-ui])')]
+    [...document.querySelectorAll('a[href]:not([data-fui])')]
       .filter((node) => !getComputedStyle(node).textDecorationLine.includes('underline'))
       .map((node) => node.textContent.trim()),
   );
@@ -170,7 +170,7 @@ async function checkNeighbors(page, draw, css) {
     `<div role="menu" id="other"><div role="menuitemcheckbox" aria-checked="true">One</div>
       <div role="menuitem" aria-haspopup="menu">Two</div></div>
     <h2 data-scope="dialog" data-part="title">Title</h2><h2 id="bare">Title</h2>
-    <div data-ui="dropdown"><div role="menu"><button role="menuitemcheckbox" aria-checked="true">One</button></div></div>`,
+    <div data-fui="dropdown"><div role="menu"><button role="menuitemcheckbox" aria-checked="true">One</button></div></div>`,
   );
   assert.equal(
     await css('#other [aria-checked]', 'before::content'),
@@ -182,17 +182,17 @@ async function checkNeighbors(page, draw, css) {
     'none',
     'an arrow of their own',
   );
-  assert.notEqual(await css('[data-ui="dropdown"] [aria-checked]', 'before::content'), 'none');
+  assert.notEqual(await css('[data-fui="dropdown"] [aria-checked]', 'before::content'), 'none');
   const type = ['fontSize', 'fontWeight', 'marginTop'];
   assert.deepEqual(await css('[data-scope]', ...type), await css('#bare', ...type));
 
   // An icon in a tab panel has the size it asks for.
   await draw(
-    `<span data-ui="icon" data-size="lg" data-icon="bell" id="alone"></span>
-    <div data-ui="tabs"><div role="tabpanel"><span data-ui="icon" data-size="lg" data-icon="bell"></span></div></div>`,
+    `<span data-fui="icon" data-size="lg" data-icon="bell" id="alone"></span>
+    <div data-fui="tabs"><div role="tabpanel"><span data-fui="icon" data-size="lg" data-icon="bell"></span></div></div>`,
   );
   assert.equal(
-    await css('[role="tabpanel"] [data-ui="icon"]', 'width'),
+    await css('[role="tabpanel"] [data-fui="icon"]', 'width'),
     await css('#alone', 'width'),
   );
 
@@ -223,7 +223,7 @@ async function checkNeighbors(page, draw, css) {
       if (!box.width || y < 0 || y > innerHeight || x < 0 || x > innerWidth) continue;
       const top = document.elementFromPoint(x, y);
       if (top !== header)
-        found.add(top.closest('[data-ui]')?.dataset.ui ?? top.outerHTML.slice(0, 60));
+        found.add(top.closest('[data-fui]')?.dataset.fui ?? top.outerHTML.slice(0, 60));
     }
     return [...found];
   });
@@ -235,11 +235,11 @@ async function checkShadowRoot(page) {
   await page.setContent('<!doctype html><html lang="en"><body></body></html>');
   const button = await page.evaluate(async () => {
     const host = document.body.appendChild(document.createElement('div'));
-    host.dataset.ui = 'page';
+    host.dataset.fui = 'page';
     host.dataset.theme = 'dark';
     const inside = host.attachShadow({ mode: 'open' });
     inside.innerHTML =
-      '<link rel="stylesheet" href="/forma/styles/index.css"><button data-ui="button">Save</button>';
+      '<link rel="stylesheet" href="/forma/styles/index.css"><button data-fui="button">Save</button>';
     await new Promise((done) => (inside.firstChild.onload = done));
     const style = getComputedStyle(inside.lastChild);
     return [style.paddingLeft, style.borderRadius, style.getPropertyValue('--fui-accent').trim()];
@@ -249,13 +249,13 @@ async function checkShadowRoot(page) {
 
 /** Parts that stand together: one look, one row, and a list over the page instead of in it. */
 async function checkTogether(page, draw, css) {
-  const off = '<button data-ui="button" disabled>Publish</button>';
+  const off = '<button data-fui="button" disabled>Publish</button>';
   await draw(
-    `<div id="lone">${off}</div><div data-ui="button-group" role="group">${off}${off}</div>`,
+    `<div id="lone">${off}</div><div data-fui="button-group" role="group">${off}${off}</div>`,
   );
   // In a group the fill fades by itself, because the edges between the buttons stay.
   const [, share] = /\/ ([\d.]+)\)$/.exec(
-    await css('[data-ui="button-group"] button', 'backgroundColor'),
+    await css('[data-fui="button-group"] button', 'backgroundColor'),
   ) ?? [null, '1'];
   assert.equal(share, await css('#lone button', 'opacity'), 'a disabled button in a group');
 
@@ -263,7 +263,7 @@ async function checkTogether(page, draw, css) {
     `<div style="inline-size: 350px">${await example('variants/navbar/page-header')}</div>`,
   );
   const bar = await page.evaluate(() => {
-    const boxes = [...document.querySelectorAll('[data-ui="navbar"] button')]
+    const boxes = [...document.querySelectorAll('[data-fui="navbar"] button')]
       .map((node) => node.getBoundingClientRect())
       .filter(({ width }) => width);
     return {
@@ -275,8 +275,8 @@ async function checkTogether(page, draw, css) {
   assert.deepEqual(bar, { count: 3, rows: 1, heights: 1 }, 'the buttons of a narrow page header');
 
   await draw(
-    `<fieldset data-ui="pillbox"><legend>Topics</legend><details open><summary>Choose</summary>
-      <div data-part="choices"><label><input type="checkbox" data-ui="checkbox">Nature</label></div>
+    `<fieldset data-fui="pillbox"><legend>Topics</legend><details open><summary>Choose</summary>
+      <div data-part="choices"><label><input type="checkbox" data-fui="checkbox">Nature</label></div>
     </details></fieldset><p id="next">Next</p>`,
   );
   const sheet = await page.evaluate(() => {
@@ -305,7 +305,7 @@ async function checkTouch(browser, url) {
     ].map(example),
   );
   await page.setContent(
-    `<!doctype html><html lang="en" data-ui="page"><meta name="viewport" content="width=device-width">
+    `<!doctype html><html lang="en" data-fui="page"><meta name="viewport" content="width=device-width">
       ${link}<body>${samples.map((html) => `<div style="padding: 24px">${html}</div>`).join('')}</body></html>`,
     { waitUntil: 'load' },
   );
@@ -328,8 +328,8 @@ async function checkTouch(browser, url) {
       small: [...document.querySelectorAll('button, select, a[href]')]
         .filter((node) => node.offsetWidth && tall(node) < 44)
         .map((node) => (node.ariaLabel ?? node.textContent.trim()) + ' ' + tall(node)),
-      tools: height('[data-ui="button-group"] button'),
-      actions: height('[data-ui="composer"] :is(select, button)'),
+      tools: height('[data-fui="button-group"] button'),
+      actions: height('[data-fui="composer"] :is(select, button)'),
     };
   });
   assert.deepEqual(found, { small: [], tools: '36', actions: '44' }, 'under a finger');

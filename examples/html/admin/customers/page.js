@@ -40,7 +40,7 @@ const back = customers.filter(({ id }) => known.get(id).own.length > 1).length;
 find('#summary').textContent =
   `${count(customers.length, 'person', 'people')}, ${number(back)} came back`;
 
-const face = ({ name }) => html`<span data-ui="avatar" aria-hidden="true">${[...name][0]}</span>`;
+const face = ({ name }) => html`<span data-fui="avatar" aria-hidden="true">${[...name][0]}</span>`;
 const customerList = list({
   form: find('#filters'),
   table: find('#customers table'),
@@ -70,13 +70,13 @@ const customerList = list({
     const { own, last, spent } = known.get(customer.id);
     return html`<tr>
       <th scope="row">
-        <span data-ui="profile"
+        <span data-fui="profile"
           ><span data-part="avatar">${face(customer)}</span
           ><span data-part="identity"
             ><strong
               ><button
                 type="button"
-                data-ui="button"
+                data-fui="button"
                 data-appearance="frameless"
                 data-part="row-link"
                 data-open="${customer.id}"
@@ -94,11 +94,11 @@ const customerList = list({
     </tr>`;
   },
   empty: () =>
-    html`<div data-ui="empty-state">
+    html`<div data-fui="empty-state">
       <h3 data-part="title">No customers match these filters</h3>
       <p data-part="description">Take one away, or search for something shorter.</p>
       <div data-part="actions">
-        <a data-ui="button" data-variant="secondary" data-stay href="./">Show all customers</a>
+        <a data-fui="button" data-variant="secondary" data-stay href="./">Show all customers</a>
       </div>
     </div>`,
 });
@@ -112,7 +112,7 @@ find('#customers').addEventListener('click', ({ target }) => {
   fill(
     find('#customer-body'),
     html`<div class="sections">
-      <dl data-ui="description-list">
+      <dl data-fui="description-list">
         <div>
           <dt>Email</dt>
           <dd><a href="mailto:${customer.email}">${customer.email}</a></dd>
@@ -148,12 +148,12 @@ find('#customers').addEventListener('click', ({ target }) => {
         }
       </dl>
       <section aria-labelledby="customer-orders">
-        <h3 data-ui="heading" data-size="sm" id="customer-orders">Latest orders</h3>
-        <ul role="list" data-ui="item-list">
+        <h3 data-fui="heading" data-size="sm" id="customer-orders">Latest orders</h3>
+        <ul role="list" data-fui="item-list">
           ${own.slice(0, 6).map(
             (order) =>
               html`<li>
-                <a data-ui="item" href="../order/?id=${order.id}"
+                <a data-fui="item" href="../order/?id=${order.id}"
                   ><span data-part="content"
                     ><strong>${order.id}</strong><small>${day(order.created)}</small></span
                   ><span data-part="trailing"
@@ -166,13 +166,13 @@ find('#customers').addEventListener('click', ({ target }) => {
       </section>
       <section aria-labelledby="customer-data">
         <div>
-          <h3 data-ui="heading" data-size="sm" id="customer-data">Their data</h3>
-          <p data-ui="text" data-size="sm" data-tone="muted">
+          <h3 data-fui="heading" data-size="sm" id="customer-data">Their data</h3>
+          <p data-fui="text" data-size="sm" data-tone="muted">
             Everything the shop knows, for a customer who asks for it.
           </p>
         </div>
         <div>
-          <button type="button" data-ui="button" data-variant="secondary" data-data="${id}">
+          <button type="button" data-fui="button" data-variant="secondary" data-data="${id}">
             ${icon('download')} Save as a file
           </button>
         </div>
@@ -182,11 +182,11 @@ find('#customers').addEventListener('click', ({ target }) => {
   fill(
     find('#customer-foot'),
     html`<a
-        data-ui="button"
+        data-fui="button"
         data-variant="secondary"
         href="../orders/?q=${encodeURIComponent(customer.email)}"
         >All orders</a
-      ><a data-ui="button" href="mailto:${customer.email}">${icon('mail')} Write an email</a>`,
+      ><a data-fui="button" href="mailto:${customer.email}">${icon('mail')} Write an email</a>`,
   );
   find('#customer').showModal();
 });

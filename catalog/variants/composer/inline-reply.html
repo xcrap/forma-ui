@@ -1,6 +1,6 @@
-<div style="inline-size: 28rem; max-inline-size: 100%" data-ui="stack">
+<div style="inline-size: 28rem; max-inline-size: 100%" data-fui="stack">
   <form
-    data-ui="composer"
+    data-fui="composer"
     data-inline="true"
     data-submit-key="enter"
     enctype="multipart/form-data"
@@ -23,7 +23,7 @@
     <div data-part="actions">
       <div data-part="leading">
         <label data-part="attach">
-          <span data-ui="icon" data-icon="paperclip" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="paperclip" aria-hidden="true"></span>
           <input type="file" data-attachments="" aria-label="Attach a proof" name="proof" />
         </label>
       </div>
@@ -32,10 +32,10 @@
           aria-label="Send reply"
           data-part="icon-send"
           type="submit"
-          data-ui="button"
+          data-fui="button"
           data-size="sm"
         >
-          <span data-ui="icon" data-icon="send" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="send" aria-hidden="true"></span>
         </button>
       </div>
     </div>
@@ -44,9 +44,9 @@
   <p role="status"></p>
 </div>
 <script type="module">
-  const form = document.querySelector('[data-ui="composer"]');
+  const form = document.querySelector('[data-fui="composer"]');
   const result = document.querySelector('[role="status"]');
-  form.addEventListener('ui:compose', (event) => {
+  form.addEventListener('fui:compose', (event) => {
     event.preventDefault();
     const file = event.detail.formData.get('proof');
     result.textContent =

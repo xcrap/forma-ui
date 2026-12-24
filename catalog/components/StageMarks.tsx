@@ -13,7 +13,7 @@ type Marks = {
 
 /** The part that a variable changes: the one it names, or the component itself. */
 export function shownPart(carrier: HTMLElement, id: string, knob: Knob): HTMLElement {
-  const own = `[data-ui="${CSS.escape(id)}"]`;
+  const own = `[data-fui="${CSS.escape(id)}"]`;
   const component = carrier.matches(own)
     ? carrier
     : (carrier.querySelector<HTMLElement>(own) ?? carrier);

@@ -26,7 +26,7 @@ function rangeButton(root, inputs) {
     return element;
   };
   const trigger = make('button', 'trigger');
-  trigger.dataset.ui = 'select';
+  trigger.dataset.fui = 'select';
   const name = make('span', 'name', root.dataset.label);
   const value = make('span', 'value');
   const icon = glyph(doc, 'calendar');

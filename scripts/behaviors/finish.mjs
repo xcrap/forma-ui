@@ -133,7 +133,7 @@ async function checkWithoutReset({ page, expect }) {
       await settle(300);
       // What is closed is measured as well, but a folded sidebar closes its sections again.
       for (const element of doc.querySelectorAll('dialog, details'))
-        if (!element.closest('[data-ui="sidebar"][data-collapsed]')) element.open = true;
+        if (!element.closest('[data-fui="sidebar"][data-collapsed]')) element.open = true;
       for (const element of doc.querySelectorAll('[popover]:not(:popover-open)')) {
         element.popover = 'manual';
         element.showPopover();
@@ -141,13 +141,13 @@ async function checkWithoutReset({ page, expect }) {
       await settle(300);
       const sizes = Array.from(
         doc.querySelectorAll(
-          'section :is([data-ui], [data-ui] :is([data-part], [data-card], [data-lane], li, label))',
+          'section :is([data-fui], [data-fui] :is([data-part], [data-card], [data-lane], li, label))',
         ),
         (element) => {
           const { width, height } = element.getBoundingClientRect();
           const { dataset, localName } = element;
           const example = element.closest('section[title]').title;
-          const kind = ['ui', 'part', 'card', 'lane'].find((key) => key in dataset);
+          const kind = ['fui', 'part', 'card', 'lane'].find((key) => key in dataset);
           return {
             name: example + ': ' + localName + ' ' + (kind ? kind + '=' + dataset[kind] : ''),
             width,
@@ -221,16 +221,16 @@ function wrongLabels(root, cases) {
 /** Everything that opens: its page, its example, what opens it and how, and the surface itself. */
 const surfaces = [
   ['dropdown', 'overview', 'button', 'click', '[data-part="panel"]:popover-open'],
-  ['context', 'overview', '[data-ui="context"]', 'right', '[data-part="surface"]:popover-open'],
+  ['context', 'overview', '[data-fui="context"]', 'right', '[data-part="surface"]:popover-open'],
   ['popover', 'overview', 'button', 'click', '[data-part="surface"]:popover-open'],
   [
     'hover-card',
     'overview',
-    '[data-ui="hover-card"] a',
+    '[data-fui="hover-card"] a',
     'hover',
     '[data-part="surface"]:popover-open',
   ],
-  ['tooltip', 'overview', '[data-ui="tooltip"] > *', 'hover', '[role="tooltip"]:popover-open'],
+  ['tooltip', 'overview', '[data-fui="tooltip"] > *', 'hover', '[role="tooltip"]:popover-open'],
   ['tooltip', 'names-of-icon-buttons', 'button', 'hover', '[data-part="tip"]:popover-open'],
   ['dialog', 'overview', 'button', 'click', 'dialog[open]'],
   ['dialog', 'side-sheet', 'button', 'click', 'dialog[open]'],
@@ -248,7 +248,7 @@ const surfaces = [
     'searchable-list',
     '[role="combobox"], button',
     'click',
-    '[data-ui="select-menu"] :popover-open',
+    '[data-fui="select-menu"] :popover-open',
   ],
   [
     'date-picker',
@@ -264,7 +264,7 @@ const surfaces = [
     'click',
     '[data-part="date-surface"]',
   ],
-  ['toast', 'overview', 'button', 'click', '[data-ui="toast"]'],
+  ['toast', 'overview', 'button', 'click', '[data-fui="toast"]'],
 ];
 
 /**
@@ -281,7 +281,7 @@ async function checkSettles({ page, mode, example, expect }) {
     const root = await variant({ page, example }, slug);
     if (id === 'sidebar')
       await root
-        .locator('[data-ui="sidebar"]')
+        .locator('[data-fui="sidebar"]')
         .first()
         .evaluate((element) => (element.style.inlineSize = '20rem'));
     const trigger = root.locator(opener).first();
@@ -310,7 +310,7 @@ export default {
 
   /** A menu opened with the right button keeps one corner under the pointer. */
   async context({ page, example, expect }) {
-    const root = example().locator('[data-ui="context"]');
+    const root = example().locator('[data-fui="context"]');
     await root.scrollIntoViewIfNeeded();
     const menu = root.locator('[role="menu"]');
     const off = () =>
@@ -342,7 +342,7 @@ export default {
   /** A year that no longer fits shows its latest week, until the reader has scrolled somewhere. */
   async heatmap(tools) {
     const { expect, assert } = tools;
-    const root = (await variant(tools, 'full-year')).locator('[data-ui="heatmap"]');
+    const root = (await variant(tools, 'full-year')).locator('[data-fui="heatmap"]');
     const view = root.locator('[data-part="scroll"]');
     const resize = (width) =>
       root.evaluate(async (element, width) => {
@@ -369,7 +369,7 @@ export default {
   },
 
   async autocomplete(tools) {
-    const root = tools.example().locator('[data-ui="autocomplete"]').first();
+    const root = tools.example().locator('[data-fui="autocomplete"]').first();
     await root.scrollIntoViewIfNeeded();
     await root.getByRole('combobox').press('ArrowDown');
     const list = root.locator('[data-part="list"]');
@@ -379,7 +379,7 @@ export default {
   },
 
   async 'hover-card'(tools) {
-    const root = tools.example().locator('[data-ui="hover-card"]').first();
+    const root = tools.example().locator('[data-fui="hover-card"]').first();
     await root.scrollIntoViewIfNeeded();
     const link = root.getByRole('link');
     const card = root.locator('[data-part="surface"]');
@@ -388,7 +388,7 @@ export default {
   },
 
   async popover(tools) {
-    const root = tools.example().locator('[data-ui="popover"]').first();
+    const root = tools.example().locator('[data-fui="popover"]').first();
     await root.scrollIntoViewIfNeeded();
     const trigger = root.locator('[popovertarget]').first();
     const panel = root.locator('[data-part="surface"]');
@@ -398,7 +398,7 @@ export default {
 
   async sidebar(tools) {
     const { page, example, expect } = tools;
-    const root = example().locator('[data-ui="sidebar"]').first();
+    const root = example().locator('[data-fui="sidebar"]').first();
     await root.scrollIntoViewIfNeeded();
     const groups = root.locator('[data-part="groups"]');
     await groups.evaluate((element) => (element.style.maxBlockSize = '7rem'));
@@ -456,7 +456,7 @@ export default {
   async kanban(tools) {
     const { page, mode, example, expect, assert } = tools;
     if (mode === 'HTML') await checkWithoutReset(tools);
-    const board = example().locator('[data-ui="kanban"]');
+    const board = example().locator('[data-fui="kanban"]');
     await board.scrollIntoViewIfNeeded();
     // Lanes that do not fit fade out at the side where there are more of them.
     const row = board.locator('[data-part="lanes"]');
@@ -546,7 +546,7 @@ export default {
 
     // So it does when the app draws the card anew, after its server has answered.
     await board.evaluate((element) =>
-      element.addEventListener('ui:kanban-move', (event) => {
+      element.addEventListener('fui:kanban-move', (event) => {
         event.preventDefault();
         const { card, to } = event.detail;
         setTimeout(() => {
@@ -572,7 +572,7 @@ export default {
   },
 
   async carousel({ page, mode, example, expect, assert }) {
-    const root = example().locator('[data-ui="carousel"]');
+    const root = example().locator('[data-fui="carousel"]');
     await root.scrollIntoViewIfNeeded();
     const track = root.locator('[data-part="track"]');
     const position = root.locator('[data-part="position"]');
@@ -611,10 +611,10 @@ export default {
     // The buttons of a carousel in a slide are its own.
     if (mode === 'React') return;
     await track.evaluate((element) => {
-      element.lastElementChild.innerHTML = `<section data-ui="carousel" aria-label="Inner">
+      element.lastElementChild.innerHTML = `<section data-fui="carousel" aria-label="Inner">
         <button type="button" data-step="next">Next one</button>
         <div data-part="track"><div>One</div><div>Two</div></div></section>`;
-      element.addEventListener('ui:slide-change', (event) => {
+      element.addEventListener('fui:slide-change', (event) => {
         element.dataset.heard = event.target.getAttribute('aria-label');
       });
     });
@@ -624,7 +624,7 @@ export default {
   },
 
   async chart({ page, example, expect, assert }) {
-    const root = example().locator('[data-ui="chart"]');
+    const root = example().locator('[data-fui="chart"]');
     await root.scrollIntoViewIfNeeded();
     const plot = root.locator('[data-part="plot"]');
     await expect(plot.locator('[data-axis="value"]').first()).toBeVisible();
@@ -714,7 +714,7 @@ export default {
 
   async command(tools) {
     const { page, example, expect, assert } = tools;
-    const root = example().locator('[data-ui="command"]');
+    const root = example().locator('[data-fui="command"]');
     await root.locator('[data-command-open]').click();
     const field = root.getByRole('combobox');
     const matches = () =>
@@ -755,14 +755,14 @@ export default {
     assert.ok(sizes.length > 3, 'the exit was seen');
     assert.deepEqual([...new Set(sizes)], [true]);
 
-    const inline = (await variant(tools, 'inline-command-list')).locator('[data-ui="command"]');
+    const inline = (await variant(tools, 'inline-command-list')).locator('[data-fui="command"]');
     await checkWheel(tools, inline.locator('[data-part="actions"]'));
   },
 
   /** A ring draws the share that its number says. */
   async meter(tools) {
     const { expect } = tools;
-    const rings = (await variant(tools, 'rings')).locator('[data-ui="meter"]');
+    const rings = (await variant(tools, 'rings')).locator('[data-fui="meter"]');
     await rings.first().scrollIntoViewIfNeeded();
     const drawn = () =>
       rings.evaluateAll((all) =>
@@ -783,7 +783,7 @@ export default {
     const bar = await variant(tools, 'action-toolbar');
     // A toolbar is quick by its styles alone. This is about a plain row of buttons.
     await bar.locator('[role="group"]').evaluate((group) => group.removeAttribute('role'));
-    const links = bar.locator('[data-ui="tooltip"] > a');
+    const links = bar.locator('[data-fui="tooltip"] > a');
     const tips = bar.locator('[role="tooltip"]');
     await links.first().scrollIntoViewIfNeeded();
     await page.mouse.move(2, 2);
@@ -862,7 +862,7 @@ export default {
 
   async composer(tools) {
     const { page, example, expect } = tools;
-    const root = example().locator('[data-ui="composer"]');
+    const root = example().locator('[data-fui="composer"]');
     await root.scrollIntoViewIfNeeded();
     const field = root.getByRole('textbox');
     const send = root.locator('[data-part="icon-send"]');
@@ -899,7 +899,7 @@ export default {
 
   async editor(tools) {
     const { page, example, expect } = tools;
-    const root = example().locator('[data-ui="editor"][data-ready]');
+    const root = example().locator('[data-fui="editor"][data-ready]');
     await root.scrollIntoViewIfNeeded();
     const bold = root.locator('[data-format="bold"]');
     await checkTip(tools, root, bold, 'Bold');
@@ -941,7 +941,7 @@ export default {
     const { example, assert } = tools;
     // In a column too narrow for it the number stays in sight, and a long one is not cut.
     const room = (root) =>
-      root.locator('[data-ui="number-input"]').evaluate((element) => {
+      root.locator('[data-fui="number-input"]').evaluate((element) => {
         element.parentElement.style.inlineSize = '5rem';
         const input = element.querySelector('input');
         const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(input);
@@ -968,7 +968,7 @@ export default {
     const { expect } = tools;
     // A missing answer is said inside the group, and the first star is where it can be given.
     const form = await variant(tools, 'reader-feedback');
-    const group = form.locator('fieldset[data-ui="rating"]');
+    const group = form.locator('fieldset[data-fui="rating"]');
     await form.getByRole('button', { name: 'Send feedback' }).click();
     await expect(group.locator('[data-part="error"]')).toHaveText('Choose from one to five stars.');
     await expect(group.getByRole('radio').first()).toBeFocused();
@@ -979,13 +979,13 @@ export default {
   },
 
   async segmented(tools) {
-    const narrow = tools.example().locator('[data-ui="segmented"]').first();
+    const narrow = tools.example().locator('[data-fui="segmented"]').first();
     await narrow.scrollIntoViewIfNeeded();
     await narrow.evaluate((element) => (element.style.inlineSize = '7rem'));
     await checkFades(tools, narrow.locator('[data-part="track"]'));
     await narrow.evaluate((element) => element.style.removeProperty('inline-size'));
 
-    const root = (await variant(tools, 'icon-toolbar')).locator('[data-ui="segmented"]');
+    const root = (await variant(tools, 'icon-toolbar')).locator('[data-fui="segmented"]');
     await checkTip(tools, root, root.locator('label').first(), 'List');
     await root.locator('input:checked').focus();
     await tools.page.keyboard.press('Shift+Tab');
@@ -1009,7 +1009,7 @@ export default {
     const frames = await Promise.all(
       ['icon-toolbar', 'many-choices'].map(async (slug) =>
         (await variant(tools, slug))
-          .locator('[data-ui="segmented"] > [data-part="track"]')
+          .locator('[data-fui="segmented"] > [data-part="track"]')
           .evaluate((track) => getComputedStyle(track).outlineStyle),
       ),
     );

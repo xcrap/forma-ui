@@ -34,7 +34,7 @@ export function enhanceSelectMenu(root) {
   const trigger = make('button', 'trigger');
   trigger.type = 'button';
   trigger.id = prefix + '-trigger';
-  trigger.dataset.ui = 'select';
+  trigger.dataset.fui = 'select';
   trigger.setAttribute('aria-haspopup', 'dialog');
   trigger.setAttribute('aria-expanded', 'false');
   const value = make('span', 'value');
@@ -63,7 +63,7 @@ export function enhanceSelectMenu(root) {
   search.type = 'text';
   search.autocomplete = 'off';
   search.spellcheck = false;
-  search.dataset.ui = 'input';
+  search.dataset.fui = 'input';
   search.placeholder = word(root, 'searchLabel');
   search.setAttribute('role', 'combobox');
   search.setAttribute('aria-autocomplete', 'list');
@@ -182,7 +182,7 @@ export function enhanceSelectMenu(root) {
   /** The text of a label can change. One around the component also holds its options. */
   function rename() {
     const text = label.cloneNode(true);
-    for (const part of text.querySelectorAll('[data-ui="select-menu"], select')) part.remove();
+    for (const part of text.querySelectorAll('[data-fui="select-menu"], select')) part.remove();
     const words = text.textContent.trim();
     name.textContent = words;
     if (wrapped) trigger.setAttribute('aria-label', words);
@@ -280,7 +280,7 @@ export function enhanceSelectMenu(root) {
     moved = false;
     renderOptions();
     const detail = { query: search.value };
-    root.dispatchEvent(new CustomEvent('ui:search', { bubbles: true, detail }));
+    root.dispatchEvent(new CustomEvent('fui:search', { bubbles: true, detail }));
   });
   /** Letters lead to the option that starts with them, as in a native select. */
   function jump(event) {
@@ -336,7 +336,7 @@ export function enhanceSelectMenu(root) {
   });
   listen(select, 'change', sync);
   // Attribute changes cover options populated or disabled after mount as well as
-  // native property/attribute updates. React requests ui:refresh for controlled values.
+  // native property/attribute updates. React requests fui:refresh for controlled values.
   const observer = new MutationObserver(sync);
   observer.observe(select, {
     childList: true,

@@ -43,7 +43,7 @@ function show() {
           <th scope="row">
             <button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-appearance="frameless"
               data-part="row-link"
               data-edit
@@ -62,7 +62,7 @@ function show() {
           <td>
             ${
               limit
-                ? html`<div data-ui="meter" data-size="sm">
+                ? html`<div data-fui="meter" data-size="sm">
                       <meter
                         min="0"
                         max="${limit}"
@@ -80,16 +80,16 @@ function show() {
               type="checkbox"
               switch
               role="switch"
-              data-ui="switch"
+              data-fui="switch"
               aria-label="${code} is on"
               ${on && 'checked'}
             />
           </td>
           <td data-part="actions">
-            <div data-ui="dropdown">
+            <div data-fui="dropdown">
               <button
                 type="button"
-                data-ui="button"
+                data-fui="button"
                 data-variant="ghost"
                 data-size="sm"
                 data-icon-only
@@ -159,7 +159,7 @@ function edit(promotion) {
   find('#draw').hidden = !!promotion;
   elements.first.value = promotion?.starts ?? isoDay(Date.now());
   elements.last.value = promotion?.ends ?? '';
-  find('#when').dispatchEvent(new Event('ui:refresh'));
+  find('#when').dispatchEvent(new Event('fui:refresh'));
   kind();
   find('#editor').showModal();
 }

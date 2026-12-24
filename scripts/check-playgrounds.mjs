@@ -198,7 +198,7 @@ async function probe(root, family, group) {
   }
   if (family === 'progress' || family === 'meter') {
     // The bar is a part of the browser's own, and the browser does not tell how that looks.
-    const bar = root.locator('progress, [data-ui="meter"]').first();
+    const bar = root.locator('progress, [data-fui="meter"]').first();
     return hash((await bar.screenshot({ animations: 'disabled' })).toString('base64'));
   }
   if (family === 'autocomplete') {
@@ -245,13 +245,13 @@ async function probe(root, family, group) {
   }
   if (family === 'toast') {
     await root.getByRole('button', { name: 'Show notification' }).click();
-    const notice = root.locator('[data-ui="toast"]');
+    const notice = root.locator('[data-fui="toast"]');
     await expect(notice).toBeVisible();
     return hash(await root.evaluate(observableState));
   }
   if (family === 'hover-card') {
-    const trigger = root.locator('[data-ui="hover-card"] a').first();
-    const card = root.locator('[data-ui="hover-card"] [popover]').first();
+    const trigger = root.locator('[data-fui="hover-card"] a').first();
+    const card = root.locator('[data-fui="hover-card"] [popover]').first();
     await trigger.hover();
     await expect(card).toBeVisible();
     await card.evaluate((el) =>
@@ -345,7 +345,7 @@ async function readSample(page, lab, mode, definition, values, family, group, la
       label + ' HTML iframe does not use displayed source',
     );
   }
-  await expect(root.locator('[data-ui]').first()).toBeAttached();
+  await expect(root.locator('[data-fui]').first()).toBeAttached();
   if (family === 'editor') await expect(root.locator('.ProseMirror')).toBeAttached();
   await root.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),

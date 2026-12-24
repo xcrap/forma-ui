@@ -239,7 +239,7 @@ export function Sidebar({
   const panelId = prefix + '-panel';
   const isCollapsed = collapsed ?? defaultCollapsed;
   const root = useBehavior<HTMLDivElement>(sidebarBehaviors, {
-    event: 'ui:sidebar-change',
+    event: 'fui:sidebar-change',
     onEvent(event) {
       if (collapsed !== undefined) event.preventDefault();
       onCollapsedChange?.(event.detail.collapsed);
@@ -254,8 +254,8 @@ export function Sidebar({
       if (event.target === element)
         onSheetChange((event as CustomEvent<{ open: boolean }>).detail.open);
     };
-    element.addEventListener('ui:sidebar-sheet', changed);
-    return () => element.removeEventListener('ui:sidebar-sheet', changed);
+    element.addEventListener('fui:sidebar-sheet', changed);
+    return () => element.removeEventListener('fui:sidebar-sheet', changed);
   }, [onSheetChange, root]);
 
   return (
@@ -271,7 +271,7 @@ export function Sidebar({
         'collapse-mode': collapseMode,
         collapsed: isCollapsed,
       })}
-      data-ui="sidebar"
+      data-fui="sidebar"
       ref={root}
     >
       <div {...parts?.panel} data-part="panel" id={panelId}>

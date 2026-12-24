@@ -10,7 +10,7 @@ export default {
   'action-bar': async (tools) => {
     const { expect, example } = tools;
     const form = example();
-    const bar = form.locator('[data-ui="action-bar"]');
+    const bar = form.locator('[data-fui="action-bar"]');
     const title = form.locator('[name="title"]');
     const cover = form.locator('[name="cover"]');
     await expect(bar).toBeHidden();
@@ -37,11 +37,11 @@ export default {
     // After saving in the page, what is there now is the start.
     await title.fill('Working the red sand');
     await expect(bar).toBeVisible();
-    await bar.evaluate((node) => node.dispatchEvent(new Event('ui:saved')));
+    await bar.evaluate((node) => node.dispatchEvent(new Event('fui:saved')));
     await expect(bar).toBeHidden();
 
     const table = await variant(tools, 'selected-rows');
-    const actions = table.locator('[data-ui="action-bar"]');
+    const actions = table.locator('[data-fui="action-bar"]');
     const rows = table.locator('tbody input');
     await expect(actions).toBeVisible();
     await expect(actions.locator('[data-part="count"]')).toHaveText('2');

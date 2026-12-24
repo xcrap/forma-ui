@@ -92,7 +92,7 @@ export const essentials = [
         detail: 'Choose sm, md (default) or lg.',
       },
       {
-        html: '[data-ui="dropdown"] in a <li>',
+        html: '[data-fui="dropdown"] in a <li>',
         react: 'maxItems',
         detail:
           'When a path has more steps than this, the ones in the middle wait in a menu behind three dots. The first step and the last ones stay.',
@@ -155,7 +155,7 @@ export const essentials = [
         detail: 'One or two buttons under the text.',
       },
       {
-        html: 'button[data-part="dismiss"], ui:dismiss',
+        html: 'button[data-part="dismiss"], fui:dismiss',
         react: 'dismissible, dismissLabel, onDismiss',
         detail:
           'Adds a close button. It hides the callout, moves the focus to what follows and stores nothing. preventDefault() keeps it.',
@@ -307,7 +307,7 @@ export const essentials = [
         detail: 'Mark the chosen row, or one that cannot be followed now.',
       },
       {
-        html: 'ul[data-ui="item-list"]',
+        html: 'ul[data-fui="item-list"]',
         react: '<ItemList>',
         detail:
           'Rows under each other with a hairline between them. Give it data-appearance="outline" for one frame around all.',
@@ -344,7 +344,7 @@ export const essentials = [
           'Set aria-current="page" on the active link. Without scripts the links are always visible.',
       },
       {
-        html: '[data-ui="brand"]',
+        html: '[data-fui="brand"]',
         react: 'brand',
         detail: 'Optionally place a home link before the menu.',
       },
@@ -438,7 +438,7 @@ export const essentials = [
           'Optional ID of a sibling result container. Children carry data-page="1", "2" and so on, and the links switch between them. Give hidden to all but the current one, so nothing moves when the script starts. Without scripts all of them show.',
       },
       {
-        html: 'ui:before-page-change, ui:page-change',
+        html: 'fui:before-page-change, fui:page-change',
         react: 'onPageChange(page)',
         detail:
           'The first event comes before a link is followed. Call preventDefault() to load the page yourself, and read detail.page. The second follows a change in place. React does both for you.',
@@ -500,7 +500,7 @@ export const essentials = [
           'Use defaultChecked for an initial choice, or checked with onChange for a controlled field.',
       },
       {
-        html: 'fieldset[data-ui="radio-group"] + legend',
+        html: 'fieldset[data-fui="radio-group"] + legend',
         react: 'RadioGroup legend, hideLegend, layout',
         detail:
           'Group options with a meaningful legend. Set data-variant, or layout in React, to inline, cards or tiles. data-part="sr-label" on the legend keeps it for assistive technology only.',
@@ -602,10 +602,10 @@ export const essentials = [
         detail: 'An optional suffix appears in the connected output and accessible value.',
       },
       {
-        html: 'ui:format',
+        html: 'fui:format',
         react: 'format',
         detail:
-          'Say the value in other words, like a time or a price. In HTML, listen to the event and set event.detail.text from event.detail.value. It bubbles, so one listener on the document also gets the first value. Added later, dispatch ui:refresh on the slider.',
+          'Say the value in other words, like a time or a price. In HTML, listen to the event and set event.detail.text from event.detail.value. It bubbles, so one listener on the document also gets the first value. Added later, dispatch fui:refresh on the slider.',
       },
       {
         html: 'value',
@@ -697,7 +697,7 @@ export const essentials = [
     description: 'Present an ordered history or a sequence of steps.',
     api: [
       {
-        html: 'ol[data-ui="timeline"]',
+        html: 'ol[data-fui="timeline"]',
         react: '<Timeline>',
         detail: 'Keep events in chronological order and give the list an accessible name.',
       },
@@ -758,7 +758,7 @@ export const essentials = [
         detail: 'Keep a stable button label. Space and Enter both work on the native button.',
       },
       {
-        html: 'data-controlled, ui:toggle',
+        html: 'data-controlled, fui:toggle',
         react: 'pressed, onPressedChange',
         detail:
           'A controlled button emits its intended next state without overriding application state. Uncontrolled buttons update automatically.',

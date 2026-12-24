@@ -19,13 +19,13 @@ function htmlDocument(
   carrier?: Carrier,
 ) {
   // Only checked-in examples are rendered here. The module and stylesheet are the public native entry points.
-  return `<!doctype html><html lang="en" data-ui="page" data-theme="${dark ? 'dark' : 'light'}"${direction ? ` dir="${direction}"` : ''}><head><meta charset="utf-8"><title>${title}</title>
+  return `<!doctype html><html lang="en" data-fui="page" data-theme="${dark ? 'dark' : 'light'}"${direction ? ` dir="${direction}"` : ''}><head><meta charset="utf-8"><title>${title}</title>
     <meta name="color-scheme" content="${dark ? 'dark' : 'light'}"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
     <link rel="stylesheet" href="/forma/styles/index.css">${look ? `<link rel="stylesheet" href="/forma/styles/themes/${look}.css">` : ''}
     <style>
       /* Shares the token layer, like the catalog's own reset, so component rules always win. */
       @layer fui.tokens{*,*::before,*::after{box-sizing:border-box}
-        :where(:not([data-ui])):focus-visible{outline:var(--fui-ring-width) solid var(--fui-focus);outline-offset:var(--fui-ring-offset)}}
+        :where(:not([data-fui])):focus-visible{outline:var(--fui-ring-width) solid var(--fui-focus);outline-offset:var(--fui-ring-offset)}}
       html,body{margin:0;min-height:100%;color:var(--fui-text)}
       body{font:14px/1.5 var(--fui-font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;min-height:100vh;padding:1rem}
       ${previewStyles}
@@ -102,7 +102,7 @@ function picturesIn(document: Document) {
  * What opens below its trigger and takes the next click. An autocomplete is left out: its list stays
  * open while typing, and the frame would cover the controls below.
  */
-const menus = `[data-ui='dropdown'] > [popover], [data-ui='select-menu'] [data-placement='floating']`;
+const menus = `[data-fui='dropdown'] > [popover], [data-fui='select-menu'] [data-placement='floating']`;
 /** Taller than a menu, each by its own measure: the panel of a date, a time or a color. */
 const panels = `[data-part='date-surface'], [data-part='mixer'][popover]`;
 const plain: Stage = {};
@@ -263,7 +263,7 @@ export function NativePreview({
     });
     /** Where a panel would stand in the window: under its field, unless only above is free. */
     const opensUp = (panel: HTMLElement) => {
-      const root = panel.closest('[data-ui]');
+      const root = panel.closest('[data-fui]');
       const field = root?.querySelector('input, button, summary');
       if (!root || !field) return false;
       panel.style.display = 'block';
@@ -281,7 +281,7 @@ export function NativePreview({
       const tall = opened.matches(panels);
       if (!tall && !opened.matches(menus)) return;
       // The sidebar fills its frame like a window, so its menus stay inside.
-      if (opened.closest("[data-ui='sidebar']")) return;
+      if (opened.closest("[data-fui='sidebar']")) return;
       const opening = newState === 'open';
       const up = opening && tall && opensUp(opened);
       content.toggleAttribute('data-menu-open', opening && !up);
@@ -312,7 +312,7 @@ export function NativePreview({
     const reveal = ({ target, newState }: ToggleEvent) => {
       const opened = target as HTMLElement;
       // A pillbox folds out by itself, over what is below it.
-      if (opened.matches("[data-ui='pillbox'] > details")) {
+      if (opened.matches("[data-fui='pillbox'] > details")) {
         content.toggleAttribute('data-menu-open', newState === 'open');
         content.style.setProperty('--menu-room', '0rem');
         // The list hangs under the field, so the field says nothing about its height.

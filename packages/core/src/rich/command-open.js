@@ -44,4 +44,4 @@ function enhanceCommandOpen(root) {
   return () => life.abort();
 }
 
-export const commandOpenBehavior = ['[data-ui="command"]', enhanceCommandOpen, partsOf];
+export const commandOpenBehavior = ['[data-fui="command"]', enhanceCommandOpen, partsOf];

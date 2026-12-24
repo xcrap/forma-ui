@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-ui="page" data-look="graphite" data-theme="dark">
+<html lang="en" data-fui="page" data-look="graphite" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../../../../catalog/brand.ico" />
@@ -34,7 +34,7 @@
   <body>
     <a class="skip" href="#main">Skip to the task</a>
     <div
-      data-ui="sidebar"
+      data-fui="sidebar"
       data-variant="inset"
       data-breakpoint="lg"
       data-collapse-mode="hide"
@@ -44,35 +44,35 @@
       <div data-part="panel" id="shell-menu">
         <nav aria-label="Norte">
           <div data-part="header" data-tips data-tip-side="bottom">
-            <a data-ui="brand" href="../"
+            <a data-fui="brand" href="../"
               ><span data-part="mark" aria-hidden="true"
-                ><span data-ui="icon" data-icon="arrow-up" aria-hidden="true"></span></span
+                ><span data-fui="icon" data-icon="arrow-up" aria-hidden="true"></span></span
               ><span>Norte</span></a
             >
             <button
               type="button"
               id="open-palette"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-size="sm"
               data-icon-only
               aria-label="Find anything"
               aria-keyshortcuts="Meta+K Control+K"
             >
-              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="search" aria-hidden="true"></span>
             </button>
             <button
               type="button"
               class="fold-shell"
               data-sidebar-toggle
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-size="sm"
               data-icon-only
               aria-label="Hide the sidebar"
               aria-keyshortcuts="["
             >
-              <span data-ui="icon" data-icon="panel-left" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="panel-left" aria-hidden="true"></span>
             </button>
           </div>
           <button
@@ -81,24 +81,24 @@
             aria-label="Close menu"
             data-icon-only
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-size="sm"
             data-variant="ghost"
           >
-            <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="x" aria-hidden="true"></span>
           </button>
           <div data-part="groups">
             <div data-part="group">
               <ul>
                 <li>
                   <a href="../inbox/"
-                    ><span data-ui="icon" data-icon="inbox" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="inbox" aria-hidden="true"></span
                     ><span data-part="label">Inbox</span><span data-part="count">3</span></a
                   >
                 </li>
                 <li>
                   <a href="../?person=ines"
-                    ><span data-ui="icon" data-icon="user" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="user" aria-hidden="true"></span
                     ><span data-part="label">My work</span></a
                   >
                 </li>
@@ -109,19 +109,19 @@
               <ul aria-labelledby="menu-team">
                 <li>
                   <a href="../" aria-current="page"
-                    ><span data-ui="icon" data-icon="list" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="list" aria-hidden="true"></span
                     ><span data-part="label">Work</span></a
                   >
                 </li>
                 <li>
                   <a href="../cycle/"
-                    ><span data-ui="icon" data-icon="refresh-cw" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="refresh-cw" aria-hidden="true"></span
                     ><span data-part="label">Cycle</span></a
                   >
                 </li>
                 <li>
                   <a href="../roadmap/"
-                    ><span data-ui="icon" data-icon="calendar" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="calendar" aria-hidden="true"></span
                     ><span data-part="label">Roadmap</span></a
                   >
                 </li>
@@ -132,19 +132,19 @@
               <ul aria-labelledby="menu-views">
                 <li>
                   <a href="../?due=cycle"
-                    ><span data-ui="icon" data-icon="clock" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="clock" aria-hidden="true"></span
                     ><span data-part="label">Due in this cycle</span></a
                   >
                 </li>
                 <li>
                   <a href="../?label=bug"
-                    ><span data-ui="icon" data-icon="circle-alert" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="circle-alert" aria-hidden="true"></span
                     ><span data-part="label">Bugs</span></a
                   >
                 </li>
                 <li>
                   <a href="../?person=nobody"
-                    ><span data-ui="icon" data-icon="users" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="users" aria-hidden="true"></span
                     ><span data-part="label">Without a person</span></a
                   >
                 </li>
@@ -152,18 +152,18 @@
             </div>
           </div>
           <div data-part="footer">
-            <div data-ui="dropdown" id="account">
+            <div data-fui="dropdown" id="account">
               <button
                 popovertarget="account-menu"
                 type="button"
-                data-ui="button"
+                data-fui="button"
                 data-variant="ghost"
               >
-                <span data-ui="profile"
+                <span data-fui="profile"
                   ><span data-part="avatar" aria-hidden="true"
-                    ><span data-ui="avatar">IV</span></span
+                    ><span data-fui="avatar">IV</span></span
                   ><span data-part="identity"><strong>Inês Vidal</strong></span></span
-                ><span data-ui="icon" data-icon="chevrons-up-down" aria-hidden="true"></span>
+                ><span data-fui="icon" data-icon="chevrons-up-down" aria-hidden="true"></span>
               </button>
               <div
                 id="account-menu"
@@ -180,36 +180,36 @@
                     aria-checked="false"
                     data-theme-value="light"
                   >
-                    <span data-ui="icon" data-icon="sun" aria-hidden="true"></span> Light</button
+                    <span data-fui="icon" data-icon="sun" aria-hidden="true"></span> Light</button
                   ><button
                     type="button"
                     role="menuitemradio"
                     aria-checked="true"
                     data-theme-value="dark"
                   >
-                    <span data-ui="icon" data-icon="moon" aria-hidden="true"></span> Dark</button
+                    <span data-fui="icon" data-icon="moon" aria-hidden="true"></span> Dark</button
                   ><button
                     type="button"
                     role="menuitemradio"
                     aria-checked="false"
                     data-theme-value="system"
                   >
-                    <span data-ui="icon" data-icon="settings" aria-hidden="true"></span> Same as
+                    <span data-fui="icon" data-icon="settings" aria-hidden="true"></span> Same as
                     this device
                   </button>
                 </div>
                 <div role="separator"></div>
                 <button type="button" role="menuitem" data-show-keys>
-                  <span data-ui="icon" data-icon="command" aria-hidden="true"></span> Keyboard
+                  <span data-fui="icon" data-icon="command" aria-hidden="true"></span> Keyboard
                   <kbd data-part="shortcut">?</kbd>
                 </button>
                 <button type="button" role="menuitem" data-reset>
-                  <span data-ui="icon" data-icon="rotate-ccw" aria-hidden="true"></span> Start over
+                  <span data-fui="icon" data-icon="rotate-ccw" aria-hidden="true"></span> Start over
                   with the first tasks
                 </button>
                 <div role="separator"></div>
                 <a href="../../../../#/overview" role="menuitem"
-                  ><span data-ui="icon" data-icon="layers" aria-hidden="true"></span> An example
+                  ><span data-fui="icon" data-icon="layers" aria-hidden="true"></span> An example
                   made with Forma UI</a
                 >
               </div>
@@ -224,7 +224,7 @@
               type="button"
               class="unfold"
               data-sidebar-toggle
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               aria-label="Show the sidebar"
@@ -232,10 +232,10 @@
               aria-controls="shell-menu"
               aria-expanded="true"
             >
-              <span data-ui="icon" data-icon="panel-left" aria-hidden="true"></span
-              ><span data-ui="icon" data-icon="menu" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="panel-left" aria-hidden="true"></span
+              ><span data-fui="icon" data-icon="menu" aria-hidden="true"></span>
             </button>
-            <nav data-ui="breadcrumbs" aria-label="Where you are">
+            <nav data-fui="breadcrumbs" aria-label="Where you are">
               <ol>
                 <li><a href="../">Work</a></li>
                 <li hidden><span aria-current="page" id="number"></span></li>
@@ -243,52 +243,52 @@
             </nav>
             <div class="do">
               <a
-                data-ui="button"
+                data-fui="button"
                 data-variant="ghost"
                 data-size="sm"
                 data-icon-only
                 data-step="-1"
                 aria-label="Task before"
                 aria-keyshortcuts="K"
-                ><span data-ui="icon" data-icon="chevron-up" aria-hidden="true"></span
+                ><span data-fui="icon" data-icon="chevron-up" aria-hidden="true"></span
               ></a>
               <a
-                data-ui="button"
+                data-fui="button"
                 data-variant="ghost"
                 data-size="sm"
                 data-icon-only
                 data-step="1"
                 aria-label="Next task"
                 aria-keyshortcuts="J"
-                ><span data-ui="icon" data-icon="chevron-down" aria-hidden="true"></span
+                ><span data-fui="icon" data-icon="chevron-down" aria-hidden="true"></span
               ></a>
               <button
                 type="button"
-                data-ui="button"
+                data-fui="button"
                 data-variant="ghost"
                 data-size="sm"
                 data-icon-only
                 data-copy
                 aria-label="Copy the link"
               >
-                <span data-ui="icon" data-icon="link" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="link" aria-hidden="true"></span>
               </button>
               <button
                 type="button"
-                data-ui="button"
+                data-fui="button"
                 data-variant="ghost"
                 data-size="sm"
                 data-icon-only
                 data-delete
                 aria-label="Delete"
               >
-                <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
               </button>
             </div>
           </header>
           <div class="view alone"></div>
           <noscript
-            ><p data-ui="banner" data-tone="warning">
+            ><p data-fui="banner" data-tone="warning">
               A task is drawn by a script, and this browser has scripts turned off.
             </p></noscript
           >
@@ -298,7 +298,7 @@
 
     <div
       id="messages"
-      data-ui="toast-region"
+      data-fui="toast-region"
       data-position="bottom"
       role="status"
       aria-atomic="true"

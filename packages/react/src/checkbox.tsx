@@ -44,7 +44,7 @@ export function Checkbox({ indeterminate, onChange, ref, ...props }: CheckboxPro
       onChange={onChange || indeterminate ? change : undefined}
       ref={attach}
       type="checkbox"
-      data-ui="checkbox"
+      data-fui="checkbox"
     />
   );
 }

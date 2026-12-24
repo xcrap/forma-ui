@@ -55,12 +55,12 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
   }
 </style>
 
-<button type="button" data-ui="button" data-dialog-open="review">Review article</button>
+<button type="button" data-fui="button" data-dialog-open="review">Review article</button>
 
-<dialog id="review" data-ui="dialog" aria-labelledby="review-title">
+<dialog id="review" data-fui="dialog" aria-labelledby="review-title">
   <h2 id="review-title">Review article</h2>
   <p>Your draft is ready for review.</p>
-  <button type="button" data-ui="button" data-dialog-close>Done</button>
+  <button type="button" data-fui="button" data-dialog-close>Done</button>
 </dialog>
 
 <script type="module">
@@ -69,7 +69,7 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
 </script>
 ```
 
-Forma styles only what has a `data-ui` attribute. Add `data-ui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
+Forma styles only what has a `data-fui` attribute. Add `data-fui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
 
 If the files are on another host than the page, such as a CDN, that host has to send `Access-Control-Allow-Origin` with them. Without it the script does not start, and ticks, arrows and icons are missing. A page opened from `file://` has the same problem.
 
@@ -106,18 +106,18 @@ enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
 
 Without a bundler, `forma/src` has the file of each component as well, such as `dialog.js`. Use them in place of `index.js`, not together with it.
 
-Dialogs, dropdowns, popovers, context menus and command palettes dispatch `ui:open-change` when they open or close, and `ui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `ui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
+Dialogs, dropdowns, popovers, context menus and command palettes dispatch `fui:open-change` when they open or close, and `fui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `fui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
 
-Put a control inside `data-ui="field"` and its problems show under it, in place of the browser's bubble. The rules stay the native ones, such as `required`, `type`, `pattern` and `setCustomValidity()`. Write your own words next to them:
+Put a control inside `data-fui="field"` and its problems show under it, in place of the browser's bubble. The rules stay the native ones, such as `required`, `type`, `pattern` and `setCustomValidity()`. Write your own words next to them:
 
 ```html
-<div data-ui="field">
+<div data-fui="field">
   <label for="email">Email</label>
   <input
     id="email"
     type="email"
     required
-    data-ui="input"
+    data-fui="input"
     data-error-required="Enter an email address."
     data-error-type="Enter the full address, like ana@example.com."
   />
@@ -289,11 +289,11 @@ The shared stylesheet loads self-hosted Latin and Latin Extended files of the va
 
 Right-to-left layouts follow the `dir` attribute through `:dir(rtl)`. Build tools that target older browsers can rewrite that selector as a list of languages, and `dir="rtl"` alone then has no effect. In Vite, set `build.cssTarget` to browsers that support it, as [this workspace does](vite.config.js).
 
-For component-specific changes, target public markup such as `[data-ui='button'][data-variant='secondary']`. Sizes use `data-size`. Interactive state uses native and ARIA attributes such as `disabled`, `checked`, `open`, `aria-pressed` and `aria-selected`.
+For component-specific changes, target public markup such as `[data-fui='button'][data-variant='secondary']`. Sizes use `data-size`. Interactive state uses native and ARIA attributes such as `disabled`, `checked`, `open`, `aria-pressed` and `aria-selected`.
 
 ## Author a component or example
 
-1. Pick semantic elements and a `data-ui` name. Put reusable styles under [core styles](packages/core/styles) in `@layer fui.components`. For an interactive component, export a list with its selector and setup function, as [these behaviors](packages/core/src/workspace/index.js) do, and return a disposer from the setup function.
+1. Pick semantic elements and a `data-fui` name. Put reusable styles under [core styles](packages/core/styles) in `@layer fui.components`. For an interactive component, export a list with its selector and setup function, as [these behaviors](packages/core/src/workspace/index.js) do, and return a disposer from the setup function.
 2. Add a typed wrapper to the matching [React family](packages/react/src). Use the shared styles and behaviors, then export it from the family entry point.
 3. Register the family and its public API. New families use a [ComponentDoc](catalog/families/types.ts) in [the family definitions](catalog/families), which the [catalog registry](catalog/registry.ts) combines. Original entries keep their API rows in [reference.ts](catalog/reference.ts).
 4. Add the default pair as `catalog/snippets/<id>.html` and `catalog/snippets/<id>.tsx`. Each TSX example exports a default component and imports the public package.

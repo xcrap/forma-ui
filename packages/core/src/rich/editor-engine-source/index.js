@@ -423,7 +423,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
     }
     if (changed)
       root.dispatchEvent(
-        new CustomEvent('ui:editor-change', { bubbles: true, detail: { html: value } }),
+        new CustomEvent('fui:editor-change', { bubbles: true, detail: { html: value } }),
       );
   }
   function updateToolbar() {
@@ -484,7 +484,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
   );
   // Text or markup from the page, for a button of its own.
   root.addEventListener(
-    'ui:editor-insert',
+    'fui:editor-insert',
     ({ target, detail }) => {
       if (target !== root || !editor.editable) return;
       const holder = doc.createElement('template');

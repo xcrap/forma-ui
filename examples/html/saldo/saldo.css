@@ -224,7 +224,7 @@ h1:focus {
     font-size: var(--fui-type-sm);
   }
 }
-.sheet [data-ui='avatar'] {
+.sheet [data-fui='avatar'] {
   --fui-avatar-size: 2.25rem;
   --fui-avatar-bg: var(--fui-subtle);
   --fui-avatar-text: var(--fui-muted);
@@ -262,7 +262,7 @@ h1:focus {
   margin-block-start: 1.75rem;
 }
 /* The whole row is the link, and rows touch. */
-.bars > [data-ui='meter'] {
+.bars > [data-fui='meter'] {
   position: relative;
   a::after {
     content: '';
@@ -453,7 +453,7 @@ h1:focus {
       white-space: nowrap;
     }
   }
-  [data-ui='avatar'] {
+  [data-fui='avatar'] {
     --fui-avatar-size: 4rem;
     --fui-avatar-bg: var(--fui-surface);
     --fui-avatar-text: var(--fui-text);
@@ -461,7 +461,7 @@ h1:focus {
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
-    a:hover [data-ui='avatar'] {
+    a:hover [data-fui='avatar'] {
       --fui-avatar-bg: var(--fui-accent);
       --fui-avatar-text: var(--fui-on-accent);
     }
@@ -472,7 +472,7 @@ h1:focus {
   --fui-weight-regular: var(--fui-weight-medium);
   --fui-field-font-size: clamp(3.5rem, 2.6rem + 4.2vw, 5rem);
   --fui-field-height: 1.4em;
-  [data-ui='input-group'] {
+  [data-fui='input-group'] {
     display: inline-flex;
     column-gap: var(--fui-space-2);
     inline-size: fit-content;
@@ -703,7 +703,7 @@ h1:focus {
       font-size: var(--fui-type-sm);
     }
   }
-  [data-ui='meter'] {
+  [data-fui='meter'] {
     --fui-meter-height: 0.1875rem;
     --fui-meter-bg: color-mix(in srgb, var(--fui-text) 32%, transparent);
   }
@@ -712,7 +712,7 @@ h1:focus {
       color: var(--fui-text);
       font-weight: var(--fui-weight-medium);
     }
-    [data-ui='meter'] {
+    [data-fui='meter'] {
       --fui-meter-bg: var(--fui-chart-series-1);
     }
   }
@@ -752,7 +752,7 @@ h1:focus {
   justify-content: space-between;
   gap: var(--fui-space-3);
   /* The three dots end where the lines below them do. */
-  [data-ui='dropdown'] {
+  [data-fui='dropdown'] {
     margin-inline-end: -0.625rem;
   }
   h2:focus {
@@ -873,7 +873,7 @@ h1:focus {
       margin-inline-end: -0.65rem;
     }
   }
-  .top [data-ui='brand'] {
+  .top [data-fui='brand'] {
     padding-block: 0.75rem;
   }
   .balance {

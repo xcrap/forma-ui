@@ -1,5 +1,5 @@
-<div data-ui="alert-dialog">
-  <button data-dialog-open="delete-edition" type="button" data-ui="button" data-variant="danger">
+<div data-fui="alert-dialog">
+  <button data-dialog-open="delete-edition" type="button" data-fui="button" data-variant="danger">
     Delete edition
   </button>
   <dialog
@@ -7,18 +7,18 @@
     closedby="closerequest"
     id="delete-edition"
     role="alertdialog"
-    data-ui="dialog"
+    data-fui="dialog"
     data-tone="danger"
     aria-labelledby="delete-edition-title"
   >
     <span data-part="icon" aria-hidden="true">
-      <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+      <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
     </span>
     <h1 id="delete-edition-title">Delete the Pico edition?</h1>
     <p id="delete-edition-description" data-part="description">
       All 14 stories come off the site today, and links from other sites stop working.
     </p>
-    <div data-ui="field">
+    <div data-fui="field">
       <label for="delete-edition-phrase">
         Type
         <strong>Pico edition</strong>
@@ -30,7 +30,7 @@
         autocomplete="off"
         autocapitalize="off"
         spellcheck="false"
-        data-ui="input"
+        data-fui="input"
       />
     </div>
     <div data-part="footer">
@@ -39,12 +39,12 @@
         data-dialog-close=""
         value="cancel"
         type="button"
-        data-ui="button"
+        data-fui="button"
         data-variant="secondary"
       >
         Keep edition
       </button>
-      <button data-part="confirm" disabled="" type="button" data-ui="button" data-variant="danger">
+      <button data-part="confirm" disabled="" type="button" data-fui="button" data-variant="danger">
         Delete edition
       </button>
     </div>

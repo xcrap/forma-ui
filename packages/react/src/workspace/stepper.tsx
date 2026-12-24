@@ -73,7 +73,7 @@ export function Stepper({
       role="list"
       {...props}
       {...styleOptions({ orientation, size, tone })}
-      data-ui="stepper"
+      data-fui="stepper"
       aria-label={label}
     >
       {steps.map((step, index) => {

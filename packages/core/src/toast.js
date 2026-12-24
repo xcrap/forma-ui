@@ -51,7 +51,7 @@ function createStack(region) {
     const modals = [...known].filter((dialog) => {
       try {
         // Another component's shadow root does not have the styles of a message.
-        const styled = dialog?.getRootNode() === doc || dialog?.dataset.ui === 'dialog';
+        const styled = dialog?.getRootNode() === doc || dialog?.dataset.fui === 'dialog';
         return styled && dialog.matches(':modal') && !around(region).includes(dialog);
       } catch {
         return false;
@@ -151,7 +151,9 @@ function createStack(region) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const held = focusedIn(host);
     const inside = host.contains(held);
-    const buttons = Array.from(host.querySelectorAll('[data-ui="toast"]:not([data-state]) button'));
+    const buttons = Array.from(
+      host.querySelectorAll('[data-fui="toast"]:not([data-state]) button'),
+    );
     // The last thing that can be undone comes before a message that only says something.
     if (atTop(region)) buttons.reverse();
     const target = buttons.findLast((button) => button.dataset.part === 'action') ?? buttons.at(-1);
@@ -258,7 +260,7 @@ function createStack(region) {
 
   function icon(name) {
     const glyph = doc.createElement('span');
-    glyph.dataset.ui = 'icon';
+    glyph.dataset.fui = 'icon';
     glyph.dataset.icon = name;
     glyph.setAttribute('aria-hidden', 'true');
     return glyph;
@@ -292,7 +294,7 @@ function createStack(region) {
     entry.meter = undefined;
     if (progress != null) {
       const meter = doc.createElement('progress');
-      meter.dataset.ui = 'progress';
+      meter.dataset.fui = 'progress';
       meter.setAttribute('aria-label', message);
       meter.value = progress;
       content.append(meter);
@@ -373,7 +375,7 @@ function createStack(region) {
 
   function add(message, options) {
     const element = made(doc.createElement('div'));
-    element.dataset.ui = 'toast';
+    element.dataset.fui = 'toast';
     element.setAttribute('aria-atomic', 'true');
     const entry = { element };
     entry.id = options.id;
@@ -442,10 +444,10 @@ function createStack(region) {
 
 /** The region of the page, for a message that does not say where it goes. */
 function regionOf(doc) {
-  const known = doc.querySelector('[data-ui="toast-region"]:not(dialog *)');
+  const known = doc.querySelector('[data-fui="toast-region"]:not(dialog *)');
   if (known) return known;
   const region = made(doc.createElement('div'));
-  region.dataset.ui = 'toast-region';
+  region.dataset.fui = 'toast-region';
   region.setAttribute('role', 'status');
   doc.body.append(region);
   return region;
@@ -498,7 +500,7 @@ export function enhanceToastTrigger(button) {
   function show() {
     const { toastTarget, message = '', tone, description, duration, action } = button.dataset;
     const region = button.getRootNode().getElementById?.(toastTarget);
-    if (!region?.matches('[data-ui="toast-region"]')) return;
+    if (!region?.matches('[data-fui="toast-region"]')) return;
     notify(region, message, {
       tone,
       description,
@@ -509,7 +511,7 @@ export function enhanceToastTrigger(button) {
         onClick(event) {
           const ask = (from) =>
             from.dispatchEvent(
-              new CustomEvent('ui:toast-action', {
+              new CustomEvent('fui:toast-action', {
                 bubbles: true,
                 cancelable: true,
                 detail: { trigger: button },

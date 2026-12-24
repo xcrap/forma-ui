@@ -38,9 +38,9 @@ async function checkInstallation(page, origin) {
     route.fulfill({
       contentType: 'text/html',
       body:
-        `<!doctype html><html lang="pt" data-ui="page" data-theme="dark"><head>${head}</head>` +
+        `<!doctype html><html lang="pt" data-fui="page" data-theme="dark"><head>${head}</head>` +
         `<body>${body}${script}<script type="module">${words}</script>` +
-        `<div data-ui="select-menu"><label for="a">A</label><select id="a" data-ui="select">` +
+        `<div data-fui="select-menu"><label for="a">A</label><select id="a" data-fui="select">` +
         `<option value="">–</option><option>B</option></select></div></body></html>`,
     }),
   );
@@ -68,7 +68,7 @@ async function checkInstallation(page, origin) {
       button { background-color: transparent; border-radius: 0; font: inherit } }
     @layer utilities { .px-8 { padding-inline: 32px } }</style>`;
   const looks = async (sheets) => {
-    await page.setContent(sheets + '<button data-ui="button">A</button>'.repeat(2));
+    await page.setContent(sheets + '<button data-fui="button">A</button>'.repeat(2));
     await page.waitForLoadState('networkidle');
     const [plain, changed] = await page.locator('button').evaluateAll((buttons) => {
       buttons[1].className = 'px-8';
@@ -92,7 +92,7 @@ async function checkCopiedStyles(page, origin) {
   const copied = await page.evaluate(() => window.copied);
   assert.match(copied, /^<style>\n[^]*<\/style>\n\n</);
   await page.setContent(`<link rel="stylesheet" href="${origin}/forma/styles/index.css">${copied}`);
-  const picture = page.locator('[data-ui="carousel"] figure').first();
+  const picture = page.locator('[data-fui="carousel"] figure').first();
   await expect(picture).toBeVisible();
   const [figure, slide] = await picture.evaluate((node) =>
     [node, node.parentElement].map((part) => Math.round(part.getBoundingClientRect().width)),
@@ -279,11 +279,11 @@ const rows = entries.flatMap((entry) => entry.api ?? reference[entry.id]);
 const told = rows.flatMap(({ html, react, detail }) => [html, react, detail]).join('\n');
 const sources = files('packages/core/src/**/*.js').filter((file) => !/editor-engine/.test(file));
 const events = new Set(
-  (await Promise.all(sources.map(read))).join('\n').match(/(?<=')ui:[\w-]+(?=')/g),
+  (await Promise.all(sources.map(read))).join('\n').match(/(?<=')fui:[\w-]+(?=')/g),
 );
 assert.ok(events.size > 40, 'the events were found');
 for (const name of events)
-  if (!['ui:refresh', 'ui:set-open'].includes(name))
+  if (!['fui:refresh', 'fui:set-open'].includes(name))
     assert.match(told, new RegExp(name + '(?![\\w-])'), name + ' is not in the reference');
 
 // The line to copy on the page of a component is in its first example.
@@ -315,7 +315,7 @@ for (const [query, id] of Object.entries({
   title: 'heading',
   linen: 'themes',
   'data-density': 'theming?section=density',
-  'data-ui="badge"': 'badge',
+  'data-fui="badge"': 'badge',
   '--fui-radius': 'tokens',
   '--fui-button-radius': 'button',
 }))

@@ -18,7 +18,7 @@ const words = {
   choice: {
     label: 'Kind of the choice',
     on: '#front-window',
-    name: 'data-ui',
+    name: 'data-fui',
     options: ['switch', 'checkbox'],
   },
   button: {
@@ -32,15 +32,15 @@ type Word = keyof typeof words;
 
 /** The source on the left is also what is drawn on the right. A name in braces is a word above. */
 const start = { density: 'default', field: 'outline', choice: 'switch', button: 'solid' };
-const source = `<form data-ui="card" data-density="{density}">
+const source = `<form data-fui="card" data-density="{density}">
   <h3>Table for two</h3>
-  <label data-ui="field">Name
-    <input data-ui="input" data-appearance="{field}">
+  <label data-fui="field">Name
+    <input data-fui="input" data-appearance="{field}">
   </label>
   <label>By the window
-    <input type="checkbox" data-ui="{choice}">
+    <input type="checkbox" data-fui="{choice}">
   </label>
-  <button data-ui="button" data-appearance="{button}">Book</button>
+  <button data-fui="button" data-appearance="{button}">Book</button>
 </form>`;
 const markup = source
   .replace(/\{(\w+)\}/g, (_, word: Word) => start[word])
@@ -48,8 +48,8 @@ const markup = source
   .replace('<h3>', '<h3 id="front-table">')
   .replace('<form', '<form aria-labelledby="front-table"')
   .replace(
-    '<input data-ui="input"',
-    '<input id="front-guest" value="Leonor Melo" autocomplete="off" data-ui="input"',
+    '<input data-fui="input"',
+    '<input id="front-guest" value="Leonor Melo" autocomplete="off" data-fui="input"',
   )
   .replace('type="checkbox"', 'id="front-window" type="checkbox" checked')
   .replace('<button', '<button type="button"');

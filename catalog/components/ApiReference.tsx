@@ -117,7 +117,7 @@ export function Keyboard({ entry }: { entry: Entry }) {
                   {combination.split(/(?<=.)\+/).map((key) => {
                     const [onMac, other, spoken] = keyNames[key] ?? [key, key, ''];
                     return (
-                      <kbd data-ui="kbd" key={key}>
+                      <kbd data-fui="kbd" key={key}>
                         <span aria-hidden={spoken ? true : undefined}>{mac ? onMac : other}</span>
                         {spoken && <span className="visually-hidden">{spoken}</span>}
                       </kbd>

@@ -108,16 +108,16 @@ function draw() {
         ${
           days.length > shown &&
           html`<p class="earlier">
-            <button type="button" data-ui="button" data-variant="secondary" data-earlier>
+            <button type="button" data-fui="button" data-variant="secondary" data-earlier>
               Earlier payments
             </button>
           </p>`
         }`
-      : html`<div data-ui="empty-state">
+      : html`<div data-fui="empty-state">
           <h2 data-part="title">No payment is like that</h2>
           <p data-part="description">Try another word, or a longer period.</p>
           <div data-part="actions">
-            <button type="button" data-ui="button" data-variant="secondary" data-clear>
+            <button type="button" data-fui="button" data-variant="secondary" data-clear>
               Show all payments
             </button>
           </div>
@@ -126,7 +126,7 @@ function draw() {
 }
 const drawMonth = (name, days) =>
   html`<section class="month">
-    <h2 data-ui="heading" data-size="sm">${name}</h2>
+    <h2 data-fui="heading" data-size="sm">${name}</h2>
     ${days.map(([start, list]) => {
       const { out, into } = sums(list);
       return html`<section class="ledger-day">
@@ -147,7 +147,7 @@ function address(id) {
   if (id) params.set('id', id);
   history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
 }
-form.addEventListener('ui:filter-change', (event) => {
+form.addEventListener('fui:filter-change', (event) => {
   event.preventDefault();
   filters = Object.fromEntries(kept.map((name) => [name, event.detail.params.get(name) ?? '']));
   shown = first;
@@ -233,19 +233,19 @@ function drawPayment() {
     <p>${note}</p>
     <form novalidate>
       <div data-part="body">
-        <p class="figure" data-ui="heading">${figure(cents)}</p>
+        <p class="figure" data-fui="heading">${figure(cents)}</p>
         ${
           waiting.length > 0 &&
-          html`<p data-ui="text" data-size="sm" data-tone="muted">
+          html`<p data-fui="text" data-size="sm" data-tone="muted">
             ${waiting.map(({ name }) => name.split(' ')[0]).join(' and ')}
             ${waiting.length === 1 ? 'was' : 'were'} asked for
             ${money(waiting[0].amount)}${waiting.length > 1 ? ' each' : ''}.
-            <button type="button" data-ui="button" data-appearance="frameless" data-take-back>
+            <button type="button" data-fui="button" data-appearance="frameless" data-take-back>
               Take it back
             </button>
           </p>`
         }
-        <dl data-ui="description-list" data-align="end">
+        <dl data-fui="description-list" data-align="end">
           ${facts(opened).map(
             ([term, value]) =>
               html`<div>
@@ -254,13 +254,13 @@ function drawPayment() {
               </div>`,
           )}
         </dl>
-        <div data-ui="stack">
+        <div data-fui="stack">
           ${
             category &&
-            html`<div data-ui="field">
-              <div data-ui="select-menu" data-search="never">
+            html`<div data-fui="field">
+              <div data-fui="select-menu" data-search="never">
                 <label for="payment-category">Category</label>
-                <select data-ui="select" id="payment-category" name="category">
+                <select data-fui="select" id="payment-category" name="category">
                   ${Object.entries(categories).map(
                     ([value, name]) =>
                       html`<option value="${value}" ${value === category && html`selected`}>
@@ -271,10 +271,10 @@ function drawPayment() {
               </div>
             </div>`
           }
-          <div data-ui="field">
+          <div data-fui="field">
             <label for="payment-memo">Note</label>
             <textarea
-              data-ui="textarea"
+              data-fui="textarea"
               data-resize="auto"
               id="payment-memo"
               name="memo"
@@ -286,9 +286,9 @@ ${memo}</textarea>
           </div>
           ${
             receipt
-              ? html`<div data-ui="item">
+              ? html`<div data-fui="item">
                   <span data-part="leading"
-                    ><span data-ui="icon" data-icon="file-text" aria-hidden="true"></span
+                    ><span data-fui="icon" data-icon="file-text" aria-hidden="true"></span
                   ></span>
                   <span data-part="content"
                     ><strong>${receipt.name}</strong><small>${size(receipt.size)}</small></span
@@ -296,7 +296,7 @@ ${memo}</textarea>
                   <span data-part="trailing"
                     ><button
                       type="button"
-                      data-ui="button"
+                      data-fui="button"
                       data-size="sm"
                       data-variant="ghost"
                       data-remove-receipt
@@ -305,11 +305,11 @@ ${memo}</textarea>
                     </button></span
                   >
                 </div>`
-              : html`<div data-ui="file-upload" data-layout="inline">
+              : html`<div data-fui="file-upload" data-layout="inline">
                   <label for="payment-receipt">Receipt</label>
                   <div data-part="dropzone">
                     <span data-part="upload-icon" aria-hidden="true"
-                      ><span data-ui="icon" data-icon="receipt"></span
+                      ><span data-fui="icon" data-icon="receipt"></span
                     ></span>
                     <strong>Add a receipt</strong>
                     <small id="payment-receipt-hint">A photograph or a PDF</small>
@@ -330,14 +330,14 @@ ${memo}</textarea>
       <div data-part="footer">
         ${
           person &&
-          html`<a data-ui="button" data-variant="secondary" href="${home}send/?to=${person}"
+          html`<a data-fui="button" data-variant="secondary" href="${home}send/?to=${person}"
             >Send to ${name.split(' ')[0]}</a
           >`
         }
         ${
           cents < 0 &&
           !own &&
-          html`<button type="button" data-ui="button" data-variant="secondary" data-split>
+          html`<button type="button" data-fui="button" data-variant="secondary" data-split>
             Split
           </button>`
         }
@@ -347,7 +347,7 @@ ${memo}</textarea>
       type="button"
       data-part="dismiss"
       data-dialog-close
-      data-ui="button"
+      data-fui="button"
       data-variant="ghost"
       aria-label="Close"
     >
@@ -390,7 +390,7 @@ function showUndone({ target }, id, control) {
     find('[data-part="body"]', sheet).scrollTop = scrollTop;
     return to(find(control, sheet) ?? close());
   }
-  const message = target.closest('[data-ui="toast"]');
+  const message = target.closest('[data-fui="toast"]');
   new MutationObserver((_, observer) => {
     if (message.isConnected) return;
     observer.disconnect();
@@ -450,29 +450,29 @@ function drawSplit() {
     <p>Everybody pays the same.</p>
     <form novalidate id="split">
       <div data-part="body">
-        <p class="figure" data-ui="heading" id="share"></p>
-        <p data-ui="text" data-size="sm" data-tone="muted" role="status" id="share-words"></p>
-        <fieldset data-ui="checkbox-group" data-layout="pills" class="with">
+        <p class="figure" data-fui="heading" id="share"></p>
+        <p data-fui="text" data-size="sm" data-tone="muted" role="status" id="share-words"></p>
+        <fieldset data-fui="checkbox-group" data-layout="pills" class="with">
           <legend>With</legend>
           ${people.map(
             (person) =>
               html`<label data-part="option">
-                <input type="checkbox" data-ui="checkbox" name="with" value="${person.id}" />
+                <input type="checkbox" data-fui="checkbox" name="with" value="${person.id}" />
                 <span data-part="label">${person.name}</span>
               </label>`,
           )}
         </fieldset>
       </div>
       <div data-part="footer">
-        <button type="button" data-ui="button" data-variant="ghost" data-back>Back</button>
-        <button type="submit" data-ui="button">Ask</button>
+        <button type="button" data-fui="button" data-variant="ghost" data-back>Back</button>
+        <button type="submit" data-fui="button">Ask</button>
       </div>
     </form>
     <button
       type="button"
       data-part="dismiss"
       data-dialog-close
-      data-ui="button"
+      data-fui="button"
       data-variant="ghost"
       aria-label="Close"
     >

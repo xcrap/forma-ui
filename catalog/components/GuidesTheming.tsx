@@ -23,7 +23,7 @@ const values = `:root {
   --fui-font: 'Your Sans', system-ui, sans-serif;
   --fui-motion-duration: 120ms;
 }`;
-const follows = `[data-ui] {
+const follows = `[data-fui] {
   --fui-hover: rgb(0 80 200 / 8%);
 }`;
 const own = `.byline {
@@ -113,7 +113,7 @@ export function Theming() {
                   'index.html',
                   `<html lang="en" data-theme="system">
   …
-  <section data-ui="theme" data-theme="dark">…</section>
+  <section data-fui="theme" data-theme="dark">…</section>
 </html>`,
                 ]}
                 react={[

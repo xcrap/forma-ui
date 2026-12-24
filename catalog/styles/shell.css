@@ -52,11 +52,11 @@
   button:where(:not([data-preview-content] *, .copy-slot *)) {
     cursor: pointer;
   }
-  a:where(:not([data-ui], [data-preview-content] *, .copy *)) {
+  a:where(:not([data-fui], [data-preview-content] *, .copy *)) {
     color: inherit;
     text-decoration: none;
   }
-  :where(:not([data-ui], .copy-slot *)):focus-visible {
+  :where(:not([data-fui], .copy-slot *)):focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
@@ -243,7 +243,7 @@ svg.lucide {
   gap: 0.5rem;
   margin-inline-start: auto;
 }
-.header-actions > [data-ui='button'] {
+.header-actions > [data-fui='button'] {
   --fui-button-height: var(--tool);
 }
 .header-actions > [data-icon-only] {
@@ -257,7 +257,7 @@ svg.lucide {
   color: var(--fui-muted);
 }
 /* Its copy in index.html waits for the script, and looks as it will when that has come. */
-.still-head [data-ui='button']:disabled {
+.still-head [data-fui='button']:disabled {
   opacity: 1;
   cursor: default;
 }
@@ -272,7 +272,7 @@ svg.lucide {
   inline-size: 13.75rem;
   white-space: nowrap;
 }
-.search-trigger > [data-ui='kbd'] {
+.search-trigger > [data-fui='kbd'] {
   margin-inline-start: auto;
 }
 .top-links a,
@@ -591,7 +591,7 @@ main#main-content:focus {
   .search-stage .specimen-stage {
     padding: 0;
   }
-  .search-stage [data-ui='chart'] {
+  .search-stage [data-fui='chart'] {
     --fui-chart-height: 10rem;
   }
   .search-example {
@@ -678,7 +678,7 @@ main#main-content:focus {
       align-items: center;
       gap: 0.25rem;
     }
-    [data-ui='kbd']:last-of-type {
+    [data-fui='kbd']:last-of-type {
       margin-inline-end: 0.125rem;
     }
   }
@@ -826,7 +826,7 @@ main[data-waiting] .page-width {
   .search-trigger {
     inline-size: 10rem;
   }
-  .search-trigger > [data-ui='kbd'] {
+  .search-trigger > [data-fui='kbd'] {
     display: none;
   }
 }

@@ -243,42 +243,42 @@
 }
 
 /* A title inside a specimen weighs what a title of the library weighs. */
-.specimen-stage strong:not([data-ui='editor'] *) {
+.specimen-stage strong:not([data-fui='editor'] *) {
   font-weight: var(--fui-weight-medium);
 }
 /* Whatever takes the width it is given gets all of it. */
 .specimen-stage
   > :is(
-    [data-ui='accordion'],
-    [data-ui='alert-dialog'],
-    [data-ui='autocomplete'],
-    [data-ui='banner'],
-    [data-ui='callout'],
-    [data-ui='card'],
-    [data-ui='carousel'],
-    [data-ui='chart'],
-    [data-ui='command'],
-    [data-ui='compare'],
-    [data-ui='composer'],
-    [data-ui='description-list'],
-    [data-ui='editor'],
-    [data-ui='field'],
-    [data-ui='file-upload'],
-    [data-ui='item'],
-    [data-ui='kanban'],
-    [data-ui='navbar'],
-    [data-ui='phone-input'],
-    [data-ui='pillbox'],
-    [data-ui='resizable'],
-    [data-ui='sidebar'],
-    [data-ui='slider'],
-    [data-ui='stack'],
-    [data-ui='stat'],
-    [data-ui='stepper'],
-    [data-ui='table'],
-    [data-ui='tabs'],
-    [data-ui='timeline'],
-    [data-ui='tree'],
+    [data-fui='accordion'],
+    [data-fui='alert-dialog'],
+    [data-fui='autocomplete'],
+    [data-fui='banner'],
+    [data-fui='callout'],
+    [data-fui='card'],
+    [data-fui='carousel'],
+    [data-fui='chart'],
+    [data-fui='command'],
+    [data-fui='compare'],
+    [data-fui='composer'],
+    [data-fui='description-list'],
+    [data-fui='editor'],
+    [data-fui='field'],
+    [data-fui='file-upload'],
+    [data-fui='item'],
+    [data-fui='kanban'],
+    [data-fui='navbar'],
+    [data-fui='phone-input'],
+    [data-fui='pillbox'],
+    [data-fui='resizable'],
+    [data-fui='sidebar'],
+    [data-fui='slider'],
+    [data-fui='stack'],
+    [data-fui='stat'],
+    [data-fui='stepper'],
+    [data-fui='table'],
+    [data-fui='tabs'],
+    [data-fui='timeline'],
+    [data-fui='tree'],
     .specimen-loading,
     .specimen-progress
   ) {
@@ -286,7 +286,7 @@
   max-inline-size: none;
   min-inline-size: 0;
 }
-[data-thumb='number-input'] > [data-ui='field'] {
+[data-thumb='number-input'] > [data-fui='field'] {
   inline-size: auto;
 }
 /* An open surface stands in the flow here, under the trigger that opened it. */
@@ -296,8 +296,8 @@
     [data-part='surface'],
     [data-part='suggestions'],
     [role='tooltip'],
-    [data-ui='toast'],
-    dialog[data-ui='dialog']
+    [data-fui='toast'],
+    dialog[data-fui='dialog']
   ):not([popover]) {
   position: static;
   max-inline-size: 100%;
@@ -306,25 +306,25 @@
   animation: none;
 }
 .specimen-stage
-  :is([data-ui='dropdown'], [data-ui='context'])
+  :is([data-fui='dropdown'], [data-fui='context'])
   > :is([data-part='panel'], [data-part='surface']) {
   min-inline-size: 12rem;
 }
-.specimen-stage dialog[data-ui='dialog'] {
+.specimen-stage dialog[data-fui='dialog'] {
   inline-size: 100%;
   box-shadow: var(--fui-shadow);
 }
-.specimen-stage [data-ui='chart'] {
+.specimen-stage [data-fui='chart'] {
   --fui-chart-height: 9rem;
 }
-.specimen-stage [data-ui='calendar'] > [data-part='fields'],
-.specimen-stage [data-ui='color-picker'] > details,
-.specimen-stage [data-ui='chart'] > details,
-.specimen-stage [data-ui='kanban'] [data-part='moves'] {
+.specimen-stage [data-fui='calendar'] > [data-part='fields'],
+.specimen-stage [data-fui='color-picker'] > details,
+.specimen-stage [data-fui='chart'] > details,
+.specimen-stage [data-fui='kanban'] [data-part='moves'] {
   display: none;
 }
 /* Its canvas is narrower than the room that these two ask for before they set things side by side. */
-.specimen-stage [data-ui='kanban'] [data-part='lanes'] {
+.specimen-stage [data-fui='kanban'] [data-part='lanes'] {
   grid-auto-flow: column;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.75rem;
@@ -332,24 +332,24 @@
   padding-block-end: 0;
   overflow: visible;
 }
-.specimen-stage [data-ui='description-list'] dt {
+.specimen-stage [data-fui='description-list'] dt {
   flex-basis: 6rem;
 }
 /* The four weeks of its month are enough. What follows belongs to the next one. */
-.specimen-stage [data-ui='calendar'] [data-part='days'] > :nth-child(n + 29) {
+.specimen-stage [data-fui='calendar'] [data-part='days'] > :nth-child(n + 29) {
   display: none;
 }
-.specimen-stage [data-ui='heatmap'] {
+.specimen-stage [data-fui='heatmap'] {
   --fui-heatmap-surface: var(--stage);
   --fui-heatmap-cell: 0.8125rem;
   --fui-heatmap-gap: 3px;
 }
-.specimen-stage [data-ui='carousel'] img {
+.specimen-stage [data-fui='carousel'] img {
   block-size: 6.75rem;
   object-fit: cover;
 }
 /* Its container query would fold this short menu behind a button. */
-.specimen-stage [data-ui='navbar'] {
+.specimen-stage [data-fui='navbar'] {
   container-type: normal;
 }
 .specimen-open {

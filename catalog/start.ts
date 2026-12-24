@@ -16,7 +16,7 @@ import('./main').catch(() => {
     'The rest of this page did not load. Check your connection, then reload the page.';
   const reload = document.createElement('button');
   reload.type = 'button';
-  reload.dataset.ui = 'button';
+  reload.dataset.fui = 'button';
   reload.textContent = 'Reload';
   reload.addEventListener('click', () => location.reload());
   note.append(text, reload);

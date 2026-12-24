@@ -91,8 +91,8 @@ export function find(items: readonly Destination[], asked: string) {
   if (!joined(asked)) return [];
   const [, variable] = asked.match(/^\s*--fui-(.*)/) ?? [];
   if (variable !== undefined) return ownersOf(items, variable.trim());
-  // An attribute that was copied from a source: data-density, data-ui="button".
-  const query = asked.replace(/^\s*data-(ui=)?(?=.*\w)/, '');
+  // An attribute that was copied from a source: data-density, data-fui="button".
+  const query = asked.replace(/^\s*data-(fui=)?(?=.*\w)/, '');
   for (const measure of [rank, guess]) {
     const found = items
       .map((item) => ({ item, score: measure(item, query) }))

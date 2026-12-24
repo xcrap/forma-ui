@@ -45,18 +45,18 @@ export const admin = [
         detail: 'In the message: how many fields have changed, or how many rows are checked.',
       },
       {
-        html: 'ui:saved on the bar',
-        react: 'ui:saved on the ref',
+        html: 'fui:saved on the bar',
+        react: 'fui:saved on the ref',
         detail:
           'Send this event after saving without leaving the page. What the form holds then is the new start, and the bar goes.',
       },
       {
-        html: 'ui:refresh on the bar',
-        react: 'ui:refresh on the ref',
+        html: 'fui:refresh on the bar',
+        react: 'fui:refresh on the ref',
         detail: 'Send this event after a script has changed a field, so the bar compares again.',
       },
       {
-        html: 'ui:changes',
+        html: 'fui:changes',
         react: 'onChanges',
         detail: 'Reports { count, changed } when the number of changed fields is another one.',
       },

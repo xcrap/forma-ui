@@ -185,7 +185,7 @@ function drawLine() {
   fill(
     find('#line'),
     html`<figure
-      data-ui="chart"
+      data-fui="chart"
       data-variant="line"
       data-density="compact"
       data-readout="none"
@@ -205,7 +205,7 @@ function drawLine() {
       </ol>
       <details>
         <summary>View data</summary>
-        <table data-ui="table">
+        <table data-fui="table">
           <thead>
             <tr>
               <th scope="col">When</th>
@@ -268,20 +268,20 @@ function drawMonth() {
   if (account) those.set('account', account);
   fill(
     find('#month'),
-    html`<h2 data-ui="heading" data-size="sm" id="month-title">
+    html`<h2 data-fui="heading" data-size="sm" id="month-title">
         ${month(from)}${early ? '' : ' so far'}
       </h2>
       ${
         total
-          ? html`<p class="spent" data-ui="heading">${money(total)} <small>spent</small></p>
-              <p data-ui="text" data-size="sm" data-tone="muted">
+          ? html`<p class="spent" data-fui="heading">${money(total)} <small>spent</small></p>
+              <p data-fui="text" data-size="sm" data-tone="muted">
                 ${money(Math.abs(apart))} ${apart > 0 ? 'more' : 'less'} than
                 ${early ? `in ${month(before)}` : `by ${date(same)}`}
               </p>
               <div class="bars">
                 ${list.map(
                   ([category, cents]) =>
-                    html`<div data-ui="meter" data-size="sm">
+                    html`<div data-fui="meter" data-size="sm">
                       <label for="spent-${category}"
                         ><a href="${home}payments/?category=${category}&${those}"
                           >${categories[category]}</a
@@ -297,7 +297,7 @@ function drawMonth() {
                     </div>`,
                 )}
               </div>`
-          : html`<p data-ui="text" data-size="sm" data-tone="muted">
+          : html`<p data-fui="text" data-size="sm" data-tone="muted">
               Nothing was spent from ${accounts[account].name}.
             </p>`
       }`,
@@ -323,7 +323,7 @@ function drawComing() {
   ];
   fill(
     find('#coming'),
-    html`<h2 data-ui="heading" data-size="sm" id="coming-title" tabindex="-1">Coming up</h2>
+    html`<h2 data-fui="heading" data-size="sm" id="coming-title" tabindex="-1">Coming up</h2>
       ${
         coming.length
           ? html`<ul role="list">
@@ -332,7 +332,7 @@ function drawComing() {
                   html`<li>
                     <button
                       type="button"
-                      data-ui="item"
+                      data-fui="item"
                       data-appearance="ghost"
                       data-coming="${index}"
                     >
@@ -345,14 +345,14 @@ function drawComing() {
                   </li>`,
               )}
             </ul>`
-          : html`<p data-ui="text" data-size="sm" data-tone="muted">
+          : html`<p data-fui="text" data-size="sm" data-tone="muted">
               Nothing is planned for the next month.
             </p>`
       }
       ${
         coming.length > few &&
         !everything &&
-        html`<button type="button" data-ui="button" data-appearance="frameless" data-everything>
+        html`<button type="button" data-fui="button" data-appearance="frameless" data-everything>
           Show all ${coming.length}
         </button>`
       }`,
@@ -384,8 +384,8 @@ function openComing(payment) {
       <p>${byReader ? (words !== byYou && words) || byReader : note}</p>
       <form method="dialog">
         <div data-part="body">
-          <p class="figure" data-ui="heading">${figure(payment.amount)}</p>
-          <dl data-ui="description-list" data-align="end">
+          <p class="figure" data-fui="heading">${figure(payment.amount)}</p>
+          <dl data-fui="description-list" data-align="end">
             ${facts.map(
               ([term, value]) =>
                 html`<div>
@@ -398,7 +398,7 @@ function openComing(payment) {
         ${
           byReader &&
           html`<div data-part="footer">
-            <button type="button" data-ui="button" data-variant="secondary" data-stop>
+            <button type="button" data-fui="button" data-variant="secondary" data-stop>
               ${planned ? 'Stop it' : 'Take it back'}
             </button>
           </div>`
@@ -408,7 +408,7 @@ function openComing(payment) {
         type="button"
         data-part="dismiss"
         data-dialog-close
-        data-ui="button"
+        data-fui="button"
         data-variant="ghost"
         aria-label="Close"
       >
@@ -458,13 +458,13 @@ function draw() {
 draw();
 
 phone.addEventListener('change', drawPayments);
-find('#line').addEventListener('ui:point-change', ({ detail }) => read(detail.index));
+find('#line').addEventListener('fui:point-change', ({ detail }) => read(detail.index));
 find('#range').addEventListener('change', ({ target }) => {
   range = target.value;
   address();
   drawLine();
 });
-find('#account').addEventListener('ui:dropdown-select', ({ detail }) => {
+find('#account').addEventListener('fui:dropdown-select', ({ detail }) => {
   account = detail.value || undefined;
   everything = false;
   address();

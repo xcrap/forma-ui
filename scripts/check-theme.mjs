@@ -21,11 +21,11 @@ try {
   await selectLanguage(page, 'HTML');
   const sample = page
     .frameLocator('[data-playground] iframe')
-    .locator('[data-ui="button"]')
+    .locator('[data-fui="button"]')
     .first();
   const photoDesk = await context.newPage();
   await photoDesk.goto(url + 'examples/html/');
-  const deskButton = photoDesk.locator('[data-ui="button"]').first();
+  const deskButton = photoDesk.locator('[data-fui="button"]').first();
   for (const width of [741, 375, 320]) {
     await page.setViewportSize({ width, height: 720 });
     await expect(trigger).toBeInViewport();
@@ -191,7 +191,7 @@ async function checkLooks(page, url) {
         return Object.fromEntries(names.map((name) => [name, style.getPropertyValue(name).trim()]));
       };
       const height = (element) => Math.round(element.getBoundingClientRect().height * 10) / 10;
-      const button = '<button data-ui="button">Save</button>';`,
+      const button = '<button data-fui="button">Save</button>';`,
   });
 
   const measured = await page.evaluate((looks) => {
@@ -361,9 +361,9 @@ async function checkLooks(page, url) {
     for (const look of looks) {
       const host = section(
         { 'data-look': look, 'data-theme': 'dark', 'data-density': 'compact' },
-        `<div data-ui="dropdown"><button data-ui="button" popovertarget="menu">Move</button>
+        `<div data-fui="dropdown"><button data-fui="button" popovertarget="menu">Move</button>
           <div id="menu" popover data-part="panel"><button>Drafts</button></div></div>
-        <dialog data-ui="dialog" aria-label="Check">${button}</dialog>`,
+        <dialog data-fui="dialog" aria-label="Check">${button}</dialog>`,
       );
       document.body.append(host);
       const names = [
@@ -391,7 +391,7 @@ async function checkLooks(page, url) {
   const [other] = otherLooks();
   const sizes = await page.evaluate((other) => {
     const field =
-      '<div data-ui="field"><label for="n">Name</label><input data-ui="input" id="n"></div>';
+      '<div data-fui="field"><label for="n">Name</label><input data-fui="input" id="n"></div>';
     const measure = (attributes, style = '') => {
       const host = section(
         attributes,
@@ -562,7 +562,7 @@ async function checkPolicy(page, url) {
   const plain = (head) =>
     `<!doctype html><html lang="en" data-density="compact"><link rel="icon" href="data:,">
       <link rel="stylesheet" href="/packages/core/styles/base.css?direct">${head}
-      <button data-ui="button">Save</button></html>`;
+      <button data-fui="button">Save</button></html>`;
   const early =
     `<style data-forma-theme-settings='{"radius":3,"line":3}'>` +
     ':root{--fui-radius:3px;--fui-line-width:3px}</style>';

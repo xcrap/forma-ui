@@ -1,5 +1,5 @@
-<div data-ui="table-scroll">
-  <table data-ui="table">
+<div data-fui="table-scroll">
+  <table data-fui="table">
     <caption>Editorial queue</caption>
     <thead>
       <tr>
@@ -13,7 +13,7 @@
         <th scope="row">Working the black sand</th>
         <td>Published</td>
         <td>
-          <div id="black-sand" data-ui="dropdown">
+          <div id="black-sand" data-fui="dropdown">
             <button
               aria-label="Actions for Working the black sand"
               data-indicator="none"
@@ -22,11 +22,11 @@
               aria-haspopup="menu"
               type="button"
               data-icon-only=""
-              data-ui="button"
+              data-fui="button"
               data-size="sm"
               data-variant="ghost"
             >
-              <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
             </button>
             <div
               id="black-sand-panel"
@@ -36,7 +36,7 @@
               aria-labelledby="black-sand-panel-trigger"
             >
               <a href="/#/editor" role="menuitem" data-value="open">
-                <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="pencil" aria-hidden="true"></span>
                 Open the editor
               </a>
               <div role="separator"></div>
@@ -64,7 +64,7 @@
               </div>
               <div role="separator"></div>
               <button type="button" role="menuitem" data-value="remove" data-tone="danger">
-                <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
                 Remove from queue
               </button>
             </div>
@@ -75,7 +75,7 @@
         <th scope="row">Tide tables</th>
         <td>In review</td>
         <td>
-          <div id="tide-tables" data-ui="dropdown">
+          <div id="tide-tables" data-fui="dropdown">
             <button
               aria-label="Actions for Tide tables"
               data-indicator="none"
@@ -84,11 +84,11 @@
               aria-haspopup="menu"
               type="button"
               data-icon-only=""
-              data-ui="button"
+              data-fui="button"
               data-size="sm"
               data-variant="ghost"
             >
-              <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
             </button>
             <div
               id="tide-tables-panel"
@@ -98,7 +98,7 @@
               aria-labelledby="tide-tables-panel-trigger"
             >
               <a href="/#/editor" role="menuitem" data-value="open">
-                <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="pencil" aria-hidden="true"></span>
                 Open the editor
               </a>
               <div role="separator"></div>
@@ -126,7 +126,7 @@
               </div>
               <div role="separator"></div>
               <button type="button" role="menuitem" data-value="remove" data-tone="danger">
-                <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
                 Remove from queue
               </button>
             </div>
@@ -137,7 +137,7 @@
         <th scope="row">A walking map</th>
         <td>Draft</td>
         <td>
-          <div id="walking-map" data-ui="dropdown">
+          <div id="walking-map" data-fui="dropdown">
             <button
               aria-label="Actions for A walking map"
               data-indicator="none"
@@ -146,11 +146,11 @@
               aria-haspopup="menu"
               type="button"
               data-icon-only=""
-              data-ui="button"
+              data-fui="button"
               data-size="sm"
               data-variant="ghost"
             >
-              <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+              <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
             </button>
             <div
               id="walking-map-panel"
@@ -160,7 +160,7 @@
               aria-labelledby="walking-map-panel-trigger"
             >
               <a href="/#/editor" role="menuitem" data-value="open">
-                <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="pencil" aria-hidden="true"></span>
                 Open the editor
               </a>
               <div role="separator"></div>
@@ -188,7 +188,7 @@
               </div>
               <div role="separator"></div>
               <button type="button" role="menuitem" data-value="remove" data-tone="danger">
-                <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+                <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
                 Remove from queue
               </button>
             </div>
@@ -199,7 +199,7 @@
   </table>
 </div>
 <script type="module">
-  document.querySelector('table').addEventListener('ui:dropdown-select', (event) => {
+  document.querySelector('table').addEventListener('fui:dropdown-select', (event) => {
     const action = event.detail.value;
     const row = event.target.closest('tr');
     if (action === 'remove') row.remove();

@@ -1,4 +1,4 @@
-<div data-ui="context">
+<div data-fui="context">
   <figure data-part="photo-proof">
     <img
       src="/examples/html/art/dusk.webp"
@@ -20,7 +20,7 @@
     aria-expanded="false"
     aria-controls="display-options-0"
     type="button"
-    data-ui="button"
+    data-fui="button"
     data-variant="secondary"
   >
     Display options
@@ -41,8 +41,8 @@
   </div>
 </div>
 <script type="module">
-  const menu = document.querySelector('[data-ui="context"]');
-  menu.addEventListener('ui:context-select', (event) => {
+  const menu = document.querySelector('[data-fui="context"]');
+  menu.addEventListener('fui:context-select', (event) => {
     const setting = event.detail.value;
     const action = menu.querySelector('[data-value="' + setting + '"]');
     menu.querySelector('[data-' + setting + ']').hidden =

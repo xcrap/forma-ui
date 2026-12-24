@@ -176,7 +176,7 @@ function row(task) {
     <td role="cell" class="check">
       <input
         type="checkbox"
-        data-ui="checkbox"
+        data-fui="checkbox"
         value="${id}"
         tabindex="-1"
         aria-label="Select ${title}"
@@ -224,7 +224,7 @@ const heading = (key, list, grouping) => {
         <button
           type="button"
           class="fold"
-          data-ui="button"
+          data-fui="button"
           data-variant="ghost"
           data-size="sm"
           aria-expanded="${String(!closed.has(`${grouping.label}-${key}`))}"
@@ -237,7 +237,7 @@ const heading = (key, list, grouping) => {
           key !== 'done' &&
           html`<button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="ghost"
             data-size="sm"
             data-icon-only
@@ -335,7 +335,7 @@ function draw() {
   };
   const asBoard = isBoard();
   board.hidden = !asBoard || !shown.length;
-  find('[data-ui="table-frame"]', context).hidden = asBoard;
+  find('[data-fui="table-frame"]', context).hidden = asBoard;
   find(`#shape [value="${asBoard ? 'board' : 'list'}"]`).checked = true;
   if (asBoard) {
     selected.clear();
@@ -345,7 +345,7 @@ function draw() {
   selected = new Set([...selected].filter((id) => shown.some((task) => task.id === id)));
   for (const box of table.querySelectorAll('.check input')) box.checked = selected.has(box.value);
   table.hidden = !shown.length;
-  table.dispatchEvent(new Event('ui:refresh'));
+  table.dispatchEvent(new Event('fui:refresh'));
   mark(words);
   frame(now, list, asked, words);
   peek();
@@ -448,7 +448,7 @@ function drawBoard(grouping, lanes) {
                 html`<div data-part="actions">
                   <button
                     type="button"
-                    data-ui="button"
+                    data-fui="button"
                     data-variant="ghost"
                     data-size="sm"
                     data-icon-only
@@ -482,7 +482,7 @@ function drawBoard(grouping, lanes) {
     }),
   );
 }
-board.addEventListener('ui:kanban-move', (event) => {
+board.addEventListener('fui:kanban-move', (event) => {
   const { card: id, from, to, before } = event.detail;
   const now = params();
   const name = Object.keys(groupings).find((one) => one === now.get('group')) ?? 'state';
@@ -533,7 +533,7 @@ function frame(now, list, asked, words) {
         const choice = known.find((one) => one.value === value);
         return choice?.short ?? choice?.words;
       });
-      return html`<span data-ui="badge" class="chip"
+      return html`<span data-fui="badge" class="chip"
         >${filters[key].label}: ${said.join(', ')}<button
           type="button"
           data-part="remove"
@@ -566,7 +566,7 @@ function frame(now, list, asked, words) {
           ${words.length ? 'Titles, numbers, labels and people are searched. Accents make no difference.' : 'Take one away to see more of the work.'}
         </p>
         <div data-part="actions">
-          <button type="button" data-ui="button" data-variant="secondary" data-clear="all">
+          <button type="button" data-fui="button" data-variant="secondary" data-clear="all">
             Show all work
           </button>
         </div>`,
@@ -662,7 +662,7 @@ context.addEventListener('pointerleave', () => (hovered = undefined));
 const current = () => itemOf(document.activeElement) ?? rowOf(hovered);
 
 /* Selection. The table counts, and this remembers. */
-table.addEventListener('ui:table-select', ({ detail }) => {
+table.addEventListener('fui:table-select', ({ detail }) => {
   selected = new Set(detail.values);
 });
 function select(ids, on) {
@@ -784,7 +784,7 @@ function openMenu(item, name) {
   );
   if (name) find(`#task-${name}`)?.click();
 }
-context.addEventListener('ui:context-select', async ({ detail: { value = '' } }) => {
+context.addEventListener('fui:context-select', async ({ detail: { value = '' } }) => {
   const [name, id] = value.split(':');
   if (name === 'open') return open(id);
   if (name === 'select') return select([id], !selected.has(id));
@@ -959,7 +959,7 @@ filterMenu.addEventListener('beforetoggle', ({ target, newState }) => {
     ),
   );
 });
-find('#filter').addEventListener('ui:dropdown-select', ({ detail }) => {
+find('#filter').addEventListener('fui:dropdown-select', ({ detail }) => {
   const [name, value] = detail.value.split(':');
   const on = params().getAll(name);
   go({ [name]: on.includes(value) ? on.filter((one) => one !== value) : [...on, value] });
@@ -1010,7 +1010,7 @@ viewMenu.addEventListener('beforetoggle', ({ target, newState }) => {
       </button>`,
   );
 });
-find('#view').addEventListener('ui:dropdown-select', ({ detail }) => {
+find('#view').addEventListener('fui:dropdown-select', ({ detail }) => {
   const [name, value] = detail.value.split(':');
   go({ [name]: name === 'done' ? (params().get('done') === 'no' ? '' : 'no') : value });
 });

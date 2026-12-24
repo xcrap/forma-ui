@@ -16,7 +16,7 @@ export function enhanceSlider(root) {
   let marks;
   const numbers = () => ranges.map((range) => range.value).join(' – ');
   // What the page has written for the value it starts with, such as a time or a price. It may start
-  // to listen for `ui:format` only later, and the bare number would show in between.
+  // to listen for `fui:format` only later, and the bare number would show in between.
   const atStart = ranges.every((range) => range.value === range.defaultValue) && numbers();
   const written = output?.textContent.trim();
   const portion = (value) => {
@@ -28,7 +28,7 @@ export function enhanceSlider(root) {
     // A page that knows the value as a time or a price puts its own words in `detail.text`.
     const detail = { value: range.valueAsNumber, text: range.value + (root.dataset.unit || '') };
     if (high) detail.index = index;
-    root.dispatchEvent(new CustomEvent('ui:format', { bubbles: true, detail }));
+    root.dispatchEvent(new CustomEvent('fui:format', { bubbles: true, detail }));
     const text = String(detail.text);
     if (root.dataset.unit || text !== range.value) {
       range.setAttribute('aria-valuetext', text);

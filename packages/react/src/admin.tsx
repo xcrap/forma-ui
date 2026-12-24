@@ -47,7 +47,7 @@ export function FilterBar({
   ...props
 }: FilterBarProps) {
   const root = useBehavior<HTMLFormElement>(filterBarBehaviors, {
-    event: 'ui:filter-change',
+    event: 'fui:filter-change',
     onEvent: onFilterChange,
   });
   useImperativeHandle(ref, () => root.current!, []);
@@ -58,7 +58,7 @@ export function FilterBar({
         {...props}
         {...styleOptions({ layout, size, 'auto-submit': autoSubmit })}
         ref={root}
-        data-ui="filter-bar"
+        data-fui="filter-bar"
       >
         {children}
       </form>
@@ -152,7 +152,7 @@ export function ActionBar({
   ...props
 }: ActionBarProps) {
   const root = useBehavior<HTMLDivElement>(actionBarBehaviors, {
-    event: 'ui:changes',
+    event: 'fui:changes',
     onEvent: onChanges,
     structure: show,
   });
@@ -170,7 +170,7 @@ export function ActionBar({
         part: selection && 'selection',
       })}
       ref={root}
-      data-ui="action-bar"
+      data-fui="action-bar"
     >
       {(message != null || detail != null) && (
         <p {...parts?.message} data-part="message">
@@ -238,7 +238,7 @@ export function FilePicker({
   }, [form]);
   // The field is drawn from the props of the input, which can change.
   useEffect(() => {
-    root.current?.dispatchEvent(new Event('ui:refresh'));
+    root.current?.dispatchEvent(new Event('fui:refresh'));
   });
 
   return (
@@ -247,7 +247,7 @@ export function FilePicker({
       className={className}
       style={style}
       {...looks}
-      data-ui="file-picker"
+      data-fui="file-picker"
       data-browse-label={browseLabel}
       data-empty-label={emptyLabel}
       ref={root}

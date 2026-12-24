@@ -70,7 +70,7 @@ const valueChange = {
   detail: 'Get the value as a string. For a range, React gets both ends in one call.',
 };
 const openState = {
-  html: 'ui:before-open-change / ui:open-change',
+  html: 'fui:before-open-change / fui:open-change',
   react: 'open / defaultOpen / onOpenChange',
   detail:
     'Follow the panel or decide yourself when it is open. In HTML, preventDefault() on the first event refuses the change.',
@@ -106,7 +106,7 @@ const week = {
     'Start the week on any day, by its English name. Monday is the default, and auto follows the language of the page. Week numbers count as ISO 8601 does.',
 };
 const monthChange = {
-  html: 'ui:month-change',
+  html: 'fui:month-change',
   react: 'onMonthChange(month)',
   detail: 'Sent with YYYY-MM when another month is on show, to load its prices or bookings.',
 };
@@ -188,13 +188,13 @@ export const advancedForms = [
       },
       {
         react: 'onSelectSuggestion',
-        html: 'ui:autocomplete-select',
+        html: 'fui:autocomplete-select',
         detail:
           'Sent when a suggestion is chosen, with its value and label. In HTML, call preventDefault() to keep the typed text.',
       },
       {
         react: 'onCreate',
-        html: 'data-create, ui:create',
+        html: 'data-create, fui:create',
         detail:
           'Offer to add what was typed when no suggestion has that name. Add it to the list in your own handler, which gets the text, in HTML as { value }.',
       },
@@ -418,13 +418,13 @@ export const advancedForms = [
         detail: 'Say in words how well text in this color reads on another one, after WCAG 2.2.',
       },
       {
-        html: 'data-swatch-add / ui:swatch-add',
+        html: 'data-swatch-add / fui:swatch-add',
         react: 'onSwatchAdd(value)',
         detail:
           'Add a button that saves the color as a swatch. Keep the list yourself: the page forgets it.',
       },
       {
-        html: 'ui:color-change',
+        html: 'fui:color-change',
         react: 'value / onValueChange(value)',
         detail:
           'Get the color in its format, with its opacity. In React it can go back into value as it is, and value also takes #rrggbb.',
@@ -500,7 +500,7 @@ export const advancedForms = [
       },
       {
         react: 'onComplete',
-        html: 'ui:complete',
+        html: 'fui:complete',
         detail:
           'Sent once every place is filled, with the code. Use it to submit without a button.',
       },
@@ -530,7 +530,7 @@ export const advancedForms = [
         detail: 'Supply the supported countries and calling codes.',
       },
       {
-        html: 'ui:country-change',
+        html: 'fui:country-change',
         react: 'country, onCountryChange(country)',
         detail:
           'Sent when another country is chosen, and when a number is typed that starts with the code of another one, with { country } from the value of its option.',
@@ -641,7 +641,7 @@ export const advancedForms = [
           'The most bytes of one file, and the most files. What does not fit is left out with its name and the reason.',
       },
       {
-        html: 'ui:upload',
+        html: 'fui:upload',
         react: 'onUpload(file, { progress, signal })',
         detail:
           'Send each file as it is added. In HTML, call preventDefault() and then progress(0.4), done(id) or fail(message) from event.detail. In React, return a promise. A failed file has a Retry button, and removing one aborts its signal.',
@@ -662,10 +662,10 @@ export const advancedForms = [
         html: 'li[data-part="file"][data-value]',
         react: 'items={[{ value, name, src }]} / onItemRemove',
         detail:
-          'List the files that the server has already. Removing one sends ui:file-remove, which HTML can refuse with preventDefault().',
+          'List the files that the server has already. Removing one sends fui:file-remove, which HTML can refuse with preventDefault().',
       },
       {
-        html: 'data-sortable / ui:sort',
+        html: 'data-sortable / fui:sort',
         react: 'sortable / onSort(order)',
         detail:
           'Drag files into another order. A finger rests on one for a moment first. The handle takes the arrow keys, and a click on it opens a menu that moves the file.',

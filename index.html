@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-ui="page">
+<html lang="en" data-fui="page">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="./catalog/brand.ico" sizes="32x32" />
@@ -160,7 +160,7 @@
           <div class="mobile-nav">
             <button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-icon-only
               aria-label="Open navigation"
@@ -199,7 +199,7 @@
           <button
             type="button"
             class="search-trigger"
-            data-ui="button"
+            data-fui="button"
             data-appearance="soft"
             data-size="sm"
             aria-label="Search library"
@@ -210,14 +210,14 @@
               <circle cx="11" cy="11" r="8" />
             </svg>
             <span>Search library</span>
-            <kbd data-ui="kbd" data-appearance="ghost" aria-hidden="true"
+            <kbd data-fui="kbd" data-appearance="ghost" aria-hidden="true"
               ><span class="still-mac">⌘ K</span><span class="still-other">Ctrl K</span></kbd
             >
           </button>
           <button
             type="button"
             class="theme-trigger"
-            data-ui="button"
+            data-fui="button"
             data-variant="secondary"
             data-size="sm"
             disabled
@@ -232,7 +232,7 @@
           </button>
           <button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="ghost"
             data-size="sm"
             data-icon-only
@@ -266,8 +266,8 @@
                   React.
                 </p>
                 <div class="front-links">
-                  <a data-ui="button" href="#/installation">Get started</a>
-                  <a data-ui="button" data-variant="secondary" href="#/components"
+                  <a data-fui="button" href="#/installation">Get started</a>
+                  <a data-fui="button" data-variant="secondary" href="#/components"
                     >See the components</a
                   >
                 </div>
@@ -276,27 +276,27 @@
           </div>
           <noscript>
             <div class="without-script">
-              <p data-ui="text">
+              <p data-fui="text">
                 This site draws its pages with JavaScript, which is off here. The components are
                 HTML and CSS. A script adds what those cannot do alone, such as tabs and calendars.
               </p>
               <section id="/installation">
-                <h2 data-ui="heading">Get started</h2>
-                <p data-ui="text">
+                <h2 data-fui="heading">Get started</h2>
+                <p data-fui="text">
                   Run this in the Forma UI folder, with the path to your own site. The README in
                   that folder has the full guide.
                 </p>
                 <pre tabindex="0"><code>npm install
 npm run build:forma
 cp -R dist/forma ../my-site/public/</code></pre>
-                <p data-ui="text">Then link the stylesheet and write native elements.</p>
+                <p data-fui="text">Then link the stylesheet and write native elements.</p>
                 <pre tabindex="0"><code>&lt;link rel="stylesheet" href="/forma/styles/index.css"&gt;
 
-&lt;button type="button" data-ui="button"&gt;Review article&lt;/button&gt;</code></pre>
+&lt;button type="button" data-fui="button"&gt;Review article&lt;/button&gt;</code></pre>
               </section>
               <section id="/showcase">
-                <h2 data-ui="heading">Finished pages</h2>
-                <p data-ui="text">The components at work, in plain HTML.</p>
+                <h2 data-fui="heading">Finished pages</h2>
+                <p data-fui="text">The components at work, in plain HTML.</p>
                 <ul id="/components">
                   <li>
                     <a href="/examples/html/admin/">Tidewheel</a>, the admin of a pottery shop

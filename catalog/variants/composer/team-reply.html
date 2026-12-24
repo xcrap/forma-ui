@@ -1,5 +1,5 @@
-<div style="inline-size: 27rem; max-inline-size: 100%" data-ui="stack">
-  <form data-ui="composer" data-submit-key="mod-enter" method="post">
+<div style="inline-size: 27rem; max-inline-size: 100%" data-fui="stack">
+  <form data-fui="composer" data-submit-key="mod-enter" method="post">
     <label data-part="label" for="team-reply-1">Reply to the desk</label>
     <textarea
       data-part="message"
@@ -11,23 +11,23 @@
     ></textarea>
     <div data-part="actions">
       <div data-part="leading">
-        <select name="desk" aria-label="Destination desk" data-ui="select">
+        <select name="desk" aria-label="Destination desk" data-fui="select">
           <option selected="">Photography</option>
           <option>Copy desk</option>
         </select>
       </div>
       <div data-part="trailing">
-        <button type="reset" data-ui="button" data-size="sm" data-variant="ghost">Clear</button>
-        <button type="submit" data-ui="button" data-size="sm">Post reply</button>
+        <button type="reset" data-fui="button" data-size="sm" data-variant="ghost">Clear</button>
+        <button type="submit" data-fui="button" data-size="sm">Post reply</button>
       </div>
     </div>
   </form>
   <p role="status"></p>
 </div>
 <script type="module">
-  const form = document.querySelector('[data-ui="composer"]');
+  const form = document.querySelector('[data-fui="composer"]');
   const result = document.querySelector('[role="status"]');
-  form.addEventListener('ui:compose', (event) => {
+  form.addEventListener('fui:compose', (event) => {
     event.preventDefault();
     result.textContent = event.detail.formData.get('desk') + ' · ' + event.detail.text;
     form.reset();

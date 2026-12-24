@@ -40,7 +40,7 @@ export function enhanceHeatmap(root) {
   function choose(cell) {
     if (!('selectable' in root.dataset)) return;
     const detail = { date: dayOf(cell).toISOString().slice(0, 10), value: cell.textContent.trim() };
-    const event = new CustomEvent('ui:day-select', { bubbles: true, cancelable: true, detail });
+    const event = new CustomEvent('fui:day-select', { bubbles: true, cancelable: true, detail });
     if (!root.dispatchEvent(event)) return;
     table.querySelector('td[aria-selected]')?.removeAttribute('aria-selected');
     cell.setAttribute('aria-selected', 'true');

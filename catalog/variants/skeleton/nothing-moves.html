@@ -1,19 +1,19 @@
-<div data-ui="stack">
+<div data-fui="stack">
   <div data-slot aria-busy="true" style="width: 18rem; max-width: 100%">
-    <p data-ui="text">
-      <span data-ui="skeleton" data-shape="text" aria-hidden="true">
+    <p data-fui="text">
+      <span data-fui="skeleton" data-shape="text" aria-hidden="true">
         <span></span>
         <span></span>
         <span></span>
       </span>
     </p>
-    <span data-ui="skeleton" aria-hidden="true">
-      <span data-ui="button" data-size="sm">Read the story</span>
+    <span data-fui="skeleton" aria-hidden="true">
+      <span data-fui="button" data-size="sm">Read the story</span>
     </span>
   </div>
   <button
     type="button"
-    data-ui="button"
+    data-fui="button"
     data-variant="secondary"
     data-size="sm"
     aria-pressed="false"
@@ -22,11 +22,11 @@
   </button>
 </div>
 <template>
-  <p data-ui="text">
+  <p data-fui="text">
     The ferry leaves at seven. By then the harbor master has written the wind and the tide on the
     board.
   </p>
-  <a href="/examples/html/" data-ui="button" data-size="sm">Read the story</a>
+  <a href="/examples/html/" data-fui="button" data-size="sm">Read the story</a>
 </template>
 <script type="module">
   const slot = document.querySelector('[data-slot]');

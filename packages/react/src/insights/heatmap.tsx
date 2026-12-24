@@ -67,7 +67,7 @@ export function Heatmap({
 }: HeatmapProps) {
   const say = useWords('heatmap');
   const root = useBehavior<HTMLElement>(heatmapBehaviors, {
-    event: 'ui:day-select',
+    event: 'fui:day-select',
     onEvent:
       onDaySelect &&
       ((event) => {
@@ -116,7 +116,7 @@ export function Heatmap({
       {...styleOptions({ size, tone, measure, locale: language, selectable: !!onDaySelect })}
       id={id}
       ref={root}
-      data-ui="heatmap"
+      data-fui="heatmap"
     >
       <figcaption {...parts?.title} id={caption}>
         {title}

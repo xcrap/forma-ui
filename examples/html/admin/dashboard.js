@@ -43,7 +43,7 @@ function figure(label, days, read, show) {
   const [now, before] = [read(between(days - 1, -1)), read(between(2 * days - 1, days - 1))];
   const up = now >= before;
   const percent = Math.round((before ? Math.abs(now - before) / before : 0) * 100) + '%';
-  return html`<dl data-ui="stat">
+  return html`<dl data-fui="stat">
     <dt>${label}</dt>
     <dd data-part="value"><bdi>${show(now)}</bdi></dd>
     <dd
@@ -53,7 +53,7 @@ function figure(label, days, read, show) {
     >
       <span data-part="delta"
         ><span
-          data-ui="icon"
+          data-fui="icon"
           data-icon="arrow-${up ? 'up' : 'down'}"
           role="img"
           aria-label="${up ? 'Up' : 'Down'}"
@@ -87,7 +87,7 @@ function chart(days) {
   fill(
     find('#revenue'),
     html`<figure
-      data-ui="chart"
+      data-fui="chart"
       data-variant="area"
       style="--fui-chart-width: 100%"
       data-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
@@ -97,7 +97,7 @@ function chart(days) {
       <ul role="list" data-part="legend"></ul>
       <details>
         <summary>View data</summary>
-        <table data-ui="table">
+        <table data-fui="table">
           <thead>
             <tr>
               <th scope="col">Day</th>
@@ -136,7 +136,7 @@ function best(days) {
     rows.map((item) => {
       const product = productOf(item.product);
       return html`<li>
-        <a data-ui="item" href="./product/?id=${encodeURIComponent(item.product)}">
+        <a data-fui="item" href="./product/?id=${encodeURIComponent(item.product)}">
           <span data-part="leading">${product ? picture(product) : swatch(item.glaze)}</span>
           <span data-part="content"
             ><strong>${product?.name ?? item.name}</strong
@@ -163,7 +163,7 @@ function paid(days) {
   const all = sum(methods, ([, value]) => value) || 1;
   fill(
     find('#paid'),
-    html`<dl data-ui="description-list" data-align="end">
+    html`<dl data-fui="description-list" data-align="end">
       ${methods.map(
         ([method, value]) =>
           html`<div>
@@ -238,7 +238,7 @@ fill(
     ([glyph, tone, href, title, detail]) =>
       html`<li>
         <a
-          data-ui="item"
+          data-fui="item"
           href="./${href}"
           ${tone && html`data-tone="${tone}"`}
           data-appearance="ghost"

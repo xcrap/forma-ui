@@ -1,4 +1,4 @@
-<div data-ui="slider" id="send-time">
+<div data-fui="slider" id="send-time">
   <label for="send-time-range">Send the newsletter at</label>
   <output for="send-time-range" aria-live="off">7:30 AM</output>
   <input
@@ -14,8 +14,8 @@
 <script type="module">
   const slider = document.getElementById('send-time');
   const time = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'UTC' });
-  slider.addEventListener('ui:format', ({ detail }) => {
+  slider.addEventListener('fui:format', ({ detail }) => {
     detail.text = time.format(detail.value * 60_000);
   });
-  slider.dispatchEvent(new Event('ui:refresh'));
+  slider.dispatchEvent(new Event('fui:refresh'));
 </script>

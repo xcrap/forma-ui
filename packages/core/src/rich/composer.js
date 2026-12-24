@@ -8,7 +8,7 @@ import { bindSuggest, matching } from './suggest.js';
 
 /**
  * A message with what goes along. `data-busy` says that it is on its way: a button marked
- * `data-part="stop"` then takes the place of the send button and asks with `ui:stop`. A
+ * `data-part="stop"` then takes the place of the send button and asks with `fui:stop`. A
  * `<datalist data-mention="@">` lists the names that the sign in front of them brings up.
  */
 export function enhanceComposer(root) {
@@ -155,7 +155,7 @@ export function enhanceComposer(root) {
     const insertion = event.target.closest('[data-insert]');
     if (insertion) write(insertion.dataset.insert);
     if (event.target.closest('[data-part="stop"]'))
-      root.dispatchEvent(new CustomEvent('ui:stop', { bubbles: true }));
+      root.dispatchEvent(new CustomEvent('fui:stop', { bubbles: true }));
     const files = attachments();
     if (!files) return;
     const remove = event.target.closest('[data-remove]');
@@ -178,7 +178,7 @@ export function enhanceComposer(root) {
       refuse();
       return;
     }
-    const message = new CustomEvent('ui:compose', {
+    const message = new CustomEvent('fui:compose', {
       bubbles: true,
       cancelable: true,
       detail: { text, formData: new FormData(root) },
@@ -228,7 +228,7 @@ export function enhanceComposer(root) {
     input.focus();
   });
   // A message that React has changed.
-  listen(root, 'ui:refresh', (event) => event.target === root && sync());
+  listen(root, 'fui:refresh', (event) => event.target === root && sync());
   let resetTimer;
   listen(root, 'reset', () => {
     input.setCustomValidity('');
@@ -242,7 +242,7 @@ export function enhanceComposer(root) {
   if (busy()) showBusy();
   const stopTips = attachTips(root, {
     selector:
-      'input[data-attachments], button:has(> [data-ui="icon"]:only-child), [data-clear-files], [data-part="file"] > [data-part="name"]',
+      'input[data-attachments], button:has(> [data-fui="icon"]:only-child), [data-clear-files], [data-part="file"] > [data-part="name"]',
     label(element) {
       const [start] = element.children;
       // A name that is cut can be read in whole.
@@ -250,7 +250,7 @@ export function enhanceComposer(root) {
         return start.scrollWidth > start.clientWidth && element.textContent;
       return (
         element.getAttribute('aria-label') ??
-        element.querySelector('[data-ui="icon"]')?.getAttribute('aria-label')
+        element.querySelector('[data-fui="icon"]')?.getAttribute('aria-label')
       );
     },
   });

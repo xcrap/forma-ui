@@ -1,4 +1,4 @@
-<div data-ui="slider" role="group" aria-labelledby="price-label" id="price">
+<div data-fui="slider" role="group" aria-labelledby="price-label" id="price">
   <span data-part="label" id="price-label">Price of a print</span>
   <output for="price-from" aria-live="off">€20 – €80</output>
   <div data-part="control">
@@ -26,8 +26,8 @@
 </div>
 <script type="module">
   const slider = document.getElementById('price');
-  slider.addEventListener('ui:format', (event) => {
+  slider.addEventListener('fui:format', (event) => {
     event.detail.text = '€' + event.detail.value;
   });
-  slider.dispatchEvent(new Event('ui:refresh'));
+  slider.dispatchEvent(new Event('fui:refresh'));
 </script>

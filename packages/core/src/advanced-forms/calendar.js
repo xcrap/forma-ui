@@ -347,7 +347,7 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
   }
   const tellMonth = () =>
     root.dispatchEvent(
-      new CustomEvent('ui:month-change', { bubbles: true, detail: { month: first } }),
+      new CustomEvent('fui:month-change', { bubbles: true, detail: { month: first } }),
     );
   function refresh() {
     if (lastState === currentState()) return;

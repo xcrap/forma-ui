@@ -2,7 +2,7 @@ import { Meter } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <div data-ui="cluster" style={{ gap: 'var(--fui-space-6) var(--fui-space-8)' }}>
+    <div data-fui="cluster" style={{ gap: 'var(--fui-space-6) var(--fui-space-8)' }}>
       <Meter
         variant="ring"
         label="Pages sold"

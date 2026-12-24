@@ -21,7 +21,7 @@ import {
 } from './data.js';
 
 /** Where Norte starts, from whichever page of it this is. */
-export const home = document.querySelector('#shell [data-ui="brand"]').href;
+export const home = document.querySelector('#shell [data-fui="brand"]').href;
 export const taskAt = (id) => `${home}work/?id=${id}`;
 
 /* Markup. Everything put into html`` is escaped, unless it was made by html`` itself. */
@@ -47,14 +47,14 @@ export const textOf = (markup) => safe(markup);
 export const written = (text) => new Markup(text ?? '');
 export const find = (selector, root = document) => root.querySelector(selector);
 export const icon = (name) =>
-  html`<span data-ui="icon" data-icon="${name}" aria-hidden="true"></span>`;
+  html`<span data-fui="icon" data-icon="${name}" aria-hidden="true"></span>`;
 
 /* Marks. The words that go with them are always beside them or in the name of their button. */
 
 /** A gauge: the higher the water, the sooner it has to be done. */
 export const priorityMark = (priority) =>
   html`<span
-    data-ui="meter"
+    data-fui="meter"
     data-variant="upright"
     ${priority === 4 && 'data-tone=danger'}
     style="--fui-meter-fill: ${[0, 29, 57, 100, 100][priority]}"
@@ -69,7 +69,7 @@ export function stateMark(state, parts = []) {
     ? Math.round((parts.filter(({ done }) => done).length / parts.length) * 100) / 100
     : 0.5;
   return html`<progress
-    data-ui="progress"
+    data-fui="progress"
     data-layout="ring"
     data-size="sm"
     value="${share}"
@@ -78,16 +78,16 @@ export function stateMark(state, parts = []) {
   ></progress>`;
 }
 export const labelMark = (label) =>
-  html`<span data-ui="badge" data-dot data-size="sm" class="label" data-label="${label}"
+  html`<span data-fui="badge" data-dot data-size="sm" class="label" data-label="${label}"
     >${labels[label]}</span
   >`;
 /** A dot in the color of a label, for a place that has its name beside it. */
 export const labelDot = (label) =>
-  html`<span data-ui="badge" data-dot data-label="${label}" aria-hidden="true"></span>`;
+  html`<span data-fui="badge" data-dot data-label="${label}" aria-hidden="true"></span>`;
 export const avatar = (person) =>
   person
-    ? html`<span data-ui="avatar" aria-hidden="true">${person.initials}</span>`
-    : html`<span data-ui="avatar" class="nobody" aria-hidden="true"></span>`;
+    ? html`<span data-fui="avatar" aria-hidden="true">${person.initials}</span>`
+    : html`<span data-fui="avatar" class="nobody" aria-hidden="true"></span>`;
 
 /* Words for numbers and days. */
 const locale = 'en-US';
@@ -290,11 +290,11 @@ export function choices(name, list) {
 
 /** Our calendar, with the days that are asked for most under it. */
 const dayPanel = (id, value) =>
-  html`<div data-ui="calendar" data-size="sm" data-full-width>
+  html`<div data-fui="calendar" data-size="sm" data-full-width>
       <div data-part="fields">
         <div>
           <label for="${id}-day">Due</label>
-          <input data-ui="input" type="date" id="${id}-day" value="${value}" />
+          <input data-fui="input" type="date" id="${id}-day" value="${value}" />
         </div>
       </div>
       <div data-part="presets" role="group" aria-label="Often">
@@ -308,7 +308,7 @@ const dayPanel = (id, value) =>
     </div>
     <button
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-variant="ghost"
       data-size="sm"
       data-full-width
@@ -330,14 +330,14 @@ export function menu(
   const { label, keys } = fields[name];
   const day = name === 'due';
   return html`<div
-    data-ui="${day ? 'popover' : 'dropdown'}"
+    data-fui="${day ? 'popover' : 'dropdown'}"
     ${day && 'data-narrow=sheet'}
     ${draft ? html`data-draft="${name}"` : html`data-field="${name}"`}
   >
     <button
       type="button"
       ${tab === false && 'tabindex=-1'}
-      data-ui="button"
+      data-fui="button"
       data-variant="${variant}"
       data-size="${size}"
       data-indicator="none"
@@ -391,7 +391,7 @@ const give = (field, choice) => {
   if (field.dataset.draft) return about.give(choice);
   choose(about.now, choice);
 };
-document.addEventListener('ui:dropdown-select', ({ target, detail }) => {
+document.addEventListener('fui:dropdown-select', ({ target, detail }) => {
   const field = target.closest('[data-field], [data-draft]');
   if (field && detail.value) give(field, detail.value);
 });
@@ -400,7 +400,7 @@ const giveDay = (field, day) => {
   give(field, 'due:' + day);
 };
 document.addEventListener('change', ({ target }) => {
-  const field = target.closest('[data-ui="calendar"]')?.closest('[data-field], [data-draft]');
+  const field = target.closest('[data-fui="calendar"]')?.closest('[data-field], [data-draft]');
   if (field && target.value) giveDay(field, target.value);
 });
 document.addEventListener('click', ({ target }) => {

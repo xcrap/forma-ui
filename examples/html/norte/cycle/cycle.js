@@ -109,7 +109,7 @@ function draw() {
       ({ person, own, left }) =>
         html`<li>
           ${avatar(person)}
-          <div data-ui="meter" data-size="sm" data-variant="segmented">
+          <div data-fui="meter" data-size="sm" data-variant="segmented">
             <label for="load-${person.id}"
               ><a href="${home}?person=${person.id}&amp;cycle=this">${person.name}</a></label
             >
@@ -168,7 +168,7 @@ function draw() {
           })}
           <button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="secondary"
             data-size="sm"
             data-later="${task.id}"
@@ -208,7 +208,7 @@ function tell(index) {
   find('#left-words').textContent = words;
   find('#left-more').textContent = more;
 }
-find('#chart').addEventListener('ui:point-change', ({ detail }) => tell(detail.index));
+find('#chart').addEventListener('fui:point-change', ({ detail }) => tell(detail.index));
 
 setAbout({ of: (field) => [field.closest('[data-id]').dataset.id] });
 document.addEventListener('click', ({ target }) => {

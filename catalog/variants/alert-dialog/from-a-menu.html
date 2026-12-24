@@ -1,31 +1,31 @@
 <div>
-  <div id="story-actions" data-ui="dropdown">
+  <div id="story-actions" data-fui="dropdown">
     <button
       popovertarget="story-actions-panel"
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-variant="secondary"
     >
       Story actions
     </button>
     <div id="story-actions-panel" popover="auto" data-part="panel">
       <a href="/examples/html/?status=draft">
-        <span data-ui="icon" data-icon="folder-open" aria-hidden="true"></span>
+        <span data-fui="icon" data-icon="folder-open" aria-hidden="true"></span>
         Open in the desk
       </a>
       <button type="button" data-tone="danger">
-        <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+        <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
         Unpublish story
       </button>
     </div>
   </div>
-  <div data-ui="alert-dialog">
+  <div data-fui="alert-dialog">
     <dialog
       aria-describedby="unpublish-story-description"
       closedby="closerequest"
       id="unpublish-story"
       role="alertdialog"
-      data-ui="dialog"
+      data-fui="dialog"
       data-tone="danger"
       aria-labelledby="unpublish-story-title"
     >
@@ -39,12 +39,12 @@
           data-dialog-close=""
           value="cancel"
           type="button"
-          data-ui="button"
+          data-fui="button"
           data-variant="secondary"
         >
           Keep it online
         </button>
-        <button data-part="confirm" type="button" data-ui="button" data-variant="danger">
+        <button data-part="confirm" type="button" data-fui="button" data-variant="danger">
           Unpublish
         </button>
       </div>

@@ -40,7 +40,7 @@ try {
           mode === 'HTML'
             ? section.frameLocator('.detail-stage iframe')
             : section.locator('.react-example');
-        const widget = surface.locator('[data-ui="' + id + '"]');
+        const widget = surface.locator('[data-fui="' + id + '"]');
         await expect(widget).toBeVisible();
         async function capture() {
           if (!snapshotDirectory) return;
@@ -126,7 +126,7 @@ try {
     await section.scrollIntoViewIfNeeded();
     const preview =
       mode === 'HTML' ? section.frameLocator('iframe') : section.locator('.react-example');
-    const picker = preview.locator('[data-ui="select-menu"]');
+    const picker = preview.locator('[data-fui="select-menu"]');
     const trigger = picker.locator('[data-part="trigger"]');
     const search = picker.getByRole('combobox');
     await trigger.click();

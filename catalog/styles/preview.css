@@ -9,13 +9,13 @@
 }
 [data-preview-content]:has(
   > :is(
-    [data-ui='field'],
-    [data-ui='file-picker'],
-    [data-ui='card'][data-layout='panel'],
-    [data-ui='accordion'],
-    [data-ui='phone-input'],
-    [data-ui='pillbox'],
-    [data-ui='autocomplete']
+    [data-fui='field'],
+    [data-fui='file-picker'],
+    [data-fui='card'][data-layout='panel'],
+    [data-fui='accordion'],
+    [data-fui='phone-input'],
+    [data-fui='pillbox'],
+    [data-fui='autocomplete']
   )
 ) {
   inline-size: min(100%, 25rem);
@@ -25,14 +25,14 @@
   around it wrap at the measure of a form, and stretching it stays the choice of the sample.
 */
 [data-preview-content]:has(
-  > [data-ui='field']:has(
+  > [data-fui='field']:has(
       > :is(
-          [data-ui='date-picker'],
-          [data-ui='datetime-picker'],
-          [data-ui='time-picker'],
-          [data-ui='number-input'],
-          [data-ui='otp-input'],
-          [data-ui='color-picker'],
+          [data-fui='date-picker'],
+          [data-fui='datetime-picker'],
+          [data-fui='time-picker'],
+          [data-fui='number-input'],
+          [data-fui='otp-input'],
+          [data-fui='color-picker'],
           input:is([type='date'], [type='time'], [type='datetime-local'], [type='number'])
         ):not([data-full-width])
     )
@@ -42,45 +42,45 @@
 }
 [data-preview-content]:has(
   > :is(
-      [data-ui='date-picker'],
-      [data-ui='datetime-picker'],
-      [data-ui='time-picker'],
-      [data-ui='number-input'],
-      [data-ui='color-picker'],
-      [data-ui='field']
+      [data-fui='date-picker'],
+      [data-fui='datetime-picker'],
+      [data-fui='time-picker'],
+      [data-fui='number-input'],
+      [data-fui='color-picker'],
+      [data-fui='field']
     )[data-full-width]
 ),
-[data-preview-content]:has(> [data-ui='field'] > [data-full-width]) {
+[data-preview-content]:has(> [data-fui='field'] > [data-full-width]) {
   inline-size: min(100%, 20rem);
 }
 /* Settings and choice lists keep a reading measure so a control stays near its label. */
-[data-preview-content]:has(> :is([data-ui='settings-group'], [data-ui='checkbox-group'])),
-[data-preview-content]:has(> [data-ui='settings-row'] small) {
+[data-preview-content]:has(> :is([data-fui='settings-group'], [data-fui='checkbox-group'])),
+[data-preview-content]:has(> [data-fui='settings-row'] small) {
   inline-size: min(100%, 23rem);
 }
-[data-preview-content]:has(> [data-ui='checkbox-group'][data-layout='cards']) {
+[data-preview-content]:has(> [data-fui='checkbox-group'][data-layout='cards']) {
   inline-size: min(100%, 30rem);
 }
 [data-preview-content]:has(
-  > :is([data-ui='kanban'], [data-ui='table-scroll'], [data-ui='navbar'], search)
+  > :is([data-fui='kanban'], [data-fui='table-scroll'], [data-fui='navbar'], search)
 ) {
   inline-size: min(100%, 45rem);
 }
-[data-preview-content] > form:not([data-ui]),
-[data-preview-content] > label:not([data-ui]) {
+[data-preview-content] > form:not([data-fui]),
+[data-preview-content] > label:not([data-fui]) {
   display: grid;
   gap: var(--fui-space-3);
 }
-[data-preview-content]:has(> [data-ui='select-menu']) {
+[data-preview-content]:has(> [data-fui='select-menu']) {
   inline-size: min(100%, 25rem);
 }
 
 /* Give fluid components a realistic host width in both preview engines. */
-[data-preview-content]:has(> [data-ui='composer']) {
+[data-preview-content]:has(> [data-fui='composer']) {
   inline-size: min(100%, var(--fui-composer-width, 31rem));
 }
 [data-preview-content]:has(
-  > :is([data-ui='slider'], [data-ui='file-upload'], [data-ui='radio-group'], [data-ui='tabs'])
+  > :is([data-fui='slider'], [data-fui='file-upload'], [data-fui='radio-group'], [data-fui='tabs'])
 ) {
   inline-size: min(100%, 25rem);
 }
@@ -90,7 +90,7 @@
   inline-size: min(100%, 45rem);
 }
 /* The photographs are 560 pixels wide, so this is the widest they are sharp on a dense screen. */
-[data-preview-content]:has(> [data-ui='compare']) {
+[data-preview-content]:has(> [data-fui='compare']) {
   inline-size: min(100%, 17.5rem);
 }
 [data-example='alert-dialog'].detail-stage.detail-stage {
@@ -110,40 +110,40 @@
   border-radius: var(--fui-radius-lg);
   background: var(--fui-surface);
 }
-[data-part='page-top'] > :not([data-ui='banner']) {
+[data-part='page-top'] > :not([data-fui='banner']) {
   padding: 1rem 1.25rem;
 }
 
 /* inputs: segmented, number-input, password-input, rating and button-group */
-[data-preview-content]:has(> [data-ui='segmented'][data-full-width]) {
+[data-preview-content]:has(> [data-fui='segmented'][data-full-width]) {
   inline-size: min(100%, 22rem);
 }
-[data-preview-content]:has(> form > [data-ui='field'] > [data-ui='password-input']),
-[data-preview-content]:has(> [data-ui='field'] > [data-ui='password-input']) {
+[data-preview-content]:has(> form > [data-fui='field'] > [data-fui='password-input']),
+[data-preview-content]:has(> [data-fui='field'] > [data-fui='password-input']) {
   inline-size: min(100%, 21rem);
 }
-[data-preview-content]:has(> [data-ui='cluster'] [data-ui='segmented']) {
+[data-preview-content]:has(> [data-fui='cluster'] [data-fui='segmented']) {
   inline-size: min(100%, 34rem);
 }
 
 /* Insights: figures and facts fill the card or column they are given. */
-[data-preview-content]:has(> [data-ui='stat-group']) {
+[data-preview-content]:has(> [data-fui='stat-group']) {
   inline-size: min(100%, 56rem);
 }
-[data-preview-content]:has(> [data-ui='stat-group'][data-columns='2']) {
+[data-preview-content]:has(> [data-fui='stat-group'][data-columns='2']) {
   inline-size: min(100%, 40rem);
 }
-[data-preview-content] > [data-ui='card']:has(> [data-ui='stat']) {
+[data-preview-content] > [data-fui='card']:has(> [data-fui='stat']) {
   inline-size: min(100%, 20rem);
 }
-[data-preview-content]:has(> [data-ui='meter']:not([data-variant='ring'])),
-[data-preview-content]:has(> [data-ui='stack'] > [data-ui='meter']) {
+[data-preview-content]:has(> [data-fui='meter']:not([data-variant='ring'])),
+[data-preview-content]:has(> [data-fui='stack'] > [data-fui='meter']) {
   inline-size: min(100%, 25rem);
 }
-[data-preview-content]:has(> [data-ui='description-list']) {
+[data-preview-content]:has(> [data-fui='description-list']) {
   inline-size: min(100%, 36rem);
 }
-[data-preview-content]:has(> [data-ui='description-list'][data-layout='grid']) {
+[data-preview-content]:has(> [data-fui='description-list'][data-layout='grid']) {
   inline-size: min(100%, 40rem);
 }
 [data-preview-content]:has(> [data-part='scores']) {
@@ -178,7 +178,7 @@
   align-items: baseline;
   column-gap: 0.5rem;
 }
-[data-part='scores'] [data-ui='rating'] {
+[data-part='scores'] [data-fui='rating'] {
   align-self: center;
 }
 [data-part='scores'] strong {
@@ -193,7 +193,7 @@
 }
 
 /* A phone's bar, as wide as a phone. */
-[data-preview-content] > [data-ui='navbar'][data-placement='bottom'] {
+[data-preview-content] > [data-fui='navbar'][data-placement='bottom'] {
   inline-size: min(100%, 24.5rem);
   margin-inline: auto;
   border-radius: var(--fui-radius-lg);
@@ -201,14 +201,14 @@
 }
 
 /* Workspace: the sidebar frames an app, so its previews show a small window of one. */
-[data-preview-content]:has(> [data-ui='sidebar']) {
+[data-preview-content]:has(> [data-fui='sidebar']) {
   inline-size: min(100%, 58rem);
 }
 /* On the root, so a height from the style panel or from a theme still wins. */
-:root:has([data-preview-content] > [data-ui='sidebar']) {
+:root:has([data-preview-content] > [data-fui='sidebar']) {
   --fui-sidebar-height: 34rem;
 }
-[data-preview-content] > [data-ui='sidebar'] {
+[data-preview-content] > [data-fui='sidebar'] {
   border-radius: var(--fui-radius-lg);
   box-shadow: var(--fui-shadow);
   /* The raised sheet stands two units in, so its corner and the outer one run side by side. */
@@ -216,32 +216,32 @@
     border-radius: calc(var(--fui-radius-lg) + var(--fui-space-2));
   }
 }
-[data-preview-content]:has(> [data-ui='tree']) {
+[data-preview-content]:has(> [data-fui='tree']) {
   inline-size: min(100%, 23rem);
 }
-[data-preview-content]:has(> [data-ui='resizable']) {
+[data-preview-content]:has(> [data-fui='resizable']) {
   inline-size: min(100%, 58rem);
 }
-[data-preview-content]:has(> [data-ui='stepper']) {
+[data-preview-content]:has(> [data-fui='stepper']) {
   inline-size: min(100%, 44rem);
 }
-[data-preview-content]:has(> [data-ui='card'] > [data-part='header'] > [data-ui='stepper']) {
+[data-preview-content]:has(> [data-fui='card'] > [data-part='header'] > [data-fui='stepper']) {
   inline-size: min(100%, 40rem);
-  > [data-ui='card'] {
+  > [data-fui='card'] {
     width: 100%;
   }
 }
-[data-preview-content]:has(> [data-ui='stepper'][data-orientation='vertical']) {
+[data-preview-content]:has(> [data-fui='stepper'][data-orientation='vertical']) {
   inline-size: min(100%, 20rem);
 }
 
 /* Overlays: where single examples sit on their stage. */
-[data-preview-content]:has([data-ui='popover'] [data-part='facts']) {
+[data-preview-content]:has([data-fui='popover'] [data-part='facts']) {
   /* Room for the whole panel below its button. Padding would ask for the room of a menu. */
   margin-block-end: 2rem;
 }
 @layer fui.components {
-  :where([data-preview-content] [data-ui='filter-bar']):has(> [data-ui='cluster']:only-child) {
+  :where([data-preview-content] [data-fui='filter-bar']):has(> [data-fui='cluster']:only-child) {
     justify-content: center;
   }
 }
@@ -251,7 +251,7 @@
   content asks for room on that side, and NativePreview lets the frame hang over the page by as much.
   An open dialog fills the frame, and would move with its edge.
 */
-main[data-preview-content]:not(:has(dialog[open])):has(select[data-ui='select']:open) {
+main[data-preview-content]:not(:has(dialog[open])):has(select[data-fui='select']:open) {
   padding-block-end: 12rem;
 }
 main[data-preview-content][data-menu-open]:not(:has(dialog[open])) {
@@ -308,11 +308,11 @@ main[data-preview-content][data-menu-above]:not(:has(dialog[open])) {
     filter: grayscale(1);
   }
 }
-[data-ui='context']:has([data-part='photo-proof']) {
+[data-fui='context']:has([data-part='photo-proof']) {
   justify-content: start;
   align-items: end;
 }
-[data-preview-content] [data-ui='context']:has([data-part='photo-proof']) {
+[data-preview-content] [data-fui='context']:has([data-part='photo-proof']) {
   justify-content: center;
 }
 [data-part='proof'] {

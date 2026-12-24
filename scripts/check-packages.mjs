@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { cp, glob, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,6 +17,28 @@ const moduleDir = join(workspace, 'node_modules');
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8' });
 
 /** A page loads two files and what they share, and one more for each rare component on it. */
+/** Other libraries use the short names too, so nothing of ours carries them. */
+async function checkNames() {
+  const short = /\bdata-\(?(?=ui\b)|\bdataset\??\.(?=ui\b)|(?<![\w-])(?=ui: ?['"a-z])/;
+  assert.match('data-' + 'ui="button"', short);
+  assert.match("on('ui" + ":dismiss')", short);
+  assert.match('Object.assign(button.dataset, { ui' + ": 'button' })", short);
+  const found = [];
+  let files = 0;
+  const kinds = '{html,css,js,mjs,ts,tsx,md}';
+  for await (const file of glob([
+    `{catalog,examples,scripts}/**/*.${kinds}`,
+    `packages/*/{src,styles}/**/*.${kinds}`,
+    'packages/*/*.md',
+    '*.{md,html}',
+  ])) {
+    files++;
+    if (short.test(await readFile(file, 'utf8'))) found.push(file);
+  }
+  assert.ok(files > 1000, 'The sources were read: ' + files);
+  assert.deepEqual(found, [], 'The names are data-fui and fui:…');
+}
+
 async function checkReady(page, requested) {
   const loaded = () => requested.filter((path) => /\.(js|css)$/.test(path));
   const parts = await readdir(join(publicDir, 'ready/src/parts'));
@@ -30,10 +52,10 @@ async function checkReady(page, requested) {
     const { whenReady } = await import('/ready/src/index.js');
     const add = (html) => document.body.insertAdjacentHTML('beforeend', html);
     const field = '<div data-part="fields"><div><input type="date" /></div></div>';
-    add(`<div data-ui="date-picker" id="first">${field}</div>`);
+    add(`<div data-fui="date-picker" id="first">${field}</div>`);
     await whenReady();
     // The code is there now, and nothing is fetched twice.
-    add(`<div data-ui="date-picker" id="second">${field}</div>`);
+    add(`<div data-fui="date-picker" id="second">${field}</div>`);
     await whenReady();
     return ['first', 'second'].map(
       (id) => document.querySelector(`#${id} [data-part="calendar-trigger"]`) !== null,
@@ -47,11 +69,11 @@ async function checkReady(page, requested) {
     const { prepare } = await import('/ready/src/index.js');
     const template = document.createElement('template');
     template.innerHTML =
-      '<div data-ui="kanban"><div data-part="lanes"><section data-lane="a">' +
+      '<div data-fui="kanban"><div data-part="lanes"><section data-lane="a">' +
       '<span data-part="count"></span><div data-part="cards"></div></section></div></div>';
     await prepare(template.content);
     document.body.append(template.content);
-    const count = document.querySelector('[data-ui="kanban"] [data-part="count"]');
+    const count = document.querySelector('[data-fui="kanban"] [data-part="count"]');
     return new Promise((done) => requestAnimationFrame(() => done(count.textContent)));
   });
   assert.equal(counted, '0', 'prepare() lets a component start before it is painted');
@@ -69,7 +91,7 @@ async function checkReady(page, requested) {
 /** The address of index.js can have a version, or another name. Nothing is there twice then. */
 async function checkAddresses(page, requested, origin) {
   const field =
-    '<div data-ui="date-picker"><div data-part="fields"><div><input type="date" /></div></div></div>';
+    '<div data-fui="date-picker"><div data-part="fields"><div><input type="date" /></div></div></div>';
   const renamed = 'index.4f1c2a.js';
   // What the server shows, which is a copy of the public folder.
   const site = join(consumer, 'dist');
@@ -217,6 +239,7 @@ async function checkValues(page) {
 let server;
 let browser;
 try {
+  await checkNames();
   await cp(join(workspace, 'scripts/package-consumer'), consumer, { recursive: true });
   await mkdir(publicDir);
   await cp(join(consumer, 'native.html'), join(publicDir, 'native.html'));
@@ -342,7 +365,7 @@ try {
 
   const ssr = run(process.execPath, ['server.mjs'], consumer);
   assert.match(ssr, /<p>The first text<\/p>/, 'the text of an editor is on the page at once');
-  assert.match(ssr, /data-ui="tabs"/);
+  assert.match(ssr, /data-fui="tabs"/);
   assert.match(ssr, /role="tabpanel"/);
   await writeFile(join(consumer, 'index.html'), ssr);
   const config = { root: consumer, configFile: false, logLevel: 'warn' };

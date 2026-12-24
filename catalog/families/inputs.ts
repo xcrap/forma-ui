@@ -200,7 +200,7 @@ export const inputs = [
           'A bar with one segment for each requirement. It turns green when all of them are met.',
       },
       {
-        html: 'ui:reveal',
+        html: 'fui:reveal',
         react: 'automatic',
         detail: 'Sent when the password is shown or hidden. event.detail.revealed holds the state.',
       },
@@ -316,7 +316,7 @@ export const inputs = [
           'One size for every button inside: sm, md or lg. At full width the buttons share the row.',
       },
       {
-        html: '[data-ui="dropdown"] with a data-icon-only trigger',
+        html: '[data-fui="dropdown"] with a data-icon-only trigger',
         react: 'Dropdown with triggerProps.iconOnly',
         detail:
           'Put it last to make a split button. Name the trigger with aria-label. The menu lines up with the end of the group.',

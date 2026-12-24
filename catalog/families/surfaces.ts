@@ -17,10 +17,10 @@ export const surfaces = [
     description: 'Ask before an action that is hard to take back.',
     api: [
       {
-        html: 'dialog[data-ui="dialog"][role="alertdialog"]',
+        html: 'dialog[data-fui="dialog"][role="alertdialog"]',
         react: '<AlertDialog>',
         detail:
-          'The native dialog inside a [data-ui="alert-dialog"] wrapper. A click outside does nothing, Escape cancels, and focus returns to where it was. For a form or for content, use Dialog.',
+          'The native dialog inside a [data-fui="alert-dialog"] wrapper. A click outside does nothing, Escape cancels, and focus returns to where it was. For a form or for content, use Dialog.',
       },
       {
         html: 'h1, [data-part="description"]',
@@ -57,7 +57,7 @@ export const surfaces = [
           'The confirm button stays disabled until this text is typed. Capital letters matter, extra spaces do not. Keep it for what cannot be undone.',
       },
       {
-        html: 'ui:confirm event',
+        html: 'fui:confirm event',
         react: 'onConfirm',
         detail:
           'Return a promise, or pass promises to event.detail.waitUntil(), to show the work on the confirm button. The dialog closes when all of it is done and stays open when any of it fails. preventDefault() also keeps it open.',
@@ -69,7 +69,7 @@ export const surfaces = [
           'Appears when the promise rejects, and goes away on the next attempt. Always write one if you use a promise, because without it the reader only sees the button stop.',
       },
       {
-        html: 'showModal(), close(), ui:open-change event',
+        html: 'showModal(), close(), fui:open-change event',
         react: 'open, defaultOpen, onOpenChange',
         detail:
           'Control the dialog from your own state, for example without a trigger. In HTML, dialog.returnValue is “confirm” after the action and “cancel” or empty otherwise.',
@@ -95,7 +95,7 @@ export const surfaces = [
     description: 'Preview the person or story behind a link.',
     api: [
       {
-        html: '[data-ui="hover-card"] > a[href]',
+        html: '[data-fui="hover-card"] > a[href]',
         react: 'children',
         detail:
           'One real link. A tap, a click and a page without scripts all follow it, so everything in the card must also be on that page.',
@@ -130,7 +130,7 @@ export const surfaces = [
           'Milliseconds, 400 and 200 by default. Moving straight from one card to the next link skips the wait.',
       },
       {
-        html: 'ui:open-change event',
+        html: 'fui:open-change event',
         react: 'onOpenChange',
         detail: 'Use it to load the preview the first time the card opens.',
       },
@@ -155,7 +155,7 @@ export const surfaces = [
     description: 'Tell everyone on the page about one thing.',
     api: [
       {
-        html: '[data-ui="banner"] > [data-part="strip"]',
+        html: '[data-fui="banner"] > [data-part="strip"]',
         react: '<Banner>',
         detail:
           'A strip across the whole page, above the navigation. A note that belongs to one section goes in a Callout, and the result of an action in a Toast.',
@@ -193,7 +193,7 @@ export const surfaces = [
         detail: 'Adds a close button. Leave it out while the message still matters.',
       },
       {
-        html: 'ui:dismiss event, hidden',
+        html: 'fui:dismiss event, hidden',
         react: 'onDismiss, hidden',
         detail:
           'Dismissing hides the strip, moves focus to what comes after it and stores nothing. Remember the choice in the handler, or call event.preventDefault() to keep the strip. In React, once you pass hidden, only that prop shows or hides it.',
@@ -331,12 +331,12 @@ export const surfaces = [
     description: 'Show the keys of a shortcut.',
     api: [
       {
-        html: '<kbd data-ui="kbd">',
+        html: '<kbd data-fui="kbd">',
         react: 'children',
         detail: 'One key with any text on it.',
       },
       {
-        html: '<kbd data-ui="kbd"> with a <kbd> for each key',
+        html: '<kbd data-fui="kbd"> with a <kbd> for each key',
         react: 'keys={[…]}',
         detail:
           'Keys that are held down together. Write keys pressed in turn as separate shortcuts.',
@@ -348,7 +348,7 @@ export const surfaces = [
           'Names for command, control, option, shift, enter, escape, backspace, up, down, left and right. The cap shows the symbol and is read out by its text, so a button says “Publish Command Enter”.',
       },
       {
-        html: '<dl data-ui="kbd-list">',
+        html: '<dl data-fui="kbd-list">',
         react: '<KbdList>, <KbdItem label keys>',
         detail:
           'All the shortcuts of a page, with the keys at the end of each row. In HTML every row is a div with a dt and a dd.',

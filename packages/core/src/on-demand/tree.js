@@ -1,3 +1,3 @@
 import { enhanceTree } from '../workspace/tree.js';
 
-export const treeBehaviors = [['[data-ui="tree"]', enhanceTree]];
+export const treeBehaviors = [['[data-fui="tree"]', enhanceTree]];

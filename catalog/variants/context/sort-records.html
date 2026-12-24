@@ -1,5 +1,5 @@
-<div data-ui="stack">
-  <div data-ui="context">
+<div data-fui="stack">
+  <div data-fui="context">
     <strong>Edition library</strong>
     <button
       data-context-trigger=""
@@ -7,7 +7,7 @@
       aria-expanded="false"
       aria-controls="sort-records-1"
       type="button"
-      data-ui="button"
+      data-fui="button"
       data-variant="secondary"
     >
       Sort editions
@@ -43,9 +43,9 @@
   </ol>
 </div>
 <script type="module">
-  const menu = document.querySelector('[data-ui="context"]');
+  const menu = document.querySelector('[data-fui="context"]');
   const list = document.querySelector('[data-part="edition-list"]');
-  menu.addEventListener('ui:context-select', (event) => {
+  menu.addEventListener('fui:context-select', (event) => {
     const sorted = [...list.children].sort((a, b) =>
       event.detail.value === 'title'
         ? a.textContent.localeCompare(b.textContent)

@@ -204,7 +204,7 @@ export function Tree({
   const chosen = boxes ? withBranches(items, picked) : picked;
   const waiting = useRef(new Set<string>());
   const root = useBehavior<HTMLUListElement>(treeBehaviors, {
-    event: 'ui:tree-expand',
+    event: 'fui:tree-expand',
     onEvent(event) {
       // The page only knows the branches in it. The others keep their place in the list.
       const shown = new Set(branchesOf(items));
@@ -226,8 +226,8 @@ export function Tree({
       else whenAllowed(event, () => setOwnSelected(next));
       (onSelectedChange as ((next: string | string[]) => void) | undefined)?.(next);
     }
-    element.addEventListener('ui:tree-select', changed);
-    return () => element.removeEventListener('ui:tree-select', changed);
+    element.addEventListener('fui:tree-select', changed);
+    return () => element.removeEventListener('fui:tree-select', changed);
   }, [onSelectedChange, root, selected]);
   useEffect(() => {
     const element = root.current;
@@ -243,15 +243,15 @@ export function Tree({
       }
       waiting.current.delete(value);
     }
-    element.addEventListener('ui:tree-load', load);
-    return () => element.removeEventListener('ui:tree-load', load);
+    element.addEventListener('fui:tree-load', load);
+    return () => element.removeEventListener('fui:tree-load', load);
   }, [onLoadItems, root]);
 
   return (
     <ul
       {...props}
       {...styleOptions({ size, guides, selection: boxes && 'multiple' })}
-      data-ui="tree"
+      data-fui="tree"
       aria-label={label}
       ref={root}
     >

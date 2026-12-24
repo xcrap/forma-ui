@@ -10,15 +10,15 @@ const dates = ['calendar', 'date-picker', 'datetime-picker', 'time-picker'];
 const behaviors = [
   ...Object.values(common).flat(),
   commandOpenBehavior,
-  onDemand('[data-ui="carousel"]', () => import('./on-demand/carousel.js')),
-  onDemand('[data-ui="chart"]', () => import('./on-demand/chart.js')),
-  onDemand('[data-ui="color-picker"]', () => import('./on-demand/color-picker.js')),
-  onDemand('[data-ui="command"]', () => import('./on-demand/command.js')),
-  onDemand('[data-ui="file-upload"]', () => import('./on-demand/file-upload.js')),
-  onDemand('[data-ui="heatmap"]', () => import('./on-demand/heatmap.js')),
-  onDemand('[data-ui="kanban"]', () => import('./on-demand/kanban.js')),
-  onDemand('[data-ui="tree"]', () => import('./on-demand/tree.js')),
-  onDemand(dates.map((id) => `[data-ui="${id}"]`).join(), () => import('./on-demand/dates.js')),
+  onDemand('[data-fui="carousel"]', () => import('./on-demand/carousel.js')),
+  onDemand('[data-fui="chart"]', () => import('./on-demand/chart.js')),
+  onDemand('[data-fui="color-picker"]', () => import('./on-demand/color-picker.js')),
+  onDemand('[data-fui="command"]', () => import('./on-demand/command.js')),
+  onDemand('[data-fui="file-upload"]', () => import('./on-demand/file-upload.js')),
+  onDemand('[data-fui="heatmap"]', () => import('./on-demand/heatmap.js')),
+  onDemand('[data-fui="kanban"]', () => import('./on-demand/kanban.js')),
+  onDemand('[data-fui="tree"]', () => import('./on-demand/tree.js')),
+  onDemand(dates.map((id) => `[data-fui="${id}"]`).join(), () => import('./on-demand/dates.js')),
 ];
 
 /**

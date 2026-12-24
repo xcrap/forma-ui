@@ -136,7 +136,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
         <div class="story">
           ${heading === 'h1' ? html`<h1 class="unseen" id="${name}"></h1>` : html`<h2 class="unseen" id="${name}"></h2>`}
           <textarea
-            data-ui="textarea"
+            data-fui="textarea"
             data-appearance="ghost"
             data-resize="auto"
             rows="1"
@@ -145,7 +145,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
             enterkeyhint="done"
             spellcheck="false"
           ></textarea>
-          <div data-ui="editor" data-toolbar="bubble" data-slash data-appearance="frameless">
+          <div data-fui="editor" data-toolbar="bubble" data-slash data-appearance="frameless">
             <div role="group" aria-label="Format the text" data-part="toolbar">
               ${tools.map(
                 ([format, words, sign, keys]) =>
@@ -181,7 +181,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
           <ul role="list"></ul>
           <form>
             ${icon('plus')}<input
-              data-ui="input"
+              data-fui="input"
               data-appearance="ghost"
               data-size="sm"
               name="part"
@@ -193,8 +193,13 @@ export function taskView(root, { heading = 'h1' } = {}) {
         </section>
         <section class="activity" aria-labelledby="${name}-activity">
           ${heading === 'h1' ? html`<h2 id="${name}-activity">Activity</h2>` : html`<h3 id="${name}-activity">Activity</h3>`}
-          <ol role="list" data-ui="timeline" data-size="sm" aria-labelledby="${name}-activity"></ol>
-          <form data-ui="composer" data-inline data-submit-key="mod-enter">
+          <ol
+            role="list"
+            data-fui="timeline"
+            data-size="sm"
+            aria-labelledby="${name}-activity"
+          ></ol>
+          <form data-fui="composer" data-inline data-submit-key="mod-enter">
             <label data-part="sr-label" for="${name}-comment">Comment</label>
             <textarea
               data-part="message"
@@ -210,7 +215,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
                 <button
                   type="submit"
                   data-part="icon-send"
-                  data-ui="button"
+                  data-fui="button"
                   data-size="sm"
                   aria-label="Send the comment"
                 >
@@ -253,13 +258,13 @@ export function taskView(root, { heading = 'h1' } = {}) {
             <label
               ><input
                 type="checkbox"
-                data-ui="checkbox"
+                data-fui="checkbox"
                 data-at="${at}"
                 ${done && 'checked'}
               /><span>${words}</span></label
             ><button
               type="button"
-              data-ui="button"
+              data-fui="button"
               data-variant="ghost"
               data-size="sm"
               data-icon-only
@@ -294,7 +299,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
   }
   root.addEventListener('focusout', ({ target }) => target.matches('.title') && keepTitle());
   let text;
-  root.addEventListener('ui:editor-change', ({ target }) => {
+  root.addEventListener('fui:editor-change', ({ target }) => {
     text = find('[data-part="value"]', target).value;
   });
   /** The text is kept when the focus goes, and before another task takes its place. */
@@ -315,7 +320,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
     if (target.name === 'comment') keepDraft('comment-' + id, target.value);
   });
   root.addEventListener('focusout', ({ target, relatedTarget }) => {
-    const editor = target.closest('[data-ui="editor"]');
+    const editor = target.closest('[data-fui="editor"]');
     if (editor && !editor.contains(relatedTarget)) leave();
   });
   root.addEventListener('change', ({ target }) => {
@@ -357,7 +362,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
       change([id], { parts: [...taskOf(id).parts, { words, done: false, day: '' }] }),
     );
   });
-  root.addEventListener('ui:compose', (event) => {
+  root.addEventListener('fui:compose', (event) => {
     event.preventDefault();
     const { text: words } = event.detail;
     event.target.reset();

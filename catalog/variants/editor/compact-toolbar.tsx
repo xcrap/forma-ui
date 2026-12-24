@@ -5,7 +5,7 @@ export default function Example() {
   const [message, setMessage] = useState('');
   return (
     <form
-      data-ui="stack"
+      data-fui="stack"
       style={{ inlineSize: '27rem', maxInlineSize: '100%' }}
       onSubmit={(event) => {
         event.preventDefault();

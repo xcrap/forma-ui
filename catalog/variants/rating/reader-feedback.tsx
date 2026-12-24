@@ -8,7 +8,7 @@ export default function Example() {
     <Card layout="panel">
       <form
         data-part="body"
-        data-ui="stack"
+        data-fui="stack"
         onSubmit={(event) => {
           event.preventDefault();
           setSent(new FormData(event.currentTarget).get('guide-rating'));
@@ -26,7 +26,7 @@ export default function Example() {
           <Textarea id={id} name="note" rows={2} />
         </Field>
         <Cluster align="between">
-          <span data-ui="text" data-size="sm" data-tone="muted" role="status">
+          <span data-fui="text" data-size="sm" data-tone="muted" role="status">
             {sent ? 'Sent with a rating of ' + sent + '.' : 'The rating is required.'}
           </span>
           <Button type="submit">Send feedback</Button>

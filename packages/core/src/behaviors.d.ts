@@ -11,7 +11,7 @@ export * from './insights/index.js';
 export * from './surfaces/index.js';
 export * from './admin/index.js';
 
-/** In-page validation for every `data-ui="field"`, and for a radio group on its own. */
+/** In-page validation for every `data-fui="field"`, and for a radio group on its own. */
 export const fieldBehaviors: BehaviorList;
 /** Hints for the icon buttons of a toolbar with `data-tips`. */
 export const tipsBehaviors: BehaviorList;

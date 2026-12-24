@@ -1,5 +1,5 @@
-<div data-ui="stack">
-  <div data-ui="command" data-inline="true">
+<div data-fui="stack">
+  <div data-fui="command" data-inline="true">
     <section data-part="palette" aria-label="Commands for this story">
       <div data-part="search">
         <button
@@ -9,14 +9,14 @@
           data-size="sm"
           data-variant="ghost"
           data-icon-only=""
-          data-ui="button"
+          data-fui="button"
           type="button"
         >
-          <span data-ui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="chevron-left" aria-hidden="true"></span>
         </button>
         <input
           type="search"
-          data-ui="input"
+          data-fui="input"
           aria-label="Commands for this story"
           placeholder="Find a command…"
         />
@@ -25,22 +25,22 @@
         <div data-command-group="">
           <strong data-part="group-title">Recent</strong>
           <button type="button" data-command="Tide tables">
-            <span data-ui="icon" data-icon="clock" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="clock" aria-hidden="true"></span>
             Tide tables
           </button>
           <button type="button" data-command="Working the black sand">
-            <span data-ui="icon" data-icon="clock" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="clock" aria-hidden="true"></span>
             Working the black sand
           </button>
         </div>
         <div data-command-group="">
           <strong data-part="group-title">Actions</strong>
           <button type="button" data-command="assign" data-opens="assign">
-            <span data-ui="icon" data-icon="user" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="user" aria-hidden="true"></span>
             Assign to
           </button>
           <button type="button" data-command="Sent to print.">
-            <span data-ui="icon" data-icon="send" aria-hidden="true"></span>
+            <span data-fui="icon" data-icon="send" aria-hidden="true"></span>
             Send to print
             <small>Locks the text</small>
           </button>
@@ -59,9 +59,9 @@
   <p role="status" data-part="description">Nothing chosen yet.</p>
 </div>
 <script type="module">
-  const palette = document.querySelector('[data-ui="command"]');
+  const palette = document.querySelector('[data-fui="command"]');
   const status = document.querySelector('[data-part="description"]');
-  palette.addEventListener('ui:command', ({ detail }) => {
+  palette.addEventListener('fui:command', ({ detail }) => {
     const page = palette.querySelector(`[data-command="${CSS.escape(detail.value)}"]`);
     const person = page.closest('[data-page="assign"]');
     status.textContent = person ? 'Assigned to ' + detail.value + '.' : detail.value;

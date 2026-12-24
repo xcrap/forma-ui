@@ -1,8 +1,8 @@
 import { Example, GuidePage, Snippet } from './GuidePage';
 
 const rows: readonly (readonly [string, string, string])[] = [
-  ['data-ui="stack"', '<Stack>', 'One under the other. In React it renders a div.'],
-  ['data-ui="cluster"', '<Cluster>', 'Side by side, and on the next line where the room ends.'],
+  ['data-fui="stack"', '<Stack>', 'One under the other. In React it renders a div.'],
+  ['data-fui="cluster"', '<Cluster>', 'Side by side, and on the next line where the room ends.'],
   [
     'data-align="between"',
     'align="between"',
@@ -63,7 +63,7 @@ export function StackAndCluster() {
               <Snippet
                 html={[
                   'tight.html',
-                  `<div data-ui="stack" style="--fui-stack-gap: var(--fui-space-2)">…</div>`,
+                  `<div data-fui="stack" style="--fui-stack-gap: var(--fui-space-2)">…</div>`,
                 ]}
                 react={[
                   'Tight.tsx',

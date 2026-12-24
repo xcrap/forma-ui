@@ -1,5 +1,5 @@
-<div style="inline-size: 30rem; max-inline-size: 100%" data-ui="stack">
-  <form data-ui="composer" data-variant="input" data-submit-key="mod-enter" method="post">
+<div style="inline-size: 30rem; max-inline-size: 100%" data-fui="stack">
+  <form data-fui="composer" data-variant="input" data-submit-key="mod-enter" method="post">
     <label for="annotated-proof-1" data-part="label">Cover feedback</label>
     <div data-part="header">
       <div data-part="proof">
@@ -16,19 +16,19 @@
         <button
           aria-label="Remove cover proof"
           type="button"
-          data-ui="button"
+          data-fui="button"
           data-size="sm"
           data-variant="ghost"
           data-icon-only=""
         >
-          <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+          <span data-fui="icon" data-icon="x" aria-hidden="true"></span>
         </button>
       </div>
       <button
         hidden=""
         data-restore-proof=""
         type="button"
-        data-ui="button"
+        data-fui="button"
         data-size="sm"
         data-variant="ghost"
       >
@@ -48,15 +48,15 @@
     <div data-part="actions">
       <div data-part="leading"><small data-part="character-count">0 / 280</small></div>
       <div data-part="trailing">
-        <button type="reset" data-ui="button" data-size="sm" data-variant="ghost">Clear</button>
-        <button type="submit" data-ui="button" data-size="sm">Submit feedback</button>
+        <button type="reset" data-fui="button" data-size="sm" data-variant="ghost">Clear</button>
+        <button type="submit" data-fui="button" data-size="sm">Submit feedback</button>
       </div>
     </div>
   </form>
   <p role="status"></p>
 </div>
 <script type="module">
-  const form = document.querySelector('[data-ui="composer"]');
+  const form = document.querySelector('[data-fui="composer"]');
   const proof = form.querySelector('[data-part="proof"]');
   const remove = proof.querySelector('button'),
     restore = form.querySelector('[data-restore-proof]');
@@ -70,7 +70,7 @@
     restore.hidden = true;
     remove.focus();
   });
-  form.addEventListener('ui:compose', (event) => {
+  form.addEventListener('fui:compose', (event) => {
     event.preventDefault();
     document.querySelector('[role="status"]').textContent =
       (proof.hidden ? '' : 'Cover proof · ') + event.detail.text;

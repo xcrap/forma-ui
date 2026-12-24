@@ -83,7 +83,7 @@ export default {
          ><p>Page</p></Sidebar>
        );`,
     );
-    const root = scene.locator('[data-ui="sidebar"]');
+    const root = scene.locator('[data-fui="sidebar"]');
     await expect(root, 'the app hears what was remembered').toHaveAttribute('data-collapsed', '');
     expect([...new Set(await said(page))]).toEqual([true]);
     await scene.locator('[data-part="bar"] button').first().click();

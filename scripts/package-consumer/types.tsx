@@ -108,6 +108,6 @@ export function Choices() {
 }
 
 export function listen() {
-  document.addEventListener('ui:tab-change', (event) => event.detail.value.toUpperCase());
-  window.addEventListener('ui:open-change', (event) => event.detail.open);
+  document.addEventListener('fui:tab-change', (event) => event.detail.value.toUpperCase());
+  window.addEventListener('fui:open-change', (event) => event.detail.open);
 }

@@ -8,7 +8,7 @@ async function plain(page, body, { headers = {}, root = '', style = '', origin }
     route.fulfill({
       headers: { 'content-type': 'text/html', ...headers },
       body:
-        `<!doctype html><html lang="en" data-ui="page" ${root}><title>Plain</title>` +
+        `<!doctype html><html lang="en" data-fui="page" ${root}><title>Plain</title>` +
         '<link rel="stylesheet" href="/forma/styles/index.css">' +
         `<style>${style}</style><body style="margin:1rem">` +
         body +
@@ -56,7 +56,7 @@ const rows = ['Ana', 'Rui', 'Eva'].map(
     `<td><input aria-label="Note on ${name}"></td></tr>`,
 );
 const table = (options = '', head = '') =>
-  `<div data-ui="table-scroll"><table data-ui="table" ${options}><caption>Desk</caption><thead ${head}><tr>` +
+  `<div data-fui="table-scroll"><table data-fui="table" ${options}><caption>Desk</caption><thead ${head}><tr>` +
   '<th>Name</th><th><button type="button">Words</button></th><th>Note</th></tr></thead>' +
   `<tbody>${rows.join('')}</tbody></table></div>`;
 
@@ -79,11 +79,11 @@ const checks = {
     assert.deepEqual(await note.evaluate((i) => [i.selectionStart, i.selectionEnd]), [2, 4]);
 
     // Only what scrolls is a stop of the keyboard, and then it has a name.
-    const frame = page.locator('[data-ui="table-scroll"]');
+    const frame = page.locator('[data-fui="table-scroll"]');
     await expect(frame).not.toHaveAttribute('tabindex');
-    await page.addStyleTag({ content: '[data-ui="table"] { min-inline-size: 90rem }' });
+    await page.addStyleTag({ content: '[data-fui="table"] { min-inline-size: 90rem }' });
     await expect(page.getByRole('region', { name: 'Desk' })).toHaveAttribute('tabindex', '0');
-    await page.addStyleTag({ content: '[data-ui="table"] { min-inline-size: 0 !important }' });
+    await page.addStyleTag({ content: '[data-fui="table"] { min-inline-size: 0 !important }' });
     await expect(frame).not.toHaveAttribute('role');
 
     // On a phone the names of the columns are drawn, and not read a second time.
@@ -135,7 +135,7 @@ const checks = {
     // Without a value the bar begins where reading begins.
     for (const dir of ['ltr', 'rtl']) {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
-      await plain(page, '<progress data-ui="progress" aria-label="Upload"></progress>', {
+      await plain(page, '<progress data-fui="progress" aria-label="Upload"></progress>', {
         root: `dir="${dir}"`,
         // Held still from the start, a little after it set out.
         style:
@@ -152,7 +152,7 @@ const checks = {
   skeleton: async ({ page, assert }) => {
     await plain(
       page,
-      '<div id="s" style="padding:8px"><span data-ui="skeleton" data-shape="text"><span></span><span></span></span></div>',
+      '<div id="s" style="padding:8px"><span data-fui="skeleton" data-shape="text"><span></span><span></span></span></div>',
     );
     await page.emulateMedia({ forcedColors: 'active' });
     const seen = await painted(page, await page.locator('#s').screenshot());
@@ -161,8 +161,8 @@ const checks = {
 
   field: async ({ page, assert }) => {
     const field = (layout) =>
-      `<fieldset data-ui="field" ${layout}><legend>Prints</legend>` +
-      '<input data-ui="input" aria-label="Amount"></fieldset>';
+      `<fieldset data-fui="field" ${layout}><legend>Prints</legend>` +
+      '<input data-fui="input" aria-label="Amount"></fieldset>';
     await inWebKit(page, async (tab, origin) => {
       await plain(tab, field('') + field('data-layout="inline"'), { origin });
       const [above, beside] = await tab.locator('fieldset').evaluateAll((fields) =>
@@ -188,7 +188,7 @@ const checks = {
   badge: async ({ page, expect }) => {
     await plain(
       page,
-      '<span data-ui="badge" data-appearance="outline" style="--fui-badge-border: #f00">New</span>',
+      '<span data-fui="badge" data-appearance="outline" style="--fui-badge-border: #f00">New</span>',
     );
     await expect(page.locator('span')).toHaveCSS('border-top-color', 'rgb(255, 0, 0)');
   },
@@ -196,7 +196,7 @@ const checks = {
   composer: async ({ page, expect, assert }) => {
     await plain(
       page,
-      '<form data-ui="composer"><textarea data-part="message" aria-label="Note" rows="2" data-max-rows="5"></textarea>' +
+      '<form data-fui="composer"><textarea data-part="message" aria-label="Note" rows="2" data-max-rows="5"></textarea>' +
         '<div data-part="attachments" hidden><span data-part="attachment-names"></span></div>' +
         '<div data-part="actions"><div data-part="leading"><label data-part="attach">' +
         '<input type="file" data-attachments aria-label="Attach" multiple></label></div></div></form>',
@@ -230,7 +230,7 @@ const checks = {
     await expect(long).toHaveText(name);
     await expect(long.locator('> :last-child')).toBeInViewport();
     await long.hover();
-    await expect(page.locator('[data-part="tip"], [data-ui="tooltip"]').last()).toHaveText(name);
+    await expect(page.locator('[data-part="tip"], [data-fui="tooltip"]').last()).toHaveText(name);
     assert.ok(await long.evaluate(({ firstChild: a }) => a.scrollWidth > a.clientWidth));
     assert.ok(await short.evaluate(({ firstChild: a }) => a.scrollWidth <= a.clientWidth));
   },
@@ -238,13 +238,13 @@ const checks = {
   'file-upload': async ({ page, expect }) => {
     await plain(
       page,
-      '<div data-ui="file-upload" data-preview-images><label for="u">Files</label>' +
+      '<div data-fui="file-upload" data-preview-images><label for="u">Files</label>' +
         '<div data-part="dropzone"><input id="u" type="file" multiple></div>' +
         '<ul role="list" data-part="files"></ul><div data-part="status" role="status"></div></div>',
     );
     // The page takes the files, and says later that one has arrived.
     await page.evaluate(() =>
-      addEventListener('ui:upload', (event) => {
+      addEventListener('fui:upload', (event) => {
         event.preventDefault();
         window.upload = event.detail;
       }),
@@ -266,21 +266,21 @@ const checks = {
     // A page can forbid every other way to write markup and still have an editor.
     await plain(
       page,
-      '<div data-ui="editor"><div data-part="toolbar"><button type="button" data-format="link" aria-label="Link">L</button></div>' +
+      '<div data-fui="editor"><div data-part="toolbar"><button type="button" data-format="link" aria-label="Link">L</button></div>' +
         '<div data-part="document" aria-label="Story"></div>' +
         '<textarea data-part="value" hidden readonly>&lt;p&gt;Saved words&lt;/p&gt;</textarea></div>' +
-        '<div data-ui="editor"><div data-part="document" aria-label="Second"><p>Also</p></div></div>',
+        '<div data-fui="editor"><div data-part="document" aria-label="Second"><p>Also</p></div></div>',
       { headers: { 'content-security-policy': "require-trusted-types-for 'script'" } },
     );
-    await expect(page.locator('[data-ui="editor"][data-ready]')).toHaveCount(2);
+    await expect(page.locator('[data-fui="editor"][data-ready]')).toHaveCount(2);
     const story = page.getByRole('textbox', { name: 'Story' });
     await expect(story).toHaveText('Saved words');
     await page
-      .locator('[data-ui="editor"]')
+      .locator('[data-fui="editor"]')
       .first()
       .evaluate((root) =>
         root.dispatchEvent(
-          new CustomEvent('ui:editor-insert', { detail: { html: '<b>More</b> ' } }),
+          new CustomEvent('fui:editor-insert', { detail: { html: '<b>More</b> ' } }),
         ),
       );
     await expect(story.locator('strong')).toHaveText('More');
@@ -288,7 +288,9 @@ const checks = {
     // The Enter that ends a word of an input method is not the one that sets the link.
     await story.press('ControlOrMeta+a');
     await page.getByRole('button', { name: 'Link' }).click();
-    const address = page.locator('[data-part="link-form"] input, [data-ui="editor"] input').first();
+    const address = page
+      .locator('[data-part="link-form"] input, [data-fui="editor"] input')
+      .first();
     await address.fill('forma.example');
     await address.dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
     await expect(address).toBeVisible();

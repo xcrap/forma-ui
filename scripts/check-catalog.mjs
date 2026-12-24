@@ -63,7 +63,7 @@ async function checkAlternateBehavior(page, root, id, slug) {
   }
   if (id === 'toast' && slug === 'persistent-message') {
     const region = root.getByRole('status');
-    const message = region.locator('[data-ui="toast"]');
+    const message = region.locator('[data-fui="toast"]');
     await root.getByRole('button', { name: 'Show notification' }).click();
     await expect(message).toHaveText('Proof ready for download.');
     // A regular notice expires after five seconds. This one requires dismissal.
@@ -94,7 +94,7 @@ async function checkSection(page, id, slug, mode) {
   await expect(code.locator('.code-header')).toContainText(filename);
   await expect.poll(() => code.locator('pre code').textContent()).toBe(source);
   const root = previewRoot(section, mode);
-  await expect(root.locator('[data-ui]').first()).toBeAttached();
+  await expect(root.locator('[data-fui]').first()).toBeAttached();
   if (mode === 'HTML') {
     const documentSource = await section.locator('iframe').getAttribute('srcdoc');
     assert.ok(documentSource.includes(source), 'HTML source differs from live example ' + filename);
@@ -144,7 +144,7 @@ async function checkHeadline(browser, origin) {
     const outside = await page.locator('.anatomy').evaluate((sample) => {
       const card = sample.querySelector('.anatomy-paper').getBoundingClientRect();
       return [
-        ...sample.querySelectorAll(':scope > :not(.token), [data-ui="button"]:not(.token)'),
+        ...sample.querySelectorAll(':scope > :not(.token), [data-fui="button"]:not(.token)'),
       ].some((part) => {
         const { left, right } = part.getBoundingClientRect();
         return left < card.left - 1 || right > card.right + 1;
@@ -207,7 +207,7 @@ async function checkReturn(browser, origin) {
   await page.goto(origin + '/#/components');
   const specimen = page.locator('[data-catalog-entry="dialog"]');
   await specimen.scrollIntoViewIfNeeded();
-  await expect(specimen.locator('[data-ui]').first()).toBeAttached();
+  await expect(specimen.locator('[data-fui]').first()).toBeAttached();
   const place = () => specimen.evaluate((element) => element.getBoundingClientRect().top);
   const before = await place();
   assert.ok(await page.evaluate(() => window.scrollY > 800), 'Expected the gallery further down');
@@ -415,7 +415,7 @@ async function checkOpening(browser, origin) {
           ['chart', 'svg'],
           ['calendar', '[data-date]'],
         ])
-          if (!stage.querySelector(`[data-ui="${root}"] ${part}`)) window.seen.empty++;
+          if (!stage.querySelector(`[data-fui="${root}"] ${part}`)) window.seen.empty++;
       requestAnimationFrame(look);
     };
     requestAnimationFrame(look);
@@ -448,7 +448,7 @@ async function checkThemesOpening(browser, origin) {
     requestAnimationFrame(look);
   });
   await page.goto(origin + '/#/themes');
-  await expect(page.locator('.tile-screen [data-ui="chart"] svg').first()).toBeVisible();
+  await expect(page.locator('.tile-screen [data-fui="chart"] svg').first()).toBeVisible();
   assert.ok(held >= 3, 'The files of the looks were not found: ' + held);
   assert.equal(await page.evaluate(() => window.emptyFrames), 0, 'Themes opens with empty frames');
   await page.close();
@@ -720,7 +720,8 @@ async function checkOwnControls(browser, origin) {
   const scan = async (page, where) => {
     const faults = await page.evaluate(
       ([holders, samples]) => {
-        const component = '[data-ui]' + holders.map((name) => `:not([data-ui="${name}"])`).join('');
+        const component =
+          '[data-fui]' + holders.map((name) => `:not([data-fui="${name}"])`).join('');
         const name = (element) =>
           element.localName +
           Array.from(element.classList, (one) => '.' + one).join('') +

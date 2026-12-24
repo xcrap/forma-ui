@@ -104,7 +104,7 @@ export function AlertDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   useImperativeHandle(ref, () => dialog.current!, []);
   const root = useBehavior<HTMLDivElement>(alertBehaviors, {
-    event: 'ui:confirm',
+    event: 'fui:confirm',
     onEvent(event) {
       try {
         const work = onConfirm?.();
@@ -120,7 +120,7 @@ export function AlertDialog({
   return (
     <div
       {...parts?.group}
-      data-ui="alert-dialog"
+      data-fui="alert-dialog"
       data-trigger={trigger == null ? 'none' : undefined}
       ref={root}
     >
@@ -136,7 +136,7 @@ export function AlertDialog({
         ref={dialog}
         id={dialogId}
         role="alertdialog"
-        data-ui="dialog"
+        data-fui="dialog"
         data-size={size}
         data-tone={tone}
         aria-labelledby={dialogId + '-title'}
@@ -235,7 +235,7 @@ export function HoverCard({
   const generatedId = useId();
   const cardId = props.id ? props.id + '-card' : generatedId;
   const root = useBehavior<HTMLSpanElement>(hoverCardBehaviors, {
-    event: 'ui:open-change',
+    event: 'fui:open-change',
     onEvent: (event) => onOpenChange?.(event.detail.open),
   });
   useImperativeHandle(ref, () => root.current!, []);
@@ -253,7 +253,7 @@ export function HoverCard({
         'close-delay': closeDelay,
       })}
       ref={root}
-      data-ui="hover-card"
+      data-fui="hover-card"
     >
       {cloneElement(child, {
         'aria-describedby': [child.props['aria-describedby'], cardId].filter(Boolean).join(' '),
@@ -314,7 +314,7 @@ export function Banner({
 }: BannerProps) {
   const say = useWords('banner');
   const root = useBehavior<HTMLDivElement>(bannerBehaviors, {
-    event: 'ui:dismiss',
+    event: 'fui:dismiss',
     onEvent(event) {
       onDismiss?.(event);
       if (hidden !== undefined) event.preventDefault();
@@ -329,7 +329,7 @@ export function Banner({
       {...styleOptions({ appearance, size, align })}
       ref={root}
       hidden={hidden}
-      data-ui="banner"
+      data-fui="banner"
       data-tone={tone}
     >
       <div {...parts?.strip} data-part="strip">
@@ -409,7 +409,7 @@ export function EmptyState({
     <div
       {...props}
       {...styleOptions({ size, tone, align, surface })}
-      data-ui="empty-state"
+      data-fui="empty-state"
       data-kind={kind}
     >
       {illustration != null && (
@@ -486,10 +486,10 @@ export function Compare({
     onPositionChange?.(next);
     // A parent that keeps its value does not render, so ask the line to go back to the input.
     if (position !== undefined)
-      queueMicrotask(() => root.current?.dispatchEvent(new Event('ui:refresh')));
+      queueMicrotask(() => root.current?.dispatchEvent(new Event('fui:refresh')));
   }
   return (
-    <figure {...props} {...styleOptions({ orientation })} ref={root} data-ui="compare">
+    <figure {...props} {...styleOptions({ orientation })} ref={root} data-fui="compare">
       <div
         {...parts?.frame}
         data-part="frame"
@@ -573,7 +573,7 @@ export function Kbd({ keys, size, appearance, children, ...props }: KbdProps) {
     <kbd
       {...props}
       {...styleOptions({ size, appearance })}
-      data-ui="kbd"
+      data-fui="kbd"
       data-key={single?.['data-key']}
     >
       {single
@@ -588,7 +588,7 @@ export function Kbd({ keys, size, appearance, children, ...props }: KbdProps) {
 
 /** What each shortcut of a page does. Its rows are `KbdItem`s. */
 export function KbdList(props: ComponentPropsWithRef<'dl'>) {
-  return <dl {...props} data-ui="kbd-list" />;
+  return <dl {...props} data-fui="kbd-list" />;
 }
 
 export type KbdItemProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {

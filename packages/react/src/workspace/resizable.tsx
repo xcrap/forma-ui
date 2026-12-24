@@ -69,7 +69,7 @@ export function Resizable({
   const prefix = props.id ?? generated;
   const names = panels.map((panel, index) => panel.value ?? String(index));
   const root = useBehavior<HTMLDivElement>(resizableBehaviors, {
-    event: 'ui:resize',
+    event: 'fui:resize',
     onEvent: (event) => onSizesChange?.(event.detail.sizes),
     structure: [orientation, ...names].join(),
   });
@@ -84,21 +84,21 @@ export function Resizable({
       if (panels[index].collapsed !== undefined) event.preventDefault();
       panels[index].onCollapsedChange?.(collapsed);
     }
-    element.addEventListener('ui:panel-change', changed);
-    return () => element.removeEventListener('ui:panel-change', changed);
+    element.addEventListener('fui:panel-change', changed);
+    return () => element.removeEventListener('fui:panel-change', changed);
   }, [panels, root]);
   const wanted = sizes?.join();
   useEffect(() => {
     if (wanted)
       root.current?.dispatchEvent(
-        new CustomEvent('ui:set-sizes', { detail: { sizes: wanted.split(',').map(Number) } }),
+        new CustomEvent('fui:set-sizes', { detail: { sizes: wanted.split(',').map(Number) } }),
       );
   }, [root, wanted]);
   return (
     <div
       {...props}
       {...styleOptions({ orientation, stack, variant, appearance })}
-      data-ui="resizable"
+      data-fui="resizable"
       ref={root}
     >
       {panels.map((panel, index) => {

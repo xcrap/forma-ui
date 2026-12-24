@@ -10,7 +10,7 @@ export const workspace = [
     description: 'Frame an app with a side navigation that folds away.',
     api: [
       {
-        html: '[data-ui="sidebar"] > [data-part="panel"] + [data-part="content"]',
+        html: '[data-fui="sidebar"] > [data-part="panel"] + [data-part="content"]',
         react: 'groups, children',
         detail:
           'The shell fills the window and scrolls its panel and its content apart. Wrap your page in a <main> inside the content. The examples leave it out, because the page around them has one. On paper only the content prints.',
@@ -97,13 +97,13 @@ export const workspace = [
           'Choose rail (default), or hide to remove the panel. Use hide when items have no icons.',
       },
       {
-        html: 'ui:sidebar-change',
+        html: 'fui:sidebar-change',
         react: 'onCollapsedChange',
         detail:
           'Fires with { collapsed } before the panel folds or unfolds. Call preventDefault() to keep it as it is.',
       },
       {
-        html: 'ui:sidebar-sheet',
+        html: 'fui:sidebar-sheet',
         react: 'onSheetChange',
         detail:
           'In a narrow shell the panel becomes a modal sheet. This event reports { open }. Escape, the backdrop, the close button and any link close it.',
@@ -149,7 +149,7 @@ export const workspace = [
         html: 'data-expanded on <li>',
         react: 'expanded, defaultExpanded',
         detail:
-          'The values of the open branches. Use expanded with onExpandedChange to control it. In HTML, dispatch ui:refresh on the root after you change these attributes yourself.',
+          'The values of the open branches. Use expanded with onExpandedChange to control it. In HTML, dispatch fui:refresh on the root after you change these attributes yourself.',
       },
       {
         html: 'data-selected on <li>',
@@ -163,7 +163,7 @@ export const workspace = [
           'A box on every row. The value is a list of rows without a branch, and each branch follows from what is below it. A branch in the list chooses all of it.',
       },
       {
-        html: 'data-lazy on <li>, ui:tree-load',
+        html: 'data-lazy on <li>, fui:tree-load',
         react: 'items[].lazy, onLoadItems(value)',
         detail:
           'For rows that are fetched when their branch opens. Add the <ul>, or give the item its items, and the spinner goes. If it fails, call detail.fail() or let the promise reject, and the branch folds again.',
@@ -180,7 +180,7 @@ export const workspace = [
         detail: 'Render the link through the link component of your router.',
       },
       {
-        html: '[data-ui="icon"], [data-part="meta"]',
+        html: '[data-fui="icon"], [data-part="meta"]',
         react: 'items[].icon, items[].meta',
         detail:
           'An icon before the label and a short note after it. A folder icon opens with its branch. A button or a field in a row keeps its own clicks and keys.',
@@ -196,7 +196,7 @@ export const workspace = [
         detail: 'Choose sm, md (default) or lg, or remove the lines that mark each level.',
       },
       {
-        html: 'ui:tree-expand, ui:tree-select',
+        html: 'fui:tree-expand, fui:tree-select',
         react: 'onExpandedChange, onSelectedChange',
         detail:
           'Fire before the change with { value, expanded, values } and { value }. With several rows to choose the second one has { value, selected, values }. Call preventDefault() to stop it.',
@@ -258,7 +258,7 @@ export const workspace = [
           'Closes the panel. Set or remove it at any time, for example from a button in a toolbar. Provide that button when the panels can stack, because a closed panel stays closed and there is no separator to open it. The last open panel stays open.',
       },
       {
-        html: 'ui:panel-change',
+        html: 'fui:panel-change',
         react: 'panels[].onCollapsedChange',
         detail:
           'Fires with { index, collapsed } before the separator opens or closes a panel. Call preventDefault() to refuse. In React, pass collapsed and leave it as it is.',
@@ -285,7 +285,7 @@ export const workspace = [
         detail: 'Draw a border and a surface around the group.',
       },
       {
-        html: 'ui:resize',
+        html: 'fui:resize',
         react: 'onSizesChange',
         detail:
           'Reports { sizes }, whole numbers in panel order, on every step. The event bubbles, so check event.target when groups are nested.',
@@ -302,7 +302,7 @@ export const workspace = [
         detail: 'One line around the panels, without a ground or a shadow.',
       },
       {
-        html: 'ui:set-sizes',
+        html: 'fui:set-sizes',
         react: 'sizes',
         detail:
           'Puts back a layout that you saved from the resize event. Send { sizes }, whole numbers that add up to 100.',
@@ -317,7 +317,7 @@ export const workspace = [
     description: 'Show where someone is in a task with several steps.',
     api: [
       {
-        html: '<ol data-ui="stepper">',
+        html: '<ol data-fui="stepper">',
         react: 'steps',
         detail: 'List the steps in order. Each has a value, a label and an optional description.',
       },

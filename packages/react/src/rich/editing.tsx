@@ -123,7 +123,7 @@ export function Composer({
   const working = busy ?? sending;
   const root = useBehavior<HTMLFormElement>(composerBehaviors, { refresh: message !== undefined });
   useEvents(root, {
-    'ui:compose': (event) => {
+    'fui:compose': (event) => {
       if (!onSend) return;
       event.preventDefault();
       const { text, formData } = event.detail;
@@ -133,7 +133,7 @@ export function Composer({
       const settle = () => setSending(false);
       sent.then(settle, settle);
     },
-    'ui:stop': () => onStop?.(),
+    'fui:stop': () => onStop?.(),
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
@@ -142,7 +142,7 @@ export function Composer({
       encType={attachments ? 'multipart/form-data' : undefined}
       {...props}
       id={id}
-      data-ui="composer"
+      data-fui="composer"
       data-inline={inline || undefined}
       data-variant={variant}
       data-submit-key={submitKey}
@@ -186,7 +186,9 @@ export function Composer({
         <div {...parts?.leading} data-part="leading">
           {attachments && (
             <label {...parts?.attach} data-part="attach">
-              {attachments.icon ?? <span data-ui="icon" data-icon="paperclip" aria-hidden="true" />}
+              {attachments.icon ?? (
+                <span data-fui="icon" data-icon="paperclip" aria-hidden="true" />
+              )}
               <input
                 type="file"
                 data-attachments=""
@@ -336,7 +338,7 @@ export function Editor({
     html: defaultHTML,
   }));
   const root = useBehavior<HTMLDivElement>(editorBehaviors, {
-    event: 'ui:editor-change',
+    event: 'fui:editor-change',
     onEvent: (event) => onContentChange?.(event.detail.html),
   });
   useImperativeHandle(ref, () => root.current!, [root]);
@@ -344,7 +346,7 @@ export function Editor({
     <div
       {...props}
       ref={root}
-      data-ui="editor"
+      data-fui="editor"
       data-markdown={markdown || undefined}
       {...styleOptions({
         toolbar: toolbar === 'bubble' && toolbar,
@@ -364,7 +366,7 @@ export function Editor({
                   onClick: () =>
                     tool.run((html) =>
                       root.current?.dispatchEvent(
-                        new CustomEvent('ui:editor-insert', { detail: { html } }),
+                        new CustomEvent('fui:editor-insert', { detail: { html } }),
                       ),
                     ),
                 })}
@@ -388,7 +390,7 @@ export function Editor({
               aria-keyshortcuts={keys}
             >
               {tool === 'link' ? (
-                <span data-ui="icon" data-icon="link" aria-hidden="true" />
+                <span data-fui="icon" data-icon="link" aria-hidden="true" />
               ) : text ? (
                 [letters, say(tool + 'Text')].filter(Boolean).join(' ')
               ) : (

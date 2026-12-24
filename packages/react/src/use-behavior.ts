@@ -3,7 +3,7 @@ import { useEffect, useRef } from 'react';
 import { enhanceWith, type BehaviorList } from '@forma-ui/core/behaviors';
 
 interface BehaviorOptions {
-  /** A `ui:*` event dispatched by the root element, with its handler. */
+  /** A `fui:*` event dispatched by the root element, with its handler. */
   event?: string;
   onEvent?: (event: CustomEvent) => void;
   /** Mount again when this changes, for markup that changes its shape. */
@@ -37,7 +37,7 @@ export function useBehavior<T extends HTMLElement>(
     };
   }, [behaviors, event, structure]);
   useEffect(() => {
-    if (refresh) root.current?.dispatchEvent(new Event('ui:refresh'));
+    if (refresh) root.current?.dispatchEvent(new Event('fui:refresh'));
   });
   return root;
 }

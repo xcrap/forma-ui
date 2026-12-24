@@ -47,7 +47,7 @@ export function InputGroup({
         'full-width': fullWidth,
         'clear-label': clearLabel,
       })}
-      data-ui="input-group"
+      data-fui="input-group"
       ref={root}
     />
   );

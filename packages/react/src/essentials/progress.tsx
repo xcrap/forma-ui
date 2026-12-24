@@ -52,12 +52,12 @@ export function Progress({
         style: grouped ? own : { ...own, ...style },
       })}
       {...styleOptions({ tone, size, layout: ring ? layout : undefined, steps })}
-      data-ui="progress"
+      data-fui="progress"
     />
   );
   if (!grouped) return bar;
   return (
-    <div className={className} style={style} data-ui="progress-group">
+    <div className={className} style={style} data-fui="progress-group">
       {label != null && (
         <span {...parts?.label} id={labelId} data-part="label">
           {label}

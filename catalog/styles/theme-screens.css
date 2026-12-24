@@ -79,7 +79,7 @@
   color: var(--fui-muted);
   pointer-events: none;
 }
-.screen-search [data-ui='input'] {
+.screen-search [data-fui='input'] {
   inline-size: 100%;
   padding-inline-start: calc(var(--u) * 3 + 1.5rem);
 }
@@ -110,7 +110,7 @@
   align-content: start;
   gap: calc(var(--u) * 4);
 }
-.screen-side > [data-ui='toast'] {
+.screen-side > [data-fui='toast'] {
   position: static;
   inline-size: auto;
   max-inline-size: none;

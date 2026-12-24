@@ -64,7 +64,7 @@ export function Field({
       {...styleOptions({ layout, size, tone, appearance, ...Object.fromEntries(words) })}
       // An error in here is the page's to take away, and not that of the next edit.
       data-controlled=""
-      data-ui="field"
+      data-fui="field"
       ref={root}
     />
   );
@@ -119,7 +119,7 @@ export function CheckboxGroup<Value extends string = string>({
         required,
         [layout === 'inline' ? 'variant' : 'layout']: layout,
       })}
-      data-ui="checkbox-group"
+      data-fui="checkbox-group"
       ref={root}
     >
       {legend != null && <legend>{legend}</legend>}
@@ -127,7 +127,7 @@ export function CheckboxGroup<Value extends string = string>({
         <label key={option.value} data-part="option">
           <input
             type="checkbox"
-            data-ui="checkbox"
+            data-fui="checkbox"
             name={name}
             form={props.form}
             value={option.value}
@@ -163,7 +163,7 @@ export function SettingsRow({
     <label
       {...props}
       {...styleOptions({ position: controlPosition, size })}
-      data-ui="settings-row"
+      data-fui="settings-row"
       ref={useFieldRoot(ref)}
     />
   );

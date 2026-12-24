@@ -316,7 +316,7 @@ export default {
       // An app that shows the page itself hears which one, also from an arrow, and stays here.
       const asked = await nav.evaluate((node) => {
         const pages = [];
-        node.addEventListener('ui:before-page-change', (event) => {
+        node.addEventListener('fui:before-page-change', (event) => {
           event.preventDefault();
           pages.push(event.detail.page);
         });
@@ -372,7 +372,7 @@ export default {
         .poll(
           () =>
             bottom.evaluate((node, value) => {
-              const bar = node.querySelector('[data-ui="navbar"]');
+              const bar = node.querySelector('[data-fui="navbar"]');
               if (value) bar.dataset.current = value;
               const link = bar.querySelector('[aria-current="page"]');
               const probe = node.ownerDocument.createElement('i');
@@ -404,7 +404,7 @@ export default {
     assert.ok(Math.abs(one.y + one.height / 2 - two.y - two.height / 2) < 2, 'All in one row');
     // Before the script has run it is folded too, or the page below would jump.
     const heights = await root.evaluate((node) => {
-      const bar = node.querySelector('[data-ui="navbar"]');
+      const bar = node.querySelector('[data-fui="navbar"]');
       const after = bar.offsetHeight;
       bar.removeAttribute('data-enhanced');
       const before = bar.offsetHeight;
@@ -420,7 +420,7 @@ export default {
 
     // In a row beside something else it gives way, instead of pushing the page wide.
     const widths = await root.evaluate((node) => {
-      const row = node.querySelector('[data-ui="navbar"]').parentElement;
+      const row = node.querySelector('[data-fui="navbar"]').parentElement;
       row.style.cssText += '; display: flex; inline-size: 390px';
       return [row.scrollWidth, row.clientWidth];
     });
@@ -430,7 +430,7 @@ export default {
   sidebar: async (tools) => {
     const { page, mode, expect, assert } = tools;
     let root = await variant(tools, 'solid-current-page');
-    let shell = root.locator('[data-ui="sidebar"]');
+    let shell = root.locator('[data-fui="sidebar"]');
     await expect(shell).toHaveAttribute('data-remember', 'issue-shell');
     await root.getByRole('button', { name: 'Toggle sidebar' }).click();
     await expect(shell).toHaveAttribute('data-collapsed', '');
@@ -445,7 +445,7 @@ export default {
     await page.waitForLoadState();
     await selectLanguage(page, mode);
     root = await variant(tools, 'solid-current-page');
-    shell = root.locator('[data-ui="sidebar"]');
+    shell = root.locator('[data-fui="sidebar"]');
     await expect(shell, 'It comes back folded').toHaveAttribute('data-collapsed', '');
     await root.getByRole('button', { name: 'Toggle sidebar' }).click();
     await expect(root.getByRole('link', { name: 'Fact check' })).toBeVisible();
@@ -492,7 +492,7 @@ export default {
     await row('Tide tables').click();
     await expect(row('Stories')).toHaveAttribute('aria-checked', 'mixed');
     await expect(count).toHaveText('4 chosen');
-    await once(root, 'ui:tree-select');
+    await once(root, 'fui:tree-select');
 
     // Rows that are not here yet are asked for once, and take over the place of the spinner.
     const late = await variant(tools, 'load-on-open');

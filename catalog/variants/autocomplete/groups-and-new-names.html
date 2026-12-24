@@ -1,7 +1,7 @@
-<div data-ui="autocomplete" data-create id="tag-field">
+<div data-fui="autocomplete" data-create id="tag-field">
   <label for="tag">Harbor</label>
   <input
-    data-ui="input"
+    data-fui="input"
     id="tag"
     name="harbor"
     type="text"
@@ -25,7 +25,7 @@
 </div>
 <script type="module">
   const field = document.getElementById('tag-field');
-  field.addEventListener('ui:create', (event) => {
+  field.addEventListener('fui:create', (event) => {
     const option = document.createElement('option');
     option.value = event.detail.value;
     option.dataset.group = 'Added by you';

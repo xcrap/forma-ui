@@ -1,20 +1,20 @@
-<div data-ui="stack">
-  <button type="button" data-ui="button" data-variant="secondary" id="load">Load the story</button>
+<div data-fui="stack">
+  <button type="button" data-fui="button" data-variant="secondary" id="load">Load the story</button>
   <div id="story" aria-live="polite">
-    <p data-ui="text" data-tone="muted">Nothing here yet.</p>
+    <p data-fui="text" data-tone="muted">Nothing here yet.</p>
   </div>
 </div>
 
 <template id="answer">
   <!-- What your server would send. -->
-  <div data-ui="card" data-layout="panel">
+  <div data-fui="card" data-layout="panel">
     <div data-part="body">
-      <div data-ui="cluster" data-align="between">
+      <div data-fui="cluster" data-align="between">
         <h3 data-part="title">Working the black sand</h3>
-        <div data-ui="dropdown">
+        <div data-fui="dropdown">
           <button
             type="button"
-            data-ui="button"
+            data-fui="button"
             data-variant="ghost"
             data-size="sm"
             popovertarget="story-menu"

@@ -1,61 +1,61 @@
 @layer fui.components {
-  :where([data-ui='stack']) {
+  :where([data-fui='stack']) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--fui-stack-gap, var(--fui-space-4));
     min-inline-size: 0;
   }
-  :where([data-ui='cluster']) {
+  :where([data-fui='cluster']) {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: var(--fui-cluster-gap, var(--fui-space-2));
     min-inline-size: 0;
   }
-  :where([data-ui='cluster'][data-align='between']) {
+  :where([data-fui='cluster'][data-align='between']) {
     justify-content: space-between;
     column-gap: var(--fui-cluster-gap, var(--fui-space-4));
   }
-  :where([data-ui='cluster'][data-align='end']) {
+  :where([data-fui='cluster'][data-align='end']) {
     justify-content: flex-end;
   }
-  :where([data-ui='card'])[data-layout='panel'] {
+  :where([data-fui='card'])[data-layout='panel'] {
     width: var(--fui-panel-width, min(100%, 25rem));
     overflow: clip;
     padding: 0;
   }
-  [data-ui='card'][data-layout='panel'][data-full-width] {
+  [data-fui='card'][data-layout='panel'][data-full-width] {
     width: 100%;
   }
-  :where([data-ui='card'][data-layout='panel'])
+  :where([data-fui='card'][data-layout='panel'])
     > :where([data-part='header'], [data-part='body'], [data-part='footer']) {
     padding: var(--_pad);
   }
   /* One sheet: space keeps its parts apart, and there is one space between two of them. */
-  :where([data-ui='card'][data-layout='panel'])
+  :where([data-fui='card'][data-layout='panel'])
     > [data-part='header']:has(+ [data-part='body']:not([data-flush])) {
     padding-block-end: 0;
   }
-  :where([data-ui='card'][data-layout='panel'])
+  :where([data-fui='card'][data-layout='panel'])
     > [data-part='body']:not([data-flush])
     + [data-part='footer'] {
     padding-block-start: 0;
   }
   /* Title and text in one element, and the controls at the end. They go under it where both do not fit. */
-  :where([data-ui='card']) > [data-part='header']:has(> [data-part='actions']) {
+  :where([data-fui='card']) > [data-part='header']:has(> [data-part='actions']) {
     display: flex;
     flex-wrap: wrap;
     align-items: start;
     gap: var(--fui-space-4);
   }
-  :where([data-ui='card'])
+  :where([data-fui='card'])
     > [data-part='header']
     > :first-child:not([data-part='actions'], :only-child) {
     flex: 1 1 6rem;
     min-inline-size: 0;
   }
-  :where([data-ui='card']) > [data-part='header'] > [data-part='actions'] {
+  :where([data-fui='card']) > [data-part='header'] > [data-part='actions'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
@@ -64,47 +64,47 @@
     margin-block: calc((var(--fui-type-md) * var(--fui-leading-title) - var(--fui-control-sm)) / 2);
   }
   /* A table, a list or a timeline that brings its own padding runs to the edges. */
-  [data-ui='card'] > [data-part='body'][data-flush] {
+  [data-fui='card'] > [data-part='body'][data-flush] {
     padding: 0;
   }
   /* In a panel the lines of a table then reach the edges, and its words start under the title. */
-  [data-ui='card'][data-layout='panel'] > [data-part='body'][data-flush] {
+  [data-fui='card'][data-layout='panel'] > [data-part='body'][data-flush] {
     --_frame-edge: var(--_pad);
     --_frame-bleed: 0px;
     --_frame-corner: 0px;
-    [data-ui='table-scroll'] {
+    [data-fui='table-scroll'] {
       --_reach: 0px;
     }
-    :is([data-ui='table-frame'], [data-ui='table-scroll'][data-sticky]) {
+    :is([data-fui='table-frame'], [data-fui='table-scroll'][data-sticky]) {
       --_frame-edge: inherit;
       --_frame-bleed: 0px;
       --_frame-corner: 0px;
     }
   }
-  :where([data-ui='card'][data-layout='panel']) > [data-part='footer'] {
+  :where([data-fui='card'][data-layout='panel']) > [data-part='footer'] {
     color: var(--fui-muted);
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
   }
   /* The rows of an accordion bring their own padding to the edges of the card. */
-  :where([data-ui='card'], [data-ui='card'][data-layout='panel'] > [data-part='body'])
-    > [data-ui='accordion'] {
+  :where([data-fui='card'], [data-fui='card'][data-layout='panel'] > [data-part='body'])
+    > [data-fui='accordion'] {
     margin-block: calc(var(--fui-space-3) * -1);
   }
   /* Other libraries name their parts like this too. Those of Ark UI also have a data-scope. */
-  :where([data-ui]:not([data-ui='page']) [data-part='title']:not([data-scope])) {
+  :where([data-fui]:not([data-fui='page']) [data-part='title']:not([data-scope])) {
     margin: 0;
     color: var(--fui-text);
     font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
     letter-spacing: var(--fui-tracking-md);
     text-wrap: balance;
   }
-  :where([data-ui]:not([data-ui='page']) [data-part='description']:not([data-scope])) {
+  :where([data-fui]:not([data-fui='page']) [data-part='description']:not([data-scope])) {
     margin: var(--fui-space-1) 0 0;
     color: var(--fui-muted);
     font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 var(--fui-font);
     text-wrap: pretty;
   }
-  :where([data-ui='card']) > [data-part='cover'] {
+  :where([data-fui='card']) > [data-part='cover'] {
     display: block;
     width: calc(100% + var(--fui-line-width) * 2);
     max-width: none;
@@ -120,7 +120,7 @@
     font: var(--fui-type-sm) / 1.5 var(--fui-font);
   }
   /* The picture beside the text, as tall as the text needs. */
-  [data-ui='card'][data-layout='media'] {
+  [data-fui='card'][data-layout='media'] {
     display: grid;
     grid-template-columns: var(--fui-card-cover-width, minmax(4.5rem, 34%)) minmax(0, 1fr);
     padding: 0;
@@ -129,10 +129,10 @@
     A picture goes up to the light around the sheet, over the line that is not seen. The card would
     cut it off inside that line, so the picture has the corners.
   */
-  [data-ui='card']:has(> [data-part='cover']) {
+  [data-fui='card']:has(> [data-part='cover']) {
     overflow: visible;
   }
-  [data-ui='card'][data-layout='media'] > [data-part='cover'] {
+  [data-fui='card'][data-layout='media'] > [data-part='cover'] {
     grid-row: 1 / span 3;
     width: calc(100% + var(--fui-line-width));
     height: calc(100% + var(--fui-line-width) * 2);
@@ -143,18 +143,18 @@
     /* Its own height would decide how tall the card is. */
     contain: size;
   }
-  [data-ui='card'][data-layout='media'] > :not([data-part='cover']) {
+  [data-fui='card'][data-layout='media'] > :not([data-part='cover']) {
     grid-column: 2;
     padding: var(--_pad);
   }
-  [data-ui='card'][data-layout='media'] > [data-part='body'] ~ [data-part='footer'] {
+  [data-fui='card'][data-layout='media'] > [data-part='body'] ~ [data-part='footer'] {
     padding-block-start: 0;
   }
   /*
     A labeled setting: text on one side, any small control on the other. A switch or checkbox
     lines up with the title; a taller control centers against the whole text block.
   */
-  :where([data-ui='settings-row']) {
+  :where([data-fui='settings-row']) {
     display: flex;
     gap: var(--fui-space-4);
     align-items: start;
@@ -164,11 +164,11 @@
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
     cursor: pointer;
   }
-  :where([data-ui='settings-row']) > :where(span, div):first-child {
+  :where([data-fui='settings-row']) > :where(span, div):first-child {
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
-  :where([data-ui='settings-row']) small {
+  :where([data-fui='settings-row']) small {
     display: block;
     margin-block-start: var(--fui-space-half);
     color: var(--fui-muted);
@@ -177,47 +177,47 @@
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
     text-wrap: pretty;
   }
-  :where([data-ui='settings-row']) strong {
+  :where([data-fui='settings-row']) strong {
     display: block;
     color: var(--fui-text);
     font-size: var(--_field-size, var(--fui-type-base));
     line-height: max(var(--_field-line, 1.25rem), 1.25em);
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='settings-row']):has(
-    > :is([data-ui='select'], [data-ui='input'], [data-ui='button'], [data-ui='dropdown'])
+  :where([data-fui='settings-row']):has(
+    > :is([data-fui='select'], [data-fui='input'], [data-fui='button'], [data-fui='dropdown'])
   ) {
     align-items: center;
   }
-  :where([data-ui='settings-row']) > :where([data-ui='select'], [data-ui='input']) {
+  :where([data-fui='settings-row']) > :where([data-fui='select'], [data-fui='input']) {
     flex: 0 1 auto;
     inline-size: auto;
     max-inline-size: 55%;
   }
-  :where([data-ui='settings-row']) > :where([data-ui='checkbox']) {
+  :where([data-fui='settings-row']) > :where([data-fui='checkbox']) {
     margin-block-start: 1px;
   }
   /* Not when a number has reached its limit, which only stops one of its buttons. */
-  :where([data-ui='settings-row']):has(
+  :where([data-fui='settings-row']):has(
     :disabled:not([data-part='increment'], [data-part='decrement'])
   ) {
     cursor: not-allowed;
   }
-  :where([data-ui='settings-row']):has(
+  :where([data-fui='settings-row']):has(
       :disabled:not([data-part='increment'], [data-part='decrement'])
     )
     strong {
     color: var(--fui-muted);
   }
   @media (pointer: coarse) {
-    :where([data-ui='settings-row']) {
+    :where([data-fui='settings-row']) {
       min-block-size: 2.75rem;
       align-items: center;
     }
   }
 
   /* Related settings share a legend and hairlines instead of a frame around every row. */
-  :where([data-ui='settings-group']) {
+  :where([data-fui='settings-group']) {
     display: grid;
     min-inline-size: 0;
     margin: 0;
@@ -226,31 +226,31 @@
     color: var(--fui-text);
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
   }
-  :where([data-ui='settings-group']) > legend {
+  :where([data-fui='settings-group']) > legend {
     margin-block-end: var(--fui-space-2);
     padding: 0;
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='settings-group']) > legend:has(+ :is(p, [data-part='description'])) {
+  :where([data-fui='settings-group']) > legend:has(+ :is(p, [data-part='description'])) {
     margin-block-end: var(--fui-space-1);
   }
-  :where([data-ui='settings-group']) > :where(p, [data-part='description']) {
+  :where([data-fui='settings-group']) > :where(p, [data-part='description']) {
     margin: 0 0 var(--fui-space-2);
     color: var(--fui-muted);
     font: var(--fui-weight-regular) var(--fui-type-sm) / var(--fui-leading-note) var(--fui-font);
   }
-  :where([data-ui='settings-group']) > [data-ui='settings-row'] {
+  :where([data-fui='settings-group']) > [data-fui='settings-row'] {
     padding-block: var(--fui-space-4);
   }
-  :where([data-ui='settings-group']) > [data-ui='settings-row'] + [data-ui='settings-row'] {
+  :where([data-fui='settings-group']) > [data-fui='settings-row'] + [data-fui='settings-row'] {
     border-block-start: 1px solid var(--fui-border);
   }
   /* No line above the first one, so nothing to keep away from. */
-  :where([data-ui='settings-group'])
-    > :is([data-ui='settings-row']:first-child, :is(legend, p, [data-part='description']) + *) {
+  :where([data-fui='settings-group'])
+    > :is([data-fui='settings-row']:first-child, :is(legend, p, [data-part='description']) + *) {
     padding-block-start: 0;
   }
-  :where([data-ui='settings-group']) > [data-ui='settings-row']:last-child {
+  :where([data-fui='settings-group']) > [data-fui='settings-row']:last-child {
     padding-block-end: 0;
   }
 
@@ -258,7 +258,7 @@
     Settings that depend on the switch or the checkbox of the row above. They show while it is on,
     and their values stay in the form.
   */
-  :where([data-ui='settings-group']) > [data-part='options'] {
+  :where([data-fui='settings-group']) > [data-part='options'] {
     display: grid;
     gap: var(--fui-space-5);
     padding-block: var(--fui-space-1) var(--fui-space-5);
@@ -270,23 +270,23 @@
       transform: translateY(-0.25rem);
     }
   }
-  [data-ui='settings-row']:has(> :is([type='checkbox'], [type='radio']):not(:checked))
+  [data-fui='settings-row']:has(> :is([type='checkbox'], [type='radio']):not(:checked))
     + [data-part='options'] {
     display: none;
   }
   /* Every row, with what belongs to it, on a sheet of its own. For a page, not for inside a card. */
-  [data-ui='settings-group'][data-layout='cards'] {
-    > :is([data-ui='settings-row'], [data-part='options']) {
+  [data-fui='settings-group'][data-layout='cards'] {
+    > :is([data-fui='settings-row'], [data-part='options']) {
       padding: var(--fui-space-6);
       border: 0;
       border-radius: var(--fui-radius-lg);
       background: var(--fui-surface);
       box-shadow: var(--fui-shadow-sm);
     }
-    > :not(legend) ~ [data-ui='settings-row'] {
+    > :not(legend) ~ [data-fui='settings-row'] {
       margin-block-start: var(--fui-space-4);
     }
-    > [data-ui='settings-row']:has(> :checked):has(+ [data-part='options']) {
+    > [data-fui='settings-row']:has(> :checked):has(+ [data-part='options']) {
       border-end-start-radius: 0;
       border-end-end-radius: 0;
     }
@@ -300,7 +300,7 @@
   }
 
   /* What comes before the text is quieter than the text, and reads on into it. */
-  :where([data-ui='field']) [data-part='prefix']:where(:not([data-ui='input-group'] > *)) {
+  :where([data-fui='field']) [data-part='prefix']:where(:not([data-fui='input-group'] > *)) {
     display: flex;
     align-items: center;
     gap: 0.125rem;
@@ -309,7 +309,7 @@
     overflow: hidden;
     color: var(--fui-muted);
   }
-  :where([data-ui='field']) [data-part='prefix'] > input {
+  :where([data-fui='field']) [data-part='prefix'] > input {
     align-self: stretch;
     min-block-size: 0;
     /* A finger reaches it up to the edge of the box. */
@@ -321,32 +321,32 @@
     background: none;
     box-shadow: none;
   }
-  :where([data-ui='avatar'])[data-tone='ochre'] {
+  :where([data-fui='avatar'])[data-tone='ochre'] {
     color: var(--fui-avatar-text, light-dark(#704521, #f0cf9f));
     background: var(--fui-avatar-bg, light-dark(#f4ddba, #4a3319));
   }
-  :where([data-ui='avatar'])[data-tone='sage'] {
+  :where([data-fui='avatar'])[data-tone='sage'] {
     color: var(--fui-avatar-text, light-dark(#34553b, #bfdcb4));
     background: var(--fui-avatar-bg, light-dark(#d9e6cf, #2b3f2b));
   }
-  :where([data-ui='avatar'])[data-tone='iris'] {
+  :where([data-fui='avatar'])[data-tone='iris'] {
     color: var(--fui-avatar-text, light-dark(#50426f, #d6c9ef));
     background: var(--fui-avatar-bg, light-dark(#e4dcf0, #3b3253));
   }
-  :where([data-ui='avatar'])[data-tone='clay'] {
+  :where([data-fui='avatar'])[data-tone='clay'] {
     color: var(--fui-avatar-text, light-dark(#7a3a29, #f1c3b2));
     background: var(--fui-avatar-bg, light-dark(#f6dbd1, #4d2c22));
   }
-  :where([data-ui='avatar'])[data-tone='sea'] {
+  :where([data-fui='avatar'])[data-tone='sea'] {
     color: var(--fui-avatar-text, light-dark(#24566b, #aed6e6));
     background: var(--fui-avatar-bg, light-dark(#d0e6ee, #1f3d49));
   }
-  :where([data-ui='avatar'])[data-tone='rose'] {
+  :where([data-fui='avatar'])[data-tone='rose'] {
     color: var(--fui-avatar-text, light-dark(#7a3452, #efbfd2));
     background: var(--fui-avatar-bg, light-dark(#f3d9e3, #4a2738));
   }
-  :where([data-ui='cluster']) > a:not([data-ui]),
-  :where([data-ui]:not([data-ui='page']) [data-part='footer']:not([data-scope])) > a {
+  :where([data-fui='cluster']) > a:not([data-fui]),
+  :where([data-fui]:not([data-fui='page']) [data-part='footer']:not([data-scope])) > a {
     color: var(--fui-accent);
     /* Said here, because a reset may have taken away the line that the browser draws. */
     text-decoration-line: underline;
@@ -355,10 +355,10 @@
   }
   /* A link of one line is lower than a target may be. The margin gives back what the box takes. */
   :where(
-      [data-ui='cluster'],
-      [data-ui]:not([data-ui='page']) [data-part='footer']:not([data-scope])
+      [data-fui='cluster'],
+      [data-fui]:not([data-fui='page']) [data-part='footer']:not([data-scope])
     )
-    > a:not([data-ui]) {
+    > a:not([data-fui]) {
     --_room: max(0px, calc((1.5rem - 1lh) / 2));
     display: inline-block;
     padding-block: var(--_room);
@@ -370,16 +370,17 @@
     Browsers default these to 700, which the type scale does not use. On a line of its own it is a
     title. Inside a sentence it has to stand out. A small one takes a step instead of 5/6.
   */
-  :where([data-ui]:not([data-ui='page'])) :where(strong, b) {
+  :where([data-fui]:not([data-fui='page'])) :where(strong, b) {
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui]:not([data-ui='page']) p, p[data-ui], [data-ui='toggle']) > :where(strong, b) {
+  :where([data-fui]:not([data-fui='page']) p, p[data-fui], [data-fui='toggle'])
+    > :where(strong, b) {
     font-weight: var(--fui-weight-semibold);
   }
-  :where([data-ui]:not([data-ui='page'])) :where(small:not([data-part])) {
+  :where([data-fui]:not([data-fui='page'])) :where(small:not([data-part])) {
     font-size: var(--fui-type-xs);
   }
-  [data-ui='separator'][aria-orientation='vertical'] {
+  [data-fui='separator'][aria-orientation='vertical'] {
     inline-size: var(--_thick);
     block-size: calc(1em * var(--fui-leading-snug));
     flex: none;

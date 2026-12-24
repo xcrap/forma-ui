@@ -65,7 +65,7 @@ async function sendEmpty({ expect }, root, control) {
 /** Variants further down the page mount when they come near the viewport. */
 async function variant({ page, example }, slug, name) {
   await showExample(page, slug);
-  return example(slug).locator('[data-ui="' + name + '"]');
+  return example(slug).locator('[data-fui="' + name + '"]');
 }
 
 /**
@@ -127,7 +127,7 @@ const inView = async ({ expect }, ...parts) => {
 
 /** A picker in a modal dialog, on a page that could scroll behind it. */
 async function mountInDialog(tools, html, scene) {
-  const around = (inner) => `<dialog data-ui="dialog"><h2>Edit story</h2>${inner}</dialog>`;
+  const around = (inner) => `<dialog data-fui="dialog"><h2>Edit story</h2>${inner}</dialog>`;
   await mount(tools, around(html), around(scene));
   await tools.page.addStyleTag({ content: 'body { min-height: 200vh }' });
   const dialog = tools.page.locator('dialog');
@@ -152,10 +152,12 @@ async function staysPut(tools, html, jsx, trigger) {
   const panel = page.locator('main [data-placement]');
   const places = () =>
     page.evaluate(() =>
-      [...document.querySelectorAll('main > *, main label, main [data-ui="input"]')].map((node) => {
-        const { x, y, width, height } = node.getBoundingClientRect();
-        return [x, y, width, height].map(Math.round).join(' ');
-      }),
+      [...document.querySelectorAll('main > *, main label, main [data-fui="input"]')].map(
+        (node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width, height].map(Math.round).join(' ');
+        },
+      ),
     );
   for (const [offset, side] of [
     [0, 'below'],
@@ -210,7 +212,7 @@ const inSight = (checks) =>
 export default inSight({
   async 'time-picker'(tools) {
     const { page, example, expect, assert } = tools;
-    const root = example().locator('[data-ui="time-picker"]');
+    const root = example().locator('[data-fui="time-picker"]');
     const field = root.locator('input');
     const trigger = root.getByRole('button', { name: 'Choose time' });
     const panel = root.getByRole('dialog', { name: 'Choose time' });
@@ -300,9 +302,9 @@ export default inSight({
     // A time out of bounds is marked, and the keys start from the closest one that the field takes.
     await mount(
       tools,
-      `<div data-ui="time-picker">
+      `<div data-fui="time-picker">
         <label for="opens">Opens</label>
-        <input data-ui="input" id="opens" type="time" min="09:15" max="17:45" value="07:00">
+        <input data-fui="input" id="opens" type="time" min="09:15" max="17:45" value="07:00">
       </div>`,
       '<Forma.TimePicker label="Opens" min="09:15" max="17:45" defaultValue="07:00" />',
     );
@@ -323,7 +325,7 @@ export default inSight({
 
   async 'datetime-picker'(tools) {
     const { page, example, expect, assert } = tools;
-    const root = example().locator('[data-ui="datetime-picker"]');
+    const root = example().locator('[data-fui="datetime-picker"]');
     const field = root.locator('input');
     const trigger = root.getByRole('button', { name: 'Choose date and time' });
     const panel = root.getByRole('dialog', { name: 'Choose date and time' });
@@ -382,9 +384,9 @@ export default inSight({
       'data-choose-label="Escolher data e hora" data-clear-label="Limpar" data-done-label="Concluir"';
     await mount(
       tools,
-      `<div lang="pt-BR"><div data-ui="datetime-picker" ${words}>
+      `<div lang="pt-BR"><div data-fui="datetime-picker" ${words}>
         <label for="inicio">Início</label>
-        <input data-ui="input" id="inicio" type="datetime-local" value="2026-11-30T17:05">
+        <input data-fui="input" id="inicio" type="datetime-local" value="2026-11-30T17:05">
       </div></div>`,
       `<div lang="pt-BR">
         <Forma.DatetimePicker label="Início" defaultValue="2026-11-30T17:05" ${words} />
@@ -399,9 +401,9 @@ export default inSight({
     await expect(page.getByLabel('Início')).toHaveValue('');
     await staysPut(
       tools,
-      `<div data-ui="datetime-picker"><div data-part="fields"><div>
+      `<div data-fui="datetime-picker"><div data-part="fields"><div>
         <label for="start">Start</label>
-        <input data-ui="input" id="start" type="datetime-local" value="2026-11-30T17:05">
+        <input data-fui="input" id="start" type="datetime-local" value="2026-11-30T17:05">
       </div></div></div>`,
       '<Forma.DatetimePicker label="Start" defaultValue="2026-11-30T17:05" />',
       '[data-part="calendar-trigger"]',
@@ -410,7 +412,7 @@ export default inSight({
 
   async 'date-picker'(tools) {
     const { page, example, expect, assert } = tools;
-    const root = example().locator('[data-ui="date-picker"]');
+    const root = example().locator('[data-fui="date-picker"]');
     const fields = root.locator('input[type="date"]');
     const panel = root.getByRole('dialog', { name: 'Choose date range' });
     const day = (date) => panel.locator('button[data-date="' + date + '"]');
@@ -450,9 +452,9 @@ export default inSight({
     await expect(panel).toBeHidden();
 
     // In a low window the panel opens in the flow, and what is chosen comes into view with it.
-    const markup = `<div data-ui="date-picker">
+    const markup = `<div data-fui="date-picker">
       <label for="day">Day</label>
-      <input data-ui="input" id="day" type="date" value="2026-12-25">
+      <input data-fui="input" id="day" type="date" value="2026-12-25">
     </div>`;
     const jsx = '<Forma.DatePicker label="Day" defaultValue="2026-12-25" />';
     const size = page.viewportSize();
@@ -492,9 +494,9 @@ export default inSight({
     await page.setViewportSize(size);
     await staysPut(
       tools,
-      `<div data-ui="date-picker"><div data-part="fields"><div>
+      `<div data-fui="date-picker"><div data-part="fields"><div>
         <label for="day">Day</label>
-        <input data-ui="input" id="day" type="date" value="2026-12-25">
+        <input data-fui="input" id="day" type="date" value="2026-12-25">
       </div></div></div>`,
       jsx,
       '[data-part="calendar-trigger"]',
@@ -503,10 +505,10 @@ export default inSight({
     // One button in the place of the field says itself that the date is missing.
     await mount(
       tools,
-      `<form><div data-ui="date-picker" data-layout="button" data-label="Day">
+      `<form><div data-fui="date-picker" data-layout="button" data-label="Day">
         <div data-part="fields"><div>
           <label for="day">Day</label>
-          <input data-ui="input" id="day" type="date" name="day" required>
+          <input data-fui="input" id="day" type="date" name="day" required>
         </div></div></div><button>Send</button></form>`,
       `<form>
         <Forma.DatePicker label="Day" name="day" layout="button" required />
@@ -523,7 +525,7 @@ export default inSight({
 
   async 'color-picker'(tools) {
     const { page, example, expect, assert } = tools;
-    const root = example().locator('[data-ui="color-picker"]');
+    const root = example().locator('[data-fui="color-picker"]');
     const swatch = root.locator('input[type="color"]');
     const hex = root.getByLabel('Hex color');
     const slider = (name) => root.getByRole('slider', { name });
@@ -559,11 +561,11 @@ export default inSight({
     // Escape closes the mixer and leaves the dialog around it alone.
     const dialog = await mountInDialog(
       tools,
-      `<div data-ui="color-picker">
+      `<div data-fui="color-picker">
         <label for="ink">Ink</label>
         <div data-part="color-fields">
           <input id="ink" type="color" value="#5146b7">
-          <input data-ui="input" data-part="hex" aria-label="Hex color" value="#5146b7">
+          <input data-fui="input" data-part="hex" aria-label="Hex color" value="#5146b7">
         </div>
       </div>`,
       '<Forma.ColorPicker label="Ink" defaultValue="#5146b7" />',
@@ -581,11 +583,11 @@ export default inSight({
     await expect(dialog).toBeHidden();
     await staysPut(
       tools,
-      `<div data-ui="color-picker">
+      `<div data-fui="color-picker">
         <label for="ink">Ink</label>
         <div data-part="color-fields">
           <input id="ink" type="color" value="#5146b7">
-          <input data-ui="input" data-part="hex" aria-label="Hex color" value="#5146b7">
+          <input data-fui="input" data-part="hex" aria-label="Hex color" value="#5146b7">
         </div>
       </div>`,
       '<Forma.ColorPicker label="Ink" defaultValue="#5146b7" />',
@@ -595,7 +597,7 @@ export default inSight({
 
   async pillbox(tools) {
     const { page, mode, example, expect, assert } = tools;
-    const shown = example().locator('[data-ui="pillbox"] > details');
+    const shown = example().locator('[data-fui="pillbox"] > details');
     await expect(shown.locator('[data-part="option-search"]')).toBeAttached();
     await shown.locator('summary').click();
     // The frame of an example makes room for the whole list.
@@ -626,11 +628,11 @@ export default inSight({
     const options = rows.map((label) => ({ value: label.toLowerCase(), label }));
     await mount(
       tools,
-      `<main><p>Before</p><fieldset data-ui="pillbox"><legend>Topics</legend><details>
+      `<main><p>Before</p><fieldset data-fui="pillbox"><legend>Topics</legend><details>
         <summary>Choose topics</summary><div data-part="choices">${rows
           .map(
             (row) =>
-              `<label><input data-ui="checkbox" type="checkbox" value="${row}">${row}</label>`,
+              `<label><input data-fui="checkbox" type="checkbox" value="${row}">${row}</label>`,
           )
           .join('')}</div></details><div data-part="pills"></div></fieldset><p>After</p></main>`,
       `<main><p>Before</p>
@@ -674,7 +676,7 @@ export default inSight({
 
   async 'file-picker'(tools) {
     const { page, example, expect, assert } = tools;
-    const root = example().locator('[data-ui="file-picker"]');
+    const root = example().locator('[data-fui="file-picker"]');
     const input = root.locator('input[type="file"]');
     const summary = root.locator('[data-part="summary"]');
     const rows = root.locator('[data-file-list] > li');
@@ -818,10 +820,10 @@ export default inSight({
       tools,
       `<form>
         <label for="mail">Email</label>
-        <input data-ui="input" id="mail" required>
-        <div data-ui="select-menu">
+        <input data-fui="input" id="mail" required>
+        <div data-fui="select-menu">
           <label for="editor">Editor</label>
-          <select data-ui="select" id="editor" required>
+          <select data-fui="select" id="editor" required>
             <option value="">Choose</option>
             <option>Ana</option>
           </select>
@@ -835,7 +837,7 @@ export default inSight({
       </form>`,
     );
     const mail = page.locator('#mail');
-    const editor = page.locator('[data-ui="select-menu"]');
+    const editor = page.locator('[data-fui="select-menu"]');
     const button = editor.locator('[data-part="trigger"]');
     const problem = editor.locator('[data-part="error"]:visible');
     await expect(button).toBeVisible();
@@ -860,7 +862,7 @@ export default inSight({
 
     // The wheel stays in a long list, also past its end, and over a short one it scrolls the page.
     const names = (count) => Array.from({ length: count }, (_, index) => 'Story ' + (index + 1));
-    const story = (label, count) => `<div data-ui="select-menu">
+    const story = (label, count) => `<div data-fui="select-menu">
       <label>${label}</label>
       <select aria-label="${label}">
         ${names(count).map((name) => `<option>${name}</option>`)}
@@ -877,7 +879,7 @@ export default inSight({
     );
     const wheelOver = async (index) => {
       await page.evaluate(() => scrollTo(0, 0));
-      const menu = page.locator('[data-ui="select-menu"]').nth(index);
+      const menu = page.locator('[data-fui="select-menu"]').nth(index);
       await menu.locator('[data-part="trigger"]').click();
       const list = menu.getByRole('listbox');
       await expect(list).toBeVisible();
@@ -899,7 +901,7 @@ export default inSight({
 
   async autocomplete(tools) {
     const { page, example, expect, assert } = tools;
-    const root = example().locator('[data-ui="autocomplete"]');
+    const root = example().locator('[data-fui="autocomplete"]');
     const input = root.locator('input');
     const panel = root.locator('[data-part="suggestions"]');
     await expect(input).toHaveRole('combobox');
@@ -934,7 +936,7 @@ export default inSight({
 
   async 'phone-input'(tools) {
     const { example, expect } = tools;
-    const input = example().locator('[data-ui="phone-input"] input');
+    const input = example().locator('[data-fui="phone-input"] input');
     await input.fill('912 345 678');
     await writeWord(tools, input);
     await expect(input, 'nothing is rewritten under a word').toHaveValue('912 345 678');

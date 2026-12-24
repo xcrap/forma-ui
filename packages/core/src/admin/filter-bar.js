@@ -3,7 +3,7 @@ const typed =
   'input:is([type="search"], [type="text"], [type="number"], [type="email"], [type="tel"], :not([type]))';
 // Several native controls can be one filter: both ends of a range, or the radios of a choice.
 const together =
-  '[data-ui="date-picker"], [data-ui="datetime-picker"], [data-ui="time-picker"], fieldset';
+  '[data-fui="date-picker"], [data-fui="datetime-picker"], [data-fui="time-picker"], fieldset';
 
 /**
  * Filters over a list. The form stays a GET form that works without this. Here it counts the
@@ -54,16 +54,17 @@ export function enhanceFilterBar(form) {
     mark(form, count);
     if (more) mark(more, used(isIn));
     for (const clear of form.querySelectorAll('[data-part="clear"]'))
-      if (!clear.closest('[data-ui="select-menu"], [data-ui="date-picker"]'))
+      if (!clear.closest('[data-fui="select-menu"], [data-fui="date-picker"]'))
         clear.hidden = panel?.contains(clear) ? !used(isIn) : !count;
   }
   /** The components around the native controls draw what a script wrote into them. */
   function redraw(list) {
     const roots = new Set(
-      list.map((control) => control.closest('[data-ui]:not(input, select, form)')),
+      list.map((control) => control.closest('[data-fui]:not(input, select, form)')),
     );
     for (const root of roots)
-      if (root && root !== more && form.contains(root)) root.dispatchEvent(new Event('ui:refresh'));
+      if (root && root !== more && form.contains(root))
+        root.dispatchEvent(new Event('fui:refresh'));
   }
 
   let timer;
@@ -151,7 +152,7 @@ export function enhanceFilterBar(form) {
     'click',
     (event) => {
       const clear = event.target.closest('[data-part="clear"]');
-      if (!clear || clear.closest('[data-ui="select-menu"], [data-ui="date-picker"]')) return;
+      if (!clear || clear.closest('[data-fui="select-menu"], [data-fui="date-picker"]')) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       const inside = !!panel?.contains(clear);
@@ -173,7 +174,7 @@ export function enhanceFilterBar(form) {
       win.clearTimeout(timer);
       const params = paramsOf();
       const count = used();
-      const ask = new CustomEvent('ui:filter-change', {
+      const ask = new CustomEvent('fui:filter-change', {
         bubbles: true,
         cancelable: true,
         detail: { params, count },
@@ -201,7 +202,7 @@ export function enhanceFilterBar(form) {
   form.addEventListener('reset', () => win.setTimeout(sync), { signal });
   // After a page has written into the filters, as it does when the reader goes back.
   form.addEventListener(
-    'ui:refresh',
+    'fui:refresh',
     (event) => {
       if (event.target !== form) return;
       redraw(controls());

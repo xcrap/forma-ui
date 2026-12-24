@@ -57,7 +57,7 @@ function details(project, state) {
       <h2>${name}</h2>
       <p>${goal}</p>
     </header>
-    <dl data-ui="description-list" data-layout="grid" data-columns="2">
+    <dl data-fui="description-list" data-layout="grid" data-columns="2">
       <div>
         <dt>Lead</dt>
         <dd>${who.name}</dd>
@@ -91,17 +91,23 @@ function details(project, state) {
     <footer>
       <button
         type="button"
-        data-ui="button"
+        data-fui="button"
         data-variant="secondary"
         data-size="sm"
         data-shift="-1"
       >
         A week earlier
       </button>
-      <button type="button" data-ui="button" data-variant="secondary" data-size="sm" data-shift="1">
+      <button
+        type="button"
+        data-fui="button"
+        data-variant="secondary"
+        data-size="sm"
+        data-shift="1"
+      >
         A week later
       </button>
-      <a data-ui="button" data-variant="ghost" data-size="sm" href="${home}?project=${id}"
+      <a data-fui="button" data-variant="ghost" data-size="sm" href="${home}?project=${id}"
         >${count(list.length, 'task')}</a
       >
     </footer>`;
@@ -134,7 +140,7 @@ function row(project, place, px) {
     </div>
     <div class="track">
       <div
-        data-ui="popover"
+        data-fui="popover"
         data-narrow="sheet"
         class="bar"
         ${!seen && 'data-away'}
@@ -144,13 +150,13 @@ function row(project, place, px) {
       >
         <button
           type="button"
-          data-ui="button"
+          data-fui="button"
           data-variant="ghost"
           popovertarget="project-${id}"
           aria-haspopup="dialog"
           aria-label="${name}, ${shortDay(start)} to ${shortDay(end)}, ${Math.round(share * 100)} percent done, ${state.words}"
         >
-          <span data-ui="meter" aria-hidden="true">
+          <span data-fui="meter" aria-hidden="true">
             <meter class="part" min="0" max="100" value="${part.toFixed(2)}"></meter>
             <meter class="whole" min="0" max="100" value="${(share * 100).toFixed(2)}"></meter>
             <span data-part="target" style="--fui-meter-target: ${gone.toFixed(2)}"></span>
