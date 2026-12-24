@@ -297,6 +297,110 @@ const checks = {
     await address.press('Enter');
     await expect(address).toHaveCount(0);
     await expect(story.locator('a')).toHaveAttribute('href', 'https://forma.example');
+
+    // From here on the browser complains on purpose, on a page where nobody counts that.
+    const other = await page.context().browser().newPage();
+    const { origin } = new URL(page.url());
+    const field = (more, saved = '') =>
+      '<form><div data-fui="field"><label for="poster">Poster</label><div data-fui="editor">' +
+      '<div data-part="toolbar"><button type="button" data-format="align-center" aria-label="Center">C</button></div>' +
+      '<div data-part="document" role="textbox" contenteditable="true"></div>' +
+      `<textarea id="poster" name="poster" ${more} data-part="value" hidden readonly>${saved}</textarea>` +
+      '</div></div><button>Send</button></form>';
+    const poster = other.getByRole('textbox', { name: 'Poster' });
+    const send = other.getByRole('button', { name: 'Send' });
+    const center = other.getByRole('button', { name: 'Center' });
+    const root = other.locator('[data-fui="editor"]');
+    const problem = other.locator('[data-part="error"]:visible');
+    try {
+      // Without the code of the editor its textarea takes over, with the same label and the same rule.
+      // This comes first, because a browser that has the code does not ask for it again.
+      const engine = /\/editor-engine[^/]*\.js$/;
+      const required = 'required data-error-required="Write it."';
+      await other.route(engine, (route) => route.abort());
+      await plain(other, field(required), { origin });
+      const source = other.locator('textarea');
+      await expect(source).toBeVisible();
+      await other.locator('label').click();
+      await expect(source).toBeFocused();
+      await send.click();
+      await expect(problem).toHaveText('Write it.');
+      await expect(source).toHaveAttribute('aria-invalid', 'true');
+      await source.fill('<p>By hand</p>');
+      await expect(problem).toHaveCount(0);
+      await source.evaluate((element) => (element.disabled = true));
+      await expect(root).toHaveCSS('cursor', 'not-allowed');
+
+      // The field works while that code is on its way, and what was written stays.
+      await other.unroute(engine);
+      let arrive;
+      const onItsWay = new Promise((resolve) => (arrive = resolve));
+      await other.route(engine, async (route) => {
+        await onItsWay;
+        await route.continue();
+      });
+      await plain(other, field(required), { origin });
+      await other.evaluate(() => {
+        window.sent = [];
+        document.querySelector('form').addEventListener('submit', (event) => {
+          event.preventDefault();
+          window.sent.push(new FormData(event.target).get('poster'));
+        });
+      });
+      await other.locator('label').click();
+      await expect(poster).toBeFocused();
+      await send.click();
+      await expect(problem).toHaveText('Write it.');
+      await expect(poster).toBeFocused();
+      await other.keyboard.type('Early');
+      await expect(problem).toHaveCount(0);
+      await send.click();
+      expect(await other.evaluate(() => window.sent)).toEqual(['Early']);
+      await expect(root).not.toHaveAttribute('data-ready');
+      arrive();
+      await expect(root).toHaveAttribute('data-ready', '');
+      await expect(poster).toHaveText('Early');
+
+      // Alignment is a style, and a page can forbid those in markup. It is read all the same.
+      await plain(other, field('', '&lt;p style="text-align: center">Night ferry&lt;/p>'), {
+        origin,
+        headers: {
+          'content-security-policy': "require-trusted-types-for 'script'; style-src-attr 'none'",
+        },
+      });
+      await expect(poster.locator('p')).toHaveCSS('text-align', 'center');
+      await expect(center).toHaveAttribute('aria-pressed', 'true');
+      await poster.press('ControlOrMeta+a');
+      await other.keyboard.press('ArrowRight');
+      await other.keyboard.press('Enter');
+      await other.keyboard.type('Tonight');
+      await expect(poster.locator('p').nth(1)).toHaveCSS('text-align', 'center');
+    } finally {
+      await other.close();
+    }
+
+    // On a phone the tools take two rows. More than that stay in one, which a finger moves.
+    const phone = await page
+      .context()
+      .browser()
+      .newPage({ viewport: { width: 390, height: 780 }, hasTouch: true });
+    try {
+      const tools = (count) =>
+        '<div data-fui="editor"><div data-part="toolbar">' +
+        '<button type="button" data-format="bold" aria-label="Bold">B</button>'.repeat(count) +
+        '</div><div data-part="document" aria-label="Text"></div></div>';
+      await plain(phone, tools(12) + tools(13), { origin });
+      const rows = await phone
+        .locator('[data-part="toolbar"]')
+        .evaluateAll((bars) =>
+          bars.map((bar) => new Set([...bar.children].map((tool) => tool.offsetTop)).size),
+        );
+      expect(rows).toEqual([2, 1]);
+      const wide = await phone.evaluate(() => document.documentElement.scrollWidth);
+      expect(wide, 'the page itself stays in place').toBeLessThanOrEqual(390);
+    } finally {
+      await phone.close();
+    }
   },
 };
 

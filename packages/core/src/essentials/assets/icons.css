@@ -366,6 +366,27 @@
     [data-format='code'] {
       --_glyph: 75% 50%;
     }
+    [data-format='strike'] {
+      --_glyph: 100% 91.666667%;
+    }
+    [data-format='underline'] {
+      --_glyph: 0% 100%;
+    }
+    [data-format='highlight'] {
+      --_glyph: 12.5% 100%;
+    }
+    /* The start is on the right in a text that runs that way. */
+    [data-format='align-start'],
+    [data-format='align-end']:dir(rtl) {
+      --_glyph: 25% 100%;
+    }
+    [data-format='align-center'] {
+      --_glyph: 37.5% 100%;
+    }
+    [data-format='align-end'],
+    [data-format='align-start']:dir(rtl) {
+      --_glyph: 50% 100%;
+    }
     [data-format='heading'] {
       --_glyph: 87.5% 50%;
     }

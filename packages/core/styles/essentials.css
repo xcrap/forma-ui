@@ -636,6 +636,17 @@
     :where(strong, b):where(:not([data-layout='article'] [data-fui] *)) {
     font-weight: var(--fui-weight-semibold);
   }
+  /* As in the editor. */
+  [data-fui='text'][data-layout='article']
+    :where(mark):where(:not([data-layout='article'] [data-fui] *)) {
+    margin-inline: -0.125em;
+    padding-inline: 0.125em;
+    border-radius: var(--fui-radius-xs);
+    background: color-mix(in srgb, var(--fui-warning-line) 60%, transparent);
+    color: var(--fui-text);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
   [data-fui='text'][data-layout='article'] > :where(p, ul, ol, table) :where(code) {
     padding: 0.1em 0.3em;
     border-radius: var(--fui-radius-xs);

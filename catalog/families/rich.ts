@@ -543,7 +543,13 @@ export const rich = [
         html: '[data-fui="editor"]',
         react: 'defaultText, defaultHTML',
         detail:
-          'Initialize with plain text or saved HTML. The lazy-loaded editor parses formatting against its schema and supports clipboard editing and undo. Lists pasted from Word or a web page stay lists, and Shift+Enter starts a new line in the same paragraph.',
+          'Initialize with plain text or saved HTML. The lazy-loaded editor supports clipboard editing and undo. Lists pasted from Word or a web page stay lists, and Shift+Enter starts a new line in the same paragraph.',
+      },
+      {
+        html: 'What it keeps',
+        react: 'The same',
+        detail:
+          'It keeps p, h1 to h6, ul, ol with its start, li, blockquote, pre, hr, br, strong, em, code, s, u, mark and a with its address, and text-align in the style of a paragraph or a heading, whether the toolbar has a button for them or not. It writes b as strong, i as em, and del and strike as s. Everything else goes when it loads: the text of another element stays, and its classes, colors and other attributes do not. Images and tables are not kept: a picture is left out, and the words of a table run together. So do not open a text with those in it and save it again.',
       },
       {
         html: 'The text inside [data-part="document"]',
@@ -556,6 +562,12 @@ export const rich = [
         react: 'tools',
         detail:
           'Choose bold, italic, inline code, link, paragraph, heading, bullet or ordered list, quote, lift, undo and redo.',
+      },
+      {
+        html: 'data-format="strike", "underline", "highlight", "align-start", "align-center", "align-end"',
+        react: "tools={['strike', 'underline', 'highlight', 'align-start', …]}",
+        detail:
+          'More formats, for a text that needs them. Each one works once the toolbar names it, with its key and in what people paste. Alignment is for paragraphs and headings, and is saved as style="text-align: center" or end. A page with a strict Content-Security-Policy has to allow style attributes to show it, but not to edit it.',
       },
       {
         html: 'data-format="" / fui:editor-insert',
@@ -587,6 +599,23 @@ export const rich = [
           'Show the document without the toolbar. Its links work, and its text can be copied.',
       },
       {
+        html: 'label for, aria-describedby and data-error-required on textarea[data-part="value"]',
+        react: '<FormField label hint error required messages>',
+        detail:
+          'In a field the editor is a control like every other. The textarea is what the form knows, so give that one the id and the attributes, and leave aria-label out. The text box takes the name, the hint, the message and the focus.',
+      },
+      {
+        html: 'required on textarea[data-part="value"]',
+        react: 'required',
+        detail:
+          'Hold the form back until there is a word in the text. An empty paragraph is no answer.',
+      },
+      {
+        html: 'disabled on textarea[data-part="value"] / fieldset disabled',
+        react: 'disabled',
+        detail: 'Switch off the text and the tools. The form does not send it.',
+      },
+      {
         html: 'data-max-length / [data-part="character-count"]',
         react: 'maxLength',
         detail:
@@ -608,7 +637,7 @@ export const rich = [
         html: 'data-markdown',
         react: 'markdown',
         detail:
-          'Turn a typed heading mark, list marker or quotation mark at the start of a paragraph into structured content.',
+          'Turn a typed heading mark, list marker or quotation mark at the start of a paragraph into structured content. With strike in the toolbar, ~~text~~ is struck through.',
       },
       {
         html: '[data-part="word-count"]',

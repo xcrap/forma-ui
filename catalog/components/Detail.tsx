@@ -149,6 +149,10 @@ const notes: Record<string, string> = {
   'phone-input/short-list-first': 'Put the countries of most visitors on top, and keep the others.',
   'field/checked-before-sending':
     'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',
+  'editor/in-a-form-field':
+    'The label, the hint and the message belong to the text, as in every other field. An empty paragraph does not count as an answer.',
+  'editor/more-formats':
+    'Underline, strikethrough, highlight and alignment come one by one, each with its name in the toolbar.',
   'date-picker/guesthouse-stay':
     'For a stay with a shortest and a longest length. Once one day is chosen, the days out of reach are off.',
   'tooltip/names-of-icon-buttons':

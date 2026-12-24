@@ -22,6 +22,7 @@ const groupSelector = [
   'color-picker',
   'date-picker',
   'datetime-picker',
+  'editor',
   'file-picker',
   'file-upload',
   'number-input',
@@ -287,6 +288,36 @@ function requireChoice(root, signal) {
   });
 }
 
+/**
+ * An editor hands in markup, and for the browser `<p></p>` is an answer. A required one goes on
+ * being empty until there is a word in it, and says so as an empty textarea does.
+ */
+export function requireWords(root, control, signal) {
+  let said = '';
+  function apply() {
+    // Never the message of the page.
+    if (control.validity.customError && control.validationMessage !== said) return;
+    const missing = control.required && !hasWords(control.value);
+    said = missing ? (saidFor(control, 'required') ?? emptyWords(control.ownerDocument)) : '';
+    control.setCustomValidity(said);
+  }
+  rules.add(apply);
+  apply();
+  root.addEventListener('fui:editor-change', apply, { signal });
+  judgeTogether(root, [control], signal);
+  signal.addEventListener('abort', () => {
+    rules.delete(apply);
+    if (said && control.validationMessage === said) control.setCustomValidity('');
+  });
+}
+export const hasWords = (markup) => markup.replace(/<[^>]*>|&nbsp;/g, '').trim() !== '';
+/** What the browser says about an empty field. A control that is hidden or read-only says nothing. */
+function emptyWords(doc) {
+  const probe = doc.createElement('textarea');
+  probe.required = true;
+  return probe.validationMessage;
+}
+
 let presence;
 /**
  * Ends the problems that are over: the control was put right, or the page took it or the message
@@ -431,6 +462,9 @@ function watch(tree) {
         applyRules();
         for (const control of problems.keys())
           if (control.form === event.target) clearProblem(control);
+        // It is as if nobody had been here.
+        const { edited } = followPeople(event.target.ownerDocument);
+        for (const control of event.target.elements) edited.delete(control);
       }),
     true,
   );

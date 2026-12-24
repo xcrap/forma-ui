@@ -258,6 +258,12 @@ const formats = [
   ['bold', 'B', 'Meta+B Control+B'],
   ['italic', 'I', 'Meta+I Control+I'],
   ['code', '</>', 'Meta+E Control+E'],
+  ['underline', 'U', 'Meta+U Control+U'],
+  ['strike', 'S', 'Shift+Meta+X Control+Shift+X'],
+  ['highlight', 'H', 'Shift+Meta+H Control+Shift+H'],
+  ['align-start', '⇤'],
+  ['align-center', '↔'],
+  ['align-end', '⇥'],
   ['link', '', 'Meta+K Control+K'],
   ['heading', 'H2', 'Alt+Meta+2 Control+Alt+2'],
   ['paragraph', '¶', 'Alt+Meta+0 Control+Alt+0'],
@@ -276,9 +282,18 @@ export type EditorTool = {
   icon: ReactNode;
   run: (insert: (html: string) => void) => void;
 };
+/**
+ * `id`, `aria-describedby` and `aria-invalid` belong to the control of the form, as in every other
+ * field. Everything else goes to the outer element.
+ */
 export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
-  label: string;
+  /** Leave it out only inside a FormField, which brings its own label. */
+  label?: string;
   name?: string;
+  /** There has to be a word in it before the form is sent. */
+  required?: boolean;
+  /** Not to be used now, and not sent. A fieldset that is disabled does the same. */
+  disabled?: boolean;
   defaultText?: string;
   /** The first text as saved markup. A form sends it from the start. */
   defaultHTML?: string;
@@ -314,6 +329,12 @@ export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
 export function Editor({
   label,
   name,
+  required,
+  disabled,
+  id,
+  'aria-labelledby': labelledBy,
+  'aria-describedby': describedBy,
+  'aria-invalid': invalid,
   defaultText = '',
   defaultHTML,
   children,
@@ -386,7 +407,7 @@ export function Editor({
               type="button"
               key={tool}
               data-format={tool}
-              aria-label={say(tool + 'Label')}
+              aria-label={say(tool.replace(/-./, ([, letter]) => letter!.toUpperCase()) + 'Label')}
               aria-keyshortcuts={keys}
             >
               {tool === 'link' ? (
@@ -404,10 +425,11 @@ export function Editor({
         {...parts?.document}
         data-part="document"
         aria-label={label}
+        aria-labelledby={labelledBy}
         role="textbox"
         aria-multiline="true"
         data-placeholder={placeholder}
-        contentEditable={!readOnly}
+        contentEditable={!readOnly && !disabled}
         suppressContentEditableWarning
       >
         {initial.content}
@@ -421,9 +443,18 @@ export function Editor({
           <small {...parts?.['character-count']} data-part="character-count" />
         </div>
       )}
-      {(name || initial.html != null) && (
-        <textarea name={name} data-part="value" defaultValue={initial.html} hidden readOnly />
-      )}
+      <textarea
+        id={id}
+        name={name}
+        required={required}
+        disabled={disabled}
+        aria-describedby={describedBy}
+        aria-invalid={invalid}
+        data-part="value"
+        defaultValue={initial.html}
+        hidden
+        readOnly
+      />
     </div>
   );
 }

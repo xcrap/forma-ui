@@ -1,8 +1,98 @@
+import { formScope } from '../advanced-forms/shared.js';
 import { made, starting } from '../enhance.js';
 import { placeBeside } from '../overlay-origin.js';
 import { attachTips } from '../tips.js';
+import { clearProblem, hasWords, requireWords, showProblem, standFor } from '../validation.js';
 import { word } from '../words.js';
 import { bindSuggest, matching } from './suggest.js';
+
+let count = 0;
+/** Writes only a difference, because validation.js follows these attributes as well. */
+function put(element, name, value) {
+  if (element.getAttribute(name) === value) return;
+  if (value === null) element.removeAttribute(name);
+  else element.setAttribute(name, value);
+}
+
+/**
+ * The textarea is the control of the form, so its label, its hint, its rules and `disabled` are
+ * native. The text box is what people see of it: it takes the focus and says the same. That works
+ * from the start, before the code of the editor is there.
+ */
+function connect(root, content, field) {
+  const life = new AbortController();
+  const { signal } = life;
+  const wasReadOnly = field?.readOnly;
+  let described = [];
+  function sync() {
+    const off = field ? field.matches(':disabled') : Boolean(root.closest('fieldset:disabled'));
+    put(content, 'aria-disabled', off ? 'true' : null);
+    // From then on the editor sees to that itself.
+    if (off && !root.hasAttribute('data-ready')) put(content, 'contenteditable', 'false');
+    if (!field) return;
+    // Markup has it read-only, so without a script no rule holds a form back that nobody can fix.
+    const locked = root.hasAttribute('data-readonly');
+    if (field.readOnly !== locked) field.readOnly = locked;
+    put(content, 'aria-required', field.required ? 'true' : null);
+    put(content, 'aria-invalid', field.getAttribute('aria-invalid'));
+    // Leaves alone the message of a problem, which adds itself.
+    const idsOf = (element) => element.getAttribute('aria-describedby')?.split(/\s+/) ?? [];
+    const others = idsOf(content).filter((id) => !described.includes(id));
+    described = idsOf(field);
+    put(content, 'aria-describedby', [...new Set([...described, ...others])].join(' ') || null);
+  }
+  const scope = formScope(root, field ?? root, sync);
+  signal.addEventListener('abort', scope.dispose);
+  const observer = new MutationObserver(sync);
+  observer.observe(root, { attributeFilter: ['data-readonly'] });
+  signal.addEventListener('abort', () => observer.disconnect());
+  if (!field) {
+    sync();
+    return { stop: () => life.abort() };
+  }
+  observer.observe(field, { attributeFilter: ['required', 'aria-invalid', 'aria-describedby'] });
+  if (field.labels.length && !content.hasAttribute('aria-labelledby')) {
+    for (const label of field.labels) label.id ||= 'fui-editor-label-' + ++count;
+    content.setAttribute('aria-labelledby', Array.from(field.labels, ({ id }) => id).join(' '));
+  }
+  // A label presses its control, also one that is hidden.
+  field.addEventListener('click', () => content.focus(), { signal });
+
+  // A form that is sent before the editor has started has the text all the same, unless the text
+  // box is still empty because the saved one is only in the textarea.
+  const text = hasWords(content.innerHTML);
+  if (text && !hasWords(field.value) && field.value === field.defaultValue)
+    field.value = field.defaultValue = content.innerHTML.trim();
+  if (text || !hasWords(field.value))
+    content.addEventListener(
+      'input',
+      () => {
+        if (!root.hasAttribute('data-ready')) field.value = content.innerHTML;
+      },
+      { signal },
+    );
+  sync();
+  requireWords(root, field, signal);
+  const release = standFor(field, content);
+  return {
+    /** The textarea itself is what people see from now on. */
+    show() {
+      const wrong = field.getAttribute('aria-invalid') === 'true' && !field.validity.valid;
+      const focused = content.contains(root.getRootNode().activeElement);
+      clearProblem(field);
+      release();
+      field.hidden = false;
+      if (focused) field.focus();
+      if (wrong) showProblem(field, { focus: false });
+    },
+    stop() {
+      life.abort();
+      release();
+      field.readOnly = wasReadOnly;
+      field.hidden = true;
+    },
+  };
+}
 
 // A page containing only other components never requests the editor engine.
 export function enhanceEditor(root) {
@@ -10,6 +100,8 @@ export function enhanceEditor(root) {
   let unmount;
   const content = root.querySelector('[data-part="document"]');
   if (!content) return () => {};
+  const field = root.querySelector('textarea[data-part="value"]');
+  const bound = connect(root, content, field);
 
   /** Show which kind of block holds the cursor; the engine only reports inline marks. */
   function describe() {
@@ -58,27 +150,24 @@ export function enhanceEditor(root) {
   }
 
   function editSource() {
-    const existing = root.querySelector('textarea[data-part="value"]');
-    const source = existing ?? made(root.ownerDocument.createElement('textarea'));
-    if (!existing) {
+    const source = field ?? made(root.ownerDocument.createElement('textarea'));
+    if (!field) {
       source.dataset.part = 'value';
       root.append(source);
     }
     if (!source.value) source.value = content.innerHTML;
+    const label = field?.labels[0]?.textContent.replace(/\s*\*\s*$/, '').trim();
+    const named = label || content.getAttribute('aria-label');
     source.setAttribute(
       'aria-label',
-      word(root, 'sourceLabel', {
-        field: content.getAttribute('aria-label') || word(root, 'documentLabel'),
-      }),
+      word(root, 'sourceLabel', { field: named || word(root, 'documentLabel') }),
     );
-    source.readOnly = false;
-    source.hidden = false;
     root.setAttribute('data-editor-unavailable', '');
+    bound.show?.();
     root.dispatchEvent(new CustomEvent('fui:editor-error', { bubbles: true }));
     unmount = () => {
       source.defaultValue = source.value;
-      source.readOnly = true;
-      source.hidden = true;
+      if (!field) source.hidden = source.readOnly = true;
       root.removeAttribute('data-editor-unavailable');
     };
   }
@@ -110,5 +199,6 @@ export function enhanceEditor(root) {
   return () => {
     disposed = true;
     unmount?.();
+    bound.stop();
   };
 }

@@ -2193,6 +2193,37 @@
   [data-fui='editor'][data-readonly] > [data-part='toolbar'] {
     display: none;
   }
+  /* As any other field that cannot be used, for itself or with the fieldset around it. */
+  [data-fui='editor']:is(fieldset:disabled *, :has(> [data-part='value']:disabled)) {
+    border-color: var(--_line);
+    opacity: var(--fui-disabled-opacity);
+    cursor: not-allowed;
+    :disabled {
+      opacity: 1;
+      cursor: not-allowed;
+    }
+    [data-part='document'] a {
+      pointer-events: none;
+    }
+  }
+  /* The textarea has the mark too, so this also holds where it takes the place of the text box. */
+  :where([data-fui='editor']:not([data-appearance='frameless'])):has(
+    > [data-part='value'][aria-invalid='true']
+  ) {
+    border-color: var(--fui-danger);
+    &:has(> :is([data-part='document'], [data-part='value']):focus-visible) {
+      outline-color: var(--fui-danger);
+      box-shadow: var(--fui-danger-halo);
+    }
+  }
+  /* Without a field around it, the message shows under the text. */
+  [data-fui='editor'] > [data-part='error'] {
+    margin: 0 var(--_side) var(--fui-space-3);
+  }
+  /* The label and the tools stay in view when a problem takes the focus to the text. */
+  [data-fui='editor'] > [data-part='document'] {
+    scroll-margin-block: 8rem 4.5rem;
+  }
   :where([data-fui='editor']) [data-part='toolbar'] {
     --_beside: var(--fui-space-half);
     --_apart: var(--fui-space-3);
@@ -2222,27 +2253,44 @@
     background: var(--fui-accent-soft);
     color: var(--fui-text);
   }
-  /* Marks, blocks and lists are three groups, and the space between them says so. */
+  /*
+    Marks, blocks, lists and alignment are four groups, and the space between them says so. It
+    follows the last button of a group, so a second row starts where the first one does.
+  */
   :where([data-fui='editor'])
     :is(
-      :is([data-format='bold'], [data-format='italic'], [data-format='code'])
+      :is(
+        [data-format='bold'],
+        [data-format='italic'],
+        [data-format='code'],
+        [data-format='strike'],
+        [data-format='underline'],
+        [data-format='highlight']
+      ):has(
         + :is(
           [data-format='heading'],
           [data-format='paragraph'],
           [data-format='quote'],
           [data-format='list'],
           [data-format='ordered']
-        ),
-      :is([data-format='heading'], [data-format='paragraph'], [data-format='quote'])
+        )
+      ),
+      :is([data-format='heading'], [data-format='paragraph'], [data-format='quote']):has(
         + :is(
           [data-format='bold'],
           [data-format='italic'],
           [data-format='code'],
+          [data-format='strike'],
+          [data-format='underline'],
+          [data-format='highlight'],
           [data-format='list'],
           [data-format='ordered']
         )
+      ),
+      [data-format]:not([data-format^='align-']):has(+ [data-format^='align-']),
+      [data-format^='align-']:has(+ [data-format]:not([data-format^='align-']))
     ) {
-    margin-inline-start: var(--_apart);
+    margin-inline-end: var(--_apart);
   }
   :where([data-fui='editor']) [data-format]:disabled {
     cursor: not-allowed;
@@ -2274,8 +2322,16 @@
       --_apart: var(--fui-space-1);
     }
     :where([data-fui='editor']) [data-format] {
+      flex: none;
       inline-size: var(--fui-touch-target);
       block-size: var(--fui-touch-target);
+    }
+    /* What two rows cannot hold stays in one, and a finger moves it. */
+    :where([data-fui='editor']) [data-part='toolbar']:has(> :nth-child(13)) {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
     }
   }
   /* Set like the page the text is for: 16 pixels, about 60 characters a line. */
@@ -2404,6 +2460,16 @@
     > :only-child {
       margin-inline-start: auto;
     }
+  }
+  /* A marker, light enough to read through. It takes no room, so no word moves for it. */
+  :where([data-fui='editor']) [data-part='document'] :where(mark) {
+    margin-inline: -0.125em;
+    padding-inline: 0.125em;
+    border-radius: var(--fui-radius-xs);
+    background: color-mix(in srgb, var(--fui-warning-line) 60%, transparent);
+    color: var(--fui-text);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
   :where([data-fui='editor']) [data-part='document'] :where(a) {
     color: var(--fui-accent);
@@ -2933,6 +2999,13 @@
     :where([data-fui='kanban']) [data-lane][data-drop-target] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
+    }
+    /* The red line is lost here, so it gets the dashed frame of every invalid field. */
+    [data-fui='editor']:has(> [data-part='value'][aria-invalid='true']):not(
+        :has(> :is([data-part='document'], [data-part='value']):focus-visible)
+      ) {
+      outline: 2px dashed CanvasText;
+      outline-offset: 2px;
     }
     /* Beside the text there is room for a frame, which these colors ask for. */
     [data-fui='editor'][data-appearance='frameless']:has(

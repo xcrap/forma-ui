@@ -46,6 +46,19 @@ const valuesOf = (page, ...ids) =>
   page.evaluate((all) => all.map((id) => document.getElementById(id).value), ids);
 const save = '<button>Save</button>';
 const saveIn = '<Button type="submit">Save</Button>';
+/** An editor: `more` stands in its textarea, `name` in the text box for one without a label. */
+const editor = (
+  tools,
+  more,
+  { saved = '', name = '', root = '' } = {},
+) => `<div data-fui="editor" ${root}>
+  <div role="group" aria-label="Text formatting" data-part="toolbar">${tools
+    .map(
+      (tool) => `<button type="button" data-format="${tool}" aria-label="${tool}">${tool}</button>`,
+    )
+    .join('')}</div>
+  <div data-part="document" role="textbox" aria-multiline="true" contenteditable="true" ${name && `aria-label="${name}"`}></div>
+  <textarea data-part="value" ${more} hidden readonly>${saved.replaceAll('<', '&lt;')}</textarea></div>`;
 /** A telephone field with a list of countries that the page has written. */
 const ownList = (id, more = '') => `<div data-fui="phone-input"><label for="${id}">Phone</label>
   <div data-part="phone-fields"><select data-fui="select" aria-label="Calling code">
@@ -871,4 +884,183 @@ export default {
         .poll(() => page.locator('#' + id + 'to').evaluate((input) => input.validationMessage))
         .toBe(message);
   },
+
+  async editor(tools) {
+    await editorInField(tools);
+    await editorKeeps(tools);
+  },
 };
+
+/** The text box has the label, the hint and the rules of the field, as an input would. */
+async function editorInField(tools) {
+  const { page, expect } = tools;
+  const { save: send, errors } = await openForm(
+    tools,
+    {
+      html: `<form><div data-fui="field">
+        <label for="notice">Notice <span data-part="required" aria-hidden="true">*</span></label>
+        ${editor(['bold'], 'id="notice" name="notice" required data-error-required="Write the notice." aria-describedby="hint"')}
+        <small data-part="hint" id="hint">Shown at the harbor.</small></div>
+        <fieldset id="more">${editor(['bold'], 'name="detail"', { saved: '<p>As it was</p>', name: 'Detail' })}</fieldset>
+        ${save}<button type="reset">Reset</button></form>`,
+      jsx: `const [off, setOff] = useState(false);
+        const [error, setError] = useState('');
+        Object.assign(window, { setOff, setError });
+        return <form><FormField label="Notice" hint="Shown at the harbor." required error={error}
+          messages={{ required: 'Write the notice.' }}><Forma.Editor name="notice" tools={['bold']} /></FormField>
+        <fieldset id="more"><Forma.Editor label="Detail" name="detail" tools={['bold']} disabled={off}
+          defaultHTML="<p>As it was</p>" /></fieldset>
+        ${saveIn}<Button type="reset">Reset</Button></form>;`,
+    },
+    count,
+  );
+  const text = page.getByRole('textbox', { name: /^Notice/ });
+  const detail = page.getByRole('textbox', { name: 'Detail' });
+  const sends = () => page.evaluate(() => window.sends);
+  await expect(text).toHaveClass(/ProseMirror/);
+  await expect(detail).toHaveText('As it was');
+  await expect(text).toHaveAccessibleDescription('Shown at the harbor.');
+  await expect(text).toHaveAttribute('aria-required', 'true');
+  await page.locator('label').first().click();
+  await expect(text, 'the label leads to the text').toBeFocused();
+
+  await detail.focus();
+  await send.click();
+  await expect(errors).toHaveText(['Write the notice.']);
+  await expect(text).toBeFocused();
+  await expect(text).toHaveAttribute('aria-invalid', 'true');
+  await expect(text).toHaveAccessibleDescription(/Shown at the harbor\. .*Write the notice\./);
+  expect(await sends()).toBe(0);
+
+  await page.keyboard.type('Late ferry');
+  await expect(errors).toHaveCount(0);
+  await expect(text).not.toHaveAttribute('aria-invalid', 'true');
+  await send.click();
+  expect(await sends()).toBe(1);
+  expect(await sent(page)).toEqual(['notice=<p>Late ferry</p>', 'detail=<p>As it was</p>']);
+
+  // A paragraph without a word is no answer.
+  await text.press('ControlOrMeta+a');
+  await text.press('Backspace');
+  await expect(page.locator('[name="notice"]')).toHaveValue('<p></p>');
+  await send.click();
+  await expect(errors).toHaveText(['Write the notice.']);
+  expect(await sends()).toBe(1);
+
+  await detail.press('ControlOrMeta+a');
+  await page.keyboard.type('Something else');
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect(detail).toHaveText('As it was');
+  await expect(text).toHaveText('');
+  await expect(errors, 'a reset is not a mistake').toHaveCount(0);
+
+  const bold = page.locator('#more [data-format="bold"]');
+  for (const switchOff of ['#more', '#more textarea']) {
+    const off = (value) =>
+      page.locator(switchOff).evaluate((element, disabled) => {
+        if (window.setOff && element.localName === 'textarea') window.setOff(disabled);
+        else element.disabled = disabled;
+      }, value);
+    await off(true);
+    await expect(detail).toHaveAttribute('contenteditable', 'false');
+    await expect(detail).toHaveAttribute('aria-disabled', 'true');
+    await expect(bold).toBeDisabled();
+    expect(await sent(page)).toEqual(['notice=<p></p>']);
+    await off(false);
+    await expect(detail).toHaveAttribute('contenteditable', 'true');
+    await expect(detail).not.toHaveAttribute('aria-disabled');
+    await expect(bold).toBeEnabled();
+  }
+  await page
+    .locator('#more [data-fui="editor"]')
+    .evaluate((element) => element.setAttribute('data-readonly', ''));
+  await expect(detail).toHaveAttribute('contenteditable', 'false');
+  await expect(detail, 'to be read is not switched off').not.toHaveAttribute('aria-disabled');
+
+  // The answer of a server is on the control, and people hear it in the text.
+  await page.locator('#notice, [name="notice"]').evaluate((control) => {
+    if (window.setError) window.setError('Say when.');
+    else control.setAttribute('aria-invalid', 'true');
+  });
+  await expect(text).toHaveAttribute('aria-invalid', 'true');
+  if (tools.mode === 'React') await expect(text).toHaveAccessibleDescription(/Say when\./);
+  expect(await sent(page)).toEqual(['notice=<p></p>', 'detail=<p>As it was</p>']);
+}
+
+/** What was saved comes back, and only a tool of the toolbar adds more of it. */
+async function editorKeeps(tools) {
+  const { page, expect } = tools;
+  const saved =
+    '<h2 style="text-align: right;">A</h2><p><del>one</del> <strike>two</strike> <s>three</s> <u>four</u> <mark>five</mark></p>' +
+    '<p style="text-align: center;">middle</p>';
+  const more = ['strike', 'underline', 'highlight', 'align-start', 'align-center', 'align-end'];
+  await openForm(tools, {
+    html: `<form>${editor(['bold'], 'name="few"', { saved, name: 'Few' })}
+      ${editor(more, 'name="all"', { name: 'All', root: 'data-markdown dir="rtl"' })}${save}</form>`,
+    jsx: `return <form><Forma.Editor label="Few" name="few" tools={['bold']} defaultHTML={${JSON.stringify(saved)}} />
+      <Forma.Editor label="All" name="all" tools={${JSON.stringify(more)}} markdown dir="rtl" />${saveIn}</form>;`,
+  });
+  const few = page.getByRole('textbox', { name: 'Few' });
+  const all = page.getByRole('textbox', { name: 'All' });
+  const value = (name) => page.locator(`[name="${name}"]`);
+  await expect(few).toHaveClass(/ProseMirror/);
+  await few.press('ControlOrMeta+a');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.type('!');
+  const kept = saved.replace(/(?<=<\/?)(del|strike)(?=>)/g, 's');
+  await expect(value('few')).toHaveValue(kept.replace('middle', 'middle!'));
+  await few.press('ControlOrMeta+a');
+  for (const key of ['u', 'Shift+x', 'Shift+h']) await page.keyboard.press('ControlOrMeta+' + key);
+  await expect(value('few'), 'no key without its tool').toHaveValue(
+    kept.replace('middle', 'middle!'),
+  );
+
+  const paste = (box) =>
+    box.evaluate((node) => {
+      const clipboardData = new DataTransfer();
+      const html = '<p>a</p><p style="text-align: center"><u>b</u><b>c</b></p>';
+      clipboardData.setData('text/html', html);
+      node.dispatchEvent(
+        new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+      );
+    });
+  await paste(few);
+  await expect(value('few')).toHaveValue('<p>a</p><p>b<strong>c</strong></p>');
+  await all.focus();
+  await paste(all);
+  await expect(value('all')).toHaveValue(
+    '<p>a</p><p style="text-align: center;"><u>b</u><strong>c</strong></p>',
+  );
+
+  await all.press('ControlOrMeta+a');
+  await page.keyboard.type('word');
+  const tool = (name) => page.locator(`[data-format="${name}"]`);
+  for (const [name, key, tag] of [
+    ['underline', 'u', 'u'],
+    ['strike', 'Shift+x', 's'],
+    ['highlight', 'Shift+h', 'mark'],
+  ]) {
+    await all.press('ControlOrMeta+a');
+    await page.keyboard.press('ControlOrMeta+' + key);
+    await expect(all.locator(tag)).toHaveText('word');
+    await expect(tool(name)).toHaveAttribute('aria-pressed', 'true');
+    await tool(name).click();
+    await expect(all.locator(tag)).toHaveCount(0);
+  }
+
+  // The start is on the right here. Nothing is written for it, because text is there anyway.
+  await tool('align-end').click();
+  await expect(tool('align-end')).toHaveAttribute('aria-pressed', 'true');
+  await expect(all.locator('p')).toHaveCSS('text-align', 'end');
+  await tool('align-start').click();
+  await expect(value('all')).toHaveValue('<p>word</p>');
+  await expect(tool('align-start')).toHaveAttribute('aria-pressed', 'true');
+  await tool('align-center').click();
+  await all.press('ControlOrMeta+a');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('an ~~old~~ time');
+  await expect(value('all')).toHaveValue(
+    '<p style="text-align: center;">word</p><p style="text-align: center;">an <s>old</s> time</p>',
+  );
+}

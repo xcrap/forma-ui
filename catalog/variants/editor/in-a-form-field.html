@@ -1,0 +1,69 @@
+<form id="notice-form" style="inline-size: 27rem; max-inline-size: 100%">
+  <div data-fui="stack">
+    <div data-fui="field">
+      <label for="notice-text">
+        Notice
+        <span data-part="required" aria-hidden="true">*</span>
+      </label>
+      <div data-fui="editor">
+        <div role="group" aria-label="Text formatting" data-part="toolbar">
+          <button
+            type="button"
+            data-format="bold"
+            aria-label="Bold"
+            aria-keyshortcuts="Meta+B Control+B"
+          >
+            B
+          </button>
+          <button
+            type="button"
+            data-format="italic"
+            aria-label="Italic"
+            aria-keyshortcuts="Meta+I Control+I"
+          >
+            I
+          </button>
+          <button
+            type="button"
+            data-format="link"
+            aria-label="Link"
+            aria-keyshortcuts="Meta+K Control+K"
+          >
+            <span data-fui="icon" data-icon="link" aria-hidden="true"></span>
+          </button>
+          <button
+            type="button"
+            data-format="list"
+            aria-label="Bullet list"
+            aria-keyshortcuts="Shift+Meta+8 Control+Shift+8"
+          >
+            • List
+          </button>
+        </div>
+        <div data-part="document" role="textbox" aria-multiline="true" contenteditable="true"></div>
+        <textarea
+          id="notice-text"
+          name="notice"
+          required
+          data-error-required="Write what passengers have to know."
+          aria-describedby="notice-text-hint"
+          data-part="value"
+          hidden
+          readonly
+        ></textarea>
+      </div>
+      <small data-part="hint" id="notice-text-hint">Shown at the harbor and in the app.</small>
+    </div>
+    <div data-fui="cluster">
+      <button type="submit" data-fui="button">Publish notice</button>
+      <p data-fui="text" data-size="sm" data-tone="muted" role="status"></p>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('notice-form');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    form.querySelector('[role="status"]').textContent = 'The notice is on the board.';
+  });
+</script>

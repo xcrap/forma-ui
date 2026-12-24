@@ -1,5 +1,6 @@
 import { contextParts, enhanceContext, enhancePopover, popoverParts } from './overlays.js';
 import { enhanceTooltip } from '../tooltip.js';
+import { enhanceField } from '../validation.js';
 import { enhanceComposer } from './composer.js';
 import { enhanceEditor } from './editor.js';
 
@@ -13,6 +14,8 @@ export const editorBehaviors = [
     enhanceEditor,
     ['[data-part="document"]', 'textarea[data-part="value"]', '[data-part="toolbar"]'],
   ],
+  // Outside a field it says itself that it is empty.
+  ['[data-fui="editor"]', enhanceField],
 ];
 export const popoverBehaviors = [['[data-fui="popover"]', enhancePopover, popoverParts]];
 export const tooltipBehaviors = [

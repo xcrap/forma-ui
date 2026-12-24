@@ -1,0 +1,73 @@
+<div data-fui="editor">
+  <div role="group" aria-label="Text formatting" data-part="toolbar">
+    <button
+      type="button"
+      data-format="heading"
+      aria-label="H2 – Heading level 2"
+      aria-keyshortcuts="Alt+Meta+2 Control+Alt+2"
+    >
+      H2
+    </button>
+    <button type="button" data-format="bold" aria-label="Bold" aria-keyshortcuts="Meta+B Control+B">
+      B
+    </button>
+    <button
+      type="button"
+      data-format="italic"
+      aria-label="Italic"
+      aria-keyshortcuts="Meta+I Control+I"
+    >
+      I
+    </button>
+    <button
+      type="button"
+      data-format="underline"
+      aria-label="Underline"
+      aria-keyshortcuts="Meta+U Control+U"
+    >
+      U
+    </button>
+    <button
+      type="button"
+      data-format="strike"
+      aria-label="Strikethrough"
+      aria-keyshortcuts="Shift+Meta+X Control+Shift+X"
+    >
+      S
+    </button>
+    <button
+      type="button"
+      data-format="highlight"
+      aria-label="Highlight"
+      aria-keyshortcuts="Shift+Meta+H Control+Shift+H"
+    >
+      H
+    </button>
+    <button type="button" data-format="link" aria-label="Link" aria-keyshortcuts="Meta+K Control+K">
+      <span data-fui="icon" data-icon="link" aria-hidden="true"></span>
+    </button>
+    <button type="button" data-format="align-start" aria-label="Align to the start">⇤</button>
+    <button type="button" data-format="align-center" aria-label="Center">↔</button>
+    <button type="button" data-format="align-end" aria-label="Align to the end">⇥</button>
+    <button type="button" data-format="undo" aria-label="Undo" aria-keyshortcuts="Meta+Z Control+Z">
+      ↶
+    </button>
+    <button
+      type="button"
+      data-format="redo"
+      aria-label="Redo"
+      aria-keyshortcuts="Shift+Meta+Z Control+Y"
+    >
+      ↷
+    </button>
+  </div>
+  <div
+    data-part="document"
+    aria-label="Poster"
+    role="textbox"
+    aria-multiline="true"
+    contenteditable="true"
+  ></div>
+  <textarea name="poster" data-part="value" hidden readonly>
+&lt;h2 style="text-align: center"&gt;Night ferry&lt;/h2&gt;&lt;p style="text-align: center"&gt;&lt;mark&gt;June 12 to September 14&lt;/mark&gt;&lt;/p&gt;&lt;p&gt;The last boat leaves at &lt;s&gt;20:45&lt;/s&gt; 21:30. Tickets are checked &lt;u&gt;on board&lt;/u&gt;.&lt;/p&gt;&lt;p style="text-align: end"&gt;The harbor office&lt;/p&gt;</textarea>
+</div>

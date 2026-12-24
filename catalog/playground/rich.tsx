@@ -320,13 +320,13 @@ export const richLabs = {
   ),
   editor: defineLab(
     [
-      choice('Toolbar', ['Essentials', 'Article', 'Prose']),
+      choice('Toolbar', ['Essentials', 'Article', 'Prose', 'More formats']),
       choice('Typing', ['Plain', 'Markdown shortcuts']),
       choice('Word count', ['Visible', 'Hidden']),
       choice('Tools', ['Above the text', 'Beside a selection']),
       choice('Appearance', ['Outline', 'Soft', 'Frameless']),
       choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
-      choice('State', ['Editable', 'Read only']),
+      choice('State', ['Editable', 'Read only', 'Disabled']),
     ],
     ([toolbar, typing, count, place, look, size, state]) => (
       <Editor
@@ -339,12 +339,15 @@ export const richLabs = {
         appearance={look === 'Soft' ? 'soft' : look === 'Frameless' ? 'frameless' : undefined}
         size={size === 'Small' ? 'sm' : size === 'Large' ? 'lg' : undefined}
         readOnly={state === 'Read only'}
+        disabled={state === 'Disabled'}
         tools={
           toolbar === 'Essentials'
             ? ['bold', 'italic', 'undo', 'redo']
             : toolbar === 'Article'
               ? ['heading', 'paragraph', 'quote', 'list', 'ordered', 'lift', 'undo', 'redo']
-              : ['bold', 'italic', 'code', 'link', 'quote']
+              : toolbar === 'Prose'
+                ? ['bold', 'italic', 'code', 'link', 'quote']
+                : ['underline', 'strike', 'highlight', 'align-start', 'align-center', 'align-end']
         }
       />
     ),

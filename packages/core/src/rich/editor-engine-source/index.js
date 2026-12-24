@@ -1,4 +1,4 @@
-import { Schema, DOMParser, DOMSerializer, Slice } from 'prosemirror-model';
+import { Schema, DOMParser, DOMSerializer, Fragment, Slice } from 'prosemirror-model';
 import { EditorState, Plugin } from 'prosemirror-state';
 import { EditorView } from 'prosemirror-view';
 import { schema as basic } from 'prosemirror-schema-basic';
@@ -11,6 +11,7 @@ import {
 } from 'prosemirror-schema-list';
 import { history, undo, redo } from 'prosemirror-history';
 import {
+  InputRule,
   inputRules,
   wrappingInputRule,
   textblockTypeInputRule,
@@ -20,9 +21,12 @@ import { keymap } from 'prosemirror-keymap';
 import {
   baseKeymap,
   chainCommands,
+  createParagraphNear,
   lift,
+  liftEmptyBlock,
   newlineInCode,
   setBlockType,
+  splitBlockAs,
   toggleMark,
   wrapIn,
 } from 'prosemirror-commands';
@@ -57,10 +61,55 @@ const link = {
   ],
   toDOM: ({ attrs }) => ['a', { href: attrs.href }, 0],
 };
-// Limit paste and serialization to the formatting vocabulary of the toolbar and the slash menu.
+/** A mark without attributes. Older markup can have other elements for it. */
+const plain = (tag, ...rules) => ({ parseDOM: [{ tag }, ...rules], toDOM: () => [tag, 0] });
+const alignment = /(?:^|;)\s*text-align\s*:\s*(start|end|left|right|center|justify)\b/i;
+/**
+ * A block that keeps where its text stands. It is read from the attribute, because a strict
+ * Content-Security-Policy leaves `style` empty in markup, and written through `style`, which such a
+ * policy allows.
+ */
+const aligned = (spec) => ({
+  ...spec,
+  attrs: { ...spec.attrs, align: { default: null, validate: 'string|null' } },
+  parseDOM: spec.parseDOM.map((rule) => ({
+    ...rule,
+    getAttrs: (element) => ({
+      ...rule.attrs,
+      align: alignment.exec(element.getAttribute('style'))?.[1].toLowerCase() ?? null,
+    }),
+  })),
+  toDOM(node) {
+    const { align } = node.attrs;
+    return [spec.toDOM(node)[0], { style: align && 'text-align: ' + align }, 0];
+  },
+});
+const base = basic.spec.nodes.remove('image');
+/*
+  What is not in here is left out of what someone pastes and of what is saved. A format that is not
+  in the toolbar is in here all the same, or saved text would lose it.
+*/
 const schema = new Schema({
-  nodes: addListNodes(basic.spec.nodes.remove('image'), 'paragraph block*', 'block'),
-  marks: basic.spec.marks.update('link', link),
+  nodes: addListNodes(
+    base
+      .update('paragraph', aligned(base.get('paragraph')))
+      .update('heading', aligned(base.get('heading'))),
+    'paragraph block*',
+    'block',
+  ),
+  // The highlight is around all others, so it runs through a link or a bold word in one piece.
+  marks: basic.spec.marks
+    .update('link', link)
+    .addToStart('highlight', plain('mark'))
+    .append({
+      strike: plain(
+        's',
+        { tag: 'del' },
+        { tag: 'strike' },
+        { style: 'text-decoration=line-through' },
+      ),
+      underline: plain('u'),
+    }),
 });
 const { nodes, marks } = schema;
 // The innermost ancestor of the given types, so a nested list answers for itself.
@@ -84,20 +133,54 @@ const breakLine = chainCommands(newlineInCode, (state, dispatch) => {
   dispatch?.(state.tr.replaceSelectionWith(nodes.hard_break.create()).scrollIntoView());
   return true;
 });
+/** Another kind of block, aligned as each one was before. */
+const block = (type, attrs) => (state, dispatch) => {
+  const { $from, from, to } = state.selection;
+  const as = ({ attrs: { align = null } }) => ({ ...attrs, align });
+  const works = setBlockType(type, as($from.parent))(state);
+  if (works) dispatch?.(state.tr.setBlockType(from, to, type, as).scrollIntoView());
+  return works;
+};
 const heading = (level) =>
   toggle(
     ({ selection }) =>
       selection.$from.parent.type === nodes.heading && selection.$from.parent.attrs.level === level,
-    setBlockType(nodes.paragraph),
-    setBlockType(nodes.heading, { level }),
+    block(nodes.paragraph),
+    block(nodes.heading, { level }),
   );
+/** Text at the start is as it would be anyway, so nothing is written for it. */
+const align = (side) => (state, dispatch) => {
+  const { from, to } = state.selection;
+  const { tr } = state;
+  let works = false;
+  state.doc.nodesBetween(from, to, (node, at) => {
+    if (!node.type.spec.attrs?.align) return;
+    works = true;
+    if (node.attrs.align !== side) tr.setNodeAttribute(at, 'align', side);
+  });
+  if (works) dispatch?.(tr.scrollIntoView());
+  return works;
+};
+// After a line in the middle comes another one in the middle.
+const newBlock = splitBlockAs(
+  ({ attrs }, atEnd) =>
+    atEnd && attrs.align && { type: nodes.paragraph, attrs: { align: attrs.align } },
+);
+/** The formats that a toolbar has only when it names them. The others do without a button too. */
+const extras = { strike: marks.strike, underline: marks.underline, highlight: marks.highlight };
 const operations = {
   bold: toggleMark(marks.strong),
   italic: toggleMark(marks.em),
   code: toggleMark(marks.code),
+  strike: toggleMark(marks.strike),
+  underline: toggleMark(marks.underline),
+  highlight: toggleMark(marks.highlight),
+  'align-start': align(null),
+  'align-center': align('center'),
+  'align-end': align('end'),
   heading: heading(2),
   subheading: heading(3),
-  paragraph: setBlockType(nodes.paragraph),
+  paragraph: block(nodes.paragraph),
   list: list(nodes.bullet_list),
   ordered: list(nodes.ordered_list),
   quote: toggle(
@@ -160,11 +243,17 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
   const initial = field?.defaultValue ? read(field.defaultValue) : parser.parse(content);
   // Someone has written here before: the editor starts again, or the reader came back to the page.
   const kept = field && field.value !== field.defaultValue;
+  const has = (format) => root.querySelector('[data-format="' + format + '"]');
+  const ifThere = (format) => (state, dispatch) =>
+    Boolean(has(format)) && operations[format](state, dispatch);
   const keys = {
     'Mod-b': operations.bold,
     'Mod-i': operations.italic,
     'Mod-e': operations.code,
-    'Mod-k': () => root.querySelector('[data-format="link"]') && askLink(),
+    'Mod-u': ifThere('underline'),
+    'Mod-Shift-x': ifThere('strike'),
+    'Mod-Shift-h': ifThere('highlight'),
+    'Mod-k': () => has('link') && askLink(),
     'Mod-Alt-0': operations.paragraph,
     'Mod-Alt-2': operations.heading,
     'Mod-Shift-7': operations.ordered,
@@ -172,7 +261,13 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
     'Mod-z': undo,
     'Shift-Mod-z': redo,
     'Mod-y': redo,
-    Enter: splitListItem(nodes.list_item),
+    Enter: chainCommands(
+      splitListItem(nodes.list_item),
+      newlineInCode,
+      createParagraphNear,
+      liftEmptyBlock,
+      newBlock,
+    ),
     'Shift-Enter': breakLine,
     Tab: sinkListItem(nodes.list_item),
     'Shift-Tab': liftListItem(nodes.list_item),
@@ -188,6 +283,19 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
         wrappingInputRule(/^(\d+)\.\s$/, nodes.ordered_list, (match) => ({
           order: Number(match[1]),
         })),
+        new InputRule(
+          /~~([^~\s]|[^~\s][^~]*[^~\s])~~$/,
+          (state, [, words], start, end) =>
+            has('strike')
+              ? state.tr
+                  // The last sign is not in the text yet.
+                  .delete(end - 1, end)
+                  .delete(start, start + 2)
+                  .addMark(start, start + words.length, marks.strike.create())
+                  .removeStoredMark(marks.strike)
+              : null,
+          { inCodeMark: false },
+        ),
       ],
     }),
     keymap({ Backspace: undoInputRule }),
@@ -212,23 +320,45 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
     keysPlugin,
     baseKeysPlugin,
   ];
+  /** What another page brings has no format that nobody could take away again here. */
+  const offered = (fragment) =>
+    Fragment.from(
+      fragment.content.map((node) => {
+        const set = node.marks.filter(({ type }) => !(type.name in extras) || has(type.name));
+        if (node.isText) return node.mark(set);
+        const { align: old, ...attrs } = node.attrs;
+        const side = sideOf(old);
+        if (side && side !== 'start' && has('align-' + side)) attrs.align = side;
+        return node.type.create(attrs, offered(node.content), set);
+      }),
+    );
+  // Between two steps of one paste: whether the markup is from somewhere else than an editor.
+  let foreign = false;
   const createState = (document) =>
     EditorState.create({
       doc: document,
       plugins: plugins(),
     });
+  // Written by editor.js, for the field and for a fieldset around it.
+  const isOff = () => content.getAttribute('aria-disabled') === 'true';
+  /** Old markup can say left or right, which is another side in a text that runs the other way. */
+  function sideOf(value) {
+    if (value !== 'left' && value !== 'right') return value ?? 'start';
+    const rtl = doc.defaultView.getComputedStyle(content).direction === 'rtl';
+    return (value === 'left') === rtl ? 'end' : 'start';
+  }
   const editor = new EditorView(
     { mount: content },
     {
       state: createState(kept ? read(field.value) : initial),
-      editable: () => !root.hasAttribute('data-readonly'),
+      editable: () => !root.hasAttribute('data-readonly') && !isOff(),
       attributes: () => ({
         role: 'textbox',
         'aria-multiline': 'true',
         'aria-readonly': String(root.hasAttribute('data-readonly')),
-        'aria-label': name,
+        ...(!content.hasAttribute('aria-labelledby') && { 'aria-label': name }),
         // Without the caret of a text that can be edited, the keyboard still has to scroll it.
-        ...(root.hasAttribute('data-readonly') && { tabindex: '0' }),
+        ...(root.hasAttribute('data-readonly') && !isOff() && { tabindex: '0' }),
       }),
       handleKeyDown: (view, event) => Boolean(slash?.key(event)),
       handlePaste(view, event) {
@@ -239,7 +369,12 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
         view.dispatch(view.state.tr.addMark(from, to, marks.link.create({ href })));
         return true;
       },
-      transformPasted(slice) {
+      transformPasted(pasted, view, asText) {
+        const slice =
+          foreign && !asText
+            ? new Slice(offered(pasted.content), pasted.openStart, pasted.openEnd)
+            : pasted;
+        foreign = false;
         const { doc: before, selection } = editor.state;
         const { from, to } = selection;
         const room = limit() - lengthOf(before) + before.textBetween(from, to, '\n').length;
@@ -252,17 +387,33 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
         }
         return low ? Slice.maxOpen(slice.content.cut(0, low)) : Slice.empty;
       },
-      transformPastedHTML: (html) =>
-        listsFromWord(html, (markup) =>
+      transformPastedHTML(html) {
+        foreign = !html.includes('data-pm-slice');
+        return listsFromWord(html, (markup) =>
           new doc.defaultView.DOMParser().parseFromString(policy.createHTML(markup), 'text/html'),
-        ),
+        );
+      },
       dispatchTransaction(transaction) {
         editor.updateState(editor.state.apply(transaction));
         updateToolbar();
-        if (transaction.docChanged) synchronize(true);
+        if (transaction.docChanged) {
+          synchronize(true);
+          // For the form, someone has typed into its field.
+          field?.dispatchEvent(new Event('input', { bubbles: true }));
+        }
         offerBlocks();
       },
       handleDOMEvents: {
+        // The browser has a key and a menu for these two, whether the toolbar has them or not.
+        beforeinput(view, event) {
+          const format = { formatUnderline: 'underline', formatStrikeThrough: 'strike' }[
+            event.inputType
+          ];
+          if (!format) return false;
+          event.preventDefault();
+          ifThere(format)(view.state, view.dispatch);
+          return true;
+        },
         focus: () => void updateToolbar(),
         blur: () => void doc.defaultView.setTimeout(updateToolbar),
       },
@@ -326,6 +477,11 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
 
   // The address of a link is asked for beside its words, which stay marked meanwhile.
   let linkForm;
+  function dropLink() {
+    linkForm?.remove();
+    linkForm = undefined;
+    doc.defaultView.CSS.highlights?.delete('forma-link');
+  }
   function askLink() {
     const { from, to, href } = linkAt(editor.state);
     if (from === to) return true;
@@ -352,9 +508,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
         tr.removeMark(from, to, marks.link);
         if (address) tr.addMark(from, to, marks.link.create({ href: address }));
       }
-      linkForm.remove();
-      linkForm = undefined;
-      doc.defaultView.CSS.highlights?.delete('forma-link');
+      dropLink();
       editor.dispatch(tr);
       editor.focus();
     }
@@ -375,11 +529,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
       event.stopPropagation();
     });
     linkForm.addEventListener('focusout', (event) => {
-      if (linkForm && event.relatedTarget && !linkForm.contains(event.relatedTarget)) {
-        linkForm.remove();
-        linkForm = undefined;
-        doc.defaultView.CSS.highlights?.delete('forma-link');
-      }
+      if (linkForm && event.relatedTarget && !linkForm.contains(event.relatedTarget)) dropLink();
     });
     root.append(linkForm);
     float(linkForm);
@@ -429,7 +579,12 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
   function updateToolbar() {
     const { state } = editor;
     const marksAtCursor = state.storedMarks || state.selection.$from.marks();
-    const markButtons = { bold: marks.strong, italic: marks.em, code: marks.code };
+    const markButtons = { bold: marks.strong, italic: marks.em, code: marks.code, ...extras };
+    // Of the first line in the selection. In a block of code there is none.
+    let side;
+    state.doc.nodesBetween(state.selection.from, state.selection.to, ({ attrs }) => {
+      if (side === undefined) side = attrs.align;
+    });
     for (const button of root.querySelectorAll('[data-format]')) {
       const action = button.dataset.format;
       // A button of the page, which knows by itself what it does.
@@ -445,6 +600,11 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
           : state.doc.rangeHasMark(from, to, mark);
         button.setAttribute('aria-pressed', String(pressed));
       }
+      if (action.startsWith('align-'))
+        button.setAttribute(
+          'aria-pressed',
+          String(side !== undefined && action === 'align-' + sideOf(side)),
+        );
       const { href, from, to } = action === 'link' ? linkAt(state) : {};
       if (action === 'link') button.setAttribute('aria-pressed', String(Boolean(href)));
       const works = action === 'link' ? from !== to : operations[action]?.(state);
@@ -534,17 +694,29 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
     },
     { signal },
   );
+  /** In a text that is switched off, not even a link takes the focus. */
+  function lockLinks() {
+    for (const link of content.querySelectorAll('a'))
+      if (isOff()) link.tabIndex = -1;
+      else link.removeAttribute('tabindex');
+  }
   const config = new MutationObserver((changes) => {
-    if (changes.some((change) => change.type === 'attributes'))
+    if (changes.some((change) => change.type === 'attributes')) {
+      if (!isOff()) lockLinks();
       editor.updateState(editor.state.reconfigure({ plugins: plugins() }));
+      if (isOff()) lockLinks();
+      if (!editor.editable && linkForm) dropLink();
+    }
     synchronize(false);
     updateToolbar();
   });
+  config.observe(content, { attributeFilter: ['aria-disabled'] });
   config.observe(root, {
     attributes: true,
     attributeFilter: ['data-markdown', 'data-readonly', 'data-max-length', 'data-toolbar'],
     childList: true,
   });
+  if (isOff()) lockLinks();
   root.setAttribute('data-ready', '');
   synchronize(false);
   updateToolbar();
