@@ -13,6 +13,7 @@ import {
   part,
   rowOf,
   scrollToRow,
+  symbolOf,
 } from './shared.js';
 
 // Keep the real select as the form control. The searchable view can be detached
@@ -21,14 +22,20 @@ export function enhanceSelectMenu(root) {
   const select = root.querySelector('select');
   // A field around the component can bring the label.
   const label = root.querySelector('label') ?? select?.labels[0];
-  if (!select || !label || select.multiple) return () => {};
+  // Without a label of its own, the name can be one that only assistive technology hears.
+  const told = root.contains(label)
+    ? undefined
+    : ['aria-labelledby', 'aria-label'].find((name) => select?.getAttribute(name)?.trim());
+  if (!select || !(label || told)) return () => {};
+  // A list of several stays open while its rows are ticked, and the button counts them.
+  const several = select.multiple;
   const doc = root.ownerDocument;
   const prefix = partId('select-menu');
-  const oldFor = label.getAttribute('for');
-  const wrapped = label.contains(root);
+  const oldFor = label?.getAttribute('for');
+  const wrapped = Boolean(label?.contains(root));
   const wasHidden = select.hidden;
-  const initialLabelId = label.id;
-  if (!label.id) label.id = prefix + '-label';
+  const initialLabelId = label?.id;
+  if (label && !label.id) label.id = prefix + '-label';
   const make = (tag, name) => part(doc, tag, name);
   const actions = make('div', 'actions');
   const trigger = make('button', 'trigger');
@@ -43,17 +50,25 @@ export function enhanceSelectMenu(root) {
   const inline = root.dataset.layout === 'inline';
   const name = make('span', 'name');
   // The space keeps the visible words the same as the name that is read out.
-  if (inline) trigger.append(name, ' ');
+  if (inline && !told) trigger.append(name, ' ');
   trigger.append(value);
-  const namedBy = wrapped ? trigger.id : label.id;
-  trigger.setAttribute('aria-labelledby', namedBy + ' ' + value.id);
-  label.htmlFor = trigger.id;
+  // The whole name of the choice, where the button shows a shorter one.
+  const whole = make('span', 'sr-label');
+  whole.id = prefix + '-whole';
+  whole.hidden = true;
+  const namedBy =
+    told === 'aria-labelledby'
+      ? select.getAttribute(told)
+      : told || wrapped
+        ? trigger.id
+        : label.id;
+  if (label) label.htmlFor = trigger.id;
   const clear = make('button', 'clear');
   clear.type = 'button';
   const cross = glyph(doc, 'x');
   cross.dataset.part = 'clear-icon';
   clear.append(cross);
-  actions.append(trigger, clear);
+  actions.append(trigger, clear, whole);
   const panel = make('div', 'picker');
   panel.id = prefix + '-picker';
   panel.setAttribute('role', 'dialog');
@@ -71,6 +86,7 @@ export function enhanceSelectMenu(root) {
   list.id = prefix + '-list';
   list.setAttribute('role', 'listbox');
   list.setAttribute('aria-labelledby', namedBy);
+  if (several) list.setAttribute('aria-multiselectable', 'true');
   search.setAttribute('aria-controls', list.id);
   const empty = make('p', 'empty');
   empty.textContent = word(root, 'emptyLabel');
@@ -111,11 +127,24 @@ export function enhanceSelectMenu(root) {
   const chooses = (option) =>
     option.value !== '' ||
     !(
+      several ||
       select.required ||
+      option.disabled ||
       option.hidden ||
       root.hasAttribute('data-clearable') ||
       (!inline && option.label === (root.dataset.placeholder ?? ''))
     );
+  // An option can be out of reach by itself or with its whole group.
+  const isOff = (option) => option.matches(':disabled');
+  /** The closest option in one direction that can be chosen. After the last one comes the first. */
+  function reach(index, step) {
+    const { length } = visible;
+    for (let turn = 0; turn < length; turn++, index += step) {
+      const at = ((index % length) + length) % length;
+      if (!isOff(visible[at])) return at;
+    }
+    return -1;
+  }
   function point(index, reveal) {
     active = index;
     rows.forEach((row, i) => row.toggleAttribute('data-active', i === index));
@@ -138,7 +167,7 @@ export function enhanceSelectMenu(root) {
     visible = Array.from(select.options).filter(
       (option) =>
         chooses(option) &&
-        !option.matches(':disabled') &&
+        !option.hidden &&
         fold(
           [option.label, option.dataset.description, option.dataset.keywords].join(' '),
         ).includes(query),
@@ -150,17 +179,24 @@ export function enhanceSelectMenu(root) {
       visible.map((option) => [
         option.value,
         option.label,
-        option.selected,
+        !several && option.selected,
+        isOff(option),
         option.closest('optgroup')?.label,
         option.dataset,
       ]),
     ]);
-    if (now === drawn) return;
+    if (now === drawn) {
+      // A tick comes and goes in its row, and nothing else moves.
+      rows.forEach((row, i) => row.setAttribute('aria-selected', String(visible[i].selected)));
+      return;
+    }
     drawn = now;
     const { scrollTop } = list;
     rows = visible.map((option, i) => {
-      const row = rowOf(doc, prefix + '-option', i, option.selected, option.dataset);
-      row.lastChild.prepend(option.label);
+      const { dataset, label, selected } = option;
+      const row = rowOf(doc, prefix + '-option', i, selected, dataset, label);
+      row.lastChild.prepend(label);
+      if (isOff(option)) row.setAttribute('aria-disabled', 'true');
       return row;
     });
     fillList(list, rows, (i) => {
@@ -171,21 +207,30 @@ export function enhanceSelectMenu(root) {
     empty.textContent = loading ? word(root, 'loadingLabel') : word(root, 'emptyLabel');
     empty.hidden = !!rows.length;
     const kept = held ? visible.findIndex((option) => option.value === held.value) : -1;
-    if (kept >= 0) {
+    if (kept >= 0 && !isOff(visible[kept])) {
       list.scrollTop = scrollTop;
       point(kept, true);
       return;
     }
     const current = visible.findIndex((option) => option.selected);
-    point(current >= 0 ? current : visible.length ? 0 : -1, true);
+    point(reach(Math.max(current, 0), 1), true);
   }
-  /** The text of a label can change. One around the component also holds its options. */
-  function rename() {
+  /** What the select is called. A label around the component also holds its options. */
+  function wordsOf() {
+    if (told === 'aria-label') return (select.getAttribute(told) ?? '').trim();
+    if (told) {
+      const nodes = namedBy.split(/\s+/).map((id) => root.getRootNode().getElementById(id));
+      return nodes.map((node) => node?.textContent.trim() ?? '').join(' ');
+    }
     const text = label.cloneNode(true);
     for (const part of text.querySelectorAll('[data-fui="select-menu"], select')) part.remove();
-    const words = text.textContent.trim();
+    return text.textContent.trim();
+  }
+  /** The text of a label can change. */
+  function rename() {
+    const words = wordsOf();
     name.textContent = words;
-    if (wrapped) trigger.setAttribute('aria-label', words);
+    if (namedBy === trigger.id) trigger.setAttribute('aria-label', words);
     clear.setAttribute('aria-label', word(root, 'clearLabel', { name: words }));
     search.setAttribute(
       'aria-label',
@@ -199,25 +244,39 @@ export function enhanceSelectMenu(root) {
     else trigger.removeAttribute(name);
   }
   let symbol;
-  function showIcon(icon) {
-    if (symbol?.dataset.icon === icon) return;
+  let shown;
+  function showSymbol(option) {
+    const { icon, flag, image } = option?.dataset ?? {};
+    const now = JSON.stringify([icon, flag, image, option?.label]);
+    if (now === shown) return;
+    shown = now;
     symbol?.remove();
-    symbol = icon && glyph(doc, icon);
-    if (symbol) {
-      symbol.dataset.part = 'symbol';
-      value.before(symbol);
-    }
+    symbol = option && symbolOf(doc, option.dataset, option.label);
+    if (symbol) value.before(symbol);
   }
   function sync() {
     rename();
-    const [chosen] = select.selectedOptions;
-    value.textContent = chosen?.label || word(root, 'placeholder');
-    value.toggleAttribute('data-placeholder', !select.value && !(chosen && chooses(chosen)));
-    showIcon(chosen?.dataset.icon);
-    trigger.toggleAttribute('data-active', inline && !!select.value && select.selectedIndex > 0);
+    const all = Array.from(select.selectedOptions).filter((option) => !several || chooses(option));
+    const count = all.length;
+    // More than one have no name together, only a number.
+    const [chosen] = count > 1 ? [] : all;
+    const { shortLabel } = chosen?.dataset ?? {};
+    value.textContent =
+      shortLabel || chosen?.label || word(root, count ? 'countLabel' : 'placeholder', { count });
+    whole.textContent = shortLabel ? chosen.label : '';
+    copy('aria-labelledby', namedBy + ' ' + (shortLabel ? whole : value).id);
+    // In a toolbar, "All" is an answer like the others.
+    const isEmpty = several ? !count && !inline : !select.value && !(chosen && chooses(chosen));
+    value.toggleAttribute('data-placeholder', isEmpty);
+    showSymbol(chosen);
+    const isUsed = several ? count > 0 : Boolean(select.value);
+    trigger.toggleAttribute(
+      'data-active',
+      inline && isUsed && (several || select.selectedIndex > 0),
+    );
     trigger.disabled = select.matches(':disabled');
     clear.disabled = trigger.disabled;
-    clear.hidden = !root.hasAttribute('data-clearable') || !select.value;
+    clear.hidden = !root.hasAttribute('data-clearable') || !isUsed;
     // A control that is switched off has nothing to fix.
     if (trigger.disabled) clearProblem(select);
     copy('aria-invalid', String(select.getAttribute('aria-invalid') === 'true'));
@@ -256,9 +315,21 @@ export function enhanceSelectMenu(root) {
     search.setAttribute('aria-expanded', 'true');
     keys.focus({ preventScroll: true });
   }
-  function choose(option) {
+  function choose(index) {
+    const option = visible[index];
+    if (!option || isOff(option)) return;
+    if (several) {
+      // A finger has pointed at nothing before.
+      move(index);
+      option.selected = !option.selected;
+      emitChange(select);
+      sync();
+      // In a toolbar the button grows with its words, and can go to another line with its list.
+      if (inline && flyout.isOpen) flyout.open();
+      return;
+    }
     // As in a native select, the choice that is there already is no change.
-    if (option && !option.matches(':disabled') && !option.selected) {
+    if (!option.selected) {
       select.value = option.value;
       emitChange(select);
     }
@@ -287,10 +358,10 @@ export function enhanceSelectMenu(root) {
     const { key } = event;
     if (key === 'Home' || key === 'End') {
       event.preventDefault();
-      move(key === 'Home' ? 0 : visible.length - 1, true);
+      move(key === 'Home' ? reach(0, 1) : reach(visible.length - 1, -1), true);
     } else if (key === ' ' && !typed) {
       event.preventDefault();
-      if (active >= 0) choose(visible[active]);
+      choose(active);
     } else if (key.length === 1) {
       event.preventDefault();
       typed += fold(key);
@@ -299,8 +370,12 @@ export function enhanceSelectMenu(root) {
       // One letter again and again goes through the options that start with it.
       const same = [...typed].every((letter) => letter === typed[0]);
       const start = active + (same ? 1 : 0);
-      const order = [...visible.keys()].map((i) => (i + start) % visible.length);
-      const found = order.find((i) => fold(visible[i].label).startsWith(same ? typed[0] : typed));
+      const { length } = visible;
+      const order = [...visible.keys()].map((i) => (i + start + length) % length);
+      const wanted = same ? typed[0] : typed;
+      const found = order.find(
+        (i) => !isOff(visible[i]) && fold(visible[i].label).startsWith(wanted),
+      );
       if (found !== undefined) move(found, true);
     } else if (key === 'Tab') flyout.close('selection');
   }
@@ -309,17 +384,24 @@ export function enhanceSelectMenu(root) {
     if (composing(event) || event.altKey || event.ctrlKey || event.metaKey) return;
     if (visible.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
-      move((active + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length, true);
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      move(reach(active + step, step), true);
     } else if (event.key === 'Enter') {
       event.preventDefault();
-      if (active >= 0) choose(visible[active]);
+      choose(active);
+      // The next letters look for another one.
+      if (several && keys === search) search.select();
+    } else if (several && event.key === ' ' && keys === search && !search.value) {
+      // No name starts with a space, so in an empty search it ticks.
+      event.preventDefault();
+      choose(active);
     } else if (keys === list) jump(event);
   });
   followPointer(list, move, scope.options);
   listen(list, 'pointerdown', (event) => event.preventDefault());
   listen(list, 'click', (event) => {
     const row = event.target.closest('[role="option"]');
-    if (row) choose(visible[Number(row.dataset.index)]);
+    if (row) choose(Number(row.dataset.index));
   });
   // The label would press the trigger after every click inside it, also one on an option.
   if (wrapped)
@@ -329,7 +411,8 @@ export function enhanceSelectMenu(root) {
       if (!root.contains(event.target)) trigger.focus();
     });
   listen(clear, 'click', () => {
-    select.value = '';
+    if (several) select.selectedIndex = -1;
+    else select.value = '';
     emitChange(select);
     sync();
     trigger.focus();
@@ -356,8 +439,8 @@ export function enhanceSelectMenu(root) {
     panel.remove();
     select.hidden = wasHidden;
     if (oldFor === null) label.removeAttribute('for');
-    else label.htmlFor = oldFor;
-    if (!initialLabelId) label.removeAttribute('id');
+    else if (label) label.htmlFor = oldFor;
+    if (label && !initialLabelId) label.removeAttribute('id');
     delete root.dataset.enhanced;
   };
 }

@@ -660,7 +660,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<SelectMenu options={…} onValueChange={…}>',
       html: 'data-fui="select-menu", change event',
       detail:
-        'Wrap a labeled native select to enable a searchable list. Arrow keys highlight a result, Enter selects it and Escape closes the picker.',
+        'Wrap a labeled native select to enable a searchable list. Arrow keys highlight a result, Enter selects it and Escape closes the picker. A name in aria-label does as well as a label. After a script has set the value, dispatch fui:refresh on the root.',
     },
     {
       react: 'clearable',
@@ -673,6 +673,24 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-description, data-keywords, data-icon on option',
       detail:
         'Describe each choice in the list. Filtering matches the label, description and search keywords.',
+    },
+    {
+      react: 'flag, image',
+      html: 'data-flag, data-image on option',
+      detail:
+        'For SelectMenu: what stands before the name, in the list and on the button. A flag takes the two letters of a country, a picture its address. Without a picture that loads, or with an empty address, there is the first letter of the name.',
+    },
+    {
+      react: 'shortLabel',
+      html: 'data-short-label on option',
+      detail:
+        'For SelectMenu: what the button says in place of the label, such as +351 for Portugal (+351). Assistive technology hears the whole label, so it should have the short one in it.',
+    },
+    {
+      react: 'disabled',
+      html: 'disabled on option',
+      detail:
+        'An option that cannot be chosen now stays in the list, faint, and the keys and the pointer pass over it. Say why in its description.',
     },
     {
       react: 'children',
@@ -688,7 +706,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'multiple',
       html: 'multiple',
       detail:
-        'Allows several selections. Supply an array for a React defaultValue or value when enabled.',
+        'Allows several selections. Supply an array for a React defaultValue or value when enabled. SelectMenu stays one button: its list is open while rows are ticked, the button says the one label or how many there are, and the form sends the name once for each. A filter bar applies them when the list closes.',
     },
     {
       react: 'group',
@@ -702,10 +720,10 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Say that options are on their way, or that no option matches the search.',
     },
     {
-      react: 'data-search-label, data-clear-label, data-loading-label',
-      html: 'data-search-label, data-clear-label, data-loading-label',
+      react: 'data-search-label, data-clear-label, data-loading-label, data-count-label',
+      html: 'data-search-label, data-clear-label, data-loading-label, data-count-label',
       detail:
-        'Translate the search field, the word before the label on the clear button, and the loading message.',
+        'Translate the search field, the word before the label on the clear button, the loading message, and what the button says of several choices, such as {count} people.',
     },
     {
       react: '<Select>',

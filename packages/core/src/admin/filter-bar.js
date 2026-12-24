@@ -1,9 +1,11 @@
 const wait = 300;
 const typed =
   'input:is([type="search"], [type="text"], [type="number"], [type="email"], [type="tel"], :not([type]))';
-// Several native controls can be one filter: both ends of a range, or the radios of a choice.
+// Several native controls can be one filter: both ends of a range, or the radios of a choice. A
+// list of several is one control, but like a calendar it takes more than one press.
 const together =
-  '[data-fui="date-picker"], [data-fui="datetime-picker"], [data-fui="time-picker"], fieldset';
+  '[data-fui="date-picker"], [data-fui="datetime-picker"], [data-fui="time-picker"], fieldset, ' +
+  '[data-fui="select-menu"]:has(select[multiple])';
 
 /**
  * Filters over a list. The form stays a GET form that works without this. Here it counts the
@@ -25,6 +27,7 @@ export function enhanceFilterBar(form) {
     );
   const isIn = (control) => !!panel?.contains(control);
   const isBox = ({ type }) => type === 'checkbox' || type === 'radio';
+  const isList = ({ type }) => type === 'select-multiple';
   const isUsed = (control) =>
     isBox(control) ? control.checked && !!control.value : !!control.value;
   /** One entry for each filter in use, however many controls it is made of. */
@@ -97,8 +100,8 @@ export function enhanceFilterBar(form) {
     { signal },
   );
   /*
-    Both ends of a range arrive one after the other. With a calendar, the filter waits until that
-    has closed, so the first day alone does not apply itself.
+    Both ends of a range arrive one after the other, and so do several choices from a list. The
+    filter waits until the calendar or the list has closed, so the first one does not apply alone.
   */
   function settle(group) {
     win.clearTimeout(timer);
@@ -118,7 +121,10 @@ export function enhanceFilterBar(form) {
   const read = () =>
     controls()
       .filter(isIn)
-      .map((control) => [control, isBox(control) ? control.checked : control.value]);
+      .map((control) => {
+        if (isList(control)) return [control, Array.from(control.selectedOptions)];
+        return [control, isBox(control) ? control.checked : control.value];
+      });
   let before = [];
   let sent = false;
   panel?.addEventListener(
@@ -133,6 +139,8 @@ export function enhanceFilterBar(form) {
       if (sent) return;
       for (const [control, value] of before)
         if (isBox(control)) control.checked = value;
+        else if (isList(control))
+          for (const option of control.options) option.selected = value.includes(option);
         else control.value = value;
       redraw(before.map(([control]) => control));
       sync();
@@ -143,6 +151,7 @@ export function enhanceFilterBar(form) {
   function empty(list) {
     for (const control of list) {
       if (isBox(control)) control.checked = control.type === 'radio' && !control.value;
+      else if (isList(control)) control.selectedIndex = -1;
       else control.value = '';
     }
     redraw(list);

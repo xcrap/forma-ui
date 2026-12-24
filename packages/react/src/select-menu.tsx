@@ -19,7 +19,14 @@ export interface SelectMenuOption<Value extends string = string> {
   label: string;
   description?: string;
   icon?: IconName;
+  /** The two letters of a country, for its flag. */
+  flag?: string;
+  /** The address of a small round picture, such as a photo. An empty one shows the first letter. */
+  image?: string;
+  /** What the closed button says in place of the label. */
+  shortLabel?: string;
   keywords?: string;
+  /** It stays in the list, faint, and cannot be chosen. Say why in `description`. */
   disabled?: boolean;
   /** Neighbors with the same group stand under its name. */
   group?: string;
@@ -30,9 +37,11 @@ export type SelectMenuProps<Value extends string = string> = Omit<
   'children' | 'multiple' | 'size'
 > &
   FieldLooks & {
-    /** Leave it out only inside a FormField, which brings its own label. */
+    /** Leave it out only inside a FormField, which brings its own label, or beside an `aria-label`. */
     label?: ReactNode;
     options: readonly SelectMenuOption<Value>[];
+    /** Several choices. Then `value` and `defaultValue` are arrays, and so is what is reported. */
+    multiple?: false;
     /** `inline` puts the label inside the button, for a filter above a list. */
     layout?: 'stacked' | 'inline';
     placeholder?: string;
@@ -50,6 +59,16 @@ export type SelectMenuProps<Value extends string = string> = Omit<
     emptyLabel?: string;
     parts?: Parts<{ root: 'div'; label: 'label'; select: 'select' }>;
   };
+/** With `multiple` the list stays open while rows are ticked, and the button counts them. */
+export type SelectMenuMultipleProps<Value extends string = string> = Omit<
+  SelectMenuProps<Value>,
+  'multiple' | 'value' | 'defaultValue' | 'onValueChange'
+> & {
+  multiple: true;
+  value?: readonly Value[];
+  defaultValue?: readonly Value[];
+  onValueChange?: (value: Value[]) => void;
+};
 
 function renderOption(option: SelectMenuOption) {
   return (
@@ -58,6 +77,9 @@ function renderOption(option: SelectMenuOption) {
       value={option.value}
       disabled={option.disabled}
       data-icon={option.icon}
+      data-flag={option.flag}
+      data-image={option.image}
+      data-short-label={option.shortLabel}
       data-description={option.description}
       data-keywords={option.keywords}
     >
@@ -93,11 +115,15 @@ export function SelectMenu<Value extends string = string>(
   },
 ): ReactElement;
 export function SelectMenu<Value extends string = string>(
+  props: SelectMenuMultipleProps<Value>,
+): ReactElement;
+export function SelectMenu<Value extends string = string>(
   props: SelectMenuProps<Value>,
 ): ReactElement;
 export function SelectMenu({
   label,
   options,
+  multiple,
   placeholder,
   layout,
   clearable = false,
@@ -113,14 +139,14 @@ export function SelectMenu({
   style,
   parts,
   ...props
-}: SelectMenuProps) {
+}: SelectMenuProps | SelectMenuMultipleProps) {
   const [looks, select] = takeLooks(props);
   const uid = useId();
   const controlId = id || uid;
   const root = useBehavior<HTMLDivElement>(selectMenuBehaviors, {
     event: 'fui:search',
     onEvent: (event: CustomEvent<{ query: string }>) => onSearchChange?.(event.detail.query),
-    structure: [layout, search].join(':'),
+    structure: [layout, search, multiple].join(':'),
     refresh: true,
   });
   const { value } = props;
@@ -129,8 +155,9 @@ export function SelectMenu({
   // A form reset selects the default option, and React marks none when it controls the value.
   useEffect(() => {
     if (value == null) return;
+    const chosen = [value].flat().map(String);
     for (const option of root.current!.querySelector('select')!.options)
-      option.defaultSelected = option.value === String(value);
+      option.defaultSelected = chosen.includes(option.value);
   }, [root, value, options]);
   return (
     <div
@@ -156,13 +183,18 @@ export function SelectMenu({
           ...select,
           onChange(event: ChangeEvent<HTMLSelectElement>) {
             onChange?.(event);
-            onValueChange?.(event.target.value);
+            const { selectedOptions, value } = event.target;
+            const next = multiple ? Array.from(selectedOptions, (option) => option.value) : value;
+            (onValueChange as ((value: string | string[]) => void) | undefined)?.(next);
           },
         })}
         id={controlId}
+        multiple={multiple}
         data-fui="select"
       >
-        {!options.some((option) => option.value === '') && <option value="">{empty}</option>}
+        {!multiple && !options.some((option) => option.value === '') && (
+          <option value="">{empty}</option>
+        )}
         {renderOptions(options)}
       </select>
     </div>

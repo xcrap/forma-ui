@@ -108,6 +108,14 @@
   [data-fui='select-menu'] [data-part='option']:not([aria-disabled='true']):active {
     background: var(--fui-pressed);
   }
+  /* Every row of several has room for its tick, so a long name does not break when it gets one. */
+  [data-fui='select-menu']
+    [aria-multiselectable]
+    [data-part='option']:not([aria-selected='true'])::after {
+    content: '';
+    flex: none;
+    inline-size: 1rem;
+  }
   /*
     A filter in a toolbar: the label is inside the button, before the value, and the button is as
     wide as both. One that is in use stands out.
@@ -145,6 +153,16 @@
       inline-size: max-content;
       min-inline-size: 12rem;
       max-inline-size: min(22rem, 100vw - 1rem);
+    }
+  }
+  /* A list of several is as high as its rows, and becomes a button. It takes the place of one from
+     the start, so nothing under it jumps. */
+  [data-fui='select-menu'][data-layout='inline']:not([data-enhanced]):has(> [multiple]) {
+    align-items: start;
+  }
+  @media (scripting: enabled) {
+    [data-fui='select-menu']:not([data-enhanced]) > select[multiple] {
+      block-size: var(--_height);
     }
   }
   @media (pointer: coarse) {

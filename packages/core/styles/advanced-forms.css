@@ -1504,12 +1504,37 @@
       flex: none;
       color: var(--fui-muted);
     }
+    /* A picture is as high as the line of the name, whatever size other avatars on the page have. */
+    [data-part='symbol'][data-fui='avatar'] {
+      --_avatar-size: 1.25rem;
+      background: var(--fui-subtle);
+      font-size: 0.625rem;
+      &::before {
+        content: attr(data-letter);
+        content: attr(data-letter) / '';
+      }
+    }
+    /* What shows for a country without a flag. */
+    [data-part='symbol'][data-fui='flag']::before {
+      content: attr(data-country);
+      content: attr(data-country) / '';
+      text-transform: uppercase;
+    }
     [role='option']:has([data-part='option-text'] > small) {
       padding-block: var(--fui-space-1-5);
     }
     [role='option']:has([data-part='option-text'] > small) > [data-part='symbol'] {
       align-self: start;
       margin-block-start: 0.125rem;
+      &[data-fui='flag'] {
+        margin-block-start: 0.1875rem;
+      }
+      &[data-fui='avatar'] {
+        --_avatar-size: 1.75rem;
+        align-self: center;
+        margin-block: 0;
+        font-size: 0.75rem;
+      }
     }
     [data-part='option-text'] {
       min-inline-size: 0;
@@ -1525,6 +1550,13 @@
         line-height: 1.125rem;
       }
     }
+  }
+  /* What cannot be chosen now is still there to read, with its reason in the second line. */
+  :where([data-fui='autocomplete'], [data-fui='select-menu'])
+    [role='option'][aria-disabled='true'] {
+    --fui-muted: var(--fui-text);
+    opacity: var(--fui-disabled-opacity);
+    cursor: not-allowed;
   }
   /* What was typed stands out from the rest of the name. */
   :where([data-fui='autocomplete']) mark {

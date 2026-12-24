@@ -124,7 +124,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     made('hint', 'The second words of a suggestion'),
     made('group', 'Suggestions that belong together'),
     made('group-label', 'The heading of a group'),
-    made('symbol', 'The icon of a suggestion'),
+    made('symbol', 'The icon, flag or picture of a suggestion'),
   ],
   banner: [
     { name: 'strip', detail: 'The row inside the bar' },
@@ -489,7 +489,8 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     made('name', 'The label in the button, in a toolbar'),
     made('clear-icon', 'The cross'),
     made('list', 'All the choices'),
-    made('symbol', 'The icon of a choice'),
+    made('symbol', 'The icon, flag or picture of a choice'),
+    made('picture', 'The photo in a picture'),
     made('option-text', 'The words of a choice'),
     made('empty', 'The text without a match'),
   ]),

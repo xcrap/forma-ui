@@ -157,6 +157,17 @@ try {
       await page.locator('form').evaluate((form) => new FormData(form).get('reviewer')),
       'marta',
     );
+    // Several choices are a plain list then, and the form sends the name once for each.
+    const several = await readFile(
+      new URL('../catalog/variants/select/several-choices.html', import.meta.url),
+      'utf8',
+    );
+    await page.setContent('<form>' + several + '</form>');
+    await page.getByRole('listbox', { name: 'Status' }).selectOption(['draft', 'published']);
+    assert.deepEqual(
+      await page.locator('form').evaluate((form) => new FormData(form).getAll('status')),
+      ['draft', 'published'],
+    );
     for (const id of ['autocomplete', 'date-picker', 'otp-input', 'pillbox']) {
       const source = await readFile(
         new URL('../catalog/snippets/' + id + '.html', import.meta.url),

@@ -68,10 +68,16 @@ export type AutocompleteSuggestion =
       label: string;
       description?: string;
       icon?: IconName;
+      /** The two letters of a country, for its flag. */
+      flag?: string;
+      /** The address of a small round picture. An empty one shows the first letter. */
+      image?: string;
       /** Neighbors with the same group stand under its name. */
       group?: string;
       /** Other words that find it. */
       keywords?: string;
+      /** It stays in the list, faint, and cannot be chosen. */
+      disabled?: boolean;
     };
 export type AutocompleteProps = InputFieldProps &
   Omit<FieldLooks, 'fullWidth'> & {
@@ -156,8 +162,11 @@ export function Autocomplete({
               key={item.value}
               value={item.value}
               label={item.label}
+              disabled={item.disabled}
               data-description={item.description}
               data-icon={item.icon}
+              data-flag={item.flag}
+              data-image={item.image}
               data-group={item.group}
               data-keywords={item.keywords}
             />

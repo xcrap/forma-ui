@@ -242,6 +242,8 @@ export const english = {
     emptyLabel: 'No matching options',
     loadingLabel: 'Loading options…',
     placeholder: 'Choose an option…',
+    // On the button, when several are chosen.
+    countLabel: '{count} selected',
     searchLabel: 'Search options…',
     searchFieldLabel: 'Search {field}',
   },

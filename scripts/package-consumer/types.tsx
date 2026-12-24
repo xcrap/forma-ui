@@ -87,6 +87,7 @@ export function partial(region: HTMLElement) {
 /** Choices are the names that the app gives them, so its own setters fit without a cast. */
 export function Choices() {
   const [plan, setPlan] = useState<'free' | 'pro'>('free');
+  const [several, setSeveral] = useState<('free' | 'pro')[]>(['free']);
   const [price, setPrice] = useState(20);
   const [range, setRange] = useState<[number, number]>([20, 40]);
   const plans = [
@@ -97,6 +98,13 @@ export function Choices() {
     <>
       <Segmented legend="Plan" options={plans} value={plan} onValueChange={setPlan} />
       <SelectMenu label="Plan" options={plans} value={plan} onValueChange={setPlan} />
+      <SelectMenu
+        label="Plans"
+        multiple
+        options={plans}
+        value={several}
+        onValueChange={setSeveral}
+      />
       <Slider label="Price" value={price} onValueChange={setPrice} />
       <Slider label="Prices" value={range} onValueChange={setRange} />
       <DatePicker label="From" size="sm" />

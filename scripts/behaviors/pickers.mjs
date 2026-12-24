@@ -93,7 +93,7 @@ async function readsAsOneLine({ expect }, panel, times) {
 }
 
 /** A picker that no example shows, in place of the page: as markup or as JSX. */
-async function mount({ page, mode }, html, scene) {
+export async function mount({ page, mode }, html, scene) {
   const { outputFiles } = await build({
     stdin: {
       contents:

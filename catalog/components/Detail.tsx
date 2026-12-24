@@ -132,11 +132,15 @@ const notes: Record<string, string> = {
     'Without a track the words can go on in the next line, so a dense panel shows every choice.',
   'select/': 'Option groups label related choices.',
   'select/compact-select': 'The small size matches small buttons in toolbars and filter rows.',
+  'select/choosing-a-person':
+    'A picture helps to find a person. Someone who cannot be chosen now stays in the list, with the reason.',
   'select/clearable-choice': 'A clear action appears once an optional choice has been made.',
   'select/multiple-sections': 'A list box keeps several selections visible at once.',
   'select/required-selection':
     'A required select marks a missing choice and links its error message.',
   'select/searchable-list': 'Type to filter long lists. Arrow keys move through the matches.',
+  'select/several-choices':
+    'The list stays open while you tick its rows, and the button says how many there are.',
   'select/with-icons-and-descriptions': 'Icons and descriptions help tell similar options apart.',
   'field/checked-before-sending':
     'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',

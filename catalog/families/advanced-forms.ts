@@ -203,6 +203,12 @@ export const advancedForms = [
           'A second line, a sign, the name above a run of options, and other words that find the option.',
       },
       {
+        react: 'flag, image, disabled',
+        html: 'option[data-flag | data-image | disabled]',
+        detail:
+          'The flag of a country by its two letters, or a small round picture by its address, in place of the sign. A disabled option stays in the list, faint, and cannot be chosen.',
+      },
+      {
         react: 'onSelectSuggestion',
         html: 'fui:autocomplete-select',
         detail:

@@ -87,7 +87,7 @@ export function enhanceAutocomplete(root) {
     } else input.removeAttribute('aria-activedescendant');
   }
   function rowFor(index, label, query, details) {
-    const row = rowOf(doc, list.id, index, false, details);
+    const row = rowOf(doc, list.id, index, false, details, label);
     const [from, to] = findIn(label, query) ?? [0, 0];
     const found = doc.createElement('mark');
     found.textContent = label.slice(from, to);
@@ -102,6 +102,7 @@ export function enhanceAutocomplete(root) {
       if (!option.dataset.description && label !== option.value)
         row.append(part(doc, 'small', 'hint', option.value));
       if (option.value === input.value) row.dataset.current = '';
+      if (option.disabled) row.setAttribute('aria-disabled', 'true');
       return row;
     });
     fillList(list, rows, (index) => {
@@ -117,7 +118,7 @@ export function enhanceAutocomplete(root) {
   }
   function show(event) {
     if (input.matches(':disabled') || input.readOnly) return;
-    const all = Array.from(nativeList.options).filter((option) => !option.disabled);
+    const all = Array.from(nativeList.options).filter((option) => option.value || !option.disabled);
     const known = all.some((option) => option.value === input.value);
     // Someone who comes back to a finished value wants to see what else there is.
     const query = known && event?.type !== 'input' ? '' : fold(input.value.trim());
@@ -155,8 +156,8 @@ export function enhanceAutocomplete(root) {
     flyout.open();
   }
   function choose(index) {
-    if (!rows[index]) return;
     const option = matches[index];
+    if (!rows[index] || option?.disabled) return;
     const value = option ? option.value : created;
     // A page that does something else with a choice keeps it out of the input.
     const event = new CustomEvent(option ? 'fui:autocomplete-select' : 'fui:create', {
@@ -178,14 +179,13 @@ export function enhanceAutocomplete(root) {
         if (!flyout.isOpen) show();
         if (!flyout.isOpen || !rows.length) return;
         event.preventDefault();
-        const forward = event.key === 'ArrowDown';
-        const next =
-          active < 0
-            ? forward
-              ? 0
-              : rows.length - 1
-            : (active + (forward ? 1 : -1) + rows.length) % rows.length;
-        highlight(next, true);
+        const step = event.key === 'ArrowDown' ? 1 : -1;
+        let next = active < 0 && step < 0 ? 0 : active;
+        // Past the ones that cannot be chosen, at most once around.
+        for (let turn = 0; turn < rows.length; turn++) {
+          next = (next + step + rows.length) % rows.length;
+          if (!matches[next]?.disabled) return highlight(next, true);
+        }
       } else if (event.key === 'Enter' && flyout.isOpen && active >= 0) {
         event.preventDefault();
         choose(active);

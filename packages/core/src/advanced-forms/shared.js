@@ -1,3 +1,4 @@
+import { enhanceAvatarPicture } from '../avatar.js';
 import { composing } from '../composing.js';
 import { localeOf } from '../locale.js';
 import { around, openLayers } from '../overlay-state.js';
@@ -115,20 +116,51 @@ export function part(doc, tag, name, text = '') {
   return element;
 }
 
-/** A row for an option, with its icon and the line under its name. The name itself goes first. */
-export function rowOf(doc, id, index, selected, { icon, description } = {}) {
+/**
+ * What stands before the name of an option: a small round picture, a flag or an icon. The name says
+ * it all, so none of them is read out. Under a picture, and where it is missing, is the first letter.
+ * The styles write the letters, so they are not part of the text of a button or a row.
+ */
+export function symbolOf(doc, { icon, flag, image }, name = '') {
+  const pictured = image !== undefined;
+  if (!pictured && !flag && !icon) return undefined;
+  const symbol = pictured || flag ? doc.createElement('span') : glyph(doc, icon);
+  if (pictured) {
+    symbol.dataset.fui = 'avatar';
+    symbol.dataset.letter = (Array.from(name.trim())[0] ?? '').toLocaleUpperCase();
+    if (image) {
+      const picture = part(doc, 'img', 'picture');
+      picture.alt = '';
+      // One that the browser has already is there at once, also when the list is drawn again.
+      picture.decoding = 'sync';
+      enhanceAvatarPicture(picture);
+      picture.src = image;
+      symbol.append(picture);
+    }
+  } else if (flag) {
+    symbol.dataset.fui = 'flag';
+    symbol.dataset.country = flag;
+    symbol.dataset.size = 'sm';
+  }
+  symbol.dataset.part = 'symbol';
+  symbol.setAttribute('aria-hidden', 'true');
+  return symbol;
+}
+
+/**
+ * A row for an option, with its symbol and the line under its name. The name itself goes first in
+ * the text, and the caller puts it there.
+ */
+export function rowOf(doc, id, index, selected, details = {}, name) {
   const row = part(doc, 'div', 'option');
   row.id = id + '-' + index;
   row.dataset.index = index;
   row.setAttribute('role', 'option');
   row.setAttribute('aria-selected', String(selected));
-  if (icon) {
-    const symbol = glyph(doc, icon);
-    symbol.dataset.part = 'symbol';
-    row.append(symbol);
-  }
+  const symbol = symbolOf(doc, details, name);
+  if (symbol) row.append(symbol);
   const text = part(doc, 'span', 'option-text');
-  if (description) text.append(part(doc, 'small', 'hint', description));
+  if (details.description) text.append(part(doc, 'small', 'hint', details.description));
   row.append(text);
   return row;
 }
@@ -166,7 +198,7 @@ export function followPointer(list, highlight, options) {
     'pointermove',
     (event) => {
       if (event.pointerType === 'touch' || !(event.movementX || event.movementY)) return;
-      const row = event.target.closest('[role="option"]');
+      const row = event.target.closest('[role="option"]:not([aria-disabled="true"])');
       if (row) highlight(Number(row.dataset.index));
     },
     options,

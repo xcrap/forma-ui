@@ -1,0 +1,37 @@
+<div data-fui="cluster">
+  <div
+    data-fui="select-menu"
+    data-layout="inline"
+    data-search="auto"
+    data-placeholder="All"
+    data-clearable
+  >
+    <label for="filter-statuses">Status</label>
+    <select data-fui="select" id="filter-statuses" name="status" multiple>
+      <option value="draft">Draft</option>
+      <option value="review" selected>In review</option>
+      <option value="scheduled" selected>Scheduled</option>
+      <option value="published">Published</option>
+    </select>
+  </div>
+  <div
+    data-fui="select-menu"
+    data-layout="inline"
+    data-search="auto"
+    data-placeholder="All"
+    data-clearable
+  >
+    <label for="filter-sections">Section</label>
+    <select data-fui="select" id="filter-sections" name="section" multiple>
+      <optgroup label="Magazine">
+        <option value="field-notes">Field notes</option>
+        <option value="dispatches">Dispatches</option>
+        <option value="culture">Culture</option>
+      </optgroup>
+      <optgroup label="Newsletter">
+        <option value="monday-letter">Monday letter</option>
+        <option value="tide-report">Tide report</option>
+      </optgroup>
+    </select>
+  </div>
+</div>
