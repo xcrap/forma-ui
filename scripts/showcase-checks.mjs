@@ -151,7 +151,8 @@ async function checkTasks(open) {
 }
 
 async function checkMoney(open) {
-  const page = await open('examples/html/saldo/payments/', { now });
+  // As in the week below, a menu that still grows makes Playwright press beside it.
+  const page = await open('examples/html/saldo/payments/', { now, reducedMotion: 'reduce' });
   const home = page.url().replace('payments/', '');
   const go = (path) => page.goto(home + path);
   await page.locator('#ledger a[data-id]').first().click();

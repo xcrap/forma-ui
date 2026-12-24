@@ -335,6 +335,8 @@ export default {
     await page.keyboard.press('Escape');
     await expect.poll(() => said(page)).toContain('false escape');
     await expect(scene.locator('dialog')).toBeVisible();
+    // React answers the refused request first. In one go with it, the script would be the answer.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done))));
     await page.evaluate(() => window.shut());
     await expect(scene.locator('dialog')).toBeHidden();
     expect(await said(page)).toEqual([
@@ -362,7 +364,8 @@ export default {
         () => scene.getByRole('button', { name: 'Story' }).click(),
       ]) {
         await scene.getByRole('button', { name: 'Story' }).click();
-        await expect(menu).toBeVisible();
+        // A menu that a pointer opens takes the focus a frame later, and a hand is slower than that.
+        await expect(menu).toBeFocused();
         await leave();
         await expect(menu).toBeHidden();
       }
