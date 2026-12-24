@@ -1,0 +1,115 @@
+<div id="queue" data-values-only="" data-fui="context">
+  <div data-fui="table-scroll">
+    <table data-fui="table">
+      <caption>Editorial queue</caption>
+      <thead>
+        <tr>
+          <th scope="col">Story</th>
+          <th scope="col">Status</th>
+          <th scope="col">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr data-context-value="black-sand">
+          <th scope="row">Working the black sand</th>
+          <td>Published</td>
+          <td>
+            <button
+              data-context-trigger=""
+              aria-label="Actions for Working the black sand"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="queue-menu"
+              data-icon-only=""
+              type="button"
+              data-fui="button"
+              data-size="sm"
+              data-variant="ghost"
+            >
+              <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+            </button>
+          </td>
+        </tr>
+        <tr data-context-value="tide-tables">
+          <th scope="row">Tide tables</th>
+          <td>In review</td>
+          <td>
+            <button
+              data-context-trigger=""
+              aria-label="Actions for Tide tables"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="queue-menu"
+              data-icon-only=""
+              type="button"
+              data-fui="button"
+              data-size="sm"
+              data-variant="ghost"
+            >
+              <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+            </button>
+          </td>
+        </tr>
+        <tr data-context-value="walking-map">
+          <th scope="row">A walking map</th>
+          <td>Draft</td>
+          <td>
+            <button
+              data-context-trigger=""
+              aria-label="Actions for A walking map"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="queue-menu"
+              data-icon-only=""
+              type="button"
+              data-fui="button"
+              data-size="sm"
+              data-variant="ghost"
+            >
+              <span data-fui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div role="menu" id="queue-menu" aria-label="Story" popover="manual" data-part="surface">
+    <a href="/#/editor" role="menuitem" data-value="open">
+      <span data-fui="icon" data-icon="pencil" aria-hidden="true"></span>
+      Open the editor
+    </a>
+    <div role="separator"></div>
+    <div role="group" aria-labelledby="queue-menu-status">
+      <span data-part="label" id="queue-menu-status">Status</span>
+      <button type="button" role="menuitemradio" aria-checked="false" data-value="Draft">
+        Draft
+      </button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-value="In review">
+        In review
+      </button>
+      <button type="button" role="menuitemradio" aria-checked="false" data-value="Published">
+        Published
+      </button>
+    </div>
+    <div role="separator"></div>
+    <button type="button" role="menuitem" data-value="remove" data-tone="danger">
+      <span data-fui="icon" data-icon="trash-2" aria-hidden="true"></span>
+      Remove from queue
+    </button>
+  </div>
+</div>
+<script type="module">
+  const queue = document.querySelector('[data-fui="context"]');
+  const rowOf = (id) => queue.querySelector(`tr[data-context-value="${id}"]`);
+  // Before the menu shows, its rows take on the story that it was asked for.
+  queue.addEventListener('fui:before-open-change', ({ detail }) => {
+    if (!detail.open) return;
+    const status = rowOf(detail.context).cells[1].textContent;
+    for (const choice of queue.querySelectorAll('[role="menuitemradio"]'))
+      choice.setAttribute('aria-checked', String(choice.dataset.value === status));
+  });
+  queue.addEventListener('fui:context-select', ({ detail: { value, context } }) => {
+    if (value === 'remove') rowOf(context).remove();
+    else if (value !== 'open') rowOf(context).cells[1].textContent = value;
+  });
+</script>

@@ -419,6 +419,7 @@ export const scenes = {
       parts={parts}
       label="~Desk"
       header="~Head"
+      search="~Search"
       footer="~Foot"
       bar="~Bar"
       groups={[

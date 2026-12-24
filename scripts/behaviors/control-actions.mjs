@@ -26,6 +26,14 @@ const openMenus = (locator) =>
       [...node.querySelectorAll('[popover]')].filter((menu) => menu.matches(':popover-open'))
         .length,
   );
+/** Note in `why` each time that a menu opens or closes, and the reason it gives. */
+const followReasons = (menu) =>
+  menu.evaluate((node) => {
+    node.why = [];
+    node.addEventListener('fui:open-change', ({ detail: { open, reason } }) =>
+      node.why.push((open ? 'open ' : 'close ') + reason),
+    );
+  });
 /** Links in the examples lead to other pages. Here only what the component does counts. */
 const stayOnPage = (locator) =>
   locator.evaluate((node) =>
@@ -222,6 +230,110 @@ export default {
     assert.ok(Math.abs(place - 40) < 2);
     await page.keyboard.press('Escape');
     await expect(menu).toBeHidden();
+
+    // The nearest name counts, for a finger as well. An area inside this one answers for itself.
+    const word = root.locator('strong');
+    await word.evaluate((node) => {
+      const outer = node.closest('[data-fui="context"]');
+      outer.setAttribute('data-context-value', 'folder');
+      node.setAttribute('data-context-value', 'file');
+      outer.addEventListener('fui:open-change', ({ detail }) => {
+        if (detail.open) outer.about = [detail.context, detail.target.localName];
+      });
+    });
+    const told = () =>
+      word.evaluate((node) => node.closest('[data-fui="context"][data-context-value]').about);
+    await finger(['pointerdown', 40, 30]);
+    await expect(menu).toBeVisible({ timeout: 1500 });
+    await finger(['pointerup', 40, 30]);
+    assert.deepEqual(await told(), ['file', 'strong']);
+    await page.keyboard.press('Escape');
+    await word.evaluate((node) => node.removeAttribute('data-context-value'));
+    await word.click({ button: 'right' });
+    await expect(menu).toBeVisible();
+    assert.deepEqual(await told(), ['folder', 'strong']);
+    await page.keyboard.press('Escape');
+    await expect(menu).toBeHidden();
+    await word.evaluate((node) => node.setAttribute('data-fui', 'context'));
+    await word.dispatchEvent('contextmenu', { bubbles: true, cancelable: true });
+    await expect(menu, 'an area in an area').toBeHidden();
+    await word.evaluate((node) => node.removeAttribute('data-fui'));
+
+    // One menu for all rows of a table, which hears what it was opened on.
+    const table = await variant(tools, 'one-menu-for-a-table');
+    const area = table.locator('[data-fui="context"]');
+    const shared = table.getByRole('menu');
+    const status = (id) => table.locator(`tr[data-context-value="${id}"] td`).first();
+    const about = (id) => table.getByRole('button', { name: 'Actions for ' + id });
+    const chosen = shared.locator('[aria-checked="true"]');
+    const marked = table.locator('[data-context-open]');
+    await followReasons(area);
+    await area.evaluate((node) => {
+      node.heard = [];
+      for (const type of ['before-open-change', 'open-change', 'context-select'])
+        node.addEventListener('fui:' + type, ({ detail }) =>
+          node.heard.push([
+            type,
+            detail.open ?? detail.value,
+            detail.context,
+            detail.target?.localName,
+          ]),
+        );
+      // Whether the browser would have shown its own menu.
+      node.ownerDocument.addEventListener('contextmenu', (event) => {
+        node.own = !event.defaultPrevented;
+        event.preventDefault();
+      });
+    });
+    const heard = () => area.evaluate((node) => node.heard.splice(0));
+    await status('tide-tables').click({ button: 'right' });
+    await expect(shared).toBeVisible();
+    await expect(chosen, 'the page has set the row before it shows').toHaveText('In review');
+    await expect(marked).toHaveAttribute('data-context-value', 'tide-tables');
+    await expect(about('Tide tables')).toHaveAttribute('aria-expanded', 'true');
+    await expect(about('A walking map')).toHaveAttribute('aria-expanded', 'false');
+    assert.deepEqual(await heard(), [
+      ['before-open-change', true, 'tide-tables', 'td'],
+      ['open-change', true, 'tide-tables', 'td'],
+    ]);
+    // On another row it opens again, for that one. Its first cell, since the menu may cover the rest.
+    await table
+      .getByRole('rowheader', { name: 'Working the black sand' })
+      .click({ button: 'right' });
+    await expect(chosen).toHaveText('Published');
+    await expect(marked).toHaveCount(1);
+    await shared.getByRole('menuitemradio', { name: 'Draft' }).click();
+    await expect(shared).toBeHidden();
+    await expect(status('black-sand')).toHaveText('Draft');
+    await expect(marked).toHaveCount(0);
+    assert.deepEqual((await heard()).at(-1), ['context-select', 'Draft', 'black-sand', 'th']);
+
+    // The same from the keyboard, and focus returns to the button of that row.
+    await about('Tide tables').press('Shift+F10');
+    await expect(shared.getByRole('menuitem').first()).toBeFocused();
+    assert.deepEqual((await heard()).at(-1), ['open-change', true, 'tide-tables', 'button']);
+    await page.keyboard.press('Escape');
+    await expect(about('Tide tables')).toBeFocused();
+    await about('Working the black sand').click();
+    await expect(chosen).toHaveText('Draft');
+    await about('Working the black sand').click();
+    await expect(shared).toBeHidden();
+    const why = ['open trigger', 'close outside', 'open trigger', 'close pick', 'open trigger'];
+    why.push('close escape', 'open trigger', 'close trigger');
+    assert.deepEqual(await area.evaluate((node) => node.why), why);
+
+    // The head of the table is about nothing, and an area can be off as a whole.
+    await table.getByRole('columnheader', { name: 'Status' }).click({ button: 'right' });
+    await expect(shared).toBeHidden();
+    assert.equal(await area.evaluate((node) => node.own), true, 'The head has the menu it had');
+    await area.evaluate((node) => {
+      node.own = false;
+      node.setAttribute('data-disabled', '');
+    });
+    await status('tide-tables').click({ button: 'right' });
+    await expect(shared).toBeHidden();
+    assert.equal(await area.evaluate((node) => node.own), true, 'So does an area that is off');
+    await area.evaluate((node) => node.removeAttribute('data-disabled'));
   },
 
   tabs: async (tools) => {
@@ -425,6 +537,70 @@ export default {
       return [row.scrollWidth, row.clientWidth];
     });
     assert.ok(widths[0] <= widths[1], 'It fits a row of a phone: ' + widths);
+
+    // A menu among the links looks like one of them, and its rows like the rows of any menu.
+    const pages = await variant(tools, 'with-a-menu');
+    await stayOnPage(pages);
+    const dropdown = pages.locator('[data-fui="dropdown"]');
+    await followReasons(dropdown);
+    const islands = pages.getByRole('button', { name: 'Islands' });
+    const panel = pages.locator('[data-part="panel"]');
+    const desk = pages.getByRole('link', { name: 'Desk' });
+    const faial = pages.getByRole('link', { name: 'Faial' });
+    const flores = pages.getByRole('link', { name: 'Flores' });
+    const look = (locator, ...names) =>
+      locator.evaluate((node, names) => names.map((name) => getComputedStyle(node)[name]), names);
+    const text = ['fontSize', 'fontWeight', 'lineHeight', 'height', 'borderRadius'];
+    await pages.evaluate((node) => (node.style.inlineSize = '700px'));
+    await expect(islands).toBeVisible();
+    assert.deepEqual(await look(islands, ...text), await look(desk, ...text));
+    const [mine, other] = [await look(islands, 'color'), await look(desk, 'color')];
+    assert.notDeepEqual(mine, other, 'The menu that holds the page in view is marked');
+    await islands.click();
+    await expect(panel).toHaveJSProperty('popover', 'auto');
+    await expect(faial).toBeVisible();
+    assert.deepEqual(
+      await Promise.all([faial, flores].map(async (row) => (await look(row, 'fontWeight'))[0])),
+      ['400', '500'],
+      'A row of a menu, and the one of the page in view',
+    );
+
+    // A bar that folds takes the menu with it. There its rows unfold in the page.
+    await pages.evaluate((node) => (node.style.inlineSize = '340px'));
+    await expect(panel).toBeHidden();
+    const fold = pages.getByRole('button', { name: 'Menu' });
+    await fold.click();
+    await expect(islands).toHaveAttribute('aria-expanded', 'false');
+    const closed = (await pages.locator('nav').boundingBox()).height;
+    await islands.click();
+    await expect(faial).toBeVisible();
+    await expect(islands).toHaveAttribute('aria-expanded', 'true');
+    await expect(panel).not.toHaveAttribute('popover');
+    const taller = (await pages.locator('nav').boundingBox()).height - closed;
+    const inset = (await faial.boundingBox()).x - (await desk.boundingBox()).x;
+    assert.ok(taller > 100 && inset > 4, `In the flow and indented: ${taller}, ${inset}`);
+    // A press elsewhere and a step with Tab leave it open. Escape closes one thing at a time.
+    await page.keyboard.press('Tab');
+    await expect(faial).toBeFocused();
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect(panel).toHaveAttribute('popover', 'auto');
+    await expect(islands).toBeFocused();
+    await expect(desk).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(desk).toBeHidden();
+    await expect(fold).toBeFocused();
+    // Folded with its rows in view, it comes back wide as a menu that is closed.
+    await fold.click();
+    await islands.click();
+    await expect(faial).toBeVisible();
+    await pages.evaluate((node) => (node.style.inlineSize = '700px'));
+    await expect(faial).toBeHidden();
+    await expect(panel).toHaveAttribute('popover', 'auto');
+    await expect(islands).toHaveAttribute('aria-expanded', 'false');
+    const why = ['open trigger', 'close away', 'open trigger', 'close escape'];
+    why.push('open trigger', 'close away');
+    assert.deepEqual(await dropdown.evaluate((node) => node.why), why);
   },
 
   sidebar: async (tools) => {
@@ -469,6 +645,91 @@ export default {
     });
     assert.ok(place[2] < -500, 'The page has scrolled');
     assert.ok(Math.abs(place[0]) < 2 && Math.abs(place[1]) < 2, 'Panel and bar stay: ' + place);
+
+    // Settings and help stay at the end while the list before them scrolls.
+    const app = await variant(tools, 'search-and-settings');
+    await stayOnPage(app);
+    const frame = app.locator('[data-fui="sidebar"]');
+    const list = app.locator('[data-part="groups"]').first();
+    const settings = app.getByRole('link', { name: 'Settings' });
+    const search = app.getByRole('button', { name: 'Search' });
+    const toggle = app.locator('[data-part="header"]').getByRole('button');
+    const brand = app.getByRole('link', { name: 'Edition' });
+    await frame.evaluate((node) => {
+      node.style.cssText += '; inline-size: 800px; --fui-sidebar-height: 360px';
+      const rows = node.querySelector('[data-part="groups"] ul');
+      const row = rows.lastElementChild;
+      for (let at = 0; at < 12; at++) {
+        const copy = row.cloneNode(true);
+        copy.dataset.copy = '';
+        rows.append(copy);
+      }
+    });
+    const reach = () =>
+      frame.evaluate((node) => {
+        const panel = node.querySelector('[data-part="panel"]').getBoundingClientRect();
+        const list = node.querySelector('[data-part="groups"]');
+        const end = node.querySelector('[data-pin="end"]').getBoundingClientRect();
+        const nav = node.querySelector('nav');
+        return {
+          list: list.scrollHeight > list.clientHeight,
+          panel: nav.scrollHeight > nav.clientHeight + 1,
+          end: Math.round(panel.bottom - end.bottom),
+        };
+      });
+    assert.deepEqual(await reach(), { list: true, panel: false, end: 0 });
+    // Too short for that, so the panel scrolls as a whole and every row can be reached.
+    await frame.evaluate((node) => node.style.setProperty('--fui-sidebar-height', '200px'));
+    assert.equal((await reach()).panel, true);
+    assert.ok((await list.boundingBox()).height > 80, 'Some rows of the list are left');
+    await settings.focus();
+    await expect(settings).toBeInViewport();
+    await frame.evaluate((node) => {
+      node.style.setProperty('--fui-sidebar-height', '360px');
+      for (const copy of node.querySelectorAll('[data-copy]')) copy.remove();
+    });
+
+    // On the rail the search is one of the icons, and the button that folds it takes the header.
+    const center = async (locator) => {
+      const { x, width } = await locator.boundingBox();
+      return Math.round(x + width / 2);
+    };
+    const icon = (locator) => center(locator.locator('[data-fui="icon"]').first());
+    assert.equal(await icon(search), await icon(settings), 'The icons are in one line');
+    await expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await toggle.click();
+    await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await expect(toggle).toBeFocused();
+    await expect(brand).toBeHidden();
+    await expect.poll(async () => (await icon(toggle)) - (await icon(settings))).toBe(0);
+    await expect.poll(async () => (await icon(search)) - (await icon(settings))).toBe(0);
+    const tip = app.locator('[data-part="rail-tip"]');
+    await settings.hover();
+    await expect(tip).toHaveText('Settings');
+    await search.hover();
+    await expect(tip).toHaveText('Search⌘K');
+    await search.click();
+    const palette = app.getByRole('dialog', { name: 'Go to' });
+    await expect(palette).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(palette).toBeHidden();
+    await toggle.click();
+    await expect(brand).toBeVisible();
+
+    // In the sheet the panel closes with its own button, and the key opens the palette without it.
+    await frame.evaluate((node) => (node.style.inlineSize = '380px'));
+    // Not K, which the search of the docs has.
+    await app
+      .locator('[data-fui="command"]')
+      .evaluate((node) => node.setAttribute('data-shortcut', 'y'));
+    await page.keyboard.press('Control+Y');
+    await expect(palette).toBeVisible();
+    await page.keyboard.press('Escape');
+    await app.locator('[data-part="bar"]').getByRole('button').click();
+    await expect(settings).toBeVisible();
+    await expect(toggle).toBeHidden();
+    await settings.click();
+    await expect(settings).toBeHidden();
   },
 
   tree: async (tools) => {

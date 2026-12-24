@@ -371,6 +371,31 @@ export default {
     }
   }),
 
+  context: only(async ({ page, expect }) => {
+    for (const state of ['open={open}', '']) {
+      const scene = await mount(
+        { page },
+        `const [open, setOpen] = useState(false);
+         const tell = (what, { target, context, reason }) =>
+           said.push([what, context, target?.localName, reason].join(' '));
+         return <ContextMenu label="Story" items={[{ label: 'Rename', value: 'rename' }]} ${state}
+           onSelect={(value, about) => tell(value, about)}
+           onOpenChange={(next, about) => { tell(next, about); setOpen(next); }}>
+           <p data-context-value="tide-tables">Tide tables</p></ContextMenu>;`,
+      );
+      const menu = scene.getByRole('menu');
+      await scene.getByText('Tide tables').click({ button: 'right' });
+      await expect(menu).toBeVisible();
+      await menu.getByRole('menuitem').click();
+      await expect(menu).toBeHidden();
+      expect(await said(page)).toEqual([
+        'true tide-tables p trigger',
+        'false tide-tables p pick',
+        'rename tide-tables p ',
+      ]);
+    }
+  }),
+
   'date-picker': only(async ({ page, expect }) => {
     for (const state of ['open={open}', '']) {
       const scene = await mount(

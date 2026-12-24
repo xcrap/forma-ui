@@ -350,6 +350,12 @@ export const essentials = [
           'Set aria-current="page" on the active link. Without scripts the links are always visible.',
       },
       {
+        html: '[data-part="links"] > [data-fui="dropdown"]',
+        react: '<Dropdown label>',
+        detail:
+          'A menu among the links. Its button looks like them, and is marked when the page in view is one of its rows. Write the pages in the panel as plain links. On a narrow bar they unfold under the button.',
+      },
+      {
         html: '[data-fui="brand"]',
         react: 'brand',
         detail: 'Optionally place a home link before the menu.',

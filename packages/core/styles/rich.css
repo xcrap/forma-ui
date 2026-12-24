@@ -1480,6 +1480,13 @@
     align-items: center;
     gap: var(--fui-space-3) var(--fui-space-4);
   }
+  :where(
+    [data-fui='context']:has(
+      > :is([data-fui='table'], [data-fui='table-scroll'], [data-fui='table-frame'])
+    )
+  ) {
+    display: block;
+  }
   /* A resting finger opens the menu, and nothing that the phone would offer there itself. */
   @media (pointer: coarse) {
     :where([data-fui='context']) {

@@ -1,0 +1,31 @@
+<nav data-fui="navbar" aria-label="Edition with a menu">
+  <a data-fui="brand" href="/examples/html/">
+    <span data-part="mark" aria-hidden="true">
+      <span data-fui="icon" data-icon="layers" aria-hidden="true"></span>
+    </span>
+    <span>Edition</span>
+  </a>
+  <button data-part="trigger" type="button" aria-expanded="false" aria-controls="menu-links">
+    Menu
+  </button>
+  <div data-part="links" id="menu-links">
+    <a href="/examples/html/">Desk</a>
+    <div id="menu-islands" data-fui="dropdown">
+      <button
+        popovertarget="menu-islands-panel"
+        type="button"
+        data-fui="button"
+        data-variant="ghost"
+      >
+        Islands
+      </button>
+      <div id="menu-islands-panel" popover="auto" data-part="panel">
+        <a href="/examples/html/?island=faial">Faial</a>
+        <a href="/examples/html/?island=flores" aria-current="page">Flores</a>
+        <a href="/examples/html/?island=pico">Pico</a>
+        <a href="/examples/html/?island=sao-miguel">São Miguel</a>
+      </div>
+    </div>
+    <a href="/examples/html/?status=published">Published</a>
+  </div>
+</nav>

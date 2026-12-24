@@ -19,8 +19,9 @@ export function because(element, open, reason) {
   setTimeout(() => reasons.get(element) === kept && reasons.delete(element), 1000);
 }
 
-export function askOpen(element, open, reason) {
-  const detail = { open, reason };
+/** `about` is what else the event says, such as the row that a menu is for. */
+export function askOpen(element, open, reason, about) {
+  const detail = { open, reason, ...about };
   const allowed = element.dispatchEvent(stateEvent('fui:before-open-change', detail, true));
   if (allowed) because(element, open, reason);
   return allowed;
@@ -90,8 +91,8 @@ export function answersEscape(event, element, surface = element) {
 }
 
 /** Returns a function that reports a change once and says whether there was one. */
-export function trackOpen(element, { isOpen, show, hide, signal }) {
-  const layer = { element, isOpen };
+export function trackOpen(element, { isOpen, floats = isOpen, show, hide, signal, about }) {
+  const layer = { element, isOpen: floats };
   let known = isOpen();
   if (known) layers.add(layer);
   signal.addEventListener('abort', () => layers.delete(layer));
@@ -115,7 +116,7 @@ export function trackOpen(element, { isOpen, show, hide, signal }) {
     const kept = reasons.get(element);
     reasons.delete(element);
     const reason = kept?.open === open ? kept.reason : undefined;
-    element.dispatchEvent(stateEvent('fui:open-change', { open, reason }, false));
+    element.dispatchEvent(stateEvent('fui:open-change', { open, reason, ...about?.() }, false));
     return true;
   };
 }

@@ -12,6 +12,8 @@ export function enhanceNavbar(nav) {
     if (event.target.closest('a[href]')) trigger.setAttribute('aria-expanded', 'false');
   }
   function escape(event) {
+    // A menu that is open in the bar has the first one.
+    if (event.target.closest('[data-fui="dropdown"]:has(> [aria-expanded="true"])')) return;
     if (event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {
       event.preventDefault();
       trigger.setAttribute('aria-expanded', 'false');

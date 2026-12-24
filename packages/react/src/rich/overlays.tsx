@@ -4,6 +4,7 @@ import {
   contextBehaviors,
   popoverBehaviors,
   tooltipBehaviors,
+  type ContextAbout,
 } from '@forma-ui/core/behaviors';
 import {
   cloneElement,
@@ -24,11 +25,13 @@ import { hasRows, MenuItems, type ActionItem, type MenuParts } from '../menu-ite
 import { join, type Parts } from '../parts.js';
 import { Button, type ButtonProps, type ComponentSize } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
-import { useOpenState, type OpenStateProps } from '../use-open-state.js';
+import { useEvents } from '../use-events.js';
+import { useOpenState, type OpenChangeDetails, type OpenStateProps } from '../use-open-state.js';
 import { useWords } from '../words.js';
 
 export type { ActionItem } from '../menu-items.js';
 export type { OpenChangeDetails, OpenStateProps } from '../use-open-state.js';
+export type { ContextAbout } from '@forma-ui/core/behaviors';
 
 export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onSelect'> &
   OpenStateProps & {
@@ -303,12 +306,25 @@ export function CommandPalette({
   );
 }
 export type ContextMenuProps = Omit<ComponentPropsWithRef<'div'>, 'onSelect'> &
-  OpenStateProps & {
+  Omit<OpenStateProps, 'onOpenChange'> & {
     /** The label of the menu button. Leave it out only when the actions are also elsewhere. */
     trigger?: ReactNode;
     label: string;
     items: readonly ActionItem[];
-    onSelect?: (value: string) => void;
+    /**
+     * Receives the value of the chosen item, and what the menu was opened on: the element that was
+     * pressed, and the value of the nearest `data-context-value` around it.
+     */
+    onSelect?: (value: string, about: ContextAbout) => void;
+    /**
+     * Called when it opens or closes, or asks to when `open` is set. The second argument says why,
+     * and what the menu is about. Change `items` here.
+     */
+    onOpenChange?: (open: boolean, details: OpenChangeDetails & ContextAbout) => void;
+    /** Open only on what has a `data-context-value`. The rest keeps the browser's own menu. */
+    valuesOnly?: boolean;
+    /** Leave the browser's own menu alone. The menu button is disabled too. */
+    disabled?: boolean;
     /** The size of the rows and of the button. */
     size?: ComponentSize;
     triggerProps?: Omit<ButtonProps, 'children' | 'type'>;
@@ -321,6 +337,8 @@ export function ContextMenu({
   label,
   items,
   onSelect,
+  valuesOnly,
+  disabled,
   size,
   triggerProps,
   linkAs,
@@ -336,17 +354,36 @@ export function ContextMenu({
   const id = props.id ? props.id + '-menu' : generatedId;
   const root = useBehavior<HTMLDivElement>(contextBehaviors, {
     event: 'fui:context-select',
-    onEvent: (event) => onSelect?.(event.detail.value),
+    onEvent({ detail: { value, target, context } }) {
+      onSelect?.(value, { target, context });
+    },
   });
   useImperativeHandle(ref, () => root.current!, [root]);
-  useOpenState(root, { open, defaultOpen, onOpenChange });
+  const about = useRef<ContextAbout>({});
+  const note = ({ detail: { target, context } }: CustomEvent<ContextAbout>) => {
+    about.current = { target, context };
+  };
+  // Before useOpenState, so that what the menu is about is known when it reports.
+  useEvents(root, { 'fui:before-open-change': note, 'fui:open-change': note });
+  useOpenState(root, {
+    open,
+    defaultOpen,
+    onOpenChange:
+      onOpenChange && ((next, details) => onOpenChange(next, { ...details, ...about.current })),
+  });
   return (
-    <div {...props} {...styleOptions({ size })} ref={root} data-fui="context">
+    <div
+      {...props}
+      {...styleOptions({ size, 'values-only': valuesOnly, disabled })}
+      ref={root}
+      data-fui="context"
+    >
       {children}
       {trigger != null && (
         <Button
           variant="secondary"
           size={size}
+          disabled={disabled}
           {...triggerProps}
           data-context-trigger=""
           aria-haspopup="menu"

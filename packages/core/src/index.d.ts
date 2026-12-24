@@ -1,3 +1,5 @@
+import type { ContextAbout } from './events.js';
+
 /** Enhance every component under a root. To load only some of them, see `@forma-ui/core/behaviors`. */
 export function enhance(root?: Document | Element | ShadowRoot): () => void;
 /**
@@ -12,7 +14,13 @@ export function whenReady(): Promise<void>;
  */
 export function prepare(root?: Document | DocumentFragment | Element): Promise<void>;
 
-export type { FormaEventMap, OpenReason } from './events.js';
+/**
+ * What a context menu is open on, from the moment it asks to open until it has closed: the element
+ * that was pressed or had the focus, and the value of the nearest `data-context-value` around it.
+ */
+export function contextOf(menu: Element): ContextAbout | undefined;
+
+export type { ContextAbout, FormaEventMap, OpenReason } from './events.js';
 export {
   notify,
   type NotifyAction,

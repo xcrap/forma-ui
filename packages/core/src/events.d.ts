@@ -4,7 +4,7 @@ type Open = { open: boolean };
  * Why something opened or closed: its button (`trigger`), a close button (`close`), a choice made in
  * it (`pick`), the key (`escape`), a press outside it (`outside`), a finger that pushed it away
  * (`swipe`), focus that moved on (`blur`), the pointer or focus on its trigger (`hover`), or its
- * trigger scrolled out of view (`away`).
+ * trigger scrolled out of view or folded away with its bar (`away`).
  */
 export type OpenReason =
   'trigger' | 'close' | 'pick' | 'escape' | 'outside' | 'swipe' | 'blur' | 'hover' | 'away';
@@ -12,6 +12,14 @@ export type OpenReason =
 type OpenChange = Open & { reason?: OpenReason };
 type Page = { page: string };
 type Section = Value & Open & { values: string[] };
+
+/** What a context menu was opened on. Other components, and a menu opened by a script, say nothing. */
+export interface ContextAbout {
+  /** The element that was pressed, or that had the focus when a key asked for the menu. */
+  target?: Element;
+  /** The value of the nearest `data-context-value` around it. */
+  context?: string;
+}
 
 /**
  * What the components tell the page, by the name of the event. All of them bubble. The ones that
@@ -21,7 +29,7 @@ export interface FormaEventMap {
   'fui:accordion-change': CustomEvent<Section>;
   'fui:autocomplete-select': CustomEvent<Value & { label: string }>;
   'fui:before-accordion-change': CustomEvent<Section>;
-  'fui:before-open-change': CustomEvent<OpenChange>;
+  'fui:before-open-change': CustomEvent<OpenChange & ContextAbout>;
   'fui:before-page-change': CustomEvent<Page>;
   'fui:before-tab-change': CustomEvent<Value>;
   'fui:changes': CustomEvent<{ count: number; changed: boolean }>;
@@ -32,7 +40,7 @@ export interface FormaEventMap {
   'fui:compose': CustomEvent<{ text: string; formData: FormData }>;
   /** The dialog waits for the promise that it is handed, and stays open if that fails. */
   'fui:confirm': CustomEvent<{ waitUntil(work: Promise<unknown>): void }>;
-  'fui:context-select': CustomEvent<Value>;
+  'fui:context-select': CustomEvent<Value & ContextAbout>;
   'fui:country-change': CustomEvent<{ country: string }>;
   'fui:create': CustomEvent<Value>;
   'fui:day-select': CustomEvent<Value & { date: string }>;
@@ -46,7 +54,7 @@ export interface FormaEventMap {
   'fui:format': CustomEvent<{ value: number; text: string; index?: number }>;
   'fui:kanban-move': CustomEvent<{ card: string; from: string; to: string; before: string | null }>;
   'fui:month-change': CustomEvent<{ month: string }>;
-  'fui:open-change': CustomEvent<OpenChange>;
+  'fui:open-change': CustomEvent<OpenChange & ContextAbout>;
   'fui:page-change': CustomEvent<Page>;
   'fui:panel-change': CustomEvent<{ index: number; collapsed: boolean }>;
   /** In E.164 once it is a whole number, and as it was typed until then. */

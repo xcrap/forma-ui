@@ -81,9 +81,11 @@ export function attachTips(root, { selector = NAMED, label, count, side, outside
   function show(element, atOnce) {
     win.clearTimeout(timer);
     const words = wordsOf(element);
-    // A menu that is open under the button would be covered.
-    if (!words || !element.isConnected || element.getAttribute('aria-expanded') === 'true')
-      return hide();
+    // A menu that is open under the button would be covered. A sidebar stands beside it.
+    const covers =
+      element.getAttribute('aria-expanded') === 'true' &&
+      !element.hasAttribute('data-sidebar-toggle');
+    if (!words || !element.isConnected || covers) return hide();
     if (!tip) {
       tip = made(doc.createElement('div'));
       tip.dataset.part = outside ? 'rail-tip' : 'tip';

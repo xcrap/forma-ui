@@ -359,18 +359,36 @@ export const rich = [
         html: '[data-fui="context"]',
         react: '<ContextMenu label trigger items />',
         detail:
-          'The trigger supports touch, Enter, arrow down and Shift+F10. Right-click anywhere in the region, or rest a finger on it.',
+          'The trigger supports touch, Enter, arrow down and Shift+F10. Right-click anywhere in the region, or rest a finger on it. An area inside another one has its own menu.',
       },
       {
         html: '[data-context-trigger]',
         react: 'triggerProps',
-        detail: 'Props for the button, such as its size. It takes all that Button takes.',
+        detail:
+          'Props for the button, such as its size. It takes all that Button takes. Each row of a list can have a button with this attribute.',
       },
       {
         html: '[role="menuitem"][data-value]',
-        react: 'items[], onSelect(value)',
+        react: 'items[], onSelect(value, { target, context })',
         detail:
-          'An item is a link, or sends fui:context-select with { value } from its data-value. Arrow keys, Home and End move focus.',
+          'An item is a link, or sends fui:context-select with { value, target, context }, where value is its data-value. Arrow keys, Home and End move focus.',
+      },
+      {
+        html: '[data-context-value]',
+        react: 'data-context-value',
+        detail:
+          'Name what a part of the region is about, such as the id of a row. The events carry the nearest name as context, and the pressed or focused element as target. While the menu is open that part has data-context-open.',
+      },
+      {
+        html: 'data-values-only',
+        react: 'valuesOnly',
+        detail:
+          'Open only on something with a data-context-value. Elsewhere, such as on the head of a table, the browser shows its own menu.',
+      },
+      {
+        html: 'data-disabled',
+        react: 'disabled',
+        detail: 'Leave the whole region to the menu of the browser.',
       },
       {
         html: '[role="menuitemcheckbox"]',
@@ -415,9 +433,9 @@ export const rich = [
       },
       {
         html: 'fui:before-open-change, fui:open-change',
-        react: 'open, defaultOpen, onOpenChange(open, { reason })',
+        react: 'open, defaultOpen, onOpenChange(open, { reason, target, context })',
         detail:
-          'Control the menu or follow it. In HTML, preventDefault() on the first event refuses the change, and menu.showPopover() opens it from a script. The reason is trigger, pick, escape, outside or blur. Dropdown accepts the same items.',
+          'Control the menu or follow it. Both events carry target and context, so the first one is the moment to change rows for what was pressed. contextOf(element) from the core package returns the same while it is open. In HTML, preventDefault() on the first refuses the change, and menu.showPopover() opens it from a script. The reason is trigger, pick, escape, outside or blur. Dropdown accepts the same items.',
       },
       {
         html: 'a[role="menuitem"]',

@@ -1,7 +1,7 @@
 import type { BehaviorList } from './enhance.js';
 
 export { enhanceWith, type Behavior, type BehaviorList } from './enhance.js';
-export type { FormaEventMap } from './events.js';
+export type { ContextAbout, FormaEventMap } from './events.js';
 export * from './advanced-forms/index.js';
 export * from './rich/index.js';
 export * from './essentials/index.js';

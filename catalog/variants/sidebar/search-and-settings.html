@@ -1,0 +1,184 @@
+<div id="desk-shell" data-fui="sidebar">
+  <div data-part="panel" id="desk-shell-panel">
+    <nav aria-label="Desk">
+      <div data-part="header">
+        <a data-fui="brand" href="/examples/html/">
+          <span data-part="mark" aria-hidden="true">
+            <span data-icon="layers" data-fui="icon" aria-hidden="true"></span>
+          </span>
+          <span>Edition</span>
+        </a>
+        <button
+          aria-label="Toggle sidebar"
+          data-sidebar-toggle=""
+          data-size="sm"
+          data-variant="ghost"
+          data-icon-only=""
+          data-fui="button"
+          type="button"
+        >
+          <span data-icon="panel-left" data-fui="icon" aria-hidden="true"></span>
+        </button>
+      </div>
+      <button
+        data-part="close"
+        data-sidebar-toggle=""
+        aria-label="Close sidebar"
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        data-fui="button"
+        type="button"
+      >
+        <span data-icon="x" data-fui="icon" aria-hidden="true"></span>
+      </button>
+      <div data-part="search">
+        <div data-shortcut="k" data-fui="command">
+          <button
+            aria-haspopup="dialog"
+            aria-controls="desk-search"
+            data-command-open=""
+            type="button"
+            data-fui="button"
+            data-variant="secondary"
+          >
+            <span data-icon="search" data-fui="icon" aria-hidden="true"></span>
+            <span data-part="label">Search</span>
+            <kbd data-size="sm" data-appearance="ghost" data-fui="kbd" aria-hidden="true">⌘K</kbd>
+          </button>
+          <dialog closedby="any" id="desk-search" aria-label="Go to" data-fui="dialog">
+            <div data-part="search">
+              <input
+                type="search"
+                data-fui="input"
+                aria-label="Go to"
+                placeholder="Find a command…"
+              />
+              <button
+                data-command-close=""
+                aria-label="Esc – Close commands"
+                type="button"
+                data-fui="button"
+                data-size="sm"
+                data-variant="ghost"
+              >
+                Esc
+              </button>
+            </div>
+            <div data-part="actions">
+              <div data-command-group="">
+                <a href="/examples/html/?view=inbox" data-command="/examples/html/?view=inbox">
+                  Inbox
+                </a>
+                <a href="/examples/html/" data-command="/examples/html/">Stories</a>
+                <a href="/examples/html/?view=photos" data-command="/examples/html/?view=photos">
+                  Photographs
+                </a>
+                <a
+                  href="/examples/html/?view=calendar"
+                  data-command="/examples/html/?view=calendar"
+                >
+                  Calendar
+                </a>
+                <a
+                  href="/examples/html/?view=settings"
+                  data-command="/examples/html/?view=settings"
+                >
+                  Settings
+                </a>
+                <a href="/examples/html/?view=help" data-command="/examples/html/?view=help">
+                  Help
+                </a>
+              </div>
+            </div>
+            <p data-part="empty" hidden="">No matching commands</p>
+            <div data-part="hints" aria-hidden="true">
+              <span>
+                <kbd>↑</kbd>
+                <kbd>↓</kbd>
+                Move
+              </span>
+              <span>
+                <kbd>↵</kbd>
+                Choose
+              </span>
+            </div>
+          </dialog>
+        </div>
+      </div>
+      <div data-part="groups">
+        <div data-part="group">
+          <ul>
+            <li>
+              <a href="/examples/html/?view=inbox">
+                <span data-icon="inbox" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Inbox</span>
+                <span data-part="count">12</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/" aria-current="page">
+                <span data-icon="file-text" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Stories</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?view=photos">
+                <span data-icon="image" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Photographs</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?view=calendar">
+                <span data-icon="calendar" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Calendar</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div data-part="groups" data-pin="end">
+        <div data-part="group">
+          <ul>
+            <li>
+              <a href="/examples/html/?view=settings">
+                <span data-icon="settings" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Settings</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?view=help">
+                <span data-icon="info" data-fui="icon" aria-hidden="true"></span>
+                <span data-part="label">Help</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </div>
+  <div data-part="content">
+    <div data-part="bar" data-show="narrow">
+      <button
+        aria-expanded="true"
+        aria-controls="desk-shell-panel"
+        aria-label="Toggle sidebar"
+        data-sidebar-toggle=""
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        data-fui="button"
+        type="button"
+      >
+        <span data-icon="panel-left" data-fui="icon" aria-hidden="true"></span>
+      </button>
+      <strong>Stories</strong>
+    </div>
+    <div data-part="body">
+      <h3 data-size="sm" data-fui="heading">Working the black sand</h3>
+      <p data-size="sm" data-tone="muted" data-fui="text">
+        The list scrolls when it is long. Settings and help stay in view below it.
+      </p>
+    </div>
+  </div>
+</div>

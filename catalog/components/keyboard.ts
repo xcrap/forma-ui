@@ -154,6 +154,9 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['*', 'Open every folder at this level.'],
   ],
   kanban: [['Escape', 'Put a card back while you are dragging it.']],
-  navbar: [['Escape', 'Close the menu on a small screen and return to its button.']],
+  navbar: [
+    ['Enter Space', 'On a menu among the links, open or close it.'],
+    ['Escape', 'Close that menu, or all the links on a small screen, and return to the button.'],
+  ],
   chart: disclosure.map(([keys]) => [keys, 'Show or hide the table of data.']),
 };

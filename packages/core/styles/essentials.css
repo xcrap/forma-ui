@@ -970,7 +970,15 @@
     align-items: center;
     gap: var(--fui-navbar-gap, var(--fui-space-1));
   }
-  [data-fui='navbar'] [data-part='links'] a,
+  /*
+    The button of a menu is a link to the eye. So are its rows once they have unfolded among the
+    links, and until then they are the rows of any menu, which none of this is for.
+  */
+  [data-fui='navbar']
+    [data-part='links']
+    :is(a, button:where([data-fui='dropdown'] > *, [data-unfolded] *)):where(
+      :not([data-part='links'] [popover] *)
+    ),
   [data-fui='navbar'] > [data-part='trigger'] {
     box-sizing: border-box;
     display: inline-flex;
@@ -989,28 +997,92 @@
       color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
+  /* What the button brings from Button makes way. */
+  [data-fui='navbar']
+    [data-part='links']
+    [data-fui='dropdown']:where(:not([data-part='links'] [popover] *))
+    > button[popovertarget] {
+    --_control-icon: inherit;
+    --_button-hover: var(--fui-hover);
+    --_button-edge-hover: transparent;
+    --_button-edge-pressed: transparent;
+    --_button-pressed: var(--fui-pressed);
+    --fui-press-shift: 0px;
+    --fui-press-scale: 1;
+    gap: var(--fui-space-2);
+    padding-inline: var(--_side) calc(var(--_side) - var(--fui-space-1));
+    box-shadow: none;
+    white-space: nowrap;
+    cursor: pointer;
+    > [data-fui='icon'] {
+      margin-inline: 0;
+    }
+    &::after {
+      margin-inline-start: calc(var(--fui-space-1) * -1);
+    }
+  }
   @media (hover: hover) {
     [data-fui='navbar']
-      :is([data-part='links'] a:not([aria-current='page']), [data-part='trigger']):hover {
+      [data-part='links']
+      :is(a, button:where([data-fui='dropdown'] > *, [data-unfolded] *)):where(
+        :not([data-part='links'] [popover] *)
+      ):hover,
+    [data-fui='navbar'] > [data-part='trigger']:hover {
       background: var(--fui-hover);
       color: var(--fui-navbar-current-text, var(--fui-text));
     }
   }
   [data-fui='navbar']
-    :is([data-part='links'] a:not([aria-current='page']), [data-part='trigger']):active {
+    [data-part='links']
+    :is(a, button:where([data-fui='dropdown'] > *, [data-unfolded] *)):where(
+      :not([data-part='links'] [popover] *)
+    ):active,
+  [data-fui='navbar'] > [data-part='trigger']:active {
     background: var(--fui-pressed);
   }
-  [data-fui='navbar'] [data-part='links'] a[aria-current='page'] {
+  [data-fui='navbar']
+    [data-part='links']
+    [data-fui='dropdown']:where(:not([data-part='links'] [popover] *)):where(:has(> :popover-open))
+    > button {
+    background: var(--fui-hover);
+    color: var(--fui-navbar-current-text, var(--fui-text));
+  }
+  /* A menu that holds the page in view is marked as its link would be, until that can be seen. */
+  [data-fui='navbar']
+    [data-part='links']
+    :is(
+      a[aria-current='page'],
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+    ):where(:not([data-part='links'] [popover] *)) {
+    --_button-hover: var(--fui-navbar-current-bg, var(--fui-subtle));
     background: var(--fui-navbar-current-bg, var(--fui-subtle));
     color: var(--fui-navbar-current-text, var(--fui-text));
   }
-  [data-fui='navbar'][data-current] [data-part='links'] a[aria-current='page'] {
+  [data-fui='navbar'][data-current]
+    [data-part='links']
+    :is(
+      a[aria-current='page'],
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+    ):where(:not([data-part='links'] [popover] *)) {
+    --_button-hover: var(--fui-navbar-current-bg, transparent);
     background: var(--fui-navbar-current-bg, none);
   }
   /* The line stands under the words, as wide as they are. */
-  [data-fui='navbar'][data-current='underline'] [data-part='links'] a[aria-current='page'] {
-    background: linear-gradient(currentColor, currentColor) content-box 0 calc(50% + 0.85em) / 100%
-      2px no-repeat;
+  [data-fui='navbar'][data-current='underline']
+    [data-part='links']
+    :is(
+      a[aria-current='page'],
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+    ):where(:not([data-part='links'] [popover] *)) {
+    --_words: 100%;
+    background: linear-gradient(currentColor, currentColor) content-box 0 calc(50% + 0.85em) /
+      var(--_words) 2px no-repeat;
+    &:is(button):not([data-indicator='none']) {
+      --_words: var(--_line, calc(100% - var(--fui-chevron-size) - var(--fui-space-1)));
+    }
+    &:is(button):dir(rtl) {
+      background-position-x: 100%;
+    }
   }
   [data-fui='navbar'] > [data-part='actions'] {
     display: flex;
@@ -1040,8 +1112,26 @@
       align-items: stretch;
       flex-direction: column;
     }
-    [data-fui='navbar'] [data-part='links'] a {
+    [data-fui='navbar']
+      [data-part='links']
+      :is(a, button:where([data-fui='dropdown'] > *, [data-unfolded] *)):where(
+        :not([data-part='links'] [popover] *)
+      ) {
       justify-content: start;
+    }
+    /* No room beside it, so a menu unfolds under its button. The script asks for this one. */
+    [data-fui='navbar']
+      [data-part='links']
+      [data-fui='dropdown']:where(:not([data-part='links'] [popover] *)) {
+      --_unfolds: 1;
+      --_line: 100%;
+      display: block;
+      > button[popovertarget] {
+        inline-size: 100%;
+        &::after {
+          margin-inline-start: auto;
+        }
+      }
     }
     /* Folded from the first paint, so nothing below moves when the script arrives. */
     @media (scripting: enabled) {
@@ -1056,6 +1146,42 @@
         display: none;
       }
     }
+  }
+
+  /* The rows under it say that it is open, and which of them is the page in view. */
+  [data-fui='navbar'] [data-fui='dropdown']:has(> [data-unfolded]) > button[popovertarget] {
+    --_button-hover: transparent;
+    color: var(--fui-navbar-current-text, var(--fui-text));
+    @media (hover: hover) {
+      &:hover {
+        --_button-hover: var(--fui-hover);
+      }
+    }
+  }
+  [data-fui='navbar'] [data-fui='dropdown'] > [popover] a[aria-current='page'] {
+    font-weight: var(--fui-weight-medium);
+  }
+  [data-fui='navbar'] [data-fui='dropdown'] > [data-part='panel'][data-unfolded] {
+    position: static;
+    display: grid;
+    justify-self: stretch;
+    gap: var(--fui-navbar-gap, var(--fui-space-1));
+    inline-size: auto;
+    min-inline-size: 0;
+    max-inline-size: none;
+    min-block-size: 0;
+    max-block-size: none;
+    margin: var(--fui-navbar-gap, var(--fui-space-1)) 0 0;
+    padding: 0;
+    padding-inline-start: var(--_side);
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    overflow: visible;
+    font: inherit;
+    opacity: 1;
+    transform: none;
   }
 
   /*
@@ -1097,7 +1223,11 @@
     /* Clear of the line that a phone draws there itself, and of its round corners. */
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
-  [data-fui='navbar'][data-placement='bottom'] [data-part='links'] a {
+  [data-fui='navbar'][data-placement='bottom']
+    [data-part='links']
+    :is(a, button:where([data-fui='dropdown'] > *, [data-unfolded] *)):where(
+      :not([data-part='links'] [popover] *)
+    ) {
     flex-direction: column;
     justify-content: center;
     gap: var(--fui-space-1);
@@ -1106,13 +1236,33 @@
     text-align: center;
     overflow-wrap: anywhere;
   }
+  /* As wide as the links beside it, and like them without room for more than an icon and a name. */
+  [data-fui='navbar'][data-placement='bottom']
+    [data-part='links']
+    [data-fui='dropdown']:where(:not([data-part='links'] [popover] *)) {
+    display: grid;
+    > button[popovertarget] {
+      gap: var(--fui-space-1);
+      padding-inline: var(--fui-space-half);
+      white-space: normal;
+      &::after {
+        display: none;
+      }
+    }
+  }
   /* The color of what is selected, on the icon and the name. */
-  [data-fui='navbar'][data-placement='bottom'] [data-part='links'] a[aria-current='page'] {
+  [data-fui='navbar'][data-placement='bottom']
+    [data-part='links']
+    :is(
+      a[aria-current='page'],
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+    ):where(:not([data-part='links'] [popover] *)) {
     background: var(--fui-navbar-current-bg, var(--_mark));
     color: var(--fui-navbar-current-text, var(--fui-accent));
   }
   /* Inside the bar, because under it there is nothing left of the window. */
-  [data-fui='navbar'][data-placement='bottom'] a:focus-visible {
+  [data-fui='navbar'][data-placement='bottom']
+    :is(a, button):where(:not([data-part='links'] [popover] *)):focus-visible {
     outline-offset: calc(var(--fui-ring-width) * -1);
   }
   /* The line stands over the icon, at the edge of the bar. */
@@ -1132,7 +1282,10 @@
     /* In every form of the bar the current link has the ground that its text is made for. */
     [data-fui='navbar']:is([data-current], [data-placement='bottom'])
       [data-part='links']
-      a[aria-current='page'] {
+      :is(
+        a[aria-current='page'],
+        button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+      ):where(:not([data-part='links'] [popover] *)) {
       background: Highlight;
       color: HighlightText;
     }
@@ -2161,7 +2314,11 @@
         inset: min(0px, (100% - var(--fui-touch-target)) / 2);
       }
     }
-    [data-fui='navbar'] [data-part='links'] a,
+    [data-fui='navbar']
+      [data-part='links']
+      :is(a, button:where([data-fui='dropdown'] > *, [data-unfolded] *)):where(
+        :not([data-part='links'] [popover] *)
+      ),
     [data-fui='radio-group'] > label {
       min-block-size: 2.75rem;
     }
@@ -2190,7 +2347,7 @@
       [data-fui='pagination'],
       [data-fui='slider']
     )
-    :is(a, button):focus-visible {
+    :is(a, button):where(:not([data-fui='dropdown'] > [popover] *)):focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
@@ -2422,11 +2579,26 @@
   @media (forced-colors: active) {
     [data-fui='toggle'][aria-pressed='true'],
     [data-fui='pagination'] a[aria-current='page'],
-    [data-fui='navbar'] [data-part='links'] a[aria-current='page'] {
+    [data-fui='navbar']
+      [data-part='links']
+      :is(
+        a[aria-current='page'],
+        button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+      ):where(:not([data-part='links'] [popover] *)) {
       forced-color-adjust: none;
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
+    }
+    [data-fui='navbar']
+      [data-part='links']
+      [data-fui='dropdown']:where(:has(> [popover] [aria-current='page']))
+      > button[popovertarget] {
+      --_button-hover: Highlight;
+      --_button-edge-hover: Highlight;
+      &::after {
+        color: HighlightText;
+      }
     }
     [data-fui='timeline'] > li::before,
     [data-fui='timeline'] > li:not(:last-child)::after {

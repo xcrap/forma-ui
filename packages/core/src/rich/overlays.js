@@ -12,8 +12,9 @@ import {
 import { createSubmenus, menuOf } from '../submenu.js';
 import { onSwipe } from '../on-swipe.js';
 
-// Without a trigger the panel belongs to its root, wherever that sits in the page.
-function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
+// Without a trigger the panel belongs to its root, wherever that sits in the page. A menu can have
+// one in every row, so the trigger is asked for each time.
+function floating(root, panel, triggerOf, { onOpen, onClose, onEscape, about } = {}) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
   const life = new AbortController();
@@ -23,10 +24,10 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
   let returning = false;
   let refocus = false;
   const isOpen = () => panel.matches(':popover-open');
-  const report = trackOpen(root, { isOpen, show, hide, signal });
+  const report = trackOpen(root, { isOpen, show, hide, signal, about });
   function place() {
     if (!isOpen()) return;
-    const from = trigger ?? root;
+    const from = triggerOf() ?? root;
     const cap = '--fui-popover-available-height';
     if (!origin) {
       const anchor = from.getBoundingClientRect();
@@ -55,17 +56,19 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
   }
   /** Catch up with the panel, whoever opened or closed it. */
   function sync() {
-    trigger?.setAttribute('aria-expanded', String(isOpen()));
+    triggerOf()?.setAttribute('aria-expanded', String(isOpen()));
     place();
     if (isOpen()) focus.remember();
     else focus.forget();
-    if (!signal.aborted && report() && isOpen()) onOpen?.();
+    if (signal.aborted || !report()) return;
+    if (isOpen()) onOpen?.();
+    else onClose?.();
   }
   function hide() {
     if (!isOpen()) return;
     returning = true;
-    if (refocus) focus.restore(trigger);
-    else focus.restoreLost(trigger);
+    if (refocus) focus.restore(triggerOf());
+    else focus.restoreLost(triggerOf());
     refocus = false;
     panel.hidePopover();
     returning = false;
@@ -79,13 +82,13 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
   }
   function open(reason, point) {
     origin = point;
-    if (isOpen() || askOpen(root, true, reason)) show();
+    if (isOpen() || askOpen(root, true, reason, about?.())) show();
   }
   /** Pass true to bring focus back even when the panel does not hold it. */
   function close(reason, returnFocus = false) {
     if (!isOpen()) return;
     refocus = returnFocus;
-    if (askOpen(root, false, reason)) hide();
+    if (askOpen(root, false, reason, about?.())) hide();
   }
   panel.addEventListener(
     'beforetoggle',
@@ -112,7 +115,7 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
       if (
         isOpen() &&
         !event.composedPath().includes(panel) &&
-        !(trigger && event.composedPath().includes(trigger))
+        !event.composedPath().includes(triggerOf())
       )
         close('outside');
     },
@@ -156,7 +159,7 @@ export function enhancePopover(root) {
   let timer;
   // Escape and the close control hold a hover preview shut until the pointer or focus comes back.
   let dismissed = false;
-  const popup = floating(root, panel, trigger, { onEscape: () => (dismissed = true) });
+  const popup = floating(root, panel, () => trigger, { onEscape: () => (dismissed = true) });
   const hover = () => root.hasAttribute('data-hover');
   // On a narrow window it can be a sheet, which a finger pushes back down.
   if (root.dataset.narrow === 'sheet')
@@ -243,49 +246,97 @@ export function enhancePopover(root) {
 export const contextParts = (root) => [
   // The area may hold menus of its own, such as one in every row of a table.
   root.querySelector(':scope > [role="menu"]') ?? root.querySelector('[role="menu"]'),
-  root.querySelector('[data-context-trigger]'),
 ];
 
+const VALUE = '[data-context-value]';
+const TRIGGER = '[data-context-trigger]';
+const opened = new WeakMap();
+/** What an open context menu is about: the element that was pressed, and the value around it. */
+export const contextOf = (root) => opened.get(root);
+
 export function enhanceContext(root) {
-  const [panel, trigger] = contextParts(root);
+  const [panel] = contextParts(root);
   if (!panel) return () => {};
+  const win = root.ownerDocument.defaultView;
   const life = new AbortController();
   const { signal } = life;
   // An area can stand in another one, as a file does in its folder. The inner one answers.
+  const inArea = (node) => node.closest('[data-fui="context"]') === root;
+  // What floats over the area, like the menu itself or the panel of a button, is not part of it.
+  const inLayer = (node) => {
+    const layer = node.closest('[popover], dialog');
+    return Boolean(layer) && layer !== root && root.contains(layer);
+  };
+  const ownerOf = (node) => node?.closest(VALUE);
   const isMine = ({ target }) =>
-    target.closest('[data-fui="context"]') === root && !panel.contains(target);
+    !root.hasAttribute('data-disabled') &&
+    inArea(target) &&
+    !inLayer(target) &&
+    (!root.hasAttribute('data-values-only') || Boolean(target.closest(TRIGGER) ?? ownerOf(target)));
+  /** The visible button for what the menu is about. There can be one for all or one in every row. */
+  function trigger() {
+    const buttons = Array.from(root.querySelectorAll(TRIGGER)).filter(inArea);
+    const about = opened.get(root);
+    if (!about) return buttons[0];
+    const pressed = about.target.closest(TRIGGER);
+    if (buttons.includes(pressed)) return pressed;
+    return buttons.find((button) => ownerOf(button) === ownerOf(about.target));
+  }
   const submenus = createSubmenus(panel, signal);
   const items = submenus.rows;
   const moveFocus = createMenuKeys(items);
   // The row that takes focus on opening: 0 for the first, -1 for the last.
   let entry;
-  const popup = floating(root, panel, trigger, { onOpen: enter });
+  // The row of the page that the menu is about, marked for the styles.
+  let marked;
+  const popup = floating(root, panel, trigger, {
+    about: () => opened.get(root),
+    onOpen: enter,
+    onClose: forget,
+  });
+  function mark(row) {
+    marked?.removeAttribute('data-context-open');
+    marked = row;
+    marked?.setAttribute('data-context-open', '');
+  }
+  function forget() {
+    submenus.close();
+    mark();
+    opened.delete(root);
+  }
   function enter() {
+    mark(ownerOf(opened.get(root)?.target));
     if (entry === undefined) panel.focus({ preventScroll: true });
     else items().at(entry)?.focus();
     entry = undefined;
   }
-  function open(point, row) {
+  function open(target, point, row) {
+    // For another row it is another menu, so a page that listens hears that the first one closed.
+    if (popup.isOpen() && ownerOf(target) !== ownerOf(opened.get(root)?.target))
+      popup.close('trigger');
     const wasOpen = popup.isOpen();
     entry = row;
+    opened.set(root, { target, context: ownerOf(target)?.dataset.contextValue });
     popup.open('trigger', point);
     if (wasOpen) enter();
   }
+  /** Where a key opens it: under the element with focus, at the edge where its text starts. */
+  function under(element) {
+    const { left, right, bottom } = element.getBoundingClientRect();
+    return { x: win.getComputedStyle(element).direction === 'rtl' ? right : left, y: bottom };
+  }
   panel.tabIndex = -1;
   followPointer(panel, items, signal, submenus.heading);
-  root.addEventListener(
-    'fui:open-change',
-    (event) => {
-      if (event.target === root && !event.detail.open) submenus.close();
-    },
-    { signal },
-  );
+  // Windows sends a contextmenu event for the same key after it, to the row that has focus by then.
+  let keyed = false;
   root.addEventListener(
     'contextmenu',
     (event) => {
+      if (keyed && panel.contains(event.target)) event.preventDefault();
       if (event.defaultPrevented || !isMine(event)) return;
       event.preventDefault();
-      open(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined);
+      const { target, clientX: x, clientY: y } = event;
+      open(target, x || y ? { x, y } : under(target));
     },
     { signal },
   );
@@ -302,10 +353,11 @@ export function enhanceContext(root) {
       if (event.pointerType !== 'touch' || !event.isPrimary || !isMine(event)) return;
       // A card of a board is picked up that way.
       if (event.target.closest('[draggable="true"]')) return;
+      const { target } = event;
       from = { x: event.clientX, y: event.clientY };
       rest = setTimeout(() => {
         held = true;
-        open(from);
+        open(target, from);
       }, 500);
     },
     { signal },
@@ -330,30 +382,33 @@ export function enhanceContext(root) {
     },
     { signal, capture: true },
   );
-  trigger?.addEventListener(
+  root.addEventListener(
     'click',
     (event) => {
-      if (popup.isOpen()) popup.close('trigger');
+      const button = event.target.closest(TRIGGER);
+      if (!button || !isMine(event)) return;
+      if (popup.isOpen() && button === trigger()) popup.close('trigger');
       // A click from the keyboard has no count, and starts on the first row.
-      else open(undefined, event.detail ? undefined : 0);
+      else open(button, undefined, event.detail ? undefined : 0);
     },
     { signal },
   );
-  trigger?.addEventListener(
+  root.addEventListener(
     'keydown',
     (event) => {
-      if (
-        event.key === 'ContextMenu' ||
-        (event.shiftKey && event.key === 'F10') ||
-        event.key === 'ArrowDown' ||
-        event.key === 'ArrowUp'
-      ) {
-        event.preventDefault();
-        open(undefined, event.key === 'ArrowUp' ? -1 : 0);
-      }
+      const { key, target } = event;
+      if (event.defaultPrevented || !isMine(event)) return;
+      const button = target.closest(TRIGGER);
+      const asks = event.shiftKey && key === 'F10';
+      // Elsewhere the menu key arrives as a contextmenu event.
+      if (!asks && !(button && ['ContextMenu', 'ArrowDown', 'ArrowUp'].includes(key))) return;
+      event.preventDefault();
+      keyed = true;
+      open(target, button ? undefined : under(target), key === 'ArrowUp' ? -1 : 0);
     },
     { signal },
   );
+  root.addEventListener('keyup', () => setTimeout(() => (keyed = false)), { signal });
   panel.addEventListener(
     'keydown',
     (event) => {
@@ -370,11 +425,12 @@ export function enhanceContext(root) {
       const item = event.target.closest('[role^="menuitem"]');
       if (!item || item.matches(':disabled') || submenus.click(event)) return;
       checkRow(item, menuOf(item));
+      const about = opened.get(root);
       if (!item.hasAttribute('data-keep-open')) popup.close('pick', true);
       root.dispatchEvent(
         new CustomEvent('fui:context-select', {
           bubbles: true,
-          detail: { value: item.dataset.value },
+          detail: { value: item.dataset.value, ...about },
         }),
       );
     },
@@ -384,5 +440,6 @@ export function enhanceContext(root) {
     release();
     life.abort();
     popup.dispose();
+    forget();
   };
 }

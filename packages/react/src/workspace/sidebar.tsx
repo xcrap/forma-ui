@@ -59,8 +59,22 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
   groups: readonly SidebarGroup[];
   /** The `href` of the current page. */
   current?: string;
-  /** Above the groups: a brand, or a menu that switches workspace. */
+  /**
+   * Links that stay in view at the end of the panel, such as settings and help. The other groups
+   * scroll.
+   */
+  endGroups?: readonly SidebarGroup[];
+  /**
+   * Above the groups: a brand, or a menu that switches workspace. Icon buttons after it stand at the
+   * end of its row. One of them can be a `SidebarTrigger`.
+   */
   header?: ReactNode;
+  /**
+   * The row between the header and the groups that looks for things: a `Button`, or a
+   * `CommandPalette` whose `trigger` it is. Give the button an icon, a `<span data-part="label">`
+   * and a `Kbd`. The rail keeps its icon.
+   */
+  search?: ReactNode;
   /** Below the groups: usually the signed-in person. */
   footer?: ReactNode;
   /** The bar over the content. It starts with the button that toggles the sidebar. */
@@ -98,6 +112,7 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
         panel: 'div';
         nav: 'nav';
         header: 'div';
+        search: 'div';
         close: 'button';
         groups: 'div';
         group: 'div';
@@ -206,11 +221,55 @@ function Section({
   );
 }
 
+function Groups({
+  groups,
+  pin,
+  prefix,
+  current,
+  as,
+  parts,
+}: {
+  groups: readonly SidebarGroup[];
+  pin?: 'end';
+  /** Of the ids that name the lists. */
+  prefix: string;
+  current?: string;
+  as: ElementType;
+  parts?: SidebarProps['parts'];
+}) {
+  return (
+    <div {...parts?.groups} data-part="groups" data-pin={pin}>
+      {keyed(groups, ({ label }) => label).map(({ item: group, key }, index) => (
+        <div {...parts?.group} data-part="group" key={key}>
+          {group.label != null && (
+            <p {...parts?.['group-label']} data-part="group-label" id={`${prefix}-${index}`}>
+              {group.label}
+            </p>
+          )}
+          <ul aria-labelledby={group.label != null ? `${prefix}-${index}` : undefined}>
+            {keyed(group.items, nameOf).map(({ item, key }) => (
+              <li key={key}>
+                {item.items ? (
+                  <Section section={item} current={current} as={as} parts={parts} />
+                ) : (
+                  <LinkRow link={item} current={current} as={as} parts={parts} />
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function Sidebar({
   label,
   groups,
+  endGroups,
   current,
   header,
+  search,
   footer,
   bar,
   variant,
@@ -292,32 +351,28 @@ export function Sidebar({
           >
             {parts?.close?.children ?? <Icon name="x" />}
           </Button>
-          <div {...parts?.groups} data-part="groups">
-            {keyed(groups, ({ label }) => label).map(({ item: group, key }, index) => (
-              <div {...parts?.group} data-part="group" key={key}>
-                {group.label != null && (
-                  <p
-                    {...parts?.['group-label']}
-                    data-part="group-label"
-                    id={`${prefix}-group-${index}`}
-                  >
-                    {group.label}
-                  </p>
-                )}
-                <ul aria-labelledby={group.label != null ? `${prefix}-group-${index}` : undefined}>
-                  {keyed(group.items, nameOf).map(({ item, key }) => (
-                    <li key={key}>
-                      {item.items ? (
-                        <Section section={item} current={current} as={linkAs} parts={parts} />
-                      ) : (
-                        <LinkRow link={item} current={current} as={linkAs} parts={parts} />
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          {search != null && (
+            <div {...parts?.search} data-part="search">
+              {search}
+            </div>
+          )}
+          <Groups
+            groups={groups}
+            prefix={prefix + '-group'}
+            current={current}
+            as={linkAs}
+            parts={parts}
+          />
+          {!!endGroups?.length && (
+            <Groups
+              groups={endGroups}
+              pin="end"
+              prefix={prefix + '-end-group'}
+              current={current}
+              as={linkAs}
+              parts={parts}
+            />
+          )}
           {footer != null && (
             <div {...parts?.footer} data-part="footer">
               {footer}

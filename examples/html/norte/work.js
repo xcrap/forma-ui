@@ -172,7 +172,12 @@ function row(task) {
     states[state] +
     (parts.length && state === 'doing' ? `, ${ready} of ${parts.length} parts done` : '');
   const due = dayWords(day) || 'No date';
-  return html`<tr role="row" data-id="${id}" ${state === 'done' && 'data-done'}>
+  return html`<tr
+    role="row"
+    data-id="${id}"
+    data-context-value="${id}"
+    ${state === 'done' && 'data-done'}
+  >
     <td role="cell" class="check">
       <input
         type="checkbox"
@@ -470,7 +475,7 @@ function drawBoard(grouping, lanes) {
           let item = known.get(task.id);
           if (!item) {
             item = document.createElement('article');
-            item.dataset.card = item.dataset.id = task.id;
+            item.dataset.card = item.dataset.id = item.dataset.contextValue = task.id;
             item.draggable = true;
           }
           const text = textOf(card(task));
@@ -702,26 +707,10 @@ function openField(name) {
 
 /* The menu of the right button, a long press and the menu key. */
 const panel = find('#task-menu');
-context.addEventListener(
-  'contextmenu',
-  (event) => {
-    const item = itemOf(event.target);
-    if (!item || event.target.closest('[popover]')) {
-      event.stopPropagation();
-      return;
-    }
-    fillMenu(item.dataset.id);
-  },
-  true,
-);
-context.addEventListener(
-  'pointerdown',
-  ({ target, pointerType }) => {
-    const item = itemOf(target);
-    if (pointerType === 'touch' && item) fillMenu(item.dataset.id);
-  },
-  true,
-);
+context.addEventListener('fui:before-open-change', ({ target, detail }) => {
+  // The menus inside the rows send the same event.
+  if (target === context && detail.open) fillMenu(detail.context);
+});
 function fillMenu(id) {
   const ids = chosen(id);
   setSubject(ids);
@@ -772,7 +761,6 @@ function fillMenu(id) {
   );
 }
 function openMenu(item, name) {
-  fillMenu(item.dataset.id);
   const box = find('a', item).getBoundingClientRect();
   item.dispatchEvent(
     new MouseEvent('contextmenu', {

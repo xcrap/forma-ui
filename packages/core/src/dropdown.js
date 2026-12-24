@@ -4,6 +4,7 @@ import { createSubmenus, menuOf } from './submenu.js';
 import {
   answersEscape,
   askOpen,
+  because,
   createFocusReturn,
   focusedIn,
   followInput,
@@ -14,6 +15,9 @@ import {
 /**
  * A button and its panel. A panel of links and buttons keeps them as ordinary tab stops; with
  * role="menu" it becomes one, and choosing a row dispatches `fui:dropdown-select`.
+ *
+ * Among the links of a folded navbar the panel unfolds under its button, as a part of the page. A
+ * popover cannot do that, so until it folds again it is none, and has `data-unfolded` instead.
  */
 export function enhanceDropdown(root) {
   const doc = root.ownerDocument;
@@ -25,10 +29,14 @@ export function enhanceDropdown(root) {
     'source' in win.ToggleEvent.prototype;
   const measured = anchored && !win.CSS.supports('min-block-size: calc-size(fit-content, size)');
   const trigger = () => root.querySelector(':scope > button[popovertarget]');
-  const panel = () => root.querySelector(':scope > [data-part="panel"][popover]');
+  const panel = () =>
+    root.querySelector(':scope > [data-part="panel"]:is([popover], [data-unfolded])');
   const anchor = () => trigger() ?? root;
   const isMenu = () => panel()?.getAttribute('role') === 'menu';
-  const isOpen = () => Boolean(panel()?.matches(':popover-open'));
+  const isUnfolded = () => Boolean(panel()?.hasAttribute('data-unfolded'));
+  const isOpen = () => Boolean(panel()?.matches(':popover-open, [data-unfolded]'));
+  // The styles of the navbar know when it is folded.
+  const unfolds = () => win.getComputedStyle(root).getPropertyValue('--_unfolds').trim() === '1';
   // A dialog written inside the panel keeps its own clicks, keys and focus.
   const inDialog = (node) => Boolean(panel()?.contains(node.closest?.('dialog') ?? null));
   const actions = () =>
@@ -45,10 +53,13 @@ export function enhanceDropdown(root) {
   const { signal } = life;
   const focus = createFocusReturn(surface ?? root, signal);
   const submenus = surface && createSubmenus(surface, signal);
-  const report = trackOpen(root, { isOpen, show, hide, signal });
+  const floats = () => isOpen() && !isUnfolded();
+  const report = trackOpen(root, { isOpen, floats, show, hide, signal });
   let openListeners;
   // The row that takes focus on opening: 0 for the first, -1 for the last.
   let entry;
+  // The kind of popover that an unfolded panel is again when it folds.
+  let kind = 'auto';
 
   function place() {
     const surface = panel();
@@ -72,7 +83,8 @@ export function enhanceDropdown(root) {
 
   function enter() {
     if (entry !== undefined) actions().at(entry)?.focus();
-    else if (isMenu() && !panel().contains(focusedIn(root))) panel().focus({ preventScroll: true });
+    else if (isMenu() && !isUnfolded() && !panel().contains(focusedIn(root)))
+      panel().focus({ preventScroll: true });
     entry = undefined;
   }
 
@@ -96,7 +108,18 @@ export function enhanceDropdown(root) {
   }
 
   function watch(signal) {
-    if (anchored) {
+    // A bar that folds, unfolds or hides its links has no place for the panel as it is now.
+    const unfolded = isUnfolded();
+    const fits = new win.ResizeObserver(() => {
+      if (unfolds() === unfolded && (!unfolded || root.getClientRects().length)) return;
+      because(root, false, 'away');
+      hide();
+    });
+    fits.observe(root);
+    signal.addEventListener('abort', () => fits.disconnect());
+    if (unfolded) {
+      // It is a part of the page, so it stays until someone in it asks for less.
+    } else if (anchored) {
       if (measured) {
         measure();
         // Rows can arrive late, and a search hides some.
@@ -124,7 +147,11 @@ export function enhanceDropdown(root) {
     doc.addEventListener(
       'keydown',
       (event) => {
-        if (!isOpen() || !answersEscape(event, root, panel())) return;
+        if (!isOpen()) return;
+        const mine = unfolded
+          ? event.key === 'Escape' && !event.defaultPrevented && root.contains(event.target)
+          : answersEscape(event, root, panel());
+        if (!mine) return;
         event.preventDefault();
         close('escape');
       },
@@ -136,15 +163,29 @@ export function enhanceDropdown(root) {
     const surface = panel();
     if (!surface || !root.isConnected) return;
     focus.remember();
-    surface.showPopover({ source: anchor() });
+    if (isUnfolded()) return;
+    if (unfolds()) {
+      followInput(surface);
+      kind = surface.getAttribute('popover');
+      surface.removeAttribute('popover');
+      surface.setAttribute('data-unfolded', '');
+    } else surface.showPopover({ source: anchor() });
     sync();
+  }
+
+  function fold() {
+    // At once, or it would float while it fades.
+    surface.setAttribute('data-instant', '');
+    surface.removeAttribute('data-unfolded');
+    surface.setAttribute('popover', kind);
   }
 
   function hide() {
     const surface = panel();
     if (!surface) return;
     const focused = surface.contains(focusedIn(root));
-    surface.hidePopover();
+    if (isUnfolded()) fold();
+    else surface.hidePopover();
     // After hiding, because focus that leaves an open panel is a request to close it.
     if (focused) focus.restore(trigger());
     else focus.restoreLost(trigger());
@@ -170,8 +211,9 @@ export function enhanceDropdown(root) {
       const open = !isOpen();
       // Also without rows, because a menu can load them when it opens.
       const allowed = askOpen(root, open, 'trigger');
-      if (!allowed || pressed) event.preventDefault();
-      if (allowed && pressed) (open ? show : hide)();
+      const byHand = pressed || unfolds();
+      if (!allowed || byHand) event.preventDefault();
+      if (allowed && byHand) (open ? show : hide)();
       return;
     }
     const action = event.target.closest?.('button:not(:disabled), a[href]');
@@ -202,13 +244,13 @@ export function enhanceDropdown(root) {
     } else if (panel()?.contains(event.target) && !inDialog(event.target)) {
       if (isMenu() && submenus.key(event)) return;
       // Focus goes back to the trigger, and the browser tabs on from there.
-      if (isMenu() && event.key === 'Tab') close('blur');
+      if (isMenu() && event.key === 'Tab' && !isUnfolded()) close('blur');
       else if (!moveFocus(event) && isMenu()) pressLink(event);
     }
   }
 
   function handleFocusOut({ relatedTarget }) {
-    if (!relatedTarget || root.contains(relatedTarget)) return;
+    if (!relatedTarget || root.contains(relatedTarget) || isUnfolded()) return;
     // Focus follows a press outside, which has been dealt with, or will be by the browser.
     if (!relatedTarget.matches(':active')) close('blur');
   }
@@ -246,6 +288,7 @@ export function enhanceDropdown(root) {
   return () => {
     openListeners?.abort();
     life.abort();
+    if (isUnfolded()) fold();
     if (!root.isConnected) focus.restoreLost();
   };
 }

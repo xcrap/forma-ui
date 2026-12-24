@@ -6,6 +6,7 @@ import {
   Button,
   Callout,
   Cluster,
+  Dropdown,
   Flag,
   Heading,
   Icon,
@@ -247,11 +248,12 @@ export const essentialLabs = {
       choice('Placement', ['Top', 'Bottom of a phone']),
       choice('Navigation', ['Text', 'With icons']),
       choice('Current page', ['Filled', 'Underline', 'Text']),
+      choice('Menu', ['None', 'Among the links']),
       choice('Brand', ['Visible', 'Hidden']),
       choice('Actions', ['None', 'One button']),
       scale,
     ],
-    ([placement, style, mark, brand, actions, size]) => (
+    ([placement, style, mark, menu, brand, actions, size]) => (
       <Navbar
         id="edition"
         label="Edition navigation"
@@ -279,6 +281,21 @@ export const essentialLabs = {
             {label}
           </a>
         ))}
+        {menu !== 'None' && (
+          <Dropdown
+            id="edition-islands"
+            label={
+              <>
+                {style === 'With icons' && <Icon size="sm" name="globe" />}
+                Islands
+              </>
+            }
+            triggerProps={{ variant: 'ghost' }}
+          >
+            <a href={desk + '?island=faial'}>Faial</a>
+            <a href={desk + '?island=flores'}>Flores</a>
+          </Dropdown>
+        )}
       </Navbar>
     ),
   ),

@@ -96,31 +96,15 @@
   }
 }
 
-/* The shell. The button that folds it is in it, and one that brings it back is beside the title. */
-#shell > [data-part='panel'] [data-part='header'] {
-  display: flex;
-  align-items: center;
-  > [data-fui='brand'] {
-    flex: 1;
-  }
-  > button {
-    flex: none;
-    --fui-button-text: var(--fui-muted);
-  }
-}
 #main {
   scrollbar-width: thin;
   &:focus {
     outline: 0;
   }
 }
+/* The button that folds the shell is in it, and one that brings it back is beside the title. */
 @media (width >= 64rem) {
   #shell:not([data-collapsed]) .unfold {
-    display: none;
-  }
-}
-@media (width < 64rem) {
-  .fold-shell {
     display: none;
   }
 }

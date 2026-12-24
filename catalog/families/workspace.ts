@@ -36,13 +36,25 @@ export const workspace = [
         html: '[data-part="header"], [data-part="footer"]',
         react: 'header, footer',
         detail:
-          'Hold a brand, a profile, or a dropdown that opens from one. Both keep their mark or avatar on the rail.',
+          'Hold a brand, a profile, or a dropdown that opens from one. Both keep their mark or avatar on the rail. Icon buttons after the brand stand at the end of the row, and step aside on the rail.',
+      },
+      {
+        html: '[data-part="search"]',
+        react: 'search',
+        detail:
+          'A row above the groups for a Button, or for a Command palette whose own button it is. The button holds an icon, a <span data-part="label"> and a <kbd data-fui="kbd">. The rail keeps the icon.',
+      },
+      {
+        html: '[data-part="groups"][data-pin="end"]',
+        react: 'endGroups',
+        detail:
+          'A second block of groups, such as settings and help. It stays in view at the end of the panel while the groups before it scroll.',
       },
       {
         html: 'button[data-sidebar-toggle]',
         react: 'bar, SidebarTrigger',
         detail:
-          'Any button with this attribute inside the shell toggles the panel. The bar over the content starts with one. Without a bar, place SidebarTrigger yourself.',
+          'Any button with this attribute inside the shell toggles the panel. The bar over the content starts with one. Without a bar, place SidebarTrigger yourself. In the header it stays on the rail when no bar shows one. With collapseMode="hide" it has to be in the content.',
       },
       {
         html: 'aria-label on the buttons that toggle and close',

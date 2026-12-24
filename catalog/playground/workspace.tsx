@@ -28,9 +28,10 @@ export const workspaceLabs = {
       choice('Current page', ['Soft', 'Solid']),
       choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
       choice('Extras', ['Count and badge', 'None']),
+      choice('Links at the end', ['None', 'Settings and help']),
       choice('Footer', ['Profile', 'None']),
     ],
-    ([content, sidebar, look, size, extras, footer]) => (
+    ([content, sidebar, look, size, extras, end, footer]) => (
       <Sidebar
         id="lab-sidebar"
         label="Island Journal"
@@ -84,6 +85,22 @@ export const workspaceLabs = {
             ],
           },
         ]}
+        endGroups={
+          end === 'None'
+            ? undefined
+            : [
+                {
+                  items: [
+                    {
+                      label: 'Settings',
+                      href: desk + 'settings',
+                      icon: <Icon name="settings" />,
+                    },
+                    { label: 'Help', href: desk + 'help', icon: <Icon name="info" /> },
+                  ],
+                },
+              ]
+        }
         bar={<strong>Stories</strong>}
       >
         <Heading level={3} size="sm">

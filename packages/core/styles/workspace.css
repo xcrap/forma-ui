@@ -94,7 +94,7 @@
       min-block-size: 0;
       padding: var(--fui-space-1) var(--_pad) var(--fui-space-3);
       /* Without a header the first row stands at the height of the bar beside it. */
-      &:not([data-part='header'] ~ *) {
+      &:not(:is([data-part='header'], [data-part='search']) ~ *, [data-pin]) {
         padding-block-start: var(--_pad);
         > [data-part='group']:first-child > [data-part='group-label'] {
           margin-block-start: calc((var(--_head) - 1.75rem) / 2);
@@ -103,6 +103,22 @@
       overflow: hidden auto;
       scrollbar-width: thin;
     }
+    /*
+      Settings and help stay in view at the end, and the list before them scrolls. In a window that
+      is too short for that, three of its rows are left and all of the panel scrolls.
+    */
+    &:has(> [data-pin='end']) {
+      overflow: hidden auto;
+      scrollbar-width: none;
+      > [data-part='groups'] {
+        min-block-size: calc(var(--_item) * 3);
+      }
+      > [data-pin='end'] {
+        flex: none;
+        min-block-size: 0;
+        overflow: visible;
+      }
+    }
   }
   /* Only the open sheet keeps the wheel. Elsewhere it goes on to the page. */
   [data-fui='sidebar'][data-open] > [data-part='panel'] > nav > [data-part='groups'] {
@@ -110,7 +126,7 @@
   }
   /* Rows dissolve under the header and footer instead of being cut by them. */
   @supports (animation-timeline: scroll()) and (animation-range: 0 1rem) {
-    [data-fui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] {
+    [data-fui='sidebar'] > [data-part='panel'] > nav > [data-part='groups']:not([data-pin]) {
       --_fade-start: 0px;
       --_fade-end: 0px;
       mask: linear-gradient(
@@ -354,6 +370,79 @@
     }
   }
 
+  /*
+    Buttons at the end of the header, such as search or the one that folds the panel. What comes
+    first takes the room, and the rest of it is as quiet as the icons below.
+  */
+  [data-fui='sidebar']
+    > [data-part='panel']
+    > nav
+    > [data-part='header']:has(> :not([data-fui='button']) + [data-fui='button']) {
+    display: flex;
+    align-items: center;
+    overflow: clip;
+    > :is([data-fui='brand'], [data-fui='profile'], [data-fui='dropdown']) {
+      flex: 1;
+      inline-size: auto;
+      min-inline-size: var(--_head);
+    }
+    > [data-fui='button'] {
+      --_button-ink: var(--fui-muted);
+      flex: none;
+      min-inline-size: 0;
+    }
+  }
+  /* The row that looks for things: a button, or a palette whose own button it is. */
+  [data-fui='sidebar'] > [data-part='panel'] > nav > [data-part='search'] {
+    flex: none;
+    padding: 0 var(--_pad) var(--fui-space-2);
+    &:not([data-part='header'] ~ *) {
+      padding-block-start: var(--_pad);
+    }
+    > [data-fui='command'] {
+      display: block;
+    }
+    > [data-fui='button'],
+    > [data-fui='command'] > [data-fui='button'] {
+      --_side: calc((var(--_item) - var(--_icon)) / 2 - var(--fui-line-width));
+      --_control-icon: var(--_icon);
+      --_button-ink: var(--_words-ink);
+      --_button-line: var(--fui-border);
+      --_button-bg: var(--fui-button-bg, transparent);
+      --_button-shadow: none;
+      box-sizing: border-box;
+      display: flex;
+      justify-content: start;
+      gap: calc((var(--_mark) - var(--_icon)) / 2 + 0.4375rem);
+      inline-size: 100%;
+      min-block-size: 0;
+      block-size: var(--_item);
+      padding: 0 var(--_side);
+      border-radius: var(--fui-sidebar-item-radius, var(--fui-radius-sm));
+      overflow: clip;
+      font-size: inherit;
+      font-weight: var(--fui-weight-regular);
+      white-space: nowrap;
+      > [data-fui='icon'] {
+        margin-inline: 0;
+      }
+      > [data-part='label'] {
+        flex: 1;
+        min-inline-size: 0;
+        overflow: hidden;
+        text-align: start;
+        text-overflow: ellipsis;
+      }
+      > [data-fui='kbd'] {
+        flex: none;
+      }
+    }
+  }
+  /* A palette in here opens with its key as well while the panel is away. */
+  [data-fui='sidebar'] > [data-part='panel'] dialog[open] {
+    visibility: visible;
+  }
+
   [data-fui='sidebar'] > [data-part='content'] {
     /* A timeline in the page uses this name too. */
     --_icon: initial;
@@ -589,6 +678,24 @@
           transition: opacity var(--_words) var(--_late);
         }
       }
+      [data-fui='sidebar'] > [data-part='panel'] > nav > [data-part='header'] {
+        &:has(> :not([data-fui='button']) + [data-fui='button']) > * {
+          transition:
+            inline-size var(--_fold),
+            padding-inline var(--_fold),
+            opacity var(--_words) var(--_late),
+            visibility var(--_words),
+            background-color var(--fui-duration-fast) var(--fui-ease);
+        }
+      }
+      [data-fui='sidebar'] > [data-part='panel'] > nav > [data-part='search'] {
+        > [data-fui='button'],
+        > [data-fui='command'] > [data-fui='button'] {
+          > :is([data-part='label'], [data-fui='kbd']) {
+            transition: opacity var(--_words) var(--_late);
+          }
+        }
+      }
 
       /* The rail */
       [data-fui='sidebar'][data-collapsed]:not([data-collapse-mode='hide']) > [data-part='panel'] {
@@ -605,6 +712,31 @@
             opacity: 0;
             transition-delay: 0s;
           }
+        }
+        /* The search is one of the icons. */
+        > nav > [data-part='search'] {
+          > [data-fui='button'],
+          > [data-fui='command'] > [data-fui='button'] {
+            --_button-line: transparent;
+            > :is([data-part='label'], [data-fui='kbd']) {
+              opacity: 0;
+              transition-delay: 0s;
+            }
+            > [data-part='label'] {
+              text-overflow: clip;
+            }
+          }
+        }
+        > nav
+          > [data-part='header']:has(> :not([data-fui='button']) + [data-fui='button'])
+          > [data-fui='button'] {
+          --_leaves: 1;
+          inline-size: 0;
+          padding: 0;
+          border-inline-width: 0;
+          opacity: 0;
+          visibility: hidden;
+          transition-delay: 0s;
         }
         > nav > [data-part='groups'] > [data-part='group'] {
           > [data-part='group-label'],
@@ -634,6 +766,35 @@
               transition-delay: 0s;
             }
           }
+        }
+      }
+
+      /* Where the bar has no button to bring the panel back, the one in the header takes the rail. */
+      [data-fui='sidebar'][data-collapsed]:not(
+          [data-collapse-mode='hide'],
+          :has(
+            > [data-part='content']
+              > [data-part='bar']:not([data-show='narrow'])
+              > [data-sidebar-toggle]
+          )
+        )
+        > [data-part='panel']
+        > nav
+        > [data-part='header']:has(> :not([data-fui='button']) + [data-fui='button']):has(
+          > [data-sidebar-toggle]
+        ) {
+        > [data-sidebar-toggle] {
+          --_leaves: 0;
+          inline-size: var(--_head);
+          opacity: 1;
+          visibility: visible;
+        }
+        > :is([data-fui='brand'], [data-fui='profile'], [data-fui='dropdown']) {
+          min-inline-size: 0;
+          padding-inline: 0;
+          opacity: 0;
+          visibility: hidden;
+          transition-delay: 0s;
         }
       }
 
@@ -704,6 +865,10 @@
       [data-fui='sidebar'] > [data-part='panel'] > nav {
         > [data-part='header'] {
           padding-inline-end: calc(var(--fui-control-sm) + var(--fui-space-4));
+          /* The sheet has a button of its own to close it. */
+          &:has(~ [data-part='close']) > [data-sidebar-toggle] {
+            display: none;
+          }
         }
         > [data-part='close'] {
           position: absolute;

@@ -50,13 +50,18 @@ export function enhanceSidebar(root) {
   function rescueFocus() {
     const focused = focusedIn(root);
     if (!panel.contains(focused)) return;
-    if (isSheet() ? !isOpen() : isCollapsed() && hides()) outerToggle()?.focus();
+    // The rail has no room for the buttons of the header, and the styles say which ones leave.
+    const leaves = () => win.getComputedStyle(focused).getPropertyValue('--_leaves').trim() === '1';
+    if ((isSheet() ? !isOpen() : isCollapsed() && hides()) || leaves()) outerToggle()?.focus();
     else if (isRail())
       focused.closest('details > ul')?.parentElement.querySelector('summary').focus();
   }
 
+  // Also those of the groups at the end.
   const sections = (state) =>
-    groups?.querySelectorAll(':scope > [data-part="group"] > ul > li > details' + state) ?? [];
+    panel.querySelectorAll(
+      ':scope > nav > [data-part="groups"] > [data-part="group"] > ul > li > details' + state,
+    );
 
   /**
    * The rail has no room for the links of a section. The stylesheet folds a marked one together
@@ -147,7 +152,7 @@ export function enhanceSidebar(root) {
     const open = isOpen();
     const expanded = isSheet() ? open : !isCollapsed();
     for (const toggle of toggles()) {
-      if (panel.contains(toggle)) continue;
+      if (toggle.dataset.part === 'close') continue;
       toggle.setAttribute('aria-expanded', String(expanded));
       if (panel.id) toggle.setAttribute('aria-controls', panel.id);
     }
@@ -264,13 +269,23 @@ export function enhanceSidebar(root) {
     asked.then();
     asked = undefined;
   });
-  // The words the rail hides. A link keeps its full name, so they only serve the eye.
+  // The words the rail hides, or the name of a button without any, unless the page shows that one
+  // itself. A link keeps its full name, so they only serve the eye.
   const textOf = (row, part) => row.querySelector(part)?.textContent.trim() ?? '';
   const words = '[data-part="label"], [data-part="identity"] > strong, [data-part="mark"] + span';
   const stopTips = attachTips(panel, {
     selector: 'a[href], button, summary',
-    label: (row) => (isRail() && owns(row) ? textOf(row, words) : ''),
-    count: (row) => textOf(row, '[data-part="count"]'),
+    label: (row) =>
+      isRail() && owns(row)
+        ? textOf(row, words) ||
+          (!row.closest('[data-tips]') && row.getAttribute('aria-label')) ||
+          ''
+        : '',
+    count: (row) =>
+      textOf(row, '[data-part="count"]') ||
+      Array.from(row.querySelectorAll('[data-fui="kbd"]:not(:has(kbd)), [data-fui="kbd"] > kbd'))
+        .map((cap) => cap.textContent.trim())
+        .join(' '),
     outside: true,
   });
 
@@ -286,7 +301,11 @@ export function enhanceSidebar(root) {
   resize.observe(root);
   attributes.observe(root, { attributes: true, attributeFilter: ['data-collapsed', 'data-open'] });
   root.addEventListener('fui:refresh', sync, { signal });
-  groups?.addEventListener('toggle', () => isRail() || remember(), { signal, capture: true });
+  panel.addEventListener(
+    'toggle',
+    ({ target }) => target.matches('details') && owns(target) && (isRail() || remember()),
+    { signal, capture: true },
+  );
   root.addEventListener('click', click, { signal });
   root.addEventListener('keydown', keydown, { signal });
   // When the focused element goes away, the keys arrive at the page.
