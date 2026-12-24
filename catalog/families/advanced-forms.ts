@@ -381,10 +381,10 @@ export const advancedForms = [
         detail: 'Place a visible name beside each color sample.',
       },
       {
-        html: 'data-mixer="expanded|popover"',
+        html: 'data-mixer="popover|collapsed|expanded"',
         react: 'mixer',
         detail:
-          'Show the mixer from the start, or open it in a panel over the page. By default it folds out under the value.',
+          'Where the mixer is. By default it opens in a panel over the page, so nothing moves. It can also fold out under the value, or be there from the start.',
       },
       {
         html: 'data-format="hex|rgb|oklch"',

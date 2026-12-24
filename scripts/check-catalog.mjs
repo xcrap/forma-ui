@@ -356,6 +356,62 @@ async function checkLowDialog(browser, origin) {
   await page.close();
 }
 
+/** The panel of a picker opens over the page: neither its field nor anything around it moves. */
+async function checkPanels(browser, origin) {
+  const checkOne = async (id, width) => {
+    const page = await browser.newPage({
+      viewport: { width, height: 900 },
+      reducedMotion: 'reduce',
+    });
+    await page.goto(origin + '/#/' + id);
+    await selectLanguage(page, 'HTML');
+    const frame = page.locator('[data-doc-example="overview"] iframe');
+    await frame.scrollIntoViewIfNeeded();
+    const trigger = frame
+      .contentFrame()
+      .locator('[data-part="calendar-trigger"], [data-part="mixer-trigger"]')
+      .first();
+    await expect(trigger).toBeVisible();
+    // The example after this one is drawn when it comes near, and may take its height then.
+    await page.waitForTimeout(500);
+    /** Where the field is on the page, and where this example and the one after it begin. */
+    const places = () =>
+      frame.evaluate((node) => {
+        const button = node.contentDocument.querySelector(
+          '[data-part="calendar-trigger"], [data-part="mixer-trigger"]',
+        );
+        const [outer, inner] = [node, button].map((part) => part.getBoundingClientRect());
+        const examples = [...document.querySelectorAll('[data-doc-example]')];
+        const own = examples.indexOf(node.closest('[data-doc-example]'));
+        return [
+          outer.left + inner.left,
+          outer.top + inner.top + scrollY,
+          ...examples.slice(own, own + 2).map((part) => part.getBoundingClientRect().top + scrollY),
+        ].map(Math.round);
+      });
+    const before = await places();
+    await trigger.click();
+    const panel = frame.contentFrame().locator('[data-placement]');
+    await expect(panel).toHaveAttribute('data-placement', 'floating');
+    await page.waitForTimeout(300);
+    assert.deepEqual(await places(), before, id + ' moves the page at ' + width + ' px');
+    const covers = await frame.evaluate((node) => {
+      const [box, button] = ['[data-placement]', '[aria-expanded="true"]'].map((name) =>
+        node.contentDocument.querySelector(name).getBoundingClientRect(),
+      );
+      return box.top < button.bottom && box.bottom > button.top;
+    });
+    assert.ok(!covers, id + ' covers its field at ' + width + ' px');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    assert.deepEqual(await places(), before, id + ' leaves the page moved at ' + width + ' px');
+    await page.close();
+  };
+  const pickers = ['color-picker', 'date-picker', 'datetime-picker', 'time-picker'];
+  for (const { id } of entries)
+    if (pickers.includes(id)) await Promise.all([checkOne(id, 1440), checkOne(id, 390)]);
+}
+
 /** index.html draws the header and the headline itself. The script puts the same in their place. */
 async function checkFirstPaint(browser, origin) {
   const parts = () =>
@@ -697,6 +753,7 @@ await withCatalog(async (browser, origin) => {
   await checkThemesOpening(browser, origin);
   await checkOwnControls(browser, origin);
   await checkLowDialog(browser, origin);
+  await checkPanels(browser, origin);
   const patterns = 2;
   if (!process.argv.slice(2).length) await checkStart(browser, origin, entries.length - patterns);
 });

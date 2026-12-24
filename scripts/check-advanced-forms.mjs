@@ -86,7 +86,7 @@ try {
           await search.press('Backspace');
           await expect(widget.getByRole('button', { name: 'Remove Nature' })).toHaveCount(0);
         } else if (id === 'color-picker') {
-          await widget.getByText('Mix color').click();
+          await widget.getByRole('button', { name: 'Mix color' }).click();
           const hue = widget.getByRole('slider', { name: 'Hue' });
           const initial = await widget.getByLabel('Hex color').inputValue();
           await hue.focus();

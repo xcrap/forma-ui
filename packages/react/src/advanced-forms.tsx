@@ -468,7 +468,7 @@ export type ColorPickerProps = Omit<InputFieldProps, 'size'> &
     swatches?: readonly ColorSwatch[];
     hexLabel?: string;
     showSwatchLabels?: boolean;
-    /** Where the mixer is: folded under the value, open there, or in a panel over the page. */
+    /** Where the mixer is: in a panel over the page, folded under the value, or open there. */
     mixer?: 'collapsed' | 'expanded' | 'popover';
     /** How the value is written. All of CSS can be typed, whichever it is. */
     format?: 'hex' | 'rgb' | 'oklch';

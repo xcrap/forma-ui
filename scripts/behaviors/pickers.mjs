@@ -135,6 +135,48 @@ async function mountInDialog(tools, html, scene) {
   return dialog;
 }
 
+/**
+ * A picker in the middle of a form: opening its panel moves neither the field nor what is around
+ * it, whether the panel goes below or above.
+ */
+async function staysPut(tools, html, jsx, trigger) {
+  const { page, expect, assert } = tools;
+  const around = (inner, center) =>
+    `<main style=${center}><p>Before</p>${inner}<p>After</p></main>`;
+  await mount(
+    tools,
+    around(html, '"display: grid; justify-items: center"'),
+    around(jsx, "{{ display: 'grid', justifyItems: 'center' }}"),
+  );
+  const button = page.locator(trigger);
+  const panel = page.locator('main [data-placement]');
+  const places = () =>
+    page.evaluate(() =>
+      [...document.querySelectorAll('main > *, main label, main [data-ui="input"]')].map((node) => {
+        const { x, y, width, height } = node.getBoundingClientRect();
+        return [x, y, width, height].map(Math.round).join(' ');
+      }),
+    );
+  for (const [offset, side] of [
+    [0, 'below'],
+    [600, 'above'],
+  ]) {
+    await page.locator('main').evaluate((node, top) => (node.style.marginTop = top + 'px'), offset);
+    await expect(button).toBeVisible();
+    const before = await places();
+    await button.click();
+    await expect(panel).toHaveAttribute('data-placement', 'floating');
+    assert.deepEqual(await places(), before, 'It moves what is around it');
+    const [box, field, label] = await Promise.all(
+      [panel, button, page.locator('main label').first()].map((part) => part.boundingBox()),
+    );
+    if (side === 'below') assert.ok(box.y >= field.y + field.height, 'It covers its field');
+    else assert.ok(box.y + box.height <= label.y, 'It covers its label');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+  }
+}
+
 const isValid = (control) => control.evaluate((node) => node.validity.valid);
 
 /** An example mounts when it comes near the window, and a tall playground can keep it away. */
@@ -339,6 +381,15 @@ export default inSight({
     await expect(own.getByRole('button', { name: 'Concluir' })).toBeVisible();
     await own.getByRole('button', { name: 'Limpar' }).click();
     await expect(page.getByLabel('Início')).toHaveValue('');
+    await staysPut(
+      tools,
+      `<div data-ui="datetime-picker"><div data-part="fields"><div>
+        <label for="start">Start</label>
+        <input data-ui="input" id="start" type="datetime-local" value="2026-11-30T17:05">
+      </div></div></div>`,
+      '<Forma.DatetimePicker label="Start" defaultValue="2026-11-30T17:05" />',
+      '[data-part="calendar-trigger"]',
+    );
   },
 
   async 'date-picker'(tools) {
@@ -423,6 +474,15 @@ export default inSight({
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
     await page.setViewportSize(size);
+    await staysPut(
+      tools,
+      `<div data-ui="date-picker"><div data-part="fields"><div>
+        <label for="day">Day</label>
+        <input data-ui="input" id="day" type="date" value="2026-12-25">
+      </div></div></div>`,
+      jsx,
+      '[data-part="calendar-trigger"]',
+    );
   },
 
   async 'color-picker'(tools) {
@@ -431,7 +491,8 @@ export default inSight({
     const swatch = root.locator('input[type="color"]');
     const hex = root.getByLabel('Hex color');
     const slider = (name) => root.getByRole('slider', { name });
-    await expect(root.locator('[data-part="mixer"]')).toBeVisible();
+    await expect(root.locator('[data-part="mixer-trigger"]')).toBeVisible();
+    await expect(root.locator('[data-part="mixer"]')).toBeHidden();
     await listen(swatch);
 
     await swatch.click();
@@ -473,7 +534,7 @@ export default inSight({
     );
     const ink = dialog.locator('input[type="color"]');
     const mixer = dialog.locator('[data-part="plane"]');
-    await expect(dialog.locator('[data-part="mixer"]')).toBeVisible();
+    await expect(dialog.locator('[data-part="mixer-trigger"]')).toBeVisible();
     await ink.click();
     await expect(mixer).toBeVisible();
     await page.keyboard.press('Escape');
@@ -482,6 +543,18 @@ export default inSight({
     await expect(ink).toBeFocused();
     await page.keyboard.press('Escape');
     await expect(dialog).toBeHidden();
+    await staysPut(
+      tools,
+      `<div data-ui="color-picker">
+        <label for="ink">Ink</label>
+        <div data-part="color-fields">
+          <input id="ink" type="color" value="#5146b7">
+          <input data-ui="input" data-part="hex" aria-label="Hex color" value="#5146b7">
+        </div>
+      </div>`,
+      '<Forma.ColorPicker label="Ink" defaultValue="#5146b7" />',
+      '[data-part="mixer-trigger"]',
+    );
   },
 
   async 'file-picker'(tools) {

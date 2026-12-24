@@ -19,13 +19,14 @@ function hslOf([r, g, b]) {
 }
 
 /**
- * A field of every tint and shade of one hue, and a strip of the hues. It folds out under the
- * value, or opens over the page with `data-mixer="popover"`.
+ * A field of every tint and shade of one hue, and a strip of the hues. It opens over the page, so
+ * nothing around it moves. With `data-mixer="collapsed"` it folds out under the value instead, and
+ * with `"expanded"` it is there from the start.
  */
 export function colorMixer(root, input, { field, onColor }) {
   const doc = root.ownerDocument;
   const { mixer } = root.dataset;
-  const floating = mixer === 'popover';
+  const floating = mixer !== 'collapsed' && mixer !== 'expanded';
   const box = doc.createElement(floating ? 'div' : 'details');
   box.dataset.part = 'mixer';
   const name = word(root, 'mixLabel');

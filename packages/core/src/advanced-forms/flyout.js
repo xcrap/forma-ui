@@ -68,12 +68,18 @@ export function bindFlyout(
     if (inline || panel.hidden) return;
     const rtl = win.getComputedStyle(root).direction === 'rtl';
     if (measure) panel.style.removeProperty('--fui-picker-cap');
-    const { x, y } = placeBeside(panel, boxOf(), {
+    const field = boxOf();
+    const place = placeBeside(panel, field, {
       gap: 6,
       cap: measure ? '--fui-picker-cap' : '--_cap',
       // A panel that is wider than its field starts where the field does.
       rtl: rtl !== (end && reference.offsetWidth > panel.offsetWidth),
     });
+    const { x } = place;
+    let { y } = place;
+    // Above its field a panel also leaves the label in sight, where there is room for both.
+    const label = field.top - root.getBoundingClientRect().top;
+    if (y < field.top && label > 0 && label <= 40 && y - label >= 4) y -= label;
     // Between two pixels the figures would blur.
     panel.style.left = Math.round(x) + 'px';
     panel.style.top = Math.round(y) + 'px';

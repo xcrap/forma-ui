@@ -35,9 +35,11 @@ function htmlDocument(
 
 /**
  * What opens below its trigger and takes the next click. An autocomplete is left out: its list stays
- * open while typing, and the frame would cover the controls below. A date picker is taller than this.
+ * open while typing, and the frame would cover the controls below.
  */
 const menus = `[data-ui='dropdown'] > [popover], [data-ui='select-menu'] [data-placement='floating']`;
+/** Taller than a menu, each by its own measure: the panel of a date, a time or a color. */
+const panels = `[data-part='date-surface'], [data-part='mixer'][popover]`;
 const plain: Stage = {};
 
 export function NativePreview({
@@ -114,32 +116,75 @@ export function NativePreview({
         document.addEventListener('keydown', handleSearchShortcut);
         const fit = () => {
           // Measure the content, whose height is independent of the centered viewport.
-          const room = parseFloat(getComputedStyle(content).paddingBlockEnd) || 0;
+          const style = getComputedStyle(content);
+          const above = parseFloat(style.paddingBlockStart) || 0;
+          const below = parseFloat(style.paddingBlockEnd) || 0;
+          const room = above + below;
           const height = Math.ceil(content.getBoundingClientRect().height - room) + 64;
           const least = room && parseFloat(getComputedStyle(frame).getPropertyValue('min-height'));
           frame.style.height = Math.max(136, least, height) + room + 'px';
-          // The extra room hangs over the code below, so nothing on the page moves.
-          frame.style.marginBlockEnd = -room + 'px';
+          // The extra room hangs over the page around the stage, so nothing on it moves.
+          frame.style.marginBlock = `${-above}px ${-below}px`;
+          // Safari gives a frame its new size a moment later, unless this asks for it.
+          return document.defaultView?.visualViewport?.height;
         };
-        observer.current = new ResizeObserver(fit);
+        observer.current = new ResizeObserver(() => void fit());
         observer.current.observe(content, { box: 'border-box' });
         fit();
+        /** Where a panel would stand in the window: under its field, unless only above is free. */
+        const opensUp = (panel: HTMLElement) => {
+          const root = panel.closest('[data-ui]');
+          const field = root?.querySelector('input, button, summary');
+          if (!root || !field) return false;
+          panel.style.display = 'block';
+          const height = panel.offsetHeight + 24;
+          panel.style.removeProperty('display');
+          const edge = frame.getBoundingClientRect().top;
+          const { top } = root.getBoundingClientRect();
+          const { bottom } = field.getBoundingClientRect();
+          // The header of the page stays above everything.
+          return edge + bottom + height > window.innerHeight && edge + top - height > 72;
+        };
         // Before the menu looks for a side, or it would open toward the smaller one.
         const makeRoom = ({ target, newState }: ToggleEvent) => {
-          const menu = target as Element;
-          if (!menu.matches(menus)) return;
+          const opened = target as HTMLElement;
+          const tall = opened.matches(panels);
+          if (!tall && !opened.matches(menus)) return;
           // The sidebar fills its frame like a window, so its menus stay inside.
-          if (menu.closest("[data-ui='sidebar']")) return;
-          content.toggleAttribute('data-menu-open', newState === 'open');
+          if (opened.closest("[data-ui='sidebar']")) return;
+          const opening = newState === 'open';
+          const up = opening && tall && opensUp(opened);
+          content.toggleAttribute('data-menu-open', opening && !up);
+          content.toggleAttribute('data-menu-above', up);
+          // Over the bar with the sections, which would cut the panel off.
+          frame.toggleAttribute('data-over', up);
+          // Its height shows once it is open. Until then a panel gets more room than any needs, or
+          // it would take its place among the fields, as it does in a low window.
+          if (tall && opening) content.style.setProperty('--menu-room', '60rem');
+          else content.style.removeProperty('--menu-room');
           fit();
         };
         document.addEventListener('beforetoggle', makeRoom, true);
+        /** Give back the room that an open panel does not need. The next month can have a week more. */
+        const trim = (panel: HTMLElement) => {
+          const box = panel.getBoundingClientRect();
+          const up = content.hasAttribute('data-menu-above');
+          const spare = (up ? box.top : frame.clientHeight - box.bottom) - 72;
+          const room = parseFloat(content.style.getPropertyValue('--menu-room')) * 16;
+          const next = Math.max(0, room - spare);
+          content.style.setProperty('--menu-room', next / 16 + 'rem');
+          // The top of the frame comes down by as much as the panel goes up in it.
+          if (up) panel.style.top = parseFloat(panel.style.top) - (room - next) + 'px';
+          fit();
+        };
         // A menu or a dialog cannot see the window around its frame, so near the bottom the page
         // moves up, as far as its first line stays in view.
         const reveal = ({ target, newState }: ToggleEvent) => {
-          const opened = target as Element;
-          if (newState !== 'open' || !opened.matches(menus + ', dialog')) return;
+          const opened = target as HTMLElement;
+          if (newState !== 'open' || !opened.matches([menus, panels, 'dialog'].join())) return;
           requestAnimationFrame(() => {
+            if (opened.matches(panels) && content.style.getPropertyValue('--menu-room'))
+              trim(opened);
             const { top } = frame.getBoundingClientRect();
             const box = opened.getBoundingClientRect();
             const below = Math.min(top + box.bottom + 16 - window.innerHeight, top + box.top - 80);

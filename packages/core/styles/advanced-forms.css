@@ -605,6 +605,8 @@
     gap: var(--fui-space-2);
   }
   :where([data-ui='color-picker']) [data-part='color-fields'] {
+    /* A panel in the flow is wider, and the button for it stands in the end of the field. */
+    justify-self: start;
     max-inline-size: 100%;
     flex-wrap: nowrap;
   }
@@ -1995,13 +1997,9 @@
   }
   :where([data-ui='color-picker']) [data-part='mixer'] {
     box-sizing: border-box;
+    /* As wide when it is folded, so that a centered picker stays where it is. */
     inline-size: var(--fui-field-width, 15rem);
     max-inline-size: 100%;
-    /* Closed, it is no wider than the value above it. */
-    &:is(details):not([open]) {
-      inline-size: 0;
-      min-inline-size: 100%;
-    }
     /* A few quiet words that open the rest, not a second field. */
     > summary {
       inline-size: fit-content;
@@ -2672,19 +2670,21 @@
         }
       }
     }
-    [data-ui='color-picker'][data-mixer='popover']
+    [data-ui='color-picker']:not([data-mixer='collapsed'], [data-mixer='expanded'])
       [data-part='color-fields']:not(:has(button))
       > input[data-part='hex'] {
       padding-inline-end: calc(var(--_pad) + 1.5rem);
       inline-size: var(--fui-field-width, calc(var(--_letters) + 2 * var(--_pad) + 1.5rem));
     }
-    [data-ui='color-picker']:not([data-mixer='popover'], :has(> [data-part='mixer']))::after {
+    [data-ui='color-picker']:is([data-mixer='collapsed'], [data-mixer='expanded']):not(
+        :has(> [data-part='mixer'])
+      )::after {
       content: '';
+      inline-size: var(--fui-field-width, 15rem);
+      max-inline-size: 100%;
       block-size: 1.5rem;
     }
     [data-ui='color-picker'][data-mixer='expanded']:not(:has(> [data-part='mixer']))::after {
-      inline-size: var(--fui-field-width, 15rem);
-      max-inline-size: 100%;
       block-size: calc(
         2rem + 2 * (var(--fui-space-2) + var(--_reach, 0.5rem)) +
           var(--fui-color-picker-plane-height, 8.75rem)

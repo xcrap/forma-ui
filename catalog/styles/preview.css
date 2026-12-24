@@ -251,12 +251,15 @@
 
 /*
   An HTML preview is a frame, which cuts off what opens past its edge. While a menu is open the
-  content asks for room below, and NativePreview lets the frame hang over the code by as much.
+  content asks for room on that side, and NativePreview lets the frame hang over the page by as much.
   An open dialog fills the frame, and would move with its edge.
 */
 main[data-preview-content]:not(:has(dialog[open])):has(select[data-ui='select']:open) {
   padding-block-end: 12rem;
 }
 main[data-preview-content][data-menu-open]:not(:has(dialog[open])) {
-  padding-block-end: 17rem;
+  padding-block-end: var(--menu-room, 17rem);
+}
+main[data-preview-content][data-menu-above]:not(:has(dialog[open])) {
+  padding-block-start: var(--menu-room, 17rem);
 }

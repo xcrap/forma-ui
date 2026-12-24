@@ -208,7 +208,7 @@ export const advancedLabs = {
   'color-picker': defineLab(
     [
       choice('Swatches', ['Color only', 'Named', 'None']),
-      choice('Mixer', ['Collapsed', 'Expanded', 'Popover']),
+      choice('Mixer', ['Popover', 'Collapsed', 'Expanded']),
       choice('Format', ['Hex', 'RGB', 'OKLCH']),
       choice('Opacity', ['Hidden', 'Visible']),
       choice('Contrast', ['Hidden', 'On white']),
@@ -222,7 +222,7 @@ export const advancedLabs = {
         defaultValue="#294943"
         swatches={swatches === 'None' ? undefined : ink}
         showSwatchLabels={swatches === 'Named'}
-        mixer={unless<'expanded' | 'popover'>('Collapsed', mixer)}
+        mixer={unless<'collapsed' | 'expanded'>('Popover', mixer)}
         format={unless<'rgb' | 'oklch'>('Hex', format)}
         alpha={opacity === 'Visible' ? { name: 'opacity', defaultValue: 80 } : undefined}
         contrastWith={contrast === 'On white' ? '#ffffff' : undefined}
