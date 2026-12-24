@@ -152,7 +152,7 @@ export function MarkedUp({ count }: { count: number }) {
   const [copied, setCopied] = useState(false);
 
   /** Every change passes here: hold the space, swap the attributes, uncover the result. */
-  function change(next: Struck, { animate = true, cascade = false } = {}) {
+  function change(next: Struck, { animate = true, cascade = false, inEffect = false } = {}) {
     const changed = order.filter((id) => next.has(id) !== current.current.has(id));
     if (!changed.length) return;
     const moving = animate && !calm();
@@ -166,7 +166,9 @@ export function MarkedUp({ count }: { count: number }) {
       if (moving) covers.push([slot, coverOf(slot)]);
     }
     current.current = next;
-    flushSync(() => setStruck(next));
+    // Inside an effect React is still at work, and applies the change itself before the next paint.
+    if (inEffect) setStruck(next);
+    else flushSync(() => setStruck(next));
     for (const id of changed)
       if (!next.has(id)) slots.current.get(id)?.style.removeProperty('block-size');
     const top = covers.length ? covers[0][0].getBoundingClientRect().top : 0;
@@ -218,7 +220,7 @@ export function MarkedUp({ count }: { count: number }) {
     setPlaying(true);
     // On a slow connection the finished headline is on screen already, and it stays.
     if (!seen) {
-      change(everything, { animate: false });
+      change(everything, { animate: false, inEffect: true });
       let next = new Set(everything);
       order.forEach((id, index) =>
         later(260 + index * 85, () => {
@@ -246,7 +248,7 @@ export function MarkedUp({ count }: { count: number }) {
     });
     return () => {
       stop();
-      change(nothing, { animate: false });
+      change(nothing, { animate: false, inEffect: true });
     };
   }, []);
   useEffect(() => {
