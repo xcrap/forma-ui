@@ -147,7 +147,7 @@ function drawHistory(goal) {
   fill(
     find('#history'),
     list.length
-      ? html`<ul>
+      ? html`<ul role="list">
             ${list.slice(0, everything ? undefined : few).map(
               ({ at, note, amount: cents, after }) =>
                 html`<li data-ui="item" data-appearance="ghost">

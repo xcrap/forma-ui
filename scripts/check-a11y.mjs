@@ -39,6 +39,15 @@ async function audit(target, name, selector = null) {
     { selector, tags },
   );
   violations.push(...found.map((issue) => ({ page: name, ...issue })));
+  // Safari takes the role away from a list without markers, unless it says so itself. Axe does not.
+  const bare = await target.evaluate((selector) => {
+    const root = selector ? document.querySelector(selector) : document;
+    return Array.from(root.querySelectorAll('ul:not([role]), ol:not([role])'))
+      .filter((list) => getComputedStyle(list).listStyleType === 'none')
+      .filter((list) => !list.closest('nav, [aria-hidden="true"]'))
+      .map((list) => list.cloneNode().outerHTML);
+  }, selector);
+  violations.push(...bare.map((target) => ({ page: name, rule: 'role="list"', target })));
   scans++;
 }
 

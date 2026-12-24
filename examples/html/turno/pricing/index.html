@@ -9,11 +9,15 @@
       content="€2 a month for each person, and nothing for cafés with up to five people."
     />
     <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the visitor's mode before the first paint. turno.js takes over from here.
-      document.documentElement.classList.add('js');
       try {
-        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+        const saved = localStorage.getItem('forma-theme') ?? 'light';
+        document.documentElement.dataset.theme = saved;
+        // The empty page is dark as well, before the styles arrive.
+        document.querySelector('[name=color-scheme]').content =
+          saved === 'system' ? 'light dark' : saved;
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -33,6 +37,9 @@
     <link rel="stylesheet" href="../theme.css" />
     <link rel="stylesheet" href="../turno.css" />
     <script type="module" src="../turno.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
@@ -106,7 +113,7 @@
       </form>
       <section class="split plain">
         <h2>What you get for it</h2>
-        <ul class="list">
+        <ul role="list" class="list">
           <li>Schedules for as many weeks ahead as you like</li>
           <li>Your own rules for rest, hours and people behind the counter</li>
           <li>A message to each person, by text or email</li>

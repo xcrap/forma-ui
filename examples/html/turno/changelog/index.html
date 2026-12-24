@@ -6,11 +6,15 @@
     <title>What is new. Turno</title>
     <meta name="description" content="What changed in Turno, every two weeks." />
     <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the visitor's mode before the first paint. turno.js takes over from here.
-      document.documentElement.classList.add('js');
       try {
-        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+        const saved = localStorage.getItem('forma-theme') ?? 'light';
+        document.documentElement.dataset.theme = saved;
+        // The empty page is dark as well, before the styles arrive.
+        document.querySelector('[name=color-scheme]').content =
+          saved === 'system' ? 'light dark' : saved;
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -30,6 +34,9 @@
     <link rel="stylesheet" href="../theme.css" />
     <link rel="stylesheet" href="../turno.css" />
     <script type="module" src="../turno.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
@@ -82,7 +89,7 @@
           <label><input type="radio" name="kind" value="fixed" /><span>Fixed</span></label>
         </div>
       </fieldset>
-      <ol class="log" id="log">
+      <ol role="list" class="log" id="log">
         <li data-kind="new" id="2026-12-17">
           <p class="note"><time datetime="2026-12-17">December 17</time><span>New</span></p>
           <div>

@@ -5,11 +5,17 @@
     <link rel="icon" href="../../../../catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Goals · Saldo</title>
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the reader's theme before the first paint. saldo.js takes over from here.
       try {
         const saved = localStorage.getItem('forma-theme');
-        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+        if (saved === 'dark' || saved === 'system') {
+          document.documentElement.dataset.theme = saved;
+          // The empty page is dark as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -17,6 +23,12 @@
     <style>
       /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
       @layer reset, fui.tokens, fui.looks, fui.components;
+      /* From page to page they fade into each other. */
+      @media (prefers-reduced-motion: no-preference) {
+        @view-transition {
+          navigation: auto;
+        }
+      }
     </style>
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../../../../packages/core/styles/themes/linen.css" />
@@ -38,6 +50,9 @@
       </style>
     </noscript>
     <script type="module" src="./goals.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>

@@ -26,6 +26,7 @@ import {
   toggleMark,
   wrapIn,
 } from 'prosemirror-commands';
+import { composing } from '../../composing.js';
 import { listsFromWord } from './word-lists.js';
 
 /** The address of a link, or nothing for one that could run a script. */
@@ -128,6 +129,13 @@ function linkAt({ doc, selection }) {
   return found && (empty || found.to >= to) ? found : { from, to, href: '' };
 }
 
+/*
+  Markup is only read in documents that run nothing, and then goes through the schema. A page that
+  enforces Trusted Types allows it under this name.
+*/
+const inert = { createHTML: (markup) => markup };
+const policy = globalThis.trustedTypes?.createPolicy('forma-editor', inert) ?? inert;
+
 /** `tools` are the parts of the library that the page has loaded already. */
 export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) {
   const content = root.querySelector('[data-part="document"]');
@@ -141,7 +149,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
   // A textarea can carry saved markup as inert text, including in server rendering.
   // Schema parsing strips unrecognized nodes and attributes before any are mounted.
   const template = doc.createElement('template');
-  if (field?.defaultValue) template.innerHTML = field.defaultValue;
+  if (field?.defaultValue) template.innerHTML = policy.createHTML(field.defaultValue);
   const initial = parser.parse(field?.defaultValue ? template.content : content);
   const keys = {
     'Mod-b': operations.bold,
@@ -237,7 +245,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
       },
       transformPastedHTML: (html) =>
         listsFromWord(html, (markup) =>
-          new doc.defaultView.DOMParser().parseFromString(markup, 'text/html'),
+          new doc.defaultView.DOMParser().parseFromString(policy.createHTML(markup), 'text/html'),
         ),
       dispatchTransaction(transaction) {
         editor.updateState(editor.state.apply(transaction));
@@ -350,6 +358,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
     linkForm.append(field, button('linkDoneLabel', apply));
     if (href) linkForm.append(button('linkRemoveLabel', () => finish('')));
     linkForm.addEventListener('keydown', (event) => {
+      if (composing(event)) return;
       if (event.key === 'Enter' && event.target === field) apply();
       else if (event.key === 'Escape') finish();
       else return;
@@ -467,7 +476,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
       if (target !== root || !editor.editable) return;
       const holder = doc.createElement('template');
       if (detail.html === undefined) holder.content.append(detail.text);
-      else holder.innerHTML = detail.html;
+      else holder.innerHTML = policy.createHTML(detail.html);
       const slice = parser.parseSlice(holder.content, { preserveWhitespace: true });
       editor.dispatch(editor.state.tr.replaceSelection(slice).scrollIntoView());
       editor.focus();

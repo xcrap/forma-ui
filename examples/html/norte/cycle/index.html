@@ -5,11 +5,17 @@
     <link rel="icon" href="../../../../catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Cycle · Norte</title>
+    <meta name="color-scheme" content="dark" />
     <script>
       // Norte is dark until someone asks for light. This runs before the first paint.
       try {
         const saved = localStorage.getItem('norte-theme');
-        if (saved) document.documentElement.dataset.theme = saved;
+        if (saved) {
+          document.documentElement.dataset.theme = saved;
+          // The empty page has it as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
       } catch {
         // The page stays dark when storage is unavailable.
       }
@@ -21,6 +27,9 @@
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../norte.css" />
     <script type="module" src="./cycle.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the cycle</a>
@@ -247,7 +256,7 @@
               >
                 <figcaption><span class="unseen">Days of work left in this cycle</span></figcaption>
                 <div data-part="plot" aria-hidden="true"></div>
-                <ul data-part="legend"></ul>
+                <ul role="list" data-part="legend"></ul>
                 <details>
                   <summary>View data</summary>
                   <table data-ui="table">
@@ -267,12 +276,12 @@
               <section aria-labelledby="who">
                 <h2 id="who">Who has how much</h2>
                 <p class="note" id="who-note"></p>
-                <ul id="load"></ul>
+                <ul role="list" id="load"></ul>
               </section>
               <section aria-labelledby="risk">
                 <h2 id="risk">May not be ready</h2>
                 <p class="note" id="risk-note"></p>
-                <ul id="risks"></ul>
+                <ul role="list" id="risks"></ul>
               </section>
             </div>
           </div>

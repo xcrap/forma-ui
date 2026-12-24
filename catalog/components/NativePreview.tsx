@@ -19,7 +19,7 @@ function htmlDocument(
 ) {
   // Only checked-in examples are rendered here. The module and stylesheet are the public native entry points.
   return `<!doctype html><html lang="en" data-ui="page" data-theme="${dark ? 'dark' : 'light'}"${direction ? ` dir="${direction}"` : ''}><head><meta charset="utf-8"><title>${title}</title>
-    <meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
+    <meta name="color-scheme" content="${dark ? 'dark' : 'light'}"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
     <link rel="stylesheet" href="/forma/styles/index.css">${look ? `<link rel="stylesheet" href="/forma/styles/themes/${look}.css">` : ''}
     <style>
       /* Shares the token layer, like the catalog's own reset, so component rules always win. */

@@ -11,6 +11,7 @@ import {
   Stepper,
   Tabs,
 } from '@forma-ui/react';
+import '../../styles/preview.css';
 import dusk from '../../../examples/html/art/dusk.webp';
 import horizon from '../../../examples/html/art/horizon.webp';
 import sunset from '../../../examples/html/art/sunset.webp';

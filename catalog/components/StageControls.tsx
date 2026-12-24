@@ -3,6 +3,7 @@ import { Check, Link as LinkIcon } from 'lucide-react';
 import { Button, Dropdown, Toggle, Tooltip } from '@forma-ui/react';
 import { looks, readTheme, type Look } from '@forma-ui/core/theme';
 import { narrowest, type Stage } from '../playground/address';
+import { CopyStatus, useCopy } from './copying';
 
 const densities = { compact: 'Compact', comfortable: 'Comfortable' } as const;
 
@@ -196,28 +197,20 @@ export function StageEdge({
 
 /** An address can hold every setting, so a copy of it opens the same thing somewhere else. */
 export function CopyLink({ hash }: { hash: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [copied]);
+  const { copied, failed, copy } = useCopy();
   return (
-    <Button
-      variant="ghost"
-      size="sm"
-      data-copied={copied || undefined}
-      onClick={() => {
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        data-copied={!!copied || undefined}
         // The address bar follows a change after a moment, so the link is put together here.
-        const page = location.href.split('#')[0];
-        navigator.clipboard?.writeText(page + hash).then(
-          () => setCopied(true),
-          () => {},
-        );
-      }}
-    >
-      {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
-      <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
-    </Button>
+        onClick={() => copy(location.href.split('#')[0] + hash)}
+      >
+        {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
+        <span>{copied ? 'Link copied' : failed ? 'Not copied' : 'Copy link'}</span>
+      </Button>
+      <CopyStatus copied={copied} failed={failed} />
+    </>
   );
 }

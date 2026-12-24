@@ -1108,13 +1108,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       react: 'sortable, onSort',
-      html: 'data-sortable, th[aria-sort] > button',
+      html: 'data-sortable, th > button',
       detail:
         'A press on a header sorts the rows on the page, numbers and dates as such. Prevent ui:table-sort, or pass onSort, to order them on your server.',
     },
     {
       react: '<TableSortHeader direction onSort>',
-      html: 'th[aria-sort] > button',
+      html: 'th > button, aria-sort on the sorted th',
       detail: 'A header that only shows the direction, for a table that your own code sorts.',
     },
     {

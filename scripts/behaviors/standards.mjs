@@ -1,0 +1,290 @@
+import { webkit } from '@playwright/test';
+
+/** A page of its own, with nothing but the library and this markup. */
+async function plain(page, body, { headers = {}, root = '', style = '', origin } = {}) {
+  const at = (origin ?? new URL(page.url()).origin) + '/plain-' + Math.random();
+  await page.route(at, (route) =>
+    route.fulfill({
+      headers: { 'content-type': 'text/html', ...headers },
+      body:
+        `<!doctype html><html lang="en" data-ui="page" ${root}><title>Plain</title>` +
+        '<link rel="stylesheet" href="/forma/styles/index.css">' +
+        `<style>${style}</style><body style="margin:1rem">` +
+        body +
+        '<script type="module">import { enhance } from "/forma/src/index.js";' +
+        'enhance(); document.documentElement.dataset.done = "";</script>',
+    }),
+  );
+  await page.goto(at);
+  await page.locator('html[data-done]').waitFor({ state: 'attached' });
+}
+/** Safari's engine is the only one with some of these faults. */
+async function inWebKit(page, run) {
+  const browser = await webkit.launch();
+  try {
+    const other = await browser.newPage({ viewport: { width: 700, height: 600 } });
+    await run(other, new URL(page.url()).origin);
+  } finally {
+    await browser.close();
+  }
+}
+/** The columns of a picture, from 0 to 1, with anything but the color it has most of. */
+const painted = (page, picture) =>
+  page.evaluate(async (source) => {
+    const image = new Image();
+    image.src = 'data:image/png;base64,' + source;
+    await image.decode();
+    const { width, height } = image;
+    const pen = new OffscreenCanvas(width, height).getContext('2d');
+    pen.drawImage(image, 0, 0);
+    const { data } = pen.getImageData(0, 0, width, height);
+    const ink = (at) => data.slice(at, at + 3).join();
+    const inks = Array.from({ length: width * height }, (_, index) => ink(index * 4));
+    const [ground] = Object.entries(Object.groupBy(inks, (one) => one)).sort(
+      ([, a], [, b]) => b.length - a.length,
+    )[0];
+    const found = new Set();
+    for (const [index, one] of inks.entries())
+      if (one !== ground) found.add((index % width) / width);
+    return [...found].sort((a, b) => a - b);
+  }, picture.toString('base64'));
+
+const rows = ['Ana', 'Rui', 'Eva'].map(
+  (name, index) =>
+    `<tr><td data-label="Name">${name}</td><td data-label="Words">${[30, 10, 20][index]}</td>` +
+    `<td><input aria-label="Note on ${name}"></td></tr>`,
+);
+const table = (options = '', head = '') =>
+  `<div data-ui="table-scroll"><table data-ui="table" ${options}><caption>Desk</caption><thead ${head}><tr>` +
+  '<th>Name</th><th><button type="button">Words</button></th><th>Note</th></tr></thead>' +
+  `<tbody>${rows.join('')}</tbody></table></div>`;
+
+export default {
+  table: async ({ page, mode, expect, assert }) => {
+    if (mode === 'React') return;
+    await plain(page, table('data-sortable data-narrow="cards"'));
+    const words = page.getByRole('columnheader', { name: 'Words' });
+    const sort = words.getByRole('button');
+    await expect(sort).toHaveAttribute('aria-description', 'Sortable');
+    await expect(page.locator('[aria-sort]'), 'no order is not "none"').toHaveCount(0);
+
+    // A row that moves keeps what stands in it, down to the cursor.
+    const note = page.getByRole('textbox', { name: 'Note on Ana' });
+    await note.fill('Harbor');
+    await note.evaluate((input) => input.setSelectionRange(2, 4));
+    await sort.evaluate((button) => button.click());
+    await expect(words).toHaveAttribute('aria-sort', 'ascending');
+    await expect(note).toBeFocused();
+    assert.deepEqual(await note.evaluate((i) => [i.selectionStart, i.selectionEnd]), [2, 4]);
+
+    // Only what scrolls is a stop of the keyboard, and then it has a name.
+    const frame = page.locator('[data-ui="table-scroll"]');
+    await expect(frame).not.toHaveAttribute('tabindex');
+    await page.addStyleTag({ content: '[data-ui="table"] { min-inline-size: 90rem }' });
+    await expect(page.getByRole('region', { name: 'Desk' })).toHaveAttribute('tabindex', '0');
+    await page.addStyleTag({ content: '[data-ui="table"] { min-inline-size: 0 !important }' });
+    await expect(frame).not.toHaveAttribute('role');
+
+    // On a phone the names of the columns are drawn, and not read a second time.
+    await page.setViewportSize({ width: 390, height: 800 });
+    const cell = page.locator('td[data-label="Words"]').first();
+    await expect
+      .poll(() => cell.evaluate((node) => getComputedStyle(node, '::before').content))
+      .toBe('"Words" / ""');
+
+    // The line of a busy table: under the header in Safari too, and in the reader's own colors.
+    const drawsLine = async (tab, origin) => {
+      await plain(tab, table('aria-busy="true"'), {
+        origin,
+        style: '::after { animation: fui-table-busy 1.2s -0.5s linear paused !important }',
+      });
+      const { x, y, width, height } = await tab.locator('thead').boundingBox();
+      // The upper half of the line. The other half covers the hairline of the header, which is a
+      // change as well when nobody sees a line.
+      const clip = { x, y: Math.round(y + height) - 2, width, height: 1 };
+      const busy = await tab.screenshot({ clip });
+      await tab.locator('table').evaluate((node) => node.removeAttribute('aria-busy'));
+      return !busy.equals(await tab.screenshot({ clip }));
+    };
+    await page.setViewportSize({ width: 700, height: 600 });
+    await page.emulateMedia({ forcedColors: 'active' });
+    assert.ok(await drawsLine(page), 'a busy table shows its line in forced colors');
+    await page.emulateMedia({ forcedColors: 'none' });
+    await inWebKit(page, async (tab, origin) => {
+      assert.ok(await drawsLine(tab, origin), 'the line stands under the header in Safari');
+    });
+  },
+
+  progress: async ({ page, mode, assert }) => {
+    if (mode === 'React') return;
+    // Without a value the bar begins where reading begins.
+    for (const dir of ['ltr', 'rtl']) {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await plain(page, '<progress data-ui="progress" aria-label="Upload"></progress>', {
+        root: `dir="${dir}"`,
+        // Held still from the start, a little after it set out.
+        style:
+          'progress { inline-size: 300px; --fui-progress-bg: #fff; --fui-progress-bar-bg: #000 }' +
+          'progress, progress::-webkit-progress-value { animation-play-state: paused !important; animation-delay: -0.15s !important }',
+      });
+      const seen = await painted(page, await page.locator('progress').screenshot());
+      assert.ok(seen.length, dir + ': a bar without a value shows');
+      const middle = (seen[0] + seen.at(-1)) / 2;
+      assert.ok(dir === 'ltr' ? middle < 0.5 : middle > 0.5, dir + ': it stands at ' + middle);
+    }
+  },
+
+  skeleton: async ({ page, mode, assert }) => {
+    if (mode === 'React') return;
+    await plain(
+      page,
+      '<div id="s" style="padding:8px"><span data-ui="skeleton" data-shape="text"><span></span><span></span></span></div>',
+    );
+    await page.emulateMedia({ forcedColors: 'active' });
+    const seen = await painted(page, await page.locator('#s').screenshot());
+    assert.ok(seen.length, 'a line that waits shows in forced colors');
+  },
+
+  field: async ({ page, mode, assert }) => {
+    if (mode === 'React') return;
+    const field = (layout) =>
+      `<fieldset data-ui="field" ${layout}><legend>Prints</legend>` +
+      '<input data-ui="input" aria-label="Amount"></fieldset>';
+    await inWebKit(page, async (tab, origin) => {
+      await plain(tab, field('') + field('data-layout="inline"'), { origin });
+      const [above, beside] = await tab.locator('fieldset').evaluateAll((fields) =>
+        fields.map((field) => {
+          const words = document.createRange();
+          words.selectNodeContents(field.querySelector('legend'));
+          const [name, input] = [words, field.querySelector('input')].map((part) =>
+            part.getBoundingClientRect(),
+          );
+          return {
+            gap: input.top - name.bottom,
+            across: input.left - name.right,
+            off: Math.abs((input.top + input.bottom - name.top - name.bottom) / 2),
+          };
+        }),
+      );
+      assert.ok(above.gap >= 8, 'the legend keeps its distance in Safari: ' + above.gap);
+      assert.ok(beside.across >= 8, 'it stands beside the control: ' + beside.across);
+      assert.ok(beside.off <= 2, 'and on the same line: ' + beside.off);
+    });
+  },
+
+  badge: async ({ page, mode, expect }) => {
+    if (mode === 'React') return;
+    await plain(
+      page,
+      '<span data-ui="badge" data-appearance="outline" style="--fui-badge-border: #f00">New</span>',
+    );
+    await expect(page.locator('span')).toHaveCSS('border-top-color', 'rgb(255, 0, 0)');
+  },
+
+  composer: async ({ page, mode, expect, assert }) => {
+    if (mode === 'React') return;
+    await plain(
+      page,
+      '<form data-ui="composer"><textarea data-part="message" aria-label="Note" rows="2" data-max-rows="5"></textarea>' +
+        '<div data-part="attachments" hidden><span data-part="attachment-names"></span></div>' +
+        '<div data-part="actions"><div data-part="leading"><label data-part="attach">' +
+        '<input type="file" data-attachments aria-label="Attach" multiple></label></div></div></form>',
+    );
+    // As high as its lines, between the two numbers. The browser does it, so nothing is measured.
+    const note = page.getByRole('textbox');
+    const height = async (lines) => {
+      await note.fill(Array(lines).fill('Line').join('\n'));
+      return note.evaluate((element) => element.offsetHeight);
+    };
+    const [one, two, four, nine, many] = [
+      await height(1),
+      await height(2),
+      await height(4),
+      await height(9),
+      await height(30),
+    ];
+    assert.equal(one, two, 'the rows that it begins with');
+    assert.ok(four > two && nine > four, 'grows: ' + [two, four, nine]);
+    assert.equal(nine, many, 'up to its limit');
+    assert.equal(await note.evaluate((element) => element.style.height), '');
+
+    // A long name gives way in its middle, is in the page once, and can be read in whole.
+    const name = 'a-very-long-name-for-a-photograph-of-the-caldera-in-winter-final.jpeg';
+    await page
+      .getByLabel('Attach')
+      .setInputFiles(
+        [name, 'short.txt'].map((name) => ({ name, mimeType: '', buffer: Buffer.of() })),
+      );
+    const [long, short] = await page.locator('[data-part="file"] > [data-part="name"]').all();
+    await expect(long).toHaveText(name);
+    await expect(long.locator('> :last-child')).toBeInViewport();
+    await long.hover();
+    await expect(page.locator('[data-part="tip"], [data-ui="tooltip"]').last()).toHaveText(name);
+    assert.ok(await long.evaluate(({ firstChild: a }) => a.scrollWidth > a.clientWidth));
+    assert.ok(await short.evaluate(({ firstChild: a }) => a.scrollWidth <= a.clientWidth));
+  },
+
+  'file-upload': async ({ page, mode, expect }) => {
+    if (mode === 'React') return;
+    await plain(
+      page,
+      '<div data-ui="file-upload" data-preview-images><label for="u">Files</label>' +
+        '<div data-part="dropzone"><input id="u" type="file" multiple></div>' +
+        '<ul role="list" data-part="files"></ul><div data-part="status" role="status"></div></div>',
+    );
+    // The page takes the files, and says later that one has arrived.
+    await page.evaluate(() =>
+      addEventListener('ui:upload', (event) => {
+        event.preventDefault();
+        window.upload = event.detail;
+      }),
+    );
+    const buffer = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+      'base64',
+    );
+    await page
+      .getByLabel('Files')
+      .setInputFiles({ name: 'dusk.png', mimeType: 'image/png', buffer });
+    const { width, height } = await page.locator('li img').boundingBox();
+    expect([width, height], 'a picture is as wide as it is high').toEqual([36, 36]);
+    await page.evaluate(() => window.upload.done('dusk-1'));
+    await expect(page.getByRole('status')).toHaveText('dusk.png is uploaded.');
+  },
+
+  editor: async ({ page, mode, expect }) => {
+    if (mode === 'React') return;
+    // A page can forbid every other way to write markup and still have an editor.
+    await plain(
+      page,
+      '<div data-ui="editor"><div data-part="toolbar"><button type="button" data-format="link" aria-label="Link">L</button></div>' +
+        '<div data-part="document" aria-label="Story"></div>' +
+        '<textarea data-part="value" hidden readonly>&lt;p&gt;Saved words&lt;/p&gt;</textarea></div>' +
+        '<div data-ui="editor"><div data-part="document" aria-label="Second"><p>Also</p></div></div>',
+      { headers: { 'content-security-policy': "require-trusted-types-for 'script'" } },
+    );
+    await expect(page.locator('[data-ui="editor"][data-ready]')).toHaveCount(2);
+    const story = page.getByRole('textbox', { name: 'Story' });
+    await expect(story).toHaveText('Saved words');
+    await page
+      .locator('[data-ui="editor"]')
+      .first()
+      .evaluate((root) =>
+        root.dispatchEvent(
+          new CustomEvent('ui:editor-insert', { detail: { html: '<b>More</b> ' } }),
+        ),
+      );
+    await expect(story.locator('strong')).toHaveText('More');
+
+    // The Enter that ends a word of an input method is not the one that sets the link.
+    await story.press('ControlOrMeta+a');
+    await page.getByRole('button', { name: 'Link' }).click();
+    const address = page.locator('[data-part="link-form"] input, [data-ui="editor"] input').first();
+    await address.fill('forma.example');
+    await address.dispatchEvent('keydown', { key: 'Enter', keyCode: 229 });
+    await expect(address).toBeVisible();
+    await address.press('Enter');
+    await expect(address).toHaveCount(0);
+    await expect(story.locator('a')).toHaveAttribute('href', 'https://forma.example');
+  },
+};

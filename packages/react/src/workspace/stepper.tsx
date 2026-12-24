@@ -70,6 +70,7 @@ export function Stepper({
   const position = steps.findIndex((step) => step.value === current);
   return (
     <ol
+      role="list"
       {...props}
       {...styleOptions({ orientation, size, tone })}
       data-ui="stepper"

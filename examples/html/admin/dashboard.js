@@ -92,7 +92,7 @@ function chart(days) {
       aria-labelledby="revenue-title"
     >
       <div data-part="plot" aria-hidden="true"></div>
-      <ul data-part="legend"></ul>
+      <ul role="list" data-part="legend"></ul>
       <details>
         <summary>View data</summary>
         <table data-ui="table">

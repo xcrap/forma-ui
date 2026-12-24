@@ -89,7 +89,7 @@ export function Gallery() {
               <LinkIcon aria-hidden="true" />
             </a>
           </h2>
-          <ul>
+          <ul role="list">
             {items.map((entry) => (
               <Tile
                 key={entry.id}

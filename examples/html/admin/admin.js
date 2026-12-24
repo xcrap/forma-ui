@@ -86,6 +86,15 @@ export function say(message, { undo, ...options } = {}) {
     ...(undo && { action: { label: 'Undo', onClick: undo } }),
   });
 }
+/** Copies a text, and says whether it worked. */
+export async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    say('Copied ' + text);
+  } catch {
+    say('The browser did not allow copying ' + text, { tone: 'danger' });
+  }
+}
 
 /* The states of an order, in one place for the list, the order itself and the dashboard. */
 export const payments = {
@@ -250,8 +259,9 @@ export function list({
       });
     for (const head of table.tHead.rows[0].cells)
       if (head.dataset.key) {
-        const now = head.dataset.key === name ? (turn > 0 ? 'ascending' : 'descending') : 'none';
-        if (head.getAttribute('aria-sort') !== now) head.setAttribute('aria-sort', now);
+        const now = head.dataset.key === name && (turn > 0 ? 'ascending' : 'descending');
+        if (!now) head.removeAttribute('aria-sort');
+        else if (head.getAttribute('aria-sort') !== now) head.setAttribute('aria-sort', now);
       }
 
     const size = sizes.find((step) => step === Number(params.get('size'))) ?? sizes[0];

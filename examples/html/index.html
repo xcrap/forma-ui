@@ -6,10 +6,15 @@
     <title>Where the examples lead · Forma UI</title>
     <meta name="description" content="Four finished sites made with Forma UI, in plain HTML." />
     <link rel="icon" href="../../catalog/brand.ico" />
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the theme before the first paint. The module below keeps it in step from then on.
       try {
-        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+        const saved = localStorage.getItem('forma-theme') ?? 'light';
+        document.documentElement.dataset.theme = saved;
+        // The empty page is dark as well, before the styles arrive.
+        document.querySelector('[name=color-scheme]').content =
+          saved === 'system' ? 'light dark' : saved;
       } catch {
         // The page stays light when storage is unavailable.
       }

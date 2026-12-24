@@ -93,7 +93,7 @@ export default {
     await words.getByRole('button').click();
     await expect(words).toHaveAttribute('aria-sort', 'descending');
     await expect(first).toHaveText('Working the black sand');
-    await expect(root.getByRole('status')).toHaveText('Words ↓');
+    await expect(root.getByRole('status')).toHaveText('Sorted by Words, descending');
 
     // Widths, with the keys: a step, a large step, and as wide as the longest text.
     await table.evaluate((element) => element.setAttribute('data-resizable', ''));

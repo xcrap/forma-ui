@@ -1,798 +1,800 @@
 /* Country Flag Icons 1.6.20. Each cell contains one 3:2 flag. */
 @layer fui.components {
-  [data-ui='flag'][data-country='AC' i] {
-    --flag-position: 0% 0%;
-  }
-  [data-ui='flag'][data-country='AD' i] {
-    --flag-position: 6.25% 0%;
-  }
-  [data-ui='flag'][data-country='AE' i] {
-    --flag-position: 12.5% 0%;
-  }
-  [data-ui='flag'][data-country='AF' i] {
-    --flag-position: 18.75% 0%;
-  }
-  [data-ui='flag'][data-country='AG' i] {
-    --flag-position: 25% 0%;
-  }
-  [data-ui='flag'][data-country='AI' i] {
-    --flag-position: 31.25% 0%;
-  }
-  [data-ui='flag'][data-country='AL' i] {
-    --flag-position: 37.5% 0%;
-  }
-  [data-ui='flag'][data-country='AM' i] {
-    --flag-position: 43.75% 0%;
-  }
-  [data-ui='flag'][data-country='AO' i] {
-    --flag-position: 50% 0%;
-  }
-  [data-ui='flag'][data-country='AQ' i] {
-    --flag-position: 56.25% 0%;
-  }
-  [data-ui='flag'][data-country='AR' i] {
-    --flag-position: 62.5% 0%;
-  }
-  [data-ui='flag'][data-country='AS' i] {
-    --flag-position: 68.75% 0%;
-  }
-  [data-ui='flag'][data-country='AT' i] {
-    --flag-position: 75% 0%;
-  }
-  [data-ui='flag'][data-country='AU' i] {
-    --flag-position: 81.25% 0%;
-  }
-  [data-ui='flag'][data-country='AW' i] {
-    --flag-position: 87.5% 0%;
-  }
-  [data-ui='flag'][data-country='AX' i] {
-    --flag-position: 93.75% 0%;
-  }
-  [data-ui='flag'][data-country='AZ' i] {
-    --flag-position: 100% 0%;
-  }
-  [data-ui='flag'][data-country='BA' i] {
-    --flag-position: 0% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BB' i] {
-    --flag-position: 6.25% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BD' i] {
-    --flag-position: 12.5% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BE' i] {
-    --flag-position: 18.75% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BF' i] {
-    --flag-position: 25% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BG' i] {
-    --flag-position: 31.25% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BH' i] {
-    --flag-position: 37.5% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BI' i] {
-    --flag-position: 43.75% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BJ' i] {
-    --flag-position: 50% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BL' i] {
-    --flag-position: 56.25% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BM' i] {
-    --flag-position: 62.5% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BN' i] {
-    --flag-position: 68.75% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BO' i] {
-    --flag-position: 75% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BQ-BO' i] {
-    --flag-position: 81.25% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BQ-SA' i] {
-    --flag-position: 87.5% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BQ-SE' i] {
-    --flag-position: 93.75% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BQ' i] {
-    --flag-position: 100% 6.66667%;
-  }
-  [data-ui='flag'][data-country='BR' i] {
-    --flag-position: 0% 13.33333%;
-  }
-  [data-ui='flag'][data-country='BS' i] {
-    --flag-position: 6.25% 13.33333%;
-  }
-  [data-ui='flag'][data-country='BT' i] {
-    --flag-position: 12.5% 13.33333%;
-  }
-  [data-ui='flag'][data-country='BV' i] {
-    --flag-position: 18.75% 13.33333%;
-  }
-  [data-ui='flag'][data-country='BW' i] {
-    --flag-position: 25% 13.33333%;
-  }
-  [data-ui='flag'][data-country='BY' i] {
-    --flag-position: 31.25% 13.33333%;
-  }
-  [data-ui='flag'][data-country='BZ' i] {
-    --flag-position: 37.5% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CA' i] {
-    --flag-position: 43.75% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CC' i] {
-    --flag-position: 50% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CD' i] {
-    --flag-position: 56.25% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CF' i] {
-    --flag-position: 62.5% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CG' i] {
-    --flag-position: 68.75% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CH' i] {
-    --flag-position: 75% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CI' i] {
-    --flag-position: 81.25% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CK' i] {
-    --flag-position: 87.5% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CL' i] {
-    --flag-position: 93.75% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CM' i] {
-    --flag-position: 100% 13.33333%;
-  }
-  [data-ui='flag'][data-country='CN' i] {
-    --flag-position: 0% 20%;
-  }
-  [data-ui='flag'][data-country='CO' i] {
-    --flag-position: 6.25% 20%;
-  }
-  [data-ui='flag'][data-country='CR' i] {
-    --flag-position: 12.5% 20%;
-  }
-  [data-ui='flag'][data-country='CU' i] {
-    --flag-position: 18.75% 20%;
-  }
-  [data-ui='flag'][data-country='CV' i] {
-    --flag-position: 25% 20%;
-  }
-  [data-ui='flag'][data-country='CW' i] {
-    --flag-position: 31.25% 20%;
-  }
-  [data-ui='flag'][data-country='CX' i] {
-    --flag-position: 37.5% 20%;
-  }
-  [data-ui='flag'][data-country='CY' i] {
-    --flag-position: 43.75% 20%;
-  }
-  [data-ui='flag'][data-country='CZ' i] {
-    --flag-position: 50% 20%;
-  }
-  [data-ui='flag'][data-country='DE' i] {
-    --flag-position: 56.25% 20%;
-  }
-  [data-ui='flag'][data-country='DJ' i] {
-    --flag-position: 62.5% 20%;
-  }
-  [data-ui='flag'][data-country='DK' i] {
-    --flag-position: 68.75% 20%;
-  }
-  [data-ui='flag'][data-country='DM' i] {
-    --flag-position: 75% 20%;
-  }
-  [data-ui='flag'][data-country='DO' i] {
-    --flag-position: 81.25% 20%;
-  }
-  [data-ui='flag'][data-country='DZ' i] {
-    --flag-position: 87.5% 20%;
-  }
-  [data-ui='flag'][data-country='EC' i] {
-    --flag-position: 93.75% 20%;
-  }
-  [data-ui='flag'][data-country='EE' i] {
-    --flag-position: 100% 20%;
-  }
-  [data-ui='flag'][data-country='EG' i] {
-    --flag-position: 0% 26.66667%;
-  }
-  [data-ui='flag'][data-country='EH' i] {
-    --flag-position: 6.25% 26.66667%;
-  }
-  [data-ui='flag'][data-country='ER' i] {
-    --flag-position: 12.5% 26.66667%;
-  }
-  [data-ui='flag'][data-country='ES-CT' i] {
-    --flag-position: 18.75% 26.66667%;
-  }
-  [data-ui='flag'][data-country='ES' i] {
-    --flag-position: 25% 26.66667%;
-  }
-  [data-ui='flag'][data-country='ET' i] {
-    --flag-position: 31.25% 26.66667%;
-  }
-  [data-ui='flag'][data-country='EU' i] {
-    --flag-position: 37.5% 26.66667%;
-  }
-  [data-ui='flag'][data-country='FI' i] {
-    --flag-position: 43.75% 26.66667%;
-  }
-  [data-ui='flag'][data-country='FJ' i] {
-    --flag-position: 50% 26.66667%;
-  }
-  [data-ui='flag'][data-country='FK' i] {
-    --flag-position: 56.25% 26.66667%;
-  }
-  [data-ui='flag'][data-country='FM' i] {
-    --flag-position: 62.5% 26.66667%;
-  }
-  [data-ui='flag'][data-country='FO' i] {
-    --flag-position: 68.75% 26.66667%;
-  }
-  [data-ui='flag'][data-country='FR' i] {
-    --flag-position: 75% 26.66667%;
-  }
-  [data-ui='flag'][data-country='GA' i] {
-    --flag-position: 81.25% 26.66667%;
-  }
-  [data-ui='flag'][data-country='GB-ENG' i] {
-    --flag-position: 87.5% 26.66667%;
-  }
-  [data-ui='flag'][data-country='GB-NIR' i] {
-    --flag-position: 93.75% 26.66667%;
-  }
-  [data-ui='flag'][data-country='GB-SCT' i] {
-    --flag-position: 100% 26.66667%;
-  }
-  [data-ui='flag'][data-country='GB-WLS' i] {
-    --flag-position: 0% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GB' i] {
-    --flag-position: 6.25% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GD' i] {
-    --flag-position: 12.5% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GE' i] {
-    --flag-position: 18.75% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GF' i] {
-    --flag-position: 25% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GG' i] {
-    --flag-position: 31.25% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GH' i] {
-    --flag-position: 37.5% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GI' i] {
-    --flag-position: 43.75% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GL' i] {
-    --flag-position: 50% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GM' i] {
-    --flag-position: 56.25% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GN' i] {
-    --flag-position: 62.5% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GP' i] {
-    --flag-position: 68.75% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GQ' i] {
-    --flag-position: 75% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GR' i] {
-    --flag-position: 81.25% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GS' i] {
-    --flag-position: 87.5% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GT' i] {
-    --flag-position: 93.75% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GU' i] {
-    --flag-position: 100% 33.33333%;
-  }
-  [data-ui='flag'][data-country='GW' i] {
-    --flag-position: 0% 40%;
-  }
-  [data-ui='flag'][data-country='GY' i] {
-    --flag-position: 6.25% 40%;
-  }
-  [data-ui='flag'][data-country='HK' i] {
-    --flag-position: 12.5% 40%;
-  }
-  [data-ui='flag'][data-country='HM' i] {
-    --flag-position: 18.75% 40%;
-  }
-  [data-ui='flag'][data-country='HN' i] {
-    --flag-position: 25% 40%;
-  }
-  [data-ui='flag'][data-country='HR' i] {
-    --flag-position: 31.25% 40%;
-  }
-  [data-ui='flag'][data-country='HT' i] {
-    --flag-position: 37.5% 40%;
-  }
-  [data-ui='flag'][data-country='HU' i] {
-    --flag-position: 43.75% 40%;
-  }
-  [data-ui='flag'][data-country='IC' i] {
-    --flag-position: 50% 40%;
-  }
-  [data-ui='flag'][data-country='ID' i] {
-    --flag-position: 56.25% 40%;
-  }
-  [data-ui='flag'][data-country='IE' i] {
-    --flag-position: 62.5% 40%;
-  }
-  [data-ui='flag'][data-country='IL' i] {
-    --flag-position: 68.75% 40%;
-  }
-  [data-ui='flag'][data-country='IM' i] {
-    --flag-position: 75% 40%;
-  }
-  [data-ui='flag'][data-country='IN' i] {
-    --flag-position: 81.25% 40%;
-  }
-  [data-ui='flag'][data-country='IO' i] {
-    --flag-position: 87.5% 40%;
-  }
-  [data-ui='flag'][data-country='IQ' i] {
-    --flag-position: 93.75% 40%;
-  }
-  [data-ui='flag'][data-country='IR' i] {
-    --flag-position: 100% 40%;
-  }
-  [data-ui='flag'][data-country='IS' i] {
-    --flag-position: 0% 46.66667%;
-  }
-  [data-ui='flag'][data-country='IT' i] {
-    --flag-position: 6.25% 46.66667%;
-  }
-  [data-ui='flag'][data-country='JE' i] {
-    --flag-position: 12.5% 46.66667%;
-  }
-  [data-ui='flag'][data-country='JM' i] {
-    --flag-position: 18.75% 46.66667%;
-  }
-  [data-ui='flag'][data-country='JO' i] {
-    --flag-position: 25% 46.66667%;
-  }
-  [data-ui='flag'][data-country='JP' i] {
-    --flag-position: 31.25% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KE' i] {
-    --flag-position: 37.5% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KG' i] {
-    --flag-position: 43.75% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KH' i] {
-    --flag-position: 50% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KI' i] {
-    --flag-position: 56.25% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KM' i] {
-    --flag-position: 62.5% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KN' i] {
-    --flag-position: 68.75% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KP' i] {
-    --flag-position: 75% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KR' i] {
-    --flag-position: 81.25% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KW' i] {
-    --flag-position: 87.5% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KY' i] {
-    --flag-position: 93.75% 46.66667%;
-  }
-  [data-ui='flag'][data-country='KZ' i] {
-    --flag-position: 100% 46.66667%;
-  }
-  [data-ui='flag'][data-country='LA' i] {
-    --flag-position: 0% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LB' i] {
-    --flag-position: 6.25% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LC' i] {
-    --flag-position: 12.5% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LI' i] {
-    --flag-position: 18.75% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LK' i] {
-    --flag-position: 25% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LR' i] {
-    --flag-position: 31.25% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LS' i] {
-    --flag-position: 37.5% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LT' i] {
-    --flag-position: 43.75% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LU' i] {
-    --flag-position: 50% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LV' i] {
-    --flag-position: 56.25% 53.33333%;
-  }
-  [data-ui='flag'][data-country='LY' i] {
-    --flag-position: 62.5% 53.33333%;
-  }
-  [data-ui='flag'][data-country='MA' i] {
-    --flag-position: 68.75% 53.33333%;
-  }
-  [data-ui='flag'][data-country='MC' i] {
-    --flag-position: 75% 53.33333%;
-  }
-  [data-ui='flag'][data-country='MD' i] {
-    --flag-position: 81.25% 53.33333%;
-  }
-  [data-ui='flag'][data-country='ME' i] {
-    --flag-position: 87.5% 53.33333%;
-  }
-  [data-ui='flag'][data-country='MF' i] {
-    --flag-position: 93.75% 53.33333%;
-  }
-  [data-ui='flag'][data-country='MG' i] {
-    --flag-position: 100% 53.33333%;
-  }
-  [data-ui='flag'][data-country='MH' i] {
-    --flag-position: 0% 60%;
-  }
-  [data-ui='flag'][data-country='MK' i] {
-    --flag-position: 6.25% 60%;
-  }
-  [data-ui='flag'][data-country='ML' i] {
-    --flag-position: 12.5% 60%;
-  }
-  [data-ui='flag'][data-country='MM' i] {
-    --flag-position: 18.75% 60%;
-  }
-  [data-ui='flag'][data-country='MN' i] {
-    --flag-position: 25% 60%;
-  }
-  [data-ui='flag'][data-country='MO' i] {
-    --flag-position: 31.25% 60%;
-  }
-  [data-ui='flag'][data-country='MP' i] {
-    --flag-position: 37.5% 60%;
-  }
-  [data-ui='flag'][data-country='MQ' i] {
-    --flag-position: 43.75% 60%;
-  }
-  [data-ui='flag'][data-country='MR' i] {
-    --flag-position: 50% 60%;
-  }
-  [data-ui='flag'][data-country='MS' i] {
-    --flag-position: 56.25% 60%;
-  }
-  [data-ui='flag'][data-country='MT' i] {
-    --flag-position: 62.5% 60%;
-  }
-  [data-ui='flag'][data-country='MU' i] {
-    --flag-position: 68.75% 60%;
-  }
-  [data-ui='flag'][data-country='MV' i] {
-    --flag-position: 75% 60%;
-  }
-  [data-ui='flag'][data-country='MW' i] {
-    --flag-position: 81.25% 60%;
-  }
-  [data-ui='flag'][data-country='MX' i] {
-    --flag-position: 87.5% 60%;
-  }
-  [data-ui='flag'][data-country='MY' i] {
-    --flag-position: 93.75% 60%;
-  }
-  [data-ui='flag'][data-country='MZ' i] {
-    --flag-position: 100% 60%;
-  }
-  [data-ui='flag'][data-country='NA' i] {
-    --flag-position: 0% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NC' i] {
-    --flag-position: 6.25% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NE' i] {
-    --flag-position: 12.5% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NF' i] {
-    --flag-position: 18.75% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NG' i] {
-    --flag-position: 25% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NI' i] {
-    --flag-position: 31.25% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NL' i] {
-    --flag-position: 37.5% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NO' i] {
-    --flag-position: 43.75% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NP' i] {
-    --flag-position: 50% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NR' i] {
-    --flag-position: 56.25% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NU' i] {
-    --flag-position: 62.5% 66.66667%;
-  }
-  [data-ui='flag'][data-country='NZ' i] {
-    --flag-position: 68.75% 66.66667%;
-  }
-  [data-ui='flag'][data-country='OM' i] {
-    --flag-position: 75% 66.66667%;
-  }
-  [data-ui='flag'][data-country='PA' i] {
-    --flag-position: 81.25% 66.66667%;
-  }
-  [data-ui='flag'][data-country='PE' i] {
-    --flag-position: 87.5% 66.66667%;
-  }
-  [data-ui='flag'][data-country='PF' i] {
-    --flag-position: 93.75% 66.66667%;
-  }
-  [data-ui='flag'][data-country='PG' i] {
-    --flag-position: 100% 66.66667%;
-  }
-  [data-ui='flag'][data-country='PH' i] {
-    --flag-position: 0% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PK' i] {
-    --flag-position: 6.25% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PL' i] {
-    --flag-position: 12.5% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PM' i] {
-    --flag-position: 18.75% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PN' i] {
-    --flag-position: 25% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PR' i] {
-    --flag-position: 31.25% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PS' i] {
-    --flag-position: 37.5% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PT' i] {
-    --flag-position: 43.75% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PW' i] {
-    --flag-position: 50% 73.33333%;
-  }
-  [data-ui='flag'][data-country='PY' i] {
-    --flag-position: 56.25% 73.33333%;
-  }
-  [data-ui='flag'][data-country='QA' i] {
-    --flag-position: 62.5% 73.33333%;
-  }
-  [data-ui='flag'][data-country='RE' i] {
-    --flag-position: 68.75% 73.33333%;
-  }
-  [data-ui='flag'][data-country='RO' i] {
-    --flag-position: 75% 73.33333%;
-  }
-  [data-ui='flag'][data-country='RS' i] {
-    --flag-position: 81.25% 73.33333%;
-  }
-  [data-ui='flag'][data-country='RU' i] {
-    --flag-position: 87.5% 73.33333%;
-  }
-  [data-ui='flag'][data-country='RW' i] {
-    --flag-position: 93.75% 73.33333%;
-  }
-  [data-ui='flag'][data-country='SA' i] {
-    --flag-position: 100% 73.33333%;
-  }
-  [data-ui='flag'][data-country='SB' i] {
-    --flag-position: 0% 80%;
-  }
-  [data-ui='flag'][data-country='SC' i] {
-    --flag-position: 6.25% 80%;
-  }
-  [data-ui='flag'][data-country='SD' i] {
-    --flag-position: 12.5% 80%;
-  }
-  [data-ui='flag'][data-country='SE' i] {
-    --flag-position: 18.75% 80%;
-  }
-  [data-ui='flag'][data-country='SG' i] {
-    --flag-position: 25% 80%;
-  }
-  [data-ui='flag'][data-country='SH' i] {
-    --flag-position: 31.25% 80%;
-  }
-  [data-ui='flag'][data-country='SI' i] {
-    --flag-position: 37.5% 80%;
-  }
-  [data-ui='flag'][data-country='SJ' i] {
-    --flag-position: 43.75% 80%;
-  }
-  [data-ui='flag'][data-country='SK' i] {
-    --flag-position: 50% 80%;
-  }
-  [data-ui='flag'][data-country='SL' i] {
-    --flag-position: 56.25% 80%;
-  }
-  [data-ui='flag'][data-country='SM' i] {
-    --flag-position: 62.5% 80%;
-  }
-  [data-ui='flag'][data-country='SN' i] {
-    --flag-position: 68.75% 80%;
-  }
-  [data-ui='flag'][data-country='SO' i] {
-    --flag-position: 75% 80%;
-  }
-  [data-ui='flag'][data-country='SR' i] {
-    --flag-position: 81.25% 80%;
-  }
-  [data-ui='flag'][data-country='SS' i] {
-    --flag-position: 87.5% 80%;
-  }
-  [data-ui='flag'][data-country='ST' i] {
-    --flag-position: 93.75% 80%;
-  }
-  [data-ui='flag'][data-country='SV' i] {
-    --flag-position: 100% 80%;
-  }
-  [data-ui='flag'][data-country='SX' i] {
-    --flag-position: 0% 86.66667%;
-  }
-  [data-ui='flag'][data-country='SY' i] {
-    --flag-position: 6.25% 86.66667%;
-  }
-  [data-ui='flag'][data-country='SZ' i] {
-    --flag-position: 12.5% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TA' i] {
-    --flag-position: 18.75% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TC' i] {
-    --flag-position: 25% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TD' i] {
-    --flag-position: 31.25% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TF' i] {
-    --flag-position: 37.5% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TG' i] {
-    --flag-position: 43.75% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TH' i] {
-    --flag-position: 50% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TJ' i] {
-    --flag-position: 56.25% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TK' i] {
-    --flag-position: 62.5% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TL' i] {
-    --flag-position: 68.75% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TM' i] {
-    --flag-position: 75% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TN' i] {
-    --flag-position: 81.25% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TO' i] {
-    --flag-position: 87.5% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TR' i] {
-    --flag-position: 93.75% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TT' i] {
-    --flag-position: 100% 86.66667%;
-  }
-  [data-ui='flag'][data-country='TV' i] {
-    --flag-position: 0% 93.33333%;
-  }
-  [data-ui='flag'][data-country='TW' i] {
-    --flag-position: 6.25% 93.33333%;
-  }
-  [data-ui='flag'][data-country='TZ' i] {
-    --flag-position: 12.5% 93.33333%;
-  }
-  [data-ui='flag'][data-country='UA' i] {
-    --flag-position: 18.75% 93.33333%;
-  }
-  [data-ui='flag'][data-country='UG' i] {
-    --flag-position: 25% 93.33333%;
-  }
-  [data-ui='flag'][data-country='UM' i] {
-    --flag-position: 31.25% 93.33333%;
-  }
-  [data-ui='flag'][data-country='US' i] {
-    --flag-position: 37.5% 93.33333%;
-  }
-  [data-ui='flag'][data-country='UY' i] {
-    --flag-position: 43.75% 93.33333%;
-  }
-  [data-ui='flag'][data-country='UZ' i] {
-    --flag-position: 50% 93.33333%;
-  }
-  [data-ui='flag'][data-country='VA' i] {
-    --flag-position: 56.25% 93.33333%;
-  }
-  [data-ui='flag'][data-country='VC' i] {
-    --flag-position: 62.5% 93.33333%;
-  }
-  [data-ui='flag'][data-country='VE' i] {
-    --flag-position: 68.75% 93.33333%;
-  }
-  [data-ui='flag'][data-country='VG' i] {
-    --flag-position: 75% 93.33333%;
-  }
-  [data-ui='flag'][data-country='VI' i] {
-    --flag-position: 81.25% 93.33333%;
-  }
-  [data-ui='flag'][data-country='VN' i] {
-    --flag-position: 87.5% 93.33333%;
-  }
-  [data-ui='flag'][data-country='VU' i] {
-    --flag-position: 93.75% 93.33333%;
-  }
-  [data-ui='flag'][data-country='WF' i] {
-    --flag-position: 100% 93.33333%;
-  }
-  [data-ui='flag'][data-country='WS' i] {
-    --flag-position: 0% 100%;
-  }
-  [data-ui='flag'][data-country='XA' i] {
-    --flag-position: 6.25% 100%;
-  }
-  [data-ui='flag'][data-country='XC' i] {
-    --flag-position: 12.5% 100%;
-  }
-  [data-ui='flag'][data-country='XK' i] {
-    --flag-position: 18.75% 100%;
-  }
-  [data-ui='flag'][data-country='XO' i] {
-    --flag-position: 25% 100%;
-  }
-  [data-ui='flag'][data-country='YE' i] {
-    --flag-position: 31.25% 100%;
-  }
-  [data-ui='flag'][data-country='YT' i] {
-    --flag-position: 37.5% 100%;
-  }
-  [data-ui='flag'][data-country='ZA' i] {
-    --flag-position: 43.75% 100%;
-  }
-  [data-ui='flag'][data-country='ZM' i] {
-    --flag-position: 50% 100%;
-  }
-  [data-ui='flag'][data-country='ZW' i] {
-    --flag-position: 56.25% 100%;
+  [data-ui='flag'] {
+    &[data-country='AC' i] {
+      --_flag: 0% 0%;
+    }
+    &[data-country='AD' i] {
+      --_flag: 6.25% 0%;
+    }
+    &[data-country='AE' i] {
+      --_flag: 12.5% 0%;
+    }
+    &[data-country='AF' i] {
+      --_flag: 18.75% 0%;
+    }
+    &[data-country='AG' i] {
+      --_flag: 25% 0%;
+    }
+    &[data-country='AI' i] {
+      --_flag: 31.25% 0%;
+    }
+    &[data-country='AL' i] {
+      --_flag: 37.5% 0%;
+    }
+    &[data-country='AM' i] {
+      --_flag: 43.75% 0%;
+    }
+    &[data-country='AO' i] {
+      --_flag: 50% 0%;
+    }
+    &[data-country='AQ' i] {
+      --_flag: 56.25% 0%;
+    }
+    &[data-country='AR' i] {
+      --_flag: 62.5% 0%;
+    }
+    &[data-country='AS' i] {
+      --_flag: 68.75% 0%;
+    }
+    &[data-country='AT' i] {
+      --_flag: 75% 0%;
+    }
+    &[data-country='AU' i] {
+      --_flag: 81.25% 0%;
+    }
+    &[data-country='AW' i] {
+      --_flag: 87.5% 0%;
+    }
+    &[data-country='AX' i] {
+      --_flag: 93.75% 0%;
+    }
+    &[data-country='AZ' i] {
+      --_flag: 100% 0%;
+    }
+    &[data-country='BA' i] {
+      --_flag: 0% 6.66667%;
+    }
+    &[data-country='BB' i] {
+      --_flag: 6.25% 6.66667%;
+    }
+    &[data-country='BD' i] {
+      --_flag: 12.5% 6.66667%;
+    }
+    &[data-country='BE' i] {
+      --_flag: 18.75% 6.66667%;
+    }
+    &[data-country='BF' i] {
+      --_flag: 25% 6.66667%;
+    }
+    &[data-country='BG' i] {
+      --_flag: 31.25% 6.66667%;
+    }
+    &[data-country='BH' i] {
+      --_flag: 37.5% 6.66667%;
+    }
+    &[data-country='BI' i] {
+      --_flag: 43.75% 6.66667%;
+    }
+    &[data-country='BJ' i] {
+      --_flag: 50% 6.66667%;
+    }
+    &[data-country='BL' i] {
+      --_flag: 56.25% 6.66667%;
+    }
+    &[data-country='BM' i] {
+      --_flag: 62.5% 6.66667%;
+    }
+    &[data-country='BN' i] {
+      --_flag: 68.75% 6.66667%;
+    }
+    &[data-country='BO' i] {
+      --_flag: 75% 6.66667%;
+    }
+    &[data-country='BQ-BO' i] {
+      --_flag: 81.25% 6.66667%;
+    }
+    &[data-country='BQ-SA' i] {
+      --_flag: 87.5% 6.66667%;
+    }
+    &[data-country='BQ-SE' i] {
+      --_flag: 93.75% 6.66667%;
+    }
+    &[data-country='BQ' i] {
+      --_flag: 100% 6.66667%;
+    }
+    &[data-country='BR' i] {
+      --_flag: 0% 13.33333%;
+    }
+    &[data-country='BS' i] {
+      --_flag: 6.25% 13.33333%;
+    }
+    &[data-country='BT' i] {
+      --_flag: 12.5% 13.33333%;
+    }
+    &[data-country='BV' i] {
+      --_flag: 18.75% 13.33333%;
+    }
+    &[data-country='BW' i] {
+      --_flag: 25% 13.33333%;
+    }
+    &[data-country='BY' i] {
+      --_flag: 31.25% 13.33333%;
+    }
+    &[data-country='BZ' i] {
+      --_flag: 37.5% 13.33333%;
+    }
+    &[data-country='CA' i] {
+      --_flag: 43.75% 13.33333%;
+    }
+    &[data-country='CC' i] {
+      --_flag: 50% 13.33333%;
+    }
+    &[data-country='CD' i] {
+      --_flag: 56.25% 13.33333%;
+    }
+    &[data-country='CF' i] {
+      --_flag: 62.5% 13.33333%;
+    }
+    &[data-country='CG' i] {
+      --_flag: 68.75% 13.33333%;
+    }
+    &[data-country='CH' i] {
+      --_flag: 75% 13.33333%;
+    }
+    &[data-country='CI' i] {
+      --_flag: 81.25% 13.33333%;
+    }
+    &[data-country='CK' i] {
+      --_flag: 87.5% 13.33333%;
+    }
+    &[data-country='CL' i] {
+      --_flag: 93.75% 13.33333%;
+    }
+    &[data-country='CM' i] {
+      --_flag: 100% 13.33333%;
+    }
+    &[data-country='CN' i] {
+      --_flag: 0% 20%;
+    }
+    &[data-country='CO' i] {
+      --_flag: 6.25% 20%;
+    }
+    &[data-country='CR' i] {
+      --_flag: 12.5% 20%;
+    }
+    &[data-country='CU' i] {
+      --_flag: 18.75% 20%;
+    }
+    &[data-country='CV' i] {
+      --_flag: 25% 20%;
+    }
+    &[data-country='CW' i] {
+      --_flag: 31.25% 20%;
+    }
+    &[data-country='CX' i] {
+      --_flag: 37.5% 20%;
+    }
+    &[data-country='CY' i] {
+      --_flag: 43.75% 20%;
+    }
+    &[data-country='CZ' i] {
+      --_flag: 50% 20%;
+    }
+    &[data-country='DE' i] {
+      --_flag: 56.25% 20%;
+    }
+    &[data-country='DJ' i] {
+      --_flag: 62.5% 20%;
+    }
+    &[data-country='DK' i] {
+      --_flag: 68.75% 20%;
+    }
+    &[data-country='DM' i] {
+      --_flag: 75% 20%;
+    }
+    &[data-country='DO' i] {
+      --_flag: 81.25% 20%;
+    }
+    &[data-country='DZ' i] {
+      --_flag: 87.5% 20%;
+    }
+    &[data-country='EC' i] {
+      --_flag: 93.75% 20%;
+    }
+    &[data-country='EE' i] {
+      --_flag: 100% 20%;
+    }
+    &[data-country='EG' i] {
+      --_flag: 0% 26.66667%;
+    }
+    &[data-country='EH' i] {
+      --_flag: 6.25% 26.66667%;
+    }
+    &[data-country='ER' i] {
+      --_flag: 12.5% 26.66667%;
+    }
+    &[data-country='ES-CT' i] {
+      --_flag: 18.75% 26.66667%;
+    }
+    &[data-country='ES' i] {
+      --_flag: 25% 26.66667%;
+    }
+    &[data-country='ET' i] {
+      --_flag: 31.25% 26.66667%;
+    }
+    &[data-country='EU' i] {
+      --_flag: 37.5% 26.66667%;
+    }
+    &[data-country='FI' i] {
+      --_flag: 43.75% 26.66667%;
+    }
+    &[data-country='FJ' i] {
+      --_flag: 50% 26.66667%;
+    }
+    &[data-country='FK' i] {
+      --_flag: 56.25% 26.66667%;
+    }
+    &[data-country='FM' i] {
+      --_flag: 62.5% 26.66667%;
+    }
+    &[data-country='FO' i] {
+      --_flag: 68.75% 26.66667%;
+    }
+    &[data-country='FR' i] {
+      --_flag: 75% 26.66667%;
+    }
+    &[data-country='GA' i] {
+      --_flag: 81.25% 26.66667%;
+    }
+    &[data-country='GB-ENG' i] {
+      --_flag: 87.5% 26.66667%;
+    }
+    &[data-country='GB-NIR' i] {
+      --_flag: 93.75% 26.66667%;
+    }
+    &[data-country='GB-SCT' i] {
+      --_flag: 100% 26.66667%;
+    }
+    &[data-country='GB-WLS' i] {
+      --_flag: 0% 33.33333%;
+    }
+    &[data-country='GB' i] {
+      --_flag: 6.25% 33.33333%;
+    }
+    &[data-country='GD' i] {
+      --_flag: 12.5% 33.33333%;
+    }
+    &[data-country='GE' i] {
+      --_flag: 18.75% 33.33333%;
+    }
+    &[data-country='GF' i] {
+      --_flag: 25% 33.33333%;
+    }
+    &[data-country='GG' i] {
+      --_flag: 31.25% 33.33333%;
+    }
+    &[data-country='GH' i] {
+      --_flag: 37.5% 33.33333%;
+    }
+    &[data-country='GI' i] {
+      --_flag: 43.75% 33.33333%;
+    }
+    &[data-country='GL' i] {
+      --_flag: 50% 33.33333%;
+    }
+    &[data-country='GM' i] {
+      --_flag: 56.25% 33.33333%;
+    }
+    &[data-country='GN' i] {
+      --_flag: 62.5% 33.33333%;
+    }
+    &[data-country='GP' i] {
+      --_flag: 68.75% 33.33333%;
+    }
+    &[data-country='GQ' i] {
+      --_flag: 75% 33.33333%;
+    }
+    &[data-country='GR' i] {
+      --_flag: 81.25% 33.33333%;
+    }
+    &[data-country='GS' i] {
+      --_flag: 87.5% 33.33333%;
+    }
+    &[data-country='GT' i] {
+      --_flag: 93.75% 33.33333%;
+    }
+    &[data-country='GU' i] {
+      --_flag: 100% 33.33333%;
+    }
+    &[data-country='GW' i] {
+      --_flag: 0% 40%;
+    }
+    &[data-country='GY' i] {
+      --_flag: 6.25% 40%;
+    }
+    &[data-country='HK' i] {
+      --_flag: 12.5% 40%;
+    }
+    &[data-country='HM' i] {
+      --_flag: 18.75% 40%;
+    }
+    &[data-country='HN' i] {
+      --_flag: 25% 40%;
+    }
+    &[data-country='HR' i] {
+      --_flag: 31.25% 40%;
+    }
+    &[data-country='HT' i] {
+      --_flag: 37.5% 40%;
+    }
+    &[data-country='HU' i] {
+      --_flag: 43.75% 40%;
+    }
+    &[data-country='IC' i] {
+      --_flag: 50% 40%;
+    }
+    &[data-country='ID' i] {
+      --_flag: 56.25% 40%;
+    }
+    &[data-country='IE' i] {
+      --_flag: 62.5% 40%;
+    }
+    &[data-country='IL' i] {
+      --_flag: 68.75% 40%;
+    }
+    &[data-country='IM' i] {
+      --_flag: 75% 40%;
+    }
+    &[data-country='IN' i] {
+      --_flag: 81.25% 40%;
+    }
+    &[data-country='IO' i] {
+      --_flag: 87.5% 40%;
+    }
+    &[data-country='IQ' i] {
+      --_flag: 93.75% 40%;
+    }
+    &[data-country='IR' i] {
+      --_flag: 100% 40%;
+    }
+    &[data-country='IS' i] {
+      --_flag: 0% 46.66667%;
+    }
+    &[data-country='IT' i] {
+      --_flag: 6.25% 46.66667%;
+    }
+    &[data-country='JE' i] {
+      --_flag: 12.5% 46.66667%;
+    }
+    &[data-country='JM' i] {
+      --_flag: 18.75% 46.66667%;
+    }
+    &[data-country='JO' i] {
+      --_flag: 25% 46.66667%;
+    }
+    &[data-country='JP' i] {
+      --_flag: 31.25% 46.66667%;
+    }
+    &[data-country='KE' i] {
+      --_flag: 37.5% 46.66667%;
+    }
+    &[data-country='KG' i] {
+      --_flag: 43.75% 46.66667%;
+    }
+    &[data-country='KH' i] {
+      --_flag: 50% 46.66667%;
+    }
+    &[data-country='KI' i] {
+      --_flag: 56.25% 46.66667%;
+    }
+    &[data-country='KM' i] {
+      --_flag: 62.5% 46.66667%;
+    }
+    &[data-country='KN' i] {
+      --_flag: 68.75% 46.66667%;
+    }
+    &[data-country='KP' i] {
+      --_flag: 75% 46.66667%;
+    }
+    &[data-country='KR' i] {
+      --_flag: 81.25% 46.66667%;
+    }
+    &[data-country='KW' i] {
+      --_flag: 87.5% 46.66667%;
+    }
+    &[data-country='KY' i] {
+      --_flag: 93.75% 46.66667%;
+    }
+    &[data-country='KZ' i] {
+      --_flag: 100% 46.66667%;
+    }
+    &[data-country='LA' i] {
+      --_flag: 0% 53.33333%;
+    }
+    &[data-country='LB' i] {
+      --_flag: 6.25% 53.33333%;
+    }
+    &[data-country='LC' i] {
+      --_flag: 12.5% 53.33333%;
+    }
+    &[data-country='LI' i] {
+      --_flag: 18.75% 53.33333%;
+    }
+    &[data-country='LK' i] {
+      --_flag: 25% 53.33333%;
+    }
+    &[data-country='LR' i] {
+      --_flag: 31.25% 53.33333%;
+    }
+    &[data-country='LS' i] {
+      --_flag: 37.5% 53.33333%;
+    }
+    &[data-country='LT' i] {
+      --_flag: 43.75% 53.33333%;
+    }
+    &[data-country='LU' i] {
+      --_flag: 50% 53.33333%;
+    }
+    &[data-country='LV' i] {
+      --_flag: 56.25% 53.33333%;
+    }
+    &[data-country='LY' i] {
+      --_flag: 62.5% 53.33333%;
+    }
+    &[data-country='MA' i] {
+      --_flag: 68.75% 53.33333%;
+    }
+    &[data-country='MC' i] {
+      --_flag: 75% 53.33333%;
+    }
+    &[data-country='MD' i] {
+      --_flag: 81.25% 53.33333%;
+    }
+    &[data-country='ME' i] {
+      --_flag: 87.5% 53.33333%;
+    }
+    &[data-country='MF' i] {
+      --_flag: 93.75% 53.33333%;
+    }
+    &[data-country='MG' i] {
+      --_flag: 100% 53.33333%;
+    }
+    &[data-country='MH' i] {
+      --_flag: 0% 60%;
+    }
+    &[data-country='MK' i] {
+      --_flag: 6.25% 60%;
+    }
+    &[data-country='ML' i] {
+      --_flag: 12.5% 60%;
+    }
+    &[data-country='MM' i] {
+      --_flag: 18.75% 60%;
+    }
+    &[data-country='MN' i] {
+      --_flag: 25% 60%;
+    }
+    &[data-country='MO' i] {
+      --_flag: 31.25% 60%;
+    }
+    &[data-country='MP' i] {
+      --_flag: 37.5% 60%;
+    }
+    &[data-country='MQ' i] {
+      --_flag: 43.75% 60%;
+    }
+    &[data-country='MR' i] {
+      --_flag: 50% 60%;
+    }
+    &[data-country='MS' i] {
+      --_flag: 56.25% 60%;
+    }
+    &[data-country='MT' i] {
+      --_flag: 62.5% 60%;
+    }
+    &[data-country='MU' i] {
+      --_flag: 68.75% 60%;
+    }
+    &[data-country='MV' i] {
+      --_flag: 75% 60%;
+    }
+    &[data-country='MW' i] {
+      --_flag: 81.25% 60%;
+    }
+    &[data-country='MX' i] {
+      --_flag: 87.5% 60%;
+    }
+    &[data-country='MY' i] {
+      --_flag: 93.75% 60%;
+    }
+    &[data-country='MZ' i] {
+      --_flag: 100% 60%;
+    }
+    &[data-country='NA' i] {
+      --_flag: 0% 66.66667%;
+    }
+    &[data-country='NC' i] {
+      --_flag: 6.25% 66.66667%;
+    }
+    &[data-country='NE' i] {
+      --_flag: 12.5% 66.66667%;
+    }
+    &[data-country='NF' i] {
+      --_flag: 18.75% 66.66667%;
+    }
+    &[data-country='NG' i] {
+      --_flag: 25% 66.66667%;
+    }
+    &[data-country='NI' i] {
+      --_flag: 31.25% 66.66667%;
+    }
+    &[data-country='NL' i] {
+      --_flag: 37.5% 66.66667%;
+    }
+    &[data-country='NO' i] {
+      --_flag: 43.75% 66.66667%;
+    }
+    &[data-country='NP' i] {
+      --_flag: 50% 66.66667%;
+    }
+    &[data-country='NR' i] {
+      --_flag: 56.25% 66.66667%;
+    }
+    &[data-country='NU' i] {
+      --_flag: 62.5% 66.66667%;
+    }
+    &[data-country='NZ' i] {
+      --_flag: 68.75% 66.66667%;
+    }
+    &[data-country='OM' i] {
+      --_flag: 75% 66.66667%;
+    }
+    &[data-country='PA' i] {
+      --_flag: 81.25% 66.66667%;
+    }
+    &[data-country='PE' i] {
+      --_flag: 87.5% 66.66667%;
+    }
+    &[data-country='PF' i] {
+      --_flag: 93.75% 66.66667%;
+    }
+    &[data-country='PG' i] {
+      --_flag: 100% 66.66667%;
+    }
+    &[data-country='PH' i] {
+      --_flag: 0% 73.33333%;
+    }
+    &[data-country='PK' i] {
+      --_flag: 6.25% 73.33333%;
+    }
+    &[data-country='PL' i] {
+      --_flag: 12.5% 73.33333%;
+    }
+    &[data-country='PM' i] {
+      --_flag: 18.75% 73.33333%;
+    }
+    &[data-country='PN' i] {
+      --_flag: 25% 73.33333%;
+    }
+    &[data-country='PR' i] {
+      --_flag: 31.25% 73.33333%;
+    }
+    &[data-country='PS' i] {
+      --_flag: 37.5% 73.33333%;
+    }
+    &[data-country='PT' i] {
+      --_flag: 43.75% 73.33333%;
+    }
+    &[data-country='PW' i] {
+      --_flag: 50% 73.33333%;
+    }
+    &[data-country='PY' i] {
+      --_flag: 56.25% 73.33333%;
+    }
+    &[data-country='QA' i] {
+      --_flag: 62.5% 73.33333%;
+    }
+    &[data-country='RE' i] {
+      --_flag: 68.75% 73.33333%;
+    }
+    &[data-country='RO' i] {
+      --_flag: 75% 73.33333%;
+    }
+    &[data-country='RS' i] {
+      --_flag: 81.25% 73.33333%;
+    }
+    &[data-country='RU' i] {
+      --_flag: 87.5% 73.33333%;
+    }
+    &[data-country='RW' i] {
+      --_flag: 93.75% 73.33333%;
+    }
+    &[data-country='SA' i] {
+      --_flag: 100% 73.33333%;
+    }
+    &[data-country='SB' i] {
+      --_flag: 0% 80%;
+    }
+    &[data-country='SC' i] {
+      --_flag: 6.25% 80%;
+    }
+    &[data-country='SD' i] {
+      --_flag: 12.5% 80%;
+    }
+    &[data-country='SE' i] {
+      --_flag: 18.75% 80%;
+    }
+    &[data-country='SG' i] {
+      --_flag: 25% 80%;
+    }
+    &[data-country='SH' i] {
+      --_flag: 31.25% 80%;
+    }
+    &[data-country='SI' i] {
+      --_flag: 37.5% 80%;
+    }
+    &[data-country='SJ' i] {
+      --_flag: 43.75% 80%;
+    }
+    &[data-country='SK' i] {
+      --_flag: 50% 80%;
+    }
+    &[data-country='SL' i] {
+      --_flag: 56.25% 80%;
+    }
+    &[data-country='SM' i] {
+      --_flag: 62.5% 80%;
+    }
+    &[data-country='SN' i] {
+      --_flag: 68.75% 80%;
+    }
+    &[data-country='SO' i] {
+      --_flag: 75% 80%;
+    }
+    &[data-country='SR' i] {
+      --_flag: 81.25% 80%;
+    }
+    &[data-country='SS' i] {
+      --_flag: 87.5% 80%;
+    }
+    &[data-country='ST' i] {
+      --_flag: 93.75% 80%;
+    }
+    &[data-country='SV' i] {
+      --_flag: 100% 80%;
+    }
+    &[data-country='SX' i] {
+      --_flag: 0% 86.66667%;
+    }
+    &[data-country='SY' i] {
+      --_flag: 6.25% 86.66667%;
+    }
+    &[data-country='SZ' i] {
+      --_flag: 12.5% 86.66667%;
+    }
+    &[data-country='TA' i] {
+      --_flag: 18.75% 86.66667%;
+    }
+    &[data-country='TC' i] {
+      --_flag: 25% 86.66667%;
+    }
+    &[data-country='TD' i] {
+      --_flag: 31.25% 86.66667%;
+    }
+    &[data-country='TF' i] {
+      --_flag: 37.5% 86.66667%;
+    }
+    &[data-country='TG' i] {
+      --_flag: 43.75% 86.66667%;
+    }
+    &[data-country='TH' i] {
+      --_flag: 50% 86.66667%;
+    }
+    &[data-country='TJ' i] {
+      --_flag: 56.25% 86.66667%;
+    }
+    &[data-country='TK' i] {
+      --_flag: 62.5% 86.66667%;
+    }
+    &[data-country='TL' i] {
+      --_flag: 68.75% 86.66667%;
+    }
+    &[data-country='TM' i] {
+      --_flag: 75% 86.66667%;
+    }
+    &[data-country='TN' i] {
+      --_flag: 81.25% 86.66667%;
+    }
+    &[data-country='TO' i] {
+      --_flag: 87.5% 86.66667%;
+    }
+    &[data-country='TR' i] {
+      --_flag: 93.75% 86.66667%;
+    }
+    &[data-country='TT' i] {
+      --_flag: 100% 86.66667%;
+    }
+    &[data-country='TV' i] {
+      --_flag: 0% 93.33333%;
+    }
+    &[data-country='TW' i] {
+      --_flag: 6.25% 93.33333%;
+    }
+    &[data-country='TZ' i] {
+      --_flag: 12.5% 93.33333%;
+    }
+    &[data-country='UA' i] {
+      --_flag: 18.75% 93.33333%;
+    }
+    &[data-country='UG' i] {
+      --_flag: 25% 93.33333%;
+    }
+    &[data-country='UM' i] {
+      --_flag: 31.25% 93.33333%;
+    }
+    &[data-country='US' i] {
+      --_flag: 37.5% 93.33333%;
+    }
+    &[data-country='UY' i] {
+      --_flag: 43.75% 93.33333%;
+    }
+    &[data-country='UZ' i] {
+      --_flag: 50% 93.33333%;
+    }
+    &[data-country='VA' i] {
+      --_flag: 56.25% 93.33333%;
+    }
+    &[data-country='VC' i] {
+      --_flag: 62.5% 93.33333%;
+    }
+    &[data-country='VE' i] {
+      --_flag: 68.75% 93.33333%;
+    }
+    &[data-country='VG' i] {
+      --_flag: 75% 93.33333%;
+    }
+    &[data-country='VI' i] {
+      --_flag: 81.25% 93.33333%;
+    }
+    &[data-country='VN' i] {
+      --_flag: 87.5% 93.33333%;
+    }
+    &[data-country='VU' i] {
+      --_flag: 93.75% 93.33333%;
+    }
+    &[data-country='WF' i] {
+      --_flag: 100% 93.33333%;
+    }
+    &[data-country='WS' i] {
+      --_flag: 0% 100%;
+    }
+    &[data-country='XA' i] {
+      --_flag: 6.25% 100%;
+    }
+    &[data-country='XC' i] {
+      --_flag: 12.5% 100%;
+    }
+    &[data-country='XK' i] {
+      --_flag: 18.75% 100%;
+    }
+    &[data-country='XO' i] {
+      --_flag: 25% 100%;
+    }
+    &[data-country='YE' i] {
+      --_flag: 31.25% 100%;
+    }
+    &[data-country='YT' i] {
+      --_flag: 37.5% 100%;
+    }
+    &[data-country='ZA' i] {
+      --_flag: 43.75% 100%;
+    }
+    &[data-country='ZM' i] {
+      --_flag: 50% 100%;
+    }
+    &[data-country='ZW' i] {
+      --_flag: 56.25% 100%;
+    }
   }
 }

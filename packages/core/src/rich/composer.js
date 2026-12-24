@@ -1,28 +1,10 @@
-import { accepts } from '../advanced-forms/files.js';
+import { accepts, fileName } from '../advanced-forms/files.js';
 import { glyph } from '../advanced-forms/shared.js';
 import { composing } from '../composing.js';
 import { attachTips } from '../tips.js';
 import { showProblem } from '../validation.js';
 import { word } from '../words.js';
 import { bindSuggest, matching } from './suggest.js';
-
-/** One chip per file. A long name loses its middle, because the ending is where versions differ. */
-function chip(doc, { name }) {
-  const file = doc.createElement('span');
-  file.dataset.part = 'file';
-  if (name.length <= 32) {
-    file.textContent = name;
-    return file;
-  }
-  const short = doc.createElement('span');
-  short.setAttribute('aria-hidden', 'true');
-  short.textContent = name.slice(0, 18).trimEnd() + '…' + name.slice(-12).trimStart();
-  const full = doc.createElement('span');
-  full.dataset.part = 'sr-label';
-  full.textContent = name;
-  file.append(short, full);
-  return file;
-}
 
 /**
  * A message with what goes along. `data-busy` says that it is on its way: a button marked
@@ -48,7 +30,9 @@ export function enhanceComposer(root) {
       const held = Array.from(files.files);
       names.replaceChildren(
         ...held.map((file, index) => {
-          const element = chip(doc, file);
+          const element = doc.createElement('span');
+          element.dataset.part = 'file';
+          element.append(fileName(doc, file.name));
           // A single file has the button that clears them all.
           if (held.length < 2) return element;
           const remove = doc.createElement('button');
@@ -68,27 +52,13 @@ export function enhanceComposer(root) {
       // Typing stops at the limit, so the count speaks up before it does.
       count.toggleAttribute('data-near', input.value.length >= input.maxLength * 0.9);
     }
-    fit();
+    const { rows, style, dataset } = input;
+    if (!dataset.maxRows) return;
+    // As high as the message, between these. Where the browser cannot do that, `rows` stays.
+    style.fieldSizing = 'content';
+    style.setProperty('--_at-first', rows);
+    style.setProperty('--_at-most', Math.max(rows, dataset.maxRows));
   }
-  /** As high as the message, up to `data-max-rows`. Out of sight there is nothing to measure. */
-  function fit() {
-    if (!input.dataset.maxRows) return;
-    const lineHeight = parseFloat(getComputedStyle(input).lineHeight);
-    input.style.height = 'auto';
-    const height = Math.min(
-      Math.max(input.rows, Number(input.dataset.maxRows)) * lineHeight,
-      input.scrollHeight,
-    );
-    if (height) input.style.height = height + 'px';
-  }
-  // The lines break elsewhere at another width, and one of 0 means that it was not on screen.
-  // Safari reports an error when the height changes while its observer is still being served.
-  let width;
-  const resized = new ResizeObserver(([{ contentRect }]) => {
-    if (contentRect.width !== width) requestAnimationFrame(fit);
-    width = contentRect.width;
-  });
-  resized.observe(input);
   /** Give the input these files, and remember them for when more are chosen. */
   let held = [];
   function hold(files) {
@@ -272,17 +242,22 @@ export function enhanceComposer(root) {
   if (busy()) showBusy();
   const stopTips = attachTips(root, {
     selector:
-      'input[data-attachments], button:has(> [data-ui="icon"]:only-child), [data-clear-files], [data-part="file"]:has([data-part="sr-label"])',
-    label: (element) =>
-      element.getAttribute('aria-label') ??
-      element.querySelector('[data-part="sr-label"]')?.textContent ??
-      element.querySelector('[data-ui="icon"]')?.getAttribute('aria-label'),
+      'input[data-attachments], button:has(> [data-ui="icon"]:only-child), [data-clear-files], [data-part="file"] > [data-part="name"]',
+    label(element) {
+      const [start] = element.children;
+      // A name that is cut can be read in whole.
+      if (element.dataset.part === 'name')
+        return start.scrollWidth > start.clientWidth && element.textContent;
+      return (
+        element.getAttribute('aria-label') ??
+        element.querySelector('[data-ui="icon"]')?.getAttribute('aria-label')
+      );
+    },
   });
   held = Array.from(attachments()?.files ?? []);
   sync();
   return () => {
     life.abort();
-    resized.disconnect();
     watch.disconnect();
     stopTips();
     clearTimeout(resetTimer);

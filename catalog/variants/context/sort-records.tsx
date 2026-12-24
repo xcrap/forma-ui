@@ -20,7 +20,7 @@ export default function Example() {
       >
         <strong>Edition library</strong>
       </ContextMenu>
-      <ol data-part="edition-list" aria-label="Sorted editions">
+      <ol role="list" data-part="edition-list" aria-label="Sorted editions">
         {[...editions]
           .sort((a, b) => (sort === 'title' ? a.title.localeCompare(b.title) : b.year - a.year))
           .map((e) => (

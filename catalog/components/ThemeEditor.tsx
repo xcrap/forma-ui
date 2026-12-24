@@ -12,6 +12,7 @@ import {
 import { Button, Cluster, Textarea } from '@forma-ui/react';
 import { defaultTheme, themeCss } from '@forma-ui/core/theme';
 import { Boundary } from './Boundary';
+import { CopyStatus, useCopy } from './copying';
 import { isFactory, setTheme, undoTheme, useThemeState } from './theme-store';
 
 const load = () => import('./ThemeQuick');
@@ -34,7 +35,9 @@ export function ThemeEditor() {
   const [open, setOpen] = useState(false);
   const [used, setUsed] = useState(false);
   const [start, setStart] = useState(false);
-  const [copyState, setCopyState] = useState<'idle' | 'copied' | 'manual'>('idle');
+  const { copied, failed, copy } = useCopy();
+  /** Where the browser refuses, the lines stand there to be copied by hand. */
+  const [manual, setManual] = useState(false);
   const css = themeCss(theme);
 
   // Ready before it is asked for, and never in the way of the first page.
@@ -42,17 +45,12 @@ export function ThemeEditor() {
     const timer = setTimeout(() => void load().catch(() => {}), 3000);
     return () => clearTimeout(timer);
   }, []);
-  useEffect(() => setCopyState('idle'), [css]);
+  useEffect(() => setManual(false), [css]);
   useEffect(() => {
-    if (copyState === 'manual') {
-      manualCopy.current?.focus();
-      manualCopy.current?.select();
-    }
-    if (copyState === 'copied') {
-      const timeout = setTimeout(() => setCopyState('idle'), 2000);
-      return () => clearTimeout(timeout);
-    }
-  }, [copyState]);
+    if (!manual) return;
+    manualCopy.current?.focus();
+    manualCopy.current?.select();
+  }, [manual]);
 
   function show(next: boolean) {
     const node = panel.current!;
@@ -122,15 +120,6 @@ export function ThemeEditor() {
     );
     handle.addEventListener('lostpointercapture', () => abort.abort(), { signal });
   }
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(css);
-      setCopyState('copied');
-    } catch {
-      setCopyState('manual');
-    }
-  }
-
   return (
     <>
       <Button
@@ -199,7 +188,7 @@ export function ThemeEditor() {
               </Suspense>
             </Boundary>
           )}
-          {copyState === 'manual' && (
+          {manual && (
             <label className="theme-source">
               Copy these lines
               <Textarea ref={manualCopy} value={css} readOnly spellCheck={false} />
@@ -215,10 +204,11 @@ export function ThemeEditor() {
           >
             <RotateCcw aria-hidden="true" /> Reset defaults
           </Button>
-          <Button onClick={copy} size="sm">
-            {copyState === 'copied' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-            <span aria-live="polite">{copyState === 'copied' ? 'Copied' : 'Copy CSS'}</span>
+          <Button onClick={async () => setManual(!(await copy(css)))} size="sm">
+            {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+            <span>{copied ? 'Copied' : failed ? 'Not copied' : 'Copy CSS'}</span>
           </Button>
+          <CopyStatus copied={copied} failed={failed} />
         </div>
       </dialog>
     </>

@@ -126,7 +126,7 @@ function Adjusted({ theme }: { theme: ThemeSettings }) {
     : sides.map((side) => accents[accent as Accent][side][0]);
   const used = [light[0], dark[0]];
   return (
-    <ul className="adjusted">
+    <ul role="list" className="adjusted">
       {sides.map((side, index) => {
         if (!adjusted[side]) return null;
         const reach = Math.floor(contrast(asked[index], looks[look].paper[index]) * 10) / 10;

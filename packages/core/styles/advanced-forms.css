@@ -1057,11 +1057,11 @@
     position: relative;
     img {
       display: block;
-      inline-size: 2rem;
-      block-size: 2rem;
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
       flex: none;
       object-fit: cover;
-      border-radius: var(--fui-radius-xs);
+      border-radius: var(--fui-radius-sm);
     }
     > progress {
       appearance: none;
@@ -2455,13 +2455,6 @@
     min-block-size: 2.75rem;
     box-sizing: border-box;
     padding: var(--fui-space-1) 0;
-  }
-  [data-ui='file-upload'] [data-part='files'] img {
-    inline-size: 2.25rem;
-    aspect-ratio: 1;
-    flex: 0 0 auto;
-    object-fit: cover;
-    border-radius: var(--fui-radius-sm);
   }
 }
 

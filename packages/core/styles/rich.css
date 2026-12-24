@@ -212,47 +212,6 @@
     font-size: var(--fui-type-xs);
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='carousel']) [data-part='photograph'],
-  :where([data-ui='context']) [data-part='photo-proof'] {
-    overflow: hidden;
-    margin: 0;
-    border-radius: var(--_corner, var(--fui-radius-lg));
-    border: var(--fui-line-width) solid var(--fui-border);
-  }
-  :where([data-ui='context']) [data-part='photo-proof'] {
-    background: var(--fui-surface);
-  }
-  :where([data-ui='carousel']) [data-part='photograph'] img,
-  :where([data-ui='context']) [data-part='photo-proof'] img {
-    display: block;
-    inline-size: 100%;
-    block-size: auto;
-    aspect-ratio: 1.85;
-    object-fit: cover;
-  }
-  :where([data-ui='carousel']) [data-part='photograph'] figcaption,
-  :where([data-ui='context']) [data-part='photo-proof'] figcaption {
-    box-sizing: border-box;
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: var(--fui-space-3);
-    padding: var(--fui-space-3) var(--fui-space-4);
-    color: var(--fui-text);
-    font-size: var(--fui-type-base);
-    font-weight: var(--fui-weight-medium);
-  }
-  :where([data-ui='carousel']) [data-part='photograph'] figcaption small {
-    flex: none;
-    max-inline-size: 45%;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
-    font-weight: var(--fui-weight-regular);
-  }
-  :where([data-ui='context']) [data-part='photo-proof'] figcaption {
-    padding: var(--fui-space-2) var(--fui-space-3);
-    font-size: var(--fui-type-sm);
-  }
   :where([data-ui='carousel']) figcaption a,
   :where([data-ui='kanban']) footer a,
   :where([data-ui='popover'], [data-ui='tooltip']) a:not([data-ui]) {
@@ -1337,16 +1296,6 @@
       user-select: none;
     }
   }
-  :where([data-ui='context']):has([data-part='photo-proof']) {
-    justify-content: flex-start;
-    align-items: flex-end;
-  }
-  :where([data-ui='context']) [data-part='photo-proof'] {
-    inline-size: min(100%, 15rem);
-  }
-  :where([data-ui='context']) [data-part='photo-proof'][data-tone='mono'] img {
-    filter: grayscale(1);
-  }
   :where([data-ui='context'], [data-ui='popover']) [data-part='surface'] {
     inset: auto;
     max-inline-size: calc(100vw - 0.75rem);
@@ -1463,20 +1412,6 @@
     input:where(:not([data-ui])):where([type='checkbox'], [type='radio']) {
     inline-size: 1rem;
     block-size: 1rem;
-  }
-  :where([data-ui='popover']) [data-part='facts'] {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    column-gap: var(--fui-space-5);
-    row-gap: var(--fui-space-1);
-    margin: 0;
-    font-size: var(--fui-type-sm);
-  }
-  :where([data-ui='popover']) [data-part='facts'] dt {
-    color: var(--fui-muted);
-  }
-  :where([data-ui='popover']) [data-part='facts'] dd {
-    margin: 0;
   }
   /* Every row keeps the column of ticks and icons, so labels line up whether or not it has one. */
   :where([role='menu']) [role^='menuitem'][aria-checked]::before,
@@ -1625,6 +1560,9 @@
     display: block;
     inline-size: 100%;
     min-inline-size: 0;
+    /* The script says how many lines, of a message that grows with its text. */
+    min-block-size: calc(var(--_at-first) * 1lh + var(--fui-space-1-5) + var(--fui-space-1));
+    max-block-size: calc(var(--_at-most) * 1lh);
     resize: none;
     padding: var(--fui-space-1-5) var(--fui-space-2) var(--fui-space-1);
     border: 0;
@@ -1795,8 +1733,10 @@
     overflow-wrap: anywhere;
   }
   :where([data-ui='composer']) [data-part='file'] {
+    display: flex;
+    align-items: center;
     box-sizing: border-box;
-    max-inline-size: 100%;
+    max-inline-size: min(100%, 18rem);
     padding: var(--fui-space-1) var(--fui-space-2);
     border-radius: var(--fui-radius-sm);
     background: var(--fui-subtle);
@@ -1804,7 +1744,8 @@
     > [data-remove] {
       --_control-icon: 0.75rem;
       position: relative;
-      display: inline-grid;
+      display: grid;
+      flex: none;
       place-items: center;
       inline-size: 1.25rem;
       block-size: 1.25rem;
@@ -1814,7 +1755,6 @@
       border-radius: var(--fui-radius-xs);
       background: transparent;
       color: var(--fui-muted);
-      vertical-align: middle;
       cursor: pointer;
       &::after {
         content: '';
@@ -1990,36 +1930,6 @@
   :where([data-ui='composer']) [data-part='leading'] label {
     font-weight: var(--fui-weight-medium);
   }
-  :where([data-ui='composer']) [data-part='proof'] {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
-    padding: var(--fui-space-2);
-    border-radius: var(--fui-radius-sm);
-    background: var(--fui-subtle);
-    font-size: var(--fui-type-sm);
-  }
-  :where([data-ui='composer']) [data-part='proof'] img {
-    flex: none;
-    inline-size: 4.5rem;
-    block-size: 3rem;
-    object-fit: cover;
-    border-radius: var(--fui-radius-xs);
-  }
-  :where([data-ui='composer']) [data-part='proof'] :is(strong, small) {
-    display: block;
-  }
-  :where([data-ui='composer']) [data-part='proof'] small {
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
-  }
-  :where([data-ui='composer']) [data-part='proof'] button {
-    margin-inline-start: auto;
-  }
-  :where([data-ui='composer']) [data-part='proof'][hidden],
-  :where([data-ui='composer']) [data-restore-proof][hidden] {
-    display: none;
-  }
   :where([data-ui='composer']) [data-part='receipt'] {
     grid-column: 1 / -1;
     color: var(--fui-muted);
@@ -2030,22 +1940,6 @@
     display: block;
     border-block-start: 1px solid var(--fui-border);
     padding: var(--fui-space-2) var(--fui-space-1) 0;
-  }
-  [data-part='sent-messages']:empty {
-    display: none;
-  }
-  [data-part='sent-messages'] {
-    display: grid;
-    list-style: none;
-    gap: var(--fui-space-2);
-    margin: 0;
-    padding: 0;
-  }
-  [data-part='sent-messages'] li {
-    border-inline-start: 2px solid var(--fui-control-border);
-    padding-inline-start: var(--fui-space-3);
-    overflow-wrap: anywhere;
-    font: inherit;
   }
 
   :where([data-ui='editor']) {
@@ -2834,26 +2728,5 @@
       forced-color-adjust: none;
       background: CanvasText;
     }
-  }
-
-  [data-ui='stack'] > [data-part='edition-list'] {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-  [data-part='edition-list'] li {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    padding: var(--fui-space-2) 0;
-    gap: var(--fui-space-4);
-    border-block-end: 1px solid var(--fui-border);
-  }
-  [data-part='edition-list'] li:last-child {
-    border-block-end: 0;
-  }
-  [data-part='edition-list'] li small {
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
   }
 }

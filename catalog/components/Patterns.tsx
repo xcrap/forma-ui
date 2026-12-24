@@ -119,7 +119,7 @@ export function Patterns() {
               </div>
             </div>
             <SourceFold title="React code" label={id + '.tsx'} source={source} />
-            <ul className="recipe-parts" aria-label="Made of">
+            <ul role="list" className="recipe-parts" aria-label="Made of">
               {uses.map((part) => (
                 <li key={part}>
                   <a href={'#/' + part}>{entries.find((entry) => entry.id === part)!.name}</a>

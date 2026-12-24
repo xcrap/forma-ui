@@ -9,7 +9,7 @@ export function Names() {
   return (
     <section className="front-names" aria-labelledby="front-names">
       <h2 id="front-names">All of it.</h2>
-      <ul>
+      <ul role="list">
         {components.map(({ id, name }) => (
           <li key={id}>
             <a href={'#/' + id}>{name}</a>

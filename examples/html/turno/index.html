@@ -9,11 +9,15 @@
       content="Make next week’s schedule, see who gets too little rest and what it costs, and send everyone their own days."
     />
     <link rel="icon" href="../../../catalog/brand.ico" />
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the visitor's mode before the first paint. turno.js takes over from here.
-      document.documentElement.classList.add('js');
       try {
-        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+        const saved = localStorage.getItem('forma-theme') ?? 'light';
+        document.documentElement.dataset.theme = saved;
+        // The empty page is dark as well, before the styles arrive.
+        document.querySelector('[name=color-scheme]').content =
+          saved === 'system' ? 'light dark' : saved;
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -33,6 +37,9 @@
     <link rel="stylesheet" href="theme.css" />
     <link rel="stylesheet" href="turno.css" />
     <script type="module" src="turno.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to the content</a>
@@ -261,7 +268,7 @@
           </fieldset>
           <div id="phone" aria-live="polite">
             <h3>Rui, this is your week</h3>
-            <ul class="days">
+            <ul role="list" class="days">
               <li data-off><span>Monday, January 11</span><span>Off</span></li>
               <li data-off><span>Tuesday, January 12</span><span>Off</span></li>
               <li><span>Wednesday, January 13</span><span>07:00 to 15:00</span></li>

@@ -3,7 +3,6 @@ import {
   use,
   useEffect,
   useMemo,
-  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
@@ -14,6 +13,7 @@ import { defaultTheme, loadLook, themeCss, type ThemeSettings } from '@forma-ui/
 import stylesheet from '../../packages/core/styles/tokens.css?raw';
 import { isReturning } from '../place';
 import { uses } from './token-uses';
+import { CopyStatus, useCopy } from './copying';
 import { SourceFold } from './SourceFold';
 import { DensityColumns, LookStrips } from './TokenLooks';
 import { LookPicker } from './LookPicker';
@@ -25,6 +25,8 @@ import '../styles/tokens.css';
   Names come from the stylesheet itself, and values from the browser, so this page cannot fall behind
   either: what it shows is what a component gets in the theme that is set.
 */
+// These have a value and no component reads them, so setting one would change nothing.
+const unread = ['accent-hover', 'on-danger', 'shadow-inset', 'weight-bold'];
 const names = [
   ...new Set(
     Array.from(stylesheet.matchAll(/^\s*--fui-(?!look-)([\w-]+):/gm), ([, name]) => name).concat(
@@ -32,7 +34,9 @@ const names = [
       'select-indicator',
     ),
   ),
-].sort();
+]
+  .filter((name) => !unread.includes(name))
+  .sort();
 type Side = 'light' | 'dark';
 type Values = Record<Side, Map<string, string>> & {
   /** In pixels. */
@@ -112,13 +116,16 @@ function colorText(color: string) {
 }
 const tidy = (size: number) => String(Math.round(size * 100) / 100);
 
-const Clipboard = createContext<{
-  copied: string;
-  copy: (name: string, text?: string) => void;
-}>({
+const Clipboard = createContext<ReturnType<typeof useCopy>>({
   copied: '',
-  copy: () => {},
+  failed: '',
+  copy: async () => false,
 });
+/** What a name says in its place after it was pressed. */
+function useAnswer(name: string) {
+  const { copied, failed } = use(Clipboard);
+  return copied === name ? 'Copied' : failed === name && 'Not copied';
+}
 const Theme = createContext<ThemeSettings>(defaultTheme);
 const Values = createContext<Values>({
   light: new Map(),
@@ -144,19 +151,18 @@ function Token({
   style?: CSSProperties;
 }) {
   const { copied, copy } = use(Clipboard);
+  const said = useAnswer(name);
   return (
     <Button
       appearance="frameless"
       {...props}
       className={'token ' + (props.className ?? '')}
       data-copied={copied === name || undefined}
-      onClick={() => copy(name)}
+      onClick={() => copy('var(--fui-' + name + ')', name)}
     >
       {children}
       <code>
-        {copied === name ? (
-          'Copied'
-        ) : (
+        {said || (
           <>
             <span className={short ? 'visually-hidden' : undefined}>--fui-</span>
             {name}
@@ -178,7 +184,7 @@ function Attribute({ text }: { text: string }) {
       data-copied={copied === text || undefined}
       onClick={() => copy(text, text)}
     >
-      <code>{copied === text ? 'Copied' : text}</code>
+      <code>{useAnswer(text) || text}</code>
     </Button>
   );
 }
@@ -213,9 +219,8 @@ function Section({ id, text, children }: { id: SectionId; text: string; children
 
 export function Tokens() {
   const { theme } = useThemeState();
-  const [copied, setCopied] = useState('');
+  const clipboard = useCopy();
   const [active, setActive] = useState<string>('theme');
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   // The file of a look can arrive after the choice of it.
   const [arrived, setArrived] = useState('');
   const values = useMemo(readValues, [theme, arrived]);
@@ -244,25 +249,12 @@ export function Tokens() {
       setActive(current);
     }
     window.addEventListener('scroll', read, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', read);
-      clearTimeout(timer.current);
-    };
+    return () => window.removeEventListener('scroll', read);
   }, []);
-  function copy(name: string, text = 'var(--fui-' + name + ')') {
-    navigator.clipboard?.writeText(text).then(
-      () => {
-        setCopied(name);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(''), 1400);
-      },
-      () => {},
-    );
-  }
   return (
     <Theme value={theme}>
       <Values value={values}>
-        <Clipboard value={{ copied, copy }}>
+        <Clipboard value={clipboard}>
           <article className="component-doc tokens">
             <header className="doc-heading">
               <h1>Design tokens</h1>
@@ -286,9 +278,7 @@ export function Tokens() {
                 </div>
               </nav>
             </div>
-            <p className="visually-hidden" role="status">
-              {copied && 'Copied ' + (copied.includes('=') ? copied : 'var(--fui-' + copied + ')')}
-            </p>
+            <CopyStatus copied={clipboard.copied} failed={clipboard.failed} />
             <Workbench />
             <Looks />
             <Color />
@@ -474,7 +464,7 @@ function Type() {
   return (
     <Section
       id="type"
-      text="Nine sizes, four weights and three families. The two largest sizes grow with the window."
+      text="Nine sizes, three weights and three families. The two largest sizes grow with the window."
     >
       <div className="type-steps">
         {steps.map((step) => {
@@ -497,7 +487,7 @@ function Type() {
         })}
       </div>
       <div className="type-faces">
-        {['regular', 'medium', 'semibold', 'bold'].map((weight) => (
+        {['regular', 'medium', 'semibold'].map((weight) => (
           <Token
             key={weight}
             name={'weight-' + weight}
@@ -587,7 +577,7 @@ function Depth() {
       text="Shadows say how far something floats, and curves how it gets there. Point at a curve to play it."
     >
       <div className="token-depth">
-        {['inset', 'field', 'control', 'button', 'raised', 'sm', '', 'lg'].map((level) => {
+        {['field', 'control', 'button', 'raised', 'sm', '', 'lg'].map((level) => {
           const name = level ? 'shadow-' + level : 'shadow';
           return (
             <Token key={name} name={name} style={{ boxShadow: token(name) }} value={uses[name]} />
@@ -678,7 +668,7 @@ function All() {
           <span>Dark</span>
         </p>
       )}
-      <ul className="token-list" data-folded={folded || undefined}>
+      <ul role="list" className="token-list" data-folded={folded || undefined}>
         {shown.map((name) => {
           const light = values.light.get(name) ?? '';
           const dark = values.dark.get(name) ?? '';

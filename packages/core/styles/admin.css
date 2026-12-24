@@ -252,6 +252,20 @@
     }
   }
 
+  /* A long file name gives way before its last letters and its extension. */
+  :where([data-file-list] > li, [data-part='files'] > li, [data-ui='composer'] [data-part='file'])
+    > [data-part='name'] {
+    display: flex;
+    min-inline-size: 0;
+    white-space: pre;
+    > :first-child {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    > :last-child:not(:first-child) {
+      flex: none;
+    }
+  }
   /* The files of both the picker and the upload. */
   :where([data-ui='file-picker'] > [data-file-list], [data-ui='file-upload'] [data-part='files'])
     > li {
@@ -268,19 +282,8 @@
     > [data-ui='icon'] {
       color: var(--fui-muted);
     }
-    /* A long name gives way before its last letters and its extension. */
     > [data-part='name'] {
-      display: flex;
       flex: 1;
-      min-inline-size: 0;
-      white-space: pre;
-      > :first-child {
-        overflow: hidden;
-        text-overflow: ellipsis;
-      }
-      > :last-child:not(:first-child) {
-        flex: none;
-      }
     }
     > small {
       white-space: nowrap;

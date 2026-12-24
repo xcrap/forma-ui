@@ -390,7 +390,6 @@
     border: 0;
     border-radius: var(--_round);
     background: var(--_track);
-    accent-color: var(--_fill);
   }
   [data-ui='meter'] > meter::-webkit-meter-inner-element {
     display: block;

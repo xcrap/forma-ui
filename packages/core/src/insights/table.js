@@ -1,4 +1,6 @@
 import { localeOf } from '../locale.js';
+import { moveNode } from '../move.js';
+import { word } from '../words.js';
 
 const box = '[data-ui="checkbox"]';
 const textOf = (cell) => cell?.textContent.trim() ?? '';
@@ -84,9 +86,8 @@ export function enhanceTable(table) {
     const direction = head.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
     const column = head.cellIndex;
     if (!send('ui:table-sort', { column, key: head.dataset.key, direction })) return;
-    for (const other of heads())
-      if (other.hasAttribute('aria-sort') || other === head)
-        other.setAttribute('aria-sort', other === head ? direction : 'none');
+    for (const other of heads()) if (other !== head) other.removeAttribute('aria-sort');
+    head.setAttribute('aria-sort', direction);
     const locale = localeOf(table);
     const { compare } = new Intl.Collator(locale, { numeric: true });
     const point = new Intl.NumberFormat(locale).format(1.5).match(/1(.)/)?.[1] ?? '.';
@@ -112,7 +113,7 @@ export function enhanceTable(table) {
         if (a === '' || b === '') return (a === '') - (b === '');
         return turn * (numeric ? a - b : compare(a, b));
       });
-      body.append(...groups.flatMap(({ rows }) => rows));
+      for (const { rows } of groups) for (const row of rows) moveNode(body, row);
     }
   }
 
@@ -299,6 +300,8 @@ export function enhanceTable(table) {
   function sync() {
     if (table.dataset.narrow === 'cards') label();
     if (on('resizable')) addGrips();
+    for (const button of table.querySelectorAll('thead th > button:not([data-ui])'))
+      button.setAttribute('aria-description', word(table, 'sortLabel'));
     for (const button of table.querySelectorAll('button[data-part="expand"]')) {
       const open = String(!detailOf(button)?.hidden);
       if (button.getAttribute('aria-expanded') !== open) button.setAttribute('aria-expanded', open);
@@ -310,8 +313,8 @@ export function enhanceTable(table) {
       .map((change) => change.target)
       .filter((head) => /ing$/.test(head.getAttribute('aria-sort')));
     if (sorted) {
-      const arrow = sorted.getAttribute('aria-sort') === 'ascending' ? '\u2191' : '\u2193';
-      say((sorted.getAttribute('aria-label') ?? textOf(sorted)) + ' ' + arrow);
+      const name = sorted.getAttribute('aria-label') ?? textOf(sorted);
+      say(word(table, sorted.getAttribute('aria-sort') + 'Label', { name }));
     }
     if (changes.some((change) => change.type === 'childList')) {
       sync();
@@ -333,5 +336,37 @@ export function enhanceTable(table) {
     observer.disconnect();
     status?.remove();
     for (const grip of table.querySelectorAll('[data-part="grip"]')) grip.remove();
+  };
+}
+
+/** A table that is wider or higher than its frame gets a stop for the keys, which scroll it there. */
+export function enhanceTableScroll(frame) {
+  // What the author wrote stays.
+  const named = frame.matches('[aria-label], [aria-labelledby]');
+  const ours = ['tabindex', 'role', ...(named ? [] : ['aria-label', 'aria-labelledby'])].filter(
+    (name) => !frame.hasAttribute(name),
+  );
+  function write(values) {
+    for (const name of ours)
+      if (values[name]) frame.setAttribute(name, values[name]);
+      else frame.removeAttribute(name);
+  }
+  const observer = new ResizeObserver(() => {
+    const { scrollWidth, clientWidth, scrollHeight, clientHeight } = frame;
+    if (scrollWidth <= clientWidth + 1 && scrollHeight <= clientHeight + 1) return write({});
+    const table = frame.querySelector('[data-ui="table"]');
+    const title = table?.getAttribute('aria-labelledby');
+    const label = title ? '' : (table?.getAttribute('aria-label') ?? textOf(table?.caption));
+    write({
+      tabindex: '0',
+      role: (named || title || label) && 'region',
+      'aria-label': label,
+      'aria-labelledby': title,
+    });
+  });
+  for (const element of [frame, ...frame.children]) observer.observe(element);
+  return () => {
+    observer.disconnect();
+    write({});
   };
 }

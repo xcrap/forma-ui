@@ -176,7 +176,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
             ${heading === 'h1' ? html`<h2 id="${name}-parts">Parts</h2>` : html`<h3 id="${name}-parts">Parts</h3>`}
             <span class="much"></span>
           </header>
-          <ul></ul>
+          <ul role="list"></ul>
           <form>
             ${icon('plus')}<input
               data-ui="input"
@@ -191,7 +191,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
         </section>
         <section class="activity" aria-labelledby="${name}-activity">
           ${heading === 'h1' ? html`<h2 id="${name}-activity">Activity</h2>` : html`<h3 id="${name}-activity">Activity</h3>`}
-          <ol data-ui="timeline" data-size="sm" aria-labelledby="${name}-activity"></ol>
+          <ol role="list" data-ui="timeline" data-size="sm" aria-labelledby="${name}-activity"></ol>
           <form data-ui="composer" data-inline data-submit-key="mod-enter">
             <label data-part="sr-label" for="${name}-comment">Comment</label>
             <textarea

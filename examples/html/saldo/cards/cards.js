@@ -123,7 +123,7 @@ function drawPaid(card) {
   fill(
     find('#paid'),
     list.length
-      ? html`<ul>
+      ? html`<ul role="list">
           ${list.map((payment) => row({ ...payment, note: `${near(payment.at)}, ${lower(payment.note)}` }))}
         </ul>`
       : html`<p data-ui="text" data-tone="muted">Nothing was paid with this card yet.</p>`,

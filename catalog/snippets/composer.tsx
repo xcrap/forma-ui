@@ -58,7 +58,7 @@ export default function Example() {
           form.reset();
         }}
       />
-      <ol data-part="sent-messages" aria-label="Editorial notes" aria-live="polite">
+      <ol role="list" data-part="sent-messages" aria-label="Editorial notes" aria-live="polite">
         {notes.map((note, i) => (
           <li key={i}>{note}</li>
         ))}

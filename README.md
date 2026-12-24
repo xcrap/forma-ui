@@ -267,7 +267,7 @@ For component-specific changes, target public markup such as `[data-ui='button']
 ## Verify
 
 ```sh
-npx playwright install chromium
+npx playwright install chromium webkit
 npm run check:packages
 npm run check:catalog
 npm run check:theme
@@ -278,7 +278,7 @@ npm run check:behaviors
 npm run check:control
 ```
 
-The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
 ## License
 

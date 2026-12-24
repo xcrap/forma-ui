@@ -539,15 +539,7 @@ export function Separator({
   );
 }
 
-/** Lets a wide table scroll inside its own frame. */
-export type TableScrollProps = ComponentPropsWithRef<'div'> & {
-  /** What stays in view while the rest scrolls. `--fui-table-height` limits the height. */
-  sticky?: 'head' | 'column' | 'both';
-};
-
-export function TableScroll({ sticky, ...props }: TableScrollProps) {
-  return <div {...props} {...styleOptions({ sticky })} data-ui="table-scroll" />;
-}
+export { TableScroll, type TableScrollProps } from './insights/table-scroll.js';
 
 export type TableProps = ComponentPropsWithRef<'table'> & {
   size?: ComponentSize;
@@ -662,7 +654,7 @@ export function TableSortHeader({
   ...props
 }: TableSortHeaderProps) {
   return (
-    <th scope="col" {...props} aria-sort={direction}>
+    <th scope="col" {...props} aria-sort={direction === 'none' ? undefined : direction}>
       <button type="button" onClick={onSort}>
         {children}
       </button>

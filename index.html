@@ -26,6 +26,7 @@
     <link rel="stylesheet" href="/catalog/styles/front.css" />
     <link rel="stylesheet" href="/catalog/styles/showcase.css" />
     <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="light" />
     <meta
       name="description"
       content="73 components built from native HTML elements and one attribute. Use them in any page, or import them in React."
@@ -53,7 +54,12 @@
         if (!overview) root.dataset.start = 'elsewhere';
         try {
           const saved = localStorage.getItem('forma-theme');
-          if (saved === 'dark' || saved === 'system') root.dataset.theme = saved;
+          if (saved === 'dark' || saved === 'system') {
+            root.dataset.theme = saved;
+            // The empty page is dark as well, before the styles arrive.
+            document.querySelector('[name=color-scheme]').content =
+              saved === 'system' ? 'light dark' : saved;
+          }
           const settings = localStorage.getItem('forma-theme-settings-v1');
           if (settings) {
             // The rules that catalog/main.tsx kept for these settings. Others are left for the script.

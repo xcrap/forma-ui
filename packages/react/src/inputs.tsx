@@ -307,6 +307,7 @@ export function PasswordInput({
             aria-label={requirementsLabel ?? say('requirementsLabel')}
           />
           <ul
+            role="list"
             {...parts?.requirements}
             id={listId}
             data-part="requirements"

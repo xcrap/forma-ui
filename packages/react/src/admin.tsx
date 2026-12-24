@@ -273,7 +273,7 @@ export function FilePicker({
           {hint}
         </small>
       )}
-      <ul {...parts?.files} data-file-list="" />
+      <ul role="list" {...parts?.files} data-file-list="" />
     </div>
   );
 }

@@ -414,13 +414,13 @@
   }
   [data-ui='badge'][data-appearance='solid'] {
     --_badge-dot: currentColor;
+    border-color: var(--_badge-fg);
+    background: var(--_badge-fg);
+    color: var(--fui-surface);
   }
   [data-ui='badge'][data-appearance='outline'] {
-    --_badge-line: var(--fui-badge-border, var(--fui-border));
+    border-color: var(--fui-badge-border, color-mix(in srgb, var(--_badge-fg) 40%, transparent));
     background: none;
-    &:is([data-tone], [data-variant]):not([data-tone='neutral'], [data-variant='neutral']) {
-      --_badge-line: var(--fui-badge-border, var(--fui-tone-line));
-    }
   }
   /*
     A status is a dot and a word, as quiet as the text around it. An appearance gives it a shape
@@ -748,6 +748,12 @@
     > legend {
       float: inline-start;
       padding: 0;
+    }
+    /* Safari does not float it, so it stays above the grid and brings the gap itself. */
+    @supports (font: -apple-system-body) {
+      &:not([data-label='hidden']) > legend {
+        margin-block-end: var(--fui-field-gap, var(--fui-space-2));
+      }
     }
   }
   /* Also reaches a label that shares a row with a badge or a link. */
@@ -2164,6 +2170,11 @@
     --_ink: var(--fui-accent);
     --_track: var(--fui-progress-bg, var(--fui-rail-bg));
     --_round: var(--fui-progress-radius, var(--fui-radius-full));
+    /* What the bar inside takes from here: its color, its ends, its least width and its way. */
+    --_fill: var(--_bar);
+    --_ends: var(--_round);
+    --_least: 0;
+    --_travel: none;
     appearance: none;
     display: block;
     overflow: hidden;
@@ -2172,7 +2183,6 @@
     border: 0;
     border-radius: var(--_round);
     background: var(--_track);
-    accent-color: var(--_bar);
   }
   [data-ui='progress'][data-size='sm'] {
     --_tall: 0.125rem;
@@ -2184,56 +2194,37 @@
     --_ink: var(--fui-tone-solid);
   }
   [data-ui='progress']::-webkit-progress-bar {
-    border-radius: var(--_round);
-    background: transparent;
+    background: none;
   }
-  [data-ui='progress'][value]::-webkit-progress-value {
-    border-radius: var(--_round);
-    background: var(--_bar);
+  /* Two rules, because a browser drops one that names a part it does not have. */
+  [data-ui='progress']::-webkit-progress-value {
+    min-inline-size: var(--_least);
+    border-radius: var(--_ends);
+    background: var(--_fill);
+    animation: var(--_travel);
     transition: inline-size var(--fui-motion-duration) var(--fui-ease);
   }
+  [data-ui='progress']::-moz-progress-bar {
+    border-radius: var(--_ends);
+    background: var(--_fill);
+    animation: var(--_travel);
+  }
   /* The first percent is a full dot, not a sliver of one. */
-  [data-ui='progress'][value]:not([value='0'])::-webkit-progress-value {
-    min-inline-size: var(--fui-progress-height, var(--_tall));
+  [data-ui='progress'][value]:not([value='0']) {
+    --_least: var(--fui-progress-height, var(--_tall));
   }
-  [data-ui='progress'][value]::-moz-progress-bar {
-    border-radius: var(--_round);
-    background: var(--_bar);
-  }
-  /* No value means no known duration: a segment travels along the same track. */
-  [data-ui='progress']:not([value])::-moz-progress-bar {
-    background: transparent;
-  }
-  [data-ui='progress']:not([value]) {
-    --_end: min(var(--_round), var(--fui-progress-height, var(--_tall)) / 2);
-    /* The piece and its two round ends share one box, so they travel as one. */
-    background:
-      linear-gradient(
-          to right,
-          transparent var(--_end),
-          var(--_bar) 0 calc(100% - var(--_end)),
-          transparent 0
-        ) -60%
-        0 / 40% 100% no-repeat,
-      radial-gradient(
-          var(--_end) 50% at var(--_end) 50%,
-          var(--_bar) calc(100% - 0.5px),
-          transparent
-        ) -60%
-        0 / 40% 100% no-repeat,
-      radial-gradient(
-          var(--_end) 50% at calc(100% - var(--_end)) 50%,
-          var(--_bar) calc(100% - 0.5px),
-          transparent
-        ) -60%
-        0 / 40% 100% no-repeat,
-      var(--_track);
-    animation: fui-progress-travel 1.4s var(--fui-ease-in-out) infinite;
+  /* No value means no known duration: a piece of it travels along the same track. */
+  [data-ui='progress']:not([value], [data-layout='ring']) {
+    --_travel: fui-progress-travel 1.4s var(--fui-ease-in-out) infinite;
+    &:dir(rtl) {
+      --_travel: fui-progress-travel 1.4s var(--fui-ease-in-out) infinite reverse;
+    }
   }
   /* As many pieces as the work has parts: `--fui-progress-steps` says how many. */
   [data-ui='progress'][data-steps] {
     --_n: var(--fui-progress-steps, 4);
     --_cut: 0.1875rem;
+    --_ends: 0;
     border-radius: min(var(--_round), 0.125rem);
     mask: repeating-linear-gradient(
       to right,
@@ -2241,15 +2232,10 @@
       transparent 0 calc((100% + var(--_cut)) / var(--_n))
     );
   }
-  [data-ui='progress'][data-steps]::-webkit-progress-value {
-    border-radius: 0;
-  }
-  [data-ui='progress'][data-steps]::-moz-progress-bar {
-    border-radius: 0;
-  }
   /*
     The same element as a ring. It is painted from `--fui-progress-value`, which goes from 0 to 1 and
-    is kept by the script and by React. Two dots round the ends of the arc.
+    is kept by the script and by React, or read from the element by browsers that can. Two dots round
+    the ends of the arc.
   */
   @property --fui-progress-value {
     syntax: '<number>';
@@ -2257,6 +2243,8 @@
     initial-value: 0;
   }
   [data-ui='progress'][data-layout='ring'] {
+    --fui-progress-value: clamp(0, attr(value type(<number>), 0) / attr(max type(<number>), 1), 1);
+    --_fill: none;
     --_tall: 2.5rem;
     --_thick: calc(var(--fui-progress-height, var(--_tall)) * 0.08);
     --_far: calc(var(--fui-progress-height, var(--_tall)) / 2 - var(--_thick) / 2);
@@ -2293,12 +2281,6 @@
   [data-ui='progress'][data-layout='ring'][data-size='lg'] {
     --_tall: 4rem;
     --_thick: calc(var(--fui-progress-height, var(--_tall)) * 0.065);
-  }
-  [data-ui='progress'][data-layout='ring']::-webkit-progress-value {
-    background: transparent;
-  }
-  [data-ui='progress'][data-layout='ring']::-moz-progress-bar {
-    background: transparent;
   }
   [data-ui='progress'][data-layout='ring']:not([value]) {
     --fui-progress-value: 0.28;
@@ -2350,13 +2332,18 @@
     color: var(--fui-muted);
     font-size: var(--fui-type-sm);
   }
+  /* In shares of the piece itself, from the left in every direction of writing. */
   @keyframes fui-progress-travel {
+    from,
     to {
-      background-position:
-        160% 0,
-        160% 0,
-        160% 0,
-        0 0;
+      inline-size: 40%;
+      margin-right: auto;
+    }
+    from {
+      translate: -90%;
+    }
+    to {
+      translate: 240%;
     }
   }
   @keyframes fui-progress-pulse {
@@ -2366,6 +2353,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     [data-ui='progress']:not([value], [data-layout='ring']) {
+      --_fill: none;
       background: color-mix(in srgb, var(--_bar) 55%, var(--_track));
     }
     [data-ui='progress']:not([value]) {
@@ -3075,10 +3063,11 @@
     opacity: 0.5;
     pointer-events: none;
   }
-  [data-ui='table'][aria-busy='true'] > thead {
+  /* On the row, because Safari places nothing inside a head. */
+  [data-ui='table'][aria-busy='true'] > thead > :last-child {
     position: relative;
   }
-  [data-ui='table'][aria-busy='true'] > thead::after {
+  [data-ui='table'][aria-busy='true'] > thead > :last-child::after {
     content: '';
     position: absolute;
     z-index: calc(var(--fui-z-raised) + 1);
@@ -3097,7 +3086,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-ui='table'][aria-busy='true'] > thead::after {
+    [data-ui='table'][aria-busy='true'] > thead > :last-child::after {
       background: var(--fui-accent);
       animation: fui-progress-pulse 2.4s ease-in-out infinite;
     }
@@ -3538,7 +3527,9 @@
       }
     }
     [data-ui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr > td[data-label]::before {
+      /* The header has said it already, so it is only shown. */
       content: attr(data-label);
+      content: attr(data-label) / '';
       flex: none;
       color: var(--fui-muted);
       font-size: var(--fui-type-sm);
@@ -3814,6 +3805,11 @@
       forced-color-adjust: none;
       --_track: color-mix(in srgb, CanvasText 35%, Canvas);
       --_bar: CanvasText;
+    }
+    /* The line is a gradient, which would be left out. */
+    [data-ui='table'][aria-busy='true'] > thead > :last-child::after {
+      forced-color-adjust: none;
+      --fui-accent: Highlight;
     }
     [data-ui='badge'][data-dot]:not([data-dot='false'])::before {
       forced-color-adjust: none;

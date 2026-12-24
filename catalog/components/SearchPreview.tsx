@@ -1,10 +1,11 @@
-import { Suspense, useEffect, useState, type KeyboardEvent } from 'react';
+import { Suspense, type KeyboardEvent } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '@forma-ui/react';
 import { entries, isPattern, type EntryId } from '../registry';
 import { examplePath, reactExampleFor, sourceFor, variantsFor } from '../examples';
 import type { Destination } from '../search';
 import { Boundary } from './Boundary';
+import { CopyStatus, useCopy } from './copying';
 import { useLanguage } from './language';
 import Thumb from './thumbs';
 import '../styles/preview.css';
@@ -27,34 +28,27 @@ export const examples: Destination[] = entries.flatMap(({ id, name }) =>
 /** Copies the whole example, in the language that the pages are read in. */
 function CopySource({ path }: { path: string }) {
   const language = useLanguage();
-  const [state, setState] = useState<'idle' | 'copied' | 'failed'>('idle');
-  useEffect(() => {
-    if (state === 'idle') return;
-    const timer = setTimeout(() => setState('idle'), 2000);
-    return () => clearTimeout(timer);
-  }, [state]);
+  const { copied, failed, copy } = useCopy();
   const label = language === 'html' ? 'Copy HTML' : 'Copy React';
+  const source = () => sourceFor(path + (language === 'html' ? '.html' : '.tsx'));
   return (
-    <Button
-      type="button"
-      variant="secondary"
-      size="sm"
-      onClick={async () => {
-        try {
-          const source = await sourceFor(path + (language === 'html' ? '.html' : '.tsx'));
-          await navigator.clipboard.writeText(source.trim() + '\n');
-          setState('copied');
-        } catch {
-          setState('failed');
-        }
-      }}
-    >
-      {state === 'copied' ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
-      {/* The longest text keeps the width, so the button does not move under the pointer. */}
-      <span className="search-copy" data-label={label} aria-live="polite">
-        {state === 'copied' ? 'Copied' : state === 'failed' ? 'Not copied' : label}
-      </span>
-    </Button>
+    <>
+      <Button
+        type="button"
+        variant="secondary"
+        size="sm"
+        onClick={() => copy(source().then((text) => text.trim() + '\n'))}
+      >
+        {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+        {/* The longest text keeps the width, so the button does not move under the pointer. */}
+        <span className="search-copy" data-label={label}>
+          {copied ? 'Copied' : failed ? 'Not copied' : label}
+        </span>
+      </Button>
+      <CopyStatus copied={copied} failed={failed}>
+        The example was not copied.
+      </CopyStatus>
+    </>
   );
 }
 

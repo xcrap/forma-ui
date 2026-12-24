@@ -12,7 +12,11 @@ function Words({ title, lang, column }: { title: string; lang?: string; column: 
   return (
     <Stack style={{ gap: '0.5rem', padding: '1rem' }}>
       <strong>{title}</strong>
-      <ul lang={lang} style={{ margin: 0, padding: 0, listStyle: 'none', lineHeight: '1.75rem' }}>
+      <ul
+        role="list"
+        lang={lang}
+        style={{ margin: 0, padding: 0, listStyle: 'none', lineHeight: '1.75rem' }}
+      >
         {glossary.map((words) => (
           <li key={words[0]}>{words[column]}</li>
         ))}

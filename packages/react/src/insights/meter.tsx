@@ -128,7 +128,7 @@ export function Meter({
                 ),
             )}
           </div>
-          <ul data-part="legend">
+          <ul role="list" data-part="legend">
             {parts.map((part, index) => (
               <li key={index} data-series={series(index)}>
                 {part.label} <b>{part.text ?? part.value}</b>

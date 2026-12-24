@@ -429,8 +429,8 @@
   }
 
   /*
-    Glyphs typed into the markup (×, B, ¶) keep working without styles. The atlas icon named by
-    --_glyph-x and --_glyph-y in icons.css replaces them here.
+    Glyphs typed into the markup (×, B, ¶) keep working without styles. The atlas icon that
+    --_glyph names in icons.css replaces them here.
   */
   :where([data-ui='dialog'], [data-ui='toast'])
     > [data-part='dismiss']
@@ -444,8 +444,7 @@
     block-size: 1rem;
     font-size: 0;
     background-color: currentColor;
-    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph-x) var(--_glyph-y) / 900%
-      1200%;
+    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph) / 900% 1200%;
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
   }

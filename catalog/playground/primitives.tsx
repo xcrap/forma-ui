@@ -746,12 +746,7 @@ export const primitiveLabs = {
                     </td>
                   )}
                   {['Edition', 'Status', 'Copies'].map((name) => (
-                    <th
-                      key={name}
-                      scope="col"
-                      data-numeric={name === 'Copies' ? '' : undefined}
-                      aria-sort={headers === 'Sort the rows' ? 'none' : undefined}
-                    >
+                    <th key={name} scope="col" data-numeric={name === 'Copies' ? '' : undefined}>
                       {headers === 'Sort the rows' ? <button type="button">{name}</button> : name}
                     </th>
                   ))}

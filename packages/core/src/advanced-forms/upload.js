@@ -1,4 +1,5 @@
 import { localeOf } from '../locale.js';
+import { moveNode } from '../move.js';
 import { word } from '../words.js';
 import { bindFiles } from './files.js';
 import { glyph } from './shared.js';
@@ -27,6 +28,7 @@ export function enhanceUpload(root) {
   const input = root.querySelector('input[type="file"]');
   const zone = root.querySelector('[data-part="dropzone"]');
   const list = root.querySelector('[data-part="files"]');
+  const status = root.querySelector('[data-part="status"]');
   if (!input || !zone || !list) return () => {};
   const doc = root.ownerDocument;
   const life = new AbortController();
@@ -71,11 +73,15 @@ export function enhanceUpload(root) {
     function done(value) {
       if (own.signal.aborted) return;
       finish('done', size);
-      if (!value) return;
-      // The server has it now, so the form sends its name there and not the file once more.
-      row.dataset.value = value;
-      files.release(file);
-      settle();
+      if (value) {
+        // The server has it now, so the form sends its name there and not the file once more.
+        row.dataset.value = value;
+        files.release(file);
+        settle();
+      }
+      // What went wrong with another file stays in sight.
+      if (!status?.hasAttribute('data-invalid'))
+        files.tell(word(root, 'uploadedLabel', { name: file.name }));
     }
     function fail(message) {
       if (own.signal.aborted) return;
@@ -133,8 +139,7 @@ export function enhanceUpload(root) {
       names(sorted) === names(now)
     )
       sorted.forEach(
-        (row, index) =>
-          list.children[index] === row || list.insertBefore(row, list.children[index]),
+        (row, index) => list.children[index] === row || moveNode(list, row, list.children[index]),
       );
     else sorted = [];
     for (const [index, tile] of Array.from(list.children).entries()) {
@@ -193,7 +198,7 @@ export function enhanceUpload(root) {
     input,
     zone,
     list,
-    status: root.querySelector('[data-part="status"]'),
+    status,
     adds: true,
     onAdd: (file, row) => (files ? send(file, row) : added.push([file, row])),
     onRender() {

@@ -1,4 +1,5 @@
 import { applyDirectionIcon } from '../direction-icon.js';
+import { moveNode } from '../move.js';
 import { focusedIn } from '../overlay-state.js';
 import { word } from '../words.js';
 import { enableCardDrag } from './card-drag.js';
@@ -126,10 +127,9 @@ export function enhanceKanban(root) {
     if (root.dispatchEvent(event)) {
       const active = focusedIn(root);
       const focus = card.contains(active) ? active : undefined;
-      // Chrome scrolls the page to a focused element that `moveBefore` moves.
+      // Chrome scrolls the page to a focused element that moves this way.
       focus?.blur();
-      if (list.moveBefore) list.moveBefore(card, before);
-      else list.insertBefore(card, before);
+      moveNode(list, card, before);
       focus?.focus({ preventScroll: true });
       refresh();
     }

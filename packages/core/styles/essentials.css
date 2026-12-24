@@ -60,8 +60,8 @@
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
     background: currentColor;
-    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph-x, -9999px)
-      var(--_glyph-y, -9999px) / 900% 1200%;
+    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph, -9999px -9999px) / 900%
+      1200%;
   }
   [data-ui='icon'][data-size='sm'] {
     --_glyph-size: var(--fui-icon-size, 0.875rem);
@@ -112,8 +112,8 @@
     position: absolute;
     inset: 0;
     forced-color-adjust: none;
-    background: url('../src/essentials/assets/flags.svg') no-repeat
-      var(--flag-position, -9999px -9999px) / 1700% 1600%;
+    background: url('../src/essentials/assets/flags.svg') no-repeat var(--_flag, -9999px -9999px) /
+      1700% 1600%;
   }
   [data-ui='flag'][data-size='sm'] {
     inline-size: var(--fui-flag-size, 1.3125rem);
@@ -2132,44 +2132,6 @@
 }
 
 @layer fui.components {
-  /* Optional compositions for a list of editions, an icon strip and a contributor placeholder. */
-  :where([data-part='locale-list']:has([data-ui='flag'])) {
-    display: grid;
-    gap: var(--fui-space-3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    color: var(--fui-text);
-    font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
-  }
-  :where([data-part='locale-list']:has([data-ui='flag'])) > li {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
-  }
-  :where([data-part='icon-samples']:has([data-ui='icon'])) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fui-space-5);
-    color: var(--fui-accent);
-    --fui-icon-size: 1.25rem;
-  }
-  :where([data-part='skeleton-profile']:has([data-ui='skeleton'])) {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
-    inline-size: min(16rem, 100%);
-  }
-  :where([data-part='skeleton-profile']:has([data-ui='skeleton'])) > div {
-    display: grid;
-    gap: var(--fui-space-2);
-    flex: 1;
-    min-inline-size: 4rem;
-  }
-  :where([data-part='skeleton-profile']:has([data-ui='skeleton'])) > div > :last-child {
-    --fui-skeleton-width: 64%;
-  }
   :where([data-page-target][data-ui='pagination']) {
     margin-block-start: var(--fui-space-3);
   }
@@ -2320,45 +2282,6 @@
 }
 
 @layer fui.components {
-  :where([data-part='icon-size-list']:has([data-ui='icon'])) {
-    display: flex;
-    gap: var(--fui-space-5);
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    color: var(--fui-muted);
-    font: var(--fui-type-sm) / var(--fui-leading-note) var(--fui-font);
-  }
-  :where([data-part='icon-size-list']:has([data-ui='icon'])) > li {
-    display: grid;
-    gap: var(--fui-space-2);
-    justify-items: center;
-    align-content: end;
-  }
-  :where([data-part='skeleton-article']:has([data-ui='skeleton'])) {
-    display: grid;
-    gap: var(--fui-space-2);
-    inline-size: 18rem;
-    max-inline-size: 100%;
-  }
-  :where([data-part='skeleton-article']:has([data-ui='skeleton'])) > :last-child {
-    --fui-skeleton-width: 65%;
-  }
-  :where([data-part='slider-fields']:has([data-ui='slider'])) {
-    display: grid;
-    gap: var(--fui-space-3);
-  }
-  :where([data-part='slider-fields']:has([data-ui='slider'])) > label {
-    display: grid;
-    gap: var(--fui-space-1-5);
-    font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
-  }
-  :where([role='group']:has([data-ui='toggle'])) + [data-part='sample'] {
-    margin-block-start: var(--fui-space-3);
-  }
-}
-
-@layer fui.components {
   /* The name leaves the page visually but still names the link. */
   [data-ui='brand'][data-display='mark'] {
     position: relative;
@@ -2446,6 +2369,7 @@
     }
     /* A frame around a line of text would push the words after it, so it has only its bar. */
     [data-ui='skeleton'] {
+      forced-color-adjust: none;
       --_wash: color-mix(in srgb, CanvasText 25%, Canvas);
     }
     [data-ui='skeleton']:not([data-shape='text']) {

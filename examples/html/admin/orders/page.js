@@ -2,6 +2,7 @@ import { change, countries, customerOf, orders, piecesOf } from '../data.js';
 import {
   badge,
   choice,
+  copyText,
   count,
   countMenu,
   dayAndTime,
@@ -75,7 +76,7 @@ function items(order) {
       role="group"
       aria-label="Products of ${order.id}"
     >
-      <ul data-ui="item-list">
+      <ul role="list" data-ui="item-list">
         ${order.items.map(
           (item) =>
             html`<li>
@@ -321,17 +322,14 @@ const actions = {
   slips: printSlips,
   cancel: (chosen) => cancelOrders(chosen, orderList.show),
 };
-find('#orders').addEventListener('click', async ({ target }) => {
+find('#orders').addEventListener('click', ({ target }) => {
   const button = target.closest('button');
   if (!button) return;
   const { do: action, cancel, copy, slip, value } = button.dataset;
   if (action) return actions[action](orderList.chosen());
   if (cancel) return actions.cancel(orders.filter(({ id }) => id === cancel));
   if (slip) return printSlips(orders.filter(({ id }) => id === slip));
-  if (copy) {
-    await navigator.clipboard?.writeText(copy);
-    return say('Copied ' + copy);
-  }
+  if (copy) return copyText(copy);
   const name = button.closest('[data-choice]')?.dataset.choice;
   if (!name || value === undefined) return;
   const { id } = button.closest('tr').dataset;

@@ -29,7 +29,7 @@ export function Made() {
   return (
     <section className="front-made" aria-labelledby="front-made">
       <h2 id="front-made">See what it makes.</h2>
-      <ul>
+      <ul role="list">
         {shown.map((site) => (
           <li
             key={site.id}

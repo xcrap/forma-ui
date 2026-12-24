@@ -95,7 +95,7 @@ function Install() {
             label: 'HTML',
             content: (
               <>
-                <ol className="steps">
+                <ol role="list" className="steps">
                   <Step title="Add the files">
                     <p>
                       Run this in the Forma UI folder, with the path to your own site. It makes one
@@ -171,7 +171,7 @@ cp -R dist/forma ../my-site/public/`}
             label: 'React',
             content: (
               <>
-                <ol className="steps">
+                <ol role="list" className="steps">
                   <Step title="Pack the library">
                     <p>The packages are not on npm yet. Build them once from this workspace.</p>
                     <CodeBlock

@@ -1,5 +1,5 @@
-import { useEffect, useId, useState } from 'react';
-import { Check, Download, Link } from 'lucide-react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
+import { Download } from 'lucide-react';
 import { Button, Input, Segmented } from '@forma-ui/react';
 import {
   defaultTheme,
@@ -42,11 +42,12 @@ const link = (href: string) => `  <link rel="stylesheet" href="${href}">`;
 /** The theme to take away: as a few lines on top of a look, or as a look with a name of its own. */
 export function ThemeOutput({
   theme,
-  linked,
+  linkText,
   onCopyLink,
 }: {
   theme: ThemeSettings;
-  linked: boolean;
+  /** What its button says, which is the same as that of the one at the top. */
+  linkText: ReactNode;
   onCopyLink: () => void;
 }) {
   const id = useId();
@@ -134,8 +135,7 @@ export function ThemeOutput({
         )}
         <div className="output-actions">
           <Button variant="ghost" size="sm" onClick={onCopyLink}>
-            {linked ? <Check aria-hidden="true" /> : <Link aria-hidden="true" />}
-            {linked ? 'Copied' : 'Copy link'}
+            {linkText}
           </Button>
           <Button
             variant="secondary"

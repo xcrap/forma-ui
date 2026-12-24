@@ -4,6 +4,7 @@ import { entries } from '../registry';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
 import { Button } from '@forma-ui/react';
+import { CopyStatus, useCopy } from './copying';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */
 const attributes = new Set(
@@ -105,11 +106,10 @@ export function CodeBlock({
   /** The source follows controls on the page, so it points out the lines that a choice wrote. */
   live?: boolean;
 }) {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const { copied, failed, copy } = useCopy();
   const [expanded, setExpanded] = useState(false);
   const lines = source.trim().split('\n').length;
   const long = collapsible && lines > 24;
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const block = useRef<HTMLDivElement>(null);
   const code = useRef<HTMLElement>(null);
   const shown = useRef({ source, label });
@@ -118,7 +118,6 @@ export function CodeBlock({
     () => setInLines(markLibrary(highlight(source, label)), written),
     [source, label, written],
   );
-  useEffect(() => () => clearTimeout(timer.current), []);
   useLayoutEffect(() => {
     const before = shown.current;
     shown.current = { source, label };
@@ -126,22 +125,10 @@ export function CodeBlock({
     setWritten(before.label === label ? changedLines(before.source, source) : []);
   }, [live, source, label]);
 
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(source);
-      setStatus('copied');
-    } catch {
-      if (code.current) {
-        const range = document.createRange();
-        range.selectNodeContents(code.current);
-        const selection = window.getSelection();
-        selection?.removeAllRanges();
-        selection?.addRange(range);
-      }
-      setStatus('failed');
-    }
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => setStatus('idle'), 2000);
+  /** Where the browser refuses, the code is selected, so a key is enough. */
+  async function copySource() {
+    if (!(await copy(source)) && code.current)
+      window.getSelection()?.selectAllChildren(code.current);
   }
   function toggle(byPointer: boolean) {
     const node = block.current!;
@@ -171,22 +158,23 @@ export function CodeBlock({
       ref={block}
       className="code-block"
       data-collapsed={(long && !expanded) || undefined}
-      data-copied={status === 'copied' || undefined}
+      data-copied={!!copied || undefined}
     >
       <div className="code-header">
         <span>{label}</span>
-        <Button variant="ghost" size="sm" onClick={copy}>
+        <Button variant="ghost" size="sm" onClick={copySource}>
           <span className="copy-icon" aria-hidden="true">
             <Copy />
             <svg viewBox="0 0 24 24" className="copy-check">
               <path d="M4 12.5 9.5 18 20 6.5" pathLength={1} />
             </svg>
           </span>
-          <span aria-live="polite">
-            {status === 'copied' ? 'Copied' : status === 'failed' ? 'Selected for copying' : 'Copy'}
-          </span>
+          <span>{copied ? 'Copied' : failed ? 'Selected for copying' : 'Copy'}</span>
         </Button>
       </div>
+      <CopyStatus copied={copied} failed={failed}>
+        Selected for copying.
+      </CopyStatus>
       <pre
         className="code-source"
         onCopy={(event) => {

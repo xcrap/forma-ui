@@ -424,7 +424,7 @@ function TemporalField({
       )}
       {kind === 'calendar' && <div {...parts?.month} data-part="month" />}
       {days && days.length > 0 && (
-        <ul data-part="day-notes">
+        <ul role="list" data-part="day-notes">
           {days.map(({ date, until, weekday, note: text, short, disabled, tone: ink }) => (
             <li
               key={[date, weekday, text].join()}
@@ -1007,7 +1007,7 @@ export function FileUpload({
           aria-describedby={[describedBy, hintId].filter(Boolean).join(' ') || undefined}
         />
       </div>
-      <ul {...parts?.files} data-part="files">
+      <ul role="list" {...parts?.files} data-part="files">
         {items?.map(({ value, name, src, detail, actions }) => (
           <li key={value} data-part="file" data-value={value}>
             {src ? <img src={src} alt="" /> : <span data-ui="icon" data-icon="file" />}

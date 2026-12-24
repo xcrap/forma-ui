@@ -8,7 +8,7 @@ const stories = [
 
 export default function Example() {
   return (
-    <ul data-part="scores">
+    <ul role="list" data-part="scores">
       {stories.map(({ title, score, readers }) => (
         <li key={title}>
           <span>{title}</span>

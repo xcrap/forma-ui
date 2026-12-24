@@ -365,8 +365,4 @@
     border-inline-start-width: var(--_thick);
     margin: 0 var(--fui-separator-gap, var(--fui-space-2));
   }
-  [data-ui='badge'][data-appearance='outline'] {
-    background: transparent;
-    border-color: color-mix(in srgb, var(--_badge-fg) 40%, transparent);
-  }
 }

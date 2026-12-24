@@ -133,7 +133,7 @@ const drawMonth = (name, days) =>
           <h3>${day(start)}</h3>
           ${out > 0 && html`<p>${money(out)} out</p>`} ${into > 0 && html`<p>${money(into)} in</p>`}
         </header>
-        <ul>
+        <ul role="list">
           ${list.map((payment) => row(payment, { kind: categories[payment.category] ?? 'Moved' }))}
         </ul>
       </section>`;
@@ -317,7 +317,7 @@ ${memo}</textarea>
                       aria-describedby="payment-receipt-hint"
                     />
                   </div>
-                  <ul data-part="files"></ul>
+                  <ul role="list" data-part="files"></ul>
                   <div data-part="status" role="status"></div>
                 </div>`
           }

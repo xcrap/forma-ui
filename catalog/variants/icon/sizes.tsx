@@ -2,7 +2,7 @@ import { Icon } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <ul data-part="icon-size-list" aria-label="Icon sizes">
+    <ul role="list" data-part="icon-size-list" aria-label="Icon sizes">
       <li>
         <Icon name="image" size="sm" />
         Small

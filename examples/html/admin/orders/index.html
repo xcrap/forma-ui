@@ -5,11 +5,17 @@
     <link rel="icon" href="../../../../catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Orders · Tidewheel admin</title>
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the reader's theme before the first paint. admin.js takes over from here.
       try {
         const saved = localStorage.getItem('forma-theme');
-        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+        if (saved === 'dark' || saved === 'system') {
+          document.documentElement.dataset.theme = saved;
+          // The empty page is dark as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -21,6 +27,9 @@
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../admin.css" />
     <script type="module" src="./page.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -422,16 +431,16 @@
                           aria-label="Select all on this page"
                         />
                       </th>
-                      <th scope="col" data-key="id" aria-sort="none">
+                      <th scope="col" data-key="id">
                         <button type="button">Order</button>
                       </th>
-                      <th scope="col" data-key="customer" aria-sort="none">
+                      <th scope="col" data-key="customer">
                         <button type="button">Customer</button>
                       </th>
                       <th scope="col">Payment</th>
                       <th scope="col">Shipping</th>
                       <th scope="col" data-hide-below="md">Products</th>
-                      <th scope="col" data-key="total" data-numeric aria-sort="none">
+                      <th scope="col" data-key="total" data-numeric>
                         <button type="button">Total</button>
                       </th>
                       <th scope="col" data-part="actions">

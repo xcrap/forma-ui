@@ -20,7 +20,7 @@
     "check:packages": "npm run build:library && node scripts/check-packages.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check:catalog": "npm run build && node scripts/check-catalog.mjs",
+    "check:catalog": "npm run build && node scripts/check-catalog.mjs && node scripts/check-site.mjs",
     "check:theme": "node scripts/check-theme.mjs",
     "build:editor": "node scripts/build-editor.mjs",
     "check:advanced-forms": "node scripts/check-advanced-forms.mjs",

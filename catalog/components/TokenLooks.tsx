@@ -16,7 +16,7 @@ const measures: [Dimension, string][] = [
 export function LookStrips({ mark }: { mark: (text: string) => ReactNode }) {
   const ready = useAllLooks();
   return (
-    <ul className="look-strips" data-ready={ready || undefined}>
+    <ul role="list" className="look-strips" data-ready={ready || undefined}>
       {lookIds.map((id) => (
         <li key={id}>
           <div className="look-strip-name">
@@ -66,7 +66,7 @@ export function DensityColumns({ mark }: { mark: (text: string) => ReactNode }) 
               </Select>
               <Button tabIndex={-1}>New story</Button>
             </div>
-            <ul>
+            <ul role="list">
               {rows.map((row, index) => (
                 <li key={row}>
                   <Checkbox defaultChecked={index === 0} tabIndex={-1} />

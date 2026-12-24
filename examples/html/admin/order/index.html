@@ -5,11 +5,17 @@
     <link rel="icon" href="../../../../catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Order · Tidewheel admin</title>
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the reader's theme before the first paint. admin.js takes over from here.
       try {
         const saved = localStorage.getItem('forma-theme');
-        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+        if (saved === 'dark' || saved === 'system') {
+          document.documentElement.dataset.theme = saved;
+          // The empty page is dark as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -21,6 +27,9 @@
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../admin.css" />
     <script type="module" src="./page.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -290,7 +299,12 @@
                   </section>
                   <section aria-labelledby="history-title">
                     <h2 data-ui="heading" data-size="sm" id="history-title">History</h2>
-                    <ol data-ui="timeline" id="history" aria-labelledby="history-title"></ol>
+                    <ol
+                      role="list"
+                      data-ui="timeline"
+                      id="history"
+                      aria-labelledby="history-title"
+                    ></ol>
                   </section>
                 </div>
               </div>

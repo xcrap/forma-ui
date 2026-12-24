@@ -118,7 +118,7 @@ function showPhone() {
   const id = $('[name="who"]:checked').value;
   const total = hoursOf(plan[id]);
   $('#phone').innerHTML =
-    `<h3>${nameOf(id).split(' ')[0]}, this is your week</h3><ul class="days">` +
+    `<h3>${nameOf(id).split(' ')[0]}, this is your week</h3><ul role="list" class="days">` +
     plan[id]
       .map(
         (key, day) =>

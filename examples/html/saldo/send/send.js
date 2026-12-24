@@ -309,7 +309,7 @@ const ready = {
       fill(
         find('#known'),
         list.length
-          ? html`<ul class="faces">
+          ? html`<ul role="list" class="faces">
               ${list.map((person) => {
                 const [first, ...rest] = person.name.split(' ');
                 return html`<li>

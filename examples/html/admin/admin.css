@@ -13,6 +13,12 @@
   }
 }
 
+/* From page to page they fade into each other. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
 /* The menu and the page share one ground, so the sheets are all that stands out. */
 [data-ui='sidebar'] {
   --fui-sidebar-bg: var(--fui-bg);

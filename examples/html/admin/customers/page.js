@@ -149,7 +149,7 @@ find('#customers').addEventListener('click', ({ target }) => {
       </dl>
       <section aria-labelledby="customer-orders">
         <h3 data-ui="heading" data-size="sm" id="customer-orders">Latest orders</h3>
-        <ul data-ui="item-list">
+        <ul role="list" data-ui="item-list">
           ${own.slice(0, 6).map(
             (order) =>
               html`<li>

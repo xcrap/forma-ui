@@ -3,6 +3,7 @@ import { change, daysAgo, phaseOf, promotions } from '../data.js';
 import {
   about,
   badge,
+  copyText,
   count,
   day,
   fill,
@@ -202,14 +203,11 @@ form.addEventListener('submit', (event) => {
   update(data.code, next, data.code + (editing ? ' saved' : ' created'));
 });
 find('#new').addEventListener('click', () => edit());
-find('#promotions').addEventListener('click', async ({ target }) => {
+find('#promotions').addEventListener('click', ({ target }) => {
   const { edit: wants, copy, remove } = target.closest('button')?.dataset ?? {};
   const code = target.closest('tr')?.dataset.id;
   if (wants !== undefined) edit(promotions.find((promotion) => promotion.code === code));
-  if (copy !== undefined) {
-    await navigator.clipboard?.writeText(code);
-    say('Copied ' + code);
-  }
+  if (copy !== undefined) copyText(code);
   if (remove !== undefined) update(code, null, code + ' deleted');
 });
 find('#promotions').addEventListener('change', ({ target }) => {

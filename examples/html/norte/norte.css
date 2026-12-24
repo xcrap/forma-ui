@@ -3,6 +3,12 @@
   components keep their look. What is here is the layout, the marks of a task and the colors of the
   labels, which are the only ones on the page.
 */
+/* From page to page they fade into each other. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
 :root {
   --fui-control-height: 2rem;
   --fui-sidebar-width: 15rem;

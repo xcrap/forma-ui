@@ -77,7 +77,7 @@ function details(project, state) {
     </dl>
     ${
       open.length > 0 &&
-      html`<ul>
+      html`<ul role="list">
         ${open
           .slice(0, 4)
           .map(
@@ -227,7 +227,7 @@ function draw() {
         ${at > 0 && at < 100 && html`<b style="--at: ${at.toFixed(3)}">Today</b>`}
       </div>
       ${at > 0 && at < 100 && html`<div class="now" style="--at: ${at.toFixed(3)}"></div>`}
-      <ol style="--weeks: ${weeks}">
+      <ol role="list" style="--weeks: ${weeks}">
         ${all.map((project) => row(project, place, px))}
       </ol>`,
   );

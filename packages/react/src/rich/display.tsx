@@ -356,7 +356,7 @@ export function Chart({
       </figcaption>
       {actions != null && <div data-part="actions">{actions}</div>}
       <div {...parts?.plot} data-part="plot" aria-hidden="true" />
-      {series && <ul {...parts?.legend} data-part="legend" />}
+      {series && <ul role="list" {...parts?.legend} data-part="legend" />}
       <details {...parts?.data}>
         <summary {...parts?.summary}>{say('dataLabel')}</summary>
         <table {...parts?.table} data-ui="table">

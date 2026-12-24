@@ -1,3 +1,4 @@
+import { moveNode } from '../move.js';
 import { placesOf, shiftOf, slide } from '../rich/flip.js';
 
 /** How long a finger rests on a tile to pick it up, and how far a mouse moves to do so. */
@@ -25,8 +26,7 @@ export function sortTiles(list, { signal, onSort }) {
     };
     const moving = (held ? others : [...others, tile]).map((item) => [item, item]);
     const before = placesOf(moving);
-    if (index < others.length) others[index].before(tile);
-    else list.append(tile);
+    moveNode(list, tile, others[index]);
     slide(moving, before, timing);
   }
   /** Keep the tile under the pointer, wherever its place in the list is now. */

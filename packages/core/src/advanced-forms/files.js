@@ -20,7 +20,7 @@ export function accepts(file, accept) {
 }
 
 /** A name that gives way in its middle, because the end of it says what the file is. */
-function fileName(doc, name) {
+export function fileName(doc, name) {
   const label = doc.createElement('span');
   label.dataset.part = 'name';
   // Most names read left to right, in any page.

@@ -29,7 +29,7 @@ export default function Example() {
         </Stack>
       </Popover>
       <small role="status">{filter}</small>
-      <ul data-part="edition-list" aria-label="Matching editions">
+      <ul role="list" data-part="edition-list" aria-label="Matching editions">
         {editions
           .filter(
             (edition) =>

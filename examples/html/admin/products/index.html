@@ -5,11 +5,17 @@
     <link rel="icon" href="../../../../catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Products · Tidewheel admin</title>
+    <meta name="color-scheme" content="light" />
     <script>
       // Restores the reader's theme before the first paint. admin.js takes over from here.
       try {
         const saved = localStorage.getItem('forma-theme');
-        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+        if (saved === 'dark' || saved === 'system') {
+          document.documentElement.dataset.theme = saved;
+          // The empty page is dark as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
       } catch {
         // The page stays light when storage is unavailable.
       }
@@ -21,6 +27,9 @@
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../admin.css" />
     <script type="module" src="./page.js"></script>
+    <script type="speculationrules">
+      { "prefetch": [{ "where": { "href_matches": "/*" }, "eagerness": "moderate" }] }
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -303,16 +312,16 @@
                           aria-label="Select all on this page"
                         />
                       </th>
-                      <th scope="col" data-key="name" aria-sort="none">
+                      <th scope="col" data-key="name">
                         <button type="button">Product</button>
                       </th>
-                      <th scope="col" data-key="category" aria-sort="none" data-hide-below="md">
+                      <th scope="col" data-key="category" data-hide-below="md">
                         <button type="button">Category</button>
                       </th>
-                      <th scope="col" data-key="stock" data-numeric aria-sort="none">
+                      <th scope="col" data-key="stock" data-numeric>
                         <button type="button">Stock</button>
                       </th>
-                      <th scope="col" data-key="price" data-numeric aria-sort="none">
+                      <th scope="col" data-key="price" data-numeric>
                         <button type="button">Price</button>
                       </th>
                       <th scope="col">In the shop</th>

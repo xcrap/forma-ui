@@ -47,14 +47,14 @@ export default function Example() {
               <td>
                 <Checkbox aria-label="All stories" />
               </td>
-              <th scope="col" aria-sort="none">
+              <th scope="col">
                 <button type="button">Story</button>
               </th>
               <th scope="col">Status</th>
-              <th scope="col" aria-sort="none">
+              <th scope="col">
                 <button type="button">Editor</button>
               </th>
-              <th scope="col" aria-sort="none" data-numeric="">
+              <th scope="col" data-numeric="">
                 <button type="button">Words</button>
               </th>
             </tr>

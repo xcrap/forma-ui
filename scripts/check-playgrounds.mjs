@@ -196,6 +196,11 @@ async function probe(root, family, group) {
     for (const summary of await root.locator('summary').all()) await summary.click();
     return await root.locator('details[open]').count();
   }
+  if (family === 'progress' || family === 'meter') {
+    // The bar is a part of the browser's own, and the browser does not tell how that looks.
+    const bar = root.locator('progress, [data-ui="meter"]').first();
+    return hash((await bar.screenshot({ animations: 'disabled' })).toString('base64'));
+  }
   if (family === 'autocomplete') {
     const input = root.getByRole('combobox');
     await input.focus();

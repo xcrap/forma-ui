@@ -228,6 +228,11 @@ export function Item({
   );
 }
 
+/*
+  `role="list"` is what the element is already. Safari takes that away from a list without bullets,
+  so each of ours says it again.
+*/
+
 /** Rows of one list, with a hairline between them. Put each `Item` in a `<li>`. */
 export function ItemList({
   appearance,
@@ -236,7 +241,7 @@ export function ItemList({
   /** One frame around all rows. In a card the list needs none. */
   appearance?: 'outline';
 }) {
-  return <ul {...props} {...styleOptions({ appearance })} data-ui="item-list" />;
+  return <ul role="list" {...props} {...styleOptions({ appearance })} data-ui="item-list" />;
 }
 
 export type ProfileProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
@@ -355,7 +360,12 @@ export function Timeline({
   times?: 'start';
 }) {
   return (
-    <ol {...props} {...styleOptions({ size, orientation, variant, times })} data-ui="timeline" />
+    <ol
+      role="list"
+      {...props}
+      {...styleOptions({ size, orientation, variant, times })}
+      data-ui="timeline"
+    />
   );
 }
 

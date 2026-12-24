@@ -216,7 +216,7 @@ function drawPayments() {
       ([start, found]) =>
         html`<section>
           <h3>${day(start)}</h3>
-          <ul>
+          <ul role="list">
             ${found.map(row)}
           </ul>
         </section>`,
@@ -294,7 +294,7 @@ function drawComing() {
     html`<h2 data-ui="heading" data-size="sm" id="coming-title">Coming up</h2>
       ${
         list.length
-          ? html`<ul>
+          ? html`<ul role="list">
               ${list.map(
                 (payment) =>
                   html`<li data-ui="item" data-appearance="ghost">

@@ -3,6 +3,12 @@
   60 px. Two weights. Spaces are steps of 8. One hour of the week is --hour wide, all through the plan,
   so a short night looks short.
 */
+/* From page to page they fade into each other. */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+}
 @layer reset {
   *,
   *::before,
@@ -582,33 +588,33 @@ a:where(:not([data-ui])) {
     flex: 1;
     gap: 1.25rem;
   }
-  .js .pick-day {
-    display: block;
-    margin-block-start: 1.5rem;
-  }
   .week-scroll {
     margin-block-start: 0.75rem;
   }
-  .js .week thead {
-    display: none;
-  }
-  .js .week td[data-day]:not([data-now]) {
-    display: none;
-  }
-  .js .week td[data-day]::before {
-    display: none;
-  }
-  .js .week tbody tr:first-child > * {
-    border-block-start: 0;
+  @media (scripting: enabled) {
+    .pick-day {
+      display: block;
+      margin-block-start: 1.5rem;
+    }
+    .week thead,
+    .week td[data-day]:not([data-now]),
+    .week td[data-day]::before {
+      display: none;
+    }
+    .week tbody tr:first-child > * {
+      border-block-start: 0;
+    }
   }
   .shift {
     font-size: 0.9375rem;
   }
-  html:not(.js) .week-scroll {
-    overflow-x: auto;
-  }
-  html:not(.js) .week {
-    inline-size: 56rem;
+  @media (scripting: none) {
+    .week-scroll {
+      overflow-x: auto;
+    }
+    .week {
+      inline-size: 56rem;
+    }
   }
   .problems {
     min-block-size: 9rem;

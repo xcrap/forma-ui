@@ -1,9 +1,4 @@
 @layer fui.components {
-  [data-ui='badge'][data-appearance='solid'] {
-    color: var(--fui-surface);
-    background: var(--_badge-fg);
-    border-color: var(--_badge-fg);
-  }
   [data-ui='badge'][data-size='sm'] {
     --_x: var(--fui-badge-padding, 0.375rem);
     padding-block: 1px;
@@ -325,6 +320,15 @@
     &:has(> :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch'], [data-ui='slider']))
       > :is(label, legend, [data-part='label']) {
       padding: 0;
+    }
+    /* Safari keeps a legend out of the grid, but not its text. */
+    @supports (font: -apple-system-body) {
+      &:is(fieldset):not([data-label='hidden']) {
+        align-items: baseline;
+        > legend {
+          display: contents;
+        }
+      }
     }
     &:has(> [data-part='count']) {
       grid-template-columns: var(--fui-field-label-width, auto) minmax(0, 1fr) auto;
