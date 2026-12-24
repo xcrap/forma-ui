@@ -1,0 +1,1012 @@
+/*
+  Layout, and the payment card. How a component looks is set with its own options and variables,
+  never with a rule here, so what is missing in this file is what the library can do.
+*/
+@layer reset {
+  body {
+    margin: 0;
+    background: var(--fui-bg);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+  }
+  h3,
+  ul,
+  ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  a {
+    color: inherit;
+    text-decoration-color: transparent;
+    text-underline-offset: 0.25em;
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+  small {
+    font-size: inherit;
+  }
+  [hidden] {
+    display: none;
+  }
+}
+
+/*
+  One column for everything. The sheet is wider by its own padding, so that the words on it start
+  where the words above it start.
+*/
+:root {
+  --edge: clamp(3rem, 7vw, 5rem);
+  --bleed: min(3.5rem, var(--edge) - 1.25rem);
+  /* What is left of the window beside the column. */
+  --outside: max(var(--edge), 50vw - 35rem);
+}
+.top,
+main,
+.foot {
+  inline-size: min(70rem, 100% - 2 * var(--edge));
+  margin-inline: auto;
+}
+main:focus {
+  outline: 0;
+}
+
+.skip {
+  position: fixed;
+  z-index: 100;
+  inset: 0.5rem auto auto 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--fui-radius);
+  background: var(--fui-accent);
+  color: var(--fui-on-accent);
+  &:not(:focus) {
+    clip-path: inset(50%);
+  }
+}
+.quiet {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The bar at the top: the name, the four places in the middle, search and the account at the end. */
+.top > nav {
+  --fui-navbar-height: 5rem;
+  --fui-brand-font-size: var(--fui-type-lg);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  > [data-part='actions'] {
+    justify-self: end;
+    /* The circle ends where the column does, not the room around it. */
+    margin-inline-end: -0.25rem;
+  }
+}
+
+/* The balance and its line. */
+.balance {
+  display: grid;
+  grid-template: 'sum actions' auto 'change range' auto 'line line' auto / minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--fui-space-6);
+  padding-block: 4rem 4.5rem;
+}
+.balance-sum {
+  grid-area: sum;
+}
+.balance-change {
+  grid-area: change;
+  margin-block-start: var(--fui-space-3);
+  > strong {
+    color: var(--fui-text);
+    font-weight: var(--fui-weight-medium);
+  }
+}
+.balance-actions {
+  grid-area: actions;
+  display: flex;
+  gap: var(--fui-space-2);
+  margin-block-end: 1.5rem;
+}
+.balance-range {
+  grid-area: range;
+  justify-self: end;
+}
+/* The line comes from the edge of the window, so the past goes on where the page ends. Today stands
+   in the column. */
+.balance-line {
+  grid-area: line;
+  margin-block-start: 2.5rem;
+  margin-inline-start: calc(-1 * var(--outside));
+  --fui-chart-width: 100%;
+  --fui-chart-height: 13rem;
+  --fui-chart-line-width: 2px;
+  [data-part='plot'] > svg {
+    mask-image: linear-gradient(to right, transparent, #000 var(--outside));
+    &:dir(rtl) {
+      mask-image: linear-gradient(to left, transparent, #000 var(--outside));
+    }
+  }
+  /* The numbers behind the line, for those who come to them with Tab. */
+  details[open] {
+    margin-inline-start: var(--outside);
+  }
+}
+.figure {
+  --fui-heading-font-size: clamp(3.25rem, 2.4rem + 4.2vw, 4.5rem);
+  --fui-heading-tracking: -0.012em;
+  --fui-heading-line-height: 1.15;
+  /* While it follows the pointer along the line, every digit is as wide as the others. */
+  &[data-reading] {
+    font-family: var(--fui-font-numeric);
+    font-variant-numeric: tabular-nums;
+  }
+  > span {
+    color: var(--fui-control-strong);
+  }
+}
+.dates {
+  position: relative;
+  block-size: 1.25rem;
+  margin-block-start: var(--fui-space-2);
+  color: var(--fui-faint);
+  font-size: var(--fui-type-xs);
+  > li {
+    position: absolute;
+    inset-inline-start: calc(var(--at) * 1%);
+    display: flex;
+    justify-content: center;
+    inline-size: 0;
+    white-space: nowrap;
+    &:last-child {
+      justify-content: end;
+      color: var(--fui-text);
+    }
+    &[data-out] {
+      visibility: hidden;
+    }
+  }
+}
+
+/* Room for what the script fills in, so that nothing moves when it does. */
+.figure:empty,
+.balance-change:empty {
+  block-size: 1lh;
+}
+.balance-line:empty {
+  block-size: calc(var(--fui-chart-height) + 1.75rem);
+}
+#payments:empty {
+  block-size: 46rem;
+}
+#month:empty {
+  block-size: 26rem;
+}
+
+/* The sheet: what was paid, and beside it the month. */
+.sheet {
+  --fui-card-padding: 3.5rem var(--bleed);
+  --fui-item-padding: var(--fui-space-2) calc(var(--fui-space-3) - 1px);
+  --fui-item-border: transparent;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  column-gap: 7rem;
+  margin-inline: calc(var(--bleed) * -1);
+}
+/* A row answers a little outside its words, which stand under the title. */
+.sheet ul {
+  margin-inline: calc(var(--fui-space-3) * -1);
+}
+.section-head {
+  display: flex;
+  align-items: center;
+  block-size: 1.25rem;
+  justify-content: space-between;
+}
+.days {
+  display: grid;
+  gap: 1.75rem;
+  margin-block-start: 1.75rem;
+  h3 {
+    margin-block-end: var(--fui-space-1);
+    color: var(--fui-muted);
+    font: inherit;
+    font-size: var(--fui-type-sm);
+  }
+}
+.sheet [data-ui='avatar'] {
+  --fui-avatar-size: 2.25rem;
+  --fui-avatar-bg: var(--fui-subtle);
+  --fui-avatar-text: var(--fui-muted);
+}
+.amount {
+  color: var(--fui-text);
+  font-family: var(--fui-font-numeric);
+  font-variant-numeric: tabular-nums;
+  &[data-in] {
+    color: var(--fui-chart-series-1);
+  }
+}
+.side {
+  display: grid;
+  align-content: start;
+  gap: 3.5rem;
+}
+.spent {
+  margin-block: 1.5rem var(--fui-space-1);
+  > small {
+    color: var(--fui-muted);
+    font-size: var(--fui-type-base);
+    font-weight: var(--fui-weight-regular);
+    letter-spacing: normal;
+  }
+}
+/* Bars to compare with each other, so none of them has a rail that says how much is left. */
+.bars {
+  --fui-weight-medium: var(--fui-weight-regular);
+  --fui-muted: var(--fui-text);
+  --fui-meter-track-bg: transparent;
+  --fui-meter-bg: color-mix(in srgb, var(--fui-chart-series-1) 55%, var(--fui-surface));
+  display: grid;
+  gap: var(--fui-space-4);
+  margin-block-start: 1.75rem;
+}
+/* The whole row is the link, and rows touch. */
+.bars > [data-ui='meter'] {
+  position: relative;
+  a::after {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    inset: calc(var(--fui-space-4) / -2) 0;
+  }
+}
+#coming > ul {
+  margin-block-start: var(--fui-space-4);
+}
+
+/* The other pages begin with their name on the ground, and the sheet follows. */
+.head {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--fui-space-4);
+  padding-block: 4rem 2.5rem;
+}
+.title {
+  --fui-heading-font-size: clamp(2rem, 1.7rem + 1.2vw, 2.5rem);
+  --fui-heading-tracking: -0.005em;
+  --fui-heading-line-height: 1.15;
+  + p {
+    margin-block-start: var(--fui-space-2);
+  }
+}
+
+/* Payments: the day and its sum in the margin of the sheet, and what was paid beside them. */
+#filters {
+  margin-block-end: 2rem;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fui-space-2);
+}
+.narrow {
+  display: none;
+}
+.ledger {
+  display: block;
+}
+#ledger:empty {
+  block-size: 60rem;
+}
+.month + .month {
+  margin-block-start: 4rem;
+}
+.month > h2 {
+  margin-block-end: 1.75rem;
+}
+.ledger-day {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  column-gap: 2rem;
+  align-items: start;
+  + .ledger-day {
+    margin-block-start: 1.75rem;
+  }
+  > header {
+    position: sticky;
+    inset-block-start: 1rem;
+    /* On the line of the first name. */
+    padding-block-start: calc(var(--fui-space-2) + 1px);
+    font-size: var(--fui-type-sm);
+    > h3 {
+      font: inherit;
+      font-weight: var(--fui-weight-medium);
+    }
+    > p {
+      margin: 0;
+      color: var(--fui-muted);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+}
+.kind {
+  inline-size: 11rem;
+  color: var(--fui-muted);
+  + .amount {
+    min-inline-size: 6rem;
+    text-align: end;
+  }
+}
+.earlier {
+  margin: 3rem 0 0;
+  text-align: center;
+}
+
+/* A payment, in the sheet at the side. */
+.payment {
+  --fui-dialog-width: 27rem;
+  .figure {
+    --fui-heading-font-size: 2.75rem;
+  }
+  dl {
+    margin-block: 1.75rem 2rem;
+  }
+  .with {
+    margin-block-start: 2rem;
+  }
+}
+
+/* Send: one question at a time, on the ground itself. */
+.steps {
+  inline-size: min(100%, 40rem);
+  min-block-size: 34rem;
+  margin-inline: auto;
+  padding-block: 5rem 2rem;
+}
+.step {
+  display: grid;
+  gap: 2.5rem;
+  transition:
+    opacity 200ms var(--fui-ease),
+    translate 200ms var(--fui-ease);
+  @starting-style {
+    opacity: 0;
+    translate: 1.5rem 0;
+  }
+  &[data-backwards] {
+    @starting-style {
+      translate: -1.5rem 0;
+    }
+  }
+  &[data-still] {
+    transition: none;
+  }
+  &:dir(rtl) {
+    @starting-style {
+      translate: -1.5rem 0;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: opacity 200ms;
+  }
+  :focus:is(h1) {
+    outline: 0;
+  }
+}
+.step-form {
+  display: grid;
+  gap: 2rem;
+}
+/* An answer is part of a sentence, and leads back to its question. */
+.answers,
+.sentence {
+  a {
+    text-decoration-color: color-mix(in srgb, currentColor 30%, transparent);
+    text-decoration-thickness: 1px;
+    &:hover {
+      text-decoration-color: currentColor;
+    }
+  }
+}
+.answers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--fui-space-1) var(--fui-space-5);
+  margin-block-end: -1.5rem;
+}
+#known {
+  display: grid;
+  gap: 2rem;
+}
+.step-end {
+  display: flex;
+  gap: var(--fui-space-2);
+  margin-block-start: 0.5rem;
+}
+.faces {
+  display: grid;
+  grid-template-columns: repeat(7, 4rem);
+  justify-content: space-between;
+  row-gap: 1.75rem;
+  margin-block-start: 0.5rem;
+  a {
+    display: grid;
+    justify-items: center;
+    font-size: var(--fui-type-sm);
+    text-align: center;
+    text-decoration: none;
+    > small {
+      color: var(--fui-muted);
+      white-space: nowrap;
+    }
+  }
+  [data-ui='avatar'] {
+    --fui-avatar-size: 4rem;
+    --fui-avatar-bg: var(--fui-surface);
+    --fui-avatar-text: var(--fui-text);
+    margin-block-end: var(--fui-space-3);
+    transition: background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  @media (hover: hover) {
+    a:hover [data-ui='avatar'] {
+      --fui-avatar-bg: var(--fui-accent);
+      --fui-avatar-text: var(--fui-on-accent);
+    }
+  }
+}
+/* The field is as wide as its number, and the euro stands right before it. */
+.much {
+  --fui-weight-regular: var(--fui-weight-medium);
+  --fui-field-font-size: clamp(3.5rem, 2.6rem + 4.2vw, 5rem);
+  --fui-field-height: 1.4em;
+  [data-ui='input-group'] {
+    display: inline-flex;
+    column-gap: var(--fui-space-2);
+    inline-size: fit-content;
+    max-inline-size: 100%;
+  }
+  input {
+    field-sizing: content;
+    flex: 0 1 auto;
+    inline-size: auto;
+    min-inline-size: 1.2ch;
+  }
+}
+.from {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--fui-space-3);
+  margin: 0;
+}
+.sentence {
+  --fui-heading-font-size: clamp(1.75rem, 1.4rem + 1.6vw, 2.5rem);
+  --fui-heading-line-height: 1.35;
+  --fui-heading-tracking: -0.005em;
+  text-wrap: pretty;
+}
+
+/* Cards: the wallet, and beside it what one does with the card in front. */
+.cards-top {
+  display: grid;
+  grid-template-columns: 28rem minmax(0, 1fr);
+  column-gap: 6rem;
+  padding-block: 1rem 4.5rem;
+}
+.cards-top {
+  /* The card behind shows this much of itself. */
+  --peek: 3.75rem;
+}
+.wallet {
+  position: relative;
+  padding-block-start: var(--peek);
+  &:empty::after {
+    content: '';
+    display: block;
+    aspect-ratio: 1.586;
+  }
+}
+/* A line that is filled by the script has its height before that. */
+:is(#summary, #card-name, #card-pays, #freeze-words, #goal-name, #holds, #until, #together):empty {
+  min-block-size: 1lh;
+}
+#freeze-words:empty {
+  display: block;
+}
+/* A payment card is type and color, with a soft light from above. Nothing on it is a control. */
+.card {
+  --ground: oklch(0.31 0.055 164);
+  --light: oklch(0.44 0.07 164);
+  grid-area: 1 / 1;
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto auto;
+  box-sizing: border-box;
+  inline-size: 100%;
+  aspect-ratio: 1.586;
+  padding: 1.375rem 1.625rem;
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 1.125rem;
+  background: radial-gradient(130% 100% at 30% -20%, var(--light), transparent 70%) var(--ground);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 1.5rem 3rem -1.25rem color-mix(in srgb, var(--ground) 55%, transparent);
+  color: #fff;
+  transition:
+    translate 280ms var(--fui-ease),
+    scale 280ms var(--fui-ease);
+  /* Ice: the color leaves the card and the words stay. */
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0;
+    background: radial-gradient(130% 100% at 30% -20%, #8d8b83, transparent 70%) #6b6962;
+    opacity: 0;
+    transition: opacity 280ms var(--fui-ease);
+  }
+  &[data-frozen]::before {
+    opacity: 1;
+  }
+  &[data-card='household'] {
+    --ground: oklch(0.19 0.006 100);
+    --light: oklch(0.33 0.008 100);
+  }
+  &:not([data-front]) {
+    position: absolute;
+    inset-block-start: var(--peek);
+    z-index: 0;
+    translate: 0 calc(var(--peek) * -1);
+    scale: 0.94;
+    transform-origin: 50% 0;
+    cursor: pointer;
+  }
+  &[data-front] {
+    z-index: 1;
+  }
+  > p {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    margin: 0;
+    white-space: pre;
+    &:first-child {
+      font-size: 1.125rem;
+      > :last-child {
+        font-size: 0.875rem;
+        line-height: 1.5rem;
+      }
+    }
+    &:last-child {
+      font-size: 0.875rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  > .card-number {
+    justify-content: start;
+    margin-block-end: 0.75rem;
+    font-family: var(--fui-font-numeric);
+    font-size: 1.5rem;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+/* As high as the card in front. */
+.card-now {
+  display: grid;
+  justify-items: start;
+  align-content: space-between;
+  gap: 1.75rem;
+  margin-block-start: var(--peek);
+  padding-block: 0.25rem;
+}
+.freeze {
+  inline-size: 100%;
+}
+.reveal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--fui-space-2);
+  #left {
+    margin-inline-start: var(--fui-space-1);
+    font-variant-numeric: tabular-nums;
+  }
+}
+.cards-sheet {
+  grid-template-columns: 24rem minmax(0, 1fr);
+}
+.limits {
+  --fui-slider-width: 100%;
+  display: grid;
+  gap: 1.75rem;
+  margin-block-start: 1.75rem;
+  small {
+    display: block;
+    margin-block-start: var(--fui-space-1);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
+  }
+}
+#uses {
+  margin-block-start: 1.25rem;
+}
+.paid {
+  margin-block-start: 1.25rem;
+}
+#limits:empty {
+  block-size: 15rem;
+}
+#uses:empty {
+  block-size: 17rem;
+}
+#paid:empty {
+  block-size: 25rem;
+}
+
+/* Goals: all of them on the ground, and the open one on the sheet. */
+.goals-both {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  column-gap: calc(3rem + var(--bleed));
+  align-items: start;
+  padding-block-start: 0.5rem;
+}
+.goals-list {
+  display: grid;
+  gap: 2.5rem;
+  > li {
+    position: relative;
+  }
+  a {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: baseline;
+    margin-block-end: var(--fui-space-3);
+    text-decoration: none;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -1.25rem -1rem;
+      border-radius: var(--fui-radius-lg);
+    }
+    > span {
+      grid-column: 1 / -1;
+      color: var(--fui-muted);
+    }
+    > strong {
+      --fui-heading-font-size: 1.75rem;
+      --fui-heading-tracking: -0.005em;
+    }
+    > small {
+      color: var(--fui-muted);
+      font-size: var(--fui-type-sm);
+    }
+  }
+  [data-ui='meter'] {
+    --fui-meter-height: 0.1875rem;
+    --fui-meter-bg: color-mix(in srgb, var(--fui-text) 32%, transparent);
+  }
+  li:has([aria-current]) {
+    a > span {
+      color: var(--fui-text);
+      font-weight: var(--fui-weight-medium);
+    }
+    [data-ui='meter'] {
+      --fui-meter-bg: var(--fui-chart-series-1);
+    }
+  }
+}
+.goal-open {
+  display: block;
+  margin-inline-start: 0;
+  > .figure {
+    --fui-heading-font-size: clamp(2.5rem, 2rem + 2vw, 3.5rem);
+    margin-block: 1.25rem var(--fui-space-1);
+    > small {
+      color: var(--fui-muted);
+      font-size: var(--fui-type-md);
+      font-weight: var(--fui-weight-regular);
+      letter-spacing: normal;
+    }
+  }
+  #until > strong {
+    color: var(--fui-text);
+    font-weight: var(--fui-weight-medium);
+  }
+  > figure {
+    --fui-chart-width: 100%;
+    --fui-chart-height: 16rem;
+    margin-block: 2.5rem;
+  }
+  > section {
+    margin-block-start: 3.5rem;
+  }
+}
+.goal-back {
+  display: none;
+}
+.goal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--fui-space-3);
+  h2:focus {
+    outline: 0;
+  }
+}
+.monthly {
+  --fui-slider-width: 100%;
+  > small {
+    display: block;
+    margin-block-start: var(--fui-space-1);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
+  }
+}
+#history {
+  margin-block-start: var(--fui-space-4);
+  > button {
+    margin-block-start: var(--fui-space-3);
+  }
+}
+.after {
+  inline-size: 7rem;
+  color: var(--fui-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  + .amount {
+    min-inline-size: 7rem;
+    text-align: end;
+  }
+}
+#goals:empty {
+  block-size: 30rem;
+}
+
+.foot {
+  padding-block: 4rem;
+  text-wrap: balance;
+}
+
+/* On a phone the four places are at the bottom, where the thumb is. */
+.dock {
+  display: none;
+}
+
+@media (width < 64rem) {
+  .sheet {
+    grid-template-columns: minmax(0, 1fr) 16rem;
+    column-gap: 3.5rem;
+  }
+}
+@media (width < 64rem) {
+  .cards-top {
+    grid-template-columns: 22rem minmax(0, 1fr);
+    column-gap: 3.5rem;
+  }
+  .card > .card-number {
+    font-size: 1.25rem;
+  }
+  .cards-sheet {
+    grid-template-columns: 16rem minmax(0, 1fr);
+  }
+  .goals-both {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    column-gap: calc(2rem + var(--bleed));
+  }
+  .ledger-day {
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    column-gap: 1.5rem;
+  }
+  .kind {
+    inline-size: 8rem;
+  }
+  .after {
+    display: none;
+  }
+}
+@media (width < 48rem) {
+  .sheet,
+  .cards-sheet,
+  .cards-top,
+  .goals-both {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 3.5rem;
+  }
+  /* One at a time: the list, or the goal that is open. */
+  .goals:not([data-open]) .goal-open,
+  .goals[data-open] :is(.head, .goals-both > nav) {
+    display: none;
+  }
+  .goals[data-open] .goals-both {
+    padding-block-start: 1rem;
+  }
+  .goal-open {
+    margin-inline-start: calc(var(--bleed) * -1);
+  }
+  .goal-back {
+    display: inline-flex;
+    margin-block-end: 1.5rem;
+  }
+}
+@media (width < 40rem) {
+  :root {
+    --edge: 1.25rem;
+    --bleed: var(--edge);
+    --fui-type-scale: 1.0715;
+    /* What Tab reaches stops above the bar, and messages stand on it. */
+    scroll-padding-block-end: 5.5rem;
+    --fui-toast-offset: calc(4.5rem + env(safe-area-inset-bottom));
+  }
+  .top > nav {
+    --fui-navbar-height: 4rem;
+    grid-template-columns: 1fr auto;
+    > [data-part='links'] {
+      display: none;
+    }
+    > [data-part='actions'] {
+      margin-inline-end: -0.65rem;
+    }
+  }
+  .top [data-ui='brand'] {
+    padding-block: 0.75rem;
+  }
+  .balance {
+    grid-template: 'sum' auto 'change' auto 'actions' auto 'line' auto 'range' auto / minmax(0, 1fr);
+    padding-block: 1.5rem 2rem;
+  }
+  .balance-actions {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin-block: 1.75rem 0;
+  }
+  .balance-line {
+    margin-block-start: 1.75rem;
+    --fui-chart-height: 10rem;
+  }
+  .balance-range {
+    justify-self: stretch;
+    margin-block-start: 1.25rem;
+  }
+  /* The button stands beside the title, and the sentence has the whole width under both. */
+  .head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding-block: 1.25rem 1.5rem;
+    > div {
+      display: contents;
+    }
+    p {
+      grid-area: 2 / 1 / auto / -1;
+    }
+    > button {
+      grid-area: 1 / 2;
+    }
+  }
+  .payments #summary:empty {
+    min-block-size: 2lh;
+  }
+  .title + p > span {
+    display: block;
+  }
+  /* The filters in one row, from edge to edge of the phone, where they fade out. */
+  #filters {
+    margin-block-end: 1.25rem;
+  }
+  #filters > .filters {
+    /* The hidden names of the menus are cut off by the row too, and not by the page. */
+    position: relative;
+    flex: 1 1 100%;
+    flex-wrap: nowrap;
+    max-inline-size: none;
+    margin: -0.25rem calc(var(--edge) * -1);
+    padding: 0.25rem var(--edge);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--edge);
+    scrollbar-width: none;
+    mask: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--edge) calc(100% - var(--edge)),
+      transparent
+    );
+    > * {
+      flex: none;
+    }
+    @media (forced-colors: active) {
+      mask: none;
+    }
+  }
+  .wide {
+    display: none;
+  }
+  .narrow {
+    display: inline-flex;
+    margin-inline-end: -0.5rem;
+  }
+  .ledger-day {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--fui-space-1);
+    > header {
+      position: static;
+      display: flex;
+      gap: var(--fui-space-3);
+      padding: 0;
+      > h3 {
+        flex: 1;
+      }
+    }
+  }
+  .kind {
+    display: none;
+  }
+  .steps {
+    padding-block-start: 1.5rem;
+  }
+  .cards-top {
+    row-gap: 2rem;
+    padding-block: 0 2.5rem;
+  }
+  .card-now {
+    justify-items: stretch;
+    margin-block-start: 0;
+  }
+  .step-end > * {
+    flex: 1;
+  }
+  .faces {
+    grid-template-columns: repeat(4, 4rem);
+  }
+  /* The sheet goes on to the end of the page, like one that was pulled up. */
+  body {
+    display: flex;
+    flex-direction: column;
+    min-block-size: 100dvh;
+  }
+  .sheet {
+    --fui-card-padding: 2rem var(--edge) 2.5rem;
+    --fui-card-radius: 1.25rem 1.25rem 0 0;
+    --fui-card-shadow: 0 -1.5rem 3rem -2rem color-mix(in srgb, var(--fui-text) 14%, transparent);
+  }
+  .foot {
+    flex: 1;
+    box-sizing: border-box;
+    inline-size: 100%;
+    padding: 3.5rem var(--edge) 2.5rem;
+  }
+  body:has(main > .sheet, .goals[data-open]) .foot {
+    padding-block-start: 1rem;
+    background: var(--fui-surface);
+  }
+  .dock {
+    display: block;
+  }
+}
+
+/* Where the reader's colors replace ours, a line draws the card, and another one the open goal. */
+@media (forced-colors: active) {
+  .card {
+    border: 1px solid CanvasText;
+    background: Canvas;
+    &::before {
+      display: none;
+    }
+  }
+  .goals-list [aria-current]::after {
+    outline: 1px solid Highlight;
+  }
+}

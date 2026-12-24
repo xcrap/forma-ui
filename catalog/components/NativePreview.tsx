@@ -134,16 +134,15 @@ export function NativePreview({
           fit();
         };
         document.addEventListener('beforetoggle', makeRoom, true);
-        // The menu cannot see the window around its frame, so near the bottom the page moves up.
+        // A menu or a dialog cannot see the window around its frame, so near the bottom the page
+        // moves up, as far as its first line stays in view.
         const reveal = ({ target, newState }: ToggleEvent) => {
-          const menu = target as Element;
-          if (newState !== 'open' || !menu.matches(menus)) return;
+          const opened = target as Element;
+          if (newState !== 'open' || !opened.matches(menus + ', dialog')) return;
           requestAnimationFrame(() => {
-            const below =
-              frame.getBoundingClientRect().top +
-              menu.getBoundingClientRect().bottom +
-              16 -
-              window.innerHeight;
+            const { top } = frame.getBoundingClientRect();
+            const box = opened.getBoundingClientRect();
+            const below = Math.min(top + box.bottom + 16 - window.innerHeight, top + box.top - 80);
             const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
             if (below > 0) window.scrollBy({ top: below, behavior: calm ? 'instant' : 'smooth' });
           });

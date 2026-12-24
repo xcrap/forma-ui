@@ -1,64 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { addressOf, sites, type Site } from './sites';
 
-const files: Record<string, string> = import.meta.glob(
-  ['../../examples/html/theme.css', '../../examples/html/*/theme.css'],
-  { query: '?raw', import: 'default', eager: true },
-);
-
-type Page = { id: string; folder: string; name: string; text: string };
-const pages: Page[] = [
-  {
-    id: 'admin',
-    folder: 'admin/',
-    name: 'Tidewheel',
-    text: 'The admin of a small pottery shop: orders to ship, products to edit and discount codes to set, with real filters, bulk actions and undo.',
-  },
-  {
-    id: 'journal',
-    folder: '',
-    name: 'Island Journal',
-    text: 'A magazine to read, with three long stories, twelve issues and a page to order them in print.',
-  },
-  {
-    id: 'turno',
-    folder: 'turno/',
-    name: 'Turno',
-    text: 'A shift planner for cafés, with a working week on the first screen, and its prices, changes and sign-up.',
-  },
-  {
-    id: 'mail',
-    folder: 'mail/',
-    name: 'Correio',
-    text: 'Shared mail for a small team, with assignment, notes, saved answers and shortcuts.',
-  },
-];
-const root = '../../examples/html/';
-const href = ({ folder }: Page) => '/examples/html/' + folder;
-const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five'][pages.length];
-
-/** What a page writes for a variable. It can point at others in the same file. */
-function read(page: Page, name: string, depth = 0): string | undefined {
-  // The admin wears a look of the library as it is, so it has no theme file.
-  const source = (files[`${root}${page.folder}theme.css`] ?? '').replace(/\/\*[\s\S]*?\*\//g, '');
-  const value = source
-    .match(new RegExp(name + ':\\s*([^;]+);'))?.[1]
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (!value || depth > 4) return value;
-  return value.replace(/var\((--[\w-]+)\)/g, (all, other) => read(page, other, depth + 1) ?? all);
-}
-/** A color as the page has it by day and by night. */
-function color(page: Page, name: 'bg' | 'text') {
-  const [day, night] = ['', '-dark'].map((side) => read(page, `--fui-look-${name}${side}`));
-  return day ? `light-dark(${day}, ${night ?? day})` : read(page, '--fui-' + name);
-}
-/** The page's own paper, ink and face, so its place looks right before the page itself is there. */
-const look = (page: Page) => ({
-  background: color(page, 'bg'),
-  color: color(page, 'text'),
-  fontFamily: read(page, '--fui-font'),
-});
+const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five'][sites.length];
 
 /**
  * Whether the page in a frame can be shown: parsed, styled and with its scripts run, while its
@@ -75,7 +19,7 @@ function arrived({ contentWindow: view }: HTMLIFrameElement) {
  * The page itself, at the width that it was drawn for, scaled to its place. It loads one window
  * ahead of the reader and then stays, so it is there on the way back as well.
  */
-function Frame({ page }: { page: Page }) {
+function Frame({ site }: { site: Site }) {
   const box = useRef<HTMLDivElement>(null);
   const frame = useRef<HTMLIFrameElement>(null);
   const [width, setWidth] = useState(0);
@@ -111,13 +55,19 @@ function Frame({ page }: { page: Page }) {
   // Never drawn smaller than four fifths, so its text can be read here as well.
   const drawn = width < 560 ? 390 : Math.min(1440, Math.round(width * 1.2));
   return (
-    <div className="show-frame" ref={box} style={look(page)} inert aria-hidden="true">
-      <strong data-gone={ready || undefined}>{page.name}</strong>
+    <div
+      className="show-frame"
+      ref={box}
+      style={{ background: site.paper, color: site.ink }}
+      inert
+      aria-hidden="true"
+    >
+      <strong data-gone={ready || undefined}>{site.name}</strong>
       {near && width > 0 && (
         <iframe
           ref={frame}
-          src={href(page)}
-          aria-label={page.name}
+          src={addressOf(site)}
+          aria-label={site.name}
           tabIndex={-1}
           data-ready={ready || undefined}
           style={{
@@ -141,20 +91,18 @@ export function Showcase() {
           laid out for its own work.
         </p>
       </header>
-      {pages.map((page) => (
-        <article className="show" key={page.id} aria-labelledby={'show-' + page.id}>
+      {sites.map((site) => (
+        <article className="show" key={site.id} aria-labelledby={'show-' + site.id}>
           <div className="show-text">
-            <h2 id={'show-' + page.id}>
-              <a href={href(page)} style={{ fontFamily: read(page, '--fui-font') }}>
-                {page.name}
-              </a>
+            <h2 id={'show-' + site.id}>
+              <a href={addressOf(site)}>{site.name}</a>
             </h2>
-            <p>{page.text}</p>
+            <p>{site.text}</p>
             <span className="show-link" aria-hidden="true">
               Open it <ArrowRight />
             </span>
           </div>
-          <Frame page={page} />
+          <Frame site={site} />
         </article>
       ))}
     </div>

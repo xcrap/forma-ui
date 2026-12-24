@@ -320,6 +320,42 @@ async function checkThemesOpening(browser, origin) {
   await page.close();
 }
 
+/** A preview is a small window low on the page. What opens in it still ends inside the real one. */
+async function checkLowDialog(browser, origin) {
+  const page = await browser.newPage({
+    viewport: { width: 1366, height: 900 },
+    reducedMotion: 'reduce',
+  });
+  await page.goto(origin + '/#/alert-dialog');
+  await selectLanguage(page, 'HTML');
+  const frame = page.locator('[data-doc-example="overview"] iframe');
+  const trigger = frame.contentFrame().getByRole('button', { name: 'Delete', exact: true });
+  await expect(trigger).toBeVisible();
+  await expect
+    .poll(async () => {
+      await trigger.evaluate((node) => node.ownerDocument.querySelector('dialog').close());
+      // The trigger is in view and the last button of its dialog would not be.
+      await frame.evaluate((node) =>
+        scrollBy({
+          top: node.getBoundingClientRect().top - innerHeight + 215,
+          behavior: 'instant',
+        }),
+      );
+      await trigger.evaluate((node) => {
+        node.focus({ preventScroll: true });
+        node.click();
+      });
+      await page.waitForTimeout(100);
+      return frame.evaluate((node) => {
+        const box = node.contentDocument.querySelector('dialog').getBoundingClientRect();
+        const { top } = node.getBoundingClientRect();
+        return box.height > 0 && top + box.top >= 0 && top + box.bottom <= innerHeight;
+      });
+    })
+    .toBe(true);
+  await page.close();
+}
+
 /** index.html draws the header and the headline itself. The script puts the same in their place. */
 async function checkFirstPaint(browser, origin) {
   const parts = () =>
@@ -342,7 +378,7 @@ async function checkFirstPaint(browser, origin) {
     const still = await plain.newPage();
     await still.goto(origin);
     await expect(still.getByRole('heading', { name: 'HTML, in its best form.' })).toBeVisible();
-    await expect(still.getByRole('link', { name: 'Island Journal' })).toBeVisible();
+    await expect(still.getByRole('link', { name: 'Tidewheel' })).toBeVisible();
     await still.getByRole('link', { name: 'Get started' }).click();
     await expect(still.getByRole('heading', { name: 'Get started' })).toBeInViewport();
     await plain.close();
@@ -635,11 +671,22 @@ await withCatalog(async (browser, origin) => {
   await page.getByRole('dialog').getByRole('link', { name: 'Overview', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'HTML, in its best form.' })).toBeVisible();
   // A shared link opens the list as it was filtered.
-  await page.goto(origin + '/examples/html/journal/issues/?author=leonor');
-  await expect(page.getByRole('heading', { name: 'All issues' })).toBeVisible();
-  const stories = page.locator('#stories tbody tr:visible');
-  await expect(stories.first()).toBeVisible();
-  await expect(stories.filter({ hasNotText: 'Leonor Melo' })).toHaveCount(0);
+  await page.goto(origin + '/examples/html/norte/?label=bug');
+  const tasks = page.locator('main tbody tr[data-id]:visible');
+  await expect(tasks.first()).toBeVisible();
+  await expect(tasks.filter({ hasNotText: 'Bug' })).toHaveCount(0);
+  // Links in the examples end on a page of their own, which leads to every finished site.
+  await page.goto(origin + '/examples/html/?status=draft#story-sunset');
+  for (const [name, title] of [
+    ['Tidewheel', /Tidewheel/],
+    ['Norte', /Norte/],
+    ['Saldo', /Saldo/],
+    ['Turno', /Turno/],
+  ]) {
+    await page.getByRole('link', { name }).click();
+    await expect(page).toHaveTitle(title);
+    await page.goBack();
+  }
   await page.close();
   await checkHeadline(browser, origin);
   await checkReturn(browser, origin);
@@ -649,6 +696,7 @@ await withCatalog(async (browser, origin) => {
   await checkOpening(browser, origin);
   await checkThemesOpening(browser, origin);
   await checkOwnControls(browser, origin);
+  await checkLowDialog(browser, origin);
   const patterns = 2;
   if (!process.argv.slice(2).length) await checkStart(browser, origin, entries.length - patterns);
 });

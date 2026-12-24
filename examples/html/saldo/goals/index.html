@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en-GB" data-ui="page" data-look="linen">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Goals · Saldo</title>
+    <script>
+      // Restores the reader's theme before the first paint. saldo.js takes over from here.
+      try {
+        const saved = localStorage.getItem('forma-theme');
+        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, fui.tokens, fui.looks, fui.components;
+    </style>
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../../../../packages/core/styles/themes/linen.css" />
+    <link rel="stylesheet" href="../saldo.css" />
+    <noscript>
+      <style>
+        /* Every figure comes from a script. Without one there is a sentence, and no dead controls. */
+        #main > :not(noscript),
+        .top [data-part='actions'] {
+          display: none;
+        }
+        #main > noscript {
+          display: block;
+          margin-block: 4rem;
+        }
+        .foot {
+          background: none !important;
+        }
+      </style>
+    </noscript>
+    <script type="module" src="./goals.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <nav data-ui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
+        <a data-ui="brand" href="../">Saldo</a>
+        <div data-part="links">
+          <a href="../">Overview</a>
+          <a href="../payments/">Payments</a>
+          <a href="../cards/">Cards</a>
+          <a href="../goals/" aria-current="page">Goals</a>
+        </div>
+        <div data-part="actions">
+          <div data-ui="command" data-shortcut="k" id="search">
+            <button
+              type="button"
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              data-command-open
+              aria-haspopup="dialog"
+              aria-controls="search-dialog"
+              aria-label="Search"
+            >
+              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+            </button>
+            <dialog
+              id="search-dialog"
+              data-ui="dialog"
+              closedby="any"
+              aria-label="Search payments, people and pages"
+            >
+              <div data-part="search">
+                <input
+                  type="search"
+                  data-ui="input"
+                  aria-label="Search payments, people and pages"
+                  placeholder="Payment, person or page"
+                />
+                <button
+                  type="button"
+                  data-ui="button"
+                  data-size="sm"
+                  data-variant="ghost"
+                  data-command-close
+                  aria-label="Esc – Close search"
+                >
+                  Esc
+                </button>
+              </div>
+              <div data-part="actions" id="search-results"></div>
+              <p data-part="empty" hidden>Nothing has that name.</p>
+            </dialog>
+          </div>
+          <div data-ui="dropdown" data-align="end">
+            <button
+              type="button"
+              class="who"
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              popovertarget="account-menu"
+              aria-label="HV, Helena Voss, your account"
+            >
+              <span data-ui="avatar" data-size="sm" aria-hidden="true">HV</span>
+            </button>
+            <div
+              id="account-menu"
+              popover="auto"
+              data-part="panel"
+              role="menu"
+              aria-label="Your account"
+            >
+              <div role="group" aria-labelledby="theme-label">
+                <span data-part="label" id="theme-label">Theme</span
+                ><button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="true"
+                  data-theme-value="light"
+                >
+                  Light</button
+                ><button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-theme-value="dark"
+                >
+                  Dark</button
+                ><button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-theme-value="system"
+                >
+                  Same as this device
+                </button>
+              </div>
+              <div role="separator"></div>
+              <button type="button" role="menuitem" data-reset>Reset the example</button>
+              <a href="../../../../#/overview" role="menuitem">About Forma UI</a>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1" class="goals">
+      <header class="head">
+        <div>
+          <h1 class="title" data-ui="heading">Goals</h1>
+          <p data-ui="text" data-tone="muted" id="summary"></p>
+        </div>
+        <button
+          type="button"
+          data-ui="button"
+          data-size="sm"
+          data-variant="secondary"
+          data-dialog-open="new-goal"
+        >
+          New goal
+        </button>
+      </header>
+      <div class="goals-both">
+        <nav aria-label="Your goals"><ul class="goals-list" id="goals"></ul></nav>
+        <article class="sheet goal-open" data-ui="card" aria-labelledby="goal-name">
+          <a class="goal-back" data-ui="button" data-appearance="frameless" href="../">All goals</a>
+          <header class="goal-head">
+            <h2 data-ui="heading" data-size="sm" id="goal-name" tabindex="-1"></h2>
+            <div data-ui="cluster">
+              <button type="button" data-ui="button" data-variant="ghost" data-move="out">
+                Take out
+              </button>
+              <button type="button" data-ui="button" data-move="in">Put in</button>
+            </div>
+          </header>
+          <p class="figure" data-ui="heading" id="holds"></p>
+          <p data-ui="text" data-tone="muted" id="until" role="status"></p>
+          <figure
+            data-ui="chart"
+            data-variant="line"
+            data-legend="none"
+            data-focusable
+            data-table="focus"
+            data-min="0"
+            data-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
+            aria-label="What is there, and what is to come"
+            id="course"
+          >
+            <div data-part="plot" aria-hidden="true"></div>
+            <details>
+              <summary>View data</summary>
+              <table data-ui="table">
+                <thead>
+                  <tr>
+                    <th scope="col">Month</th>
+                    <th scope="col">Saved</th>
+                    <th scope="col" data-previous data-color="1">To come</th>
+                  </tr>
+                </thead>
+                <tbody id="months"></tbody>
+                <tfoot id="goal-line"></tfoot>
+              </table>
+            </details>
+          </figure>
+          <div class="monthly">
+            <div data-ui="slider" id="monthly">
+              <label for="each-month">Every month</label>
+              <output for="each-month" aria-live="off"></output>
+              <input
+                type="range"
+                id="each-month"
+                min="0"
+                max="1000"
+                step="10"
+                value="0"
+                aria-describedby="together"
+              />
+            </div>
+            <small id="together"></small>
+          </div>
+          <section aria-labelledby="history-title">
+            <h3 data-ui="heading" data-size="sm" id="history-title">In and out</h3>
+            <div id="history"></div>
+          </section>
+        </article>
+      </div>
+
+      <noscript
+        ><p data-ui="banner" data-tone="warning">
+          This page is filled by a script, and this browser has scripts turned off.
+        </p></noscript
+      >
+
+      <dialog id="new-goal" data-ui="dialog" closedby="any" aria-labelledby="new-goal-title">
+        <h2 id="new-goal-title">New goal</h2>
+        <form novalidate>
+          <div data-part="body">
+            <div data-ui="stack">
+              <div data-ui="field">
+                <label for="goal-for">What for</label>
+                <input
+                  data-ui="input"
+                  id="goal-for"
+                  name="name"
+                  maxlength="32"
+                  autocomplete="off"
+                  placeholder="Night train to Lisbon"
+                  autofocus
+                />
+              </div>
+              <div data-ui="field">
+                <label for="goal-target">How much</label>
+                <div data-part="prefix">
+                  <span>€</span>
+                  <input
+                    data-ui="input"
+                    id="goal-target"
+                    name="target"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder="0.00"
+                  />
+                </div>
+              </div>
+              <div data-ui="field">
+                <div data-ui="date-picker" data-layout="button" data-label="By when">
+                  <div data-part="fields">
+                    <div>
+                      <label for="goal-by">By when</label>
+                      <input data-ui="input" type="date" id="goal-by" name="by" required />
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p data-ui="text" data-size="sm" data-tone="muted" role="status" id="goal-needs"></p>
+            </div>
+          </div>
+          <div data-part="footer">
+            <button type="button" data-ui="button" data-variant="ghost" data-dialog-close>
+              Cancel
+            </button>
+            <button type="submit" data-ui="button">Add goal</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog id="move-goal" data-ui="dialog" closedby="any" aria-labelledby="move-goal-title">
+        <h2 id="move-goal-title"></h2>
+        <form novalidate>
+          <div data-part="body">
+            <div data-ui="stack">
+              <div data-ui="field" id="move-from">
+                <fieldset data-ui="segmented" data-full-width aria-describedby="move-goal-hint">
+                  <legend>From</legend>
+                  <div data-part="track">
+                    <label
+                      ><input type="radio" name="from" value="savings" checked /><span
+                        >Savings</span
+                      ></label
+                    >
+                    <label
+                      ><input type="radio" name="from" value="everyday" /><span
+                        >Everyday</span
+                      ></label
+                    >
+                  </div>
+                </fieldset>
+              </div>
+              <div data-ui="field">
+                <label for="move-goal-amount">Amount</label>
+                <div data-part="prefix">
+                  <span>€</span>
+                  <input
+                    data-ui="input"
+                    id="move-goal-amount"
+                    name="amount"
+                    inputmode="decimal"
+                    autocomplete="off"
+                    placeholder="0.00"
+                    aria-describedby="move-goal-hint"
+                    autofocus
+                  />
+                </div>
+                <small data-part="hint" id="move-goal-hint"></small>
+              </div>
+            </div>
+          </div>
+          <div data-part="footer">
+            <button type="button" data-ui="button" data-variant="ghost" data-dialog-close>
+              Cancel
+            </button>
+            <button type="submit" data-ui="button" id="move-goal-do"></button>
+          </div>
+        </form>
+      </dialog>
+    </main>
+
+    <footer class="foot">
+      <p data-ui="text" data-size="sm" data-tone="muted">
+        This is an example made with <a href="../../../../#/overview">Forma UI</a>. No money moves.
+      </p>
+    </footer>
+
+    <nav class="dock" data-ui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
+      <div data-part="links">
+        <a href="../"><span data-ui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
+        <a href="../payments/"
+          ><span data-ui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
+        >
+        <a href="../cards/"
+          ><span data-ui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
+        >
+        <a href="../goals/" aria-current="page"
+          ><span data-ui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
+        >
+      </div>
+    </nav>
+
+    <div
+      id="messages"
+      data-ui="toast-region"
+      data-position="bottom"
+      data-stack
+      role="status"
+      aria-atomic="true"
+    ></div>
+  </body>
+</html>

@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en" data-ui="page" data-look="graphite" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Cycle · Norte</title>
+    <script>
+      // Norte is dark until someone asks for light. This runs before the first paint.
+      try {
+        const saved = localStorage.getItem('norte-theme');
+        if (saved) document.documentElement.dataset.theme = saved;
+      } catch {
+        // The page stays dark when storage is unavailable.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, fui.tokens, fui.looks, fui.components;
+    </style>
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../norte.css" />
+    <script type="module" src="./cycle.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the cycle</a>
+    <div
+      data-ui="sidebar"
+      data-variant="inset"
+      data-breakpoint="lg"
+      data-collapse-mode="hide"
+      data-remember="norte"
+      id="shell"
+    >
+      <div data-part="panel" id="shell-menu">
+        <nav aria-label="Norte">
+          <div data-part="header" data-tips data-tip-side="bottom">
+            <a data-ui="brand" href="../"
+              ><span data-part="mark" aria-hidden="true"
+                ><span data-ui="icon" data-icon="arrow-up" aria-hidden="true"></span></span
+              ><span>Norte</span></a
+            >
+            <button
+              type="button"
+              id="open-palette"
+              data-ui="button"
+              data-variant="ghost"
+              data-size="sm"
+              data-icon-only
+              aria-label="Find anything"
+              aria-keyshortcuts="Meta+K Control+K"
+            >
+              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+            </button>
+            <button
+              type="button"
+              class="fold-shell"
+              data-sidebar-toggle
+              data-ui="button"
+              data-variant="ghost"
+              data-size="sm"
+              data-icon-only
+              aria-label="Hide the sidebar"
+              aria-keyshortcuts="["
+            >
+              <span data-ui="icon" data-icon="panel-left" aria-hidden="true"></span>
+            </button>
+          </div>
+          <button
+            data-part="close"
+            data-sidebar-toggle
+            aria-label="Close menu"
+            data-icon-only
+            type="button"
+            data-ui="button"
+            data-size="sm"
+            data-variant="ghost"
+          >
+            <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+          </button>
+          <div data-part="groups">
+            <div data-part="group">
+              <ul>
+                <li>
+                  <a href="../inbox/"
+                    ><span data-ui="icon" data-icon="inbox" aria-hidden="true"></span
+                    ><span data-part="label">Inbox</span><span data-part="count">3</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../?person=ines"
+                    ><span data-ui="icon" data-icon="user" aria-hidden="true"></span
+                    ><span data-part="label">My work</span></a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div data-part="group">
+              <p data-part="group-label" id="menu-team">Cais, the ferry app</p>
+              <ul aria-labelledby="menu-team">
+                <li>
+                  <a href="../"
+                    ><span data-ui="icon" data-icon="list" aria-hidden="true"></span
+                    ><span data-part="label">Work</span></a
+                  >
+                </li>
+                <li>
+                  <a href="./" aria-current="page"
+                    ><span data-ui="icon" data-icon="refresh-cw" aria-hidden="true"></span
+                    ><span data-part="label">Cycle</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../roadmap/"
+                    ><span data-ui="icon" data-icon="calendar" aria-hidden="true"></span
+                    ><span data-part="label">Roadmap</span></a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div data-part="group">
+              <p data-part="group-label" id="menu-views">Saved views</p>
+              <ul aria-labelledby="menu-views">
+                <li>
+                  <a href="../?due=cycle"
+                    ><span data-ui="icon" data-icon="clock" aria-hidden="true"></span
+                    ><span data-part="label">Due in this cycle</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../?label=bug"
+                    ><span data-ui="icon" data-icon="circle-alert" aria-hidden="true"></span
+                    ><span data-part="label">Bugs</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../?person=nobody"
+                    ><span data-ui="icon" data-icon="users" aria-hidden="true"></span
+                    ><span data-part="label">Without a person</span></a
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div data-part="footer">
+            <div data-ui="dropdown" id="account">
+              <button
+                popovertarget="account-menu"
+                type="button"
+                data-ui="button"
+                data-variant="ghost"
+              >
+                <span data-ui="profile"
+                  ><span data-part="avatar" aria-hidden="true"
+                    ><span data-ui="avatar">IV</span></span
+                  ><span data-part="identity"><strong>Inês Vidal</strong></span></span
+                ><span data-ui="icon" data-icon="chevrons-up-down" aria-hidden="true"></span>
+              </button>
+              <div
+                id="account-menu"
+                popover="auto"
+                data-part="panel"
+                role="menu"
+                aria-label="Account"
+              >
+                <div role="group" aria-labelledby="theme-label">
+                  <span data-part="label" id="theme-label">Theme</span
+                  ><button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    data-theme-value="light"
+                  >
+                    <span data-ui="icon" data-icon="sun" aria-hidden="true"></span> Light</button
+                  ><button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked="true"
+                    data-theme-value="dark"
+                  >
+                    <span data-ui="icon" data-icon="moon" aria-hidden="true"></span> Dark</button
+                  ><button
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked="false"
+                    data-theme-value="system"
+                  >
+                    <span data-ui="icon" data-icon="settings" aria-hidden="true"></span> Same as
+                    this device
+                  </button>
+                </div>
+                <div role="separator"></div>
+                <button type="button" role="menuitem" data-show-keys>
+                  <span data-ui="icon" data-icon="command" aria-hidden="true"></span> Keyboard
+                  <kbd data-part="shortcut">?</kbd>
+                </button>
+                <button type="button" role="menuitem" data-reset>
+                  <span data-ui="icon" data-icon="rotate-ccw" aria-hidden="true"></span> Start over
+                  with the first tasks
+                </button>
+                <div role="separator"></div>
+                <a href="../../../../#/overview" role="menuitem"
+                  ><span data-ui="icon" data-icon="layers" aria-hidden="true"></span> An example
+                  made with Forma UI</a
+                >
+              </div>
+            </div>
+          </div>
+        </nav>
+      </div>
+      <div data-part="content">
+        <main data-part="body" id="main" tabindex="-1" data-tips>
+          <header class="head">
+            <button
+              type="button"
+              class="unfold"
+              data-sidebar-toggle
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              aria-label="Show the sidebar"
+              aria-keyshortcuts="["
+              aria-controls="shell-menu"
+              aria-expanded="true"
+            >
+              <span data-ui="icon" data-icon="panel-left" aria-hidden="true"></span
+              ><span data-ui="icon" data-icon="menu" aria-hidden="true"></span>
+            </button>
+            <h1 data-ui="heading">Cycle</h1>
+            <p data-ui="text" data-tone="muted" id="summary"></p>
+          </header>
+          <div class="sheet-page" id="cycle">
+            <section class="burn" aria-label="What is left">
+              <div class="figure" aria-live="off">
+                <p class="big"><span id="left"></span></p>
+                <p id="left-words"></p>
+                <p id="left-more"></p>
+              </div>
+              <figure
+                data-ui="chart"
+                data-variant="line"
+                data-readout="none"
+                data-table="focus"
+                data-focusable
+                data-curve="straight"
+                id="chart"
+              >
+                <figcaption><span class="unseen">Days of work left in this cycle</span></figcaption>
+                <div data-part="plot" aria-hidden="true"></div>
+                <ul data-part="legend"></ul>
+                <details>
+                  <summary>View data</summary>
+                  <table data-ui="table">
+                    <thead>
+                      <tr>
+                        <th scope="col">Day</th>
+                        <th scope="col">Work that is left</th>
+                        <th scope="col" data-previous>Even pace</th>
+                      </tr>
+                    </thead>
+                    <tbody></tbody>
+                  </table>
+                </details>
+              </figure>
+            </section>
+            <div class="two">
+              <section aria-labelledby="who">
+                <h2 id="who">Who has how much</h2>
+                <p class="note" id="who-note"></p>
+                <ul id="load"></ul>
+              </section>
+              <section aria-labelledby="risk">
+                <h2 id="risk">May not be ready</h2>
+                <p class="note" id="risk-note"></p>
+                <ul id="risks"></ul>
+              </section>
+            </div>
+          </div>
+          <noscript
+            ><p data-ui="banner" data-tone="warning">
+              This page is drawn by a script, and this browser has scripts turned off.
+            </p></noscript
+          >
+        </main>
+      </div>
+    </div>
+
+    <div
+      id="messages"
+      data-ui="toast-region"
+      data-position="bottom"
+      role="status"
+      aria-atomic="true"
+    ></div>
+  </body>
+</html>

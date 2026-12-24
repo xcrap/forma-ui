@@ -3,503 +3,137 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <title>Island Journal, winter 2026</title>
-    <meta
-      name="description"
-      content="A magazine about the Azores, printed four times a year. The winter issue: walls, ferries, cheese and three days on foot across Flores."
-    />
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <title>Where the examples lead · Forma UI</title>
+    <meta name="description" content="Four finished sites made with Forma UI, in plain HTML." />
     <link rel="icon" href="../../catalog/brand.ico" />
     <script>
-      // Restores the reader's choices before the first paint. journal.js takes over from here.
-      document.documentElement.classList.add('js');
+      // Restores the theme before the first paint. The module below keeps it in step from then on.
       try {
         document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
-        document.documentElement.dataset.reading =
-          localStorage.getItem('journal-reading') ?? 'medium';
       } catch {
         // The page stays light when storage is unavailable.
       }
     </script>
-    <style>
-      @layer reset;
-    </style>
     <link rel="stylesheet" href="../../packages/core/styles/index.css" />
-    <link rel="stylesheet" href="theme.css" />
-    <link rel="stylesheet" href="journal/journal.css" />
-    <script type="module" src="journal/journal.js"></script>
+    <style>
+      body {
+        margin: 0;
+        background: var(--fui-surface);
+        color: var(--fui-text);
+        font: 1rem / 1.5 var(--fui-font);
+        text-size-adjust: 100%;
+      }
+      main {
+        display: grid;
+        justify-items: start;
+        align-content: center;
+        gap: 3.5rem;
+        box-sizing: border-box;
+        inline-size: min(100% - 2.5rem, 38rem);
+        min-block-size: 100svh;
+        margin-inline: auto;
+        padding-block: 5rem;
+      }
+      header {
+        display: grid;
+        gap: 1rem;
+      }
+      h1,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font: var(--fui-weight-medium) clamp(2.25rem, 1.7rem + 2.4vw, 3.25rem) / 1.06
+          var(--fui-font);
+        letter-spacing: -0.012em;
+        text-indent: -0.035em;
+        text-wrap: balance;
+      }
+      header p {
+        max-inline-size: 40ch;
+        color: var(--fui-muted);
+        font-size: 1.125rem;
+        line-height: 1.5;
+        text-wrap: pretty;
+      }
+      ul {
+        display: grid;
+        gap: 0.25rem;
+        justify-self: stretch;
+        /* The names stand under the title, and the row under the pointer reaches past them. */
+        margin: 0 -0.875rem;
+        padding: 0;
+        list-style: none;
+      }
+      li [data-ui='item'] {
+        --fui-item-padding: 0.875rem;
+      }
+    </style>
+    <script type="module">
+      import { syncTheme } from '../../packages/core/src/theme.js';
+      // The mode goes from the script above to syncTheme, which leaves one that is set alone.
+      delete document.documentElement.dataset.theme;
+      syncTheme();
+    </script>
   </head>
   <body>
-    <a class="skip" href="#main">Skip to the text</a>
-    <header class="top">
-      <nav
-        data-ui="navbar"
-        data-appearance="frameless"
-        data-breakpoint="md"
-        data-current="text"
-        aria-label="Island Journal"
-      >
-        <a data-ui="brand" href="./">Island Journal</a>
-        <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
-          Menu
-        </button>
-        <div data-part="links" id="top-links">
-          <a href="./" aria-current="page">Winter 2026</a>
-          <a href="journal/issues/">All issues</a>
-          <a href="#order">Order in print</a>
-        </div>
-        <div data-part="actions">
-          <div data-ui="command" data-shortcut="k">
-            <button
-              aria-haspopup="dialog"
-              aria-controls="find"
-              data-command-open
-              type="button"
-              data-ui="button"
-              data-variant="ghost"
-              data-icon-only
-              aria-label="Find a story"
-            >
-              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
-            </button>
-            <dialog closedby="any" id="find" aria-label="Find a story" data-ui="dialog">
-              <div data-part="search">
-                <input
-                  type="search"
-                  data-ui="input"
-                  aria-label="Find a story"
-                  placeholder="A title, an island, a name"
-                />
-                <button
-                  data-command-close
-                  aria-label="Esc – Close"
-                  type="button"
-                  data-ui="button"
-                  data-size="sm"
-                  data-variant="ghost"
-                >
-                  Esc
-                </button>
-              </div>
-              <div data-part="actions">
-                <div data-command-group>
-                  <strong data-part="group-title">To read here</strong>
-                  <a
-                    data-command="Working the black sand"
-                    data-keywords="vineyard wine walls stone ana"
-                    href="journal/black-sand/"
-                    >Working the black sand <small>Pico, pages 24–31</small></a
-                  >
-                  <a
-                    data-command="Three days down Flores"
-                    data-keywords="walk hike trail path map joão"
-                    href="journal/flores-walk/"
-                    >Three days down Flores <small>Flores, pages 34–39</small></a
-                  >
-                  <a
-                    data-command="The winter ferry, explained"
-                    data-keywords="boat timetable harbor marta"
-                    href="journal/winter-ferry/"
-                    >The winter ferry, explained <small>Faial, page 32</small></a
-                  >
-                </div>
-                <div data-command-group>
-                  <strong data-part="group-title">Issues</strong>
-                  <a
-                    data-command="Winter 2026"
-                    data-keywords="Letter from the desk Faial The whaling boats race again Pico Sweet bread for forty tables Terceira Seven months in the cheese cellar São Jorge Working the black sand Pico The winter ferry, explained Faial Three days down Flores Flores How to read a tide table Faial The last type cabinet Terceira Where the lookouts wait Pico The smallest post office Corvo Windmills with new sails Faial"
-                    href="journal/issues/?issue=winter-2026"
-                    >Winter 2026 <small>What the islands do when nobody is visiting</small></a
-                  >
-                  <a
-                    data-command="Autumn 2026"
-                    data-keywords="Forty coats of paint Pico The sailmaker’s table Faial After the regatta Faial Tuna, line by line Pico A harbor in four colors São Miguel"
-                    href="journal/issues/?issue=autumn-2026"
-                    >Autumn 2026 <small>Boats, and the people who mend them</small></a
-                  >
-                  <a
-                    data-command="Summer 2026"
-                    data-keywords="Hydrangeas on the ridge road Faial Cut in March, or lose the road by June Flores The hay is late Terceira Swimming in lava São Miguel Notes from a street festival São Jorge"
-                    href="journal/issues/?issue=summer-2026"
-                    >Summer 2026 <small>Hedges, hay and long evenings</small></a
-                  >
-                  <a
-                    data-command="Spring 2026"
-                    data-keywords="The path around the rim Faial Cedars that never saw a goat Faial Stone walls, meter by meter Terceira A year at the weather station Corvo"
-                    href="journal/issues/?issue=spring-2026"
-                    >Spring 2026 <small>Climbing down into the crater</small></a
-                  >
-                  <a
-                    data-command="Winter 2025"
-                    data-keywords="Letters to a lighthouse Flores The keeper’s inventory São Miguel Night shift at the bakery Terceira Storm glass Corvo"
-                    href="journal/issues/?issue=winter-2025"
-                    >Winter 2025 <small>Lights, and who looks after them</small></a
-                  >
-                  <a
-                    data-command="Autumn 2025"
-                    data-keywords="Tea rows on the north coast São Miguel The machines from 1894 São Miguel What rain does to leaves São Miguel Pineapples under glass São Miguel"
-                    href="journal/issues/?issue=autumn-2025"
-                    >Autumn 2025 <small>Tea, from the hill to the pot</small></a
-                  >
-                </div>
-              </div>
-              <p data-part="empty" hidden>No story or issue with that name.</p>
-            </dialog>
-          </div>
-          <div data-ui="popover" data-align="end">
-            <button
-              popovertarget="reading"
-              type="button"
-              data-ui="button"
-              data-variant="ghost"
-              data-icon-only
-              aria-label="Reading settings"
-            >
-              <span class="aa" aria-hidden="true">Aa</span>
-            </button>
-            <div
-              id="reading"
-              popover="auto"
-              role="group"
-              aria-label="Reading settings"
-              data-part="surface"
-            >
-              <div data-ui="stack">
-                <fieldset data-ui="segmented" data-full-width>
-                  <legend>Text size</legend>
-                  <div data-part="track">
-                    <label
-                      ><input type="radio" name="reading" value="small" /><span>Small</span></label
-                    >
-                    <label
-                      ><input type="radio" name="reading" value="medium" checked /><span
-                        >Medium</span
-                      ></label
-                    >
-                    <label
-                      ><input type="radio" name="reading" value="large" /><span>Large</span></label
-                    >
-                  </div>
-                </fieldset>
-                <fieldset data-ui="segmented" data-full-width>
-                  <legend>Page</legend>
-                  <div data-part="track">
-                    <label
-                      ><input type="radio" name="appearance" value="light" checked /><span
-                        >Light</span
-                      ></label
-                    >
-                    <label
-                      ><input type="radio" name="appearance" value="dark" /><span>Dark</span></label
-                    >
-                    <label
-                      ><input type="radio" name="appearance" value="system" /><span
-                        >System</span
-                      ></label
-                    >
-                  </div>
-                </fieldset>
-              </div>
-            </div>
-          </div>
-        </div>
-      </nav>
-    </header>
-
-    <main id="main">
-      <article class="lead">
-        <h1><a href="journal/black-sand/">Working the black sand</a></h1>
-        <p class="deck">
-          On Pico, vines grow out of lava, and most of the work is done on the walls around them. A
-          winter morning with two growers, a crowbar and eleven meters of fallen stone.
-        </p>
-        <p class="by">By Ana Freitas<br />Cover story of our winter magazine, 5 minutes to read</p>
-        <img
-          src="art/vineyard.webp"
-          width="560"
-          height="327"
-          alt="Black stone walls around small plots of vines, with a stone hut among them"
-          fetchpriority="high"
-        />
-      </article>
-
-      <section class="pair" aria-label="Also to read here">
-        <article>
-          <h2><a href="journal/flores-walk/">Three days down Flores</a></h2>
-          <p>
-            The old path along the west coast, 34 kilometers in all, with the steep parts named and
-            a place to sleep at the end of each day.
-          </p>
-          <p class="by">By João Costa</p>
-        </article>
-        <article>
-          <h2><a href="journal/winter-ferry/">The winter ferry, explained</a></h2>
-          <p>
-            The channel is eight kilometers wide and some mornings it is closed. Who decides, and
-            when you will know.
-          </p>
-          <p class="by">By Marta Rocha</p>
-        </article>
-      </section>
-
-      <section class="contents" aria-labelledby="contents">
-        <header>
-          <h2 id="contents">In this issue</h2>
-          <p>
-            Three stories are free to read here. The others are in the printed issue, 64 pages for
-            €9.
-          </p>
-        </header>
-        <ol>
-          <li>
-            <span class="page">4</span>
-            <h3><a href="#letter">Letter from the desk</a></h3>
-            <p>Why there is no snow on the cover.</p>
-            <span class="who">Leonor Melo</span>
-          </li>
-          <li>
-            <span class="page">8</span>
-            <h3>The whaling boats race again</h3>
-            <p>Seven people, one boat, no engine.</p>
-            <span class="who">Marta Rocha</span>
-          </li>
-          <li>
-            <span class="page">12</span>
-            <h3>Sweet bread for forty tables</h3>
-            <p>The night before a feast, in a bakery with two ovens.</p>
-            <span class="who">Leonor Melo</span>
-          </li>
-          <li>
-            <span class="page">20</span>
-            <h3>Seven months in the cheese cellar</h3>
-            <p>Nine thousand wheels, turned by hand every second day.</p>
-            <span class="who">Rui Melo</span>
-          </li>
-          <li>
-            <span class="page">24</span>
-            <h3><a href="journal/black-sand/">Working the black sand</a></h3>
-            <p>A winter morning with two growers, a crowbar and eleven meters of fallen wall.</p>
-            <span class="who">Ana Freitas</span>
-          </li>
-          <li>
-            <span class="page">32</span>
-            <h3><a href="journal/winter-ferry/">The winter ferry, explained</a></h3>
-            <p>Who decides that the boat does not go, and when you will know.</p>
-            <span class="who">Marta Rocha</span>
-          </li>
-          <li>
-            <span class="page">34</span>
-            <h3><a href="journal/flores-walk/">Three days down Flores</a></h3>
-            <p>The old path along the west coast, with the steep parts named.</p>
-            <span class="who">João Costa</span>
-          </li>
-          <li>
-            <span class="page">40</span>
-            <h3>How to read a tide table</h3>
-            <p>Four numbers a day, and what the harbor does with them.</p>
-            <span class="who">João Costa</span>
-          </li>
-          <li>
-            <span class="page">42</span>
-            <h3>The last type cabinet</h3>
-            <p>A print shop closes. Somebody has to carry the letters down the stairs.</p>
-            <span class="who">Rui Melo</span>
-          </li>
-          <li>
-            <span class="page">46</span>
-            <h3>Where the lookouts wait</h3>
-            <p>They used to look for whales with binoculars. They still do.</p>
-            <span class="who">Ana Freitas</span>
-          </li>
-          <li>
-            <span class="page">48</span>
-            <h3>The smallest post office</h3>
-            <p>One counter, one scale, 384 neighbors.</p>
-            <span class="who">Marta Rocha</span>
-          </li>
-          <li>
-            <span class="page">60</span>
-            <h3>Windmills with new sails</h3>
-            <p>What it costs to make an old mill turn, sail by sail.</p>
-            <span class="who">João Costa</span>
-          </li>
-        </ol>
-      </section>
-
-      <section class="letter" id="letter" aria-labelledby="letter-title">
-        <h2 id="letter-title">Letter from the desk</h2>
-        <div>
-          <p>
-            We planned this issue in August, when nobody can imagine needing a coat. Winter is when
-            the islands get on with things. The boats that cannot go out are painted. The walls that
-            came down are put back up. The cheese that was made in June is turned, every second day,
-            by someone with the radio on.
-          </p>
-          <p>
-            So there is no snow on the cover, and no fireplace. There is one sentence. We put it to
-            people who work outside, mostly with wet sleeves, and they answered it for sixty pages.
-          </p>
-          <p class="by">Leonor Melo, editor</p>
-        </div>
-      </section>
-
-      <section class="order" id="order" aria-labelledby="order-title">
-        <div class="order-text">
-          <h2 id="order-title">Order in print</h2>
-          <p>
-            Uncoated paper, sewn, no advertising on the cover. A new issue is posted from Horta on
-            the first of December, March, June and September.
-          </p>
-          <div class="order-cover">
-            <span class="cover" data-season="winter"
-              ><b>Island Journal</b><i>Winter 2026</i
-              ><em>What the islands do when nobody is visiting.</em></span
-            >
-          </div>
-        </div>
-        <form id="order-form" novalidate>
-          <fieldset data-ui="radio-group" data-variant="cards">
-            <legend>What to send</legend>
-            <label
-              ><input data-ui="radio" type="radio" name="plan" value="one" /><span
-                ><strong>This issue</strong><small>Winter 2026, 64 pages. €9</small></span
-              ></label
-            >
-            <label
-              ><input data-ui="radio" type="radio" name="plan" value="year" checked /><span
-                ><strong>One year</strong
-                ><small>Four issues, starting with this one. €32</small></span
-              ></label
-            >
-            <label
-              ><input data-ui="radio" type="radio" name="plan" value="two" /><span
-                ><strong>Two years</strong><small>Eight issues. €58</small></span
-              ></label
-            >
-          </fieldset>
-          <div data-ui="field">
-            <label for="order-where">Where it goes</label>
-            <select id="order-where" name="where" data-ui="select">
-              <option value="0">Portugal, postage included</option>
-              <option value="4">The rest of Europe, €4 an issue</option>
-              <option value="7">Anywhere else, €7 an issue</option>
-            </select>
-          </div>
-          <div data-ui="field">
-            <label for="order-email">Email</label>
-            <input
-              id="order-email"
-              name="email"
-              type="email"
-              required
-              autocomplete="email"
-              data-ui="input"
-              data-error-required="Enter an email address, so we can ask for the postal one."
-              data-error-type="Enter the full address, like ana@example.com."
-              aria-describedby="order-email-hint"
-            />
-            <small data-part="hint" id="order-email-hint"
-              >We write back to ask for the postal address.</small
-            >
-          </div>
-          <div class="order-end">
-            <button type="submit" data-ui="button" data-size="lg">Subscribe for a year</button>
-            <output class="total" for="order-where">€32</output>
-          </div>
-        </form>
-        <div class="order-done" id="order-done" tabindex="-1" hidden></div>
-      </section>
-
-      <section class="shelf" aria-labelledby="shelf">
-        <header>
-          <h2 id="shelf">Issues before this one</h2>
-          <p><a href="journal/issues/">All twelve issues</a></p>
-        </header>
-        <ul>
-          <li>
-            <a href="journal/issues/?issue=autumn-2026"
-              ><span class="cover" data-season="autumn"
-                ><b>Island Journal</b><i>Autumn 2026</i
-                ><em>Boats, and the people who mend them.</em></span
-              ><strong>Autumn 2026</strong><span>72 pages</span></a
-            >
-          </li>
-          <li>
-            <a href="journal/issues/?issue=summer-2026"
-              ><span class="cover" data-season="summer"
-                ><b>Island Journal</b><i>Summer 2026</i
-                ><em>Hedges, hay and long evenings.</em></span
-              ><strong>Summer 2026</strong><span>No copies left</span></a
-            >
-          </li>
-          <li>
-            <a href="journal/issues/?issue=spring-2026"
-              ><span class="cover" data-season="spring"
-                ><b>Island Journal</b><i>Spring 2026</i
-                ><em>Climbing down into the crater.</em></span
-              ><strong>Spring 2026</strong><span>64 pages</span></a
-            >
-          </li>
-          <li>
-            <a href="journal/issues/?issue=winter-2025"
-              ><span class="cover" data-season="winter"
-                ><b>Island Journal</b><i>Winter 2025</i
-                ><em>Lights, and who looks after them.</em></span
-              ><strong>Winter 2025</strong><span>64 pages</span></a
-            >
-          </li>
-        </ul>
-      </section>
-    </main>
-    <footer class="foot">
-      <div>
+    <main>
+      <header>
+        <h1>The end of a link in an example.</h1>
         <p>
-          Island Journal is printed four times a year on Faial. It is an example made with
-          <a href="../../">Forma UI</a>, so nothing here is sold and nothing is sent.
+          In your project it leads where you send it. Here it leads to four finished sites, all made
+          with the same components.
         </p>
-        <details class="credits" id="photo-credits">
-          <summary>Photo credits</summary>
-          <p>Resized and cropped for these examples.</p>
-          <ul>
-            <li>
-              <a href="https://commons.wikimedia.org/wiki/File:Pico_Island_Vineyard_1.jpg"
-                >Pico Island Vineyard 1.jpg</a
-              >, BBCLCD,
-              <a href="https://creativecommons.org/licenses/by-sa/4.0" class="license"
-                >CC BY-SA 4.0</a
-              >
-            </li>
-            <li>
-              <a href="https://commons.wikimedia.org/wiki/File:Azores_Flores_waterfall.jpg"
-                >Azores Flores waterfall.jpg</a
-              >, Fcardigos (credited by Wikimedia Commons),
-              <a href="https://creativecommons.org/licenses/by-sa/3.0" class="license"
-                >CC BY-SA 3.0</a
-              >
-            </li>
-            <li>
-              <a href="https://commons.wikimedia.org/wiki/File:Horta_-_haven.jpg"
-                >Horta - haven.jpg</a
-              >, JopkeB,
-              <a href="https://creativecommons.org/licenses/by-sa/4.0" class="license"
-                >CC BY-SA 4.0</a
-              >
-            </li>
-            <li>
-              <a href="https://commons.wikimedia.org/wiki/File:Metal_movable_type.jpg"
-                >Metal movable type.jpg</a
-              >, Willi Heidelbach,
-              <a href="https://creativecommons.org/licenses/by/2.5" class="license">CC BY 2.5</a>
-            </li>
-          </ul>
-        </details>
-      </div>
-      <ul>
-        <li><a href="./">Winter 2026</a></li>
-        <li><a href="journal/issues/">All issues</a></li>
-        <li><a href="#order">Order in print</a></li>
+      </header>
+      <ul role="list">
+        <li>
+          <a data-ui="item" data-appearance="ghost" href="admin/">
+            <span data-part="content">
+              <strong>Tidewheel</strong>
+              <small>Orders, stock and customers of a pottery shop, in one admin.</small>
+            </span>
+            <span data-part="trailing">
+              <span data-ui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a data-ui="item" data-appearance="ghost" href="norte/">
+            <span data-part="content">
+              <strong>Norte</strong>
+              <small>Where a team plans its next two weeks, by keyboard.</small>
+            </span>
+            <span data-part="trailing">
+              <span data-ui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a data-ui="item" data-appearance="ghost" href="saldo/">
+            <span data-part="content">
+              <strong>Saldo</strong>
+              <small>A bank account that is calm to look at.</small>
+            </span>
+            <span data-part="trailing">
+              <span data-ui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+            </span>
+          </a>
+        </li>
+        <li>
+          <a data-ui="item" data-appearance="ghost" href="turno/">
+            <span data-part="content">
+              <strong>Turno</strong>
+              <small>The shifts of a café, set before the first coffee.</small>
+            </span>
+            <span data-part="trailing">
+              <span data-ui="icon" data-icon="chevron-right" aria-hidden="true"></span>
+            </span>
+          </a>
+        </li>
       </ul>
-    </footer>
-    <div id="notices" data-ui="toast-region" role="status"></div>
+      <a data-ui="button" data-variant="secondary" href="../../#/components"
+        >Back to the components</a
+      >
+    </main>
   </body>
 </html>

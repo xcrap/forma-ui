@@ -17,14 +17,12 @@ Open the local URL printed by Vite.
 
 The **Showcase** page in the catalog opens four finished products made with plain HTML and the core package:
 
-| Product                                     | What it shows                                                                     |
-| ------------------------------------------- | --------------------------------------------------------------------------------- |
-| [Tidewheel](examples/html/admin/index.html) | The admin of a pottery shop: orders, products, customers, promotions and settings |
-| [Island Journal](examples/html/index.html)  | A magazine to read, with three long stories, twelve issues and reading settings   |
-| [Turno](examples/html/turno/index.html)     | A shift planner for cafés, with a working week, prices, changes and sign-up       |
-| [Correio](examples/html/mail/index.html)    | Shared mail for a small team, with assignment, notes, saved answers and shortcuts |
-
-Each has a layout of its own. All but Tidewheel also change the look of the components, in a `theme.css`.
+| Product                                     | What it shows                                                                                    |
+| ------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Tidewheel](examples/html/admin/index.html) | The admin of a pottery shop: orders, products, customers, promotions and settings                |
+| [Norte](examples/html/norte/index.html)     | A planning tool for a team, with a list, a board, a roadmap, an inbox and a key for every action |
+| [Saldo](examples/html/saldo/index.html)     | A bank account, with payments, cards, goals and money to send                                    |
+| [Turno](examples/html/turno/index.html)     | A shift planner for cafés, with a working week, prices, changes and sign-up                      |
 
 ```sh
 npm run build
@@ -272,4 +270,4 @@ The package check installs the packed workspaces in a temporary consumer and exe
 
 [MIT](LICENSE). Use it for anything, commercial work included, and keep the copyright notice.
 
-The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs of the sky in `examples/html/art` are free to use as well, without a credit. The four other photographs there belong to Island Journal alone. They come from Wikimedia Commons under Creative Commons licenses, and that example names the photographers.
+The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs of the sky in `examples/html/art` are free to use as well, without a credit.

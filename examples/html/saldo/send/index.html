@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en-GB" data-ui="page" data-look="linen">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Send money · Saldo</title>
+    <script>
+      // Restores the reader's theme before the first paint. saldo.js takes over from here.
+      try {
+        const saved = localStorage.getItem('forma-theme');
+        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, fui.tokens, fui.looks, fui.components;
+    </style>
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../../../../packages/core/styles/themes/linen.css" />
+    <link rel="stylesheet" href="../saldo.css" />
+    <noscript>
+      <style>
+        /* Every figure comes from a script. Without one there is a sentence, and no dead controls. */
+        #main > :not(noscript),
+        .top [data-part='actions'] {
+          display: none;
+        }
+        #main > noscript {
+          display: block;
+          margin-block: 4rem;
+        }
+        .foot {
+          background: none !important;
+        }
+      </style>
+    </noscript>
+    <script type="module" src="./send.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="top">
+      <nav data-ui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">
+        <a data-ui="brand" href="../">Saldo</a>
+        <div data-part="links">
+          <a href="../">Overview</a>
+          <a href="../payments/">Payments</a>
+          <a href="../cards/">Cards</a>
+          <a href="../goals/">Goals</a>
+        </div>
+        <div data-part="actions">
+          <div data-ui="command" data-shortcut="k" id="search">
+            <button
+              type="button"
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              data-command-open
+              aria-haspopup="dialog"
+              aria-controls="search-dialog"
+              aria-label="Search"
+            >
+              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+            </button>
+            <dialog
+              id="search-dialog"
+              data-ui="dialog"
+              closedby="any"
+              aria-label="Search payments, people and pages"
+            >
+              <div data-part="search">
+                <input
+                  type="search"
+                  data-ui="input"
+                  aria-label="Search payments, people and pages"
+                  placeholder="Payment, person or page"
+                />
+                <button
+                  type="button"
+                  data-ui="button"
+                  data-size="sm"
+                  data-variant="ghost"
+                  data-command-close
+                  aria-label="Esc – Close search"
+                >
+                  Esc
+                </button>
+              </div>
+              <div data-part="actions" id="search-results"></div>
+              <p data-part="empty" hidden>Nothing has that name.</p>
+            </dialog>
+          </div>
+          <div data-ui="dropdown" data-align="end">
+            <button
+              type="button"
+              class="who"
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              popovertarget="account-menu"
+              aria-label="HV, Helena Voss, your account"
+            >
+              <span data-ui="avatar" data-size="sm" aria-hidden="true">HV</span>
+            </button>
+            <div
+              id="account-menu"
+              popover="auto"
+              data-part="panel"
+              role="menu"
+              aria-label="Your account"
+            >
+              <div role="group" aria-labelledby="theme-label">
+                <span data-part="label" id="theme-label">Theme</span
+                ><button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="true"
+                  data-theme-value="light"
+                >
+                  Light</button
+                ><button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-theme-value="dark"
+                >
+                  Dark</button
+                ><button
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked="false"
+                  data-theme-value="system"
+                >
+                  Same as this device
+                </button>
+              </div>
+              <div role="separator"></div>
+              <button type="button" role="menuitem" data-reset>Reset the example</button>
+              <a href="../../../../#/overview" role="menuitem">About Forma UI</a>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main" tabindex="-1" class="send">
+      <div class="steps" id="steps"></div>
+
+      <noscript
+        ><p data-ui="banner" data-tone="warning">
+          This page is filled by a script, and this browser has scripts turned off.
+        </p></noscript
+      >
+    </main>
+
+    <footer class="foot">
+      <p data-ui="text" data-size="sm" data-tone="muted">
+        This is an example made with <a href="../../../../#/overview">Forma UI</a>. No money moves.
+      </p>
+    </footer>
+
+    <nav class="dock" data-ui="navbar" data-placement="bottom" aria-label="Main, at the bottom">
+      <div data-part="links">
+        <a href="../"><span data-ui="icon" data-icon="house" aria-hidden="true"></span>Overview</a>
+        <a href="../payments/"
+          ><span data-ui="icon" data-icon="list" aria-hidden="true"></span>Payments</a
+        >
+        <a href="../cards/"
+          ><span data-ui="icon" data-icon="credit-card" aria-hidden="true"></span>Cards</a
+        >
+        <a href="../goals/"
+          ><span data-ui="icon" data-icon="flag" aria-hidden="true"></span>Goals</a
+        >
+      </div>
+    </nav>
+
+    <div
+      id="messages"
+      data-ui="toast-region"
+      data-position="bottom"
+      data-stack
+      role="status"
+      aria-atomic="true"
+    ></div>
+  </body>
+</html>

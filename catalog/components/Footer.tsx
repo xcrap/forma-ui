@@ -1,5 +1,6 @@
 import { guides } from '../registry';
 import { Wordmark } from './Brand';
+import { addressOf, sites } from './sites';
 
 const library = [
   ['Components', '#/components'],
@@ -8,12 +9,7 @@ const library = [
   ['Design tokens', '#/tokens'],
   ['Showcase', '#/showcase'],
 ];
-const finished = [
-  ['Tidewheel', '/examples/html/admin/'],
-  ['Island Journal', '/examples/html/'],
-  ['Turno', '/examples/html/turno/'],
-  ['Correio', '/examples/html/mail/'],
-];
+const finished = sites.map((site) => [site.name, addressOf(site)]);
 const elsewhere = new Set<string>([
   'overview',
   'components',
