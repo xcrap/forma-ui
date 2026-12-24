@@ -1038,8 +1038,15 @@ h1:focus {
     padding-block-start: 1rem;
     background: var(--fui-surface);
   }
+  /* The bar lies over the page, and the end of the page leaves room for it. */
   .dock {
     display: block;
+    position: fixed;
+    inset-inline: 0;
+  }
+  body {
+    box-sizing: border-box;
+    padding-block-end: calc(4.0625rem + env(safe-area-inset-bottom));
   }
 }
 
