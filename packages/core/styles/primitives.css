@@ -52,9 +52,22 @@
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
-  /* Tinted, so the text keeps its own color. */
-  :where([data-fui], [data-fui] *)::selection {
+  /*
+    Tinted, so the text keeps its own color. What is inside takes it over from there. A rule that
+    also names <html> or every element doubles what Chrome does for the styles of a page.
+  */
+  :where(
+    [data-fui]:not(:root),
+    [data-fui='page'] > body,
+    [data-fui] :is([data-look], [data-theme], [data-density])
+  )::selection {
     background-color: var(--fui-selection);
+  }
+  /* Firefox and older browsers do not hand it down. */
+  @supports (not (appearance: base-select)) or (-moz-orient: block) {
+    :where([data-fui] *)::selection {
+      background-color: var(--fui-selection);
+    }
   }
   :where([data-fui='card'], [data-fui='callout'], [data-fui='dialog'], [data-fui='accordion'])
     :where(li)::marker {

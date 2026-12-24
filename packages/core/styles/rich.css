@@ -1385,7 +1385,9 @@
   :where([data-fui='command']) [data-command][data-matched]:not([data-tone='danger']) {
     color: var(--fui-muted);
   }
-  ::highlight(fui-command-match) {
+  :where([data-fui='command'] [data-command], [data-fui='command'] [data-command] *)::highlight(
+    fui-command-match
+  ) {
     color: var(--fui-text);
   }
   @media (pointer: coarse) {
@@ -2561,7 +2563,7 @@
       }
     }
   }
-  ::highlight(forma-link) {
+  :where([data-fui='editor'] [data-part='document'] *)::highlight(forma-link) {
     background-color: color-mix(in srgb, var(--fui-focus) 24%, transparent);
   }
   :where([data-fui='editor']:not([data-ready])) [data-part='toolbar'] {

@@ -410,8 +410,8 @@ async function checkCharts(browser, origin) {
   await page.close();
 }
 
-/** How many elements the browser styles again for a change. */
-async function restyled(page, change) {
+/** How many elements the browser styles while something happens, and how often a script waits for a layout. */
+async function traced(page, act) {
   const client = await page.context().newCDPSession(page);
   const events = [];
   client.on('Tracing.dataCollected', ({ value }) => events.push(...value));
@@ -420,18 +420,31 @@ async function restyled(page, change) {
   );
   await client.send('Tracing.start', {
     transferMode: 'ReportEvents',
-    categories: 'devtools.timeline',
+    categories: 'devtools.timeline,disabled-by-default-devtools.timeline.stack',
   });
-  await page.evaluate(change);
-  await page.evaluate(() => document.body.offsetHeight);
+  await act();
   const complete = new Promise((resolve) => client.once('Tracing.tracingComplete', resolve));
   await client.send('Tracing.end');
   await complete;
   await client.detach();
-  return events
-    .filter(({ name }) => name === 'UpdateLayoutTree')
-    .reduce((sum, { args }) => sum + args.elementCount, 0);
+  return {
+    styled: events
+      .filter(({ name }) => name === 'UpdateLayoutTree')
+      .reduce((sum, { args }) => sum + args.elementCount, 0),
+    forced: events
+      .filter(({ name, args }) => name === 'Layout' && args.beginData?.stackTrace)
+      .map(({ args }) => args.beginData.stackTrace[0]),
+  };
 }
+
+/** How many elements the browser styles again for a change. */
+const restyled = async (page, change) => {
+  const { styled } = await traced(page, async () => {
+    await page.evaluate(change);
+    await page.evaluate(() => document.body.offsetHeight);
+  });
+  return styled;
+};
 
 /**
  * A rule such as `:has(> [data-fui='x']) button` can begin at any element, so Chrome styles most of
@@ -457,6 +470,10 @@ async function checkRestyling(browser, origin) {
     const count = await restyled(page, change);
     assert.ok(count < 60, `${name} restyles ${count} elements of a page with 200 rows`);
   }
+  // A color for selected or found text on <html> or on every element is a style more for each.
+  const all = await page.evaluate(() => document.getElementsByTagName('*').length);
+  const count = await restyled(page, () => (document.documentElement.style.fontSize = '18px'));
+  assert.ok(count > all && count < all * 3, `All ${all} elements are styled ${count} times`);
   await page.close();
 }
 
