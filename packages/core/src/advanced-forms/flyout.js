@@ -191,13 +191,21 @@ export function bindFlyout(
       );
     });
   }
-  function open() {
-    if (listeners) return settle();
+  /**
+   * `fill` puts the content into the panel. It runs after the questions to the page, whose answers
+   * would have to wait for the look of thousands of new rows.
+   */
+  function open(fill) {
+    if (listeners) {
+      fill?.();
+      return settle();
+    }
     listeners = new AbortController();
     const { signal } = listeners;
     inline = false;
     fresh = true;
     scrollers = scrollersOf(reference);
+    fill?.();
     panel.hidden = false;
     followInput(panel);
     panel.dataset.placement = 'floating';

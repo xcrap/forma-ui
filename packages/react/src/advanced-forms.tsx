@@ -5,6 +5,7 @@ import {
   useId,
   useImperativeHandle,
   useLayoutEffect,
+  useMemo,
   useReducer,
   useRef,
   useState,
@@ -124,6 +125,29 @@ export function Autocomplete({
     structure: [list, Boolean(onCreate)].join(':'),
     refresh: true,
   });
+  // Another letter is no reason to go through thousands of suggestions again.
+  const options = useMemo(
+    () =>
+      suggestions.map((item) =>
+        typeof item === 'string' ? (
+          <option key={item} value={item} />
+        ) : (
+          <option
+            key={item.value}
+            value={item.value}
+            label={item.label}
+            disabled={item.disabled}
+            data-description={item.description}
+            data-icon={item.icon}
+            data-flag={item.flag}
+            data-image={item.image}
+            data-group={item.group}
+            data-keywords={item.keywords}
+          />
+        ),
+      ),
+    [suggestions],
+  );
   useEvent(root, 'fui:autocomplete-select', onSelectSuggestion);
   useEvent(root, 'fui:create', onCreate && (({ value }: { value: string }) => onCreate(value)));
   return (
@@ -154,26 +178,7 @@ export function Autocomplete({
         id={control}
         list={list}
       />
-      <datalist id={list}>
-        {suggestions.map((item) =>
-          typeof item === 'string' ? (
-            <option key={item} value={item} />
-          ) : (
-            <option
-              key={item.value}
-              value={item.value}
-              label={item.label}
-              disabled={item.disabled}
-              data-description={item.description}
-              data-icon={item.icon}
-              data-flag={item.flag}
-              data-image={item.image}
-              data-group={item.group}
-              data-keywords={item.keywords}
-            />
-          ),
-        )}
-      </datalist>
+      <datalist id={list}>{options}</datalist>
     </div>
   );
 }

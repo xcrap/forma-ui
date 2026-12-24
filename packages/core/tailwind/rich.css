@@ -1302,6 +1302,7 @@
   :where([data-fui='command']) [data-command][data-matched]:not([data-tone='danger']) {
     @apply text-fui-muted;
   }
+  /* On every element of a page, this would be one more style for each of them. */
   :where([data-fui='command'] [data-command], [data-fui='command'] [data-command] *)::highlight(
     fui-command-match
   ) {

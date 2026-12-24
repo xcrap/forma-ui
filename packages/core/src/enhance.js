@@ -156,7 +156,9 @@ export function enhanceWith(behaviors, root = document) {
       if (type === 'attributes' && target.hasAttribute(mark)) continue;
       removed ||= removedNodes.length > 0;
       for (let node = target; node && !touched.has(node); node = node.parentNode) touched.add(node);
-      for (const node of addedNodes) if (root.contains(node)) visit(node);
+      // One look at a list that has just been filled, and not one at each of its rows.
+      if (addedNodes.length > 20 && addedNodes.length * 2 > target.childNodes.length) visit(target);
+      else for (const node of addedNodes) if (root.contains(node)) visit(node);
     }
     if (removed) {
       for (const element of owned.keys()) if (!root.contains(element)) detach(element);

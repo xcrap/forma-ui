@@ -1,13 +1,14 @@
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
-import { fold } from '../fold.js';
+import { fold, folder } from '../fold.js';
+import { longList } from '../long-list.js';
 import { bindFlyout, partId } from './flyout.js';
 import { word } from '../words.js';
 import { fillList, followPointer, glyph, part, rowOf, scrollToRow, updateInput } from './shared.js';
 
 /** Where a folded query stands in a text, whose accents take no room once it is folded. */
-function findIn(text, query) {
-  if (!query) return;
+function findIn(text, query, folded) {
+  if (!query || !folded.includes(query)) return;
   const letters = Array.from(text, fold);
   const at = letters.join('').indexOf(query);
   if (at < 0) return;
@@ -63,6 +64,11 @@ export function enhanceAutocomplete(root) {
   let active = -1;
   let matches = [];
   let rows = [];
+  const long = longList(list, '[role="option"]');
+  const wordsIn = folder();
+  const nameIn = folder();
+  // Whether the press that is under way has brought the focus, and with it the list.
+  let shown = false;
   // The text that the last row offers to add, when the page takes new values.
   let created = '';
   const flyout = bindFlyout(
@@ -78,27 +84,33 @@ export function enhanceAutocomplete(root) {
 
   function highlight(index, reveal) {
     if (index === active) return;
+    rows[active]?.setAttribute('aria-selected', 'false');
     active = index;
-    rows.forEach((row, i) => row.setAttribute('aria-selected', String(i === index)));
     const row = rows[index];
     if (row) {
+      row.setAttribute('aria-selected', 'true');
       input.setAttribute('aria-activedescendant', row.id);
       if (reveal) scrollToRow(list, row);
     } else input.removeAttribute('aria-activedescendant');
   }
-  function rowFor(index, label, query, details) {
+  const nameOf = (option) => option.label || option.value;
+  /** `place` is where the letters that were typed stand in the label. */
+  function rowFor(index, label, place, details) {
     const row = rowOf(doc, list.id, index, false, details, label);
-    const [from, to] = findIn(label, query) ?? [0, 0];
-    const found = doc.createElement('mark');
-    found.textContent = label.slice(from, to);
-    row.lastChild.prepend(label.slice(0, from), ...(to ? [found] : []), label.slice(to));
+    if (!place) row.lastChild.prepend(label);
+    else {
+      const [from, to] = place;
+      const found = doc.createElement('mark');
+      found.textContent = label.slice(from, to);
+      row.lastChild.prepend(label.slice(0, from), found, label.slice(to));
+    }
     return row;
   }
-  const misses = (option, query) => !fold(option.label || option.value).includes(query);
   function render(query) {
     rows = matches.map((option, index) => {
-      const label = option.label || option.value;
-      const row = rowFor(index, label, query, option.dataset);
+      const label = nameOf(option);
+      const place = findIn(label, query, nameIn(option, label));
+      const row = rowFor(index, label, place, option.dataset);
       if (!option.dataset.description && label !== option.value)
         row.append(part(doc, 'small', 'hint', option.value));
       if (option.value === input.value) row.dataset.current = '';
@@ -109,14 +121,18 @@ export function enhanceAutocomplete(root) {
       const { group } = matches[index].dataset;
       return group && { key: group, name: group };
     });
-    if (!created) return;
+    if (!created) return long.arrange();
     const row = rowFor(rows.length, word(root, 'createLabel', { value: created }));
     row.dataset.create = '';
     row.prepend(glyph(doc, 'plus'));
     rows.push(row);
     list.append(row);
+    long.arrange();
   }
   function show(event) {
+    const again = event?.type === 'click' && shown && flyout.isOpen;
+    shown = event?.type === 'focus';
+    if (again) return;
     if (input.matches(':disabled') || input.readOnly) return;
     const all = Array.from(nativeList.options).filter((option) => option.value || !option.disabled);
     const known = all.some((option) => option.value === input.value);
@@ -131,13 +147,16 @@ export function enhanceAutocomplete(root) {
     matches = all.filter((option) => {
       const { description, keywords } = option.dataset;
       const words = [option.value, option.label, description, keywords].join(' ');
-      return root.dataset.filter === 'none' || fold(words).includes(query);
+      return !query || root.dataset.filter === 'none' || wordsIn(option, words).includes(query);
     });
     // A name that fits comes before a description that does, and a group stays in one piece.
-    if (query && root.dataset.filter !== 'none')
-      matches.sort((a, b) => misses(a, query) - misses(b, query));
-    const sets = [...new Set(matches.map((option) => option.dataset.group))];
-    matches.sort((a, b) => sets.indexOf(a.dataset.group) - sets.indexOf(b.dataset.group));
+    if (query && root.dataset.filter !== 'none') {
+      const fits = (option) => nameIn(option, nameOf(option)).includes(query);
+      matches = [...matches.filter(fits), ...matches.filter((option) => !fits(option))];
+    }
+    matches = [...Map.groupBy(matches, (option) => option.dataset.group).values()].flat();
+    // Another search starts at its first match.
+    if (event?.type === 'input') list.scrollTop = 0;
     const text = input.value.trim();
     created = root.hasAttribute('data-create') && !known && !loading ? text : '';
     render(query);
@@ -153,7 +172,9 @@ export function enhanceAutocomplete(root) {
     active = -1;
     input.removeAttribute('aria-activedescendant');
     panel.style.setProperty('--fui-suggestion-width', input.getBoundingClientRect().width + 'px');
+    const wasOpen = flyout.isOpen;
     flyout.open();
+    if (!wasOpen) long.measure();
   }
   function choose(index) {
     const option = matches[index];

@@ -1,6 +1,7 @@
 import { composing } from '../composing.js';
 import { closeDialog, followDialog } from '../dialog.js';
 import { fold } from '../fold.js';
+import { longList } from '../long-list.js';
 import { word } from '../words.js';
 import { followShortcut } from './command-open.js';
 
@@ -50,6 +51,7 @@ export function enhanceCommand(root) {
   const { signal } = life;
   const highlight = highlightOf(doc.defaultView);
   const ranges = new Set();
+  const long = list && longList(list, '[data-command]');
   const prefix = 'fui-command-' + ++count;
   const items = () => Array.from(panel.querySelectorAll('[data-command]'));
   const visible = () => items().filter((item) => !item.hidden && !item.matches(':disabled'));
@@ -96,9 +98,10 @@ export function enhanceCommand(root) {
   function activate(item, scroll) {
     active = item;
     for (const other of items()) {
-      const selected = other === item;
-      other.setAttribute('aria-selected', String(selected));
-      other.toggleAttribute('data-active', selected);
+      const selected = String(other === item);
+      if (other.getAttribute('aria-selected') !== selected)
+        other.setAttribute('aria-selected', selected);
+      other.toggleAttribute('data-active', other === item);
     }
     if (item) search.setAttribute('aria-activedescendant', item.id);
     else search.removeAttribute('aria-activedescendant');
@@ -127,9 +130,13 @@ export function enhanceCommand(root) {
           for (const text of texts) {
             const place = find(text.data, word);
             if (!place) continue;
-            const range = doc.createRange();
-            range.setStart(text, place[0]);
-            range.setEnd(text, place[1]);
+            // Not a live one, which the browser would check with every node that leaves the page.
+            const range = new doc.defaultView.StaticRange({
+              startContainer: text,
+              startOffset: place[0],
+              endContainer: text,
+              endOffset: place[1],
+            });
             ranges.add(range);
             highlight.add(range);
             marked = true;
@@ -162,10 +169,12 @@ export function enhanceCommand(root) {
     if (empty) empty.hidden = found || root.hasAttribute('data-loading');
     search.setAttribute('aria-expanded', String(found));
     mark(words.filter(Boolean));
+    long?.arrange();
   }
 
   function start() {
     turn([]);
+    long?.measure();
     search.focus();
   }
 
@@ -303,6 +312,7 @@ export function enhanceCommand(root) {
     observer.observe(root, { attributeFilter: ['data-loading', 'data-filter'] });
   }
   filter();
+  if (!dialog) long?.measure();
   return () => {
     life.abort();
     observer.disconnect();
@@ -316,5 +326,6 @@ export function enhanceCommand(root) {
       for (const name of ['role', 'tabindex', 'aria-selected', 'data-active', 'data-matched'])
         item.removeAttribute(name);
     }
+    long?.dispose();
   };
 }

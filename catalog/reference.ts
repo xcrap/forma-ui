@@ -696,7 +696,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<SelectMenu options={…} onValueChange={…}>',
       html: 'data-fui="select-menu", change event',
       detail:
-        'Wrap a labeled native select to enable a searchable list. Arrow keys highlight a result, Enter selects it and Escape closes the picker. A name in aria-label does as well as a label. After a script has set the value, dispatch fui:refresh on the root.',
+        'Wrap a labeled native select to enable a searchable list. Arrow keys highlight a result, Enter selects it and Escape closes the picker. A name in aria-label does as well as a label. After a script has set the value, dispatch fui:refresh on the root. It stays quick with several thousand options.',
     },
     {
       react: 'clearable',
