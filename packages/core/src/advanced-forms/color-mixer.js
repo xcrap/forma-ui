@@ -120,6 +120,8 @@ export function colorMixer(root, input, { field, onColor }) {
     const off = input.matches(':disabled') || input.readOnly;
     for (const [index, slider] of sliders.entries()) {
       slider.setAttribute('aria-valuetext', values[index] + (index ? '%' : '°'));
+      // They stand in the form, and a reset that leaves the color alone has to leave them alone.
+      slider.defaultValue = slider.value;
       slider.disabled = off;
     }
     if (floating) opener.disabled = off;

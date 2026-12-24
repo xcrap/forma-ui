@@ -298,6 +298,20 @@ export default {
     // On a busy computer the example shows before its script has run.
     await tools.expect(root.locator('[data-part="mixer"]')).toBeAttached();
     await checkReset(tools, root, () => root.locator('button[data-color]').last().click());
+    // The sliders of the mixer stand in the form too, and a color that stays leaves them in place.
+    const [before, after] = await root.evaluate(async (element) => {
+      const form = document.createElement('form');
+      form.id = 'untouched';
+      element.after(form);
+      const inputs = Array.from(element.querySelectorAll('input'));
+      for (const input of inputs) input.setAttribute('form', form.id);
+      const values = () => inputs.map(({ value }) => value);
+      const all = [values()];
+      form.reset();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return [...all, values()];
+    });
+    tools.assert.deepEqual(after, before);
   },
   async pillbox(tools) {
     await checkReset(tools, part(tools.example(), 'pillbox'), pickThird);
