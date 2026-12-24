@@ -94,7 +94,7 @@ html {
 }
 body {
   color: var(--ui-text);
-  font: 1.0625rem / 1.6 var(--ui-font);
+  font: var(--ui-weight-regular) 1.0625rem / 1.6 var(--ui-font);
 }
 main:focus,
 section:focus {

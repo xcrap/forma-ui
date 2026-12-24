@@ -6,9 +6,12 @@
 :root,
 [data-theme] {
   --ui-font:
-    Superclarendon, 'Bookman Old Style', 'URW Bookman', 'Sitka Text', 'Georgia Pro', Georgia, serif;
+    'Besley Variable', Superclarendon, 'Bookman Old Style', 'URW Bookman', 'Sitka Text', Georgia,
+    serif;
   --ui-font-numeric: var(--ui-font);
-  --ui-weight-medium: 400;
+  /* A press lays down more ink than a screen. */
+  --ui-weight-regular: 500;
+  --ui-weight-medium: 500;
   --ui-weight-semibold: 700;
   --ui-tracking-md: 0;
   --ui-tracking-lg: 0;

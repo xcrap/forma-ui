@@ -5,11 +5,11 @@
 :root,
 [data-theme] {
   --ui-font:
-    'DIN Alternate', Bahnschrift, 'D-DIN', 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+    Barlow, 'DIN Alternate', Bahnschrift, 'D-DIN', 'DM Sans Variable', system-ui, sans-serif;
   --ui-font-numeric: var(--ui-font);
-  --ui-weight-regular: 700;
-  --ui-weight-medium: 700;
-  --ui-weight-semibold: 700;
+  --ui-weight-regular: 600;
+  --ui-weight-medium: 600;
+  --ui-weight-semibold: 600;
   --ui-tracking-md: 0;
   --ui-tracking-lg: 0;
   --ui-tracking-xl: -0.005em;

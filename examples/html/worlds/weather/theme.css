@@ -5,10 +5,9 @@
 :root,
 [data-theme] {
   --ui-font:
-    Seravek, 'Gill Sans Nova', Ubuntu, Calibri, 'DejaVu Sans', source-sans-pro, 'DM Sans Variable',
-    sans-serif;
+    'Source Sans 3 Variable', Seravek, 'Gill Sans Nova', Calibri, 'DM Sans Variable', sans-serif;
   --ui-font-numeric: var(--ui-font);
-  --ui-weight-semibold: 500;
+  --ui-weight-semibold: 600;
   --ui-tracking-md: 0;
   --ui-tracking-lg: 0;
   --ui-tracking-xl: 0;

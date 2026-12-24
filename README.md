@@ -224,7 +224,7 @@ Load application overrides after the core stylesheet. Set `data-theme="light"`, 
 @import '@forma-ui/core/styles/workspace.css';
 ```
 
-The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--ui-font-numeric`. Point it at `var(--ui-font)` if your typeface supports them. The editorial desk also uses Instrument Serif for the pages of its magazine. That font is not part of the packages.
+The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--ui-font-numeric`. Point it at `var(--ui-font)` if your typeface supports them. The example pages load four more open-licensed fonts from npm: Instrument Serif on the editorial desk, Barlow on the ferry page, Besley on the press page and Source Sans 3 on the weather page. They are not part of the packages.
 
 Right-to-left layouts follow the `dir` attribute through `:dir(rtl)`. Build tools that target older browsers can rewrite that selector as a list of languages, and `dir="rtl"` alone then has no effect. In Vite, set `build.cssTarget` to browsers that support it, as [this workspace does](vite.config.js).
 

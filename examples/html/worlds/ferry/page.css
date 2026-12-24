@@ -47,8 +47,15 @@ html {
 body {
   color: var(--ui-text);
   font: var(--ui-type-base) / 1.4 var(--ui-font);
-  font-weight: 700;
+  font-weight: 600;
+  /* A one is as wide as an eight, so the times stand in columns and the clock keeps still. */
+  font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
+}
+/* These name their own font, and that puts the figures back to the default. */
+table,
+.times {
+  font-variant-numeric: tabular-nums;
 }
 main:focus,
 section:focus {
@@ -288,6 +295,8 @@ section:focus {
 }
 /* Each figure stands a little inside its width. At this size the left edge has to be set by eye. */
 .rows time {
+  font-variant-numeric: proportional-nums;
+  letter-spacing: -0.035em;
   margin-inline-start: -0.025em;
 }
 .rows time[data-lead='1'] {
@@ -336,6 +345,10 @@ section:focus {
 .names {
   fill: var(--ui-bg);
   font-size: 46px;
+}
+/* The name ends inside the picture, where the island runs out of it. */
+.names text:last-child {
+  font-size: 41px;
 }
 .peak {
   fill: var(--ui-bg);
@@ -839,7 +852,7 @@ table:not([data-table]) [data-next] ~ td {
     font-size: 39px;
   }
   .names text:last-child {
-    font-size: 44px;
+    font-size: 41px;
   }
   .hull path {
     scale: 1.5;

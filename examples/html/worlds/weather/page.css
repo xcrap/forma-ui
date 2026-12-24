@@ -105,7 +105,7 @@ svg path {
 }
 .plate h1 {
   font-size: 1.25rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 .plate p {
   color: var(--ui-muted);
@@ -132,7 +132,7 @@ svg path {
 h2,
 .strip h3 {
   font-size: 1.0625rem;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.4;
 }
 .figure {
@@ -211,7 +211,7 @@ h2,
 .dial .points text {
   fill: var(--ui-text);
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
   dominant-baseline: central;
 }
 .dial .ago text {
@@ -349,7 +349,7 @@ h2,
 }
 .now output {
   font-size: 1.5rem;
-  font-weight: 500;
+  font-weight: 600;
 }
 /* The middle of the thumb, not its edge, stands on the ends of the axis. */
 .scrub {
@@ -506,7 +506,7 @@ h2,
 }
 .hours b {
   color: var(--ui-text);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 /* The desk under the instruments */
@@ -544,7 +544,7 @@ h2,
   font-size: 1.0625rem;
 }
 .log b {
-  font-weight: 500;
+  font-weight: 600;
 }
 .note form {
   display: grid;
