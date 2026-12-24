@@ -5,6 +5,10 @@
     <link rel="icon" href="../../../../catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Payments · Saldo</title>
+    <meta
+      name="description"
+      content="Every payment of an invented bank account, with search and filters."
+    />
     <meta name="color-scheme" content="light" />
     <script>
       // Restores the reader's theme before the first paint. saldo.js takes over from here.
@@ -30,6 +34,28 @@
         }
       }
     </style>
+    <!-- What the first picture of the page needs, so that nothing changes after it. -->
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/src/essentials/assets/icons.svg"
+      as="image"
+      type="image/svg+xml"
+      crossorigin
+    />
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../../../../packages/core/styles/themes/linen.css" />
     <link rel="stylesheet" href="../saldo.css" />
@@ -55,6 +81,10 @@
     </script>
   </head>
   <body>
+    <script>
+      // Nothing below is read before the styles are here. Chrome looks at forms as soon as it has
+      // them, and everything would then fade in from the look of the browser.
+    </script>
     <a class="skip" href="#main">Skip to content</a>
     <header class="top">
       <nav data-fui="navbar" data-appearance="frameless" data-current="text" aria-label="Main">

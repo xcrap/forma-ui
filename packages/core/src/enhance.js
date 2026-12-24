@@ -188,7 +188,16 @@ export function onDemand(selector, load) {
   // The code, once it has arrived. The next component of its kind then starts with the others, and
   // not a frame later.
   let here;
-  const fetch = () => load().then((lists) => (here = lists));
+  // All that wait for it share one request, so they start together as well.
+  let coming;
+  const fetch = () =>
+    (coming ??= load().then(
+      (lists) => (here = lists),
+      (error) => {
+        coming = undefined;
+        throw error;
+      },
+    ));
   function mount(element) {
     const life = new AbortController();
     let wanted = [];

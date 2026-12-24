@@ -289,9 +289,6 @@ a:where(:not([data-fui])) {
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
-  transition:
-    margin var(--fui-motion-duration) var(--fui-ease),
-    background-color var(--fui-duration-fast) var(--fui-ease);
 }
 [data-shift='middle'] {
   --start: 10;
@@ -652,10 +649,5 @@ a:where(:not([data-fui])) {
   .week tbody :is(th, td),
   .days li + li {
     border-color: var(--fui-control-strong);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .shift {
-    transition: none;
   }
 }

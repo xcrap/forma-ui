@@ -267,6 +267,129 @@ async function checkExamples(browser, origin, size) {
   await context.close();
 }
 
+/**
+ * The pages of the showcase on the line of a slow phone. A script fills their lists, and their letters
+ * and icons are files of their own, so each of these could push the others around.
+ */
+async function checkShowcase(browser, origin, size) {
+  const files = await Array.fromAsync(
+    glob('examples/html/{admin,norte,saldo,turno}/**/index.html'),
+  );
+  assert.ok(files.length > 20, files.length + ' pages were found');
+  const left = files.map((file) => '/' + file.replace('index.html', '')).sort();
+  const faults = [];
+  const isMobile = size.width < 500;
+  async function worker() {
+    while (left.length) {
+      const path = left.shift();
+      const context = await browser.newContext({ viewport: size, isMobile, hasTouch: isMobile });
+      const page = await context.newPage();
+      const client = await context.newCDPSession(page);
+      await client.send('Network.enable');
+      await client.send('Network.emulateNetworkConditions', {
+        offline: false,
+        latency: 506,
+        downloadThroughput: 180_000,
+        uploadThroughput: 84_375,
+      });
+      await page.addInitScript(() => {
+        window.moved = [];
+        new PerformanceObserver((list) => {
+          for (const { value, sources } of list.getEntries())
+            for (const { node, previousRect: from, currentRect: to } of sources)
+              window.moved.push(
+                [
+                  value.toFixed(4),
+                  node?.outerHTML?.replace(/\s+/g, ' ').slice(0, 90) ?? node?.data,
+                  `from ${from.x},${from.y} ${from.width}×${from.height}`,
+                  `to ${to.x},${to.y} ${to.width}×${to.height}`,
+                ].join(' '),
+              );
+        }).observe({ type: 'layout-shift', buffered: true });
+        // Chrome can look at a form before the styles are here. Its controls then fade in from the
+        // look of the browser.
+        window.faded = 0;
+        const controls = '[data-fui="button"], [data-fui="input"], [data-fui="select"]';
+        addEventListener(
+          'transitionrun',
+          ({ target, propertyName }) => {
+            if (propertyName === 'background-color' && target.matches(controls)) window.faded++;
+          },
+          true,
+        );
+      });
+      await page.goto(origin + path, { waitUntil: 'load' });
+      await expect(page.locator('h1').first(), path + ' shows its content').toBeVisible();
+      // What comes later than the page itself: a chart, and letters that nobody asked for early.
+      await page.waitForLoadState('networkidle');
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForTimeout(500);
+      const { moved, faded, described } = await page.evaluate(() => ({
+        moved: window.moved,
+        faded: window.faded,
+        described: !!document.querySelector('meta[name="description"]')?.content,
+      }));
+      faults.push(...moved.map((what) => `${path}: ${what}`));
+      if (faded) faults.push(`${path}: ${faded} controls fade in from the look of the browser`);
+      if (!described) faults.push(path + ' has no description');
+      await context.close();
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  assert.deepEqual(faults, [], `Showcase pages that move while they load, at ${size.width}px`);
+}
+
+/** Charts that start together measure together, and none is drawn again for nothing. */
+async function checkCharts(browser, origin) {
+  const chart = `<figure data-fui="chart" data-variant="bar"><figcaption>Visits</figcaption><div data-part="plot"></div><table>
+    <thead><tr><th>Day</th><th>Visits</th></tr></thead><tbody><tr><th>Mon</th><td>12</td></tr><tr><th>Tue</th><td>30</td></tr></tbody></table></figure>`;
+  const page = await browser.newPage();
+  await page.route('**/charts.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en" data-fui="page" data-theme="light">
+        <link rel="stylesheet" href="/forma/styles/index.css"><main>${chart.repeat(12)}</main>`,
+    }),
+  );
+  await page.goto(origin + '/charts.html');
+  const reads = await page.evaluate(async () => {
+    // Each turn from changing the page to measuring it lays the page out again.
+    let changed = false;
+    let turns = 0;
+    const measure = SVGTextContentElement.prototype.getComputedTextLength;
+    SVGTextContentElement.prototype.getComputedTextLength = function (...all) {
+      if (changed) turns++;
+      changed = false;
+      return measure.apply(this, all);
+    };
+    for (const name of ['append', 'prepend', 'setAttribute']) {
+      const usual = Element.prototype[name];
+      Element.prototype[name] = function (...all) {
+        if (this.isConnected) changed = true;
+        return usual.apply(this, all);
+      };
+    }
+    const { enhance, whenReady } = await import('/forma/src/index.js');
+    enhance();
+    await whenReady();
+    await document.fonts.ready;
+    return turns;
+  });
+  const drawings = page.locator('[data-fui="chart"] svg');
+  await expect(drawings).toHaveCount(12);
+  assert.ok(reads < 12, `12 charts lay the page out ${reads} times when they start`);
+  const again = (theme) =>
+    page.evaluate(async (value) => {
+      const before = document.querySelector('[data-fui="chart"] svg');
+      document.documentElement.dataset.theme = value;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return before !== document.querySelector('[data-fui="chart"] svg');
+    }, theme);
+  assert.equal(await again('light'), false, 'The theme that is there already draws no chart again');
+  assert.equal(await again('dark'), true, 'Another theme draws the charts again');
+  await page.close();
+}
+
 /** How many elements the browser styles again for a change. */
 async function restyled(page, change) {
   const client = await page.context().newCDPSession(page);
@@ -371,6 +494,7 @@ const parts = {
     await checkUse();
     await checkRestyling(browser, origin);
     await checkSelectors(browser, origin);
+    await checkCharts(browser, origin);
   },
   async pages(browser, origin) {
     await Promise.all([
@@ -385,6 +509,8 @@ const parts = {
   },
   'examples-wide': (browser, origin) => checkExamples(browser, origin, wide),
   'examples-phone': (browser, origin) => checkExamples(browser, origin, phone),
+  'showcase-wide': (browser, origin) => checkShowcase(browser, origin, wide),
+  'showcase-phone': (browser, origin) => checkShowcase(browser, origin, phone),
   'titles-wide': (browser, origin) => checkTitles(browser, origin, wide),
   'titles-phone': (browser, origin) => checkTitles(browser, origin, phone),
 };

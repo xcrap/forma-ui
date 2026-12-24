@@ -29,6 +29,20 @@
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/src/essentials/assets/icons.svg"
+      as="image"
+      type="image/svg+xml"
+      crossorigin
+    />
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../../../../packages/core/styles/themes/mist.css" />
     <link rel="stylesheet" href="../theme.css" />
@@ -39,6 +53,10 @@
     </script>
   </head>
   <body>
+    <script>
+      // Nothing below is read before the styles are here. Chrome looks at forms as soon as it has
+      // them, and everything would then fade in from the look of the browser.
+    </script>
     <a class="skip" href="#main">Skip to the content</a>
     <header class="top">
       <nav

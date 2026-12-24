@@ -32,6 +32,20 @@
       type="font/woff2"
       crossorigin
     />
+    <link
+      rel="preload"
+      href="../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../packages/core/src/essentials/assets/icons.svg"
+      as="image"
+      type="image/svg+xml"
+      crossorigin
+    />
     <link rel="stylesheet" href="../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../../../packages/core/styles/themes/mist.css" />
     <link rel="stylesheet" href="theme.css" />
@@ -42,6 +56,10 @@
     </script>
   </head>
   <body>
+    <script>
+      // Nothing below is read before the styles are here. Chrome looks at forms as soon as it has
+      // them, and everything would then fade in from the look of the browser.
+    </script>
     <a class="skip" href="#main">Skip to the content</a>
     <header class="top">
       <nav
@@ -183,7 +201,7 @@
             <tbody>
               <tr data-person="ana">
                 <th scope="row">Ana Freitas</th>
-                <td data-day="0" data-shift="early"><span class="shift">7–15</span></td>
+                <td data-day="0" data-now data-shift="early"><span class="shift">7–15</span></td>
                 <td data-day="1" data-shift="early"><span class="shift">7–15</span></td>
                 <td data-day="2" data-shift="early"><span class="shift">7–15</span></td>
                 <td data-day="3" data-shift="early"><span class="shift">7–15</span></td>
@@ -194,7 +212,7 @@
               </tr>
               <tr data-person="marta">
                 <th scope="row">Marta Rocha</th>
-                <td data-day="0" data-shift="early"><span class="shift">7–15</span></td>
+                <td data-day="0" data-now data-shift="early"><span class="shift">7–15</span></td>
                 <td data-day="1" data-shift="early"><span class="shift">7–15</span></td>
                 <td data-day="2"><span class="unseen">Off</span></td>
                 <td data-day="3"><span class="unseen">Off</span></td>
@@ -205,7 +223,7 @@
               </tr>
               <tr data-person="joao">
                 <th scope="row">João Costa</th>
-                <td data-day="0" data-shift="late"><span class="shift">14–22</span></td>
+                <td data-day="0" data-now data-shift="late"><span class="shift">14–22</span></td>
                 <td data-day="1" data-shift="late"><span class="shift">14–22</span></td>
                 <td data-day="2" data-shift="late"><span class="shift">14–22</span></td>
                 <td data-day="3"><span class="unseen">Off</span></td>
@@ -216,7 +234,7 @@
               </tr>
               <tr data-person="rui">
                 <th scope="row">Rui Melo</th>
-                <td data-day="0"><span class="unseen">Off</span></td>
+                <td data-day="0" data-now><span class="unseen">Off</span></td>
                 <td data-day="1"><span class="unseen">Off</span></td>
                 <td data-day="2" data-shift="early"><span class="shift">7–15</span></td>
                 <td data-day="3" data-shift="late"><span class="shift">14–22</span></td>
@@ -227,7 +245,7 @@
               </tr>
               <tr data-person="leonor">
                 <th scope="row">Leonor Melo</th>
-                <td data-day="0" data-shift="middle"><span class="shift">10–18</span></td>
+                <td data-day="0" data-now data-shift="middle"><span class="shift">10–18</span></td>
                 <td data-day="1"><span class="unseen">Off</span></td>
                 <td data-day="2" data-shift="middle"><span class="shift">10–18</span></td>
                 <td data-day="3" data-shift="early"><span class="shift">7–15</span></td>

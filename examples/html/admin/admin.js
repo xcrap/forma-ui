@@ -1,5 +1,5 @@
 /* What every page of the admin shares: the shell, small helpers, messages and lists. */
-import { enhance, notify } from '../../../packages/core/src/index.js';
+import { enhance, notify, whenReady } from '../../../packages/core/src/index.js';
 import {
   readAppearance,
   saveAppearance,
@@ -460,4 +460,11 @@ watchAppearance(paint);
 title();
 countMenu();
 // After the page has drawn its lists, so that everything in them starts together.
-queueMicrotask(() => enhance());
+queueMicrotask(() => {
+  enhance();
+  // A chart comes with a file of its own. On a slow line the page is shown without waiting for it.
+  const patience = new Promise((resolve) => setTimeout(resolve, 200));
+  void Promise.race([whenReady(), patience]).then(() => {
+    document.documentElement.dataset.filled = '';
+  });
+});

@@ -98,6 +98,33 @@ function linePath(points, straight) {
   );
 }
 
+/** The charts that will be drawn next. */
+const waiting = new Set();
+
+/**
+ * Charts that start together are drawn together, one step after the other. The browser lays the whole
+ * page out whenever something is measured after a change, so this way it does that once for all of
+ * them.
+ */
+function together(steps) {
+  if (!waiting.size)
+    queueMicrotask(() => {
+      let going = [...waiting];
+      waiting.clear();
+      while (going.length)
+        going = going.filter((each) => {
+          try {
+            return !each.next().done;
+          } catch (error) {
+            // One that fails does not keep the others from being drawn.
+            reportError(error);
+            return false;
+          }
+        });
+    });
+  waiting.add(steps);
+}
+
 export function enhanceChart(root) {
   const table = root.querySelector('table');
   const plot = root.querySelector('[data-part="plot"]');
@@ -304,6 +331,12 @@ export function enhanceChart(root) {
   const length = (style, name) => parseFloat(style.getPropertyValue(name)) || 0;
 
   function render() {
+    for (const _ of draw());
+  }
+
+  /** Stops before each place where something is measured. */
+  function* draw() {
+    if (signal.aborted) return;
     const { series: all, rows, targets } = read();
     const series = drawLegend(all);
     const reading = drawing?.active !== undefined;
@@ -318,10 +351,18 @@ export function enhanceChart(root) {
     // The one place to look at, such as now. Without it that is the latest value.
     const marked = rows.some(({ highlight }) => highlight);
     if (lying && rows.length) plot.style.setProperty('--_rows', rows.length);
+    yield;
     // One unit is one CSS pixel, so type and hairlines keep their size at every width.
     const width = plot.clientWidth;
     const height = plot.clientHeight;
     if (!width || !height) return;
+    // These are read as well before the first change, so the browser works them out only once.
+    const style = win.getComputedStyle(plot);
+    const rtl = style.direction === 'rtl';
+    const ownWidth = length(style, '--_bar-width');
+    const corner = length(style, '--_bar-radius');
+    const ownRadius = style.getPropertyValue('--fui-chart-bar-radius');
+    yield;
     root.toggleAttribute('data-no-data', !rows.length);
     plot.toggleAttribute(
       'data-pressable',
@@ -334,8 +375,6 @@ export function enhanceChart(root) {
       return renderEmpty();
     }
 
-    const style = win.getComputedStyle(plot);
-    const rtl = style.direction === 'rtl';
     const svg = node('svg', { viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
     // The card stays in the page, or it would fade in again with every change of the data.
     const last = plot.querySelector('svg');
@@ -412,9 +451,6 @@ export function enhanceChart(root) {
       });
     svg.append(...every.map(({ label }) => label));
 
-    const labelWidth = widest(rowLabels);
-    const names = Math.min(labelWidth, Math.round(width * 0.4));
-    const left = lying ? names + 12 : compact ? 0 : widest(valueLabels) + 12;
     const noted = !compact && !lying && rows.some(({ note }) => note);
     // The dot of a line needs room at the edge; text needs half its height above the top line.
     let top = compact ? (lines ? 6 : 0) : lying ? 0 : 8;
@@ -452,16 +488,7 @@ export function enhanceChart(root) {
         }
       });
     svg.append(...ends.map(({ label }) => label));
-    const margin = () => (ends.length ? widest(ends.map(({ label }) => label)) + 10 : 0);
-    let right = margin();
-    let named = several && ends.length > 0 && right <= (width - left) * 0.36;
-    if (several && !named) {
-      for (const { label } of ends) {
-        label.querySelector('tspan').remove();
-        sizes.delete(label);
-      }
-      right = margin();
-    }
+
     // A target says its name there as well, when nothing else is said at that height.
     const goals = targets.map(({ label, value, text }) => ({
       value,
@@ -472,6 +499,23 @@ export function enhanceChart(root) {
       ),
     }));
     if (!compact) svg.append(...goals.map(({ title }) => title));
+
+    yield;
+    svg.querySelectorAll('text').forEach(measure);
+    yield;
+    const labelWidth = widest(rowLabels);
+    const names = Math.min(labelWidth, Math.round(width * 0.4));
+    const left = lying ? names + 12 : compact ? 0 : widest(valueLabels) + 12;
+    const margin = () => (ends.length ? widest(ends.map(({ label }) => label)) + 10 : 0);
+    let right = margin();
+    let named = several && ends.length > 0 && right <= (width - left) * 0.36;
+    if (several && !named) {
+      for (const { label } of ends) {
+        label.querySelector('tspan').remove();
+        sizes.delete(label);
+      }
+      right = margin();
+    }
     const beside =
       goals.length > 0 &&
       !lying &&
@@ -588,14 +632,11 @@ export function enhanceChart(root) {
     const gap = 2;
     const columns = stacked ? 1 : series.length;
     const part = compact ? band - Math.min(6, band * 0.2) : band * 0.6;
-    const thickest = length(style, '--_bar-width') || (lying ? 20 : columns > 1 ? 18 : 28);
+    const thickest = ownWidth || (lying ? 20 : columns > 1 ? 18 : 28);
     const barWidth = Math.max(1, Math.min((part - gap * (columns - 1)) / columns, thickest));
     const groupWidth = barWidth * columns + gap * (columns - 1);
-    const corner = length(style, '--_bar-radius');
     // Thin bars stay bars: without a radius of their own they get less of one.
-    const radius = style.getPropertyValue('--fui-chart-bar-radius')
-      ? corner
-      : Math.min(corner, barWidth / 4);
+    const radius = ownRadius ? corner : Math.min(corner, barWidth / 4);
     // Without axes the first and last bars meet the edges of the plot.
     const barStart = (index) =>
       compact && !lying && rows.length > 1
@@ -1113,16 +1154,23 @@ export function enhanceChart(root) {
     },
     { signal },
   );
-  const observer = new MutationObserver(render);
+  const observer = new MutationObserver((changes) => {
+    // A page may write a value that is there already, such as the theme when it opens.
+    const other = ({ type, target, attributeName, oldValue }) =>
+      type !== 'attributes' || target.getAttribute(attributeName) !== oldValue;
+    if (changes.some(other)) together(draw());
+  });
   observer.observe(table, {
     childList: true,
     subtree: true,
     characterData: true,
     attributes: true,
+    attributeOldValue: true,
     attributeFilter: ['data-value', 'data-color', 'data-previous', 'data-highlight', 'data-target'],
   });
   observer.observe(root, {
     attributes: true,
+    attributeOldValue: true,
     attributeFilter: [
       'data-variant',
       'data-density',
@@ -1149,18 +1197,27 @@ export function enhanceChart(root) {
   // Text anchors flip as soon as the page changes direction, so the drawing has to follow.
   // A theme can change the letters and the shape of the bars.
   const page = ['dir', 'style', 'class', 'data-theme', 'data-look'];
-  observer.observe(doc.documentElement, { attributes: true, attributeFilter: page });
+  observer.observe(doc.documentElement, {
+    attributes: true,
+    attributeOldValue: true,
+    attributeFilter: page,
+  });
   const resize = new win.ResizeObserver(() => {
     const { width, height } = plot.querySelector('svg')?.viewBox.baseVal ?? {};
     if (plot.clientWidth !== width || plot.clientHeight !== height) render();
   });
-  render();
   resize.observe(plot);
-  // Labels are measured, so the chart is drawn again when they end up in other letters.
   const letters = () =>
     Array.from(plot.querySelectorAll('svg text'), (text) => text.getComputedTextLength()).join();
-  const drawn = letters();
-  doc.fonts?.ready.then(() => signal.aborted || letters() === drawn || render());
+  function* start() {
+    yield* draw();
+    // Labels are measured, so the chart is drawn again when they end up in other letters.
+    if (signal.aborted || doc.fonts?.status !== 'loading') return;
+    yield;
+    const drawn = letters();
+    doc.fonts.ready.then(() => signal.aborted || letters() === drawn || together(draw()));
+  }
+  together(start());
   return () => {
     life.abort();
     observer.disconnect();

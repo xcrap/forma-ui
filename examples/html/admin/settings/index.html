@@ -5,6 +5,10 @@
     <link rel="icon" href="../../../../catalog/brand.ico" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>Settings · Tidewheel admin</title>
+    <meta
+      name="description"
+      content="The settings of an invented pottery shop, in four short parts."
+    />
     <meta name="color-scheme" content="light" />
     <script>
       // Restores the reader's theme before the first paint. admin.js takes over from here.
@@ -24,6 +28,28 @@
       /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
       @layer reset, fui.tokens, fui.looks, fui.components;
     </style>
+    <!-- What the first picture of the page needs, so that nothing changes after it. -->
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-figures.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link
+      rel="preload"
+      href="../../../../packages/core/src/essentials/assets/icons.svg"
+      as="image"
+      type="image/svg+xml"
+      crossorigin
+    />
     <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
     <link rel="stylesheet" href="../admin.css" />
     <script type="module" src="./page.js"></script>
@@ -32,6 +58,10 @@
     </script>
   </head>
   <body>
+    <script>
+      // Nothing below is read before the styles are here. Chrome looks at forms as soon as it has
+      // them, and everything would then fade in from the look of the browser.
+    </script>
     <a class="skip" href="#main">Skip to content</a>
     <div
       data-fui="sidebar"

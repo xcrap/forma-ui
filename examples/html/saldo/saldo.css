@@ -33,6 +33,20 @@
 }
 
 /*
+  The lists come from a script. The frame of the page is there at once, and what it holds follows in
+  one piece, so nothing is drawn in one shape first and in another a moment later.
+*/
+@media (scripting: enabled) {
+  html:not([data-filled]) :is(#main, .foot) {
+    visibility: hidden;
+    /* One that the address asks for takes the focus right away. */
+    dialog {
+      visibility: visible;
+    }
+  }
+}
+
+/*
   One column for everything. The sheet is wider by its own padding, so that the words on it start
   where the words above it start.
 */

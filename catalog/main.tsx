@@ -191,7 +191,15 @@ watchTheme(keepCss);
   line would keep the reader waiting for it.
 */
 const root = createRoot(document.getElementById('root')!);
-const patience = new Promise((resolve) => setTimeout(resolve, 1500));
-void Promise.race([fetchPage(currentRoute()).catch(() => {}), patience]).then(() =>
+const wait = (time: number) => new Promise((resolve) => setTimeout(resolve, time));
+// When all files are here already, the title would be replaced before it has been on the screen.
+const painted = new Promise((resolve) => {
+  new PerformanceObserver(resolve).observe({ type: 'paint', buffered: true });
+});
+// Digits of one width are a file of their own. An example that starts without them is as wide as its
+// usual digits first, and changes when they arrive.
+const digits = document.fonts.load('1em "DM Sans Figures"', '0');
+const ready = Promise.allSettled([fetchPage(currentRoute()), digits]);
+void Promise.all([Promise.race([ready, wait(1500)]), Promise.race([painted, wait(100)])]).then(() =>
   root.render(<App />),
 );
