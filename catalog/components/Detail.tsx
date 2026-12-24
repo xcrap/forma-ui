@@ -1,7 +1,6 @@
+import { Title } from '../intros';
 import {
-  lazy,
-  Suspense,
-  use,
+  startTransition,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
@@ -12,7 +11,7 @@ import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
 import { exportsFor } from '../exports';
 import { parametersIn, useSharedSetup } from '../playground/address';
 import { entries, isPattern, type Entry } from '../registry';
-import { examplePath, reactExampleFor, sourceFor, variantsFor } from '../examples';
+import { useExamples, variantsFor, type Examples } from '../examples';
 import { isReturning } from '../place';
 import { Boundary, ExampleNotLoaded } from './Boundary';
 import { CodeBlock } from './CodeBlock';
@@ -20,11 +19,10 @@ import { CopyCode } from './CopyCode';
 import { DocBar } from './DocBar';
 import { LayoutStyles } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
+import Playground from './Playground';
 import { ApiReference, Keyboard } from './ApiReference';
 import { keyboard } from './keyboard';
 import { saveLanguage, useLanguage, type Language } from './language';
-
-const Playground = lazy(() => import('./Playground'));
 
 const overviewNames: Record<string, string> = {
   button: 'Button actions',
@@ -85,6 +83,7 @@ const overviewNames: Record<string, string> = {
 };
 /** Too wide to share a row with their source. */
 const wide = new Set<string>([
+  'action-bar',
   'banner',
   'chart',
   'editor',
@@ -190,40 +189,35 @@ const addressOf = (id: string, setup: string, section: string) =>
 
 function ExampleContent({
   id,
-  file,
   slug,
   name,
-  mode,
+  examples,
   dark,
 }: {
   id: string;
-  file: string;
   slug: string;
   name: string;
-  mode: Language;
+  examples: Examples;
   dark: boolean;
 }) {
-  const source = use(sourceFor(file + (mode === 'html' ? '.html' : '.tsx')));
-  const Component = reactExampleFor(file);
-  // Both formats share their data attributes, so the HTML finds the rules for either.
-  const markup = use(sourceFor(file + '.html'));
+  const source = examples.source[slug];
+  const Component = examples.components?.[slug];
   return (
     <div className="doc-example-frame" data-wide={wide.has(id) || undefined}>
       <div className="detail-stage" data-example={id}>
-        {mode === 'html' ? (
-          <NativePreview title={name + ' HTML example'} source={source} dark={dark} />
-        ) : (
+        {Component ? (
           <div className="react-example">
             <div data-preview-content="">
-              <Suspense fallback="Loading example…">
-                <Component />
-              </Suspense>
+              <Component />
             </div>
           </div>
+        ) : (
+          <NativePreview title={name + ' HTML example'} source={source} dark={dark} />
         )}
       </div>
-      <CodeBlock source={source} label={(slug || id) + (mode === 'html' ? '.html' : '.tsx')} />
-      <LayoutStyles markup={markup} name={slug || id} />
+      <CodeBlock source={source} label={(slug || id) + (Component ? '.tsx' : '.html')} />
+      {/* Both formats share their data attributes, so the HTML finds the rules for either. */}
+      <LayoutStyles markup={examples.html[slug]} name={slug || id} />
     </div>
   );
 }
@@ -231,39 +225,21 @@ function ExampleSection({
   id,
   slug,
   name,
-  mode,
+  examples,
   dark,
 }: {
   id: string;
   slug: string;
   name: string;
-  mode: Language;
+  /** Not there yet for an example further down. It is drawn long before a reader gets to it. */
+  examples?: Examples;
   dark: boolean;
 }) {
-  const ref = useRef<HTMLElement>(null);
-  // The first example is what people come for. The others follow as the reader gets near them.
-  const [mounted, setMounted] = useState(!slug);
-  useEffect(() => {
-    const node = ref.current;
-    if (!node || !slug) return;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) {
-          setMounted(true);
-          observer.disconnect();
-        }
-      },
-      { rootMargin: '500px' },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [slug]);
   const setup = useSharedSetup();
   const key = slug || 'introduction';
   const note = notes[id + '/' + slug];
   return (
     <section
-      ref={ref}
       id={'doc-' + key}
       data-doc-section={key}
       data-doc-example={slug || 'overview'}
@@ -276,18 +252,9 @@ function ExampleSection({
         </a>
       </h2>
       {note && <p className="doc-note">{note}</p>}
-      {mounted ? (
+      {examples ? (
         <Boundary fallback={<ExampleNotLoaded />}>
-          <Suspense fallback={<div className="example-loading" />}>
-            <ExampleContent
-              id={id}
-              file={examplePath(id, slug)}
-              slug={slug}
-              name={name}
-              mode={mode}
-              dark={dark}
-            />
-          </Suspense>
+          <ExampleContent id={id} slug={slug} name={name} examples={examples} dark={dark} />
         </Boundary>
       ) : (
         <div className="example-loading" />
@@ -299,6 +266,16 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
   const chosen = useLanguage();
   // The buttons answer at once. The examples stay in place until their other version has loaded.
   const mode = useDeferredValue(chosen);
+  const examples = useExamples(entry.id, mode);
+  // What shows first is on screen first. The rest follows right after it, below the window, unless
+  // the reader is on the way to a place further down.
+  const [whole, setWhole] = useState(
+    () => parametersIn(location.hash).has('section') || isReturning(),
+  );
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => startTransition(() => setWhole(true)));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const [active, setActive] = useState(sectionFromHash);
   const setup = useSharedSetup();
   const variants = variantsFor(entry.id);
@@ -415,8 +392,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
   return (
     <article className="component-doc">
       <header className="doc-heading">
-        <h1>{entry.name}</h1>
-        <p>{entry.description}</p>
+        <Title of={entry.id} />
         {/* What to write to get the component. */}
         <CopyCode
           className="doc-import"
@@ -446,9 +422,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
             Playground
           </h2>
           <Boundary fallback={<ExampleNotLoaded />}>
-            <Suspense fallback={<div className="example-loading" data-lab="" />}>
-              <Playground id={entry.id} name={entry.name} dark={dark} mode={mode} />
-            </Suspense>
+            <Playground id={entry.id} name={entry.name} dark={dark} mode={mode} />
           </Boundary>
         </section>
         {sections.slice(1, -1).map((section) => (
@@ -457,8 +431,8 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
             id={entry.id}
             slug={section.id === 'introduction' ? '' : section.id}
             name={section.name}
+            examples={whole || section.id === 'introduction' ? examples : undefined}
             dark={dark}
-            mode={mode}
           />
         ))}
         <Keyboard entry={entry} />

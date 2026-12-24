@@ -1,6 +1,6 @@
 // First, so it hears about a new address before any page does.
 import { settle } from './place';
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
+import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Boundary, PageNotFound, PageNotLoaded } from './components/Boundary';
 import {
@@ -15,31 +15,24 @@ import { Overview } from './components/Overview';
 import { Footer } from './components/Footer';
 import { Showcase } from './components/Showcase';
 import { Masthead, Sidebar } from './components/Navigation';
+import { TitleAlone } from './intros';
 import { entries, guides } from './registry';
+import {
+  currentRoute,
+  fetchFile,
+  fetchOthers,
+  fetchPage,
+  guideIds,
+  isHere,
+  pageFor,
+  routeIn,
+  type PageName,
+} from './pages';
 
-const pages = {
-  components: () => import('./components/Gallery'),
-  detail: () => import('./components/Detail'),
-  guides: () => import('./components/Guides'),
-  themes: async () => {
-    const module = await import('./components/Themes');
-    await module.looksArrived();
-    return module;
-  },
-  tokens: () => import('./components/Tokens'),
-  patterns: () => import('./components/Patterns'),
-};
-const Components = lazy(() => pages.components().then((module) => ({ default: module.Gallery })));
-const Detail = lazy(() => pages.detail().then((module) => ({ default: module.Detail })));
-const Guide = lazy(pages.guides);
-const Themes = lazy(() => pages.themes().then((module) => ({ default: module.Themes })));
-const Tokens = lazy(() => pages.tokens().then((module) => ({ default: module.Tokens })));
-const Patterns = lazy(() => pages.patterns().then((module) => ({ default: module.Patterns })));
-/** Once the first page is up, the others are fetched, so every link after it opens at once. */
-function fetchPages() {
-  const others = [...Object.values(pages), () => import('./components/Playground')];
-  // One that does not arrive now is asked for again when its page is opened.
-  for (const load of others) load().catch(() => {});
+/** A page whose file comes on its own. It is drawn at once when the file is here already. */
+function Page({ name, ...props }: { name: PageName; [prop: string]: unknown }) {
+  const Drawn = use(fetchFile(name));
+  return <Drawn {...props} />;
 }
 
 /**
@@ -58,27 +51,6 @@ function keepFocusClear(event: KeyboardEvent) {
   });
 }
 
-const currentRoute = () => {
-  // The components were a part of the overview once. Links to them there lead to their page.
-  if (window.location.hash === '#/overview?section=components')
-    history.replaceState(history.state, '', '#/components');
-  const route = window.location.hash.split('?')[0].replace(/^#\/?/, '') || 'overview';
-  if (route === 'modal') return 'dialog';
-  if (route === 'phone') return 'phone-input';
-  return route;
-};
-
-const written = [
-  'installation',
-  'theming',
-  'control',
-  'validation',
-  'server-html',
-  'accessibility',
-] as const;
-const guideIn = (route: string) => written.find((id) => id === route);
-const isComponent = (route: string) => entries.some((entry) => entry.id === route);
-
 function App() {
   const [route, setRoute] = useState(currentRoute);
   // Where the reader asked to go. The navigation shows it at once, before the page has arrived.
@@ -92,10 +64,15 @@ function App() {
       setTarget(next);
       if (next === route && !settle() && !location.hash.includes('?'))
         window.scrollTo({ top: 0, behavior: 'instant' });
-      // From one component to another everything is here already, so the page changes at once.
-      // Otherwise the page that is open stays until the next one can be drawn whole.
-      if (isComponent(route) && isComponent(next)) setRoute(next);
-      else startTransition(() => setRoute(next));
+      // The page that is open stays until the next one can be drawn whole. With everything here
+      // already that is at once.
+      if (isHere(next)) return setRoute(next);
+      const show = () => currentRoute() === next && startTransition(() => setRoute(next));
+      startTransition(async () => {
+        // A page that does not arrive says so itself.
+        await fetchPage(next).catch(() => {});
+        show();
+      });
     }
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
@@ -109,12 +86,12 @@ function App() {
     if (!first) main.current?.focus({ preventScroll: true });
   }, [route]);
   useEffect(() => {
-    if ('requestIdleCallback' in window) {
-      const idle = requestIdleCallback(fetchPages, { timeout: 4000 });
-      return () => cancelIdleCallback(idle);
-    }
-    const timer = setTimeout(fetchPages, 1500);
-    return () => clearTimeout(timer);
+    let gone = false;
+    const timer = setTimeout(() => fetchOthers(() => gone), 1500);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = appearance;
@@ -123,11 +100,24 @@ function App() {
     if (page) document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = page;
   }, [appearance, dark]);
   useEffect(() => {
+    // On the way to a link its page is fetched, so it opens with the click.
+    const ahead = ({ target }: Event) => {
+      const link = target instanceof Element && target.closest('a[href^="#/"]');
+      if (link) fetchPage(routeIn((link as HTMLAnchorElement).hash)).catch(() => {});
+    };
+    const events = ['pointerover', 'focusin', 'touchstart'] as const;
+    for (const event of events) document.addEventListener(event, ahead, { passive: true });
+    return () => {
+      for (const event of events) document.removeEventListener(event, ahead);
+    };
+  }, []);
+  useEffect(() => {
     document.addEventListener('keydown', keepFocusClear);
     return () => document.removeEventListener('keydown', keepFocusClear);
   }, []);
   const entry = entries.find((item) => item.id === route);
-  const guide = guideIn(route);
+  const guide = guideIds.find((id) => id === route);
+  const name = pageFor(route);
   const wide = ['overview', 'showcase', 'themes'].includes(route);
   const title = entry?.name ?? guides.find((guide) => guide.id === route)?.name ?? 'Page not found';
   useEffect(() => {
@@ -157,25 +147,20 @@ function App() {
       >
         <div className="page-width">
           <Suspense
-            fallback={<div className="page-loading" role="status" aria-label="Loading page" />}
+            fallback={
+              <>
+                <TitleAlone of={route} />
+                <div className="page-loading" role="status" aria-label="Loading page" />
+              </>
+            }
           >
             <Boundary key={route} fallback={<PageNotLoaded />}>
-              {entry ? (
-                <Detail entry={entry} dark={dark} />
-              ) : route === 'overview' ? (
+              {route === 'overview' ? (
                 <Overview />
-              ) : route === 'components' ? (
-                <Components />
-              ) : route === 'patterns' ? (
-                <Patterns />
-              ) : route === 'themes' ? (
-                <Themes />
-              ) : route === 'tokens' ? (
-                <Tokens />
               ) : route === 'showcase' ? (
                 <Showcase />
-              ) : guide ? (
-                <Guide id={guide} dark={dark} />
+              ) : name ? (
+                <Page name={name} entry={entry} id={guide} dark={dark} />
               ) : (
                 <PageNotFound route={route} />
               )}
@@ -201,4 +186,12 @@ const keepCss = (theme: ThemeSettings) => {
 };
 keepCss(readTheme());
 watchTheme(keepCss);
-createRoot(document.getElementById('root')!).render(<App />);
+/*
+  The header stands since the first paint. The rest comes in one piece with the page, unless a slow
+  line would keep the reader waiting for it.
+*/
+const root = createRoot(document.getElementById('root')!);
+const patience = new Promise((resolve) => setTimeout(resolve, 1500));
+void Promise.race([fetchPage(currentRoute()).catch(() => {}), patience]).then(() =>
+  root.render(<App />),
+);

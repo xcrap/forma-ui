@@ -1,3 +1,4 @@
+import { starting } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
 import { word } from '../words.js';
@@ -166,9 +167,10 @@ export function enhanceUpload(root) {
     );
     if (sortable && !wasSortable) {
       wasSortable = true;
-      import('./sort-tiles.js').then(({ sortTiles }) => {
+      const sorting = import('./sort-tiles.js').then(({ sortTiles }) => {
         if (!signal.aborted) sortTiles(list, { signal, onSort });
       });
+      starting(sorting);
     }
   }
   const orderNow = () =>

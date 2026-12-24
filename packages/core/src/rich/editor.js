@@ -1,3 +1,4 @@
+import { starting } from '../enhance.js';
 import { placeBeside } from '../overlay-origin.js';
 import { attachTips } from '../tips.js';
 import { word } from '../words.js';
@@ -81,7 +82,7 @@ export function enhanceEditor(root) {
       root.removeAttribute('data-editor-unavailable');
     };
   }
-  import('./editor-engine.js')
+  const engine = import('./editor-engine.js')
     .then(({ mountEditor }) => {
       if (disposed) return;
       const unmountEngine = mountEditor(root, { word, placeBeside, bindSuggest, matching });
@@ -99,6 +100,7 @@ export function enhanceEditor(root) {
     .catch(() => {
       if (!disposed) editSource();
     });
+  starting(engine);
   return () => {
     disposed = true;
     unmount?.();

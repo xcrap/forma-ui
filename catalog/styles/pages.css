@@ -47,7 +47,7 @@
   border-radius: inherit;
   display: block;
 }
-.detail-stage [data-ui='card'][data-layout='panel'] {
+.detail-stage [data-ui='card'][data-layout='panel']:not([data-full-width]) {
   width: min(100%, 25rem);
 }
 .detail-stage > .react-example {

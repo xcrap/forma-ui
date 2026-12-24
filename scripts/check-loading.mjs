@@ -1,0 +1,380 @@
+import assert from 'node:assert/strict';
+import { glob, readFile } from 'node:fs/promises';
+import { expect } from '@playwright/test';
+import { componentIds, openComponent, withCatalog } from './catalog-browser.mjs';
+
+/*
+  How the site loads: the title is there with the first paint, nothing moves afterwards, an example
+  is never empty, and a small change does not make the browser style the whole page again.
+*/
+
+/** The title of a page and the sentence below it: their words, places and letters. */
+const title = (page) =>
+  page.evaluate(() => {
+    const heading = document.querySelector('#main-content h1');
+    return [heading, heading?.nextElementSibling].map((part) => {
+      if (!part) return 'missing';
+      const { x, y, width, height } = part.getBoundingClientRect();
+      const { font, color } = getComputedStyle(part);
+      const place = [x, y, width, height].map((value) => Math.round(value * 10) / 10);
+      return [part.innerHTML, ...place, font, color].join(' ');
+    });
+  });
+
+/**
+ * A component that asks `use` only when something is missing draws a page twice, with an error, when
+ * the missing part arrives in between. It happens too rarely for a browser to show it here.
+ */
+async function checkUse() {
+  const sometimes = /(\?\?|\|\||&&|\?|:)\s*use\(/;
+  assert.match('here.get(id) ?? use(request)', sometimes);
+  const found = [];
+  let files = 0;
+  for await (const file of glob(['catalog/**/*.{ts,tsx}', 'packages/react/src/**/*.{ts,tsx}'])) {
+    files++;
+    if (sometimes.test(await readFile(file, 'utf8'))) found.push(file);
+  }
+  assert.ok(files > 200, 'The sources were read');
+  assert.deepEqual(found, [], 'A component has to ask `use` every time');
+}
+
+/** index.html draws the title of the page in the address. The page puts the same in its place. */
+async function checkTitles(browser, origin, size) {
+  const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' });
+  const first = await context.newPage();
+  await first.goto(origin);
+  const routes = await first.evaluate(() =>
+    Object.keys(JSON.parse(document.getElementById('page-titles').textContent)),
+  );
+  assert.ok(routes.length > 80, 'Every page has its title in index.html');
+  await first.close();
+  const faults = [];
+  async function worker() {
+    const page = await context.newPage();
+    let held;
+    await page.route('**/assets/main-*.js', async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    while (routes.length) {
+      const route = routes.shift();
+      held = Promise.withResolvers();
+      await page.goto('about:blank');
+      await page.goto(origin + '/#/' + route, { waitUntil: 'commit' });
+      await expect(page.locator('.still h1')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      const early = await title(page);
+      held.resolve();
+      await expect(
+        page.locator('#main-content:not(.still) h1').first(),
+        route + ' at ' + size.width + 'px',
+      ).toBeVisible({ timeout: 15_000 });
+      const drawn = await title(page);
+      if (early.join() !== drawn.join())
+        faults.push(
+          `${route} at ${size.width}px\n  ${early.join('\n  ')}\n  ${drawn.join('\n  ')}`,
+        );
+    }
+  }
+  await Promise.all([worker(), worker(), worker()]);
+  assert.deepEqual(faults, [], 'A title moves or changes when its page is drawn');
+  await context.close();
+}
+
+/** Watches a page from its first frame: what moves, what is empty, and when the title is gone. */
+function watch() {
+  if (window !== top) return;
+  const seen = (window.seen = { moved: [], empty: 0, untitled: 0, heights: {} });
+  const name = (node) =>
+    node?.nodeType === 1
+      ? node.localName + (node.className ? '.' + String(node.className).split(' ')[0] : '')
+      : '?';
+  new PerformanceObserver((list) => {
+    for (const { value, hadRecentInput, sources } of list.getEntries())
+      if (!hadRecentInput)
+        seen.moved.push(value.toFixed(4) + ' ' + sources.map((s) => name(s.node)));
+  }).observe({ type: 'layout-shift', buffered: true });
+  let titled = false;
+  const look = () => {
+    const shown = Boolean(document.querySelector('#main-content h1')?.checkVisibility());
+    if (shown) titled = true;
+    else if (titled) seen.untitled++;
+    const stage = document.querySelector('.lab-stage');
+    if (stage) {
+      const preview = stage.querySelector('.native-preview, .react-example');
+      const drawn = preview?.matches('[data-drawn], .react-example');
+      const still = preview?.querySelector('.native-still [data-ui]');
+      if (!drawn && !still?.checkVisibility()) seen.empty++;
+      // By title, because the page before stays for a frame after its address has gone.
+      const page = document.querySelector('#main-content h1').textContent;
+      (seen.heights[page] ??= []).push(Math.round(stage.getBoundingClientRect().height));
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
+/** A component page on a line on which each file takes its time, and then a click to the next. */
+async function checkPage(browser, origin, id, next, size) {
+  const page = await browser.newPage({ viewport: size });
+  await page.addInitScript(watch);
+  // Longer than the header waits for the page, so the title has to stay on its own for a while.
+  await page.route('**/assets/Detail-*.js', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    await route.continue();
+  });
+  await page.route('**/forma/src/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await route.continue();
+  });
+  const where = `${id} at ${size.width}px`;
+  const settled = async () => {
+    await expect(page.locator('.lab-stage .native-preview')).toHaveAttribute('data-drawn', 'true');
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+    return page.evaluate(() => {
+      const title = document.querySelector('#main-content h1').textContent;
+      return { ...window.seen, heights: [...new Set(window.seen.heights[title])] };
+    });
+  };
+  const verify = ({ moved, empty, untitled, heights }, what) => {
+    assert.deepEqual(moved, [], what + ' moves while it loads');
+    assert.equal(untitled, 0, what + ' loses its title for a while');
+    assert.equal(empty, 0, what + ' shows an empty stage');
+    assert.equal(heights.length, 1, `${what}: the stage is ${heights.join(', then ')} px high`);
+  };
+  await page.goto(origin + '/#/' + id);
+  verify(await settled(), where);
+  await page.evaluate(() => {
+    window.seen.moved.length = 0;
+  });
+  // The menu of a phone would have to be opened first. The address leads the same way.
+  await page.evaluate((route) => (location.hash = '#/' + route), next);
+  await expect(page.locator('.doc-import')).toContainText(`"${next}"`);
+  verify(await settled(), `${next} after ${where}`);
+  await page.close();
+}
+
+/** Compares the last frame of the picture of each example with the first of the live one. */
+function compare() {
+  if (window !== top) return;
+  const found = (window.swaps = { faults: [], done: 0 });
+  const pictures = new Map();
+  /** Every component in the example: where it is, how large it is, and all of the words. */
+  const shape = (content, { left, top }) => ({
+    words: content.innerText.replace(/\s+/g, ' ').trim(),
+    boxes: [...content.querySelectorAll('[data-ui]')]
+      .filter(
+        (element) =>
+          element.checkVisibility({ visibilityProperty: true }) &&
+          element.offsetWidth * element.offsetHeight,
+      )
+      .map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        return { name: element.dataset.ui, place: [x + left, y + top, width, height] };
+      }),
+  });
+  const look = () => {
+    for (const preview of document.querySelectorAll('.native-preview')) {
+      const box = preview.getBoundingClientRect();
+      const edge = { left: -box.left, top: -box.top };
+      const still = preview.querySelector('.native-still > *');
+      if (still) {
+        // The components in the picture start when the frame is made.
+        if (preview.querySelector('iframe'))
+          pictures.set(preview, { ...shape(still, edge), height: box.height });
+        continue;
+      }
+      const before = pictures.get(preview);
+      if (!before) continue;
+      pictures.delete(preview);
+      const frame = preview.querySelector('iframe');
+      const { left, top } = frame.getBoundingClientRect();
+      const after = shape(frame.contentDocument.querySelector('main'), {
+        left: left + edge.left,
+        top: top + edge.top,
+      });
+      const where = frame.getAttribute('aria-label') + ': ';
+      const tell = (place) => place.map(Math.round).join(' ');
+      found.done++;
+      if (Math.abs(before.height - box.height) > 1)
+        found.faults.push(`${where}the height goes from ${before.height} to ${box.height}`);
+      if (before.words !== after.words)
+        found.faults.push(`${where}"${before.words}" becomes "${after.words}"`);
+      const moved = after.boxes.find(({ name, place }, index) => {
+        const old = before.boxes[index];
+        return name !== old?.name || place.some((value, at) => Math.abs(value - old.place[at]) > 1);
+      });
+      if (moved) {
+        const old = before.boxes[after.boxes.indexOf(moved)];
+        found.faults.push(
+          `${where}${moved.name} goes from ${old ? tell(old.place) : 'nowhere'} to ${tell(moved.place)}`,
+        );
+      }
+    }
+    requestAnimationFrame(look);
+  };
+  requestAnimationFrame(look);
+}
+
+/** The picture that holds the place of an example is the example, down to the pixel. */
+async function checkExamples(browser, origin, size) {
+  const ids = await componentIds();
+  const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' });
+  await context.addInitScript(compare);
+  const faults = [];
+  let done = 0;
+  async function worker() {
+    const page = await context.newPage();
+    while (ids.length) {
+      const id = ids.shift();
+      await page.goto('about:blank');
+      await openComponent(page, origin, id);
+      const previews = page.locator('.native-preview');
+      for (const preview of await previews.all()) {
+        await preview.scrollIntoViewIfNeeded();
+        await expect(preview, id).toHaveAttribute('data-drawn', 'true', { timeout: 15_000 });
+      }
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
+      const swaps = await page.evaluate(() => window.swaps);
+      done += swaps.done;
+      faults.push(...swaps.faults);
+    }
+  }
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  assert.deepEqual(faults, [], `Examples that change when they start, at ${size.width}px`);
+  assert.ok(done > 300, done + ' examples were compared');
+  await context.close();
+}
+
+/** How many elements the browser styles again for a change. */
+async function restyled(page, change) {
+  const client = await page.context().newCDPSession(page);
+  const events = [];
+  client.on('Tracing.dataCollected', ({ value }) => events.push(...value));
+  await page.evaluate(
+    () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+  );
+  await client.send('Tracing.start', {
+    transferMode: 'ReportEvents',
+    categories: 'devtools.timeline',
+  });
+  await page.evaluate(change);
+  await page.evaluate(() => document.body.offsetHeight);
+  const complete = new Promise((resolve) => client.once('Tracing.tracingComplete', resolve));
+  await client.send('Tracing.end');
+  await complete;
+  await client.detach();
+  return events
+    .filter(({ name }) => name === 'UpdateLayoutTree')
+    .reduce((sum, { args }) => sum + args.elementCount, 0);
+}
+
+/**
+ * A rule such as `:has(> [data-ui='x']) button` can begin at any element, so Chrome styles most of
+ * the page again for each small change. The element with `:has()` hands a variable on instead.
+ */
+async function checkRestyling(browser, origin) {
+  const page = await browser.newPage();
+  await page.route('**/restyling.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en" data-ui="page">
+        <link rel="stylesheet" href="/forma/styles/index.css">
+        <main><section><div><p id="word">0</p></div></section></main>
+        <main>${'<div><button data-ui="button">Edit</button><input type="checkbox" data-ui="checkbox"></div>'.repeat(200)}</main>`,
+    }),
+  );
+  await page.goto(origin + '/restyling.html');
+  const changes = {
+    'one word': () => (document.getElementById('word').textContent = '1'),
+    'one new element': () => document.getElementById('word').append(document.createElement('i')),
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    const count = await restyled(page, change);
+    assert.ok(count < 60, `${name} restyles ${count} elements of a page with 200 rows`);
+  }
+  await page.close();
+}
+
+/** Cuts a selector where `ends` says so, but never inside brackets. */
+function cut(selector, ends) {
+  const found = [''];
+  let depth = 0;
+  for (const letter of selector.trim()) {
+    if ('(['.includes(letter)) depth++;
+    if (')]'.includes(letter)) depth--;
+    if (depth || !ends.test(letter)) found[found.length - 1] += letter;
+    else if (found.at(-1)) found.push('');
+  }
+  return found;
+}
+/** The same in the files, for a rule that no element of the pages above matches. */
+async function checkSelectors(browser, origin) {
+  const page = await browser.newPage();
+  await page.goto(origin);
+  const css = await readFile(new URL('../dist/forma/styles/index.css', import.meta.url), 'utf8');
+  const selectors = await page.evaluate(async (css) => {
+    const sheet = await new CSSStyleSheet().replace(css);
+    const found = [];
+    const walk = (rules, above) => {
+      for (const rule of rules) {
+        const own = rule.selectorText?.replaceAll('&', above);
+        if (own) found.push(own);
+        if (rule.cssRules) walk(rule.cssRules, own ? `:is(${own})` : above);
+      }
+    };
+    walk(sheet.cssRules, '');
+    return found;
+  }, css);
+  assert.ok(selectors.length > 2000, 'The rules of the stylesheet were read');
+  const faults = selectors
+    .flatMap((list) => cut(list, /,/))
+    .filter((selector) => {
+      const parts = cut(selector, /[\s>+~]/);
+      // Below a named element, a type, an attribute, a class or an id, only a few can be meant.
+      const limited = (part) =>
+        /\[|[.#][a-z]|^(?!html|body)[a-z]/i.test(part.replace(/:(has|not)\(.*/s, ''));
+      const start = parts.findIndex(limited);
+      const open = parts.slice(0, start < 0 ? undefined : start);
+      return open.some((part, index) => part.includes(':has(') && index < parts.length - 1);
+    });
+  assert.deepEqual(faults, [], 'Rules that begin at any element with :has()');
+  await page.close();
+}
+
+const wide = { width: 1440, height: 900 };
+const phone = { width: 390, height: 844 };
+/** Each part can also run alone: `node scripts/check-loading.mjs titles-phone`. */
+const parts = {
+  async rules(browser, origin) {
+    await checkUse();
+    await checkRestyling(browser, origin);
+    await checkSelectors(browser, origin);
+  },
+  async pages(browser, origin) {
+    await Promise.all([
+      checkPage(browser, origin, 'button', 'chart', wide),
+      checkPage(browser, origin, 'date-picker', 'calendar', phone),
+    ]);
+    await Promise.all([
+      checkPage(browser, origin, 'calendar', 'tabs', wide),
+      checkPage(browser, origin, 'carousel', 'button', phone),
+    ]);
+  },
+  'examples-wide': (browser, origin) => checkExamples(browser, origin, wide),
+  'examples-phone': (browser, origin) => checkExamples(browser, origin, phone),
+  'titles-wide': (browser, origin) => checkTitles(browser, origin, wide),
+  'titles-phone': (browser, origin) => checkTitles(browser, origin, phone),
+};
+const asked = process.argv.slice(2);
+const names = asked.length ? asked : Object.keys(parts);
+assert.ok(
+  names.every((name) => name in parts),
+  'The parts are ' + Object.keys(parts).join(', '),
+);
+await withCatalog(async (browser, origin) => {
+  for (const name of names) await parts[name](browser, origin);
+  console.log('Passed: ' + names.join(', '));
+});

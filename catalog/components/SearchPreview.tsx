@@ -2,7 +2,7 @@ import { Suspense, type KeyboardEvent } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '@forma-ui/react';
 import { entries, isPattern, type EntryId } from '../registry';
-import { examplePath, reactExampleFor, sourceFor, variantsFor } from '../examples';
+import { fetchExamples, useExamples, variantsFor } from '../examples';
 import type { Destination } from '../search';
 import { Boundary } from './Boundary';
 import { CopyStatus, useCopy } from './copying';
@@ -26,11 +26,11 @@ export const examples: Destination[] = entries.flatMap(({ id, name }) =>
 );
 
 /** Copies the whole example, in the language that the pages are read in. */
-function CopySource({ path }: { path: string }) {
+function CopySource({ id, slug }: { id: string; slug: string }) {
   const language = useLanguage();
   const { copied, failed, copy } = useCopy();
   const label = language === 'html' ? 'Copy HTML' : 'Copy React';
-  const source = () => sourceFor(path + (language === 'html' ? '.html' : '.tsx'));
+  const source = () => fetchExamples(id, language).then((examples) => examples.source[slug]);
   return (
     <>
       <Button
@@ -52,6 +52,11 @@ function CopySource({ path }: { path: string }) {
   );
 }
 
+function Example({ id, slug }: { id: string; slug: string }) {
+  const Drawn = useExamples(id, 'react').components![slug];
+  return <Drawn />;
+}
+
 /** The marked result as it looks on a page, and what can be done with it from here. */
 export default function SearchPreview({
   item,
@@ -65,8 +70,7 @@ export default function SearchPreview({
   const [id, section] = item.id.split('?section=');
   const entry = entries.find((entry) => entry.id === id);
   // Pattern parts have no specimen in the gallery, so their first example stands in.
-  const Example =
-    entry && (section || isPattern(entry)) && reactExampleFor(examplePath(id, section ?? ''));
+  const example = entry && (section || isPattern(entry));
   function onKeyDown(event: KeyboardEvent) {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     // Not the links and buttons of the component on show: those are only to look at.
@@ -84,9 +88,9 @@ export default function SearchPreview({
         {entry ? (
           <Boundary key={item.id} fallback={null}>
             <Suspense>
-              {Example ? (
+              {example ? (
                 <div className="search-example" data-example={id} data-preview-content="">
-                  <Example />
+                  <Example id={id} slug={section ?? ''} />
                 </div>
               ) : (
                 <div className="specimen-stage" data-thumb={id}>
@@ -107,7 +111,7 @@ export default function SearchPreview({
         <a data-ui="button" data-size="sm" href={'#/' + item.id} onClick={onLeave}>
           Open
         </a>
-        {entry && <CopySource path={examplePath(id, section ?? '')} />}
+        {entry && <CopySource id={id} slug={section ?? ''} />}
         {entry && !section && (
           <nav aria-label={'Examples of ' + entry.name}>
             {/* Two lines at most. The search finds every other one by its name. */}

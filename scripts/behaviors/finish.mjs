@@ -1,5 +1,5 @@
 import { readFile, readdir } from 'node:fs/promises';
-import { selectLanguage, showExample } from '../catalog-browser.mjs';
+import { openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /*
   What a person notices when a component is well made, for the richer components.
@@ -121,15 +121,19 @@ async function checkWithoutReset({ page, expect }) {
         '<!doctype html><html lang="en"><link rel="stylesheet" href="/forma/styles/index.css">' +
         (reset ? '<style>*,*::before,*::after{box-sizing:border-box}</style>' : '') +
         examples.map(([name, html]) => `<section title="${name}">${html}</section>`).join('') +
-        '<script type="module">import { enhance } from "/forma/src/index.js"; enhance()</' +
+        '<script type="module">import { enhance, whenReady } from "/forma/src/index.js"; ' +
+        'enhance(); window.started = whenReady()</' +
         'script></html>';
       document.body.append(frame);
       await loaded;
+      // The larger components fetch their code first, which takes longer on a busy computer.
+      await frame.contentWindow.started;
       const doc = frame.contentDocument;
       await doc.fonts.ready;
       await settle(300);
-      // What is closed is measured as well.
-      for (const element of doc.querySelectorAll('dialog, details')) element.open = true;
+      // What is closed is measured as well, but a folded sidebar closes its sections again.
+      for (const element of doc.querySelectorAll('dialog, details'))
+        if (!element.closest('[data-ui="sidebar"][data-collapsed]')) element.open = true;
       for (const element of doc.querySelectorAll('[popover]:not(:popover-open)')) {
         element.popover = 'manual';
         element.showPopover();
@@ -272,7 +276,7 @@ async function checkSettles({ page, mode, example, expect }) {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   const endless = [];
   for (const [id, slug, opener, how, surface] of surfaces) {
-    await page.goto(origin + '/#/' + id);
+    await openComponent(page, origin, id);
     await selectLanguage(page, mode);
     const root = await variant({ page, example }, slug);
     if (id === 'sidebar')

@@ -13,8 +13,6 @@ export function Accessibility() {
   return (
     <GuidePage
       id="accessibility"
-      title="Accessibility"
-      lead="What the components do by themselves, what they need from you, and how both are checked."
       sections={[
         {
           id: 'built-in',

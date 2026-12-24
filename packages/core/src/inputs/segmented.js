@@ -7,15 +7,18 @@ export function enhanceSegmented(root) {
   const track = root.querySelector('[data-part="track"]');
   const input = track?.querySelector('input');
   if (!input) return () => {};
-  let revealed;
+  const chosen = () => track.querySelector('input:checked')?.closest('label');
+  // The observer below shows the first one, once the page has its layout. Asking for it here would
+  // make the browser work it out again for each control on the page.
+  let revealed = chosen();
 
   function show() {
-    revealed = track.querySelector('input:checked')?.closest('label');
+    revealed = chosen();
     reveal(track, revealed);
   }
   // Rendering again must not take the track back from someone who scrolled it.
   function refresh() {
-    if (track.querySelector('input:checked')?.closest('label') !== revealed) show();
+    if (chosen() !== revealed) show();
   }
 
   const scope = formScope(root, input, refresh);

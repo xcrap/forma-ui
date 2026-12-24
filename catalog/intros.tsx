@@ -1,0 +1,89 @@
+import { createElement, type ReactNode } from 'react';
+import { looks } from '@forma-ui/core/theme';
+import { sites } from './components/sites';
+import { components } from './destinations';
+import { entries, guides } from './registry';
+
+/*
+  The title of every page and the sentence below it. A build writes them into index.html, which
+  shows the one of the address with its first paint. The page then draws the same in its place.
+*/
+const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five'][sites.length];
+const texts: Record<string, ReactNode> = {
+  components: (
+    <>
+      All {components.length}, by what they are for. Each one has a page with its options, in HTML
+      and in React.
+    </>
+  ),
+  installation:
+    'Forma UI is one stylesheet and one JavaScript module. Use them in any HTML page, or through the React package.',
+  theming: (
+    <>
+      Start from one of {Object.keys(looks).length} looks, then change what you need. To do it by
+      eye, open <a href="#/themes">Themes</a> and take the CSS from there.
+    </>
+  ),
+  control:
+    'Every component takes the same few options, and style variables of its own. Start with an option or a variable. When that is not enough, reach one part, put your own markup in, or change the words.',
+  validation:
+    'The rules are the browser’s own, such as required and max. Forma shows what is wrong under the control, in your words, in place of the browser’s bubble.',
+  'server-html':
+    'Send markup from any server. One script gives it behavior, and keeps doing so for whatever you add to the page later.',
+  accessibility:
+    'What the components do by themselves, what they need from you, and how both are checked.',
+  themes:
+    'Pick a look, change what you like and take the CSS. This whole site wears it while you try.',
+  tokens: 'Every color, size, shadow and duration is a CSS variable. Press a name to copy it.',
+  patterns: (
+    <>
+      Components put together for a job, at work and ready to copy. For whole pages, see the{' '}
+      <a href="#/showcase">showcase</a>.
+    </>
+  ),
+  showcase: `${count} finished products in plain HTML. They share the same components, and each one is laid out for its own work.`,
+};
+/** The elements around a title, by page. They give it its place and its size. */
+const frames: Record<string, string[]> = {
+  components: ['section.gallery', 'header.doc-heading'],
+  installation: ['article.install', 'header.doc-heading'],
+  themes: ['article.component-doc workshop-page', 'header.workshop-heading', 'div.doc-heading'],
+  tokens: ['article.component-doc tokens', 'header.doc-heading'],
+  patterns: ['div.patterns', 'header.doc-heading'],
+  showcase: ['div.showcase', 'header'],
+};
+const wide = ['themes', 'showcase'];
+const guide = ['article.component-doc guide', 'header.doc-heading'];
+const detail = ['article.component-doc', 'header.doc-heading'];
+
+export type Intro = { name: string; text: ReactNode; frame: string[]; wide?: boolean };
+export const intros: Record<string, Intro> = {};
+for (const { id, name } of guides) {
+  if (!(id in texts)) continue;
+  intros[id] = { name, text: texts[id], frame: frames[id] ?? guide, wide: wide.includes(id) };
+}
+for (const { id, name, description } of entries)
+  intros[id] = { name, text: description, frame: detail };
+
+/** The title of a page as the page itself draws it. */
+export function Title({ of, id }: { of: string; id?: string }) {
+  const { name, text } = intros[of];
+  return (
+    <>
+      <h1 id={id}>{name}</h1>
+      <p>{text}</p>
+    </>
+  );
+}
+
+/** What stands on a page that is still on its way: the title, as index.html has drawn it already. */
+export function TitleAlone({ of }: { of: string }) {
+  if (!Object.hasOwn(intros, of)) return null;
+  return intros[of].frame.reduceRight<ReactNode>(
+    (inside, part) => {
+      const [tag, className] = part.split('.');
+      return createElement(tag, { className }, inside);
+    },
+    <Title of={of} />,
+  );
+}

@@ -1,3 +1,4 @@
+import { Title } from '../intros';
 import { startTransition, useEffect, useRef, useState } from 'react';
 import { Link as LinkIcon } from 'lucide-react';
 import { components } from '../destinations';
@@ -75,11 +76,7 @@ export function Gallery() {
   return (
     <section className="gallery" ref={page} aria-labelledby="collection-title">
       <header className="doc-heading">
-        <h1 id="collection-title">Components</h1>
-        <p>
-          All {components.length}, by what they are for. Each one has a page with its options, in
-          HTML and in React.
-        </p>
+        <Title of="components" id="collection-title" />
       </header>
       {groups.map(({ id, name, items }) => (
         <section className="group" id={'group-' + id} aria-labelledby={'title-' + id} key={id}>

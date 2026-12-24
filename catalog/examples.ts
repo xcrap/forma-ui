@@ -1,38 +1,57 @@
-import { lazy, type ComponentType } from 'react';
+import { use, type ComponentType } from 'react';
+import { prepare } from '@forma-ui/core';
+import { arriving } from './arriving';
+import files from 'virtual:examples';
+import type { Language } from './components/language';
 
-const sources = import.meta.glob<string>(['./snippets/*.{html,tsx}', './variants/*/*.{html,tsx}'], {
-  query: '?raw',
-  import: 'default',
-});
-const loaders = import.meta.glob<{ default: ComponentType }>([
-  './snippets/*.tsx',
-  './variants/*/*.tsx',
-]);
-const examples = new Map(Object.entries(loaders).map(([path, load]) => [path, lazy(load)]));
-const requests = new Map<string, Promise<string>>();
+/** What the page of a component shows, by the name of the example. The first one has none. */
+export type Examples = {
+  html: Record<string, string>;
+  /** The source in the chosen language. */
+  source: Record<string, string>;
+  /** Only in React. An HTML example draws itself from its source. */
+  components?: Record<string, ComponentType>;
+};
 
-export function variantsFor(id: string) {
-  const directory = './variants/' + id + '/';
-  return Object.keys(sources)
-    .filter((path) => path.startsWith(directory) && path.endsWith('.html'))
-    .map((path) => path.slice(directory.length, -5));
+const here = new Set<string>();
+const requests = new Map<string, Promise<Examples>>();
+
+export const hasExamples = (id: string) => Boolean(files[id]);
+export const variantsFor = (id: string) => files[id]?.names.filter(Boolean) ?? [];
+export const examplesHere = (id: string, language: Language) => here.has(id + language);
+
+async function load(id: string, language: Language): Promise<Examples> {
+  const parts = files[id];
+  if (!parts) throw new Error('There are no examples of ' + id);
+  if (language === 'html') {
+    const html = await parts.html();
+    // With the code of its components here, an example is complete in the first frame that shows it.
+    const template = document.createElement('template');
+    template.innerHTML = Object.values(html).join('');
+    await prepare(template.content);
+    return { html, source: html };
+  }
+  // A React example comes with its HTML too, which finds the rules that either one needs.
+  const [html, source, components] = await Promise.all([parts.html(), parts.tsx(), parts.react()]);
+  return { html, source, components };
 }
 
-export function examplePath(id: string, variant: string) {
-  return variant ? './variants/' + id + '/' + variant : './snippets/' + id;
-}
-
-export function sourceFor(path: string) {
-  let request = requests.get(path);
+export function fetchExamples(id: string, language: Language) {
+  const key = id + language;
+  let request = requests.get(key);
   if (!request) {
-    request = sources[path]();
-    // What did not arrive is asked for again next time.
-    request.catch(() => requests.delete(path));
-    requests.set(path, request);
+    request = arriving(
+      load(id, language).then((examples) => {
+        here.add(key);
+        return examples;
+      }),
+    );
+    // What did not arrive is asked for again, but not by the page that is just giving up on it.
+    request.catch(() => setTimeout(() => requests.delete(key), 1000));
+    requests.set(key, request);
   }
   return request;
 }
 
-export function reactExampleFor(path: string) {
-  return examples.get(path + '.tsx')!;
-}
+/** All examples of a component. The page waits for them once and is then drawn whole. */
+export const useExamples = (id: string, language: Language) => use(fetchExamples(id, language));

@@ -12,8 +12,6 @@ export function Control() {
   return (
     <GuidePage
       id="control"
-      title="Styling components"
-      lead="Every component takes the same few options, and style variables of its own. Start with an option or a variable. When that is not enough, reach one part, put your own markup in, or change the words."
       sections={[
         {
           id: 'options',

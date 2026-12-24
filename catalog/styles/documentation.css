@@ -16,6 +16,28 @@
   line-height: 1.5;
   text-wrap: pretty;
 }
+/* The page of the themes. Its title is there before the rest of its styles. */
+.workshop-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-block: 1.5rem 2.5rem;
+}
+.workshop-heading .doc-heading {
+  margin: 0;
+}
+.workshop-heading .doc-heading h1 {
+  font-size: clamp(2.75rem, 1.7rem + 3.6vw, 4.75rem);
+  line-height: 1.02;
+  text-indent: -0.045em;
+}
+@media (width < 60rem) {
+  .workshop-heading {
+    margin-block: 0.5rem 1.5rem;
+  }
+}
 /* The attribute that makes the component, in the pencil of the documentation. */
 .doc-import,
 .api-copy {
@@ -227,9 +249,6 @@
   border-radius: var(--fui-radius-lg);
   background: var(--stage);
 }
-.example-loading[data-lab] {
-  min-block-size: 28rem;
-}
 .component-doc .detail-stage {
   --stage-height: 14rem;
   display: grid;
@@ -249,6 +268,47 @@
   min-block-size: var(--stage-height);
   border: 0;
   border-radius: 0;
+}
+/*
+  A sample is drawn twice in one place: by the page itself, at once and in its final size, and then
+  by a frame of its own, which takes over as soon as it can be used.
+*/
+.native-preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.native-still {
+  /* In a frame a bar stands at the end of its sample, wherever the window is. */
+  --_bar-place: static;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: max(136px, var(--stage-height, 0px));
+  /* The same as in the frame, which has whole pixels only. */
+  padding: calc(2rem + var(--rest, 0px)) 1rem;
+}
+.native-still > [data-preview-content] {
+  /* Large type follows the width of the window, which is the frame's own once it is there. */
+  --fui-type-2xl: calc(clamp(1.5rem, 1.3rem + 0.9 * var(--_vw), 1.875rem) * var(--fui-type-scale));
+  --fui-type-3xl: calc(
+    clamp(1.875rem, 1.5rem + 1.6 * var(--_vw), 2.625rem) * var(--fui-type-scale)
+  );
+  position: relative;
+  left: var(--off-x, 0px);
+  top: var(--off-y, 0px);
+}
+.component-doc .native-preview:not([data-drawn]) iframe {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  min-block-size: 0;
+  opacity: 0;
 }
 /* A panel that opens upward covers the bar with the sections, as it would in a page of its own. */
 .component-doc .detail-stage iframe[data-over],

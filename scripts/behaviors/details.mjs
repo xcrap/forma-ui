@@ -726,7 +726,7 @@ export default {
     assert.equal(new Set(heights).size, 1, 'one height: ' + heights);
   },
 
-  async slider({ page, example, expect }) {
+  async slider({ page, mode, example, expect, assert }) {
     const root = await reveal(page, example, 'time-of-day');
     const range = root.getByRole('slider', { name: 'Send the newsletter at' });
     const output = root.locator('output');
@@ -736,6 +736,31 @@ export default {
     await range.press('ArrowRight');
     await expect(output).toHaveText(/^7:45\sAM$/);
     await expect(range).toHaveAttribute('aria-valuetext', /^7:45\sAM$/);
+    if (mode === 'React') return;
+    // What the page wrote stays until its own code can answer, and the bare number is never seen.
+    const texts = await root.evaluate(async (node) => {
+      const slider = document.createElement('div');
+      slider.innerHTML = `<label for="late">Start</label><output for="late">5:00 AM</output>
+        <input id="late" type="range" min="300" max="720" value="300">`;
+      const [output, range] = [slider.querySelector('output'), slider.querySelector('input')];
+      const seen = [];
+      new MutationObserver(() => seen.push(output.textContent)).observe(output, {
+        childList: true,
+        characterData: true,
+        subtree: true,
+      });
+      slider.dataset.ui = 'slider';
+      node.append(slider);
+      const next = () => new Promise((resolve) => setTimeout(resolve, 50));
+      await next();
+      seen.push('started');
+      range.value = 315;
+      range.dispatchEvent(new Event('input', { bubbles: true }));
+      await next();
+      slider.remove();
+      return seen;
+    });
+    assert.deepEqual(texts, ['started', '315']);
   },
 
   async textarea({ page, example, expect, assert }) {

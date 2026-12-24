@@ -1,5 +1,5 @@
 import * as common from './common.js';
-import { enhanceWith, onDemand } from './enhance.js';
+import { enhanceWith, onDemand, prepareWith } from './enhance.js';
 export { whenReady } from './enhance.js';
 export { notify } from './toast.js';
 export { setWords } from './words.js';
@@ -26,4 +26,12 @@ const behaviors = [
  */
 export function enhance(root = document) {
   return enhanceWith(behaviors, root);
+}
+
+/**
+ * Fetch the code that the components under a root need, before that root is on the page. Once it is,
+ * they all start before it is painted.
+ */
+export function prepare(root = document) {
+  return prepareWith(behaviors, root);
 }

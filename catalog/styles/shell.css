@@ -68,6 +68,8 @@ html {
   scroll-padding-block-start: var(--mast);
 }
 html:has(.doc-bar) {
+  --mast-glass: var(--page);
+  --mast-blur: none;
   scroll-padding-block-start: calc(var(--mast) + var(--bar));
 }
 body {
@@ -135,9 +137,9 @@ svg.lucide {
   );
 }
 @supports (backdrop-filter: blur(1px)) {
-  :root:not(:has(.doc-bar)) .masthead {
-    background: color-mix(in srgb, var(--page) 75%, transparent);
-    backdrop-filter: blur(1.25rem);
+  .masthead {
+    background: var(--mast-glass, color-mix(in srgb, var(--page) 75%, transparent));
+    backdrop-filter: var(--mast-blur, blur(1.25rem));
   }
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {

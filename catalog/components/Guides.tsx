@@ -1,3 +1,4 @@
+import { Title } from '../intros';
 import { useLayoutEffect, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button, Dialog, SettingsRow, Switch, Tabs } from '@forma-ui/react';
@@ -75,11 +76,7 @@ function Install() {
   return (
     <article className="install">
       <header className="doc-heading">
-        <h1>Installation</h1>
-        <p>
-          Forma UI is one stylesheet and one JavaScript module. Use them in any HTML page, or
-          through the React package.
-        </p>
+        <Title of="installation" />
       </header>
       <Tabs
         label="Installation method"
@@ -146,6 +143,8 @@ cp -R dist/forma ../my-site/public/`}
                     <p>
                       Large ones, such as calendars and charts, load with the first of their kind.
                       If your script needs them, <code>await whenReady()</code> from the same file.
+                      For markup you add later, <code>await prepare(fragment)</code> fetches them
+                      first, so they are complete when they appear.
                     </p>
                     <CodeBlock
                       label="index.html"

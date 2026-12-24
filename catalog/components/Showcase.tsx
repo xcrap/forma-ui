@@ -1,8 +1,7 @@
+import { Title } from '../intros';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { addressOf, sites, type Site } from './sites';
-
-const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five'][sites.length];
 
 /**
  * Whether the page in a frame can be shown: parsed, styled and with its scripts run, while its
@@ -85,11 +84,7 @@ export function Showcase() {
   return (
     <div className="showcase">
       <header>
-        <h1>Showcase</h1>
-        <p>
-          {count} finished products in plain HTML. They share the same components, and each one is
-          laid out for its own work.
-        </p>
+        <Title of="showcase" />
       </header>
       {sites.map((site) => (
         <article className="show" key={site.id} aria-labelledby={'show-' + site.id}>

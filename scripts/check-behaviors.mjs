@@ -1,7 +1,13 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
 import { expect } from '@playwright/test';
-import { previewRoot, selectLanguage, withCatalog } from './catalog-browser.mjs';
+import {
+  openComponent,
+  previewRoot,
+  selectLanguage,
+  showExample,
+  withCatalog,
+} from './catalog-browser.mjs';
 
 const directory = new URL('./behaviors/', import.meta.url);
 const files = (await readdir(directory)).filter((file) => file.endsWith('.mjs')).sort();
@@ -34,8 +40,11 @@ await withCatalog(async (browser, origin) => {
         if (message.type() === 'error') report(message.text());
       });
       try {
-        await page.goto(origin + '/#/' + id);
+        await openComponent(page, origin, id);
         await selectLanguage(page, mode);
+        // The first example comes with the reader, like all others. The page itself starts at the top.
+        await showExample(page, 'overview');
+        await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
         const example = (slug = 'overview') =>
           previewRoot(page.locator('[data-doc-example="' + slug + '"]'), mode);
         await run({ page, mode, example, expect, assert });

@@ -13,6 +13,7 @@ export function enhanceSlider(root) {
   const { set } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(low), 'value');
   const put = (range, value) => set.call(range, value);
   let marks;
+  let started = false;
   const portion = (value) => {
     const min = Number(low.min || 0);
     const max = Number(low.max || 100);
@@ -48,7 +49,15 @@ export function enhanceSlider(root) {
       low.style.zIndex = portion(low.valueAsNumber) > 0.5 ? 1 : '';
     }
     const text = ranges.map(describe).join(' – ');
-    if (output && output.value !== text) output.value = text;
+    // The page may have written the first value as a time or a price, and may start to listen for
+    // `ui:format` only after this. The bare number would show in between.
+    const written =
+      !started &&
+      output?.textContent.trim() &&
+      ranges.every((range) => range.value === range.defaultValue) &&
+      text === ranges.map((range) => range.value).join(' – ');
+    if (output && !written && output.value !== text) output.value = text;
+    started = true;
     for (const mark of marks?.children ?? []) {
       const at = Number(mark.dataset.value);
       mark.toggleAttribute(

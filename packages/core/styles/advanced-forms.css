@@ -504,7 +504,7 @@
   [data-ui='calendar'] {
     --_inset: 0px;
     /* In a grid 100 % can be the width of the calendar itself, so the window has a say as well. */
-    --_most: calc(100vw - 3rem);
+    --_most: calc(100 * var(--_vw, 1vw) - 3rem);
     gap: var(--fui-space-4);
     inline-size: min(var(--_month), var(--_most));
     &:not([data-months='2'], [data-full-width]):has(> [data-part='fields'] > div + div) {

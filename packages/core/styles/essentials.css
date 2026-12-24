@@ -410,13 +410,13 @@
     line-height: var(--fui-heading-line-height, 1.15);
   }
   [data-ui='heading'][data-size='2xl'] {
-    font-size: var(--fui-heading-font-size, clamp(2.25rem, 1.75rem + 2vw, 3.25rem));
+    font-size: var(--fui-heading-font-size, clamp(2.25rem, 1.75rem + 2 * var(--_vw, 1vw), 3.25rem));
     letter-spacing: var(--fui-heading-tracking, -0.015em);
     line-height: var(--fui-heading-line-height, 1.08);
   }
   /* The title of a page that is all about its title. */
   [data-ui='heading'][data-size='display'] {
-    font-size: var(--fui-heading-font-size, clamp(3rem, 1.5rem + 5vw, 6rem));
+    font-size: var(--fui-heading-font-size, clamp(3rem, 1.5rem + 5 * var(--_vw, 1vw), 6rem));
     letter-spacing: var(--fui-heading-tracking, -0.03em);
     line-height: var(--fui-heading-line-height, 1);
   }
@@ -1351,9 +1351,9 @@
     box-shadow: var(--fui-shadow-field);
     -webkit-tap-highlight-color: transparent;
     transition:
-      border-color var(--fui-duration-fast) var(--fui-ease),
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      transform var(--fui-duration-fast) var(--fui-ease);
+      border-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      background-color var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease),
+      transform var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
   }
   [data-ui='radio']::before {
     content: '';
@@ -1362,7 +1362,7 @@
     border-radius: 50%;
     background-color: var(--fui-radio-text, var(--_choice-mark, var(--fui-on-accent)));
     transform: scale(0);
-    transition: transform var(--fui-duration-fast) var(--fui-ease);
+    transition: transform var(--_choice-time, var(--fui-duration-fast)) var(--fui-ease);
   }
   [data-ui='radio']:checked {
     background: var(--_on);
@@ -1371,12 +1371,15 @@
   }
   [data-ui='radio']:checked::before {
     transform: scale(1);
-    transition: transform var(--fui-motion-duration) var(--fui-ease-spring);
+    transition: transform var(--_choice-time, var(--fui-motion-duration)) var(--fui-ease-spring);
   }
-  /* Arrow keys repeat, so the dot is there at once. */
-  [data-ui='radio-group']:has(:focus-visible) [data-ui='radio'],
-  [data-ui='radio-group']:has(:focus-visible) [data-ui='radio']::before {
-    transition: none;
+  /*
+    Arrow keys repeat, so the dot is there at once. Told to the group and not to "every radio in a
+    group with the focus": a tile can hold a whole page, which the browser would go through again
+    for each change in it.
+  */
+  [data-ui='radio-group']:has(:focus-visible) {
+    --_choice-time: 0s;
   }
   [data-ui='radio']:enabled:active {
     transform: scale(calc(1 - (1 - var(--fui-press-scale)) * 2));
@@ -2201,6 +2204,9 @@
     gap: var(--fui-space-4);
   }
   [data-ui='radio-group'] [data-part='tile'] {
+    --_tile-ring: 0 none;
+    --_tile-gap: 2px;
+    --_tile-fade: 1;
     position: relative;
     display: grid;
     align-content: start;
@@ -2232,7 +2238,9 @@
       min-inline-size: 0;
       overflow: clip;
       border-radius: var(--fui-radius-lg);
-      outline-offset: 2px;
+      outline: var(--_tile-ring);
+      outline-offset: var(--_tile-gap);
+      opacity: var(--_tile-fade);
       /* On a page of the same color, only this shows where the picture ends. */
       &::after {
         content: '';
@@ -2251,27 +2259,29 @@
         object-fit: cover;
       }
     }
-    &:has(> label > :checked) > [data-part='picture'] {
-      outline: 2px solid var(--_field-tone, var(--fui-accent));
+    &:has(> label > :checked) {
+      --_tile-ring: 2px solid var(--_field-tone, var(--fui-accent));
     }
-    &:has(> label > :focus-visible) > [data-part='picture'] {
-      outline: var(--fui-ring-width) solid var(--fui-focus);
-      outline-offset: 4px;
+    @media (forced-colors: active) {
+      &:has(> label > :checked) {
+        --_tile-ring: 2px solid Highlight;
+      }
     }
-    &:has(> label > :disabled) > [data-part='picture'] {
-      opacity: var(--fui-disabled-opacity);
+    &:has(> label > :focus-visible) {
+      --_tile-ring: var(--fui-ring-width) solid var(--fui-focus);
+      --_tile-gap: 4px;
+    }
+    &:has(> label > :disabled) {
+      --_tile-fade: var(--fui-disabled-opacity);
     }
     @media (hover: hover) {
-      &:hover:not(:has(> label > :disabled)) > label {
+      &:hover > label:not(:has(:disabled)) {
         color: var(--fui-text);
       }
     }
     @media (forced-colors: active) {
       > [data-part='picture'] {
         border: 1px solid CanvasText;
-      }
-      &:has(> label > :checked) > [data-part='picture'] {
-        outline-color: Highlight;
       }
     }
   }

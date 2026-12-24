@@ -10,7 +10,7 @@
     --_inset: var(--fui-action-bar-padding, var(--fui-space-2));
     --_rise: 0.75rem;
     box-sizing: border-box;
-    position: sticky;
+    position: var(--_bar-place, sticky);
     z-index: var(--fui-z-sticky);
     inset-block-end: max(
       var(--fui-action-bar-offset, var(--fui-space-4)),
@@ -121,20 +121,26 @@
     }
   }
 
-  /* What gets the focus scrolls clear of the bar. */
-  :where(:has(> [data-ui='action-bar']))
-    :is(a, button, input, select, textarea, summary, [tabindex], [contenteditable]):not(
-      [data-ui='action-bar'] *
-    ) {
-    scroll-margin-block-end: calc(var(--fui-control-lg) + var(--fui-space-8));
+  /*
+    What gets the focus scrolls clear of the bar. The box around the bar can be any element, so it
+    only passes a length on: a rule for what is inside "any element with a bar" would make the
+    browser look at the whole page again each time something is added to it.
+  */
+  :where(:has(> [data-ui='action-bar'])) {
+    --_bar-room: calc(var(--fui-control-lg) + var(--fui-space-8));
+  }
+  :where(a, button, input, select, textarea, summary, [tabindex], [contenteditable]) {
+    scroll-margin-block-end: var(--_bar-room, 0);
+  }
+  [data-ui='action-bar'] {
+    --_bar-room: 0;
   }
   /* Writing on a phone, and any window that is hardly higher than the bar: back to its own place. */
   @media (pointer: coarse) {
-    :has(> [data-ui='action-bar']):has(
-        :is(textarea, [contenteditable], input:not([type='checkbox'], [type='radio'])):focus
-      )
-      > [data-ui='action-bar'] {
-      position: static;
+    :where(:has(> [data-ui='action-bar'])):has(
+      :is(textarea, [contenteditable], input:not([type='checkbox'], [type='radio'])):focus
+    ) {
+      --_bar-place: static;
     }
   }
   @media (height < 22rem) {

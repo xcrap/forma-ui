@@ -42,17 +42,12 @@ const syntaxes = { length: '<length>', color: '<color>', time: '<time>', number:
 /** What a property falls back to when a value such as `auto` does not fit it. Nothing else is that. */
 const blanks = { length: '-98765px', color: 'transparent', time: '-98765s', number: '-98765' };
 
-/**
- * What a value comes to on the component itself, with its own tokens and font size: a registered
- * property computes it without touching anything that shows.
- */
-function computed(element: HTMLElement, kind: Exclude<Knob['kind'], 'shadow'>, css: string) {
-  const view = element.ownerDocument.defaultView as (Window & typeof globalThis) | null;
-  if (!view?.CSS?.registerProperty) return undefined;
-  const name = '--docs-computed-' + kind;
+type Measured = keyof typeof syntaxes;
+const nameOf = (kind: Measured, index: number) => `--docs-computed-${kind}-${index}`;
+function register(view: Window & typeof globalThis, kind: Measured, index: number) {
   try {
     view.CSS.registerProperty({
-      name,
+      name: nameOf(kind, index),
       syntax: syntaxes[kind],
       inherits: false,
       initialValue: blanks[kind],
@@ -60,18 +55,46 @@ function computed(element: HTMLElement, kind: Exclude<Knob['kind'], 'shadow'>, c
   } catch {
     // It is registered already.
   }
-  element.style.setProperty(name, css);
-  const text = view.getComputedStyle(element).getPropertyValue(name);
-  element.style.removeProperty(name);
-  if (!element.getAttribute('style')) element.removeAttribute('style');
-  return text === blanks[kind] ? undefined : text;
+}
+// A new property makes the browser style the whole page again, so these come before there is one.
+if ('registerProperty' in CSS)
+  for (const kind of Object.keys(syntaxes) as Measured[])
+    for (let index = 0; index < 16; index++) register(window, kind, index);
+
+/**
+ * What values come to on the component itself, with its own tokens and font size: registered
+ * properties compute them without touching anything that shows. All of them are set, then all are
+ * read, so the browser works out the styles of the stage once and not once for each.
+ */
+function computed(asked: readonly { element: HTMLElement; knob: Knob }[]) {
+  const used = { length: 0, color: 0, time: 0, number: 0 };
+  const names = asked.map(({ element, knob }) => {
+    const view = element.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+    if (knob.kind === 'shadow' || !view?.CSS?.registerProperty) return undefined;
+    const index = used[knob.kind]++;
+    if (view !== window || index >= 16) register(view, knob.kind, index);
+    const name = nameOf(knob.kind, index);
+    element.style.setProperty(name, knob.initial);
+    return name;
+  });
+  const texts = asked.map(({ element, knob }, index) => {
+    const name = names[index];
+    if (!name || knob.kind === 'shadow') return undefined;
+    const view = element.ownerDocument.defaultView!;
+    const text = view.getComputedStyle(element).getPropertyValue(name);
+    return text === blanks[knob.kind] ? undefined : text;
+  });
+  asked.forEach(({ element }, index) => {
+    if (names[index]) element.style.removeProperty(names[index]);
+    if (!element.getAttribute('style')) element.removeAttribute('style');
+  });
+  return texts;
 }
 
 /** `now` is the size on the stage of something that has no size of its own, such as a full width. */
 type Default = { number?: number; now?: number; color?: string; cover?: number };
-function defaultOf(element: HTMLElement, id: string, knob: Knob): Default {
+function defaultOf(element: HTMLElement, id: string, knob: Knob, text?: string): Default {
   if (knob.kind === 'shadow') return {};
-  const text = computed(element, knob.kind, knob.initial);
   if (!text) {
     const { width, height } = shownPart(element, id, knob).getBoundingClientRect();
     if (knob.name.endsWith('width')) return { now: Math.round(width) };
@@ -106,9 +129,13 @@ export function StyleKnobs({
     if (!element) return;
     const found: Record<string, Default> = {};
     const without: Record<string, string> = {};
-    for (const knob of knobs) {
-      const part = shownPart(element, id, { ...knob, part: undefined });
-      found[knob.name] = defaultOf(part, id, knob);
+    const asked = knobs.map((knob) => ({
+      knob,
+      element: shownPart(element, id, { ...knob, part: undefined }),
+    }));
+    const texts = computed(asked);
+    for (const [index, { knob, element: part }] of asked.entries()) {
+      found[knob.name] = defaultOf(part, id, knob, texts[index]);
       const missing = Object.entries(knob.when ?? {}).filter(
         ([name, value]) => part.getAttribute(name) !== value,
       );

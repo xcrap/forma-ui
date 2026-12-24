@@ -3,7 +3,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
-import { selectLanguage } from './catalog-browser.mjs';
+import { openComponent, selectLanguage } from './catalog-browser.mjs';
 
 const server = await createServer({
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
@@ -32,7 +32,7 @@ try {
     await page.setViewportSize({ width, height: 900 });
     for (const mode of ['HTML', 'React']) {
       for (const id of ids) {
-        await page.goto(origin + '#/' + id);
+        await openComponent(page, new URL(origin).origin, id);
         await selectLanguage(page, mode);
         const section = page.locator('[data-doc-example="overview"]');
         await section.scrollIntoViewIfNeeded();

@@ -90,29 +90,46 @@ export function enhanceWith(behaviors, root = document) {
 // The components whose code is on its way.
 const pending = new Set();
 
+/** `whenReady` waits for this too: the start of a component that fetches a part by itself. */
+export function starting(promise) {
+  const settled = promise.catch(reportError).then(() => pending.delete(settled));
+  pending.add(settled);
+}
+
 /**
  * A behavior whose code comes with the first element that needs it. `load` imports a file with
  * lists of behaviors.
  */
 export function onDemand(selector, load) {
+  // The code, once it has arrived. The next component of its kind then starts with the others, and
+  // not a frame later.
+  let here;
+  const fetch = () => load().then((lists) => (here = lists));
   function mount(element) {
     let mounts = [];
     let gone = false;
-    const started = load()
-      .then((lists) => {
-        if (gone) return;
-        mounts = mountsFor(Object.values(lists).flat(), element);
-        for (const run of mounts) acquire(element, run);
-      })
-      .catch(reportError)
-      .then(() => pending.delete(started));
-    pending.add(started);
+    function start(lists) {
+      if (gone) return;
+      mounts = mountsFor(Object.values(lists).flat(), element);
+      for (const run of mounts) acquire(element, run);
+    }
+    if (here) start(here);
+    else starting(fetch().then(start));
     return () => {
       gone = true;
       for (const run of mounts) release(element, run);
     };
   }
+  mount.load = fetch;
   return [selector, mount];
+}
+
+/** Fetches what the components under a root need to start, and starts nothing. */
+export async function prepareWith(behaviors, root) {
+  const needed = behaviors.filter(
+    ([selector, { load }]) => load && (root.matches?.(selector) || root.querySelector(selector)),
+  );
+  await Promise.all(needed.map(([, { load }]) => load()));
 }
 
 /** Resolves when every component on the page has started, also those whose code comes later. */

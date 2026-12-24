@@ -20,6 +20,7 @@ export function saveLanguage(language: Language) {
   }
   for (const listener of listeners) listener();
 }
+export const currentLanguage = () => current;
 export const useLanguage = () =>
   useSyncExternalStore(
     (listener) => {

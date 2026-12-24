@@ -19,8 +19,6 @@ export function Validation() {
   return (
     <GuidePage
       id="validation"
-      title="Forms and validation"
-      lead="The rules are the browser’s own, such as required and max. Forma shows what is wrong under the control, in your words, in place of the browser’s bubble."
       sections={[
         {
           id: 'rules',

@@ -27,7 +27,7 @@
     /* 40px, and less on a phone, where two of them share a row. */
     --_figure: var(
       --fui-stat-value-font-size,
-      calc(clamp(1.875rem, 1.25rem + 2vw, 2.5rem) * var(--fui-type-scale))
+      calc(clamp(1.875rem, 1.25rem + 2 * var(--_vw, 1vw), 2.5rem) * var(--fui-type-scale))
     );
     --_ink: var(--fui-stat-trend-text, var(--fui-chart-series-1));
     display: grid;
@@ -41,7 +41,7 @@
   [data-ui='stat'][data-size='lg'] {
     --_figure: var(
       --fui-stat-value-font-size,
-      calc(clamp(2.25rem, 1.375rem + 3vw, 3.25rem) * var(--fui-type-scale))
+      calc(clamp(2.25rem, 1.375rem + 3 * var(--_vw, 1vw), 3.25rem) * var(--fui-type-scale))
     );
   }
   /* The figure and its trend in the color of what they mean, for a stat that is an alarm. */

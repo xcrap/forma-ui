@@ -66,13 +66,6 @@ export function Theming() {
   return (
     <GuidePage
       id="theming"
-      title="Theming"
-      lead={
-        <>
-          Start from one of {Object.keys(looks).length} looks, then change what you need. To do it
-          by eye, open <a href="#/themes">Themes</a> and take the CSS from there.
-        </>
-      }
       sections={[
         {
           id: 'looks',

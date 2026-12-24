@@ -5,8 +5,6 @@ export function ServerHtml() {
   return (
     <GuidePage
       id="server-html"
-      title="Server-rendered HTML"
-      lead="Send markup from any server. One script gives it behavior, and keeps doing so for whatever you add to the page later."
       languages={false}
       sections={[
         {

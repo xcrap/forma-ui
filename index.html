@@ -25,6 +25,8 @@
     <link rel="stylesheet" href="/catalog/styles/theme-editor.css" />
     <link rel="stylesheet" href="/catalog/styles/front.css" />
     <link rel="stylesheet" href="/catalog/styles/showcase.css" />
+    <!-- The header and the title below it are painted together. -->
+    <link rel="expect" href="#first-paint" blocking="render" />
     <meta name="theme-color" content="#ffffff" />
     <meta name="color-scheme" content="light" />
     <meta
@@ -52,6 +54,8 @@
         // The one address with "section=components" leads to the page of the components.
         const overview = /^(#\/?(overview(\?(?!section=components$).*)?)?)?$/.test(location.hash);
         if (!overview) root.dataset.start = 'elsewhere';
+        // A script inside the header would let it be painted in two pieces.
+        if (/Mac|iPhone|iPad/.test(navigator.platform)) root.dataset.keys = 'mac';
         try {
           const saved = localStorage.getItem('forma-theme');
           if (saved === 'dark' || saved === 'system') {
@@ -86,7 +90,7 @@
     </script>
     <style>
       /* What is drawn below until the script takes over. The rest is in the site's stylesheets. */
-      [data-start='elsewhere'] .still {
+      [data-start='elsewhere'] .still[data-front] {
         display: none;
       }
       [data-start='elsewhere'] .still-head .top-links a::after {
@@ -95,6 +99,8 @@
       [data-start='elsewhere'] .still-head .top-links a {
         color: var(--secondary);
       }
+      :root:not([data-keys='mac']) .still-mac,
+      [data-keys='mac'] .still-other,
       .still-moon,
       [data-theme='dark'] .still-sun {
         display: none;
@@ -205,11 +211,7 @@
             </svg>
             <span>Search library</span>
             <kbd data-ui="kbd" data-appearance="ghost" aria-hidden="true"
-              ><script>
-                document.currentScript.replaceWith(
-                  /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K',
-                );
-              </script></kbd
+              ><span class="still-mac">⌘ K</span><span class="still-other">Ctrl K</span></kbd
             >
           </button>
           <button
@@ -309,6 +311,29 @@ cp -R dist/forma ../my-site/public/</code></pre>
         </div>
       </main>
     </div>
+    <script>
+      // Any other page starts with its own title, in the place where the page draws it later.
+      {
+        const route = location.hash.split('?')[0].slice(2);
+        const titles = JSON.parse(document.getElementById('page-titles').textContent);
+        if (document.documentElement.dataset.start && Object.hasOwn(titles, route)) {
+          const [name, text, frame, wide] = titles[route];
+          const main = document.querySelector('.still');
+          delete main.dataset.front;
+          if (!wide) delete main.dataset.wide;
+          let place = main.firstElementChild;
+          place.replaceChildren();
+          for (const part of frame) {
+            const [tag, names] = part.split('.');
+            place = place.appendChild(document.createElement(tag));
+            if (names) place.className = names;
+          }
+          place.innerHTML = '<h1></h1><p>' + text + '</p>';
+          place.firstChild.textContent = name;
+        }
+      }
+    </script>
+    <template id="first-paint"></template>
     <script type="module" src="/catalog/start.ts"></script>
   </body>
 </html>

@@ -5,8 +5,10 @@ import {
   catalogEntries,
   fitsViewport,
   languageOption,
+  openComponent,
   previewRoot,
   selectLanguage,
+  showExample,
   snippets,
   variants,
   visitEntries,
@@ -495,8 +497,9 @@ async function checkPanels(browser, origin) {
       viewport: { width, height: 900 },
       reducedMotion: 'reduce',
     });
-    await page.goto(origin + '/#/' + id);
+    await openComponent(page, origin, id);
     await selectLanguage(page, 'HTML');
+    await showExample(page, 'overview');
     const frame = page.locator('[data-doc-example="overview"] iframe');
     await frame.scrollIntoViewIfNeeded();
     const trigger = frame
@@ -555,7 +558,7 @@ async function checkFirstPaint(browser, origin) {
       .filter((part) => part.checkVisibility())
       .map((part) => {
         const { x, y, width, height } = part.getBoundingClientRect();
-        const words = part.textContent.replace(/\s+/g, '');
+        const words = part.innerText.replace(/\s+/g, '');
         return [words, ...[x, y, width, height].map(Math.round)].join(' ');
       });
   for (const width of [1280, 390]) {

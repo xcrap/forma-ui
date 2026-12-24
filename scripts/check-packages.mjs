@@ -35,6 +35,21 @@ async function checkReady(page, requested) {
   });
   assert.deepEqual(started, [true, true], 'whenReady() waits for code that comes later');
   assert.equal(loaded().length, 3, 'A date picker is one request: ' + loaded());
+
+  // Markup whose code was fetched first is complete in the frame that shows it.
+  const counted = await page.evaluate(async () => {
+    const { prepare } = await import('/ready/src/index.js');
+    const template = document.createElement('template');
+    template.innerHTML =
+      '<div data-ui="kanban"><div data-part="lanes"><section data-lane="a">' +
+      '<span data-part="count"></span><div data-part="cards"></div></section></div></div>';
+    await prepare(template.content);
+    document.body.append(template.content);
+    const count = document.querySelector('[data-ui="kanban"] [data-part="count"]');
+    return new Promise((done) => requestAnimationFrame(() => done(count.textContent)));
+  });
+  assert.equal(counted, '0', 'prepare() lets a component start before it is painted');
+  assert.equal(loaded().length, 4, 'prepare() fetches only what is in the markup: ' + loaded());
   for (const file of parts) {
     const code = await readFile(join(publicDir, 'ready/src/parts', file), 'utf8');
     const imports = Array.from(code.matchAll(/\bfrom\s*"([^"]+)"/g), (match) => match[1]);

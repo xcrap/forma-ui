@@ -344,7 +344,7 @@
     scroll-snap-align: start;
   }
   /* The end of the page can be scrolled out from under the panel. */
-  html:has(.theme-editor:popover-open) body {
+  body:has(.theme-editor:popover-open) {
     padding-block-end: 54dvh;
   }
 }

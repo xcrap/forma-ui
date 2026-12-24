@@ -1,3 +1,4 @@
+import { Title } from '../intros';
 import {
   createContext,
   use,
@@ -257,10 +258,7 @@ export function Tokens() {
         <Clipboard value={clipboard}>
           <article className="component-doc tokens">
             <header className="doc-heading">
-              <h1>Design tokens</h1>
-              <p>
-                Every color, size, shadow and duration is a CSS variable. Press a name to copy it.
-              </p>
+              <Title of="tokens" />
             </header>
             <div className="doc-bar">
               <nav className="doc-index" aria-label="On this page">

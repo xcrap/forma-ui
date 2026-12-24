@@ -23,8 +23,10 @@ async function pairs(directory) {
   return stems('.html');
 }
 
+export const componentIds = () => pairs(snippets);
+
 export async function catalogEntries() {
-  const ids = await pairs(snippets);
+  const ids = await componentIds();
   const variantDirs = await readdir(variants);
   assert.ok(
     variantDirs.every((id) => ids.includes(id)),
@@ -66,6 +68,18 @@ export async function withCatalog(run) {
   }
 }
 
+/**
+ * Opens the page of a component. The page that was open stays until the next one can be drawn
+ * whole, so the address alone does not say which of them is there.
+ */
+export async function openComponent(page, origin, id) {
+  await page.goto(origin + '/#/' + id);
+  // Many pages start at once here. How fast one opens is a matter for check-loading.
+  await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached({
+    timeout: 20_000,
+  });
+}
+
 export async function visitEntries(browser, origin, entries, visit) {
   const pending = [...entries];
   const faults = [];
@@ -83,7 +97,7 @@ export async function visitEntries(browser, origin, entries, visit) {
       while (pending.length) {
         const entry = pending.shift();
         try {
-          await page.goto(origin + '/#/' + entry.id);
+          await openComponent(page, origin, entry.id);
           await visit(page, entry);
         } catch (error) {
           faults.push(entry.id + ': ' + error.message);

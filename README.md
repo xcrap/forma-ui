@@ -75,6 +75,16 @@ enhance();
 await whenReady();
 ```
 
+For HTML that you add later, `prepare()` fetches that code first. The components are then complete the moment they appear:
+
+```js
+import { prepare } from '/forma/src/index.js';
+
+const { content } = document.querySelector('#report');
+await prepare(content);
+document.querySelector('main').append(content.cloneNode(true));
+```
+
 A bundled project can load only what it uses, with one list per component. These start at once:
 
 ```js

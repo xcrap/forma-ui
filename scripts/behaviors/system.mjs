@@ -610,16 +610,18 @@ export default {
 
   async kanban({ page, mode, example, expect, assert }) {
     const client = await useFinger(page);
-    const finger = (type, point) =>
+    const finger = (type, point, timestamp) =>
       client.send('Input.dispatchTouchEvent', {
         type,
         touchPoints: point ? [{ x: point[0], y: point[1] }] : [],
+        timestamp,
       });
-    const drag = async (from, to) => {
+    const drag = async (from, to, began) => {
       for (let step = 1; step <= 8; step++)
         await finger(
           'touchMove',
           from.map((start, axis) => start + ((to[axis] - start) * step) / 8),
+          began && began + step * 0.016,
         );
     };
     const board = example().locator('[data-ui="kanban"]');
@@ -634,8 +636,10 @@ export default {
 
     // A finger that moves right away scrolls, so the card stays.
     let from = await grip();
-    await finger('touchStart', from);
-    await drag(from, [from[0], from[1] - 60]);
+    // With the times of a quick finger, however long a busy computer takes to send them.
+    const began = Date.now() / 1000;
+    await finger('touchStart', from, began);
+    await drag(from, [from[0], from[1] - 60], began);
     await expect(board.locator('[data-lifted]')).toHaveCount(0);
     await finger('touchEnd');
     await page.waitForTimeout(400);

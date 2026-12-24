@@ -1,3 +1,4 @@
+import { Title } from '../intros';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Check, Copy, Link, Redo2, Undo2 } from 'lucide-react';
@@ -336,11 +337,7 @@ export function Themes() {
     <article className="component-doc workshop-page">
       <header className="workshop-heading">
         <div className="doc-heading">
-          <h1>Themes</h1>
-          <p>
-            Pick a look, change what you like and take the CSS. This whole site wears it while you
-            try.
-          </p>
+          <Title of="themes" />
         </div>
         {mine && (
           <p className="workshop-notice" role="status">

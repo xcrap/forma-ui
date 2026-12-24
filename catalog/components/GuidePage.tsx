@@ -1,3 +1,4 @@
+import { Title } from '../intros';
 import {
   createContext,
   use,
@@ -23,15 +24,11 @@ type Section = { id: string; name: string; children: ReactNode };
 /** A page that explains something, section by section, with examples that run. */
 export function GuidePage({
   id,
-  title,
-  lead,
   sections,
   next,
   languages = true,
 }: {
   id: string;
-  title: string;
-  lead: ReactNode;
   sections: readonly Section[];
   next: readonly { href: string; name: string; text: string }[];
   /** False when there is only one version of the examples. */
@@ -78,8 +75,7 @@ export function GuidePage({
   return (
     <article className="component-doc guide">
       <header className="doc-heading">
-        <h1>{title}</h1>
-        <p>{lead}</p>
+        <Title of={id} />
       </header>
       <DocBar
         sections={sections.map((section) => ({ ...section, href: hrefOf(section.id) }))}

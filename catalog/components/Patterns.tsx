@@ -1,3 +1,4 @@
+import { Title } from '../intros';
 import { useEffect, type ComponentType } from 'react';
 import CommandList from '../patterns/command-list';
 import commandList from '../patterns/command-list.tsx?raw';
@@ -100,11 +101,7 @@ export function Patterns() {
   return (
     <div className="patterns">
       <header className="doc-heading">
-        <h1>Patterns</h1>
-        <p>
-          Components put together for a job, at work and ready to copy. For whole pages, see the{' '}
-          <a href="#/showcase">showcase</a>.
-        </p>
+        <Title of="patterns" />
       </header>
       {recipes.map(({ id, name, text, source, Sample, uses, width }) => (
         <section key={id} className="pattern" id={'pattern-' + id} aria-labelledby={'title-' + id}>
