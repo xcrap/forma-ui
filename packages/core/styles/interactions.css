@@ -1634,6 +1634,11 @@
     }
   }
 }
+/* Only for the surface itself. What is in it would be styled again for a value that it never uses. */
+@property --fui-overlay-origin {
+  syntax: '*';
+  inherits: false;
+}
 /* The edge of everything that fades out where there is more to scroll to. */
 @property --_fade-start {
   syntax: '<length>';
