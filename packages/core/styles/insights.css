@@ -91,6 +91,10 @@
   /* The label is the link, and the whole figure follows it. */
   [data-fui='stat']:has(> dt > a[data-part='link']) {
     position: relative;
+    /* A container lies above the link in some browsers, and would take its clicks. */
+    > [data-part='value'] {
+      pointer-events: none;
+    }
   }
   [data-fui='stat'] > dt > a[data-part='link'] {
     color: inherit;
@@ -131,6 +135,28 @@
     /* The font sets large text tight by itself, which is too tight for a 1 beside a 1. */
     letter-spacing: 0.02em;
     overflow-wrap: anywhere;
+  }
+  /*
+    In a group the figure follows its column as well: any amount of five digits stays in one
+    piece, and the figures of a row keep one size. The value is the container, because a stat
+    that was one could not share the rows of its group.
+  */
+  [data-fui='stat-group'] > [data-fui='stat']:not([data-layout='split']) > [data-part='value'] {
+    container-type: inline-size;
+    > bdi {
+      font-size: min(1em, 21cqi);
+    }
+  }
+  /*
+    A longer one gets smaller instead of breaking, where the browser can do that. With the trend
+    beside it, a figure in one piece would push that out of the stat.
+  */
+  @supports (text-fit: shrink) {
+    [data-fui='stat']:not([data-layout='split']) > [data-part='value'] > bdi {
+      min-inline-size: 0;
+      overflow-wrap: normal;
+      text-fit: shrink per-line-all 50%;
+    }
   }
   [data-fui='stat'] [data-part='unit'] {
     color: var(--fui-muted);

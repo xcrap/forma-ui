@@ -41,7 +41,14 @@ export default {
       values.every((bottom) => near(bottom, values[0])),
       'Figures share a line: ' + values,
     );
-    // Four, two or one, by the room there is. Never three and one.
+    // Four, two or one, by the room there is. Never three and one. A number is never broken in
+    // two, and the figures of a row have one size.
+    const figures = stats.locator('[data-part="value"] > bdi');
+    const amounts = ['€88,888', '98', '€1,234,567', '€00,000'];
+    await figures.evaluateAll(
+      (all, texts) => all.forEach((figure, index) => (figure.textContent = texts[index])),
+      amounts,
+    );
     const seen = new Set();
     for (const width of [900, 760, 640, 520, 430, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
@@ -49,6 +56,22 @@ export default {
       const count = await columns();
       assert.equal(count, room > 42 ? 4 : room > 18 ? 2 : 1, 'Columns in ' + room + 'rem');
       seen.add(count);
+      const drawn = await figures.evaluateAll((all) =>
+        all.map((figure) => {
+          const text = document.createRange();
+          text.selectNodeContents(figure);
+          const lines = Array.from(text.getClientRects());
+          const room = figure.parentElement.getBoundingClientRect();
+          const over = Math.max(...lines.map((line) => line.width)) - room.width;
+          return { lines: lines.length, over, size: getComputedStyle(figure).fontSize };
+        }),
+      );
+      for (const [index, { lines, over, size }] of drawn.entries()) {
+        const what = amounts[index] + ' in ' + room + 'rem';
+        assert.equal(lines, 1, what + ' is in one piece');
+        assert.ok(over < 1, what + ' fits its column: ' + over);
+        assert.equal(size, drawn[0].size, what + ' is as large as the first');
+      }
     }
     assert.ok(seen.has(1) && seen.has(2), 'Columns below the full width: ' + [...seen]);
 

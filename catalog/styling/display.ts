@@ -162,11 +162,14 @@ export const display = {
     }),
   ],
   stat: [
-    length('--fui-stat-value-font-size', 'Figure size', 'The size of the number.', '40px', '64px', {
-      min: 20,
-      max: 72,
-      part: 'value',
-    }),
+    length(
+      '--fui-stat-value-font-size',
+      'Figure size',
+      'The size of the number. In a narrow column of a group it is smaller, so that it fits.',
+      '40px',
+      '64px',
+      { min: 20, max: 72, part: 'value' },
+    ),
     weight(
       '--fui-stat-value-weight',
       'Figure weight',
