@@ -7,9 +7,12 @@ import {
   dayNotes,
   dayOf,
   enhanceRange,
+  firstDayOf,
+  fitsRule,
   focusLeft,
   formScope,
   iso,
+  lengthRule,
   markEmpty,
   noteOn,
   obstacle,
@@ -19,8 +22,6 @@ import {
   unmarkEmpty,
   updateInput,
 } from './shared.js';
-
-const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 function daysFrom(date, offset) {
   const next = new Date(date);
@@ -41,21 +42,15 @@ function monthFrom(date, offset) {
 const monthOf = (day) => day.slice(0, 7);
 const shift = (month, offset) => monthOf(iso(monthFrom(parseDay(month + '-01'), offset)));
 
-/** The day that starts the week: a name, or "auto" for the one of the language. Else Monday. */
-function firstDayOf(root, locale) {
-  const { weekStart } = root.dataset;
-  if (weekStart === 'auto') {
-    const about = new Intl.Locale(new Intl.DateTimeFormat(locale).resolvedOptions().locale);
-    return ((about.getWeekInfo?.() ?? about.weekInfo)?.firstDay ?? 1) % 7;
-  }
-  return Math.max(0, WEEK.indexOf(weekStart ?? 'monday'));
-}
-
 /**
  * Draw one month or two for date fields. A field with a time as well has its own way to store a
- * day. `inputs` are all the fields of a range and `control` is the one that sets the limits.
+ * day, and `fits` says which days it can take. `inputs` are all the fields of a range and `control`
+ * is the one that sets the limits.
  */
-export function bindCalendar(root, { inputs, control = inputs[0], view, store, onPick }) {
+export function bindCalendar(
+  root,
+  { inputs, control = inputs[0], view, store, fits = (day) => onStep(control, day), onPick },
+) {
   const [start, end] = inputs;
   const doc = root.ownerDocument;
   let today = civilToday();
@@ -69,16 +64,24 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
   const shortDay = format({ dateStyle: 'medium' });
   const monthName = format({ month: 'short' });
   const number = new Intl.NumberFormat(locale);
-  const firstDay = firstDayOf(root, locale);
+  const firstDay = firstDayOf(root);
   const lowest = () => dayOf(control.min) || '0001-01-01';
   const highest = () => dayOf(control.max) || '9999-12-31';
   const clamp = (value) => (value < lowest() ? lowest() : value > highest() ? highest() : value);
   // The field that someone was in last, which says what the next day is for.
   let aim;
-  let cursor = clamp(dayOf(control.value) || today);
+  // An empty field begins where the other end of its range is.
+  const begin = () =>
+    clamp(dayOf(control.value) || dayOf(inputs.find(({ value }) => value)?.value) || today);
+  let cursor = begin();
   // The month of the first pane.
   let first = monthOf(cursor);
   let notes = [];
+  // How long a range may be, in words.
+  let rule = '';
+  // The finished range that a new one has begun to replace.
+  let earlier;
+  let picking = false;
   let lastState;
 
   const make = (part, tag = 'div') => {
@@ -195,6 +198,7 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
   const currentState = () =>
     JSON.stringify([
       dayNotes(root),
+      lengthRule(root),
       ...inputs.map((input) => [
         input.value,
         input.min,
@@ -226,21 +230,24 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     if (!end) day ||= from;
     // Once a range is complete, its ends say what it is. The last night of a stay can be taken.
     else if (to && (day === from || day === to)) day = undefined;
+    const far = Boolean(day) && outOfReach(day);
     if (end) {
-      if (from && !to && day && !store)
+      if (from && !to && day && !store && !far)
         band(day < from ? day : from, day < from ? from : day, true);
       else band(from, to);
     }
-    const note = day && noteOn(notes, day)?.text;
+    const note = day && (far ? rule : noteOn(notes, day)?.text);
     let message = '';
-    if (note) message = shortDay.format(parseDay(day)) + ': ' + note;
+    if (far) message = rule;
+    else if (note) message = shortDay.format(parseDay(day)) + ': ' + note;
     else if (end) {
-      message = word(root, from ? 'rangeEndLabel' : 'rangeStartLabel');
-      if (from && to >= from) {
+      message = (from && rule) || word(root, from ? 'rangeEndLabel' : 'rangeStartLabel');
+      if (from && to >= from && fitsRule(root, from, to)) {
         message = shortDay.formatRange(parseDay(from), parseDay(to));
         const count = (parseDay(to) - parseDay(from)) / 864e5;
         if (root.dataset.range === 'nights')
           message += ' · ' + word(root, 'nightsLabel', { count });
+        else if (rule) message += ' · ' + word(root, 'daysLabel', { count: count + 1 });
       }
     }
     // The name of the day has the note as well.
@@ -251,7 +258,20 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
   function leaves(day) {
     const [from, to] = values();
     const open = root.dataset.range === 'nights' && from && (!to || aim === end) && day > from;
-    return Boolean(open) && !obstacle(root, notes, from, day);
+    return Boolean(open) && fitsRule(root, from, day) && !obstacle(root, notes, from, day);
+  }
+  const taken = (day) => Boolean(noteOn(notes, day)?.blocked) && !leaves(day);
+  /** Where a range has a length, whether this day cannot be the other end of it. */
+  function outOfReach(day) {
+    if (!end || !rule || taken(day)) return false;
+    const [from, to] = values();
+    const apart = (...ends) => !fitsRule(root, ...ends) || Boolean(obstacle(root, notes, ...ends));
+    // The two ends have a panel each. The start is free, or the whole range could never move.
+    if (store) return control === end && Boolean(from) && (day < from || apart(from, day));
+    // For another end, a day before the start begins again.
+    if (from && to) return aim === end && day > from && apart(from, day);
+    const other = from || to;
+    return Boolean(other) && day !== other && apart(...[other, day].sort());
   }
   function dayButton(date, month, chosen, off) {
     const value = iso(date);
@@ -269,7 +289,7 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     button.textContent = number.format(date.getUTCDate());
     if (note) {
       // A day that cannot be chosen can still be reached, or nobody would learn why.
-      if (note.blocked && !leaves(value)) button.setAttribute('aria-disabled', 'true');
+      if (taken(value)) button.setAttribute('aria-disabled', 'true');
       else if (!note.short) button.append(make('mark', 'span'));
       if (note.tone) button.dataset.tone = note.tone;
       if (note.short) {
@@ -280,14 +300,15 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
         button.append(' ', short);
       }
     }
-    if (!onStep(control, value) && !button.hasAttribute('aria-disabled')) {
+    const far = outOfReach(value);
+    if ((far || !fits(value)) && !button.hasAttribute('aria-disabled')) {
       // The keys pass over it, on their way to the next one that can be chosen.
       button.setAttribute('aria-disabled', 'true');
-      button.dataset.offStep = '';
+      button.dataset[far ? 'outOfReach' : 'offStep'] = '';
     }
     button.setAttribute(
       'aria-label',
-      [note?.short && button.textContent, fullDay.format(date), note?.text]
+      [note?.short && button.textContent, fullDay.format(date), note?.text, far && rule]
         .filter(Boolean)
         .join(', '),
     );
@@ -297,6 +318,7 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     lastState = currentState();
     today = civilToday();
     notes = dayNotes(root);
+    rule = lengthRule(root);
     status.hidden = !end && !notes.length;
     view.toggleAttribute(
       'data-short-notes',
@@ -362,13 +384,19 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     if (store) refresh();
     else move(dayOf(event.target.value) || cursor);
   });
+  /** What can be chosen as an end depends on the field that somebody comes from. */
+  function aimAt(input) {
+    if (aim === input) return;
+    aim = input;
+    if (rule && !store) draw();
+  }
   // Safari sends no focusin when a script puts the focus in a date field, only the event after it.
   for (const type of ['focusin', 'focusout', 'click'])
     listen(root, type, ({ target }) => {
-      if (inputs.includes(target)) aim = target;
+      if (inputs.includes(target)) aimAt(target);
     });
   listen(root, 'focusout', (event) => {
-    if (focusLeft(root, event)) aim = undefined;
+    if (focusLeft(root, event)) aimAt(undefined);
   });
   for (const { grid } of panes) {
     for (const type of ['pointerover', 'focusin'])
@@ -382,9 +410,12 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     else if (aim === end && start.value && end.value) {
       // Only the end was asked for. A day before the start cannot be one, so it moves the start,
       // and the end is still to be chosen.
-      const fits = value >= start.value && !obstacle(root, notes, start.value, value);
-      updateInput(fits ? end : start, value);
-      if (!fits) return false;
+      const whole =
+        value >= start.value &&
+        !obstacle(root, notes, start.value, value) &&
+        fitsRule(root, start.value, value);
+      updateInput(whole ? end : start, value);
+      if (!whole) return false;
       aim = undefined;
     } else if (start.value && end.value) {
       updateInput(end, '');
@@ -392,6 +423,11 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
       return false;
     } else {
       let other = start.value || end.value;
+      // Where one day is too short for a range, the same day again takes it back.
+      if (rule && other === value && !fitsRule(root, value, value)) {
+        for (const input of inputs) updateInput(input, '');
+        return false;
+      }
       // Nothing can run across a day that is taken, so the choice begins again behind it.
       if (other && obstacle(root, notes, ...[other, value].sort())) {
         updateInput(end, '');
@@ -403,6 +439,10 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     }
     return true;
   }
+  // What is typed or comes from a preset is meant.
+  listen(root, 'input', () => {
+    if (!picking) earlier = undefined;
+  });
   listen(view, 'click', (event) => {
     const button = event.target.closest('button');
     if (!button || button.disabled) return;
@@ -416,7 +456,12 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
       tellMonth();
     } else if (value) {
       const blocked = button.hasAttribute('aria-disabled');
+      const before = inputs.map((input) => input.value);
+      picking = true;
       const complete = !blocked && pick(value);
+      picking = false;
+      if (complete) earlier = undefined;
+      else if (!blocked && before.every(Boolean)) earlier ??= before;
       move(value, true);
       if (!blocked) onPick?.({ event, value, complete });
     }
@@ -456,10 +501,22 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     },
     /** Go to where the choice begins: the chosen day, or the years for a birth date. */
     focus() {
-      cursor = clamp(dayOf(control.value) || today);
+      cursor = begin();
       first = monthOf(cursor);
       draw();
       browse(starts(), true);
+    },
+    /** Whether a day can be chosen now. */
+    takes(day) {
+      notes = dayNotes(root);
+      rule = lengthRule(root);
+      return day === clamp(day) && !taken(day) && !outOfReach(day) && fits(day);
+    },
+    /** Put a finished range back when the one in its place has only one day, or breaks a rule. */
+    restore() {
+      const whole = inputs.every((input) => input.value && input.validity.valid);
+      if (!whole) earlier?.forEach((value, index) => updateInput(inputs[index], value));
+      earlier = undefined;
     },
     /** Show a day without choosing it. */
     show(day) {

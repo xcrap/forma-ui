@@ -72,7 +72,7 @@ export const advancedLabs = {
   ),
   calendar: defineLab(
     [
-      choice('Selection', ['Day', 'Range']),
+      choice('Selection', ['Day', 'Range', 'Stay']),
       choice('Months', ['One', 'Two']),
       choice('Notes', ['None', 'Prices', 'Closed days']),
       choice('Week starts', ['Monday', 'Sunday']),
@@ -83,7 +83,7 @@ export const advancedLabs = {
     ([mode, months, notes, week, numbers, dates, size]) => (
       <Calendar
         id="lab-calendar"
-        label={mode === 'Range' ? 'First day' : 'Edition date'}
+        label={mode === 'Range' ? 'First day' : mode === 'Stay' ? 'Arrive' : 'Edition date'}
         name="edition"
         defaultValue="2027-05-12"
         weekStartsOn={week === 'Sunday' ? 'sunday' : 'monday'}
@@ -93,10 +93,17 @@ export const advancedLabs = {
         size={sizes(size)}
         min={dates === 'Edition week' ? '2027-05-10' : undefined}
         max={dates === 'Edition week' ? '2027-05-16' : undefined}
+        nights={mode === 'Stay'}
+        minDays={mode === 'Stay' ? 2 : undefined}
+        maxDays={mode === 'Stay' ? 7 : undefined}
         end={
-          mode === 'Range'
-            ? { label: 'Last day', name: 'until', defaultValue: '2027-05-14' }
-            : undefined
+          mode === 'Day'
+            ? undefined
+            : {
+                label: mode === 'Stay' ? 'Leave' : 'Last day',
+                name: 'until',
+                defaultValue: '2027-05-14',
+              }
         }
       />
     ),

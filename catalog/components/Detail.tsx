@@ -140,6 +140,8 @@ const notes: Record<string, string> = {
   'select/with-icons-and-descriptions': 'Icons and descriptions help tell similar options apart.',
   'field/checked-before-sending':
     'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',
+  'date-picker/guesthouse-stay':
+    'For a stay with a shortest and a longest length. Once one day is chosen, the days out of reach are off.',
   'tooltip/names-of-icon-buttons':
     'One attribute on the toolbar shows the name of each icon button. The first hint waits, the next ones do not.',
   'dialog/closes-after-saving':

@@ -68,7 +68,7 @@ export default {
   },
 
   'date-picker': async (tools) => {
-    const { expect } = tools;
+    const { expect, page } = tools;
     const born = await variant(tools, 'date-of-birth', 'date-picker');
     await born.getByRole('button').last().click();
     await born.locator('[data-unit="year"] button', { hasText: '1984' }).click();
@@ -90,6 +90,23 @@ export default {
     await trigger.click();
     await part(period, 'clear').click();
     await expect(trigger).toHaveText('PeriodAll time');
+    await trigger.click();
+    await part(period, 'date-surface').getByRole('button', { name: 'Year to date' }).click();
+    await expect(period.locator('input').first()).toHaveValue(/-01-01$/);
+    await expect(trigger).toHaveText('PeriodYear to date');
+
+    // A stay has a shortest and a longest length, and says so while its end is open.
+    const stay = await variant(tools, 'guesthouse-stay', 'date-picker');
+    const [arrive, leave] = [stay.locator('input').first(), stay.locator('input').last()];
+    await part(stay, 'calendar-trigger').click();
+    await expect(part(stay, 'range-status')).toContainText('4 nights');
+    await day(stay, '2027-07-12').click();
+    await expect(part(stay, 'range-status')).toHaveText('Choose 2 to 14 nights');
+    await expect(day(stay, '2027-07-13')).toHaveAttribute('aria-disabled', 'true');
+    await expect(day(stay, '2027-07-27')).toHaveAttribute('aria-disabled', 'true');
+    await page.keyboard.press('Escape');
+    await expect(arrive).toHaveValue('2027-07-05');
+    await expect(leave).toHaveValue('2027-07-09');
   },
 
   'color-picker': async (tools) => {

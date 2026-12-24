@@ -192,6 +192,11 @@ function timeView(root, input, view, onComplete) {
       if (time && !picking) reveal();
       else seen = time;
     },
+    /** Whether a day has a time that the field takes. */
+    has(day) {
+      const from = read(day + 'T00:00');
+      return settle(from, from, from + DAY - 1) !== undefined;
+    },
     /** Keep the time, or take the closest one that this day has. */
     choose(day) {
       const wanted = read(day + 'T' + clock(start()));
@@ -239,6 +244,7 @@ function bindField(root, input, inputs) {
       control: input,
       view: month,
       store: times.choose,
+      fits: times.has,
       // The keys go on to the time. The pointer is free to.
       onPick({ event }) {
         if (byKey(event)) times.focus(0);
@@ -246,7 +252,7 @@ function bindField(root, input, inputs) {
     });
   }
   body.append(view);
-  const { bar, clear, done } = pickerFooter(root, {
+  const { bar, today, clear, done } = pickerFooter(root, {
     onToday: dated && (() => (times.choose(civilToday()), calendar.show(civilToday()))),
     onClear() {
       updateInput(input, '');
@@ -267,6 +273,7 @@ function bindField(root, input, inputs) {
     if (!flyout.isOpen) stack();
     times.draw();
     if (flyout.isOpen) times.follow();
+    if (today) today.disabled = !calendar.takes(civilToday());
     clear.hidden = input.required || !input.value;
     // One list closes by itself.
     done.hidden = !dated && view.hasAttribute('data-single');

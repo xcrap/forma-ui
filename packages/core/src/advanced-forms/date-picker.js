@@ -3,18 +3,7 @@ import { standFor } from '../validation.js';
 import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
 import { bindPicker, pickerFooter } from './picker.js';
-import {
-  civilToday,
-  dayNotes,
-  dayOf,
-  daysOf,
-  enhanceRange,
-  glyph,
-  noteOn,
-  onStep,
-  parseDay,
-  updateInput,
-} from './shared.js';
+import { civilToday, dayOf, daysOf, enhanceRange, glyph, parseDay, updateInput } from './shared.js';
 
 /** One button in the place of the fields, for a toolbar: a name, then the days in words. */
 function rangeButton(root, inputs) {
@@ -45,7 +34,7 @@ function rangeButton(root, inputs) {
       const days = inputs.map((input) => dayOf(input.value));
       const [from, to = from] = days.filter(Boolean);
       const preset = Array.from(root.querySelectorAll('button[data-preset]')).find((button) =>
-        days.every((day, index) => day && day === daysOf(button.dataset)[index]),
+        days.every((day, index) => day && day === daysOf(root, button.dataset)[index]),
       );
       name.textContent = root.dataset.label ?? '';
       value.textContent = !from
@@ -72,6 +61,7 @@ export function enhanceDatePicker(root) {
     reference: face?.trigger ?? fields ?? inputs.at(-1),
     refresh,
     focus: () => calendar.focus(),
+    settle: () => calendar.restore(),
   });
   const { panel, flyout } = picker;
   // Problems with a date show on the button that people see.
@@ -122,14 +112,7 @@ export function enhanceDatePicker(root) {
     clear.hidden = inputs.some((input) => input.required) || !inputs.some((input) => input.value);
     bar.hidden = clear.hidden && !calendar.noted && !today;
     // Only a day that can be chosen.
-    if (!today || inputs.length > 1) return;
-    const [{ min, max }] = inputs;
-    const day = civilToday();
-    today.disabled =
-      day < min ||
-      (max && day > max) ||
-      !onStep(inputs[0], day) ||
-      Boolean(noteOn(dayNotes(root), day)?.blocked);
+    if (today && inputs.length < 2) today.disabled = !calendar.takes(civilToday());
   }
   picker.sync();
   return () => {

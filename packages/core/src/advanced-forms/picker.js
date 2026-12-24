@@ -12,11 +12,12 @@ let asked;
  * Give date and time fields a button and a panel of our own. The fields keep their value, their
  * typing and their validation, and lose every way to open the browser's popup.
  * The button lies on top of the end of `field`, unless the root already has one as `trigger`.
- * `refresh` gets whether the panel is on screen, or about to be.
+ * `refresh` gets whether the panel is on screen, or about to be. `settle` can still change the
+ * values of a panel that has closed, before the page hears of it.
  */
 export function bindPicker(
   root,
-  { inputs, field, name, icon, reference, refresh, focus, trigger = undefined },
+  { inputs, field, name, icon, reference, refresh, focus, settle, trigger = undefined },
 ) {
   const doc = root.ownerDocument;
   const [first] = inputs;
@@ -49,6 +50,7 @@ export function bindPicker(
     trigger,
     panel,
     (reason) => {
+      settle?.();
       if (reason === 'escape' || reason === 'pick') origin.focus({ preventScroll: true });
       report();
     },

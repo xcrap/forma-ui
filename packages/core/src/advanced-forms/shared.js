@@ -1,4 +1,5 @@
 import { composing } from '../composing.js';
+import { localeOf } from '../locale.js';
 import { around, openLayers } from '../overlay-state.js';
 import { judgeTogether } from '../validation.js';
 import { fill, word } from '../words.js';
@@ -267,24 +268,58 @@ export function noteOn(notes, day) {
   return about.find(({ blocked }) => blocked) ?? about[0];
 }
 
-/** The first and the last day of a preset: dates, or words that are counted from today. */
-export function daysOf({ preset, end = '' }) {
-  const [, last] = /^last-(\d+)$/.exec(preset) ?? [];
-  if (last) return [civilToday(0, 1 - last), civilToday()];
-  const [, away] = /^today([+-]\d+)$/.exec(preset) ?? [];
-  if (away) return [civilToday(0, Number(away)), end && daysOf({ preset: end })[0]];
-  const month = new Date().getMonth();
+const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+/** The day that starts the week: a name, or "auto" for the one of the language. Else Monday. */
+export function firstDayOf(root) {
+  const { weekStart } = root.dataset;
+  if (weekStart === 'auto') {
+    const { locale } = new Intl.DateTimeFormat(localeOf(root)).resolvedOptions();
+    const about = new Intl.Locale(locale);
+    return ((about.getWeekInfo?.() ?? about.weekInfo)?.firstDay ?? 1) % 7;
+  }
+  return Math.max(0, WEEK.indexOf(weekStart ?? 'monday'));
+}
+
+/** The first and the last day of a word that counts from today. Only one for "today+7". */
+function spanOf(root, name) {
   const day = civilToday();
+  const month = new Date().getMonth();
+  const find = (shape) => shape.exec(name)?.slice(1) ?? [];
+  const [away] = find(/^today([+-]\d+)$/);
+  if (away) return [civilToday(0, Number(away))];
+  // Today is one of the last seven days, and one of the next.
+  const [side, count] = find(/^(last|next)-(\d+)$/);
+  if (count)
+    return side === 'last' ? [civilToday(0, 1 - count), day] : [day, civilToday(0, count - 1)];
+  const [months] = find(/^last-(\d+)-months$/);
+  if (months) {
+    // From the day after this one, that many months ago. A short month ends before the 31st.
+    const [same] = [civilToday(-months), civilToday(1 - months, 0, 0)].sort();
+    return [iso(new Date(+parseDay(same) + 864e5)), day];
+  }
+  const [turn, unit] = find(/^(last|this|next)-(week|month|quarter|year)$/);
+  if (unit) {
+    const by = ['last', 'this', 'next'].indexOf(turn) - 1;
+    if (unit === 'week') {
+      const from = 7 * by - ((parseDay(day).getUTCDay() - firstDayOf(root) + 7) % 7);
+      return [civilToday(0, from), civilToday(0, from + 6)];
+    }
+    const size = { month: 1, quarter: 3, year: 12 }[unit];
+    const from = size * by - (month % size);
+    return [civilToday(from, 0, 1), civilToday(from + size, 0, 0)];
+  }
   const yesterday = civilToday(0, -1);
-  return (
-    {
-      today: [day, day],
-      yesterday: [yesterday, yesterday],
-      'this-month': [civilToday(0, 0, 1), civilToday(1, 0, 0)],
-      'last-month': [civilToday(-1, 0, 1), civilToday(0, 0, 0)],
-      'this-year': [civilToday(-month, 0, 1), civilToday(12 - month, 0, 0)],
-    }[preset] ?? [preset, end]
-  );
+  return {
+    today: [day, day],
+    yesterday: [yesterday, yesterday],
+    'year-to-date': [civilToday(-month, 0, 1), day],
+  }[name];
+}
+
+/** The first and the last day of a preset. Each end is a date, or a word that counts from today. */
+export function daysOf(root, { preset, end }) {
+  const [from = preset, to = ''] = spanOf(root, preset) ?? [];
+  return [from, end ? (spanOf(root, end)?.at(-1) ?? end) : to];
 }
 
 /**
@@ -293,10 +328,30 @@ export function daysOf({ preset, end = '' }) {
  */
 export function obstacle(root, notes, from, to) {
   const last = root.dataset.range === 'nights' ? iso(new Date(parseDay(to) - 864e5)) : to;
-  for (let day = from; day <= last; day = iso(new Date(+parseDay(day) + 864e5))) {
+  for (let day = from; notes.length && day <= last; day = iso(new Date(+parseDay(day) + 864e5))) {
     const note = noteOn(notes, day);
     if (note?.blocked) return note;
   }
+}
+
+/** The rule about the length of a range in words, or nothing where the page has none. */
+export function lengthRule(root) {
+  const { minDays, maxDays, range } = root.dataset;
+  const nights = range === 'nights';
+  const say = (count) => word(root, nights ? 'nightsLabel' : 'daysLabel', { count });
+  const max = Number(maxDays);
+  // There is no range without a day, but there is one without a night.
+  const min = Number(minDays) > (nights ? 0 : 1) && Number(minDays);
+  if (min && min === max) return word(root, 'rangeExactLabel', { length: say(min) });
+  if (min && max) return word(root, 'rangeLimitsLabel', { min, max: say(max) });
+  if (min) return word(root, 'rangeMinLabel', { min: say(min) });
+  return max ? word(root, 'rangeMaxLabel', { max: say(max) }) : '';
+}
+/** Whether a range is as long as that rule wants it: in nights, or in days with both of its ends. */
+export function fitsRule(root, from, to) {
+  const { minDays, maxDays, range } = root.dataset;
+  const count = (parseDay(to) - parseDay(from)) / 864e5 + (range === 'nights' ? 0 : 1);
+  return count >= (Number(minDays) || 0) && count <= (Number(maxDays) || Infinity);
 }
 
 const shapes = {
@@ -348,28 +403,34 @@ export function enhanceRange(root) {
       const stay = root.dataset.range === 'nights' && input === end;
       const reversed = input === end && !overnight && end.valueAsNumber < start.valueAsNumber;
       const whole = input === end && start.value && day && !reversed;
+      const length = whole && !fitsRule(root, dayOf(start.value), day) && lengthRule(root);
       const note = whole
-        ? obstacle(root, notes, dayOf(start.value), day)
+        ? !length && obstacle(root, notes, dayOf(start.value), day)
         : day && !stay && noteOn(notes, day);
       say(
         input,
         reversed
           ? word(root, 'errorRange')
-          : note?.blocked
-            ? note.text || word(root, 'blockedLabel')
-            : '',
+          : length
+            ? length
+            : note?.blocked
+              ? note.text || word(root, 'blockedLabel')
+              : '',
       );
     }
     const off = inputs.some((input) => input.matches(':disabled') || input.readOnly);
     for (const button of root.querySelectorAll('button[data-preset]')) {
-      const wanted = daysOf(button.dataset);
+      const wanted = daysOf(root, button.dataset);
+      const [from, to] = wanted.map(dayOf);
       const on = inputs.every(
         (input, index) =>
           (dayOnly(input, wanted[index]) ? dayOf(input.value) : input.value) === wanted[index],
       );
       button.setAttribute('aria-pressed', String(on));
       button.disabled =
-        off || inputs.some((input, index) => valueFor(input, wanted[index], index) === undefined);
+        off ||
+        inputs.some((input, index) => valueFor(input, wanted[index], index) === undefined) ||
+        Boolean(end && from && to >= from && !fitsRule(root, from, to));
     }
   }
   const scope = formScope(root, start, validate, inputs);
@@ -380,7 +441,7 @@ export function enhanceRange(root) {
     (event) => {
       const button = event.target.closest('button[data-preset]');
       if (!button || button.disabled) return;
-      const wanted = daysOf(button.dataset);
+      const wanted = daysOf(root, button.dataset);
       const values = inputs.map((input, index) => valueFor(input, wanted[index], index));
       values.forEach((value, index) => updateInput(inputs[index], value));
     },

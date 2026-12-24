@@ -169,8 +169,8 @@ export function Autocomplete({
 }
 
 /**
- * A day or a pair of days. "today", "yesterday", "last-7", "this-month" and such count from today. In
- * a field with a time, a day alone keeps the time that is there.
+ * A day or a pair of days. "today", "last-7", "this-quarter", "year-to-date" and such count from
+ * today, and so can `end`. In a field with a time, a day alone keeps the time that is there.
  */
 export type TimePreset = { label: string; value: string; end?: string };
 
@@ -238,11 +238,15 @@ type MonthProps = {
   days?: readonly DayNote[];
   /** A range of nights: it may end on a day whose own night is taken, and says how many there are. */
   nights?: boolean;
+  /** The shortest range, with both of its end days counted. With `nights`, the fewest nights. */
+  minDays?: number;
+  /** The longest range, counted in the same way. */
+  maxDays?: number;
   /** Another month is on show, as YYYY-MM. */
   onMonthChange?: (month: string) => void;
 };
 type PickerProps = OpenStateProps & {
-  /** A button in the panel that goes to today. */
+  /** A button in the panel for today. In a range of dates it only goes there. */
   today?: boolean;
 };
 type TimeProps = {
@@ -292,6 +296,8 @@ function TemporalField({
   months,
   startView,
   nights,
+  minDays,
+  maxDays,
   days,
   onMonthChange,
   today,
@@ -378,6 +384,8 @@ function TemporalField({
         months: months === 2 && months,
         'start-view': startView === 'years' && startView,
         range: (nights && 'nights') || (overnight && 'overnight'),
+        'min-days': minDays,
+        'max-days': maxDays,
         today,
         'hour-cycle': hourCycle,
       })}

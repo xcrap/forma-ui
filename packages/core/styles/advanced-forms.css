@@ -399,7 +399,6 @@
       }
     }
     [data-part='days'] button[aria-disabled='true']:is(*, :hover, :active) {
-      background: transparent;
       color: var(--fui-faint);
       text-decoration: line-through;
       cursor: not-allowed;
@@ -422,19 +421,21 @@
       }
     }
     @media (hover: hover) {
-      :is([data-part='month'], [data-part='times']) button:enabled:hover {
+      :is([data-part='month'], [data-part='times'])
+        button:enabled:hover:not([aria-disabled='true']) {
         background: var(--fui-hover);
         color: var(--fui-text);
       }
-      [data-part='month'] button[data-in-range]:enabled:hover {
+      [data-part='month'] button[data-in-range]:enabled:hover:not([aria-disabled='true']) {
         background: color-mix(in srgb, var(--_chosen) 10%, var(--_band));
       }
     }
-    :is([data-part='month'], [data-part='times']) button:enabled:active {
+    :is([data-part='month'], [data-part='times'])
+      button:enabled:active:not([aria-disabled='true']) {
       background: var(--fui-pressed);
       color: var(--fui-text);
     }
-    [data-part='month'] button[data-in-range]:enabled:active {
+    [data-part='month'] button[data-in-range]:enabled:active:not([aria-disabled='true']) {
       background: color-mix(in srgb, var(--_chosen) 16%, var(--_band));
     }
     /* The days between two ends are one band, with its corners at the ends of the week and of
@@ -488,8 +489,9 @@
       background: color-mix(in srgb, var(--_chosen) 10%, transparent);
       color: var(--fui-text);
     }
-    /* Between the steps of the field nothing was taken, there is only nothing to choose. */
-    [data-part='days'] button[data-off-step][aria-disabled='true'] {
+    /* Between the steps of the field, or too far for a range, nothing was taken. There is only
+       nothing to choose. */
+    [data-part='days'] button:is([data-off-step], [data-out-of-reach])[aria-disabled='true'] {
       text-decoration: none;
     }
     /* A chosen day that belongs to a neighboring month is marked, but does not lead. */
@@ -1403,8 +1405,10 @@
   [data-part='fields'] button[data-part='calendar-trigger']:focus-visible {
     outline-offset: 0;
   }
-  /* Neighboring days touch, so their ring stays inside the cell. */
+  /* Neighboring days touch, so their ring stays inside the cell. A layer of its own would put the
+     band of a range, which is behind the day, over it. */
   :is([data-part='days'], [data-part='times']) button:focus-visible {
+    z-index: auto;
     outline-offset: calc(var(--fui-ring-width) * -1);
     &[aria-pressed='true'] {
       outline: 0;
@@ -2635,6 +2639,11 @@
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
+    }
+    [data-fui]
+      [data-part='days']
+      button[aria-disabled='true']:not([aria-pressed='true']):is(*, :hover, :active) {
+      color: GrayText;
     }
     /* The ring is a shadow elsewhere, and shadows are gone here. */
     [data-fui]

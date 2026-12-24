@@ -40,6 +40,12 @@ export const english = {
     todayLabel: 'Today',
     blockedLabel: 'This day cannot be chosen.',
     nightsLabel: { one: '{count} night', other: '{count} nights' },
+    daysLabel: { one: '{count} day', other: '{count} days' },
+    // How long a range may be. The last figure comes with its unit, as in "14 nights".
+    rangeLimitsLabel: 'Choose {min} to {max}',
+    rangeMinLabel: 'Choose at least {min}',
+    rangeMaxLabel: 'Choose up to {max}',
+    rangeExactLabel: 'Choose {length}',
     presetsLabel: 'Presets',
   },
   avatar: {

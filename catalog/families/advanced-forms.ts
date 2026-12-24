@@ -49,7 +49,7 @@ const rangeDays = {
   html: 'Days of a range',
   react: 'Days of a range',
   detail:
-    'With both ends set, a day chosen from the end field changes only the end. A day before the start becomes the new start, keeps the end and waits for a new one. From the start field or the button, the range starts over.',
+    'With both ends set, a day chosen from the end field changes only the end. A day before the start becomes the new start, keeps the end and waits for a new one. From the start field or the button, the range starts over. When a panel closes before the new range is complete, the old one comes back.',
 };
 const range = {
   html: 'Second labeled input',
@@ -87,6 +87,16 @@ const stay = {
   detail:
     'A range never runs across a disabled day. For a stay, the last day may be one whose night is taken, and the panel counts the nights.',
 };
+const length = {
+  html: 'data-min-days / data-max-days',
+  react: 'minDays / maxDays',
+  detail:
+    'The shortest and the longest range, with both end days counted, or the nights of a stay. Once one end is chosen, the days out of reach are off and the line under the month says the rule. A typed range that breaks it is not valid, and a preset that does is off.',
+};
+const lengthWords = words(
+  'data-range-limits-label / data-range-min-label / data-range-max-label / data-range-exact-label / data-days-label / data-nights-label',
+  'The rule about the length of a range, with {min} and {max}, or {length} where both are the same, and what is counted, with {count}.',
+);
 const months = {
   html: 'data-months="2"',
   react: 'months={2}',
@@ -113,7 +123,13 @@ const monthChange = {
 const today = {
   html: 'data-today',
   react: 'today',
-  detail: 'Add a Today button to the panel. It goes to today and leaves the choice to you.',
+  detail:
+    'Add a Today button to the panel. It chooses today, and is off when today cannot be chosen. In a range it only goes to today and leaves the choice to you.',
+};
+const todayWithTime = {
+  ...today,
+  detail:
+    'Add a Today button to the panel. It chooses today and keeps the time, or takes the closest one that the field allows. It is off when today cannot be chosen.',
 };
 const presets = {
   html: '[data-part="presets"] > button[data-preset][data-end]',
@@ -125,13 +141,13 @@ const relative = {
   html: 'button[data-preset="last-7"]',
   react: 'presets={[{ label, value: "last-7" }]}',
   detail:
-    'A preset can count from today: today, yesterday, last-7 (any number), this-month, last-month, this-year or today+30.',
+    'A preset can count from today: today, yesterday, today+30, last-7 and next-7 (any number, with today as one of them), last-3-months, year-to-date, and this-, last- or next- before week, month, quarter or year. A week begins where the calendar begins it. Each end is read on its own, so 2026-01-01 can go to today.',
 };
 const dayPreset = {
   html: 'button[data-preset="today+1"]',
   react: 'presets={[{ label, value: "today+1" }]}',
   detail:
-    'A preset can count from today, as in the date picker: today, last-7, this-month or today+1. With only a day it keeps the time of the field. An empty field gets the start of the day, and the end of a range its last minute.',
+    'A preset can count from today, with the same words as in the date picker: today, next-7, this-week or today+1. With only a day it keeps the time of the field. An empty field gets the start of the day, and the end of a range its last minute.',
 };
 const hourCycle = {
   html: 'data-hour-cycle="12|24"',
@@ -234,6 +250,7 @@ export const advancedForms = [
       week,
       dayNotes,
       stay,
+      length,
       monthChange,
       valueChange,
       presets,
@@ -255,6 +272,7 @@ export const advancedForms = [
         'data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range / data-blocked-label',
         'The names of the month arrows, the two hints of a range, its error, and what a disabled day without a note says. Months and days follow the closest lang attribute.',
       ),
+      lengthWords,
     ],
   },
   {
@@ -274,7 +292,7 @@ export const advancedForms = [
         html: 'data-layout="button"',
         react: 'layout="button" / buttonLabel / emptyLabel',
         detail:
-          'Show one button with the days in words, for a toolbar. It says emptyLabel while nothing is chosen and has data-active once something is. The fields stay in the panel and in the form.',
+          'Show one button with the days in words, for a toolbar. It says emptyLabel while nothing is chosen and has data-active once something is. The fields are out of sight and still send their values with the form. Without JavaScript they stand in the place of the button.',
       },
       {
         html: 'data-presets="panel"',
@@ -288,6 +306,7 @@ export const advancedForms = [
       week,
       dayNotes,
       stay,
+      length,
       today,
       openState,
       valueChange,
@@ -299,6 +318,7 @@ export const advancedForms = [
         'data-choose-label / data-clear-label / data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range',
         'The name of the button and its panel, the Clear button, the month arrows, the two hints of a range and its error. Months and days follow the closest lang attribute.',
       ),
+      lengthWords,
     ],
   },
   {
@@ -327,15 +347,17 @@ export const advancedForms = [
       week,
       startView,
       monthChange,
-      today,
+      todayWithTime,
       openState,
       valueChange,
       range,
+      length,
       bounds,
       words(
         'data-choose-label / data-clear-label / data-done-label / data-time-label / data-previous-label / data-next-label / data-error-range',
         'The name of the button and its panel, the Clear and Done buttons, the heading of an empty time, the month arrows and the error of a range. Month, Hour, Minute and AM/PM follow the closest lang attribute.',
       ),
+      lengthWords,
     ],
   },
   {

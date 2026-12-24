@@ -23,6 +23,27 @@ const count = () => {
     window.sends++;
   });
 };
+/** A pair of date fields, as markup and as JSX. `more` has attributes, props and what is inside. */
+function rangeScene(id, { kind = 'date-picker', from = '', to = '', more = {}, inner = '' }) {
+  const type = kind === 'datetime-picker' ? 'datetime-local' : 'date';
+  const name = { calendar: 'Calendar', 'datetime-picker': 'DatetimePicker' }[kind] ?? 'DatePicker';
+  const field = (end, value) => `<div><label for="${id + end}">${id + end}</label>
+    <input data-fui="input" type="${type}" id="${id + end}" name="${id + end}" value="${value}" /></div>`;
+  return {
+    html: `<div data-fui="${kind}" ${more.html ?? ''}><div data-part="fields">
+      ${field('from', from)}${field('to', to)}</div>
+      ${kind === 'calendar' ? '<div data-part="month"></div>' : ''}${inner}</div>`,
+    jsx: `<Forma.${name} id="${id}from" name="${id}from" label="${id}from" defaultValue="${from}"
+      end={{ id: '${id}to', name: '${id}to', label: '${id}to', defaultValue: '${to}' }} ${more.jsx ?? ''} />`,
+  };
+}
+const openRange = (tools, ...scenes) =>
+  openForm(tools, {
+    html: `<form>${scenes.map(({ html }) => html).join('')}${save}</form>`,
+    jsx: `return <form>${scenes.map(({ jsx }) => jsx).join('')}${saveIn}</form>;`,
+  });
+const valuesOf = (page, ...ids) =>
+  page.evaluate((all) => all.map((id) => document.getElementById(id).value), ids);
 const save = '<button>Save</button>';
 const saveIn = '<Button type="submit">Save</Button>';
 const cities = `Array.from({ length: 30 }, (_, index) => ({ value: 'c' + index, label: 'City ' + index }))`;
@@ -169,6 +190,71 @@ export default {
     await page.locator('#at').fill('');
     await preset.click();
     await expect(page.locator('#at')).toHaveValue('2026-12-24T00:00');
+
+    // Today is off on a day that the field or the page does not take.
+    await page.clock.setFixedTime('2026-08-19T10:20:00');
+    const today = page.getByRole('button', { name: 'Today', exact: true });
+    const open = page.locator('[data-part="calendar-trigger"]');
+    for (const [name, limits, note, fine] of [
+      ['any day', '', '', true],
+      ['until this evening', 'max="2026-08-19T18:00"', '', true],
+      ['from tomorrow', 'min="2026-08-20T09:00"', '', false],
+      ['until yesterday', 'max="2026-08-18T18:00"', '', false],
+      ['on Mondays', 'min="2026-08-03T09:00" step="604800"', '', false],
+      ['closed', '', 'Closed', false],
+    ]) {
+      await openForm(tools, {
+        html: `<form><div data-fui="datetime-picker" data-today><div data-part="fields"><div>
+          <label for="at">At</label><input data-fui="input" type="datetime-local" id="at" ${limits} /></div></div>
+          ${note && `<ul data-part="day-notes"><li data-date="2026-08-19" data-disabled>${note}</li></ul>`}
+          </div>${save}</form>`,
+        jsx: `return <form><Forma.DatetimePicker id="at" label="At" today ${limits}
+          days={${note ? `[{ date: '2026-08-19', note: '${note}', disabled: true }]` : '[]'}} />${saveIn}</form>;`,
+      });
+      await open.click();
+      if (!fine) await expect(today, name).toBeDisabled();
+      else {
+        await today.click();
+        await expect(page.locator('#at'), name).toHaveValue('2026-08-19T11:00');
+        expect(await valid(page), name).toBe(true);
+      }
+    }
+
+    // The start of a range is free, and its end has to be two to five days from there.
+    await openRange(
+      tools,
+      rangeScene('', {
+        kind: 'datetime-picker',
+        from: '2027-03-10T09:00',
+        more: {
+          html: 'data-min-days="2" data-max-days="5" data-today',
+          jsx: 'minDays={2} maxDays={5} today',
+        },
+      }),
+    );
+    const day = (date) =>
+      page.locator(`button[data-date="${date}"]`).filter({ visible: true }).first();
+    await open.last().click();
+    await expect(day('2027-03-10'), 'it opens where the range starts').toBeVisible();
+    await expect(today).toBeDisabled();
+    for (const [date, wanted] of [
+      ['2027-03-09', 'true'],
+      ['2027-03-10', 'true'],
+      ['2027-03-11', null],
+      ['2027-03-14', null],
+      ['2027-03-15', 'true'],
+    ])
+      expect(await day(date).getAttribute('aria-disabled'), date).toBe(wanted);
+    await day('2027-03-14').click();
+    expect((await valuesOf(page, 'to'))[0]).toContain('2027-03-14T');
+    expect(await valid(page)).toBe(true);
+    await page.keyboard.press('Escape');
+    await open.first().click();
+    await expect(day('2027-03-29')).not.toHaveAttribute('aria-disabled');
+    await day('2027-03-02').click();
+    await expect
+      .poll(() => page.locator('#to').evaluate((input) => input.validationMessage))
+      .toBe('Choose 2 to 5 days');
   },
 
   async 'time-picker'(tools) {
@@ -340,6 +426,87 @@ export default {
     await page.keyboard.press('Enter');
     await expect(next).toHaveAttribute('aria-disabled', 'true');
     await expect(next, 'the last month keeps the focus where it is').toBeFocused();
+
+    // A stay of two to seven nights, beside one that is taken.
+    const taken = { date: '2027-07-21', until: '2027-07-25', note: 'Taken', disabled: true };
+    await openRange(
+      tools,
+      rangeScene('', {
+        kind: 'calendar',
+        from: '2027-07-05',
+        to: '2027-07-08',
+        more: {
+          html: 'data-range="nights" data-min-days="2" data-max-days="7"',
+          jsx: `nights minDays={2} maxDays={7} days={[${JSON.stringify(taken)}]}`,
+        },
+        inner: `<ul data-part="day-notes"><li data-date="${taken.date}" data-until="${taken.until}"
+          data-disabled>Taken</li></ul>`,
+      }),
+    );
+    const status = page.locator('[data-part="range-status"]');
+    const rule = 'Choose 2 to 7 nights';
+    const stay = () => valuesOf(page, 'from', 'to');
+    const off = (date) => day(date).getAttribute('aria-disabled');
+    const july = (date) => '2027-07-' + String(date).padStart(2, '0');
+    await expect(day(july(30)), 'a new start is free').not.toHaveAttribute('aria-disabled');
+    await day(july(12)).click();
+    await expect(status).toHaveText(rule);
+    for (const [date, wanted] of [
+      [4, 'true'],
+      [5, null],
+      [10, null],
+      [11, 'true'],
+      [12, null],
+      [13, 'true'],
+      [14, null],
+      [19, null],
+      [20, 'true'],
+    ])
+      expect(await off(july(date)), 'day ' + date).toBe(wanted);
+    await day(july(13)).click({ force: true });
+    expect(await stay(), 'a day out of reach is not taken').toEqual([july(12), '']);
+    await expect(day(july(13)), 'the keys reach it').toBeFocused();
+    await expect(day(july(13)), 'and hear why').toHaveAccessibleName(new RegExp(rule + '$'));
+    await day(july(8)).click();
+    expect(await stay(), 'the end can be chosen first').toEqual([july(8), july(12)]);
+    await expect(status).toContainText('4 nights');
+    await day(july(16)).click();
+    await day(july(16)).click();
+    expect(await stay(), 'the same day again takes it back').toEqual(['', '']);
+
+    // It may end on the first morning of the next one, and nothing goes on behind that.
+    await day(july(18)).click();
+    expect([await off(july(21)), await off(july(22))]).toEqual([null, 'true']);
+    await day(july(18)).click();
+    await day(july(19)).click();
+    expect(await off(july(26)), 'behind the one that is taken').toBe('true');
+    await day(july(21)).click();
+    expect(await stay()).toEqual([july(19), july(21)]);
+    expect(await valid(page)).toBe(true);
+
+    // The fields take what is typed, and say what is wrong with it.
+    const problem = () => page.locator('#to').evaluate((input) => input.validationMessage);
+    for (const [from, to, message] of [
+      [1, 16, rule],
+      [1, 2, rule],
+      [1, 8, ''],
+      [18, 23, 'Taken'],
+    ]) {
+      await page.locator('#from').fill(july(from));
+      await page.locator('#to').fill(july(to));
+      await expect.poll(problem).toBe(message);
+    }
+    // From the end field only the ends that are allowed are on, and a day before the start is.
+    await page.locator('#from').fill(july(5));
+    await page.locator('#to').fill(july(9));
+    await page.locator('#to').focus();
+    expect([await off(july(3)), await off(july(6)), await off(july(13))]).toEqual([
+      null,
+      'true',
+      'true',
+    ]);
+    await page.locator('#outside').focus();
+    expect(await off(july(13)), 'and all are again after that').toBe(null);
   },
 
   async 'date-picker'(tools) {
@@ -360,5 +527,153 @@ export default {
     );
     await page.locator('#day').evaluate((input) => (input.disabled = true));
     await expect(button, 'off with its field').toBeDisabled();
+
+    // One day that somebody chose and then left alone does not cost them the range they had.
+    const [a, b] = ['2026-11-10', '2026-11-19'];
+    await openForm(
+      tools,
+      {
+        html: `<form>${rangeScene('', { from: a, to: b }).html}${save}</form>`,
+        jsx: `const [days, setDays] = useState(['${a}', '${b}']);
+          return <form><Forma.DatePicker id="from" label="from" value={days[0]}
+            end={{ id: 'to', label: 'to', value: days[1] }}
+            onValueChange={(...next) => { window.said.push(next); setDays(next); }} />${saveIn}</form>;`,
+      },
+      tools.mode === 'React'
+        ? () => (window.said = [])
+        : () => {
+            window.said = [];
+            const values = () => ['from', 'to'].map((id) => document.getElementById(id).value);
+            addEventListener('change', () => window.said.push(values()));
+            addEventListener('fui:open-change', ({ detail }) => {
+              if (!detail.open) window.atClose = values();
+            });
+          },
+    );
+    const date = (value) => page.locator(`button[data-date="${value}"]`).first();
+    const dates = () => valuesOf(page, 'from', 'to');
+    const last = () => page.evaluate(() => window.said.at(-1));
+    const panel = page.getByRole('dialog');
+    const leave = {
+      escape: () => page.keyboard.press('Escape'),
+      outside: () => page.mouse.click(1200, 700),
+      button: () => button.click(),
+    };
+    for (const [way, close] of Object.entries(leave)) {
+      await button.click();
+      await date('2026-11-24').click();
+      expect(await dates(), 'the choice has begun').toEqual(['2026-11-24', '']);
+      await close();
+      await expect(panel).toBeHidden();
+      await expect.poll(dates, 'left with ' + way).toEqual([a, b]);
+      expect(await last(), 'and the page knows it').toEqual([a, b]);
+      if (tools.mode === 'HTML')
+        expect(await page.evaluate(() => window.atClose), 'before it hears of the panel').toEqual([
+          a,
+          b,
+        ]);
+    }
+    // What was typed is meant.
+    await button.click();
+    await page.locator('#to').fill('');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    expect(await dates()).toEqual([a, '']);
+    await button.click();
+    await date('2026-11-12').click();
+    await expect(panel).toBeHidden();
+    expect(await dates()).toEqual([a, '2026-11-12']);
+
+    // Presets that count from a Wednesday, and each end for itself.
+    await page.clock.setFixedTime('2026-08-19T12:00:00');
+    const words = [
+      ['today', '2026-08-19', '2026-08-19'],
+      ['today today+7', '2026-08-19', '2026-08-26'],
+      ['2026-01-01 today', '2026-01-01', '2026-08-19'],
+      ['last-7 next-7', '2026-08-13', '2026-08-25'],
+      ['next-7', '2026-08-19', '2026-08-25'],
+      ['this-week', '2026-08-17', '2026-08-23'],
+      ['last-week', '2026-08-10', '2026-08-16'],
+      ['next-week', '2026-08-24', '2026-08-30'],
+      ['next-month', '2026-09-01', '2026-09-30'],
+      ['this-quarter', '2026-07-01', '2026-09-30'],
+      ['last-quarter', '2026-04-01', '2026-06-30'],
+      ['next-quarter', '2026-10-01', '2026-12-31'],
+      ['last-year', '2025-01-01', '2025-12-31'],
+      ['next-year', '2027-01-01', '2027-12-31'],
+      ['year-to-date', '2026-01-01', '2026-08-19'],
+      ['last-3-months', '2026-05-20', '2026-08-19'],
+    ];
+    const pairs = (all) => all.map(([name]) => [name, ...name.split(' ')]);
+    const presets = (all, more = { html: '', jsx: '' }) => ({
+      more: {
+        html: more.html,
+        jsx:
+          more.jsx +
+          ` presets={${JSON.stringify(pairs(all).map(([label, value, end]) => ({ label, value, end })))}}`,
+      },
+      inner: `<div data-part="presets" role="group" aria-label="Presets">${pairs(all)
+        .map(
+          ([label, value, end]) =>
+            `<button type="button" data-preset="${value}" ${end ? `data-end="${end}"` : ''}>${label}</button>`,
+        )
+        .join('')}</div>`,
+    });
+    const press = async (name) => {
+      await page.getByRole('button', { name, exact: true }).click();
+      return dates();
+    };
+    await openRange(tools, rangeScene('', presets(words)));
+    for (const [name, from, to] of words) {
+      expect(await press(name), name).toEqual([from, to]);
+      await expect(page.getByRole('button', { name, exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+    }
+    // The page is in English, where a week begins on Sunday unless it says which one.
+    await openRange(
+      tools,
+      rangeScene(
+        '',
+        presets([['this-week']], { html: 'data-week-start="auto"', jsx: 'weekStartsOn="auto"' }),
+      ),
+    );
+    expect(await press('this-week')).toEqual(['2026-08-16', '2026-08-22']);
+    // Three months before the last of May is the last of February.
+    await page.clock.setFixedTime('2026-05-31T12:00:00');
+    const short = [['last-3-months'], ['last-week'], ['last-year']];
+    const most = { html: 'data-max-days="92"', jsx: 'maxDays={92}' };
+    await openRange(tools, rangeScene('', presets(short, most)));
+    expect(await press('last-3-months')).toEqual(['2026-03-01', '2026-05-31']);
+    expect(await press('last-week')).toEqual(['2026-05-18', '2026-05-24']);
+    await expect(
+      page.getByRole('button', { name: 'last-year', exact: true }),
+      'longer than a range may be',
+    ).toBeDisabled();
+
+    // The rule in words. From the 1st to the 10th are ten days and nine nights.
+    const rules = [
+      ['a', 'data-min-days="14"', 'minDays={14}', 'Choose at least 14 days'],
+      ['b', 'data-max-days="9"', 'maxDays={9}', 'Choose up to 9 days'],
+      ['c', 'data-min-days="7" data-max-days="7"', 'minDays={7} maxDays={7}', 'Choose 7 days'],
+      ['d', 'data-min-days="10" data-max-days="10"', 'minDays={10} maxDays={10}', ''],
+      [
+        'e',
+        'data-range="nights" data-min-days="10"',
+        'nights minDays={10}',
+        'Choose at least 10 nights',
+      ],
+      ['f', 'data-range="nights" data-max-days="9"', 'nights maxDays={9}', ''],
+    ];
+    const [from, to] = ['2027-03-01', '2027-03-10'];
+    await openRange(
+      tools,
+      ...rules.map(([id, html, jsx]) => rangeScene(id, { from, to, more: { html, jsx } })),
+    );
+    for (const [id, , , message] of rules)
+      await expect
+        .poll(() => page.locator('#' + id + 'to').evaluate((input) => input.validationMessage))
+        .toBe(message);
   },
 };
