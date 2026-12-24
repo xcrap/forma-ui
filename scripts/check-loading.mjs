@@ -534,6 +534,24 @@ async function checkClosed(browser, origin) {
   await context.close();
 }
 
+/**
+ * The list of Norte is long. A slow phone styles the rows that are close, and it does so once: no
+ * script waits for a layout, and nothing that is closed comes before the first picture.
+ */
+async function checkList(browser, origin) {
+  const context = await browser.newContext({ viewport: phone, isMobile: true, hasTouch: true });
+  const page = await context.newPage();
+  const { styled, forced } = await traced(page, async () => {
+    await page.goto(origin + '/examples/html/norte/');
+    await page.waitForSelector('html[data-filled]');
+    await page.waitForLoadState('networkidle');
+  });
+  const all = await page.evaluate(() => document.getElementsByTagName('*').length);
+  assert.ok(all > 1000 && styled < all, `${styled} styles for the ${all} elements of a long list`);
+  assert.deepEqual(forced, [], 'A script lays the page out before its first picture');
+  await context.close();
+}
+
 /** Cuts a selector where `ends` says so, but never inside brackets. */
 function cut(selector, ends) {
   const found = [''];
@@ -605,7 +623,10 @@ const parts = {
   'examples-wide': (browser, origin) => checkExamples(browser, origin, wide),
   'examples-phone': (browser, origin) => checkExamples(browser, origin, phone),
   'showcase-wide': (browser, origin) => checkShowcase(browser, origin, wide),
-  'showcase-phone': (browser, origin) => checkShowcase(browser, origin, phone),
+  async 'showcase-phone'(browser, origin) {
+    await checkList(browser, origin);
+    await checkShowcase(browser, origin, phone);
+  },
   'titles-wide': (browser, origin) => checkTitles(browser, origin, wide),
   'titles-phone': (browser, origin) => checkTitles(browser, origin, phone),
 };

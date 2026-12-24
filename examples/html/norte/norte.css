@@ -542,7 +542,7 @@ table:has(.check > input:checked) .check > input {
     --fui-button-weight: 400;
   }
 }
-::highlight(norte-found) {
+tr[data-id] > .title > a::highlight(norte-found) {
   background: color-mix(in srgb, var(--fui-warning-solid) 32%, transparent);
 }
 
@@ -1574,6 +1574,11 @@ table:has(.check > input:checked) .check > input {
 @media (width < 40rem) {
   #tasks {
     --gutter: 1rem;
+  }
+  /* A slow phone only works on the rows that are close. The height is for one that was never seen. */
+  #tasks tr[data-id] {
+    content-visibility: auto;
+    contain-intrinsic-block-size: auto 3.5rem;
   }
   .head {
     padding-block: 0.75rem 0.5rem;

@@ -293,10 +293,10 @@ const isBoard = () => params().get('show') === 'board';
 /* A task is a row of the list or a card of the board, and most of what follows does not mind. */
 const itemOf = (target) => target?.closest?.('tr[data-id], [data-card]');
 const rowOf = (id) => id && (isBoard() ? board : table).querySelector(`[data-id="${id}"]`);
-const rows = () =>
-  [...(isBoard() ? board : table).querySelectorAll('[data-id]')].filter((item) =>
-    item.checkVisibility(),
-  );
+/** Those that are not folded away. The page does not have to be laid out to know them. */
+const rows = () => [
+  ...(isBoard() ? board : table).querySelectorAll('[data-id]:not([data-closed] > *)'),
+];
 const groupOf = (item) => item.closest('tbody')?.dataset.group ?? item.closest('section')?.id;
 
 function draw() {
