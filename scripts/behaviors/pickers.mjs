@@ -658,7 +658,13 @@ export default inSight({
     assert.equal(Math.round(next), Number(before.at(-1).split(' ')[1]), 'The page jumps');
     await expect(details.getByText('Travel')).toBeVisible();
     assert.deepEqual(await places(), before, 'The list moves what is around it');
-    await search.fill('cul');
+    // Measured in the same step, before an observer could put it right.
+    const filtered = await search.evaluate((node) => {
+      node.value = 'cul';
+      node.dispatchEvent(new Event('input', { bubbles: true }));
+      return document.querySelector('main > p:last-child').getBoundingClientRect().y;
+    });
+    assert.equal(Math.round(filtered), Math.round(next), 'Filtering moves the page for a moment');
     await expect(details.getByText('Travel')).toBeHidden();
     assert.deepEqual(await places(), before, 'Filtering moves what is around the list');
     await page.keyboard.press('Escape');
@@ -676,6 +682,14 @@ export default inSight({
     const names = () => input.evaluate((node) => Array.from(node.files, ({ name }) => name));
 
     await expect(summary).toHaveText('No files chosen');
+    // The page hears of a choice once, with the files that count.
+    await input.evaluate((node) => {
+      node.heard = [];
+      node.ownerDocument.addEventListener('change', ({ target }) => {
+        if (target === node) node.heard.push(node.files.length);
+      });
+    });
+    const heard = () => input.evaluate((node) => node.heard.splice(0));
     // The whole field is the native input, so a press anywhere opens the chooser.
     const chooser = page.waitForEvent('filechooser');
     await input.click();
@@ -683,6 +697,16 @@ export default inSight({
     await (await chooser).setFiles([file(long, 1500), file('pico.png', 500), file('faial.png', 0)]);
     await expect(rows).toHaveCount(3);
     await expect(summary).toHaveText('3 files, 2 kB');
+    assert.deepEqual(await heard(), [3]);
+    // A file that does not fit changes nothing, so the page hears nothing.
+    await input.setInputFiles({
+      name: 'pico.txt',
+      mimeType: 'text/plain',
+      buffer: Buffer.alloc(9),
+    });
+    await expect(root.locator('[data-part="status"]')).toContainText('pico.txt');
+    await expect(rows).toHaveCount(3);
+    assert.deepEqual(await heard(), []);
     // The end of a long name is never cut.
     const fits = await rows
       .first()

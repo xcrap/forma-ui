@@ -117,16 +117,22 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
     status?.setAttribute('data-quiet', '');
   }
   let assigning = false;
-  function assign(files) {
+  /** With `told`, the page is about to hear a `change` of the browser and needs no other. */
+  function assign(files, told) {
+    const same = files.length === input.files.length && files.every((f, i) => f === input.files[i]);
+    if (told && same) return render();
     const transfer = new DataTransfer();
     for (const file of files) transfer.items.add(file);
     input.files = transfer.files;
     assigning = true;
-    emitChange(input);
+    if (told) {
+      render();
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    } else emitChange(input);
     assigning = false;
   }
   /** Add what fits to the files that stay, and say in words what does not. */
-  function take(files, kept) {
+  function take(files, kept, told) {
     const { maxSize, maxFiles } = root.dataset;
     const problems = [];
     const sift = (label, fits, limit) => {
@@ -144,7 +150,7 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
       sift('tooManyLabel', (_, index) => taken + index < Number(maxFiles), maxFiles);
     }
     if (!input.multiple) files = files.slice(0, 1);
-    if (files.length) assign([...kept, ...files]);
+    if (files.length) assign([...kept, ...files], told);
     say(problems.join(' '));
     return files;
   }
@@ -153,7 +159,9 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
     render();
   });
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
-  listen(input, 'change', () => {
+  // On its way down, so that everybody who listens finds the files that count.
+  const heard = (event) => {
+    if (event.target !== input) return;
     const picked = Array.from(input.files);
     const known = Array.from(rows.keys());
     if (assigning) return render();
@@ -162,8 +170,12 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
       return render();
     }
     // The chooser of the browser has already put its files in the place of the others.
-    if (!take(picked, adds && input.multiple ? known : []).length) assign(known);
-  });
+    if (take(picked, adds && input.multiple ? known : [], true).length) return;
+    // Nothing of it fits, so for the page nothing has changed.
+    event.stopImmediatePropagation();
+    assign(known, true);
+  };
+  root.addEventListener('change', heard, { ...scope.options, capture: true });
   const drag = (on) => {
     if (zone.hasAttribute('data-dragging') === on) return;
     zone.toggleAttribute('data-dragging', on);

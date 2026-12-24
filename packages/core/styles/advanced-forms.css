@@ -896,6 +896,8 @@
       z-index: var(--fui-z-sticky);
       /* What the script measured lies over the page. Without it the list pushes the page down. */
       margin-block-end: calc(-1 * var(--_over, 0px));
+      /* The room it gives back must not stretch it, because the script measures it. */
+      align-self: start;
       background-color: var(--fui-overlay);
       box-shadow: var(--fui-shadow);
     }

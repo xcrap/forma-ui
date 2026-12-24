@@ -138,6 +138,12 @@ export default {
 
     // New files join the ones that are there, up to the limit.
     const input = root.locator('input[type="file"]');
+    await input.evaluate((node) => {
+      node.heard = [];
+      node.ownerDocument.addEventListener('change', ({ target }) => {
+        if (target === node) node.heard.push(node.files.length);
+      });
+    });
     await input.setInputFiles([picture('one.png'), picture('two.png')]);
     await input.setInputFiles([picture('three.png'), picture('four.png'), picture('five.png')]);
     await input.setInputFiles([picture('six.png')]);
@@ -145,6 +151,8 @@ export default {
     await expect(part(root, 'status')).toContainText('six.png');
     const names = await input.evaluate((node) => Array.from(node.files, ({ name }) => name));
     assert.deepEqual(names, ['one.png', 'two.png', 'three.png', 'four.png', 'five.png']);
+    // The page hears of each choice once, with all the files, and not of the one that was too many.
+    assert.deepEqual(await input.evaluate((node) => node.heard), [2, 5]);
   },
 
   composer: async (tools) => {

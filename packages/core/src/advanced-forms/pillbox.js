@@ -39,11 +39,17 @@ export function enhancePillbox(root) {
   const enabledChips = () => Array.from(list.querySelectorAll('button:not(:disabled)'));
   const visibleOptions = () =>
     Array.from(choices.querySelectorAll('label:not([hidden]) input:not(:disabled)'));
+  // The open list lies over what is below it, so opening and filtering move nothing on the page.
+  function settle() {
+    const over = details.open && details.clientHeight - summary.offsetHeight;
+    details.style.setProperty('--_over', (over || 0) + 'px');
+  }
   function filter() {
     const term = fold(search.value.trim());
     const rows = Array.from(choices.querySelectorAll('label'));
     for (const row of rows) row.hidden = !fold(row.textContent).includes(term);
     empty.hidden = !rows.length || rows.some((row) => !row.hidden);
+    settle();
   }
   function render() {
     releaseLimit();
@@ -111,18 +117,12 @@ export function enhancePillbox(root) {
     { ...scope.options, capture: true },
   );
   search.addEventListener('input', filter, scope.options);
-  // The open list lies over what is below it, so opening and filtering move nothing on the page.
   // The change of the attribute is heard before the next frame, the `toggle` event only after it.
-  const settle = () => {
-    const over = details.open && details.clientHeight - summary.offsetHeight;
-    details.style.setProperty('--_over', (over || 0) + 'px');
-  };
   const { MutationObserver, ResizeObserver } = doc.defaultView;
   const opened = new MutationObserver(settle);
   opened.observe(details, { attributeFilter: ['open'] });
   const sized = new ResizeObserver(settle);
   sized.observe(details);
-  settle();
   let layer;
   details.addEventListener(
     'toggle',

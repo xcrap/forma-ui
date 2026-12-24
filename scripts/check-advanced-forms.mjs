@@ -18,6 +18,15 @@ try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
+  // An observer that moves what another one watches ends up in the error log of the page.
+  await page.addInitScript(() =>
+    addEventListener('error', ({ message }) => {
+      if (message.includes('ResizeObserver')) console.error(message);
+    }),
+  );
+  page.on('console', (message) => {
+    if (message.text().startsWith('ResizeObserver')) errors.push(message.text());
+  });
   const ids = ['autocomplete', 'date-picker', 'otp-input', 'pillbox', 'color-picker', 'calendar'];
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });

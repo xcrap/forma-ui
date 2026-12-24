@@ -44,6 +44,7 @@ export default {
 
     // A column of labels lines the controls up, and gives way where there is no room.
     const column = await variant(tools, 'labels-in-a-column');
+    await expect(column.locator('input').first()).toBeVisible();
     const starts = () =>
       column.evaluate((node) =>
         [...node.querySelectorAll('input, textarea, label')].map((part) => {
