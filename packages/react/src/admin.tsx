@@ -54,7 +54,8 @@ export function FilterBar({
   return (
     <search aria-label={props['aria-label']} aria-labelledby={props['aria-labelledby']}>
       <form
-        method="get"
+        // React sends the form itself when its action is a function, and wants no other way.
+        method={typeof props.action === 'function' ? undefined : 'get'}
         {...props}
         {...styleOptions({ layout, size, 'auto-submit': autoSubmit })}
         ref={root}

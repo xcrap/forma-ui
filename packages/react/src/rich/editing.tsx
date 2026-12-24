@@ -138,8 +138,11 @@ export function Composer({
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <form
-      method="post"
-      encType={attachments ? 'multipart/form-data' : undefined}
+      // React sends the form itself when its action is a function, and wants no other way.
+      {...(typeof props.action !== 'function' && {
+        method: 'post',
+        encType: attachments ? 'multipart/form-data' : undefined,
+      })}
       {...props}
       id={id}
       data-fui="composer"
