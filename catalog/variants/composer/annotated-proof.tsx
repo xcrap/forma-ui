@@ -47,7 +47,7 @@ export default function Example() {
             </Button>
           </>
         }
-        footer={<small data-part="character-count">0 / 280</small>}
+        actionsLeading={<small data-part="character-count">0 / 280</small>}
         sendLabel="Submit feedback"
         onSend={(text, _data, form) => {
           setConfirmed((attached ? 'Cover proof · ' : '') + text);

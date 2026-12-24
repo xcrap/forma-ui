@@ -3,6 +3,35 @@ import { fold } from '../fold.js';
 
 let count = 0;
 
+/** One highlight for the whole page, since a name can be registered once. */
+const NAME = 'ui-command-match';
+function highlightOf(win) {
+  if (!win.CSS.highlights || !win.Highlight) return undefined;
+  if (!win.CSS.highlights.has(NAME)) win.CSS.highlights.set(NAME, new win.Highlight());
+  return win.CSS.highlights.get(NAME);
+}
+
+/** Where a folded word sits in a text, at the start of one of its words if it can. */
+function find(text, word) {
+  let folded = '';
+  const places = [];
+  let place = 0;
+  for (const letter of text) {
+    const plain = fold(letter);
+    for (let index = 0; index < plain.length; index++) places.push(place);
+    folded += plain;
+    place += letter.length;
+  }
+  places.push(place);
+  let at = folded.indexOf(word);
+  for (let next = at; next > 0; next = folded.indexOf(word, next + 1))
+    if (!/[\p{L}\p{N}]/u.test(folded[next - 1])) {
+      at = next;
+      break;
+    }
+  return at < 0 ? undefined : [places[at], places[at + word.length]];
+}
+
 export function enhanceCommand(root) {
   const dialog = root.querySelector('dialog');
   const panel = dialog ?? root;
@@ -13,6 +42,8 @@ export function enhanceCommand(root) {
   const doc = root.ownerDocument;
   const life = new AbortController();
   const { signal } = life;
+  const highlight = highlightOf(doc.defaultView);
+  const ranges = new Set();
   const prefix = 'ui-command-' + ++count;
   const items = () => Array.from(panel.querySelectorAll('[data-command]'));
   const visible = () => items().filter((item) => !item.hidden && !item.matches(':disabled'));
@@ -54,7 +85,41 @@ export function enhanceCommand(root) {
     }
     if (item) search.setAttribute('aria-activedescendant', item.id);
     else search.removeAttribute('aria-activedescendant');
-    if (scroll) item?.scrollIntoView({ block: 'nearest' });
+    if (!scroll || !item) return;
+    // The first row of a group brings the name of the group along.
+    const group = item.closest('[data-command-group]');
+    if (group?.querySelector('[data-command]:not([hidden], :disabled)') === item)
+      group.querySelector('[data-part="group-title"]')?.scrollIntoView({ block: 'nearest' });
+    item.scrollIntoView({ block: 'nearest' });
+  }
+
+  /** Mark the letters that were typed. It adds no elements, so rows can belong to a framework. */
+  function mark(words) {
+    if (!highlight) return;
+    for (const range of ranges) highlight.delete(range);
+    ranges.clear();
+    for (const item of items()) {
+      let marked = false;
+      if (!item.hidden) {
+        const texts = [];
+        const walker = doc.createTreeWalker(item, NodeFilter.SHOW_TEXT);
+        while (walker.nextNode())
+          if (!walker.currentNode.parentElement.closest('kbd')) texts.push(walker.currentNode);
+        for (const word of words)
+          for (const text of texts) {
+            const place = find(text.data, word);
+            if (!place) continue;
+            const range = doc.createRange();
+            range.setStart(text, place[0]);
+            range.setEnd(text, place[1]);
+            ranges.add(range);
+            highlight.add(range);
+            marked = true;
+            break;
+          }
+      }
+      item.toggleAttribute('data-matched', marked);
+    }
   }
 
   function filter() {
@@ -76,6 +141,7 @@ export function enhanceCommand(root) {
     const empty = panel.querySelector('[data-part="empty"]');
     if (empty) empty.hidden = found;
     search.setAttribute('aria-expanded', String(found));
+    mark(words.filter(Boolean));
   }
 
   function start() {
@@ -166,7 +232,11 @@ export function enhanceCommand(root) {
       if (event.isComposing) return;
       const options = visible();
       const index = options.indexOf(active);
-      if (event.key === 'Enter') {
+      if (event.key === 'Escape' && dialog) {
+        // Chrome would only empty the field, and the button beside it says that Escape closes.
+        event.preventDefault();
+        closeDialog(dialog);
+      } else if (event.key === 'Enter') {
         event.preventDefault();
         active?.click();
       } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
@@ -192,6 +262,7 @@ export function enhanceCommand(root) {
   return () => {
     life.abort();
     observer.disconnect();
+    for (const range of ranges) highlight.delete(range);
     unfollow?.();
     if (dialog?.isConnected && dialog.open) dialog.close();
     for (const name of ['role', 'aria-expanded', 'aria-activedescendant'])
@@ -199,7 +270,7 @@ export function enhanceCommand(root) {
     list?.removeAttribute('role');
     for (const item of items()) {
       item.hidden = false;
-      for (const name of ['role', 'tabindex', 'aria-selected', 'data-active'])
+      for (const name of ['role', 'tabindex', 'aria-selected', 'data-active', 'data-matched'])
         item.removeAttribute(name);
     }
   };

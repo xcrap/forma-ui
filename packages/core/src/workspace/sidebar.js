@@ -34,7 +34,15 @@ export function enhanceSidebar(root) {
     );
   const outerToggle = () => toggles().find((toggle) => !panel.contains(toggle));
   const stops = () =>
-    Array.from(panel.querySelectorAll(focusable)).filter((stop) => stop.checkVisibility());
+    Array.from(panel.querySelectorAll(focusable)).filter(
+      (stop) =>
+        stop.tabIndex >= 0 &&
+        stop.checkVisibility() &&
+        // Of a set of radio buttons only the chosen one answers Tab.
+        (stop.type !== 'radio' ||
+          stop.checked ||
+          !panel.querySelector(`input[name="${win.CSS.escape(stop.name)}"]:checked`)),
+    );
 
   function emit(name, detail, cancelable = true) {
     return root.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable, detail }));
@@ -66,7 +74,8 @@ export function enhanceSidebar(root) {
         if (isRail() && section.hasAttribute('data-folded')) section.open = false;
     };
     // A toggle in between cancels the movement of the panel, and with it the closing.
-    Promise.all(panel.getAnimations().map((move) => move.finished)).then(close, () => {});
+    const moves = panel.getAnimations().filter((move) => 'transitionProperty' in move);
+    Promise.all(moves.map((move) => move.finished)).then(close, () => {});
   }
 
   function unfoldSections() {
@@ -159,14 +168,15 @@ export function enhanceSidebar(root) {
       event.preventDefault();
       closeSheet();
     }
-    if (event.key !== 'Tab') return;
+    if (event.key !== 'Tab' || event.ctrlKey || event.metaKey) return;
     const all = stops();
     const focused = focusedIn(root);
-    const edge = event.shiftKey ? all[0] : all.at(-1);
-    const leaves = focused === edge || (focused === panel && event.shiftKey);
-    if (!leaves && panel.contains(focused)) return;
+    const at = all.indexOf(focused);
+    if (at < 0 && focused !== panel && panel.contains(focused)) return;
+    // Every step is taken here. Safari passes over links, and would leave from the last button.
     event.preventDefault();
-    (event.shiftKey ? all.at(-1) : all[0])?.focus();
+    const next = event.shiftKey ? (at < 0 ? -1 : at - 1) : at + 1;
+    all.at(next % all.length)?.focus();
   }
 
   /** A long list starts at the page on screen. Only the list scrolls, never the window. */
@@ -203,6 +213,14 @@ export function enhanceSidebar(root) {
   root.addEventListener('ui:refresh', sync, { signal });
   root.addEventListener('click', click, { signal });
   root.addEventListener('keydown', keydown, { signal });
+  // When the focused element goes away, the keys arrive at the page.
+  root.ownerDocument.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.target === root.ownerDocument.body) keydown(event);
+    },
+    { signal },
+  );
   return () => {
     life.abort();
     resize.disconnect();

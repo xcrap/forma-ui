@@ -54,10 +54,12 @@
       min-block-size: 0;
       padding: var(--ui-space-1) var(--_pad) var(--ui-space-3);
       overflow: hidden auto;
-      overscroll-behavior: contain;
       scrollbar-width: thin;
-      scrollbar-color: var(--ui-control-border) transparent;
     }
+  }
+  /* Only the open sheet keeps the wheel. Elsewhere it goes on to the page. */
+  [data-ui='sidebar'][data-open] > [data-part='panel'] > nav > [data-part='groups'] {
+    overscroll-behavior: contain;
   }
   /* Rows dissolve under the header and footer instead of being cut by them. */
   @supports (animation-timeline: scroll()) and (animation-range: 0 1rem) {
@@ -69,9 +71,10 @@
         #000 var(--_fade-start) calc(100% - var(--_fade-end)),
         transparent
       );
+      /* Without a duration the minified file says 0s, and the fade is over at once. */
       animation:
-        ui-sidebar-fade-start linear both,
-        ui-sidebar-fade-end linear both;
+        ui-sidebar-fade-start 1ms linear both,
+        ui-sidebar-fade-end 1ms linear both;
       animation-timeline: scroll(self);
       animation-range:
         0 1.5rem,
@@ -343,7 +346,6 @@
       min-block-size: 0;
       padding: var(--ui-sidebar-body-padding, var(--ui-space-5));
       overflow: auto;
-      overscroll-behavior: contain;
     }
   }
   [data-ui='sidebar'] [data-sidebar-toggle][data-variant='ghost'] {
@@ -364,7 +366,7 @@
     > [data-part='content'] {
       margin: var(--ui-space-2);
       margin-inline-start: 0;
-      border: 1px solid var(--ui-border);
+      border: var(--ui-line-width) solid var(--ui-border);
       border-radius: var(--ui-radius-lg);
       box-shadow: var(--ui-shadow-sm);
       overflow: clip;
@@ -855,6 +857,19 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  /*
+    A name that is cut keeps its own direction, or a Latin one on an Arabic page would lose its
+    beginning. It stays on the side of the page.
+  */
+  :is([data-ui='tree'], [data-ui='sidebar'] > [data-part='panel']) [data-part='label'],
+  [data-ui='sidebar'] [data-part='identity'] > * {
+    unicode-bidi: plaintext;
+    text-align: left;
+  }
+  :is([data-ui='tree'], [data-ui='sidebar'] > [data-part='panel']) [data-part='label']:dir(rtl),
+  [data-ui='sidebar'] [data-part='identity'] > *:dir(rtl) {
+    text-align: right;
+  }
   [data-ui='tree'] [data-part='meta'] {
     flex: none;
     color: var(--ui-muted);
@@ -898,6 +913,10 @@
     }
   }
   @media (forced-colors: active) {
+    [data-ui='tree']:not([data-guides='none']) ul::before {
+      forced-color-adjust: none;
+      background: CanvasText;
+    }
     [data-ui='tree'] li[data-selected] > [data-part='item'] {
       forced-color-adjust: none;
       background: Highlight;
@@ -947,7 +966,7 @@
     flex-direction: column;
   }
   [data-ui='resizable'][data-variant='framed'] {
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface);
     box-shadow: var(--ui-shadow-sm);
@@ -958,6 +977,8 @@
     min-inline-size: 0;
     min-block-size: 0;
     overflow: auto;
+    /* The handles of a group inside stay below the one that this panel ends at. */
+    isolation: isolate;
   }
   [data-ui='resizable']:not([data-orientation='vertical'], [data-stack='never'])
     > [data-part='panel'] {
@@ -1264,6 +1285,12 @@
   [data-ui='stepper'] :is([data-part='label'], small) {
     overflow: hidden;
     text-overflow: ellipsis;
+    /* As in the tree, a name that is cut keeps its beginning and the side of the page. */
+    unicode-bidi: plaintext;
+    text-align: left;
+  }
+  [data-ui='stepper'] :is([data-part='label'], small):dir(rtl) {
+    text-align: right;
   }
   [data-ui='stepper'] > li[data-state='upcoming'] [data-part='label'] {
     color: var(--ui-muted);

@@ -7,7 +7,9 @@ import { enhanceAccordion } from './accordion.js';
 import { enhanceDialogClose, enhanceDialogTrigger, followDialog } from './dialog.js';
 import { enhanceDropdown } from './dropdown.js';
 import { enhanceTabs } from './tabs.js';
+import { enhanceTips } from './tips.js';
 import { enhanceToastTrigger } from './toast.js';
+import { enhanceField } from './validation.js';
 
 export { enhanceWith } from './enhance.js';
 export * from './advanced-forms/index.js';
@@ -18,6 +20,12 @@ export * from './inputs/index.js';
 export * from './insights/index.js';
 export * from './surfaces/index.js';
 
+/** A field, a row of settings and a group of choices say what is wrong with the controls inside. */
+export const fieldBehaviors = [
+  ['[data-ui="field"], [data-ui="settings-row"]', enhanceField],
+  ['[data-ui="radio-group"], [data-ui="checkbox-group"]', enhanceField],
+];
+export const tipsBehaviors = [['[data-tips]', enhanceTips]];
 export const tabsBehaviors = [['[data-ui="tabs"]', enhanceTabs]];
 export const accordionBehaviors = [['[data-ui="accordion"]', enhanceAccordion]];
 export const dropdownBehaviors = [['[data-ui="dropdown"]', enhanceDropdown]];

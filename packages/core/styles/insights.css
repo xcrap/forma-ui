@@ -193,7 +193,7 @@
     );
     overflow: hidden;
     inline-size: 100%;
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface);
     box-shadow: var(--ui-shadow-sm);
@@ -412,11 +412,12 @@
 
   /*
     The ring is drawn from --ui-meter-fill, a number from 0 to 100. Its path is 100 long, so a
-    stroke of 3 adds about 3 with its two round caps. That is taken off, or 97 would look full.
+    stroke of 3 adds about 3 with its two round caps. That is taken off, or 97 would look full. At
+    100 it is given back, because two round caps that only touch leave a notch.
   */
   [data-ui='meter'][data-variant='ring'] {
     --_diameter: 5.5rem;
-    --_stroke: 3;
+    --_ring: 3;
     grid-template-columns: var(--_diameter) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto auto 1fr;
     gap: 0 var(--ui-space-4);
@@ -425,12 +426,12 @@
   }
   [data-ui='meter'][data-variant='ring'][data-size='sm'] {
     --_diameter: 3rem;
-    --_stroke: 3.5;
+    --_ring: 3.5;
     column-gap: var(--ui-space-3);
   }
   [data-ui='meter'][data-variant='ring'][data-size='lg'] {
     --_diameter: 8.5rem;
-    --_stroke: 2.5;
+    --_ring: 2.5;
     column-gap: var(--ui-space-5);
   }
   [data-ui='meter'][data-variant='ring'] > label {
@@ -483,13 +484,20 @@
   [data-ui='meter'] > [data-part='ring'] circle {
     fill: none;
     stroke: var(--_track);
-    stroke-width: var(--_stroke);
+    stroke-width: var(--_ring);
   }
   [data-ui='meter'] > [data-part='ring'] circle + circle {
     stroke: var(--_fill);
     stroke-linecap: round;
-    stroke-dasharray: calc(max(0, var(--ui-meter-fill, 0) - var(--_stroke)) * 1px) 200px;
-    stroke-dashoffset: calc(var(--_stroke) * -0.5px);
+    stroke-dasharray: calc(
+        (
+            max(0, var(--ui-meter-fill, 0) - var(--_ring)) + var(--_ring) *
+              clamp(0, (var(--ui-meter-fill, 0) - 99.9) * 10, 1)
+          ) *
+          1px
+      )
+      200px;
+    stroke-dashoffset: calc(var(--_ring) * -0.5px);
     /* Nothing measured, nothing drawn: a round cap would leave a dot. */
     stroke-opacity: calc(var(--ui-meter-fill, 0) * 100);
     transition:
@@ -716,7 +724,7 @@
     inline-size: max-content;
     max-inline-size: 100%;
     padding: var(--ui-space-2) var(--ui-space-3);
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--ui-overlay);
     box-shadow: var(--ui-shadow);

@@ -10,39 +10,37 @@ import {
   Segmented,
 } from '@forma-ui/react';
 
+/* A form of its own keeps the choices apart when the same specimen is on the page twice. */
 export const inputsThumbs = {
   segmented: (
-    <Segmented
-      legend="Show"
-      hideLegend
-      name="thumb-segmented"
-      defaultValue="drafts"
-      options={['All', 'Drafts', 'Live'].map((label) => ({
-        value: label.toLowerCase(),
-        label,
-      }))}
-    />
+    <form>
+      <Segmented
+        legend="Show"
+        hideLegend
+        name="specimen-segmented"
+        defaultValue="drafts"
+        options={['All', 'Drafts', 'Live'].map((label) => ({
+          value: label.toLowerCase(),
+          label,
+        }))}
+      />
+    </form>
   ),
-  'number-input': (
-    <NumberInput aria-label="Copies" defaultValue={24} style={{ width: '9rem' }} layout="split" />
-  ),
+  'number-input': <NumberInput aria-label="Copies" defaultValue={24} layout="split" />,
   'password-input': (
-    <PasswordInput
-      aria-label="Password"
-      autoComplete="off"
-      defaultValue="paper-boat"
-      style={{ width: '14rem' }}
-    />
+    <PasswordInput aria-label="Password" autoComplete="off" defaultValue="paper-boat" />
   ),
   rating: (
-    <Rating
-      legend="Rating"
-      hideLegend
-      name="thumb-rating"
-      size="lg"
-      defaultValue={4}
-      clearLabel={false}
-    />
+    <form>
+      <Rating
+        legend="Rating"
+        hideLegend
+        name="specimen-rating"
+        size="lg"
+        defaultValue={4}
+        clearLabel={false}
+      />
+    </form>
   ),
   'button-group': (
     <ButtonGroup label="Publish">

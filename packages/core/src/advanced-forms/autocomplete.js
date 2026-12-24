@@ -1,6 +1,6 @@
 import { fold } from '../fold.js';
 import { bindFlyout, partId } from './flyout.js';
-import { followPointer, updateInput } from './shared.js';
+import { followPointer, scrollToRow, updateInput, wordOf } from './shared.js';
 
 export function enhanceAutocomplete(root) {
   const input = root.querySelector('input[list]');
@@ -20,35 +20,47 @@ export function enhanceAutocomplete(root) {
   const original = managed.map((attr) => [attr, input.getAttribute(attr)]);
   const panel = doc.createElement('div');
   panel.dataset.part = 'suggestions';
-  panel.id = partId('suggestions');
-  panel.setAttribute('role', 'listbox');
+  // The rows scroll inside the panel, so the fade at their edge leaves its border alone.
+  const list = doc.createElement('div');
+  list.dataset.part = 'list';
+  list.id = partId('suggestions');
+  list.setAttribute('role', 'listbox');
   const label = input.labels[0]?.textContent.trim();
-  panel.setAttribute('aria-label', label ? label + ' suggestions' : 'Suggestions');
+  const suggestions = wordOf(root, 'suggestionsLabel');
+  list.setAttribute('aria-label', suggestions || (label ? label + ' suggestions' : 'Suggestions'));
+  const note = doc.createElement('p');
+  note.dataset.part = 'empty';
+  note.setAttribute('role', 'status');
+  panel.append(list, note);
   root.append(panel);
   input.removeAttribute('list');
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-autocomplete', 'list');
-  input.setAttribute('aria-controls', panel.id);
+  input.setAttribute('aria-controls', list.id);
   input.setAttribute('aria-expanded', 'false');
   let active = -1;
   let matches = [];
-  const flyout = bindFlyout(root, input, panel, () => {
-    active = -1;
-    input.removeAttribute('aria-activedescendant');
-  });
+  const flyout = bindFlyout(
+    root,
+    input,
+    panel,
+    () => {
+      active = -1;
+      input.removeAttribute('aria-activedescendant');
+    },
+    { shrinks: true },
+  );
 
-  function highlight(index) {
+  function highlight(index, reveal) {
     if (index === active) return;
     active = index;
-    Array.from(panel.children).forEach((row, i) =>
+    Array.from(list.children).forEach((row, i) =>
       row.setAttribute('aria-selected', String(i === index)),
     );
-    const row = panel.children[index];
+    const row = list.children[index];
     if (row) {
       input.setAttribute('aria-activedescendant', row.id);
-      if (row.offsetTop < panel.scrollTop) panel.scrollTop = row.offsetTop;
-      else if (row.offsetTop + row.offsetHeight > panel.scrollTop + panel.clientHeight)
-        panel.scrollTop = row.offsetTop + row.offsetHeight - panel.clientHeight;
+      if (reveal) scrollToRow(list, row);
     } else input.removeAttribute('aria-activedescendant');
   }
   function show() {
@@ -58,13 +70,15 @@ export function enhanceAutocomplete(root) {
       flyout.close();
       return;
     }
+    // Suggestions that come from a server take a moment.
+    const loading = root.hasAttribute('data-loading');
     matches = Array.from(nativeList.options).filter(
       (option) => !option.disabled && fold(option.value + ' ' + option.label).includes(query),
     );
     const rows = doc.createDocumentFragment();
     for (const [index, option] of matches.entries()) {
       const row = doc.createElement('div');
-      row.id = panel.id + '-' + index;
+      row.id = list.id + '-' + index;
       row.dataset.index = String(index);
       row.setAttribute('role', 'option');
       row.setAttribute('aria-selected', 'false');
@@ -77,8 +91,15 @@ export function enhanceAutocomplete(root) {
       if (option.value === input.value) row.dataset.current = '';
       rows.append(row);
     }
-    panel.replaceChildren(rows);
-    if (!matches.length) {
+    list.replaceChildren(rows);
+    list.hidden = !matches.length;
+    const text = loading
+      ? wordOf(root, 'loadingLabel', 'Loading suggestions…')
+      : wordOf(root, 'emptyLabel', '');
+    note.toggleAttribute('data-busy', loading);
+    note.hidden = Boolean(matches.length);
+    if (note.textContent !== text) note.textContent = text;
+    if (!matches.length && !text) {
       flyout.close();
       return;
     }
@@ -110,7 +131,7 @@ export function enhanceAutocomplete(root) {
               ? 0
               : matches.length - 1
             : (active + (forward ? 1 : -1) + matches.length) % matches.length;
-        highlight(next);
+        highlight(next, true);
       } else if (event.key === 'Enter' && flyout.isOpen && active >= 0) {
         event.preventDefault();
         choose(active);
@@ -118,9 +139,15 @@ export function enhanceAutocomplete(root) {
     },
     options,
   );
-  followPointer(panel, highlight, options);
+  // Suggestions that arrive while the reader waits for them.
+  const observer = new MutationObserver(() => {
+    if (input.matches(':focus') && (flyout.isOpen || !note.hidden)) show();
+  });
+  observer.observe(root, { attributeFilter: ['data-loading'] });
+  observer.observe(nativeList, { childList: true });
+  followPointer(list, highlight, options);
   // Enter should not pick a row that the pointer has already left.
-  panel.addEventListener('pointerleave', () => highlight(-1), options);
+  list.addEventListener('pointerleave', () => highlight(-1), options);
   panel.addEventListener('pointerdown', (e) => e.preventDefault(), options);
   panel.addEventListener(
     'click',
@@ -135,6 +162,7 @@ export function enhanceAutocomplete(root) {
   return () => {
     flyout.close();
     controller.abort();
+    observer.disconnect();
     panel.remove();
     for (const [attr, value] of original) {
       if (value === null) input.removeAttribute(attr);

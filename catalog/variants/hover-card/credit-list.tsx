@@ -1,19 +1,14 @@
 import { Avatar, HoverCard, Profile, Stack } from '@forma-ui/react';
 
 const credits = [
-  { id: 'ines', name: 'Inês Furtado', role: 'Words', note: 'Writes from Flores and Corvo.' },
-  {
-    id: 'tomas',
-    name: 'Tomás Avelar',
-    role: 'Photographs',
-    note: 'Works on film, mostly at dawn.',
-  },
-  { id: 'rui', name: 'Rui Bettencourt', role: 'Maps', note: 'Draws every trail he has walked.' },
+  { id: 'marta', name: 'Marta Rocha', role: 'Words', note: 'Writes from Flores and Corvo.' },
+  { id: 'rui', name: 'Rui Melo', role: 'Photographs', note: 'Works on film, mostly at dawn.' },
+  { id: 'joao', name: 'João Costa', role: 'Maps', note: 'Walks every trail before drawing it.' },
 ];
 
 export default function Example() {
   return (
-    <Stack>
+    <Stack style={{ inlineSize: '22rem', maxInlineSize: '100%' }}>
       {credits.map(({ id, name, role, note }) => (
         <HoverCard
           key={id}

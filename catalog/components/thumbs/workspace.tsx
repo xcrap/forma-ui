@@ -1,5 +1,15 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { Icon, Resizable, Sidebar, Stepper, Tree } from '@forma-ui/react';
+import {
+  Heading,
+  Icon,
+  Item,
+  Resizable,
+  Sidebar,
+  Stack,
+  Stepper,
+  Text,
+  Tree,
+} from '@forma-ui/react';
 
 const nowhere = '#/overview';
 
@@ -9,14 +19,14 @@ export const workspaceThumbs = {
       label="Desk"
       variant="inset"
       current={nowhere}
-      // As a miniature the shell is narrower than its own breakpoint.
+      // The sheet is narrower than the shell's own breakpoint.
       style={
         {
           containerType: 'normal',
-          blockSize: '9.5rem',
+          blockSize: '18.5rem',
           borderRadius: 'var(--ui-radius-lg)',
           boxShadow: '0 0 0 1px var(--ui-border)',
-          '--ui-sidebar-width': '8.5rem',
+          '--ui-sidebar-width': '12rem',
         } as CSSProperties
       }
       groups={[
@@ -25,12 +35,30 @@ export const workspaceThumbs = {
             { label: 'Inbox', href: '#', icon: <Icon name="inbox" />, count: 3 },
             { label: 'Stories', href: nowhere, icon: <Icon name="file-text" /> },
             { label: 'Calendar', href: '#', icon: <Icon name="calendar" /> },
-            { label: 'Library', href: '#', icon: <Icon name="image" /> },
+          ],
+        },
+        {
+          label: 'Library',
+          items: [
+            { label: 'Photographs', href: '#', icon: <Icon name="image" /> },
+            { label: 'Contributors', href: '#', icon: <Icon name="users" /> },
           ],
         },
       ]}
       bar={<strong>Stories</strong>}
-    />
+    >
+      <Stack style={{ gap: '0.25rem' }}>
+        {[
+          ['Working the black sand', 'Ana Freitas'],
+          ['Tide tables from the harbor', 'Rui Melo'],
+          ['A walking map of Flores', 'Marta Rocha'],
+        ].map(([title, author]) => (
+          <Item key={title} description={author}>
+            {title}
+          </Item>
+        ))}
+      </Stack>
+    </Sidebar>
   ),
   tree: (
     <Tree
@@ -57,14 +85,34 @@ export const workspaceThumbs = {
     <Resizable
       variant="framed"
       stack="never"
-      style={{ blockSize: '6.5rem' }}
+      style={{ blockSize: '15rem' }}
       panels={[
         {
           label: 'Stories',
-          defaultSize: 38,
-          content: <div style={{ padding: '0.75rem' }}>Stories</div>,
+          defaultSize: 36,
+          content: (
+            <Stack style={{ gap: '0.75rem', padding: '1rem' }}>
+              <strong>Issue 12</strong>
+              <Text size="sm">Black sand</Text>
+              <Text size="sm">Tide tables</Text>
+              <Text size="sm">The last ferry</Text>
+            </Stack>
+          ),
         },
-        { label: 'Preview', content: <div style={{ padding: '0.75rem' }}>Preview</div> },
+        {
+          label: 'Proof',
+          content: (
+            <Stack style={{ gap: '0.5rem', padding: '1rem' }}>
+              <Heading level={4} size="sm">
+                Tide tables from the harbor
+              </Heading>
+              <Text size="sm">
+                Low water comes at 10:05. At noon somebody wipes the board with a wet sleeve, and
+                the afternoon starts again in white chalk.
+              </Text>
+            </Stack>
+          ),
+        },
       ]}
     />
   ),

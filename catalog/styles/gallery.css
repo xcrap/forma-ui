@@ -1,211 +1,56 @@
-/* Overview: the hero, a wall of live components that follows the theme strip, then the directory. */
-.overview {
-  container: overview / inline-size;
+/*
+  The gallery is one sheet of specimens. Components lie on the page at their own size, each under a
+  rule with its name, and the names of a group stay beside it in the margin.
+*/
+.gallery {
+  container: gallery / inline-size;
+  margin-block-start: clamp(4rem, 9vw, 7rem);
 }
-.overview-top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 1.75rem 2.5rem;
-  margin-block: 1.25rem 1.5rem;
-}
-.hero {
-  flex: 1 1 32rem;
-  max-inline-size: 38rem;
-}
-.hero h1 {
-  max-inline-size: 15em;
-  margin: 0;
-  color: var(--ui-text);
-  font: var(--ui-weight-semibold) var(--ui-type-3xl) / 1.1 var(--ui-font);
-  letter-spacing: -0.022em;
-  text-wrap: balance;
-}
-.hero p {
-  max-inline-size: 52ch;
-  margin: 0.875rem 0 0;
-  color: var(--ui-muted);
-  font-size: 1.0625rem;
-  line-height: 1.55;
-  text-wrap: pretty;
-}
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.625rem;
-  margin-block-start: 1.5rem;
-}
-.hero-actions svg {
-  inline-size: 1rem;
-  block-size: 1rem;
-}
-.hero-theme {
-  flex: 0 1 auto;
-  min-inline-size: 0;
-}
-
-/* The wall */
-.wall {
-  --wall-gap: 1rem;
-  display: grid;
-  grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 3.35fr);
-  gap: var(--wall-gap);
-  padding: 1.25rem 1.25rem 0.875rem;
-  border: 1px solid var(--ui-border);
-  border-radius: calc(var(--ui-radius) * 2);
-  background: var(--stage);
-}
-.wall-column {
-  display: flex;
-  flex-direction: column;
-  gap: var(--wall-gap);
-  min-inline-size: 0;
-}
-.specimen[data-grow] {
-  flex: 1;
-}
-.specimen {
-  display: flex;
-  flex-direction: column;
-  min-inline-size: 0;
-}
-.specimen-body {
-  flex: 1;
-  min-inline-size: 0;
-}
-.specimen-body.panel {
-  padding: 1.125rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-sm);
-}
-.specimen-body[data-flush] {
-  padding: 0;
-  overflow: clip;
-}
-.specimen-body[data-flush] [data-ui='table'] {
-  border: 0;
-  border-radius: 0;
-}
-.specimen-body > :is([data-ui='chart'], [data-ui='composer'], [data-ui='calendar']) {
-  inline-size: 100%;
-  max-inline-size: none;
-}
-/* The chart and the composer take up whatever height their column has left. */
-.specimen[data-grow] :is([data-ui='chart'], [data-ui='composer']) {
-  block-size: 100%;
-}
-/* Its steps share the slack, so the line between them grows rather than the space below. */
-.specimen[data-grow] [data-ui='timeline'] {
-  display: grid;
-  block-size: 100%;
-}
-.specimen[data-grow] [data-ui='composer'] {
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-.specimen[data-grow] [data-ui='chart'] {
-  display: flex;
-  flex-direction: column;
-}
-.specimen[data-grow] [data-ui='chart'] [data-part='plot'] {
-  flex: 1 0 9.5rem;
-}
-.specimen-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem 0.75rem;
-  padding: 0.4375rem 0.125rem 0;
-  font-size: var(--ui-type-xs);
-  line-height: 1.5;
-}
-.specimen-links a {
-  color: var(--ui-faint);
-  transition: color var(--ui-duration-fast) var(--ui-ease);
-}
-@media (hover: hover) {
-  .specimen-links a:hover {
-    color: var(--ui-text);
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
-}
-.panel-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-}
-.panel-heading strong {
-  font-weight: var(--ui-weight-semibold);
-}
-.panel-heading > span {
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-}
-.story-form {
-  display: grid;
-  gap: 1rem;
-}
-.story-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-.print-run {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.print-run label {
-  font-weight: var(--ui-weight-medium);
-}
-
-/* The directory */
-.directory {
-  margin-block-start: clamp(3rem, 6vw, 4.5rem);
-}
-.directory-heading {
+.gallery-heading {
   display: flex;
   align-items: baseline;
-  justify-content: space-between;
-  gap: 1rem;
+  gap: 0.875rem;
 }
-.directory-heading h2 {
+.gallery-heading h2 {
   margin: 0;
-  font-size: var(--ui-type-xl);
-  font-weight: var(--ui-weight-semibold);
-  line-height: 1.3;
-  letter-spacing: var(--ui-tracking-xl);
-  scroll-margin-block-start: calc(var(--mast) + 2rem);
+  font: var(--ui-weight-semibold) clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem) / 1.1 var(--ui-font);
+  letter-spacing: -0.022em;
 }
-.directory-heading h2:focus {
+.gallery-heading h2:focus {
   outline: 0;
 }
-.directory-heading > span {
+.gallery-heading > span {
   color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
 }
 .category-list {
+  position: sticky;
+  z-index: calc(var(--ui-z-sticky) - 1);
+  inset-block-start: var(--mast);
   display: flex;
-  flex-wrap: wrap;
   gap: 0.25rem;
-  margin-block: 0.875rem 1.25rem;
+  margin: 1rem calc(-1 * var(--page-pad)) 1.5rem;
+  padding: 0.625rem calc(var(--page-pad) - 0.75rem);
+  overflow-x: auto;
+  scrollbar-width: none;
+  background: var(--page);
 }
 .category-list button {
+  flex: none;
   min-block-size: 2rem;
   padding-inline: 0.75rem;
   border: 0;
   border-radius: var(--ui-radius);
   background: transparent;
   color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-sm) / 1.4 var(--ui-font);
+  font: var(--ui-weight-medium) var(--ui-type-base) / 1.4 var(--ui-font);
   white-space: nowrap;
   transition:
     color var(--ui-duration-fast) var(--ui-ease),
-    background-color var(--ui-duration-fast) var(--ui-ease);
+    background-color var(--ui-duration-fast) var(--ui-ease),
+    transform var(--ui-duration-fast) var(--ui-ease);
+}
+.category-list button:active {
+  transform: scale(var(--ui-press-scale));
 }
 @media (hover: hover) {
   .category-list button:hover {
@@ -214,220 +59,323 @@
   }
 }
 .category-list button[aria-pressed='true'] {
-  background: var(--ui-accent);
-  color: var(--ui-on-accent);
-}
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 13.5rem), 1fr));
-  gap: 1.375rem 1rem;
-}
-.tile {
-  position: relative;
-  min-inline-size: 0;
-}
-.tile-stage {
-  --thumb-inset: 1.25rem;
-  --thumb-zoom: 0.85;
-  --stage-size: 8.75rem;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  place-items: center;
-  block-size: var(--stage-size);
-  padding: var(--thumb-inset);
-  overflow: clip;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--stage);
-  transition:
-    border-color var(--ui-duration-fast) var(--ui-ease),
-    background-color var(--ui-duration-fast) var(--ui-ease);
-}
-.tile > h3 {
-  margin: 0.5625rem 0 0;
-  padding-inline: 0.125rem;
-  font: var(--ui-weight-medium) var(--ui-type-base) / 1.4 var(--ui-font);
-}
-.tile > h3 a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: var(--ui-radius-lg);
-}
-.tile > h3 a:focus-visible {
-  outline: 0;
-}
-.tile > h3 a:focus-visible::after {
-  outline: var(--ui-ring-width) solid var(--ui-focus);
-  outline-offset: 3px;
-}
-@media (hover: hover) {
-  .tile:hover .tile-stage {
-    border-color: var(--ui-control-edge);
-  }
+  background: var(--pencil-soft);
+  color: var(--pencil);
 }
 
-/* Miniatures keep the real markup and shrink it, so they never drift from the components. */
-.thumb {
+.group {
+  display: grid;
+  grid-template-columns: 15.5rem minmax(0, 1fr);
+}
+.group + .group {
+  margin-block-start: 3.5rem;
+}
+.group-index {
+  position: sticky;
+  inset-block-start: calc(var(--mast) + 3.25rem);
+  align-self: start;
+  padding-block: 0.75rem 2rem;
+}
+.group-index h3 {
+  margin: 0;
+  font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.75rem var(--ui-font);
+  letter-spacing: var(--ui-tracking-lg);
+}
+.group-index ul {
+  margin: 0.625rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.group-index li a {
+  display: block;
+  inline-size: fit-content;
+  padding-block: 0.1875rem;
+  color: var(--ui-muted);
+  line-height: 1.25rem;
+}
+@media (hover: hover) {
+  .group-index li a:hover {
+    color: var(--pencil);
+  }
+}
+.group-sheet {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: 2.5rem;
+  align-content: start;
+}
+
+.specimen {
+  position: relative;
+  display: grid;
+  grid-column: span 12;
+  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--ui-border);
+}
+/* The pencil underlines what the pointer is on. */
+.specimen::before {
+  content: '';
+  position: absolute;
+  inset: -1px 0 auto;
+  block-size: 1px;
+  background: var(--pencil);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--ui-duration-fast) var(--ui-ease);
+}
+:dir(rtl) > .specimen::before {
+  transform-origin: right;
+}
+.specimen > h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  padding-block: 0.75rem;
+  font: var(--ui-weight-medium) var(--ui-type-base) / 1.75rem var(--ui-font);
+}
+.specimen > h4 a {
+  flex: none;
+  transition: color var(--ui-duration-fast) var(--ui-ease);
+}
+.specimen > h4 a::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+}
+.specimen > h4 a:focus-visible {
+  outline: 0;
+}
+.specimen > h4 a:focus-visible::after {
+  border-radius: var(--ui-radius);
+  outline: var(--ui-ring-width) solid var(--ui-focus);
+  outline-offset: 0.25rem;
+}
+.specimen > h4 code {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pencil);
+  font: 0.75rem/1.25rem var(--ui-font-mono);
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity var(--ui-duration-fast) var(--ui-ease);
+}
+.specimen:is([data-pointed], :has(> h4 a:focus-visible)) {
+  &::before {
+    transform: none;
+  }
+  > h4 a {
+    color: var(--pencil);
+  }
+  > h4 code {
+    opacity: 1;
+  }
+}
+@media (hover: hover) {
+  .specimen:hover {
+    &::before {
+      transform: none;
+      transition-duration: 320ms;
+    }
+    > h4 a {
+      color: var(--pencil);
+    }
+    > h4 code {
+      opacity: 1;
+    }
+  }
+}
+.specimen-stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  justify-items: center;
-  inline-size: 100%;
-  max-inline-size: 17rem;
+  align-content: start;
+  justify-items: start;
+  min-inline-size: 0;
+  padding-block: 0.5rem 3rem;
   color: var(--ui-text);
-  zoom: var(--thumb-zoom);
 }
-.thumb > :is([data-ui='slider'], [data-ui='progress'], [data-ui='accordion'], [data-ui='item']) {
-  inline-size: 100%;
-}
-.thumb
+/* Whatever takes the width it is given gets all of it. */
+.specimen-stage
   > :is(
-    [data-ui='field'],
-    [data-ui='input'],
-    [data-ui='select'],
-    [data-ui='textarea'],
+    [data-ui='accordion'],
     [data-ui='autocomplete'],
+    [data-ui='banner'],
+    [data-ui='callout'],
+    [data-ui='card'],
+    [data-ui='carousel'],
+    [data-ui='chart'],
     [data-ui='color-picker'],
+    [data-ui='command'],
+    [data-ui='compare'],
+    [data-ui='composer'],
     [data-ui='date-picker'],
     [data-ui='datetime-picker'],
-    [data-ui='time-picker'],
+    [data-ui='description-list'],
+    [data-ui='editor'],
+    [data-ui='field'],
+    [data-ui='file-upload'],
+    [data-ui='input'],
+    [data-ui='item'],
+    [data-ui='kanban'],
+    [data-ui='password-input'],
     [data-ui='phone-input'],
     [data-ui='pillbox'],
-    [data-ui='callout'],
-    [data-ui='command'],
-    [data-ui='composer'],
-    [data-ui='file-upload'],
-    [data-ui='stack']
+    [data-ui='progress'],
+    [data-ui='resizable'],
+    [data-ui='select'],
+    [data-ui='sidebar'],
+    [data-ui='slider'],
+    [data-ui='stack'],
+    [data-ui='stat-group'],
+    [data-ui='stepper'],
+    [data-ui='table'],
+    [data-ui='textarea'],
+    [data-ui='time-picker'],
+    [data-ui='timeline'],
+    [data-ui='tree']
   ) {
   inline-size: 100%;
+  max-inline-size: none;
   min-inline-size: 0;
 }
-.thumb :is([data-part='panel'], [data-part='surface'], [role='tooltip'], [data-ui='toast']) {
+/* An open surface stands in the flow here, under the trigger that opened it. */
+.specimen-stage
+  :is(
+    [data-ui='dropdown'] > [data-part='panel'],
+    [data-part='surface'],
+    [role='tooltip'],
+    [data-ui='toast']
+  ) {
   position: static;
+  min-inline-size: min(11rem, 100%);
+  max-inline-size: 100%;
   max-block-size: none;
+  margin: 0;
   animation: none;
 }
-.thumb [data-ui='dropdown'] > [data-part='panel'] {
-  margin: 0;
+.specimen-stage [data-ui='chart'] {
+  --ui-chart-height: 19rem;
 }
-.thumb [data-ui='chart'] {
-  --ui-chart-height: 7rem;
-}
-.thumb [data-ui='calendar'] > [data-part='fields'],
-.thumb [data-ui='color-picker'] > details {
+.specimen-stage [data-ui='calendar'] > [data-part='fields'],
+.specimen-stage [data-ui='color-picker'] > details {
   display: none;
 }
-.thumb [data-ui='carousel'] [data-part='caption'] {
-  min-block-size: 6.5rem;
-}
 /* Its container query would fold this short menu behind a button. */
-.thumb [data-ui='navbar'] {
+.specimen-stage [data-ui='navbar'] {
   container-type: normal;
-  inline-size: fit-content;
 }
-.thumb-actions {
-  margin-block-start: 1rem;
+.specimen-open {
+  display: grid;
+  justify-items: start;
+  gap: 0.5rem;
 }
-.thumb-choices {
+.specimen-stage [data-ui='dropdown'] > .specimen-open {
+  margin-block-end: 0.5rem;
+}
+.specimen-actions {
+  margin-block-start: 1.25rem;
+}
+.specimen-choices {
   display: grid;
   gap: 0.75rem;
 }
-.thumb-choices label {
+.specimen-choices label {
   display: flex;
   align-items: center;
   gap: 0.625rem;
 }
-.thumb-icons {
+.specimen-icons {
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  gap: 1rem 1.5rem;
-  color: var(--ui-text);
-}
-/* Tall components start at the top of the stage and fade out before its edge. */
-.tile-stage:is(
-  [data-thumb='accordion'],
-  [data-thumb='calendar'],
-  [data-thumb='card'],
-  [data-thumb='carousel'],
-  [data-thumb='chart'],
-  [data-thumb='command'],
-  [data-thumb='compare'],
-  [data-thumb='editor'],
-  [data-thumb='file-upload'],
-  [data-thumb='heatmap'],
-  [data-thumb='kanban'],
-  [data-thumb='sidebar'],
-  [data-thumb='stat'],
-  [data-thumb='table'],
-  [data-thumb='timeline']
-) {
-  --thumb-zoom: 0.75;
-  align-items: start;
-  padding-block-end: 0;
-  .thumb {
-    max-inline-size: 22rem;
-    max-block-size: calc((var(--stage-size) - var(--thumb-inset)) / var(--thumb-zoom));
-    mask-image: linear-gradient(#000 calc(100% - 4rem), transparent);
-  }
-  .thumb > * {
-    inline-size: 100%;
-    max-inline-size: none;
-  }
-}
-/* Its axis labels end inside the stage. */
-.tile-stage[data-thumb='chart'] .thumb {
-  mask-image: none;
+  grid-template-columns: repeat(5, auto);
+  gap: 1rem 1.375rem;
 }
 
-@container overview (inline-size < 60rem) {
-  .wall {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* The third column becomes a row: the calendar beside everything else. */
-  .wall-column:last-child {
-    grid-column: 1 / -1;
-    display: grid;
-    grid-template: auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr));
-  }
-  .wall-column:last-child > :first-child {
-    grid-row: 1 / -1;
-  }
-}
-@container overview (inline-size < 40rem) {
-  .wall {
-    --wall-gap: 0.75rem;
+/* The margin goes, and each group opens with its name. */
+@container gallery (inline-size < 64rem) {
+  .group {
     grid-template-columns: minmax(0, 1fr);
-    padding: 0.75rem 0.75rem 0.625rem;
   }
-  .wall .specimen-extra {
+  .group + .group {
+    margin-block-start: 2rem;
+  }
+  .group-index {
+    position: static;
+    padding-block: 0 1rem;
+  }
+  .group-index h3 {
+    font-size: var(--ui-type-xl);
+    letter-spacing: var(--ui-tracking-xl);
+  }
+  .group-index ul {
     display: none;
-  }
-  .tiles {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 1.125rem 0.75rem;
-  }
-  .tile-stage[data-thumb] {
-    --thumb-inset: 0.75rem;
-    --thumb-zoom: 0.64;
-    --stage-size: 7rem;
-  }
-  .category-list {
-    flex-wrap: nowrap;
-    margin-inline: calc(-1 * var(--page-pad));
-    padding-inline: var(--page-pad);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
 }
-@container overview (inline-size < 20rem) {
-  /* The initials give way so every status stays readable. */
-  .wall [data-ui='table'] :is(th, td):nth-child(2) {
-    display: none;
+@container gallery (inline-size < 38rem) {
+  .group-sheet {
+    column-gap: 1.25rem;
+    /* A small specimen moves up to fill the place beside another. */
+    grid-auto-flow: dense;
+  }
+  .specimen > h4 {
+    padding-block: 0.625rem 0.375rem;
+  }
+  .specimen-stage {
+    padding-block-end: 1.75rem;
+  }
+  .specimen-stage [data-ui='chart'] {
+    --ui-chart-height: 13rem;
+  }
+  .specimen-icons {
+    grid-template-columns: repeat(3, auto);
+  }
+}
+.specimen[data-half] {
+  grid-column: span 6;
+}
+@container gallery (38rem <= inline-size < 52rem) {
+  .specimen:not([data-columns='6'], [data-columns='7'], [data-columns='8']) {
+    grid-column: span 6;
+  }
+}
+@container gallery (inline-size >= 52rem) {
+  .specimen[data-columns='3'] {
+    grid-column: span 3;
+  }
+  .specimen[data-columns='4'] {
+    grid-column: span 4;
+  }
+  .specimen[data-columns='5'] {
+    grid-column: span 5;
+  }
+  .specimen[data-columns='6'] {
+    grid-column: span 6;
+  }
+  .specimen[data-columns='7'] {
+    grid-column: span 7;
+  }
+  .specimen[data-columns='8'] {
+    grid-column: span 8;
+  }
+  /* Beside something tall, now that there is room for both. */
+  .specimen[data-rows='2'] {
+    grid-row: span 2;
+  }
+  .specimen[data-rows='3'] {
+    grid-row: span 3;
   }
 }
 @media (pointer: coarse) {
   .category-list button {
-    min-block-size: 2.25rem;
+    min-block-size: 2.75rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .specimen::before {
+    transition: none;
   }
 }
 @media (forced-colors: active) {

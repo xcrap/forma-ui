@@ -33,7 +33,22 @@ export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' 
     onSelect?: (value: string) => void;
     placeholder?: string;
     emptyText?: string;
+    /** What to print under the results. A dialog shows the keys by default; null leaves it out. */
+    hints?: ReactNode;
   };
+const paletteKeys = (
+  <>
+    <span>
+      <kbd>↑</kbd>
+      <kbd>↓</kbd>
+      Move
+    </span>
+    <span>
+      <kbd>↵</kbd>
+      Choose
+    </span>
+  </>
+);
 export function CommandPalette({
   trigger,
   label,
@@ -43,6 +58,7 @@ export function CommandPalette({
   onSelect,
   placeholder = 'Find a command…',
   emptyText = 'No matching commands',
+  hints = inline ? null : paletteKeys,
   open,
   defaultOpen,
   onOpenChange,
@@ -115,6 +131,11 @@ export function CommandPalette({
       <p data-part="empty" hidden>
         {emptyText}
       </p>
+      {hints != null && (
+        <div data-part="hints" aria-hidden="true">
+          {hints}
+        </div>
+      )}
     </>
   );
   return (

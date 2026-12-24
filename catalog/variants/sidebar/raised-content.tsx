@@ -2,9 +2,9 @@ import { Avatar, Brand, Description, Icon, Profile, Sidebar, Stack, Text } from 
 
 const library = '/examples/html/?library=';
 const photographs = [
-  { id: 'harbour', title: 'Harbor at first light', detail: 'Rui Melo, Faial' },
-  { id: 'vineyard', title: 'Pico vineyards', detail: 'Ana Freitas, Pico' },
-  { id: 'flores', title: 'The highlands', detail: 'Rui Melo, Flores' },
+  { id: 'harbour', title: 'Harbor at first light', detail: 'Faial, Dispatches' },
+  { id: 'vineyard', title: 'Pico vineyards', detail: 'Pico, Food' },
+  { id: 'flores', title: 'The highlands', detail: 'Flores, Field notes' },
 ];
 
 export default function Example() {

@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  fieldBehaviors,
   navbarBehaviors,
   paginationBehaviors,
   sliderBehaviors,
@@ -14,22 +15,37 @@ import {
 } from '@forma-ui/core/behaviors';
 import type { ComponentSize } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
+import { styleOptions } from './options.js';
 
 export function Navbar({
   brand,
   label,
   menuLabel = 'Menu',
+  appearance,
   children,
   id,
   ref,
   ...props
-}: ComponentPropsWithRef<'nav'> & { brand?: ReactNode; label: string; menuLabel?: string }) {
+}: ComponentPropsWithRef<'nav'> & {
+  brand?: ReactNode;
+  label: string;
+  menuLabel?: string;
+  /** For a page header that has a frame of its own, or none. */
+  appearance?: 'frameless';
+}) {
   const root = useBehavior<HTMLElement>(navbarBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   const generated = useId();
   const linksId = (id ?? generated) + '-links';
   return (
-    <nav {...props} id={id} data-ui="navbar" aria-label={label} ref={root}>
+    <nav
+      {...props}
+      {...styleOptions({ appearance })}
+      id={id}
+      data-ui="navbar"
+      aria-label={label}
+      ref={root}
+    >
       {brand}
       <button data-part="trigger" type="button" aria-expanded="false" aria-controls={linksId}>
         {menuLabel}
@@ -104,6 +120,7 @@ export function Pagination({
 export function Slider({
   label,
   unit,
+  format,
   id,
   value,
   defaultValue,
@@ -111,19 +128,31 @@ export function Slider({
 }: Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> & {
   label: ReactNode;
   unit?: string;
+  /** Says a value in other words, like a time or a price. Shown, and read by a screen reader. */
+  format?: (value: number) => string;
 }) {
-  const root = useBehavior<HTMLDivElement>(sliderBehaviors);
+  const speak = ({ detail }: CustomEvent<{ value: number; text: string }>) => {
+    if (format) detail.text = format(detail.value);
+  };
+  const root = useBehavior<HTMLDivElement>(sliderBehaviors, { event: 'ui:format', onEvent: speak });
+  const shown = value ?? defaultValue;
   const generated = useId();
   const inputId = id ?? generated;
   useEffect(() => {
     root.current?.dispatchEvent(new Event('ui:refresh'));
-  }, [root, value, unit, props.min, props.max, props.step]);
+  }, [root, value, unit, format, props.min, props.max, props.step]);
   return (
     <div data-ui="slider" data-unit={unit} ref={root}>
       <label htmlFor={inputId}>{label}</label>
       <output htmlFor={inputId} aria-live="off">
-        {value ?? defaultValue}
-        {unit}
+        {format && shown !== undefined ? (
+          format(Number(shown))
+        ) : (
+          <>
+            {shown}
+            {unit}
+          </>
+        )}
       </output>
       <input {...props} id={inputId} type="range" value={value} defaultValue={defaultValue} />
     </div>
@@ -165,5 +194,26 @@ export function Toggle({
     >
       {children}
     </button>
+  );
+}
+
+export function RadioGroup({
+  legend,
+  layout,
+  children,
+  ref,
+  ...props
+}: ComponentPropsWithRef<'fieldset'> & {
+  /** Leave it out only inside a FormField, which brings its own label. */
+  legend?: ReactNode;
+  layout?: 'list' | 'inline' | 'cards';
+}) {
+  const root = useBehavior<HTMLFieldSetElement>(fieldBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
+  return (
+    <fieldset {...props} {...styleOptions({ variant: layout })} data-ui="radio-group" ref={root}>
+      {legend != null && <legend>{legend}</legend>}
+      {children}
+    </fieldset>
   );
 }

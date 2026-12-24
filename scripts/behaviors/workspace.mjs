@@ -1,4 +1,5 @@
 import { build } from 'esbuild';
+import { showExample } from '../catalog-browser.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -30,7 +31,7 @@ const setDirection = (locator, direction) =>
   }, direction);
 /** The page mounts an example when it comes near. */
 const reveal = async (page, example, slug) => {
-  await page.locator('[data-doc-example="' + slug + '"]').scrollIntoViewIfNeeded();
+  await showExample(page, slug);
   return example(slug);
 };
 const width = (locator) => locator.evaluate((element) => element.getBoundingClientRect().width);

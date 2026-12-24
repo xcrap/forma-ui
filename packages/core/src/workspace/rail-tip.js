@@ -16,6 +16,9 @@ export function createRailTip(root, panel, { isRail, owns }) {
   let anchor;
   let timer;
   let closedAt = -Infinity;
+  // Keyboard focus can scroll the page under a pointer that rests. The words then stay with the
+  // focus until the pointer really moves.
+  let keyed = false;
 
   function wordsOf(row) {
     const label = row.querySelector(
@@ -50,19 +53,22 @@ export function createRailTip(root, panel, { isRail, owns }) {
 
   function hide() {
     clearTimeout(timer);
+    keyed = false;
     if (!tip.matches(':popover-open')) return;
     closedAt = performance.now();
     tip.hidePopover();
   }
 
-  // Moving focus can scroll the page. The tip stays with the row it names.
+  // Moving focus can scroll the page. The tip stays with the row it names. One that still waits goes
+  // on waiting: if another row comes under the pointer, that row asks for its own.
   function follow() {
+    if (!tip.matches(':popover-open')) return;
     if (anchor && anchor === focusedIn(root)) place();
     else hide();
   }
 
   function enter(event) {
-    if (event.pointerType === 'touch' || !isRail()) return;
+    if (keyed || event.pointerType === 'touch' || !isRail()) return;
     if (tip.contains(event.target)) return clearTimeout(timer);
     const row = event.target.closest('a[href], button, summary');
     if (!row || !owns(row)) return leave();
@@ -75,17 +81,28 @@ export function createRailTip(root, panel, { isRail, owns }) {
   }
 
   function leave() {
+    if (keyed) return;
     clearTimeout(timer);
     timer = setTimeout(hide, 120);
   }
 
   root.addEventListener('pointerover', enter, { signal });
   root.addEventListener('pointerleave', leave, { signal });
+  root.addEventListener(
+    'pointermove',
+    (event) => {
+      if (!keyed || !(event.movementX || event.movementY)) return;
+      keyed = false;
+      enter(event);
+    },
+    { signal, passive: true },
+  );
   panel.addEventListener(
     'focusin',
     (event) => {
       if (!isRail() || !owns(event.target) || !event.target.matches(':focus-visible')) return;
       tip.setAttribute('data-instant', '');
+      keyed = true;
       show(event.target);
     },
     { signal },

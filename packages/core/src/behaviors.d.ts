@@ -9,6 +9,10 @@ export * from './inputs/index.js';
 export * from './insights/index.js';
 export * from './surfaces/index.js';
 
+/** In-page validation for every `data-ui="field"`, and for a radio group on its own. */
+export const fieldBehaviors: BehaviorList;
+/** Hints for the icon buttons of a toolbar with `data-tips`. */
+export const tipsBehaviors: BehaviorList;
 export const tabsBehaviors: BehaviorList;
 export const accordionBehaviors: BehaviorList;
 export const dropdownBehaviors: BehaviorList;

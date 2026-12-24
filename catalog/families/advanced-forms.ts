@@ -17,6 +17,18 @@ const bounds = {
   react: 'min / max / step',
   detail: 'Constrain the native input and its validity.',
 };
+/** The words that a component writes itself. React passes the same attributes on. */
+const words = (names: string, detail: string) => ({
+  html: names,
+  react: names,
+  detail: detail + ' Set them to translate the component.',
+});
+const rangeDays = {
+  html: 'Days of a range',
+  react: 'Days of a range',
+  detail:
+    'With both ends set, a day chosen from the end field changes only the end. A day before the start becomes the new start, keeps the end and waits for a new one. From the start field or the button, the range starts over.',
+};
 const range = {
   html: 'Second labeled input',
   react: 'end={{ label, name, ... }}',
@@ -37,6 +49,12 @@ export const advancedForms = [
         detail: 'Open suggestions after the requested number of typed characters.',
       },
       {
+        html: 'data-loading / data-empty-label',
+        react: 'loading / emptyLabel',
+        detail:
+          'Say that suggestions are on their way, or that nothing matches. Without an empty label the list closes, because any text is allowed.',
+      },
+      {
         html: 'option[value][label]',
         react: 'suggestions={[{ value, label }]}',
         detail:
@@ -53,6 +71,10 @@ export const advancedForms = [
         react: 'name / defaultValue / value',
         detail: 'Submit or control the typed text, including values outside the list.',
       },
+      words(
+        'data-loading-label / data-suggestions-label',
+        'The loading message and the name of the list.',
+      ),
     ],
   },
   {
@@ -85,7 +107,12 @@ export const advancedForms = [
           'Arrow keys move by day or week. Page Up and Page Down move by month. Shift moves by year.',
       },
       range,
+      rangeDays,
       bounds,
+      words(
+        'data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range',
+        'The names of the month arrows, the two hints of a range and its error. Months and days follow the closest lang attribute.',
+      ),
     ],
   },
   {
@@ -107,7 +134,12 @@ export const advancedForms = [
         detail: 'Read and submit dates as YYYY-MM-DD strings.',
       },
       range,
+      rangeDays,
       bounds,
+      words(
+        'data-choose-label / data-clear-label / data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range',
+        'The name of the button and its panel, the Clear button, the month arrows, the two hints of a range and its error. Months and days follow the closest lang attribute.',
+      ),
     ],
   },
   {
@@ -115,7 +147,7 @@ export const advancedForms = [
     name: 'Datetime picker',
     category: 'Forms',
     icon: CalendarClock,
-    description: 'Schedule an event with a local date and wall-clock time.',
+    description: 'Choose a date and a time in one panel, or type both into the field.',
     api: [
       {
         html: 'button[data-preset][data-end]',
@@ -128,8 +160,18 @@ export const advancedForms = [
         react: 'defaultValue / value',
         detail: 'Values use YYYY-MM-DDTHH:mm, without a timezone offset.',
       },
+      {
+        html: 'step="1800"',
+        react: 'step={1800}',
+        detail:
+          'Count the step in seconds. From 15 minutes on, the panel lists whole times in place of hours and minutes.',
+      },
       range,
       bounds,
+      words(
+        'data-choose-label / data-clear-label / data-done-label / data-time-label / data-previous-label / data-next-label / data-error-range',
+        'The name of the button and its panel, the Clear and Done buttons, the heading of an empty time, the month arrows and the error of a range. Month, Hour, Minute and AM/PM follow the closest lang attribute.',
+      ),
     ],
   },
   {
@@ -137,7 +179,7 @@ export const advancedForms = [
     name: 'Time picker',
     category: 'Forms',
     icon: Clock3,
-    description: 'Choose a wall-clock time with native keyboard and touch entry.',
+    description: 'Choose a time from a panel or type it into the field.',
     api: [
       {
         html: 'button[data-preset][data-end]',
@@ -148,10 +190,27 @@ export const advancedForms = [
       {
         html: 'input[type="time"]',
         react: 'defaultValue / value',
-        detail: 'Submit 24-hour time independently of its localized display.',
+        detail:
+          'Submit 24-hour time. The field and the panel show it the way the browser does, with or without AM and PM.',
+      },
+      {
+        html: 'step="900"',
+        react: 'step={900}',
+        detail:
+          'Count the step in seconds. From 15 minutes on, the panel lists whole times. With step="1" it adds seconds.',
+      },
+      {
+        html: 'Space, F4 or Alt + Arrow down',
+        react: '<TimePicker />',
+        detail:
+          'Open the panel from the field. Arrow keys move within a column and between columns, and Enter goes on to the next one.',
       },
       range,
       bounds,
+      words(
+        'data-choose-label / data-clear-label / data-done-label / data-time-label / data-error-range',
+        'The name of the button and its panel, the Clear and Done buttons, the name of a list of whole times and the error of a range. Hour, Minute and AM/PM follow the closest lang attribute.',
+      ),
     ],
   },
   {
@@ -159,7 +218,7 @@ export const advancedForms = [
     name: 'Color picker',
     category: 'Forms',
     icon: Palette,
-    description: 'Choose a swatch, edit a hex value or open the system color picker.',
+    description: 'Choose a swatch, edit a hex value or mix a color.',
     api: [
       {
         html: '[data-part="swatches"][data-labels]',
@@ -169,24 +228,29 @@ export const advancedForms = [
       {
         html: 'data-mixer="expanded"',
         react: 'mixer="expanded"',
-        detail: 'Open the hue, saturation and lightness controls initially.',
+        detail: 'Show the mixer from the start.',
       },
       {
         html: 'input[type="color"]',
         react: 'name / defaultValue / onChange',
-        detail: 'The named color input stores the six-digit hexadecimal color.',
+        detail:
+          'The named color input stores the six-digit hexadecimal color. With JavaScript, its swatch opens the mixer in place of the color window of the browser.',
       },
       {
         html: '[data-part="hex"]',
         react: 'hexLabel',
         detail:
-          'Edit a six-digit hex code, or open Mix color to adjust hue, saturation and lightness.',
+          'Edit a six-digit hex code, or drag in Mix color. Arrow keys change saturation and lightness by 1%, and by 10% with Shift.',
       },
       {
         html: 'button[data-color]',
         react: 'swatches={[{ value, label }]}',
         detail: 'Offer named preset colors.',
       },
+      words(
+        'data-mix-label / data-hue-label / data-saturation-label / data-lightness-label',
+        'The heading of the mixer and the names of its three sliders.',
+      ),
     ],
   },
   {
@@ -288,6 +352,10 @@ export const advancedForms = [
         detail:
           'Search the options, use arrow keys to move, and press Space to check. Backspace in an empty search removes the last pill.',
       },
+      words(
+        'data-remove-label / data-count-label',
+        'The word before the name of a pill that can be removed, and the word after the count, as in 2/3 selected.',
+      ),
     ],
   },
   {
@@ -325,6 +393,10 @@ export const advancedForms = [
         react: 'onChange',
         detail: 'Removing a file updates the native FileList and dispatches a change event.',
       },
+      words(
+        'data-remove-label / data-refused-label',
+        'The word before the name of a file that can be removed, and the message before the names of refused files.',
+      ),
     ],
   },
 ] as const satisfies readonly ComponentDoc[];

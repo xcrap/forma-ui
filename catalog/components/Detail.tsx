@@ -1,15 +1,27 @@
-import { lazy, Suspense, use, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
+import {
+  lazy,
+  Suspense,
+  use,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from 'react';
+import { ArrowLeft, ArrowRight, Check, Link as LinkIcon } from 'lucide-react';
 import { entries, isPattern, type Entry } from '../registry';
 import { examplePath, reactExampleFor, sourceFor, variantsFor } from '../examples';
+import { isReturning } from '../place';
+import { Boundary, ExampleNotLoaded } from './Boundary';
 import { CodeBlock } from './CodeBlock';
 import { LayoutStyles } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
-import { ApiReference } from './ApiReference';
+import { ApiReference, Keyboard } from './ApiReference';
+import { keyboard } from './keyboard';
+import { saveLanguage, useLanguage, type Language } from './language';
 import '../styles/documentation.css';
 
 const Playground = lazy(() => import('./Playground'));
-export type Language = 'html' | 'react';
 
 const overviewNames: Record<string, string> = {
   button: 'Button actions',
@@ -68,6 +80,37 @@ const overviewNames: Record<string, string> = {
   timeline: 'Publication history',
   toggle: 'Bookmark',
 };
+/** Too wide to share a row with their source. */
+const wide = new Set<string>([
+  'banner',
+  'chart',
+  'editor',
+  'filter-bar',
+  'heatmap',
+  'kanban',
+  'navbar',
+  'resizable',
+  'sidebar',
+  'stat',
+  'stepper',
+  'table',
+]);
+/** Samples that fill about half a row. The rest are smaller and leave more of it to their source. */
+const roomy = new Set<string>([
+  'carousel',
+  'checkbox',
+  'composer',
+  'context',
+  'description-list',
+  'dropdown',
+  'heading',
+  'hover-card',
+  'kbd',
+  'meter',
+  'rating',
+  'segmented',
+  'text',
+]);
 const titleFor = (id: string) =>
   (id[0].toUpperCase() + id.slice(1).replaceAll('-', ' '))
     .replace(/^Uk\b/, 'UK')
@@ -104,6 +147,10 @@ const notes: Record<string, string> = {
     'A required select marks a missing choice and links its error message.',
   'select/searchable-list': 'Type to filter long lists. Arrow keys move through the matches.',
   'select/with-icons-and-descriptions': 'Icons and descriptions help tell similar options apart.',
+  'field/checked-before-sending':
+    'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',
+  'tooltip/names-of-icon-buttons':
+    'One attribute on the toolbar shows the name of each icon button. The first hint waits, the next ones do not.',
   'dialog/closes-after-saving':
     'The dialog opens and closes from your own state, and stays open while the request is running.',
   'dialog/opened-from-a-menu':
@@ -189,7 +236,11 @@ function ExampleContent({
   // Both formats share their data attributes, so the HTML finds the rules for either.
   const markup = use(sourceFor(file + '.html'));
   return (
-    <div className="doc-example-frame">
+    <div
+      className="doc-example-frame"
+      data-wide={wide.has(id) || undefined}
+      data-roomy={roomy.has(id) || undefined}
+    >
       <div className="detail-stage" data-example={id}>
         {mode === 'html' ? (
           <NativePreview title={name + ' HTML example'} source={source} dark={dark} />
@@ -222,10 +273,11 @@ function ExampleSection({
   dark: boolean;
 }) {
   const ref = useRef<HTMLElement>(null);
-  const [mounted, setMounted] = useState(false);
+  // The first example is what people come for. The others follow as the reader gets near them.
+  const [mounted, setMounted] = useState(!slug);
   useEffect(() => {
     const node = ref.current;
-    if (!node) return;
+    if (!node || !slug) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
         if (entry.isIntersecting) {
@@ -237,7 +289,7 @@ function ExampleSection({
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [slug]);
   const key = slug || 'introduction';
   const note = notes[id + '/' + slug];
   return (
@@ -256,25 +308,63 @@ function ExampleSection({
       </h2>
       {note && <p className="doc-note">{note}</p>}
       {mounted ? (
-        <Suspense fallback={<div className="example-loading" />}>
-          <ExampleContent
-            id={id}
-            file={examplePath(id, slug)}
-            slug={slug}
-            name={name}
-            mode={mode}
-            dark={dark}
-          />
-        </Suspense>
+        <Boundary fallback={<ExampleNotLoaded />}>
+          <Suspense fallback={<div className="example-loading" />}>
+            <ExampleContent
+              id={id}
+              file={examplePath(id, slug)}
+              slug={slug}
+              name={name}
+              mode={mode}
+              dark={dark}
+            />
+          </Suspense>
+        </Boundary>
       ) : (
         <div className="example-loading" />
       )}
     </section>
   );
 }
+/** What to write to get the component. Pressing it copies it. */
+function Import({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 1600);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return (
+    <button
+      type="button"
+      className="doc-import"
+      data-copied={copied || undefined}
+      title="Copy"
+      onClick={() => {
+        navigator.clipboard?.writeText(text).then(
+          () => setCopied(true),
+          () => {},
+        );
+      }}
+    >
+      <code>{text}</code>
+      <span role="status">
+        {copied && (
+          <>
+            <Check aria-hidden="true" /> Copied
+          </>
+        )}
+      </span>
+    </button>
+  );
+}
+
 export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
-  const [mode, setMode] = useState<Language>('html');
+  const chosen = useLanguage();
+  // The buttons answer at once. The examples stay in place until their other version has loaded.
+  const mode = useDeferredValue(chosen);
   const [active, setActive] = useState(sectionFromHash);
+  const bar = useRef<HTMLDivElement>(null);
   const variants = variantsFor(entry.id);
   const sections = [
     { id: 'playground', name: 'Playground' },
@@ -282,13 +372,42 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
     ...variants.map((id) => ({ id, name: titleFor(id) })),
     { id: 'reference', name: 'API reference' },
   ];
+  const links = keyboard[entry.id]
+    ? [...sections.slice(0, -1), { id: 'keyboard', name: 'Keyboard' }, ...sections.slice(-1)]
+    : sections;
+  // React and HTML differ in length. The section being read stays where it is.
+  const held = useRef<{ node: Element; top: number } | null>(null);
+  function choose(value: Language) {
+    const node = [...document.querySelectorAll('[data-doc-section]')].find(
+      (section) => section.getBoundingClientRect().bottom > 160,
+    );
+    held.current = node ? { node, top: node.getBoundingClientRect().top } : null;
+    saveLanguage(value);
+  }
+  useLayoutEffect(() => {
+    if (!held.current || window.scrollY === 0) return;
+    const { node, top } = held.current;
+    held.current = null;
+    window.scrollBy({ top: node.getBoundingClientRect().top - top, behavior: 'instant' });
+  }, [mode]);
+  // The link of the section being read is always in view in the bar.
+  useEffect(() => {
+    const list = bar.current?.querySelector<HTMLElement>('nav > div');
+    const link = list?.querySelector<HTMLElement>('[aria-current]');
+    if (!list || !link) return;
+    const from = link.offsetLeft - 48;
+    const to = link.offsetLeft + link.offsetWidth + 48 - list.clientWidth;
+    if (list.scrollLeft > from) list.scrollTo({ left: from });
+    else if (list.scrollLeft < to) list.scrollTo({ left: to });
+  }, [active]);
   useEffect(() => {
     let anchorObserver: ResizeObserver | undefined;
     const releaseAnchor = () => anchorObserver?.disconnect();
     const scrollToSection = () => {
       releaseAnchor();
       const key = sectionFromHash();
-      if (!location.hash.includes('?section=')) return;
+      // Back returns to the place itself, which can be anywhere in a section.
+      if (!location.hash.includes('?section=') || isReturning()) return;
       const node = document.getElementById('doc-' + key);
       if (node) {
         const align = () => node.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -331,9 +450,11 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
     function readPosition() {
       tick = 0;
       let current = 'playground';
-      for (const el of document.querySelectorAll<HTMLElement>('[data-doc-section]')) {
-        if (el.getBoundingClientRect().top > 150) break;
-        current = el.dataset.docSection!;
+      for (const el of document.querySelectorAll<HTMLElement>(
+        '[data-doc-section], #doc-keyboard',
+      )) {
+        if (el.getBoundingClientRect().top > 180) break;
+        current = el.id.slice('doc-'.length);
       }
       // The last section is often too short to reach the top of the window.
       const page = document.documentElement;
@@ -366,46 +487,54 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
   return (
     <article className="component-doc">
       <header className="doc-heading">
-        <div className="doc-title-row">
-          <h1>{entry.name}</h1>
-          <div className="doc-language" role="group" aria-label="Example language">
-            {(['html', 'react'] as const).map((value) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={mode === value}
-                onClick={() => setMode(value)}
+        <h1>{entry.name}</h1>
+        <p>{entry.description}</p>
+        <Import
+          text={
+            mode === 'html'
+              ? 'data-ui="' + entry.id + '"'
+              : 'import { ' + exportsFor(entry.id) + " } from '@forma-ui/react';"
+          }
+        />
+      </header>
+      <div className="doc-bar" ref={bar}>
+        <nav className="doc-index" aria-label="On this page">
+          <div>
+            {links.map((section) => (
+              <a
+                key={section.id}
+                href={'#/' + entry.id + '?section=' + section.id}
+                aria-current={active === section.id ? 'location' : undefined}
+                onClick={() => {
+                  if (section.id === sectionFromHash())
+                    document
+                      .getElementById('doc-' + section.id)
+                      ?.scrollIntoView({ block: 'start' });
+                }}
               >
-                {value === 'html' ? 'HTML' : 'React'}
-              </button>
+                {section.name}
+              </a>
             ))}
           </div>
-        </div>
-        <p>{entry.description}</p>
-        <code className="doc-import">
-          {mode === 'html'
-            ? 'data-ui="' + entry.id + '"'
-            : 'import { ' + exportsFor(entry.id) + " } from '@forma-ui/react';"}
-        </code>
-      </header>
-      <nav className="doc-index" aria-label="On this page">
-        <strong>On this page</strong>
-        <div>
-          {sections.map((section) => (
-            <a
-              key={section.id}
-              href={'#/' + entry.id + '?section=' + section.id}
-              aria-current={active === section.id ? 'location' : undefined}
-              onClick={() => {
-                if (section.id === sectionFromHash())
-                  document.getElementById('doc-' + section.id)?.scrollIntoView({ block: 'start' });
-              }}
+        </nav>
+        <div
+          className="doc-language"
+          role="group"
+          aria-label="Example language"
+          data-language={chosen}
+        >
+          {(['html', 'react'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={chosen === value}
+              onClick={() => choose(value)}
             >
-              {section.name}
-            </a>
+              {value === 'html' ? 'HTML' : 'React'}
+            </button>
           ))}
         </div>
-      </nav>
+      </div>
       <div className="doc-body">
         <section
           id="doc-playground"
@@ -415,9 +544,11 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
           <h2 className="visually-hidden" id="playground-heading">
             Playground
           </h2>
-          <Suspense fallback={<div className="example-loading" />}>
-            <Playground id={entry.id} name={entry.name} dark={dark} mode={mode} />
-          </Suspense>
+          <Boundary fallback={<ExampleNotLoaded />}>
+            <Suspense fallback={<div className="example-loading" data-lab="" />}>
+              <Playground id={entry.id} name={entry.name} dark={dark} mode={mode} />
+            </Suspense>
+          </Boundary>
         </section>
         {sections.slice(1, -1).map((section) => (
           <ExampleSection
@@ -429,7 +560,8 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
             mode={mode}
           />
         ))}
-        <ApiReference entry={entry} />
+        <Keyboard entry={entry} />
+        <ApiReference entry={entry} mode={mode} />
         <Pager entry={entry} />
       </div>
     </article>

@@ -1,3 +1,5 @@
+import { showExample } from '../catalog-browser.mjs';
+
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
   example() is the default example, example('slug') a variant, both as a Playwright locator.
@@ -19,7 +21,7 @@ const box = (locator) =>
 /** Examples further down the page only exist once they are near the screen. */
 async function reveal(page, example, slug) {
   const section = page.locator('[data-doc-example="' + slug + '"]');
-  await section.scrollIntoViewIfNeeded();
+  await showExample(page, slug);
   await example(slug).waitFor();
   await section.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   return example(slug);

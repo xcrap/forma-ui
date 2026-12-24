@@ -4,7 +4,7 @@ import type { IconName } from './essentials/icon-names.js';
 import { styleOptions } from './essentials/options.js';
 
 export { iconNames, type IconName } from './essentials/icon-names.js';
-export { Navbar, Pagination, Slider, Toggle } from './essentials/controls.js';
+export { Navbar, Pagination, RadioGroup, Slider, Toggle } from './essentials/controls.js';
 
 export function Brand({
   mark,
@@ -198,24 +198,6 @@ export function Profile({
 
 export function Radio(props: Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'>) {
   return <input {...props} data-ui="radio" type="radio" />;
-}
-
-export function RadioGroup({
-  legend,
-  layout,
-  children,
-  ...props
-}: ComponentPropsWithRef<'fieldset'> & {
-  /** Leave it out only inside a FormField, which brings its own label. */
-  legend?: ReactNode;
-  layout?: 'list' | 'inline' | 'cards';
-}) {
-  return (
-    <fieldset {...props} {...styleOptions({ variant: layout })} data-ui="radio-group">
-      {legend != null && <legend>{legend}</legend>}
-      {children}
-    </fieldset>
-  );
 }
 
 export function Skeleton({

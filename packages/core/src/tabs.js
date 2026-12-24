@@ -18,20 +18,29 @@ export function enhanceTabs(root) {
   let activeTab;
   let observedList;
 
-  function placeIndicator() {
+  // Only a click sends the marker across. After a key, or when the tabs change size, it is there.
+  function placeIndicator(glide) {
     const list = activeTab?.closest('[role="tablist"]');
     if (observedList && observedList !== list) observedList.removeAttribute('data-indicator');
     observedList = list;
     if (!list || !activeTab.offsetWidth) return;
-    list.style.setProperty('--ui-tab-x', activeTab.offsetLeft + 'px');
-    list.style.setProperty('--ui-tab-y', activeTab.offsetTop + 'px');
-    list.style.setProperty('--ui-tab-width', activeTab.offsetWidth + 'px');
-    list.style.setProperty('--ui-tab-height', activeTab.offsetHeight + 'px');
+    const box = {
+      x: activeTab.offsetLeft,
+      y: activeTab.offsetTop,
+      width: activeTab.offsetWidth,
+      height: activeTab.offsetHeight,
+    };
+    const moved = Object.entries(box).filter(
+      ([key, value]) => list.style.getPropertyValue('--ui-tab-' + key) !== value + 'px',
+    );
+    // New content in a panel comes through here too, and must not stop a marker on its way.
+    if (moved.length) list.toggleAttribute('data-instant', glide !== true);
+    for (const [key, value] of moved) list.style.setProperty('--ui-tab-' + key, value + 'px');
     list.setAttribute('data-indicator', '');
   }
   const resize = new win.ResizeObserver(placeIndicator);
 
-  function select(active, announce) {
+  function select(active, announce, glide = false) {
     if (announce && active) {
       const change = new CustomEvent('ui:before-tab-change', {
         bubbles: true,
@@ -48,7 +57,7 @@ export function enhanceTabs(root) {
       const panel = panelFor(root, tab);
       if (panel) panel.hidden = !selected;
     }
-    placeIndicator();
+    placeIndicator(glide);
     if (announce && active) {
       root.dispatchEvent(
         new CustomEvent('ui:tab-change', {
@@ -72,7 +81,7 @@ export function enhanceTabs(root) {
   function handleClick(event) {
     const tab = event.target.closest?.(tabSelector);
     if (!tab || tab.disabled || tab.closest('[data-ui="tabs"]') !== root) return;
-    if (tab.getAttribute('aria-selected') !== 'true') select(tab, true);
+    if (tab.getAttribute('aria-selected') !== 'true') select(tab, true, event.detail > 0);
   }
 
   function handleKey(event) {
@@ -124,6 +133,7 @@ export function enhanceTabs(root) {
     observer.disconnect();
     resize.disconnect();
     observedList?.removeAttribute('data-indicator');
+    observedList?.removeAttribute('data-instant');
     for (const key of ['x', 'y', 'width', 'height']) {
       observedList?.style.removeProperty('--ui-tab-' + key);
     }

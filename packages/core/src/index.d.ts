@@ -9,3 +9,11 @@ export {
   type NotifyPromiseOptions,
   type NotifyTone,
 } from './toast.js';
+export {
+  clearProblem,
+  reportProblems,
+  showProblem,
+  standFor,
+  type ProblemOptions,
+  type ValidatedControl,
+} from './validation.js';

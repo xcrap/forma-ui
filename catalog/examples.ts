@@ -26,6 +26,8 @@ export function sourceFor(path: string) {
   let request = requests.get(path);
   if (!request) {
     request = sources[path]();
+    // What did not arrive is asked for again next time.
+    request.catch(() => requests.delete(path));
     requests.set(path, request);
   }
   return request;

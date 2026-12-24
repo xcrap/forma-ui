@@ -17,7 +17,8 @@ export const rich = [
     name: 'Carousel',
     category: 'Navigation',
     icon: GalleryHorizontal,
-    description: 'Browse a finite collection with touch, keyboard or previous and next controls.',
+    description:
+      'Browse a finite collection by dragging, with the keyboard or with previous and next controls.',
     api: [
       {
         html: '[data-ui="carousel"]',
@@ -27,7 +28,8 @@ export const rich = [
       {
         html: '[data-part="track"]',
         react: 'slides[].content',
-        detail: 'The scroll-snap track supports touch and keyboard navigation without a script.',
+        detail:
+          'The scroll-snap track works with touch and the keyboard without a script. With one, a mouse can drag it too, and a flick moves on by one slide. A single slide has no controls.',
       },
       {
         html: '[data-step="previous|next"]',
@@ -76,19 +78,36 @@ export const rich = [
         html: 'thead th[scope="col"]',
         react: 'series, data[].values',
         detail:
-          'Give each series a heading and each row a value for every series. The table, SVG plot and legend share the same source.',
+          'Give each series a heading and each row a value for every series. The table, SVG plot and legend share the same source. Up to twelve series can be told apart: four colors, drawn whole, in dashes or stripes, and in dots or as outlines.',
       },
       {
         html: '[data-part="legend"]',
         react: 'series',
         detail:
-          'Display the series names and their plot colors alongside grouped bars, lines or areas.',
+          'Display the series names and their plot colors alongside grouped bars, lines or areas. Point at a name to see its series alone.',
       },
       {
         html: 'data-density="compact", --ui-chart-height',
         react: 'density="compact"',
         detail:
           'Drop the axes for a small trend beside a stated number, or set the plot height with the variable.',
+      },
+      {
+        html: 'data-format, td[data-value]',
+        react: 'format',
+        detail:
+          'Pass Intl.NumberFormat options as JSON to show currency, percentages or units. A cell with data-value keeps its own text.',
+      },
+      {
+        html: 'data-scale="fit"',
+        react: 'scale="fit"',
+        detail:
+          'Start the axis of a line near its lowest value. Bars and areas always start at zero.',
+      },
+      {
+        html: 'data-empty="No data yet"',
+        react: 'emptyText',
+        detail: 'Words for the plot while the table has no numbers.',
       },
     ],
   },
@@ -139,6 +158,12 @@ export const rich = [
         react: 'items[].icon, items[].shortcut, items[].tone',
         detail:
           'Add a leading icon, show a key hint at the end of the row, or mark a destructive action. Bind the keys yourself.',
+      },
+      {
+        html: '[data-part="hints"]',
+        react: 'hints',
+        detail:
+          'A line of keys under the results, for people with a keyboard and a mouse. In React a dialog has one by default; pass your own or null.',
       },
     ],
   },
@@ -268,7 +293,7 @@ export const rich = [
         html: '[data-ui="editor"]',
         react: 'defaultText, defaultHTML',
         detail:
-          'Initialize with plain text or saved HTML. The lazy-loaded editor parses formatting against its schema and supports clipboard editing and undo.',
+          'Initialize with plain text or saved HTML. The lazy-loaded editor parses formatting against its schema and supports clipboard editing and undo. Lists pasted from Word or a web page stay lists, and Shift+Enter starts a new line in the same paragraph.',
       },
       {
         html: '[data-format]',
@@ -317,7 +342,7 @@ export const rich = [
         html: '[data-move="previous|next"]',
         react: 'Previous / next controls',
         detail:
-          'Move across stages with a button. Or drag a card onto another to choose its position. On a touch screen, hold the card first.',
+          'Move across stages with a button, or drag a card. An empty slot shows where it will land, and Escape puts it back. On a touch screen, hold the card first. The focus stays with the card that a button moved.',
       },
       {
         html: 'ui:kanban-move',
@@ -369,7 +394,7 @@ export const rich = [
         html: 'data-position, data-gap',
         react: 'position, gap',
         detail:
-          'Prefer top, right, bottom or left. Set the offset in pixels. The panel is kept within the available viewport.',
+          'Prefer top, right, bottom or left. Set the offset in pixels. The panel is kept within the available viewport. With no room to the left or right it opens below or above its trigger.',
       },
       {
         html: 'data-hover, [data-popover-close]',
@@ -414,6 +439,12 @@ export const rich = [
         react: 'activatable',
         detail:
           'Use a labeled help button to expose the hint on touch devices and dismiss it with Escape or an outside press.',
+      },
+      {
+        html: 'data-tips on a toolbar',
+        react: '<Cluster tips>',
+        detail:
+          'Shows the aria-label of each icon button inside as a hint, with the key from aria-keyshortcuts or data-keys. The buttons need nothing else. Set data-tip-side to top (default), bottom, left or right.',
       },
     ],
   },

@@ -1,13 +1,14 @@
 import { build } from 'esbuild';
+import { showExample } from '../catalog-browser.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
   example() is the default example, example('slug') a variant, both as a Playwright locator.
 */
 
-/** A variant mounts when it comes near the window. */
+/** A variant mounts when it comes near the window. In the middle, what it opens has room to show. */
 async function variant({ page, example }, slug) {
-  await page.locator('[data-doc-example="' + slug + '"]').scrollIntoViewIfNeeded();
+  await showExample(page, slug);
   return example(slug);
 }
 
@@ -523,7 +524,11 @@ export default {
       await menu.locator('select').evaluate((select) => {
         select.required = true;
         select.value = '';
-        select.checkValidity();
+        // Sending the form tells. A silent checkValidity() may not.
+        const send = select.ownerDocument.createElement('button');
+        select.form.append(send);
+        send.click();
+        send.remove();
       });
       await tools.expect(error).toBeVisible();
     });

@@ -330,6 +330,12 @@ export const essentials = [
         detail:
           'Group options with a meaningful legend. Set data-variant, or layout in React, to inline or cards.',
       },
+      {
+        html: 'data-error-required',
+        react: 'data-error-required',
+        detail:
+          'Say what is missing when no choice was made and the radios are required. The words appear below the group once someone tries to submit.',
+      },
     ],
   },
   {
@@ -380,6 +386,12 @@ export const essentials = [
         html: 'data-unit',
         react: 'unit',
         detail: 'An optional suffix appears in the connected output and accessible value.',
+      },
+      {
+        html: 'ui:format',
+        react: 'format',
+        detail:
+          'Say the value in other words, like a time or a price. In HTML, listen to the event and set event.detail.text from event.detail.value. It bubbles, so one listener on the document also gets the first value. Added later, dispatch ui:refresh on the slider.',
       },
       {
         html: 'value',

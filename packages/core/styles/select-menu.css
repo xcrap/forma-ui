@@ -8,6 +8,7 @@
   }
   [data-ui='select-menu'] > label {
     font-weight: var(--ui-weight-medium);
+    line-height: var(--ui-leading-snug);
   }
   /* The parts below set display, so the attribute needs the last word. */
   [data-ui='select-menu'] [hidden] {
@@ -67,12 +68,16 @@
     outline-offset: 0;
   }
   [data-ui='select-menu'] [data-part='picker'] {
+    display: flex;
+    flex-direction: column;
     inline-size: min(var(--ui-picker-width, 18rem), 100%);
+    max-block-size: var(--ui-picker-cap, none);
     padding: 0;
     overflow: hidden;
   }
   /* The search is the first row of the panel. The moving highlight shows where the keys go. */
   [data-ui='select-menu'] [data-part='search'] {
+    flex: none;
     inline-size: 100%;
     border: 0;
     border-block-end: 1px solid var(--ui-border);
@@ -82,24 +87,23 @@
     box-shadow: none;
   }
   [data-ui='select-menu'] [data-part='list'] {
-    position: relative;
-    overflow: auto;
+    min-block-size: 0;
     max-block-size: 15rem;
     padding: var(--ui-space-1);
-    overscroll-behavior: contain;
+    scroll-padding-block: var(--ui-space-6);
   }
   [data-ui='select-menu'] [data-part='list']:empty {
     display: none;
   }
-  [data-ui='select-menu'] [data-part='option'] {
-    --control-icon: 1rem;
-    display: flex;
-    align-items: center;
-    gap: var(--ui-space-2);
-    min-block-size: 2rem;
-    padding: var(--ui-space-1-5) var(--ui-space-2);
-    border-radius: var(--ui-radius-sm);
-    cursor: pointer;
+  /* The names of the groups look as they do in a native select. */
+  [data-ui='select-menu'] [data-part='group-label'] {
+    display: block;
+    padding: var(--ui-space-1-5) var(--ui-space-2) 2px;
+    color: var(--ui-muted);
+    font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
+  }
+  [data-ui='select-menu'] [data-part='list'] > * + [data-part='group'] {
+    margin-block-start: var(--ui-space-2);
   }
   [data-ui='select-menu'] [data-part='option'][data-active] {
     background: var(--ui-subtle);
@@ -111,18 +115,6 @@
     align-self: start;
     margin-block-start: 0.125rem;
   }
-  /* The same drawn tick as the checkbox, set on the trailing edge of the chosen option. */
-  [data-ui='select-menu'] [aria-selected='true']::after {
-    content: '';
-    flex: none;
-    inline-size: 1rem;
-    block-size: 1rem;
-    margin-inline-start: auto;
-    background: var(--ui-accent);
-    mask: var(--ui-check-mask) center / contain no-repeat;
-    forced-color-adjust: none;
-  }
-  [data-ui='select-menu'] [aria-selected='true'] > [data-part='option-text'],
   [data-ui='select-menu'] [data-part='option-text']:has(small) {
     font-weight: var(--ui-weight-medium);
   }
@@ -133,16 +125,6 @@
     font-weight: var(--ui-weight-regular);
     line-height: 1.125rem;
   }
-  [data-ui='select-menu'] [data-part='empty'] {
-    margin: 0;
-    padding: var(--ui-space-5) var(--ui-space-3);
-    color: var(--ui-muted);
-    text-align: center;
-  }
-  [data-ui='select-menu'] [data-part='error'] {
-    color: var(--ui-danger);
-    font-size: var(--ui-type-sm);
-  }
   @media (hover: hover) {
     [data-ui='select-menu'] [data-part='clear']:enabled:hover {
       background: var(--ui-hover);
@@ -150,9 +132,6 @@
     }
   }
   @media (pointer: coarse) {
-    [data-ui='select-menu'] [data-part='option'] {
-      min-block-size: 2.75rem;
-    }
     [data-ui='select-menu'] [data-part='clear']::after {
       content: '';
       position: absolute;

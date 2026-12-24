@@ -21,8 +21,14 @@
       "types": "./admin/file-picker.d.ts",
       "default": "./admin/file-picker.js"
     },
-    "./styles.css": "./styles/index.css",
-    "./styles/*": "./styles/*",
+    "./styles.css": {
+      "types": "./src/styles.d.ts",
+      "default": "./styles/index.css"
+    },
+    "./styles/*": {
+      "types": "./src/styles.d.ts",
+      "default": "./styles/*"
+    },
     "./theme": {
       "types": "./src/theme.d.ts",
       "default": "./src/theme.js"

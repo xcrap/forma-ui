@@ -1,0 +1,30 @@
+import { useSyncExternalStore } from 'react';
+
+/** The version of the examples that the reader chose. It holds for every page, and next time too. */
+export type Language = 'html' | 'react';
+const key = 'forma-docs-language';
+const listeners = new Set<() => void>();
+let current: Language = 'html';
+try {
+  if (localStorage.getItem(key) === 'react') current = 'react';
+} catch {
+  // Storage can be turned off. The choice then lasts as long as the page.
+}
+
+export function saveLanguage(language: Language) {
+  current = language;
+  try {
+    localStorage.setItem(key, language);
+  } catch {
+    // As above.
+  }
+  for (const listener of listeners) listener();
+}
+export const useLanguage = () =>
+  useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => current,
+  );

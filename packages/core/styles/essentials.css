@@ -7,6 +7,8 @@
     align-items: center;
     gap: var(--ui-space-2);
     inline-size: fit-content;
+    /* A name without a mark is a link of one line, which is lower than a target may be. */
+    min-block-size: 1.5rem;
     color: var(--ui-text);
     font: var(--ui-weight-semibold) var(--ui-type-md) / var(--ui-leading-tight) var(--ui-font);
     letter-spacing: var(--ui-tracking-lg);
@@ -124,7 +126,7 @@
     align-items: start;
     gap: var(--ui-space-3);
     padding: var(--ui-space-3) var(--ui-space-4);
-    border: 1px solid var(--callout-line);
+    border: var(--ui-line-width) solid var(--callout-line);
     border-radius: var(--ui-radius);
     background: var(--callout-fill);
     color: var(--callout-ink);
@@ -247,7 +249,7 @@
     justify-content: space-between;
     min-block-size: var(--ui-control-lg);
     padding: var(--ui-space-3) var(--ui-space-4);
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--ui-surface);
     color: var(--ui-text);
@@ -310,7 +312,7 @@
     align-items: center;
     gap: var(--ui-space-2);
     padding: var(--ui-space-2);
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--ui-surface);
     color: var(--ui-text);
@@ -328,6 +330,7 @@
   [data-ui='navbar'] [data-part='links'] a,
   [data-ui='navbar'] > [data-part='trigger'] {
     --control-icon: 1rem;
+    box-sizing: border-box;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -442,9 +445,10 @@
   [data-ui='radio-group'] > legend {
     margin-block-end: var(--ui-space-3);
     padding: 0;
-    font-weight: var(--ui-weight-semibold);
+    font-weight: var(--ui-weight-medium);
   }
   [data-ui='radio-group'] > label {
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: var(--ui-space-3);
@@ -464,9 +468,14 @@
   [data-ui='radio-group'][data-variant='cards'] {
     gap: var(--ui-space-2);
   }
+  /* Framed like a field, so its first card starts where the control of a field beside it does. */
+  [data-ui='radio-group'][data-variant='cards'] > legend {
+    margin-block-end: var(--ui-space-1-5);
+    line-height: var(--ui-leading-snug);
+  }
   [data-ui='radio-group'][data-variant='cards'] > label {
     padding: var(--ui-space-3) var(--ui-space-4);
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -503,7 +512,7 @@
     block-size: 1.125rem;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--ui-control-strong);
+    border: var(--ui-line-width) solid var(--ui-control-strong);
     border-radius: 50%;
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -520,7 +529,7 @@
     border-radius: 50%;
     background-color: var(--ui-on-accent);
     transform: scale(0);
-    transition: transform var(--ui-motion-duration) var(--ui-ease-spring);
+    transition: transform var(--ui-duration-fast) var(--ui-ease);
   }
   [data-ui='radio']:checked {
     background: var(--ui-accent);
@@ -529,6 +538,7 @@
   }
   [data-ui='radio']:checked::before {
     transform: scale(1);
+    transition: transform var(--ui-motion-duration) var(--ui-ease-spring);
   }
   [data-ui='radio']:enabled:active {
     transform: scale(0.94);
@@ -622,6 +632,8 @@
     --slider-thumb: 1.125rem;
     --slider-dir: to right;
     --slider-rail: var(--ui-rail-bg);
+    /* The accent ring is the edge of the thumb, so the shadow does not draw a second one. */
+    --slider-lift: 0 1px 2px var(--ui-edge-dark);
     grid-column: 1/-1;
     inline-size: 100%;
     min-inline-size: 0;
@@ -665,7 +677,7 @@
     border: 2px solid var(--ui-accent);
     border-radius: 50%;
     background: var(--ui-raised);
-    box-shadow: var(--ui-shadow-raised);
+    box-shadow: var(--slider-lift);
     transition:
       scale var(--ui-duration-fast) var(--ui-ease),
       box-shadow var(--ui-duration-fast) var(--ui-ease);
@@ -675,7 +687,10 @@
   }
   @media (hover: hover) {
     [data-ui='slider'] input:enabled:hover::-webkit-slider-thumb {
-      box-shadow: 0 0 0 4px var(--ui-hover);
+      /* Opaque, or the track would show through as a darker band. */
+      box-shadow:
+        var(--slider-lift),
+        0 0 0 4px color-mix(in srgb, var(--ui-text) 9%, var(--ui-surface));
     }
   }
   /* The ring belongs on the part that moves. */
@@ -697,7 +712,7 @@
     border: 2px solid var(--ui-accent);
     border-radius: 50%;
     background: var(--ui-raised);
-    box-shadow: var(--ui-shadow-raised);
+    box-shadow: var(--slider-lift);
   }
   [data-ui='slider'] input:disabled {
     opacity: var(--ui-disabled-opacity);
@@ -767,7 +782,7 @@
     min-block-size: var(--ui-control-height);
     min-inline-size: var(--ui-control-height);
     padding: var(--ui-space-2) var(--ui-space-3);
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -808,7 +823,8 @@
     }
   }
   [data-ui='toggle']:enabled:active {
-    transform: scale(0.98);
+    transform: scale(var(--ui-press-scale));
+    box-shadow: none;
   }
   [data-ui='toggle']:enabled:not([aria-pressed='true']):active {
     background: color-mix(in srgb, var(--ui-text) 5%, var(--ui-subtle));
@@ -836,11 +852,6 @@
     }
     [data-ui='slider'] input {
       block-size: 2.75rem;
-    }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-ui='toggle']:enabled:active {
-      transform: none;
     }
   }
   :where([data-ui='navbar'], [data-ui='breadcrumbs'], [data-ui='pagination'], [data-ui='slider'])

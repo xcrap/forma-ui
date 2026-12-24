@@ -1,0 +1,48 @@
+<form id="byline-form">
+  <div data-ui="stack">
+    <div data-ui="field">
+      <label for="byline-name">
+        Byline
+        <span data-part="required" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="byline-name"
+        name="byline"
+        autocomplete="name"
+        required
+        data-error-required="Enter the name to print."
+        data-ui="input"
+      />
+    </div>
+    <div data-ui="field">
+      <label for="byline-email">
+        Email
+        <span data-part="required" aria-hidden="true">*</span>
+      </label>
+      <input
+        id="byline-email"
+        name="email"
+        type="email"
+        autocomplete="email"
+        required
+        data-error-required="Enter an email address for questions."
+        data-error-type="Enter the full address, like ana@example.com."
+        aria-describedby="byline-email-hint"
+        data-ui="input"
+      />
+      <small data-part="hint" id="byline-email-hint">Only the desk sees it.</small>
+    </div>
+    <div data-ui="cluster">
+      <button type="submit" data-ui="button">Send to the desk</button>
+      <p data-ui="text" data-size="sm" data-tone="muted" role="status"></p>
+    </div>
+  </div>
+</form>
+<script type="module">
+  const form = document.getElementById('byline-form');
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    form.querySelector('[role="status"]').textContent =
+      'Sent for ' + new FormData(form).get('byline') + '.';
+  });
+</script>

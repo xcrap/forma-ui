@@ -10,7 +10,7 @@ export default function Example() {
       defaultValue="ana"
       options={[
         {
-          label: 'Ana Melo',
+          label: 'Ana Freitas',
           value: 'ana',
           description: 'Senior editor',
           icon: 'user',

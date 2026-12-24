@@ -22,6 +22,15 @@ export function enhanceColor(root) {
   const scope = formScope(root, input, sync);
   input.addEventListener('input', sync, scope.options);
   input.addEventListener('change', sync, scope.options);
+  // The swatch opens the mixer, not the color window of the browser.
+  input.addEventListener(
+    'click',
+    (event) => {
+      event.preventDefault();
+      if (!input.readOnly) mixer.toggle();
+    },
+    scope.options,
+  );
   hex.addEventListener(
     'input',
     () => {

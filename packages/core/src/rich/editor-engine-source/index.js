@@ -17,7 +17,16 @@ import {
   undoInputRule,
 } from 'prosemirror-inputrules';
 import { keymap } from 'prosemirror-keymap';
-import { baseKeymap, setBlockType, toggleMark, wrapIn, lift } from 'prosemirror-commands';
+import {
+  baseKeymap,
+  chainCommands,
+  lift,
+  newlineInCode,
+  setBlockType,
+  toggleMark,
+  wrapIn,
+} from 'prosemirror-commands';
+import { listsFromWord } from './word-lists.js';
 
 // Limit paste and serialization to the same formatting vocabulary as the toolbar.
 const schema = new Schema({
@@ -41,6 +50,11 @@ const list = (type) =>
     liftListItem(nodes.list_item),
     wrapInList(type),
   );
+// A new line in the same paragraph. Code keeps its lines as plain text.
+const breakLine = chainCommands(newlineInCode, (state, dispatch) => {
+  dispatch?.(state.tr.replaceSelectionWith(nodes.hard_break.create()).scrollIntoView());
+  return true;
+});
 const operations = {
   bold: toggleMark(marks.strong),
   italic: toggleMark(marks.em),
@@ -79,10 +93,16 @@ export function mountEditor(root) {
   const keys = {
     'Mod-b': operations.bold,
     'Mod-i': operations.italic,
+    'Mod-e': operations.code,
+    'Mod-Alt-0': operations.paragraph,
+    'Mod-Alt-2': operations.heading,
+    'Mod-Shift-7': operations.ordered,
+    'Mod-Shift-8': operations.list,
     'Mod-z': undo,
     'Shift-Mod-z': redo,
     'Mod-y': redo,
     Enter: splitListItem(nodes.list_item),
+    'Shift-Enter': breakLine,
     Tab: sinkListItem(nodes.list_item),
     'Shift-Tab': liftListItem(nodes.list_item),
   };
@@ -124,6 +144,10 @@ export function mountEditor(root) {
         'aria-multiline': 'true',
         'aria-label': content.getAttribute('aria-label') || 'Rich text',
       },
+      transformPastedHTML: (html) =>
+        listsFromWord(html, (markup) =>
+          new doc.defaultView.DOMParser().parseFromString(markup, 'text/html'),
+        ),
       dispatchTransaction(transaction) {
         editor.updateState(editor.state.apply(transaction));
         updateToolbar();
@@ -145,7 +169,7 @@ export function mountEditor(root) {
     if (field) field.value = value;
     const count = root.querySelector('[data-part="word-count"]');
     if (count) {
-      const text = editor.state.doc.textBetween(0, editor.state.doc.content.size, ' ').trim();
+      const text = editor.state.doc.textBetween(0, editor.state.doc.content.size, ' ', ' ').trim();
       const words = text ? text.split(/\s+/u).length : 0;
       count.textContent = words + (words === 1 ? ' word' : ' words');
     }

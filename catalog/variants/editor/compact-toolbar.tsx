@@ -17,7 +17,7 @@ export default function Example() {
       <Editor
         label="Photo caption"
         name="caption"
-        defaultHTML="<p><strong>Pico</strong> — Morning above the vineyards.</p>"
+        defaultHTML="<p><strong>Pico</strong>: morning above the vineyards.</p>"
         tools={['bold', 'italic', 'undo', 'redo']}
       />
       <Cluster>

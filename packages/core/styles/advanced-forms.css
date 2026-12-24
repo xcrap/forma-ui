@@ -1,3 +1,32 @@
+@property --_fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --_fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ui-fade-start {
+  to {
+    --_fade-start: 1.5rem;
+  }
+}
+@keyframes ui-fade-end {
+  from {
+    --_fade-end: 1.5rem;
+  }
+}
+
+/* A scroll timeline only runs where there is something to scroll. */
+@keyframes ui-keep-scroll {
+  from,
+  to {
+    --_overscroll: contain;
+  }
+}
+
 @layer ui.components {
   :where(
     [data-ui='autocomplete'],
@@ -12,11 +41,17 @@
     [data-ui='file-upload']
   ) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-space-2);
     min-inline-size: 0;
     max-inline-size: 100%;
     color: var(--ui-text);
     font: var(--ui-weight-regular) var(--ui-type-base) / 1.25rem var(--ui-font);
+  }
+  /* What is wrong with a value, in the size it has in a plain field. */
+  :where([data-ui]) > [data-part='error'][data-generated] {
+    margin: 0;
+    font-size: var(--ui-type-sm);
   }
   /* A label sits as close to its control here as it does in a plain field. */
   :where(
@@ -48,6 +83,7 @@
     > div
     > label {
     font-weight: var(--ui-weight-medium);
+    line-height: var(--ui-leading-snug);
   }
 
   :where(
@@ -81,156 +117,170 @@
     flex-basis: calc(5.6rem + var(--ui-space-3) + var(--ui-control-sm));
   }
   [data-ui='datetime-picker'] [data-part='fields'] > div {
-    flex-basis: 14.5rem;
+    flex-basis: 15rem;
   }
 
   /*
     Square days in fixed columns. The month keeps its size inside a shrink-to-fit parent and
-    only gives way when the space is narrower than seven days.
+    only gives way when the space is narrower than seven days. Hours and minutes use the same
+    cells, so a time beside a month reads along its rows.
   */
-  :where([data-ui='calendar'], [data-ui='date-picker']) {
+  :where(
+    [data-ui='calendar'],
+    [data-ui='date-picker'],
+    [data-ui='datetime-picker'],
+    [data-ui='time-picker']
+  ) {
     --calendar-day: 2.25rem;
+    --_gap: 2px;
+    --_month: calc(var(--calendar-day) * 7 + var(--ui-space-3) * 2);
+
+    [data-part='month']:not(:empty) {
+      display: grid;
+      align-content: start;
+      gap: var(--ui-space-1);
+      box-sizing: border-box;
+      inline-size: var(--_month);
+      max-inline-size: 100%;
+      padding: var(--ui-space-3);
+    }
+    [data-part='month-header'] {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      strong {
+        font-weight: var(--ui-weight-semibold);
+      }
+    }
+    :is([data-part='weekdays'], [data-part='days']) {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, var(--calendar-day)));
+      gap: var(--_gap) 0;
+      justify-content: center;
+      text-align: center;
+    }
+    /* Lets the range band paint under the round ends without falling behind the panel. */
+    [data-part='days'] {
+      isolation: isolate;
+    }
+    :is([data-part='weekdays'], [data-part='time-column'] > small) {
+      color: var(--ui-muted);
+      font-size: var(--ui-type-xs);
+      line-height: 1.5rem;
+    }
+    :is([data-part='month'], [data-part='times']) button {
+      position: relative;
+      display: grid;
+      inline-size: 100%;
+      min-inline-size: 1.5rem;
+      block-size: var(--calendar-day);
+      place-items: center;
+      padding: 0;
+      border: 0;
+      border-radius: var(--ui-radius);
+      background: transparent;
+      color: var(--ui-text);
+      font: var(--ui-weight-regular) var(--ui-type-sm) / 1.25rem var(--ui-font);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    [data-part='month-header'] button {
+      inline-size: var(--calendar-day);
+      color: var(--ui-muted);
+    }
+    [data-part='month'] [data-outside] {
+      color: var(--ui-faint);
+    }
+    /* Today keeps a dot of its own, so it never competes with the selected day. */
+    [data-part='month'] [aria-current='date'] {
+      font-weight: var(--ui-weight-semibold);
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block-end: 0.25rem;
+        inline-size: 0.25rem;
+        block-size: 0.25rem;
+        border-radius: 50%;
+        background: currentColor;
+      }
+    }
+    @media (hover: hover) {
+      :is([data-part='month'], [data-part='times']) button:enabled:hover {
+        background: var(--ui-hover);
+        color: var(--ui-text);
+      }
+      [data-part='month'] button[data-in-range]:enabled:hover {
+        background: color-mix(in srgb, var(--ui-accent) 10%, var(--ui-accent-soft));
+      }
+    }
+    /* The days between two ends are one band, with its corners at the ends of the week and of
+       the month on show. */
+    [data-part='month'] [data-in-range] {
+      border-radius: 0;
+      background: var(--ui-accent-soft);
+      &:is(:nth-child(7n + 1), [data-outside] + *) {
+        border-start-start-radius: var(--ui-radius);
+        border-end-start-radius: var(--ui-radius);
+      }
+      &:is(:nth-child(7n), :has(+ [data-outside])) {
+        border-start-end-radius: var(--ui-radius);
+        border-end-end-radius: var(--ui-radius);
+      }
+    }
+    [data-part='month'] [data-range]::before {
+      content: '';
+      position: absolute;
+      z-index: -1;
+      inset-block: 0;
+      inset-inline: 50% 0;
+      background: var(--ui-accent-soft);
+    }
+    [data-part='month'] [data-range='end']::before {
+      inset-inline: 0 50%;
+    }
+    /* At the edge of the week there is no neighbor to reach for. */
+    [data-part='month']
+      :is(
+        [data-range='start']:is(:nth-child(7n), :has(+ [data-outside])),
+        [data-range='end']:is(:nth-child(7n + 1), [data-outside] + *)
+      )::before {
+      content: none;
+    }
+    /* The other end is still open: the band follows the pointer, and its end is only a ring. */
+    [data-pending] [data-range]:not([aria-pressed='true']):is(*, :enabled:hover) {
+      box-shadow: inset 0 0 0 1px var(--ui-accent);
+      background: var(--ui-accent-soft);
+    }
+    :is([data-part='month'], [data-part='times'])
+      button[aria-pressed='true']:is(*, :enabled:hover) {
+      background: var(--ui-accent);
+      color: var(--ui-on-accent);
+      font-weight: var(--ui-weight-semibold);
+    }
+    /* A chosen day that belongs to a neighboring month is marked, but does not lead. */
+    [data-part='month'] button[aria-pressed='true'][data-outside]:is(*, :enabled:hover) {
+      background: transparent;
+      box-shadow: inset 0 0 0 1px var(--ui-accent-line);
+      color: var(--ui-accent);
+    }
+    :is([data-part='month'], [data-part='times']) button:disabled {
+      opacity: var(--ui-disabled-opacity);
+      cursor: not-allowed;
+    }
   }
   :where([data-ui='calendar']) {
-    inline-size: calc(var(--calendar-day) * 7 + var(--ui-space-3) * 2 + 2px);
+    inline-size: calc(var(--_month) + 2px);
   }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month']:not(:empty) {
-    display: grid;
-    gap: var(--ui-space-2);
-    padding: var(--ui-space-3);
-    border: 1px solid var(--ui-border);
+  /* What is wrong with the date is said right under its field, before the month. */
+  :where([data-ui='calendar']) > :is([data-part='month'], [data-part='presets']) {
+    order: 1;
+  }
+  :where([data-ui='calendar']) > [data-part='month']:not(:empty) {
+    inline-size: auto;
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface);
     box-shadow: var(--ui-shadow-sm);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month-header'] {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month-header'] strong {
-    font-weight: var(--ui-weight-semibold);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    :is([data-part='weekdays'], [data-part='days']) {
-    display: grid;
-    grid-template-columns: repeat(7, minmax(0, var(--calendar-day)));
-    gap: 2px 0;
-    justify-content: center;
-    text-align: center;
-  }
-  /* Lets the range band paint under the round ends without falling behind the panel. */
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='days'] {
-    isolation: isolate;
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='weekdays'] {
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] button {
-    position: relative;
-    display: grid;
-    inline-size: 100%;
-    min-inline-size: 1.5rem;
-    block-size: var(--calendar-day);
-    place-items: center;
-    padding: 0;
-    border: 0;
-    border-radius: var(--ui-radius);
-    background: transparent;
-    color: var(--ui-text);
-    font: var(--ui-weight-regular) var(--ui-type-sm) / 1.25rem var(--ui-font);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month-header'] button {
-    inline-size: var(--calendar-day);
-    color: var(--ui-muted);
-  }
-  @media (hover: hover) {
-    :where([data-ui='calendar'], [data-ui='date-picker'])
-      [data-part='month']
-      button:enabled:not([aria-pressed='true']):hover {
-      background: var(--ui-hover);
-      color: var(--ui-text);
-    }
-    :where([data-ui='calendar'], [data-ui='date-picker'])
-      [data-part='month']
-      button[data-in-range]:enabled:not([aria-pressed='true']):hover {
-      background: color-mix(in srgb, var(--ui-accent) 10%, var(--ui-accent-soft));
-    }
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] [data-outside] {
-    color: var(--ui-faint);
-  }
-  /* Today keeps a dot of its own, so it never competes with the selected day. */
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] [aria-current='date'] {
-    font-weight: var(--ui-weight-semibold);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='month']
-    [aria-current='date']::after {
-    content: '';
-    position: absolute;
-    inset-block-end: 0.25rem;
-    inline-size: 0.25rem;
-    block-size: 0.25rem;
-    border-radius: 50%;
-    background: currentColor;
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] [data-in-range] {
-    border-radius: 0;
-    background: var(--ui-accent-soft);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='month']
-    [data-in-range]:nth-child(7n + 1) {
-    border-start-start-radius: var(--ui-radius);
-    border-end-start-radius: var(--ui-radius);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='month']
-    [data-in-range]:nth-child(7n) {
-    border-start-end-radius: var(--ui-radius);
-    border-end-end-radius: var(--ui-radius);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='month']
-    button[aria-pressed='true'] {
-    background: var(--ui-accent);
-    color: var(--ui-on-accent);
-    font-weight: var(--ui-weight-semibold);
-  }
-  /* A chosen day that belongs to a neighboring month is marked, but does not lead. */
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='month']
-    button[aria-pressed='true'][data-outside] {
-    background: transparent;
-    box-shadow: inset 0 0 0 1px var(--ui-accent-line);
-    color: var(--ui-accent);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] [data-range]::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    inset-block: 0;
-    inset-inline: 50% 0;
-    background: var(--ui-accent-soft);
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='month']
-    [data-range='end']::before {
-    inset-inline: 0 50%;
-  }
-  /* At the edge of the week there is no neighbor to reach for. */
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='month']
-    :is([data-range='start']:nth-child(7n), [data-range='end']:nth-child(7n + 1))::before {
-    content: none;
-  }
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] button:disabled {
-    opacity: var(--ui-disabled-opacity);
-    cursor: not-allowed;
   }
 
   :where([data-ui='color-picker']) :is([data-part='color-fields'], [data-part='swatches']) {
@@ -254,7 +304,7 @@
     inline-size: var(--ui-control-height);
     block-size: var(--ui-control-height);
     padding: 3px;
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -270,11 +320,11 @@
   }
   :where([data-ui='color-picker']) input[type='color']::-webkit-color-swatch {
     border: 0;
-    border-radius: calc(var(--ui-radius) - 4px);
+    border-radius: var(--ui-radius-xs);
   }
   :where([data-ui='color-picker']) input[type='color']::-moz-color-swatch {
     border: 0;
-    border-radius: calc(var(--ui-radius) - 4px);
+    border-radius: var(--ui-radius-xs);
   }
   :where([data-ui='color-picker']) input[data-part='hex'] {
     flex: 1;
@@ -324,17 +374,27 @@
     font: var(--ui-weight-medium) var(--ui-type-lg) / 1.5rem var(--ui-font-mono);
     letter-spacing: 0.42em;
   }
+  /* Chrome and Firefox count the characters of `size` without the space between them. */
+  :where([data-ui='otp-input']) [data-part='code']:not([data-enhanced]) input {
+    --_length: 6;
+    min-inline-size: min(100%, calc(var(--_length) * (1ch + 0.42em) + 1.5rem + 2px));
+    @supports (width: calc(attr(size type(<number>), 6) * 1px)) {
+      --_length: attr(size type(<number>), 6);
+    }
+  }
   :where([data-ui='phone-input']) [data-part='phone-fields'] {
     display: flex;
     gap: var(--ui-space-2);
     flex-wrap: wrap;
   }
+  /* Beside each other the number takes all the room that is left. Too narrow for a whole number
+     beside the code, the fields stack, each at full width. */
   :where([data-ui='phone-input']) select {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     inline-size: auto;
   }
   :where([data-ui='phone-input']) input {
-    flex: 1 1 9rem;
+    flex: 999 1 9rem;
     min-inline-size: 0;
   }
 
@@ -364,7 +424,7 @@
     gap: var(--ui-space-1);
     min-block-size: 1.625rem;
     padding: 0 var(--ui-space-1-5) 0 var(--ui-space-2);
-    border: 1px solid var(--ui-accent-line);
+    border: var(--ui-line-width) solid var(--ui-accent-line);
     border-radius: var(--ui-radius-sm);
     background: var(--ui-accent-soft);
     color: var(--ui-accent);
@@ -382,7 +442,8 @@
   }
   /* Styled as the field it stands in for, then opens in place. */
   :where([data-ui='pillbox']) details {
-    border: 1px solid var(--ui-control-border);
+    box-sizing: border-box;
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -393,27 +454,25 @@
   }
   :is([data-ui='pillbox'], [data-ui='color-picker']) details > summary {
     min-block-size: calc(var(--ui-control-height) - 2px);
-    border-radius: calc(var(--ui-radius) - 1px);
+    border-radius: calc(var(--ui-radius) - var(--ui-line-width));
   }
   :where([data-ui='pillbox']) details > summary {
     color: var(--ui-faint);
   }
+  :where([data-ui='pillbox']) [data-part='choices'] label:has(:focus-visible) {
+    background: var(--ui-subtle);
+  }
   :where([data-ui='pillbox']) [data-part='choices'] {
     display: grid;
     max-block-size: 14rem;
-    overflow: auto;
-    overscroll-behavior: contain;
-    border-block-start: 1px solid var(--ui-border);
     padding: var(--ui-space-1);
+    scroll-padding-block: var(--ui-space-6);
   }
-  :where([data-ui='pillbox']) [data-part='choices'] label {
-    display: flex;
-    gap: var(--ui-space-2);
-    align-items: center;
-    min-block-size: 2rem;
-    padding: var(--ui-space-1-5) var(--ui-space-2);
-    border-radius: var(--ui-radius-sm);
-    cursor: pointer;
+  /* A line on the row above, because the list fades at its own edge. */
+  :where([data-ui='pillbox'])
+    details[open]
+    > :nth-last-child(1 of :not([data-part='choices'], [data-part='empty'])) {
+    border-block-end: 1px solid var(--ui-border);
   }
   @media (hover: hover) {
     :where([data-ui='pillbox']) details:not([open]):hover {
@@ -437,7 +496,7 @@
     gap: var(--ui-space-half);
     min-inline-size: min(13rem, 100%);
     padding: var(--ui-space-6) var(--ui-space-4);
-    border: 1px dashed var(--ui-control-strong);
+    border: var(--ui-line-width) dashed var(--ui-control-strong);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-field);
     text-align: center;
@@ -455,6 +514,13 @@
   :where([data-ui='file-upload']) [data-part='dropzone'][data-dragging] {
     border-color: var(--ui-accent);
     background: var(--ui-accent-soft);
+  }
+  /* Without JavaScript the zone holds the button of the browser, dressed as ours. */
+  :where([data-ui='file-upload']:not([data-enhanced])) [data-part='dropzone'] input {
+    max-inline-size: 100%;
+    margin-block-start: var(--ui-space-2);
+    color: var(--ui-muted);
+    font: var(--ui-weight-regular) var(--ui-type-sm) / var(--ui-control-xs) var(--ui-font);
   }
   :where([data-ui='file-upload'][data-enhanced]) [data-part='dropzone'] input {
     position: absolute;
@@ -482,7 +548,7 @@
     inline-size: 2.25rem;
     block-size: 2.25rem;
     margin-block-end: var(--ui-space-2);
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--ui-inset);
     color: var(--ui-muted);
@@ -501,50 +567,10 @@
     padding: 0;
     list-style: none;
   }
-  :where([data-ui='file-upload']) [data-part='files'] li {
-    --control-icon: 1rem;
-    display: flex;
-    gap: var(--ui-space-2);
-    align-items: center;
-    min-inline-size: 0;
-  }
-  :where([data-ui='file-upload']) [data-part='files'] li > [data-ui='icon'] {
-    color: var(--ui-muted);
-  }
-  :where([data-ui='file-upload']) [data-part='files'] li > [data-part='name'] {
-    flex: 1;
-    min-inline-size: 0;
-    overflow-wrap: anywhere;
-  }
-  :where([data-ui='file-upload']) [data-part='files'] li > small {
-    white-space: nowrap;
-  }
-  :where([data-ui='file-upload']) [data-part='files'] button {
-    --control-icon: 0.875rem;
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
-    padding: 0;
-    border: 0;
-    border-radius: var(--ui-radius-sm);
-    background: transparent;
-    color: var(--ui-muted);
-    cursor: pointer;
-    transition:
-      color var(--ui-duration-fast) var(--ui-ease),
-      background-color var(--ui-duration-fast) var(--ui-ease);
-  }
   @media (hover: hover) {
     :where([data-ui='file-upload']) [data-part='dropzone']:not(:has(:disabled)):hover {
       border-color: var(--ui-focus);
       background: color-mix(in srgb, var(--ui-text) 3%, var(--ui-field));
-    }
-    :where([data-ui='file-upload']) [data-part='files'] button:enabled:hover {
-      background: var(--ui-hover);
-      color: var(--ui-text);
     }
   }
   :where([data-ui='file-upload']) [data-part='files']:empty {
@@ -553,6 +579,8 @@
   :where(
       [data-ui='calendar'],
       [data-ui='date-picker'],
+      [data-ui='datetime-picker'],
+      [data-ui='time-picker'],
       [data-ui='color-picker'],
       [data-ui='pillbox'],
       [data-ui='file-upload']
@@ -563,71 +591,92 @@
     outline-offset: var(--ui-ring-offset);
   }
   /* Neighboring days touch, so their ring stays inside the cell. */
-  :where([data-ui='calendar'], [data-ui='date-picker'])
-    [data-part='days']
-    button:not([aria-pressed='true']):focus-visible {
+  :is([data-part='days'], [data-part='times']) button:focus-visible {
     outline-offset: -2px;
+    &[aria-pressed='true'] {
+      outline: 0;
+      box-shadow:
+        inset 0 0 0 2px var(--ui-focus),
+        inset 0 0 0 3.5px var(--ui-overlay);
+    }
   }
 }
 
 @layer ui.components {
   /*
-    Every panel that a form control opens. A closed popover is display: none, so the exit needs
-    the discrete transitions; engines without them close at once.
+    Every panel that a form control opens: one surface, one motion. It grows out of the control
+    that opened it and leaves faster than it came. A closed popover is display: none, so the exit
+    needs the discrete transitions; engines without them close at once.
   */
-  :where([data-ui='autocomplete'], [data-ui='date-picker'])
+  :where(
+    [data-ui='autocomplete'],
+    [data-ui='date-picker'],
+    [data-ui='datetime-picker'],
+    [data-ui='time-picker'],
+    [data-ui='select-menu']
+  ) {
     :is([data-part='suggestions'], [data-part='date-surface'])[hidden] {
-    display: none;
-  }
-  :where([data-ui='autocomplete'], [data-ui='date-picker'], [data-ui='select-menu'])
+      display: none;
+    }
     [data-placement] {
-    box-sizing: border-box;
-    margin: 0;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-menu);
-    background: var(--ui-overlay);
-    color: var(--ui-text);
-    font: var(--ui-weight-regular) var(--ui-type-base) / 1.25rem var(--ui-font);
-    box-shadow: var(--ui-shadow);
-  }
-  :where([data-ui='autocomplete'], [data-ui='date-picker'], [data-ui='select-menu'])
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      border: var(--ui-line-width) solid var(--ui-border);
+      border-radius: var(--ui-radius-menu);
+      background: var(--ui-overlay);
+      color: var(--ui-text);
+      font: var(--ui-weight-regular) var(--ui-type-base) / 1.25rem var(--ui-font);
+      box-shadow: var(--ui-shadow);
+    }
     [data-placement='floating'] {
-    position: fixed;
-    z-index: var(--ui-z-sticky);
-    inset: auto;
-    opacity: 0;
-    transition:
-      opacity var(--ui-duration-fade) var(--ui-ease),
-      overlay var(--ui-duration-fade) allow-discrete,
-      display var(--ui-duration-fade) allow-discrete;
-  }
-  /* On its way out the panel must not catch a click meant for the page under it. */
-  :where([data-ui='autocomplete'], [data-ui='date-picker'], [data-ui='select-menu'])
-    [data-placement='floating'][hidden] {
-    pointer-events: none;
-  }
-  :where([data-ui='autocomplete'], [data-ui='date-picker'], [data-ui='select-menu'])
-    [data-placement='floating']:is(:popover-open, :not([popover])) {
-    opacity: 1;
-  }
-  @starting-style {
-    :where([data-ui='autocomplete'], [data-ui='date-picker'], [data-ui='select-menu'])
-      [data-placement='floating']:popover-open {
+      position: fixed;
+      z-index: var(--ui-z-sticky);
+      inset: auto;
       opacity: 0;
+      transform: scale(0.97);
+      transform-origin: var(--ui-overlay-origin, top);
+      transition:
+        opacity var(--ui-duration-fade) var(--ui-ease),
+        transform var(--ui-duration-fast) var(--ui-ease),
+        overlay var(--ui-duration-fade) allow-discrete,
+        display var(--ui-duration-fade) allow-discrete;
+    }
+    /* On its way out the panel must not catch a click meant for the page under it. */
+    [data-placement='floating'][hidden] {
+      pointer-events: none;
+    }
+    [data-placement='floating']:is(:popover-open, :not([popover])) {
+      opacity: 1;
+      transform: none;
+      transition-duration:
+        var(--ui-duration-fade), var(--ui-motion-duration), var(--ui-duration-fade),
+        var(--ui-duration-fade);
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+    }
+    [data-placement][data-instant] {
+      transition: none;
+    }
+    [data-placement='inline'] {
+      position: static;
+      justify-self: end;
     }
   }
-  :where([data-ui='autocomplete'], [data-ui='date-picker'], [data-ui='select-menu'])
-    [data-placement='inline'] {
-    position: static;
-  }
-  :where([data-ui='autocomplete']) [data-part='suggestions'] {
-    inline-size: min(var(--ui-suggestion-width, 16rem), calc(100vw - 0.75rem));
-    max-block-size: 14rem;
-    overscroll-behavior: contain;
-    overflow-y: auto;
-    padding: var(--ui-space-1);
-  }
-  :where([data-ui='autocomplete']) [role='option'] {
+
+  /*
+    The rows of every list: suggestions, select menu and pillbox. The highlight shows where the
+    keys are and the pointer moves it, the tick sits at the end of the chosen row.
+  */
+  :where(
+    [data-ui='autocomplete'] [role='option'],
+    [data-ui='select-menu'] [data-part='option'],
+    [data-ui='pillbox'] [data-part='choices'] label
+  ) {
+    --control-icon: 1rem;
+    box-sizing: border-box;
     display: flex;
     align-items: center;
     gap: var(--ui-space-2);
@@ -635,45 +684,168 @@
     padding: var(--ui-space-1-5) var(--ui-space-2);
     border-radius: var(--ui-radius-sm);
     cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where([data-ui='autocomplete'] [data-current], [data-ui='select-menu'] [aria-selected='true']) {
+    font-weight: var(--ui-weight-medium);
+    &::after {
+      content: '';
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+      margin-inline-start: auto;
+      background: var(--ui-accent);
+      mask: var(--ui-check-mask) center / contain no-repeat;
+      forced-color-adjust: none;
+    }
+  }
+  /* What scrolls fades at the edge where there is more, and is sharp at its ends. */
+  :where(
+    [data-ui='autocomplete'] [data-part='list'],
+    [data-ui='select-menu'] [data-part='list'],
+    [data-ui='pillbox'] [data-part='choices'],
+    [data-ui='time-picker'] [data-part='times'],
+    [data-ui='datetime-picker'] [data-part='times']
+  ) {
+    --_side: to bottom;
+    position: relative;
+    overflow: auto;
+    /* The wheel stays in a long list, or the page would carry its field away. Over a short one it
+       scrolls the page, which Chrome would not do if this were always contain. */
+    overscroll-behavior: var(--_overscroll, auto);
+    @supports (animation-timeline: scroll()) {
+      mask-image: linear-gradient(
+        var(--_side),
+        transparent,
+        #000 var(--_fade-start),
+        #000 calc(100% - var(--_fade-end)),
+        transparent
+      );
+      /* Without a duration the minified file says 0s, and the fade is over at once. */
+      animation:
+        ui-fade-start 1ms linear both,
+        ui-fade-end 1ms linear both,
+        ui-keep-scroll 1ms linear both;
+      animation-timeline: scroll(self);
+      animation-range:
+        0 1.5rem,
+        calc(100% - 1.5rem) 100%,
+        normal;
+    }
+  }
+  :where([data-ui='autocomplete']) [data-part='suggestions'] {
+    inline-size: min(var(--ui-suggestion-width, 16rem), calc(100vw - 0.75rem));
+    overflow: hidden;
+  }
+  :where([data-ui='autocomplete']) [data-part='list'] {
+    max-block-size: min(14rem, calc(var(--ui-picker-cap, 100vh) - 2px));
+    padding: var(--ui-space-1);
+    scroll-padding-block: var(--ui-space-6);
+  }
+  /* A list without rows says why, and shows that more may come. */
+  :where([data-ui='autocomplete'], [data-ui='select-menu'], [data-ui='pillbox'])
+    [data-part='empty']:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--ui-space-2);
+    margin: 0;
+    padding: var(--ui-space-5) var(--ui-space-3);
+    color: var(--ui-muted);
+    text-align: center;
+    &[data-busy]::before {
+      content: '';
+      box-sizing: border-box;
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+      border: 2px solid currentColor;
+      border-block-start-color: transparent;
+      border-radius: 50%;
+      animation: ui-spin 640ms linear infinite;
+      @media (prefers-reduced-motion: reduce) {
+        animation-duration: 1.8s;
+      }
+    }
   }
   :where([data-ui='autocomplete']) [role='option'][aria-selected='true'] {
     background: var(--ui-subtle);
   }
-  :where([data-ui='autocomplete']) [data-current] {
-    font-weight: var(--ui-weight-medium);
-  }
-  :where([data-ui='autocomplete']) [data-current]::after {
-    content: '';
-    flex: none;
-    inline-size: 1rem;
-    block-size: 1rem;
-    margin-inline-start: auto;
-    background: var(--ui-accent);
-    mask: var(--ui-check-mask) center / contain no-repeat;
-    forced-color-adjust: none;
-  }
 
   /*
-    The trigger lives in the last date field, on top of the input's end. It replaces the
-    browser's indicator, which stays in place when scripts do not run.
+    The button lives in its date or time field, on top of the end of it. It replaces the
+    browser's indicator, which stays in place when scripts do not run. The month of an inline
+    calendar replaces it as well.
   */
-  [data-ui='date-picker']:has([data-part='calendar-trigger'])
+  :is([data-ui='date-picker'], [data-ui='datetime-picker'], [data-ui='time-picker']):has(
+    [data-part='calendar-trigger']
+  ),
+  [data-ui='calendar']:has(> [data-part='month']:not(:empty)) {
     input::-webkit-calendar-picker-indicator {
-    display: none;
+      display: none;
+    }
   }
-  [data-ui='date-picker'] [data-part='fields'] > div:has(> [data-part='calendar-trigger']) {
+  :is([data-ui='date-picker'], [data-ui='datetime-picker'], [data-ui='time-picker'])
+    [data-part='fields']
+    > div:has(> [data-part='calendar-trigger']) {
+    /* Without a label of its own, the field is the first row. */
+    --_row: 1;
+    &:has(> label) {
+      --_row: 2;
+    }
     > input {
-      grid-area: 2 / 1;
-      padding-inline-end: calc(var(--ui-control-sm) + var(--ui-space-1));
+      --_room: calc(var(--ui-control-sm) + var(--ui-space-1));
+      grid-area: var(--_row) / 1;
+      padding-right: var(--_room);
+      /* The direction of the field itself can differ from the one of the page. */
+      &:dir(rtl) {
+        padding-right: var(--ui-space-3);
+        padding-left: var(--_room);
+      }
     }
     > [data-part='calendar-trigger'] {
-      grid-area: 2 / 1;
+      grid-area: var(--_row) / 1;
       align-self: center;
       justify-self: end;
       margin-inline-end: calc((var(--ui-control-height) - var(--ui-control-sm)) / 2);
     }
   }
-  :where([data-ui='date-picker']) [data-part='calendar-trigger'] {
+  /* Firefox has no name for its own calendar button. Ours covers it. */
+  @supports (-moz-appearance: none) {
+    :is([data-ui='date-picker'], [data-ui='datetime-picker'], [data-ui='time-picker'])
+      [data-part='fields']
+      > div:has(> [data-part='calendar-trigger']) {
+      > input {
+        padding-inline-end: var(--ui-space-3);
+      }
+      > [data-part='calendar-trigger']:enabled:not(:hover, [aria-expanded='true']) {
+        background: var(--ui-field);
+      }
+    }
+  }
+  /* Until a date is typed, its letters stand in for one. */
+  :where(
+      [data-ui='calendar'],
+      [data-ui='date-picker'],
+      [data-ui='datetime-picker'],
+      [data-ui='time-picker']
+    )
+    input[data-empty]:not(:focus) {
+    &::-webkit-datetime-edit-year-field,
+    &::-webkit-datetime-edit-month-field,
+    &::-webkit-datetime-edit-day-field,
+    &::-webkit-datetime-edit-hour-field,
+    &::-webkit-datetime-edit-minute-field,
+    &::-webkit-datetime-edit-second-field,
+    &::-webkit-datetime-edit-ampm-field,
+    &::-webkit-datetime-edit-meridiem-field {
+      /* Not the color itself: Safari makes that one paler again. */
+      -webkit-text-fill-color: var(--ui-faint);
+    }
+    @supports (-moz-appearance: none) {
+      color: var(--ui-faint);
+    }
+  }
+  :where([data-part='calendar-trigger']) {
     --control-icon: 1rem;
     position: relative;
     display: grid;
@@ -690,30 +862,214 @@
     transition:
       color var(--ui-duration-fast) var(--ui-ease),
       background-color var(--ui-duration-fast) var(--ui-ease);
-  }
-  :where([data-ui='date-picker']) [data-part='calendar-trigger'][aria-expanded='true'] {
-    background: var(--ui-pressed);
-    color: var(--ui-text);
-  }
-  :where([data-ui='date-picker']) [data-part='calendar-trigger']:disabled {
-    opacity: var(--ui-disabled-opacity);
-    cursor: not-allowed;
-  }
-  @media (hover: hover) {
-    :where([data-ui='date-picker']) [data-part='calendar-trigger']:enabled:hover {
-      background: var(--ui-hover);
+    @media (hover: hover) {
+      &:enabled:hover {
+        background: var(--ui-hover);
+        color: var(--ui-text);
+      }
+    }
+    &:is([aria-expanded='true'], :enabled:active) {
+      background: var(--ui-pressed);
       color: var(--ui-text);
     }
+    &:disabled {
+      opacity: var(--ui-disabled-opacity);
+      cursor: not-allowed;
+    }
   }
-  :where([data-ui='date-picker']) [data-part='date-surface'] {
-    inline-size: calc(var(--calendar-day) * 7 + var(--ui-space-3) * 2 + 2px);
-    max-inline-size: calc(100vw - 0.75rem);
-    padding: 0;
-  }
-  :where([data-ui='date-picker']) [data-part='date-surface'] [data-part='month'] {
-    border: 0;
-    background: transparent;
-    box-shadow: none;
+
+  :where([data-ui='date-picker'], [data-ui='datetime-picker'], [data-ui='time-picker']) {
+    [data-part='date-surface'] {
+      /* The same width wherever it stands, so it can be measured before it is placed. */
+      inline-size: max-content;
+      max-inline-size: min(100%, calc(100vw - 0.5rem));
+      padding: 0;
+    }
+    [data-part='picker-body'] {
+      --_divider: 1px 0;
+      display: flex;
+      &:dir(rtl) {
+        --_divider: 0 1px;
+      }
+    }
+    [data-part='time'] {
+      display: grid;
+      grid-template-columns: repeat(var(--ui-time-columns), minmax(max-content, 1fr));
+      flex: 1;
+      column-gap: var(--ui-space-1);
+      padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
+      /* Hours come before minutes in every language. */
+      direction: ltr;
+      > strong,
+      &[data-single] small {
+        display: none;
+      }
+      &[data-single] {
+        padding-block-start: var(--ui-space-3);
+      }
+    }
+    [data-part='time-column'] {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      text-align: center;
+      white-space: nowrap;
+      min-inline-size: 2.75rem;
+      &[data-unit='time'] {
+        min-inline-size: 5.5rem;
+      }
+    }
+    /* Five rows. The chosen one is in the middle of every column, so they read as one line, and
+       there is room for that before the first and after the last. */
+    [data-part='times'] {
+      --_between: var(--_gap);
+      --_tall: calc(var(--calendar-day) * 5 + var(--_between) * 4);
+      display: grid;
+      align-content: start;
+      gap: var(--_between);
+      box-sizing: border-box;
+      block-size: var(--_tall);
+      padding-block: calc((var(--_tall) - var(--calendar-day)) / 2);
+      scroll-snap-type: y proximity;
+      scrollbar-width: none;
+      button {
+        scroll-snap-align: center;
+      }
+      /* No strip between two cells that does nothing. */
+      button::after {
+        content: '';
+        position: absolute;
+        inset-block: calc(var(--_between) / -2);
+        inset-inline: 0;
+      }
+    }
+    /* One list of times is read from its beginning, and is as short as it can be. */
+    [data-unit='time'] > [data-part='times'] {
+      gap: var(--_gap);
+      block-size: auto;
+      max-block-size: calc(var(--calendar-day) * 6 + var(--_gap) * 5);
+      padding-block: 0;
+    }
+    /* Beside a month the headings stand on the same lines, and five rows are as high as six weeks. */
+    [data-part='month'] + [data-part='time'] {
+      [data-part='times'] {
+        --_between: calc((var(--calendar-day) + var(--_gap) * 5) / 4);
+        --_tall: calc(var(--calendar-day) * 6 + var(--_gap) * 5);
+        /* Whole pixels, or the rows of two columns drift apart by half of one. */
+        @supports (gap: round(down, 1px, 1px)) {
+          --_between: round(down, (var(--calendar-day) + var(--_gap) * 5) / 4, 1px);
+        }
+      }
+      grid-template-rows: var(--calendar-day) auto;
+      row-gap: var(--ui-space-1);
+      padding-block-start: var(--ui-space-3);
+      border-inline: solid var(--ui-border);
+      border-inline-width: var(--_divider);
+      > strong {
+        display: grid;
+        grid-column: 1 / -1;
+        place-content: center;
+        font-weight: var(--ui-weight-semibold);
+      }
+      > [data-part='time-column'] {
+        grid-row: 2;
+        gap: var(--ui-space-1);
+      }
+      &[data-single] small {
+        display: block;
+        visibility: hidden;
+      }
+    }
+    [data-placement='inline'] > [data-part='picker-body'] {
+      flex-wrap: wrap;
+    }
+    /* Too narrow for both side by side: the hours and minutes lie down under the month. */
+    [data-part='date-surface'][data-stacked] {
+      [data-part='picker-body']:has([data-part='month']) {
+        flex-direction: column;
+      }
+      [data-part='month'] + [data-part='time'] {
+        grid-template-columns: minmax(3.25rem, auto) minmax(0, 1fr);
+        grid-template-rows: none;
+        gap: var(--ui-space-1);
+        box-sizing: border-box;
+        inline-size: var(--_month);
+        max-inline-size: 100%;
+        padding: var(--ui-space-2) var(--ui-space-3);
+        border-inline-width: 0;
+        border-block-start: 1px solid var(--ui-border);
+        > strong {
+          display: none;
+        }
+        > [data-part='time-column'] {
+          grid-area: auto / 1 / auto / -1;
+          grid-template: auto / subgrid;
+          align-items: center;
+          text-align: start;
+          > small {
+            visibility: visible;
+          }
+        }
+        [data-part='times'] {
+          --_side: to right;
+          grid-auto-flow: column;
+          --_between: var(--_gap);
+          grid-auto-columns: var(--calendar-day);
+          block-size: auto;
+          padding: 0 calc(50% - var(--calendar-day) / 2);
+          scroll-snap-type: x proximity;
+          overscroll-behavior-y: auto;
+          animation-timeline: scroll(self inline);
+        }
+        [data-unit='time'] > [data-part='times'] {
+          grid-auto-columns: 4.75rem;
+          padding: 0;
+        }
+      }
+    }
+    [data-part='picker-footer'] {
+      display: flex;
+      align-items: center;
+      gap: var(--ui-space-1);
+      min-block-size: 2.75rem;
+      padding: var(--ui-space-1-5) var(--ui-space-3);
+      border-block-start: 1px solid var(--ui-border);
+      &[hidden],
+      [hidden] {
+        display: none;
+      }
+      small {
+        flex: 1;
+        color: var(--ui-muted);
+        font-size: var(--ui-type-sm);
+      }
+      button {
+        min-block-size: var(--ui-control-xs);
+        padding: 0 var(--ui-space-2);
+        border: 0;
+        border-radius: var(--ui-radius-sm);
+        background: transparent;
+        color: var(--ui-text);
+        font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
+        cursor: pointer;
+        /* The words line up with what is above them. The room around them hangs over. */
+        &:last-child {
+          margin-inline: auto calc(var(--ui-space-2) * -1);
+        }
+        &[data-part='clear'] {
+          margin-inline-start: calc(var(--ui-space-2) * -1);
+          color: var(--ui-muted);
+        }
+      }
+      small + button[data-part='clear'] {
+        margin-inline: 0 calc(var(--ui-space-2) * -1);
+      }
+      @media (hover: hover) {
+        button:hover {
+          background: var(--ui-hover);
+          color: var(--ui-text);
+        }
+      }
+    }
   }
 
   :where([data-ui='otp-input']) [data-part='code'][data-enhanced] {
@@ -734,7 +1090,7 @@
     place-items: center;
     box-sizing: border-box;
     min-block-size: max(2.75rem, var(--ui-control-height));
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     color: var(--ui-text);
     background: var(--ui-field);
@@ -753,8 +1109,8 @@
   }
   :where([data-ui='otp-input']) [data-part='slots'] > [data-current] {
     border-color: var(--ui-focus);
-    outline: 1px solid var(--ui-focus);
-    outline-offset: -1px;
+    outline: var(--ui-line-width) solid var(--ui-focus);
+    outline-offset: calc(-1 * var(--ui-line-width));
     box-shadow: var(--ui-focus-halo);
   }
   /* The real input is transparent, so the slot draws the caret. */
@@ -814,18 +1170,14 @@
     background: transparent;
     box-shadow: none;
   }
-  :where([data-ui='pillbox']) [data-part='empty']:not([hidden]) {
-    display: block;
-    padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
-    color: var(--ui-muted);
-  }
   :where([data-ui='pillbox']) [data-part='choices'] label[hidden] {
     display: none;
   }
 }
 
 @layer ui.components {
-  :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='range-status'] {
+  :where([data-ui='calendar']) [data-part='range-status'] {
+    margin-block-start: var(--ui-space-2);
     padding-block-start: var(--ui-space-2);
     border-block-start: 1px solid var(--ui-border);
     color: var(--ui-muted);
@@ -836,53 +1188,82 @@
     box-sizing: border-box;
     inline-size: 15rem;
     max-inline-size: 100%;
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
   }
-  :where([data-ui='color-picker']) [data-part='mixer'] label {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-    gap: var(--ui-space-1);
-    padding: var(--ui-space-1-5) var(--ui-space-3);
-    font-size: var(--ui-type-sm);
-    line-height: 1.125rem;
+  /*
+    Every tint and shade of one hue: saturation runs across, lightness runs up. Two sliders lie
+    in it for the keyboard and for screen readers. It reads the same way in every language.
+  */
+  :where([data-ui='color-picker']) [data-part='plane'] {
+    position: relative;
+    block-size: 8.75rem;
+    margin: var(--ui-space-1) var(--ui-space-3) 0;
+    border-radius: var(--ui-radius-sm);
+    background:
+      linear-gradient(#fff, rgb(255 255 255 / 0%) 50%, rgb(0 0 0 / 0%) 50%, #000),
+      linear-gradient(to right, #808080, hsl(var(--ui-mix-hue) 100% 50%));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-text) 12%, transparent);
+    cursor: crosshair;
+    direction: ltr;
+    touch-action: none;
+    forced-color-adjust: none;
+    &::after {
+      content: '';
+      position: absolute;
+      left: calc(var(--ui-mix-x) * 1%);
+      bottom: calc(var(--ui-mix-y) * 1%);
+      box-sizing: border-box;
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin: -0.5625rem;
+      border: 3px solid #fff;
+      border-radius: 50%;
+      background: var(--ui-mix);
+      box-shadow:
+        0 0 0 1px rgb(0 0 0 / 45%),
+        0 1px 3px rgb(0 0 0 / 30%),
+        inset 0 0 0 1px rgb(0 0 0 / 25%);
+      pointer-events: none;
+    }
+    &:has(:focus-visible)::after {
+      outline: var(--ui-ring-width) solid var(--ui-focus);
+      outline-offset: var(--ui-ring-offset);
+    }
+    &[data-disabled] {
+      opacity: var(--ui-disabled-opacity);
+      cursor: not-allowed;
+    }
+    > input {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+      block-size: 100%;
+      margin: 0;
+      opacity: 0;
+      pointer-events: none;
+    }
   }
-  :where([data-ui='color-picker']) [data-part='mixer'] label:last-child {
-    padding-block-end: var(--ui-space-3);
-  }
-  :where([data-ui='color-picker']) [data-part='mixer'] label > [aria-hidden] {
-    color: var(--ui-muted);
-    font-family: var(--ui-font-numeric);
-    font-variant-numeric: tabular-nums;
-  }
-  :where([data-ui='color-picker']) input[data-channel] {
-    grid-column: 1 / -1;
+  :where([data-ui='color-picker']) input[data-channel='hue'] {
+    --ui-track: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+    display: block;
     appearance: none;
-    inline-size: 100%;
+    inline-size: calc(100% - 2 * var(--ui-space-3));
     block-size: 0.625rem;
-    margin: var(--ui-space-1) 0;
+    margin: var(--ui-space-4) var(--ui-space-3);
     padding: 0;
     border: 0;
     border-radius: var(--ui-radius-full);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-text) 12%, transparent);
     background: var(--ui-track);
     cursor: pointer;
+    direction: ltr;
   }
   :where([data-ui='color-picker']) input[data-channel]:disabled {
     opacity: var(--ui-disabled-opacity);
     cursor: not-allowed;
-  }
-  :where([data-ui='color-picker']) [data-channel='hue'] {
-    --ui-track: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
-  }
-  :where([data-ui='color-picker']) [data-channel='saturation'] {
-    --ui-track: linear-gradient(to right, #808080, hsl(var(--ui-mix-hue) 100% 50%));
-  }
-  :where([data-ui='color-picker']) [data-channel='lightness'] {
-    --ui-track: linear-gradient(to right, #000, hsl(var(--ui-mix-hue) var(--ui-mix-sat) 50%), #fff);
   }
   /* A white ring with a dark edge reads on any color under it, in either theme. */
   :where([data-ui='color-picker']) input[data-channel]::-webkit-slider-thumb {
@@ -922,8 +1303,8 @@
     outline-offset: var(--ui-ring-offset);
   }
   @media (forced-colors: active) {
-    :where([data-ui='color-picker']) input[data-channel] {
-      appearance: auto;
+    :where([data-ui='color-picker']) input[data-channel='hue'] {
+      forced-color-adjust: none;
     }
   }
 }
@@ -953,7 +1334,7 @@
     appearance: none;
     min-block-size: var(--ui-control-xs);
     padding: var(--ui-space-1) var(--ui-space-2);
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius-sm);
     color: var(--ui-muted);
     background: var(--ui-field);
@@ -1004,7 +1385,7 @@
     block-size: auto;
     min-block-size: var(--ui-control-xs);
     padding: var(--ui-space-1) var(--ui-space-2);
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius-sm);
     background: var(--ui-field);
     box-shadow: none;
@@ -1019,8 +1400,8 @@
   }
   [data-ui='color-picker'] [data-part='swatches'][data-labels] button[aria-pressed='true'] {
     border-color: var(--ui-text);
-    outline: 1px solid var(--ui-text);
-    outline-offset: -1px;
+    outline: var(--ui-line-width) solid var(--ui-text);
+    outline-offset: calc(-1 * var(--ui-line-width));
   }
   [data-ui='color-picker'] [data-part='swatches'][data-labels] button:focus-visible {
     outline: var(--ui-ring-width) solid var(--ui-focus);
@@ -1059,15 +1440,15 @@
   }
   /* Browsers keep telephone fields left to right, so the inner corners follow the group. */
   [data-ui='phone-input'][data-layout='joined'] input {
-    inline-size: calc(100% + 1px);
+    inline-size: calc(100% + var(--ui-line-width));
   }
   [data-ui='phone-input'][data-layout='joined']:dir(ltr) input {
-    margin-left: -1px;
+    margin-left: calc(-1 * var(--ui-line-width));
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
   }
   [data-ui='phone-input'][data-layout='joined']:dir(rtl) input {
-    margin-right: -1px;
+    margin-right: calc(-1 * var(--ui-line-width));
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
   }
@@ -1108,7 +1489,7 @@
   }
   [data-ui='file-upload'] [data-part='files'] li {
     padding: var(--ui-space-1-5) var(--ui-space-1-5) var(--ui-space-1-5) var(--ui-space-3);
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--ui-surface);
   }
@@ -1139,35 +1520,43 @@
   }
 
   @media (pointer: coarse) {
-    :where([data-ui='calendar'], [data-ui='date-picker']) {
-      --calendar-day: 2.75rem;
+    :where(
+      [data-ui='calendar'],
+      [data-ui='date-picker'],
+      [data-ui='datetime-picker'],
+      [data-ui='time-picker']
+    ) {
+      --calendar-day: var(--ui-touch-target);
+    }
+    [data-part='picker-footer'] button {
+      min-block-size: var(--ui-touch-target);
+      padding-inline: var(--ui-space-3);
     }
     :where([data-ui='autocomplete']) [role='option'],
+    :where([data-ui='select-menu']) [data-part='option'],
     :where([data-ui='pillbox']) [data-part='choices'] label,
     [data-ui='color-picker'] [data-part='swatches'][data-labels] button,
     [data-part='presets'] > button[data-preset] {
       min-block-size: 2.75rem;
     }
-    [data-ui='date-picker']
+    :is([data-ui='date-picker'], [data-ui='datetime-picker'], [data-ui='time-picker'])
       [data-part='fields']
-      > div:has(> [data-part='calendar-trigger'])
+      > div:has(> [data-part='calendar-trigger']) {
       > [data-part='calendar-trigger'] {
-      inline-size: 2.75rem;
-      block-size: 2.75rem;
-      margin-inline-end: 0.125rem;
-    }
-    [data-ui='date-picker']
-      [data-part='fields']
-      > div:has(> [data-part='calendar-trigger'])
+        inline-size: var(--ui-touch-target);
+        block-size: var(--ui-touch-target);
+        margin-inline-end: 0.125rem;
+        /* The mark keeps the size it has elsewhere; the area around it takes the finger. */
+        padding: 0.3125rem;
+        border-radius: calc(var(--ui-radius-sm) + 0.3125rem);
+        background-clip: content-box;
+      }
       > input {
-      padding-inline-end: 3rem;
+        --_room: 3rem;
+      }
     }
     [data-ui='date-picker'] [data-part='fields'] > div {
       flex-basis: calc(9.75rem + var(--ui-space-3));
-    }
-    /* Too narrow for a whole number beside the code: the fields stack, each at full width. */
-    [data-ui='phone-input'] select {
-      flex-grow: 1;
     }
     [data-ui='phone-input'] input {
       flex: 999 1 10.75rem;
@@ -1200,8 +1589,7 @@
     }
     /* Small marks keep their size; an invisible margin around them takes the finger. */
     :where([data-ui='color-picker']) [data-part='swatches']:not([data-labels]) [data-color]::after,
-    :where([data-ui='pillbox']) [data-part='pills'] button::after,
-    :where([data-ui='file-upload']) [data-part='files'] button::after {
+    :where([data-ui='pillbox']) [data-part='pills'] button::after {
       content: '';
       position: absolute;
       inset: -0.625rem;
@@ -1209,17 +1597,14 @@
     :where([data-ui='pillbox']) [data-part='pills'] button::after {
       inset: -0.375rem -0.25rem;
     }
-    :where([data-ui='file-upload']) [data-part='files'] button::after {
-      inset: -0.5rem;
-    }
-    :where([data-ui='color-picker']) input[data-channel] {
-      margin-block: var(--ui-space-3);
+    :where([data-ui='color-picker']) input[data-channel='hue'] {
+      margin-block: var(--ui-space-5);
     }
   }
   @media (forced-colors: active) {
-    :where([data-ui='calendar'], [data-ui='date-picker'])
-      [data-part='month']
-      button[aria-pressed='true'],
+    [data-ui]
+      :is([data-part='month'], [data-part='times'])
+      button[aria-pressed='true']:is(*, :enabled:hover),
     :where([data-ui='autocomplete']) [role='option'][aria-selected='true'],
     [data-part='presets'] > button[data-preset][aria-pressed='true'] {
       forced-color-adjust: none;
@@ -1227,17 +1612,33 @@
       background: Highlight;
       color: HighlightText;
     }
-    :where([data-ui='calendar'], [data-ui='date-picker']) [data-part='month'] [data-in-range] {
+    /* The ring is a shadow elsewhere, and shadows are gone here. */
+    [data-ui]
+      :is([data-part='month'], [data-part='times'])
+      button[aria-pressed='true']:focus-visible {
+      outline: 2px solid HighlightText;
+      outline-offset: -4px;
+    }
+    [data-part='month'] [data-in-range] {
       outline: 1px dashed Highlight;
       outline-offset: -2px;
     }
-    [data-ui]:is([data-ui='calendar'], [data-ui='date-picker'])
-      [data-part='month']
-      [data-range]::before {
+    [data-pending] [data-range]:not([aria-pressed='true']) {
+      outline: 1px solid Highlight;
+      outline-offset: -1px;
+    }
+    [data-ui] [data-part='month'] [data-range]::before {
       content: none;
     }
     :where([data-ui='color-picker']) [data-color] {
       forced-color-adjust: none;
+    }
+    /* The samples keep their own colors, but the rings around them follow the ones of the system. */
+    [data-ui='color-picker'] [data-color][aria-pressed='true'] {
+      outline-color: CanvasText;
+    }
+    [data-ui='color-picker'] [data-color]:focus-visible {
+      outline-color: Highlight;
     }
     :where([data-ui='color-picker']) [data-part='swatches'][data-labels] [data-color] {
       forced-color-adjust: auto;

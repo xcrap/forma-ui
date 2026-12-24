@@ -10,6 +10,7 @@ import {
 import { Checkbox } from './checkbox.js';
 import { Icon, RadioGroup } from './essentials.js';
 import { styleOptions } from './essentials/options.js';
+import { CheckboxGroup, Field, type FieldProps } from './field.js';
 import { FieldLabel } from './field-label.js';
 
 export type ComponentSize = 'sm' | 'md' | 'lg';
@@ -90,11 +91,8 @@ export function Card({ layout, ...props }: CardProps) {
   return <div {...props} {...styleOptions({ layout })} data-ui="card" />;
 }
 
-export type FieldProps = ComponentPropsWithRef<'div'> & { layout?: 'stacked' | 'inline' };
-
-export function Field({ layout, ...props }: FieldProps) {
-  return <div {...props} {...styleOptions({ layout })} data-ui="field" />;
-}
+export { Field };
+export type { CheckboxGroupProps, FieldMessages, FieldProps } from './field.js';
 
 /** `size` is taken by the native attributes, so the control height has its own name. */
 export type ControlSizeProps = { controlSize?: ComponentSize };
@@ -193,7 +191,10 @@ export type FormFieldProps = Omit<FieldProps, 'id' | 'children'> & {
   /** The id of the control, unless that has its own. The ids of the hint and the error start with it. */
   id?: string;
   hint?: ReactNode;
-  /** Shown below the control, which is then marked as invalid. */
+  /**
+   * Shown below the control, which is then marked as invalid. For what only you can know, like an
+   * answer from the server. `messages` has the words for the rules on the control itself.
+   */
   error?: ReactNode;
   /** Marks the label and requires the control. In a RadioGroup, also set it on the radios. */
   required?: boolean;
@@ -282,15 +283,7 @@ export function Switch({ controlSize, ...props }: SwitchProps) {
 export { Checkbox };
 export type { CheckboxProps } from './checkbox.js';
 
-export type CheckboxGroupProps = ComponentPropsWithRef<'fieldset'> & {
-  layout?: 'list' | 'inline' | 'cards' | 'pills';
-};
-
-export function CheckboxGroup({ layout, ...props }: CheckboxGroupProps) {
-  // The inline list predates the other layouts and is a variant in the stylesheet.
-  const options = layout === 'inline' ? { variant: layout } : { layout };
-  return <fieldset {...props} {...styleOptions(options)} data-ui="checkbox-group" />;
-}
+export { CheckboxGroup };
 
 export function CheckboxOption(props: ComponentPropsWithRef<'label'>) {
   return <label {...props} data-part="option" />;
@@ -340,7 +333,8 @@ export function TableScroll(props: ComponentPropsWithRef<'div'>) {
 
 export type TableProps = ComponentPropsWithRef<'table'> & {
   density?: 'comfortable' | 'compact';
-  appearance?: 'plain' | 'striped';
+  /** `frameless` puts the table on the page itself, in line with the text around it. */
+  appearance?: 'plain' | 'striped' | 'frameless';
   /** Rows respond to the pointer by default. Pass `false` for a table that is only read. */
   hover?: boolean;
 };

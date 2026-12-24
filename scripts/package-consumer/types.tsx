@@ -1,3 +1,5 @@
+import '@forma-ui/core/styles.css';
+import '@forma-ui/core/styles/base.css';
 import {
   Button,
   FilePicker,

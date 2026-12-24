@@ -110,7 +110,7 @@ export const surfaces = [
         html: 'data-position',
         react: 'position',
         detail:
-          'Prefer bottom (default), top, left or right. The card moves to the other side when it does not fit.',
+          'Prefer bottom (default), top, left or right. The card moves to the other side when it does not fit. With no room to the left or right it opens below or above, so it never covers its link.',
       },
       {
         html: 'data-open-delay, data-close-delay',
@@ -272,6 +272,12 @@ export const surfaces = [
         html: '<figcaption>',
         react: 'caption',
         detail: 'An optional line under the images.',
+      },
+      {
+        html: '--ui-compare-color, --ui-compare-ink, --ui-compare-shade',
+        react: 'style',
+        detail:
+          'Replace the white of the line, the handle and the label text, the arrows on the handle, and the ground under the labels. They stay the same in light and dark, because they lie on photographs.',
       },
     ],
   },

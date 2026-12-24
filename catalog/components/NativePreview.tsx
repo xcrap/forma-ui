@@ -4,7 +4,7 @@ import previewStyles from '../styles/preview.css?raw';
 import { handleSearchShortcut } from '../search-shortcut';
 function htmlDocument(markup: string, title: string, dark: boolean) {
   // Only checked-in examples are rendered here. The module and stylesheet are the public native entry points.
-  return `<!doctype html><html lang="en" data-theme="${dark ? 'dark' : 'light'}"><head><meta charset="utf-8"><title>${title}</title>
+  return `<!doctype html><html lang="en" data-ui="page" data-theme="${dark ? 'dark' : 'light'}"><head><meta charset="utf-8"><title>${title}</title>
     <meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
     <link rel="stylesheet" href="/forma/styles/index.css">
     <style>
@@ -60,16 +60,16 @@ export function NativePreview({
         const fit = () => {
           // Measure the content, whose height is independent of the centered viewport.
           const room = parseFloat(getComputedStyle(content).paddingBlockEnd) || 0;
-          const height = Math.ceil(content.getBoundingClientRect().height - room) + 80;
+          const height = Math.ceil(content.getBoundingClientRect().height - room) + 64;
           const least = room && parseFloat(getComputedStyle(frame).getPropertyValue('min-height'));
-          frame.style.height = Math.max(168, least, height) + room + 'px';
+          frame.style.height = Math.max(136, least, height) + room + 'px';
           // The extra room hangs over the code below, so nothing on the page moves.
           frame.style.marginBlockEnd = -room + 'px';
         };
         observer.current = new ResizeObserver(fit);
         observer.current.observe(content, { box: 'border-box' });
         fit();
-        // Before the menu looks for a side, or it would open towards the smaller one.
+        // Before the menu looks for a side, or it would open toward the smaller one.
         const makeRoom = ({ target, newState }: ToggleEvent) => {
           const menu = target as Element;
           if (!menu.matches(menus)) return;
@@ -79,6 +79,21 @@ export function NativePreview({
           fit();
         };
         document.addEventListener('beforetoggle', makeRoom, true);
+        // The menu cannot see the window around its frame, so near the bottom the page moves up.
+        const reveal = ({ target, newState }: ToggleEvent) => {
+          const menu = target as Element;
+          if (newState !== 'open' || !menu.matches(menus)) return;
+          requestAnimationFrame(() => {
+            const below =
+              frame.getBoundingClientRect().top +
+              menu.getBoundingClientRect().bottom +
+              16 -
+              window.innerHeight;
+            const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (below > 0) window.scrollBy({ top: below, behavior: calm ? 'instant' : 'smooth' });
+          });
+        };
+        document.addEventListener('toggle', reveal, true);
       }}
     />
   );

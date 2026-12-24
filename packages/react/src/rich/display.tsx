@@ -98,6 +98,12 @@ export type ChartProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'tit
   valueHeading?: string;
   /** Compact drops the axes, for a small trend beside a stated number. */
   density?: 'default' | 'compact';
+  /** `Intl.NumberFormat` options for the axis, the end of a line and the values under the pointer. */
+  format?: Intl.NumberFormatOptions;
+  /** Start the axis of a line near its lowest value instead of at zero. */
+  scale?: 'zero' | 'fit';
+  /** Shown in the plot while there is no data. */
+  emptyText?: string;
 };
 export function Chart({
   title,
@@ -107,6 +113,9 @@ export function Chart({
   labelHeading = 'Period',
   valueHeading = 'Value',
   density,
+  format,
+  scale,
+  emptyText,
   ref,
   ...props
 }: ChartProps) {
@@ -119,6 +128,9 @@ export function Chart({
       data-ui="chart"
       data-variant={variant}
       data-density={density === 'compact' ? density : undefined}
+      data-format={format && JSON.stringify(format)}
+      data-scale={scale === 'fit' ? scale : undefined}
+      data-empty={emptyText}
     >
       <figcaption>{title}</figcaption>
       <div data-part="plot" aria-hidden="true" />

@@ -1,13 +1,20 @@
 import type { ComponentProps } from 'react';
 import { styleOptions } from './essentials/options.js';
+import { TipCluster } from './tips.js';
 
 export function Stack(props: ComponentProps<'div'>) {
   return <div {...props} data-ui="stack" />;
 }
 export function Cluster({
   align,
+  tips,
   ...props
-}: ComponentProps<'div'> & { align?: 'between' | 'end' }) {
+}: ComponentProps<'div'> & {
+  align?: 'between' | 'end';
+  /** Show the `aria-label` of the icon buttons inside as a hint. */
+  tips?: boolean;
+}) {
+  if (tips) return <TipCluster {...props} data-align={align} />;
   return <div {...props} data-ui="cluster" data-align={align} />;
 }
 export function CardHeader(props: ComponentProps<'div'>) {
@@ -29,12 +36,4 @@ export function Description(props: ComponentProps<'p'>) {
 export function SettingsGroup(props: ComponentProps<'fieldset'>) {
   return <fieldset {...props} data-ui="settings-group" />;
 }
-/** A label that holds one text block and one switch, checkbox or select. */
-export function SettingsRow({
-  controlPosition,
-  ...props
-}: ComponentProps<'label'> & { controlPosition?: 'leading' | 'trailing' }) {
-  return (
-    <label {...props} {...styleOptions({ position: controlPosition })} data-ui="settings-row" />
-  );
-}
+export { SettingsRow } from './field.js';

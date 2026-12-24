@@ -1,14 +1,53 @@
 <div style="inline-size: 28rem; max-inline-size: 100%" data-ui="stack">
   <div data-ui="editor" data-markdown="true">
     <div role="group" aria-label="Text formatting" data-part="toolbar">
-      <button type="button" data-format="undo" aria-label="Undo" title="Undo">↶</button>
-      <button type="button" data-format="redo" aria-label="Redo" title="Redo">↷</button>
+      <button
+        type="button"
+        data-format="bold"
+        aria-label="Bold"
+        aria-keyshortcuts="Meta+B Control+B"
+      >
+        B
+      </button>
+      <button
+        type="button"
+        data-format="italic"
+        aria-label="Italic"
+        aria-keyshortcuts="Meta+I Control+I"
+      >
+        I
+      </button>
+      <button
+        type="button"
+        data-format="code"
+        aria-label="Inline code"
+        aria-keyshortcuts="Meta+E Control+E"
+      >
+        &lt;/&gt;
+      </button>
+      <button
+        type="button"
+        data-format="undo"
+        aria-label="Undo"
+        aria-keyshortcuts="Meta+Z Control+Z"
+      >
+        ↶
+      </button>
+      <button
+        type="button"
+        data-format="redo"
+        aria-label="Redo"
+        aria-keyshortcuts="Shift+Meta+Z Control+Y"
+      >
+        ↷
+      </button>
     </div>
     <div
       data-part="document"
       aria-label="Markdown drafting"
       role="textbox"
       aria-multiline="true"
+      data-placeholder="Write the first line…"
       contenteditable="true"
     >
       <p></p>

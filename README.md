@@ -2,7 +2,7 @@
 
 **Pre-alpha prototype.** This is the first experimental version of Forma UI. Use it to try components and give feedback. The HTML markup, `data-*` attributes, CSS variables and React APIs may all change before the first alpha release.
 
-Forma UI provides **72 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **303 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **72 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **306 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Run the catalog
 
@@ -13,7 +13,18 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. The [standalone editorial desk](examples/html/index.html) runs at `/examples/html/` and combines story filters, media selection, draft creation and status feedback.
+Open the local URL printed by Vite.
+
+The **Showcase** page in the catalog opens four finished pages made with plain HTML and the core package:
+
+| Page                                                     | What it shows                                                                                    |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| [Editorial desk](examples/html/index.html)               | A magazine planned page by page, with drag and drop, filters, drafts and a photo picker          |
+| [Dois Ilhéus](examples/html/worlds/ferry/index.html)     | A ferry line between three islands, with a departure board and a booking form                    |
+| [Caixa Baixa](examples/html/worlds/press/index.html)     | A letterpress shop, with a live proof of the words, paper and inks you choose                    |
+| [Corvo station](examples/html/worlds/weather/index.html) | A weather station, with instruments that follow the day you drag through and a log you can write |
+
+The last three change the look of the same components with a `theme.css` of their own.
 
 ```sh
 npm run build
@@ -50,6 +61,8 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
 </script>
 ```
 
+Forma styles only what has a `data-ui` attribute. Add `data-ui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
+
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `@forma-ui/core` and `@forma-ui/core/styles.css` from their application entry.
 
 `enhance()` loads every behavior. A bundled project can load only what it uses, with one list per component:
@@ -61,6 +74,26 @@ enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
 ```
 
 Dialogs, dropdowns, popovers, context menus and command palettes dispatch `ui:open-change` when they open or close, and `ui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `ui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
+
+Put a control inside `data-ui="field"` and its problems show under it, in place of the browser's bubble. The rules stay the native ones, such as `required`, `type`, `pattern` and `setCustomValidity()`. Write your own words next to them:
+
+```html
+<div data-ui="field">
+  <label for="email">Email</label>
+  <input
+    id="email"
+    type="email"
+    required
+    data-ui="input"
+    data-error-required="Enter an email address."
+    data-error-type="Enter the full address, like ana@example.com."
+  />
+</div>
+```
+
+`reportProblems(form)`, `showProblem(control, { message })` and `clearProblem(control)` do the same from a script, for an answer from your server for example. In React, pass `messages` to `Field`.
+
+Add `data-tips` to a toolbar, or `tips` to `Cluster` in React, to show the `aria-label` and the shortcut of each icon button as a hint.
 
 The rich text editor loads its bundled ProseMirror engine through a dynamic import when an editor is enhanced. Other component pages can use the same core entry without downloading the editor engine. The distribution includes the engine and its third-party notices alongside the [editor module](packages/core/src/rich/editor.js).
 
@@ -191,7 +224,7 @@ Load application overrides after the core stylesheet. Set `data-theme="light"`, 
 @import '@forma-ui/core/styles/workspace.css';
 ```
 
-The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--ui-font-numeric`. Point it at `var(--ui-font)` if your typeface supports them. The catalog also bundles Instrument Serif for its own typography.
+The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--ui-font-numeric`. Point it at `var(--ui-font)` if your typeface supports them. The editorial desk also uses Instrument Serif for the pages of its magazine. That font is not part of the packages.
 
 Right-to-left layouts follow the `dir` attribute through `:dir(rtl)`. Build tools that target older browsers can rewrite that selector as a list of languages, and `dir="rtl"` alone then has no effect. In Vite, set `build.cssTarget` to browsers that support it, as [this workspace does](vite.config.js).
 
@@ -218,12 +251,13 @@ npm run check:playgrounds
 npm run check:advanced-forms
 npm run check:a11y
 npm run check:behaviors
+npm run check:desk
 ```
 
-The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The theme check exercises controls, preference persistence and CSS export. The desk check compares the plan saved in [the editorial desk](examples/html/index.html) with the one its script draws; `node scripts/copy-desk-plan.mjs` saves a new copy. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
 ## License
 
 [MIT](LICENSE). Use it for anything, commercial work included, and keep the copyright notice.
 
-The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs in `examples/html/art` are not covered by the MIT license. They come from Wikimedia Commons under Creative Commons licenses, and the editorial desk names each photographer in its photo credits. Replace them in your own work, or credit them the same way.
+The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs in `examples/html/art` are not covered by the MIT license. They come from Wikimedia Commons under Creative Commons licenses, and the pages that show them name the photographers. Replace them in your own work, or credit them the same way.

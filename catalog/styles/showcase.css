@@ -1,0 +1,244 @@
+/* Four pages, each in a live frame with a few of its variables beside it. */
+.showcase {
+  display: grid;
+  gap: clamp(3rem, 5vw, 5rem);
+}
+.showcase > .doc-heading {
+  margin-block-end: 0;
+}
+.show {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 17rem;
+  align-items: start;
+  gap: 1.25rem 2.5rem;
+}
+.show-frame {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  overflow: clip;
+  border-radius: 0.625rem;
+  outline: 1px solid var(--ui-border);
+  background: var(--ui-inset);
+}
+/* The name stands where the page will be, in the page's own ink and face. */
+.show-frame > strong {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: clamp(1.75rem, 5vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.show-frame iframe {
+  position: absolute;
+  inset: 0 auto auto 0;
+  border: 0;
+  opacity: 0;
+  transform-origin: 0 0;
+  transition: opacity 240ms var(--ui-ease);
+}
+.show-frame iframe[data-ready] {
+  opacity: 1;
+}
+.show-frame[data-empty] {
+  aspect-ratio: auto;
+  min-block-size: 9rem;
+  display: grid;
+  place-items: center;
+  outline-style: dashed;
+  outline-color: var(--ui-control-border);
+  background: none;
+  color: var(--ui-muted);
+}
+.show-text h2 {
+  margin: 0;
+  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
+  letter-spacing: var(--ui-tracking-xl);
+}
+/* The whole row opens the page. */
+.show-text h2 a::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.show-text h2 a:focus-visible {
+  outline: 0;
+}
+.show-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-block-start: 0.875rem;
+  color: var(--pencil);
+  font-size: var(--ui-type-md);
+  font-weight: var(--ui-weight-medium);
+}
+.show-open svg {
+  transition: translate var(--ui-duration-fast) var(--ui-ease);
+}
+/* Pointed at, the frame answers as the link that it is. */
+.show-frame::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 3px solid var(--pencil);
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity var(--ui-duration-fast) var(--ui-ease);
+}
+.show:has(a:focus-visible) .show-frame::after {
+  opacity: 1;
+}
+.show:has(a:focus-visible) .show-open {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.show-text p {
+  margin: 0.375rem 0 0;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-md);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.show-text dl {
+  margin: 1.25rem 0 0;
+  font: 0.75rem/1.25rem var(--ui-font-mono);
+}
+.show-text dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.3125rem;
+  border-block-start: 1px solid var(--ui-border);
+}
+.show-text dt {
+  color: var(--pencil);
+}
+.show-text dd {
+  display: flex;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.show-text dd i {
+  inline-size: 1.5rem;
+  block-size: 1rem;
+  box-shadow: inset 0 0 0 1px rgb(128 128 140 / 36%);
+  forced-color-adjust: none;
+}
+.show-text dd i:first-child {
+  border-radius: 0.25rem 0 0 0.25rem;
+}
+.show-text dd i:last-child {
+  border-radius: 0 0.25rem 0.25rem 0;
+}
+@media (hover: hover) {
+  .show:has(a):hover .show-frame::after {
+    opacity: 1;
+  }
+  .show:has(a):hover .show-open {
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+  .show:has(a):hover .show-open svg {
+    translate: 3px;
+  }
+}
+@media (width < 62rem) {
+  .show {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .show-text dl {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    column-gap: 2rem;
+  }
+}
+@media (width < 48rem) {
+  .show-frame {
+    aspect-ratio: 1 / 1.3;
+  }
+  /* The page is there to be opened. Its variables are for those with room to compare them. */
+  .show-text dl {
+    display: none;
+  }
+}
+
+/* The end of the overview: the names of the four pages, each in its own look. */
+.posters {
+  margin-block-start: clamp(4rem, 9vw, 7rem);
+}
+.posters header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+}
+.posters h2 {
+  margin: 0;
+  font: var(--ui-weight-semibold) clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem) / 1.1 var(--ui-font);
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.posters header a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  color: var(--pencil);
+  font-size: var(--ui-type-md);
+  font-weight: var(--ui-weight-medium);
+}
+.posters ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.posters li a {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3rem;
+  block-size: 100%;
+  min-block-size: 15rem;
+  padding: 1.25rem;
+  border-radius: 0.625rem;
+  outline: 1px solid var(--ui-border);
+  outline-offset: -1px;
+  background: var(--ui-surface);
+  forced-color-adjust: none;
+  transition: transform var(--ui-duration-fast) var(--ui-ease);
+}
+.posters li a:focus-visible {
+  outline: var(--ui-ring-width) solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.posters li a:active {
+  transform: scale(0.99);
+}
+.posters li strong {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+}
+.posters li span {
+  font-size: var(--ui-type-md);
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+@media (hover: hover) {
+  .posters header a:hover,
+  .posters li a:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 0.06em;
+    text-underline-offset: 0.16em;
+  }
+}

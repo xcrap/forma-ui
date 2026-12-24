@@ -5,7 +5,7 @@ import { Button, Cluster, Dialog, DialogClose, Field, Input } from '@forma-ui/re
 const saveCredit = () => new Promise((resolve) => setTimeout(resolve, 900));
 
 export default function Example() {
-  const [credit, setCredit] = useState('Inês Moura');
+  const [credit, setCredit] = useState('Rui Melo');
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
 

@@ -9,6 +9,8 @@
   h2,
   h3,
   p,
+  ol,
+  ul,
   figure {
     margin: 0;
   }
@@ -22,9 +24,19 @@
   }
 }
 
+:root {
+  --page-gutter: clamp(1rem, 2.8vw, 2.5rem);
+  /* One color for each section of the magazine, from the library's data inks. */
+  --field-notes: var(--ui-chart-series-3);
+  --dispatches: var(--ui-chart-series-1);
+  --culture: var(--ui-chart-series-4);
+  --food: var(--ui-chart-series-2);
+}
 html {
   background: var(--ui-bg);
   scrollbar-gutter: stable;
+  /* Clear of the sticky header. */
+  scroll-padding-block-start: 4.5rem;
 }
 body {
   color: var(--ui-text);
@@ -38,8 +50,10 @@ main:focus {
   display: none !important;
 }
 /* Parts that need JavaScript hold their place while it loads, so nothing jumps. */
-.js:not([data-ready]) [data-needs-js][hidden] {
-  display: revert-layer !important;
+html:not(.js) [data-needs-js] {
+  display: none !important;
+}
+.js:not([data-ready]) [data-needs-js] {
   visibility: hidden;
 }
 .js:not([data-ready]) #stories > tr:nth-child(n + 9) {
@@ -67,21 +81,19 @@ main:focus {
   box-shadow: var(--ui-shadow);
 }
 
-/* Header */
+/* ---------- Header ---------- */
+
 .desk-header {
   position: sticky;
   inset-block-start: 0;
   z-index: var(--ui-z-sticky);
   border-block-end: 1px solid var(--ui-border);
-  background: var(--ui-surface);
+  background: var(--ui-bg);
 }
 .desk-bar,
 main {
-  inline-size: min(80rem, 100% - 2 * var(--page-gutter));
+  inline-size: min(88rem, 100% - 2 * var(--page-gutter));
   margin-inline: auto;
-}
-:root {
-  --page-gutter: clamp(1rem, 3vw, 2.5rem);
 }
 .desk-bar {
   display: flex;
@@ -93,36 +105,28 @@ main {
   min-inline-size: 0;
   min-block-size: 3.5rem;
   gap: var(--ui-space-2) var(--ui-space-6);
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
+}
+/* On a phone the menu is folded from the first paint, not once the script is in. */
+@container ui-navbar (max-width: 24rem) {
+  .js .desk-bar > [data-ui='navbar']:not([data-enhanced]) {
+    > [data-part='links'] {
+      display: none;
+    }
+    > [data-part='trigger'] {
+      display: inline-flex;
+    }
+  }
 }
 /* As tall as the bar, so an open menu below does not move it. */
 .desk-brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.625rem;
   min-block-size: 3.5rem;
   color: var(--ui-text);
-  font:
-    400 1.1875rem/1.2 Georgia,
-    'Times New Roman',
-    serif;
-  letter-spacing: -0.01em;
+  font: 400 1.625rem/1 var(--serif);
+  letter-spacing: -0.015em;
   text-decoration: none;
   white-space: nowrap;
-}
-.desk-mark {
-  display: grid;
-  place-items: center;
-  inline-size: 1.75rem;
-  aspect-ratio: 1;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-text);
-  color: var(--ui-bg);
-  font: var(--ui-weight-semibold) var(--ui-type-xs) / 1 var(--ui-font);
-  letter-spacing: 0;
 }
 .desk-tools {
   display: flex;
@@ -131,9 +135,6 @@ main {
   min-block-size: 3.5rem;
 }
 .library-link {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--ui-space-1-5);
   margin-inline-end: var(--ui-space-2);
   color: var(--ui-muted);
   font-size: var(--ui-type-sm);
@@ -157,10 +158,10 @@ main {
   min-inline-size: 13.5rem;
 }
 #account-menu > [data-ui='profile'] {
+  display: flex;
   padding: var(--ui-space-2) var(--ui-space-3) var(--ui-space-3);
   margin-block-end: var(--ui-space-1);
   border-block-end: 1px solid var(--ui-border);
-  display: flex;
 }
 [data-part='panel'] [data-ui='icon'] {
   --ui-icon-size: 1rem;
@@ -171,122 +172,530 @@ main {
   display: none;
 }
 
-/* Title */
+/* ---------- Title ---------- */
+
 .desk-title {
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
+  align-items: end;
   justify-content: space-between;
-  gap: var(--ui-space-3) var(--ui-space-4);
-  margin-block: clamp(1.5rem, 3vw, 2.25rem) clamp(1.25rem, 2vw, 1.5rem);
+  gap: var(--ui-space-4);
+  margin-block: 1.75rem 1.5rem;
 }
-.desk-title > div {
-  flex: 1 1 11rem;
+.desk-title > :first-child {
+  flex: 1 1 24rem;
 }
 .desk-title h1 {
-  font-size: var(--ui-type-2xl);
-  font-weight: var(--ui-weight-semibold);
-  letter-spacing: var(--ui-tracking-2xl);
-  line-height: var(--ui-leading-tight);
+  font: 400 clamp(2.25rem, 1.8rem + 1.6vw, 3rem) / 1 var(--serif);
+  letter-spacing: -0.02em;
 }
 .desk-title p {
-  margin-block-start: 0.125rem;
+  margin-block-start: 0.5rem;
   color: var(--ui-muted);
+  text-wrap: pretty;
+}
+.desk-title strong {
+  color: var(--ui-text);
+  font-weight: var(--ui-weight-medium);
+}
+.desk-actions {
+  display: flex;
+  gap: var(--ui-space-2);
+}
+
+/* ---------- Workspace ---------- */
+
+.desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20rem;
+  align-items: start;
+  gap: 3rem 2.5rem;
+}
+h2 {
+  font-size: var(--ui-type-md);
+  font-weight: var(--ui-weight-semibold);
+  letter-spacing: var(--ui-tracking-md);
+  line-height: 1.4;
+}
+
+/* ---------- The plan ---------- */
+
+.plan {
+  min-inline-size: 0;
+}
+.plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 1.5rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid var(--ui-border);
+}
+.plan-sections-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  padding: 0;
+  list-style: none;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+.key {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+}
+.key::before {
+  content: '';
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  background: var(--hue);
+}
+[data-section='Field notes'] {
+  --hue: var(--field-notes);
+}
+[data-section='Dispatches'] {
+  --hue: var(--dispatches);
+}
+[data-section='Culture'] {
+  --hue: var(--culture);
+}
+[data-section='Food'] {
+  --hue: var(--food);
+}
+.plan-states {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-inline: auto -0.5rem;
+}
+.plan-states > a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* The same line as below the pages. */
+.plan-states > a::before {
+  content: '';
+  inline-size: 1.25rem;
+  border-block-start: var(--mark, 2px dotted) currentColor;
+}
+.plan-states > [aria-current] {
+  background: var(--ui-accent-soft);
+  color: var(--ui-text);
+}
+[data-status-filter='draft'],
+.leaf[data-state='draft'] {
+  --mark: 2px dotted;
+}
+[data-status-filter='review'] {
+  --mark: 2px dashed;
+}
+[data-status-filter='laid-out'],
+.leaf[data-state='laid-out'] {
+  --mark: 1px solid;
+}
+[data-status-filter='sent'],
+.leaf[data-state='sent'] {
+  --mark: 4px solid;
+}
+
+.plan-rows {
+  --gap: 0.625rem;
+  --page: calc((100cqi - 8 * var(--gap)) / 16);
+  position: relative;
+  container: plan / inline-size;
+}
+.plan-section {
+  padding-block: 0.875rem 0.375rem;
+}
+.plan-section > header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+  margin-block-end: 0.5rem;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+.plan-section h3 {
+  color: var(--ui-text);
+  font-size: var(--ui-type-sm);
+  font-weight: var(--ui-weight-semibold);
+}
+.plan-section time {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+.plan-section time > [data-ui='icon'] {
+  align-self: center;
+}
+.plan-section[data-next] time {
+  color: var(--ui-text);
+  font-weight: var(--ui-weight-medium);
+}
+.plan-section > header [data-ui='icon'] {
+  --ui-icon-size: 0.8125rem;
+  /* The words set the baseline, so a note that gains an icon does not push the row down. */
+  align-self: center;
+}
+.section-note {
+  display: flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  margin-inline-start: auto;
+}
+.section-alert {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  margin-inline-start: 0.5rem;
+  color: var(--ui-warning);
+  font-weight: var(--ui-weight-medium);
+}
+.section-note[data-tone='success'] {
+  color: var(--ui-success);
+}
+.plan-section[data-over] h3,
+.plan-section[data-over] .section-note {
+  color: var(--ui-danger);
+}
+.spreads {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.625rem var(--gap);
+  padding: 0;
+  list-style: none;
+}
+.spread {
+  display: flex;
+  inline-size: calc(var(--page) * 2);
+}
+.spread[data-single] {
+  inline-size: var(--page);
+}
+.leaf {
+  --hue: var(--ui-control-strong);
+  position: relative;
+  inline-size: calc(var(--page) * 2);
+  flex: none;
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+.leaf[data-section='Field notes'] {
+  --hue: var(--field-notes);
+}
+.leaf[data-section='Dispatches'] {
+  --hue: var(--dispatches);
+}
+.leaf[data-section='Culture'] {
+  --hue: var(--culture);
+}
+.leaf[data-section='Food'] {
+  --hue: var(--food);
+}
+.leaf[data-pages='1'] {
+  inline-size: var(--page);
+}
+.leaf[data-movable] {
+  cursor: grab;
+}
+.paper {
+  display: flex;
+  transition: transform var(--ui-duration-fast) var(--ui-ease);
+}
+.leaf .page,
+.ghost .page {
+  inline-size: var(--page);
+}
+/* One line under the whole story, also across the gap to its next spread. */
+.mark {
+  display: block;
+  block-size: 4px;
+  margin-block-start: 5px;
+  border-block-start: var(--mark, 0 solid) var(--hue);
+}
+/* Whole dashes only, so the line carries on into the next spread without a seam. */
+.leaf[data-state='review'] > .mark {
+  background: linear-gradient(to right, var(--hue) 62%, transparent 0) 0 0 / 9px 2px round no-repeat;
+}
+.leaf[data-runs-on] > .mark {
+  margin-inline-end: calc(var(--gap) * -1);
+}
+.caption {
+  display: flex;
+  gap: 0.375rem;
+  margin-block-start: 1px;
+  color: var(--ui-faint);
+  font-size: var(--ui-type-2xs);
+  line-height: 1.3;
+}
+.caption > .slug {
+  flex: 1;
+  min-inline-size: 0;
+  overflow: hidden;
+  color: var(--ui-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.leaf[data-pages='1']:has(> .paper > [data-side='right']) .slug {
+  text-align: end;
+}
+.leaf[data-selected] .slug {
+  color: var(--ui-text);
+  font-weight: var(--ui-weight-medium);
+}
+.leaf[data-selected] > .paper::after,
+.leaf:focus-visible > .paper::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  aspect-ratio: 20 / 13;
+  outline: 1px solid var(--ui-control-strong);
+  outline-offset: 2px;
+  pointer-events: none;
+}
+.leaf[data-pages='1'] > .paper::after {
+  aspect-ratio: 10 / 13;
+}
+[data-traveling] .leaf > .paper::after {
+  opacity: 0;
+}
+.leaf[data-current] > .paper::after {
+  outline: 2px solid var(--ui-text);
+}
+.leaf:focus-visible > .paper::after {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 3px;
+}
+.leaf > .paper > .page {
+  transition: opacity var(--ui-duration-fade) var(--ui-ease);
+}
+.leaf[data-faded] > .paper > .page,
+.leaf[data-faded] > .mark {
+  opacity: 0.2;
+}
+.leaf[data-lifted] > .paper > .page {
+  opacity: 0.3;
+}
+[data-moving='keyboard'] .leaf[data-lifted] > .paper > .page {
+  opacity: 1;
+}
+[data-moving='keyboard'] .leaf[data-lifted] > .paper {
+  transform: translateY(-5px);
+}
+/* As tall with its buttons as without, so the register below stays put. */
+.plan-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ui-space-4);
+  min-block-size: 2.25rem;
+  margin-block-start: 0.5rem;
+}
+.plan-steps {
+  display: flex;
+  flex: none;
+  margin-inline-end: calc(var(--ui-space-3) * -1);
+}
+.plan-help {
+  color: var(--ui-faint);
+  font-size: var(--ui-type-xs);
+}
+.help-touch {
+  display: none;
+}
+
+/* A story on its way to other pages. */
+.is-dragging,
+.is-dragging * {
+  cursor: grabbing !important;
+}
+.ghost {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  left: 0;
+  z-index: var(--ui-z-overlay);
+  pointer-events: none;
+}
+.ghost > .paper {
+  rotate: -1.5deg;
+  scale: 1.06;
+  filter: drop-shadow(0 10px 14px rgb(0 0 0 / 22%));
+}
+/* Manuscript pages have no paper of their own to hide what they pass over. */
+.ghost .page {
+  background-color: var(--ui-bg);
+}
+.ghost .page:not([data-state='draft']) {
+  background-color: var(--paper);
+}
+.ghost.thick > .paper::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--page-edge);
+  translate: 5px 5px;
+}
+.ghost-label {
+  position: absolute;
+  inset-block-start: calc(100% + 0.75rem);
+  left: 50%;
+  translate: -50%;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--ui-radius-sm);
+  background: var(--ui-text);
+  color: var(--ui-bg);
+  font-size: var(--ui-type-xs);
+  font-weight: var(--ui-weight-medium);
+  white-space: nowrap;
+}
+/* Above the finger, not below it. */
+.ghost[data-touch] > .ghost-label {
+  inset-block: auto calc(100% + 0.75rem);
+}
+.ghost[data-refused] > .paper {
+  opacity: 0.6;
+}
+.marker {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  z-index: var(--ui-z-raised);
+  inline-size: 3px;
+  margin-inline-start: -1.5px;
+  background: var(--ui-text);
+  box-shadow: 0 0 0 2px var(--ui-bg);
+  pointer-events: none;
+}
+.marker[data-fill] {
+  margin-inline-start: 0;
+  outline: 2px solid var(--ui-text);
+  outline-offset: 2px;
+  background: var(--ui-pressed);
+  box-shadow: none;
+}
+
+/* ---------- The proof ---------- */
+
+/* As tall as the plan, so the proof stays beside it and no further. */
+.proof-slot {
+  align-self: stretch;
+}
+.proof-slot > .proof {
+  position: sticky;
+  inset-block-start: 5rem;
+}
+.proof-spread {
+  --page: 50cqi;
+  display: flex;
+}
+.proof {
+  container-type: inline-size;
+}
+.proof-spread > .page {
+  inline-size: 50%;
+}
+.proof-spread > [data-kind='none'] {
+  visibility: hidden;
+}
+.proof-turn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-block-size: 2rem;
+  margin-block-start: 0.75rem;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-xs);
+}
+.proof-story h2 {
+  margin-block-start: 0.375rem;
+  font-size: var(--ui-type-lg);
+  letter-spacing: var(--ui-tracking-lg);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
   text-wrap: balance;
 }
-.desk-title [data-ui='icon'] {
+.proof-story h2:focus {
+  outline: none;
+}
+.proof-story > p {
+  margin-block-start: 0.25rem;
+  color: var(--ui-muted);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.proof-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  margin-block-start: 0.875rem;
+  color: var(--ui-muted);
+  font-size: var(--ui-type-sm);
+}
+.proof-note {
+  margin-block-start: 0.875rem;
+  padding-block-start: 0.875rem;
+  border-block-start: 1px solid var(--ui-border);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-sm);
+}
+.proof-place {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--ui-border);
+}
+.proof-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 1rem;
+}
+.proof-actions [data-ui='icon'] {
   --ui-icon-size: 1rem;
 }
 
-/* Summary */
-.summary {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 1rem;
+/* In the sheet the page numbers and the close button share the first line. */
+#proof-sheet > .proof {
+  display: flex;
+  flex-direction: column;
 }
-.stat {
-  --ui-card-padding: 1rem 1.25rem 1.125rem;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto auto 1fr auto;
-  column-gap: var(--ui-space-4);
-}
-.stat h2 {
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
+#proof-sheet .proof-turn {
+  order: -1;
+  min-block-size: 2.25rem;
+  margin-block: -0.375rem 0.75rem;
+  padding-inline-end: 2.75rem;
+  color: var(--ui-text);
+  font-size: var(--ui-type-base);
   font-weight: var(--ui-weight-medium);
 }
-.stat-value {
-  margin-block-start: 0.25rem;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-}
-.stat-value > strong {
-  margin-inline-end: 0.25rem;
-  color: var(--ui-text);
-  font-size: var(--ui-type-xl);
-  font-weight: var(--ui-weight-semibold);
-  letter-spacing: var(--ui-tracking-xl);
-  line-height: 1.4;
-}
-.stat > :not(.stat-chart) {
-  grid-column: 1;
-}
-.stat > :is([data-ui='progress'], [data-ui='timeline'], .stat-note) {
-  grid-column: 1 / -1;
-}
-.stat > [data-ui='progress'] {
-  align-self: end;
+#proof-sheet .proof-story {
   margin-block-start: 0.875rem;
 }
-.stat-note {
-  margin-block-start: 0.625rem;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-xs);
-}
-.stat > [data-ui='timeline'] {
-  margin-block-start: 0.625rem;
-  font-size: var(--ui-type-xs);
-}
-.stat > [data-ui='timeline'] time {
-  font-size: inherit;
-}
-.stat > [data-ui='timeline'] strong {
-  font-weight: var(--ui-weight-medium);
-}
+/* ---------- Register ---------- */
 
-/* A few bars without axes. The figures stay in the chart's data table. */
-.stat-chart {
-  --ui-chart-height: 3.75rem;
-  --ui-chart-series-1: var(--ui-control-strong);
-  grid-area: 3 / 1 / 5 / 3;
-  place-self: end;
-  inline-size: 11rem;
-}
-.stat > .stat-legend {
-  grid-column: 1;
-  align-self: end;
-  text-wrap: balance;
-}
-.stat-chart [data-series] > :last-child {
-  fill: var(--ui-accent);
-}
-
-/* Workspace */
-.desk-workspace {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 19rem;
-  align-items: start;
-  gap: 1rem;
-  margin-block-start: 1rem;
-}
 .register {
   min-inline-size: 0;
-  overflow: clip;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-sm);
 }
 .register-head {
   display: flex;
@@ -294,25 +703,18 @@ main {
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.875rem 1.25rem 0.5rem;
 }
 .register-title {
   display: flex;
   align-items: baseline;
   gap: 0.625rem;
 }
-.register-title h2,
-.activity h2 {
-  font-size: var(--ui-type-md);
-  font-weight: var(--ui-weight-semibold);
-  letter-spacing: var(--ui-tracking-md);
-}
 .register-title > span {
   color: var(--ui-muted);
   font-size: var(--ui-type-sm);
 }
 .register-head search {
-  flex: 0 1 23.5rem;
+  flex: 0 1 25rem;
 }
 .register-head [data-ui='filter-bar'] {
   gap: var(--ui-space-2);
@@ -327,12 +729,10 @@ main {
 .register-head input {
   text-overflow: ellipsis;
 }
-
 .status-filters {
   position: relative;
   display: flex;
   gap: 1.25rem;
-  padding-inline: 1.25rem;
   overflow-x: auto;
   scrollbar-width: none;
   border-block-end: 1px solid var(--ui-border);
@@ -359,48 +759,36 @@ main {
   border-radius: var(--ui-radius-sm);
 }
 .status-filters span {
-  min-inline-size: 1.25rem;
-  padding: 0.0625rem 0.3125rem;
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-subtle);
-  color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-2xs) / 1.5 var(--ui-font-numeric);
-  text-align: center;
+  color: var(--ui-faint);
+  font-weight: var(--ui-weight-regular);
 }
 
-/* The panel draws the frame, so the table inside goes without its own. */
 .register [data-ui='table'] {
   table-layout: fixed;
-  border: 0;
-  border-radius: 0;
-  background: none;
 }
 .register thead th {
   padding-inline: var(--ui-space-3);
 }
-.register thead th:first-child {
-  border-start-start-radius: 0;
-}
-.register thead th:last-child {
-  border-start-end-radius: 0;
-}
-.register :is(th, td):first-child {
-  padding-inline-start: 1.25rem;
+.register th:first-child {
+  padding-inline-start: 0;
 }
 .register thead th:nth-child(2) {
-  inline-size: 13%;
+  inline-size: 9%;
 }
 .register thead th:nth-child(3) {
-  inline-size: 18%;
+  inline-size: 12%;
 }
 .register thead th:nth-child(4) {
-  inline-size: 15.5%;
+  inline-size: 17%;
 }
 .register thead th:nth-child(5) {
-  inline-size: 10%;
+  inline-size: 15.5%;
 }
 .register thead th:nth-child(6) {
-  inline-size: 3.5rem;
+  inline-size: 9.5%;
+}
+.register thead th:nth-child(7) {
+  inline-size: 3rem;
 }
 /* Every cell starts with one 2.5rem line, so an opened synopsis does not move its neighbors. */
 .register tbody :is(th, td) {
@@ -413,39 +801,20 @@ main {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.register tbody td:nth-child(2) {
+.register tbody td[data-section] {
   color: var(--ui-muted);
 }
-.register tbody [data-row-actions] {
-  padding-inline: 0 0.75rem;
-  text-align: end;
+.register td[data-pages][data-over] {
+  color: var(--ui-danger);
 }
-[data-row-actions] > [data-ui='dropdown'] {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  block-size: 2.5rem;
-  line-height: 1;
+.register tbody [data-row-actions] {
+  padding: 1.125rem 0;
+  line-height: 1.25rem;
+  text-align: end;
 }
 /* The cell clips a ring around the button. */
 [data-row-actions] [data-ui='button']:focus-visible {
   outline-offset: calc(var(--ui-ring-width) * -1);
-}
-/* Middle alignment sits below the optical center of the text beside it. */
-.register td > [data-ui='badge'] {
-  margin-block-end: 0.1875rem;
-}
-.register tr[data-last] > :is(th, td) {
-  border-block-end: 0;
-}
-@media (hover: hover) {
-  .register tbody tr:hover {
-    background: color-mix(in srgb, var(--ui-text) 2.5%, transparent);
-  }
-  .library-link:hover,
-  .status-filters a:hover {
-    color: var(--ui-text);
-  }
 }
 .register summary {
   display: flex;
@@ -474,31 +843,19 @@ main {
   margin-block-start: 0.8125rem;
   margin-inline-start: auto;
 }
-:is(.register, .credits) details[open] summary::after,
+.register details[open] summary::after,
 .credits[open] summary::after {
   rotate: 180deg;
 }
 .thumb {
-  display: grid;
   flex: none;
-  place-items: center;
-  inline-size: 2.5rem;
-  block-size: 2.5rem;
-  overflow: hidden;
-  border-radius: var(--ui-radius-sm);
-  background: var(--ui-subtle);
-  color: var(--ui-faint);
+  /* Room for the edge of the paper. */
+  margin-inline-start: 1px;
+  inline-size: 1.875rem;
+  block-size: 2.4375rem;
 }
-.thumb > img {
+.thumb > .page {
   inline-size: 100%;
-  block-size: 100%;
-  object-fit: cover;
-  object-position: var(--focus);
-  scale: var(--zoom);
-  transform-origin: var(--focus);
-}
-.thumb > [data-ui='icon'] {
-  --ui-icon-size: 1rem;
 }
 /* A title of one line is centered on the row like the rest. A longer one goes on below. */
 [data-story-title] {
@@ -519,16 +876,19 @@ main {
   font-size: var(--ui-type-xs);
   font-weight: var(--ui-weight-regular);
 }
-.row-section {
+.row-pages {
   display: none;
+  white-space: nowrap;
 }
-.row-section::before {
-  content: ' · ';
+/* The line may break after the comma, but not inside the page numbers. */
+.row-pages::before {
+  content: ', ';
+  white-space: normal;
 }
 .register details > p {
   max-inline-size: 46ch;
   margin-block: 0.375rem 0.5rem;
-  padding-inline-start: 3.25rem;
+  padding-inline-start: 2.625rem;
   color: var(--ui-muted);
   font-size: var(--ui-type-sm);
   font-weight: var(--ui-weight-regular);
@@ -550,9 +910,6 @@ main {
   justify-content: space-between;
   gap: 0.75rem;
   min-block-size: 3.25rem;
-  padding-block: 0.5rem;
-  padding-inline: 1.25rem 0.75rem;
-  border-block-start: 1px solid var(--ui-border);
   color: var(--ui-muted);
   font-size: var(--ui-type-sm);
 }
@@ -570,101 +927,41 @@ main {
 .register[data-nothing] :is([data-ui='table-scroll'], .register-foot) {
   display: none;
 }
-.empty {
-  display: grid;
-  justify-items: center;
-  padding: 4rem 1.25rem;
-  color: var(--ui-muted);
-  text-align: center;
-}
-.empty > [data-ui='icon'] {
-  --ui-icon-size: 1.25rem;
-  color: var(--ui-faint);
-}
-.empty h3 {
-  margin-block-start: 0.75rem;
-  color: var(--ui-text);
-  font-size: var(--ui-type-base);
-  font-weight: var(--ui-weight-semibold);
-}
-.empty > a {
-  margin-block-start: 1rem;
+.register [data-empty] {
+  margin-block: 2rem;
 }
 
-/* Aside */
-.desk-aside {
-  display: grid;
-  gap: 1rem;
-  min-inline-size: 0;
-}
-/* The photo is 560 pixels wide, so 280 is the most it can fill and stay sharp at 2x. */
-.cover-story {
-  --ui-card-padding: 0.75rem;
-}
-.cover-story > img {
-  display: block;
-  inline-size: 100%;
-  max-inline-size: 280px;
-  block-size: auto;
-  border-radius: calc(var(--ui-radius-lg) * 0.6);
-}
-.cover-copy {
-  padding: 0.875rem 0.5rem 0.375rem;
-}
-.cover-kicker {
-  color: var(--ui-muted);
-  font-size: var(--ui-type-xs);
-  font-weight: var(--ui-weight-medium);
-}
-.cover-copy h2 {
-  margin-block-start: 0.125rem;
-  font-size: var(--ui-type-lg);
-  font-weight: var(--ui-weight-semibold);
-  letter-spacing: var(--ui-tracking-lg);
-  line-height: 1.3;
-  text-wrap: balance;
-}
-.cover-copy p {
-  margin-block-start: 0.25rem;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  text-wrap: pretty;
-}
-.cover-copy a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  margin-block-start: 0.75rem;
-  color: var(--ui-accent);
-  font-size: var(--ui-type-sm);
-  font-weight: var(--ui-weight-medium);
-}
-.activity {
-  --ui-card-padding: 1rem 1.25rem 1.25rem;
-}
+/* ---------- Activity ---------- */
+
 .activity h2 {
-  margin-block-end: 0.875rem;
+  margin-block-end: 1rem;
 }
 .activity [data-ui='timeline'] {
+  max-block-size: 32rem;
+  overflow: auto;
   font-size: var(--ui-type-sm);
 }
-.activity [data-ui='timeline'] strong {
+.activity strong {
   display: block;
+  overflow-wrap: anywhere;
   font-weight: var(--ui-weight-medium);
   text-wrap: pretty;
 }
-.activity [data-ui='timeline'] p {
+.activity li > p {
   margin-block-start: 0.125rem;
   font-size: var(--ui-type-xs);
 }
 
-/* Footer */
+/* ---------- Footer ---------- */
+
 footer {
   display: flex;
   align-items: start;
   justify-content: space-between;
   gap: 1rem;
-  margin-block: 2rem;
+  margin-block: 3rem 2rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--ui-border);
   color: var(--ui-muted);
   font-size: var(--ui-type-xs);
 }
@@ -692,18 +989,11 @@ footer {
 footer > a {
   text-decoration: none;
 }
-footer > a:hover {
-  text-decoration: underline;
-}
 
-/* Dialogs */
-#editor {
-  display: grid;
-  gap: var(--ui-space-4);
-}
+/* ---------- Dialogs ---------- */
+
 :is(#editor, #delete-draft) h2 {
   font-size: var(--ui-type-lg);
-  font-weight: var(--ui-weight-semibold);
   letter-spacing: var(--ui-tracking-lg);
   line-height: 1.3;
 }
@@ -722,7 +1012,7 @@ footer > a:hover {
 }
 .editor-pair {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: var(--ui-space-3);
 }
 .actions {
@@ -731,138 +1021,259 @@ footer > a:hover {
   gap: var(--ui-space-2);
 }
 
-@media (max-width: 1100px) {
-  .desk-workspace {
+@media (hover: hover) {
+  .leaf:hover > .paper {
+    transform: translateY(-2px);
+  }
+  .plan-states > a:hover {
+    background: var(--ui-hover);
+    color: var(--ui-text);
+  }
+  .library-link:hover,
+  .status-filters a:hover {
+    color: var(--ui-text);
+  }
+  footer > a:hover {
+    text-decoration: underline;
+  }
+}
+
+/* ---------- Narrower screens ---------- */
+
+/* The proof becomes a sheet, and the plan takes the whole width. Same width as in demo.js. */
+@media (max-width: 74.99rem) {
+  .desk {
     grid-template-columns: minmax(0, 1fr);
   }
-  .desk-aside {
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-    align-items: start;
-  }
-  .cover-story {
-    display: grid;
-    grid-template-columns: minmax(6.5rem, 40%) minmax(0, 1fr);
-    align-items: center;
-    gap: 0.5rem;
-  }
-  .cover-story > img {
-    block-size: 100%;
-    min-block-size: 9rem;
-    max-block-size: 11rem;
-    object-fit: cover;
-  }
-  .cover-copy {
-    padding-block: 0.375rem;
+  .js .proof-slot {
+    display: none;
   }
   .library-link {
     display: none;
   }
 }
-@media (max-width: 860px) {
-  .summary {
-    grid-template-columns: repeat(3, minmax(17.5rem, 1fr));
-    margin-inline: calc(-1 * var(--page-gutter));
-    padding-inline: var(--page-gutter);
-    padding-block-end: 0.25rem;
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scroll-padding-inline: var(--page-gutter);
-    scrollbar-width: none;
+/* A section wraps to two rows of five spreads, then to three of three. */
+@container plan (max-width: 50rem) {
+  .spreads {
+    --page: calc((100cqi - 4 * var(--gap)) / 10);
   }
-  .stat {
-    scroll-snap-align: start;
+  .spread[data-single] {
+    inline-size: calc(var(--page) * 2);
+  }
+  .spread[data-single='right'] {
+    justify-content: end;
+  }
+  .spread:nth-child(5) > .leaf[data-runs-on]:last-child > .mark {
+    margin-inline-end: 0;
   }
 }
-/* On a small screen the section moves under the title, and only status stays beside it. */
-@media (max-width: 720px) {
-  .register :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(5)) {
+@container plan (max-width: 34rem) {
+  .spreads {
+    --page: calc((100cqi - 2 * var(--gap)) / 6);
+  }
+  .spread:nth-child(n) > .leaf[data-runs-on]:last-child > .mark {
+    margin-inline-end: calc(var(--gap) * -1);
+  }
+  .spread:nth-child(3n) > .leaf[data-runs-on]:last-child > .mark {
+    margin-inline-end: 0;
+  }
+}
+
+@media (max-width: 60rem) {
+  .plan-states {
+    flex-basis: 100%;
+    margin-inline: -0.5rem;
+  }
+  /* The columns take what their longest word needs, and the story takes the rest. */
+  .row-editor > [data-ui='avatar'] {
     display: none;
   }
-  .register thead th:nth-child(4) {
-    inline-size: 7rem;
+  .register thead th:nth-child(2) {
+    inline-size: 4.75rem;
   }
-  .row-section {
+  .register thead th:nth-child(3) {
+    inline-size: 6.5rem;
+  }
+  .register thead th:nth-child(4) {
+    inline-size: 6.75rem;
+  }
+  .register thead th:nth-child(5) {
+    inline-size: 8.25rem;
+  }
+  .register thead th:nth-child(6) {
+    inline-size: 5.5rem;
+  }
+}
+
+/* On a small screen the island and the pages move under the title, and only status stays beside it. */
+@media (max-width: 45rem) {
+  /* The buttons have a line of their own, kept free until there is something to undo. */
+  .plan-foot {
+    display: block;
+    margin-block-end: calc(var(--ui-space-4) * -1);
+  }
+  .plan-steps {
+    min-block-size: 2.25rem;
+    margin-block-start: var(--ui-space-1);
+    margin-inline: calc(var(--ui-space-3) * -1);
+  }
+  .desk {
+    row-gap: 2.5rem;
+  }
+  .desk-title {
+    position: relative;
+    margin-block: 1.25rem;
+  }
+  /* As tall as the button at the end of this line, and clear of it. */
+  .desk-title h1 {
+    min-block-size: 3rem;
+    padding-inline-end: 8.5rem;
+    align-content: center;
+  }
+  .desk-title p {
+    margin-block-start: 0.375rem;
+  }
+  .desk-actions {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+  [data-print] {
+    display: none;
+  }
+  .plan-head {
+    gap: 0.25rem 1rem;
+    padding-block-end: 0.25rem;
+  }
+  .plan-sections-key {
+    gap: 0.25rem 0.75rem;
+  }
+  .plan-states {
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    max-inline-size: 26rem;
+    margin-inline: -0.375rem;
+  }
+  .plan-states > a {
+    min-block-size: 2.25rem;
+    padding-inline: 0.375rem;
+  }
+  .plan-states > a::before {
+    inline-size: 0.875rem;
+  }
+  .plan-section {
+    padding-block-start: 1.125rem;
+  }
+  .section-note {
+    flex-basis: 100%;
+    margin-inline-start: 0;
+  }
+  .plan-section > header {
+    margin-block-end: 0.625rem;
+  }
+
+  .register :is(th, td):is(:nth-child(2), :nth-child(3), :nth-child(4), :nth-child(6)) {
+    display: none;
+  }
+  .register thead th:nth-child(5) {
+    inline-size: 7.5rem;
+  }
+  .row-pages {
     display: inline;
   }
-  .register-head,
   .register-head search,
   .register-head [data-ui='filter-bar'] {
     inline-size: 100%;
+    flex-basis: 100%;
   }
-  .register-head {
-    padding-inline: 1rem;
+  .register-head [data-ui='filter-bar'] {
+    flex-wrap: nowrap;
   }
   .register-head [data-ui='input-group'] {
-    flex-basis: 9.5rem;
+    flex: 1 1 0;
   }
   .register-head [data-ui='select'] {
-    flex: 1 1 7.5rem;
+    flex: 0 0 8.75rem;
+    inline-size: auto;
   }
   .status-filters {
-    padding-inline: 1rem;
-  }
-  .register :is(th, td):first-child {
-    padding-inline-start: 1rem;
+    margin-inline: calc(var(--page-gutter) * -1);
+    padding-inline: var(--page-gutter);
   }
   .register tbody :is(th, td) {
     padding-inline-end: 0.25rem;
   }
-  .register-foot {
-    padding-inline-start: 1rem;
+  .activity [data-ui='timeline'] {
+    max-block-size: none;
   }
 }
-@media (max-width: 420px) {
+@media (max-width: 26.25rem) {
   .desk-bar > [data-ui='navbar'] {
     column-gap: var(--ui-space-2);
   }
   .range-word {
     display: none;
   }
-  .register thead th:nth-child(4) {
-    inline-size: 6.25rem;
+}
+@media (max-width: 22.5rem) {
+  .desk-brand {
+    font-size: 1.375rem;
   }
-  .register thead th:nth-child(6) {
-    inline-size: 3rem;
+  .desk-title h1 {
+    font-size: 2rem;
+  }
+  .register thead th:nth-child(5) {
+    inline-size: 7.25rem;
+  }
+  .register thead th:nth-child(7) {
+    inline-size: 2.5rem;
   }
   .register summary {
     gap: 0.5rem;
   }
-  .register details > p {
-    padding-inline-start: 0;
+  .register summary::after {
+    display: none;
   }
-}
-@media (max-width: 360px) {
-  .thumb,
-  .desk-mark,
+  .plan-states {
+    margin-inline: -0.125rem;
+  }
+  .plan-states > a::before {
+    inline-size: 0.625rem;
+  }
+  /* Room for two dashes. */
+  .plan-states > [data-status-filter='review']::before {
+    inline-size: 0.875rem;
+  }
+  .plan-states > a {
+    padding-inline: 0.125rem;
+    gap: 0.25rem;
+  }
+  .register-foot {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
   [data-page-range] {
     display: none;
   }
-  .desk-brand {
-    font-size: 1.0625rem;
-  }
-  .register-foot {
-    justify-content: center;
-    padding-inline: 0.5rem;
-  }
 }
 @media (pointer: coarse) {
-  .status-filters a {
+  .help-mouse {
+    display: none;
+  }
+  .help-touch {
+    display: inline;
+  }
+  .status-filters a,
+  .plan-states > a {
     min-block-size: 2.75rem;
   }
-  /* The whole 3rem button fits in the column. */
-  .register thead th:nth-child(6) {
-    inline-size: 3.25rem;
-  }
-  .register tbody [data-row-actions] {
-    padding-inline-end: 0.25rem;
-  }
-  [data-open-story],
   .credits summary,
   footer > a {
-    padding-block: 0.625rem;
-    margin-block: -0.625rem;
+    padding-block: 0.875rem;
+    margin-block: -0.875rem;
   }
 }
+
 /* Transparent borders turn solid here, which would underline every filter. */
 @media (forced-colors: active) {
   .status-filters a {
@@ -871,7 +1282,87 @@ footer > a:hover {
   .status-filters [aria-current] {
     border-block-end-color: Highlight;
   }
-  .desk-mark {
-    border: 1px solid;
+  .plan-states > [aria-current] {
+    outline: 1px solid Highlight;
+  }
+  .mark,
+  .key::before {
+    forced-color-adjust: none;
+  }
+  .marker,
+  .ghost-label {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+}
+
+/* ---------- On paper ---------- */
+
+/* The plan fills one sheet, and the whole register follows it. */
+@media print {
+  @page {
+    size: landscape;
+    margin: 11mm;
+  }
+  html {
+    background: none;
+    font-size: 87.5%;
+  }
+  .skip,
+  .desk-header,
+  .desk-actions,
+  .plan-foot,
+  .proof-slot,
+  .activity,
+  .register-head search,
+  .status-filters,
+  .register-foot,
+  .register summary::after,
+  .credits summary::after,
+  .register :is(th, td):last-child,
+  footer > a,
+  [data-ui='toast-region'],
+  .leaf > .paper::after {
+    display: none !important;
+  }
+  main {
+    inline-size: 100%;
+    print-color-adjust: exact;
+  }
+  .desk {
+    display: block;
+  }
+  .desk-title {
+    margin-block: 0 0.75rem;
+  }
+  .plan-states > a {
+    background: none;
+    color: var(--ui-muted);
+  }
+  .plan-section {
+    break-inside: avoid;
+    padding-block: 0.5rem 0;
+  }
+  .leaf > .paper > .page,
+  .leaf > .mark {
+    opacity: 1 !important;
+  }
+  .register {
+    break-before: page;
+  }
+  #stories > tr {
+    display: table-row !important;
+    break-inside: avoid;
+  }
+  .register [data-ui='table-scroll'] {
+    display: block !important;
+    overflow: visible;
+  }
+  .register [data-empty] {
+    display: none;
+  }
+  footer {
+    margin-block: 1.5rem 0;
   }
 }

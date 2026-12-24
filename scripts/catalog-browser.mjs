@@ -109,6 +109,22 @@ export function previewRoot(section, language) {
     : section.locator('.react-example [data-preview-content]');
 }
 
+/**
+ * Examples load when they come near the window, and the ones above push the next ones away as they
+ * grow. So this goes back to the example until it is there, and leaves it in the middle.
+ */
+export async function showExample(page, slug) {
+  const section = page.locator('[data-doc-example="' + slug + '"]');
+  const center = () =>
+    section.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  const loaded = section.locator('iframe, .react-example [data-preview-content]').first();
+  await expect(async () => {
+    await center();
+    await expect(loaded).toBeAttached({ timeout: 250 });
+  }).toPass({ timeout: 6000, intervals: [50] });
+  await center();
+}
+
 export async function fitsViewport(page, root) {
   const overflow = (element) =>
     Math.max(

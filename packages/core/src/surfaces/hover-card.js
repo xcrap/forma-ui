@@ -34,25 +34,27 @@ export function enhanceHoverCard(root) {
     const { clientWidth: w, clientHeight: h } = doc.documentElement;
     const gap = 8;
     const position = root.dataset.position || 'bottom';
-    // The link stays in sight: a card taller than both sides scrolls in the larger one.
-    const beside = position === 'left' || position === 'right';
-    const room = beside ? h - gap * 2 : Math.max(whole.top, h - whole.bottom) - gap * 2;
+    const { offsetWidth: width } = card;
+    const before = rect.left - width - gap;
+    const after = rect.right + gap;
+    const fits = { left: before >= gap, right: after + width <= w - gap };
+    // The wanted side, else the other one. With room on neither the card goes below or above,
+    // because the link stays in sight.
+    const sides = { left: ['left', 'right'], right: ['right', 'left'] }[position];
+    const side = sides?.find((name) => fits[name]);
+    // A card taller than the room it has scrolls.
+    const room = side ? h - gap * 2 : Math.max(whole.top, h - whole.bottom) - gap * 2;
     card.style.maxHeight = Math.max(96, room) + 'px';
     // Layout sizes, because the entrance scales the painted box.
-    const { offsetWidth: width, offsetHeight: height } = card;
+    const { offsetHeight: height } = card;
     let x = win.getComputedStyle(root).direction === 'rtl' ? rect.right - width : rect.left;
     let y = rect.top + (rect.height - height) / 2;
-    if (beside) {
-      const before = rect.left - width - gap;
-      const after = rect.right + gap;
-      const fits = { left: before >= gap, right: after + width <= w - gap };
-      const left = position === 'left' ? fits.left || !fits.right : fits.left && !fits.right;
-      x = left ? before : after;
-    } else {
+    if (side) x = side === 'left' ? before : after;
+    else {
       const above = whole.top - height - gap;
       const below = whole.bottom + gap;
-      const fits = { top: above >= gap, bottom: below + height <= h - gap };
-      y = (position === 'top' ? fits.top || !fits.bottom : fits.top && !fits.bottom)
+      const roomy = { top: above >= gap, bottom: below + height <= h - gap };
+      y = (position === 'top' ? roomy.top || !roomy.bottom : roomy.top && !roomy.bottom)
         ? above
         : below;
     }
@@ -70,9 +72,10 @@ export function enhanceHoverCard(root) {
     if (closeCurrent === hide) closeCurrent = undefined;
     report();
   }
-  function hide() {
+  function hide(atOnce) {
     clearTimeout(timer);
     if (isOpen()) {
+      card.toggleAttribute('data-instant', atOnce === true);
       if (native) card.hidePopover();
       else card.removeAttribute('data-open');
     }
@@ -81,7 +84,9 @@ export function enhanceHoverCard(root) {
   function show() {
     const link = findLink();
     if (isOpen() || !link || !root.isConnected) return;
-    closeCurrent?.();
+    // The next card takes the place of the last one. Half of each could not be read.
+    card.toggleAttribute('data-instant', Boolean(closeCurrent));
+    closeCurrent?.(true);
     closeCurrent = hide;
     if (native) card.showPopover();
     else card.setAttribute('data-open', '');

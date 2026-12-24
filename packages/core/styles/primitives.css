@@ -1,10 +1,50 @@
+/* A color, so a picture in its place counts as none. Read by the arrow of a select. */
+@property --_stroke {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 @layer ui.components {
-  :where([data-ui]) {
+  /* The page may have a reset or not. The sizes here always include the padding and the border. */
+  :where([data-ui], [data-ui] [data-part], [data-part='tip']) {
     box-sizing: border-box;
+  }
+  :where([data-ui]) {
+    caret-color: var(--ui-accent);
+    scrollbar-color: var(--ui-scroll-thumb) transparent;
   }
   :where([data-ui]:focus-visible) {
     outline: var(--ui-ring-width) solid var(--ui-focus);
     outline-offset: var(--ui-ring-offset);
+  }
+  /* Tinted, so the text keeps its own color. */
+  :where([data-ui], [data-ui] *)::selection {
+    background-color: var(--ui-selection);
+  }
+  :where([data-ui='card'], [data-ui='callout'], [data-ui='dialog'], [data-ui='accordion'])
+    :where(li)::marker {
+    color: var(--ui-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  /*
+    The page around the components stays as it is, unless it asks with <html data-ui="page">. Then
+    all that a browser paints by itself follows the theme: selected text, scrollbars, the caret,
+    list markers, native controls and focus rings.
+  */
+  :where([data-ui='page']) {
+    accent-color: var(--ui-accent);
+  }
+  :where([data-ui='page'] li)::marker {
+    color: var(--ui-faint);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-ui='page'] :focus-visible) {
+    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline-offset: var(--ui-ring-offset);
+  }
+  :where([data-ui='page'] a:focus-visible) {
+    border-radius: 0.125rem;
   }
 
   :where([data-ui='button'], [data-ui='badge'], [data-ui='avatar']) {
@@ -24,12 +64,13 @@
     --button-edge: color-mix(in srgb, var(--button-bg), var(--ui-rim) 14%);
     --button-edge-end: var(--button-edge);
     --button-edge-hover: color-mix(in srgb, var(--button-hover), var(--ui-rim) 14%);
+    --button-edge-pressed: var(--button-pressed);
     --button-shadow: var(--ui-shadow-control);
     --control-icon: 1rem;
     min-block-size: var(--ui-control-height);
     gap: var(--ui-space-2);
     padding: var(--ui-space-2) var(--ui-space-4);
-    border: 1px solid var(--button-edge);
+    border: var(--ui-line-width) solid var(--button-edge);
     border-block-end-color: var(--button-edge-end);
     border-radius: var(--ui-radius);
     background: var(--button-bg);
@@ -54,6 +95,7 @@
     --button-fg: var(--ui-text);
     --button-edge: var(--ui-control-border);
     --button-edge-hover: var(--ui-control-border);
+    --button-edge-pressed: var(--ui-control-border);
     --button-hover: var(--ui-subtle);
     --button-pressed: color-mix(in srgb, var(--ui-subtle), var(--ui-text) 5%);
     --button-shadow: var(--ui-shadow-field);
@@ -62,6 +104,7 @@
     --button-bg: transparent;
     --button-edge: transparent;
     --button-edge-hover: transparent;
+    --button-edge-pressed: transparent;
     --button-shadow: none;
     --button-fg: var(--ui-text);
     --button-hover: var(--ui-hover);
@@ -94,13 +137,23 @@
       background-color: var(--button-hover);
     }
   }
+  /* Pushed in, so the light on its top edge and the shadow under it go. */
   [data-ui='button']:is(:enabled, :any-link):not([aria-disabled='true']):active {
-    transform: scale(0.98);
+    transform: scale(var(--ui-press-scale));
+    border-color: var(--button-edge-pressed);
     background-color: var(--button-pressed);
+    box-shadow: none;
+  }
+  [data-ui='button']:is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+    box-shadow: none;
   }
   [data-ui='button'][aria-disabled='true']:not([aria-busy='true']) {
     opacity: var(--ui-disabled-opacity);
     cursor: not-allowed;
+  }
+  /* A glyph brings its own air, so beside a word it moves toward the edge by that much. */
+  [data-ui='button']:not([data-icon-only], [aria-label]) > [data-ui='icon'] {
+    margin-inline: -0.125rem;
   }
 
   /* A square target for one icon. The accessible name comes from aria-label. */
@@ -150,9 +203,6 @@
     [data-ui='button'][aria-busy='true']::before {
       animation-duration: 1.8s;
     }
-    [data-ui='button']:is(:enabled, :any-link):not([aria-disabled='true']):active {
-      transform: none;
-    }
   }
 
   [data-ui='badge'] {
@@ -171,6 +221,19 @@
     font-size: var(--ui-type-xs);
     font-weight: var(--ui-weight-medium);
     line-height: 1rem;
+  }
+  /*
+    Its capitals share a middle with the text beside it. The baseline is the one of the first thing
+    inside: the words, the dot or an icon.
+  */
+  :where([data-ui='badge']) {
+    vertical-align: 0.0625em;
+  }
+  :where([data-ui='badge'][data-dot]:not([data-dot='false'])) {
+    vertical-align: 0.16em;
+  }
+  :where([data-ui='badge']:has(> [data-ui='icon']:first-child)) {
+    vertical-align: -0.09em;
   }
   [data-ui='badge'][data-dot]:not([data-dot='false'])::before {
     content: '';
@@ -211,7 +274,7 @@
   [data-ui='card'] {
     min-inline-size: 0;
     padding: var(--ui-card-padding, var(--ui-space-5));
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius-lg);
     background: var(--ui-surface);
     box-shadow: var(--ui-shadow-sm);
@@ -241,6 +304,8 @@
   [data-ui='field'] label > [data-part='optional'] {
     margin-inline-start: var(--ui-space-1);
     font-size: var(--ui-type-sm);
+    /* Or the smaller type makes the line taller, and the control lower than its neighbor's. */
+    line-height: 1;
   }
   [data-ui='field'] > :where(small, [data-part='hint'], [data-part='error']),
   [data-ui='field'] > [data-ui='cluster'] > [data-part='hint'] {
@@ -249,8 +314,73 @@
     font-size: var(--ui-type-sm);
     line-height: var(--ui-leading-snug);
   }
-  [data-ui='field'] > [data-part='error'] {
+  [data-ui='field'] > [data-part='error'],
+  [data-part='error'][data-generated] {
+    position: relative;
+    padding-inline-start: 1.25rem;
     color: var(--ui-danger);
+    line-height: 1.125rem;
+    text-wrap: pretty;
+  }
+  [data-ui='field'] > [data-part='error']:not([hidden]),
+  [data-part='error'][data-generated] {
+    display: block;
+  }
+  /* What stops the person now comes before an earlier message of the page, which returns after it. */
+  [data-part='error']:not([data-generated]):has(~ [data-part='error'][data-generated]),
+  [data-part='error'][data-generated] ~ [data-part='error']:not([data-generated]) {
+    display: none;
+  }
+  /* Centered on the first line of the message, whatever its size. */
+  [data-ui='field'] > [data-part='error']::before,
+  [data-part='error'][data-generated]::before {
+    content: '';
+    position: absolute;
+    inset-block-start: calc((1lh - 0.875rem) / 2);
+    inset-inline-start: 0;
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background: currentColor;
+    mask: url('./icons/alert.svg') center / contain no-repeat;
+    forced-color-adjust: none;
+    forced-color-adjust: preserve-parent-color;
+  }
+  :where([data-part='error'][data-generated]) {
+    margin: 0;
+    font-size: var(--ui-type-sm);
+  }
+  /* These have no room for a line of text, so it follows them, as close as it does in a field. */
+  [data-ui='number-input'] + [data-part='error'][data-generated] {
+    margin-block-start: var(--ui-space-1-5);
+  }
+  [data-ui='stack'] > [data-ui='number-input'] + [data-part='error'][data-generated] {
+    margin-block-start: calc(var(--ui-space-1-5) - var(--ui-stack-gap, var(--ui-space-4)));
+  }
+  /* Open for the browser alone, and never drawn like this. See peek() in validation.js. */
+  [data-peek][data-peek][hidden][hidden] {
+    display: block !important;
+  }
+  details[data-peek]::details-content {
+    content-visibility: visible;
+  }
+  /* It drops out of the control that it is about. */
+  [data-part='error'][data-generated] {
+    flex-basis: 100%;
+    transition:
+      opacity var(--ui-motion-duration) var(--ui-ease),
+      transform var(--ui-motion-duration) var(--ui-ease);
+    @starting-style {
+      opacity: 0;
+      transform: translateY(-0.1875rem);
+    }
+  }
+  /* A box in a sentence: on the middle of the capitals, with a little more than a space after it. */
+  :where([data-ui='field'] > label) > [data-ui='checkbox'] {
+    margin-inline-end: var(--ui-space-1);
+  }
+  /* The label stays in view when a problem above the fold takes focus. */
+  [data-ui='field'] :is(input, select, textarea, button) {
+    scroll-margin-block: 4.5rem;
   }
 
   :where([data-ui='input'], [data-ui='select'], [data-ui='textarea']) {
@@ -259,7 +389,7 @@
     min-inline-size: 0;
     min-block-size: var(--ui-control-height);
     padding: var(--ui-space-2) var(--ui-space-3);
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background-color: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -272,6 +402,13 @@
   :where([data-ui='input'], [data-ui='textarea'])::placeholder {
     color: var(--ui-faint);
     opacity: 1;
+  }
+  /* The arrow keys still step the value. A number input with buttons has its own component. */
+  [data-ui='input'][type='number'] {
+    appearance: textfield;
+  }
+  [data-ui='input'][type='number']::-webkit-inner-spin-button {
+    display: none;
   }
   /* Safari can miss the masking dot in a web font that is split into subsets, and draws boxes. */
   @supports (font: -apple-system-body) {
@@ -286,8 +423,8 @@
   /* One firm line in the place of the outline, then a soft halo. */
   :where([data-ui='input'], [data-ui='select'], [data-ui='textarea']):focus-visible {
     border-color: var(--ui-focus);
-    outline: 1px solid var(--ui-focus);
-    outline-offset: -1px;
+    outline: var(--ui-line-width) solid var(--ui-focus);
+    outline-offset: calc(var(--ui-line-width) * -1);
     box-shadow: var(--ui-focus-halo);
   }
   :where([data-ui='input'], [data-ui='select'], [data-ui='textarea']):is(
@@ -303,10 +440,50 @@
     outline-color: var(--ui-danger);
     box-shadow: var(--ui-danger-halo);
   }
+  /* Safari only centers the parts of a date in a flex box. Chrome lays them out by itself. */
+  @supports (font: -apple-system-body) {
+    :where([data-ui='input']):is(
+      [type='date'],
+      [type='time'],
+      [type='datetime-local'],
+      [type='month'],
+      [type='week']
+    ) {
+      display: flex;
+      align-items: center;
+    }
+  }
+  /*
+    What the browser filled in. It paints its own background over any other, and only a shadow
+    inside the control covers that.
+  */
+  :where([data-ui='input'], [data-ui='select'], [data-ui='textarea']):autofill {
+    --_fill: inset 0 0 0 100vmax var(--ui-autofill);
+    border-color: var(--ui-info-line);
+    box-shadow: var(--_fill);
+    -webkit-text-fill-color: var(--ui-text);
+  }
+  :where([data-ui='input'], [data-ui='select'], [data-ui='textarea']):autofill:focus-visible {
+    border-color: var(--ui-focus);
+    box-shadow: var(--ui-focus-halo), var(--_fill);
+  }
+  /* The key and the card that Safari offers at the end of a field. */
+  [data-ui='input']::-webkit-credentials-auto-fill-button {
+    background-color: var(--ui-muted);
+  }
+  [data-ui='input']::-webkit-contacts-auto-fill-button {
+    background-color: var(--ui-muted);
+  }
   [data-ui='textarea'] {
     min-block-size: calc(var(--ui-control-height) * 2.2);
     line-height: 1.375rem;
     resize: vertical;
+  }
+  /* Two short lines to pull on, clear of the rounded corner. It only resizes in height. */
+  [data-ui='textarea']::-webkit-resizer {
+    background:
+      linear-gradient(var(--ui-control-strong) 0 0) 50% 45% / 0.5rem 1px no-repeat,
+      linear-gradient(var(--ui-control-strong) 0 0) 50% 65% / 0.5rem 1px no-repeat;
   }
   [data-ui='textarea'][data-size='sm'] {
     min-block-size: calc(var(--ui-control-sm) * 2.2);
@@ -344,13 +521,98 @@
   [data-ui='input'][type='time']::-webkit-calendar-picker-indicator {
     mask-image: url('../src/advanced-forms/icons/clock.svg');
   }
-  /* Without this the date segments make the control a fraction taller than its neighbors. */
-  [data-ui='input']::-webkit-datetime-edit {
-    padding-block: 0;
-    line-height: inherit;
-  }
-  [data-ui='input']::-webkit-datetime-edit-fields-wrapper {
-    padding: 0;
+  /*
+    Dates and times are typed one part at a time and count up and down, so their figures share one
+    width. Safari also reserves the widest figure for each part, which leaves gaps in a face
+    without tabular figures. The marks between the parts stay quiet.
+  */
+  [data-ui='input']:is([type='date'], [type='time'], [type='datetime-local'], [type='month']) {
+    font-family: var(--ui-font-numeric);
+    font-variant-numeric: tabular-nums;
+    /* Safari does not count a focused part as :focus-visible, and would show no ring at all. */
+    &:focus {
+      border-color: var(--ui-focus);
+      outline: var(--ui-line-width) solid var(--ui-focus);
+      outline-offset: calc(var(--ui-line-width) * -1);
+      box-shadow: var(--ui-focus-halo);
+      &:is([aria-invalid='true'], :user-invalid) {
+        border-color: var(--ui-danger);
+        outline-color: var(--ui-danger);
+        box-shadow: var(--ui-danger-halo);
+      }
+    }
+    /* Without this the parts make the control a fraction taller than its neighbors. */
+    &::-webkit-datetime-edit {
+      padding-block: 0;
+      line-height: inherit;
+      /* The room inside the first part does not push it off the edge of the text above. */
+      margin-inline-start: -1px;
+    }
+    &::-webkit-datetime-edit-fields-wrapper {
+      padding: 0;
+    }
+    &::-webkit-datetime-edit-text {
+      padding: 0;
+      color: var(--ui-faint);
+      unicode-bidi: isolate;
+    }
+    /* The figures of a date and a time read left to right in every language. Safari would turn
+       them around one by one, and show 09:30 as 30:09. The language of the browser, not of the
+       page, decides which side is the start in Chrome, so this side is a fixed one. */
+    &:dir(rtl) {
+      direction: ltr;
+      text-align: right;
+      &::-webkit-datetime-edit {
+        margin-inline: auto -1px;
+      }
+      &::-webkit-calendar-picker-indicator {
+        order: -1;
+        margin-inline: 0 var(--ui-space-2);
+      }
+    }
+    &::-webkit-datetime-edit-year-field,
+    &::-webkit-datetime-edit-month-field,
+    &::-webkit-datetime-edit-day-field,
+    &::-webkit-datetime-edit-hour-field,
+    &::-webkit-datetime-edit-minute-field,
+    &::-webkit-datetime-edit-second-field,
+    &::-webkit-datetime-edit-millisecond-field,
+    &::-webkit-datetime-edit-ampm-field,
+    &::-webkit-datetime-edit-meridiem-field {
+      padding: 1px;
+      border-radius: 3px;
+      text-align: center;
+    }
+    /* The part that takes the keys looks like selected text. Chrome lets no page change the blue
+       behind it, so it is blended into the color of the field. */
+    &:focus::-webkit-datetime-edit-year-field,
+    &:focus::-webkit-datetime-edit-month-field,
+    &:focus::-webkit-datetime-edit-day-field,
+    &:focus::-webkit-datetime-edit-hour-field,
+    &:focus::-webkit-datetime-edit-minute-field,
+    &:focus::-webkit-datetime-edit-second-field,
+    &:focus::-webkit-datetime-edit-millisecond-field,
+    &:focus::-webkit-datetime-edit-ampm-field,
+    &:focus::-webkit-datetime-edit-meridiem-field {
+      mix-blend-mode: luminosity;
+      @media (forced-colors: active) {
+        mix-blend-mode: normal;
+      }
+    }
+    &::-webkit-datetime-edit-year-field:focus,
+    &::-webkit-datetime-edit-month-field:focus,
+    &::-webkit-datetime-edit-day-field:focus,
+    &::-webkit-datetime-edit-hour-field:focus,
+    &::-webkit-datetime-edit-minute-field:focus,
+    &::-webkit-datetime-edit-second-field:focus,
+    &::-webkit-datetime-edit-millisecond-field:focus,
+    &::-webkit-datetime-edit-ampm-field:focus,
+    &::-webkit-datetime-edit-meridiem-field:focus {
+      outline: 0;
+      background: var(--ui-selection);
+      color: var(--ui-text);
+      mix-blend-mode: normal;
+    }
   }
   [data-ui='input']::-webkit-search-cancel-button {
     appearance: none;
@@ -369,14 +631,15 @@
     line-height: var(--ui-control-xs);
     cursor: pointer;
   }
-  [data-ui='input']::file-selector-button {
+  :is([data-ui='input'], [data-ui='file-upload'] input)::file-selector-button {
     box-sizing: border-box;
     block-size: var(--ui-control-xs);
     margin-inline-end: var(--ui-space-3);
     padding: 0 var(--ui-space-3);
-    border: 1px solid var(--ui-control-border);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-field);
+    border: 0;
+    /* Inside a corner of 8px, 6px from its edge. */
+    border-radius: var(--ui-radius-xs);
+    background: var(--ui-subtle);
     color: var(--ui-text);
     font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
     vertical-align: top;
@@ -395,7 +658,7 @@
     min-inline-size: 0;
     min-block-size: var(--ui-control-height);
     padding-inline: var(--ui-space-3);
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -442,10 +705,14 @@
   }
   /* A button at either end sits as far from the outline as it does from the top. */
   [data-ui='input-group'] > [data-ui='button']:last-child {
-    margin-inline-end: calc(var(--ui-control-height) * 0.15 - 1px - var(--ui-space-3));
+    margin-inline-end: calc(
+      var(--ui-control-height) * 0.15 - var(--ui-line-width) - var(--ui-space-3)
+    );
   }
   [data-ui='input-group'] > [data-ui='button']:first-child {
-    margin-inline-start: calc(var(--ui-control-height) * 0.15 - 1px - var(--ui-space-3));
+    margin-inline-start: calc(
+      var(--ui-control-height) * 0.15 - var(--ui-line-width) - var(--ui-space-3)
+    );
   }
   [data-ui='input-group'][data-size='sm'] > [data-ui='button'] {
     --button-box: calc(var(--ui-control-sm) - var(--ui-space-2));
@@ -453,8 +720,8 @@
   }
   [data-ui='input-group']:has(> [data-ui='input']:focus-visible) {
     border-color: var(--ui-focus);
-    outline: 1px solid var(--ui-focus);
-    outline-offset: -1px;
+    outline: var(--ui-line-width) solid var(--ui-focus);
+    outline-offset: calc(var(--ui-line-width) * -1);
     box-shadow: var(--ui-focus-halo);
   }
   [data-ui='input-group']:has(> [data-ui='input']:is([aria-invalid='true'], :user-invalid)) {
@@ -465,6 +732,17 @@
     > [data-ui='input']:is([aria-invalid='true'], :user-invalid):focus-visible
   ) {
     box-shadow: var(--ui-danger-halo);
+  }
+  [data-ui='input-group']:has(> [data-ui='input']:autofill) {
+    background: var(--ui-autofill);
+  }
+  [data-ui='input-group']:not(:focus-within, :has(> :user-invalid)):has(
+      > [data-ui='input']:autofill
+    ) {
+    border-color: var(--ui-info-line);
+  }
+  [data-ui='input-group'] > [data-ui='input']:autofill:is(*, :focus-visible) {
+    box-shadow: var(--_fill);
   }
   [data-ui='input-group']:has(> [data-ui='input'][readonly]) {
     background: var(--ui-inset);
@@ -483,21 +761,75 @@
     --_inset: var(--ui-chevron-inset, max(0.625em, calc(var(--ui-space-unit) * 2.5)));
     appearance: none;
     padding-inline-end: calc(var(--_inset) + var(--ui-chevron-size) + var(--ui-chevron-gap));
-    background-image: var(--ui-select-indicator);
-    background-size: var(--ui-chevron-size) var(--ui-chevron-size);
     background-repeat: no-repeat;
-    background-position: var(--_edge, right) var(--_inset) center;
     text-overflow: ellipsis;
     cursor: var(--_cursor, pointer);
+    /*
+      The arrow has the ink of the theme, or it is the picture in --ui-select-indicator when that
+      is set. Then --_stroke holds a picture instead of a color, which makes it transparent.
+      A select that the page cannot draw has no part to mask, so four strokes make the arrow, on
+      the grid of the icon.
+    */
+    --_ink: var(--ui-muted);
+    --_arrow-ink: var(--ui-select-indicator, linear-gradient(var(--_ink) 0 0));
+    --_arrow-shape: var(--ui-select-indicator, url('./icons/select-chevron.svg'));
+    --_stroke: var(--ui-select-indicator, var(--_ink));
+    --_unit: calc(var(--ui-chevron-size) / 16);
+    --_line:
+      transparent calc(var(--_unit) * 2.42),
+      var(--_stroke) calc(var(--_unit) * 2.78) calc(var(--_unit) * 3.94),
+      transparent calc(var(--_unit) * 4.3);
+    /* The two arms overlap, or rounding to whole pixels would split the tip. */
+    --_size: calc(var(--_unit) * 4.3) calc(var(--_unit) * 4.6);
+    --_left: var(--_edge, right) calc(var(--_inset) + var(--_unit) * var(--_far-arm, 7.6));
+    --_right: var(--_edge, right) calc(var(--_inset) + var(--_unit) * var(--_near-arm, 4.1));
+    --_top: top calc(50% - var(--_unit) * 3.65);
+    --_bottom: top calc(50% + var(--_unit) * 3.65);
+    background-image:
+      var(--ui-select-indicator, none), linear-gradient(135deg, var(--_line)),
+      linear-gradient(225deg, var(--_line)), linear-gradient(45deg, var(--_line)),
+      linear-gradient(315deg, var(--_line));
+    background-size:
+      var(--ui-chevron-size) var(--ui-chevron-size),
+      var(--_size),
+      var(--_size),
+      var(--_size),
+      var(--_size);
+    background-position:
+      var(--_edge, right) var(--_inset) center,
+      var(--_left) var(--_top),
+      var(--_right) var(--_top),
+      var(--_left) var(--_bottom),
+      var(--_right) var(--_bottom);
   }
   [data-ui='select']:dir(rtl) {
     --_edge: left;
+    --_far-arm: 4.1;
+    --_near-arm: 7.6;
+  }
+  /* The button of a select menu has a part to mask. */
+  button[data-ui='select']:not([multiple]):not([size]) {
+    position: relative;
+    background-image: none;
+    &::after {
+      content: '';
+      display: block;
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: var(--_inset);
+      inline-size: var(--ui-chevron-size);
+      block-size: var(--ui-chevron-size);
+      margin-block: auto;
+      background: var(--_arrow-ink) center / contain no-repeat;
+      mask: var(--_arrow-shape) center / contain no-repeat;
+      pointer-events: none;
+    }
   }
   [data-ui='select']:disabled {
     --_cursor: not-allowed;
   }
-  /* A disabled empty first option reads as a placeholder until a choice is made. */
-  [data-ui='select']:has(> option[value='']:disabled:checked) {
+  /* An empty value reads as a placeholder until a choice is made, like in the select menu. */
+  [data-ui='select']:has(option[value='']:checked) {
     color: var(--ui-faint);
   }
   [data-ui='select'] :where(option, optgroup) {
@@ -512,29 +844,12 @@
   @media (forced-colors: active) {
     [data-ui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size='']) {
       --_ink: ButtonText;
-      --_stroke-up: linear-gradient(135deg, transparent 30%, var(--_ink) 37% 63%, transparent 70%);
-      --_stroke-down: linear-gradient(45deg, transparent 30%, var(--_ink) 37% 63%, transparent 70%);
-      --_left: calc(100% - var(--_inset) - var(--ui-chevron-size) * 0.5);
-      --_right: calc(100% - var(--_inset) - var(--ui-chevron-size) * 0.23);
-      --_top: calc(50% - var(--ui-chevron-size) * 0.23);
-      --_bottom: calc(50% + var(--ui-chevron-size) * 0.23);
+      --ui-select-indicator: initial;
       forced-color-adjust: none;
       background-color: ButtonFace;
       color: var(--_ink);
       border-color: var(--_ink);
       box-shadow: none;
-      background-image:
-        var(--_stroke-up), var(--_stroke-down), var(--_stroke-down), var(--_stroke-up);
-      background-size: calc(var(--ui-chevron-size) * 0.28) calc(var(--ui-chevron-size) * 0.28);
-      background-position:
-        var(--_left) var(--_top),
-        var(--_right) var(--_top),
-        var(--_left) var(--_bottom),
-        var(--_right) var(--_bottom);
-      &:dir(rtl) {
-        --_left: calc(var(--_inset) + var(--ui-chevron-size) * 0.23);
-        --_right: calc(var(--_inset) + var(--ui-chevron-size) * 0.5);
-      }
       &:disabled {
         --_ink: GrayText;
         opacity: 1;
@@ -561,14 +876,70 @@
       select[data-ui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size='']) {
         display: flex;
         align-items: center;
+        position: relative;
         overflow: hidden;
         white-space: nowrap;
+        /* Chrome keeps the text out of reach of text-overflow. A long option fades in the gap
+           before the arrow, where a text that fits never comes. */
+        @supports not (font: -apple-system-body) {
+          overflow: clip;
+          overflow-clip-margin: content-box var(--ui-chevron-gap);
+          &::after {
+            content: '';
+            position: absolute;
+            inset-block: 0;
+            inset-inline-end: calc(var(--_inset) + var(--ui-chevron-size));
+            inline-size: var(--ui-chevron-gap);
+            background-color: inherit;
+            mask-image: linear-gradient(to var(--_far, right), transparent, #000 80%);
+            pointer-events: none;
+          }
+          &:dir(rtl) {
+            --_far: left;
+          }
+        }
       }
       select[data-ui='select']:open {
         border-color: var(--ui-focus);
       }
+      /* In Safari a select has the part too. Chrome cuts it off together with a long option, so
+         the strokes stay, but for a select that it filled in: there it drops them. */
+      @supports (font: -apple-system-body) {
+        select[data-ui='select']:not([multiple]):is(
+            :not([size]),
+            [size='1'],
+            [size='0'],
+            [size='']
+          ) {
+          background-image: none;
+        }
+      }
+      @supports not (font: -apple-system-body) {
+        select[data-ui='select']:not(:autofill)::picker-icon {
+          display: none;
+        }
+      }
       [data-ui='select']::picker-icon {
-        display: none;
+        content: '';
+        display: block;
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: var(--_inset);
+        inline-size: var(--ui-chevron-size);
+        block-size: var(--ui-chevron-size);
+        margin-block: auto;
+        background: var(--_arrow-ink) center / contain no-repeat;
+        mask: var(--_arrow-shape) center / contain no-repeat;
+        pointer-events: none;
+      }
+      /* The fade takes the color that Chrome gives a select that it filled in. */
+      select[data-ui='select']:not([multiple]):is(
+          :not([size]),
+          [size='1'],
+          [size='0'],
+          [size='']
+        ):autofill::after {
+        background-color: var(--ui-autofill);
       }
       [data-ui='select']::picker(select) {
         margin-block: 6px;
@@ -581,24 +952,42 @@
         font: var(--ui-type-base) / 1.25rem var(--ui-font);
         transition:
           opacity var(--ui-duration-fade) var(--ui-ease),
-          translate var(--ui-duration-fast) var(--ui-ease);
+          scale var(--ui-motion-duration) var(--ui-ease);
+        transform-origin: top;
       }
       /* Entry only: the resting state stays visible in engines that skip this rule. */
       @starting-style {
         select[data-ui='select']:open::picker(select) {
           opacity: 0;
-          translate: 0 -4px;
+          scale: 0.97;
         }
       }
       [data-ui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size=''])
         optgroup {
-        color: var(--ui-muted);
-        font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
-        /* The browser sets its label 2px before the text of the options. */
-        text-indent: 2px;
+        border: 0;
         :is(option, optgroup) + & {
           margin-block-start: var(--ui-space-2);
         }
+        /* Every browser sets this label in its own size and place, and lets no page reach it.
+           It is folded away and drawn again, on the edge of the options. */
+        &[label] {
+          font-size: 0;
+          line-height: 0;
+          &::before {
+            content: attr(label);
+            content: attr(label) / '';
+            display: block;
+            padding: var(--ui-space-1-5) var(--ui-space-2) 2px;
+            color: var(--ui-muted);
+            font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
+          }
+        }
+      }
+      [data-ui='select'] hr {
+        block-size: 0;
+        margin: var(--ui-space-1) var(--ui-space-2);
+        border: 0;
+        border-block-start: 1px solid var(--ui-border);
       }
       [data-ui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size=''])
         option {
@@ -649,9 +1038,23 @@
     margin: 0;
     padding: 0;
     flex: none;
-    vertical-align: middle;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+  }
+  /*
+    On the middle of the capitals beside it, as `middle` is the middle of the small letters. The
+    baseline of each control is the foot of the mark inside, this far under its center.
+  */
+  :where([data-ui='checkbox'], [data-ui='switch'], [data-ui='radio']) {
+    --_foot: 0.4375rem;
+    font-size: inherit;
+    vertical-align: calc(0.35em - var(--_foot));
+  }
+  :where([data-ui='switch']) {
+    --_foot: 0.5rem;
+  }
+  :where([data-ui='radio']) {
+    --_foot: 0.25rem;
   }
 
   /* The outline is the only sign of an empty box, so it takes the 3:1 line. */
@@ -659,7 +1062,7 @@
     inline-size: 1.125rem;
     block-size: 1.125rem;
     place-items: center;
-    border: 1px solid var(--ui-control-strong);
+    border: var(--ui-line-width) solid var(--ui-control-strong);
     border-radius: min(var(--ui-radius-xs), 0.375rem);
     background-color: var(--ui-field);
     color: var(--ui-on-accent);
@@ -683,14 +1086,14 @@
     block-size: 0.875rem;
     mask: var(--ui-check-mask) center / contain no-repeat;
     clip-path: inset(0 100% 0 0);
-    transition: clip-path var(--ui-motion-duration) var(--ui-ease);
+    transition: clip-path var(--ui-duration-fast) var(--ui-ease);
   }
   [data-ui='checkbox']::after {
     inline-size: 0.5rem;
     block-size: 2px;
     border-radius: 1px;
     transform: scaleX(0);
-    transition: transform var(--ui-motion-duration) var(--ui-ease);
+    transition: transform var(--ui-duration-fast) var(--ui-ease);
   }
   [data-ui='checkbox']:is(:checked, :indeterminate) {
     border-color: var(--ui-accent);
@@ -699,9 +1102,11 @@
   }
   [data-ui='checkbox']:checked:not(:indeterminate)::before {
     clip-path: inset(0 0 0 0);
+    transition-duration: var(--ui-motion-duration);
   }
   [data-ui='checkbox']:indeterminate::after {
     transform: scaleX(1);
+    transition-duration: var(--ui-motion-duration);
   }
   [data-ui='checkbox']:enabled:active {
     transform: scale(0.94);
@@ -721,7 +1126,7 @@
   [data-ui='checkbox-group'] > legend {
     margin-block-end: var(--ui-space-3);
     padding: 0;
-    font-weight: var(--ui-weight-semibold);
+    font-weight: var(--ui-weight-medium);
   }
   [data-ui='checkbox-group'] > label:not([data-part]) {
     display: flex;
@@ -879,6 +1284,10 @@
     background: var(--ui-accent);
     transition: inline-size var(--ui-motion-duration) var(--ui-ease);
   }
+  /* The first percent is a full dot, not a sliver of one. */
+  [data-ui='progress'][value]:not([value='0'])::-webkit-progress-value {
+    min-inline-size: 0.375rem;
+  }
   [data-ui='progress'][value]::-moz-progress-bar {
     border-radius: var(--ui-radius-full);
     background: var(--ui-accent);
@@ -925,7 +1334,8 @@
     color: var(--ui-accent);
     font-size: calc(var(--avatar-size) * 0.37);
     font-weight: var(--ui-weight-medium);
-    line-height: var(--ui-leading-none);
+    /* As tall as the circle, because a short line is rounded to a pixel off center. */
+    line-height: calc(var(--avatar-size) - 2px);
   }
   [data-ui='avatar'] > img {
     inline-size: 100%;
@@ -964,7 +1374,7 @@
     inline-size: 100%;
     border-collapse: separate;
     border-spacing: 0;
-    border: 1px solid var(--ui-border);
+    border: var(--ui-line-width) solid var(--ui-border);
     border-radius: var(--ui-radius);
     background: var(--ui-surface);
     color: var(--ui-text);
@@ -993,16 +1403,16 @@
   }
   /* Rounded cells keep a header fill or a hovered row inside the table's corners. */
   [data-ui='table'] thead tr:first-child > :first-child {
-    border-start-start-radius: calc(var(--ui-radius) - 1px);
+    border-start-start-radius: calc(var(--ui-radius) - var(--ui-line-width));
   }
   [data-ui='table'] thead tr:first-child > :last-child {
-    border-start-end-radius: calc(var(--ui-radius) - 1px);
+    border-start-end-radius: calc(var(--ui-radius) - var(--ui-line-width));
   }
   [data-ui='table'] > :last-child > tr:last-child > :first-child {
-    border-end-start-radius: calc(var(--ui-radius) - 1px);
+    border-end-start-radius: calc(var(--ui-radius) - var(--ui-line-width));
   }
   [data-ui='table'] > :last-child > tr:last-child > :last-child {
-    border-end-end-radius: calc(var(--ui-radius) - 1px);
+    border-end-end-radius: calc(var(--ui-radius) - var(--ui-line-width));
   }
   [data-ui='table'] :where(tbody, tfoot) th {
     font-weight: var(--ui-weight-medium);
@@ -1021,7 +1431,11 @@
       :has(> :first-child > [data-ui='checkbox']:checked)
     )
     > * {
+    --_line: color-mix(in srgb, var(--ui-text) 9%, var(--ui-border));
+    border-color: var(--_line);
     background-color: var(--ui-accent-soft);
+    /* The line above belongs to the row before, which does not know that it borders on a fill. */
+    box-shadow: 0 -1px 0 var(--_line);
   }
   @media (hover: hover) {
     [data-ui='table']:not([data-hover='false'])
@@ -1038,6 +1452,35 @@
   [data-ui='table'] :is(th, td):has(> [data-ui='checkbox']) {
     inline-size: 1px;
     padding-inline-end: 0;
+    font-size: var(--ui-type-base);
+  }
+  /*
+    What is taller than a line of text borrows from the padding, so every row is as high, and it
+    stays centered on that line when the cells are aligned to the top.
+  */
+  [data-ui='table'] :is(th, td) > [data-ui='badge'] {
+    margin-block: -0.25rem;
+  }
+  [data-ui='table']
+    td
+    > :is([data-ui='avatar'], [data-ui='button'][data-size='sm'], [data-ui='dropdown']) {
+    margin-block: max(-0.625rem, calc((1.25rem - var(--_tall, var(--ui-control-sm))) / 2));
+    vertical-align: top;
+  }
+  [data-ui='table'] td > [data-ui='avatar'] {
+    --_tall: var(--avatar-size);
+  }
+  /* The frame of a quiet button is not there until the pointer is, so the icon starts the column. */
+  [data-ui='table']
+    td
+    > :is(
+      [data-ui='button'][data-size='sm'][data-variant='ghost'][data-icon-only],
+      [data-ui='dropdown']:has(> [data-size='sm'][data-variant='ghost'][data-icon-only])
+    ):first-child {
+    margin-inline-start: -0.5rem;
+  }
+  [data-ui='table'] td > [data-ui='dropdown']:not(:has(> [data-size='sm'])) {
+    --_tall: var(--ui-control-height);
   }
   [data-ui='table'] th > button:not([data-ui]) {
     display: inline-flex;
@@ -1111,17 +1554,57 @@
     font-weight: var(--ui-weight-medium);
   }
 
+  /*
+    A finger needs 44px, which a small control does not have to show. It grows a little, its type
+    grows with it, and an invisible area makes up the rest. The others are drawn larger.
+  */
   @media (pointer: coarse) {
-    [data-ui='button'],
-    [data-ui='button'][data-size='sm'],
+    [data-ui='button'] {
+      --control-icon: 1.125rem;
+      font-size: 1rem;
+      line-height: 1.5rem;
+    }
+    [data-ui='button'][data-size='lg'] {
+      min-block-size: calc(max(3rem, var(--ui-control-height)) + 0.25rem);
+    }
+    [data-ui='button'][data-size='sm'] {
+      --control-icon: 1rem;
+      min-block-size: max(2.25rem, var(--ui-control-sm));
+      font-size: 0.875rem;
+      line-height: 1.25rem;
+    }
+    [data-ui='button'][data-icon-only][data-size='sm'] {
+      --button-box: max(2.25rem, var(--ui-control-sm));
+      --control-icon: 1.125rem;
+    }
+    :where([data-ui='button'][data-size='sm'], [data-ui='input-group'] > [data-ui='button']) {
+      position: relative;
+    }
+    :is([data-ui='button'][data-size='sm'], [data-ui='input-group'] > [data-ui='button']):not(
+        [aria-busy='true']
+      )::before {
+      content: '';
+      position: absolute;
+      inset-block: min(0px, calc((100% - var(--ui-touch-target)) / 2));
+      inset-inline: 0;
+    }
+    :is([data-ui='button'][data-size='sm'], [data-ui='input-group'] > [data-ui='button']):is(
+        [data-icon-only]
+      ):not([aria-busy='true'])::before {
+      inset-inline: min(0px, calc((100% - var(--ui-touch-target)) / 2));
+    }
+    [data-ui='button']:not([data-size='sm'], [data-size='lg']),
     [data-ui='input-group']:is(*, [data-size]),
     :where([data-ui='input'], [data-ui='select']),
     input[data-ui='input'][data-size],
     select[data-ui='select'][data-size] {
       min-block-size: max(3rem, var(--ui-control-height));
     }
-    [data-ui='button'][data-icon-only]:is(*, [data-size]) {
+    [data-ui='button'][data-icon-only]:not([data-size='sm'], [data-size='lg']) {
       --button-box: max(3rem, var(--ui-control-height));
+    }
+    [data-ui='button'][data-icon-only][data-size='lg'] {
+      --button-box: calc(max(3rem, var(--ui-control-height)) + 0.25rem);
     }
     /* A 16px field keeps mobile browsers from zooming the page on focus, at every size. */
     :where([data-ui='input'], [data-ui='select'], [data-ui='textarea']),
@@ -1202,8 +1685,13 @@
     [data-ui='switch']:checked:disabled::before {
       background: Canvas;
     }
-    :where([data-ui]):focus-visible {
+    :where([data-ui]):focus-visible,
+    :where([data-ui='page'] :focus-visible) {
       outline-color: Highlight;
+    }
+    :where([data-ui], [data-ui] *)::selection {
+      background-color: Highlight;
+      color: HighlightText;
     }
     /* The red outline is lost here, so an invalid control gets a dashed frame of its own. */
     [data-ui]:is(input, select, textarea, button):is([aria-invalid='true'], :user-invalid):not(

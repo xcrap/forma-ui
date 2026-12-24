@@ -14,6 +14,7 @@
 
   :where([data-ui='file-picker']) {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--ui-space-1-5);
     inline-size: 100%;
     min-inline-size: 0;
@@ -22,6 +23,7 @@
   }
   :where([data-ui='file-picker']) > label {
     font-weight: var(--ui-weight-medium);
+    line-height: var(--ui-leading-snug);
   }
   /* The same box as every other field, with the button resting inside it. */
   :where([data-ui='file-picker']) > input[type='file'] {
@@ -29,8 +31,8 @@
     inline-size: 100%;
     min-inline-size: 0;
     min-block-size: var(--ui-control-height);
-    padding: calc((var(--ui-control-height) - var(--ui-control-xs)) / 2 - 1px);
-    border: 1px solid var(--ui-control-border);
+    padding: calc((var(--ui-control-height) - var(--ui-control-xs)) / 2 - var(--ui-line-width));
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -44,8 +46,8 @@
     margin-inline-end: var(--ui-space-3);
     padding: 0 var(--ui-space-3);
     block-size: var(--ui-control-xs);
-    border: 1px solid var(--ui-control-border);
-    border-radius: calc(var(--ui-radius) - 2px);
+    border: 0;
+    border-radius: var(--ui-radius-xs);
     background: var(--ui-subtle);
     color: var(--ui-text);
     font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
@@ -62,8 +64,8 @@
   }
   :where([data-ui='file-picker']) > input:focus-visible {
     border-color: var(--ui-focus);
-    outline: 1px solid var(--ui-focus);
-    outline-offset: -1px;
+    outline: var(--ui-line-width) solid var(--ui-focus);
+    outline-offset: calc(-1 * var(--ui-line-width));
     box-shadow: var(--ui-focus-halo);
   }
   :where([data-ui='file-picker']) > input:is([aria-invalid='true'], :user-invalid) {
@@ -76,42 +78,241 @@
   :where([data-ui='file-picker']) > input:disabled::file-selector-button {
     cursor: not-allowed;
   }
+  /*
+    Drawn over the native input, which is transparent and stays on top: it still opens the
+    chooser, takes the focus and the files that are dropped on it.
+  */
+  :where([data-ui='file-picker'][data-enhanced]) {
+    /* Without a label the field is the first row. */
+    --_row: 1;
+    &:has(> label) {
+      --_row: 2;
+    }
+    > :is(input[type='file'], [data-part='face']) {
+      grid-area: var(--_row) / 1;
+    }
+    > input[type='file'] {
+      z-index: var(--ui-z-raised);
+      opacity: 0;
+    }
+  }
+  :where([data-ui='file-picker']) > [data-part='face'] {
+    display: flex;
+    align-items: center;
+    gap: var(--ui-space-3);
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--ui-control-height);
+    padding: calc((var(--ui-control-height) - var(--ui-control-xs)) / 2 - var(--ui-line-width));
+    padding-inline-end: var(--ui-space-3);
+    border: var(--ui-line-width) solid var(--ui-control-border);
+    border-radius: var(--ui-radius);
+    background: var(--ui-field);
+    box-shadow: var(--ui-shadow-field);
+    transition:
+      border-color var(--ui-duration-fast) var(--ui-ease),
+      background-color var(--ui-duration-fast) var(--ui-ease),
+      box-shadow var(--ui-duration-fast) var(--ui-ease);
+  }
+  :where([data-ui='file-picker']) [data-part='browse'] {
+    display: grid;
+    place-items: center;
+    flex: none;
+    block-size: var(--ui-control-xs);
+    padding-inline: var(--ui-space-3);
+    /* Inside a corner of 8px, 6px from its edge. */
+    border-radius: var(--ui-radius-xs);
+    background: var(--ui-subtle);
+    font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
+    transition:
+      background-color var(--ui-duration-fast) var(--ui-ease),
+      transform var(--ui-duration-fast) var(--ui-ease);
+  }
+  :where([data-ui='file-picker']) [data-part='summary'] {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--ui-faint);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    &[data-chosen] {
+      color: var(--ui-text);
+    }
+  }
+  @media (hover: hover) {
+    :where([data-ui='file-picker']) > input:enabled:hover + [data-part='face'] {
+      border-color: var(--ui-control-edge);
+      > [data-part='browse'] {
+        background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-subtle));
+      }
+    }
+  }
+  :where([data-ui='file-picker'])
+    > input:enabled:active
+    + [data-part='face']
+    > [data-part='browse'] {
+    transform: scale(var(--ui-press-scale));
+  }
+  :where([data-ui='file-picker'])
+    > input:is([aria-invalid='true'], :user-invalid)
+    + [data-part='face'] {
+    border-color: var(--ui-danger);
+  }
+  :where([data-ui='file-picker']) > input:focus-visible + [data-part='face'] {
+    border-color: var(--ui-focus);
+    outline: var(--ui-line-width) solid var(--ui-focus);
+    outline-offset: calc(-1 * var(--ui-line-width));
+    box-shadow: var(--ui-focus-halo);
+  }
+  :where([data-ui='file-picker'][data-dragging]) > [data-part='face'] {
+    border-color: var(--ui-accent);
+    outline: var(--ui-line-width) solid var(--ui-accent);
+    outline-offset: calc(-1 * var(--ui-line-width));
+    background: var(--ui-accent-soft);
+    > [data-part='browse'] {
+      background: var(--ui-field);
+    }
+    > [data-part='summary'] {
+      color: var(--ui-text);
+    }
+  }
+  :where([data-ui='file-picker']) > input:disabled + [data-part='face'] {
+    opacity: var(--ui-disabled-opacity);
+  }
+
   :where([data-ui='file-picker']) small {
     color: var(--ui-muted);
     font-size: var(--ui-type-sm);
+  }
+  :where([data-ui='file-picker']) > [data-part='status'] {
+    overflow-wrap: anywhere;
+    &:empty {
+      display: none;
+    }
+  }
+  :where([data-ui='file-picker'], [data-ui='file-upload']) [data-part='status'][data-invalid] {
+    color: var(--ui-danger);
   }
   :where([data-ui='file-picker']) > [data-file-list] {
     margin: 0;
     padding: 0;
     list-style: none;
+    &:empty {
+      display: none;
+    }
+    > li + li {
+      border-block-start: 1px solid var(--ui-border);
+    }
   }
-  :where([data-ui='file-picker']) > [data-file-list]:empty {
-    display: none;
-  }
-  :where([data-ui='file-picker']) > [data-file-list] > li {
+
+  /* The files of both the picker and the upload. */
+  :where([data-ui='file-picker'] > [data-file-list], [data-ui='file-upload'] [data-part='files'])
+    > li {
+    --control-icon: 1rem;
     display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    gap: var(--ui-space-4);
-    padding-block: var(--ui-space-2);
+    align-items: center;
+    gap: var(--ui-space-2);
+    min-inline-size: 0;
+    min-block-size: calc(var(--ui-control-xs) + var(--ui-space-2));
+    transition: opacity var(--ui-motion-duration) var(--ui-ease);
+    @starting-style {
+      opacity: 0;
+    }
+    > [data-ui='icon'] {
+      color: var(--ui-muted);
+    }
+    /* A long name gives way before its last letters and its extension. */
+    > [data-part='name'] {
+      display: flex;
+      flex: 1;
+      min-inline-size: 0;
+      white-space: pre;
+      > :first-child {
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      > :last-child:not(:first-child) {
+        flex: none;
+      }
+    }
+    > small {
+      white-space: nowrap;
+    }
+    > button {
+      --control-icon: 0.875rem;
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: none;
+      inline-size: var(--ui-control-xs);
+      block-size: var(--ui-control-xs);
+      padding: 0;
+      border: 0;
+      border-radius: var(--ui-radius-sm);
+      background: transparent;
+      color: var(--ui-muted);
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        color var(--ui-duration-fast) var(--ui-ease),
+        background-color var(--ui-duration-fast) var(--ui-ease);
+      @media (hover: hover) {
+        &:enabled:hover {
+          background: var(--ui-hover);
+          color: var(--ui-text);
+        }
+      }
+      &:enabled:active {
+        background: var(--ui-pressed);
+      }
+      &:focus-visible {
+        outline: var(--ui-ring-width) solid var(--ui-focus);
+        outline-offset: 0;
+      }
+      &:disabled {
+        opacity: var(--ui-disabled-opacity);
+        cursor: not-allowed;
+      }
+      /* The mark stays small; an invisible margin around it takes the finger. */
+      @media (pointer: coarse) {
+        &::after {
+          content: '';
+          position: absolute;
+          inset: -0.5rem;
+        }
+      }
+    }
   }
-  :where([data-ui='file-picker']) > [data-file-list] > li + li {
-    border-block-start: 1px solid var(--ui-border);
-  }
-  :where([data-ui='file-picker']) li > span {
-    overflow-wrap: anywhere;
-  }
-  :where([data-ui='file-picker']) li > small {
-    white-space: nowrap;
+  /* The icon stands under the start of the field, the button over the end of it. */
+  :where([data-ui='file-picker']) > [data-file-list] > li {
+    padding-block: var(--ui-space-1);
+    padding-inline: var(--ui-space-2) var(--ui-space-1-5);
   }
   @media (pointer: coarse) {
-    :where([data-ui='file-picker']) > input[type='file'] {
+    :where([data-ui='file-picker']) > :is(input[type='file'], [data-part='face']) {
       min-block-size: max(3rem, var(--ui-control-height));
-      padding: 0.4375rem;
       font-size: 1rem;
     }
-    :where([data-ui='file-picker']) ::file-selector-button {
+    :where([data-ui='file-picker']) > input[type='file'] {
+      padding: 0.4375rem;
+    }
+    :where([data-ui='file-picker']) :is(::file-selector-button, [data-part='browse']) {
       block-size: 2rem;
+    }
+  }
+  @media (forced-colors: active) {
+    :where([data-ui='file-picker']) [data-part='browse'] {
+      border: 1px solid ButtonText;
+    }
+    /* The input is transparent, and so is the dashed frame that marks one with a problem. */
+    :where([data-ui='file-picker'])
+      > input:is([aria-invalid='true'], :user-invalid)
+      + [data-part='face'] {
+      outline: 2px dashed CanvasText;
+      outline-offset: 2px;
+    }
+    :where([data-ui='file-picker'][data-dragging]) > [data-part='face'],
+    :where([data-ui='file-picker']) > input:focus-visible + [data-part='face'] {
+      outline: 2px solid Highlight;
     }
   }
 }

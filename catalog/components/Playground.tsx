@@ -79,7 +79,7 @@ export default function Playground({
       </div>
       <details className="lab-code" open>
         <summary>{mode === 'html' ? 'HTML' : 'React'} code</summary>
-        <CodeBlock label={id + (mode === 'html' ? '.html' : '.tsx')} source={code} />
+        <CodeBlock label={id + (mode === 'html' ? '.html' : '.tsx')} source={code} live />
       </details>
       <LayoutStyles markup={markup} name={id} />
     </div>

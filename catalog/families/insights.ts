@@ -69,7 +69,7 @@ export const insights = [
         html: '<meter min max value>',
         react: 'min, max, value',
         detail:
-          'A meter measures something that can rise and fall. For a task that is running towards its end, use Progress.',
+          'A meter measures something that can rise and fall. For a task that is running toward its end, use Progress.',
       },
       {
         html: 'low, high, optimum',

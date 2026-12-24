@@ -1,0 +1,818 @@
+<!doctype html>
+<html lang="en" data-ui="page">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#ffc20e" />
+    <title>Dois Ilhéus, ferries between Faial, Pico and São Jorge · Forma UI</title>
+    <script>
+      // Restores the reader's mode before the first paint. page.js takes over from here.
+      document.documentElement.classList.add('js');
+      try {
+        const saved = localStorage.getItem('forma-theme');
+        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, ui.tokens, ui.components;
+    </style>
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="./theme.css" />
+    <link rel="stylesheet" href="./page.css" />
+    <script type="module" src="./page.js"></script>
+  </head>
+  <body>
+    <svg width="0" height="0" class="symbols" aria-hidden="true" focusable="false">
+      <symbol id="mark" viewBox="0 0 44 40">
+        <path d="M0 0h16v40H0zM20 24h24v16H20z" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 48 48">
+        <path d="M24 3 43 22l-6 6-8.7-8.7V45h-8.6V19.3L11 28l-6-6z" />
+      </symbol>
+      <symbol id="person" viewBox="0 0 48 48">
+        <path d="M24 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12M15 16h18v16h-4v14h-4V33h-2v13h-4V32h-4z" />
+      </symbol>
+      <symbol id="child" viewBox="0 0 48 48">
+        <path d="M24 14a5 5 0 1 1 0 10 5 5 0 0 1 0-10M17 26h14v10h-3v10h-3v-9h-2v9h-3V36h-3z" />
+      </symbol>
+      <symbol id="toddler" viewBox="0 0 48 48">
+        <path
+          d="M24 23a4.500 4.500 0 1 1 0 9 4.500 4.500 0 0 1 0-9M18 34h12v7h-2.500v5h-3v-4h-1v4h-3v-5H18z"
+        />
+      </symbol>
+      <symbol id="bike" viewBox="0 0 48 48">
+        <g fill="none" stroke="currentColor" stroke-width="3.600">
+          <circle cx="11.500" cy="31" r="8.700" />
+          <circle cx="36.500" cy="31" r="8.700" />
+          <path
+            d="M11.500 31 19 16.500h13.500L25 31zM16.500 11.500 25 31M36.500 31 30.500 11.500h6M12.500 11.500h8"
+          />
+        </g>
+      </symbol>
+      <symbol id="car" viewBox="0 0 48 48">
+        <path
+          fill-rule="evenodd"
+          d="M14 8h20l5 13h4v18h-3v5h-7v-5H15v5H8v-5H5V21h4zm2.800 4L13.500 21h21L31.200 12zM10 26v5h7v-5zm21 0v5h7v-5z"
+        />
+      </symbol>
+      <symbol id="boat" viewBox="0 0 48 48">
+        <path d="M2 27h44l-6 14H9zM10 24v-8h26l4 8zM17 13V6h7v7z" />
+      </symbol>
+      <symbol id="swell" viewBox="0 0 48 48">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="5"
+          stroke-linejoin="bevel"
+          d="m2 21 7.300-8L16.700 21l7.300-8 7.300 8 7.400-8L46 21M2 37l7.300-8 7.400 8 7.300-8 7.300 8 7.400-8L46 37"
+        />
+      </symbol>
+      <symbol id="swap" viewBox="0 0 24 24">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.500"
+          d="M2 8h18M15 3l5.500 5L15 13M22 16H4M9 11l-5.500 5L9 21"
+        />
+      </symbol>
+    </svg>
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="bar">
+      <a class="brand" href="./">
+        <svg class="mark" aria-hidden="true"><use href="#mark" /></svg>
+        Dois Ilhéus
+      </a>
+      <nav aria-label="This page">
+        <a href="#book">Book</a>
+        <a href="#timetable">Timetable</a>
+        <a href="#fares">Fares</a>
+        <a href="#boarding">Boarding</a>
+      </nav>
+      <div class="tools">
+        <a class="library-link" href="../../../../">Component library</a>
+        <button
+          type="button"
+          data-ui="button"
+          data-variant="ghost"
+          data-icon-only
+          data-theme-toggle
+          data-needs-js
+          hidden
+          aria-label="Use dark theme"
+        >
+          <span data-ui="icon" data-icon="moon" aria-hidden="true" data-mode="light"></span
+          ><span data-ui="icon" data-icon="sun" aria-hidden="true" data-mode="dark"></span>
+        </button>
+      </div>
+    </header>
+
+    <main id="main" tabindex="-1">
+      <section class="departures" aria-labelledby="departures-title">
+        <div class="departures-head">
+          <h1 id="departures-title">
+            Departures from <span class="origin-name" data-origin>Horta</span>
+          </h1>
+          <fieldset data-ui="segmented" class="origin" data-needs-js hidden>
+            <legend data-part="sr-label">Departures from</legend>
+            <div data-part="track">
+              <label
+                ><input type="radio" name="origin" value="horta" checked /><span>Horta</span></label
+              >
+              <label
+                ><input type="radio" name="origin" value="madalena" /><span>Madalena</span></label
+              >
+              <label
+                ><input type="radio" name="origin" value="roque" /><span>São Roque</span></label
+              >
+              <label><input type="radio" name="origin" value="velas" /><span>Velas</span></label>
+            </div>
+          </fieldset>
+          <p class="clock" data-needs-js hidden>
+            <time data-clock>--:--</time> <span>in the Azores</span>
+          </p>
+        </div>
+
+        <ol class="rows" data-rows aria-label="Next departures, soonest first">
+          <li>
+            <a href="#book">
+              <time data-lead="0">07:30</time>
+              <svg class="arrow" style="--turn: 90deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Madalena</span>
+            </a>
+            <p>
+              <span>Arrives 08:00. Garajau.</span>
+              <a data-ui="button" href="#book">Book this boat</a>
+            </p>
+          </li>
+          <li>
+            <a href="#book">
+              <time data-lead="0">08:00</time>
+              <svg class="arrow" style="--turn: 45deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Velas</span>
+            </a>
+            <p>Arrives 10:10, calls at São Roque</p>
+          </li>
+          <li>
+            <a href="#book">
+              <time data-lead="0">09:15</time>
+              <svg class="arrow" style="--turn: 90deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Madalena</span>
+            </a>
+            <p>Arrives 09:45</p>
+          </li>
+          <li>
+            <a href="#book">
+              <time data-lead="1">10:45</time>
+              <svg class="arrow" style="--turn: 90deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Madalena</span>
+            </a>
+            <p>Arrives 11:15</p>
+          </li>
+          <li>
+            <a href="#book">
+              <time data-lead="1">13:15</time>
+              <svg class="arrow" style="--turn: 90deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Madalena</span>
+            </a>
+            <p>Arrives 13:45</p>
+          </li>
+          <li>
+            <a href="#book">
+              <time data-lead="1">14:30</time>
+              <svg class="arrow" style="--turn: 45deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Velas</span>
+            </a>
+            <p>Arrives 16:40, calls at São Roque</p>
+          </li>
+          <li>
+            <a href="#book">
+              <time data-lead="1">15:15</time>
+              <svg class="arrow" style="--turn: 90deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Madalena</span>
+            </a>
+            <p>Arrives 15:45</p>
+          </li>
+          <li>
+            <a href="#book">
+              <time data-lead="1">17:15</time>
+              <svg class="arrow" style="--turn: 90deg" aria-hidden="true">
+                <use href="#arrow" />
+              </svg>
+              <span>Madalena</span>
+            </a>
+            <p>Arrives 17:45</p>
+          </li>
+        </ol>
+
+        <ul class="fleet" data-boat-status>
+          <li>
+            <svg class="boat" viewBox="-20 -12 42 24" aria-hidden="true">
+              <path d="M-17-9H7L19 0 7 9H-17z" />
+            </svg>
+            Garajau sails between Horta and Madalena.
+          </li>
+          <li>
+            <svg class="boat" viewBox="-20 -12 42 24" aria-hidden="true">
+              <path d="M-17-9H7L19 0 7 9H-17z" />
+            </svg>
+            Cagarra sails to São Roque and Velas.
+          </li>
+        </ul>
+
+        <figure class="map">
+          <svg
+            viewBox="-40 30 1000 545"
+            role="img"
+            aria-label="Map of the channel. Boats run from Horta on Faial east to Madalena on Pico, and from Horta along the north coast of Pico to São Roque and on to Velas on São Jorge."
+          >
+            <g class="land">
+              <path
+                d="M-26 273 15 251 55 260 100 222 140 206 185 214 240 262 234 305 229 333 238 347 217 360 210 375 215 394 197 385 140 381 72 395 55 371 32 320-2 294Z"
+              />
+              <path
+                d="M386 355 437 333 505 324 568 344 625 369 642 386 710 407 766 446 823 469 937 506 965 541 903 556 766 581 710 577 613 533 483 526 426 487 375 436 378 385Z"
+              />
+              <path
+                d="M632 44 710 65 801 94 914 141 1016 189 1107 240 1084 291 971 267 857 211 812 174 772 153 749 160 727 126 653 73Z"
+              />
+              <path d="M361 337h7v17h-7zM357 366h16v8h-16z" />
+            </g>
+            <g class="lines">
+              <path id="line-channel" data-line="channel" d="M222 362 300 352 389 360" />
+              <path
+                id="line-north"
+                data-line="north"
+                d="M222 362 300 318 420 290 540 298 628 369"
+              />
+              <path id="line-short" data-line="short" d="M628 369 700 250 761 154" />
+            </g>
+            <path class="peak" d="m556 464 27 42h-54z" />
+            <g class="names" aria-hidden="true">
+              <text x="124" y="302" text-anchor="middle">Faial</text>
+              <text x="606" y="506">Pico</text>
+              <text transform="translate(776 121) rotate(24.5)">São Jorge</text>
+            </g>
+            <g class="port-names" aria-hidden="true">
+              <text x="200" y="350" text-anchor="end">Horta</text>
+              <text x="408" y="394">Madalena</text>
+              <text x="694" y="434" text-anchor="end">São Roque</text>
+              <text class="at-sea" x="726" y="176" text-anchor="end">Velas</text>
+            </g>
+            <g class="ports">
+              <path
+                d="M212 352h20v20h-20zM379 350h20v20h-20zM618 359h20v20h-20zM751 144h20v20h-20z"
+              />
+            </g>
+            <g data-boats></g>
+          </svg>
+        </figure>
+      </section>
+
+      <section class="book" id="book" aria-labelledby="book-title" tabindex="-1">
+        <form class="booking" id="booking">
+          <h2 id="book-title">Book a crossing</h2>
+          <noscript>
+            <p class="no-script">
+              Booking needs JavaScript. The timetable and every fare are below, and tickets are sold
+              at each quay until ten minutes before the boat leaves.
+            </p>
+          </noscript>
+
+          <div class="route">
+            <div data-ui="field">
+              <label for="from">From</label>
+              <select data-ui="select" id="from" name="from">
+                <option value="horta">Horta, Faial</option>
+                <option value="madalena">Madalena, Pico</option>
+                <option value="roque">São Roque, Pico</option>
+                <option value="velas">Velas, São Jorge</option>
+              </select>
+            </div>
+            <button
+              type="button"
+              data-ui="button"
+              data-variant="secondary"
+              data-icon-only
+              data-swap
+              data-needs-js
+              hidden
+              aria-label="Swap the two ports"
+            >
+              <svg class="swap" aria-hidden="true"><use href="#swap" /></svg>
+            </button>
+            <div data-ui="field">
+              <label for="to">To</label>
+              <select data-ui="select" id="to" name="to">
+                <option value="madalena">Madalena, Pico</option>
+                <option value="roque">São Roque, Pico</option>
+                <option value="velas">Velas, São Jorge</option>
+              </select>
+            </div>
+            <fieldset data-ui="segmented" class="trip">
+              <legend>Trip</legend>
+              <div data-part="track">
+                <label
+                  ><input type="radio" name="trip" value="one" checked /><span>One way</span></label
+                >
+                <label><input type="radio" name="trip" value="return" /><span>Return</span></label>
+              </div>
+            </fieldset>
+          </div>
+
+          <div class="leg" data-leg="out">
+            <div data-ui="date-picker">
+              <div data-part="fields">
+                <div>
+                  <label for="date-out">Going on</label>
+                  <input data-ui="input" id="date-out" type="date" name="date-out" required />
+                </div>
+              </div>
+            </div>
+            <fieldset data-ui="radio-group" data-variant="cards" class="times" data-times="out">
+              <legend>Boat</legend>
+              <p class="swapped" data-boat-note="out" role="status"></p>
+            </fieldset>
+          </div>
+          <div class="leg" data-leg="back" hidden>
+            <div data-ui="date-picker">
+              <div data-part="fields">
+                <div>
+                  <label for="date-back">Coming back on</label>
+                  <input data-ui="input" id="date-back" type="date" name="date-back" />
+                </div>
+              </div>
+            </div>
+            <fieldset data-ui="radio-group" data-variant="cards" class="times" data-times="back">
+              <legend>Boat</legend>
+              <p class="swapped" data-boat-note="back" role="status"></p>
+            </fieldset>
+          </div>
+
+          <ul class="party" aria-label="Who and what is traveling">
+            <li>
+              <svg class="picto" aria-hidden="true"><use href="#person" /></svg>
+              <label for="adults">Adults <small id="adults-note">13 and over</small></label>
+              <span class="each" data-each="adults"></span>
+              <div data-ui="number-input" data-layout="split">
+                <input
+                  id="adults"
+                  name="adults"
+                  type="number"
+                  min="1"
+                  max="9"
+                  value="2"
+                  required
+                  aria-describedby="adults-note"
+                />
+                <button
+                  type="button"
+                  data-part="decrement"
+                  tabindex="-1"
+                  aria-label="One adult fewer"
+                >
+                  <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+                </button>
+                <button
+                  type="button"
+                  data-part="increment"
+                  tabindex="-1"
+                  aria-label="One more adult"
+                >
+                  <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                </button>
+              </div>
+            </li>
+            <li>
+              <svg class="picto" aria-hidden="true"><use href="#child" /></svg>
+              <label for="children">Children <small id="children-note">5 to 12</small></label>
+              <span class="each" data-each="children"></span>
+              <div data-ui="number-input" data-layout="split">
+                <input
+                  id="children"
+                  name="children"
+                  type="number"
+                  min="0"
+                  max="9"
+                  value="0"
+                  required
+                  aria-describedby="children-note"
+                />
+                <button
+                  type="button"
+                  data-part="decrement"
+                  tabindex="-1"
+                  aria-label="One child fewer"
+                >
+                  <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+                </button>
+                <button
+                  type="button"
+                  data-part="increment"
+                  tabindex="-1"
+                  aria-label="One more child"
+                >
+                  <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                </button>
+              </div>
+            </li>
+            <li>
+              <svg class="picto" aria-hidden="true"><use href="#toddler" /></svg>
+              <label for="toddlers">Small children <small id="toddlers-note">Under 5</small></label>
+              <span class="each">Free</span>
+              <div data-ui="number-input" data-layout="split">
+                <input
+                  id="toddlers"
+                  name="toddlers"
+                  type="number"
+                  min="0"
+                  max="9"
+                  value="0"
+                  required
+                  aria-describedby="toddlers-note"
+                />
+                <button
+                  type="button"
+                  data-part="decrement"
+                  tabindex="-1"
+                  aria-label="One small child fewer"
+                >
+                  <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+                </button>
+                <button
+                  type="button"
+                  data-part="increment"
+                  tabindex="-1"
+                  aria-label="One more small child"
+                >
+                  <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                </button>
+              </div>
+            </li>
+            <li>
+              <svg class="picto" aria-hidden="true"><use href="#bike" /></svg>
+              <label for="bikes">Bikes <small id="bikes-note">One for each person</small></label>
+              <span class="each" data-each="bikes"></span>
+              <div data-ui="number-input" data-layout="split">
+                <input
+                  id="bikes"
+                  name="bikes"
+                  type="number"
+                  min="0"
+                  max="2"
+                  value="0"
+                  required
+                  aria-describedby="bikes-note"
+                />
+                <button
+                  type="button"
+                  data-part="decrement"
+                  tabindex="-1"
+                  aria-label="One bike fewer"
+                >
+                  <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+                </button>
+                <button
+                  type="button"
+                  data-part="increment"
+                  tabindex="-1"
+                  aria-label="One more bike"
+                >
+                  <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                </button>
+              </div>
+            </li>
+            <li class="vehicle">
+              <svg class="picto" aria-hidden="true"><use href="#car" /></svg>
+              <label for="vehicle"
+                >Vehicle <small id="vehicle-note">The driver pays as an adult</small></label
+              >
+              <span class="each" data-each="vehicle"></span>
+              <select data-ui="select" id="vehicle" name="vehicle" aria-describedby="vehicle-note">
+                <option value="">None</option>
+                <option value="moto">Motorcycle</option>
+                <option value="car">Car, up to 4.5 m</option>
+                <option value="van">Car or van, up to 6 m</option>
+              </select>
+            </li>
+          </ul>
+
+          <label data-ui="settings-row" class="resident">
+            <span>
+              <strong>Everyone lives in the Azores</strong>
+              <small>A quarter off passenger fares. Bring your resident cards.</small>
+            </span>
+            <input switch="" type="checkbox" role="switch" data-ui="switch" name="resident" />
+          </label>
+        </form>
+
+        <aside class="ticket" aria-labelledby="ticket-title" data-needs-js hidden>
+          <div class="ticket-sheet">
+            <h2 id="ticket-title" class="visually-hidden">Your crossing</h2>
+            <div class="ticket-way">
+              <svg class="arrow" data-ticket-arrow aria-hidden="true"><use href="#arrow" /></svg>
+              <p>
+                <span data-ticket-to>Madalena</span>
+                <small>from <span data-ticket-from>Horta</span></small>
+              </p>
+            </div>
+            <dl class="ticket-legs" data-ticket-legs></dl>
+            <p class="ticket-party" data-ticket-party aria-hidden="true"></p>
+            <table class="ticket-lines">
+              <caption class="visually-hidden">
+                What you pay for
+              </caption>
+              <tbody data-ticket-lines></tbody>
+            </table>
+            <p class="ticket-total">
+              <span>Total</span>
+              <output data-total form="booking" aria-live="polite">€0.00</output>
+            </p>
+            <button type="submit" data-ui="button" data-size="lg" form="booking">
+              Hold these places
+            </button>
+            <p class="ticket-note">
+              <span data-held-for>Held for two hours.</span> Pay online or at the quay.
+            </p>
+          </div>
+        </aside>
+      </section>
+
+      <section class="timetable" id="timetable" aria-labelledby="timetable-title">
+        <div class="section-head">
+          <h2 id="timetable-title">Timetable</h2>
+          <p>Winter, 1 October to 31 May. Boats marked with a square do not run on Sundays.</p>
+        </div>
+        <div class="tables">
+          <div>
+            <h3 id="t-channel">Horta and Madalena</h3>
+            <p>30 minutes, on Garajau</p>
+            <div data-ui="table-scroll">
+              <table data-ui="table" aria-labelledby="t-channel" data-table="channel">
+                <thead>
+                  <tr>
+                    <th scope="col">Leaves Horta</th>
+                    <th scope="col">Madalena</th>
+                    <th scope="col">Leaves Madalena</th>
+                    <th scope="col">Horta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">
+                      07:30 <i class="not-sunday" role="img" aria-label="not on Sundays"></i>
+                    </th>
+                    <td>08:00</td>
+                    <th scope="row">
+                      08:15 <i class="not-sunday" role="img" aria-label="not on Sundays"></i>
+                    </th>
+                    <td>08:45</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">09:15</th>
+                    <td>09:45</td>
+                    <th scope="row">10:00</th>
+                    <td>10:30</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">10:45</th>
+                    <td>11:15</td>
+                    <th scope="row">11:30</th>
+                    <td>12:00</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">13:15</th>
+                    <td>13:45</td>
+                    <th scope="row">14:00</th>
+                    <td>14:30</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">15:15</th>
+                    <td>15:45</td>
+                    <th scope="row">16:00</th>
+                    <td>16:30</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">17:15</th>
+                    <td>17:45</td>
+                    <th scope="row">18:00</th>
+                    <td>18:30</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">19:00</th>
+                    <td>19:30</td>
+                    <th scope="row">19:45</th>
+                    <td>20:15</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">
+                      20:45 <i class="not-sunday" role="img" aria-label="not on Sundays"></i>
+                    </th>
+                    <td>21:15</td>
+                    <th scope="row">
+                      21:30 <i class="not-sunday" role="img" aria-label="not on Sundays"></i>
+                    </th>
+                    <td>22:00</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+          <div>
+            <h3 id="t-east">Horta, São Roque, Velas</h3>
+            <p>2 hours 10 minutes, on Cagarra</p>
+            <div data-ui="table-scroll">
+              <table data-ui="table" aria-labelledby="t-east">
+                <thead>
+                  <tr>
+                    <th scope="col">Leaves Horta</th>
+                    <th scope="col">São Roque</th>
+                    <th scope="col">Velas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">08:00</th>
+                    <td>09:15, leaves 09:25</td>
+                    <td>10:10</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">14:30</th>
+                    <td>15:45, leaves 15:55</td>
+                    <td>16:40</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <h3 id="t-west">Velas, São Roque, Horta</h3>
+            <p>2 hours 10 minutes, on Cagarra</p>
+            <div data-ui="table-scroll">
+              <table data-ui="table" aria-labelledby="t-west">
+                <thead>
+                  <tr>
+                    <th scope="col">Leaves Velas</th>
+                    <th scope="col">São Roque</th>
+                    <th scope="col">Horta</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">10:45</th>
+                    <td>11:30, leaves 11:40</td>
+                    <td>12:55</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">17:15</th>
+                    <td>18:00, leaves 18:10</td>
+                    <td>19:25</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="fares" id="fares" aria-labelledby="fares-title">
+        <div class="section-head">
+          <h2 id="fares-title">Fares</h2>
+          <p>
+            One way, in euros. A return is twice the single fare. Residents pay a quarter less for
+            each passenger.
+          </p>
+        </div>
+        <div data-ui="table-scroll" tabindex="0" role="region" aria-label="Every fare">
+          <table data-ui="table" aria-labelledby="fares-title">
+            <thead>
+              <tr>
+                <th scope="col">Passenger or vehicle</th>
+                <th scope="col" data-numeric>Horta and Madalena</th>
+                <th scope="col" data-numeric>São Roque and Velas</th>
+                <th scope="col" data-numeric>Horta and São Roque</th>
+                <th scope="col" data-numeric>Horta and Velas</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">Adult</th>
+                <td data-numeric>3.80</td>
+                <td data-numeric>9.40</td>
+                <td data-numeric>10.80</td>
+                <td data-numeric>15.60</td>
+              </tr>
+              <tr>
+                <th scope="row">Child, 5 to 12</th>
+                <td data-numeric>1.90</td>
+                <td data-numeric>4.70</td>
+                <td data-numeric>5.40</td>
+                <td data-numeric>7.80</td>
+              </tr>
+              <tr>
+                <th scope="row">Child under 5</th>
+                <td data-numeric>Free</td>
+                <td data-numeric>Free</td>
+                <td data-numeric>Free</td>
+                <td data-numeric>Free</td>
+              </tr>
+              <tr>
+                <th scope="row">Bike</th>
+                <td data-numeric>3.00</td>
+                <td data-numeric>4.00</td>
+                <td data-numeric>4.00</td>
+                <td data-numeric>5.00</td>
+              </tr>
+              <tr>
+                <th scope="row">Motorcycle</th>
+                <td data-numeric>8.50</td>
+                <td data-numeric>14.00</td>
+                <td data-numeric>16.00</td>
+                <td data-numeric>22.00</td>
+              </tr>
+              <tr>
+                <th scope="row">Car, up to 4.5&nbsp;m</th>
+                <td data-numeric>19.50</td>
+                <td data-numeric>34.00</td>
+                <td data-numeric>38.00</td>
+                <td data-numeric>52.00</td>
+              </tr>
+              <tr>
+                <th scope="row">Car or van, up to 6&nbsp;m</th>
+                <td data-numeric>29.00</td>
+                <td data-numeric>48.00</td>
+                <td data-numeric>54.00</td>
+                <td data-numeric>74.00</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="boarding" id="boarding" aria-labelledby="boarding-title">
+        <h2 id="boarding-title">Boarding</h2>
+        <ul>
+          <li>
+            <svg class="picto" aria-hidden="true"><use href="#person" /></svg>
+            <h3>On foot, 10 minutes before</h3>
+            <p>The gate closes when the ramp lifts. Two bags each, on the racks by the door.</p>
+          </li>
+          <li>
+            <svg class="picto" aria-hidden="true"><use href="#bike" /></svg>
+            <h3>With a bike, 15 minutes before</h3>
+            <p>Wait by the ramp. You board after the cars and strap the bike to the port rail.</p>
+          </li>
+          <li>
+            <svg class="picto" aria-hidden="true"><use href="#car" /></svg>
+            <h3>With a vehicle, 30 minutes before</h3>
+            <p>Follow the lane painted with your port. Everyone but the driver boards on foot.</p>
+          </li>
+          <li>
+            <svg class="picto" aria-hidden="true"><use href="#swell" /></svg>
+            <h3>When the sea is high</h3>
+            <p>
+              If a port closes, the boat stays in. Your ticket is good for any sailing in 30 days.
+            </p>
+          </li>
+        </ul>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <svg class="mark" aria-hidden="true"><use href="#mark" /></svg>
+      <p>
+        Dois Ilhéus is a fictional ferry line, made as an example for Forma UI. The islands, the
+        ports and the two islets off Madalena are real. The boats, sailing times and fares are not.
+      </p>
+      <a href="../../../../">Built with Forma UI</a>
+    </footer>
+
+    <dialog data-ui="dialog" id="held" aria-labelledby="held-title">
+      <h2 id="held-title">Your places are held</h2>
+      <p data-held-text></p>
+      <p class="code">
+        <span class="visually-hidden">Booking code </span><strong data-held-code></strong>
+      </p>
+      <p>Say this code at the gate. This page is an example, so nothing was booked or charged.</p>
+      <div data-ui="cluster" data-align="end">
+        <button type="button" data-ui="button" data-dialog-close autofocus>Done</button>
+      </div>
+    </dialog>
+  </body>
+</html>

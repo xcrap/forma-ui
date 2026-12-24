@@ -10,6 +10,23 @@ export function askOpen(element, open) {
   return element.dispatchEvent(stateEvent('ui:before-open-change', open, true));
 }
 
+/*
+  A menu opened with a key is there at once: the next key is often already on its way. This holds
+  for the task of a key press, in which the browser also clicks, opens and closes.
+*/
+let keyed = false;
+let unkeying;
+function noteKey() {
+  keyed = true;
+  clearTimeout(unkeying);
+  unkeying = setTimeout(() => (keyed = false));
+}
+if (typeof document !== 'undefined')
+  for (const type of ['keydown', 'keyup']) document.addEventListener(type, noteKey, true);
+
+/** Skip the transition of a surface that is about to open or close, if a key asked for it. */
+export const followInput = (surface) => surface.toggleAttribute('data-instant', keyed);
+
 // What is open now, in the order it opened.
 const layers = new Set();
 /** The open surfaces of a document, the top one last. */

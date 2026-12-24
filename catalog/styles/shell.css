@@ -2,23 +2,32 @@
   --shell: 90rem;
   --rail: 15.5rem;
   --mast: 3.5rem;
+  /* The bar under the masthead that follows the reader down a component page. */
+  --bar: 3.25rem;
   /* One centered frame: masthead, sidebar and page all measure from the same edge. */
   --gutter: max(0px, calc((100% - var(--shell)) / 2));
-  --page-pad: 2.5rem;
-  --serif: 'Instrument Serif', Georgia, serif;
-  --page: var(--ui-bg);
-  --rail-bg: var(--ui-bg);
+  /* It gives way slowly, so a narrower window never has more room for the page than a wider one. */
+  --page-pad: clamp(1.75rem, 20vw - 12rem, 2.5rem);
+  --page: light-dark(#fff, #0d0d0f);
+  --rail-bg: var(--page);
   --ink: var(--ui-text);
   --secondary: var(--ui-muted);
   --line: var(--ui-border);
   --active: var(--ui-accent-soft);
+  /*
+    Blue pencil, the color an editor marks copy with. It is the documentation talking: marks,
+    attribute names in code, where you are, what was copied. Components never use it.
+  */
+  --pencil: light-dark(#0069a8, #7cc8f2);
+  --pencil-soft: light-dark(#e3f3fc, #11293a);
+  --pencil-line: light-dark(#a9d3ec, #2b556f);
   --brand: var(--ui-accent);
   --quiet: var(--ui-subtle);
 }
 /* The recessed canvas behind live samples. Panels and controls rise from it in both themes. */
 :root,
 [data-theme] {
-  --stage: var(--ui-inset);
+  --stage: light-dark(#f4f4f6, #08080a);
 }
 
 /*
@@ -27,25 +36,25 @@
   React previews also skip the element rules, so they match the native previews' own document.
 */
 @layer ui.tokens {
-  *,
-  *::before,
-  *::after {
+  :where(:not([data-plain] *)),
+  :where(:not([data-plain] *))::before,
+  :where(:not([data-plain] *))::after {
     box-sizing: border-box;
   }
-  :is(button, input, textarea, select):where(:not([data-preview-content] *)) {
+  :is(button, input, textarea, select):where(:not([data-preview-content] *, .copy *)) {
     font: inherit;
   }
-  :is(button, a) {
+  :is(button, a):where(:not(.copy-slot *)) {
     -webkit-tap-highlight-color: transparent;
   }
-  button:where(:not([data-preview-content] *)) {
+  button:where(:not([data-preview-content] *, .copy-slot *)) {
     cursor: pointer;
   }
-  a:where(:not([data-ui], [data-preview-content] *)) {
+  a:where(:not([data-ui], [data-preview-content] *, .copy *)) {
     color: inherit;
     text-decoration: none;
   }
-  :where(:not([data-ui])):focus-visible {
+  :where(:not([data-ui], .copy-slot *)):focus-visible {
     outline: var(--ui-ring-width) solid var(--ui-focus);
     outline-offset: var(--ui-ring-offset);
   }
@@ -53,6 +62,11 @@
 
 html {
   scrollbar-gutter: stable;
+  /* What is linked to or focused stops below the bars and never behind them. */
+  scroll-padding-block-start: var(--mast);
+}
+html:has(.doc-bar, .category-list) {
+  scroll-padding-block-start: calc(var(--mast) + var(--bar));
 }
 body {
   margin: 0;
@@ -132,20 +146,26 @@ svg.lucide {
 }
 .forma-mark {
   display: grid;
-  grid-template: repeat(3, 4.5px) / repeat(3, 4.5px);
-  gap: 1.5px;
-  place-content: center;
+  align-content: center;
+  gap: 0.1875rem;
   inline-size: 1.5rem;
   block-size: 1.5rem;
+  padding-inline-start: 0.375rem;
   border-radius: min(var(--ui-radius-sm), 0.625rem);
   background: var(--brand);
+  direction: ltr;
 }
 .forma-mark i {
-  border-radius: 1px;
+  inline-size: 0.75rem;
+  block-size: 0.1875rem;
+  border-radius: min(var(--ui-radius), 1px);
   background: var(--ui-on-accent);
 }
-.forma-mark i:nth-child(6) {
-  grid-column: 1;
+.forma-mark i:nth-child(2) {
+  inline-size: 0.5rem;
+}
+.forma-mark i:nth-child(3) {
+  inline-size: 0.1875rem;
 }
 .version {
   color: var(--ui-faint);
@@ -167,7 +187,7 @@ svg.lucide {
   font-weight: var(--ui-weight-medium);
 }
 .top-links a[aria-current] {
-  color: var(--ink);
+  color: var(--pencil);
 }
 .top-links a[aria-current]::after {
   content: '';
@@ -175,8 +195,7 @@ svg.lucide {
   inset-inline: 0;
   inset-block-end: -1px;
   block-size: 2px;
-  border-radius: 1px 1px 0 0;
-  background: var(--brand);
+  background: var(--pencil);
 }
 .header-actions {
   gap: 0.5rem;
@@ -236,16 +255,14 @@ svg.lucide {
 .top-links a,
 .search-trigger,
 .icon-button,
-.rail-scroll a,
-.breadcrumb a {
+.rail-scroll a {
   transition:
     color var(--ui-duration-fast) var(--ui-ease),
     border-color var(--ui-duration-fast) var(--ui-ease),
     background-color var(--ui-duration-fast) var(--ui-ease);
 }
 @media (hover: hover) {
-  .top-links a:hover,
-  .breadcrumb a:hover {
+  .top-links a:hover:not([aria-current]) {
     color: var(--ink);
   }
   .search-trigger:hover {
@@ -271,33 +288,71 @@ svg.lucide {
   inline-size: var(--rail);
   background: var(--rail-bg);
 }
+.rail-filter {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 1.25rem 1.5rem 0;
+  padding-inline: 0.625rem;
+  border: 1px solid var(--ui-control-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-field);
+}
+.rail-filter:focus-within {
+  outline: var(--ui-ring-width) solid var(--ui-focus);
+  outline-offset: -1px;
+}
+.rail-filter svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  color: var(--ui-faint);
+}
+.rail-filter input {
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 2rem;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ink);
+  font-size: var(--ui-type-sm);
+}
+.rail-filter input::placeholder {
+  color: var(--ui-faint);
+  opacity: 1;
+}
+.rail-filter input::-webkit-search-cancel-button {
+  display: none;
+}
 .rail-scroll {
   flex: 1;
   min-block-size: 0;
+  margin-block-start: 0.5rem;
+  padding: 0 0.875rem 2rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
-  padding: 1.75rem 1rem 3rem 0.875rem;
-  mask-image: linear-gradient(#000 calc(100% - 2.5rem), transparent);
 }
 .rail-scroll:is(:hover, :focus-within) {
-  scrollbar-color: var(--ui-control-border) transparent;
+  scrollbar-color: var(--ui-scroll-thumb) transparent;
 }
 .rail-scroll section + section {
-  margin-block-start: 1.625rem;
+  margin-block-start: 0.75rem;
 }
+/* The name of a group stays while its list goes by. */
 .rail-scroll h2 {
-  margin: 0 0 0.375rem;
-  padding-inline: 0.625rem;
-  color: var(--ui-faint);
-  font-size: var(--ui-type-xs);
-  font-weight: var(--ui-weight-medium);
-  line-height: 1.5;
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
+  margin: 0;
+  padding: 0.625rem 0.625rem 0.375rem;
+  background: var(--rail-bg);
+  font: var(--ui-weight-semibold) var(--ui-type-sm) / 1.25rem var(--ui-font);
 }
 .rail-scroll ul {
-  display: grid;
-  gap: 1px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -305,53 +360,53 @@ svg.lucide {
 .rail-scroll a {
   display: flex;
   align-items: center;
-  min-block-size: 1.875rem;
+  min-block-size: 1.75rem;
   padding-inline: 0.625rem;
-  border-radius: 0.375rem;
+  border-radius: var(--ui-radius-sm);
   color: var(--secondary);
   font-size: var(--ui-type-sm);
   line-height: 1.4;
+  scroll-margin-block: 2.5rem;
 }
 @media (hover: hover) {
   .rail-scroll a:hover {
-    color: var(--ink);
     background: var(--ui-hover);
+    color: var(--ink);
   }
 }
 .rail-scroll a[aria-current='page'] {
-  color: var(--ink);
-  background: var(--active);
+  background: var(--pencil-soft);
+  color: var(--pencil);
   font-weight: var(--ui-weight-medium);
 }
 .rail-scroll a:focus-visible {
   outline-offset: -2px;
+}
+/* What Enter opens while the list is filtered. */
+.rail-scroll:not(:focus-within) a[data-active] {
+  background: var(--pencil-soft);
+  color: var(--pencil);
+}
+.rail-scroll p {
+  margin: 1.5rem 0.625rem;
+  color: var(--ui-muted);
+  text-wrap: pretty;
 }
 
 /* Page */
 main#main-content {
   margin-inline: calc(var(--gutter) + var(--rail)) var(--gutter);
 }
+/* The overview has margins of its own, and its gallery is its index. */
+main#main-content[data-wide] {
+  margin-inline: var(--gutter);
+}
 main#main-content:focus {
   outline: 0;
 }
 .page-width {
-  padding: 2.5rem var(--page-pad) 6rem;
+  padding: clamp(1.5rem, 0.1rem + 3.5vw, 2.5rem) var(--page-pad) 6rem;
 }
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  margin-block-end: 0.75rem;
-  color: var(--secondary);
-  font-size: var(--ui-type-sm);
-}
-.breadcrumb-divider {
-  color: var(--ui-control-edge);
-}
-.breadcrumb [aria-current] {
-  color: var(--ink);
-}
-
 /* Dialogs */
 .mobile-nav {
   display: none;
@@ -393,30 +448,22 @@ main#main-content:focus {
 .drawer-heading strong {
   font-weight: var(--ui-weight-semibold);
 }
-.drawer .rail-scroll {
-  padding-block-start: 1.25rem;
+.drawer {
+  --rail-bg: var(--ui-overlay);
 }
-.drawer-showcase {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0.875rem 1.5rem max(0.875rem, env(safe-area-inset-bottom));
-  border-block-start: 1px solid var(--line);
-  font-size: var(--ui-type-sm);
-  font-weight: var(--ui-weight-medium);
-}
-.drawer-showcase svg {
-  color: var(--ui-muted);
-}
-
 .search-dialog {
-  inline-size: min(35rem, calc(100vw - 1.5rem));
+  inline-size: min(54rem, calc(100vw - 1.5rem));
   max-inline-size: none;
-  margin: min(14vh, 7.5rem) auto auto;
+  margin: min(12vh, 7rem) auto auto;
   overflow: clip;
   border: 1px solid var(--line);
   border-radius: var(--ui-radius-lg);
   box-shadow: var(--ui-shadow-lg);
+}
+.search-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  block-size: min(60vh, 27rem);
 }
 .search-input {
   display: flex;
@@ -448,52 +495,43 @@ main#main-content:focus {
   display: none;
 }
 .search-results {
-  max-block-size: min(52vh, 24rem);
+  position: relative;
   overflow: auto;
   overscroll-behavior: contain;
-  scroll-padding-block: 0.5rem;
-  padding: 0.5rem;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ui-control-border) transparent;
-}
-.search-group + .search-group {
-  margin-block-start: 0.5rem;
+  scroll-padding-block: 2.5rem 0.5rem;
+  padding: 0 0.5rem 0.5rem;
 }
 .search-group > span {
+  position: sticky;
+  z-index: 1;
+  inset-block-start: 0;
   display: block;
-  padding: 0.375rem 0.625rem;
-  color: var(--ui-faint);
-  font-size: var(--ui-type-xs);
-  font-weight: var(--ui-weight-medium);
+  padding: 0.75rem 0.625rem 0.375rem;
+  background: var(--ui-overlay);
+  color: var(--ui-muted);
+  font-size: var(--ui-type-sm);
 }
 .search-results a {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-  min-block-size: 2.25rem;
-  padding-inline: 0.625rem;
-  border-radius: 0.375rem;
+  display: block;
+  padding: 0.4375rem 0.625rem;
+  border-radius: var(--ui-radius-sm);
   font-weight: var(--ui-weight-medium);
-}
-.search-results svg {
-  color: var(--ui-muted);
+  line-height: 1.25rem;
 }
 .search-results small {
-  margin-inline-start: auto;
+  display: block;
+  overflow: hidden;
   color: var(--ui-muted);
-  font-size: var(--ui-type-xs);
+  font-size: var(--ui-type-sm);
   font-weight: var(--ui-weight-regular);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-/* Enter opens the marked result while the query has focus. */
-.search-results a:focus,
-.search-input:has(input:focus) + .search-results a[data-active] {
+/* One result is marked: the one the keys or the pointer reached last. Enter opens it. */
+.search-results a[data-active] {
   outline: 0;
-  background: var(--ui-subtle);
-}
-@media (hover: hover) {
-  .search-results a:hover {
-    background: var(--ui-hover);
-  }
+  background: var(--pencil-soft);
+  color: var(--pencil);
 }
 .search-results p {
   margin: 0;
@@ -502,41 +540,107 @@ main#main-content:focus {
   text-align: center;
   text-wrap: pretty;
 }
-.search-footer {
+.search-preview {
+  display: none;
+}
+@media (width >= 48rem) {
+  .search-body:has(.search-preview) {
+    grid-template-columns: 17rem minmax(0, 1fr);
+  }
+  .search-results small {
+    display: none;
+  }
+  .search-preview {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto auto;
+    min-inline-size: 0;
+    padding: 1.5rem;
+    border-inline-start: 1px solid var(--line);
+  }
+  .search-stage {
+    display: grid;
+    align-content: center;
+    min-block-size: 0;
+    overflow: clip;
+    overflow-clip-margin: 1rem;
+    /* What is taller than the pane fades out before its text. */
+    mask-image: linear-gradient(#000 calc(100% - 2rem), transparent);
+  }
+  .search-stage > strong {
+    font: var(--ui-weight-semibold) var(--ui-type-3xl) / 1.1 var(--ui-font);
+    letter-spacing: -0.022em;
+  }
+  .search-stage .specimen-stage {
+    max-block-size: 100%;
+    padding-block: 0.25rem 2rem;
+  }
+  .search-stage .specimen-stage [data-ui='chart'] {
+    --ui-chart-height: 12rem;
+  }
+  .search-preview > p {
+    margin: 0;
+    font-size: var(--ui-type-md);
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  .search-preview > code {
+    margin-block-start: 0.375rem;
+    color: var(--pencil);
+    font: 0.8125rem/1.5 var(--ui-font-mono);
+  }
+}
+
+/* Foot of every page */
+.site-footer {
   display: flex;
-  gap: 1.125rem;
-  padding: 0.625rem 1.125rem;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 2rem;
+  margin-inline: var(--page-pad);
+  padding-block: 1.5rem 2.5rem;
   border-block-start: 1px solid var(--line);
-  background: var(--ui-inset);
   color: var(--ui-muted);
-  font-size: var(--ui-type-xs);
 }
-.search-footer span {
+.site-footer nav {
   display: flex;
-  align-items: center;
-  gap: 0.25rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
 }
-.search-footer kbd {
-  background: var(--ui-overlay);
+.site-footer p {
+  margin: 0;
 }
-.search-footer kbd:last-of-type {
-  margin-inline-end: 0.125rem;
+@media (hover: hover) {
+  .site-footer a:hover {
+    color: var(--ink);
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
+  }
+}
+.page-loading {
+  min-block-size: 80vh;
+}
+/* A page that takes its time: the open one steps back, but only once the wait can be felt. */
+main .page-width {
+  transition: opacity var(--ui-duration-fast) var(--ui-ease);
+}
+main[data-waiting] .page-width {
+  opacity: 0.5;
+  transition: opacity 240ms var(--ui-ease) 350ms;
 }
 
 @media (max-width: 1100px) {
   :root {
     --rail: 13rem;
-    --page-pad: 1.75rem;
   }
   .search-trigger {
     inline-size: 10rem;
   }
-  .search-trigger kbd,
-  .top-links .showcase-link {
+  .search-trigger kbd {
     display: none;
   }
 }
-@media (max-width: 820px) {
+/* Before the sidebar leaves the page less room than it has without one. */
+@media (max-width: 940px) {
   :root {
     --rail: 0rem;
     --page-pad: clamp(1rem, 4vw, 2rem);
@@ -576,10 +680,10 @@ main#main-content:focus {
     display: none;
   }
   .page-width {
-    padding-block: 1.75rem 4rem;
+    padding-block-end: 4rem;
   }
 }
-@media (max-width: 620px) {
+@media (max-width: 700px) {
   .top-links {
     display: none;
   }
@@ -601,10 +705,14 @@ main#main-content:focus {
     font-size: var(--ui-type-base);
   }
   .search-results a {
-    min-block-size: 2.75rem;
+    padding-block: 0.5rem;
   }
-  .search-input > kbd,
-  .search-footer {
+  .rail-filter input {
+    block-size: 2.5rem;
+    /* Smaller text makes iOS zoom the page in. */
+    font-size: 1rem;
+  }
+  .search-input > kbd {
     display: none;
   }
   .search-close {
@@ -620,7 +728,7 @@ main#main-content:focus {
 }
 @media (prefers-reduced-motion: no-preference) {
   .drawer[open] {
-    animation: drawer-enter var(--ui-duration-slow) var(--ui-ease);
+    animation: drawer-enter var(--ui-duration-slow) var(--ui-ease-drawer);
   }
   .drawer:dir(rtl)[open] {
     animation-name: drawer-enter-rtl;
@@ -636,7 +744,7 @@ main#main-content:focus {
     }
   }
   .drawer[open]::backdrop {
-    animation: scrim-enter var(--ui-duration-slow) var(--ui-ease);
+    animation: scrim-enter var(--ui-duration-slow) var(--ui-ease-drawer);
   }
   @keyframes scrim-enter {
     from {
@@ -646,8 +754,8 @@ main#main-content:focus {
 }
 @media (forced-colors: active) {
   .rail-scroll a[aria-current='page'],
-  .search-input:has(input:focus) + .search-results a[data-active],
-  .search-results a:focus {
+  .rail-scroll:not(:focus-within) a[data-active],
+  .search-results a[data-active] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import {
   catalogEntries,
@@ -66,9 +66,15 @@ async function checkOverlay(page, section, mode, id) {
   if (action === 'hover') await opener.focus();
   await expect(root.locator(opened)).toBeVisible();
   // Text is only readable at its real contrast once the surface has faded in.
-  await root
-    .locator(opened)
-    .evaluate((element) => Promise.all(element.getAnimations().map(({ finished }) => finished)));
+  await root.locator(opened).evaluate((element) =>
+    Promise.all(
+      element
+        .getAnimations()
+        // One that follows the scroll position never ends.
+        .filter(({ timeline }) => timeline === element.ownerDocument.timeline)
+        .map(({ finished }) => finished),
+    ),
+  );
   const target = mode === 'HTML' ? await nativeFrame(section) : page;
   await audit(target, id + '/' + mode + '/open', mode === 'HTML' ? '[data-preview-content]' : null);
   await page.keyboard.press('Escape');
@@ -90,6 +96,8 @@ await withCatalog(async (browser, origin) => {
           await audit(await nativeFrame(section), id + '/HTML/' + name, '[data-preview-content]');
         }
       }
+      // Anywhere else, the sticky header covers part of whatever is passing under it.
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
       await audit(page, id + '/' + mode);
       await checkOverlay(page, page.locator('[data-doc-example="overview"]'), mode, id);
     }
@@ -97,11 +105,23 @@ await withCatalog(async (browser, origin) => {
 
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   for (const route of ['overview', 'patterns', 'installation', 'tokens', 'showcase']) {
-    const path = route === 'showcase' ? '/examples/html/' : '/?check=' + route + '#/' + route;
-    await page.goto(origin + path);
+    await page.goto(origin + '/?check=' + route + '#/' + route);
     await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
     await audit(page, route);
   }
+  // The showcase pages set their own colors, so each one is read in both of its themes.
+  const worlds = await readdir(new URL('../examples/html/worlds/', import.meta.url));
+  for (const path of [
+    '/examples/html/',
+    ...worlds.map((id) => '/examples/html/worlds/' + id + '/'),
+  ])
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate((value) => localStorage.setItem('forma-theme', value), theme);
+      await page.goto(origin + path);
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      await audit(page, path + ' ' + theme);
+    }
+  await page.evaluate(() => localStorage.clear());
   await page.goto(origin);
   for (const [button, name] of [
     [/^Search library/, 'search'],
@@ -124,5 +144,5 @@ console.log(
     scans +
     ' accessibility scans across ' +
     entries.length +
-    ' component and pattern pages, guides, catalog navigation and showcase.',
+    ' component and pattern pages, guides, catalog navigation and showcase pages.',
 );

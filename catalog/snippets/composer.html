@@ -3,14 +3,7 @@
     <label for="composer-1" data-part="sr-label">Editorial note</label>
     <div data-part="attachments" hidden="">
       <span data-part="attachment-names" aria-live="polite"></span>
-      <button
-        type="button"
-        data-clear-files=""
-        aria-label="Remove attachments"
-        title="Remove attachments"
-      >
-        ×
-      </button>
+      <button type="button" data-clear-files="" aria-label="Remove attachments">×</button>
     </div>
     <textarea
       data-part="message"
@@ -23,7 +16,7 @@
     ></textarea>
     <div data-part="actions">
       <div data-part="leading">
-        <label data-part="attach" title="Attach files">
+        <label data-part="attach">
           <span data-ui="icon" data-icon="paperclip" aria-hidden="true"></span>
           <input
             type="file"
@@ -37,7 +30,6 @@
           data-part="icon-action"
           data-insert="Please review: "
           aria-label="Insert review request"
-          title="Insert review request"
           type="button"
           data-ui="button"
           data-size="sm"
@@ -76,7 +68,6 @@
       <div data-part="trailing">
         <button
           aria-label="Clear draft"
-          title="Clear draft"
           data-part="icon-action"
           type="reset"
           data-ui="button"
@@ -87,7 +78,6 @@
         </button>
         <button
           aria-label="Send note"
-          title="Send note"
           data-part="icon-send"
           type="submit"
           data-ui="button"

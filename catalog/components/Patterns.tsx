@@ -1,5 +1,5 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, ArrowUpRight, Search } from 'lucide-react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { ArrowRight, Search } from 'lucide-react';
 import {
   Avatar,
   Badge,
@@ -17,16 +17,19 @@ import {
   Textarea,
   type BadgeVariant,
 } from '@forma-ui/react';
+import '../styles/documentation.css';
 import '../styles/patterns.css';
 
 export function Patterns() {
   return (
     <div className="patterns">
-      <header className="page-intro">
+      <header className="doc-heading">
         <h1>Patterns</h1>
-        <p>Components at work: one complete screen, the parts it is made of, and a few forms.</p>
+        <p>
+          Components put together for a job: finding a story, sending photographs, signing in. For
+          whole pages, see the <a href="#/showcase">showcase</a>.
+        </p>
       </header>
-      <Desk />
       <Pattern
         id="filter-bar"
         name="Filter bar"
@@ -46,15 +49,12 @@ export function Patterns() {
           <h2 id="screens-title">Everyday forms</h2>
           <p>Sign in, team access and publishing, built only from library components.</p>
         </header>
-        <div className="showcase-stage screens">
+        <div className="screens">
           <SignIn />
           <Team />
           <Publishing />
         </div>
       </section>
-      <a className="pattern-credit" href="/examples/html/#photo-credits">
-        Photograph credits
-      </a>
     </div>
   );
 }
@@ -80,44 +80,7 @@ function Pattern({
         </h2>
         <p>{text}</p>
       </header>
-      <div className="showcase-stage">{children}</div>
-    </section>
-  );
-}
-
-/** The real showcase page, drawn at the width it was designed for and scaled to fit. */
-function Desk() {
-  const frame = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useLayoutEffect(() => {
-    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
-    observer.observe(frame.current!);
-    return () => observer.disconnect();
-  }, []);
-  const page = width < 640 ? 390 : 1360;
-  return (
-    <section className="desk" aria-labelledby="desk-title">
-      <div className="desk-frame" ref={frame} inert aria-hidden="true">
-        {width > 0 && (
-          <iframe
-            src="/examples/html/"
-            title="Editorial desk preview"
-            loading="lazy"
-            style={{ width: page, height: 100 * (page / width) + '%', scale: String(width / page) }}
-          />
-        )}
-      </div>
-      <a className="desk-caption" href="/examples/html/">
-        <span>
-          <h2 id="desk-title">Editorial desk</h2>
-          <span>
-            A working admin screen in plain HTML: filters, pages, row menus, drafts and dialogs.
-          </span>
-        </span>
-        <span className="desk-open">
-          Open the showcase <ArrowUpRight aria-hidden="true" />
-        </span>
-      </a>
+      {children}
     </section>
   );
 }

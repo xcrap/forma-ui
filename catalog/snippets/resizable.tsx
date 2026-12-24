@@ -5,7 +5,7 @@ const story = '/examples/html/?story=';
 const notes = [
   { by: 'Rui Melo', initials: 'RM', at: '09:12', text: 'Can the red hull stay in the crop?' },
   { by: 'Ana Freitas', initials: 'AF', at: '09:40', text: 'It does now. The mast is clear too.' },
-  { by: 'Marta Silva', initials: 'MS', at: '10:05', text: 'High water moved to 12:31. Changed.' },
+  { by: 'Marta Rocha', initials: 'MR', at: '10:05', text: 'High water moved to 12:31. Changed.' },
 ];
 
 export default function Example() {

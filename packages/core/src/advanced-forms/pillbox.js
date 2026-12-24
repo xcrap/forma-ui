@@ -1,5 +1,6 @@
 import { fold } from '../fold.js';
-import { focusLeft, formScope, glyph } from './shared.js';
+import { standFor } from '../validation.js';
+import { closeOnEscape, focusLeft, formScope, glyph, wordOf } from './shared.js';
 
 export function enhancePillbox(root) {
   const list = root.querySelector('[data-part="pills"]');
@@ -26,6 +27,9 @@ export function enhancePillbox(root) {
   counter.setAttribute('role', 'status');
   list.after(counter);
   const limited = new Set();
+  // A closed list cannot take focus, so problems with a choice show on the button that opens it.
+  let stands = [];
+  const release = () => stands.forEach((stop) => stop());
   const releaseLimit = () => {
     for (const input of limited) input.disabled = false;
     limited.clear();
@@ -41,11 +45,16 @@ export function enhancePillbox(root) {
   }
   function render() {
     releaseLimit();
+    release();
+    stands = Array.from(choices.querySelectorAll('input'), (input) => standFor(input, summary));
     const checked = choices.querySelectorAll('input:checked');
     const limit = Number(root.dataset.limit);
     counter.hidden = !(limit > 0);
     if (limit > 0) {
-      const count = checked.length + ' of ' + limit + ' selected';
+      const words = wordOf(root, 'countLabel');
+      const count = words
+        ? checked.length + '/' + limit + ' ' + words
+        : checked.length + ' of ' + limit + ' selected';
       if (counter.textContent !== count) counter.textContent = count;
       if (checked.length >= limit) {
         for (const input of choices.querySelectorAll('input:not(:checked):enabled')) {
@@ -61,7 +70,10 @@ export function enhancePillbox(root) {
       button.type = 'button';
       button.dataset.value = checkbox.value;
       button.disabled = checkbox.matches(':disabled');
-      button.setAttribute('aria-label', button.disabled ? label : 'Remove ' + label);
+      button.setAttribute(
+        'aria-label',
+        button.disabled ? label : wordOf(root, 'removeLabel', 'Remove') + ' ' + label,
+      );
       button.append(label);
       if (!button.disabled) button.append(glyph(doc, 'x'));
       chips.append(button);
@@ -98,11 +110,24 @@ export function enhancePillbox(root) {
     { ...scope.options, capture: true },
   );
   search.addEventListener('input', filter, scope.options);
+  let layer;
   details.addEventListener(
     'toggle',
     () => {
-      if (details.open) search.focus({ preventScroll: true });
-      else {
+      layer?.abort();
+      if (details.open) {
+        search.focus({ preventScroll: true });
+        layer = new AbortController();
+        closeOnEscape(
+          root,
+          () => {
+            layer.abort();
+            details.open = false;
+            summary.focus();
+          },
+          layer.signal,
+        );
+      } else {
         search.value = '';
         filter();
       }
@@ -119,12 +144,6 @@ export function enhancePillbox(root) {
     (event) => {
       if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
       const chip = event.target.closest('button[data-value]');
-      if (event.key === 'Escape' && details.open) {
-        event.preventDefault();
-        details.open = false;
-        summary.focus();
-        return;
-      }
       if (chip && ['Backspace', 'Delete'].includes(event.key)) {
         event.preventDefault();
         remove(chip);
@@ -158,6 +177,7 @@ export function enhancePillbox(root) {
   render();
   return () => {
     scope.dispose();
+    release();
     releaseLimit();
     counter.remove();
     search.remove();

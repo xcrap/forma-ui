@@ -40,7 +40,7 @@
     details
     > summary::after,
   [data-ui='dropdown']
-    > button[popovertarget]:not([data-indicator='none']):not(
+    > button[popovertarget]:not([data-indicator='none'], [data-icon-only]:has(> *)):not(
       :has([data-part='indicator'], [data-icon='chevron-down'], [data-icon='chevrons-up-down'])
     )::after,
   [data-part='direction-icon'][data-direction],
@@ -81,6 +81,10 @@
     transition:
       rotate var(--ui-motion-duration) var(--ui-ease),
       background-color var(--ui-duration-fast) var(--ui-ease);
+  }
+  /* A key opens the menu at once, so the arrow does not lag behind it. */
+  [data-ui='dropdown']:has(> [data-part='panel'][data-instant]) > button[popovertarget]::after {
+    transition: none;
   }
   :where(
       [data-ui='accordion'],
@@ -129,6 +133,10 @@
     font-weight: var(--ui-weight-medium);
     text-underline-offset: 0.25em;
     text-decoration-color: var(--ui-control-edge);
+  }
+  /* The glyph ends inside its box. This puts the stroke on the end of the hairline. */
+  [data-ui='accordion']:not([data-indicator-position='leading']) > details > summary::after {
+    margin-inline-end: -0.125rem;
   }
   /* Room for the focus ring of the title. */
   :where([data-ui='accordion']) > details > div {
@@ -187,7 +195,8 @@
   [data-ui='dropdown'] > button[popovertarget] {
     gap: var(--ui-chevron-gap);
   }
-  [data-ui='dropdown'] > button[popovertarget]:not([data-indicator='none']) {
+  [data-ui='dropdown']
+    > button[popovertarget]:not([data-indicator='none'], [data-icon-only]:has(> *)) {
     padding-inline-end: var(--ui-chevron-inset, max(0.625em, var(--ui-space-3)));
   }
 

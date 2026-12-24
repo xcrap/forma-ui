@@ -5,6 +5,7 @@ import {
   askOpen,
   createFocusReturn,
   focusedIn,
+  followInput,
   trackOpen,
 } from '../overlay-state.js';
 
@@ -31,9 +32,15 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
     const pos = root.dataset.position || 'bottom';
     const cap = '--ui-popover-available-height';
     const { clientWidth: w, clientHeight: h } = doc.documentElement;
-    const beside = origin || pos === 'left' || pos === 'right';
+    const before = anchor.left - panel.offsetWidth - gap;
+    const after = anchor.right + gap;
+    const fits = { left: before >= 4, right: after + panel.offsetWidth <= w - 4 };
+    // The wanted side, else the other one. With room on neither the panel goes below or above,
+    // because at the side it would lie over its own trigger.
+    const sides = { left: ['left', 'right'], right: ['right', 'left'] }[pos];
+    const side = !origin && sides?.find((name) => fits[name]);
     let x, y;
-    if (beside) panel.style.removeProperty(cap);
+    if (origin || side) panel.style.removeProperty(cap);
     else ({ x, y } = placeBeside(panel, anchor, { gap, cap, rtl, above: pos === 'top' }));
     // Layout sizes, because the entrance scales the painted box.
     const { offsetWidth: width, offsetHeight: height } = panel;
@@ -42,10 +49,8 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
       x = rtl || origin.x + width > w - 4 ? origin.x - width : origin.x;
       if (x < 4) x = origin.x;
       y = origin.y + height > h - 4 && origin.y - height >= 4 ? origin.y - height : origin.y;
-    } else if (beside) {
-      x = pos === 'left' ? anchor.left - width - gap : anchor.right + gap;
-      if (x < gap) x = anchor.right + gap;
-      else if (x + width > w - gap) x = anchor.left - width - gap;
+    } else if (side) {
+      x = side === 'left' ? before : after;
       y = anchor.top + (anchor.height - height) / 2;
     }
     x = Math.max(4, Math.min(x, w - width - 4));
@@ -93,6 +98,7 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
     refocus = returnFocus;
     if (askOpen(root, false)) hide();
   }
+  panel.addEventListener('beforetoggle', () => followInput(panel), { signal });
   panel.addEventListener('toggle', sync, { signal });
   win.addEventListener('resize', place, { signal });
   doc.addEventListener(
@@ -310,141 +316,5 @@ export function enhanceContext(root) {
   return () => {
     life.abort();
     popup.dispose();
-  };
-}
-
-export function enhanceTooltip(root) {
-  const tip = root.querySelector('[role="tooltip"]');
-  const anchor = root.querySelector('[aria-describedby]');
-  if (!tip || !anchor) return () => {};
-  const doc = root.ownerDocument;
-  const win = doc.defaultView;
-  const life = new AbortController();
-  const { signal } = life;
-  const nativePopover = typeof tip.showPopover === 'function';
-  function place() {
-    if (!(nativePopover ? tip.matches(':popover-open') : tip.hasAttribute('data-open'))) return;
-    const rect = anchor.getBoundingClientRect();
-    const { offsetWidth: width, offsetHeight: height } = tip;
-    const margin = 4;
-    const gap = 6;
-    const pos = root.dataset.position || 'top';
-    const w = doc.documentElement.clientWidth,
-      h = doc.documentElement.clientHeight;
-    const above = rect.top - height - gap;
-    const below = rect.bottom + gap;
-    let left = rect.left + (rect.width - width) / 2;
-    let top = pos === 'bottom' ? below : above;
-    if (pos === 'left' || pos === 'right') {
-      const before = rect.left - width - gap;
-      const after = rect.right + gap;
-      left = pos === 'left' ? before : after;
-      top = rect.top + (rect.height - height) / 2;
-      if (left < margin) left = after;
-      else if (left + width > w - margin) left = before;
-    } else if (top < margin) top = below;
-    else if (top + height > h - margin) top = above;
-    left = Math.max(margin, Math.min(left, w - width - margin));
-    top = Math.max(margin, Math.min(top, h - height - margin));
-    tip.style.left = left + 'px';
-    tip.style.top = top + 'px';
-    setOverlayOrigin(tip, rect, left, top);
-  }
-  function localFallback() {
-    let hovered = false,
-      focused = false;
-    function display(open) {
-      if (nativePopover) {
-        if (open && !tip.matches(':popover-open')) tip.showPopover();
-        else if (!open && tip.matches(':popover-open')) tip.hidePopover();
-      } else tip.toggleAttribute('data-open', open);
-      place();
-    }
-    root.addEventListener(
-      'pointerenter',
-      (e) => {
-        if (e.pointerType !== 'touch') {
-          hovered = true;
-          display(true);
-        }
-      },
-      { signal },
-    );
-    root.addEventListener(
-      'pointerleave',
-      () => {
-        hovered = false;
-        display(focused);
-      },
-      { signal },
-    );
-    anchor.addEventListener(
-      'focus',
-      () => {
-        focused = true;
-        display(true);
-      },
-      { signal },
-    );
-    anchor.addEventListener(
-      'blur',
-      () => {
-        focused = false;
-        display(hovered);
-      },
-      { signal },
-    );
-    doc.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape') display(false);
-      },
-      { signal },
-    );
-  }
-  if (!nativePopover || !anchor.matches('button[interestfor],a[href][interestfor]'))
-    localFallback();
-  else if (!('interestForElement' in win.HTMLButtonElement.prototype)) {
-    import('./interest-polyfill.js')
-      .then(() => {
-        if (!signal.aborted && focusedIn(anchor) === anchor && !tip.matches(':popover-open'))
-          tip.showPopover();
-      })
-      .catch(() => {
-        if (!signal.aborted) localFallback();
-      });
-  }
-  tip.addEventListener(
-    'toggle',
-    () => {
-      if (anchor.hasAttribute('popovertarget'))
-        anchor.setAttribute('aria-expanded', String(tip.matches(':popover-open')));
-      place();
-    },
-    { signal },
-  );
-  if (anchor.hasAttribute('popovertarget')) {
-    doc.addEventListener(
-      'pointerdown',
-      (e) => {
-        if (nativePopover && tip.matches(':popover-open') && !e.composedPath().includes(root))
-          tip.hidePopover();
-      },
-      { signal },
-    );
-    doc.addEventListener(
-      'keydown',
-      (e) => {
-        if (e.key === 'Escape' && nativePopover && tip.matches(':popover-open')) tip.hidePopover();
-      },
-      { signal },
-    );
-  }
-  doc.addEventListener('scroll', place, { signal, capture: true, passive: true });
-  win.addEventListener('resize', place, { signal });
-  return () => {
-    life.abort();
-    if (nativePopover && tip.matches(':popover-open')) tip.hidePopover();
-    tip.removeAttribute('data-open');
   };
 }

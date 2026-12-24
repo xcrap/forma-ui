@@ -9,11 +9,13 @@ import {
   StatGroup,
 } from '@forma-ui/react';
 
-// prettier-ignore
-const orders = [
-  4, 9, 7, 11, 5, 2, 1, 6, 8, 12, 10, 7, 3, 0, 5, 11, 9, 14, 8, 2, 2, 7, 10, 13, 16, 9, 4, 1,
-  3, 8, 6, 12, 7, 0, 2, 9, 12, 15, 18, 11, 5, 3, 6, 10, 8, 13, 9, 3, 1, 4, 7, 11, 9, 6, 2, 0,
-];
+/** Twenty-two weeks of orders: quiet weekends, and a rush every fourth week when an issue closes. */
+const orders = Array.from({ length: 154 }, (_, day) => {
+  const weekend = day % 7 > 4;
+  const rush = Math.floor(day / 7) % 4 === 2 ? 8 : 0;
+  const noise = (day * 37 + ((day * day) % 11)) % 9;
+  return weekend ? noise % 4 : noise + rush;
+});
 
 export const insightsThumbs = {
   stat: (
@@ -31,7 +33,7 @@ export const insightsThumbs = {
     <Meter variant="ring" label="Pages sold" value={27} max={36} valueText="75%" help="27 of 36" />
   ),
   heatmap: (
-    <Heatmap title="Print orders" start="2025-09-01" values={orders} measure="Orders" size="lg" />
+    <Heatmap title="Print orders" start="2026-06-29" values={orders} measure="Orders" size="lg" />
   ),
   'description-list': (
     <DescriptionList dividers>

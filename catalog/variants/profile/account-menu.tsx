@@ -4,7 +4,7 @@ export default function Example() {
   return (
     <Dropdown
       label={
-        <Profile avatar={<Avatar size="sm">AR</Avatar>} name="Ana Rocha" detail="Contributor" />
+        <Profile avatar={<Avatar size="sm">AF</Avatar>} name="Ana Freitas" detail="Contributor" />
       }
       triggerProps={{ variant: 'secondary' }}
     >

@@ -9,14 +9,7 @@
     <label for="inline-reply-1" data-part="sr-label">Reply</label>
     <div data-part="attachments" hidden="">
       <span data-part="attachment-names" aria-live="polite"></span>
-      <button
-        type="button"
-        data-clear-files=""
-        aria-label="Remove attachments"
-        title="Remove attachments"
-      >
-        ×
-      </button>
+      <button type="button" data-clear-files="" aria-label="Remove attachments">×</button>
     </div>
     <textarea
       data-part="message"
@@ -29,7 +22,7 @@
     ></textarea>
     <div data-part="actions">
       <div data-part="leading">
-        <label data-part="attach" title="Attach a proof">
+        <label data-part="attach">
           <span data-ui="icon" data-icon="paperclip" aria-hidden="true"></span>
           <input type="file" data-attachments="" aria-label="Attach a proof" name="proof" />
         </label>
@@ -37,7 +30,6 @@
       <div data-part="trailing">
         <button
           aria-label="Send reply"
-          title="Send reply"
           data-part="icon-send"
           type="submit"
           data-ui="button"

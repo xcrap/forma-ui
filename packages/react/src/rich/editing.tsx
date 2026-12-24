@@ -99,12 +99,7 @@ export function Composer({
       {attachments && (
         <div data-part="attachments" hidden>
           <span data-part="attachment-names" aria-live="polite" />
-          <button
-            type="button"
-            data-clear-files=""
-            aria-label="Remove attachments"
-            title="Remove attachments"
-          >
+          <button type="button" data-clear-files="" aria-label="Remove attachments">
             ×
           </button>
         </div>
@@ -123,7 +118,7 @@ export function Composer({
       <div data-part="actions">
         <div data-part="leading">
           {attachments && (
-            <label data-part="attach" title={attachments.label}>
+            <label data-part="attach">
               {attachments.icon ?? <span data-ui="icon" data-icon="paperclip" aria-hidden="true" />}
               <input
                 type="file"
@@ -146,7 +141,6 @@ export function Composer({
               variant="ghost"
               type="reset"
               aria-label={clearIcon ? clearLabel : undefined}
-              title={clearIcon ? clearLabel : undefined}
               data-part={clearIcon ? 'icon-action' : undefined}
             >
               {clearIcon ?? clearLabel}
@@ -156,7 +150,6 @@ export function Composer({
             size="sm"
             type="submit"
             aria-label={sendIcon ? sendLabel : undefined}
-            title={sendIcon ? sendLabel : undefined}
             data-part={sendIcon ? 'icon-send' : undefined}
           >
             {sendIcon ?? sendLabel}
@@ -168,18 +161,19 @@ export function Composer({
     </form>
   );
 }
+/** Name, spoken label, letters without an icon, and the keys the engine answers to. */
 const formats = [
-  ['bold', 'Bold', 'B'],
-  ['italic', 'Italic', 'I'],
-  ['code', 'Inline code', '</>'],
-  ['heading', 'H2 – Heading level 2', 'H2'],
-  ['paragraph', 'Paragraph', '¶'],
-  ['list', 'Bullet list', '• List'],
-  ['ordered', '1. List – Numbered list', '1. List'],
+  ['bold', 'Bold', 'B', 'Meta+B Control+B'],
+  ['italic', 'Italic', 'I', 'Meta+I Control+I'],
+  ['code', 'Inline code', '</>', 'Meta+E Control+E'],
+  ['heading', 'H2 – Heading level 2', 'H2', 'Alt+Meta+2 Control+Alt+2'],
+  ['paragraph', 'Paragraph', '¶', 'Alt+Meta+0 Control+Alt+0'],
+  ['list', 'Bullet list', '• List', 'Shift+Meta+8 Control+Shift+8'],
+  ['ordered', '1. List – Numbered list', '1. List', 'Shift+Meta+7 Control+Shift+7'],
   ['quote', 'Block quote', '❝'],
   ['lift', 'Outdent', 'Outdent'],
-  ['undo', 'Undo', '↶'],
-  ['redo', 'Redo', '↷'],
+  ['undo', 'Undo', '↶', 'Meta+Z Control+Z'],
+  ['redo', 'Redo', '↷', 'Shift+Meta+Z Control+Y'],
 ] as const;
 export type EditorFormat = (typeof formats)[number][0];
 export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
@@ -224,7 +218,7 @@ export function Editor({
               key={tool}
               data-format={tool}
               aria-label={spec[1]}
-              title={spec[1]}
+              aria-keyshortcuts={spec[3]}
             >
               {spec[2]}
             </button>

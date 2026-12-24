@@ -194,9 +194,13 @@ export function enhanceHeatmap(root) {
 
   sync();
   const observer = new MutationObserver(sync);
-  const resize = new win.ResizeObserver(() =>
-    root.toggleAttribute('data-scrolls', scroller.scrollWidth > scroller.clientWidth),
-  );
+  const resize = new win.ResizeObserver(() => {
+    const scrolls = scroller.scrollWidth > scroller.clientWidth;
+    root.toggleAttribute('data-scrolls', scrolls);
+    // While every week fits, snapping would hold on to the oldest one, and go back to it as soon
+    // as the window gets narrower.
+    scroller.style.scrollSnapType = scrolls ? '' : 'none';
+  });
   resize.observe(scroller);
   resize.observe(table);
   observer.observe(table, {
@@ -212,6 +216,7 @@ export function enhanceHeatmap(root) {
     observer.disconnect();
     resize.disconnect();
     root.removeAttribute('data-scrolls');
+    scroller.style.scrollSnapType = '';
     readout.remove();
     hide();
     restoreRole();

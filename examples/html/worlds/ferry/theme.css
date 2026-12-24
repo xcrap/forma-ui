@@ -1,0 +1,81 @@
+/*
+  Dois Ilhéus. Everything the library needs to know about this ferry line.
+  Day is black on bollard yellow. Night turns the sign over.
+*/
+:root,
+[data-theme] {
+  --ui-font:
+    'DIN Alternate', Bahnschrift, 'D-DIN', 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+  --ui-font-numeric: var(--ui-font);
+  --ui-weight-regular: 700;
+  --ui-weight-medium: 700;
+  --ui-weight-semibold: 700;
+  --ui-tracking-md: 0;
+  --ui-tracking-lg: 0;
+  --ui-tracking-xl: -0.005em;
+  --ui-tracking-2xl: -0.01em;
+  --ui-tracking-3xl: -0.01em;
+
+  /* A sign is read from further away than a page. */
+  --ui-type-2xs: 0.8125rem;
+  --ui-type-xs: 0.875rem;
+  --ui-type-sm: 0.9375rem;
+  --ui-type-base: 1.0625rem;
+  --ui-type-md: 1.1875rem;
+  --ui-type-lg: 1.375rem;
+  --ui-type-xl: 1.75rem;
+  --ui-control-height: 3.25rem;
+  --ui-line-width: 2px;
+  --ui-radius: 0px;
+  --ui-radius-full: 0px;
+
+  --ui-bg: light-dark(#ffc20e, #12110c);
+  --ui-surface: light-dark(#ffc20e, #12110c);
+  --ui-field: light-dark(#fff, #12110c);
+  --ui-raised: light-dark(#14130f, #ffc20e);
+  --ui-on-raised: light-dark(#ffc20e, #12110c);
+  --ui-overlay: light-dark(#fff, #1c1a12);
+  --ui-inset: light-dark(#f0ae00, #26221a);
+  --ui-subtle: light-dark(#ffe28a, #38301a);
+  --ui-text: light-dark(#14130f, #ffc20e);
+  --ui-muted: light-dark(#4a3c0a, #d3a93a);
+  --ui-faint: light-dark(#5a4a10, #c09a38);
+  --ui-border: light-dark(#14130f, #7d6420);
+  --ui-control-border: light-dark(#14130f, #ffc20e);
+  --ui-control-edge: light-dark(#14130f, #ffe08a);
+  --ui-control-strong: light-dark(#14130f, #ffc20e);
+  --ui-accent: light-dark(#14130f, #ffc20e);
+  --ui-on-accent: light-dark(#ffc20e, #12110c);
+  --ui-accent-soft: light-dark(#ffd75a, #40351a);
+  --ui-focus: light-dark(#0a37c2, #fff);
+  --ui-selection: light-dark(#14130f, #ffc20e);
+
+  --ui-danger: light-dark(#a30f08, #ff9d8c);
+  --ui-danger-soft: light-dark(#fff, #33140e);
+  --ui-danger-line: light-dark(#a30f08, #ff9d8c);
+  --ui-warning: light-dark(#14130f, #ffc20e);
+  --ui-warning-soft: light-dark(#fff, #1c1a12);
+  --ui-warning-line: light-dark(#14130f, #ffc20e);
+
+  --ui-shadow-control: none;
+  --ui-shadow-field: none;
+  --ui-shadow-raised: none;
+  --ui-shadow-inset: none;
+  --ui-shadow-sm: none;
+  --ui-shadow: 0 0 0 4px light-dark(#ffc20e, #12110c);
+  --ui-shadow-lg: none;
+}
+
+/* On paper there is no yellow and no night. */
+@media print {
+  :root,
+  [data-theme] {
+    color-scheme: light;
+    --ui-bg: #fff;
+    --ui-surface: #fff;
+    --ui-inset: #fff;
+    --ui-subtle: #eee;
+    --ui-muted: #3d3d3d;
+    --ui-text: #000;
+  }
+}

@@ -13,6 +13,9 @@
     --ui-font-numeric: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
 
     --ui-radius: 0.5rem;
+    --ui-radius-full: 100vmax;
+    /* The frame around a control, a card or a table. Hairlines between rows stay one pixel. */
+    --ui-line-width: 1px;
     --ui-space-unit: 0.25rem;
     --ui-control-height: 2.5rem;
     --ui-chevron-size: 1em;
@@ -47,9 +50,16 @@
     --ui-tracking-3xl: -0.01em;
 
     --ui-motion-duration: 180ms;
-    --ui-ease: cubic-bezier(0.22, 0.75, 0.25, 1);
+    /* Nine tenths of the way in a third of the time, so every answer feels immediate. */
+    --ui-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    /* For a sheet that crosses the window. It covers the distance at a pace the eye can follow. */
+    --ui-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
     --ui-ease-spring: cubic-bezier(0.3, 1.36, 0.5, 1);
     --ui-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+    /* How far a pressed control gives way. Reduced motion sets it to 1. */
+    --ui-press-scale: 0.97;
+    /* The smallest target on touch. A small control reaches it with its hit area, not its height. */
+    --ui-touch-target: 2.75rem;
     --ui-disabled-opacity: 0.5;
     --ui-ring-width: 2px;
     --ui-ring-offset: 2px;
@@ -62,10 +72,13 @@
   :where(:root, [data-theme], [data-ui]) {
     --ui-radius-sm: calc(var(--ui-radius) * 0.75);
     --ui-radius-lg: calc(var(--ui-radius) * 1.5);
-    /* Concentric corners: xs sits one unit inside --ui-radius, menu wraps -sm rows. */
+    /* Concentric corners: xs sits one unit inside --ui-radius, menu wraps -sm rows. Around square
+       rows it stays square. */
     --ui-radius-xs: max(0px, calc(var(--ui-radius) - var(--ui-space-unit)));
-    --ui-radius-menu: calc(var(--ui-radius-sm) + var(--ui-space-unit));
-    --ui-radius-full: 100vmax;
+    --ui-radius-menu: min(
+      calc(var(--ui-radius-sm) + var(--ui-space-unit)),
+      calc(var(--ui-radius-sm) * 99)
+    );
     --ui-space-half: calc(var(--ui-space-unit) * 0.5);
     --ui-space-1: var(--ui-space-unit);
     --ui-space-1-5: calc(var(--ui-space-unit) * 1.5);
@@ -94,6 +107,10 @@
     --ui-pressed: color-mix(in srgb, var(--ui-text) 10%, transparent);
     --ui-track-bg: color-mix(in srgb, var(--ui-text) 7%, var(--ui-surface));
     --ui-rail-bg: color-mix(in srgb, var(--ui-text) 14%, var(--ui-surface));
+    /* What the browser draws by itself: selected text, scrollbar thumbs and filled-in fields. */
+    --ui-selection: color-mix(in srgb, var(--ui-accent) 20%, transparent);
+    --ui-scroll-thumb: var(--ui-control-strong);
+    --ui-autofill: var(--ui-info-soft);
   }
 
   /*
@@ -137,9 +154,6 @@
   [data-theme='light'],
   [data-theme='dark'],
   [data-theme='system'] {
-    --ui-select-indicator:
-      var(--_light, url('./icons/select-chevron.svg'))
-      var(--_dark, url('./icons/select-chevron.svg#dark'));
     --ui-bg: var(--_light, #fafafb)var(--_dark, #0c0c0e);
     --ui-surface: var(--_light, #fff)var(--_dark, #151518);
     --ui-field: var(--_light, #fff)var(--_dark, #1a1a1d);
@@ -228,11 +242,23 @@
     }
   }
 
+  /* A denser scrim, so nothing shows through behind a dialog. */
+  @media (prefers-reduced-transparency: reduce) {
+    /* prettier-ignore */
+    :root,
+    [data-theme='light'],
+    [data-theme='dark'],
+    [data-theme='system'] {
+      --ui-scrim: var(--_light, rgb(16 16 24 / 82%))var(--_dark, rgb(0 0 0 / 88%));
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     :root,
     :where([data-theme], [data-ui]) {
       --ui-motion-duration: 0s;
       --ui-duration-fade: 0.1s;
+      --ui-press-scale: 1;
     }
   }
 }

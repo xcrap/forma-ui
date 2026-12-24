@@ -1,0 +1,780 @@
+@layer reset {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+  body,
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  dl,
+  dd,
+  figure {
+    margin: 0;
+  }
+  ul {
+    padding: 0;
+    list-style: none;
+  }
+  h1,
+  h2,
+  h3 {
+    font: inherit;
+  }
+  a {
+    color: inherit;
+  }
+}
+
+/* The shelf */
+:root {
+  --rose: #f0cdbf;
+  --straw: #efdda1;
+  --sky: #c2d9e0;
+  --moss: #cbd9bf;
+  --cotton: #f4efe4;
+  --bottle: #17392d;
+  --blue: #1f2f86;
+  --wine: #6e1a2c;
+  --black: #1c1917;
+  --red: #de4630;
+  --ochre: #dfa01f;
+  --pink: #e77e9d;
+  --sea: #4a9fc4;
+  --wood: #d2a468;
+
+  --paper: var(--rose);
+  --ink: var(--bottle);
+  --second: var(--red);
+  --gutter: clamp(1.25rem, 5vw, 4.5rem);
+}
+/* The first picker needs no script: a checked sheet is the sheet. page.js names it on the root. */
+:root:is([data-paper='straw'], :not(.js):has([name='paper'][value='straw']:checked)) {
+  --paper: var(--straw);
+}
+:root:is([data-paper='sky'], :not(.js):has([name='paper'][value='sky']:checked)) {
+  --paper: var(--sky);
+}
+:root:is([data-paper='moss'], :not(.js):has([name='paper'][value='moss']:checked)) {
+  --paper: var(--moss);
+}
+:root:is([data-paper='cotton'], :not(.js):has([name='paper'][value='cotton']:checked)) {
+  --paper: var(--cotton);
+}
+:root:is([data-ink='blue'], :not(.js):has([name='ink'][value='blue']:checked)) {
+  --ink: var(--blue);
+}
+:root:is([data-ink='wine'], :not(.js):has([name='ink'][value='wine']:checked)) {
+  --ink: var(--wine);
+}
+:root:is([data-ink='black'], :not(.js):has([name='ink'][value='black']:checked)) {
+  --ink: var(--black);
+}
+:root:is([data-second='ochre'], :not(.js):has([name='second'][value='ochre']:checked)) {
+  --second: var(--ochre);
+}
+:root:is([data-second='pink'], :not(.js):has([name='second'][value='pink']:checked)) {
+  --second: var(--pink);
+}
+:root:is([data-second='sea'], :not(.js):has([name='second'][value='sea']:checked)) {
+  --second: var(--sea);
+}
+
+html {
+  background: var(--ui-bg);
+  scroll-padding-block-start: 1.5rem;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+body {
+  color: var(--ui-text);
+  font: 1.0625rem / 1.6 var(--ui-font);
+}
+main:focus,
+section:focus {
+  outline: none;
+}
+[hidden] {
+  display: none !important;
+}
+/* Parts that need JavaScript hold their place while it loads, so nothing jumps. */
+.js:not([data-ready]) [data-needs-js][hidden] {
+  display: revert-layer !important;
+  visibility: hidden;
+}
+.visually-hidden,
+.skip:not(:focus) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.skip:focus {
+  position: fixed;
+  z-index: 2;
+  inset-block-start: 0.5rem;
+  inset-inline-start: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: var(--ui-text);
+  color: var(--ui-bg);
+}
+.type-case {
+  position: absolute;
+}
+.fine {
+  color: var(--ui-muted);
+  font-size: 0.875rem;
+}
+
+/* Ink on paper. Two inks multiply, so where they meet there is a third. */
+.sheet {
+  background: var(--paper);
+}
+.inks {
+  isolation: isolate;
+}
+.k1 {
+  fill: var(--ink);
+  mix-blend-mode: multiply;
+}
+.k2 {
+  fill: var(--second);
+  mix-blend-mode: multiply;
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem 2rem;
+  padding: 0.75rem var(--gutter) 0;
+  line-height: 1.5;
+}
+.bar a {
+  text-decoration: none;
+  text-underline-offset: 0.3em;
+  text-decoration-thickness: 2px;
+}
+@media (hover: hover) {
+  .bar a:hover {
+    text-decoration-line: underline;
+  }
+}
+.bar .name {
+  font-weight: 700;
+}
+.bar nav {
+  display: flex;
+  gap: 1.75rem;
+}
+.bar > [data-theme-toggle] {
+  margin-inline-end: -1rem;
+}
+.library-link {
+  margin-inline-start: auto;
+  color: var(--ui-muted);
+  font-size: 0.875rem;
+}
+[data-theme-toggle]:not([data-showing='dark']) > [data-icon='sun'],
+[data-theme-toggle][data-showing='dark'] > [data-icon='moon'] {
+  display: none;
+}
+
+.masthead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1.75rem clamp(2rem, 6vw, 6rem);
+  padding: 0.75rem var(--gutter) 2.5rem;
+}
+.masthead h1 {
+  grid-column: 1 / -1;
+}
+.masthead h1 svg {
+  display: block;
+  inline-size: 100%;
+}
+.lead {
+  max-inline-size: 30rem;
+  font-size: 1.375rem;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 1.75rem;
+}
+/* The three belong on one line wherever they can stand on one. */
+.sheet-form .picker {
+  column-gap: 1rem;
+}
+@media (max-width: 56rem) {
+  .masthead .picker {
+    column-gap: 0.7rem;
+  }
+}
+.pick {
+  display: grid;
+  gap: 0.375rem;
+}
+.pick-name {
+  color: var(--ui-muted);
+  font-size: 0.875rem;
+}
+.swatch-sheet,
+.swatch-ink {
+  display: block;
+  background: var(--color);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-text) 50%, transparent);
+}
+.swatch-sheet {
+  inline-size: 1rem;
+  block-size: 1.375rem;
+}
+.swatch-ink {
+  inline-size: 1.375rem;
+  block-size: 1.375rem;
+  border-radius: 50%;
+}
+:checked + :is(.swatch-sheet, .swatch-ink) {
+  box-shadow: 0 0 0 2px var(--ui-bg);
+}
+
+.wood {
+  display: block;
+  block-size: calc(var(--size, 6rem) * 1);
+  max-inline-size: 100%;
+  overflow: visible;
+  fill: currentColor;
+}
+.section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1rem 2rem;
+}
+.section-head h2 {
+  grid-column: 1 / -1;
+}
+.section-head p {
+  max-inline-size: 34rem;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+}
+
+/* Prints, hung to dry on one line */
+.prints {
+  overflow-x: clip;
+  padding: 0 var(--gutter) 1px;
+}
+.prints .section-head {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+}
+.prints .section-head h2 {
+  --size: 4rem;
+  grid-column: auto;
+  margin-block-end: -0.875rem;
+}
+.prints .section-head p {
+  max-inline-size: 44rem;
+}
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5rem clamp(1.5rem, 4vw, 4rem);
+  margin-block-start: 2.5rem;
+}
+.line > li {
+  position: relative;
+  flex: var(--cm) 1 calc(var(--cm) * 0.56%);
+  padding-block-start: 1.75rem;
+}
+.line > li::before {
+  content: '';
+  position: absolute;
+  inset: 0 -100vw auto;
+  block-size: 2px;
+  background: var(--ui-text);
+}
+.peg {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: -0.625rem;
+  inset-inline-start: calc(50% - 0.4375rem);
+  inline-size: 0.875rem;
+  block-size: 3.25rem;
+  border: 2px solid var(--ui-bg);
+  background: linear-gradient(90deg, transparent 45%, var(--ui-bg) 45% 55%, transparent 55%) 0
+    100% / 100% 1.25rem no-repeat var(--ui-text);
+}
+.sheet {
+  display: block;
+  inline-size: 100%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--ui-text) 28%, transparent);
+}
+.about {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 1rem;
+  margin-block-start: 1rem;
+}
+.about h3 {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.about > :is(h3, p:not(.price)) {
+  grid-column: 1;
+}
+.about .price {
+  grid-area: 1 / 2;
+  font-size: 1.375rem;
+  line-height: 1.4;
+  text-align: end;
+}
+.about > [data-ui='button'] {
+  grid-area: 2 / 2 / 4;
+  align-self: end;
+}
+
+/* On your sheet, every print takes the paper and the inks of the page. */
+.line[data-yours] .sheet {
+  --paper: inherit !important;
+  --ink: inherit !important;
+  --second: inherit !important;
+}
+
+/* The bench: the proof beside the order */
+.order,
+.shop {
+  padding: 7rem var(--gutter) 0;
+}
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  align-items: start;
+  gap: 3rem clamp(2.5rem, 7vw, 7rem);
+  margin-block-start: 3rem;
+}
+.proof {
+  position: sticky;
+  inset-block-start: 1.5rem;
+  max-inline-size: min(34rem, calc((100vh - 8rem) * 5 / 7));
+}
+.forme {
+  display: block;
+  inline-size: 100%;
+  background: color-mix(in oklab, var(--ink), #000 30%);
+}
+.sort {
+  fill: var(--wood);
+  stroke: color-mix(in oklab, var(--wood), #000 55%);
+}
+.forme .face {
+  fill: var(--ink);
+}
+.forme .other .face {
+  fill: var(--second);
+}
+.sheet-form {
+  display: grid;
+  gap: 2.25rem;
+  min-inline-size: 0;
+}
+.extra {
+  margin: 0;
+}
+.count {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  align-items: end;
+  gap: 1rem 2rem;
+}
+.advice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-block-size: var(--ui-control-height);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+.ladder {
+  grid-column: 1 / -1;
+  margin-block-start: 1.5rem;
+}
+.js .ladder table:not([data-current]) {
+  display: none;
+}
+[data-active] > * {
+  background: var(--ui-text);
+  color: var(--ui-bg);
+}
+.who {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem 2rem;
+}
+.bill {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+.bill :is(th, td) {
+  padding: 0.25rem 0;
+  font-weight: 400;
+  text-align: start;
+}
+.bill td {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.bill tfoot :is(th, td) {
+  padding-block-start: 0.75rem;
+  border-block-start: 2px solid var(--ui-text);
+  font-size: 1.375rem;
+  vertical-align: baseline;
+}
+.bill tbody tr:last-child > * {
+  padding-block-end: 0.75rem;
+}
+.bill output {
+  font-size: 3.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.send {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 1.5rem;
+}
+.send p {
+  flex: 1 1 14rem;
+}
+
+.shop {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 3rem clamp(2.5rem, 7vw, 7rem);
+}
+.shop .section-head {
+  grid-column: 1 / -1;
+}
+.photo {
+  grid-row: span 2;
+  max-inline-size: 35rem;
+}
+.photo img {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+}
+.photo figcaption {
+  margin-block-start: 0.75rem;
+  line-height: 1.5;
+}
+.photo small {
+  display: block;
+  color: var(--ui-muted);
+  font-size: 0.8125rem;
+}
+.story {
+  display: grid;
+  gap: 1.25rem;
+  max-inline-size: 38rem;
+  font-size: 1.25rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 1rem 2rem;
+  margin-block-start: 7rem;
+  padding: 1.75rem var(--gutter);
+  border-block-start: 2px solid var(--ui-text);
+  color: var(--ui-muted);
+  font-size: 0.875rem;
+}
+
+/* Night: the ink floods the page and the type is what the block leaves open. */
+:root {
+  --meet: multiply;
+}
+[data-theme='dark'] {
+  --meet: normal;
+}
+@media (prefers-color-scheme: dark) {
+  [data-theme='system'] {
+    --meet: normal;
+  }
+}
+.masthead .k1 {
+  fill: var(--ui-text);
+}
+.masthead :is(.k1, .k2) {
+  mix-blend-mode: var(--meet);
+}
+.overlap {
+  fill: light-dark(transparent, color-mix(in oklab, var(--second), var(--paper) 55%));
+}
+
+/* A new sheet takes a moment to come through, everywhere at once. Nothing covers the page. */
+@property --paper {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #f0cdbf;
+}
+@property --ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #17392d;
+}
+@property --second {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #de4630;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-rolling] {
+    transition:
+      --paper 200ms ease,
+      --ink 200ms ease,
+      --second 200ms ease;
+  }
+}
+
+@media (max-width: 64rem) {
+  .masthead {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prints .section-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .prints .section-head h2 {
+    grid-column: 1 / -1;
+    margin-block-end: 0;
+  }
+  .bench,
+  .shop {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .proof {
+    position: static;
+    inline-size: 100%;
+    max-inline-size: 30rem;
+  }
+}
+@media (max-width: 48rem) {
+  .bar {
+    flex-wrap: wrap;
+    column-gap: 0.75rem;
+  }
+  .bar nav {
+    order: 1;
+    inline-size: 100%;
+    white-space: nowrap;
+  }
+  .masthead {
+    padding-block-start: 1.25rem;
+  }
+  .lead {
+    font-size: 1.1875rem;
+  }
+  .picker {
+    gap: 0.875rem;
+  }
+  .pick {
+    grid-template-columns: auto minmax(0, 1fr);
+    inline-size: 100%;
+    gap: 0.75rem;
+  }
+  .pick-name {
+    align-self: end;
+    line-height: var(--ui-control-height);
+  }
+  .sheet-form .pick-name {
+    line-height: calc(var(--ui-control-height) * 0.8);
+  }
+  .prints .section-head {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prints .section-head h2 {
+    margin-block-end: 0;
+  }
+  .line {
+    gap: 3.5rem 1.25rem;
+  }
+  .line > li {
+    flex-basis: calc(var(--cm) * 0.9%);
+  }
+  .about,
+  .count {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .about > :is(.price, [data-ui='button']) {
+    grid-area: auto;
+    justify-self: start;
+    text-align: start;
+  }
+  .about > [data-ui='button'] {
+    margin-block-start: 0.5rem;
+  }
+  .order,
+  .shop {
+    padding-block-start: 5rem;
+  }
+  .wood {
+    --size: 4.5rem;
+  }
+  .story {
+    font-size: 1.125rem;
+  }
+}
+@media (max-width: 24rem) {
+  .bar nav {
+    gap: 1rem;
+    font-size: 0.9375rem;
+  }
+  .bar .library-link {
+    display: none;
+  }
+  .pick {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .pick .pick-name {
+    line-height: 1.5;
+  }
+  .bar > [data-theme-toggle] {
+    margin-inline-start: auto;
+  }
+  .stock {
+    --ui-space-3: 0.625rem;
+    --ui-type-base: 0.875rem;
+  }
+}
+@media (scripting: none) {
+  .pick-name {
+    display: none;
+  }
+}
+/* A high contrast theme picks its own paper. The words follow it, the posters stay posters. */
+@media (forced-colors: active) {
+  :root,
+  [data-theme] {
+    --meet: normal;
+  }
+  .wood,
+  .masthead .k1 {
+    fill: CanvasText;
+  }
+  .masthead .overlap {
+    fill: Canvas;
+  }
+  .sheet,
+  .forme,
+  .swatch-sheet,
+  .swatch-ink {
+    forced-color-adjust: none;
+  }
+  .line > li::before,
+  .peg {
+    background: CanvasText;
+  }
+  .peg {
+    border-color: Canvas;
+  }
+}
+
+/* On paper: the six prints, your proof with its price, and where the shop is. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+  :root,
+  [data-theme] {
+    --gutter: 0rem;
+    --meet: multiply;
+  }
+  html {
+    background: none;
+    font-size: 81.25%;
+  }
+  .skip,
+  .bar nav,
+  .library-link,
+  [data-theme-toggle],
+  .picker,
+  .stock,
+  .about [data-ui='button'],
+  .sheet-form > :not(.count, .bill, #noted),
+  .count > :not(.ladder),
+  .foot a {
+    display: none !important;
+  }
+  .on-screen {
+    display: none;
+  }
+  /* The step that applies is a filled row on the page. A printer may leave the fill out. */
+  [data-active] > * {
+    background: none;
+    color: var(--ui-text);
+    font-weight: 700;
+    text-decoration: underline;
+  }
+  .masthead h1 svg {
+    inline-size: 70%;
+  }
+  .line {
+    row-gap: 2rem;
+    margin-block-start: 1.5rem;
+  }
+  .prints,
+  .order,
+  .shop {
+    padding-block-start: 2.5rem;
+  }
+  .bench {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 5fr);
+    gap: 2.5rem;
+    margin-block-start: 1rem;
+  }
+  .sheet-form {
+    gap: 1.25rem;
+  }
+  .order {
+    padding-block: 1.5rem 0;
+    break-inside: avoid;
+  }
+  .shop {
+    break-before: page;
+  }
+  .foot {
+    margin-block-start: 1.5rem;
+    padding-block: 1rem 0;
+  }
+  .line li,
+  .proof,
+  .ladder,
+  .bill,
+  .photo,
+  .facts {
+    break-inside: avoid;
+  }
+  .line svg,
+  .proof,
+  .masthead svg {
+    print-color-adjust: exact;
+  }
+}

@@ -1,10 +1,38 @@
 <form data-ui="stack" style="inline-size: 27rem; max-inline-size: 100%">
   <div data-ui="editor">
     <div role="group" aria-label="Text formatting" data-part="toolbar">
-      <button type="button" data-format="bold" aria-label="Bold" title="Bold">B</button>
-      <button type="button" data-format="italic" aria-label="Italic" title="Italic">I</button>
-      <button type="button" data-format="undo" aria-label="Undo" title="Undo">↶</button>
-      <button type="button" data-format="redo" aria-label="Redo" title="Redo">↷</button>
+      <button
+        type="button"
+        data-format="bold"
+        aria-label="Bold"
+        aria-keyshortcuts="Meta+B Control+B"
+      >
+        B
+      </button>
+      <button
+        type="button"
+        data-format="italic"
+        aria-label="Italic"
+        aria-keyshortcuts="Meta+I Control+I"
+      >
+        I
+      </button>
+      <button
+        type="button"
+        data-format="undo"
+        aria-label="Undo"
+        aria-keyshortcuts="Meta+Z Control+Z"
+      >
+        ↶
+      </button>
+      <button
+        type="button"
+        data-format="redo"
+        aria-label="Redo"
+        aria-keyshortcuts="Shift+Meta+Z Control+Y"
+      >
+        ↷
+      </button>
     </div>
     <div
       data-part="document"
@@ -16,7 +44,7 @@
       <p></p>
     </div>
     <textarea name="caption" data-part="value" hidden="" readonly="">
-&lt;p&gt;&lt;strong&gt;Pico&lt;/strong&gt; — Morning above the vineyards.&lt;/p&gt;</textarea>
+&lt;p&gt;&lt;strong&gt;Pico&lt;/strong&gt;: morning above the vineyards.&lt;/p&gt;</textarea>
   </div>
   <div data-ui="cluster">
     <button type="submit" data-ui="button" data-size="sm">Save caption</button>

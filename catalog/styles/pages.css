@@ -15,6 +15,22 @@
   line-height: 1.6;
   text-wrap: pretty;
 }
+.page-intro.not-loaded {
+  padding-block-start: 1rem;
+  > [data-ui] {
+    margin-block-start: 1.25rem;
+  }
+}
+.example-loading.not-loaded {
+  display: grid;
+  gap: 0.75rem;
+  place-content: center;
+  justify-items: center;
+  color: var(--ui-muted);
+  > p {
+    margin: 0;
+  }
+}
 .detail-stage {
   border: 1px solid var(--line);
   display: grid;
@@ -34,42 +50,6 @@
 .detail-stage [data-ui='card'][data-layout='panel'] {
   width: min(100%, 25rem);
 }
-.hljs-tag,
-.hljs-name,
-.hljs-keyword,
-.hljs-built_in {
-  color: light-dark(#79459c, #d9b1ed);
-}
-.hljs-attr,
-.hljs-attribute,
-.hljs-title {
-  color: light-dark(#244c94, #a9c8ff);
-}
-.hljs-string,
-.hljs-number,
-.hljs-literal {
-  color: light-dark(#1c6456, #9fe0bd);
-}
-.hljs-comment {
-  color: light-dark(#6a6976, #b1abb8);
-  font-style: italic;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .tokens,
-  .install {
-    animation: docs-enter var(--ui-motion-duration) var(--ui-ease);
-  }
-  @keyframes docs-enter {
-    from {
-      opacity: 0.5;
-      transform: translateY(4px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-}
 .detail-stage > .react-example {
   box-sizing: border-box;
   width: 100%;
@@ -77,385 +57,34 @@
   padding: 40px 16px;
 }
 
-/* Shared by both guides */
-:is(.tokens, .install) :is(h2, h3) {
+.install :is(h2, h3) {
   margin: 0;
   color: var(--ui-text);
 }
-:is(.tokens, .install) h2 {
-  font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.4 var(--ui-font);
-  letter-spacing: var(--ui-tracking-lg);
+.install h2 {
+  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
+  letter-spacing: var(--ui-tracking-xl);
 }
-:is(.tokens, .install) h3 {
-  font: var(--ui-weight-semibold) var(--ui-type-base) / 1.5 var(--ui-font);
-}
-.tokens code:not(pre code) {
-  color: var(--ui-muted);
-  font: var(--ui-type-xs) / 1.5 var(--ui-font-mono);
+.install h3 {
+  font: var(--ui-weight-semibold) var(--ui-type-md) / 1.5 var(--ui-font);
 }
 .install p code {
-  padding: 0.125rem 0.3125rem;
-  border-radius: 0.25rem;
-  background: var(--ui-subtle);
-  color: var(--ui-text);
+  color: var(--pencil);
   font: 0.9em/1 var(--ui-font-mono);
   white-space: nowrap;
 }
 
-/* Design tokens */
-.tokens {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-}
-.tokens .page-intro {
-  padding-block-end: 1.25rem;
-}
-.tokens-nav {
-  display: flex;
-  gap: 0.25rem;
-  margin-inline: -0.625rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.tokens-nav a {
-  flex: none;
-  padding: 0.3125rem 0.625rem;
-  border-radius: var(--ui-radius-sm);
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  font-weight: var(--ui-weight-medium);
-}
-.tokens-nav a:focus-visible {
-  outline-offset: -2px;
-}
-@media (hover: hover) {
-  .tokens-nav a:hover {
-    background: var(--ui-hover);
-    color: var(--ui-text);
-  }
-}
-.tokens-section {
-  scroll-margin-block-start: 4.5rem;
-  padding-block-start: 2.5rem;
-}
-.tokens-section > header {
-  margin-block-end: 1rem;
-}
-.tokens-section > header p {
-  max-inline-size: 72ch;
-  margin: 0.125rem 0 0;
-  color: var(--ui-muted);
-  text-wrap: pretty;
-}
-.tokens-section :where(ul) {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.tokens-section .code-block {
-  margin: 0;
-}
-.token-row {
-  display: grid;
-  grid-template-columns: 12.5rem minmax(0, 1fr);
-  gap: 1rem 2.5rem;
-  padding-block: 1.5rem;
-  border-block-start: 1px solid var(--ui-border);
-}
-.token-row > div:first-child p {
-  margin: 0.125rem 0 0;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  text-wrap: pretty;
-}
-.tokens-section li > strong,
-.easings strong {
-  display: block;
-  color: var(--ui-text);
-  font-size: var(--ui-type-sm);
-  font-weight: var(--ui-weight-medium);
-}
-.tokens-section li > code {
-  display: block;
-  overflow-wrap: anywhere;
-}
-
-/* Workbench */
-.workbench {
-  display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
-  overflow: clip;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.875rem;
-  background: var(--ui-surface);
-}
-.workbench-controls {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 1.25rem;
-  padding: 1.5rem;
-  border-inline-end: 1px solid var(--ui-border);
-}
-.workbench-controls > [data-ui='button'] {
-  --ui-control-height: 2.5rem;
-  --ui-space-unit: 0.25rem;
-  align-self: start;
-}
-.workbench-stage {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: auto 1fr;
-  gap: 1rem;
-  padding: 1.5rem;
-  background: var(--stage, var(--ui-bg));
-}
-.workbench-card {
-  display: grid;
-  align-content: start;
-  gap: var(--ui-space-4);
-  min-inline-size: 0;
-  padding: 1.25rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-sm);
-}
-.workbench-card:nth-child(2) {
-  grid-area: 1 / 2 / 3 / 3;
-}
-.workbench-card > [data-ui='chart'] {
-  --ui-chart-height: 9rem;
-  inline-size: 100%;
-}
-.workbench-card > label,
-.workbench-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-}
-.workbench-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
-
-/* Color */
-.swatches {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.25rem 1rem;
-}
-.swatch {
-  display: flex;
-  block-size: 4rem;
-  margin-block-end: 0.5rem;
-  overflow: clip;
-  border-radius: 0.5rem;
-  forced-color-adjust: none;
-}
-.swatch i {
-  flex: 1;
-  box-shadow: inset 0 0 0 1px rgb(128 128 140 / 28%);
-}
-.swatch i:first-child {
-  border-start-start-radius: inherit;
-  border-end-start-radius: inherit;
-}
-.swatch i:last-child {
-  border-start-end-radius: inherit;
-  border-end-end-radius: inherit;
-}
-.swatch-values {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-block-start: 0.125rem;
-  color: var(--ui-text);
-  font: var(--ui-type-xs) / 1.5 var(--ui-font-mono);
-}
-
-/* Type */
-.type-scale li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 9.5rem 5.5rem;
-  align-items: baseline;
-  gap: 0.125rem 1rem;
-  padding-block: 0.5rem;
-}
-.type-scale li:first-child {
-  padding-block-start: 0;
-}
-.type-scale li > :last-child,
-.space-scale li > span,
-.radii li > span,
-.heights li > span {
-  color: var(--ui-muted);
-  font: var(--ui-type-xs) / 1.5 var(--ui-font-numeric);
-}
-.type-scale li > :last-child {
-  text-align: end;
-}
-.specimens {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
-  gap: 1.25rem 1rem;
-}
-.specimens[data-wide] {
-  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
-}
-.specimens li > span {
-  display: block;
-  margin-block-end: 0.25rem;
-  color: var(--ui-text);
-  font-size: var(--ui-type-xl);
-  line-height: 1.4;
-}
-
-/* Space and shape */
-.space-scale {
-  display: grid;
-  grid-template: repeat(5, auto) / repeat(2, minmax(0, 1fr));
-  grid-auto-flow: column;
-  gap: 0.375rem 1rem;
-}
-.space-scale li {
-  display: grid;
-  grid-template-columns: 9rem 3.5rem minmax(0, 1fr);
-  align-items: center;
-  gap: 1rem;
-}
-.space-scale i {
-  block-size: 0.875rem;
-  border-radius: 2px;
-  background: var(--ui-accent);
-}
-.radii {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
-  gap: 1.25rem 1rem;
-}
-.radii i {
-  display: block;
-  inline-size: 4rem;
-  block-size: 4rem;
-  margin-block-end: 0.625rem;
-  border: 2px solid var(--ui-text);
-  border-width: 2px 0 0 2px;
-  background: linear-gradient(to bottom right, var(--ui-subtle), transparent 70%);
-}
-.heights {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 1.25rem 2.5rem;
-}
-.heights [data-ui='button'] {
-  margin-block-end: 0.625rem;
-}
-
-/* Elevation */
-.elevations {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.5rem;
-  padding: 2rem;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.875rem;
-  background: var(--stage, var(--ui-bg));
-}
-.elevations li {
-  display: flex;
-  flex-direction: column;
-  justify-content: end;
-  min-block-size: 6.5rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-}
-/* These two draw their own edge. */
-.elevations li:is([data-level='shadow-control'], [data-level='shadow-raised']) {
-  border-color: transparent;
-}
-.elevations li[data-level='shadow-inset'] {
-  background: var(--ui-inset);
-}
-.elevations li:is([data-level='shadow'], [data-level='shadow-lg']) {
-  background: var(--ui-overlay);
-}
-
-/* Motion */
-.motion {
-  display: grid;
-  justify-items: start;
-  gap: 1.25rem;
-}
-.easings {
-  display: grid;
-  gap: 1rem;
-  inline-size: 100%;
-}
-.easings li {
-  display: flex;
-  align-items: center;
-  gap: 1.25rem;
-}
-.easings li > div {
-  flex: 1;
-  min-inline-size: 0;
-}
-.curve {
-  flex: none;
-  inline-size: 4.5rem;
-  fill: none;
-  stroke: var(--ui-control-border);
-}
-.curve path:last-child {
-  stroke: var(--ui-text);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-.easing-track {
-  display: block;
-  container-type: inline-size;
-  block-size: 0.75rem;
-  margin-block-start: 0.625rem;
-  margin-inline-end: 1rem;
-  border-radius: 1rem;
-  background: var(--ui-track-bg);
-}
-.easing-track i {
-  display: block;
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  border-radius: 50%;
-  background: var(--ui-accent);
-  transition: translate calc(var(--ui-motion-duration) * 5) var(--demo-ease);
-}
-.easings[data-moved] .easing-track i {
-  translate: calc(100cqi - 100%);
-}
-.easings[data-moved] .easing-track i:dir(rtl) {
-  translate: calc(100% - 100cqi);
-}
-
-/* Reference */
-.tokens-table table {
-  min-inline-size: 44rem;
-}
-.tokens-table th code {
-  color: var(--ui-text);
-  font-weight: var(--ui-weight-regular);
-  white-space: nowrap;
-}
-.tokens-table :is(th, td) {
-  vertical-align: top;
-}
-
 /* Installation */
 .install {
-  max-inline-size: 47.5rem;
+  --measure: 47.5rem;
+}
+.install-notes,
+.install-next {
+  max-inline-size: var(--measure);
+}
+.install .steps {
+  max-inline-size: var(--measure);
+  padding-block-start: 1rem;
 }
 .steps {
   margin: 0;
@@ -478,11 +107,10 @@
   place-items: center;
   inline-size: 1.75rem;
   block-size: 1.75rem;
-  border: 1px solid var(--ui-control-border);
   border-radius: 50%;
-  background: var(--ui-surface);
-  color: var(--ui-text);
-  font: var(--ui-weight-medium) var(--ui-type-sm) / 1 var(--ui-font);
+  background: var(--pencil-soft);
+  color: var(--pencil);
+  font: var(--ui-weight-semibold) var(--ui-type-sm) / 1 var(--ui-font);
 }
 /* The line that ties one step to the next. */
 .steps > li:not(:last-child)::after {
@@ -496,11 +124,12 @@
   font-size: var(--ui-type-md);
   line-height: 1.75rem;
 }
-.install p {
-  max-inline-size: 65ch;
-  margin: 0.125rem 0 0;
+.install :not(.doc-heading) > p {
+  max-inline-size: 60ch;
+  margin: 0.25rem 0 0;
   color: var(--ui-muted);
-  line-height: 1.6;
+  font-size: var(--ui-type-md);
+  line-height: 1.55;
   text-wrap: pretty;
 }
 .install .code-block {
@@ -522,18 +151,16 @@
   border-radius: 0.875rem;
   background: var(--stage, var(--ui-bg));
 }
-.install-setting {
-  display: flex;
-  align-items: center;
-  gap: 0.625rem;
-}
 .install-notes {
   margin-block-start: 2.5rem;
   padding-block-start: 2rem;
   border-block-start: 1px solid var(--ui-border);
 }
 .install-notes h3 {
-  margin-block-start: 1rem;
+  margin-block-start: 1.25rem;
+}
+.install-notes .code-block + h3 {
+  margin-block-start: 2.5rem;
 }
 .install-notes p + p {
   margin-block-start: 0.75rem;
@@ -573,62 +200,12 @@
 }
 @media (hover: hover) {
   .install-next a:hover {
-    border-color: var(--ui-control-edge);
+    border-color: var(--pencil-line);
+    color: var(--pencil);
   }
 }
 
-@media (max-width: 1100px) {
-  .workbench {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .workbench-controls {
-    border-inline-end: 0;
-    border-block-end: 1px solid var(--ui-border);
-  }
-}
-@media (max-width: 900px) {
-  .elevations {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .token-row {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 @media (max-width: 620px) {
-  .workbench-stage {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 0.75rem;
-  }
-  .workbench-card:nth-child(2) {
-    grid-area: auto;
-  }
-  .workbench-controls {
-    padding: 1.25rem;
-  }
-  .swatches,
-  .radii,
-  .specimens {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .specimens[data-wide] {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .space-scale {
-    display: block;
-  }
-  .space-scale li + li {
-    margin-block-start: 0.375rem;
-  }
-  .type-scale li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .type-sample {
-    grid-column: 1 / -1;
-  }
-  .elevations {
-    gap: 1rem;
-    padding: 1rem;
-  }
   .steps > li {
     padding-inline-start: 0;
   }
@@ -642,14 +219,17 @@
     margin-inline-start: 0;
   }
 }
-@media (pointer: coarse) {
-  .tokens-nav a {
-    padding-block: 0.625rem;
+/* The result stands beside the steps that lead to it. */
+@media (width >= 80rem) {
+  .install [role='tabpanel']:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, var(--measure)) minmax(14rem, 1fr);
+    gap: 2.5rem;
   }
-}
-@media (forced-colors: active) {
-  .space-scale i,
-  .easing-track i {
-    background: CanvasText;
+  .install-result {
+    position: sticky;
+    inset-block-start: calc(var(--mast) + 1.5rem);
+    align-self: start;
+    margin: 1rem 0 0;
   }
 }

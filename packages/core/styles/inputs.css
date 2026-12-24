@@ -6,6 +6,9 @@
     font: var(--ui-weight-medium) var(--ui-type-base) / var(--ui-leading-snug) var(--ui-font);
     overflow-wrap: anywhere;
   }
+  :is([data-ui='segmented'], [data-ui='rating']) > [data-part='error'] {
+    margin-block-start: var(--ui-space-1-5);
+  }
   :is([data-ui='segmented'], [data-ui='rating']) > legend[data-part='sr-label'],
   [data-ui='rating'] label > span,
   [data-ui='password-input'] > [data-part='status'],
@@ -76,6 +79,38 @@
     border-radius: var(--ui-radius);
     background: var(--ui-track-bg);
   }
+  /* What does not fit fades out at the side where there is more of it. */
+  @supports (animation-timeline: scroll()) and (animation-range: 0 1rem) {
+    [data-ui='segmented'] > [data-part='track'],
+    [data-ui='button-group']:not([data-orientation='vertical']) {
+      --_fade-start: 0px;
+      --_fade-end: 0px;
+      --_toward: right;
+      mask: linear-gradient(
+        to var(--_toward),
+        transparent,
+        #000 var(--_fade-start) calc(100% - var(--_fade-end)),
+        transparent
+      );
+      /* Without a duration the minified file says 0s, and the fade is over at once. */
+      animation:
+        ui-inputs-fade-start 1ms linear both,
+        ui-inputs-fade-end 1ms linear both;
+      animation-timeline: scroll(self inline);
+      animation-range:
+        0 1.5rem,
+        calc(100% - 1.5rem) 100%;
+    }
+    :is([data-ui='segmented'] > [data-part='track'], [data-ui='button-group']):dir(rtl) {
+      --_toward: left;
+    }
+    @media (forced-colors: active) {
+      [data-ui='segmented'] > [data-part='track'],
+      [data-ui='button-group'] {
+        mask: none;
+      }
+    }
+  }
   [data-ui='segmented'] > [data-part='track']::before,
   [data-ui='segmented'] label {
     border-radius: max(0px, calc(var(--ui-radius) - var(--_inset)));
@@ -143,13 +178,14 @@
     min-inline-size: var(--_height);
     padding-inline: 0;
   }
-  [data-ui='segmented'] label:has(:checked) {
-    color: var(--ui-text);
-  }
   @media (hover: hover) {
     [data-ui='segmented'] label:has(:enabled):hover {
       color: var(--ui-text);
     }
+  }
+  /* A theme with a dark thumb names the ink that reads on it. */
+  [data-ui='segmented'] label:has(:checked):is(*, :hover) {
+    color: var(--_ink, var(--ui-on-raised, var(--ui-text)));
   }
   /* The radio covers its segment and the track around it, so no pixel in the control is dead. */
   [data-ui='segmented'] input {
@@ -160,6 +196,10 @@
     border-radius: inherit;
     outline: 0;
     cursor: inherit;
+  }
+  /* An icon alone lies over its radio, which has the name to show. */
+  [data-ui='segmented'] input[aria-label] ~ * {
+    pointer-events: none;
   }
   [data-ui='segmented'] label:first-child > input {
     inset-inline-start: calc(var(--_inset) * -1);
@@ -213,7 +253,7 @@
     display: flex;
     align-items: stretch;
     min-block-size: var(--_height);
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
@@ -232,7 +272,7 @@
     margin: 0;
     padding: 0 var(--ui-space-3);
     border: 0;
-    border-radius: calc(var(--ui-radius) - 1px);
+    border-radius: calc(var(--ui-radius) - var(--ui-line-width));
     outline: 0;
     background: none;
     box-shadow: none;
@@ -327,6 +367,17 @@
   }
 
   /* Number input */
+  /* Three digits stay in sight beside the buttons, however narrow the column. */
+  [data-ui='number-input'] {
+    --_button: calc(var(--_height) * 0.9);
+    --_beside: 0px;
+    min-inline-size: calc(
+      3.25ch + 2 * (var(--ui-space-3) + var(--_button) + var(--ui-line-width)) + var(--_beside)
+    );
+  }
+  [data-ui='number-input']:has(> [data-part='addon']) {
+    --_beside: 2.5ch;
+  }
   [data-ui='number-input'] > input {
     inline-size: 5rem;
     font-variant-numeric: tabular-nums;
@@ -352,8 +403,8 @@
     margin-inline-end: var(--ui-space-3);
   }
   [data-ui='number-input'] > button {
-    --_corner: calc(var(--ui-radius) - 1px);
-    inline-size: calc(var(--_height) * 0.9);
+    --_corner: calc(var(--ui-radius) - var(--ui-line-width));
+    inline-size: var(--_button);
     border-inline-start: 1px solid var(--ui-border);
   }
   [data-ui='number-input'] > [data-part='increment'] {
@@ -372,9 +423,19 @@
     min-inline-size: min-content;
   }
   [data-ui='number-input'][data-layout='split'] > input {
-    inline-size: max(3.25rem, 4.5ch + 2 * var(--ui-space-1));
+    --_digits: max(3.25rem, 4.5ch + 2 * var(--ui-space-1));
+    inline-size: var(--_digits);
     padding-inline: var(--ui-space-1);
     text-align: center;
+  }
+  /* A number is never cut: the field grows with it. */
+  @supports (field-sizing: content) {
+    [data-ui='number-input'][data-layout='split'] > input {
+      field-sizing: content;
+      inline-size: auto;
+      min-inline-size: var(--_digits);
+      max-inline-size: 16ch;
+    }
   }
   @media (hover: hover) {
     [data-ui='number-input'] > button:enabled:hover {
@@ -422,6 +483,17 @@
     block-size: var(--_box);
     margin-inline-end: calc((var(--_height) - var(--_box)) / 2 - 1px);
     border-radius: var(--ui-radius-xs);
+  }
+  /* A finger can use the whole end of the field. */
+  @media (pointer: coarse) {
+    [data-ui='password-input'] [data-part='reveal'] {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -0.25rem;
+      }
+    }
   }
   [data-part='reveal'][aria-pressed='true'] > [data-icon='eye'],
   [data-part='reveal']:not([aria-pressed='true']) > [data-icon='eye-off'] {
@@ -913,8 +985,8 @@
     :is([data-ui='number-input'], [data-ui='password-input']):is(*, [data-size]) {
       --_text: 1rem;
     }
-    [data-ui='number-input'] > button {
-      inline-size: var(--_height);
+    [data-ui='number-input'] {
+      --_button: var(--_height);
     }
     [data-ui='password-input'] [data-part='reveal'] {
       --_box: calc(var(--_height) - 0.5rem);
@@ -936,6 +1008,7 @@
     [data-ui='segmented'] {
       --_thumb: Highlight;
       --_thumb-shadow: none;
+      --_ink: HighlightText;
     }
     [data-ui='segmented'] > [data-part='track']::before,
     [data-ui='segmented'] label:has(:checked) {
@@ -943,7 +1016,6 @@
     }
     [data-ui='segmented'] label:has(:checked) {
       outline-color: CanvasText;
-      color: HighlightText;
     }
     [data-ui='segmented']:disabled > [data-part='track'],
     [data-ui='segmented']:enabled label:has(:disabled) {
@@ -952,9 +1024,7 @@
     }
     [data-ui='segmented']:disabled {
       --_thumb: GrayText;
-    }
-    [data-ui='segmented']:disabled label:has(:checked) {
-      color: Canvas;
+      --_ink: Canvas;
     }
     /* The red outline is lost here, so an invalid control gets the dashed frame that Input has. */
     :is([data-ui='number-input'], [data-ui='password-input'] > [data-part='control']):has(
@@ -986,5 +1056,25 @@
     [data-ui='rating'] label[data-part='clear']::before {
       background: CanvasText;
     }
+  }
+}
+@property --_fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --_fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes ui-inputs-fade-start {
+  to {
+    --_fade-start: 1.75rem;
+  }
+}
+@keyframes ui-inputs-fade-end {
+  from {
+    --_fade-end: 1.75rem;
   }
 }

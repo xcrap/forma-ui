@@ -9,12 +9,18 @@ export function enhanceTree(root) {
   const win = root.ownerDocument.defaultView;
   const life = new AbortController();
   const { signal } = life;
+  const doc = root.ownerDocument;
   let active;
   let chosen;
+  let held;
 
   const all = () => Array.from(root.querySelectorAll(itemSelector));
   const itemOf = (node) => node?.querySelector(':scope > ' + itemSelector);
   const nodeOf = (item) => item.closest('li');
+  const rowOf = (node) => {
+    const item = node?.closest?.(itemSelector);
+    return root.contains(item) ? item : undefined;
+  };
   const branchOf = (item) => nodeOf(item).querySelector(':scope > ul');
   const isExpanded = (item) => nodeOf(item).hasAttribute('data-expanded');
   const isDisabled = (item) => nodeOf(item).hasAttribute('data-disabled');
@@ -26,6 +32,31 @@ export function enhanceTree(root) {
   }
   const visible = () => all().filter(isVisible);
   const moveFocus = createMenuKeys(visible);
+
+  /** Where the focus can go from a row that is taken away: down its list, else up to its parent. */
+  function wayFrom(item) {
+    const way = [];
+    for (let at = item; at; at = parentOf(at)) {
+      const beside = (next) => {
+        for (let node = nodeOf(at)[next]; node; node = node[next]) way.push(itemOf(node));
+      };
+      beside('nextElementSibling');
+      const parent = parentOf(at);
+      if (parent) way.push(parent);
+      else beside('previousElementSibling');
+    }
+    return way;
+  }
+  /** Read while the row is in the page, because it has no neighbors afterwards. */
+  const hold = (item) =>
+    (held = item && { item, value: nodeOf(item).dataset.value, way: wayFrom(item) });
+
+  /** The row that takes over from one that code took away, or that it drew anew. */
+  function heir() {
+    const again = all().find((item) => nodeOf(item).dataset.value === held.value);
+    const isHere = (item) => item && root.contains(item) && isVisible(item);
+    return [held.value && again, ...held.way].find(isHere);
+  }
 
   function activate(item) {
     if (active) active.tabIndex = -1;
@@ -58,7 +89,7 @@ export function enhanceTree(root) {
   function sync() {
     // Read first, because the browser drops focus from a hidden row as soon as that row changes.
     const focused = focusedIn(root)?.closest(itemSelector);
-    const lost = root.contains(focused) && !isVisible(focused);
+    let lost = root.contains(focused) && !isVisible(focused);
     // An item that was away comes back with its old mark. The latest choice wins.
     const marked = Array.from(root.querySelectorAll('li[data-selected]'));
     const kept = marked.includes(chosen) ? chosen : marked[0];
@@ -67,14 +98,21 @@ export function enhanceTree(root) {
     syncList(root, 1);
     // One item answers Tab: the last one used or what it folded into, the selection, or the top.
     let next = lost ? focused : active?.isConnected ? active : undefined;
+    if (held && !root.contains(held.item)) {
+      next = heir();
+      const now = focusedIn(root);
+      lost = !now || now === doc.body;
+    }
     while (next && !isVisible(next)) next = parentOf(next);
     if (!next) {
       const shown = visible();
       next = shown.find((item) => nodeOf(item).hasAttribute('data-selected')) ?? shown[0];
     }
-    if (!next) return;
-    activate(next);
-    if (lost) next.focus();
+    if (next) {
+      activate(next);
+      if (lost) next.focus();
+    }
+    hold(rowOf(focusedIn(root)));
   }
 
   function emit(name, detail) {
@@ -176,6 +214,18 @@ export function enhanceTree(root) {
     'focusin',
     (event) => {
       if (event.target.matches(itemSelector)) activate(event.target);
+      hold(rowOf(event.target));
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'focusout',
+    () => {
+      // Chrome reports a row that is being removed like this too. The observer runs before the timer.
+      const { item } = held ?? {};
+      win.setTimeout(() => {
+        if (held?.item === item && !root.contains(focusedIn(root))) held = undefined;
+      });
     },
     { signal },
   );

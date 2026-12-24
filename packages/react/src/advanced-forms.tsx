@@ -33,6 +33,10 @@ export type AutocompleteSuggestion = string | { value: string; label: string };
 export type AutocompleteProps = InputFieldProps & {
   suggestions: readonly AutocompleteSuggestion[];
   minQueryLength?: number;
+  /** Show that suggestions are on their way. */
+  loading?: boolean;
+  /** Shown when nothing matches. Without it the list closes, because any text can be right. */
+  emptyLabel?: string;
 };
 
 export function Autocomplete({
@@ -40,6 +44,8 @@ export function Autocomplete({
   suggestions,
   id,
   minQueryLength,
+  loading,
+  emptyLabel,
   ...props
 }: AutocompleteProps) {
   const generated = useId();
@@ -50,7 +56,13 @@ export function Autocomplete({
     refresh: true,
   });
   return (
-    <div data-ui="autocomplete" data-min-query={minQueryLength} ref={root}>
+    <div
+      data-ui="autocomplete"
+      data-min-query={minQueryLength}
+      data-loading={loading ? '' : undefined}
+      data-empty-label={emptyLabel}
+      ref={root}
+    >
       {label != null && <label htmlFor={control}>{label}</label>}
       <input {...props} type="text" data-ui="input" id={control} list={list} />
       <datalist id={list}>
@@ -69,7 +81,8 @@ export function Autocomplete({
 export type TimePreset = { label: string; value: string; end?: string };
 export type TemporalFieldProps = InputFieldProps & {
   presets?: readonly TimePreset[];
-
+  /** The name of the group of presets. */
+  presetsLabel?: string;
   end?: { label: ReactNode } & Omit<ComponentProps<'input'>, 'children' | 'type'>;
 };
 
@@ -83,6 +96,7 @@ function TemporalField({
   kind,
   behaviors,
   presets,
+  presetsLabel = 'Presets',
   weekStartsOn,
   label,
   id,
@@ -125,7 +139,7 @@ function TemporalField({
         )}
       </div>
       {presets && presets.length > 0 && (
-        <div data-part="presets" role="group" aria-label="Presets">
+        <div data-part="presets" role="group" aria-label={presetsLabel}>
           {presets.map((preset) => (
             <button
               key={preset.label}

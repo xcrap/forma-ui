@@ -63,6 +63,7 @@ export const insightsLabs = {
       if (shape === 'Parts')
         return (
           <Meter
+            id="archive"
             label="Photo archive"
             help={left}
             parts={[
@@ -75,6 +76,7 @@ export const insightsLabs = {
         );
       return (
         <Meter
+          id="archive"
           label="Photo archive"
           value={used}
           low={70}
@@ -100,6 +102,7 @@ export const insightsLabs = {
       return (
         <Card>
           <Heatmap
+            id="print-orders"
             title="Print orders"
             start="2025-09-01"
             values={orders}

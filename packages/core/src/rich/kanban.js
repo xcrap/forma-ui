@@ -1,72 +1,51 @@
 import { applyDirectionIcon } from '../direction-icon.js';
-
-const holdTime = 350;
-/** A finger that moves this far before the hold is over is scrolling. */
-const slack = 8;
-/** How close to the top or bottom of the window a held card starts to scroll the page. */
-const edge = 56;
-
-function scrollParent(element) {
-  const { defaultView, scrollingElement } = element.ownerDocument;
-  for (let box = element.parentElement; box; box = box.parentElement)
-    if (
-      box.scrollHeight > box.clientHeight &&
-      /auto|scroll/.test(defaultView.getComputedStyle(box).overflowY)
-    )
-      return box;
-  return scrollingElement;
-}
-
-/** Carry a card from where it was to where it is now. */
-function glide(card, origin) {
-  const { left, top } = card.getBoundingClientRect();
-  const style = card.ownerDocument.defaultView.getComputedStyle(card);
-  const duration = parseFloat(style.transitionDuration) * 1000;
-  if (!duration || !card.animate) return;
-  card.animate(
-    [
-      { transform: `translate(${origin.left - left}px, ${origin.top - top}px)` },
-      { transform: 'none' },
-    ],
-    { duration, easing: style.getPropertyValue('--ui-ease').trim() || 'ease-out' },
-  );
-}
+import { focusedIn } from '../overlay-state.js';
+import { enableCardDrag } from './card-drag.js';
 
 export function enhanceKanban(root) {
-  const win = root.ownerDocument.defaultView;
+  const doc = root.ownerDocument;
+  const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
-  let dragging;
-  let hold;
   let pending;
+  let held;
   const lanes = () => Array.from(root.querySelectorAll('[data-lane]'));
+  /** What the theme and the person's settings allow, read from the first transition of a lane. */
+  const timing = () => {
+    const style = win.getComputedStyle(lanes()[0] ?? root);
+    return {
+      duration: parseFloat(style.transitionDuration) * 1000 || 0,
+      easing: style.getPropertyValue('--ui-ease').trim() || 'ease-out',
+    };
+  };
+
   function refresh() {
     const columns = lanes();
     for (const [index, lane] of columns.entries()) {
-      const cards = lane.querySelectorAll('[data-card]');
+      const cards = Array.from(lane.querySelectorAll('[data-card]'));
       const count = lane.querySelector('[data-part="count"]');
       if (count && count.textContent !== String(cards.length)) count.textContent = cards.length;
-      for (const card of cards) {
-        const previous = card.querySelector('[data-move="previous"]');
-        const next = card.querySelector('[data-move="next"]');
-        applyDirectionIcon(previous, 'previous');
-        applyDirectionIcon(next, 'next');
-        const up = card.querySelector('[data-move="up"]');
-        const down = card.querySelector('[data-move="down"]');
-        applyDirectionIcon(up, 'up');
-        applyDirectionIcon(down, 'down');
-        up?.setAttribute('aria-disabled', String(!card.previousElementSibling));
-        down?.setAttribute('aria-disabled', String(!card.nextElementSibling));
-        previous?.setAttribute('aria-disabled', String(index === 0));
-        next?.setAttribute('aria-disabled', String(index === columns.length - 1));
+      for (const [place, card] of cards.entries()) {
+        const states = {
+          previous: index === 0,
+          next: index === columns.length - 1,
+          up: place === 0,
+          down: place === cards.length - 1,
+        };
+        for (const [direction, disabled] of Object.entries(states)) {
+          const button = card.querySelector('[data-move="' + direction + '"]');
+          applyDirectionIcon(button, direction);
+          button?.setAttribute('aria-disabled', String(disabled));
+        }
       }
     }
   }
+
   // React consumers can own the reorder, and render it later. Announce only after the requested
   // card is actually at its destination, whether moved natively or rendered.
   function arrive() {
     if (!pending) return;
-    const { card, before, to, title, list, origin, at } = pending;
+    const { card, before, to, title, list } = pending;
     const moved = Array.from(list.children).find((item) => item.dataset.card === card);
     if (!moved || (moved.nextElementSibling?.dataset.card ?? null) !== before) return;
     pending = null;
@@ -74,11 +53,55 @@ export function enhanceKanban(root) {
     if (status)
       status.textContent =
         (moved.querySelector('[data-part="title"]')?.textContent ?? card) + ' → ' + (title || to);
-    // An answer that took its time finds a page that may have scrolled.
-    if (Date.now() - at < 200) glide(moved, origin);
   }
+
+  const cardNamed = (name) =>
+    Array.from(root.querySelectorAll('[data-card]')).find((card) => card.dataset.card === name);
+
+  /** What can hold the focus in a card, in an order that a new drawing of the card has as well. */
+  const stops = (card) => Array.from(card.querySelectorAll('a[href], button, summary, input'));
+
+  /**
+   * The focus stays in a card that was moved with its buttons. An app may take the card out of the
+   * page and draw a new one in the other lane, at once or after its server has answered. The page
+   * only scrolls after a key, and no further than it must.
+   */
+  function keepFocus() {
+    if (!held) return;
+    const card = cardNamed(held.name);
+    if (!card) return void (held = undefined);
+    const active = focusedIn(root);
+    if (!active || active === doc.body) stops(card)[held.stop]?.focus({ preventScroll: true });
+    if (card.parentElement === held.list && card.nextElementSibling === held.next) return;
+    held.list = card.parentElement;
+    held.next = card.nextElementSibling;
+    if (held.byKey)
+      card.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+  }
+  function hold(card, button, byKey) {
+    // Safari leaves a clicked button without focus, and Tab would start from the top of the page.
+    if (focusedIn(root) !== button) button.focus({ preventScroll: true });
+    held = { name: card.dataset.card, stop: stops(card).indexOf(button), byKey };
+    held.list = card.parentElement;
+    held.next = card.nextElementSibling;
+  }
+  // Whoever goes on to something else is not called back.
+  doc.addEventListener('pointerdown', () => (held = undefined), { signal, capture: true });
+  doc.addEventListener(
+    'focusin',
+    (event) => {
+      if (!held) return;
+      const [target] = event.composedPath();
+      const card = target.closest?.('[data-card]');
+      if (card?.dataset.card === held.name && root.contains(card))
+        held.stop = stops(card).indexOf(target);
+      else held = undefined;
+    },
+    { signal, capture: true },
+  );
+
   /** Ask for a move. False when the card already is at that place. */
-  function move(card, lane, before, origin = card.getBoundingClientRect()) {
+  function move(card, lane, before) {
     const from = card.closest('[data-lane]');
     const list = lane?.querySelector('[data-part="cards"]');
     if (!list || before === card || (from === lane && card.nextElementSibling === before))
@@ -89,26 +112,28 @@ export function enhanceKanban(root) {
       to: lane.dataset.lane,
       before: before?.dataset.card ?? null,
     };
-    pending = {
-      ...detail,
-      title: lane.querySelector('h3')?.textContent,
-      list,
-      origin,
-      at: Date.now(),
-    };
+    pending = { ...detail, title: lane.querySelector('h3')?.textContent, list };
     const event = new CustomEvent('ui:kanban-move', { bubbles: true, cancelable: true, detail });
     if (root.dispatchEvent(event)) {
-      const focus = root.ownerDocument.activeElement;
+      const active = focusedIn(root);
+      const focus = card.contains(active) ? active : undefined;
+      // Chrome scrolls the page to a focused element that `moveBefore` moves.
+      focus?.blur();
       if (list.moveBefore) list.moveBefore(card, before);
-      else {
-        list.insertBefore(card, before);
-        if (card.contains(focus)) focus.focus({ preventScroll: true });
-      }
+      else list.insertBefore(card, before);
+      focus?.focus({ preventScroll: true });
       refresh();
     }
     arrive();
     return true;
   }
+
+  const drag = enableCardDrag(root, {
+    signal,
+    timing,
+    drop: ({ card, lane, before }) => move(card, lane, before),
+  });
+
   root.addEventListener(
     'click',
     (event) => {
@@ -118,203 +143,31 @@ export function enhanceKanban(root) {
       if (!card) return;
       const columns = lanes();
       const lane = card.closest('[data-lane]');
-      if (button.dataset.move === 'up' || button.dataset.move === 'down') {
-        move(
-          card,
-          lane,
-          button.dataset.move === 'up'
-            ? card.previousElementSibling
-            : (card.nextElementSibling?.nextElementSibling ?? null),
-        );
-        return;
-      }
-      const index = columns.indexOf(lane);
-      move(card, columns[index + (button.dataset.move === 'next' ? 1 : -1)], null);
-    },
-    { signal },
-  );
-  root.addEventListener(
-    'dragstart',
-    (event) => {
-      dragging = event.target.closest('[data-card]');
-      if (!dragging) return;
-      event.dataTransfer.effectAllowed = 'move';
-      event.dataTransfer.setData('text/plain', dragging.dataset.card);
-      dragging.setAttribute('data-dragging', '');
-    },
-    { signal },
-  );
-  function unhighlight() {
-    for (const name of ['data-drop-target', 'data-drop-before', 'data-drop-after'])
-      root.querySelectorAll('[' + name + ']').forEach((element) => element.removeAttribute(name));
-  }
-  /** The card that would follow the dragged one, or null for the end of the lane. */
-  function following(lane, pointerY) {
-    const cards = Array.from(lane.querySelectorAll('[data-card]'));
-    return (
-      cards.find((card) => {
-        const { top, height } = card.getBoundingClientRect();
-        return card !== dragging && pointerY < top + height / 2;
-      }) ?? null
-    );
-  }
-  function preview(lane, pointerY) {
-    const before = following(lane, pointerY);
-    const last = Array.from(lane.querySelectorAll('[data-card]')).at(-1);
-    unhighlight();
-    lane.setAttribute('data-drop-target', '');
-    // No marker where dropping would leave the card in its place.
-    if (before ? before.previousElementSibling === dragging : last === dragging) return;
-    if (before) before.setAttribute('data-drop-before', '');
-    else last?.setAttribute('data-drop-after', '');
-  }
-  function drop(lane, pointerY) {
-    const card = dragging;
-    const before = following(lane, pointerY);
-    const origin = card.getBoundingClientRect();
-    settle();
-    if (!move(card, lane, before, origin)) glide(card, origin);
-  }
-  root.addEventListener(
-    'dragover',
-    (event) => {
-      const lane = event.target.closest('[data-lane]');
-      if (!dragging || !lane) return;
-      event.preventDefault();
-      event.dataTransfer.dropEffect = 'move';
-      preview(lane, event.clientY);
-    },
-    { signal },
-  );
-  root.addEventListener(
-    'drop',
-    (event) => {
-      const lane = event.target.closest('[data-lane]');
-      if (!dragging || !lane) return;
-      event.preventDefault();
-      drop(lane, event.clientY);
-    },
-    { signal },
-  );
-  // A rendered move can replace the dragged element, which then never reports its own end.
-  function settle() {
-    unhighlight();
-    dragging?.removeAttribute('data-dragging');
-    dragging = null;
-    if (!hold) return;
-    win.clearTimeout(hold.timer);
-    hold.card.removeAttribute('data-lifted');
-    hold.card.style.removeProperty('translate');
-    hold.card.draggable = true;
-    hold = null;
-  }
-  root.addEventListener('dragend', settle, { signal });
-  root.addEventListener(
-    'dragleave',
-    (event) => {
-      // This also fires between children, and not every browser names the element entered.
-      const { top, right, bottom, left } = root.getBoundingClientRect();
-      const { clientX: x, clientY: y } = event;
-      if (x <= left || x >= right || y <= top || y >= bottom) unhighlight();
+      const direction = button.dataset.move;
+      const change = () => {
+        if (direction === 'up') return move(card, lane, card.previousElementSibling);
+        if (direction === 'down')
+          return move(card, lane, card.nextElementSibling?.nextElementSibling ?? null);
+        return move(card, columns[columns.indexOf(lane) + (direction === 'next' ? 1 : -1)], null);
+      };
+      // A click from the keyboard has no count, and repeats too fast to be followed by motion.
+      const byKey = !event.detail;
+      hold(card, button, byKey);
+      if (byKey) change();
+      else drag.animate(change);
+      keepFocus();
     },
     { signal },
   );
 
-  // Browsers disagree on whether a finger can start a native drag. Here a finger that rests on
-  // a card picks it up, and one that moves right away scrolls the page as usual.
-  const laneUnder = ({ x, y }) => {
-    const lane = root.getRootNode().elementFromPoint(x, y)?.closest('[data-lane]');
-    return root.contains(lane) ? lane : null;
-  };
-  function follow() {
-    const { card, x, y, gripX, gripY } = hold;
-    const { left, top } = card.getBoundingClientRect();
-    hold.shiftX += x - gripX - left;
-    hold.shiftY += y - gripY - top;
-    card.style.translate = hold.shiftX + 'px ' + hold.shiftY + 'px';
-    const lane = laneUnder(hold);
-    if (lane) preview(lane, y);
-    else unhighlight();
-  }
-  function scrollNearEdge() {
-    if (!hold) return;
-    // The finger's events go to the card, so they are lost once that has left the page.
-    if (!hold.card.isConnected) return settle();
-    const step = hold.y < edge ? -8 : hold.y > win.innerHeight - edge ? 8 : 0;
-    if (step) {
-      hold.scroller.scrollBy({ top: step, behavior: 'instant' });
-      follow();
-    }
-    win.requestAnimationFrame(scrollNearEdge);
-  }
-  function lift() {
-    const { card, x, y } = hold;
-    const { left, top } = card.getBoundingClientRect();
-    dragging = card;
-    Object.assign(hold, { gripX: x - left, gripY: y - top, shiftX: 0, shiftY: 0 });
-    hold.scroller = scrollParent(root);
-    card.setAttribute('data-dragging', '');
-    card.setAttribute('data-lifted', '');
-    follow();
-    scrollNearEdge();
-  }
-  root.addEventListener(
-    'touchstart',
-    (event) => {
-      settle();
-      const card = event.target.closest('[data-card]');
-      if (!card?.draggable || event.touches.length > 1) return;
-      if (event.target.closest('a, button, input, select, textarea')) return;
-      const { clientX: x, clientY: y } = event.touches[0];
-      card.draggable = false;
-      hold = { card, x, y, timer: win.setTimeout(lift, holdTime) };
-    },
-    { signal, passive: true },
-  );
-  root.addEventListener(
-    'touchmove',
-    (event) => {
-      if (!hold) return;
-      const { clientX: x, clientY: y } = event.touches[0];
-      if (!dragging) {
-        if (Math.hypot(x - hold.x, y - hold.y) > slack) settle();
-        return;
-      }
-      event.preventDefault();
-      Object.assign(hold, { x, y });
-      follow();
-    },
-    { signal, passive: false },
-  );
-  root.addEventListener(
-    'touchend',
-    (event) => {
-      if (!dragging || !hold) return settle();
-      // The card was held, not tapped.
-      event.preventDefault();
-      const lane = laneUnder(hold);
-      if (lane) drop(lane, hold.y);
-      else putBack();
-    },
-    { signal },
-  );
-  function putBack() {
-    const card = dragging;
-    const origin = card?.getBoundingClientRect();
-    settle();
-    if (card) glide(card, origin);
-  }
-  root.addEventListener('touchcancel', putBack, { signal });
-  root.addEventListener('contextmenu', (event) => hold && event.preventDefault(), { signal });
-
-  const observer = new MutationObserver(() => {
+  const observer = new win.MutationObserver(() => {
     refresh();
     arrive();
+    keepFocus();
   });
   observer.observe(root, { childList: true, subtree: true });
   refresh();
   return () => {
-    settle();
     life.abort();
     observer.disconnect();
   };

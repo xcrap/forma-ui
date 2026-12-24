@@ -83,6 +83,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Group related rows under a legend. Rows are separated by a hairline and accept a switch, checkbox or select.',
     },
     {
+      react: 'data-error-required',
+      html: 'data-error-required',
+      detail:
+        'What to say when a required switch is off. In a settings row the words appear below its description.',
+    },
+    {
       react: 'defaultChecked',
       html: 'checked',
       detail: 'Sets the initial state. The switch starts off when omitted.',
@@ -291,6 +297,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Name the group with a legend. Add spans with data-part="label" and optional data-part="description" for each choice.',
     },
     {
+      react: 'data-error-required on <CheckboxGroup>',
+      html: 'data-error-required on the fieldset',
+      detail:
+        'What to say when a required choice is missing. The words appear below the group once someone tries to submit.',
+    },
+    {
       react: 'defaultChecked / checked',
       html: 'checked',
       detail:
@@ -339,7 +351,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'label, triggerProps',
       html: 'button[popovertarget]',
       detail:
-        'The trigger names the dropdown and points to the panel ID. React accepts button options through triggerProps. Add data-indicator="none" to leave out the chevron.',
+        'The trigger names the dropdown and points to the panel ID. React accepts button options through triggerProps. A button with only an icon has no chevron. Add data-indicator="none" to leave it out elsewhere.',
     },
     {
       react: 'children',
@@ -418,6 +430,29 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'multiple',
       detail:
         'Allows several selections. Supply an array for a React defaultValue or value when enabled.',
+    },
+    {
+      react: 'group',
+      html: '<optgroup label>',
+      detail:
+        'Name a group of options. Both the native select and the select menu show the label above its options.',
+    },
+    {
+      react: 'loading, emptyLabel',
+      html: 'data-loading, data-empty-label',
+      detail: 'Say that options are on their way, or that no option matches the search.',
+    },
+    {
+      react: 'data-search-label, data-clear-label, data-loading-label',
+      html: 'data-search-label, data-clear-label, data-loading-label',
+      detail:
+        'Translate the search field, the word before the label on the clear button, and the loading message.',
+    },
+    {
+      react: '<Select>',
+      html: 'select[data-ui="select"]',
+      detail:
+        'On a desktop, browsers that let a page style the list of a native select, such as Chrome and Edge from version 135, draw it in your theme. Others, and touch devices, open the list of the system. Use the select menu where the list has to look the same everywhere.',
     },
   ],
   card: [
@@ -503,6 +538,18 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<Field>',
       html: 'Direct child elements',
       detail: 'The same frame without the wiring, for a label row or controls of your own.',
+    },
+    {
+      react: 'messages={{ required, type, pattern, short, long, min, max, step, bad, any }}',
+      html: 'data-error-required | type | pattern | short | long | min | max | step | bad, data-error',
+      detail:
+        'What to say when a rule of the control is broken. Write them on the control or on the field. data-error, any in React, covers every rule without words of its own. Without them the browser’s own sentence is used.',
+    },
+    {
+      react: 'showProblem, clearProblem, reportProblems',
+      html: 'showProblem(control, { message }), clearProblem(control), reportProblems(form)',
+      detail:
+        'Import these from the core package to report a problem from a script, such as an answer from the server. A broken rule needs none of them: its message appears when the control is left or the form is sent, focus goes to the first problem, and the message clears once it is fixed. A message of your own, like error in React, gives way to a broken rule and returns once that is fixed. Use reportProblems(form) in place of form.reportValidity().',
     },
   ],
   textarea: [
@@ -592,7 +639,14 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: 'appearance',
       html: 'data-appearance',
-      detail: 'Choose plain or striped rows. Numeric cells can use data-numeric for alignment.',
+      detail:
+        'Choose plain, striped or frameless. Frameless has no frame, fill or outer padding, for a table that sits on the page itself.',
+    },
+    {
+      react: 'data-numeric on <th>, <td>',
+      html: 'data-numeric on <th>, <td>',
+      detail:
+        'Align a column of numbers to the end, with digits of equal width. Put it on the header of the column too.',
     },
     {
       react: 'children',
@@ -692,7 +746,20 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'onChange',
       html: 'change event',
       detail:
-        'Read the selected files from the input’s files property. The enhanced list shows filenames and sizes and clears on form reset.',
+        'Read the selected files from the input’s files property. Removing a row or dropping files updates it and sends the same event.',
+    },
+    {
+      react: 'browseLabel, emptyLabel',
+      html: 'data-browse-label, data-empty-label',
+      detail:
+        'Change the words on the button and beside it. The browser’s own file button is still there without JavaScript.',
+    },
+    {
+      react:
+        'data-file-label, data-files-label, data-drop-label, data-remove-label, data-refused-label',
+      html: 'data-file-label, data-files-label, data-drop-label, data-remove-label, data-refused-label',
+      detail:
+        'Translate the words for one file and for several in the count, the hint while files are dragged over it, the word before the name on a remove button, and the message before the names of refused files.',
     },
     {
       react: 'name',

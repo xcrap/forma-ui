@@ -14,7 +14,13 @@ export default function Example() {
           setSent(new FormData(event.currentTarget).get('guide-rating'));
         }}
       >
-        <Rating legend="How was the island guide?" name="guide-rating" size="lg" required />
+        <Rating
+          legend="How was the island guide?"
+          name="guide-rating"
+          size="lg"
+          required
+          data-error-required="Choose from one to five stars."
+        />
         <Field>
           <label htmlFor={id}>Anything to add?</label>
           <Textarea id={id} name="note" rows={2} />

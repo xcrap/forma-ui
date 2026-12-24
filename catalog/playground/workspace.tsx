@@ -29,6 +29,7 @@ export const workspaceLabs = {
     ],
     ([content, sidebar, section, extras, footer]) => (
       <Sidebar
+        id="lab-sidebar"
         label="Island Journal"
         variant={unless('Flush', content)}
         collapseMode={sidebar === 'Hidden' ? 'hide' : undefined}
@@ -173,6 +174,7 @@ export const workspaceLabs = {
       );
       return (
         <Resizable
+          id="lab-panels"
           orientation={direction === 'Rows' ? 'vertical' : undefined}
           variant={frame === 'Framed' ? 'framed' : undefined}
           style={{ '--ui-resizable-height': '20rem' } as CSSProperties}
@@ -217,7 +219,7 @@ export const workspaceLabs = {
                     min: 24,
                     content: pane(
                       'Notes',
-                      <Text size="sm">High water moved to 12:31. Changed. Marta Silva</Text>,
+                      <Text size="sm">High water moved to 12:31. Changed. Marta Rocha</Text>,
                     ),
                   },
                 ]

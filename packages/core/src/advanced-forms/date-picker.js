@@ -1,73 +1,48 @@
 import { enhanceCalendar } from './calendar.js';
-import { bindFlyout, partId } from './flyout.js';
-import { formScope, glyph } from './shared.js';
+import { bindPicker, pickerFooter } from './picker.js';
+import { updateInput, wordOf } from './shared.js';
 
 export function enhanceDatePicker(root) {
-  const inputs = root.querySelectorAll('input[type="date"]');
-  const start = inputs[0];
-  if (!start) return () => {};
+  const inputs = Array.from(root.querySelectorAll('input[type="date"]'));
+  if (!inputs.length) return () => {};
   const doc = root.ownerDocument;
-  const trigger = doc.createElement('button');
-  trigger.type = 'button';
-  trigger.dataset.part = 'calendar-trigger';
-  trigger.setAttribute('aria-haspopup', 'dialog');
-  const name = inputs.length > 1 ? 'Choose date range' : 'Choose date';
-  trigger.setAttribute('aria-label', name);
-  trigger.title = name;
-  const icon = glyph(doc, 'calendar');
-  icon.dataset.part = 'calendar-icon';
-  trigger.append(icon);
-  const panel = doc.createElement('div');
-  panel.id = partId('date-picker');
-  panel.dataset.part = 'date-surface';
-  panel.setAttribute('role', 'dialog');
-  panel.setAttribute('aria-label', name);
-  trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-controls', panel.id);
+  // One calendar serves every field, so its button sits at the end of the last one.
+  const fields = root.querySelector('[data-part="fields"]');
+  const last = inputs.at(-1);
+  const field = last.parentElement;
+  const picker = bindPicker(root, {
+    inputs,
+    home: field.parentElement === fields ? field : root,
+    name: wordOf(root, 'chooseLabel', inputs.length > 1 ? 'Choose date range' : 'Choose date'),
+    icon: 'calendar',
+    reference: fields ?? last,
+    refresh,
+    focus: () => month.querySelector('button[tabindex="0"]')?.focus({ preventScroll: true }),
+  });
   const month = doc.createElement('div');
   month.dataset.part = 'month';
-  panel.append(month);
-  // One calendar serves every field, so its trigger sits at the end of the last one.
-  const last = inputs[inputs.length - 1];
-  const fields = root.querySelector('[data-part="fields"]');
-  const field = last.parentElement;
-  (field.parentElement === fields ? field : root).append(trigger);
-  root.append(panel);
-  const flyout = bindFlyout(
-    root,
-    trigger,
-    panel,
-    (reason) => {
-      if (reason === 'escape' || reason === 'pick') trigger.focus({ preventScroll: true });
-    },
-    { reference: fields ?? trigger },
-  );
+  picker.panel.append(month);
   const stop = enhanceCalendar(root, {
+    view: month,
     onPick({ complete }) {
-      if (complete) flyout.close('pick');
+      if (complete) picker.flyout.close('pick');
     },
   });
-  function sync() {
-    trigger.disabled = start.matches(':disabled') || start.readOnly;
-  }
-  const scope = formScope(root, start, sync);
-  trigger.addEventListener(
-    'click',
-    () => {
-      if (flyout.isOpen) flyout.close();
-      else {
-        flyout.open();
-        month.querySelector('button[tabindex="0"]')?.focus({ preventScroll: true });
-      }
+  const { bar, clear } = pickerFooter(root, {
+    onClear() {
+      for (const input of inputs.toReversed()) updateInput(input, '');
+      picker.flyout.close('pick');
     },
-    scope.options,
-  );
-  sync();
+  });
+  // The sentence about a range shares its row with the way to undo it.
+  bar.prepend(...month.querySelectorAll('[data-part="range-status"]'));
+  picker.panel.append(bar);
+  function refresh() {
+    clear.hidden = inputs.some((input) => input.required) || !inputs.some((input) => input.value);
+    bar.hidden = inputs.length < 2 && clear.hidden;
+  }
   return () => {
-    scope.dispose();
-    flyout.close();
     stop();
-    trigger.remove();
-    panel.remove();
+    picker.dispose();
   };
 }

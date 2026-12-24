@@ -220,7 +220,7 @@ export const primitiveLabs = {
               ? 'name@studio.com'
               : type === 'Search'
                 ? 'Title or keyword…'
-                : 'Alex Morgan'
+                : 'Leonor Melo'
           }
         />
       </FormField>
@@ -269,7 +269,7 @@ export const primitiveLabs = {
         size={size(s)}
         shape={unless('Circle', shape)}
         role="img"
-        aria-label={content === 'Photo' ? 'Letterpress studio' : 'Mara Rocha'}
+        aria-label={content === 'Photo' ? 'Letterpress studio' : 'Marta Rocha'}
       >
         {content === 'Photo' ? (
           <img src="/examples/html/art/type.webp" alt="" loading="lazy" />

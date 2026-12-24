@@ -1,4 +1,4 @@
-import { CommandPalette } from '@forma-ui/react';
+import { CommandPalette, Icon } from '@forma-ui/react';
 
 export default function Example() {
   return (
@@ -10,18 +10,21 @@ export default function Example() {
         {
           value: 'chart',
           label: 'Read chart documentation',
+          icon: <Icon name="chart-column" />,
           href: '/#/chart',
           keywords: 'report data',
         },
         {
           value: 'editor',
           label: 'Open rich text editor',
+          icon: <Icon name="pencil" />,
           href: '/#/editor',
           keywords: 'write copy',
         },
         {
           value: 'kanban',
           label: 'Explore the editorial board',
+          icon: <Icon name="columns-2" />,
           href: '/#/kanban',
           keywords: 'kanban tasks',
         },

@@ -54,7 +54,7 @@ export const surfacesLabs = {
     ([preview, position]) => {
       const linked = (
         <Text>
-          {preview === 'Person' ? 'The pictures are by' : 'Many of you wrote about'}{' '}
+          {preview === 'Person' ? 'The story is by' : 'Many of you wrote about'}{' '}
           <HoverCard
             id="credit-preview"
             position={unless('Bottom', position)}
@@ -62,11 +62,13 @@ export const surfacesLabs = {
               preview === 'Person' ? (
                 <>
                   <Profile
-                    avatar={<Avatar tone="sage">TA</Avatar>}
-                    name="Tomás Avelar"
-                    detail="Photographer, Pico"
+                    avatar={<Avatar tone="sage">RM</Avatar>}
+                    name="Rui Melo"
+                    detail="Writer, Pico"
                   />
-                  <span data-part="description">Works on film, mostly at dawn.</span>
+                  <span data-part="description">
+                    Has picked grapes there every September since school.
+                  </span>
                 </>
               ) : (
                 <>
@@ -83,7 +85,7 @@ export const surfacesLabs = {
               )
             }
           >
-            <a href={desk}>{preview === 'Person' ? 'Tomás Avelar' : 'Working the black sand'}</a>
+            <a href={desk}>{preview === 'Person' ? 'Rui Melo' : 'Working the black sand'}</a>
           </HoverCard>{' '}
           and the families who own the vines.
         </Text>

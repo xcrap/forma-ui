@@ -108,10 +108,16 @@
   :where([data-ui='settings-row']) > :where([data-ui='checkbox']) {
     margin-block-start: 1px;
   }
-  :where([data-ui='settings-row']):has(:disabled) {
+  /* Not when a number has reached its limit, which only stops one of its buttons. */
+  :where([data-ui='settings-row']):has(
+    :disabled:not([data-part='increment'], [data-part='decrement'])
+  ) {
     cursor: not-allowed;
   }
-  :where([data-ui='settings-row']):has(:disabled) strong {
+  :where([data-ui='settings-row']):has(
+      :disabled:not([data-part='increment'], [data-part='decrement'])
+    )
+    strong {
     color: var(--ui-muted);
   }
   @media (pointer: coarse) {
@@ -157,7 +163,7 @@
   :where([data-ui='field']) [data-part='prefix'] {
     display: flex;
     align-items: center;
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     border-radius: var(--ui-radius);
     overflow: hidden;
     background: var(--ui-inset);
@@ -174,7 +180,7 @@
     border: 0;
     border-radius: 0;
     border-inline-start: 1px solid var(--ui-border);
-    min-block-size: calc(var(--ui-control-height) - 2px);
+    min-block-size: calc(var(--ui-control-height) - var(--ui-line-width) * 2);
     box-shadow: none;
   }
   :where([data-ui='field'])
@@ -183,8 +189,8 @@
   }
   :where([data-ui='field']) [data-part='prefix']:focus-within {
     border-color: var(--ui-focus);
-    outline: 1px solid var(--ui-focus);
-    outline-offset: -1px;
+    outline: var(--ui-line-width) solid var(--ui-focus);
+    outline-offset: calc(var(--ui-line-width) * -1);
     box-shadow: var(--ui-focus-halo);
   }
   :where([data-ui='field']) [data-part='prefix'] > input:focus-visible {
@@ -208,6 +214,13 @@
     color: var(--ui-accent);
     text-decoration-color: var(--ui-control-edge);
     text-underline-offset: 0.2em;
+  }
+  /* A link of one line is lower than a target may be. The margin gives back what the box takes. */
+  :where([data-ui='cluster'], [data-part='footer']) > a:not([data-ui]) {
+    --_room: max(0px, calc((1.5rem - 1lh) / 2));
+    display: inline-block;
+    padding-block: var(--_room);
+    margin-block: calc(var(--_room) * -1);
   }
 }
 @layer ui.components {

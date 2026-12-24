@@ -2,22 +2,22 @@ import { useState } from 'react';
 import { Card, CardBody, Cluster, CommandPalette, Stack, Description } from '@forma-ui/react';
 const people = [
   {
-    value: 'Eva',
-    label: 'Eva Marques',
+    value: 'Marta',
+    label: 'Marta Rocha',
     description: 'Culture desk',
     group: 'Available',
     keywords: 'essay culture',
   },
   {
     value: 'Rui',
-    label: 'Rui Silva',
+    label: 'Rui Melo',
     description: 'Photo desk',
     group: 'Available',
     keywords: 'images photography',
   },
   {
     value: 'Ana',
-    label: 'Ana Melo',
+    label: 'Ana Freitas',
     description: 'On leave',
     group: 'Unavailable',
     disabled: true,

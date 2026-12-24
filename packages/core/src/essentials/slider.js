@@ -11,9 +11,12 @@ export function enhanceSlider(root) {
     const max = Number(range.max || 100);
     const fraction = max > min ? (range.valueAsNumber - min) / (max - min) : 0;
     range.style.setProperty('--ui-slider-fill', Math.max(0, Math.min(1, fraction)) * 100 + '%');
-    const text = range.value + (root.dataset.unit || '');
+    // A page that knows the value as a time or a price puts its own words in `detail.text`.
+    const detail = { value: range.valueAsNumber, text: range.value + (root.dataset.unit || '') };
+    root.dispatchEvent(new CustomEvent('ui:format', { bubbles: true, detail }));
+    const text = String(detail.text);
     if (output && output.value !== text) output.value = text;
-    if (root.dataset.unit) {
+    if (root.dataset.unit || text !== range.value) {
       range.setAttribute('aria-valuetext', text);
       suppliesText = true;
     } else if (suppliesText) {

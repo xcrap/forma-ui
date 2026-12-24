@@ -1,27 +1,305 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ui="page">
   <head>
     <meta charset="utf-8" />
-    <link rel="icon" href="./catalog/brand.ico" />
+    <link rel="icon" href="./catalog/brand.ico" sizes="32x32" />
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cstyle%3E.a%7Bfill:%231d1d20%7D.b%7Bfill:%23fff%7D@media (prefers-color-scheme:dark)%7B.a%7Bfill:%23e4e4e7%7D.b%7Bfill:%2318181b%7D%7D%3C/style%3E%3Crect class='a' width='24' height='24' rx='6'/%3E%3Cpath class='b' d='M6 4.5h12v3H6zM6 10.5h8v3H6zM6 16.5h3v3H6z'/%3E%3C/svg%3E"
+    />
+    <link
+      rel="preload"
+      as="font"
+      type="font/woff2"
+      href="/packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      crossorigin
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#fafafb" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Explore Forma UI, a modular component library for React and plain HTML."
+      content="72 components built from native HTML elements and one attribute. Use them in any page, or import them in React."
     />
     <title>Component library · Forma UI</title>
     <script>
-      // Runs before the first paint so a saved dark or system theme never flashes light.
-      try {
-        const saved = localStorage.getItem('forma-theme');
-        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
-      } catch {
-        /* The light theme works without storage. */
+      // Runs before the first paint, so neither the saved theme nor the wrong page ever flashes.
+      {
+        const root = document.documentElement;
+        const overview = /^(#\/?(overview(\?.*)?)?)?$/.test(location.hash);
+        if (!overview) root.dataset.start = 'elsewhere';
+        try {
+          const saved = localStorage.getItem('forma-theme');
+          if (saved === 'dark' || saved === 'system') root.dataset.theme = saved;
+          const settings = localStorage.getItem('forma-theme-settings-v1');
+          const [written, css] = JSON.parse(localStorage.getItem('forma-docs-theme-css') ?? '[]');
+          if (settings && settings === written) {
+            const style = document.createElement('style');
+            style.dataset.formaThemeSettings = settings;
+            style.textContent = css;
+            document.head.append(style);
+          }
+          // On a first visit the script draws the headline itself, unless it is late.
+          if (
+            overview &&
+            !sessionStorage.getItem('forma-marks-played') &&
+            !matchMedia('(prefers-reduced-motion: reduce)').matches
+          )
+            root.dataset.opening = '';
+        } catch {
+          /* Without storage the page starts as it is written here. */
+        }
       }
     </script>
+    <style>
+      /* What is drawn below until the script takes over. The rest is in the site's stylesheets. */
+      [data-start='elsewhere'] .still {
+        display: none;
+      }
+      [data-start='elsewhere'] .still-head .top-links a::after {
+        content: none;
+      }
+      [data-start='elsewhere'] .still-head .top-links a {
+        color: var(--secondary);
+      }
+      [data-opening=''] .still .copy {
+        animation: still 1ms 700ms backwards;
+      }
+      @keyframes still {
+        from {
+          visibility: hidden;
+        }
+      }
+      /* In one column this mark stands below the variables, which only the script can draw. */
+      @media (width < 50rem) {
+        .still .copy-note > .mark {
+          display: none;
+        }
+      }
+      .still-moon,
+      [data-theme='dark'] .still-sun {
+        display: none;
+      }
+      [data-theme='dark'] .still-moon {
+        display: block;
+      }
+      @media (prefers-color-scheme: dark) {
+        [data-theme='system'] .still-sun {
+          display: none;
+        }
+        [data-theme='system'] .still-moon {
+          display: block;
+        }
+      }
+    </style>
+    <noscript>
+      <style>
+        .still-head :is(.mobile-nav, .header-actions, [href='#/patterns']),
+        .still .copy-note {
+          display: none;
+        }
+        .without-script {
+          max-inline-size: 44rem;
+          margin-block-start: 4rem;
+        }
+        @media (width >= 50rem) {
+          .without-script {
+            margin-inline-start: 15.5rem;
+          }
+        }
+        .without-script section {
+          margin-block-start: 3rem;
+        }
+        .without-script :is(p, li) {
+          margin-block: 0.75rem;
+          line-height: 1.6;
+        }
+        .without-script a {
+          text-decoration: underline;
+          text-underline-offset: 0.2em;
+        }
+        .without-script pre {
+          padding: 1rem;
+          border: 1px solid var(--ui-border);
+          border-radius: var(--ui-radius);
+          overflow-x: auto;
+          font: 0.8125rem/1.6 var(--ui-font-mono);
+        }
+      </style>
+    </noscript>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/catalog/main.tsx"></script>
+    <div id="root">
+      <!--
+        The header and the headline as the script will draw them, for the time before it has arrived.
+        The words and classes are those of catalog/main.tsx and catalog/components/MarkedUp.tsx, and
+        check-catalog.mjs compares the two.
+      -->
+      <header class="masthead still-head">
+        <div class="brand-group">
+          <div class="mobile-nav">
+            <button type="button" class="icon-button" aria-label="Open navigation" disabled>
+              <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+                <path d="M4 5h16M4 12h16M4 19h16" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+          <a class="brand" href="#/overview" aria-label="Forma UI home"
+            ><span class="forma-mark" aria-hidden="true"><i></i><i></i><i></i></span
+            ><span>Forma <span class="brand-ui">UI</span></span></a
+          >
+          <span class="version">v0.1</span>
+        </div>
+        <nav class="top-links" aria-label="Sections">
+          <a href="#/overview" aria-current="true">Components</a>
+          <a href="#/patterns">Patterns</a>
+          <a href="#/installation">Guides</a>
+          <a href="#/showcase">Showcase</a>
+        </nav>
+        <div class="header-actions">
+          <button type="button" class="search-trigger" aria-label="Search library" disabled>
+            <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path d="m21 21-4.34-4.34" stroke-linecap="round" />
+              <circle cx="11" cy="11" r="8" />
+            </svg>
+            <span>Search library</span>
+            <kbd aria-hidden="true"
+              ><script>
+                document.currentScript.replaceWith(
+                  /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K',
+                );
+              </script></kbd
+            >
+          </button>
+          <button type="button" class="theme-trigger" disabled>
+            <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path
+                d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"
+                stroke-linecap="round"
+              />
+            </svg>
+            Theme
+          </button>
+          <button
+            type="button"
+            class="icon-button"
+            aria-label="Change between light and dark"
+            disabled
+          >
+            <svg class="lucide still-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2M12 20v2m-7.07-17.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"
+                stroke-linecap="round"
+              />
+            </svg>
+            <svg class="lucide still-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+              <path
+                d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"
+                stroke-linejoin="round"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+      <main id="main-content" class="still" data-wide="true">
+        <div class="page-width">
+          <section class="copy" aria-label="Marked-up page">
+            <header class="copy-head">
+              <div class="copy-line" data-side="start" data-line="title">
+                <span class="mark"
+                  ><span>&lt;h1 <b>data-ui="heading"</b>&gt;</span></span
+                >
+                <div class="copy-place">
+                  <div class="copy-slot">
+                    <h1 data-ui="heading" data-size="xl">A component library made of HTML</h1>
+                  </div>
+                </div>
+              </div>
+              <div class="copy-half">
+                <div class="copy-line" data-side="start" data-line="lead">
+                  <span class="mark"
+                    ><span>&lt;p <b>data-ui="text"</b>&gt;</span></span
+                  >
+                  <div class="copy-place">
+                    <div class="copy-slot">
+                      <p data-ui="text" data-size="lg" data-tone="muted">
+                        72 components, built from native elements and one attribute. Write them in
+                        any page, or import them in React.
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                <div class="copy-line" data-side="start" data-line="start">
+                  <span class="mark"
+                    ><span>&lt;a <b>data-ui="button"</b>&gt;</span></span
+                  >
+                  <div class="copy-place">
+                    <div class="copy-slot">
+                      <div class="copy-row">
+                        <a data-ui="button" href="#/installation">Get started</a>
+                        <a
+                          data-ui="button"
+                          data-variant="secondary"
+                          href="#/overview?section=components"
+                          >Browse components</a
+                        >
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="copy-note">
+                <span class="mark"
+                  ><span>&lt;link rel="stylesheet"</span
+                  ><span><b>href="/forma/styles/index.css"</b>&gt;</span></span
+                >
+                <p>Strike out a mark to see its element without it.</p>
+              </div>
+            </header>
+          </section>
+          <noscript>
+            <div class="without-script">
+              <p data-ui="text">
+                This site draws its pages with JavaScript, which is off here. The components are
+                HTML and CSS. A script adds what those cannot do alone, such as tabs and calendars.
+              </p>
+              <section id="/installation">
+                <h2 data-ui="heading">Get started</h2>
+                <p data-ui="text">
+                  Run this in the Forma UI folder, with the path to your own site. The README in
+                  that folder has the full guide.
+                </p>
+                <pre tabindex="0"><code>mkdir -p ../my-site/public/forma
+cp -R packages/core/styles packages/core/src packages/core/admin ../my-site/public/forma/</code></pre>
+                <p data-ui="text">Then link the stylesheet and write native elements.</p>
+                <pre tabindex="0"><code>&lt;link rel="stylesheet" href="/forma/styles/index.css"&gt;
+
+&lt;button type="button" data-ui="button"&gt;Review article&lt;/button&gt;</code></pre>
+              </section>
+              <section id="/showcase">
+                <h2 data-ui="heading">Finished pages</h2>
+                <p data-ui="text">The components at work, in plain HTML.</p>
+                <ul id="/overview?section=components">
+                  <li><a href="/examples/html/">Editorial desk</a>, the day of a small magazine</li>
+                  <li>
+                    <a href="/examples/html/worlds/ferry/">Dois Ilhéus</a>, departures and tickets
+                    for a ferry
+                  </li>
+                  <li>
+                    <a href="/examples/html/worlds/press/">Caixa Baixa</a>, a letterpress shop
+                  </li>
+                  <li>
+                    <a href="/examples/html/worlds/weather/">Corvo station</a>, the weather on a
+                    small island
+                  </li>
+                </ul>
+              </section>
+            </div>
+          </noscript>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="/catalog/start.ts"></script>
   </body>
 </html>

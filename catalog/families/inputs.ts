@@ -28,6 +28,12 @@ export const inputs = [
           'Radios submit and reset with their form. Listen to change in HTML, or onValueChange in React. Without a name, the React control stays out of the submitted data.',
       },
       {
+        html: 'required, data-error-required',
+        react: 'required, data-error-required',
+        detail:
+          'Put required on every radio in HTML. A form that is sent without an answer shows a message under the control, in your words when the fieldset has them.',
+      },
+      {
         html: 'form, aria-invalid',
         react: 'form, aria-invalid',
         detail:
@@ -42,7 +48,7 @@ export const inputs = [
         html: 'data-icon-only',
         react: 'iconOnly',
         detail:
-          'Show icons alone. In HTML, give each radio an aria-label and each label a title. React uses the option labels.',
+          'Show icons alone. In HTML, name each radio with aria-label. React uses the option labels. The name shows as a hint on hover, and when the control is reached with Tab.',
       },
       {
         html: 'data-full-width',
@@ -97,6 +103,12 @@ export const inputs = [
         html: 'data-size',
         react: 'controlSize',
         detail: 'Choose sm, md (default) or lg.',
+      },
+      {
+        html: 'data-error-min | max | step | required',
+        react: 'data-error-min | max | step | required',
+        detail:
+          'What to say about a number that breaks a rule. The words appear below the control once someone leaves it or tries to submit. Without them the browser’s own sentence is used.',
       },
       {
         html: 'disabled, readonly, aria-invalid',
@@ -178,6 +190,12 @@ export const inputs = [
         react: 'name, value or defaultValue',
         detail:
           'The rating submits and resets with its form. onValueChange receives a number, and zero for an empty rating. Without a name, the React control stays out of the submitted data.',
+      },
+      {
+        html: 'required, data-error-required',
+        react: 'required, data-error-required',
+        detail:
+          'Put required on every radio in HTML. A form that is sent without an answer shows a message under the stars, in your words when the fieldset has them.',
       },
       {
         html: 'form, aria-invalid',

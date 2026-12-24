@@ -39,7 +39,7 @@
   }
   [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
     > [data-part='option'] {
-    border: 1px solid var(--ui-control-border);
+    border: var(--ui-line-width) solid var(--ui-control-border);
     background: var(--ui-field);
     box-shadow: var(--ui-shadow-field);
     transition:
@@ -112,6 +112,9 @@
   }
   [data-ui='checkbox-group'][data-layout='cards'] > label:has(:checked) {
     border-color: var(--ui-accent);
+  }
+  [data-ui='checkbox-group'][data-layout='pills'] > label:has([aria-invalid='true']) {
+    border-color: var(--ui-danger);
   }
   [data-ui='checkbox-group'][data-layout='pills'] > label:has(:disabled) {
     opacity: var(--ui-disabled-opacity);
@@ -255,13 +258,13 @@
     max-block-size: 100dvh;
     margin: 0;
     border-width: 0;
-    border-inline-start-width: 1px;
+    border-inline-start-width: var(--ui-line-width);
     border-radius: 0;
     opacity: 1;
     transform: none;
     translate: var(--_away);
     transition:
-      translate calc(var(--ui-motion-duration) * 1.2) var(--ui-ease),
+      translate calc(var(--ui-motion-duration) * 1.2) var(--ui-ease-drawer),
       overlay calc(var(--ui-motion-duration) * 1.2) allow-discrete,
       display calc(var(--ui-motion-duration) * 1.2) allow-discrete;
   }
@@ -271,7 +274,7 @@
   [data-ui='dialog'][data-layout='sheet'][data-side='start'] {
     --_away: -100% 0;
     inset-inline: 0 auto;
-    border-inline-width: 0 1px;
+    border-inline-width: 0 var(--ui-line-width);
   }
   [data-ui='dialog'][data-layout='sheet'][data-side='start']:dir(rtl) {
     --_away: 100% 0;
@@ -282,16 +285,27 @@
     inline-size: 100%;
     block-size: auto;
     max-block-size: 85dvh;
-    border-width: 1px 0 0;
+    border-width: var(--ui-line-width) 0 0;
     border-start-start-radius: var(--ui-radius-lg);
     border-start-end-radius: var(--ui-radius-lg);
     padding-block-end: max(var(--ui-dialog-pad), env(safe-area-inset-bottom));
+  }
+  /* The actions of this sheet are at the bottom, where a message would cover them. */
+  [data-ui='dialog'][data-layout='sheet'][data-side='bottom'] > [data-ui='toast-region'] {
+    inset-block: max(var(--ui-space-4), env(safe-area-inset-top)) auto;
+  }
+  @starting-style {
+    [data-ui='dialog'][data-layout='sheet'][data-side='bottom']
+      > [data-ui='toast-region']
+      > [data-ui='toast'] {
+      translate: 0 -1rem;
+    }
   }
   [data-ui='dialog'][data-layout='sheet'][open] {
     display: flex;
     flex-direction: column;
     translate: none;
-    transition-duration: calc(var(--ui-motion-duration) * 1.8);
+    transition-duration: calc(var(--ui-motion-duration) * 1.6);
   }
   @starting-style {
     [data-ui='dialog'][data-layout='sheet'][open] {
@@ -344,6 +358,45 @@
   }
   [data-ui='table'][data-appearance='striped'] tbody tr:nth-child(even) {
     background: var(--ui-inset);
+  }
+  /*
+    On the page itself, without a card around it. The first and last column end where the text
+    around the table does, so there is no fill under the pointer that the words would touch.
+  */
+  [data-ui='table'][data-appearance='frameless'] {
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  [data-ui='table'][data-appearance='frameless'] thead th {
+    background: none;
+  }
+  [data-ui='table'][data-appearance='frameless'] tr > :is(th, td) {
+    border-radius: 0;
+  }
+  [data-ui='table'][data-appearance='frameless'] tr > :first-child {
+    padding-inline-start: 0;
+  }
+  [data-ui='table'][data-appearance='frameless'] tr > :last-child {
+    padding-inline-end: 0;
+  }
+  @media (hover: hover) {
+    [data-ui='table'][data-appearance='frameless']:not([data-hover='false'])
+      tbody
+      tr:not([aria-selected='true'], [data-selected]):hover
+      > :is(th, td) {
+      background: none;
+      border-color: var(--ui-control-border);
+    }
+  }
+  [data-ui='navbar'][data-appearance='frameless'] {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+  [data-ui='navbar'][data-appearance='frameless'] > [data-ui='brand'] {
+    margin-inline-start: 0;
   }
   [data-ui='separator'][data-stroke='dashed'] {
     border-style: dashed;

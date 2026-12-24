@@ -4,6 +4,7 @@ export default function Example() {
   return (
     <Kanban
       label="Editorial workflow"
+      emptyText="No stories yet"
       lanes={[
         { id: 'draft', title: 'Draft' },
         { id: 'review', title: 'In review' },

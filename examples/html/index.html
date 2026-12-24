@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-ui="page">
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="../../catalog/brand.ico" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#ffffff" />
     <title>Editorial desk · Forma UI</title>
     <script>
@@ -20,18 +20,23 @@
       /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
       @layer reset, ui.tokens, ui.components;
     </style>
+    <link rel="stylesheet" href="../../node_modules/@fontsource/instrument-serif/latin-400.css" />
     <link rel="stylesheet" href="../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="./pages.css" />
     <link rel="stylesheet" href="./demo.css" />
-    <script type="module" src="./demo.js"></script>
+    <!-- Without the script the page is the static one again. -->
+    <script
+      type="module"
+      src="./demo.js"
+      onerror="document.documentElement.classList.remove('js')"
+    ></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
     <header class="desk-header">
       <div class="desk-bar">
-        <nav data-ui="navbar" aria-label="Editorial navigation">
-          <a class="desk-brand" href="./"
-            ><span class="desk-mark" aria-hidden="true">IJ</span> Island Journal</a
-          >
+        <nav data-ui="navbar" data-appearance="frameless" aria-label="Editorial navigation">
+          <a class="desk-brand" href="./">Island Journal</a>
           <button
             data-part="trigger"
             type="button"
@@ -43,7 +48,7 @@
           <div data-part="links" id="desk-links">
             <a data-nav-status="" href="./" aria-current="page">Desk</a>
             <a data-nav-status="draft" href="?status=draft">Drafts</a>
-            <a data-nav-status="published" href="?status=published">Published</a>
+            <a data-nav-status="sent" href="?status=sent">Sent to print</a>
           </div>
         </nav>
         <div class="desk-tools">
@@ -55,7 +60,6 @@
             data-icon-only
             data-theme-toggle
             data-needs-js
-            hidden
             aria-label="Use dark theme"
           >
             <span data-ui="icon" data-icon="moon" aria-hidden="true" data-mode="light"></span
@@ -92,94 +96,262 @@
       <div class="desk-title">
         <div>
           <h1>Editorial desk</h1>
-          <p>Winter issue, closing Friday 27 November</p>
+          <p>
+            The winter issue closes on Friday 27 November.
+            <strong data-to-send>28 of its 64 pages</strong> still have to be sent to print.
+          </p>
         </div>
-        <button type="button" data-ui="button" data-dialog-open="new-story" data-needs-js hidden>
-          <span data-ui="icon" data-icon="plus" aria-hidden="true"></span> New draft
-        </button>
+        <div class="desk-actions" data-needs-js>
+          <button type="button" data-ui="button" data-variant="secondary" data-print>
+            Print the plan
+          </button>
+          <button type="button" data-ui="button" data-dialog-open="new-story">
+            <span data-ui="icon" data-icon="plus" aria-hidden="true"></span> New draft
+          </button>
+        </div>
       </div>
 
-      <section class="summary" aria-label="Issue summary" data-summary>
-        <div data-ui="card" class="stat">
-          <h2>Published this month</h2>
-          <p class="stat-value">
-            <strong data-stat="published">9</strong>
-            <span data-stat="change">3 more than October</span>
-          </p>
-          <figure data-ui="chart" data-variant="bar" data-density="compact" class="stat-chart">
-            <figcaption class="visually-hidden">Stories published each week</figcaption>
-            <div data-part="plot" aria-hidden="true"></div>
-            <table class="visually-hidden">
-              <thead>
-                <tr>
-                  <th scope="col">Week of</th>
-                  <th scope="col">Stories</th>
-                </tr>
-              </thead>
-              <tbody data-weeks>
-                <tr>
-                  <th scope="row">2 Nov</th>
-                  <td>2</td>
-                </tr>
-                <tr>
-                  <th scope="row">9 Nov</th>
-                  <td>3</td>
-                </tr>
-                <tr>
-                  <th scope="row">16 Nov</th>
-                  <td>2</td>
-                </tr>
-                <tr>
-                  <th scope="row">23 Nov</th>
-                  <td>2</td>
-                </tr>
-              </tbody>
-            </table>
-          </figure>
-          <p class="stat-note stat-legend">Stories by week, latest week highlighted</p>
-        </div>
-        <div data-ui="card" class="stat">
-          <h2 id="issue-progress">Winter issue</h2>
-          <p class="stat-value">
-            <strong><span data-stat="ready">12</span> of <span data-stat="total">18</span></strong>
-            <span>stories ready</span>
-          </p>
-          <progress
-            data-ui="progress"
-            aria-labelledby="issue-progress"
-            value="12"
-            max="18"
-          ></progress>
-          <p class="stat-note">
-            <span data-stat="review">3</span> in review, <span data-stat="draft">3</span> still
-            drafts
-          </p>
-        </div>
-        <div data-ui="card" class="stat">
-          <h2>Next deadline</h2>
-          <p class="stat-value"><strong>Layout</strong> <span>Wednesday at 17:00</span></p>
-          <ol data-ui="timeline" data-orientation="horizontal" aria-label="Production schedule">
-            <li data-state="complete">
-              <strong>Copy</strong><time datetime="2026-11-20">20 Nov</time>
-            </li>
-            <li data-state="current" aria-current="step">
-              <strong>Layout</strong><time datetime="2026-11-25">25 Nov</time>
-            </li>
-            <li data-state="upcoming">
-              <strong>Print</strong><time datetime="2026-11-27">27 Nov</time>
-            </li>
-          </ol>
-        </div>
-      </section>
+      <div class="desk">
+        <section class="plan" aria-labelledby="plan-heading">
+          <div class="plan-head">
+            <h2 id="plan-heading">Flatplan</h2>
+            <ul class="plan-sections-key" aria-label="Magazine sections">
+              <li class="key" data-section="Field notes">Field notes</li>
+              <li class="key" data-section="Dispatches">Dispatches</li>
+              <li class="key" data-section="Culture">Culture</li>
+              <li class="key" data-section="Food">Food</li>
+            </ul>
+            <nav class="plan-states" aria-label="Show stories in the plan by state">
+              <a data-status-filter="draft" href="?status=draft">Draft</a>
+              <a data-status-filter="review" href="?status=review">In review</a>
+              <a data-status-filter="laid-out" href="?status=laid-out">Laid out</a>
+              <a data-status-filter="sent" href="?status=sent">Sent to print</a>
+            </nav>
+          </div>
+          <!--
+            The plan as demo.js draws it from plan.js and the register, saved here so it is on the
+            page before the script runs and without it. Do not edit it by hand: after a change to
+            either, build and run scripts/copy-desk-plan.mjs. It also saves the other parts that
+            demo.js fills in, such as the page numbers and drawings in the register.
+          -->
+          <!-- prettier-ignore -->
+          <div class="plan-rows" data-plan><section class="plan-section"><header><h3 id="section-1">Pages 1–16</h3><time datetime="2026-11-27T17:00">Closes Friday at 17:00</time><p class="section-note" id="section-1-note">11 pages to send</p></header>
+<div><ol class="spreads">
+<li class="spread" data-single="right"><span class="leaf" data-id="cover" data-page="1" data-kind="cover" data-state="laid-out" data-pages="1"><span class="visually-hidden">Page 1, Cover, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="cover" data-state="laid-out" data-key="cover:0" data-side="right"><span class="typed"><b>Cover</b></span><span class="set"><span class="box head centered" style="--x:8;--y:7;--w:84;--size:17.6">Island Journal</span><span class="box photo picture" style="--x:8;--y:28;--w:84;--h:84"><img src="./art/vineyard.webp" alt="" decoding="async" style="--focus:36% 40%;--zoom:1.04"></span><span class="box intro centered" style="--x:8;--y:116;--w:84">Working the black sand</span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">1</span></span></span></li>
+<li class="spread"><span class="leaf" data-id="ad-front" data-page="2" data-kind="ad" data-state="sent" data-pages="1"><span class="visually-hidden">Page 2, Advertisement, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="ad" data-state="sent" data-key="ad-front:0" data-side="left"><span class="ad">Ad</span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">2</span><span class="slug"></span></span></span><span class="leaf" data-id="contents" data-page="3" data-kind="contents" data-state="laid-out" data-pages="1"><span class="visually-hidden">Page 3, Contents, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="contents" data-state="laid-out" data-key="contents:0" data-side="right"><span class="typed"><b>Contents</b></span><span class="set"><span class="box head" style="--x:9;--y:10;--w:82;--size:15">Contents</span><span class="box list" style="--x:9;--y:31;--w:82;--h:90;--rows:18"><span><b>6</b><span>Notes from a street festival</span></span><span><b>8</b><span>The whaling boats race again</span></span><span><b>12</b><span>Sweet bread for the festival</span></span><span><b>16</b><span>Tea rows on the north coast</span></span><span><b>18</b><span>A year at the weather station</span></span><span><b>20</b><span>Seven months in the cheese cellar</span></span><span><b>24</b><span>Working the black sand</span></span><span><b>32</b><span>The winter ferry, explained</span></span><span><b>34</b><span>A walking map of Flores</span></span><span><b>40</b><span>Tide tables from the harbor</span></span><span><b>42</b><span>The last type cabinet</span></span><span><b>46</b><span>Where the lookouts wait</span></span><span><b>48</b><span>The smallest post office</span></span><span><b>50</b><span>Hydrangeas on the ridge road</span></span><span><b>54</b><span>Stone walls, meter by meter</span></span><span><b>56</b><span>Letters to a lighthouse</span></span><span><b>58</b><span>Red clay, pale dunes</span></span><span><b>60</b><span>Windmills with new sails</span></span></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">3</span></span></span></li>
+<li class="spread"><span class="leaf" data-id="letter" data-page="4" data-kind="letter" data-state="draft" data-pages="1"><span class="visually-hidden">Page 4, From the desk, draft</span><span class="paper" aria-hidden="true"><span class="page" data-kind="letter" data-state="draft" data-key="letter:0" data-side="left"><span class="typed"><b>From the desk</b></span><span class="set"><span class="box head" style="--x:9;--y:14;--w:70;--size:14">From the desk</span><span class="box text opens ends" style="--x:9;--y:50;--w:54;--h:64;--cols:1"><b>F</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">4</span><span class="slug">Letter</span></span></span><span class="leaf" data-id="ad-contents" data-page="5" data-kind="ad" data-state="sent" data-pages="1"><span class="visually-hidden">Page 5, Advertisement, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="ad" data-state="sent" data-key="ad-contents:0" data-side="right"><span class="ad">Ad</span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">5</span></span></span></li>
+<li class="spread"><a class="leaf" href="#story-street" data-id="street" data-page="6" data-kind="story" data-state="sent" data-section="Culture" data-pages="2"><span class="visually-hidden">Pages 6 and 7, Notes from a street festival, Culture, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="street:0" data-side="left"><span class="typed"><b>Notes from a street festival</b></span><span class="set"><span class="box photo picture" style="--x:9;--y:12;--w:39.5;--h:49"><img src="./art/harbour.webp" alt="" decoding="async" style="--focus:10% 88%;--zoom:3"></span><span class="box photo picture" style="--x:51.5;--y:12;--w:39.5;--h:49"><img src="./art/harbour.webp" alt="" decoding="async" style="--focus:64% 92%;--zoom:3.2"></span><span class="box photo picture" style="--x:9;--y:64;--w:82;--h:54"><img src="./art/harbour.webp" alt="" decoding="async" style="--focus:38% 100%;--zoom:1.7"></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="street:1" data-side="right"><span class="typed"></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:78;--size:15">Notes from a street festival</span><span class="box intro" style="--x:9;--y:47;--w:60">Balconies, borrowed chairs and a procession that starts late.</span><span class="box text opens" style="--x:9;--y:72;--w:82;--h:46;--cols:3"><b>N</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">6</span><span class="slug">Festival</span><span class="folio">7</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-regatta" data-id="regatta" data-page="8" data-kind="story" data-state="laid-out" data-section="Culture" data-pages="2" data-runs-on><span class="visually-hidden">Pages 8 and 9, The whaling boats race again, Culture, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="laid-out" data-key="regatta:0" data-side="left"><span class="typed"><b>The whaling boats race again</b></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:200;--h:90"><img src="./art/harbour.webp" alt="" decoding="async" style="--focus:50% 18%;--zoom:1.15"></span><span class="box head" style="--x:9;--y:97;--w:90;--size:15">The whaling boats race again</span><span class="box intro" style="--x:109;--y:98.5;--w:70">Village crews restore the long wooden boats and take them back to sea.</span></span></span><span class="page" data-kind="story" data-state="laid-out" data-key="regatta:1" data-side="right"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:-100;--y:0;--w:200;--h:90"><img src="./art/harbour.webp" alt="" decoding="async" style="--focus:50% 18%;--zoom:1.15"></span><span class="box head" style="--x:-91;--y:97;--w:90;--size:15">The whaling boats race again</span><span class="box intro" style="--x:9;--y:98.5;--w:70">Village crews restore the long wooden boats and take them back to sea.</span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">8</span><span class="slug">Whaling boats</span><span class="folio">9</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-regatta" data-id="regatta" data-page="10" data-kind="story" data-state="laid-out" data-section="Culture" data-pages="2"><span class="visually-hidden">Pages 10 and 11, The whaling boats race again, Culture, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="laid-out" data-key="regatta:2" data-side="left"><span class="typed"></span><span class="set"><span class="box quote" style="--x:9;--y:22;--w:78">Seven people, one boat, no engine.</span><span class="box text" style="--x:9;--y:78;--w:82;--h:40;--cols:2"></span></span></span><span class="page" data-kind="story" data-state="laid-out" data-key="regatta:3" data-side="right"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:100;--h:130"><img src="./art/harbour.webp" alt="" decoding="async" style="--focus:88% 30%;--zoom:2.3"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">10</span><span class="slug"></span><span class="folio">11</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-bread" data-id="bread" data-page="12" data-kind="story" data-state="draft" data-section="Food" data-pages="2"><span class="visually-hidden">Pages 12 and 13, Sweet bread for the festival, Food, draft</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="draft" data-key="bread:0" data-side="left"><span class="typed"><b>Sweet bread for the festival</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:100;--h:130"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice"><use href="#art-bread"></use></svg></span></span></span><span class="page" data-kind="story" data-state="draft" data-key="bread:1" data-side="right"><span class="typed"></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:82;--size:15">Sweet bread for the festival</span><span class="box intro" style="--x:9;--y:47;--w:62">A village oven, eighty loaves and a recipe nobody writes down.</span><span class="box text opens" style="--x:9;--y:72;--w:82;--h:46;--cols:2"><b>S</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">12</span><span class="slug">Sweet bread</span><span class="folio">13</span></span></a></li>
+<li class="spread"><span class="leaf" data-id="open-1" data-page="14" data-kind="open" data-state="open" data-pages="1"><span class="visually-hidden">Page 14, Open page</span><span class="paper" aria-hidden="true"><span class="page" data-kind="open" data-state="open" data-key="open-1:0" data-side="left"></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">14</span><span class="slug">Open</span></span></span><span class="leaf" data-id="open-2" data-page="15" data-kind="open" data-state="open" data-pages="1"><span class="visually-hidden">Page 15, Open page</span><span class="paper" aria-hidden="true"><span class="page" data-kind="open" data-state="open" data-key="open-2:0" data-side="right"></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">15</span></span></span></li>
+<li class="spread" data-single="left"><a class="leaf" href="#story-tea" data-id="tea" data-page="16" data-kind="story" data-state="sent" data-section="Food" data-pages="1"><span class="visually-hidden">Page 16, Tea rows on the north coast, Food, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="tea:0" data-side="left"><span class="typed"><b>Tea rows on the north coast</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:100;--h:60"><svg viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice"><use href="#art-tea"></use></svg></span><span class="box head" style="--x:9;--y:67;--w:82;--size:11.5">Tea rows on the north coast</span><span class="box text ends" style="--x:9;--y:97;--w:82;--h:21;--cols:3"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">16</span><span class="slug">Tea</span></span></a></li>
+</ol>
+</div></section>
+<section class="plan-section"><header><h3 id="section-17">Pages 17–32</h3><time datetime="2026-11-26T17:00">Closes Thursday at 17:00</time><p class="section-note" id="section-17-note">7 pages to send</p></header>
+<div><ol class="spreads">
+<li class="spread" data-single="right"><span class="leaf" data-id="ad-feature" data-page="17" data-kind="ad" data-state="sent" data-pages="1"><span class="visually-hidden">Page 17, Advertisement, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="ad" data-state="sent" data-key="ad-feature:0" data-side="right"><span class="ad">Ad</span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">17</span></span></span></li>
+<li class="spread"><a class="leaf" href="#story-weather" data-id="weather" data-page="18" data-kind="story" data-state="review" data-section="Dispatches" data-pages="2"><span class="visually-hidden">Pages 18 and 19, A year at the weather station, Dispatches, in review</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="review" data-key="weather:0" data-side="left"><span class="typed"><b>A year at the weather station</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:142;--h:130"><svg viewBox="0 0 142 130" preserveAspectRatio="xMidYMid slice"><use href="#art-weather"></use></svg></span><span class="box head" style="--x:151;--y:12;--w:42;--size:11">A year at the weather station</span><span class="box text opens ends" style="--x:151;--y:62;--w:40;--h:56;--cols:1"><b>A</b></span></span></span><span class="page" data-kind="story" data-state="review" data-key="weather:1" data-side="right"><span class="typed"></span><span class="set"><span class="box art picture" style="--x:-100;--y:0;--w:142;--h:130"><svg viewBox="0 0 142 130" preserveAspectRatio="xMidYMid slice"><use href="#art-weather"></use></svg></span><span class="box head" style="--x:51;--y:12;--w:42;--size:11">A year at the weather station</span><span class="box text opens ends" style="--x:51;--y:62;--w:40;--h:56;--cols:1"><b>A</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">18</span><span class="slug">Weather</span><span class="folio">19</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-cheese" data-id="cheese" data-page="20" data-kind="story" data-state="review" data-section="Food" data-pages="2" data-runs-on><span class="visually-hidden">Pages 20 and 21, Seven months in the cheese cellar, Food, in review</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="review" data-key="cheese:0" data-side="left"><span class="typed"><b>Seven months in the cheese cellar</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:100;--h:130"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice"><use href="#art-cheese"></use></svg></span></span></span><span class="page" data-kind="story" data-state="review" data-key="cheese:1" data-side="right"><span class="typed"></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:82;--size:14.5">Seven months in the cheese cellar</span><span class="box intro" style="--x:9;--y:58;--w:60">How a wheel is turned, tapped and tasted before it leaves the island.</span><span class="box text opens" style="--x:9;--y:84;--w:82;--h:34;--cols:3"><b>S</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">20</span><span class="slug">Cheese cellar</span><span class="folio">21</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-cheese" data-id="cheese" data-page="22" data-kind="story" data-state="review" data-section="Food" data-pages="2"><span class="visually-hidden">Pages 22 and 23, Seven months in the cheese cellar, Food, in review</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="review" data-key="cheese:2" data-side="left"><span class="typed"></span><span class="set"><span class="box text" style="--x:9;--y:12;--w:82;--h:106;--cols:3"></span></span></span><span class="page" data-kind="story" data-state="review" data-key="cheese:3" data-side="right"><span class="typed"></span><span class="set"><span class="box text ends" style="--x:9;--y:12;--w:82;--h:40;--cols:3"></span><span class="box art picture" style="--x:9;--y:60;--w:82;--h:58"><svg viewBox="0 0 82 58" preserveAspectRatio="xMidYMid slice"><use href="#art-wheels"></use></svg></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">22</span><span class="slug"></span><span class="folio">23</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-vineyard" data-id="vineyard" data-page="24" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2" data-runs-on data-selected data-current><span class="visually-hidden">Pages 24 and 25, Working the black sand, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="vineyard:0" data-side="left"><span class="typed"><b>Working the black sand</b></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:175;--h:90"><img src="./art/vineyard.webp" alt="" decoding="async" style="--focus:50% 40%;--zoom:1"></span><span class="box head" style="--x:9;--y:97;--w:90;--size:16">Working the black sand</span><span class="box intro" style="--x:109;--y:98.5;--w:72">A morning with the growers who tend the vineyards on Pico.</span></span></span><span class="page" data-kind="story" data-state="sent" data-key="vineyard:1" data-side="right"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:-100;--y:0;--w:175;--h:90"><img src="./art/vineyard.webp" alt="" decoding="async" style="--focus:50% 40%;--zoom:1"></span><span class="box head" style="--x:-91;--y:97;--w:90;--size:16">Working the black sand</span><span class="box intro" style="--x:9;--y:98.5;--w:72">A morning with the growers who tend the vineyards on Pico.</span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">24</span><span class="slug">Black sand</span><span class="folio">25</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-vineyard" data-id="vineyard" data-page="26" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2" data-runs-on data-selected><span class="visually-hidden">Pages 26 and 27, Working the black sand, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="vineyard:2" data-side="left"><span class="typed"></span><span class="set"><span class="box text opens" style="--x:9;--y:12;--w:82;--h:106;--cols:3"><b>W</b></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="vineyard:3" data-side="right"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:100;--h:130"><img src="./art/vineyard.webp" alt="" decoding="async" style="--focus:6% 100%;--zoom:1.5"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">26</span><span class="slug"></span><span class="folio">27</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-vineyard" data-id="vineyard" data-page="28" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2" data-runs-on data-selected><span class="visually-hidden">Pages 28 and 29, Working the black sand, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="vineyard:4" data-side="left"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:9;--y:12;--w:82;--h:54"><img src="./art/vineyard.webp" alt="" decoding="async" style="--focus:74% 62%;--zoom:2.1"></span><span class="box text" style="--x:9;--y:74;--w:82;--h:44;--cols:3"></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="vineyard:5" data-side="right"><span class="typed"></span><span class="set"><span class="box quote" style="--x:9;--y:22;--w:78">The wall is the farm. The vine is a guest.</span><span class="box text" style="--x:9;--y:78;--w:82;--h:40;--cols:2"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">28</span><span class="slug"></span><span class="folio">29</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-vineyard" data-id="vineyard" data-page="30" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2" data-selected><span class="visually-hidden">Pages 30 and 31, Working the black sand, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="vineyard:6" data-side="left"><span class="typed"></span><span class="set"><span class="box text" style="--x:9;--y:12;--w:82;--h:40;--cols:3"></span><span class="box photo picture" style="--x:0;--y:60;--w:100;--h:70"><img src="./art/vineyard.webp" alt="" decoding="async" style="--focus:34% 24%;--zoom:2.2"></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="vineyard:7" data-side="right"><span class="typed"></span><span class="set"><span class="box text ends" style="--x:9;--y:12;--w:82;--h:62;--cols:3"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">30</span><span class="slug"></span><span class="folio">31</span></span></a></li>
+<li class="spread" data-single="left"><a class="leaf" href="#story-ferry" data-id="ferry" data-page="32" data-kind="story" data-state="laid-out" data-section="Dispatches" data-pages="1"><span class="visually-hidden">Page 32, The winter ferry, explained, Dispatches, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="laid-out" data-key="ferry:0" data-side="left"><span class="typed"><b>The winter ferry, explained</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:100;--h:74"><svg viewBox="0 0 100 74" preserveAspectRatio="xMidYMid slice"><use href="#art-ferry"></use></svg></span><span class="box head" style="--x:9;--y:82;--w:82;--size:10.5">The winter ferry, explained</span><span class="box text" style="--x:9;--y:107;--w:82;--h:12;--cols:3"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">32</span><span class="slug">Ferry</span></span></a></li>
+</ol>
+</div></section>
+<section class="plan-section" data-next><header><h3 id="section-33">Pages 33–48</h3><time datetime="2026-11-25T17:00">Closes tomorrow at 17:00</time><p class="section-note" id="section-33-note" data-tone="warning">10 pages to send<span class="section-alert"><span data-ui="icon" data-icon="triangle-alert" aria-hidden="true"></span>Tide tables is still a draft</span></p></header>
+<div><ol class="spreads">
+<li class="spread" data-single="right"><span class="leaf" data-id="ad-middle" data-page="33" data-kind="ad" data-state="sent" data-pages="1"><span class="visually-hidden">Page 33, Advertisement, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="ad" data-state="sent" data-key="ad-middle:0" data-side="right"><span class="ad">Ad</span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">33</span></span></span></li>
+<li class="spread"><a class="leaf" href="#story-flores" data-id="flores" data-page="34" data-kind="story" data-state="laid-out" data-section="Field notes" data-pages="2" data-runs-on><span class="visually-hidden">Pages 34 and 35, A walking map of Flores, Field notes, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="laid-out" data-key="flores:0" data-side="left"><span class="typed"><b>A walking map of Flores</b></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:100;--h:130"><img src="./art/flores.webp" alt="" decoding="async" style="--focus:50% 40%;--zoom:1"></span></span></span><span class="page" data-kind="story" data-state="laid-out" data-key="flores:1" data-side="right"><span class="typed"></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:80;--size:18">A walking map of Flores</span><span class="box intro" style="--x:9;--y:54;--w:60">Routes that connect the villages, waterfalls and old coastal paths.</span><span class="box text opens" style="--x:9;--y:80;--w:82;--h:38;--cols:3"><b>A</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">34</span><span class="slug">Flores</span><span class="folio">35</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-flores" data-id="flores" data-page="36" data-kind="story" data-state="laid-out" data-section="Field notes" data-pages="2" data-runs-on><span class="visually-hidden">Pages 36 and 37, A walking map of Flores, Field notes, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="laid-out" data-key="flores:2" data-side="left"><span class="typed"></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:100;--h:130"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice"><use href="#art-walks"></use></svg></span></span></span><span class="page" data-kind="story" data-state="laid-out" data-key="flores:3" data-side="right"><span class="typed"></span><span class="set"><span class="box text" style="--x:9;--y:12;--w:82;--h:106;--cols:3"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">36</span><span class="slug"></span><span class="folio">37</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-flores" data-id="flores" data-page="38" data-kind="story" data-state="laid-out" data-section="Field notes" data-pages="2"><span class="visually-hidden">Pages 38 and 39, A walking map of Flores, Field notes, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="laid-out" data-key="flores:4" data-side="left"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:9;--y:12;--w:82;--h:70"><img src="./art/flores.webp" alt="" decoding="async" style="--focus:100% 88%;--zoom:1.9"></span><span class="box text" style="--x:9;--y:90;--w:82;--h:28;--cols:3"></span></span></span><span class="page" data-kind="story" data-state="laid-out" data-key="flores:5" data-side="right"><span class="typed"></span><span class="set"><span class="box text ends" style="--x:9;--y:12;--w:82;--h:48;--cols:3"></span><span class="box photo picture" style="--x:38;--y:68;--w:53;--h:50"><img src="./art/flores.webp" alt="" decoding="async" style="--focus:10% 72%;--zoom:2.4"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">38</span><span class="slug"></span><span class="folio">39</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-harbour" data-id="harbour" data-page="40" data-kind="story" data-state="draft" data-section="Dispatches" data-pages="2"><span class="visually-hidden">Pages 40 and 41, Tide tables from the harbor, Dispatches, draft</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="draft" data-key="harbour:0" data-side="left"><span class="typed"><b>Tide tables from the harbor</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:200;--h:74"><svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice"><use href="#art-tide"></use></svg></span><span class="box head" style="--x:9;--y:82;--w:96;--size:14">Tide tables from the harbor</span><span class="box text opens ends" style="--x:118;--y:83;--w:73;--h:35;--cols:3"><b>T</b></span></span></span><span class="page" data-kind="story" data-state="draft" data-key="harbour:1" data-side="right"><span class="typed"></span><span class="set"><span class="box art picture" style="--x:-100;--y:0;--w:200;--h:74"><svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice"><use href="#art-tide"></use></svg></span><span class="box head" style="--x:-91;--y:82;--w:96;--size:14">Tide tables from the harbor</span><span class="box text opens ends" style="--x:18;--y:83;--w:73;--h:35;--cols:3"><b>T</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">40</span><span class="slug">Tide tables</span><span class="folio">41</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-type" data-id="type" data-page="42" data-kind="story" data-state="sent" data-section="Culture" data-pages="2" data-runs-on><span class="visually-hidden">Pages 42 and 43, The last type cabinet, Culture, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="type:0" data-side="left"><span class="typed"><b>The last type cabinet</b></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:100;--h:130"><img src="./art/type.webp" alt="" decoding="async" style="--focus:40% 50%;--zoom:1.05"></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="type:1" data-side="right"><span class="typed"></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:72;--size:18">The last type cabinet</span><span class="box intro" style="--x:9;--y:54;--w:60">Inside a print shop where a century of letters still finds its way onto the page.</span><span class="box text opens" style="--x:9;--y:80;--w:82;--h:38;--cols:2"><b>T</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">42</span><span class="slug">Type cabinet</span><span class="folio">43</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-type" data-id="type" data-page="44" data-kind="story" data-state="sent" data-section="Culture" data-pages="2"><span class="visually-hidden">Pages 44 and 45, The last type cabinet, Culture, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="type:2" data-side="left"><span class="typed"></span><span class="set"><span class="box quote" style="--x:9;--y:22;--w:78">You can hear a worn letter.</span><span class="box text" style="--x:9;--y:78;--w:82;--h:40;--cols:2"></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="type:3" data-side="right"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:9;--y:12;--w:82;--h:62"><img src="./art/type.webp" alt="" decoding="async" style="--focus:26% 82%;--zoom:2"></span><span class="box text ends" style="--x:9;--y:82;--w:82;--h:36;--cols:3"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">44</span><span class="slug"></span><span class="folio">45</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-lookout" data-id="lookout" data-page="46" data-kind="story" data-state="laid-out" data-section="Dispatches" data-pages="2"><span class="visually-hidden">Pages 46 and 47, Where the lookouts wait, Dispatches, laid out</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="laid-out" data-key="lookout:0" data-side="left"><span class="typed"><b>Where the lookouts wait</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:200;--h:130"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice"><use href="#art-lookout"></use></svg></span><span class="box head light" style="--x:9;--y:12;--w:86;--size:17">Where the lookouts wait</span><span class="box intro light" style="--x:9;--y:52;--w:58">The cliff-top huts that guide the boats to the whales by radio.</span></span></span><span class="page" data-kind="story" data-state="laid-out" data-key="lookout:1" data-side="right"><span class="typed"></span><span class="set"><span class="box art picture" style="--x:-100;--y:0;--w:200;--h:130"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice"><use href="#art-lookout"></use></svg></span><span class="box head light" style="--x:-91;--y:12;--w:86;--size:17">Where the lookouts wait</span><span class="box intro light" style="--x:-91;--y:52;--w:58">The cliff-top huts that guide the boats to the whales by radio.</span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">46</span><span class="slug">Lookouts</span><span class="folio">47</span></span></a></li>
+<li class="spread" data-single="left"><a class="leaf" href="#story-post" data-id="post" data-page="48" data-kind="story" data-state="sent" data-section="Dispatches" data-pages="1"><span class="visually-hidden">Page 48, The smallest post office, Dispatches, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="post:0" data-side="left"><span class="typed"><b>The smallest post office</b></span><span class="set"><span class="box art picture" style="--x:9;--y:12;--w:82;--h:58"><svg viewBox="0 0 82 58" preserveAspectRatio="xMidYMid slice"><use href="#art-stamp"></use></svg></span><span class="box head" style="--x:9;--y:78;--w:82;--size:10.5">The smallest post office</span><span class="box text ends" style="--x:9;--y:94;--w:82;--h:24;--cols:3"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">48</span><span class="slug">Post</span></span></a></li>
+</ol>
+</div></section>
+<section class="plan-section" data-printed><header><h3 id="section-49">Pages 49–64</h3><time datetime="2026-11-20"><span data-ui="icon" data-icon="lock" aria-hidden="true"></span>On press since Friday</time><p class="section-note" id="section-49-note">All 16 pages are printed</p></header>
+<div><ol class="spreads">
+<li class="spread" data-single="right"><span class="leaf" data-id="ad-late" data-page="49" data-kind="ad" data-state="sent" data-pages="1"><span class="visually-hidden">Page 49, Advertisement, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="ad" data-state="sent" data-key="ad-late:0" data-side="right"><span class="ad">Ad</span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">49</span></span></span></li>
+<li class="spread"><a class="leaf" href="#story-ridge" data-id="ridge" data-page="50" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2" data-runs-on><span class="visually-hidden">Pages 50 and 51, Hydrangeas on the ridge road, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="ridge:0" data-side="left"><span class="typed"><b>Hydrangeas on the ridge road</b></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:82;--size:16.5">Hydrangeas on the ridge road</span><span class="box intro" style="--x:9;--y:50;--w:60">The hedges that mark the fields, and the people who cut them back.</span><span class="box text opens" style="--x:9;--y:78;--w:82;--h:40;--cols:3"><b>H</b></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="ridge:1" data-side="right"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:100;--h:130"><img src="./art/flores.webp" alt="" decoding="async" style="--focus:4% 66%;--zoom:2.1"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">50</span><span class="slug">Hydrangeas</span><span class="folio">51</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-ridge" data-id="ridge" data-page="52" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2"><span class="visually-hidden">Pages 52 and 53, Hydrangeas on the ridge road, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="ridge:2" data-side="left"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:100;--h:62"><img src="./art/flores.webp" alt="" decoding="async" style="--focus:30% 46%;--zoom:1.6"></span><span class="box text" style="--x:9;--y:72;--w:82;--h:46;--cols:3"></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="ridge:3" data-side="right"><span class="typed"></span><span class="set"><span class="box quote" style="--x:9;--y:14;--w:80">Cut in March, or lose the road by June.</span><span class="box text ends" style="--x:9;--y:72;--w:82;--h:46;--cols:2"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">52</span><span class="slug"></span><span class="folio">53</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-walls" data-id="walls" data-page="54" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2"><span class="visually-hidden">Pages 54 and 55, Stone walls, meter by meter, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="walls:0" data-side="left"><span class="typed"><b>Stone walls, meter by meter</b></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:82;--size:16">Stone walls, meter by meter</span><span class="box intro" style="--x:9;--y:58;--w:60">The masons who rebuild the lava walls after each winter storm.</span><span class="box text opens ends" style="--x:9;--y:82;--w:82;--h:36;--cols:2"><b>S</b></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="walls:1" data-side="right"><span class="typed"></span><span class="set"><span class="box photo picture" style="--x:0;--y:0;--w:100;--h:130"><img src="./art/vineyard.webp" alt="" decoding="async" style="--focus:88% 86%;--zoom:1.9"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">54</span><span class="slug">Stone walls</span><span class="folio">55</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-letters" data-id="letters" data-page="56" data-kind="story" data-state="sent" data-section="Culture" data-pages="2"><span class="visually-hidden">Pages 56 and 57, Letters to a lighthouse, Culture, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="letters:0" data-side="left"><span class="typed"><b>Letters to a lighthouse</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:200;--h:130"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice"><use href="#art-lighthouse"></use></svg></span><span class="box head light" style="--x:112;--y:78;--w:80;--size:15">Letters to a lighthouse</span><span class="box intro light" style="--x:112;--y:111;--w:74">A box of correspondence between a keeper and the ships that passed.</span></span></span><span class="page" data-kind="story" data-state="sent" data-key="letters:1" data-side="right"><span class="typed"></span><span class="set"><span class="box art picture" style="--x:-100;--y:0;--w:200;--h:130"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice"><use href="#art-lighthouse"></use></svg></span><span class="box head light" style="--x:12;--y:78;--w:80;--size:15">Letters to a lighthouse</span><span class="box intro light" style="--x:12;--y:111;--w:74">A box of correspondence between a keeper and the ships that passed.</span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">56</span><span class="slug">Lighthouse</span><span class="folio">57</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-clay" data-id="clay" data-page="58" data-kind="story" data-state="sent" data-section="Field notes" data-pages="2"><span class="visually-hidden">Pages 58 and 59, Red clay, pale dunes, Field notes, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="clay:0" data-side="left"><span class="typed"><b>Red clay, pale dunes</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:200;--h:130"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice"><use href="#art-clay"></use></svg></span><span class="box head" style="--x:9;--y:12;--w:84;--size:18">Red clay, pale dunes</span></span></span><span class="page" data-kind="story" data-state="sent" data-key="clay:1" data-side="right"><span class="typed"></span><span class="set"><span class="box art picture" style="--x:-100;--y:0;--w:200;--h:130"><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice"><use href="#art-clay"></use></svg></span><span class="box head" style="--x:-91;--y:12;--w:84;--size:18">Red clay, pale dunes</span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">58</span><span class="slug">Red clay</span><span class="folio">59</span></span></a></li>
+<li class="spread"><a class="leaf" href="#story-mills" data-id="mills" data-page="60" data-kind="story" data-state="sent" data-section="Culture" data-pages="2"><span class="visually-hidden">Pages 60 and 61, Windmills with new sails, Culture, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="story" data-state="sent" data-key="mills:0" data-side="left"><span class="typed"><b>Windmills with new sails</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:100;--h:130"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice"><use href="#art-mill"></use></svg></span></span></span><span class="page" data-kind="story" data-state="sent" data-key="mills:1" data-side="right"><span class="typed"></span><span class="set"><span class="box head" style="--x:9;--y:12;--w:80;--size:16.5">Windmills with new sails</span><span class="box intro" style="--x:9;--y:48;--w:62">Red domes, new canvas and a miller who learned from old photographs.</span><span class="box text opens ends" style="--x:9;--y:76;--w:82;--h:42;--cols:2"><b>W</b></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">60</span><span class="slug">Windmills</span><span class="folio">61</span></span></a></li>
+<li class="spread"><span class="leaf" data-id="credits" data-page="62" data-kind="credits" data-state="sent" data-pages="1"><span class="visually-hidden">Page 62, Credits, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="credits" data-state="sent" data-key="credits:0" data-side="left"><span class="typed"><b>Credits</b></span><span class="set"><span class="box head" style="--x:9;--y:10;--w:82;--size:12">Credits</span><span class="box text" style="--x:9;--y:34;--w:82;--h:84;--cols:4"></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">62</span><span class="slug"></span></span></span><span class="leaf" data-id="ad-end" data-page="63" data-kind="ad" data-state="sent" data-pages="1"><span class="visually-hidden">Page 63, Advertisement, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="ad" data-state="sent" data-key="ad-end:0" data-side="right"><span class="ad">Ad</span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="slug"></span><span class="folio">63</span></span></span></li>
+<li class="spread" data-single="left"><span class="leaf" data-id="back" data-page="64" data-kind="back" data-state="sent" data-pages="1"><span class="visually-hidden">Page 64, Back cover, sent to print</span><span class="paper" aria-hidden="true"><span class="page" data-kind="back" data-state="sent" data-key="back:0" data-side="left"><span class="typed"><b>Back cover</b></span><span class="set"><span class="box art picture" style="--x:0;--y:0;--w:100;--h:130"><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice"><use href="#art-crossing"></use></svg></span></span></span></span><span class="mark" aria-hidden="true"></span><span class="caption" aria-hidden="true"><span class="folio">64</span><span class="slug"></span></span></span></li>
+</ol>
+</div></section></div>
+          <div class="plan-foot" data-needs-js>
+            <p class="plan-help">
+              <span class="help-mouse"
+                >Drag a story to give it other pages. On the keyboard,
+                <kbd data-ui="kbd">Space</kbd> lifts it and the arrow keys move it.</span
+              >
+              <span class="help-touch"
+                >Tap a spread to open it. Hold a story to drag it to other pages.</span
+              >
+            </p>
+            <div class="plan-steps">
+              <button
+                type="button"
+                data-ui="button"
+                data-variant="ghost"
+                data-size="sm"
+                data-undo
+                aria-keyshortcuts="Control+Z Meta+Z"
+                hidden
+              >
+                Undo<span class="visually-hidden"></span>
+              </button>
+              <button
+                type="button"
+                data-ui="button"
+                data-variant="ghost"
+                data-size="sm"
+                data-reset
+                hidden
+              >
+                Reset the plan
+              </button>
+            </div>
+          </div>
+          <span class="visually-hidden" role="status" data-plan-status></span>
+        </section>
 
-      <div class="desk-workspace">
+        <aside class="proof-slot" aria-label="Selected pages">
+          <div class="proof" data-proof>
+            <div
+              class="proof-spread"
+              data-proof-spread
+              role="img"
+              aria-label="Drawing of its first pages"
+            >
+              <span class="page" data-kind="story" data-state="sent" data-side="left"
+                ><span class="typed"><b>Working the black sand</b></span
+                ><span class="set"
+                  ><span class="box photo picture" style="--x: 0; --y: 0; --w: 175; --h: 90"
+                    ><img
+                      src="./art/vineyard.webp"
+                      alt=""
+                      decoding="async"
+                      style="--focus: 50% 40%; --zoom: 1" /></span
+                  ><span class="box head" style="--x: 9; --y: 97; --w: 90; --size: 16"
+                    >Working the black sand</span
+                  ><span class="box intro" style="--x: 109; --y: 98.5; --w: 72"
+                    >A morning with the growers who tend the vineyards on Pico.</span
+                  ></span
+                ></span
+              ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                ><span class="typed"></span
+                ><span class="set"
+                  ><span class="box photo picture" style="--x: -100; --y: 0; --w: 175; --h: 90"
+                    ><img
+                      src="./art/vineyard.webp"
+                      alt=""
+                      decoding="async"
+                      style="--focus: 50% 40%; --zoom: 1" /></span
+                  ><span class="box head" style="--x: -91; --y: 97; --w: 90; --size: 16"
+                    >Working the black sand</span
+                  ><span class="box intro" style="--x: 9; --y: 98.5; --w: 72"
+                    >A morning with the growers who tend the vineyards on Pico.</span
+                  ><span class="number">25</span></span
+                ></span
+              >
+            </div>
+            <div class="proof-turn">
+              <span data-proof-pages>Pages 24–31</span>
+              <div role="group" aria-label="Turn pages" data-ui="button-group" data-needs-js>
+                <button
+                  type="button"
+                  data-ui="button"
+                  data-variant="secondary"
+                  data-size="sm"
+                  data-icon-only
+                  data-turn="-1"
+                  aria-label="Previous spread"
+                >
+                  <span
+                    data-part="direction-icon"
+                    data-direction="previous"
+                    aria-hidden="true"
+                  ></span>
+                </button>
+                <button
+                  type="button"
+                  data-ui="button"
+                  data-variant="secondary"
+                  data-size="sm"
+                  data-icon-only
+                  data-turn="1"
+                  aria-label="Next spread"
+                >
+                  <span data-part="direction-icon" data-direction="next" aria-hidden="true"></span>
+                </button>
+              </div>
+            </div>
+            <div class="proof-story">
+              <h2 id="proof-title" data-proof-title tabindex="-1">Working the black sand</h2>
+              <p data-proof-summary>A morning with the growers who tend the vineyards on Pico.</p>
+              <div class="proof-facts" data-proof-facts>
+                <span data-ui="badge" data-dot data-variant="success">Sent to print</span
+                ><span class="key" data-section="Field notes">Field notes</span
+                ><span>Ana Freitas</span>
+              </div>
+            </div>
+            <p class="proof-note" data-proof-note hidden></p>
+            <form class="proof-place" data-proof-place data-needs-js>
+              <div data-ui="field">
+                <label for="first-page">First page</label>
+                <select data-ui="select" data-size="sm" id="first-page"></select>
+              </div>
+              <div data-ui="field">
+                <label for="story-length">Pages</label>
+                <div data-ui="number-input" data-size="sm" data-layout="split">
+                  <input
+                    id="story-length"
+                    type="number"
+                    min="1"
+                    max="12"
+                    value="8"
+                    required
+                    data-error="Use 1 to 12 pages."
+                  />
+                  <button
+                    type="button"
+                    data-part="decrement"
+                    tabindex="-1"
+                    aria-label="One page less"
+                  >
+                    <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+                  </button>
+                  <button
+                    type="button"
+                    data-part="increment"
+                    tabindex="-1"
+                    aria-label="One page more"
+                  >
+                    <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </div>
+            </form>
+            <div class="proof-actions" data-proof-actions data-needs-js></div>
+          </div>
+        </aside>
+
         <section class="register" aria-labelledby="stories-heading">
           <div class="register-head">
             <div class="register-title">
               <h2 id="stories-heading">Story register</h2>
               <span data-record-count role="status">18 stories</span>
             </div>
-            <search aria-label="Stories" data-needs-js hidden>
+            <search aria-label="Stories" data-needs-js>
               <form data-ui="filter-bar" method="get" action="./">
                 <div data-ui="input-group" data-size="sm">
                   <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
@@ -205,121 +377,76 @@
               </form>
             </search>
           </div>
-          <nav class="status-filters" aria-label="Story status" data-needs-js hidden>
+          <nav class="status-filters" aria-label="Story status" data-needs-js>
             <a data-status-filter="" href="./" aria-current="page">All <span>18</span></a>
-            <a data-status-filter="draft" href="?status=draft">Drafts <span>3</span></a>
-            <a data-status-filter="review" href="?status=review">In review <span>3</span></a>
-            <a data-status-filter="scheduled" href="?status=scheduled">Scheduled <span>3</span></a>
-            <a data-status-filter="published" href="?status=published">Published <span>9</span></a>
+            <a data-status-filter="draft" href="?status=draft">Drafts <span>2</span></a>
+            <a data-status-filter="review" href="?status=review">In review <span>2</span></a>
+            <a data-status-filter="laid-out" href="?status=laid-out">Laid out <span>4</span></a>
+            <a data-status-filter="sent" href="?status=sent">Sent to print <span>10</span></a>
           </nav>
           <div data-ui="table-scroll">
-            <table data-ui="table" aria-labelledby="stories-heading">
+            <table data-ui="table" data-appearance="frameless" aria-labelledby="stories-heading">
               <thead>
                 <tr>
                   <th scope="col">Story</th>
+                  <th scope="col">Pages</th>
                   <th scope="col">Section</th>
                   <th scope="col">Editor</th>
                   <th scope="col">Status</th>
                   <th scope="col" data-numeric>Updated</th>
-                  <th scope="col" data-needs-js hidden>
+                  <th scope="col" data-needs-js>
                     <span class="visually-hidden">Actions</span>
                   </th>
                 </tr>
               </thead>
               <tbody id="stories">
-                <tr data-status="published">
+                <tr data-story="street" data-status="sent">
                   <th scope="row">
-                    <details id="story-vineyard">
+                    <details id="story-street">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/vineyard.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 38% 20%; --zoom: 1.5"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Working the black sand</span
-                          ><small>Pico<span class="row-section">Field notes</span></small></span
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Notes from a street festival</b></span
+                            ><span class="set"
+                              ><span
+                                class="box photo picture"
+                                style="--x: 9; --y: 12; --w: 39.5; --h: 49"
+                                ><img
+                                  src="./art/harbour.webp"
+                                  alt=""
+                                  decoding="async"
+                                  style="--focus: 10% 88%; --zoom: 3" /></span
+                              ><span
+                                class="box photo picture"
+                                style="--x: 51.5; --y: 12; --w: 39.5; --h: 49"
+                                ><img
+                                  src="./art/harbour.webp"
+                                  alt=""
+                                  decoding="async"
+                                  style="--focus: 64% 92%; --zoom: 3.2" /></span
+                              ><span
+                                class="box photo picture"
+                                style="--x: 9; --y: 64; --w: 82; --h: 54"
+                                ><img
+                                  src="./art/harbour.webp"
+                                  alt=""
+                                  decoding="async"
+                                  style="
+                                    --focus: 38% 100%;
+                                    --zoom: 1.7;
+                                  " /></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>Notes from a street festival</span
+                          ><small>Terceira<span class="row-pages">pages 6–7</span></small></span
                         >
                       </summary>
-                      <p>A morning with the growers who tend the vineyards on Pico.</p>
-                    </details>
-                  </th>
-                  <td>Field notes</td>
-                  <td data-editor>
-                    <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
-                        >AF</span
-                      >
-                      <span>Ana Freitas</span></span
-                    >
-                  </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-24">24 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
-                </tr>
-                <tr data-status="draft">
-                  <th scope="row">
-                    <details id="story-harbour">
-                      <summary>
-                        <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/harbour.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 20% 40%; --zoom: 1.2"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Tide tables from the harbor</span
-                          ><small>Faial<span class="row-section">Dispatches</span></small></span
-                        >
-                      </summary>
-                      <p>What the morning catch tells us about a changing coast.</p>
-                    </details>
-                  </th>
-                  <td>Dispatches</td>
-                  <td data-editor>
-                    <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
-                        >MR</span
-                      >
-                      <span>Marta Rocha</span></span
-                    >
-                  </td>
-                  <td><span data-ui="badge" data-dot>Draft</span></td>
-                  <td data-numeric><time datetime="2026-11-24">24 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
-                </tr>
-                <tr data-status="published">
-                  <th scope="row">
-                    <details id="story-type">
-                      <summary>
-                        <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/type.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 50% 60%; --zoom: 1.3"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>The last type cabinet</span
-                          ><small>São Miguel<span class="row-section">Culture</span></small></span
-                        >
-                      </summary>
-                      <p>
-                        Inside a print shop where a century of letters still finds its way onto the
-                        page.
+                      <p data-summary>
+                        Balconies, borrowed chairs and a procession that starts late.
                       </p>
                     </details>
                   </th>
-                  <td>Culture</td>
+                  <td data-pages>6–7</td>
+                  <td data-section>Culture</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
@@ -328,120 +455,182 @@
                       <span>João Costa</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-23">23 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
-                </tr>
-                <tr data-status="draft">
-                  <th scope="row">
-                    <details id="story-flores">
-                      <summary>
-                        <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/flores.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 24% 34%; --zoom: 1.7"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>A walking map of Flores</span
-                          ><small>Flores<span class="row-section">Field notes</span></small></span
-                        >
-                      </summary>
-                      <p>Routes that connect the villages, waterfalls and old coastal paths.</p>
-                    </details>
-                  </th>
-                  <td>Field notes</td>
-                  <td data-editor>
-                    <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
-                        >AF</span
-                      >
-                      <span>Ana Freitas</span></span
-                    >
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
                   </td>
-                  <td><span data-ui="badge" data-dot>Draft</span></td>
-                  <td data-numeric><time datetime="2026-11-23">23 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-numeric data-updated><time datetime="2026-11-10">10 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="review">
-                  <th scope="row">
-                    <details id="story-cheese">
-                      <summary>
-                        <span class="thumb" aria-hidden="true"
-                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
-                        ></span>
-                        <span data-story-title
-                          ><span data-title>Seven months in the cheese cellar</span
-                          ><small>São Jorge<span class="row-section">Food</span></small></span
-                        >
-                      </summary>
-                      <p>How a wheel is turned, tapped and tasted before it leaves the island.</p>
-                    </details>
-                  </th>
-                  <td>Food</td>
-                  <td data-editor>
-                    <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
-                        >MR</span
-                      >
-                      <span>Marta Rocha</span></span
-                    >
-                  </td>
-                  <td><span data-ui="badge" data-dot data-variant="warning">In review</span></td>
-                  <td data-numeric><time datetime="2026-11-22">22 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
-                </tr>
-                <tr data-status="scheduled">
+                <tr data-story="regatta" data-status="laid-out">
                   <th scope="row">
                     <details id="story-regatta">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/harbour.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 100% 45%; --zoom: 2.2"
-                        /></span>
-                        <span data-story-title
+                          ><span
+                            class="page"
+                            data-kind="story"
+                            data-state="laid-out"
+                            data-side="right"
+                            ><span class="typed"><b>The whaling boats race again</b></span
+                            ><span class="set"
+                              ><span
+                                class="box photo picture"
+                                style="--x: 0; --y: 0; --w: 200; --h: 90"
+                                ><img
+                                  src="./art/harbour.webp"
+                                  alt=""
+                                  decoding="async"
+                                  style="--focus: 50% 18%; --zoom: 1.15" /></span
+                              ><span class="box head" style="--x: 9; --y: 97; --w: 90; --size: 15"
+                                >The whaling boats race again</span
+                              ><span class="box intro" style="--x: 109; --y: 98.5; --w: 70"
+                                >Village crews restore the long wooden boats and take them back to
+                                sea.</span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
                           ><span data-title>The whaling boats race again</span
-                          ><small>Pico<span class="row-section">Culture</span></small></span
+                          ><small>Pico<span class="row-pages">pages 8–11</span></small></span
                         >
                       </summary>
-                      <p>Village crews restore the long wooden boats and take them back to sea.</p>
+                      <p data-summary>
+                        Village crews restore the long wooden boats and take them back to sea.
+                      </p>
                     </details>
                   </th>
-                  <td>Culture</td>
+                  <td data-pages>8–11</td>
+                  <td data-section>Culture</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" aria-hidden="true">RM</span>
                       <span>Rui Melo</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="info">Scheduled</span></td>
-                  <td data-numeric><time datetime="2026-11-21">21 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="info">Laid out</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-20">20 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="review">
+                <tr data-story="bread" data-status="draft">
+                  <th scope="row">
+                    <details id="story-bread">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span class="page" data-kind="story" data-state="draft" data-side="right"
+                            ><span class="typed"><b>Sweet bread for the festival</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 100; --h: 130"
+                                ><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-bread"></use></svg></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>Sweet bread for the festival</span
+                          ><small>Terceira<span class="row-pages">pages 12–13</span></small></span
+                        >
+                      </summary>
+                      <p data-summary>
+                        A village oven, eighty loaves and a recipe nobody writes down.
+                      </p>
+                    </details>
+                  </th>
+                  <td data-pages>12–13</td>
+                  <td data-section>Food</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
+                  <td data-state><span data-ui="badge" data-dot>Draft</span></td>
+                  <td data-numeric data-updated><time datetime="2026-11-11">11 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
+                </tr>
+                <tr data-story="tea" data-status="sent">
+                  <th scope="row">
+                    <details id="story-tea">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Tea rows on the north coast</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 100; --h: 60"
+                                ><svg viewBox="0 0 100 60" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-tea"></use></svg></span
+                              ><span class="box head" style="--x: 9; --y: 67; --w: 82; --size: 11.5"
+                                >Tea rows on the north coast</span
+                              ><span
+                                class="box text ends"
+                                style="--x: 9; --y: 97; --w: 82; --h: 21; --cols: 3"
+                              ></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>Tea rows on the north coast</span
+                          ><small>São Miguel<span class="row-pages">page 16</span></small></span
+                        >
+                      </summary>
+                      <p data-summary>Picking season on one of the few tea estates in Europe.</p>
+                    </details>
+                  </th>
+                  <td data-pages>16</td>
+                  <td data-section>Food</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-12">12 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
+                </tr>
+                <tr data-story="weather" data-status="review">
                   <th scope="row">
                     <details id="story-weather">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
-                        ></span>
-                        <span data-story-title
+                          ><span
+                            class="page"
+                            data-kind="story"
+                            data-state="review"
+                            data-side="right"
+                            ><span class="typed"><b>A year at the weather station</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 142; --h: 130"
+                                ><svg viewBox="0 0 142 130" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-weather"></use></svg></span
+                              ><span class="box head" style="--x: 151; --y: 12; --w: 42; --size: 11"
+                                >A year at the weather station</span
+                              ><span
+                                class="box text opens ends"
+                                style="--x: 151; --y: 62; --w: 40; --h: 56; --cols: 1"
+                                ><b>A</b></span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
                           ><span data-title>A year at the weather station</span
-                          ><small>Corvo<span class="row-section">Dispatches</span></small></span
+                          ><small>Corvo<span class="row-pages">pages 18–19</span></small></span
                         >
                       </summary>
-                      <p>Four readings a day, every day, from the smallest island in the chain.</p>
+                      <p data-summary>
+                        Four readings a day, every day, from the smallest island in the chain.
+                      </p>
                     </details>
                   </th>
-                  <td>Dispatches</td>
+                  <td data-pages>18–19</td>
+                  <td data-section>Dispatches</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
@@ -450,32 +639,88 @@
                       <span>João Costa</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="warning">In review</span></td>
-                  <td data-numeric><time datetime="2026-11-20">20 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="warning">In review</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-20">20 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="published">
+                <tr data-story="cheese" data-status="review">
                   <th scope="row">
-                    <details id="story-walls">
+                    <details id="story-cheese">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/vineyard.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 55% 85%; --zoom: 2.4"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Stone walls, meter by meter</span
-                          ><small>Pico<span class="row-section">Field notes</span></small></span
+                          ><span
+                            class="page"
+                            data-kind="story"
+                            data-state="review"
+                            data-side="right"
+                            ><span class="typed"><b>Seven months in the cheese cellar</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 100; --h: 130"
+                                ><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-cheese"></use></svg></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>Seven months in the cheese cellar</span
+                          ><small>São Jorge<span class="row-pages">pages 20–23</span></small></span
                         >
                       </summary>
-                      <p>The masons who rebuild the lava walls after each winter storm.</p>
+                      <p data-summary>
+                        How a wheel is turned, tapped and tasted before it leaves the island.
+                      </p>
                     </details>
                   </th>
-                  <td>Field notes</td>
+                  <td data-pages>20–23</td>
+                  <td data-section>Food</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
+                        >MR</span
+                      >
+                      <span>Marta Rocha</span></span
+                    >
+                  </td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="warning">In review</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-23">23 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
+                </tr>
+                <tr data-story="vineyard" data-status="sent">
+                  <th scope="row">
+                    <details id="story-vineyard">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Working the black sand</b></span
+                            ><span class="set"
+                              ><span
+                                class="box photo picture"
+                                style="--x: 0; --y: 0; --w: 175; --h: 90"
+                                ><img
+                                  src="./art/vineyard.webp"
+                                  alt=""
+                                  decoding="async"
+                                  style="--focus: 50% 40%; --zoom: 1" /></span
+                              ><span class="box head" style="--x: 9; --y: 97; --w: 90; --size: 16"
+                                >Working the black sand</span
+                              ><span class="box intro" style="--x: 109; --y: 98.5; --w: 72"
+                                >A morning with the growers who tend the vineyards on Pico.</span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
+                          ><span data-title>Working the black sand</span
+                          ><small>Pico<span class="row-pages">pages 24–31</span></small></span
+                        >
+                      </summary>
+                      <p data-summary>A morning with the growers who tend the vineyards on Pico.</p>
+                    </details>
+                  </th>
+                  <td data-pages>24–31</td>
+                  <td data-section>Field notes</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
@@ -484,95 +729,48 @@
                       <span>Ana Freitas</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-19">19 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
-                </tr>
-                <tr data-status="published">
-                  <th scope="row">
-                    <details id="story-letters">
-                      <summary>
-                        <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/type.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 96% 55%; --zoom: 2.2"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Letters to a lighthouse</span
-                          ><small>São Miguel<span class="row-section">Culture</span></small></span
-                        >
-                      </summary>
-                      <p>A box of correspondence between a keeper and the ships that passed.</p>
-                    </details>
-                  </th>
-                  <td>Culture</td>
-                  <td data-editor>
-                    <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
-                        >JC</span
-                      >
-                      <span>João Costa</span></span
-                    >
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-18">18 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-numeric data-updated><time datetime="2026-11-24">24 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="scheduled">
-                  <th scope="row">
-                    <details id="story-lookout">
-                      <summary>
-                        <span class="thumb" aria-hidden="true"
-                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
-                        ></span>
-                        <span data-story-title
-                          ><span data-title>Where the lookouts wait</span
-                          ><small>Faial<span class="row-section">Dispatches</span></small></span
-                        >
-                      </summary>
-                      <p>The cliff-top huts that guide the boats to the whales by radio.</p>
-                    </details>
-                  </th>
-                  <td>Dispatches</td>
-                  <td data-editor>
-                    <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" aria-hidden="true">RM</span>
-                      <span>Rui Melo</span></span
-                    >
-                  </td>
-                  <td><span data-ui="badge" data-dot data-variant="info">Scheduled</span></td>
-                  <td data-numeric><time datetime="2026-11-17">17 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
-                </tr>
-                <tr data-status="scheduled">
+                <tr data-story="ferry" data-status="laid-out">
                   <th scope="row">
                     <details id="story-ferry">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/harbour.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 30% 95%; --zoom: 2.2"
-                        /></span>
-                        <span data-story-title
+                          ><span
+                            class="page"
+                            data-kind="story"
+                            data-state="laid-out"
+                            data-side="right"
+                            ><span class="typed"><b>The winter ferry, explained</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 100; --h: 74"
+                                ><svg viewBox="0 0 100 74" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-ferry"></use></svg></span
+                              ><span class="box head" style="--x: 9; --y: 82; --w: 82; --size: 10.5"
+                                >The winter ferry, explained</span
+                              ><span
+                                class="box text"
+                                style="--x: 9; --y: 107; --w: 82; --h: 12; --cols: 3"
+                              ></span></span></span></span
+                        ><span data-story-title
                           ><span data-title>The winter ferry, explained</span
-                          ><small>Faial<span class="row-section">Dispatches</span></small></span
+                          ><small>Faial<span class="row-pages">page 32</span></small></span
                         >
                       </summary>
-                      <p>
+                      <p data-summary>
                         Which crossings run between November and March, and what happens when they
                         do not.
                       </p>
                     </details>
                   </th>
-                  <td>Dispatches</td>
+                  <td data-pages>32</td>
+                  <td data-section>Dispatches</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
@@ -581,32 +779,44 @@
                       <span>Marta Rocha</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="info">Scheduled</span></td>
-                  <td data-numeric><time datetime="2026-11-14">14 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="info">Laid out</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-17">17 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="published">
+                <tr data-story="flores" data-status="laid-out">
                   <th scope="row">
-                    <details id="story-ridge">
+                    <details id="story-flores">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/flores.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 30% 62%; --zoom: 2.2"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Hydrangeas on the ridge road</span
-                          ><small>Faial<span class="row-section">Field notes</span></small></span
+                          ><span
+                            class="page"
+                            data-kind="story"
+                            data-state="laid-out"
+                            data-side="right"
+                            ><span class="typed"><b>A walking map of Flores</b></span
+                            ><span class="set"
+                              ><span
+                                class="box photo picture"
+                                style="--x: 0; --y: 0; --w: 100; --h: 130"
+                                ><img
+                                  src="./art/flores.webp"
+                                  alt=""
+                                  decoding="async"
+                                  style="--focus: 50% 40%; --zoom: 1" /></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>A walking map of Flores</span
+                          ><small>Flores<span class="row-pages">pages 34–39</span></small></span
                         >
                       </summary>
-                      <p>The hedges that mark the fields, and the people who cut them back.</p>
+                      <p data-summary>
+                        Routes that connect the villages, waterfalls and old coastal paths.
+                      </p>
                     </details>
                   </th>
-                  <td>Field notes</td>
+                  <td data-pages>34–39</td>
+                  <td data-section>Field notes</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
@@ -615,32 +825,44 @@
                       <span>Ana Freitas</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-13">13 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="info">Laid out</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-23">23 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="published">
+                <tr data-story="harbour" data-status="draft">
                   <th scope="row">
-                    <details id="story-tea">
+                    <details id="story-harbour">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/vineyard.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 92% 60%; --zoom: 2"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Tea rows on the north coast</span
-                          ><small>São Miguel<span class="row-section">Food</span></small></span
+                          ><span class="page" data-kind="story" data-state="draft" data-side="right"
+                            ><span class="typed"><b>Tide tables from the harbor</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 200; --h: 74"
+                                ><svg viewBox="0 0 200 74" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-tide"></use></svg></span
+                              ><span class="box head" style="--x: 9; --y: 82; --w: 96; --size: 14"
+                                >Tide tables from the harbor</span
+                              ><span
+                                class="box text opens ends"
+                                style="--x: 118; --y: 83; --w: 73; --h: 35; --cols: 3"
+                                ><b>T</b></span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
+                          ><span data-title>Tide tables from the harbor</span
+                          ><small>Faial<span class="row-pages">pages 40–41</span></small></span
                         >
                       </summary>
-                      <p>Picking season on one of the few tea estates in Europe.</p>
+                      <p data-summary>What the morning catch tells us about a changing coast.</p>
                     </details>
                   </th>
-                  <td>Food</td>
+                  <td data-pages>40–41</td>
+                  <td data-section>Dispatches</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
@@ -649,60 +871,42 @@
                       <span>Marta Rocha</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-12">12 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state><span data-ui="badge" data-dot>Draft</span></td>
+                  <td data-numeric data-updated><time datetime="2026-11-24">24 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="draft">
+                <tr data-story="type" data-status="sent">
                   <th scope="row">
-                    <details id="story-bread">
+                    <details id="story-type">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
-                        ></span>
-                        <span data-story-title
-                          ><span data-title>Sweet bread for the festival</span
-                          ><small>Terceira<span class="row-section">Food</span></small></span
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>The last type cabinet</b></span
+                            ><span class="set"
+                              ><span
+                                class="box photo picture"
+                                style="--x: 0; --y: 0; --w: 100; --h: 130"
+                                ><img
+                                  src="./art/type.webp"
+                                  alt=""
+                                  decoding="async"
+                                  style="
+                                    --focus: 40% 50%;
+                                    --zoom: 1.05;
+                                  " /></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>The last type cabinet</span
+                          ><small>São Miguel<span class="row-pages">pages 42–45</span></small></span
                         >
                       </summary>
-                      <p>A village oven, eighty loaves and a recipe nobody writes down.</p>
+                      <p data-summary>
+                        Inside a print shop where a century of letters still finds its way onto the
+                        page.
+                      </p>
                     </details>
                   </th>
-                  <td>Food</td>
-                  <td data-editor>
-                    <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" data-tone="ochre" aria-hidden="true"
-                        >MR</span
-                      >
-                      <span>Marta Rocha</span></span
-                    >
-                  </td>
-                  <td><span data-ui="badge" data-dot>Draft</span></td>
-                  <td data-numeric><time datetime="2026-11-11">11 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
-                </tr>
-                <tr data-status="published">
-                  <th scope="row">
-                    <details id="story-street">
-                      <summary>
-                        <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/harbour.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 55% 90%; --zoom: 2.8"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Notes from a street festival</span
-                          ><small>Terceira<span class="row-section">Culture</span></small></span
-                        >
-                      </summary>
-                      <p>Balconies, borrowed chairs and a procession that starts late.</p>
-                    </details>
-                  </th>
-                  <td>Culture</td>
+                  <td data-pages>42–45</td>
+                  <td data-section>Culture</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
@@ -711,90 +915,136 @@
                       <span>João Costa</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-10">10 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-23">23 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="published">
+                <tr data-story="lookout" data-status="laid-out">
                   <th scope="row">
-                    <details id="story-post">
+                    <details id="story-lookout">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
-                        ></span>
-                        <span data-story-title
-                          ><span data-title>The smallest post office</span
-                          ><small>Corvo<span class="row-section">Dispatches</span></small></span
+                          ><span
+                            class="page"
+                            data-kind="story"
+                            data-state="laid-out"
+                            data-side="right"
+                            ><span class="typed"><b>Where the lookouts wait</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 200; --h: 130"
+                                ><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-lookout"></use></svg></span
+                              ><span
+                                class="box head light"
+                                style="--x: 9; --y: 12; --w: 86; --size: 17"
+                                >Where the lookouts wait</span
+                              ><span class="box intro light" style="--x: 9; --y: 52; --w: 58"
+                                >The cliff-top huts that guide the boats to the whales by
+                                radio.</span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
+                          ><span data-title>Where the lookouts wait</span
+                          ><small>Faial<span class="row-pages">pages 46–47</span></small></span
                         >
                       </summary>
-                      <p>One counter, one clerk and every parcel on the island.</p>
+                      <p data-summary>
+                        The cliff-top huts that guide the boats to the whales by radio.
+                      </p>
                     </details>
                   </th>
-                  <td>Dispatches</td>
+                  <td data-pages>46–47</td>
+                  <td data-section>Dispatches</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" aria-hidden="true">RM</span>
                       <span>Rui Melo</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-06">6 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="info">Laid out</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-18">18 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="review">
+                <tr data-story="post" data-status="sent">
                   <th scope="row">
-                    <details id="story-mills">
+                    <details id="story-post">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><span data-ui="icon" data-icon="image" aria-hidden="true"></span
-                        ></span>
-                        <span data-story-title
-                          ><span data-title>Windmills with new sails</span
-                          ><small>Graciosa<span class="row-section">Culture</span></small></span
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>The smallest post office</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 9; --y: 12; --w: 82; --h: 58"
+                                ><svg viewBox="0 0 82 58" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-stamp"></use></svg></span
+                              ><span class="box head" style="--x: 9; --y: 78; --w: 82; --size: 10.5"
+                                >The smallest post office</span
+                              ><span
+                                class="box text ends"
+                                style="--x: 9; --y: 94; --w: 82; --h: 24; --cols: 3"
+                              ></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>The smallest post office</span
+                          ><small>Corvo<span class="row-pages">page 48</span></small></span
                         >
                       </summary>
-                      <p>Red domes, new canvas and a miller who learned from old photographs.</p>
+                      <p data-summary>One counter, one clerk and every parcel on the island.</p>
                     </details>
                   </th>
-                  <td>Culture</td>
+                  <td data-pages>48</td>
+                  <td data-section>Dispatches</td>
                   <td data-editor>
                     <span class="row-editor"
-                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
-                        >JC</span
-                      >
-                      <span>João Costa</span></span
+                      ><span data-ui="avatar" data-size="sm" aria-hidden="true">RM</span>
+                      <span>Rui Melo</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="warning">In review</span></td>
-                  <td data-numeric><time datetime="2026-11-05">5 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-06">6 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
-                <tr data-status="published">
+                <tr data-story="ridge" data-status="sent">
                   <th scope="row">
-                    <details id="story-clay">
+                    <details id="story-ridge">
                       <summary>
                         <span class="thumb" aria-hidden="true"
-                          ><img
-                            src="./art/flores.webp"
-                            width="40"
-                            height="40"
-                            alt=""
-                            loading="lazy"
-                            style="--focus: 60% 82%; --zoom: 2.4"
-                        /></span>
-                        <span data-story-title
-                          ><span data-title>Red clay, pale dunes</span
-                          ><small
-                            >Santa Maria<span class="row-section">Field notes</span></small
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Hydrangeas on the ridge road</b></span
+                            ><span class="set"
+                              ><span class="box head" style="--x: 9; --y: 12; --w: 82; --size: 16.5"
+                                >Hydrangeas on the ridge road</span
+                              ><span class="box intro" style="--x: 9; --y: 50; --w: 60"
+                                >The hedges that mark the fields, and the people who cut them
+                                back.</span
+                              ><span
+                                class="box text opens"
+                                style="--x: 9; --y: 78; --w: 82; --h: 40; --cols: 3"
+                                ><b>H</b></span
+                              ></span
+                            ></span
                           ></span
+                        ><span data-story-title
+                          ><span data-title>Hydrangeas on the ridge road</span
+                          ><small>Faial<span class="row-pages">pages 50–53</span></small></span
                         >
                       </summary>
-                      <p>
-                        The oldest island in the archipelago keeps its colors close to the surface.
+                      <p data-summary>
+                        The hedges that mark the fields, and the people who cut them back.
                       </p>
                     </details>
                   </th>
-                  <td>Field notes</td>
+                  <td data-pages>50–53</td>
+                  <td data-section>Field notes</td>
                   <td data-editor>
                     <span class="row-editor"
                       ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
@@ -803,74 +1053,239 @@
                       <span>Ana Freitas</span></span
                     >
                   </td>
-                  <td><span data-ui="badge" data-dot data-variant="success">Published</span></td>
-                  <td data-numeric><time datetime="2026-11-03">3 Nov</time></td>
-                  <td data-row-actions data-needs-js hidden></td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-13">13 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
+                </tr>
+                <tr data-story="walls" data-status="sent">
+                  <th scope="row">
+                    <details id="story-walls">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Stone walls, meter by meter</b></span
+                            ><span class="set"
+                              ><span class="box head" style="--x: 9; --y: 12; --w: 82; --size: 16"
+                                >Stone walls, meter by meter</span
+                              ><span class="box intro" style="--x: 9; --y: 58; --w: 60"
+                                >The masons who rebuild the lava walls after each winter
+                                storm.</span
+                              ><span
+                                class="box text opens ends"
+                                style="--x: 9; --y: 82; --w: 82; --h: 36; --cols: 2"
+                                ><b>S</b></span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
+                          ><span data-title>Stone walls, meter by meter</span
+                          ><small>Pico<span class="row-pages">pages 54–55</span></small></span
+                        >
+                      </summary>
+                      <p data-summary>
+                        The masons who rebuild the lava walls after each winter storm.
+                      </p>
+                    </details>
+                  </th>
+                  <td data-pages>54–55</td>
+                  <td data-section>Field notes</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
+                        >AF</span
+                      >
+                      <span>Ana Freitas</span></span
+                    >
+                  </td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-19">19 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
+                </tr>
+                <tr data-story="letters" data-status="sent">
+                  <th scope="row">
+                    <details id="story-letters">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Letters to a lighthouse</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 200; --h: 130"
+                                ><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-lighthouse"></use></svg></span
+                              ><span
+                                class="box head light"
+                                style="--x: 112; --y: 78; --w: 80; --size: 15"
+                                >Letters to a lighthouse</span
+                              ><span class="box intro light" style="--x: 112; --y: 111; --w: 74"
+                                >A box of correspondence between a keeper and the ships that
+                                passed.</span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
+                          ><span data-title>Letters to a lighthouse</span
+                          ><small>São Miguel<span class="row-pages">pages 56–57</span></small></span
+                        >
+                      </summary>
+                      <p data-summary>
+                        A box of correspondence between a keeper and the ships that passed.
+                      </p>
+                    </details>
+                  </th>
+                  <td data-pages>56–57</td>
+                  <td data-section>Culture</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
+                        >JC</span
+                      >
+                      <span>João Costa</span></span
+                    >
+                  </td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-18">18 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
+                </tr>
+                <tr data-story="clay" data-status="sent">
+                  <th scope="row">
+                    <details id="story-clay">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Red clay, pale dunes</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 200; --h: 130"
+                                ><svg viewBox="0 0 200 130" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-clay"></use></svg></span
+                              ><span class="box head" style="--x: 9; --y: 12; --w: 84; --size: 18"
+                                >Red clay, pale dunes</span
+                              ></span
+                            ></span
+                          ></span
+                        ><span data-story-title
+                          ><span data-title>Red clay, pale dunes</span
+                          ><small
+                            >Santa Maria<span class="row-pages">pages 58–59</span></small
+                          ></span
+                        >
+                      </summary>
+                      <p data-summary>
+                        The oldest island in the archipelago keeps its colors close to the surface.
+                      </p>
+                    </details>
+                  </th>
+                  <td data-pages>58–59</td>
+                  <td data-section>Field notes</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="sage" aria-hidden="true"
+                        >AF</span
+                      >
+                      <span>Ana Freitas</span></span
+                    >
+                  </td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-03">3 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
+                </tr>
+                <tr data-story="mills" data-status="sent">
+                  <th scope="row">
+                    <details id="story-mills">
+                      <summary>
+                        <span class="thumb" aria-hidden="true"
+                          ><span class="page" data-kind="story" data-state="sent" data-side="right"
+                            ><span class="typed"><b>Windmills with new sails</b></span
+                            ><span class="set"
+                              ><span
+                                class="box art picture"
+                                style="--x: 0; --y: 0; --w: 100; --h: 130"
+                                ><svg viewBox="0 0 100 130" preserveAspectRatio="xMidYMid slice">
+                                  <use href="#art-mill"></use></svg></span></span></span></span
+                        ><span data-story-title
+                          ><span data-title>Windmills with new sails</span
+                          ><small>Graciosa<span class="row-pages">pages 60–61</span></small></span
+                        >
+                      </summary>
+                      <p data-summary>
+                        Red domes, new canvas and a miller who learned from old photographs.
+                      </p>
+                    </details>
+                  </th>
+                  <td data-pages>60–61</td>
+                  <td data-section>Culture</td>
+                  <td data-editor>
+                    <span class="row-editor"
+                      ><span data-ui="avatar" data-size="sm" data-tone="iris" aria-hidden="true"
+                        >JC</span
+                      >
+                      <span>João Costa</span></span
+                    >
+                  </td>
+                  <td data-state>
+                    <span data-ui="badge" data-dot data-variant="success">Sent to print</span>
+                  </td>
+                  <td data-numeric data-updated><time datetime="2026-11-05">5 Nov</time></td>
+                  <td data-row-actions data-needs-js></td>
                 </tr>
               </tbody>
             </table>
           </div>
-          <div class="empty" data-empty hidden>
-            <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
-            <h3>No matching stories</h3>
-            <p>Try another title, island or editor.</p>
-            <a data-ui="button" data-variant="secondary" data-size="sm" data-clear href="./"
-              >Clear filters</a
-            >
+          <div data-ui="empty-state" data-kind="no-results" data-empty hidden>
+            <div data-part="illustration" aria-hidden="true">
+              <span data-part="pages"
+                ><span data-part="page"></span
+                ><span data-part="sign"
+                  ><span data-ui="icon" data-icon="search" aria-hidden="true"></span></span
+              ></span>
+            </div>
+            <h3 data-part="title">No story matches</h3>
+            <p data-part="description">
+              Try another title, island or editor, or look in every section.
+            </p>
+            <div data-part="actions">
+              <a data-ui="button" data-variant="secondary" data-size="sm" data-clear href="./"
+                >Clear filters</a
+              >
+            </div>
           </div>
-          <div class="register-foot" data-needs-js hidden>
+          <div class="register-foot" data-needs-js>
             <span data-page-range></span>
             <nav data-ui="pagination" aria-label="Story pages"><ol></ol></nav>
           </div>
         </section>
 
-        <aside class="desk-aside" aria-label="Issue notes">
-          <article class="cover-story" data-ui="card">
-            <img
-              src="./art/vineyard.webp"
-              alt="Basalt walls enclosing the vineyards of Pico"
-              width="560"
-              height="327"
-              fetchpriority="high"
-            />
-            <div class="cover-copy">
-              <span class="cover-kicker">Cover story</span>
-              <h2>Working the black sand</h2>
-              <p>A morning with the growers who tend the vineyards on Pico.</p>
-              <a href="#story-vineyard" data-open-story
-                >View story
-                <span
-                  data-ui="icon"
-                  data-icon="arrow-right"
-                  aria-hidden="true"
-                  data-size="sm"
-                ></span
-              ></a>
-            </div>
-          </article>
-          <section class="activity" data-ui="card" aria-labelledby="activity-heading">
-            <h2 id="activity-heading">Recent activity</h2>
-            <ol data-ui="timeline" data-variant="activity" data-activity>
-              <li>
-                <strong>Working the black sand</strong>
-                <p>Published by Ana Freitas, <time datetime="2026-11-24T16:40">24 Nov</time></p>
-              </li>
-              <li>
-                <strong>The last type cabinet</strong>
-                <p>Published by João Costa, <time datetime="2026-11-23T11:05">23 Nov</time></p>
-              </li>
-              <li>
-                <strong>Seven months in the cheese cellar</strong>
-                <p>
-                  Sent to review by Marta Rocha, <time datetime="2026-11-22T09:20">22 Nov</time>
-                </p>
-              </li>
-              <li>
-                <strong>The whaling boats race again</strong>
-                <p>Scheduled by Rui Melo, <time datetime="2026-11-21T14:12">21 Nov</time></p>
-              </li>
-            </ol>
-          </section>
+        <aside class="activity" aria-labelledby="activity-heading">
+          <h2 id="activity-heading">Recent activity</h2>
+          <ol data-ui="timeline" data-variant="activity" data-activity>
+            <li>
+              <strong>Working the black sand</strong>
+              <p>Sent to print by Ana Freitas, <time datetime="2026-11-24T16:40">24 Nov</time></p>
+            </li>
+            <li>
+              <strong>The last type cabinet</strong>
+              <p>Sent to print by João Costa, <time datetime="2026-11-23T11:05">23 Nov</time></p>
+            </li>
+            <li>
+              <strong>Seven months in the cheese cellar</strong>
+              <p>Sent to review by Marta Rocha, <time datetime="2026-11-23T09:20">23 Nov</time></p>
+            </li>
+            <li>
+              <strong>The whaling boats race again</strong>
+              <p>Laid out by Rui Melo, <time datetime="2026-11-20T14:12">20 Nov</time></p>
+            </li>
+          </ol>
         </aside>
       </div>
       <footer>
@@ -881,27 +1296,23 @@
             <li>
               <a href="https://commons.wikimedia.org/wiki/File:Pico_Island_Vineyard_1.jpg"
                 >Pico Island Vineyard 1.jpg</a
-              >
-              · BBCLCD · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>
+              >, BBCLCD, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>
             </li>
             <li>
               <a href="https://commons.wikimedia.org/wiki/File:Azores_Flores_waterfall.jpg"
                 >Azores Flores waterfall.jpg</a
-              >
-              · Fcardigos (credited by Wikimedia Commons) ·
+              >, Fcardigos (credited by Wikimedia Commons),
               <a href="https://creativecommons.org/licenses/by-sa/3.0">CC BY-SA 3.0</a>
             </li>
             <li>
               <a href="https://commons.wikimedia.org/wiki/File:Horta_-_haven.jpg"
                 >Horta - haven.jpg</a
-              >
-              · JopkeB · <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>
+              >, JopkeB, <a href="https://creativecommons.org/licenses/by-sa/4.0">CC BY-SA 4.0</a>
             </li>
             <li>
               <a href="https://commons.wikimedia.org/wiki/File:Metal_movable_type.jpg"
                 >Metal movable type.jpg</a
-              >
-              · Willi Heidelbach ·
+              >, Willi Heidelbach,
               <a href="https://creativecommons.org/licenses/by/2.5">CC BY 2.5</a>
             </li>
           </ul>
@@ -910,20 +1321,39 @@
       </footer>
     </main>
 
+    <!-- On a narrow screen the proof opens here instead of beside the plan. -->
+    <dialog
+      data-ui="dialog"
+      data-layout="sheet"
+      data-side="bottom"
+      id="proof-sheet"
+      aria-labelledby="proof-title"
+      closedby="any"
+    ></dialog>
+
     <dialog data-ui="dialog" id="new-story" aria-labelledby="draft-heading">
-      <form method="dialog" id="editor">
+      <form method="dialog" id="editor" data-ui="stack">
         <div>
           <h2 id="draft-heading">New draft</h2>
-          <p data-storage-note>
-            Drafts stay in this browser. Only the selected filenames are stored.
+          <p>
+            It takes the open pages first. Drafts stay in this browser, with the names of the photos
+            you choose.
           </p>
         </div>
         <div data-ui="field">
           <label for="headline"
             >Story title <span data-part="required" aria-hidden="true">*</span></label
           >
-          <input data-ui="input" id="headline" name="headline" required maxlength="120" autofocus />
-          <small data-part="error" id="headline-error" hidden>Enter a story title.</small>
+          <input
+            data-ui="input"
+            id="headline"
+            name="headline"
+            required
+            pattern=".*\S.*"
+            maxlength="120"
+            autofocus
+            data-error="Enter a story title."
+          />
         </div>
         <div class="editor-pair">
           <div data-ui="field">
@@ -936,15 +1366,36 @@
             </select>
           </div>
           <div data-ui="field">
-            <label for="story-editor">Editor</label>
-            <select data-ui="select" id="story-editor" name="editor">
-              <option>Leonor Melo</option>
-              <option>Ana Freitas</option>
-              <option>Marta Rocha</option>
-              <option>João Costa</option>
-              <option>Rui Melo</option>
-            </select>
+            <label for="draft-length">Pages</label>
+            <div data-ui="number-input" data-layout="split">
+              <input
+                id="draft-length"
+                name="pages"
+                type="number"
+                min="1"
+                max="12"
+                value="2"
+                required
+                data-error="Use 1 to 12 pages."
+              />
+              <button type="button" data-part="decrement" tabindex="-1" aria-label="One page less">
+                <span data-ui="icon" data-icon="minus" aria-hidden="true"></span>
+              </button>
+              <button type="button" data-part="increment" tabindex="-1" aria-label="One page more">
+                <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+              </button>
+            </div>
           </div>
+        </div>
+        <div data-ui="field">
+          <label for="story-editor">Editor</label>
+          <select data-ui="select" id="story-editor" name="editor">
+            <option>Leonor Melo</option>
+            <option>Ana Freitas</option>
+            <option>Marta Rocha</option>
+            <option>João Costa</option>
+            <option>Rui Melo</option>
+          </select>
         </div>
         <div data-ui="field">
           <label for="summary">Synopsis</label>
@@ -978,8 +1429,8 @@
     >
       <h2 id="delete-heading">Delete this draft?</h2>
       <p id="delete-note">
-        <strong data-delete-title></strong> will be removed from this browser. This cannot be
-        undone.
+        <strong data-delete-title></strong> leaves the plan and this browser, and its pages will be
+        open again.
       </p>
       <div class="actions">
         <button
@@ -1004,5 +1455,327 @@
       </div>
     </dialog>
     <div role="status" aria-atomic="true" data-ui="toast-region"></div>
+    <!-- The magazine's drawings. pages.js places them on pages by id, in hundredths of a page width. -->
+    <svg width="0" height="0" aria-hidden="true" focusable="false" class="drawings">
+      <defs>
+        <g id="art-bread">
+          <rect width="100" height="130" fill="#2f5d6b" />
+          <g fill="none" stroke="#f3e6cc" stroke-width="1.1" opacity=".55">
+            <path d="M0 8h100M0 11h100M0 119h100M0 122h100M8 0v130M11 0v130M89 0v130M92 0v130" />
+          </g>
+          <g id="loaf">
+            <circle cx="31" cy="35" r="17" fill="#b8652a" />
+            <circle cx="30" cy="33.6" r="14.6" fill="#d98b3d" />
+            <path
+              d="M21 31a11 11 0 0 1 14-6"
+              fill="none"
+              stroke="#f2c27c"
+              stroke-width="2.4"
+              stroke-linecap="round"
+            />
+          </g>
+          <use href="#loaf" x="38" />
+          <use href="#loaf" y="36" />
+          <use href="#loaf" x="38" y="36" />
+          <use href="#loaf" x="38" y="72" />
+          <path d="M16 96a17 17 0 0 1 29-6L31 107Z" fill="#b8652a" transform="translate(-1 6)" />
+          <path
+            d="M18.500 97a14 14 0 0 1 22.500-5L31 104Z"
+            fill="#f7e3b8"
+            transform="translate(-1 6)"
+          />
+        </g>
+        <g id="art-tea">
+          <rect width="100" height="130" fill="#d9e6ea" />
+          <path d="M0 26q26-16 52-6t48-8v118H0Z" fill="#7fa05a" />
+          <path d="M0 38q30-14 56-5t44-7v104H0Z" fill="#5d7f3f" />
+          <g fill="none" stroke="#a9c47c" stroke-width="3.2" stroke-linecap="round">
+            <path d="M-4 47q34-13 60-4t48-6" />
+            <path d="M-4 55q36-13 62-4t48-6" stroke-width="4" />
+            <path d="M-4 65q38-13 64-4t48-6" stroke-width="5" />
+          </g>
+          <g fill="#23382a">
+            <circle cx="71" cy="35.500" r="1.700" />
+            <path d="M69 37.500h4l1 7h-6Z" />
+            <circle cx="79" cy="34.500" r="1.700" />
+            <path d="M77 36.500h4l1 7h-6Z" />
+          </g>
+        </g>
+        <g id="art-weather">
+          <rect width="142" height="130" fill="#d3e3ea" />
+          <g fill="none" stroke="#1d5f87" stroke-width=".9">
+            <path d="M52 61c5-8 17-9 22-1s1 18-8 19-19-10-14-18Z" />
+            <path d="M43 56c9-15 32-16 41-1s1 33-16 34-34-18-25-33Z" />
+            <path d="M33 51c14-23 49-23 62-1s1 49-25 50-51-26-37-49Z" />
+            <path d="M22 45c19-32 71-32 88 0s2 67-34 68-73-36-54-68Z" />
+            <path d="M8 40C32-4 108-6 128 38s4 86-46 88S-16 84 8 40Z" />
+            <path d="M-6 30C22-24 140-26 146 34M-6 92c12 26 34 42 62 44M146 74c-2 26-14 46-32 58" />
+          </g>
+          <path d="M66 70C84 74 104 90 112 132" fill="none" stroke="#c8402f" stroke-width="1.700" />
+          <g fill="#c8402f">
+            <path
+              d="m76 73 6-5 1.500 8.500ZM90 80l7-3.500-.5 8.500ZM101 92l8-1.500-3 8ZM108 107l8 .5-5 6.800Z"
+            />
+          </g>
+          <g font-family="Instrument Serif, Georgia, serif" fill="#123f5c">
+            <text x="58.500" y="75" font-size="19">L</text>
+            <text x="112" y="22" font-size="13">H</text>
+          </g>
+        </g>
+        <g id="art-cheese">
+          <rect width="100" height="130" fill="#8f3b2a" />
+          <circle
+            cx="50"
+            cy="66"
+            r="39"
+            fill="#5b2118"
+            opacity=".45"
+            transform="translate(2.500 4)"
+          />
+          <circle cx="50" cy="66" r="39" fill="#c98a33" />
+          <circle cx="50" cy="66" r="35" fill="#e7b253" />
+          <path d="M50 66 77.600 38.400A39 39 0 0 1 88 57Z" fill="#8f3b2a" />
+          <path
+            d="m56 60 27-27a39 39 0 0 1 10.500 18Z"
+            fill="#f8e6b4"
+            transform="translate(-1.500 .5)"
+          />
+          <path d="m83 33-1.500 1a39 39 0 0 1 10 17.500l2-.5A39 39 0 0 0 83 33Z" fill="#c98a33" />
+          <g fill="none" stroke="#c98a33" stroke-width="1" opacity=".8">
+            <circle cx="50" cy="66" r="24" stroke-dasharray="118 40" transform="rotate(8 50 66)" />
+          </g>
+          <text
+            x="33"
+            y="76"
+            font-family="Instrument Serif, Georgia, serif"
+            font-size="15"
+            fill="#8f3b2a"
+          >
+            VII
+          </text>
+        </g>
+        <g id="art-wheels">
+          <rect width="82" height="58" fill="#e9dcc3" />
+          <g fill="#6b4a33">
+            <rect y="17" width="82" height="2" />
+            <rect y="36" width="82" height="2" />
+            <rect y="55" width="82" height="3" />
+          </g>
+          <g fill="#d49a40">
+            <rect x="4" y="7" width="22" height="10" rx="2.500" />
+            <rect x="30" y="7" width="22" height="10" rx="2.500" />
+            <rect x="56" y="7" width="22" height="10" rx="2.500" />
+            <rect x="4" y="26" width="22" height="10" rx="2.500" />
+            <rect x="56" y="26" width="22" height="10" rx="2.500" />
+            <rect x="30" y="45" width="22" height="10" rx="2.500" />
+            <rect x="56" y="45" width="22" height="10" rx="2.500" />
+          </g>
+          <g fill="#f0c878">
+            <rect x="4" y="7" width="22" height="3" rx="1.500" />
+            <rect x="30" y="7" width="22" height="3" rx="1.500" />
+            <rect x="56" y="7" width="22" height="3" rx="1.500" />
+            <rect x="4" y="26" width="22" height="3" rx="1.500" />
+            <rect x="56" y="26" width="22" height="3" rx="1.500" />
+            <rect x="30" y="45" width="22" height="3" rx="1.500" />
+            <rect x="56" y="45" width="22" height="3" rx="1.500" />
+          </g>
+        </g>
+        <g id="art-ferry">
+          <rect width="100" height="74" fill="#c6dde6" />
+          <g fill="none" stroke="#a5c6d4" stroke-width=".7">
+            <path
+              d="M0 12q25-5 50 0t50 0M0 26q25-5 50 0t50 0M0 60q25-5 50 0t50 0M0 69q25-5 50 0t50 0"
+            />
+          </g>
+          <g fill="#5d7f3f">
+            <path d="M12 45c1-6 8-9 14-7s8 8 4 12-10 5-14 3-5-4-4-8Z" />
+            <path d="M39 50c5-6 15-9 24-6s19 9 26 14c2 2 0 3-3 3-13 0-31 1-40-2-6-2-10-5-7-9Z" />
+            <path
+              d="M37 22c1-2 4-2 7 0 13 5 29 13 41 19 2 2 1 3-1 3-15-3-32-11-44-18-3-2-4-3-3-4Z"
+            />
+            <path d="M58 6c4-2 10 0 11 3s-3 6-8 5-7-6-3-8Z" />
+          </g>
+          <path d="M54 50q4-3 8 0l-4-7Z" fill="#f5ead6" />
+          <g
+            fill="none"
+            stroke="#c8402f"
+            stroke-width="1.100"
+            stroke-dasharray="2.400 1.700"
+            stroke-linecap="round"
+          >
+            <path d="M31 46h9M44 46q4-8 8-14M29 40q12-22 30-28" />
+          </g>
+          <g fill="#c8402f">
+            <circle cx="31" cy="46" r="1.600" />
+            <circle cx="41" cy="47.500" r="1.600" />
+            <circle cx="53" cy="30" r="1.600" />
+            <circle cx="60" cy="11" r="1.600" />
+          </g>
+        </g>
+        <g id="art-walks">
+          <rect width="100" height="130" fill="#bfd9e2" />
+          <path
+            d="M47 13c12-3 22 4 27 14s9 20 10 34-2 30-11 41-22 17-32 13-19-14-23-27-4-29 1-43 15-29 28-32Z"
+            fill="#7f9c4c"
+          />
+          <g fill="none" stroke="#5d7a35" stroke-width=".9">
+            <path
+              d="M49 24c9-2 15 4 19 12s7 17 7 28-3 23-9 31-16 13-24 10-14-11-16-21-2-22 1-33 12-25 22-27Z"
+            />
+            <path
+              d="M51 38c6-1 10 4 13 10s4 12 4 20-3 16-8 21-10 7-15 5-10-8-11-16 0-16 3-23 8-16 14-17Z"
+            />
+            <path d="M52 52c4 0 7 4 8 9s2 9 0 14-5 9-9 9-7-5-7-11 1-10 3-14 3-7 5-7Z" />
+          </g>
+          <path
+            d="M39 22c-8 12-14 22-13 34 1 9 9 8 10 17 1 8-6 12-1 20 5 7 16 8 24 6 9-3 14-12 16-20"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1.700"
+            stroke-dasharray="3 2.300"
+            stroke-linecap="round"
+          />
+          <g fill="#c8402f" stroke="#fff" stroke-width=".9">
+            <circle cx="39" cy="22" r="2.500" />
+            <circle cx="26" cy="56" r="2.500" />
+            <circle cx="35" cy="93" r="2.500" />
+            <circle cx="75" cy="79" r="2.500" />
+          </g>
+        </g>
+        <g id="art-tide">
+          <rect width="200" height="74" fill="#0f3a55" />
+          <path
+            d="M0 48C12 20 26 20 38 46s26 26 38 0 24-34 36-6 24 32 36 6 22-34 34-10 12 14 18 6v32H0Z"
+            fill="#2a7ba3"
+          />
+          <path
+            d="M0 48C12 20 26 20 38 46s26 26 38 0 24-34 36-6 24 32 36 6 22-34 34-10 12 14 18 6"
+            fill="none"
+            stroke="#fff"
+            stroke-width="1.400"
+          />
+          <g stroke="#8fc3dd" stroke-width=".5" opacity=".6">
+            <path d="M25 0v74M50 0v74M75 0v74M125 0v74M150 0v74M175 0v74" />
+          </g>
+          <g fill="#f3e6cc">
+            <circle cx="12.500" cy="10" r="4" />
+            <circle cx="62.500" cy="10" r="4" />
+            <circle cx="112.500" cy="10" r="4" />
+            <circle cx="162.500" cy="10" r="4" />
+          </g>
+          <g fill="#0f3a55">
+            <circle cx="65" cy="9.500" r="3.700" />
+            <circle cx="116" cy="9.500" r="4" />
+            <circle cx="160" cy="9.500" r="3.700" />
+          </g>
+        </g>
+        <g id="art-lookout">
+          <rect width="200" height="130" fill="#1b4b5e" />
+          <circle cx="104" cy="62" r="15" fill="#f0b441" />
+          <rect y="74" width="200" height="56" fill="#123546" />
+          <g stroke="#f0b441" stroke-width="1.300" stroke-linecap="round" opacity=".85">
+            <path d="M92 79h25M97 84h16M89 90h20M100 96h14M94 103h8" />
+          </g>
+          <path
+            d="M200 40c-12 2-20 6-27 13-9 2-13 10-20 13-6 12-10 26-22 36-8 9-16 18-19 28h88Z"
+            fill="#0b1d26"
+          />
+          <path d="M163 44h22v14h-22Z" fill="#f3ead8" />
+          <path d="M160 45.500 174 36l14 9.500Z" fill="#c8402f" />
+          <path d="M165.500 49h11v2.600h-11Z" fill="#0b1d26" />
+          <path
+            d="M44 104c1-7-3-11-9-12 4-2 9-1 11 3 2-4 7-5 11-3-6 1-10 5-9 12Z"
+            fill="#0b1d26"
+            stroke="#8fc3dd"
+            stroke-width=".5"
+          />
+          <path
+            d="M33 106q6-3 13 0t13 0"
+            fill="none"
+            stroke="#8fc3dd"
+            stroke-width=".9"
+            stroke-linecap="round"
+          />
+        </g>
+        <g id="art-stamp">
+          <rect width="82" height="58" fill="#e4cfa9" />
+          <g transform="rotate(-6 41 29)">
+            <path
+              d="M22 9h38v40H22Z"
+              fill="#fffdf6"
+              stroke="#fffdf6"
+              stroke-width="3.400"
+              stroke-dasharray="0 3.250"
+              stroke-linecap="round"
+            />
+            <path d="M25 12h32v34H25Z" fill="#2f6f8f" />
+            <path d="M25 37c5-3 7-13 13-16 3-1 5 1 7 5 3 5 7 9 12 11v9H25Z" fill="#7f9c4c" />
+            <path d="M25 40q4-2 8 0t8 0 8 0 8 0v6H25Z" fill="#123f5c" />
+            <circle cx="50" cy="19" r="3" fill="#f0b441" />
+          </g>
+          <g fill="none" stroke="#20242a" stroke-width="1" opacity=".75">
+            <circle cx="60" cy="38" r="11" />
+            <circle cx="60" cy="38" r="7.500" />
+            <path d="M70 32q4-2 7 0t7 0M71 36q4-2 7 0t7 0M71 40q4-2 7 0t7 0M70 44q4-2 7 0t7 0" />
+          </g>
+        </g>
+        <g id="art-lighthouse">
+          <rect width="200" height="130" fill="#1d2446" />
+          <path d="M52 39 200-6v78Z" fill="#f4d87a" opacity=".9" />
+          <path d="M44 39 0 24v26Z" fill="#f4d87a" opacity=".45" />
+          <path d="M0 108q50-9 100 0t100 0v22H0Z" fill="#111733" />
+          <path d="M14 112c8-9 20-12 34-12s28 4 38 12v18H14Z" fill="#0a0e22" />
+          <path d="M41.500 48h13l4 56h-21Z" fill="#f5efe2" />
+          <path d="m40.800 58 .9-10h12.600l.8 10ZM39.300 80l.8-11h15.800l.9 11Z" fill="#c8402f" />
+          <path d="M42.500 33h11v13h-11Z" fill="#fff3c0" />
+          <path d="M40 46h16v2.500H40ZM41 33l7-7 7 7Z" fill="#c8402f" />
+          <g fill="#fff" opacity=".8">
+            <circle cx="16" cy="12" r=".8" />
+            <circle cx="72" cy="10" r=".7" />
+            <circle cx="28" cy="70" r=".6" />
+            <circle cx="86" cy="76" r=".7" />
+            <circle cx="120" cy="92" r=".6" />
+          </g>
+        </g>
+        <g id="art-clay">
+          <rect width="200" height="130" fill="#f6ead6" />
+          <path d="M0 66q30-14 62-6t70-6 68 4v72H0Z" fill="#ecd3ab" />
+          <path d="M0 80q40-16 82-4t70-10 48 2v62H0Z" fill="#dd9f6c" />
+          <path d="M0 92q36-10 76 2t74-12 50 2v46H0Z" fill="#c4633a" />
+          <path d="M0 106q44-6 86 4t114-14v34H0Z" fill="#9c3f24" />
+          <path d="M0 120q60-8 110 0t90-6v16H0Z" fill="#6e2716" />
+          <circle cx="156" cy="32" r="12" fill="#e98b4a" />
+        </g>
+        <g id="art-mill">
+          <rect width="100" height="130" fill="#a8cfe0" />
+          <path d="M0 104q30-10 60-3t40-4v33H0Z" fill="#6c8b45" />
+          <path d="M34 62h32l7 46H27Z" fill="#f7f2e6" />
+          <path d="M45 90h10v18H45Z" fill="#7c2f22" />
+          <path d="M32 63c0-14 9-15 18-27 9 12 18 13 18 27Z" fill="#c8402f" />
+          <g stroke="#3a2a20" stroke-width="1.200">
+            <path
+              d="M50 56 20 26M50 56l30-30M50 56 20 86M50 56l30 30M50 56V14M50 56v42M50 56H8M50 56h42"
+            />
+          </g>
+          <g fill="#fffaf0" stroke="#3a2a20" stroke-width=".5">
+            <path d="M50 56 21 27l1 19ZM50 56l29-29-19 1ZM50 56l29 29-1-19ZM50 56 21 85l19-1Z" />
+          </g>
+          <circle cx="50" cy="56" r="2.600" fill="#3a2a20" />
+        </g>
+        <g id="art-crossing">
+          <rect width="100" height="130" fill="#f0c7a0" />
+          <circle cx="70" cy="44" r="10" fill="#fff3dc" />
+          <path
+            d="M0 74c14-3 22-9 32-24 4-6 6-10 9-10s5 3 8 8c9 14 20 22 51 26v6H0Z"
+            fill="#5a5f86"
+          />
+          <path d="M38 43c2-3 4-3 6 0l-1.500 1.500L41 43l-1.500 2Z" fill="#fff3dc" />
+          <rect y="76" width="100" height="54" fill="#34456f" />
+          <g stroke="#f0c7a0" stroke-width="1.200" stroke-linecap="round" opacity=".7">
+            <path d="M58 82h24M63 87h14M55 93h20M66 99h16M60 106h10M70 113h9" />
+          </g>
+        </g>
+      </defs>
+    </svg>
   </body>
 </html>

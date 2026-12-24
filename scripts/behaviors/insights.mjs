@@ -1,3 +1,5 @@
+import { showExample } from '../catalog-browser.mjs';
+
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
   example() is the default example, example('slug') a variant, both as a Playwright locator.
@@ -6,7 +8,7 @@ const box = (locator) => locator.evaluate((element) => element.getBoundingClient
 const near = (left, right) => Math.abs(left - right) < 1;
 /** Examples further down a page mount when they come near the view. */
 async function reach(page, example, slug) {
-  await page.locator(`[data-doc-example="${slug}"]`).scrollIntoViewIfNeeded();
+  await showExample(page, slug);
   const root = example(slug);
   await root.locator('[data-ui]').first().waitFor();
   return root;
@@ -39,13 +41,16 @@ export default {
       values.every((bottom) => near(bottom, values[0])),
       'Figures share a line: ' + values,
     );
-    // Never three and one.
+    // Four, two or one, by the room there is. Never three and one.
     const seen = new Set();
     for (const width of [900, 760, 640, 520, 430, 390, 320]) {
       await page.setViewportSize({ width, height: 900 });
-      seen.add(await columns());
+      const room = (await box(group)).width / 16;
+      const count = await columns();
+      assert.equal(count, room > 46 ? 4 : room > 25 ? 2 : 1, 'Columns in ' + room + 'rem');
+      seen.add(count);
     }
-    assert.deepEqual([...seen].sort(), [1, 2], 'Columns below the full width');
+    assert.ok(seen.has(1) && seen.has(2), 'Columns below the full width: ' + [...seen]);
 
     // The last point sits at the end of the line, and at its start where text runs the other way.
     await page.setViewportSize({ width: 1366, height: 900 });

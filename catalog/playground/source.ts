@@ -69,7 +69,8 @@ function jsx(child: ReactNode, imports: Set<string>, depth: number): string {
     : !compact.includes('\n') && name.length + compact.length + depth * 2 < 82
       ? ' ' + compact
       : '\n' + attributes.map((a) => pad + '  ' + a).join('\n') + '\n' + pad;
-  if (children == null) return pad + '<' + name + attrs + ' />';
+  // On lines of their own the attributes end with the indent that the closing bracket needs.
+  if (children == null) return pad + '<' + name + attrs + (attrs.includes('\n') ? '/>' : ' />');
   const open = pad + '<' + name + attrs + '>',
     close = '</' + name + '>';
   if (typeof children === 'string' && !/[{}<>&]/.test(children)) return open + children + close;

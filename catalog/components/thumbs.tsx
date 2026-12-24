@@ -54,12 +54,14 @@ import {
   Toggle,
 } from '@forma-ui/react';
 import type { EntryId } from '../registry';
+import flores from '../../examples/html/art/flores.webp';
+import vineyard from '../../examples/html/art/vineyard.webp';
 import { workspaceThumbs } from './thumbs/workspace';
 import { inputsThumbs } from './thumbs/inputs';
 import { insightsThumbs } from './thumbs/insights';
 import { surfacesThumbs } from './thumbs/surfaces';
 
-/** Miniatures are inert, so links and handlers inside them never run. */
+/** Specimens are inert, so links inside them are never followed. */
 const nowhere = '#/overview';
 
 /*
@@ -94,9 +96,9 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   ),
   avatar: (
     <Cluster>
-      <Avatar size="lg">AR</Avatar>
+      <Avatar size="lg">AF</Avatar>
       <Avatar size="lg" data-shape="rounded">
-        MS
+        RM
       </Avatar>
       <Avatar size="lg">
         <Icon name="user" />
@@ -156,14 +158,19 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   carousel: (
     <Carousel
       label="Collections"
-      layout="peek"
-      slides={['Field notes', 'Archive selections'].map((title, index) => ({
-        id: title,
+      slides={[
+        { id: 'flores', image: flores, title: 'The highlands of Flores', detail: 'Walking maps' },
+        { id: 'pico', image: vineyard, title: 'Pico vineyards', detail: 'Field notes' },
+      ].map(({ id, image, title, detail }) => ({
+        id,
         content: (
-          <article data-part="caption">
-            <small>Collection 0{index + 1}</small>
-            <h3>{title}</h3>
-          </article>
+          <figure data-part="photograph">
+            <img src={image} alt="" width={560} height={340} loading="lazy" />
+            <figcaption>
+              <strong>{title}</strong>
+              <small>{detail}</small>
+            </figcaption>
+          </figure>
         ),
       }))}
     />
@@ -183,12 +190,12 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
     />
   ),
   checkbox: (
-    <div className="thumb-choices">
+    <div className="specimen-choices">
       <label>
-        <Checkbox defaultChecked /> Confirm the byline
+        <Checkbox defaultChecked /> Byline checked
       </label>
       <label>
-        <Checkbox /> Review the final proof
+        <Checkbox /> Proof approved
       </label>
     </div>
   ),
@@ -211,7 +218,7 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
           <input type="search" data-ui="input" placeholder="Find a command…" />
         </div>
         <div data-part="actions">
-          <button type="button" data-command="draft">
+          <button type="button" data-command="draft" data-active="">
             Start a new draft
           </button>
           <button type="button" data-command="assign">
@@ -228,8 +235,8 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
     <Composer
       label="Note"
       hideLabel
-      placeholder="Write a note…"
-      rows={1}
+      placeholder="Write a note to the editor…"
+      rows={3}
       attachments={{ name: 'files', label: 'Attach files' }}
       clearLabel={false}
       sendIcon={<Icon name="send" />}
@@ -245,6 +252,9 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
           Duplicate
         </button>
         <button type="button" role="menuitem">
+          Copy link
+        </button>
+        <button type="button" role="menuitem">
           Archive
         </button>
       </div>
@@ -257,7 +267,7 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
       <CardBody>
         <CardTitle>Archive this issue?</CardTitle>
         <Description>It leaves the active list.</Description>
-        <Cluster align="end" className="thumb-actions">
+        <Cluster align="end" className="specimen-actions">
           <Button size="sm" variant="secondary">
             Cancel
           </Button>
@@ -270,9 +280,14 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   ),
   dropdown: (
     <div data-ui="dropdown">
+      <div className="specimen-open">
+        <Button variant="secondary">
+          Stories <Icon name="chevron-down" />
+        </Button>
+      </div>
       <div data-part="panel" data-open="">
-        <button type="button">Published stories</button>
-        <button type="button">Draft stories</button>
+        <button type="button">Published</button>
+        <button type="button">Drafts</button>
         <button type="button">Archive</button>
       </div>
     </div>
@@ -280,7 +295,7 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   editor: (
     <div data-ui="editor" data-ready="">
       <div data-part="toolbar">
-        <button type="button" data-format="bold" aria-label="Bold" aria-pressed="true">
+        <button type="button" data-format="bold" aria-label="Bold">
           B
         </button>
         <button type="button" data-format="italic" aria-label="Italic">
@@ -289,12 +304,22 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
         <button type="button" data-format="heading" aria-label="Heading">
           H2
         </button>
+        <button type="button" data-format="list" aria-label="Bullet list">
+          • List
+        </button>
         <button type="button" data-format="undo" aria-label="Undo">
           ↶
         </button>
+        <button type="button" data-format="redo" aria-label="Redo">
+          ↷
+        </button>
       </div>
       <div data-part="document">
-        <p>Morning light reaches the caldera before the first hikers arrive.</p>
+        <h2>Above the caldera</h2>
+        <p>
+          Morning light reaches the caldera <strong>before the first hikers</strong> arrive. By noon
+          the cloud has closed the path again.
+        </p>
       </div>
     </div>
   ),
@@ -319,8 +344,20 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
     </Heading>
   ),
   icon: (
-    <div className="thumb-icons">
-      {(['archive', 'image', 'globe', 'bookmark', 'calendar', 'bell'] as const).map((name) => (
+    <div className="specimen-icons">
+      {(
+        [
+          'archive',
+          'image',
+          'globe',
+          'bookmark',
+          'calendar',
+          'bell',
+          'inbox',
+          'search',
+          'star',
+        ] as const
+      ).map((name) => (
         <Icon key={name} name={name} size="lg" />
       ))}
     </div>
@@ -345,12 +382,20 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
       ]}
       defaultCards={[
         { id: 'guide', title: 'Coastal field guide', lane: 'draft', meta: 'Travel' },
+        { id: 'boats', title: 'The whaleboats race again', lane: 'draft', meta: 'Dispatches' },
         { id: 'tide', title: 'Tide tables', lane: 'review', meta: 'Dispatches' },
       ]}
     />
   ),
   navbar: (
-    <Navbar label="Desk">
+    <Navbar
+      label="Desk"
+      brand={
+        <Brand href={nowhere} mark={<Icon name="layers" />}>
+          Edition
+        </Brand>
+      }
+    >
       <a href={nowhere} aria-current="page">
         Desk
       </a>
@@ -384,7 +429,7 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
     <div data-ui="popover">
       <div data-part="surface" data-open="">
         <Stack>
-          <strong>Issue 12 · Pico</strong>
+          <strong>Issue 12, Pico</strong>
           <span>Autumn print edition</span>
           <span>240 copies</span>
         </Stack>
@@ -394,14 +439,14 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   profile: <Profile name="Leonor Melo" detail="Photo editor" avatar={<Avatar>LM</Avatar>} />,
   progress: <Progress max={10} value={7} />,
   radio: (
-    <div className="thumb-choices">
+    <form className="specimen-choices">
       <label>
-        <Radio name="thumb-radio" defaultChecked /> Staff photography
+        <Radio name="specimen-radio" defaultChecked /> Staff photo
       </label>
       <label>
-        <Radio name="thumb-radio" /> Licensed image
+        <Radio name="specimen-radio" /> Licensed image
       </label>
-    </div>
+    </form>
   ),
   select: (
     <Select defaultValue="Field notes">
@@ -412,17 +457,16 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
     <Stack>
       <Text>Edition notes</Text>
       <Separator />
-      <Text tone="muted">Volume 04 · Atlantic</Text>
+      <Text tone="muted">Volume 04, Atlantic</Text>
     </Stack>
   ),
   skeleton: (
-    <div
-      style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', width: 'min(16rem, 100%)' }}
-    >
+    <div style={{ display: 'flex', gap: '0.875rem', inlineSize: '100%', maxInlineSize: '24rem' }}>
       <Skeleton shape="avatar" />
-      <div style={{ display: 'grid', flex: 1, gap: '0.5rem', minWidth: '4rem' }}>
+      <div style={{ display: 'grid', flex: 1, gap: '0.625rem', paddingBlock: '0.25rem' }}>
+        <Skeleton style={{ inlineSize: '40%' }} />
         <Skeleton />
-        <Skeleton style={{ width: '64%' }} />
+        <Skeleton style={{ inlineSize: '72%' }} />
       </div>
     </div>
   ),
@@ -477,7 +521,8 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
   ),
   text: (
     <Text>
-      The caldera fills with cloud by noon, so walkers <a href={nowhere}>start early</a>.
+      The caldera fills with cloud by noon, so walkers <a href={nowhere}>start early</a>. The path
+      follows the rim for eight kilometers and drops to the village on the far side.
     </Text>
   ),
   textarea: (
@@ -515,11 +560,16 @@ const thumbs: Record<Exclude<EntryId, 'filter-bar' | 'file-picker'>, ReactNode> 
     </Cluster>
   ),
   tooltip: (
-    <span data-ui="tooltip">
-      <span role="tooltip" data-open="">
-        Edit introduction
+    <div className="specimen-open">
+      <span data-ui="tooltip">
+        <span role="tooltip" data-open="">
+          Edit introduction
+        </span>
       </span>
-    </span>
+      <Button variant="secondary" iconOnly aria-label="Edit introduction">
+        <Icon name="pencil" />
+      </Button>
+    </div>
   ),
 };
 

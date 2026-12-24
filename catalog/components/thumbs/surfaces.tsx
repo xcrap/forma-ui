@@ -22,7 +22,7 @@ export const surfacesThumbs = {
       <CardBody>
         <CardTitle>Delete this draft?</CardTitle>
         <Description>Its photographs go with it.</Description>
-        <Cluster align="end" className="thumb-actions">
+        <Cluster align="end" className="specimen-actions">
           <Button size="sm" variant="secondary">
             Keep
           </Button>
@@ -53,19 +53,21 @@ export const surfacesThumbs = {
     </span>
   ),
   banner: (
-    <div style={{ inlineSize: '15rem' }}>
-      <Banner tone="info" label="Miniature" icon={<Icon name="megaphone" />} dismissible>
-        Issue 12 is out.
-      </Banner>
-    </div>
+    <Banner tone="info" label="New issue" icon={<Icon name="megaphone" />} dismissible>
+      Issue 12 is out: fourteen stories from three islands.
+    </Banner>
   ),
-  'empty-state': <EmptyState size="sm" title="No proofs yet" description="They appear here." />,
+  'empty-state': (
+    <EmptyState
+      size="sm"
+      title="No proofs yet"
+      description="They appear here when a story leaves review."
+    />
+  ),
   compare: (
     <Compare
-      before={
-        <img src={harbour} alt="" style={{ aspectRatio: '16 / 9', filter: 'grayscale(1)' }} />
-      }
-      after={<img src={harbour} alt="" style={{ aspectRatio: '16 / 9' }} />}
+      before={<img src={harbour} alt="" style={{ aspectRatio: '3 / 2', filter: 'grayscale(1)' }} />}
+      after={<img src={harbour} alt="" style={{ aspectRatio: '3 / 2' }} />}
       beforeLabel="Proof"
       afterLabel="Print"
     />

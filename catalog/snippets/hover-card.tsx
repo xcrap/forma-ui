@@ -33,12 +33,12 @@ export default function Example() {
         </HoverCard>{' '}
         photographed them from the water, and{' '}
         <HoverCard
-          id="tomas"
+          id="rui"
           content={
             <>
               <Profile
-                avatar={<Avatar tone="sage">TA</Avatar>}
-                name="Tomás Avelar"
+                avatar={<Avatar tone="sage">RM</Avatar>}
+                name="Rui Melo"
                 detail="Photographer, Pico"
               />
               <span data-part="description">Works on film, mostly at dawn.</span>
@@ -53,7 +53,7 @@ export default function Example() {
             </>
           }
         >
-          <a href="/examples/html/?author=tomas">Tomás Avelar</a>
+          <a href="/examples/html/?author=rui">Rui Melo</a>
         </HoverCard>{' '}
         spent the winter in the sheds where they are repaired.
       </Text>

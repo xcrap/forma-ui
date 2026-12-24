@@ -1,3 +1,5 @@
+import { showExample } from '../catalog-browser.mjs';
+
 /** How far the thumb is from an option, in place and in width. */
 const thumbOffset = (input) => {
   const box = input.closest('label').getBoundingClientRect();
@@ -57,8 +59,7 @@ async function press(page, button, duration = 0) {
 }
 
 /** Variants further down the page mount when they come near the viewport. */
-const scrollTo = (page, slug) =>
-  page.locator('[data-doc-example="' + slug + '"]').scrollIntoViewIfNeeded();
+const scrollTo = showExample;
 
 export default {
   async segmented({ page, example, expect, assert }) {

@@ -182,7 +182,7 @@ export const richLabs = {
         {actions === 'Toggle columns' && (
           <p>
             <small data-column="author">
-              Editor · Ana Melo
+              Editor · Ana Freitas
               <br />
             </small>
             <small data-column="credit">Photography · Field desk</small>

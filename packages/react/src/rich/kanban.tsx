@@ -1,12 +1,6 @@
 'use client';
 import { kanbanBehaviors } from '@forma-ui/core/behaviors';
-import {
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ComponentPropsWithRef,
-  type ReactNode,
-} from 'react';
+import { useImperativeHandle, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { useBehavior } from '../use-behavior.js';
 
 export interface KanbanCard {
@@ -46,7 +40,6 @@ export function Kanban({
 }: KanbanProps) {
   const [local, setLocal] = useState(defaultCards);
   const current = cards ?? local;
-  const board = useRef<HTMLDivElement>(null);
   const root = useBehavior<HTMLDivElement>(kanbanBehaviors, {
     event: 'ui:kanban-move',
     onEvent(event) {
@@ -57,27 +50,14 @@ export function Kanban({
       const result = current.filter((card) => card.id !== id);
       const index = before == null ? -1 : result.findIndex((card) => card.id === before);
       result.splice(index < 0 ? result.length : index, 0, { ...moving, lane: to });
-      const focus = board.current?.ownerDocument.activeElement;
-      const direction =
-        focus instanceof HTMLElement &&
-        focus.closest('[data-card]')?.getAttribute('data-card') === id
-          ? focus.dataset.move
-          : undefined;
       if (!cards) setLocal(result);
       onCardsChange?.(result);
-      if (direction)
-        requestAnimationFrame(() => {
-          const moved = Array.from(
-            board.current?.querySelectorAll<HTMLElement>('[data-card]') || [],
-          ).find((el) => el.dataset.card === id);
-          moved?.querySelector<HTMLButtonElement>('[data-move="' + direction + '"]')?.focus();
-        });
     },
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <div {...props} ref={root} role="region" aria-label={label} data-ui="kanban">
-      <div ref={board} data-part="lanes">
+      <div data-part="lanes">
         {lanes.map((lane) => (
           <section key={lane.id} data-lane={lane.id}>
             <header>

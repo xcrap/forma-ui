@@ -11,6 +11,7 @@ import {
 import {
   numberInputBehaviors,
   passwordInputBehaviors,
+  ratingBehaviors,
   segmentedBehaviors,
 } from '@forma-ui/core/behaviors';
 import { Icon } from './essentials.js';
@@ -95,7 +96,7 @@ export function Segmented({
       <legend data-part={hideLegend ? 'sr-label' : undefined}>{legend}</legend>
       <div data-part="track">
         {options.map((option) => (
-          <label key={option.value} title={iconOnly ? option.label : undefined}>
+          <label key={option.value}>
             <input
               type="radio"
               name={radioName}
@@ -298,11 +299,14 @@ export function Rating({
   required,
   clearLabel = required ? false : 'No rating',
   form,
+  ref,
   ...props
 }: RatingProps) {
+  const root = useBehavior<HTMLFieldSetElement>(ratingBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
   const field = { type: 'radio', name: useRadioName(name), form, required } as const;
   return (
-    <fieldset {...props} {...styleOptions({ size })} data-ui="rating">
+    <fieldset {...props} {...styleOptions({ size })} data-ui="rating" ref={root}>
       <legend data-part={hideLegend ? 'sr-label' : undefined}>{legend}</legend>
       <div data-part="stars">
         {labels.map((label, index) => (

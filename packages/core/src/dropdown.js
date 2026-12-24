@@ -5,6 +5,7 @@ import {
   askOpen,
   createFocusReturn,
   focusedIn,
+  followInput,
   trackOpen,
 } from './overlay-state.js';
 
@@ -203,6 +204,7 @@ export function enhanceDropdown(root) {
     );
   }
   if (surface) {
+    surface.addEventListener('beforetoggle', () => followInput(surface), { signal });
     // Safari does not focus a pressed button but what is around it. That has to be the panel,
     // because focus that goes further out closes it before the click arrives.
     if (!surface.hasAttribute('tabindex')) surface.tabIndex = -1;

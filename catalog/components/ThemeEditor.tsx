@@ -5,7 +5,6 @@ import {
   defaultTheme,
   readTheme,
   saveTheme,
-  syncTheme,
   themeCss,
   watchTheme,
   type ThemeSettings,
@@ -31,14 +30,7 @@ export function ThemeEditor() {
   const [showCss, setShowCss] = useState(false);
   const css = themeCss(theme);
 
-  useEffect(() => {
-    const stopApplying = syncTheme(document, window, { appearance: false });
-    const stopListening = watchTheme(setTheme);
-    return () => {
-      stopListening();
-      stopApplying();
-    };
-  }, []);
+  useEffect(() => watchTheme(setTheme), []);
   useEffect(() => {
     if (copyState === 'manual') {
       manualCopy.current?.focus();

@@ -1,146 +1,201 @@
-.component-doc {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 12.5rem;
-  grid-template-areas: 'heading index' 'content index';
-  align-items: start;
-  column-gap: 3rem;
-}
+/* A component page: what it is, one bar that follows the reader, then live samples and source. */
 .doc-heading {
-  grid-area: heading;
-  margin-block-end: 1.75rem;
-}
-.doc-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1rem;
+  margin-block: 0.5rem 1.5rem;
 }
 .doc-heading h1 {
   margin: 0;
-  font: var(--ui-weight-semibold) var(--ui-type-2xl) / 1.2 var(--ui-font);
-  letter-spacing: var(--ui-tracking-2xl);
+  font: var(--ui-weight-semibold) clamp(2.25rem, 1.6rem + 2vw, 3.25rem) / 1.05 var(--ui-font);
+  letter-spacing: -0.024em;
+  text-wrap: balance;
 }
 .doc-heading p {
-  max-inline-size: 62ch;
-  margin: 0.375rem 0 0;
+  max-inline-size: 46ch;
+  margin: 0.75rem 0 0;
   color: var(--ui-muted);
-  font-size: var(--ui-type-md);
-  line-height: 1.55;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+  line-height: 1.45;
   text-wrap: pretty;
 }
+/* The attribute that makes the component, in the pencil of the documentation. */
 .doc-import {
-  /* Code reads left to right in every language. */
-  direction: ltr;
-  display: block;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  margin-block-start: 0.875rem;
-  overflow-x: auto;
-  scrollbar-width: none;
-  color: var(--ui-muted);
-  font: 0.78125rem/1.5 var(--ui-font-mono);
-  white-space: nowrap;
-}
-
-/* The catalog's own segmented controls share the library's tinted track and raised thumb. */
-.doc-language,
-.lab-values {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 1px;
-  inline-size: fit-content;
-  max-inline-size: 100%;
+  gap: 0.75rem;
+  max-inline-size: calc(100% + 0.5rem);
+  margin: 1rem 0 0 -0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  border-radius: var(--ui-radius-sm);
+  background: transparent;
+  color: var(--pencil);
+  transition:
+    background-color var(--ui-duration-fast) var(--ui-ease),
+    transform var(--ui-duration-fast) var(--ui-ease);
+}
+.doc-import:dir(rtl) {
+  margin: 1rem -0.5rem 0 0;
+}
+.doc-import code {
+  /* Code reads left to right in every language. */
+  direction: ltr;
+  overflow-x: auto;
+  scrollbar-width: none;
+  font: 0.8125rem/1.5rem var(--ui-font-mono);
+  white-space: nowrap;
+}
+.doc-import > span {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.25rem;
+  font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font);
+}
+.doc-import svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+.doc-import:active {
+  transform: scale(0.99);
+}
+@media (hover: hover) {
+  .doc-import:hover {
+    background: var(--pencil-soft);
+  }
+}
+.doc-import[data-copied] {
+  background: var(--pencil-soft);
+}
+
+/* The bar: where you are on the page, and which source you read. */
+.doc-bar {
+  position: sticky;
+  z-index: calc(var(--ui-z-sticky) - 1);
+  inset-block-start: var(--mast);
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  block-size: var(--bar);
+  margin-inline: calc(-1 * var(--page-pad));
+  padding-inline: var(--page-pad);
+  border-block-end: 1px solid var(--ui-border);
+  background: var(--page);
+}
+.doc-index {
+  flex: 1;
+  align-self: stretch;
+  min-inline-size: 0;
+}
+.doc-index > div {
+  position: relative;
+  display: flex;
+  gap: 1.375rem;
+  block-size: calc(100% + 1px);
+  overflow-x: auto;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+.doc-index a {
+  position: relative;
+  display: grid;
+  flex: none;
+  align-content: center;
+  color: var(--ui-muted);
+  white-space: nowrap;
+  transition: color var(--ui-duration-fast) var(--ui-ease);
+}
+.doc-index a::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  block-size: 2px;
+  background: var(--pencil);
+  opacity: 0;
+}
+.doc-index a[aria-current] {
+  color: var(--pencil);
+}
+.doc-index a[aria-current]::after {
+  opacity: 1;
+}
+.doc-index a:focus-visible {
+  outline-offset: -3px;
+}
+@media (hover: hover) {
+  .doc-index a:hover:not([aria-current]) {
+    color: var(--ui-text);
+  }
+}
+.doc-language {
+  position: relative;
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
   padding: 3px;
   border-radius: var(--ui-radius);
   background: var(--ui-track-bg);
 }
-.doc-language button,
-.lab-values label > span {
-  display: grid;
-  place-items: center;
-  min-block-size: 1.625rem;
-  padding-inline: 0.6875rem;
-  border: 0;
+/* One thumb that travels, so the two sides read as one switch. */
+.doc-language::before {
+  content: '';
+  grid-area: 1 / 1;
   border-radius: max(0px, calc(var(--ui-radius) - 3px));
+  background: var(--ui-raised);
+  box-shadow: var(--ui-shadow-raised);
+  transition: transform 180ms var(--ui-ease);
+}
+.doc-language[data-language='react']::before {
+  transform: translateX(100%);
+}
+.doc-language[data-language='react']:dir(rtl)::before {
+  transform: translateX(-100%);
+}
+.doc-language button {
+  position: relative;
+  grid-row: 1;
+  min-block-size: 1.75rem;
+  padding-inline: 0.75rem;
+  border: 0;
   background: transparent;
   color: var(--ui-muted);
   font: var(--ui-weight-medium) var(--ui-type-sm) / 1.2 var(--ui-font);
-  white-space: nowrap;
-  transition:
-    color var(--ui-duration-fast) var(--ui-ease),
-    background-color var(--ui-duration-fast) var(--ui-ease),
-    box-shadow var(--ui-duration-fast) var(--ui-ease);
-}
-@media (hover: hover) {
-  .doc-language button:hover,
-  .lab-values input:hover + span {
-    color: var(--ui-text);
-  }
-}
-.doc-language button[aria-pressed='true'],
-.lab-values input:checked + span {
-  color: var(--ui-text);
-  background: var(--ui-raised);
-  box-shadow: var(--ui-shadow-raised);
-}
-
-/* On this page */
-.doc-index {
-  grid-area: index;
-  position: sticky;
-  inset-block-start: calc(var(--mast) + 2.5rem);
-  align-self: start;
-  max-block-size: calc(100dvh - var(--mast) - 4rem);
-  overflow-y: auto;
-  min-inline-size: 0;
-  scrollbar-width: none;
-}
-.doc-index strong {
-  display: block;
-  margin-block: 0.25rem 0.625rem;
-  color: var(--ui-faint);
-  font-size: var(--ui-type-xs);
-  font-weight: var(--ui-weight-medium);
-}
-.doc-index div {
-  display: grid;
-  gap: 1px;
-}
-.doc-index a {
-  padding-block: 0.25rem;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  line-height: 1.45;
   transition: color var(--ui-duration-fast) var(--ui-ease);
 }
-.doc-index a[aria-current] {
+.doc-language button:first-child {
+  grid-column: 1;
+}
+.doc-language button:last-child {
+  grid-column: 2;
+}
+.doc-language button[aria-pressed='true'] {
   color: var(--ui-text);
-  font-weight: var(--ui-weight-medium);
+}
+.doc-language button:focus-visible {
+  border-radius: max(0px, calc(var(--ui-radius) - 3px));
 }
 @media (hover: hover) {
-  .doc-index a:hover {
+  .doc-language button:hover {
     color: var(--ui-text);
   }
 }
 
 /* Sections */
 .doc-body {
-  grid-area: content;
   min-inline-size: 0;
+  padding-block-start: 1.75rem;
 }
-.doc-body [data-doc-section] {
-  scroll-margin-block-start: calc(var(--mast) + 1.5rem);
+.doc-body > section {
+  scroll-margin-block-start: 1.5rem;
 }
 .doc-example,
-.doc-api {
-  margin-block-start: 3.5rem;
+.doc-api,
+.doc-keyboard {
+  margin-block-start: 4rem;
 }
-.doc-example > h2,
-.doc-api h2 {
+.doc-body > section > h2:not(.visually-hidden) {
   margin: 0;
-  font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.35 var(--ui-font);
-  letter-spacing: var(--ui-tracking-lg);
+  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
+  letter-spacing: var(--ui-tracking-xl);
 }
 .doc-example > h2 a {
   display: inline-flex;
@@ -148,48 +203,60 @@
   gap: 0.5rem;
 }
 .doc-example > h2 svg {
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-  color: var(--ui-muted);
+  color: var(--pencil);
   opacity: 0;
   transition: opacity var(--ui-duration-fast) var(--ui-ease);
 }
-.doc-example > h2 a:is(:hover, :focus-visible) svg {
+.doc-example > h2 a:focus-visible svg {
   opacity: 1;
 }
+@media (hover: hover) {
+  .doc-example > h2 a:hover svg {
+    opacity: 1;
+  }
+}
 .doc-note {
-  max-inline-size: 68ch;
+  max-inline-size: 60ch;
   margin: 0.25rem 0 0;
   color: var(--ui-muted);
-  line-height: 1.55;
+  font-size: var(--ui-type-md);
+  line-height: 1.5;
   text-wrap: pretty;
 }
 .doc-example > :is(.doc-example-frame, .example-loading) {
-  margin-block-start: 1rem;
+  margin-block-start: 1.125rem;
 }
 
-/* One frame per example: the live sample on its recessed stage, then its options and source. */
+/*
+  The sample lies in a tray, a shade deeper than the page, so that white cards and buttons have an
+  edge on it. Its source is on paper beside it. Nothing here is clipped:
+  while a menu is open its frame hangs over whatever is below.
+*/
 .lab-frame,
-.doc-example-frame {
+.doc-example-frame,
+.example-loading {
   min-inline-size: 0;
-  overflow: clip;
   border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-sm);
+}
+.example-loading {
+  min-block-size: 16rem;
+}
+.example-loading[data-lab] {
+  min-block-size: 28rem;
 }
 .component-doc .detail-stage {
-  --stage-height: 12.5rem;
+  --stage-height: 8.5rem;
+  --corner: calc(var(--ui-radius-lg) - 1px);
   display: grid;
   place-items: center;
   min-inline-size: 0;
   min-block-size: var(--stage-height);
   border: 0;
-  border-radius: 0;
+  border-radius: var(--corner) var(--corner) 0 0;
   background: var(--stage);
 }
 .component-doc .detail-stage iframe {
-  /* Above the code, which the frame covers while a menu inside it is open. */
   position: relative;
   z-index: 1;
   display: block;
@@ -205,17 +272,10 @@
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: var(--stage-height);
-  padding: 2.5rem 1rem;
+  padding: 2rem 1rem;
 }
 .component-doc .lab-stage {
-  --stage-height: 16.5rem;
-  background-image: radial-gradient(
-    circle at center,
-    color-mix(in srgb, var(--ui-text) 11%, transparent) 0.75px,
-    transparent 1.25px
-  );
-  background-size: 1rem 1rem;
-  background-position: center;
+  --stage-height: 14rem;
 }
 /* Floating panels open inside the preview's own document and need room below their trigger. */
 .component-doc
@@ -230,15 +290,17 @@
   --stage-height: 28rem;
 }
 
+/* Playground controls. What is chosen is written in pencil, here and in the source below. */
 .lab-controls {
   position: relative;
-  padding: 1rem 1.25rem 1.25rem;
+  min-inline-size: 0;
+  padding: 1.125rem 1.25rem 1.25rem;
   border-block-start: 1px solid var(--ui-border);
 }
 .lab-fields {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
-  gap: 1rem 1.5rem;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 1.125rem 1.5rem;
 }
 .lab-fields fieldset {
   min-inline-size: 0;
@@ -247,21 +309,33 @@
   border: 0;
 }
 .lab-fields legend {
-  padding: 0;
   margin-block-end: 0.375rem;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  line-height: 1.4;
+  padding: 0;
+  font-weight: var(--ui-weight-medium);
+  line-height: 1.5rem;
 }
-/* Long sets scroll sideways rather than dropping a value to a second line. */
 .lab-values {
-  overflow-x: auto;
-  scrollbar-width: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-inline-start: -0.5rem;
 }
 .lab-values label {
   position: relative;
-  flex: none;
   cursor: pointer;
+}
+.lab-values label > span {
+  display: grid;
+  place-items: center;
+  min-block-size: 1.75rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--ui-radius-sm);
+  color: var(--ui-muted);
+  line-height: 1.2;
+  transition:
+    color var(--ui-duration-fast) var(--ui-ease),
+    background-color var(--ui-duration-fast) var(--ui-ease),
+    transform var(--ui-duration-fast) var(--ui-ease);
 }
 .lab-values input {
   position: absolute;
@@ -272,9 +346,22 @@
   opacity: 0;
   cursor: pointer;
 }
+@media (hover: hover) {
+  .lab-values input:hover + span {
+    background: var(--ui-hover);
+    color: var(--ui-text);
+  }
+}
+.lab-values input:checked + span {
+  background: var(--pencil-soft);
+  color: var(--pencil);
+}
+.lab-values input:active + span {
+  transform: scale(var(--ui-press-scale));
+}
 .lab-values input:focus-visible + span {
   outline: var(--ui-ring-width) solid var(--ui-focus);
-  outline-offset: -1px;
+  outline-offset: 1px;
 }
 .lab-reset,
 .code-block .code-header button {
@@ -287,15 +374,16 @@
   border-radius: var(--ui-radius-sm);
   background: transparent;
   color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font);
+  font: var(--ui-weight-medium) var(--ui-type-sm) / 1 var(--ui-font);
   transition:
     color var(--ui-duration-fast) var(--ui-ease),
     background-color var(--ui-duration-fast) var(--ui-ease),
-    opacity var(--ui-duration-fast) var(--ui-ease);
+    opacity var(--ui-duration-fast) var(--ui-ease),
+    transform var(--ui-duration-fast) var(--ui-ease);
 }
 .lab-reset {
   position: absolute;
-  inset-block-start: 0.6875rem;
+  inset-block-start: 1rem;
   inset-inline-end: 0.75rem;
 }
 /* It stays in the page while there is nothing to reset, so the layout never moves. */
@@ -303,74 +391,208 @@
   opacity: 0;
   cursor: default;
 }
-.lab-reset svg,
-.code-block .code-header svg {
-  inline-size: 0.8125rem;
-  block-size: 0.8125rem;
-  transition: scale var(--ui-duration-fast) var(--ui-ease);
+.lab-reset svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+:is(.lab-reset:enabled, .code-block .code-header button):active {
+  transform: scale(var(--ui-press-scale));
 }
 @media (hover: hover) {
   .lab-reset:enabled:hover,
   .code-block .code-header button:hover {
-    color: var(--ui-text);
     background: var(--ui-hover);
+    color: var(--ui-text);
   }
-}
-.code-block .code-header button:active svg {
-  scale: 0.9;
 }
 
 /* Source */
 .code-block {
+  --code: light-dark(#f7f7f8, #131316);
+  --code-line: 1.375rem;
   position: relative;
+  min-inline-size: 0;
   margin-block: 1rem;
   overflow: clip;
-  border: 1px solid var(--ui-border);
   border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
+  background: var(--code);
 }
 .code-block .code-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  min-block-size: 2.5rem;
-  padding: 0 0.75rem 0 1.25rem;
+  min-block-size: 2.75rem;
+  padding: 0 0.625rem 0 1.25rem;
   border: 0;
   background: transparent;
   color: var(--ui-muted);
-  font-size: var(--ui-type-xs);
 }
 .code-block .code-header > span {
+  min-inline-size: 0;
+  overflow: hidden;
   font: var(--ui-type-xs) / 1.5 var(--ui-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .code-block .code-header button {
+  flex: none;
   margin: 0;
 }
 .code-block .code-source {
   direction: ltr;
+  position: relative;
+  isolation: isolate;
   margin: 0;
-  text-align: left;
-  padding: 0.125rem 1.25rem 1.125rem;
-  overflow: auto;
+  padding: 0.125rem 0 1.125rem;
+  overflow: clip;
+  container-type: inline-size;
   background: transparent;
   color: var(--ui-text);
-  font: 0.78125rem/1.7 var(--ui-font-mono);
-  tab-size: 2;
-  scrollbar-width: thin;
-  scrollbar-color: var(--ui-control-border) transparent;
+  font: 0.78125rem / var(--code-line) var(--ui-font-mono);
+  text-align: left;
+  white-space: pre-wrap;
+}
+/* A line too long for its column goes on under its own text, a step further in. */
+.code-line {
+  --hang: calc((var(--indent) + 4) * 1ch);
+  display: block;
+  min-block-size: var(--code-line);
+  padding-inline: calc(var(--code-pad, 1.25rem) + var(--hang)) var(--code-pad, 1.25rem);
+  overflow-wrap: anywhere;
+  text-indent: calc(-1 * var(--hang));
+}
+.code-line :is(.hljs-attr, .hljs-string, .code-text, .code-end) {
+  white-space: pre;
+}
+.code-line .code-long {
+  white-space: pre-wrap;
+}
+/* The line break of the source stays in the text. Safari would give it a row of its own. */
+.code-break {
+  white-space: normal;
+}
+@container (width < 30rem) {
+  .code-line {
+    --hang: calc((var(--indent) + 2) * 1ch);
+  }
+  .code-line .code-wide {
+    white-space: pre-wrap;
+  }
 }
 /* The browser gives <code> its own monospace family, which would undo the token above. */
 .code-block .code-source code {
   font: inherit;
 }
-.code-block .code-source:focus-visible {
-  outline-offset: -3px;
+
+/* Two inks. The library's own words are in pencil, and values of the page are warm. */
+.hljs-tag,
+.hljs-keyword,
+.hljs-built_in,
+.hljs-attr,
+.hljs-attribute,
+.hljs-meta {
+  color: var(--ui-muted);
 }
+.hljs-name,
+.hljs-title {
+  color: var(--ui-text);
+}
+.hljs-string,
+.hljs-number,
+.hljs-literal {
+  color: light-dark(#8a4a1c, #e3b48c);
+}
+.hljs-comment {
+  color: var(--ui-faint);
+  font-style: italic;
+}
+.code-mark,
+.code-mark :is(.hljs-attr, .hljs-string) {
+  color: var(--pencil);
+}
+
+/* Copying runs a marker over the lines that were taken. */
+.code-block[data-copied] .code-header button {
+  color: var(--pencil);
+}
+.code-source::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: var(--pencil-soft);
+  opacity: 0;
+}
+.code-block[data-copied] .code-source::before {
+  animation: code-copied 900ms var(--ui-ease);
+}
+@keyframes code-copied {
+  from {
+    opacity: 1;
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  40% {
+    opacity: 1;
+    transform: none;
+    transform-origin: left;
+  }
+  to {
+    opacity: 0;
+  }
+}
+.copy-icon {
+  display: grid;
+}
+.copy-icon svg {
+  grid-area: 1 / 1;
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+  transition:
+    opacity var(--ui-duration-fast) var(--ui-ease),
+    transform var(--ui-duration-fast) var(--ui-ease);
+}
+.copy-check {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.copy-check path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+[data-copied] .copy-icon > :first-child {
+  opacity: 0;
+  transform: scale(0.8);
+}
+[data-copied] .copy-check path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 220ms var(--ui-ease) 60ms;
+}
+/* The line that a choice in the playground just wrote. */
+.code-written {
+  animation: code-written 1.8s linear;
+}
+@keyframes code-written {
+  0%,
+  45% {
+    background: var(--pencil-soft);
+    box-shadow: inset 2px 0 var(--pencil);
+  }
+}
+@keyframes code-taken {
+  0%,
+  45% {
+    opacity: 1;
+  }
+}
+
 .code-block[data-collapsed] .code-source {
-  max-block-size: 12.5rem;
-  overflow-y: hidden;
-  mask-image: linear-gradient(#000 calc(100% - 5rem), transparent calc(100% - 0.75rem));
+  max-block-size: 19rem;
+  mask-image: linear-gradient(#000 calc(100% - 6rem), transparent calc(100% - 1rem));
 }
 .code-block .expand-source {
   position: absolute;
@@ -380,26 +602,32 @@
   align-items: center;
   gap: 0.25rem;
   inline-size: fit-content;
-  min-block-size: 1.75rem;
+  min-block-size: 2rem;
   margin-inline: auto;
   padding: 0 0.625rem 0 0.75rem;
   border: 1px solid var(--ui-control-border);
-  border-radius: var(--ui-radius-full);
-  background: var(--ui-surface);
+  border-radius: var(--ui-radius);
+  background: var(--page);
   box-shadow: var(--ui-shadow-field);
   color: var(--ui-text);
-  font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font);
-  transition: border-color var(--ui-duration-fast) var(--ui-ease);
+  font: var(--ui-weight-medium) var(--ui-type-sm) / 1 var(--ui-font);
+  transition:
+    border-color var(--ui-duration-fast) var(--ui-ease),
+    transform var(--ui-duration-fast) var(--ui-ease);
 }
 .code-block:not([data-collapsed]) .expand-source {
   position: relative;
   inset-block-end: auto;
-  margin-block-end: 0.875rem;
+  margin-block-end: 1rem;
+}
+.code-block .expand-source:active {
+  transform: scale(var(--ui-press-scale));
 }
 .code-block .expand-source svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
   color: var(--ui-muted);
+  transition: rotate var(--ui-motion-duration) var(--ui-ease);
 }
 .code-block:not([data-collapsed]) .expand-source svg {
   rotate: 180deg;
@@ -410,10 +638,12 @@
   }
 }
 :is(.doc-example-frame, .lab-frame) .code-block {
+  --code: light-dark(#fff, #131316);
   margin: 0;
-  border: 0;
-  border-block-start: 1px solid var(--ui-border);
-  border-radius: 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+  border-end-start-radius: calc(var(--ui-radius-lg) - 1px);
+  border-end-end-radius: calc(var(--ui-radius-lg) - 1px);
 }
 .lab-code {
   position: relative;
@@ -423,16 +653,18 @@
   display: flex;
   align-items: center;
   gap: 0.375rem;
-  min-block-size: 2.5rem;
+  min-block-size: 2.75rem;
   padding-inline: 1.125rem;
   color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-xs) / 1.4 var(--ui-font);
+  font: var(--ui-weight-medium) var(--ui-type-sm) / 1.4 var(--ui-font);
   list-style: none;
   cursor: pointer;
   transition: color var(--ui-duration-fast) var(--ui-ease);
 }
-.lab-code summary:hover {
-  color: var(--ui-text);
+@media (hover: hover) {
+  .lab-code summary:hover {
+    color: var(--ui-text);
+  }
 }
 .lab-code summary:focus-visible {
   outline-offset: -3px;
@@ -455,10 +687,14 @@
 .lab-code[open] summary::before {
   rotate: 0deg;
 }
+.lab-code[open] {
+  background: light-dark(#fff, #131316);
+  border-end-start-radius: calc(var(--ui-radius-lg) - 1px);
+  border-end-end-radius: calc(var(--ui-radius-lg) - 1px);
+}
 /* The disclosure row doubles as the code header, so Copy sits on the same line. */
 .lab-code .code-block {
   position: static;
-  border: 0;
 }
 .lab-code .code-block .code-header {
   position: absolute;
@@ -469,11 +705,32 @@
 .lab-code .code-block .code-header > span {
   display: none;
 }
-.example-loading {
-  min-block-size: 15rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--stage);
+
+/* Keyboard */
+.doc-keyboard dl {
+  margin: 1rem 0 0;
+}
+.doc-keyboard dl > div {
+  display: grid;
+  grid-template-columns: 17rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 0.25rem 1.5rem;
+  padding-block: 0.625rem;
+}
+.doc-keyboard dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.75rem;
+}
+.doc-keyboard dt > span {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+.doc-keyboard dd {
+  max-inline-size: 60ch;
+  margin: 0;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 /* API reference */
@@ -482,68 +739,69 @@
   margin-block-start: 1rem;
   border-collapse: collapse;
   table-layout: fixed;
-  font-size: var(--ui-type-base);
   line-height: 1.55;
   text-align: start;
 }
 .doc-api :is(th, td) {
-  padding: 0.75rem 1.5rem 0.75rem 0;
+  padding: 0.875rem 2rem 0.875rem 0;
   border-block-end: 1px solid var(--ui-border);
   font-weight: var(--ui-weight-regular);
   text-align: start;
-  vertical-align: top;
+  vertical-align: baseline;
 }
 .doc-api thead th {
   padding-block: 0.5rem;
-  color: var(--ui-faint);
-  font-size: var(--ui-type-xs);
+  color: var(--ui-muted);
   font-weight: var(--ui-weight-medium);
 }
 .doc-api thead th:nth-child(1) {
-  inline-size: 32%;
+  inline-size: 30%;
 }
 .doc-api thead th:nth-child(2) {
-  inline-size: 28%;
+  inline-size: 26%;
 }
 .doc-api :is(th, td):last-child {
   padding-inline-end: 0;
 }
 .doc-api tbody td:last-child {
-  color: var(--ui-muted);
   text-wrap: pretty;
+}
+.doc-api tbody tr:last-child > * {
+  border-block-end: 0;
 }
 .doc-api code {
   direction: ltr;
   unicode-bidi: isolate;
   overflow-wrap: break-word;
-  font: 0.78125rem/1.6 var(--ui-font-mono);
-}
-.doc-api tbody th code {
-  color: var(--ui-text);
-}
-.doc-api tbody td code {
   color: var(--ui-muted);
+  font: 0.8125rem/1.5 var(--ui-font-mono);
+}
+/* The names of the version being read are in pencil, the other ones step back. */
+.doc-api [data-language='html'] [data-label='HTML'] code,
+.doc-api [data-language='react'] [data-label='React'] code {
+  color: var(--pencil);
+}
+.doc-api tbody td:last-child code {
+  color: var(--ui-text);
 }
 
 /* Previous and next */
 .doc-pager {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-block-start: 3.5rem;
+  gap: 1.5rem;
+  margin-block-start: 4rem;
+  border-block-start: 1px solid var(--ui-border);
 }
 .doc-pager a {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   gap: 0.75rem;
   min-inline-size: 0;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  font-weight: var(--ui-weight-medium);
-  line-height: 1.4;
-  transition: border-color var(--ui-duration-fast) var(--ui-ease);
+  padding-block: 1.25rem;
+  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
+  letter-spacing: var(--ui-tracking-xl);
+  transition: color var(--ui-duration-fast) var(--ui-ease);
 }
 .doc-pager a[rel='next'] {
   grid-column: 2;
@@ -552,72 +810,106 @@
 }
 .doc-pager small {
   display: block;
+  margin-block-end: 0.125rem;
   color: var(--ui-muted);
-  font-size: var(--ui-type-xs);
-  font-weight: var(--ui-weight-regular);
+  font: var(--ui-type-base) / 1.5 var(--ui-font);
+  letter-spacing: 0;
 }
 .doc-pager svg {
-  color: var(--ui-muted);
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  margin-block-end: 0.25rem;
+  transition: translate var(--ui-duration-fast) var(--ui-ease);
 }
 .doc-pager svg:dir(rtl) {
   scale: -1 1;
 }
 @media (hover: hover) {
   .doc-pager a:hover {
-    border-color: var(--ui-control-edge);
+    color: var(--pencil);
+  }
+  .doc-pager a[rel='prev']:hover svg {
+    translate: -0.1875rem;
+  }
+  .doc-pager a[rel='next']:hover svg {
+    translate: 0.1875rem;
   }
 }
 
-@media (max-width: 1200px) {
-  .component-doc {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-  .doc-heading {
-    margin-block-end: 1rem;
-  }
-  /* One row that scrolls sideways and stays open, so every section is one tap away. */
-  .doc-index {
-    position: static;
-    align-self: stretch;
-    max-block-size: none;
-    margin: 0 calc(-1 * var(--page-pad)) 1.25rem;
-    overflow: visible;
-  }
-  .doc-index strong {
-    display: none;
-  }
-  .doc-index div {
-    display: flex;
-    gap: 0.25rem;
-    padding-inline: calc(var(--page-pad) - 0.625rem);
-    overflow-x: auto;
-    scrollbar-width: none;
-    scroll-padding-inline: var(--page-pad);
-  }
-  .doc-index a {
+/* Room for controls beside the sample and the source that they write. */
+@media (width >= 62rem) {
+  .lab-frame {
     display: grid;
-    align-items: center;
-    flex: none;
-    min-block-size: 2rem;
-    padding: 0 0.625rem;
-    border-radius: var(--ui-radius);
-    white-space: nowrap;
+    grid-template-columns: minmax(0, 1fr) 17.5rem;
+    grid-template-rows: minmax(min-content, 1fr);
+    > .lab-code {
+      grid-column: 1;
+    }
+    > .lab-code[open] {
+      border-end-end-radius: 0;
+    }
+    .code-block {
+      border-end-end-radius: 0;
+    }
   }
-  .doc-index a[aria-current] {
-    background: var(--active);
+  .component-doc .lab-stage {
+    border-start-end-radius: 0;
   }
-  .doc-index a:focus-visible {
-    outline-offset: -2px;
+  .lab-controls {
+    grid-area: 1 / 2 / span 3;
+    border-block-start: 0;
+    border-inline-start: 1px solid var(--ui-border);
+  }
+  .lab-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 620px) {
+/* Room for the source beside the sample. */
+@media (width >= 74rem) {
+  .doc-example-frame:not([data-wide]) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    &[data-roomy] {
+      grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
+    }
+    > .detail-stage {
+      border-radius: var(--corner) 0 0 var(--corner);
+    }
+    > .detail-stage:dir(rtl) {
+      border-radius: 0 var(--corner) var(--corner) 0;
+    }
+    > .code-block {
+      border-radius: 0 calc(var(--ui-radius-lg) - 1px) calc(var(--ui-radius-lg) - 1px) 0;
+      border-inline-start: 1px solid var(--ui-border);
+    }
+    > .code-block:dir(rtl) {
+      border-radius: calc(var(--ui-radius-lg) - 1px) 0 0 calc(var(--ui-radius-lg) - 1px);
+    }
+    /* The sample decides how tall the pair is. A longer source waits under its fade. */
+    > .code-block[data-collapsed] {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-block-size: 20rem;
+      max-block-size: none;
+      contain: size;
+    }
+    > .code-block[data-collapsed] .code-source {
+      max-block-size: none;
+    }
+    > .lab-code {
+      grid-column: 1 / -1;
+    }
+  }
+}
+@media (width < 40rem) {
+  .doc-bar {
+    gap: 0.75rem;
+  }
   .component-doc .lab-stage {
     --stage-height: 13rem;
   }
   .lab-controls {
-    padding: 0.875rem 1rem 1.125rem;
+    padding-inline: 1rem;
   }
   .lab-code summary {
     padding-inline: 0.875rem;
@@ -625,20 +917,24 @@
   .code-block .code-header {
     padding-inline: 1rem 0.5rem;
   }
-  .lab-code .code-block .code-header {
-    padding-inline-start: 0;
-  }
-  .code-block .code-source {
-    padding-inline: 1rem;
+  .code-block {
+    --code-pad: 1rem;
   }
   .doc-example,
+  .doc-keyboard,
   .doc-api,
   .doc-pager {
-    margin-block-start: 2.75rem;
+    margin-block-start: 3rem;
+  }
+  .doc-pager {
+    gap: 1rem;
   }
   .doc-pager a {
     gap: 0.5rem;
-    padding: 0.75rem;
+    font-size: var(--ui-type-lg);
+  }
+  .doc-keyboard dl > div {
+    grid-template-columns: minmax(0, 1fr);
   }
   .doc-api thead {
     position: absolute;
@@ -657,9 +953,6 @@
     padding-block: 0.875rem;
     border-block-end: 1px solid var(--ui-border);
   }
-  .doc-api tbody tr:first-child {
-    border-block-start: 1px solid var(--ui-border);
-  }
   .doc-api tbody :is(th, td) {
     display: block;
     padding: 0;
@@ -667,7 +960,7 @@
   }
   .doc-api tbody [data-label] {
     display: grid;
-    grid-template-columns: 2.75rem minmax(0, 1fr);
+    grid-template-columns: 3rem minmax(0, 1fr);
     align-items: baseline;
   }
   /* The empty alternative keeps the visible label out of the cell's accessible text. */
@@ -684,15 +977,31 @@
 @media (pointer: coarse) {
   .doc-language button,
   .lab-values label > span,
-  .doc-index a,
   .lab-reset,
+  .doc-import,
   .code-block .code-header button,
   .code-block .expand-source {
-    min-block-size: 2.25rem;
+    min-block-size: 2.5rem;
   }
-  .code-block .code-header,
-  .lab-code summary {
-    min-block-size: 2.75rem;
+  .lab-values label > span {
+    padding-inline: 0.75rem;
+  }
+  .lab-values {
+    margin-inline-start: -0.75rem;
+  }
+  .lab-reset {
+    inset-block-start: 0.625rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .doc-language::before,
+  .copy-icon svg,
+  [data-copied] .copy-check path,
+  .doc-pager svg {
+    transition: none;
+  }
+  .code-block[data-copied] .code-source::before {
+    animation: code-taken 900ms linear;
   }
 }
 @media (forced-colors: active) {
@@ -709,7 +1018,7 @@
     forced-color-adjust: none;
     background: LinkText;
   }
-  .component-doc .lab-stage {
-    background-image: none;
+  .code-block {
+    border: 1px solid;
   }
 }

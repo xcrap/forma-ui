@@ -1,4 +1,4 @@
-import { selectLanguage } from '../catalog-browser.mjs';
+import { selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -65,7 +65,8 @@ async function checkPlacement({ page, expect }, { root, trigger, panel }) {
   const open = async (place, rows, expected) => {
     await root.evaluate(
       (element, [place, rows]) => {
-        element.style.cssText = 'position: fixed; inset-inline-start: 50%; ' + place;
+        // Near the start edge, so the trigger keeps one line and the room above and below is known.
+        element.style.cssText = 'position: fixed; inset-inline-start: 1rem; ' + place;
         const line = element.ownerDocument.createElement('div');
         line.textContent = 'One more line';
         for (let row = 0; row < rows; row++)
@@ -170,6 +171,8 @@ async function pointAndClick(page, target) {
       element
         .closest('[popover]')
         .getAnimations({ subtree: true })
+        // One that follows the scroll position never ends.
+        .filter(({ timeline }) => timeline === element.ownerDocument.timeline)
         .map((animation) => animation.finished.catch(() => {})),
     ),
   );
@@ -180,7 +183,7 @@ async function pointAndClick(page, target) {
 /** A variant mounts when it comes near the window, and moves while the ones above it load. */
 async function variant({ page, example }, slug) {
   const section = page.locator('[data-doc-example="' + slug + '"]');
-  await section.scrollIntoViewIfNeeded();
+  await showExample(page, slug);
   await example(slug).locator('[data-ui]').first().waitFor({ state: 'attached' });
   await page.waitForTimeout(300);
   await section.evaluate((element) => element.scrollIntoView({ block: 'center' }));

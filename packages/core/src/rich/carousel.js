@@ -1,4 +1,6 @@
 import { applyDirectionIcon } from '../direction-icon.js';
+import { enableTrackDrag } from './track-drag.js';
+
 export function enhanceCarousel(root) {
   const track = root.querySelector('[data-part="track"]');
   if (!track) return () => {};
@@ -10,6 +12,7 @@ export function enhanceCarousel(root) {
   applyDirectionIcon(previous, 'previous');
   applyDirectionIcon(next, 'next');
   let pending = null;
+  let shown;
   let timer;
   const slides = () => Array.from(track.children);
   function offset(slide) {
@@ -27,6 +30,7 @@ export function enhanceCarousel(root) {
     );
   }
   function paint(index) {
+    shown = index;
     const count = track.children.length;
     if (previous) previous.setAttribute('aria-disabled', String(index <= 0));
     if (next) next.setAttribute('aria-disabled', String(index >= count - 1));
@@ -46,6 +50,29 @@ export function enhanceCarousel(root) {
     pending = null;
     paint(position());
   }
+  // The count follows the slides while they move, and not only once they rest.
+  track.addEventListener(
+    'scroll',
+    () => {
+      if (pending !== null) return;
+      const index = position();
+      if (index !== shown) paint(index);
+    },
+    { signal, passive: true },
+  );
+  enableTrackDrag(track, {
+    signal,
+    /** The slide that a throw would reach, one at most from where the drag began. */
+    land(from, distance) {
+      const items = slides();
+      const ahead = items.map((slide) => Math.abs(offset(slide) - distance));
+      const nearest = ahead.indexOf(Math.min(...ahead));
+      const index = Math.max(from - 1, Math.min(nearest, from + 1, items.length - 1));
+      return { index, distance: offset(items[index]) };
+    },
+    position,
+    settle,
+  });
   root.addEventListener(
     'click',
     (event) => {

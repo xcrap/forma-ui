@@ -1,4 +1,5 @@
 import { formScope } from '../advanced-forms/shared.js';
+import { attachTips } from '../tips.js';
 
 const PEEK = 24;
 
@@ -29,10 +30,16 @@ export function enhanceSegmented(root) {
 
   const scope = formScope(root, input, refresh);
   root.addEventListener('change', refresh, scope.options);
+  // An option that is only an icon shows its name. The radio covers its segment and takes the focus.
+  const stopTips = attachTips(track, {
+    selector: 'label > input[aria-label]',
+    label: (option) => option.getAttribute('aria-label'),
+  });
   const observer = new root.ownerDocument.defaultView.ResizeObserver(reveal);
   for (const box of [track, ...track.children]) observer.observe(box);
   return () => {
     observer.disconnect();
+    stopTips();
     scope.dispose();
   };
 }

@@ -1,21 +1,37 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowUpRight, Menu, Search, X } from 'lucide-react';
-import { entries, guides, isPattern } from '../registry';
+import {
+  lazy,
+  Suspense,
+  useDeferredValue,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from 'react';
+import { Menu, Search, X } from 'lucide-react';
+import { categories, entries, guides, isPattern, type EntryId } from '../registry';
 import { handleSearchShortcut } from '../search-shortcut';
-import { searchWords } from '../search-words';
+import { find, type Destination } from '../search';
+import { Boundary } from './Boundary';
 
-type Destination = { id: string; name: string };
+const Thumb = lazy(() => import('./thumbs'));
+type Group = { title: string; items: readonly Destination[] };
 
-const componentLinks = entries
-  .filter((entry) => !isPattern(entry))
-  .sort((left, right) => left.name.localeCompare(right.name));
-const sidebarGroups: { title: string; items: readonly Destination[] }[] = [
-  { title: 'Getting started', items: guides.filter((item) => item.id !== 'patterns') },
-  {
-    title: 'Patterns',
-    items: [{ id: 'patterns', name: 'All patterns' }, ...entries.filter(isPattern)],
-  },
-  { title: 'Components', items: componentLinks },
+const byName = (left: Destination, right: Destination) => left.name.localeCompare(right.name);
+const components: Destination[] = entries.filter((entry) => !isPattern(entry)).sort(byName);
+const patterns: Destination[] = entries.filter(isPattern).sort(byName);
+const pages: Destination[] = guides.map((guide) => ({ ...guide, category: 'Guide' }));
+
+const everything = [...components, ...pages, ...patterns];
+
+const railGroups: Group[] = [
+  { title: 'Guides', items: pages },
+  ...categories.map((category) => ({
+    title: category,
+    items: components.filter((entry) => entry.category === category),
+  })),
+  { title: 'Pattern parts', items: patterns },
 ];
 
 function showCurrentNavLink(pane: HTMLElement | null) {
@@ -23,39 +39,80 @@ function showCurrentNavLink(pane: HTMLElement | null) {
   if (!pane || !active || !pane.clientHeight) return;
   const page = pane.getBoundingClientRect();
   const item = active.getBoundingClientRect();
-  if (item.top < page.top || item.bottom > page.bottom) {
-    pane.scrollTop += item.top - page.top - pane.clientHeight / 3;
+  // The name of the group sticks to the top of the list and takes a line of it.
+  if (item.top < page.top + 40 || item.bottom > page.bottom) {
+    // From the start of its group, or closer when the group is longer than the list is high.
+    const group = active.closest('section')!.getBoundingClientRect().top;
+    pane.scrollTop += Math.max(group, item.top - pane.clientHeight / 2) - page.top;
   }
 }
 
 function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => void }) {
   const scroller = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    showCurrentNavLink(scroller.current);
-  }, [route]);
+  const [text, setText] = useState('');
+  const query = text.trim().toLowerCase();
+  // While filtering, the list has the order of the search: the closest name first, in one group.
+  const found = query ? find(everything, query).map(({ item }) => item) : [];
+  const group = railGroups.find(({ title }) => query && title.toLowerCase().startsWith(query));
+  const items = [...new Set([...found, ...(group?.items ?? [])])];
+  const groups = query ? (items.length ? [{ title: 'Matches', items }] : []) : railGroups;
+  useLayoutEffect(() => {
+    if (!query) showCurrentNavLink(scroller.current);
+    else scroller.current?.scrollTo({ top: 0 });
+  }, [route, query]);
   return (
-    <div className="rail-scroll" ref={scroller}>
-      <nav aria-label="Library navigation">
-        {sidebarGroups.map((group) => (
-          <section key={group.title}>
-            <h2>{group.title}</h2>
-            <ul>
-              {group.items.map((item) => (
-                <li key={item.id}>
-                  <a
-                    href={'#/' + item.id}
-                    aria-current={route === item.id ? 'page' : undefined}
-                    onClick={onNavigate}
-                  >
-                    {item.name}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </nav>
-    </div>
+    <>
+      <div className="rail-filter">
+        <Search aria-hidden="true" />
+        <input
+          type="search"
+          aria-label="Filter this list"
+          placeholder="Filter"
+          autoComplete="off"
+          spellCheck={false}
+          value={text}
+          onChange={(event) => setText(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && text) {
+              // The first Escape empties the field. The next one closes the drawer around it.
+              event.preventDefault();
+              setText('');
+            }
+            if (event.key === 'Enter') {
+              scroller.current?.querySelector<HTMLAnchorElement>('a')?.click();
+            }
+          }}
+        />
+      </div>
+      <div className="rail-scroll" ref={scroller}>
+        <nav aria-label="Library navigation">
+          {groups.map((group) => (
+            <section key={group.title}>
+              <h2>{group.title}</h2>
+              <ul>
+                {group.items.map((item, index) => (
+                  <li key={item.id}>
+                    <a
+                      href={'#/' + item.id}
+                      aria-current={route === item.id ? 'page' : undefined}
+                      // Enter in the field opens this one.
+                      data-active={query && index === 0 ? '' : undefined}
+                      onClick={() => {
+                        setText('');
+                        onNavigate?.();
+                      }}
+                    >
+                      {item.name}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </nav>
+        {!groups.length && <p role="status">Nothing here is called “{text.trim()}”.</p>}
+      </div>
+    </>
   );
 }
 
@@ -107,68 +164,75 @@ export function MobileNav({ route }: { route: string }) {
             </button>
           </div>
           <NavLinks route={route} onNavigate={() => dialog.current?.close()} />
-          {/* The header hides this link on narrow screens. */}
-          <a className="drawer-showcase" href="/examples/html/">
-            Showcase <ArrowUpRight aria-hidden="true" />
-          </a>
         </div>
       </dialog>
     </div>
   );
 }
 
-const searchGroups = [
-  { title: 'Guides', items: guides.map((item) => ({ ...item, category: '', description: '' })) },
-  { title: 'Patterns', items: entries.filter(isPattern) },
-  { title: 'Components', items: componentLinks },
-];
+const shortcut = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K';
 
-function rank(
-  item: { id: string; name: string; category: string; description: string },
-  query: string,
-) {
-  const name = item.name.toLowerCase();
-  if (name === query) return 0;
-  if (name.startsWith(query)) return 1;
-  if (name.includes(query)) return 2;
-  const words = searchWords[item.id as keyof typeof searchWords] ?? '';
-  if (words.split(' ').some((word) => word.startsWith(query))) return 3;
-  const text = [name, words, item.category, item.description].join(' ').toLowerCase();
-  return query.split(/\s+/).every((word) => text.includes(word)) ? 4 : Infinity;
-}
+const searchGroups: Group[] = [
+  { title: 'Guides', items: pages },
+  { title: 'Components', items: components },
+  { title: 'Pattern parts', items: patterns },
+];
 
 /** The closest name leads, and the group that holds it comes first. */
 function search(text: string) {
-  const query = text.trim().toLowerCase();
-  if (!query) return searchGroups;
+  if (!text.trim()) return searchGroups;
+  const found = find(everything, text);
   return searchGroups
     .map(({ title, items }) => {
-      const ranked = items
-        .map((item) => ({ item, score: rank(item, query) }))
-        .filter(({ score }) => Number.isFinite(score))
-        .sort((left, right) => left.score - right.score);
+      const ranked = found.filter(({ item }) => items.includes(item));
       return { title, items: ranked.map(({ item }) => item), best: ranked[0]?.score ?? Infinity };
     })
     .filter(({ items }) => items.length)
     .sort((left, right) => left.best - right.best);
 }
 
+/** The highlighted result as it looks on a page, with the attribute that makes it. */
+function Preview({ item }: { item: Destination }) {
+  const component = components.includes(item);
+  return (
+    <div className="search-preview" aria-hidden="true">
+      <div className="search-stage" inert>
+        {component ? (
+          <Boundary fallback={null}>
+            <Suspense>
+              <div className="specimen-stage" data-thumb={item.id} key={item.id}>
+                <Thumb id={item.id as EntryId} />
+              </div>
+            </Suspense>
+          </Boundary>
+        ) : (
+          <strong>{item.name}</strong>
+        )}
+      </div>
+      <p>{item.description}</p>
+      {component && <code>data-ui="{item.id}"</code>}
+    </div>
+  );
+}
+
 export function SearchLibrary() {
   const dialog = useRef<HTMLDialogElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const results = useRef<HTMLDivElement>(null);
+  const [opened, setOpened] = useState(false);
   const [query, setQuery] = useState('');
-  const [shortcut, setShortcut] = useState('Ctrl K');
+  const [pointed, setPointed] = useState<string | null>(null);
   const groupId = useId();
   function open() {
     if (dialog.current?.open) return;
     setQuery('');
+    setPointed(null);
+    setOpened(true);
     dialog.current?.showModal();
     results.current?.scrollTo({ top: 0 });
     input.current?.focus();
   }
   useEffect(() => {
-    setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K');
     function toggle() {
       if (dialog.current?.open) dialog.current.close();
       else open();
@@ -181,7 +245,12 @@ export function SearchLibrary() {
     };
   }, []);
   const groups = search(query);
-  const first = groups[0]?.items[0];
+  const all = groups.flatMap((group) => group.items);
+  // Without a query the first component leads, so the dialog opens on something to look at.
+  const first = query.trim() ? all[0] : components[0];
+  const active = all.find((item) => item.id === pointed) ?? first;
+  // Typing and arrow keys never wait for a preview to render.
+  const previewed = useDeferredValue(active);
   const links = () => Array.from(results.current?.querySelectorAll('a') ?? []);
   function onResultKey(event: KeyboardEvent<HTMLAnchorElement>) {
     const list = links();
@@ -215,6 +284,7 @@ export function SearchLibrary() {
         className="search-dialog"
         ref={dialog}
         aria-label="Search the library"
+        onClose={() => setOpened(false)}
         onClick={(event) => {
           if (event.target === dialog.current) dialog.current.close();
         }}
@@ -225,24 +295,26 @@ export function SearchLibrary() {
             <input
               ref={input}
               aria-label="Search components and guides"
-              placeholder="Search components and guides…"
+              placeholder="Search components and guides"
               autoComplete="off"
               spellCheck={false}
               value={query}
               onChange={(event) => {
                 setQuery(event.target.value);
+                setPointed(null);
                 results.current?.scrollTo({ top: 0 });
               }}
               onKeyDown={(event) => {
                 if (event.nativeEvent.isComposing) return;
                 if (event.key === 'ArrowDown') {
                   event.preventDefault();
-                  // The first result is already marked, so the first press moves past it.
+                  // The marked result is already chosen, so the first press moves past it.
                   const list = links();
-                  (list[1] ?? list[0])?.focus();
+                  const marked = list.findIndex((link) => 'active' in link.dataset);
+                  (list[marked + 1] ?? list[marked])?.focus();
                 }
-                if (event.key === 'Enter' && first) {
-                  window.location.hash = '/' + first.id;
+                if (event.key === 'Enter' && active) {
+                  window.location.hash = '/' + active.id;
                   dialog.current?.close();
                 }
               }}
@@ -257,44 +329,42 @@ export function SearchLibrary() {
               <X />
             </button>
           </div>
-          <div className="search-results" ref={results}>
-            {groups.map((group) => (
-              <div
-                key={group.title}
-                role="group"
-                aria-labelledby={groupId + group.title}
-                className="search-group"
-              >
-                <span id={groupId + group.title}>{group.title}</span>
-                {group.items.map((item) => (
-                  <a
-                    key={item.id}
-                    href={'#/' + item.id}
-                    data-active={item === first ? '' : undefined}
-                    onClick={() => dialog.current?.close()}
-                    onKeyDown={onResultKey}
-                  >
-                    <item.icon aria-hidden="true" />
-                    {item.name}
-                    {item.category && <small>{item.category}</small>}
-                  </a>
-                ))}
-              </div>
-            ))}
-            {!first && (
-              <p role="status">
-                No results for “{query.trim()}”. Try a component name such as “button”.
-              </p>
-            )}
-          </div>
-          <div className="search-footer" aria-hidden="true">
-            <span>
-              <kbd>↑</kbd>
-              <kbd>↓</kbd> Move
-            </span>
-            <span>
-              <kbd>↵</kbd> Open
-            </span>
+          <div className="search-body">
+            <div className="search-results" ref={results}>
+              {groups.map((group) => (
+                <div
+                  key={group.title}
+                  role="group"
+                  aria-labelledby={groupId + group.title.replace(' ', '')}
+                  className="search-group"
+                >
+                  <span id={groupId + group.title.replace(' ', '')}>{group.title}</span>
+                  {group.items.map((item) => (
+                    <a
+                      key={item.id}
+                      href={'#/' + item.id}
+                      data-active={item === active ? '' : undefined}
+                      onClick={() => dialog.current?.close()}
+                      onFocus={() => setPointed(item.id)}
+                      // Move, not enter: a list that scrolls under a still pointer keeps its place.
+                      onPointerMove={(event) => {
+                        if (event.pointerType === 'mouse') setPointed(item.id);
+                      }}
+                      onKeyDown={onResultKey}
+                    >
+                      {item.name}
+                      <small>{item.description}</small>
+                    </a>
+                  ))}
+                </div>
+              ))}
+              {!all.length && (
+                <p role="status">
+                  No results for “{query.trim()}”. Try a component name such as “button”.
+                </p>
+              )}
+            </div>
+            {opened && previewed && all.length > 0 && <Preview item={previewed} />}
           </div>
         </div>
       </dialog>

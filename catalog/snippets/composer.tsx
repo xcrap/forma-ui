@@ -26,7 +26,6 @@ export default function Example() {
               data-part="icon-action"
               data-insert="Please review: "
               aria-label="Insert review request"
-              title="Insert review request"
             >
               <Icon name="slash" />
             </Button>

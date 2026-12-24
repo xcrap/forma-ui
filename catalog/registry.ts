@@ -9,15 +9,12 @@ import {
   AppWindow,
   BadgeCheck,
   BellRing,
-  BookOpen,
   Captions,
   CheckSquare,
   ChevronsUpDown,
   CircleUserRound,
   FileInput,
-  FolderOpen,
   Funnel,
-  LayoutGrid,
   LayoutPanelTop,
   ListCollapse,
   Loader,
@@ -25,7 +22,6 @@ import {
   SeparatorHorizontal,
   SquareChevronDown,
   StickyNote,
-  SwatchBook,
   Table2,
   TextCursorInput,
   TextInitial,
@@ -203,8 +199,29 @@ export type Entry = (typeof entries)[number];
 export type EntryId = Entry['id'];
 export const isPattern = (entry: Entry) => 'pattern' in entry;
 export const guides = [
-  { id: 'overview', name: 'Overview', icon: LayoutGrid },
-  { id: 'installation', name: 'Installation', icon: BookOpen },
-  { id: 'tokens', name: 'Design tokens', icon: SwatchBook },
-  { id: 'patterns', name: 'Patterns', icon: FolderOpen },
+  {
+    id: 'overview',
+    name: 'Overview',
+    description: 'What the library is, and all 72 components at their own size.',
+  },
+  {
+    id: 'installation',
+    name: 'Installation',
+    description: 'Add the stylesheet to a page, or the package to a React app.',
+  },
+  {
+    id: 'tokens',
+    name: 'Design tokens',
+    description: 'The variables behind color, type, shape and motion, ready to copy.',
+  },
+  {
+    id: 'patterns',
+    name: 'Patterns',
+    description: 'Filters, uploads and forms, put together from components.',
+  },
+  {
+    id: 'showcase',
+    name: 'Showcase',
+    description: 'Four finished pages made with one library.',
+  },
 ] as const;

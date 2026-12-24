@@ -1,3 +1,5 @@
+import { attachTips } from '../tips.js';
+
 // A page containing only other components never requests the editor engine.
 export function enhanceEditor(root) {
   let disposed = false;
@@ -79,7 +81,12 @@ export function enhanceEditor(root) {
       if (disposed) return;
       const unmountEngine = mountEditor(root);
       const stopWatching = watchBlocks();
+      const toolbar = root.querySelector('[data-part="toolbar"]');
+      // A name can start with the letters on the button: "H2 – Heading level 2".
+      const label = (button) => button.getAttribute('aria-label').replace(/^\S.{0,7} – /, '');
+      const stopTips = toolbar && attachTips(toolbar, { label });
       unmount = () => {
+        stopTips?.();
         stopWatching();
         unmountEngine();
       };

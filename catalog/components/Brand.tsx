@@ -1,9 +1,10 @@
+/** An F of three rows, like lines of markup: two bars and a dot. Its corners follow the theme. */
 export function Mark() {
   return (
     <span className="forma-mark" aria-hidden="true">
-      {Array.from({ length: 6 }, (_, index) => (
-        <i key={index} />
-      ))}
+      <i />
+      <i />
+      <i />
     </span>
   );
 }

@@ -1,9 +1,18 @@
+import { globSync } from 'node:fs';
 import { cp, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
+
+// Every folder in examples/html/worlds is a showcase page of its own.
+const worlds = Object.fromEntries(
+  globSync('examples/html/worlds/*/index.html', { cwd: local('./') }).map((page) => [
+    page.split(/[\\/]/).at(-2),
+    local('./' + page),
+  ]),
+);
 
 // Serve exactly the same unbundled modules and CSS demonstrated in the HTML installation guide.
 function nativeDistribution() {
@@ -44,7 +53,11 @@ export default defineConfig({
     // Older targets rewrite :dir(rtl) as a list of languages, so dir="rtl" alone stops matching.
     cssTarget: ['chrome123', 'edge123', 'firefox121', 'safari17.5'],
     rolldownOptions: {
-      input: { catalog: local('./index.html'), html: local('./examples/html/index.html') },
+      input: {
+        catalog: local('./index.html'),
+        html: local('./examples/html/index.html'),
+        ...worlds,
+      },
     },
   },
 });

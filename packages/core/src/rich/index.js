@@ -1,7 +1,8 @@
 import { enhanceCarousel } from './carousel.js';
 import { enhanceChart } from './chart.js';
 import { enhanceCommand } from './command.js';
-import { enhanceContext, enhancePopover, enhanceTooltip } from './overlays.js';
+import { enhanceContext, enhancePopover } from './overlays.js';
+import { enhanceTooltip } from '../tooltip.js';
 import { enhanceComposer } from './composer.js';
 import { followDialog } from '../dialog.js';
 import { enhanceEditor } from './editor.js';

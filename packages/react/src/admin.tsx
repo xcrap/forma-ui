@@ -21,12 +21,18 @@ export type FilePickerProps = Omit<
 > & {
   label: ReactNode;
   hint?: ReactNode;
+  /** The words on the button. They follow `multiple` by default. */
+  browseLabel?: string;
+  /** Stands beside the button until a file is chosen. */
+  emptyLabel?: string;
 };
 
 export function FilePicker({
   id,
   label,
   hint,
+  browseLabel,
+  emptyLabel,
   form,
   required,
   'aria-describedby': describedBy,
@@ -41,9 +47,18 @@ export function FilePicker({
   useEffect(() => {
     if (root.current) return enhanceFilePicker(root.current);
   }, [form]);
+  // The field is drawn from the props of the input, which can change.
+  useEffect(() => {
+    root.current?.dispatchEvent(new Event('ui:refresh'));
+  });
 
   return (
-    <div data-ui="file-picker" ref={root}>
+    <div
+      data-ui="file-picker"
+      data-browse-label={browseLabel}
+      data-empty-label={emptyLabel}
+      ref={root}
+    >
       <label htmlFor={inputId}>
         {label}
         {required && ' '}

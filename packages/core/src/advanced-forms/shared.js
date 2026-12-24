@@ -1,3 +1,5 @@
+import { around, openLayers } from '../overlay-state.js';
+
 /**
  * Bind derived views to form reset, React prop updates, a fieldset that is enabled or disabled
  * around the control, and the widget's lifecycle.
@@ -31,6 +33,57 @@ export function formScope(root, control, refresh) {
   return { options, dispose: () => controller.abort() };
 }
 
+/**
+ * Words that a page can replace, for another language or another tone, with one attribute each on
+ * the component or on its control: data-clear-label="Limpar" is `clearLabel` here.
+ */
+export function wordOf(root, name, fallback) {
+  for (const holder of [root, root.querySelector('input, select')])
+    if (holder?.dataset[name]) return holder.dataset[name];
+  return fallback;
+}
+
+/**
+ * Mark the date and time fields that hold nothing. Their letters stand in for a value, and look
+ * like it.
+ */
+export function markEmpty(inputs) {
+  for (const input of inputs)
+    input.toggleAttribute('data-empty', !input.value && !input.validity.badInput);
+}
+
+/**
+ * Let Escape close a panel in `root` and nothing behind it, until `signal` ends. Focus can be in
+ * the panel, or on what is around it: a press on plain text leaves it there, and in Safari so does
+ * a press on a button. The document hears the key before a dialog or a popover does.
+ */
+export function closeOnEscape(root, close, signal) {
+  const doc = root.ownerDocument;
+  // What is open now, or around the panel, is behind it.
+  const behind = [...openLayers(doc), ...around(root)];
+  const options = { capture: true, signal };
+  let pressed = true;
+  doc.addEventListener(
+    'pointerdown',
+    (event) => (pressed = event.composedPath().includes(root)),
+    options,
+  );
+  doc.addEventListener(
+    'keydown',
+    (event) => {
+      // The second half closes the list of an input method. Safari marks it with the old key code.
+      if (event.key !== 'Escape' || event.defaultPrevented) return;
+      if (event.isComposing || event.keyCode === 229) return;
+      const path = event.composedPath();
+      if (!path.includes(root) && !(pressed && around(root).includes(path[0]))) return;
+      if (openLayers(doc).some((layer) => !behind.includes(layer))) return;
+      event.preventDefault();
+      close();
+    },
+    options,
+  );
+}
+
 /** A glyph from the shared icon set, for controls that these behaviors create. */
 export function glyph(doc, name) {
   const icon = doc.createElement('span');
@@ -56,6 +109,41 @@ export function followPointer(list, highlight, options) {
   );
 }
 
+/** Whether the first pointer is a finger, which can neither hover nor type into a date. */
+export const byFinger = (element) =>
+  element.ownerDocument.defaultView.matchMedia('(pointer: coarse)').matches;
+
+/**
+ * Keep the browser's popup of a date or time field shut, whichever way it is asked for, and call
+ * `open` instead. The icon that also opens it is hidden by the stylesheet.
+ */
+export function replacePopup(input, listen, open) {
+  // Safari opens it for any click in the field. A finger has no other use for the field, and on
+  // iOS the press has to be stopped as well, or the focus brings up the wheels.
+  listen(input, 'mousedown', (event) => {
+    if (byFinger(input)) event.preventDefault();
+  });
+  listen(input, 'click', (event) => {
+    event.preventDefault();
+    if (byFinger(input)) open(event);
+  });
+  listen(input, 'keydown', (event) => {
+    const { key, altKey, ctrlKey, metaKey } = event;
+    if (altKey ? key !== 'ArrowDown' : key !== 'F4' && (key !== ' ' || ctrlKey || metaKey)) return;
+    event.preventDefault();
+    open(event);
+  });
+}
+
+/** Bring the row that the keys reached into view, clear of the fade at the edge of the list. */
+export function scrollToRow(list, row) {
+  const edge = 24;
+  const top = row.offsetTop - edge;
+  const bottom = row.offsetTop + row.offsetHeight + edge;
+  if (top < list.scrollTop) list.scrollTop = top;
+  else if (bottom > list.scrollTop + list.clientHeight) list.scrollTop = bottom - list.clientHeight;
+}
+
 export function emitChange(input) {
   input.dispatchEvent(new Event('input', { bubbles: true }));
   input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -79,7 +167,9 @@ export function enhanceRange(root) {
   function validate() {
     if (end) {
       const reversed = end.valueAsNumber < start.valueAsNumber;
-      end.setCustomValidity(reversed ? 'Choose an end on or after the start.' : '');
+      end.setCustomValidity(
+        reversed ? wordOf(root, 'errorRange', 'Choose an end on or after the start.') : '',
+      );
     }
     for (const button of presets?.querySelectorAll('button[data-preset]') || []) {
       button.setAttribute(

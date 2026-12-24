@@ -8,14 +8,7 @@ export default function Example() {
       name="contributor"
       placeholder="Type at least two letters"
       minQueryLength={2}
-      suggestions={[
-        'Ana Freitas',
-        'Inês Mota',
-        'João Costa',
-        'Joana Martins',
-        'Marta Rocha',
-        'Rita Andrade',
-      ]}
+      suggestions={['Ana Freitas', 'João Costa', 'Leonor Melo', 'Marta Rocha', 'Rui Melo']}
     />
   );
 }
