@@ -150,14 +150,27 @@ async function checkModes(page) {
     const menu = place('Appearance in a toolbar');
     const button = menu.getByRole('button', { name: 'Appearance', exact: true });
     const icon = button.locator('[data-icon]');
+    const choose = async (name, current) => {
+      await button.click();
+      const row = menu.getByRole('menuitemradio', { name: current });
+      await expect(row).toBeChecked();
+      // Playwright scrolls the page when it tries again on a menu that still opens, and misses it.
+      await row.evaluate((node) =>
+        Promise.allSettled(
+          node
+            .closest('[popover]')
+            .getAnimations()
+            .map((move) => move.finished),
+        ),
+      );
+      await menu.getByRole('menuitemradio', { name }).click();
+    };
     await expect(switched.getByRole('radio', { name: 'Light' })).toBeChecked();
     await expect(icon).toHaveAttribute('data-icon', 'sun');
     await switched.getByRole('radio', { name: 'Dark' }).check();
     await expect(site).toHaveAttribute('data-theme', 'dark');
     await expect(icon).toHaveAttribute('data-icon', 'moon');
-    await button.click();
-    await expect(menu.getByRole('menuitemradio', { name: 'Dark' })).toBeChecked();
-    await menu.getByRole('menuitemradio', { name: 'System' }).click();
+    await choose('System', 'Dark');
     await expect(site).toHaveAttribute('data-theme', 'system');
     await expect(switched.getByRole('radio', { name: 'System' })).toBeChecked();
     await expect(icon).toHaveAttribute('data-icon', 'sun');
@@ -165,8 +178,7 @@ async function checkModes(page) {
     await expect(icon).toHaveAttribute('data-icon', 'moon');
     await page.emulateMedia({ colorScheme: 'light' });
     await expect(icon).toHaveAttribute('data-icon', 'sun');
-    await button.click();
-    await menu.getByRole('menuitemradio', { name: 'Light' }).click();
+    await choose('Light', 'System');
     await expect(site).toHaveAttribute('data-theme', 'light');
   }
   await page.context().close();
