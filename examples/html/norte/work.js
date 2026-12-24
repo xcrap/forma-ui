@@ -19,6 +19,7 @@ import {
   avatar,
   choices,
   choose,
+  copyLink,
   count,
   dayWords,
   did,
@@ -33,7 +34,6 @@ import {
   menu,
   onChange,
   priorityMark,
-  say,
   setAbout,
   setSubject,
   stateMark,
@@ -749,10 +749,6 @@ context.addEventListener('ui:context-select', async ({ detail: { value = '' } })
   if (name === 'copy') return copyLink(id);
   if (fields[name]) choose(subject(), value);
 });
-async function copyLink(id) {
-  await navigator.clipboard?.writeText(taskAt(id));
-  say('Link copied');
-}
 function remove(ids) {
   if (!ids.length) return;
   const words =

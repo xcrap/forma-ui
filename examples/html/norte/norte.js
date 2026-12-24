@@ -138,6 +138,17 @@ const past = [];
 export function say(message, options) {
   return notify(region, message, { id: 'norte', ...options });
 }
+/** Copies the way to a task, and says whether it worked. */
+export async function copyLink(id) {
+  try {
+    await navigator.clipboard.writeText(taskAt(id));
+    say('Link copied');
+  } catch {
+    say('The browser did not allow copying. Copy the address of its page instead.', {
+      tone: 'danger',
+    });
+  }
+}
 const listeners = new Set();
 /** Called after every change, whoever made it. */
 export const onChange = (run) => listeners.add(run);

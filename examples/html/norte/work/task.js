@@ -1,7 +1,18 @@
 /* The page of one task. */
 import { change, taskOf } from '../data.js';
 import * as data from '../data.js';
-import { did, fields, fill, find, home, html, onChange, say, setAbout, taskAt } from '../norte.js';
+import {
+  copyLink,
+  did,
+  fields,
+  fill,
+  find,
+  home,
+  html,
+  onChange,
+  setAbout,
+  taskAt,
+} from '../norte.js';
 import { setPage } from '../shell.js';
 import { taskView } from '../task.js';
 
@@ -46,11 +57,8 @@ function draw() {
     if (next) link.href = taskAt(next);
   }
 }
-document.addEventListener('click', async ({ target }) => {
-  if (target.closest('[data-copy]')) {
-    await navigator.clipboard?.writeText(taskAt(id));
-    say('Link copied');
-  }
+document.addEventListener('click', ({ target }) => {
+  if (target.closest('[data-copy]')) copyLink(id);
   if (target.closest('[data-delete]'))
     did(`“${taskOf(id).title}” deleted`, change([id], { gone: true }));
 });

@@ -56,7 +56,9 @@ await withCatalog(async (browser, origin) => {
             rule.conditionText === '(prefers-reduced-motion: no-preference)' &&
             Array.from(rule.cssRules).some((one) => one instanceof CSSViewTransitionRule),
         ),
+      hints: Array.from(document.querySelectorAll('[title]:not(iframe)'), (one) => one.outerHTML),
     }));
+    assert.deepEqual(head.hints, [], path + ': the browser draws no hint of its own');
     assert.equal(head.scheme, head.mode === 'dark' ? 'dark' : 'light', path + ': color-scheme');
     // The first page of the folder only leads to the others.
     if (path && path !== 'examples/html/index.html') {
@@ -92,6 +94,13 @@ await withCatalog(async (browser, origin) => {
     await page.locator('[data-copy]:visible').first().click();
     await expect(page.locator('#messages')).toContainText(
       allowed ? 'Copied ' : 'The browser did not allow copying',
+    );
+
+    await page.goto(origin + '/examples/html/norte/work/?id=298');
+    const link = page.locator('[data-copy]').first();
+    await link.click();
+    await expect(page.locator('#messages')).toContainText(
+      allowed ? 'Link copied' : 'The browser did not allow copying.',
     );
 
     // By its role, because a status that a style takes away is never read out.
