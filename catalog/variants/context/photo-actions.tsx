@@ -14,7 +14,12 @@ export default function Example() {
       ]}
     >
       <figure data-part="photo-proof" data-tone={tone}>
-        <img src="/examples/html/art/harbour.webp" width={280} height={155} alt="Harbor on Faial" />
+        <img
+          src="/examples/html/art/horizon.webp"
+          width={280}
+          height={155}
+          alt="First light on Faial"
+        />
         <figcaption>
           <span role="status">Faial · {tone === 'mono' ? 'Monochrome' : 'Color'}</span>
         </figcaption>

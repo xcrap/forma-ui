@@ -231,6 +231,17 @@ export type ChartProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'tit
   max?: number;
   /** Called for the row that is pressed in the plot, or by its name in the table. */
   onPointSelect?: (point: ChartPoint | GroupedChartPoint, index: number) => void;
+  /**
+   * Called for the point under the pointer or the arrow keys, so that the page can show it. When
+   * nobody reads any more it is called without a point, and the index is -1.
+   */
+  onPointChange?: (point: ChartPoint | GroupedChartPoint | undefined, index: number) => void;
+  /** The card with the values beside the pointer. `none` leaves it to `onPointChange`. */
+  readout?: 'card' | 'none';
+  /** The plot takes focus, and the arrow keys read it point by point. */
+  focusable?: boolean;
+  /** `focus` shows the line that opens the table only to those who come to it with Tab. */
+  table?: 'visible' | 'focus';
   labelHeading?: string;
   valueHeading?: string;
   /** Compact drops the axes, for a small trend beside a stated number. */
@@ -272,6 +283,10 @@ export function Chart({
   min,
   max,
   onPointSelect,
+  onPointChange,
+  readout,
+  focusable,
+  table,
   labelHeading,
   valueHeading,
   density,
@@ -284,7 +299,10 @@ export function Chart({
   ...props
 }: ChartProps) {
   const say = useWords('chart');
-  const root = useBehavior<HTMLElement>(chartBehaviors);
+  const root = useBehavior<HTMLElement>(chartBehaviors, {
+    event: 'ui:point-change',
+    onEvent: ({ detail: { index } }) => onPointChange?.(data[index], index),
+  });
   // The page is asked for its language once it is there, so the server can write the same text.
   const own = locale?.replaceAll('_', '-');
   const [page, setPage] = useState<string | undefined>('en');
@@ -327,6 +345,9 @@ export function Chart({
         tone,
         min,
         max,
+        readout: readout === 'card' ? undefined : readout,
+        focusable,
+        table: table === 'visible' ? undefined : table,
       })}
     >
       <figcaption {...parts?.title}>

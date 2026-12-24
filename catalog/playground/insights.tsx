@@ -58,7 +58,7 @@ export const insightsLabs = {
   ),
   meter: defineLab(
     [
-      choice('Shape', ['Bar', 'Parts', 'Ring']),
+      choice('Shape', ['Bar', 'Parts', 'Ring', 'Upright']),
       choice('Amount', ['Comfortable', 'High', 'Too high']),
       choice('Tone', ['By threshold', 'Success', 'Info']),
       choice('Target', ['None', '80%']),
@@ -90,7 +90,7 @@ export const insightsLabs = {
           high={90}
           optimum={0}
           help={left}
-          variant={shape === 'Ring' ? 'ring' : undefined}
+          variant={shape === 'Ring' ? 'ring' : shape === 'Upright' ? 'upright' : undefined}
           tone={unless('By threshold', tone)}
           target={target === 'None' ? undefined : 80}
           size={sizes(size)}

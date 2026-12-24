@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react';
 import { Check, Download, Link } from 'lucide-react';
-import { Button, Input } from '@forma-ui/react';
+import { Button, Input, Segmented } from '@forma-ui/react';
 import {
   defaultTheme,
   lookCss,
@@ -107,32 +107,23 @@ export function ThemeOutput({
         </p>
       </header>
       <div className="output-form">
-        <fieldset>
-          <legend className="visually-hidden">Form of the file</legend>
-          <div className="chips">
-            {(
-              [
-                ['css', 'CSS'],
-                ['look', 'Look file'],
-              ] as const
-            ).map(([value, text]) => (
-              <label key={value}>
-                <input
-                  type="radio"
-                  name={id + 'form'}
-                  checked={form === value}
-                  onChange={() => setForm(value)}
-                />
-                <span>{text}</span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
+        <Segmented
+          legend="Form of the file"
+          hideLegend
+          size="sm"
+          appearance="ghost"
+          options={[
+            { value: 'css', label: 'CSS' },
+            { value: 'look', label: 'Look file' },
+          ]}
+          value={form}
+          onValueChange={(value) => setForm(value as typeof form)}
+        />
         {form === 'look' && (
           <label className="output-name">
             Name
             <Input
-              data-size="sm"
+              controlSize="sm"
               value={name}
               maxLength={40}
               autoComplete="off"

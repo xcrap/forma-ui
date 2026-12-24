@@ -29,70 +29,28 @@
   min-block-size: 3.25rem;
   padding-inline: 0.75rem;
 }
-.stage-bar :is(button, select[data-ui='select']) {
-  box-sizing: border-box;
-  inline-size: auto;
-  min-block-size: 1.75rem;
-  block-size: 1.75rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: var(--fui-radius-sm);
-  background-color: transparent;
-  box-shadow: none;
-  color: var(--fui-muted);
-  font: var(--fui-weight-regular) var(--fui-type-sm) / 1.2 var(--fui-font);
-  letter-spacing: 0;
+/* Small and quiet: gray at rest, and in pencil once somebody has set them. */
+.stage-bar {
+  --fui-button-height: 1.75rem;
+  --fui-button-padding: 0.4375rem;
+  --fui-button-gap: 0.25rem;
+  --fui-button-text: var(--fui-muted);
+  --fui-button-radius: var(--fui-radius-sm);
+  --fui-button-weight: var(--fui-weight-regular);
+  --fui-chevron-size: 0.75rem;
+  --fui-toggle-height: 1.75rem;
+  --fui-toggle-padding: 0.4375rem;
+  --fui-toggle-radius: var(--fui-radius-sm);
+  --fui-toggle-weight: var(--fui-weight-regular);
+  --fui-toggle-pressed-bg: var(--fui-subtle);
+  --fui-toggle-pressed-text: var(--fui-text);
   white-space: nowrap;
-  transition:
-    color var(--fui-duration-fast) var(--fui-ease),
-    background-color var(--fui-duration-fast) var(--fui-ease);
 }
-.stage-bar label {
-  position: relative;
-  display: grid;
-  align-items: center;
-}
-.stage-bar select[data-ui='select'] {
-  padding-inline-end: 1.375rem;
-  background-image: none;
-  field-sizing: content;
-}
-.stage-bar select[data-ui='select']::picker-icon {
-  display: none;
-}
-.stage-bar label::after {
-  content: '';
-  position: absolute;
-  inset-inline-end: 0.4375rem;
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-  background: var(--fui-muted);
-  mask: var(--fui-chevron-mask) center / contain no-repeat;
-  pointer-events: none;
-}
-.stage-bar label[data-set]::after {
-  background: var(--pencil);
-}
-.stage-bar abbr {
-  text-decoration: none;
-}
-.stage-bar [data-set] :is(select[data-ui='select']),
-.stage-bar button[data-set] {
-  color: var(--pencil);
-}
-.stage-bar button[aria-pressed='true'] {
-  background-color: var(--fui-subtle);
-  color: var(--fui-text);
-}
-.stage-bar button[aria-pressed='true'][data-set] {
-  background-color: var(--pencil-soft);
-  color: var(--pencil);
-}
-@media (hover: hover) {
-  .stage-bar :is(button:not([aria-pressed='true']), select[data-ui='select']):hover {
-    background-color: var(--fui-hover);
-    color: var(--fui-text);
-  }
+.stage-bar [data-set] {
+  --fui-button-text: var(--pencil);
+  --fui-toggle-text: var(--pencil);
+  --fui-toggle-pressed-bg: var(--pencil-soft);
+  --fui-toggle-pressed-text: var(--pencil);
 }
 
 /* The sheet the sample lies on: all of the stage, or as wide as the reader drags it. */
@@ -247,121 +205,46 @@
 .lab-head h3 {
   margin-inline-end: auto;
 }
-:is(.lab-reset, .lab-link) {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 1.75rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: var(--fui-radius-sm);
-  background: transparent;
-  color: var(--fui-muted);
-  font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
-  white-space: nowrap;
-  transition:
-    color var(--fui-duration-fast) var(--fui-ease),
-    background-color var(--fui-duration-fast) var(--fui-ease),
-    opacity var(--fui-duration-fast) var(--fui-ease),
-    transform var(--fui-duration-fast) var(--fui-ease);
+/* As small as the settings of the stage beside them. */
+.lab-head [data-ui='button'] {
+  --fui-button-height: 1.75rem;
+  --fui-button-padding: 0.5rem;
+  --fui-button-text: var(--fui-muted);
+  --fui-button-radius: var(--fui-radius-sm);
 }
-.lab-link[data-copied] {
-  color: var(--pencil);
+.lab-head [data-copied] {
+  --fui-button-text: var(--pencil);
 }
-/* It stays in the page while there is nothing to reset, so the layout never moves. */
-.lab-reset:disabled {
-  opacity: 0;
-  cursor: default;
-}
-:is(.lab-reset, .lab-link) svg {
+:is(.lab-head, .code-header) [data-ui='button'] svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
 }
-:is(.lab-reset:enabled, .lab-link):active {
-  transform: scale(var(--fui-press-scale));
-}
-@media (hover: hover) {
-  :is(.lab-reset:enabled, .lab-link):hover {
-    background: var(--fui-hover);
-    color: var(--fui-text);
-  }
-  .lab-link[data-copied]:hover {
-    color: var(--pencil);
-  }
+/* It stays in the page while there is nothing to reset, so the layout never moves. */
+.lab-head .lab-reset:disabled {
+  opacity: 0;
 }
 .lab-fields {
   display: grid;
   gap: 0.625rem;
 }
-.lab-fields fieldset {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
+/*
+  The name of an option stands before its choices, on their first line. What is chosen from the
+  start is gray. Color means that somebody changed it.
+*/
+.knob[data-set] > .knob-shadows,
+.lab-fields [data-set] {
+  --fui-segmented-thumb-bg: var(--pencil-soft);
+  --fui-segmented-thumb-text: var(--pencil);
 }
-/* A floated legend stops being the caption box of its fieldset and starts the row. */
-.lab-fields legend {
-  float: inline-start;
-  box-sizing: border-box;
-  inline-size: var(--names);
-  padding: 0.3125rem 0.75rem 0.3125rem 0;
+.lab-fields > [data-ui='field'] {
+  --fui-field-gap: 0;
+  --fui-field-label-weight: var(--fui-weight-regular);
+  grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr);
+}
+.lab-fields > [data-ui='field'] > label:first-child {
+  padding: 0.3125rem 0.5rem 0.3125rem 0;
   font-size: var(--fui-type-sm);
   line-height: 1.125rem;
-}
-.lab-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.125rem;
-  margin-inline-start: calc(var(--names) - 0.5rem);
-}
-.lab-values label {
-  position: relative;
-  cursor: pointer;
-}
-.lab-values label > span {
-  display: grid;
-  place-items: center;
-  min-block-size: 1.75rem;
-  padding-inline: 0.5rem;
-  border-radius: var(--fui-radius-sm);
-  color: var(--fui-muted);
-  font-size: var(--fui-type-sm);
-  line-height: 1.2;
-  transition:
-    color var(--fui-duration-fast) var(--fui-ease),
-    background-color var(--fui-duration-fast) var(--fui-ease),
-    transform var(--fui-duration-fast) var(--fui-ease);
-}
-.lab-values input {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .lab-values input:hover + span {
-    background: var(--fui-hover);
-    color: var(--fui-text);
-  }
-}
-/* What is chosen from the start is gray. Color means that somebody changed it. */
-.lab-values input:checked + span {
-  background: var(--fui-subtle);
-  color: var(--fui-text);
-}
-[data-set] > .lab-values input:checked + span {
-  background: var(--pencil-soft);
-  color: var(--pencil);
-}
-.lab-values input:active + span {
-  transform: scale(var(--fui-press-scale));
-}
-.lab-values input:focus-visible + span {
-  outline: var(--fui-ring-width) solid var(--fui-focus);
-  outline-offset: 1px;
 }
 
 /* Style variables. The controls keep their own size, or a slider would move under the pointer. */
@@ -382,38 +265,38 @@
   min-block-size: var(--knob-row);
   font-size: var(--fui-type-sm);
 }
-.knob > :is(label, .knob-label) {
+.knob-name {
+  font-weight: var(--fui-weight-regular);
   line-height: 1.125rem;
   overflow-wrap: anywhere;
 }
-.knob[data-set] > :is(label, .knob-label) {
+.knob[data-set] .knob-name > span:first-child {
   color: var(--pencil);
 }
 /* It does something only with other options. Its words stay readable, since it can still be set. */
-.knob[data-idle]:not([data-set]) > :is(label, .knob-label) {
+.knob[data-idle]:not([data-set]) .knob-name > span:first-child {
   color: var(--fui-muted);
 }
 .knob[data-idle] .knob-color > button > i {
   opacity: 0.55;
 }
-.knob-track[data-ui='slider'] {
+/* Its name and its track take the first two columns of the row, and the field has the third. */
+.knob-track {
   --fui-accent: var(--fui-control-strong);
-  position: relative;
-  display: block;
-  inline-size: 100%;
-  max-inline-size: none;
-}
-.knob[data-set] .knob-track {
-  --fui-accent: var(--pencil);
-}
-.knob-track[data-ui='slider'] input {
   --fui-slider-track-height: 0.25rem;
   --fui-slider-thumb-height: 0.875rem;
   --fui-slider-thumb-width: 0.1875rem;
   --fui-slider-gap: 0.1875rem;
-  display: block;
+  grid-column: 1 / 3;
+  grid-template-columns: subgrid;
+  align-items: center;
   inline-size: 100%;
-  margin: 0;
+}
+.knob[data-set] .knob-track {
+  --fui-accent: var(--pencil);
+}
+.knob-track > input {
+  grid-area: 1 / 2;
   block-size: 1.5rem;
 }
 /*
@@ -421,79 +304,61 @@
   once the value has been changed. A screen that nothing can hover over shows all of them.
 */
 @media (hover: hover) {
-  .knob-track[data-ui='slider'] {
+  .knob-track > input {
     opacity: 0;
     transition: opacity 160ms var(--fui-ease);
   }
-  .lab-style:hover .knob-track {
+  .lab-style:hover .knob-track > input {
     opacity: 0.4;
   }
-  .knob:is(:hover, :focus-within, [data-set]) .knob-track {
+  .knob:is(:hover, :focus-within, [data-set]) .knob-track > input {
     opacity: 1;
   }
 }
 /* Where the default is, once the value has left it. */
 .knob[data-set] .knob-track[data-standard]::after {
   content: '';
-  position: absolute;
-  inset-block: 0.25rem;
-  inset-inline-start: calc(0.625rem + var(--standard) * (100% - 1.25rem));
+  grid-area: 1 / 2;
+  margin-inline-start: calc(0.625rem + var(--standard) * (100% - 1.25rem));
   inline-size: 1px;
+  block-size: 1rem;
   background: var(--fui-control-strong);
   pointer-events: none;
 }
+/* The number itself, in a field that only shows when someone comes to it. */
 .knob-value {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
-  block-size: 1.5rem;
-  padding-inline: 0.25rem;
-  border: 1px solid transparent;
-  border-radius: var(--fui-radius-sm);
-  color: var(--fui-muted);
+  --fui-field-height: 1.5rem;
+  --fui-field-padding: 0.25rem;
+  --fui-field-radius: var(--fui-radius-sm);
+  --fui-field-text: var(--fui-muted);
+  gap: 0.1875rem;
   font-variant-numeric: tabular-nums;
 }
+.knob[data-set] .knob-value:not(:focus-within) {
+  --fui-field-text: var(--pencil);
+}
+.knob-value:focus-within {
+  --fui-field-text: var(--fui-text);
+}
 .knob-value input {
-  flex: 1;
-  box-sizing: border-box;
-  inline-size: 0;
-  min-inline-size: 0;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: inherit;
-  font: var(--fui-type-sm) / 1.25rem var(--fui-font);
   text-align: end;
 }
 .knob-value input::placeholder {
   color: inherit;
 }
-.knob-value span {
-  margin-inline-start: 0.1875rem;
+.knob-value > span {
+  color: var(--fui-field-text);
   font-size: var(--fui-type-xs);
-}
-.knob[data-set] .knob-value {
-  color: var(--pencil);
-}
-.knob-value:focus-within {
-  border-color: var(--fui-focus);
-  background: var(--fui-field);
-  color: var(--fui-text);
 }
 /* Beside the row, so a row does not get narrower when it can be reset. */
 .knob-reset {
+  --fui-button-height: 1.5rem;
+  --fui-button-text: var(--fui-muted);
+  --fui-button-radius: var(--fui-radius-sm);
   position: absolute;
   inset-inline-end: -1.5rem;
-  inset-block: 0.125rem;
-  display: grid;
-  place-items: center;
-  inline-size: 1.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: var(--fui-radius-sm);
-  background: none;
-  color: var(--fui-muted);
+  inset-block: 0;
+  margin-block: auto;
 }
 .knob-reset:disabled {
   visibility: hidden;
@@ -508,18 +373,16 @@
   min-inline-size: 0;
 }
 .knob-color > button {
-  --fui-control-sm: 1.625rem;
-  gap: 0.5rem;
-  max-inline-size: 100%;
+  --fui-button-height: 1.625rem;
+  --fui-button-padding: 0.375rem;
+  --fui-button-gap: 0.5rem;
+  --fui-button-text: var(--fui-muted);
+  --fui-button-weight: var(--fui-weight-regular);
   margin-inline-end: -0.25rem;
-  padding-inline: 0.375rem;
-  color: var(--fui-muted);
-  font-weight: var(--fui-weight-regular);
-  font-size: var(--fui-type-sm);
   white-space: nowrap;
 }
 .knob[data-set] .knob-color > button {
-  color: var(--pencil);
+  --fui-button-text: var(--pencil);
 }
 .knob-color > button > i {
   flex: none;
@@ -557,36 +420,21 @@
   margin-inline: 0;
 }
 .knob-tokens {
-  display: flex;
-  justify-content: space-between;
+  --swatch: 1.5rem;
+  --fui-segmented-gap: 0.25rem;
   inline-size: 15rem;
   margin-block-end: 0.875rem;
 }
-.knob-tokens button {
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 18%, transparent);
-  forced-color-adjust: none;
+.knob-tokens > [data-part='track'] {
+  justify-content: space-between;
 }
-.knob-tokens button[aria-pressed='true'] {
-  outline: 2px solid var(--pencil);
-  outline-offset: 2px;
+.knob-shadows label > span {
+  padding-inline: 0.5rem;
 }
-.knob-shadows {
+.knob > .knob-shadows {
   grid-column: 2 / -1;
-  justify-content: flex-end;
-  margin-inline: 0 -0.25rem;
-}
-@media (hover: hover) {
-  .knob-value:hover:not(:focus-within) {
-    border-color: var(--fui-control-border);
-  }
-  .knob-reset:enabled:hover {
-    color: var(--fui-text);
-  }
+  justify-self: end;
+  margin-inline-end: -0.25rem;
 }
 
 /*
@@ -650,33 +498,19 @@
   .lab-controls {
     --knob-row: 2.75rem;
   }
-  .stage-bar :is(button, select[data-ui='select']),
-  .lab-values label > span,
-  :is(.lab-reset, .lab-link) {
-    min-block-size: 2.5rem;
+  .lab-fields > [data-ui='field'] {
+    grid-template-columns: calc(var(--names) - 0.75rem) minmax(0, 1fr);
   }
-  .lab-values label > span {
-    padding-inline: 0.75rem;
-  }
-  .lab-values {
-    margin-inline-start: calc(var(--names) - 0.75rem);
-  }
-  /* Four short words stay in one row. */
-  .knob-shadows label > span {
-    padding-inline: 0.5rem;
-  }
-  .lab-fields legend {
-    padding-block: 0.6875rem;
-  }
-  .knob-value input {
-    /* Safari zooms in on a field with smaller text. */
-    font-size: 1rem;
+  .lab-fields > [data-ui='field'] > label:first-child {
+    padding-block: 0.8125rem;
   }
   .knob {
     grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr) 4rem;
   }
-  .knob-track[data-ui='slider'] input {
+  .knob-track {
     --fui-slider-thumb-height: 1.25rem;
+  }
+  .knob-track > input {
     block-size: 2.5rem;
   }
   .knob[data-set] .knob-track[data-standard]::after {
@@ -690,28 +524,16 @@
     margin-inline-end: -2.25rem;
   }
   .knob-reset {
-    inset-block: 0;
-    inset-inline-end: -2.75rem;
-    inline-size: 2.75rem;
+    inset-inline-end: -2.5rem;
   }
-  .knob-tokens button {
-    inline-size: 1.75rem;
-    block-size: 1.75rem;
+}
+/* Four sizes that do not fit in one line stand two by two. */
+@media (pointer: coarse) and (width < 22rem) {
+  .knob > .knob-shadows {
+    max-inline-size: 6.5rem;
   }
 }
 @media (forced-colors: active) {
-  .stage-bar select[data-ui='select'] {
-    color: ButtonText;
-  }
-  .stage-bar label::after {
-    forced-color-adjust: none;
-    background: ButtonText;
-  }
-  .lab-values input:checked + span,
-  .stage-bar button[aria-pressed='true'] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
   .stage-edge::before {
     background: ButtonText;
   }

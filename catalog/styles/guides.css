@@ -95,47 +95,12 @@
   inline-size: 16%;
 }
 
-/* The looks to choose from, as the chips of a playground. */
-.guide-looks {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin: 1rem 0 0 -0.625rem;
-  padding: 0;
-  border: 0;
-  > label {
-    position: relative;
-  }
-  input {
-    position: absolute;
-    inset: 0;
-    margin: 0;
-    opacity: 0;
-    cursor: pointer;
-  }
-  span {
-    display: grid;
-    align-items: center;
-    min-block-size: 1.75rem;
-    padding-inline: 0.625rem;
-    border-radius: var(--fui-radius-sm);
-    color: var(--fui-muted);
-    transition:
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      color var(--fui-duration-fast) var(--fui-ease);
-  }
-  input:checked + span {
-    background: var(--pencil-soft);
-    color: var(--pencil);
-    font-weight: var(--fui-weight-medium);
-  }
-  input:focus-visible + span {
-    outline: var(--fui-ring-width) solid var(--fui-focus);
-    outline-offset: 1px;
-  }
-}
-.guide-looks:dir(rtl) {
-  margin-inline: -0.625rem 0;
+/* The looks to choose from. Their words stand on the edge of the text. */
+.guide-section > .guide-looks {
+  --fui-segmented-thumb-bg: var(--pencil-soft);
+  --fui-segmented-thumb-text: var(--pencil);
+  margin-block-start: 1rem;
+  margin-inline-start: -0.5rem;
 }
 .guide-section > .guide-note {
   min-block-size: 1.6em;
@@ -150,10 +115,6 @@
   .guide-section h2 a:hover svg {
     opacity: 1;
   }
-  .guide-looks input:not(:checked):hover + span {
-    background: var(--fui-hover);
-    color: var(--fui-text);
-  }
 }
 @media (width < 40rem) {
   .guide-section + .guide-section {
@@ -164,16 +125,5 @@
   }
   .guide-table code {
     overflow-wrap: anywhere;
-  }
-}
-@media (pointer: coarse) {
-  .guide-looks span {
-    min-block-size: 2.75rem;
-  }
-}
-@media (forced-colors: active) {
-  .guide-looks input:checked + span {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
   }
 }

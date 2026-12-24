@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import {
   Accordion,
   Badge,
+  Button,
   Card,
   CardBody,
   CardFooter,
@@ -15,8 +16,7 @@ import {
   Stack,
   Text,
 } from '@forma-ui/react';
-import vineyard from '../../../examples/html/art/vineyard.webp';
-import { page, Returning } from './live';
+import sunset from '../../../examples/html/art/sunset.webp';
 
 export const layout = {
   accordion: (
@@ -53,29 +53,27 @@ export const layout = {
           <Badge appearance="frameless" variant="success" dot>
             Published
           </Badge>
-          <a href={page('card')}>Read it</a>
+          <a href="#/card">Read it</a>
         </Cluster>
       </CardFooter>
     </Card>
   ),
   popover: (
-    <Returning>
-      {() => (
-        <div data-ui="popover">
-          <div data-part="surface" data-open="">
-            <Stack>
-              <strong>Reading settings</strong>
-              <label>
-                <Checkbox defaultChecked /> Captions
-              </label>
-              <label>
-                <Checkbox /> Author notes
-              </label>
-            </Stack>
-          </div>
+    <div data-ui="popover" className="specimen-open">
+      <Button variant="secondary" aria-expanded>
+        Reading settings
+      </Button>
+      <div data-part="surface" data-open="">
+        <div className="specimen-choices">
+          <label>
+            <Checkbox defaultChecked /> Captions
+          </label>
+          <label>
+            <Checkbox /> Author notes
+          </label>
         </div>
-      )}
-    </Returning>
+      </div>
+    </div>
   ),
   resizable: (
     <Resizable
@@ -93,7 +91,7 @@ export const layout = {
               <Text size="sm">Black sand</Text>
               <Text size="sm">Tide tables</Text>
               <Text size="sm">The last ferry</Text>
-              <Text size="sm">Corvo in a day</Text>
+              <Text size="sm">Corvo</Text>
             </Stack>
           ),
         },
@@ -102,7 +100,7 @@ export const layout = {
           min: 36,
           content: (
             <>
-              <img src={vineyard} alt="" width={560} height={340} loading="lazy" />
+              <img src={sunset} alt="" width={560} height={340} loading="lazy" />
               <Stack className="specimen-pane">
                 <Heading level={4} size="sm">
                   Working the black sand
@@ -129,8 +127,8 @@ export const layout = {
   ),
   text: (
     <Text>
-      The caldera fills with cloud by noon, so walkers <a href={page('text')}>start early</a>. The
-      path follows the rim for eight kilometers and drops to the village on the far side.
+      The caldera fills with cloud by noon, so walkers <a href="#/text">start early</a> and take
+      their lunch up on the rim.
     </Text>
   ),
 } satisfies Record<string, ReactNode>;

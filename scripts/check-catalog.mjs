@@ -4,7 +4,7 @@ import { expect } from '@playwright/test';
 import {
   catalogEntries,
   fitsViewport,
-  languageButton,
+  languageOption,
   previewRoot,
   selectLanguage,
   snippets,
@@ -141,16 +141,62 @@ async function checkHeadline(browser, origin) {
     await page.setViewportSize({ width, height: 900 });
     const outside = await page.locator('.anatomy').evaluate((sample) => {
       const card = sample.querySelector('.anatomy-paper').getBoundingClientRect();
-      return [...sample.querySelectorAll(':scope > :not(.token), [data-ui="button"]')].some(
-        (part) => {
-          const { left, right } = part.getBoundingClientRect();
-          return left < card.left - 1 || right > card.right + 1;
-        },
-      );
+      return [
+        ...sample.querySelectorAll(':scope > :not(.token), [data-ui="button"]:not(.token)'),
+      ].some((part) => {
+        const { left, right } = part.getBoundingClientRect();
+        return left < card.left - 1 || right > card.right + 1;
+      });
     });
     assert.ok(!outside, 'The sample of the token guide leaves its card at ' + width + 'px');
   }
   await page.close();
+}
+
+/** An even grid in the order of the sidebar, in which every tile is one link and nothing else. */
+async function checkGallery(page, origin, collection) {
+  const rail = page.getByRole('navigation', { name: 'Library navigation' });
+  await expect(rail.getByRole('link', { name: 'Components', exact: true })).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
+  const names = (root) =>
+    root.evaluate((element) =>
+      [...element.querySelectorAll('section:has(> h2)')].map((section) => [
+        section.querySelector('h2').textContent,
+        ...[...section.querySelectorAll('li > a, li > h3 > a')].map((link) => link.textContent),
+      ]),
+    );
+  const groups = await names(collection);
+  const listed = await names(rail);
+  assert.deepEqual(groups, listed.slice(1, 1 + groups.length), 'The order of the sidebar');
+  const tiles = collection.locator('[data-catalog-entry]');
+  const drawn = await tiles.evaluateAll((all) =>
+    all.map((tile) => {
+      const { width, height } = tile.getBoundingClientRect();
+      return {
+        id: tile.dataset.catalogEntry,
+        size: Math.round(width) + ' x ' + Math.round(height),
+        links: [...tile.querySelectorAll('a, button, input, select, textarea, [tabindex]')]
+          .filter((part) => !part.closest('[inert]'))
+          .map((part) => part.getAttribute('href')),
+      };
+    }),
+  );
+  assert.equal(new Set(drawn.map(({ size }) => size)).size, 1, 'Every tile has the same size');
+  for (const { id, links } of drawn) assert.deepEqual(links, ['#/' + id], 'The one link of ' + id);
+  // The stage belongs to the link as well as the name does.
+  const covered = await tiles.first().evaluate((tile) => {
+    const { left, top } = tile.getBoundingClientRect();
+    return document.elementFromPoint(left + 24, top + 24) === tile.querySelector('h3 a');
+  });
+  assert.ok(covered, 'The link covers its tile');
+  // A group has an address, and what it shows is drawn by the time it is in view.
+  await page.goto(origin + '/#/components?section=data-display');
+  await expect(collection.getByRole('heading', { name: 'Data display' })).toBeInViewport();
+  await expect(
+    tiles.and(page.locator('[data-catalog-entry="chart"]')).locator('svg').first(),
+  ).toBeInViewport();
 }
 
 /** Back shows the page where it was left, and a link opens the next one at its top. */
@@ -246,6 +292,31 @@ async function checkOpening(browser, origin) {
   const { shift, empty } = await page.evaluate(() => window.seen);
   assert.ok(shift < 0.005, 'The start page moves while it opens: ' + shift);
   assert.equal(empty, 0, 'A component shows before its script has drawn it');
+  await page.close();
+}
+
+/** The looks stand side by side on the page of the themes, so it waits for all of their files. */
+async function checkThemesOpening(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  let held = 0;
+  await page.route(/(mist|linen|dusk)[^/]*$/, async (route) => {
+    held++;
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    await route.continue();
+  });
+  await page.addInitScript(() => {
+    window.emptyFrames = 0;
+    const look = () => {
+      for (const screen of document.querySelectorAll('.tile-screen > .proof'))
+        if (getComputedStyle(screen).visibility === 'hidden') window.emptyFrames++;
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto(origin + '/#/themes');
+  await expect(page.locator('.tile-screen [data-ui="chart"] svg').first()).toBeVisible();
+  assert.ok(held >= 3, 'The files of the looks were not found: ' + held);
+  assert.equal(await page.evaluate(() => window.emptyFrames), 0, 'Themes opens with empty frames');
   await page.close();
 }
 
@@ -405,6 +476,95 @@ async function checkStart(browser, origin, components) {
   await page.close();
 }
 
+/** Places where the native Select may stand: the component is the subject there, as people use it. */
+const selectSamples = '[data-preview-content], .recipe-stage, .proof, .anatomy, .density-sample';
+/** What only holds other things, so being inside it says nothing about who drew a control. */
+const holders =
+  'page theme card sidebar dialog dialog-group popover field cluster stack grid section navbar'.split(
+    ' ',
+  );
+
+/**
+ * The site is made of its own library: no control that the page or the browser draws, no list that
+ * the system opens, and no hint from a `title`.
+ */
+async function checkOwnControls(browser, origin) {
+  const found = [];
+  const scan = async (page, where) => {
+    const faults = await page.evaluate(
+      ([holders, samples]) => {
+        const component = '[data-ui]' + holders.map((name) => `:not([data-ui="${name}"])`).join('');
+        const name = (element) =>
+          element.localName +
+          Array.from(element.classList, (one) => '.' + one).join('') +
+          ' "' +
+          (element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 32) +
+          '"';
+        // A hidden radio over a label is a control too, so only what takes no room is left out.
+        const shown = (element) =>
+          element.checkVisibility({ visibilityProperty: true }) &&
+          element.getBoundingClientRect().width >= 4 &&
+          !element.closest('[inert]');
+        const all = (selector) => [...document.querySelectorAll(selector)].filter(shown);
+        const controls =
+          'button, input:not([type="hidden"]), select, textarea, details > summary, progress, meter';
+        return [
+          ...all('[title]').map((element) => 'title on ' + name(element)),
+          ...all('select')
+            .filter((element) => !element.closest(samples))
+            .map((element) => 'the list of the system in ' + name(element)),
+          ...all(controls)
+            .filter((element) => !element.closest(component))
+            .map((element) => 'not a component: ' + name(element)),
+        ];
+      },
+      [holders, selectSamples],
+    );
+    found.push(...new Set(faults.map((fault) => where + ' has ' + fault)));
+  };
+  const visit = async (page, address, sign) => {
+    await page.goto(origin + '/?own=' + address.replace(/\W/g, '') + '#/' + address);
+    await expect(page.locator('#main-content').locator(sign).first()).toBeVisible();
+  };
+  for (const [width, height] of [
+    [1440, 900],
+    [390, 844],
+  ]) {
+    const page = await browser.newPage({ viewport: { width, height }, reducedMotion: 'reduce' });
+    for (const [address, sign] of [
+      ['', 'h1'],
+      ['components', 'h1'],
+      ['patterns', 'h1'],
+      ['showcase', 'h1'],
+      ['installation', '.steps'],
+      ['theming', '.guide-looks'],
+      ['tokens', '.token-more'],
+      ['themes', '.tile-screen'],
+      ['button', '.lab-style .knob'],
+      ['filter-bar', '.lab-fields'],
+    ]) {
+      await visit(page, address, sign);
+      await scan(page, address || 'the start page');
+    }
+    // One look in the workshop, with its settings.
+    await visit(page, 'themes', '.tile-screen');
+    await page.locator('.workshop-bar').getByRole('radio', { name: 'Today' }).click();
+    await expect(page.locator('.workshop-panel')).toBeVisible();
+    await scan(page, 'the workshop');
+    // What opens over the page.
+    await page.getByRole('button', { name: 'Theme', exact: true }).click();
+    const editor = page.getByRole('dialog', { name: 'Theme editor' });
+    await editor.getByRole('button', { name: 'Any color' }).click();
+    await scan(page, 'the theme editor');
+    await editor.getByRole('button', { name: 'Close theme editor' }).click();
+    await page.getByRole('button', { name: /^Search library/ }).click();
+    await expect(page.getByRole('dialog', { name: 'Search the library' })).toBeVisible();
+    await scan(page, 'the search');
+    await page.close();
+  }
+  assert.deepEqual([...new Set(found)], [], 'The site uses its own components');
+}
+
 const entries = await catalogEntries();
 const visited = new WeakSet();
 await withCatalog(async (browser, origin) => {
@@ -412,7 +572,7 @@ await withCatalog(async (browser, origin) => {
     // A first visit opens on HTML. After that every page keeps the language that was left behind.
     const kept = visited.has(page) ? 'React' : 'HTML';
     visited.add(page);
-    await expect(languageButton(page, kept)).toHaveAttribute('aria-pressed', 'true');
+    await expect(languageOption(page, kept)).toBeChecked();
     const sections = await page
       .locator('[data-doc-section]')
       .evaluateAll((nodes) => nodes.map((node) => node.dataset.docSection));
@@ -462,9 +622,7 @@ await withCatalog(async (browser, origin) => {
   const collection = page.getByRole('region', { name: 'Components' });
   if (!process.argv.slice(2).length)
     await expect(collection.locator('[data-catalog-entry]')).toHaveCount(entries.length - 2);
-  await collection.getByRole('button', { name: 'Forms', exact: true }).click();
-  await expect(collection.getByRole('heading', { name: 'Input', exact: true })).toBeVisible();
-  await expect(collection.getByRole('heading', { name: 'Button', exact: true })).toHaveCount(0);
+  await checkGallery(page, origin, collection);
   await page.keyboard.press('Control+k');
   await page.getByRole('textbox', { name: 'Search components and guides' }).fill('badge');
   await page.keyboard.press('Enter');
@@ -489,6 +647,8 @@ await withCatalog(async (browser, origin) => {
   await checkMissingFile(browser, origin);
   await checkFirstPaint(browser, origin);
   await checkOpening(browser, origin);
+  await checkThemesOpening(browser, origin);
+  await checkOwnControls(browser, origin);
   const patterns = 2;
   if (!process.argv.slice(2).length) await checkStart(browser, origin, entries.length - patterns);
 });

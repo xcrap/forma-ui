@@ -86,6 +86,7 @@ const dismiss = { name: 'dismiss', detail: 'The button that closes it' };
 const count = { name: 'count', detail: 'The number after the label' };
 const input = { name: 'input', detail: 'The field itself', element: 'input' };
 const shortcut = { name: 'shortcut', detail: 'The keys at the end of a row' };
+const trailing = { name: 'trailing', detail: 'A value at the end of a row' };
 const fields = { name: 'fields', detail: 'The row of native fields' };
 const mark = { name: 'mark', detail: 'The logo' };
 
@@ -208,6 +209,8 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     { name: 'actions', detail: 'The results' },
     { name: 'group-title', detail: 'The heading of a group' },
     native('row', 'One result', '[data-command]'),
+    { name: 'leading', detail: 'A face, a ring or a dot before the name' },
+    trailing,
     shortcut,
     { name: 'empty', detail: 'The text without results' },
     { name: 'hints', detail: 'The keys at the end' },
@@ -239,6 +242,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     { name: 'surface', detail: 'The menu' },
     { name: 'row', detail: 'One row', element: '[role^="menuitem"]' },
     { name: 'label', detail: 'The heading of a group' },
+    trailing,
     shortcut,
     { name: 'submenu', detail: 'A menu inside the menu' },
   ],
@@ -295,6 +299,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     { name: 'panel', detail: 'The panel that opens' },
     { name: 'row', detail: 'One row of a menu', element: '[role^="menuitem"]' },
     { name: 'label', detail: 'The heading of a group' },
+    trailing,
     shortcut,
     { name: 'submenu', detail: 'A menu inside the menu' },
   ],

@@ -5,7 +5,7 @@ function levelOf({ value, low, high, optimum }) {
   return value < low || value > high ? 'warning' : '';
 }
 
-/** Keep a ring in step with the native meter inside it when a script changes the value. */
+/** Keep a ring or an upright meter in step with the native one inside when a script changes it. */
 export function enhanceMeterRing(root) {
   const meter = root.querySelector('meter');
   if (!meter) return () => {};

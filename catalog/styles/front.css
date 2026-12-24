@@ -447,44 +447,26 @@ main#main-content[data-front] {
   color: var(--fui-text);
   text-align: center;
   transition: background-color 500ms ease;
-  fieldset {
-    display: flex;
+  [data-part='tiles'] {
+    grid-template-columns: repeat(4, 4rem);
     gap: clamp(0.75rem, 4vw, 2.5rem);
-    margin: 0;
-    padding: 0;
-    border: 0;
   }
-  fieldset label {
-    display: grid;
+  [data-part='tile'] {
     justify-items: center;
     gap: 0.75rem;
-    color: var(--fui-muted);
     font-size: 0.9375rem;
-    cursor: pointer;
-    &:has(:checked) {
-      color: var(--fui-text);
+    > [data-part='picture'] {
+      border-radius: 50%;
+      outline-offset: 4px;
     }
   }
 }
 [data-lamp] {
-  appearance: none;
+  display: block;
   inline-size: 3.5rem;
   block-size: 3.5rem;
-  margin: 0;
-  border-radius: 50%;
   background: linear-gradient(135deg, var(--ink) 50%, var(--ground) 50%);
-  box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 16%));
-  outline: 2px solid transparent;
-  outline-offset: 4px;
-  cursor: pointer;
   forced-color-adjust: none;
-  transition: outline-color 160ms ease;
-  &:checked {
-    outline-color: var(--fui-text);
-  }
-  &:focus-visible {
-    outline-color: var(--fui-focus);
-  }
   &[data-lamp='graphite'] {
     --ink: #1b1b21;
     --ground: #e6e6ec;

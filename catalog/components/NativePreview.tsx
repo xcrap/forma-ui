@@ -101,7 +101,7 @@ export function NativePreview({
   return (
     <iframe
       ref={frameRef}
-      title={title}
+      aria-label={title}
       srcDoc={nativeDocument}
       onLoad={(event) => {
         const frame = event.currentTarget;

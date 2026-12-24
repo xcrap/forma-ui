@@ -1,9 +1,9 @@
 import { Carousel } from '@forma-ui/react';
 
 const collections = [
-  { id: 'vineyard', title: 'Pico vineyards', detail: 'Field notes' },
-  { id: 'harbour', title: 'Harbor at first light', detail: 'Dispatches' },
-  { id: 'flores', title: 'The highlands of Flores', detail: 'Walking maps' },
+  { id: 'sunset', title: 'Sunset on Pico', detail: 'Field notes' },
+  { id: 'horizon', title: 'The sea at first light', detail: 'Dispatches' },
+  { id: 'dusk', title: 'Dusk over Flores', detail: 'Walking maps' },
 ];
 
 export default function Example() {

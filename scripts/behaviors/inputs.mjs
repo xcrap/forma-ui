@@ -145,6 +145,61 @@ export default {
     await formats.getByRole('radio', { name: 'Web' }).check();
     await page.keyboard.press('ArrowRight');
     await expect(formats.getByRole('radio', { name: 'Print' })).toBeFocused();
+
+    // Without a track nothing scrolls away: what does not fit goes on in the next line.
+    await scrollTo(page, 'many-choices');
+    const many = example('many-choices').getByRole('group', { name: 'Section' });
+    await many.evaluate((node) => (node.style.inlineSize = '14rem'));
+    const rows = await many.locator('[data-part="track"]').evaluate((node) => {
+      const outer = node.getBoundingClientRect();
+      const boxes = Array.from(node.children, (label) => label.getBoundingClientRect());
+      return {
+        lines: new Set(boxes.map(({ top }) => Math.round(top))).size,
+        inside: boxes.every(({ left, right }) => left >= outer.left && right <= outer.right),
+        scrolls: node.scrollWidth > node.clientWidth,
+      };
+    });
+    assert.ok(rows.lines > 2, 'It goes on in ' + rows.lines + ' lines');
+    assert.ok(rows.inside && !rows.scrolls, 'Every choice is in view');
+    const ground = (name) =>
+      many
+        .locator('label', { hasText: name })
+        .evaluate((node) => getComputedStyle(node).backgroundColor);
+    const none = await ground('Letters');
+    assert.notEqual(await ground('Harbor'), none, 'The choice stands on a ground of its own');
+    await many.getByRole('radio', { name: 'Ferries' }).click();
+    await page.keyboard.press('ArrowRight');
+    await expect(many.getByRole('radio', { name: 'Letters' })).toBeChecked();
+    await expect.poll(() => ground('Letters')).not.toBe(none);
+    await expect.poll(() => ground('Harbor')).toBe(none);
+  },
+
+  async radio({ page, example, expect, assert }) {
+    await scrollTo(page, 'picture-tiles');
+    const group = example('picture-tiles').getByRole('group', { name: 'Cover of the issue' });
+    const tile = (name) =>
+      group.locator('[data-part="tile"]').filter({ has: page.locator('label', { hasText: name }) });
+    const cover = (name) => group.getByRole('radio', { name, exact: true });
+    const framed = (name) =>
+      tile(name)
+        .locator('[data-part="picture"]')
+        .evaluate((node) => getComputedStyle(node).outlineStyle);
+
+    await expect(cover('First light')).toBeChecked();
+    assert.equal(await framed('First light'), 'solid');
+    assert.equal(await framed('Sunset'), 'none');
+    // The picture is as much a target as the name, up to its corner.
+    await tile('Sunset').click({ position: { x: 2, y: 2 } });
+    await expect(cover('Sunset')).toBeChecked();
+    assert.equal(await framed('First light'), 'none');
+    await page.keyboard.press('ArrowRight');
+    await expect(cover('Violet hour')).toBeChecked();
+    await expect(cover('Violet hour')).toBeFocused();
+    assert.deepEqual(await inForm(group), { cover: 'violet' });
+    const heights = await group
+      .locator('[data-part="picture"]')
+      .evaluateAll((all) => all.map((node) => Math.round(node.getBoundingClientRect().height)));
+    assert.equal(new Set(heights).size, 1, 'Pictures of any shape make one row: ' + heights);
   },
 
   async 'number-input'({ page, example, expect, assert }) {

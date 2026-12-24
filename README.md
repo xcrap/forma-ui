@@ -272,4 +272,4 @@ The package check installs the packed workspaces in a temporary consumer and exe
 
 [MIT](LICENSE). Use it for anything, commercial work included, and keep the copyright notice.
 
-The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs in `examples/html/art` are not covered by the MIT license. They come from Wikimedia Commons under Creative Commons licenses, and the pages that show them name the photographers. Replace them in your own work, or credit them the same way.
+The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs of the sky in `examples/html/art` are free to use as well, without a credit. The four other photographs there belong to Island Journal alone. They come from Wikimedia Commons under Creative Commons licenses, and that example names the photographers.

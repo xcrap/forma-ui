@@ -127,6 +127,10 @@ const notes: Record<string, string> = {
     'Underline tabs span their container and mark the selected view on a shared rule.',
   'tabs/vertical-navigation':
     'A vertical list places the panel beside it. Up and Down move between tabs.',
+  'radio/picture-tiles':
+    'For a choice that is easier to see than to read. The whole tile is the target, and arrow keys move between them.',
+  'segmented/many-choices':
+    'Without a track the words can go on in the next line, so a dense panel shows every choice.',
   'select/': 'Option groups label related choices.',
   'select/compact-select': 'The small size matches small buttons in toolbars and filter rows.',
   'select/clearable-choice': 'A clear action appears once an optional choice has been made.',

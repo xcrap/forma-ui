@@ -1,0 +1,29 @@
+<div data-ui="dropdown">
+  <button popovertarget="account-menu" type="button" data-ui="button" data-variant="ghost">
+    All accounts
+  </button>
+  <div id="account-menu" popover="auto" data-part="panel" role="menu" aria-label="Account">
+    <button role="menuitemradio" aria-checked="true" type="button" data-value="all">
+      All accounts
+      <span data-part="trailing">€14,820.36</span>
+    </button>
+    <button role="menuitemradio" aria-checked="false" type="button" data-value="everyday">
+      Everyday
+      <span data-part="trailing">€2,406.12</span>
+    </button>
+    <button role="menuitemradio" aria-checked="false" type="button" data-value="savings">
+      Savings
+      <span data-part="trailing">€12,414.24</span>
+    </button>
+  </div>
+</div>
+<script type="module">
+  const menu = document.getElementById('account-menu');
+  menu.parentElement.addEventListener('ui:dropdown-select', ({ detail }) => {
+    for (const row of menu.querySelectorAll('[role="menuitemradio"]')) {
+      row.setAttribute('aria-checked', row.dataset.value === detail.value);
+      if (row.dataset.value === detail.value)
+        menu.previousElementSibling.textContent = row.firstChild.textContent.trim();
+    }
+  });
+</script>

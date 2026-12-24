@@ -1,34 +1,96 @@
 import type { ReactNode } from 'react';
-import { Brand, Breadcrumbs, Carousel, Icon, Tabs } from '@forma-ui/react';
-import flores from '../../../examples/html/art/flores.webp';
-import harbour from '../../../examples/html/art/harbour.webp';
-import vineyard from '../../../examples/html/art/vineyard.webp';
-import { LiveNavbar, LivePagination, LiveSidebar, LiveStepper, page } from './live';
+import {
+  Brand,
+  Breadcrumbs,
+  Carousel,
+  Icon,
+  Navbar,
+  Pagination,
+  Sidebar,
+  Stack,
+  Stepper,
+  Tabs,
+} from '@forma-ui/react';
+import dusk from '../../../examples/html/art/dusk.webp';
+import horizon from '../../../examples/html/art/horizon.webp';
+import sunset from '../../../examples/html/art/sunset.webp';
 
 export const navigation = {
-  navbar: <LiveNavbar />,
+  navbar: (
+    <Navbar
+      label="Desk"
+      brand={
+        <Brand href="#/navbar" mark={<Icon name="layers" />}>
+          Edition
+        </Brand>
+      }
+    >
+      {['Stories', 'Issues'].map((name, index) => (
+        <a key={name} href="#/navbar" aria-current={index ? undefined : 'page'}>
+          {name}
+        </a>
+      ))}
+    </Navbar>
+  ),
   breadcrumbs: (
     <Breadcrumbs
       items={[
-        { label: 'Desk', href: page('breadcrumbs') },
-        { label: 'Published', href: page('breadcrumbs') },
+        { label: 'Desk', href: '#/breadcrumbs' },
+        { label: 'Published', href: '#/breadcrumbs' },
         { label: 'Island guide' },
       ]}
     />
   ),
   brand: (
-    <Brand href={page('brand')} mark={<Icon name="layers" />}>
+    <Brand href="#/brand" mark={<Icon name="layers" />}>
       Edition
     </Brand>
   ),
-  sidebar: <LiveSidebar />,
+  sidebar: (
+    <Sidebar
+      label="Desk"
+      variant="inset"
+      className="specimen-shell"
+      current="#/sidebar?view=stories"
+      groups={[
+        {
+          items: (
+            [
+              ['Inbox', 'inbox', 3],
+              ['Stories', 'file-text'],
+              ['Photos', 'image'],
+              ['People', 'users'],
+            ] as const
+          ).map(([label, icon, count]) => ({
+            label,
+            count,
+            href: '#/sidebar?view=' + label.toLowerCase(),
+            icon: <Icon name={icon} />,
+          })),
+        },
+      ]}
+      bar={<strong>Stories</strong>}
+    >
+      <Stack className="specimen-rows">
+        {[
+          ['Black sand', 'Ana Freitas'],
+          ['Tide tables', 'Rui Melo'],
+        ].map(([title, author]) => (
+          <p key={title}>
+            {title}
+            <span>{author}</span>
+          </p>
+        ))}
+      </Stack>
+    </Sidebar>
+  ),
   carousel: (
     <Carousel
       label="Collections"
       slides={[
-        { id: 'flores', image: flores, title: 'The highlands of Flores', detail: 'Walking maps' },
-        { id: 'pico', image: vineyard, title: 'Pico vineyards', detail: 'Field notes' },
-        { id: 'horta', image: harbour, title: 'Harbor at first light', detail: 'Dispatches' },
+        { id: 'dusk', image: dusk, title: 'Dusk over Flores', detail: 'Walking maps' },
+        { id: 'pico', image: sunset, title: 'Sunset on Pico', detail: 'Field notes' },
+        { id: 'horta', image: horizon, title: 'The sea at first light', detail: 'Dispatches' },
       ].map(({ id, image, title, detail }) => ({
         id,
         label: title,
@@ -44,7 +106,13 @@ export const navigation = {
       }))}
     />
   ),
-  stepper: <LiveStepper />,
+  stepper: (
+    <Stepper
+      label="Publish a story"
+      current="Review"
+      steps={['Write', 'Review', 'Publish'].map((name) => ({ value: name, label: name }))}
+    />
+  ),
   tabs: (
     <Tabs
       label="Story"
@@ -55,5 +123,12 @@ export const navigation = {
       ].map(([label, content]) => ({ value: label, label, content }))}
     />
   ),
-  pagination: <LivePagination />,
+  pagination: (
+    <Pagination
+      current={2}
+      previousLabel={<Icon name="chevron-left" label="Previous page" />}
+      nextLabel={<Icon name="chevron-right" label="Next page" />}
+      pages={[1, 2, 3].map((number) => ({ href: '#/pagination?page=' + number }))}
+    />
+  ),
 } satisfies Record<string, ReactNode>;

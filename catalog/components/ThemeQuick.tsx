@@ -1,5 +1,6 @@
-import { useId, useState } from 'react';
+import { useId, useState, type CSSProperties } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
+import { Button } from '@forma-ui/react';
 import type { ThemeSettings } from '@forma-ui/core/theme';
 import { AnyColor } from './AnyColor';
 import { LookPicker } from './LookPicker';
@@ -38,19 +39,20 @@ export function ThemeQuick({ theme, onLeave }: { theme: ThemeSettings; onLeave: 
           look={theme.look}
           onChange={(accent) => changeTheme({ accent }, 'accent')}
         >
-          <button
-            type="button"
+          <Button
+            appearance="soft"
+            size="sm"
+            iconOnly
             className="accent-any"
             aria-label="Any color"
-            title="Any color"
             aria-expanded={mixing}
             aria-controls={mixer}
             data-own={own || undefined}
-            style={own ? { backgroundColor: theme.accent } : undefined}
+            style={own ? ({ '--fui-button-bg': theme.accent } as CSSProperties) : undefined}
             onClick={() => setMixing(!mixing)}
           >
             {own ? <Check aria-hidden="true" /> : <Plus aria-hidden="true" />}
-          </button>
+          </Button>
         </AccentPicker>
         <div id={mixer} hidden={!mixing}>
           {mixing && <AnyColor theme={theme} />}

@@ -13,19 +13,19 @@ export default function Example() {
     <Card layout="panel">
       <img
         data-part="cover"
-        src="/examples/html/art/vineyard.webp"
-        alt="Vineyards formed by volcanic stone walls in Pico"
+        src="/examples/html/art/sunset.webp"
+        alt="An orange sky over the sea, just after sunset"
       />
       <CardBody>
         <CardTitle>Working the black sand</CardTitle>
-        <Description>A visit to the vineyards of Pico.</Description>
+        <Description>The last week of the harvest on Pico.</Description>
       </CardBody>
       <CardFooter>
         <Cluster align="between">
           <Badge variant="success" dot>
             Published
           </Badge>
-          <a href="/examples/html/#story-vineyard">View story →</a>
+          <a href="/examples/html/#story-sunset">View story →</a>
         </Cluster>
       </CardFooter>
     </Card>

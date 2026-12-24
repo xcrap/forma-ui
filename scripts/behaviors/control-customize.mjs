@@ -150,7 +150,12 @@ const englishLeft = () => {
     // What stands in a text area is its value.
     if (element.matches('script, style, textarea')) continue;
     const name = element.dataset.part ?? element.dataset.ui ?? element.localName;
-    for (const attribute of names) judge(element.getAttribute(attribute), name + ' ' + attribute);
+    for (const attribute of names) {
+      const said = element.getAttribute(attribute);
+      // A chart puts the words and the numbers of a row one after the other.
+      const words = attribute === 'aria-valuetext' ? said?.split(', ') : [said];
+      for (const word of words ?? []) judge(word, name + ' ' + attribute);
+    }
     for (const node of element.childNodes) if (node.nodeType === 3) judge(node.data, name);
   }
   return [...left];

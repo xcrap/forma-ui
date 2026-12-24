@@ -1,5 +1,14 @@
 import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
-import { ColorPicker, Popover } from '@forma-ui/react';
+import {
+  Button,
+  ColorPicker,
+  Input,
+  InputGroup,
+  Popover,
+  Segmented,
+  Slider,
+  Tooltip,
+} from '@forma-ui/react';
 import { X } from 'lucide-react';
 import {
   accept,
@@ -128,7 +137,6 @@ export function StyleKnobs({
           data-kind={knob.kind}
           data-set={values[knob.name] === undefined ? undefined : ''}
           data-idle={idle[knob.name] ? '' : undefined}
-          title={idle[knob.name] ? 'Shows with ' + idle[knob.name] : knob.detail}
           onPointerEnter={() => {
             if (held.current) return;
             over.current = knob;
@@ -165,27 +173,46 @@ export function StyleKnobs({
         >
           <Control
             knob={knob}
+            hint={idle[knob.name] ? 'Shows with ' + idle[knob.name] : knob.detail}
             value={values[knob.name]}
             initial={defaults[knob.name] ?? {}}
             onChange={onChange}
           />
-          <button
-            type="button"
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
             className="knob-reset"
             aria-label={'Reset ' + knob.label}
-            title="Back to the default"
             disabled={values[knob.name] === undefined}
             onClick={() => onChange(knob, undefined)}
           >
             <X aria-hidden="true" />
-          </button>
+          </Button>
         </div>
       ))}
     </section>
   );
 }
 
-type ControlProps = { knob: Knob; value?: string; initial: Default; onChange: Change };
+type ControlProps = {
+  knob: Knob;
+  /** What the variable does, or what it takes to see it. */
+  hint: string;
+  value?: string;
+  initial: Default;
+  onChange: Change;
+};
+
+/** The name in front of the control. Its hint describes the control too, by `hintOf(id)`. */
+function Name({ id, knob, hint }: { id: string } & Pick<ControlProps, 'knob' | 'hint'>) {
+  return (
+    <Tooltip id={id} className="knob-name" content={hint} align="start">
+      <span>{knob.label}</span>
+    </Tooltip>
+  );
+}
+const hintOf = (id: string) => id + '-hint';
 
 function Control(props: ControlProps) {
   if (props.knob.kind === 'color') return <ColorKnob {...props} />;
@@ -193,7 +220,7 @@ function Control(props: ControlProps) {
   return <NumberKnob {...props} />;
 }
 
-function NumberKnob({ knob, value, initial, onChange }: ControlProps) {
+function NumberKnob({ knob, hint, value, initial, onChange }: ControlProps) {
   const id = useId();
   const { min, max, step } = rangeOf(knob);
   const standard = initial.number;
@@ -212,32 +239,28 @@ function NumberKnob({ knob, value, initial, onChange }: ControlProps) {
   }
   return (
     <>
-      <label htmlFor={id}>{knob.label}</label>
-      <span
+      <Slider
         className="knob-track"
-        data-ui="slider"
+        controlSize="sm"
+        label={<Name id={id} knob={knob} hint={hint} />}
+        aria-label={knob.label}
+        aria-describedby={hintOf(id)}
+        showValue={false}
+        min={min}
+        max={max}
+        step={step}
+        value={at}
+        format={() => (shown ? shown + (unit && ' ' + unit) : word)}
+        onValueChange={(next) => onChange(knob, toCss(knob, next as number))}
         style={
-          {
-            '--fui-slider-fill': portion(at),
-            '--standard': standard === undefined ? undefined : portion(standard),
-          } as CSSProperties
+          standard === undefined
+            ? undefined
+            : ({ '--standard': portion(standard) } as CSSProperties)
         }
-        data-standard={standard === undefined ? undefined : ''}
-      >
-        <input
-          id={id}
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={at}
-          aria-valuetext={shown ? shown + (unit && ' ' + unit) : word}
-          onChange={(event) => onChange(knob, toCss(knob, event.currentTarget.valueAsNumber))}
-        />
-      </span>
-      <span className="knob-value">
-        <input
-          type="text"
+        parts={{ root: { ...(standard !== undefined && { 'data-standard': '' }) } }}
+      />
+      <InputGroup size="sm" appearance="ghost" className="knob-value">
+        <Input
           inputMode="decimal"
           autoComplete="off"
           spellCheck={false}
@@ -257,12 +280,12 @@ function NumberKnob({ knob, value, initial, onChange }: ControlProps) {
           }}
         />
         {unit && (shown || typed) && <span aria-hidden="true">{unit}</span>}
-      </span>
+      </InputGroup>
     </>
   );
 }
 
-function ColorKnob({ knob, value, initial, onChange }: ControlProps) {
+function ColorKnob({ knob, hint, value, initial, onChange }: ControlProps) {
   const id = useId();
   const css = value ?? knob.initial;
   const token = css.match(/^var\(--fui-([a-z-]+)\)$/)?.[1];
@@ -278,9 +301,7 @@ function ColorKnob({ knob, value, initial, onChange }: ControlProps) {
       : `color-mix(in srgb, ${initial.color} ${initial.cover ?? 100}%, transparent)`;
   return (
     <>
-      <span className="knob-label" id={id}>
-        {knob.label}
-      </span>
+      <Name id={id} knob={knob} hint={hint} />
       <Popover
         label={knob.label}
         position="bottom"
@@ -294,21 +315,23 @@ function ColorKnob({ knob, value, initial, onChange }: ControlProps) {
             <span>{words}</span>
           </>
         }
-        triggerProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': id }}
+        triggerProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': hintOf(id) }}
       >
-        <div className="knob-tokens" role="group" aria-label="Theme colors">
-          {tokensFor(knob).map((name) => (
-            <button
-              key={name}
-              type="button"
-              aria-pressed={value !== undefined && token === name}
-              aria-label={tokenLabel(name)}
-              title={tokenLabel(name)}
-              style={{ background: `var(--fui-${name})` }}
-              onClick={() => onChange(knob, `var(--fui-${name})`)}
-            />
-          ))}
-        </div>
+        <Segmented
+          className="swatches knob-tokens"
+          legend="Theme colors"
+          hideLegend
+          size="sm"
+          appearance="ghost"
+          iconOnly
+          options={tokensFor(knob).map((name) => ({
+            value: name,
+            label: tokenLabel(name),
+            icon: <i style={{ background: `var(--fui-${name})` }} />,
+          }))}
+          value={(value !== undefined && token) || ''}
+          onValueChange={(name) => onChange(knob, `var(--fui-${name})`)}
+        />
         <ColorPicker
           label="Any color"
           mixer="expanded"
@@ -320,29 +343,29 @@ function ColorKnob({ knob, value, initial, onChange }: ControlProps) {
   );
 }
 
-function ShadowKnob({ knob, value, onChange }: ControlProps) {
+function ShadowKnob({ knob, hint, value, onChange }: ControlProps) {
   const id = useId();
   const standard = shadows.find(({ css }) => css === knob.initial.trim())?.key;
   const chosen = value === undefined ? standard : shadows.find(({ css }) => css === value)?.key;
   return (
     <>
-      <span className="knob-label" id={id}>
-        {knob.label}
-      </span>
-      <span className="lab-values knob-shadows" role="radiogroup" aria-labelledby={id}>
-        {shadows.map(({ key, label, css }) => (
-          <label key={key} title={label}>
-            <input
-              type="radio"
-              name={id}
-              aria-label={label}
-              checked={chosen === key}
-              onChange={() => onChange(knob, css)}
-            />
-            <span aria-hidden="true">{key === 'none' ? label : key.toUpperCase()}</span>
-          </label>
-        ))}
-      </span>
+      <Name id={id} knob={knob} hint={hint} />
+      <Segmented
+        className="knob-shadows"
+        legend={knob.label}
+        hideLegend
+        aria-describedby={hintOf(id)}
+        size="sm"
+        appearance="ghost"
+        iconOnly
+        options={shadows.map(({ key, label }) => ({
+          value: key,
+          label,
+          icon: <span>{key === 'none' ? label : key.toUpperCase()}</span>,
+        }))}
+        value={chosen ?? ''}
+        onValueChange={(key) => onChange(knob, shadows.find((one) => one.key === key)?.css)}
+      />
     </>
   );
 }

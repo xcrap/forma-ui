@@ -591,6 +591,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Add a leading icon or a key hint, mark a destructive action, or draw a line above a row. Bind the keys yourself. Set disabled or href on an item too.',
     },
     {
+      react: 'items[].trailing',
+      html: '[data-part="trailing"]',
+      detail:
+        'A value at the end of the row, such as a balance or a count. The digits line up from row to row, and it is read as part of the row’s name.',
+    },
+    {
       react: 'items[].items',
       html: '[aria-haspopup="menu"] and [data-part="submenu"]',
       detail:

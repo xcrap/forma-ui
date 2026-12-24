@@ -112,6 +112,8 @@ export function enhanceChart(root) {
   let drawing;
   // Where the pointer rests in the plot, while it reads values.
   let pointer;
+  // The row that the arrow keys have come to.
+  let cursor;
   // The series that the legend has switched off, by name, so new data keeps the choice.
   const off = new Set();
   let keys;
@@ -275,9 +277,9 @@ export function enhanceChart(root) {
   }
 
   /** Cut a label to the room it has. Its full text is in the table and beside the pointer. */
-  function shorten(label, room) {
+  function shorten(label, room, size) {
     const text = label.textContent;
-    let length = Math.floor((text.length * room) / label.getComputedTextLength());
+    let length = Math.floor((text.length * room) / size);
     do label.textContent = text.slice(0, length--).trimEnd() + '…';
     while (length > 0 && label.getComputedTextLength() > room);
   }
@@ -303,6 +305,7 @@ export function enhanceChart(root) {
   function render() {
     const { series: all, rows, targets } = read();
     const series = drawLegend(all);
+    const reading = drawing?.active !== undefined;
     drawing = undefined;
     const compact = root.dataset.density === 'compact';
     const variant = root.dataset.variant;
@@ -325,6 +328,8 @@ export function enhanceChart(root) {
     );
     if (!rows.length) {
       readout.hidden = true;
+      if (reading) tellPoint(-1);
+      dropFocus();
       return renderEmpty();
     }
 
@@ -377,8 +382,14 @@ export function enhanceChart(root) {
         rowLabels.push(text);
       }
     svg.append(...valueLabels, ...rowLabels);
-    const widest = (labels) =>
-      Math.max(0, ...labels.map((label) => Math.ceil(label.getComputedTextLength())));
+    // The browser lays the whole page out for a length that is read after a change, so each is read
+    // once, and all of them together.
+    const sizes = new Map();
+    const measure = (label) => {
+      if (!sizes.has(label)) sizes.set(label, label.getComputedTextLength());
+      return sizes.get(label);
+    };
+    const widest = (labels) => Math.max(0, ...labels.map((label) => Math.ceil(measure(label))));
 
     // Values on the bars, or over the points of a single line, when all of them fit.
     const wanted = compact && !lying ? 'none' : root.dataset.values;
@@ -444,7 +455,10 @@ export function enhanceChart(root) {
     let right = margin();
     let named = several && ends.length > 0 && right <= (width - left) * 0.36;
     if (several && !named) {
-      for (const { label } of ends) label.querySelector('tspan').remove();
+      for (const { label } of ends) {
+        label.querySelector('tspan').remove();
+        sizes.delete(label);
+      }
       right = margin();
     }
     // A target says its name there as well, when nothing else is said at that height.
@@ -549,7 +563,7 @@ export function enhanceChart(root) {
           ? share
           : Math.min(share, 2 * at, 2 * (width - at));
       if (index % stride) label.remove();
-      else if (label.getComputedTextLength() > most) shorten(label, most);
+      else if (measure(label) > most) shorten(label, most, measure(label));
       if (first || last) label.setAttribute('text-anchor', first ? 'start' : 'end');
       label.setAttribute('x', mirror(lying ? left - 12 : at));
       label.setAttribute('y', lying ? at + 4 : height - 4);
@@ -722,7 +736,7 @@ export function enhanceChart(root) {
       svg.append(across(value, 'target-gap', over), across(value, 'target', over));
       if (compact) continue;
       svg.append(title);
-      const half = title.getComputedTextLength() / 2;
+      const half = measure(title) / 2;
       const place = along(value);
       if (lying) {
         title.setAttribute('text-anchor', 'middle');
@@ -768,7 +782,7 @@ export function enhanceChart(root) {
         const follows = size <= after || after >= before;
         const space = follows ? after : before;
         if (space < 40 || (follows && at + 6 < taken)) return text.remove();
-        if (size > space) shorten(text, space);
+        if (size > space) shorten(text, space, size);
         taken = follows ? at + 6 + Math.min(size, space) + 12 : at + 8;
         text.setAttribute('text-anchor', follows ? 'start' : 'end');
         text.setAttribute('x', mirror(follows ? at + 6 : at - 6));
@@ -796,8 +810,12 @@ export function enhanceChart(root) {
       place: (index) =>
         lying ? center(index) : mirror(lines ? center(index) : barStart(index) + groupWidth / 2),
     };
-    // The data can change under a pointer that rests on it.
+    drawFocus();
+    // The data can change under a pointer that rests on it, or while the keys read it.
     if (pointer) show(nearest());
+    else if (reading && doc.activeElement === plot)
+      show(Math.min(cursor ?? latest(), rows.length - 1));
+    else if (reading) tellPoint(-1);
   }
 
   function nearest() {
@@ -810,12 +828,36 @@ export function enhanceChart(root) {
     return best;
   }
 
+  /** What a point says of each series that is shown. */
+  function valuesAt(index) {
+    const { rows, series } = drawing;
+    const { texts, values } = rows[index];
+    return series.flatMap((one) => {
+      const value = values[one.index];
+      const text = texts[one.index] || (Number.isFinite(value) && inFull(value));
+      return text ? { series: one, label: one.label, value, text } : [];
+    });
+  }
+
+  /** Tell the page which point is read, and with -1 that none is any more. */
+  function tellPoint(index) {
+    const detail =
+      index < 0
+        ? { index, label: '', values: [] }
+        : {
+            index,
+            label: drawing.rows[index].label,
+            values: valuesAt(index).map(({ label, value, text }) => ({ label, value, text })),
+          };
+    root.dispatchEvent(new win.CustomEvent('ui:point-change', { bubbles: true, detail }));
+  }
+
   /** Name every series at one position, so the reader never has to hit a thin mark. */
   function show(index) {
-    const { svg, guide, marks, rows, series, spans, stacked, lying, width, height, reach } =
-      drawing;
+    const { svg, guide, marks, rows, spans, stacked, lying, width, height, reach } = drawing;
     if (drawing.active === index) return;
     drawing.active = index;
+    tellPoint(index);
     svg.querySelectorAll('[data-active]').forEach((mark) => mark.removeAttribute('data-active'));
     svg.setAttribute('data-active', '');
     for (const mark of marks[index]) mark.setAttribute('data-active', '');
@@ -825,7 +867,9 @@ export function enhanceChart(root) {
       guide.setAttribute('x1', position);
       guide.setAttribute('x2', position);
     }
-    const { label, note, texts, values } = rows[index];
+    // The page shows the values in its own place.
+    if (root.dataset.readout === 'none') return;
+    const { label, note } = rows[index];
     const title = doc.createElement('div');
     title.textContent = label;
     const line = (words, text) => {
@@ -837,10 +881,7 @@ export function enhanceChart(root) {
       row.append(name, value);
       return row;
     };
-    const lines = series.flatMap((one) => {
-      const value = values[one.index];
-      const text = texts[one.index] || (Number.isFinite(value) && inFull(value));
-      if (!text) return [];
+    const lines = valuesAt(index).map(({ series: one, text }) => {
       const row = line(one.label, text);
       tell(row, one);
       return row;
@@ -882,6 +923,7 @@ export function enhanceChart(root) {
     if (!drawing || drawing.active === undefined) return;
     drawing.active = undefined;
     readout.hidden = true;
+    tellPoint(-1);
     drawing.svg.removeAttribute('data-active');
     drawing.svg
       .querySelectorAll('[data-active]')
@@ -898,6 +940,103 @@ export function enhanceChart(root) {
       armed = event.pointerType !== 'touch' || (drawing && active === drawing.active);
   }
   let armed = false;
+
+  /**
+   * With `data-focusable` the plot is one stop for Tab, and the arrow keys go from point to point.
+   * It is a slider that changes nothing, so a screen reader says each point as the keys reach it.
+   */
+  function drawFocus() {
+    if (!drawing || !('focusable' in root.dataset)) return dropFocus();
+    const { rows, lying } = drawing;
+    const label = root.getAttribute('aria-label') ?? nameOf(root.querySelector('figcaption'));
+    const words = {
+      tabindex: 0,
+      role: 'slider',
+      'aria-label': label,
+      'aria-readonly': true,
+      'aria-orientation': lying ? 'vertical' : 'horizontal',
+      'aria-valuemin': 1,
+      'aria-valuemax': rows.length,
+    };
+    for (const [name, value] of Object.entries(words)) plot.setAttribute(name, value);
+    plot.removeAttribute('aria-hidden');
+    readout.setAttribute('aria-hidden', 'true');
+    sayPoint(Math.min(cursor ?? latest(), rows.length - 1));
+  }
+  function dropFocus() {
+    if (!plot.hasAttribute('tabindex')) return;
+    for (const name of ['tabindex', 'role']) plot.removeAttribute(name);
+    for (const name of [
+      'label',
+      'readonly',
+      'orientation',
+      'valuemin',
+      'valuemax',
+      'valuenow',
+      'valuetext',
+    ])
+      plot.removeAttribute('aria-' + name);
+    plot.setAttribute('aria-hidden', 'true');
+  }
+  /** Where reading starts: at the point the author marked, or the last one with a number. */
+  function latest() {
+    const marked = drawing.rows.findIndex(({ highlight }) => highlight);
+    if (marked >= 0) return marked;
+    return drawing.rows.findLastIndex(({ values }) => values.some(Number.isFinite));
+  }
+  function sayPoint(index) {
+    const { label, note } = drawing.rows[index];
+    const several = drawing.series.length > 1;
+    const values = valuesAt(index).map((one) => (several ? one.label + ' ' : '') + one.text);
+    plot.setAttribute('aria-valuenow', index + 1);
+    plot.setAttribute('aria-valuetext', [label, ...values, note].filter(Boolean).join(', '));
+  }
+  function readBy(event) {
+    if (event.target !== plot || !drawing) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key === 'Escape') {
+      if (drawing.active === undefined) return;
+      event.stopPropagation();
+      return hide();
+    }
+    const last = drawing.rows.length - 1;
+    const { link } = drawing.rows[drawing.active] ?? {};
+    if (event.key === 'Enter' && link) return link.click();
+    const rtl = win.getComputedStyle(plot).direction === 'rtl';
+    // In a chart that lies down the next row is the one below.
+    const down = drawing.lying ? 1 : -1;
+    const steps = {
+      ArrowRight: rtl ? -1 : 1,
+      ArrowLeft: rtl ? 1 : -1,
+      ArrowDown: down,
+      ArrowUp: -down,
+      PageDown: -Math.ceil(last / 10),
+      PageUp: Math.ceil(last / 10),
+      Home: -Infinity,
+      End: Infinity,
+    };
+    if (!(event.key in steps)) return;
+    event.preventDefault();
+    pointer = undefined;
+    // The first press after a pointer goes on from where that was.
+    const from = drawing.active ?? cursor ?? latest();
+    cursor = Math.min(last, Math.max(0, from + steps[event.key]));
+    show(cursor);
+    sayPoint(cursor);
+  }
+  plot.addEventListener('keydown', readBy, { signal });
+  plot.addEventListener(
+    'focus',
+    () => {
+      // A press focuses the plot as well, and has a point of its own.
+      if (!drawing || !plot.matches(':focus-visible')) return;
+      cursor = Math.min(cursor ?? latest(), drawing.rows.length - 1);
+      show(cursor);
+    },
+    { signal },
+  );
+  plot.addEventListener('blur', hide, { signal });
+
   // A row whose name is a link or a button works in the plot as well.
   plot.addEventListener(
     'click',
@@ -950,8 +1089,9 @@ export function enhanceChart(root) {
   plot.addEventListener(
     'pointerleave',
     (event) => {
-      // A lifted finger also leaves, and should not take the values with it.
-      if (event.pointerType !== 'touch') hide();
+      // A lifted finger also leaves, and should not take the values with it. Values that the page
+      // shows were never under the finger, so there they go back when it lifts.
+      if (event.pointerType !== 'touch' || root.dataset.readout === 'none') hide();
     },
     { signal },
   );
@@ -988,6 +1128,8 @@ export function enhanceChart(root) {
       'data-format',
       'data-locale',
       'data-empty',
+      'data-readout',
+      'data-focusable',
       'style',
       'dir',
       'lang',
@@ -1003,11 +1145,15 @@ export function enhanceChart(root) {
   });
   render();
   resize.observe(plot);
-  // Labels are measured, so they are measured again in the letters they end up with.
-  doc.fonts?.ready.then(() => signal.aborted || render());
+  // Labels are measured, so the chart is drawn again when they end up in other letters.
+  const letters = () =>
+    Array.from(plot.querySelectorAll('svg text'), (text) => text.getComputedTextLength()).join();
+  const drawn = letters();
+  doc.fonts?.ready.then(() => signal.aborted || letters() === drawn || render());
   return () => {
     life.abort();
     observer.disconnect();
     resize.disconnect();
+    dropFocus();
   };
 }

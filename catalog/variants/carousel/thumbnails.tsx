@@ -1,9 +1,9 @@
 import { Carousel } from '@forma-ui/react';
 
 const pictures = [
-  ['vineyard', 'Pico vineyards'],
-  ['harbour', 'Harbor at first light'],
-  ['flores', 'The highlands of Flores'],
+  ['sunset', 'Sunset on Pico'],
+  ['horizon', 'The sea at first light'],
+  ['dusk', 'Dusk over Flores'],
 ];
 
 export default function Example() {

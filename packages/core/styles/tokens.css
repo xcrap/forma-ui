@@ -433,7 +433,7 @@
     --fui-edge-dark: var(--_light, rgb(16 16 24 / 7%))var(--_dark, rgb(0 0 0 / 36%));
     --fui-button-face: var(--_light, var(--fui-look-button-face, var(--fui-field)))var(--_dark, var(--fui-look-button-face-dark, var(--fui-field)));
     --fui-control-off: var(--_light, var(--fui-look-control-off, var(--fui-control-strong)))var(--_dark, var(--fui-look-control-off-dark, var(--fui-control-strong)));
-    --fui-track-bg: var(--_light, var(--fui-look-track-bg, #efeff3))var(--_dark, var(--fui-look-track-bg-dark, #1f1f25));
+    --fui-track-bg: var(--_light, var(--fui-look-track-bg, #efeff3))var(--_dark, var(--fui-look-track-bg-dark, #28282f));
     --fui-rail-bg: var(--_light, var(--fui-look-rail-bg, #e8e8ed))var(--_dark, var(--fui-look-rail-bg-dark, #2c2c34));
     --fui-chart-grid: var(--_light, var(--fui-look-chart-grid, #f0f0f4))var(--_dark, var(--fui-look-chart-grid-dark, #212127));
     --fui-shadow-control:

@@ -232,6 +232,17 @@ export const actions = {
       '#0f766e',
     ),
     ...control('toggle'),
+    {
+      name: '--fui-toggle-weight',
+      label: 'Weight',
+      detail: 'The weight of the label.',
+      kind: 'number',
+      initial: 'var(--fui-weight-medium)',
+      sample: '700',
+      min: 400,
+      max: 700,
+      step: 50,
+    },
   ],
   segmented: [
     color(

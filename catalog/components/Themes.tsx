@@ -1,7 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Check, Copy, Link, Redo2, Undo2 } from 'lucide-react';
-import { Button } from '@forma-ui/react';
+import { Button, Cluster, RadioGroup, Segmented, Toggle, Tooltip } from '@forma-ui/react';
 import {
   decodeTheme,
   defaultTheme,
@@ -14,7 +14,7 @@ import {
 } from '@forma-ui/core/theme';
 import { screens, type ScreenId } from './ThemeScreens';
 import { redoTheme, sameTheme, setTheme, undoTheme, useThemeState, wearLook } from './theme-store';
-import { lookIds, useAllLooks } from './LookPicker';
+import { loadAllLooks, lookIds, useAllLooks } from './LookPicker';
 import { ThemePanel } from './ThemePanel';
 import { ThemeOutput } from './ThemeOutput';
 import { useAppearance } from './ThemeControls';
@@ -46,26 +46,19 @@ function Choice<Id extends string>({
   value: Id;
   onChange: (value: Id, byKeys: boolean) => void;
 }) {
-  const name = useId();
   return (
-    <fieldset className={className}>
-      <legend className="visually-hidden">{legend}</legend>
-      <div className="chips">
-        {options.map((option) => (
-          <label key={option.id}>
-            <input
-              type="radio"
-              name={name}
-              checked={value === option.id}
-              onChange={(event) =>
-                onChange(option.id, event.currentTarget.matches(':focus-visible'))
-              }
-            />
-            <span>{option.name}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <Segmented
+      className={className}
+      legend={legend}
+      hideLegend
+      size="sm"
+      appearance="ghost"
+      options={options.map(({ id, name }) => ({ value: id, label: name }))}
+      value={value}
+      onValueChange={(next) =>
+        onChange(next as Id, Boolean(document.activeElement?.matches(':focus-visible')))
+      }
+    />
   );
 }
 
@@ -96,36 +89,41 @@ function Compare({
   };
   const isPress = ({ key }: KeyboardEvent) => key === ' ' || key === 'Enter';
   return (
-    <button
-      type="button"
-      className="tool-button workshop-compare"
-      aria-pressed={value}
-      disabled={disabled}
-      title={disabled ? 'Nothing is changed yet' : 'Hold to see the look without your changes'}
-      onPointerDown={(event) => {
-        if (event.button) return;
-        event.currentTarget.setPointerCapture(event.pointerId);
-        down();
-      }}
-      onPointerUp={up}
-      onPointerCancel={up}
-      onBlur={up}
-      onKeyDown={(event) => {
-        if (!isPress(event)) return;
-        event.preventDefault();
-        if (!event.repeat) down();
-      }}
-      onKeyUp={(event) => {
-        if (!isPress(event)) return;
-        event.preventDefault();
-        up();
-      }}
-      // Assistive technology sends a click alone, which has no count.
-      onClick={(event) => !event.detail && onChange(!value)}
-      onContextMenu={(event) => event.preventDefault()}
+    <Tooltip
+      className="workshop-compare"
+      content={disabled ? 'Nothing is changed yet' : 'Shows the look without your changes'}
     >
-      Hold to compare
-    </button>
+      <Toggle
+        appearance="ghost"
+        size="sm"
+        pressed={value}
+        disabled={disabled}
+        onPressedChange={onChange}
+        onPointerDown={(event) => {
+          if (event.button) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          down();
+        }}
+        onPointerUp={up}
+        onPointerCancel={up}
+        onBlur={up}
+        onKeyDown={(event) => {
+          if (!isPress(event)) return;
+          event.preventDefault();
+          if (!event.repeat) down();
+        }}
+        onKeyUp={(event) => {
+          if (!isPress(event)) return;
+          event.preventDefault();
+          up();
+        }}
+        // The press has been answered. Assistive technology sends a click alone, without a count.
+        onClickCapture={(event) => event.detail > 0 && event.stopPropagation()}
+        onContextMenu={(event) => event.preventDefault()}
+      >
+        Hold to compare
+      </Toggle>
+    </Tooltip>
   );
 }
 
@@ -175,13 +173,19 @@ function Wall({
   screen: ScreenId;
   onOpen: (look: Look, tile: HTMLElement | null) => void;
 }) {
-  const name = useId();
   return (
-    <fieldset className="wall">
-      <legend className="visually-hidden">Look. Enter opens the one that is chosen.</legend>
-      {lookIds.map((id) => (
-        <div className="tile" key={id}>
-          <div className="tile-screen" inert aria-hidden="true">
+    <RadioGroup
+      className="wall"
+      legend="Look. Enter opens the one that is chosen."
+      hideLegend
+      layout="tiles"
+      size="lg"
+      options={lookIds.map((id) => ({
+        value: id,
+        label: looks[id].label,
+        description: looks[id].detail,
+        picture: (
+          <div className="tile-screen">
             <Proof
               id={'tile-' + id}
               theme={
@@ -192,25 +196,20 @@ function Wall({
               sample
             />
           </div>
-          <label>
-            <strong>{looks[id].label}</strong>
-            <input
-              type="radio"
-              name={name}
-              value={id}
-              aria-describedby={name + id}
-              checked={theme.look === id}
-              onChange={() => theme.look !== id && setTheme(wearLook(id), 'look')}
-              onClick={(event) =>
-                event.detail > 0 && onOpen(id, event.currentTarget.closest('.tile'))
-              }
-              onKeyDown={(event) => event.key === 'Enter' && onOpen(id, null)}
-            />
-            <span id={name + id}>{looks[id].detail}</span>
-          </label>
-        </div>
-      ))}
-    </fieldset>
+        ),
+      }))}
+      value={theme.look}
+      onValueChange={(id) => setTheme(wearLook(id as Look), 'look')}
+      // Arrows only choose. Their click has no count.
+      onClick={({ target, detail }) => {
+        if (detail > 0 && target instanceof HTMLInputElement)
+          onOpen(target.value as Look, target.closest<HTMLElement>('[data-part="tile"]'));
+      }}
+      onKeyDown={({ target, key }) => {
+        if (key === 'Enter' && target instanceof HTMLInputElement)
+          onOpen(target.value as Look, null);
+      }}
+    />
   );
 }
 
@@ -260,6 +259,10 @@ function useLinkedTheme(theme: ThemeSettings) {
   }, []);
   return mine;
 }
+
+/** The page shows the looks side by side, so it opens with all of them. A slow line is not waited for. */
+export const looksArrived = () =>
+  Promise.race([loadAllLooks(), new Promise((resolve) => setTimeout(resolve, 3000))]);
 
 export function Themes() {
   const { theme, undo, redo } = useThemeState();
@@ -352,13 +355,13 @@ export function Themes() {
         {mine && (
           <p className="workshop-notice" role="status">
             This theme came with the link.
-            <button
-              type="button"
-              className="tool-button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setTheme(mine, 'way back to your theme')}
             >
               Go back to mine
-            </button>
+            </Button>
           </p>
         )}
       </header>
@@ -376,27 +379,27 @@ export function Themes() {
           value={view === 'all' ? sides[0] : mode}
           onChange={setMode}
         />
-        <div className="workshop-tools" role="group" aria-label="Theme">
-          <button
-            type="button"
-            className="tool-button"
-            aria-label="Undo"
-            title={undo ? 'Undo ' + undo : 'Nothing to undo'}
+        <Cluster tips className="workshop-tools" role="group" aria-label="Theme">
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={undo ? 'Undo ' + undo : 'Undo'}
             disabled={!undo}
             onClick={undoTheme}
           >
             <Undo2 aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="tool-button"
-            aria-label="Redo"
-            title={redo ? 'Redo ' + redo : 'Nothing to redo'}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            iconOnly
+            aria-label={redo ? 'Redo ' + redo : 'Redo'}
             disabled={!redo}
             onClick={redoTheme}
           >
             <Redo2 aria-hidden="true" />
-          </button>
+          </Button>
           <Button
             variant="ghost"
             size="sm"
@@ -419,7 +422,7 @@ export function Themes() {
               ? 'The browser did not allow copying. The CSS is at the end of this page.'
               : copied && 'Copied'}
           </span>
-        </div>
+        </Cluster>
       </div>
       <div className="workshop" data-view={view === 'all' ? 'all' : 'one'}>
         <h2 className="visually-hidden">Preview</h2>

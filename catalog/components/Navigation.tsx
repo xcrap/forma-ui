@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Menu, Moon, Search, Sun } from 'lucide-react';
-import { Dialog, DialogBody } from '@forma-ui/react';
+import { Button, Dialog, DialogBody, Input, InputGroup } from '@forma-ui/react';
 import { saveAppearance } from '@forma-ui/core/theme';
 import { categories, entries, guides, isPattern } from '../registry';
 import { components, everything, pages, patterns } from '../destinations';
@@ -65,9 +65,9 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
   }
   return (
     <div className="rail" onKeyDown={onKeyDown}>
-      <div className="rail-filter">
+      <InputGroup className="rail-filter" appearance="soft" clearable>
         <Search aria-hidden="true" />
-        <input
+        <Input
           ref={field}
           type="search"
           aria-label="Filter this list"
@@ -89,7 +89,7 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
             }
           }}
         />
-      </div>
+      </InputGroup>
       <div className="rail-scroll" ref={scroller} tabIndex={-1}>
         <nav aria-label="Library navigation">
           {groups.map((group) => (
@@ -144,15 +144,15 @@ function PhoneMenu({ route }: { route: string }) {
   }, [open]);
   return (
     <div className="mobile-nav">
-      <button
-        type="button"
-        className="icon-button"
+      <Button
+        variant="ghost"
+        iconOnly
         aria-label="Open navigation"
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
         <Menu />
-      </button>
+      </Button>
       <Dialog
         ref={sheet}
         className="phone-menu"
@@ -216,14 +216,15 @@ export function Masthead({ route, dark }: { route: string; dark: boolean }) {
       <div className="header-actions">
         <SearchLibrary />
         <ThemeEditor />
-        <button
-          type="button"
-          className="icon-button"
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
           aria-label={dark ? 'Use light theme' : 'Use dark theme'}
           onClick={() => saveAppearance(dark ? 'light' : 'dark')}
         >
           {dark ? <Moon /> : <Sun />}
-        </button>
+        </Button>
       </div>
     </header>
   );

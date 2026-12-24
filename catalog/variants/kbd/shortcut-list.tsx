@@ -1,4 +1,4 @@
-import { Card, CardBody, CardHeader, CardTitle, Kbd } from '@forma-ui/react';
+import { Card, CardBody, CardHeader, CardTitle, Kbd, KbdItem, KbdList } from '@forma-ui/react';
 
 export default function Example() {
   return (
@@ -7,38 +7,17 @@ export default function Example() {
         <CardTitle>Proofing shortcuts</CardTitle>
       </CardHeader>
       <CardBody>
-        <dl data-part="shortcut-list">
-          <div>
-            <dt>Approve the page</dt>
-            <dd>
-              <Kbd keys={['command', 'enter']} />
-            </dd>
-          </div>
-          <div>
-            <dt>Add a comment</dt>
-            <dd>
-              <Kbd keys={['option', 'command', 'M']} />
-            </dd>
-          </div>
-          <div>
-            <dt>Next and previous page</dt>
-            <dd>
-              <Kbd keys="right" /> <Kbd keys="left" />
-            </dd>
-          </div>
-          <div>
-            <dt>Send back to the writer</dt>
-            <dd>
-              <Kbd keys={['shift', 'command', 'backspace']} />
-            </dd>
-          </div>
-          <div>
-            <dt>Go to the desk</dt>
-            <dd>
-              <Kbd keys="G" /> then <Kbd keys="D" />
-            </dd>
-          </div>
-        </dl>
+        <KbdList>
+          <KbdItem label="Approve the page" keys={['command', 'enter']} />
+          <KbdItem label="Add a comment" keys={['option', 'command', 'M']} />
+          <KbdItem label="Next and previous page">
+            <Kbd keys="right" /> <Kbd keys="left" />
+          </KbdItem>
+          <KbdItem label="Send back to the writer" keys={['shift', 'command', 'backspace']} />
+          <KbdItem label="Go to the desk">
+            <Kbd keys="G" /> then <Kbd keys="D" />
+          </KbdItem>
+        </KbdList>
       </CardBody>
     </Card>
   );

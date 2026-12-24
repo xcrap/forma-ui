@@ -217,6 +217,14 @@ export const display = {
       min: 2,
       max: 24,
     }),
+    length(
+      '--fui-meter-width',
+      'Width',
+      'How wide an upright one is, or a ring.',
+      '0.25rem',
+      '10px',
+      { min: 2, max: 96, when: { 'data-variant': 'upright' } },
+    ),
     color(
       '--fui-meter-bg',
       'Fill',

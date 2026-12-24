@@ -10,7 +10,7 @@ const picture = (
   <img alt="~Harbor" src="data:image/gif;base64,R0lGODlhAQABAAAAACwAAAAAAQABAAA=" width="80" />
 );
 const rows = [
-  { value: 'one', label: '~One', icon, shortcut: '~1', description: '~First' },
+  { value: 'one', label: '~One', icon, trailing: '~5', shortcut: '~1', description: '~First' },
   {
     value: 'two',
     label: '~Two',
@@ -251,7 +251,13 @@ export const scenes = {
     />
   ),
   command: (own, parts) => (
-    <F.CommandPalette {...own} parts={parts} label="~Find" trigger="~Search" items={rows} />
+    <F.CommandPalette
+      {...own}
+      parts={parts}
+      label="~Find"
+      trigger="~Search"
+      items={[...rows, { value: 'four', label: '~Four', icon: <F.Badge dot /> }]}
+    />
   ),
   context: (own, parts) => (
     <F.ContextMenu {...own} parts={parts} label="~Story" trigger="~Menu" items={rows}>

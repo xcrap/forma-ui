@@ -97,10 +97,11 @@ export async function visitEntries(browser, origin, entries, visit) {
   assert.deepEqual(faults, [], 'Catalog failures');
 }
 
-export function languageButton(page, language) {
+/** One side of the switch at the top of a component page: 'HTML' or 'React'. */
+export function languageOption(page, language) {
   return page
     .getByRole('group', { name: 'Example language' })
-    .getByRole('button', { name: language, exact: true });
+    .getByRole('radio', { name: language, exact: true });
 }
 
 export function previewRoot(section, language) {
@@ -137,7 +138,7 @@ export async function fitsViewport(page, root) {
 }
 
 export async function selectLanguage(page, name) {
-  const button = languageButton(page, name);
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  const option = languageOption(page, name);
+  await option.click();
+  await expect(option).toBeChecked();
 }

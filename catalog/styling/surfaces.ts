@@ -272,6 +272,14 @@ export const surfaces = {
         part: 'toast-region',
       },
     ),
+    length(
+      '--fui-toast-offset',
+      'Offset',
+      'How far the messages stay from the top or the bottom of the window.',
+      'var(--fui-space-4)',
+      '88px',
+      { max: 120, part: 'toast-region' },
+    ),
     round(
       '--fui-toast-radius',
       'Radius',

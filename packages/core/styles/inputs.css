@@ -10,7 +10,8 @@
   :is([data-ui='segmented'], [data-ui='rating']) > [data-part='error'] {
     margin-block-start: var(--fui-space-2);
   }
-  :is([data-ui='segmented'], [data-ui='rating']) > legend[data-part='sr-label'],
+  :is([data-ui='segmented'], [data-ui='rating'], [data-ui='radio-group'])
+    > legend[data-part='sr-label'],
   [data-ui='rating'] label > span,
   [data-ui='password-input'] > [data-part='status'],
   [data-ui='password-input'] [data-part='state'] {
@@ -123,6 +124,10 @@
       background: none;
       box-shadow: none;
     }
+    /* Or Safari takes the choice of another control for a thumb inside an open panel. */
+    [data-ui='segmented'] > [data-part='track'] {
+      anchor-scope: --fui-segment;
+    }
     [data-ui='segmented'] > [data-part='track']::before {
       content: '';
       position: absolute;
@@ -212,6 +217,48 @@
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 0;
     scroll-snap-align: center;
+  }
+  /*
+    No track: words in a row that goes on in the next line, so nothing is hidden where there are
+    more choices than room. The choice marks its own ground, as a thumb would jump between lines.
+  */
+  [data-ui='segmented'][data-appearance='ghost'] {
+    --_inset: 0px;
+    --_radius: var(--fui-segmented-radius, var(--fui-radius-sm));
+    --_track: var(--fui-segmented-bg, transparent);
+    --_thumb: var(--fui-segmented-thumb-bg, color-mix(in srgb, var(--fui-text) 7%, transparent));
+    --_thumb-shadow: var(--fui-segmented-thumb-shadow, none);
+    font-weight: var(--fui-weight-regular);
+    &:where(:not([data-tone]), [data-tone='neutral']) {
+      --_ink: var(--fui-segmented-thumb-text, var(--fui-text));
+    }
+    > [data-part='track'] {
+      display: flex;
+      flex-wrap: wrap;
+      overflow: visible;
+      mask: none;
+      animation: none;
+      &::before {
+        display: none;
+      }
+    }
+    label {
+      flex: 0 0 auto;
+      min-block-size: max(1.5rem, var(--_height));
+      /* An option can be a single digit, and still has to be a target. */
+      min-inline-size: max(1.5rem, var(--_height));
+      &:has(:checked) {
+        anchor-name: none;
+        background: var(--_thumb);
+        box-shadow: var(--_thumb-shadow);
+      }
+    }
+    &[data-size='sm']:not([data-icon-only]) label {
+      padding-inline: var(--fui-segmented-padding, var(--fui-space-2));
+    }
+    &[data-full-width] label {
+      flex-grow: 1;
+    }
   }
   [data-ui='segmented']:is([aria-invalid='true'], :has(:is([aria-invalid='true'], :user-invalid)))
     > [data-part='track'] {
@@ -954,13 +1001,20 @@
   }
 
   @media (prefers-contrast: more) {
-    [data-ui='segmented'] {
+    [data-ui='segmented']:is(*, [data-appearance]) {
       --_thumb-shadow: inset 0 0 0 1px var(--fui-control-strong);
     }
   }
   @media (pointer: coarse) {
     [data-ui='segmented']:is(*, [data-size]) {
       --_height: max(3rem, var(--fui-segmented-height, var(--fui-control-md)));
+    }
+    /* Many short words over several lines, so each is a target and no more than that. */
+    [data-ui='segmented'][data-appearance='ghost']:is(*, [data-size]) {
+      --_height: max(var(--fui-touch-target), var(--fui-segmented-height, var(--fui-control-md)));
+      &[data-size='sm']:not([data-icon-only]) label {
+        padding-inline: var(--fui-segmented-padding, var(--fui-space-3));
+      }
     }
     [data-ui='button-group'] > [data-ui='toggle']:is(*, [data-size]),
     [data-ui='button-group'] > [data-ui='tooltip'] > [data-ui='toggle']:is(*, [data-size]) {
@@ -971,11 +1025,11 @@
     }
   }
   @media (forced-colors: active) {
-    [data-ui='segmented'] > [data-part='track'] {
+    [data-ui='segmented']:not([data-appearance='ghost']) > [data-part='track'] {
       outline: 1px solid ButtonText;
       outline-offset: -1px;
     }
-    [data-ui='segmented'] {
+    [data-ui='segmented']:is(*, [data-appearance]) {
       --_thumb: Highlight;
       --_thumb-shadow: none;
       --_ink: HighlightText;
@@ -992,7 +1046,7 @@
       opacity: 1;
       color: GrayText;
     }
-    [data-ui='segmented']:disabled {
+    [data-ui='segmented']:is(*, [data-appearance]):disabled {
       --_thumb: GrayText;
       --_ink: Canvas;
     }

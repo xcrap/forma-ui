@@ -35,13 +35,13 @@ export const inputs = [
         html: '<fieldset> and <legend>',
         react: 'legend, hideLegend',
         detail:
-          'The legend names the control. Hide it with data-part="sr-label" when the context already does.',
+          'The legend names the control. Hide it with data-part="sr-label" when the context already does. In React, a FormField around it brings the name instead.',
       },
       {
         html: '[data-part="track"] > label',
         react: 'options',
         detail:
-          'Two to five labels, each with a native radio, an optional icon and its text in a span. React takes value, label, icon and disabled.',
+          'Two to five labels, or more with the ghost appearance. Each has a native radio, an optional icon and its text in a span. React takes value, label, icon and disabled.',
       },
       {
         html: 'name, value, checked',
@@ -70,7 +70,7 @@ export const inputs = [
         html: 'data-appearance, data-tone',
         react: 'appearance, tone',
         detail:
-          'Choose soft (default), solid to fill the choice, or outline to frame the control without a track. tone colors the choice.',
+          'Choose soft (default), solid to fill the choice, outline to frame the control without a track, or ghost for words alone, which go on in the next line where they do not fit. tone colors the choice.',
       },
       {
         html: '[data-part="count"]',

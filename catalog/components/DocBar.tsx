@@ -1,5 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { Segmented } from '@forma-ui/react';
 import type { Language } from './language';
+
+const languages = [
+  { value: 'html', label: 'HTML' },
+  { value: 'react', label: 'React' },
+] satisfies { value: Language; label: string }[];
 
 /** Stays at the top of a page: its sections, and the version of the examples. */
 export function DocBar({
@@ -47,23 +53,15 @@ export function DocBar({
         </div>
       </nav>
       {language && (
-        <div
+        <Segmented
           className="doc-language"
-          role="group"
-          aria-label="Example language"
-          data-language={language}
-        >
-          {(['html', 'react'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={language === value}
-              onClick={() => onLanguage?.(value)}
-            >
-              {value === 'html' ? 'HTML' : 'React'}
-            </button>
-          ))}
-        </div>
+          legend="Example language"
+          hideLegend
+          size="sm"
+          options={languages}
+          value={language}
+          onValueChange={(value) => onLanguage?.(value as Language)}
+        />
       )}
     </div>
   );

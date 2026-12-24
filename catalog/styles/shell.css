@@ -67,7 +67,7 @@ html {
   /* What is linked to or focused stops below the bars and never behind them. */
   scroll-padding-block-start: var(--mast);
 }
-html:has(.doc-bar, .category-list) {
+html:has(.doc-bar) {
   scroll-padding-block-start: calc(var(--mast) + var(--bar));
 }
 body {
@@ -135,7 +135,7 @@ svg.lucide {
   );
 }
 @supports (backdrop-filter: blur(1px)) {
-  :root:not(:has(.doc-bar, .category-list)) .masthead {
+  :root:not(:has(.doc-bar)) .masthead {
     background: color-mix(in srgb, var(--page) 75%, transparent);
     backdrop-filter: blur(1.25rem);
   }
@@ -165,9 +165,7 @@ svg.lucide {
 }
 .brand-group,
 .brand,
-.header-actions,
-.search-trigger,
-.icon-button {
+.header-actions {
   display: flex;
   align-items: center;
 }
@@ -237,67 +235,44 @@ svg.lucide {
   block-size: 1.5px;
   background: currentColor;
 }
+/* The controls of the bar are as high as each other, whatever the theme does to the page. */
 .header-actions {
   gap: 0.5rem;
   margin-inline-start: auto;
 }
-.search-trigger {
-  gap: 0.5rem;
-  inline-size: 13.75rem;
-  block-size: var(--tool);
-  padding-inline: 0.75rem;
-  /* A fill is enough. The border is there for forced colors. */
-  border: 1px solid transparent;
-  border-radius: var(--fui-radius);
-  background: var(--quiet);
-  color: var(--fui-muted);
-  text-align: start;
+.header-actions > [data-ui='button'] {
+  --fui-button-height: var(--tool);
 }
-.search-trigger > span {
-  white-space: nowrap;
+.header-actions > [data-icon-only] {
+  --fui-button-text: var(--on-bar);
 }
-.search-trigger svg {
-  inline-size: 0.9375rem;
-  block-size: 0.9375rem;
-}
-.search-trigger kbd {
-  margin-inline-start: auto;
-}
-:is(.masthead, .search-dialog) kbd {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 1.25rem;
-  block-size: 1.25rem;
-  padding-inline: 0.3125rem;
-  border: 1px solid transparent;
-  border-radius: 0.3125rem;
-  background: var(--quiet);
-  color: var(--fui-muted);
-  font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font);
-  white-space: nowrap;
-}
-.search-trigger kbd {
-  padding: 0;
-  background: none;
-}
-.icon-button {
-  flex: none;
-  justify-content: center;
-  inline-size: var(--tool);
-  block-size: var(--tool);
-  padding: 0;
-  border: 0;
-  border-radius: var(--fui-radius);
-  background: transparent;
-  color: var(--on-bar, var(--secondary));
-}
-.icon-button svg {
+.header-actions > [data-icon-only] > svg {
   inline-size: 1.125rem;
   block-size: 1.125rem;
 }
+.header-actions > .theme-trigger > svg {
+  color: var(--fui-muted);
+}
+/* Its copy in index.html waits for the script, and looks as it will when that has come. */
+.still-head [data-ui='button']:disabled {
+  opacity: 1;
+  cursor: default;
+}
+.search-trigger {
+  --fui-button-bg: var(--quiet);
+  --fui-button-text: var(--fui-muted);
+  --fui-button-weight: var(--fui-weight-regular);
+  --fui-button-font-size: var(--fui-type-base);
+  --fui-button-padding: 0.75rem;
+  --fui-button-gap: 0.5rem;
+  justify-content: flex-start;
+  inline-size: 13.75rem;
+  white-space: nowrap;
+}
+.search-trigger > [data-ui='kbd'] {
+  margin-inline-start: auto;
+}
 .top-links a,
-.search-trigger,
-.icon-button,
 .rail-scroll a {
   transition:
     color var(--fui-duration-fast) var(--fui-ease),
@@ -308,17 +283,6 @@ svg.lucide {
   .top-links a:hover:not([aria-current]) {
     color: var(--ink);
   }
-  .search-trigger:hover {
-    background: var(--fui-hover);
-    color: var(--ink);
-  }
-  .icon-button:hover {
-    color: var(--ink);
-    background: var(--fui-hover);
-  }
-}
-.icon-button:active {
-  background: var(--fui-pressed);
 }
 /* Sidebar, shared with the mobile drawer */
 .sidebar {
@@ -335,41 +299,8 @@ svg.lucide {
   block-size: 100%;
 }
 .rail-filter {
-  display: flex;
   flex: none;
-  align-items: center;
-  gap: 0.5rem;
   margin: 0.75rem 1.5rem 0;
-  padding-inline: 0.75rem;
-  border: 1px solid transparent;
-  border-radius: var(--fui-radius);
-  background: var(--quiet);
-}
-.rail-filter:focus-within {
-  outline: var(--fui-ring-width) solid var(--fui-focus);
-  outline-offset: -1px;
-}
-.rail-filter svg {
-  inline-size: 0.9375rem;
-  block-size: 0.9375rem;
-  color: var(--fui-muted);
-}
-.rail-filter input {
-  inline-size: 100%;
-  min-inline-size: 0;
-  block-size: 2.125rem;
-  padding: 0;
-  border: 0;
-  outline: 0;
-  background: none;
-  color: var(--ink);
-}
-.rail-filter input::placeholder {
-  color: var(--fui-muted);
-  opacity: 1;
-}
-.rail-filter input::-webkit-search-cancel-button {
-  display: none;
 }
 .rail-scroll {
   flex: 1;
@@ -453,7 +384,7 @@ svg.lucide {
 main#main-content {
   margin-inline: calc(var(--gutter) + var(--rail)) var(--gutter);
 }
-/* The overview has margins of its own, and its gallery is its index. */
+/* The start page, the showcase and the themes have margins of their own. */
 main#main-content[data-wide] {
   margin-inline: var(--gutter);
 }
@@ -467,8 +398,19 @@ main#main-content:focus {
 .mobile-nav {
   display: none;
 }
+/* As large as the other tools of the header, and as its copy in index.html. */
+.mobile-nav > button {
+  --fui-button-text: var(--on-bar);
+  inline-size: var(--tool);
+  min-block-size: var(--tool);
+}
+.mobile-nav > button > svg {
+  inline-size: 1.125rem;
+  block-size: 1.125rem;
+}
 .phone-menu {
   --rail-bg: var(--fui-overlay);
+  --fui-field-bg: var(--quiet);
   --fui-dialog-width: 19rem;
   --fui-dialog-pad: 0px;
 }
@@ -502,21 +444,13 @@ main#main-content:focus {
   );
 }
 
-/* Search */
+/* Search: a dialog of the library, near the top of the window and without a margin of its own. */
 .search-dialog {
-  inline-size: min(58rem, calc(100vw - 1.5rem));
-  max-inline-size: none;
-  margin: min(12vh, 7rem) auto auto;
-  padding: 0;
+  --fui-dialog-width: 58rem;
+  --fui-dialog-padding: 0px;
+  max-inline-size: calc(100vw - 1.5rem);
+  margin-block-start: min(12vh, 7rem);
   overflow: clip;
-  border: 1px solid transparent;
-  border-radius: var(--fui-radius-lg);
-  background: var(--fui-overlay);
-  box-shadow: var(--fui-shadow-lg);
-  color: var(--ink);
-}
-.search-dialog::backdrop {
-  background: var(--fui-scrim);
 }
 .search-body {
   display: grid;
@@ -533,20 +467,17 @@ main#main-content:focus {
 .search-input > svg {
   color: var(--fui-muted);
 }
+/* The field is the whole bar and always has the focus, so the caret is the only sign it needs. */
 .search-input input {
+  --fui-field-bg: transparent;
+  --fui-field-shadow: none;
+  --fui-field-padding: 0px;
+  --fui-field-font-size: var(--fui-type-md);
   flex: 1;
-  min-inline-size: 0;
   block-size: 100%;
-  padding: 0;
   border: 0;
   outline: 0;
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--fui-type-md);
-}
-.search-input input::placeholder {
-  color: var(--fui-muted);
-  opacity: 1;
+  box-shadow: none;
 }
 .search-close {
   display: none;
@@ -736,7 +667,7 @@ main#main-content:focus {
       align-items: center;
       gap: 0.25rem;
     }
-    kbd:last-of-type {
+    [data-ui='kbd']:last-of-type {
       margin-inline-end: 0.125rem;
     }
   }
@@ -753,7 +684,7 @@ main#main-content:focus {
   color: var(--fui-muted);
   line-height: 1.55;
 }
-.site-footer p {
+.footer-about p {
   margin: 0;
   text-wrap: pretty;
 }
@@ -855,7 +786,8 @@ main#main-content:focus {
   }
 }
 .page-loading {
-  min-block-size: 80vh;
+  /* The footer waits below the window, or it would be seen moving away. */
+  min-block-size: 100vh;
 }
 /* A page that takes its time: the open one steps back, but only once the wait can be felt. */
 main .page-width {
@@ -867,11 +799,11 @@ main[data-waiting] .page-width {
 }
 
 @media (prefers-contrast: more) {
-  .search-trigger,
-  .rail-filter,
-  .search-dialog,
-  :is(.masthead, .search-dialog) kbd {
-    border-color: var(--fui-control-border);
+  .search-trigger {
+    --fui-button-border: var(--fui-control-border);
+  }
+  .search-dialog {
+    --fui-dialog-border: var(--fui-control-border);
   }
 }
 
@@ -882,20 +814,19 @@ main[data-waiting] .page-width {
   .search-trigger {
     inline-size: 10rem;
   }
-  .search-trigger kbd {
+  .search-trigger > [data-ui='kbd'] {
     display: none;
   }
 }
 @media (max-width: 1020px) {
   /* The trigger becomes a plain icon button beside the theme controls. */
   .search-trigger {
+    --fui-button-bg: transparent;
+    --fui-button-border: transparent;
+    --fui-button-text: var(--on-bar);
     justify-content: center;
     inline-size: var(--tool);
     padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--secondary);
   }
   .search-trigger svg {
     inline-size: 1.125rem;
@@ -984,13 +915,8 @@ main[data-waiting] .page-width {
     align-content: center;
     min-block-size: 2.75rem;
   }
-  .rail-filter input {
-    block-size: 2.625rem;
-    /* Smaller text makes iOS zoom the page in. */
-    font-size: 1rem;
-  }
   .search-close {
-    display: flex;
+    display: inline-flex;
   }
   .site-footer li a {
     padding-block: 0.625rem;

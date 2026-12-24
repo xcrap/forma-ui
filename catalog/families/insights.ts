@@ -128,6 +128,12 @@ export const insights = [
           'Draw the amount around its value. In HTML, set the share from 0 to 100, and data-level to warning or danger. When a script changes the meter inside, enhancement updates both. Five characters fit in the ring, or four in a small one. Put a longer text beside it in [data-part="amount"], as React does.',
       },
       {
+        html: 'data-variant="upright", --fui-meter-fill',
+        react: 'variant="upright"',
+        detail:
+          'A gauge as small as an icon, for a list of things that are more or less urgent, full or strong. Its label and value are read out and not shown, so put words beside it.',
+      },
+      {
         html: 'data-size, [data-part="help"]',
         react: 'size, help',
         detail: 'Choose sm, md or lg. Help text describes the meter to assistive technology.',

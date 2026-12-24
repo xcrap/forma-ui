@@ -438,6 +438,12 @@
   :where([data-ui='chart']) [data-part='plot'] > * {
     pointer-events: none;
   }
+  /* It takes focus when the arrow keys read it. */
+  :where([data-ui='chart']) [data-part='plot']:focus-visible {
+    border-radius: var(--fui-radius-sm);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
+  }
   /* Holds the space until the plot is drawn; without scripts the table stands alone. */
   @media (scripting: enabled) {
     :where([data-ui='chart']) [data-part='plot'] {
@@ -942,6 +948,31 @@
       }
     }
   }
+  /*
+    A quiet chart shows the way to its table to those who come to it with the keyboard or a screen
+    reader. It appears over the end of the chart, so nothing moves.
+  */
+  @media (scripting: enabled) {
+    :where([data-ui='chart'][data-table='focus']) {
+      position: relative;
+    }
+    [data-ui='chart'][data-table='focus'] > details:not([open]) {
+      position: absolute;
+      inset: auto 0 0 auto;
+      display: block;
+      margin: 0;
+      &:not(:focus-within) {
+        clip-path: inset(50%);
+      }
+      > summary {
+        margin: 0;
+        padding-inline: var(--fui-space-3);
+        border-radius: var(--fui-radius);
+        box-shadow: var(--fui-shadow);
+        background: var(--fui-overlay);
+      }
+    }
+  }
   :where([data-ui='chart']) table {
     margin-block-start: var(--fui-space-2);
   }
@@ -1121,17 +1152,28 @@
   :where([data-ui='command']) [data-part='actions']:not(:has([data-command]:not([hidden]))) {
     display: none;
   }
-  /* Icon, name and key each keep a column, so a long name wraps inside its own. */
+  /*
+    What leads, name and key each keep a column, so a long name wraps inside its own. A row that
+    opens a page has one more, for its chevron.
+  */
   :where([data-ui='command']) [data-command]:not([hidden]) {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: var(--_lead,) minmax(0, 1fr) auto var(--_two,) var(--_opens,);
     align-items: start;
     align-content: center;
     min-block-size: max(1.5rem, var(--_row-height, var(--_row-size)));
     overflow-wrap: anywhere;
   }
+  :where([data-ui='command'])
+    [data-command]:has(> [data-part='trailing'] ~ [data-part='shortcut']) {
+    --_two: auto;
+  }
+  :where([data-ui='command']) [data-opens]:has(> [data-part='shortcut'], > [data-part='trailing']) {
+    --_opens: auto;
+  }
   :where([data-ui='command']) [data-opens]::after {
     content: '';
+    grid-area: 1 / -2;
     inline-size: 1em;
     block-size: 1lh;
     background: var(--fui-faint);
@@ -1151,8 +1193,31 @@
   :where([data-ui='command']) [data-command] > [data-ui='icon'] {
     margin-block-start: calc((1lh - var(--_row-icon, 1rem)) / 2);
   }
-  :where([data-ui='command']) [data-command]:not([hidden]):has(> [data-ui='icon']:first-child) {
-    grid-template-columns: auto minmax(0, 1fr) auto;
+  :where([data-ui='command'])
+    [data-command]:has(> :is([data-ui='icon'], [data-part='leading']):first-child) {
+    --_lead: auto;
+  }
+  /*
+    An icon, a face, a ring or a dot. All take the width of an icon, so the names under each other
+    begin on one line. A face is a little larger and stands over both edges.
+  */
+  :where([data-ui='command']) [data-command] > [data-part='leading'] {
+    --fui-avatar-size: calc(var(--_row-icon, 1rem) * 1.25);
+    --fui-progress-height: calc(var(--_row-icon, 1rem) * 0.875);
+    display: grid;
+    place-content: center;
+    inline-size: var(--_row-icon, 1rem);
+    block-size: 1lh;
+    color: var(--fui-muted);
+    /* A badge without words is a dot, and has no line of text to stand on. */
+    > [data-ui='badge']:empty::before {
+      inset-block-end: 0;
+    }
+  }
+  :where([data-ui='command'])
+    [data-command]:where([data-tone]:not([data-tone='neutral']))
+    > [data-part='leading'] {
+    color: inherit;
   }
   /* While someone types, the letters they typed keep the ink and the rest of the name steps back. */
   :where([data-ui='command']) [data-command][data-matched]:not([data-tone='danger']) {
@@ -1181,7 +1246,10 @@
     grid-column: 1 / -1;
   }
   /* The second line starts where the name does. */
-  :where([data-ui='command']) [data-command] > [data-ui='icon']:first-child ~ small {
+  :where([data-ui='command'])
+    [data-command]
+    > :is([data-ui='icon'], [data-part='leading']):first-child
+    ~ small {
     grid-column: 2 / -1;
   }
   [data-ui='command'] [data-part='group-title'] {

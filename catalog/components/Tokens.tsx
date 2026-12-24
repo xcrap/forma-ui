@@ -9,12 +9,12 @@ import {
   type ReactNode,
 } from 'react';
 import { ArrowRight, ChevronDown, RotateCcw, Search } from 'lucide-react';
-import { Button, Field, Input, Select } from '@forma-ui/react';
+import { Button, Field, Input, InputGroup, Select } from '@forma-ui/react';
 import { defaultTheme, loadLook, themeCss, type ThemeSettings } from '@forma-ui/core/theme';
 import stylesheet from '../../packages/core/styles/tokens.css?raw';
 import { isReturning } from '../place';
 import { uses } from './token-uses';
-import { CodeBlock } from './CodeBlock';
+import { SourceFold } from './SourceFold';
 import { DensityColumns, LookStrips } from './TokenLooks';
 import { LookPicker } from './LookPicker';
 import { DensityPicker, ThemeControls } from './ThemeControls';
@@ -145,8 +145,8 @@ function Token({
 }) {
   const { copied, copy } = use(Clipboard);
   return (
-    <button
-      type="button"
+    <Button
+      appearance="frameless"
       {...props}
       className={'token ' + (props.className ?? '')}
       data-copied={copied === name || undefined}
@@ -164,7 +164,7 @@ function Token({
         )}
       </code>
       {value && <small>{value}</small>}
-    </button>
+    </Button>
   );
 }
 
@@ -172,14 +172,14 @@ function Token({
 function Attribute({ text }: { text: string }) {
   const { copied, copy } = use(Clipboard);
   return (
-    <button
-      type="button"
+    <Button
+      appearance="frameless"
       className="token"
       data-copied={copied === text || undefined}
       onClick={() => copy(text, text)}
     >
       <code>{copied === text ? 'Copied' : text}</code>
-    </button>
+    </Button>
   );
 }
 const attribute = (text: string) => <Attribute text={text} />;
@@ -355,19 +355,23 @@ function Workbench() {
             onChange={(density) => changeTheme({ density }, 'density')}
           />
           <ThemeControls theme={theme} update={changeTheme} />
-          <button
-            type="button"
-            className="tool-button"
+          <Button
+            variant="ghost"
+            size="sm"
             disabled={isFactory(theme)}
             onClick={() => setTheme(defaultTheme, 'reset')}
           >
             <RotateCcw aria-hidden="true" /> Reset
-          </button>
+          </Button>
         </div>
-        <details className="workbench-code" open>
-          <summary>Theme CSS</summary>
-          <CodeBlock label="theme.css" source={themeCss(theme)} live />
-        </details>
+        <SourceFold
+          className="workbench-code"
+          title="Theme CSS"
+          label="theme.css"
+          source={themeCss(theme)}
+          open
+          live
+        />
       </div>
     </Section>
   );
@@ -655,9 +659,9 @@ function All() {
   const shown = folded ? found.slice(0, 10) : found;
   return (
     <Section id="all" text={'All ' + names.length + ', with their values in the current theme.'}>
-      <label className="token-filter">
+      <InputGroup className="token-filter">
         <Search aria-hidden="true" />
-        <input
+        <Input
           type="search"
           aria-label="Filter variables"
           placeholder="Filter by name or use, such as shadow or focus"
@@ -667,7 +671,7 @@ function All() {
           onChange={(event) => setText(event.target.value)}
         />
         <span role="status">{text.trim() && found.length + ' of ' + names.length}</span>
-      </label>
+      </InputGroup>
       {found.length > 0 && (
         <p className="token-sides" aria-hidden="true">
           <span>Light</span>
@@ -699,9 +703,9 @@ function All() {
       </ul>
       {!found.length && <p className="token-none">No variable matches “{text.trim()}”.</p>}
       {folded && (
-        <button type="button" className="token-more" onClick={() => setOpen(true)}>
+        <Button variant="ghost" className="token-more" onClick={() => setOpen(true)}>
           Show all {found.length} variables <ChevronDown aria-hidden="true" />
-        </button>
+        </Button>
       )}
     </Section>
   );

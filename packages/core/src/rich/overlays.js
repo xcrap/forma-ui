@@ -241,7 +241,8 @@ export function enhancePopover(root) {
 
 export function enhanceContext(root) {
   const trigger = root.querySelector('[data-context-trigger]');
-  const panel = root.querySelector('[role="menu"]');
+  // The area may hold menus of its own, such as one in every row of a table.
+  const panel = root.querySelector(':scope > [role="menu"]') ?? root.querySelector('[role="menu"]');
   if (!panel) return () => {};
   const life = new AbortController();
   const { signal } = life;
@@ -291,6 +292,8 @@ export function enhanceContext(root) {
       release();
       held = false;
       if (event.pointerType !== 'touch' || !event.isPrimary || panel.contains(event.target)) return;
+      // A card of a board is picked up that way.
+      if (event.target.closest('[draggable="true"]')) return;
       from = { x: event.clientX, y: event.clientY };
       rest = setTimeout(() => {
         held = true;

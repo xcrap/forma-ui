@@ -8,20 +8,21 @@ import {
   Icon,
   Toggle,
 } from '@forma-ui/react';
-import { OpenContextMenu, OpenDropdown, PublishGroupMenu } from './live';
 
+/* Menus stand open, in the markup that the component writes. */
 export const actions = {
   button: (
     <Cluster>
       <Button>Publish</Button>
       <Button variant="secondary">Save draft</Button>
-      <Button variant="ghost">Preview</Button>
     </Cluster>
   ),
   'button-group': (
     <ButtonGroup label="Publish">
       <Button>Publish</Button>
-      <PublishGroupMenu />
+      <Button iconOnly aria-label="More ways to publish">
+        <Icon name="chevron-down" />
+      </Button>
     </ButtonGroup>
   ),
   toggle: (
@@ -46,18 +47,45 @@ export const actions = {
         { value: 'draft', label: 'Start a new draft', icon: <Icon name="plus" />, shortcut: '⌘N' },
         { value: 'assign', label: 'Assign a reviewer', icon: <Icon name="user" /> },
         { value: 'archive', label: 'Open the archive', icon: <Icon name="archive" /> },
-        { value: 'tides', label: 'Look up the tides', icon: <Icon name="activity" /> },
       ]}
     />
   ),
   'action-bar': (
-    <ActionBar aria-label="Unsaved changes" message="2 unsaved changes">
+    <ActionBar aria-label="Unsaved changes" message="2 changes">
       <Button size="sm" variant="ghost">
         Discard
       </Button>
       <Button size="sm">Save</Button>
     </ActionBar>
   ),
-  dropdown: <OpenDropdown />,
-  context: <OpenContextMenu />,
+  dropdown: (
+    <div data-ui="dropdown" className="specimen-open">
+      <Button variant="secondary" aria-haspopup="menu" aria-expanded>
+        Published
+      </Button>
+      <div data-part="panel" role="menu" aria-label="Stories" data-open="">
+        {['Published', 'Drafts', 'Scheduled'].map((name, index) => (
+          <button key={name} type="button" role="menuitemradio" aria-checked={index === 0}>
+            {name}
+          </button>
+        ))}
+      </div>
+    </div>
+  ),
+  context: (
+    <div data-ui="context">
+      <div data-part="surface" role="menu" aria-label="Story" data-open="">
+        <button type="button" role="menuitem">
+          Rename <kbd data-part="shortcut">F2</kbd>
+        </button>
+        <button type="button" role="menuitem">
+          Duplicate <kbd data-part="shortcut">⌘D</kbd>
+        </button>
+        <div role="separator" />
+        <button type="button" role="menuitem" data-tone="danger">
+          Delete <kbd data-part="shortcut">⌫</kbd>
+        </button>
+      </div>
+    </div>
+  ),
 } satisfies Record<string, ReactNode>;

@@ -18,7 +18,8 @@ interface MeterRange {
   optimum?: number;
   /** A fixed tone, for a range without thresholds. */
   tone?: Tone;
-  variant?: 'bar' | 'ring';
+  /** `upright` is as small as an icon. Its label and its value are read out and not shown. */
+  variant?: 'bar' | 'ring' | 'upright';
   parts?: undefined;
 }
 
@@ -75,18 +76,19 @@ export function Meter({
   const percent = Math.round(share(amount - min)) + '%';
   const text = valueText ?? percent;
   const ring = variant === 'ring' && !parts;
+  const drawn = ring || (variant === 'upright' && !parts);
   const beside = ring && text.length > (size === 'sm' ? 4 : 5);
   return (
     <div
       {...props}
-      {...styleOptions({ size, tone, variant: parts ? 'segmented' : ring && 'ring' })}
-      {...styleOptions({ level: ring && levelOf(amount, low, high, optimum) })}
+      {...styleOptions({ size, tone, variant: parts ? 'segmented' : drawn && variant })}
+      {...styleOptions({ level: drawn && levelOf(amount, low, high, optimum) })}
       id={id}
-      style={ring ? ({ ...style, '--fui-meter-fill': fill } as CSSProperties) : style}
+      style={drawn ? ({ ...style, '--fui-meter-fill': fill } as CSSProperties) : style}
       data-ui="meter"
     >
       <label htmlFor={meter}>{label}</label>
-      <span data-part="value">{beside ? percent : text}</span>
+      {(ring || !drawn) && <span data-part="value">{beside ? percent : text}</span>}
       {beside && <span data-part="amount">{text}</span>}
       <meter
         id={meter}
@@ -99,7 +101,7 @@ export function Meter({
         aria-valuetext={text}
         aria-describedby={help != null ? meter + '-help' : undefined}
       />
-      {target !== undefined && !ring && (
+      {target !== undefined && !drawn && (
         <span
           data-part="target"
           style={{ '--fui-meter-target': share(target - min) } as CSSProperties}

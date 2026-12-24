@@ -146,7 +146,14 @@
       <header class="masthead still-head">
         <div class="brand-group">
           <div class="mobile-nav">
-            <button type="button" class="icon-button" aria-label="Open navigation" disabled>
+            <button
+              type="button"
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              aria-label="Open navigation"
+              disabled
+            >
               <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor">
                 <path d="M4 5h16M4 12h16M4 19h16" stroke-linecap="round" />
               </svg>
@@ -177,13 +184,21 @@
           <a href="#/showcase">Showcase</a>
         </nav>
         <div class="header-actions">
-          <button type="button" class="search-trigger" aria-label="Search library" disabled>
+          <button
+            type="button"
+            class="search-trigger"
+            data-ui="button"
+            data-appearance="soft"
+            data-size="sm"
+            aria-label="Search library"
+            disabled
+          >
             <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="m21 21-4.34-4.34" stroke-linecap="round" />
               <circle cx="11" cy="11" r="8" />
             </svg>
             <span>Search library</span>
-            <kbd aria-hidden="true"
+            <kbd data-ui="kbd" data-appearance="ghost" aria-hidden="true"
               ><script>
                 document.currentScript.replaceWith(
                   /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘ K' : 'Ctrl K',
@@ -191,7 +206,14 @@
               </script></kbd
             >
           </button>
-          <button type="button" class="theme-trigger" disabled>
+          <button
+            type="button"
+            class="theme-trigger"
+            data-ui="button"
+            data-variant="secondary"
+            data-size="sm"
+            disabled
+          >
             <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path
                 d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M8 12H3"
@@ -202,7 +224,10 @@
           </button>
           <button
             type="button"
-            class="icon-button"
+            data-ui="button"
+            data-variant="ghost"
+            data-size="sm"
+            data-icon-only
             aria-label="Change between light and dark"
             disabled
           >

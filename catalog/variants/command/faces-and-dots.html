@@ -1,0 +1,115 @@
+<div data-ui="command" data-inline="true">
+  <section data-part="palette" aria-label="Commands for the desk">
+    <div data-part="search">
+      <button
+        hidden=""
+        data-command-back=""
+        aria-label="Back"
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        data-ui="button"
+        type="button"
+      >
+        <span data-ui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+      </button>
+      <input
+        type="search"
+        data-ui="input"
+        aria-label="Commands for the desk"
+        placeholder="Find a command…"
+      />
+    </div>
+    <div data-part="actions">
+      <div data-command-group="">
+        <strong data-part="group-title">Actions</strong>
+        <button type="button" data-command="assign" data-opens="assign">
+          <span data-ui="icon" data-icon="user" aria-hidden="true"></span>
+          Assign to
+          <kbd data-part="shortcut">A</kbd>
+        </button>
+        <button type="button" data-command="label" data-opens="label">
+          <span data-ui="icon" data-icon="tag" aria-hidden="true"></span>
+          Add a label
+          <kbd data-part="shortcut">L</kbd>
+        </button>
+      </div>
+      <div data-command-group="">
+        <strong data-part="group-title">Stories</strong>
+        <button type="button" data-command="Working the black sand">
+          <span data-part="leading" aria-hidden="true">
+            <progress
+              data-ui="progress"
+              data-layout="ring"
+              data-size="sm"
+              style="--fui-progress-value: 0.75"
+              max="100"
+              value="75"
+              aria-label="Written"
+            ></progress>
+          </span>
+          Working the black sand
+          <span data-part="trailing">75%</span>
+        </button>
+        <button type="button" data-command="Tide tables">
+          <span data-part="leading" aria-hidden="true">
+            <progress
+              data-ui="progress"
+              data-layout="ring"
+              data-size="sm"
+              style="--fui-progress-value: 0.3"
+              max="100"
+              value="30"
+              aria-label="Written"
+            ></progress>
+          </span>
+          Tide tables
+          <span data-part="trailing">30%</span>
+        </button>
+      </div>
+      <div data-command-group="" data-page="assign">
+        <strong data-part="group-title">Assign to</strong>
+        <button type="button" data-command="Ana Freitas">
+          <span data-part="leading" aria-hidden="true">
+            <span data-ui="avatar" data-tone="sage" aria-hidden="true">AF</span>
+          </span>
+          Ana Freitas
+        </button>
+        <button type="button" data-command="Marta Rocha">
+          <span data-part="leading" aria-hidden="true">
+            <span data-ui="avatar" data-tone="iris" aria-hidden="true">MR</span>
+          </span>
+          Marta Rocha
+        </button>
+        <button type="button" data-command="João Costa">
+          <span data-part="leading" aria-hidden="true">
+            <span data-ui="avatar" data-tone="clay" aria-hidden="true">JC</span>
+          </span>
+          João Costa
+        </button>
+      </div>
+      <div data-command-group="" data-page="label">
+        <strong data-part="group-title">Add a label</strong>
+        <button type="button" data-command="Photography">
+          <span data-part="leading" aria-hidden="true">
+            <span data-ui="badge" data-dot="" data-tone="info"></span>
+          </span>
+          Photography
+        </button>
+        <button type="button" data-command="Interview">
+          <span data-part="leading" aria-hidden="true">
+            <span data-ui="badge" data-dot="" data-tone="success"></span>
+          </span>
+          Interview
+        </button>
+        <button type="button" data-command="Needs a map">
+          <span data-part="leading" aria-hidden="true">
+            <span data-ui="badge" data-dot="" data-tone="warning"></span>
+          </span>
+          Needs a map
+        </button>
+      </div>
+    </div>
+    <p data-part="empty" hidden="">No matching commands</p>
+  </section>
+</div>

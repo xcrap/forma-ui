@@ -1,0 +1,62 @@
+<div data-ui="stack">
+  <dl data-ui="stat" data-size="lg">
+    <dt>Everyday account</dt>
+    <dd data-part="value"><bdi>€2,406</bdi></dd>
+    <dd data-part="help">Today</dd>
+  </dl>
+  <figure
+    data-ui="chart"
+    data-variant="line"
+    data-density="compact"
+    data-scale="fit"
+    data-readout="none"
+    data-table="focus"
+    data-focusable=""
+    data-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
+  >
+    <figcaption>Balance this week</figcaption>
+    <div data-part="plot" aria-hidden="true"></div>
+    <details>
+      <summary>View data</summary>
+      <table data-ui="table">
+        <thead>
+          <tr>
+            <th scope="col">Day</th>
+            <th scope="col">Balance</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Monday</th>
+            <td>1980</td>
+          </tr>
+          <tr>
+            <th scope="row">Tuesday</th>
+            <td>1912</td>
+          </tr>
+          <tr>
+            <th scope="row">Wednesday</th>
+            <td>2140</td>
+          </tr>
+          <tr>
+            <th scope="row">Thursday</th>
+            <td>2064</td>
+          </tr>
+          <tr data-highlight="">
+            <th scope="row">Today</th>
+            <td>2406</td>
+          </tr>
+        </tbody>
+      </table>
+    </details>
+  </figure>
+</div>
+<script type="module">
+  const value = document.querySelector('[data-ui="stat"] [data-part="value"] bdi');
+  const day = document.querySelector('[data-ui="stat"] [data-part="help"]');
+  const today = [value.textContent, day.textContent];
+  document.querySelector('[data-ui="chart"]').addEventListener('ui:point-change', ({ detail }) => {
+    [value.textContent, day.textContent] =
+      detail.index < 0 ? today : [detail.values[0].text, detail.label];
+  });
+</script>

@@ -179,7 +179,7 @@ export const essentialLabs = {
   ),
   icon: defineLab(
     [
-      choice('Icon', ['Paperclip', 'Send', 'Bell', 'Star', 'Undo', 'Slash']),
+      choice('Icon', ['Paperclip', 'Send', 'Bell', 'Star', 'Undo', 'Slash', 'Circle']),
       scale,
       choice('Color', ['Default', 'Muted', 'Accent', 'Info', 'Success', 'Warning', 'Danger']),
     ],
@@ -191,6 +191,7 @@ export const essentialLabs = {
         Star: 'star',
         Undo: 'rotate-ccw',
         Slash: 'slash',
+        Circle: 'circle',
       } as const;
       return (
         <Icon
@@ -242,16 +243,18 @@ export const essentialLabs = {
   ),
   navbar: defineLab(
     [
+      choice('Placement', ['Top', 'Bottom of a phone']),
       choice('Navigation', ['Text', 'With icons']),
       choice('Current page', ['Filled', 'Underline', 'Text']),
       choice('Brand', ['Visible', 'Hidden']),
       choice('Actions', ['None', 'One button']),
       scale,
     ],
-    ([style, mark, brand, actions, size]) => (
+    ([placement, style, mark, brand, actions, size]) => (
       <Navbar
         id="edition"
         label="Edition navigation"
+        placement={placement === 'Top' ? undefined : 'bottom'}
         current={unless('Filled', mark)}
         size={sizes(size)}
         actions={actions === 'None' ? undefined : <Button size={sizes(size)}>New story</Button>}

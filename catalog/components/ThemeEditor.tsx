@@ -9,7 +9,7 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { Button } from '@forma-ui/react';
+import { Button, Cluster, Textarea } from '@forma-ui/react';
 import { defaultTheme, themeCss } from '@forma-ui/core/theme';
 import { Boundary } from './Boundary';
 import { isFactory, setTheme, undoTheme, useThemeState } from './theme-store';
@@ -133,8 +133,9 @@ export function ThemeEditor() {
 
   return (
     <>
-      <button
-        type="button"
+      <Button
+        variant="secondary"
+        size="sm"
         ref={trigger}
         className="theme-trigger"
         aria-haspopup="dialog"
@@ -144,7 +145,7 @@ export function ThemeEditor() {
         onClick={() => show(!open)}
       >
         <SlidersHorizontal aria-hidden="true" /> Theme
-      </button>
+      </Button>
       {/* Its own look is always the plain one, so it holds still while the page changes. */}
       <dialog
         className="theme-editor"
@@ -158,33 +159,37 @@ export function ThemeEditor() {
       >
         <div className="theme-heading" onPointerDown={drag}>
           <h1 id={id + '-heading'}>Theme editor</h1>
-          <button
-            type="button"
-            className="tool-button"
-            aria-label="Undo"
-            title={undo ? 'Undo ' + undo : 'Nothing to undo'}
-            disabled={!undo}
-            onClick={undoTheme}
-          >
-            <Undo2 aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className="tool-button theme-side"
-            aria-label="Move to the other side"
-            title="Move to the other side"
-            onClick={changeSide}
-          >
-            {start ? <PanelRight aria-hidden="true" /> : <PanelLeft aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            className="tool-button"
-            aria-label="Close theme editor"
-            onClick={() => show(false)}
-          >
-            <X aria-hidden="true" />
-          </button>
+          <Cluster tips className="theme-tools">
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label={undo ? 'Undo ' + undo : 'Undo'}
+              disabled={!undo}
+              onClick={undoTheme}
+            >
+              <Undo2 aria-hidden="true" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              className="theme-side"
+              aria-label="Move to the other side"
+              onClick={changeSide}
+            >
+              {start ? <PanelRight aria-hidden="true" /> : <PanelLeft aria-hidden="true" />}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              iconOnly
+              aria-label="Close theme editor"
+              onClick={() => show(false)}
+            >
+              <X aria-hidden="true" />
+            </Button>
+          </Cluster>
         </div>
         <div className="theme-body">
           {used && (
@@ -197,7 +202,7 @@ export function ThemeEditor() {
           {copyState === 'manual' && (
             <label className="theme-source">
               Copy these lines
-              <textarea ref={manualCopy} value={css} readOnly spellCheck={false} />
+              <Textarea ref={manualCopy} value={css} readOnly spellCheck={false} />
             </label>
           )}
         </div>

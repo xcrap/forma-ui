@@ -1,7 +1,7 @@
 // What people do with buttons, menus and navigation: menus inside menus, a filter, tabs that close,
 // many pages, a sidebar that remembers, and a tree that chooses several rows or loads them late.
 
-import { showExample } from '../catalog-browser.mjs';
+import { selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /** A variant mounts when it comes near the window. Keys go astray until its script has run. */
 async function variant({ page, example }, slug) {
@@ -43,6 +43,18 @@ const once = (locator, name) =>
 export default {
   dropdown: async (tools) => {
     const { page, expect, assert } = tools;
+    // The values at the end of the rows line up, and belong to the names of the rows.
+    const accounts = await variant(tools, 'values-in-rows');
+    await accounts.getByRole('button', { name: 'All accounts' }).click();
+    const savings = accounts.getByRole('menuitemradio', { name: 'Savings €12,414.24' });
+    await expect(savings).toBeVisible();
+    const ends = await accounts
+      .locator('[data-part="trailing"]')
+      .evaluateAll((all) => all.map((value) => Math.round(value.getBoundingClientRect().right)));
+    assert.equal(new Set(ends).size, 1, 'One edge: ' + ends);
+    await savings.click();
+    await expect(accounts.getByRole('button', { name: 'Savings' })).toBeVisible();
+
     const root = await variant(tools, 'nested-menus');
     const trigger = root.getByRole('button', { name: 'Story' });
     const move = root.getByRole('menuitem', { name: 'Move to' });
@@ -142,6 +154,29 @@ export default {
     await search.press('Enter');
     await expect(root.locator('[data-part="description"]')).toHaveText('Assigned to Marta Rocha.');
     await expect(page.locator('html')).toBeVisible();
+
+    // An icon, a face, a dot and a ring take one place, so every name begins on one line.
+    const desk = await variant(tools, 'faces-and-dots');
+    const names = () =>
+      desk.locator('[data-command]:visible').evaluateAll((rows) =>
+        rows.map((row) => {
+          const range = document.createRange();
+          const name = [...row.childNodes].find(
+            (node) => node.nodeType === Node.TEXT_NODE && node.data.trim(),
+          );
+          range.selectNodeContents(name);
+          return Math.round(range.getBoundingClientRect().left - row.getBoundingClientRect().left);
+        }),
+      );
+    const first = await names();
+    tools.assert.equal(new Set(first).size, 1, 'Names begin at ' + first);
+    // A row that opens a page and has a key is as high as the others.
+    const heights = await desk
+      .locator('[data-command]:visible')
+      .evaluateAll((rows) => rows.map((row) => Math.round(row.getBoundingClientRect().height)));
+    tools.assert.equal(new Set(heights).size, 1, 'Rows are ' + heights + ' high');
+    await desk.locator('[data-command]', { hasText: 'Add a label' }).click();
+    tools.assert.deepEqual(new Set(await names()), new Set(first), 'A dot takes the same place');
   },
 
   context: async (tools) => {
@@ -288,6 +323,46 @@ export default {
 
   navbar: async (tools) => {
     const { page, expect, assert } = tools;
+    // At the bottom of a phone every link is in view, as wide as the others, however narrow it is.
+    const bottom = await variant(tools, 'bottom-of-a-phone');
+    await bottom.evaluate((node) => (node.style.inlineSize = '300px'));
+    await expect(bottom.getByRole('button')).toHaveCount(0);
+    const links = bottom.getByRole('link');
+    await expect(links).toHaveCount(4);
+    for (const link of await links.all()) await expect(link).toBeVisible();
+    const sizes = await links.evaluateAll((all) =>
+      all.map((link) => {
+        const { width, height } = link.getBoundingClientRect();
+        return [Math.round(width), height, link.scrollWidth <= link.clientWidth];
+      }),
+    );
+    assert.equal(new Set(sizes.map(([width]) => width)).size, 1, 'One width: ' + sizes);
+    assert.ok(
+      sizes.every(([, height, fits]) => height >= 44 && fits),
+      'Room for a finger and for the names: ' + sizes,
+    );
+    // In forced colors the current link stands on the ground its text is made for, in every form.
+    await page.emulateMedia({ forcedColors: 'active' });
+    for (const current of [undefined, 'text', 'underline'])
+      await expect
+        .poll(
+          () =>
+            bottom.evaluate((node, value) => {
+              const bar = node.querySelector('[data-ui="navbar"]');
+              if (value) bar.dataset.current = value;
+              const link = bar.querySelector('[aria-current="page"]');
+              const probe = node.ownerDocument.createElement('i');
+              probe.style.cssText = 'forced-color-adjust: none; background: Highlight';
+              node.append(probe);
+              const [is, wanted] = [link, probe].map((el) => getComputedStyle(el).backgroundColor);
+              probe.remove();
+              return is === wanted;
+            }, current),
+          { message: `The current link in forced colors, ${current ?? 'plain'}` },
+        )
+        .toBe(true);
+    await page.emulateMedia({ forcedColors: 'none' });
+
     const root = await variant(tools, 'page-header');
     await stayOnPage(root);
     const menu = root.getByRole('button', { name: 'Menu' });
@@ -344,12 +419,7 @@ export default {
 
     await page.reload();
     await page.waitForLoadState();
-    if (mode === 'HTML' || (await page.getByRole('group', { name: 'Example language' }).count()))
-      await page
-        .getByRole('group', { name: 'Example language' })
-        .getByRole('button', { name: mode, exact: true })
-        .click({ timeout: 1500 })
-        .catch(() => {});
+    await selectLanguage(page, mode);
     root = await variant(tools, 'solid-current-page');
     shell = root.locator('[data-ui="sidebar"]');
     await expect(shell, 'It comes back folded').toHaveAttribute('data-collapsed', '');

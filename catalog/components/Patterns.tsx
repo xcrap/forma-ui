@@ -13,7 +13,7 @@ import TeamAccess from '../patterns/team-access';
 import teamAccess from '../patterns/team-access.tsx?raw';
 import { parametersIn } from '../playground/address';
 import { entries, type EntryId } from '../registry';
-import { CodeBlock } from './CodeBlock';
+import { SourceFold } from './SourceFold';
 import '../styles/patterns.css';
 
 type Recipe = {
@@ -118,10 +118,7 @@ export function Patterns() {
                 <Sample />
               </div>
             </div>
-            <details className="lab-code">
-              <summary>React code</summary>
-              <CodeBlock label={id + '.tsx'} source={source} />
-            </details>
+            <SourceFold title="React code" label={id + '.tsx'} source={source} />
             <ul className="recipe-parts" aria-label="Made of">
               {uses.map((part) => (
                 <li key={part}>

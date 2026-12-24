@@ -117,7 +117,8 @@ export function enhanceCommand(root) {
         const texts = [];
         const walker = doc.createTreeWalker(item, NodeFilter.SHOW_TEXT);
         while (walker.nextNode())
-          if (!walker.currentNode.parentElement.closest('kbd')) texts.push(walker.currentNode);
+          if (!walker.currentNode.parentElement.closest('kbd, [data-part="leading"]'))
+            texts.push(walker.currentNode);
         for (const word of words)
           for (const text of texts) {
             const place = find(text.data, word);

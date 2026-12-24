@@ -5,7 +5,7 @@ export default function Example() {
     <Card layout="media">
       <img
         data-part="cover"
-        src="/examples/html/art/harbour.webp"
+        src="/examples/html/art/horizon.webp"
         alt=""
         width={560}
         height={420}

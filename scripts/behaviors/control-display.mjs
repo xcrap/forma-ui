@@ -186,6 +186,34 @@ export default {
     await names.first().click();
     await expect(drawn).toHaveCount(2);
 
+    // A figure outside the chart follows the pointer and the arrow keys, and comes back.
+    const story = await reach(tools, 'figure-that-follows');
+    const figure = story.locator('[data-ui="stat"]');
+    const plot = story.locator('[data-part="plot"]');
+    const summary = story.locator('summary');
+    const hidden = () => summary.evaluate((node) => getComputedStyle(node.parentElement).clipPath);
+    await expect(plot).toHaveAttribute('aria-valuetext', 'Today, €2,406');
+    await plot.hover({ position: { x: 2, y: 20 } });
+    await expect(figure).toContainText('€1,980');
+    await expect(figure).toContainText('Monday');
+    await expect(plot.locator('[data-part="readout"]')).toBeHidden();
+    await page.mouse.move(0, 0);
+    await expect(figure).toContainText('€2,406');
+    await plot.focus();
+    await page.keyboard.press('ArrowLeft');
+    await expect(figure).toContainText('Thursday');
+    await expect(plot).toHaveAttribute('aria-valuetext', 'Thursday, €2,064');
+    await page.keyboard.press('Home');
+    await expect(figure).toContainText('Monday');
+    await page.keyboard.press('Escape');
+    await expect(figure).toContainText('Today');
+    assert.notEqual(await hidden(), 'none', 'the way to the table waits');
+    await page.keyboard.press('Tab');
+    await expect(summary).toBeFocused();
+    assert.equal(await hidden(), 'none', 'and shows with focus');
+    await page.keyboard.press('Enter');
+    await expect(story.getByRole('table')).toBeVisible();
+
     // Bars start at zero, share their ground and stay thin.
     const bars = await reach(tools, 'lying-bars');
     const marks = bars.locator('[data-mark="bar"]');

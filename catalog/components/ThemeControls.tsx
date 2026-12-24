@@ -1,6 +1,6 @@
-import { useEffect, useId, useState, type ReactNode } from 'react';
-import { Check, Monitor, Moon, RotateCcw, Sun } from 'lucide-react';
-import { Slider } from '@forma-ui/react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { Check, RotateCcw } from 'lucide-react';
+import { Button, Cluster, FormField, Segmented, Slider } from '@forma-ui/react';
 import {
   accentColors,
   accents,
@@ -15,6 +15,7 @@ import {
   watchAppearance,
   type Accent,
   type AccentValue,
+  type Appearance,
   type Density,
   type Dimension,
   type Look,
@@ -36,37 +37,20 @@ export function useAppearance() {
   return { appearance, dark: appearance === 'system' ? prefersDark : appearance === 'dark' };
 }
 
-const appearanceLabels = {
-  light: { label: 'Light', Glyph: Sun },
-  dark: { label: 'Dark', Glyph: Moon },
-  system: { label: 'System', Glyph: Monitor },
-};
+const appearanceLabels = { light: 'Light', dark: 'Dark', system: 'System' };
 
 export function AppearancePicker() {
-  const name = useId();
   const { appearance } = useAppearance();
   return (
-    <fieldset className="appearance-picker">
-      <legend>Appearance</legend>
-      <div>
-        {appearances.map((value) => {
-          const { label, Glyph } = appearanceLabels[value];
-          return (
-            <label key={value}>
-              <input
-                type="radio"
-                name={name}
-                value={value}
-                checked={appearance === value}
-                onChange={() => saveAppearance(value)}
-              />
-              <Glyph aria-hidden="true" />
-              {label}
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
+    <FormField className="theme-choice" label="Appearance">
+      <Segmented
+        size="sm"
+        fullWidth
+        options={appearances.map((value) => ({ value, label: appearanceLabels[value] }))}
+        value={appearance}
+        onValueChange={(value) => saveAppearance(value as Appearance)}
+      />
+    </FormField>
   );
 }
 
@@ -115,39 +99,42 @@ export function AccentPicker({
   /** Stands at the end of the row, such as a button for any other color. */
   children?: ReactNode;
 }) {
-  const name = useId();
   return (
-    <fieldset className="accent-picker">
-      <legend>
-        Accent <span aria-hidden="true">{accentName(value, look)}</span>
-      </legend>
-      <div>
-        {choices.map((choice) => {
-          const { light, dark } = accentColors(choice.value, look);
-          return (
-            <label
-              key={choice.value}
-              title={choice.label}
-              style={{
-                backgroundColor: `light-dark(${light[0]}, ${dark[0]})`,
-                color: `light-dark(${light[1]}, ${dark[1]})`,
-              }}
-            >
-              <input
-                type="radio"
-                name={name}
-                value={choice.value}
-                aria-label={choice.label}
-                checked={value === choice.value}
-                onChange={() => onChange(choice.value)}
-              />
-              {choice.value === value && <Check aria-hidden="true" />}
-            </label>
-          );
-        })}
+    <div className="accent-picker">
+      <p aria-hidden="true">
+        Accent <span>{accentName(value, look)}</span>
+      </p>
+      <Cluster tips>
+        <Segmented
+          className="swatches"
+          legend="Accent"
+          hideLegend
+          size="sm"
+          appearance="ghost"
+          iconOnly
+          options={choices.map((choice) => {
+            const { light, dark } = accentColors(choice.value, look);
+            return {
+              value: choice.value,
+              label: choice.label,
+              icon: (
+                <i
+                  style={{
+                    backgroundColor: `light-dark(${light[0]}, ${dark[0]})`,
+                    color: `light-dark(${light[1]}, ${dark[1]})`,
+                  }}
+                >
+                  {choice.value === value && <Check aria-hidden="true" />}
+                </i>
+              ),
+            };
+          })}
+          value={value}
+          onValueChange={(next) => onChange(next as AccentValue)}
+        />
         {children}
-      </div>
-    </fieldset>
+      </Cluster>
+    </div>
   );
 }
 
@@ -178,20 +165,21 @@ export function DimensionSlider({
         value={theme[dimension]}
         onChange={(event) => update({ [dimension]: event.currentTarget.valueAsNumber }, what)}
       />
-      <button
-        type="button"
-        className="measure-reset"
-        hidden={!changed}
-        aria-label={`Reset ${what} to ${own} ${unit}`}
-        title={`${looks[theme.look].label} has ${own} ${unit}`}
-        onClick={(event) => {
-          // The button is about to leave, so the slider beside it takes the focus.
-          event.currentTarget.parentElement?.querySelector('input')?.focus();
-          update({ [dimension]: own }, what);
-        }}
-      >
-        <RotateCcw aria-hidden="true" />
-      </button>
+      <Cluster tips className="measure-reset" hidden={!changed}>
+        <Button
+          variant="ghost"
+          size="sm"
+          iconOnly
+          aria-label={`Reset ${what} to ${own} ${unit}`}
+          onClick={(event) => {
+            // The button is about to leave, so the slider beside it takes the focus.
+            event.currentTarget.closest('.measure')?.querySelector('input')?.focus();
+            update({ [dimension]: own }, what);
+          }}
+        >
+          <RotateCcw aria-hidden="true" />
+        </Button>
+      </Cluster>
     </div>
   );
 }
@@ -209,25 +197,16 @@ export function DensityPicker({
   value: Density;
   onChange: (value: Density) => void;
 }) {
-  const name = useId();
   return (
-    <fieldset className="appearance-picker density-picker">
-      <legend>Density</legend>
-      <div>
-        {densities.map((density) => (
-          <label key={density}>
-            <input
-              type="radio"
-              name={name}
-              value={density}
-              checked={value === density}
-              onChange={() => onChange(density)}
-            />
-            {densityLabels[density]}
-          </label>
-        ))}
-      </div>
-    </fieldset>
+    <FormField className="theme-choice" label="Density">
+      <Segmented
+        size="sm"
+        fullWidth
+        options={densities.map((density) => ({ value: density, label: densityLabels[density] }))}
+        value={value}
+        onValueChange={(density) => onChange(density as Density)}
+      />
+    </FormField>
   );
 }
 

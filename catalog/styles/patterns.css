@@ -65,7 +65,7 @@
   line-height: 2.75rem;
   list-style: none;
 }
-.recipe:has(> .lab-code[open]) .recipe-parts {
+.recipe:has(> .lab-code > [open]) .recipe-parts {
   display: none;
 }
 @media (hover: hover) {

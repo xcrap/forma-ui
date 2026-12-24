@@ -23,7 +23,7 @@ export const inputsLabs = {
   segmented: defineLab(
     [
       choice('Content', ['Text', 'Icon and text', 'Icon only', 'Text and count']),
-      choice('Appearance', ['Soft', 'Solid', 'Outline']),
+      choice('Appearance', ['Soft', 'Solid', 'Outline', 'Ghost']),
       scale,
       choice('Width', ['Hug', 'Full']),
       choice('State', ['Enabled', 'One disabled', 'Disabled']),

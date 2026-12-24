@@ -22,7 +22,7 @@ export default function Example() {
             <>
               <img
                 data-part="cover"
-                src="/examples/html/art/vineyard.webp"
+                src="/examples/html/art/dawn.webp"
                 alt=""
                 width={560}
                 height={327}

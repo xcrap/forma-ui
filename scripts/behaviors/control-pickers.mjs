@@ -132,7 +132,7 @@ export default {
     const handle = part(tiles.nth(1), 'handle');
     await handle.focus();
     await page.keyboard.press('ArrowLeft');
-    await expect.poll(order).toEqual(['vineyard', 'harbour', 'flores']);
+    await expect.poll(order).toEqual(['sunset', 'horizon', 'dusk']);
     await expect(tiles.first()).toHaveAttribute('data-badge', 'Cover');
     await expect(part(tiles.first(), 'handle')).toBeFocused();
 

@@ -1,7 +1,49 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Check, Link as LinkIcon } from 'lucide-react';
+import { Button, Dropdown, Toggle, Tooltip } from '@forma-ui/react';
 import { looks, readTheme, type Look } from '@forma-ui/core/theme';
 import { narrowest, type Stage } from '../playground/address';
+
+const densities = { compact: 'Compact', comfortable: 'Comfortable' } as const;
+
+/** One setting out of a list. Until it is set, the button only says what it is about. */
+function StageMenu<Value extends string>({
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  name: string;
+  options: readonly (readonly [value: Value, label: string])[];
+  value?: Value;
+  onChange: (value: Value | undefined) => void;
+}) {
+  const chosen = options.find(([id]) => id === value)?.[1];
+  return (
+    <Dropdown
+      size="sm"
+      label={
+        <>
+          <span className="visually-hidden">Preview {chosen && name.toLowerCase() + ': '}</span>
+          {chosen ?? name}
+        </>
+      }
+      triggerProps={{ variant: 'ghost' }}
+      data-set={chosen && ''}
+      items={[
+        { value: 'site', label: 'Same as the site', kind: 'radio', checked: !chosen },
+        ...options.map(([id, label], index) => ({
+          value: id,
+          label,
+          kind: 'radio' as const,
+          checked: id === value,
+          separator: !index,
+        })),
+      ]}
+      onSelect={(next) => onChange(next === 'site' ? undefined : (next as Value))}
+    />
+  );
+}
 
 /** Another setting for the sample alone. The site around it stays as it is. */
 export function StageBar({
@@ -16,6 +58,7 @@ export function StageBar({
   /** The variable under the reader's hand, as CSS. */
   note?: string;
 }) {
+  const toggle = { size: 'sm', appearance: 'ghost' } as const;
   return (
     <div
       className="stage-bar"
@@ -24,63 +67,45 @@ export function StageBar({
       // It belongs to the site, whatever the stage around it looks like.
       data-look={stage.look && readTheme().look}
     >
-      <label data-set={stage.look ? '' : undefined}>
-        <span className="visually-hidden">Preview look</span>
-        <select
-          data-ui="select"
-          value={stage.look ?? ''}
-          onChange={(event) =>
-            onChange({ look: (event.currentTarget.value || undefined) as Look | undefined })
-          }
-        >
-          <option value="">Look</option>
-          <hr />
-          {Object.entries(looks).map(([id, { label }]) => (
-            <option key={id} value={id}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label data-set={stage.density ? '' : undefined}>
-        <span className="visually-hidden">Preview density</span>
-        <select
-          data-ui="select"
-          value={stage.density ?? ''}
-          onChange={(event) =>
-            onChange({ density: (event.currentTarget.value || undefined) as Stage['density'] })
-          }
-        >
-          <option value="">Density</option>
-          <option value="compact">Compact</option>
-          <option value="comfortable">Comfortable</option>
-        </select>
-      </label>
-      <button
-        type="button"
-        aria-pressed={dark}
-        data-set={stage.mode ? '' : undefined}
-        onClick={() => onChange({ mode: dark ? 'light' : 'dark' })}
+      <StageMenu
+        name="Look"
+        options={Object.entries(looks).map(([id, { label }]) => [id as Look, label] as const)}
+        value={stage.look}
+        onChange={(look) => onChange({ look })}
+      />
+      <StageMenu
+        name="Density"
+        options={Object.entries(densities) as [keyof typeof densities, string][]}
+        value={stage.density}
+        onChange={(density) => onChange({ density })}
+      />
+      <Toggle
+        {...toggle}
+        pressed={dark}
+        data-set={stage.mode && ''}
+        onPressedChange={(on) => onChange({ mode: on ? 'dark' : 'light' })}
       >
         Dark
-      </button>
-      <button
-        type="button"
-        aria-pressed={stage.direction === 'rtl'}
-        data-set={stage.direction}
-        onClick={() => onChange({ direction: stage.direction ? undefined : 'rtl' })}
-      >
-        <abbr title="Right to left">RTL</abbr>
-      </button>
-      <button
-        type="button"
+      </Toggle>
+      <Tooltip content="Right to left">
+        <Toggle
+          {...toggle}
+          pressed={stage.direction === 'rtl'}
+          data-set={stage.direction}
+          onPressedChange={(on) => onChange({ direction: on ? 'rtl' : undefined })}
+        >
+          RTL
+        </Toggle>
+      </Tooltip>
+      <Toggle
+        {...toggle}
         className="stage-phone"
-        aria-pressed={Boolean(stage.width)}
-        data-set={stage.width ? '' : undefined}
-        onClick={() => onChange({ width: stage.width ? undefined : 390 })}
+        pressed={Boolean(stage.width)}
+        data-set={stage.width && ''}
+        onPressedChange={(on) => onChange({ width: on ? 390 : undefined })}
       >
         Phone
-      </button>
+      </Toggle>
       {note && (
         <code className="stage-name" aria-hidden="true">
           {note}
@@ -178,9 +203,9 @@ export function CopyLink({ hash }: { hash: string }) {
     return () => clearTimeout(timer);
   }, [copied]);
   return (
-    <button
-      type="button"
-      className="lab-link"
+    <Button
+      variant="ghost"
+      size="sm"
       data-copied={copied || undefined}
       onClick={() => {
         // The address bar follows a change after a moment, so the link is put together here.
@@ -193,6 +218,6 @@ export function CopyLink({ hash }: { hash: string }) {
     >
       {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
       <span aria-live="polite">{copied ? 'Link copied' : 'Copy link'}</span>
-    </button>
+    </Button>
   );
 }

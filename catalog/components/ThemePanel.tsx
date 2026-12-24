@@ -1,5 +1,6 @@
 import { useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
+import { Button } from '@forma-ui/react';
 import {
   accentColors,
   accents,
@@ -143,12 +144,12 @@ function Adjusted({ theme }: { theme: ThemeSettings }) {
                 ? `As it was chosen it reaches ${reach.toFixed(1)}:1, and text needs 4.5:1.`
                 : 'As it was chosen, text on it would be hard to read.'}
               {side === 'light' && (
-                <button
-                  type="button"
+                <Button
+                  appearance="frameless"
                   onClick={() => changeTheme({ accent: used[index] as `#${string}` }, 'accent')}
                 >
                   Make {used[index].toUpperCase()} my color
-                </button>
+                </Button>
               )}
             </p>
           </li>
@@ -224,18 +225,22 @@ export function ThemePanel({
         title={label}
         action={
           changed && (
-            <button
-              type="button"
-              className="tool-button"
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => setTheme({ look: theme.look }, 'reset')}
             >
               <RotateCcw aria-hidden="true" /> Undo all changes
-            </button>
+            </Button>
           )
         }
       >
         <p>{detail}</p>
-        <LookPicker value={theme.look} onChange={(look) => setTheme(wearLook(look), 'look')} />
+        <LookPicker
+          hideLegend
+          value={theme.look}
+          onChange={(look) => setTheme(wearLook(look), 'look')}
+        />
       </Group>
       <Group title="Color">
         <div data-mark="accent" className="panel-color">

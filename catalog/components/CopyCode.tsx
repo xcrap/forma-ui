@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Check } from 'lucide-react';
+import { Button } from '@forma-ui/react';
 
 /** A line of code that is copied by pressing it. */
 export function CopyCode({
@@ -18,11 +19,11 @@ export function CopyCode({
     return () => clearTimeout(timer);
   }, [copied]);
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       className={className}
       data-copied={copied || undefined}
-      title="Copy"
       onClick={() => {
         navigator.clipboard?.writeText(text).then(
           () => setCopied(true),
@@ -38,6 +39,6 @@ export function CopyCode({
           </>
         )}
       </span>
-    </button>
+    </Button>
   );
 }

@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import {
-  Autocomplete,
   Calendar,
   Checkbox,
   ColorPicker,
@@ -25,7 +24,6 @@ import {
   Textarea,
   TimePicker,
 } from '@forma-ui/react';
-import { EditorOnDemand } from './live';
 
 /* A form of its own keeps the choices apart when the same specimen is on the page twice. */
 export const forms = {
@@ -56,19 +54,29 @@ export const forms = {
     </FormField>
   ),
   autocomplete: (
-    <Autocomplete
-      label="Island"
-      defaultValue="São Miguel"
-      suggestions={['São Miguel', 'Santa Maria', 'São Jorge', 'Pico', 'Faial', 'Flores', 'Corvo']}
-    />
+    <div data-ui="autocomplete" className="specimen-open">
+      <input type="text" data-ui="input" defaultValue="São" aria-label="Island" />
+      <div data-part="suggestions" data-placement="inline">
+        <div data-part="list" role="listbox" aria-label="Islands">
+          {['Miguel', 'Jorge'].map((name, index) => (
+            <div role="option" aria-selected={index === 0} key={name}>
+              <span data-part="option-text">
+                <mark>São</mark> {name}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
   ),
   'phone-input': (
     <PhoneInput
       label="Contact number"
+      layout="joined"
       countries={[
-        { code: 'PT', label: 'Portugal', prefix: '+351' },
-        { code: 'ES', label: 'Spain', prefix: '+34' },
-        { code: 'CA', label: 'Canada', prefix: '+1' },
+        { code: 'PT', label: 'PT', prefix: '+351' },
+        { code: 'ES', label: 'ES', prefix: '+34' },
+        { code: 'CA', label: 'CA', prefix: '+1' },
       ]}
       defaultValue="912 345 678"
     />
@@ -115,7 +123,7 @@ export const forms = {
       />
     </form>
   ),
-  calendar: <Calendar label="Edition date" defaultValue="2026-11-25" />,
+  calendar: <Calendar label="Edition date" defaultValue="2027-02-17" />,
   'date-picker': <DatePicker label="Activity date" defaultValue="2027-04-01" />,
   'datetime-picker': <DatetimePicker label="Release at" defaultValue="2027-05-12T09:00" />,
   'time-picker': <TimePicker label="Opening time" defaultValue="09:00" />,
@@ -156,7 +164,30 @@ export const forms = {
       <NumberInput min={0} defaultValue={24} layout="split" />
     </FormField>
   ),
-  editor: <EditorOnDemand />,
+  // Plain markup, because the component loads its document engine.
+  editor: (
+    <div data-ui="editor" data-ready="">
+      <div data-part="toolbar">
+        {[
+          ['bold', 'B'],
+          ['italic', 'I'],
+          ['heading', 'H2'],
+          ['undo', '↶'],
+          ['redo', '↷'],
+        ].map(([format, label]) => (
+          <button type="button" data-format={format} key={format}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <div data-part="document">
+        <h2>Above the caldera</h2>
+        <p>
+          Morning light reaches the caldera <strong>before the first hikers</strong> arrive.
+        </p>
+      </div>
+    </div>
+  ),
   composer: (
     <Composer
       label="Note"
@@ -166,7 +197,6 @@ export const forms = {
       attachments={{ name: 'files', label: 'Attach files', icon: <Icon name="paperclip" /> }}
       clearLabel={false}
       sendIcon={<Icon name="send" />}
-      onSend={(_text, _fields, form) => form.reset()}
     />
   ),
   textarea: (

@@ -113,22 +113,6 @@
 [data-part='page-top'] > :not([data-ui='banner']) {
   padding: 1rem 1.25rem;
 }
-[data-part='shortcut-list'] {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-}
-[data-part='shortcut-list'] > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1rem;
-}
-[data-part='shortcut-list'] dd {
-  margin: 0;
-  color: var(--fui-muted);
-}
 
 /* inputs: segmented, number-input, password-input, rating and button-group */
 [data-preview-content]:has(> [data-ui='segmented'][data-full-width]) {
@@ -208,12 +192,23 @@
   text-align: end;
 }
 
+/* A phone's bar, as wide as a phone. */
+[data-preview-content] > [data-ui='navbar'][data-placement='bottom'] {
+  inline-size: min(100%, 24.5rem);
+  margin-inline: auto;
+  border-radius: var(--fui-radius-lg);
+  box-shadow: var(--fui-shadow);
+}
+
 /* Workspace: the sidebar frames an app, so its previews show a small window of one. */
 [data-preview-content]:has(> [data-ui='sidebar']) {
   inline-size: min(100%, 58rem);
 }
-[data-preview-content] > [data-ui='sidebar'] {
+/* On the root, so a height from the style panel or from a theme still wins. */
+:root:has([data-preview-content] > [data-ui='sidebar']) {
   --fui-sidebar-height: 34rem;
+}
+[data-preview-content] > [data-ui='sidebar'] {
   border-radius: var(--fui-radius-lg);
   box-shadow: var(--fui-shadow);
   /* The raised sheet stands two units in, so its corner and the outer one run side by side. */

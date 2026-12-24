@@ -1,5 +1,15 @@
-import { useId, useRef, useState } from 'react';
-import { Button, Card, Chart, FormField, Input, Slider, Stat, Switch } from '@forma-ui/react';
+import { useRef, useState } from 'react';
+import {
+  Button,
+  Card,
+  Chart,
+  FormField,
+  Input,
+  RadioGroup,
+  Slider,
+  Stat,
+  Switch,
+} from '@forma-ui/react';
 import { loadLook, looks, type Look } from '@forma-ui/core/theme';
 import { useThemeState } from '../theme-store';
 import { water } from './water';
@@ -9,7 +19,6 @@ const loadAll = () => void Promise.all(names.map((name) => loadLook(name))).catc
 
 /** One screen in the four looks. The section wears the look, so its ground changes with it. */
 export function Lights() {
-  const id = useId();
   const { theme } = useThemeState();
   const [chosen, setChosen] = useState<Look>();
   const wanted = useRef<Look>(undefined);
@@ -32,21 +41,18 @@ export function Lights() {
       onFocus={loadAll}
     >
       <h2 id="front-lights">One family, four lights.</h2>
-      <fieldset>
-        <legend className="visually-hidden">Look</legend>
-        {names.map((name) => (
-          <label key={name}>
-            <input
-              type="radio"
-              name={id}
-              data-lamp={name}
-              checked={look === name}
-              onChange={() => wear(name)}
-            />
-            {looks[name].label}
-          </label>
-        ))}
-      </fieldset>
+      <RadioGroup
+        legend="Look"
+        hideLegend
+        layout="tiles"
+        options={names.map((name) => ({
+          value: name,
+          label: looks[name].label,
+          picture: <i data-lamp={name} />,
+        }))}
+        value={look}
+        onValueChange={(next) => void wear(next as Look)}
+      />
       <div className="front-board">
         <Card className="front-card">
           <div className="front-figures">

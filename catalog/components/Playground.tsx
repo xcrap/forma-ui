@@ -1,13 +1,6 @@
-import {
-  useDeferredValue,
-  useEffect,
-  useId,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
+import { Button, FormField, Segmented } from '@forma-ui/react';
 import { loadLook } from '@forma-ui/core/theme';
 import { getLab } from '../playground';
 import {
@@ -22,7 +15,7 @@ import { targetIn } from '../playground/knobs';
 import { htmlCode, reactCode } from '../playground/source';
 import type { EntryId } from '../registry';
 import { styling, type Knob } from '../styling';
-import { CodeBlock } from './CodeBlock';
+import { SourceFold } from './SourceFold';
 import { LayoutStyles } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
 import { CopyLink, StageBar, StageEdge } from './StageControls';
@@ -45,7 +38,6 @@ export default function Playground({
 }) {
   const lab = getLab(id);
   const knobs = styling[id] ?? noKnobs;
-  const uid = useId();
   const defaults = useMemo<Setup>(
     () => ({ options: lab.choices.map((choice) => choice.initial), knobs: {}, stage: {} }),
     [lab],
@@ -186,50 +178,44 @@ export default function Playground({
             </div>
             <StageMarks knob={shown} element={drawn} id={id} />
           </div>
-          <details className="lab-code" open={roomy}>
-            <summary>{mode === 'html' ? 'HTML' : 'React'} code</summary>
-            <CodeBlock label={id + (mode === 'html' ? '.html' : '.tsx')} source={code} live />
-          </details>
+          <SourceFold
+            title={(mode === 'html' ? 'HTML' : 'React') + ' code'}
+            label={id + (mode === 'html' ? '.html' : '.tsx')}
+            source={code}
+            open={roomy}
+            live
+          />
         </div>
         <div className="lab-controls">
           <div className="lab-head">
             <h3>Options</h3>
-            <button
-              type="button"
+            <Button
+              variant="ghost"
+              size="sm"
               className="lab-reset"
               disabled={!query}
               onClick={() => setSetup(defaults)}
             >
               <RotateCcw aria-hidden="true" />
               Reset
-            </button>
+            </Button>
             <CopyLink hash={'#/' + id + (query && '?' + query)} />
           </div>
           <div className="lab-fields">
             {lab.choices.map((field, i) => (
-              <fieldset
-                key={field.label}
-                data-control={field.label}
-                data-set={options[i] === field.initial ? undefined : ''}
-              >
-                <legend>{field.label}</legend>
-                <div className="lab-values">
-                  {field.values.map((value) => (
-                    <label key={value}>
-                      <input
-                        type="radio"
-                        name={uid + '-' + i}
-                        value={value}
-                        checked={options[i] === value}
-                        onChange={() =>
-                          change({ options: options.map((old, at) => (at === i ? value : old)) })
-                        }
-                      />
-                      <span>{value}</span>
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
+              <FormField key={field.label} label={field.label}>
+                <Segmented
+                  size="sm"
+                  appearance="ghost"
+                  options={field.values.map((value) => ({ value, label: value }))}
+                  value={options[i]}
+                  onValueChange={(value) =>
+                    change({ options: options.map((old, at) => (at === i ? value : old)) })
+                  }
+                  data-control={field.label}
+                  data-set={options[i] === field.initial ? undefined : ''}
+                />
+              </FormField>
             ))}
           </div>
           {knobs.length > 0 && (

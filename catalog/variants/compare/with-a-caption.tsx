@@ -7,8 +7,8 @@ export default function Example() {
       label="Divider between newsprint and coated paper"
       before={
         <img
-          src="/examples/html/art/vineyard.webp"
-          alt="Vineyard walls on Pico as they print on newsprint, warm and soft"
+          src="/examples/html/art/sunset.webp"
+          alt="A sunset at Pico as it prints on newsprint, warm and soft"
           width={560}
           height={327}
           style={{ filter: 'sepia(0.55) contrast(0.82) brightness(1.08)' }}
@@ -16,15 +16,15 @@ export default function Example() {
       }
       after={
         <img
-          src="/examples/html/art/vineyard.webp"
-          alt="The same walls on coated paper, dark and sharp"
+          src="/examples/html/art/sunset.webp"
+          alt="The same sky on coated paper, deep and clear"
           width={560}
           height={327}
         />
       }
       beforeLabel="Newsprint"
       afterLabel="Coated"
-      caption="Lava walls near Criação Velha. The coated stock keeps detail in the shadows."
+      caption="Sunset near Criação Velha. The coated stock keeps the color in the shadows."
     />
   );
 }

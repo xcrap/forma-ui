@@ -121,7 +121,12 @@ export function attachTips(root, { selector = NAMED, label, side } = {}) {
     'focusin',
     (event) => {
       const element = ownerOf(event.target);
-      if (element?.matches(':focus-visible')) show(element, true);
+      // A panel that opens can focus the button before it is open itself, and no other popover may
+      // open until then. It may also hand the focus on, and then there is nothing to say.
+      win.queueMicrotask(() => {
+        if (signal.aborted || !element || focusedIn(root) !== element) return;
+        if (element.matches(':focus-visible')) show(element, true);
+      });
     },
     { signal },
   );

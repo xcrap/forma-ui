@@ -433,4 +433,16 @@
     --_glyph-x: 50%;
     --_glyph-y: 100%;
   }
+  [data-ui='icon'][data-icon='circle'] {
+    --_glyph-x: 62.5%;
+    --_glyph-y: 100%;
+  }
+  [data-ui='icon'][data-icon='circle-dashed'] {
+    --_glyph-x: 75%;
+    --_glyph-y: 100%;
+  }
+  [data-ui='icon'][data-icon='circle-check-solid'] {
+    --_glyph-x: 87.5%;
+    --_glyph-y: 100%;
+  }
 }

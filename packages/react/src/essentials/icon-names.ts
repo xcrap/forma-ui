@@ -103,5 +103,8 @@ export const iconNames = [
   'receipt',
   'layout-dashboard',
   'history',
+  'circle',
+  'circle-dashed',
+  'circle-check-solid',
 ] as const;
 export type IconName = (typeof iconNames)[number];

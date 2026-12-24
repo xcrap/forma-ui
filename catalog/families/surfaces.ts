@@ -348,6 +348,12 @@ export const surfaces = [
           'Names for command, control, option, shift, enter, escape, backspace, up, down, left and right. The cap shows the symbol and is read out by its text, so a button says “Publish Command Enter”.',
       },
       {
+        html: '<dl data-ui="kbd-list">',
+        react: '<KbdList>, <KbdItem label keys>',
+        detail:
+          'All the shortcuts of a page, with the keys at the end of each row. In HTML every row is a div with a dt and a dd.',
+      },
+      {
         html: 'data-size',
         react: 'size',
         detail: 'Choose sm, md (default) or lg.',

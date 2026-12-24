@@ -209,7 +209,7 @@ export const guides = [
   {
     id: 'components',
     name: 'Components',
-    description: 'Every component at its own size, working under your pointer.',
+    description: 'Every component at a glance, in groups by what it is for.',
   },
   {
     id: 'installation',

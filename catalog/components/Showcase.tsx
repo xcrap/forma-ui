@@ -117,7 +117,7 @@ function Frame({ page }: { page: Page }) {
         <iframe
           ref={frame}
           src={href(page)}
-          title={page.name}
+          aria-label={page.name}
           tabIndex={-1}
           data-ready={ready || undefined}
           style={{

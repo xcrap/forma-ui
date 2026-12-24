@@ -234,7 +234,7 @@ export const essentials = [
         html: 'data-icon',
         react: 'name',
         detail:
-          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, paperclip, pencil, plus, rotate-ccw, search, send, settings, slash, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x, zap, bold, italic, code, heading, pilcrow, list-ordered, quote, outdent, undo, redo, circle-alert, eye-off, panel-left, chevrons-up-down, chevron-up, grip-vertical, trending-up, trending-down, maximize-2, megaphone, folder-open, file, columns-2, key-round, credit-card, life-buoy, command, refresh-cw, sliders-vertical, panel-right, circle-x, loader-circle, truck, package, shopping-bag, tag, ticket-percent, map-pin, printer, log-out, store, funnel, wallet, receipt, layout-dashboard and history.',
+          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, paperclip, pencil, plus, rotate-ccw, search, send, settings, slash, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x, zap, bold, italic, code, heading, pilcrow, list-ordered, quote, outdent, undo, redo, circle-alert, eye-off, panel-left, chevrons-up-down, chevron-up, grip-vertical, trending-up, trending-down, maximize-2, megaphone, folder-open, file, columns-2, key-round, credit-card, life-buoy, command, refresh-cw, sliders-vertical, panel-right, circle-x, loader-circle, truck, package, shopping-bag, tag, ticket-percent, map-pin, printer, log-out, store, funnel, wallet, receipt, layout-dashboard, history, circle, circle-dashed and circle-check-solid.',
       },
       {
         html: 'style="--fui-icon-image: url(…)"',
@@ -372,6 +372,12 @@ export const essentials = [
         detail:
           'Choose sm, md (default) or lg. A frameless bar has no ground and no border, for a header that has its own.',
       },
+      {
+        html: 'data-placement="bottom"',
+        react: 'placement="bottom"',
+        detail:
+          'The bar at the bottom of a phone: an icon over each name, all links in view, and no menu button. Write it last in the page, where it sticks to the edge and keeps clear of the system’s own line.',
+      },
     ],
   },
   {
@@ -495,9 +501,15 @@ export const essentials = [
       },
       {
         html: 'fieldset[data-ui="radio-group"] + legend',
-        react: 'RadioGroup legend, layout',
+        react: 'RadioGroup legend, hideLegend, layout',
         detail:
-          'Group options with a meaningful legend. Set data-variant, or layout in React, to inline or cards.',
+          'Group options with a meaningful legend. Set data-variant, or layout in React, to inline, cards or tiles. data-part="sr-label" on the legend keeps it for assistive technology only.',
+      },
+      {
+        html: 'data-part="tiles", "tile" and "picture"',
+        react: 'RadioGroup layout="tiles" with options[].picture',
+        detail:
+          'A picture above each name, for a choice that is easier to see than to read. The picture is only looked at: it is inert, hidden from assistive technology, and stands beside the label.',
       },
       {
         html: 'data-error-required',
@@ -514,7 +526,7 @@ export const essentials = [
         react: 'RadioGroup options, name, value, onValueChange',
         html: '—',
         detail:
-          'A shorter way to write a group in React. Each option has a value, a label and maybe a description, an icon or disabled.',
+          'A shorter way to write a group in React. Each option has a value, a label and maybe a description, an icon, a picture or disabled.',
       },
     ],
   },

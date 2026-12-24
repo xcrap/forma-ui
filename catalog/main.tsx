@@ -21,7 +21,11 @@ const pages = {
   components: () => import('./components/Gallery'),
   detail: () => import('./components/Detail'),
   guides: () => import('./components/Guides'),
-  themes: () => import('./components/Themes'),
+  themes: async () => {
+    const module = await import('./components/Themes');
+    await module.looksArrived();
+    return module;
+  },
   tokens: () => import('./components/Tokens'),
   patterns: () => import('./components/Patterns'),
 };
@@ -33,11 +37,7 @@ const Tokens = lazy(() => pages.tokens().then((module) => ({ default: module.Tok
 const Patterns = lazy(() => pages.patterns().then((module) => ({ default: module.Patterns })));
 /** Once the first page is up, the others are fetched, so every link after it opens at once. */
 function fetchPages() {
-  const others = [
-    ...Object.values(pages),
-    () => import('./components/Playground'),
-    () => import('./components/thumbs'),
-  ];
+  const others = [...Object.values(pages), () => import('./components/Playground')];
   // One that does not arrive now is asked for again when its page is opened.
   for (const load of others) load().catch(() => {});
 }
@@ -50,8 +50,7 @@ function keepFocusClear(event: KeyboardEvent) {
   if (event.key !== 'Tab') return;
   requestAnimationFrame(() => {
     const target = document.activeElement;
-    if (!target?.closest('main') || target.closest('.doc-bar, .category-list, dialog, [popover]'))
-      return;
+    if (!target?.closest('main') || target.closest('.doc-bar, dialog, [popover]')) return;
     const { top, height } = target.getBoundingClientRect();
     const bars = parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop);
     if (top < bars && height < window.innerHeight - bars)
@@ -129,7 +128,7 @@ function App() {
   }, []);
   const entry = entries.find((item) => item.id === route);
   const guide = guideIn(route);
-  const wide = ['overview', 'components', 'showcase', 'themes'].includes(route);
+  const wide = ['overview', 'showcase', 'themes'].includes(route);
   const title = entry?.name ?? guides.find((guide) => guide.id === route)?.name ?? 'Page not found';
   useEffect(() => {
     document.title = (route === 'overview' ? 'Component library' : title) + ' · Forma UI';

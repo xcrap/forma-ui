@@ -14,6 +14,7 @@ const exportNames: Partial<Record<EntryId, readonly string[]>> = {
   'filter-bar': ['FilterBar', 'MoreFilters'],
   input: ['Input', 'InputGroup', 'InputAddon'],
   item: ['Item', 'ItemList'],
+  kbd: ['Kbd', 'KbdList', 'KbdItem'],
   radio: ['RadioGroup', 'Radio'],
   rating: ['Rating', 'RatingValue'],
   select: ['Select', 'SelectMenu'],

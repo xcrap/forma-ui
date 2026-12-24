@@ -830,6 +830,31 @@
     --_cap: 1.75rem;
     font-size: var(--fui-type-base);
   }
+  /* What each shortcut does, with its keys at the end of the row. */
+  :where([data-ui='kbd-list']) {
+    display: grid;
+    gap: var(--fui-space-3);
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    > div {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--fui-space-1) var(--fui-space-4);
+    }
+    :where(dt, dd) {
+      min-inline-size: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+    :where(dd) {
+      margin-inline-start: auto;
+      color: var(--fui-muted);
+    }
+  }
   /* Flat, for a table full of keys. Or without a cap, for a hint at the end of a line. */
   [data-ui='kbd']:is([data-appearance='soft'], [data-appearance='ghost']) {
     --_cap-fill: var(--fui-kbd-bg, var(--fui-pressed));

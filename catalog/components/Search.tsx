@@ -2,6 +2,7 @@ import {
   lazy,
   Suspense,
   useDeferredValue,
+  useEffect,
   useLayoutEffect,
   useId,
   useRef,
@@ -10,6 +11,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { Search as Glass, X } from 'lucide-react';
+import { Button, Dialog, Input, Kbd } from '@forma-ui/react';
 import { handleSearchShortcut } from '../search-shortcut';
 import { find, findExamples, type Destination } from '../search';
 import { components, everything, pages, patterns } from '../destinations';
@@ -72,19 +74,21 @@ export function SearchLibrary() {
     setPointed(null);
     setFirst(start());
     setOpened(true);
-    dialog.current?.showModal();
-    results.current?.scrollTo({ top: 0 });
-    input.current?.focus();
     loadPreview().then(
       (module) => setExamples(module.examples),
       () => {}, // The names are here already, so the search works without them.
     );
   }
-  const close = () => dialog.current?.close();
+  const close = () => setOpened(false);
+  useEffect(() => {
+    if (!opened) return;
+    results.current?.scrollTo({ top: 0 });
+    input.current?.focus();
+  }, [opened]);
   // Before the first paint, so that a shortcut pressed at once is not lost.
   useLayoutEffect(() => {
     function toggle() {
-      if (dialog.current?.open) dialog.current.close();
+      if (dialog.current?.open) close();
       else open();
     }
     document.addEventListener('keydown', handleSearchShortcut);
@@ -138,9 +142,11 @@ export function SearchLibrary() {
   }
   return (
     <>
-      <button
-        type="button"
+      <Button
+        appearance="soft"
+        size="sm"
         className="search-trigger"
+        aria-haspopup="dialog"
         onClick={open}
         // The preview is a file of its own, asked for as soon as somebody reaches for the search.
         onPointerEnter={() => void loadPreview().catch(() => {})}
@@ -149,21 +155,23 @@ export function SearchLibrary() {
       >
         <Glass aria-hidden="true" />
         <span>Search library</span>
-        <kbd aria-hidden="true">{shortcut}</kbd>
-      </button>
-      <dialog
+        <Kbd appearance="ghost" aria-hidden="true">
+          {shortcut}
+        </Kbd>
+      </Button>
+      <Dialog
         className="search-dialog"
         ref={dialog}
-        aria-label="Search the library"
-        onClose={() => setOpened(false)}
-        onClick={(event) => {
-          if (event.target === dialog.current) close();
-        }}
+        title="Search the library"
+        parts={{ title: { className: 'visually-hidden' } }}
+        dismissButton={false}
+        open={opened}
+        onOpenChange={setOpened}
       >
-        <div className="search-panel">
+        <div>
           <div className="search-input">
             <Glass aria-hidden="true" />
-            <input
+            <Input
               ref={input}
               aria-label="Search components and guides"
               placeholder="Search components and guides"
@@ -192,14 +200,15 @@ export function SearchLibrary() {
                 }
               }}
             />
-            <button
-              type="button"
-              className="icon-button search-close"
+            <Button
+              variant="ghost"
+              iconOnly
+              className="search-close"
               aria-label="Close search"
               onClick={close}
             >
               <X />
-            </button>
+            </Button>
           </div>
           <div className="search-body" ref={body}>
             <div className="search-results" ref={results}>
@@ -259,21 +268,21 @@ export function SearchLibrary() {
           </div>
           <p className="search-keys" aria-hidden="true">
             <span>
-              <kbd>↑</kbd>
-              <kbd>↓</kbd> Choose
+              <Kbd appearance="soft">↑</Kbd>
+              <Kbd appearance="soft">↓</Kbd> Choose
             </span>
             <span>
-              <kbd>Enter</kbd> Open
+              <Kbd appearance="soft">Enter</Kbd> Open
             </span>
             <span>
-              <kbd>Tab</kbd> Actions
+              <Kbd appearance="soft">Tab</Kbd> Actions
             </span>
             <span>
-              <kbd>Esc</kbd> Close
+              <Kbd appearance="soft">Esc</Kbd> Close
             </span>
           </p>
         </div>
-      </dialog>
+      </Dialog>
     </>
   );
 }

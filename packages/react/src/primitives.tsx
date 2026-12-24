@@ -21,6 +21,7 @@ import {
 import { RemoveButton } from './essentials/remove-button.js';
 import { CheckboxGroup, Field, type FieldProps } from './field.js';
 import { FieldLabel } from './field-label.js';
+import { Segmented } from './inputs.js';
 import { Progress } from './essentials/progress.js';
 import { InputGroup, type InputGroupProps } from './input-group.js';
 import { CardTable } from './insights/card-table.js';
@@ -315,7 +316,9 @@ const controls = new Set<unknown>([
   ...['input', 'select', 'textarea', 'progress', 'meter'],
   ...[Input, Select, Textarea, Checkbox, Switch, Progress],
 ]);
-const groups = new Set<unknown>(['fieldset', CheckboxGroup, RadioGroup]);
+/** Groups of radios, which hand `required` on to them. */
+const choices = new Set<unknown>([RadioGroup, Segmented]);
+const groups = new Set<unknown>(['fieldset', CheckboxGroup, ...choices]);
 /** What stands beside a control and is never the control itself. */
 const extras = new Set<unknown>(['button', 'svg', Button, Icon, InputAddon]);
 
@@ -417,7 +420,7 @@ export function FormField({
       id: control,
       // The attribute is for radios and controls. No other fieldset can hand it on.
       required:
-        groups.has(target.type) && target.type !== RadioGroup
+        groups.has(target.type) && !choices.has(target.type)
           ? undefined
           : (required ?? own.required),
       'aria-labelledby': own['aria-labelledby'] ?? labelId,

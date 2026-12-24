@@ -1,4 +1,6 @@
 import {
+  Avatar,
+  Badge,
   Button,
   Carousel,
   Chart,
@@ -48,9 +50,9 @@ export const richLabs = {
                 : undefined
         }
         slides={[
-          ['vineyard', 'Pico vineyards'],
-          ['harbour', 'Harbor at first light'],
-          ['flores', 'The highlands of Flores'],
+          ['sunset', 'Sunset on Pico'],
+          ['horizon', 'The sea at first light'],
+          ['dusk', 'Dusk over Flores'],
         ].map(([id, title]) => ({
           id,
           label: title,
@@ -79,9 +81,11 @@ export const richLabs = {
       choice('Values', ['Auto', 'All']),
       choice('Target', ['None', '60 copies']),
       choice('Density', ['Default', 'Compact']),
+      choice('Table', ['Visible', 'On focus']),
+      choice('Reading', ['Pointer', 'Pointer and keys']),
       scale,
     ],
-    ([mark, series, direction, values, target, density, size]) => (
+    ([mark, series, direction, values, target, density, table, reading, size]) => (
       <Chart
         title="Edition circulation"
         description="Thousands of copies"
@@ -93,6 +97,8 @@ export const richLabs = {
         values={unless('Auto', values)}
         target={target === 'None' ? undefined : { label: 'Goal', value: 60 }}
         density={density === 'Compact' ? 'compact' : undefined}
+        table={table === 'On focus' ? 'focus' : undefined}
+        focusable={reading === 'Pointer and keys' || undefined}
         size={sizes(size)}
         series={series === 'Print' ? undefined : ['Print', 'Digital']}
         data={[
@@ -112,9 +118,10 @@ export const richLabs = {
     [
       choice('Presentation', ['Inline', 'Dialog']),
       choice('Results', ['Compact', 'Grouped details']),
+      choice('Before the name', ['Nothing', 'Icon', 'Avatar', 'Dot']),
       choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
     ],
-    ([presentation, results, size]) => (
+    ([presentation, results, leading, size]) => (
       <CommandPalette
         id="reference"
         trigger="Find a reference"
@@ -132,6 +139,11 @@ export const richLabs = {
           href: '/#/' + id,
           group: results === 'Grouped details' ? group : undefined,
           description: results === 'Grouped details' ? description : undefined,
+          icon: {
+            Icon: <Icon name="file-text" />,
+            Avatar: <Avatar name={label} />,
+            Dot: <Badge dot tone={group === 'Writing' ? 'info' : 'success'} />,
+          }[leading],
         }))}
       />
     ),
@@ -192,8 +204,8 @@ export const richLabs = {
         {target === 'Cover image' ? (
           <figure data-part="photo-proof">
             <img
-              src="/examples/html/art/vineyard.webp"
-              alt="Vineyard cover proof"
+              src="/examples/html/art/sunset.webp"
+              alt="An orange sky on the cover proof"
               width={280}
               height={150}
               loading="lazy"
@@ -202,7 +214,7 @@ export const richLabs = {
           </figure>
         ) : (
           <p>
-            <strong>Notes from the vineyard</strong>
+            <strong>Notes from the west coast</strong>
             <br />
             Issue 12 · Autumn edition
           </p>

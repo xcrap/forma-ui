@@ -40,10 +40,11 @@ export interface SegmentedOption {
 }
 
 export type SegmentedProps = FieldsetProps & {
-  legend: ReactNode;
+  /** Leave it out only inside a FormField, which brings its own label. */
+  legend?: ReactNode;
   /** Keep the legend for assistive technology only. */
   hideLegend?: boolean;
-  /** Two to five short choices. */
+  /** Two to five short choices, or more of them with the `ghost` appearance. */
   options: readonly SegmentedOption[];
   /** The form field. Without it the choice stays out of the submitted data. */
   name?: string;
@@ -53,8 +54,11 @@ export type SegmentedProps = FieldsetProps & {
   size?: ComponentSize;
   /** What the choice means. */
   tone?: Tone;
-  /** `solid` fills the choice, `outline` draws a frame instead of a well. */
-  appearance?: 'soft' | 'solid' | 'outline';
+  /**
+   * `solid` fills the choice, `outline` draws a frame instead of a well. `ghost` has neither, and
+   * goes on in the next line where the options do not fit.
+   */
+  appearance?: 'soft' | 'solid' | 'outline' | 'ghost';
   /** Show the icons alone. The labels still name the choices. */
   iconOnly?: boolean;
   fullWidth?: boolean;
@@ -105,9 +109,11 @@ export function Segmented({
       data-ui="segmented"
       ref={root}
     >
-      <legend {...parts?.legend} data-part={hideLegend ? 'sr-label' : undefined}>
-        {legend}
-      </legend>
+      {legend != null && (
+        <legend {...parts?.legend} data-part={hideLegend ? 'sr-label' : undefined}>
+          {legend}
+        </legend>
+      )}
       <div {...parts?.track} data-part="track">
         {options.map((option) => (
           <label {...parts?.option} key={option.value}>

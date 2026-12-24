@@ -909,6 +909,19 @@
       margin-block-start: calc((1lh - var(--_row-icon, 1rem)) / 2);
     }
   }
+  /* What belongs to the row, such as a balance or a count. It lines up at the end of every row. */
+  :where([data-ui='dropdown'] > [data-part='panel'], [data-ui='context'], [data-ui='command'])
+    [data-part='trailing'] {
+    margin-inline-start: auto;
+    padding-inline-start: var(--fui-space-5);
+    color: var(--fui-muted);
+    font-family: var(--fui-font-numeric);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    + [data-part='shortcut'] {
+      margin-inline-start: 0;
+    }
+  }
   :where([data-ui='dropdown'] > [data-part='panel'], [data-ui='context'], [data-ui='command'])
     [data-part='shortcut'] {
     margin-inline-start: auto;
@@ -1190,10 +1203,11 @@
   }
   /*
     Two lines stay at the ends of the body, and two strips in the color of the dialog scroll over
-    them. So a line only shows on the side where there is more to read.
+    them. So a line only shows on the side where there is more to read. The lines stand a pixel in:
+    on a sharp screen a strip can end half a pixel before the box does.
   */
   :where([data-ui='dialog'], [data-ui='dialog'] > form) > [data-part='body'] {
-    --_cover: linear-gradient(var(--_fill) 0 0) 0 / 100% 2px no-repeat local;
+    --_cover: linear-gradient(var(--_fill) 0 0) 0 / 100% 3px no-repeat local;
     --_edge: linear-gradient(var(--fui-border) 0 0) 0 / 100% 1px no-repeat;
     flex: 1 1 auto;
     min-block-size: 0;
@@ -1202,7 +1216,7 @@
     overflow: auto;
     overscroll-behavior: contain;
     background: var(--_cover), var(--_cover), var(--_edge), var(--_edge);
-    background-position-y: top, bottom;
+    background-position-y: top, bottom, 1px, calc(100% - 1px);
   }
   :where([data-ui='dialog'], [data-ui='dialog'] > form)
     > [data-part='body']
@@ -1256,7 +1270,7 @@
     z-index: var(--fui-z-toast);
     --_edge: 1;
     inset: auto max(var(--fui-space-4), env(safe-area-inset-right))
-      max(var(--fui-space-4), env(safe-area-inset-bottom)) auto;
+      max(var(--fui-toast-offset, var(--fui-space-4)), env(safe-area-inset-bottom)) auto;
     display: grid;
     justify-items: end;
     gap: var(--fui-toast-gap, var(--fui-space-2));
@@ -1294,7 +1308,7 @@
   }
   :where([data-ui='toast-region'][data-position^='top']) {
     --_edge: -1;
-    inset-block: max(var(--fui-space-4), env(safe-area-inset-top)) auto;
+    inset-block: max(var(--fui-toast-offset, var(--fui-space-4)), env(safe-area-inset-top)) auto;
   }
   :where([data-ui='toast']) {
     --_line: transparent;

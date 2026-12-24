@@ -4,6 +4,8 @@ import {
   Banner,
   Button,
   Callout,
+  Card,
+  CardBody,
   Cluster,
   EmptyState,
   FormField,
@@ -12,9 +14,8 @@ import {
   Progress,
   Skeleton,
 } from '@forma-ui/react';
-import { Returning } from './live';
 
-/* Dialogs, tips and messages stand open on the sheet, in the markup that the component writes. */
+/* Dialogs, tips and messages stand open in the markup that the component writes. */
 export const feedback = {
   badge: (
     <Cluster className="specimen-badges">
@@ -28,23 +29,19 @@ export const feedback = {
     </Cluster>
   ),
   toast: (
-    <Returning>
-      {(leave) => (
-        <div data-ui="toast" data-tone="success">
-          <Icon name="circle-check" />
-          <div data-part="content">Story archived</div>
-          <button type="button" data-part="action" onClick={leave}>
-            Undo
-          </button>
-          <button type="button" data-part="dismiss" aria-label="Dismiss" onClick={leave}>
-            <Icon name="x" />
-          </button>
-        </div>
-      )}
-    </Returning>
+    <div data-ui="toast" data-tone="success">
+      <Icon name="circle-check" />
+      <div data-part="content">Story archived</div>
+      <button type="button" data-part="action">
+        Undo
+      </button>
+      <button type="button" data-part="dismiss" aria-label="Dismiss">
+        <Icon name="x" />
+      </button>
+    </div>
   ),
   tooltip: (
-    <div className="specimen-open">
+    <div className="specimen-open" data-centered="">
       <span data-ui="tooltip">
         <span role="tooltip" data-open="">
           Edit introduction
@@ -62,49 +59,39 @@ export const feedback = {
   ),
   banner: (
     <Banner tone="info" label="New issue" icon={<Icon name="megaphone" />} dismissible>
-      Issue 12 is out: fourteen stories from three islands.
+      Issue 12 is out today.
     </Banner>
   ),
   dialog: (
-    <Returning>
-      {(leave) => (
-        <dialog open data-ui="dialog" data-size="sm" aria-label="Rename the story">
-          <h1>Rename the story</h1>
-          <FormField label="Title">
-            <Input defaultValue="Tide tables" autoComplete="off" />
-          </FormField>
-          <div data-part="footer">
-            <Button variant="secondary" onClick={leave}>
-              Cancel
-            </Button>
-            <Button onClick={leave}>Rename</Button>
-          </div>
-        </dialog>
-      )}
-    </Returning>
+    <dialog open data-ui="dialog" data-size="sm" aria-label="Rename the story">
+      <h1>Rename the story</h1>
+      <FormField label="Title">
+        <Input defaultValue="Tide tables" autoComplete="off" />
+      </FormField>
+      <div data-part="footer">
+        <Button variant="secondary">Cancel</Button>
+        <Button>Rename</Button>
+      </div>
+    </dialog>
   ),
   'alert-dialog': (
-    <Returning>
-      {(leave) => (
-        <div data-ui="alert-dialog">
-          <dialog open data-ui="dialog" data-tone="danger" aria-label="Delete this draft?">
-            <span data-part="icon" aria-hidden="true">
-              <Icon name="trash-2" />
-            </span>
-            <h1>Delete this draft?</h1>
-            <p data-part="description">Its nine photographs go with it.</p>
-            <div data-part="footer">
-              <Button variant="secondary" data-part="cancel" onClick={leave}>
-                Keep it
-              </Button>
-              <Button variant="danger" data-part="confirm" onClick={leave}>
-                Delete
-              </Button>
-            </div>
-          </dialog>
+    <div data-ui="alert-dialog">
+      <dialog open data-ui="dialog" data-tone="danger" aria-label="Delete this draft?">
+        <span data-part="icon" aria-hidden="true">
+          <Icon name="trash-2" />
+        </span>
+        <h1>Delete this draft?</h1>
+        <p data-part="description">Its nine photographs go with it.</p>
+        <div data-part="footer">
+          <Button variant="secondary" data-part="cancel">
+            Keep it
+          </Button>
+          <Button variant="danger" data-part="confirm">
+            Delete
+          </Button>
         </div>
-      )}
-    </Returning>
+      </dialog>
+    </div>
   ),
   'empty-state': (
     <EmptyState
@@ -123,13 +110,15 @@ export const feedback = {
     </div>
   ),
   skeleton: (
-    <div className="specimen-loading">
-      <Skeleton shape="avatar" />
-      <div>
-        <Skeleton />
-        <Skeleton />
-        <Skeleton />
-      </div>
-    </div>
+    <Card layout="panel">
+      <CardBody className="specimen-loading">
+        <Skeleton shape="avatar" animation="static" />
+        <div>
+          <Skeleton animation="static" />
+          <Skeleton animation="static" />
+          <Skeleton animation="static" />
+        </div>
+      </CardBody>
+    </Card>
   ),
 } satisfies Record<string, ReactNode>;

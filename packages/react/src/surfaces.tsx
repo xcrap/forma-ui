@@ -578,3 +578,24 @@ export function Kbd({ keys, size, appearance, children, ...props }: KbdProps) {
     </kbd>
   );
 }
+
+/** What each shortcut of a page does. Its rows are `KbdItem`s. */
+export function KbdList(props: ComponentPropsWithRef<'dl'>) {
+  return <dl {...props} data-ui="kbd-list" />;
+}
+
+export type KbdItemProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+  /** What the keys do. */
+  label: ReactNode;
+  keys?: KbdProps['keys'];
+  /** In place of `keys`, for a choice of keys or for keys that are pressed in turn. */
+  children?: ReactNode;
+};
+export function KbdItem({ label, keys, children, ...props }: KbdItemProps) {
+  return (
+    <div {...props}>
+      <dt>{label}</dt>
+      <dd>{children ?? <Kbd keys={keys} />}</dd>
+    </div>
+  );
+}

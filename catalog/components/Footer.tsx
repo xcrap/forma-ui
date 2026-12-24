@@ -57,7 +57,6 @@ export function Footer() {
       </nav>
       <p className="footer-legal">
         <span>Version 0.1. Free to use under the MIT license.</span>
-        <a href="/examples/html/#photo-credits">Photograph credits</a>
       </p>
     </footer>
   );

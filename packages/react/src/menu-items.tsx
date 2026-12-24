@@ -24,6 +24,8 @@ export interface ActionItem {
   disabled?: boolean;
   /** Shown before the label, for example `<Icon name="copy" />`. */
   icon?: ReactNode;
+  /** A value at the end of the row, such as a balance or a count. It is part of the row's name. */
+  trailing?: ReactNode;
   /** Shown at the end of the row, as text or a `<Kbd>`. It is a hint: bind the keys yourself. */
   shortcut?: ReactNode;
   tone?: Tone;
@@ -36,7 +38,13 @@ export interface ActionItem {
 }
 
 /** The elements of a menu that can take props: `row` is every row, and `label` heads a group. */
-export type MenuParts = { row: 'button'; label: 'span'; shortcut: 'kbd'; submenu: 'div' };
+export type MenuParts = {
+  row: 'button';
+  label: 'span';
+  trailing: 'span';
+  shortcut: 'kbd';
+  submenu: 'div';
+};
 
 /** What a menu hands down to its rows. */
 type RowOptions = { parts?: Parts<MenuParts>; linkAs?: ElementType };
@@ -60,6 +68,14 @@ function MenuRow({
         </span>
       ) : (
         item.label
+      )}
+      {item.trailing != null && (
+        <>
+          {' '}
+          <span {...parts?.trailing} data-part="trailing">
+            {item.trailing}
+          </span>
+        </>
       )}
       {item.shortcut || item.shortcut === 0 ? (
         <kbd {...parts?.shortcut} data-part="shortcut">

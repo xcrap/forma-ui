@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { looks, type Look } from '@forma-ui/core/theme';
-import { Theme } from '@forma-ui/react';
+import { Segmented, Theme } from '@forma-ui/react';
 import { Issue } from '../guides/look';
 import { CodeBlock } from './CodeBlock';
 import { Example, GuidePage, Snippet } from './GuidePage';
@@ -36,20 +36,16 @@ function Looks() {
   const { label, detail } = looks[look];
   return (
     <>
-      <fieldset className="guide-looks">
-        <legend className="visually-hidden">Look</legend>
-        {Object.entries(looks).map(([id, { label }]) => (
-          <label key={id}>
-            <input
-              type="radio"
-              name="guide-look"
-              checked={look === id}
-              onChange={() => setLook(id as Look)}
-            />
-            <span>{label}</span>
-          </label>
-        ))}
-      </fieldset>
+      <Segmented
+        className="guide-looks"
+        legend="Look"
+        hideLegend
+        size="sm"
+        appearance="ghost"
+        options={Object.entries(looks).map(([id, { label }]) => ({ value: id, label }))}
+        value={look}
+        onValueChange={(id) => setLook(id as Look)}
+      />
       <p className="guide-note" aria-live="polite">
         {detail}
       </p>

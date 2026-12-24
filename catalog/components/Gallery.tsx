@@ -1,239 +1,105 @@
-import { lazy, startTransition, Suspense, useEffect, useRef, useState } from 'react';
-import { entries, categories, isPattern, type Category, type Entry } from '../registry';
-import { Boundary } from './Boundary';
-import { interrupt, perform } from './perform';
+import { startTransition, useEffect, useRef, useState } from 'react';
+import { Link as LinkIcon } from 'lucide-react';
+import { components } from '../destinations';
+import { isReturning } from '../place';
+import { parametersIn } from '../playground/address';
+import { categories, type EntryId } from '../registry';
+import { lineFor } from './gallery-lines';
+import Thumb from './thumbs';
 
-const Thumb = lazy(() => import('./thumbs'));
-const components = entries
-  .filter((entry) => !isPattern(entry))
-  .sort((left, right) => left.name.localeCompare(right.name));
-
-/*
-  How each group is set on the sheet: columns out of twelve, in an order that fills its rows. A
-  third number is how many rows an entry stands beside. An entry missing here still appears, at the
-  end of its group.
-*/
-const sheet: Partial<Record<Entry['id'], [order: number, columns: number, rows?: number]>> = {
-  button: [1, 5],
-  'button-group': [2, 3],
-  toggle: [3, 4],
-  command: [4, 6, 2],
-  dropdown: [5, 3],
-  context: [6, 3],
-  'action-bar': [7, 6],
-
-  field: [1, 4],
-  input: [2, 4],
-  'password-input': [3, 4],
-  select: [4, 4],
-  autocomplete: [5, 4],
-  'phone-input': [6, 4],
-  checkbox: [7, 3],
-  radio: [8, 3],
-  switch: [9, 3],
-  rating: [10, 3],
-  calendar: [11, 4, 3],
-  'date-picker': [12, 4],
-  'datetime-picker': [13, 4],
-  'time-picker': [14, 4],
-  'otp-input': [15, 4],
-  'color-picker': [16, 4],
-  pillbox: [17, 4],
-  segmented: [18, 4],
-  slider: [19, 4],
-  'number-input': [20, 4],
-  editor: [21, 6],
-  composer: [22, 6],
-  textarea: [23, 6],
-  'file-upload': [24, 6],
-
-  badge: [1, 4],
-  toast: [2, 4],
-  tooltip: [3, 4],
-  callout: [4, 6],
-  banner: [5, 6],
-  dialog: [6, 4],
-  'alert-dialog': [7, 4],
-  'empty-state': [8, 4],
-  progress: [9, 6],
-  skeleton: [10, 6],
-
-  accordion: [1, 5],
-  card: [2, 4],
-  popover: [3, 3],
-  resizable: [4, 6, 2],
-  heading: [5, 3],
-  separator: [6, 3],
-  text: [7, 6],
-
-  navbar: [1, 6],
-  breadcrumbs: [2, 3],
-  brand: [3, 3],
-  sidebar: [4, 7],
-  carousel: [5, 5],
-  stepper: [6, 5],
-  tabs: [7, 4],
-  pagination: [8, 3],
-
-  chart: [1, 8, 2],
-  stat: [2, 4],
-  meter: [3, 4],
-  table: [4, 6],
-  kanban: [5, 6],
-  heatmap: [6, 7],
-  compare: [7, 5],
-  timeline: [8, 4],
-  tree: [9, 4],
-  'description-list': [10, 4],
-  'hover-card': [11, 4],
-  profile: [12, 4],
-  item: [13, 4],
-  avatar: [14, 3],
-  flag: [15, 3],
-  icon: [16, 3],
-  kbd: [17, 3],
-};
-/** Small enough to share a row on a phone, and placed next to each other in the sheet. */
-const halves = new Set<Entry['id']>([
-  'button-group',
-  'toggle',
-  'input',
-  'password-input',
-  'select',
-  'autocomplete',
-  'checkbox',
-  'radio',
-  'progress',
-  'skeleton',
-  'avatar',
-  'flag',
-  'icon',
-  'kbd',
-]);
+/** The groups of the sidebar, each in the order it has there. */
+const groups = categories.map((name) => ({
+  id: name.toLowerCase().replaceAll(' ', '-'),
+  name,
+  items: components.filter((entry) => entry.category === name),
+}));
+/** What the first screen shows arrives with the page. */
+const first = groups.flatMap(({ items }) => items.map(({ id }) => id)).slice(0, 9);
 
 /*
-  A specimen lies still for the keyboard and for touch, where its name is a link to its page. Under
-  a mouse it is the component itself, and the link covers only what is left of the cell.
+  The name is the link, and it covers the whole tile. The component above it is a picture of itself:
+  nothing in it can be pressed or reached. Its stage has the same height before it is drawn.
 */
-function Specimen({ entry, live }: { entry: Entry; live: boolean }) {
-  const [, columns = 4, rows = 1] = sheet[entry.id] ?? [];
-  const [inHand, setInHand] = useState(false);
-  const stage = useRef<HTMLDivElement>(null);
-  /** A list that gets shorter while someone uses it moves nothing below. */
-  const hold = () => {
-    stage.current!.style.minBlockSize = stage.current!.getBoundingClientRect().height + 'px';
-  };
-  /** It lies down again once neither the pointer nor the cursor is in it. */
-  const settle = (cell: HTMLElement) => {
-    if (cell.matches(':hover') || stage.current!.querySelector(':focus')) return;
-    setInHand(false);
-    stage.current!.style.minBlockSize = '';
-  };
+function Tile({ id, name, drawn }: { id: EntryId; name: string; drawn: boolean }) {
   return (
-    <div
-      className="specimen"
-      data-catalog-entry={entry.id}
-      data-columns={columns}
-      data-rows={rows > 1 ? rows : undefined}
-      data-half={halves.has(entry.id) || undefined}
-      data-in-hand={inHand || undefined}
-      onPointerEnter={({ pointerType, currentTarget }) => {
-        if (pointerType !== 'mouse') return;
-        setInHand(true);
-        hold();
-        perform(entry.id, currentTarget, 140);
-      }}
-      onPointerLeave={({ currentTarget }) => settle(currentTarget)}
-      onBlur={({ currentTarget }) => requestAnimationFrame(() => settle(currentTarget))}
-      onFocus={(event) => {
-        if (!event.target.matches('.specimen-name a:focus-visible')) return;
-        hold();
-        perform(entry.id, event.currentTarget);
-      }}
-    >
-      <h3 className="specimen-name">
-        <a href={'#/' + entry.id}>{entry.name}</a>
-      </h3>
-      <div
-        className="specimen-stage"
-        ref={stage}
-        data-thumb={entry.id}
-        inert={!inHand}
-        aria-hidden={!inHand || undefined}
-        onPointerDownCapture={(event) => interrupt(event.currentTarget.parentElement!)}
-        onSubmit={(event) => event.preventDefault()}
-      >
-        {live && (
-          <Boundary fallback={null}>
-            <Suspense>
-              <Thumb id={entry.id} />
-            </Suspense>
-          </Boundary>
+    <li className="gallery-tile" data-catalog-entry={id}>
+      <div className="gallery-stage" inert aria-hidden="true">
+        {drawn && (
+          <div className="specimen-stage" data-thumb={id}>
+            <Thumb id={id} />
+          </div>
         )}
       </div>
-    </div>
+      <h3>
+        <a href={'#/' + id} aria-describedby={'line-' + id}>
+          {name}
+        </a>
+      </h3>
+      <p id={'line-' + id}>{lineFor(id)}</p>
+    </li>
   );
 }
 
-function Group({ category, live }: { category: Category; live: boolean }) {
-  const placed = components
-    .filter((entry) => entry.category === category)
-    .sort((left, right) => (sheet[left.id]?.[0] ?? 99) - (sheet[right.id]?.[0] ?? 99));
-  return (
-    <section className="group" aria-labelledby={'group-' + category.replace(' ', '-')}>
-      <h2 id={'group-' + category.replace(' ', '-')}>{category}</h2>
-      <div className="group-sheet">
-        {placed.map((entry) => (
-          <Specimen entry={entry} live={live} key={entry.id} />
-        ))}
-      </div>
-    </section>
-  );
-}
-
-/** The page of all components. `live` draws the specimens. */
+/** The page of all components. */
 export function Gallery() {
-  // The choice belongs to the page in the history, so Back shows the same list again.
-  const [filter, setFilter] = useState<Category | 'All'>(() => history.state?.filter ?? 'All');
-  const [live, setLive] = useState(false);
-  const top = useRef<HTMLElement>(null);
-  function choose(next: Category | 'All') {
-    setFilter(next);
-    history.replaceState({ ...history.state, filter: next }, '');
-    // The buttons follow the page down, so a new choice starts at the top of the list again.
-    const start = top.current!.getBoundingClientRect().top;
-    if (start < 0) window.scrollBy({ top: start, behavior: 'instant' });
-  }
-  // The first screen paints first. The specimens follow in an interruptible render.
-  useEffect(() => startTransition(() => setLive(true)), []);
-  const shown = categories.filter((category) => filter === 'All' || category === filter);
-  const count = components.filter((entry) => shown.includes(entry.category)).length;
+  const page = useRef<HTMLElement>(null);
+  const [drawn, setDrawn] = useState<ReadonlySet<string>>(() => new Set(first));
+  // The others are drawn before they come into view, all that are near in one go.
+  useEffect(() => {
+    const watch = new IntersectionObserver(
+      (seen) => {
+        const near = seen
+          .filter(({ isIntersecting }) => isIntersecting)
+          .map(({ target }) => target as HTMLElement);
+        if (!near.length) return;
+        near.forEach((tile) => watch.unobserve(tile));
+        const ids = near.map((tile) => tile.dataset.catalogEntry!);
+        startTransition(() => setDrawn((last) => new Set([...last, ...ids])));
+      },
+      { rootMargin: '1000px 0px' },
+    );
+    for (const tile of page.current!.querySelectorAll('.gallery-tile')) watch.observe(tile);
+    return () => watch.disconnect();
+  }, []);
+  useEffect(() => {
+    // #/components?section=forms
+    const follow = () => {
+      const asked = parametersIn(location.hash).get('section');
+      if (!isReturning() && groups.some(({ id }) => id === asked))
+        document.getElementById('group-' + asked)?.scrollIntoView({ behavior: 'instant' });
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   return (
-    <section className="gallery" ref={top} aria-labelledby="collection-title">
-      <div className="gallery-heading">
+    <section className="gallery" ref={page} aria-labelledby="collection-title">
+      <header className="doc-heading">
         <h1 id="collection-title">Components</h1>
-        <span role="status">
-          {count === components.length ? count + ' in total' : count + ' of ' + components.length}
-        </span>
         <p>
-          Each one at its own size, ready to try. Its name opens the page with every option, in HTML
-          and in React.
+          All {components.length}, by what they are for. Each one has a page with its options, in
+          HTML and in React.
         </p>
-      </div>
-      <div className="category-list" role="group" aria-label="Filter by category">
-        {(['All', ...categories] as const).map((category) => (
-          <button
-            key={category}
-            type="button"
-            aria-pressed={filter === category}
-            onClick={() => choose(category)}
-          >
-            {category}
-          </button>
-        ))}
-      </div>
-      {shown.map((category) => (
-        <Group category={category} live={live} key={category} />
+      </header>
+      {groups.map(({ id, name, items }) => (
+        <section className="group" id={'group-' + id} aria-labelledby={'title-' + id} key={id}>
+          <h2 id={'title-' + id}>
+            <a href={'#/components?section=' + id}>
+              {name}
+              <LinkIcon aria-hidden="true" />
+            </a>
+          </h2>
+          <ul>
+            {items.map((entry) => (
+              <Tile
+                key={entry.id}
+                id={entry.id as EntryId}
+                name={entry.name}
+                drawn={drawn.has(entry.id)}
+              />
+            ))}
+          </ul>
+        </section>
       ))}
     </section>
   );

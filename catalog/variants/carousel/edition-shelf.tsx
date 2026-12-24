@@ -1,9 +1,9 @@
 import { Carousel } from '@forma-ui/react';
 const issues = [
-  ['vineyard', 'Pico · Field notes'],
-  ['harbour', 'Faial · Tide tables'],
-  ['type', 'São Miguel · Archives'],
-  ['flores', 'Flores · Walking map'],
+  ['sunset', 'Pico · Field notes'],
+  ['horizon', 'Faial · Tide tables'],
+  ['night', 'São Miguel · Archives'],
+  ['dusk', 'Flores · Walking map'],
 ];
 export default function Example() {
   return (

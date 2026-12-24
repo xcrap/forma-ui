@@ -85,7 +85,7 @@ export const surfacesLabs = {
                 <>
                   <img
                     data-part="cover"
-                    src="/examples/html/art/vineyard.webp"
+                    src="/examples/html/art/dawn.webp"
                     alt=""
                     width={560}
                     height={327}
@@ -235,8 +235,8 @@ export const surfacesLabs = {
         defaultPosition={position === '50%' ? undefined : parseInt(position)}
         before={
           <img
-            src="/examples/html/art/harbour.webp"
-            alt="Horta marina in black and white"
+            src="/examples/html/art/horizon.webp"
+            alt="The sea at first light in black and white"
             width={560}
             height={420}
             style={{ filter: 'grayscale(1)' }}
@@ -244,8 +244,8 @@ export const surfacesLabs = {
         }
         after={
           <img
-            src="/examples/html/art/harbour.webp"
-            alt="Horta marina in color"
+            src="/examples/html/art/horizon.webp"
+            alt="The sea at first light in color"
             width={560}
             height={420}
           />

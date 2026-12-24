@@ -760,6 +760,49 @@ export default {
     await expect(tips.first()).toBeHidden();
     const waited = await links.nth(1).evaluate((link) => link.parentElement.waited);
     expect(waited).toBeLessThan(200);
+
+    // A panel focuses its first button while it opens. The hint waits until the panel is there, and
+    // does not come at all when the panel hands the focus on.
+    const row = (await variant(tools, 'names-of-icon-buttons')).locator('[data-tips]');
+    await row.scrollIntoViewIfNeeded();
+    await page.keyboard.press('Shift');
+    const hints = await row.evaluate(async (tools) => {
+      const panel = tools.parentElement;
+      const doc = panel.ownerDocument;
+      const button = tools.querySelector('button');
+      const opened = [];
+      doc.addEventListener(
+        'beforetoggle',
+        ({ target, newState }) => {
+          if (target.dataset.part === 'tip' && newState === 'open')
+            opened.push(panel.matches(':popover-open'));
+        },
+        { capture: true },
+      );
+      const rest = () => new Promise((done) => setTimeout(done, 50));
+      panel.popover = 'manual';
+      panel.tabIndex = -1;
+      button.autofocus = true;
+      panel.showPopover();
+      panel.focus();
+      await rest();
+      const handedOn = opened.length;
+      panel.hidePopover();
+      await rest();
+      panel.showPopover();
+      await rest();
+      const found = {
+        handedOn,
+        opened,
+        words: doc.querySelector('[data-part="tip"]')?.textContent,
+      };
+      panel.hidePopover();
+      for (const name of ['popover', 'tabindex']) panel.removeAttribute(name);
+      button.removeAttribute('autofocus');
+      return found;
+    });
+    expect(hints).toMatchObject({ handedOn: 0, opened: [true] });
+    expect(hints.words).toContain('Undo');
   },
 
   async composer(tools) {
@@ -890,5 +933,19 @@ export default {
       return [getComputedStyle(element.querySelector('label:has(:checked)')).color, wanted];
     });
     assert.equal(ink[0], ink[1]);
+    // Without a track there is no frame around the choices either.
+    const frames = await Promise.all(
+      ['icon-toolbar', 'many-choices'].map(async (slug) =>
+        (await variant(tools, slug))
+          .locator('[data-ui="segmented"] > [data-part="track"]')
+          .evaluate((track) => getComputedStyle(track).outlineStyle),
+      ),
+    );
+    assert.deepEqual(frames, ['solid', 'none']);
+    // Safari gave the thumb of one control to the choice of another, across an open panel.
+    const scope = await root
+      .locator('[data-part="track"]')
+      .evaluate((track) => getComputedStyle(track).getPropertyValue('anchor-scope'));
+    assert.equal(scope, '--fui-segment', 'The thumb looks for its choice in its own track');
   },
 };

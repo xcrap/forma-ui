@@ -16,8 +16,8 @@ export default function Example() {
           <>
             <div data-part="proof" hidden={!attached}>
               <img
-                src="/examples/html/art/vineyard.webp"
-                alt="Vineyards on the Pico cover proof"
+                src="/examples/html/art/sunset.webp"
+                alt="An orange sky on the Pico cover proof"
                 width={72}
                 height={48}
               />

@@ -7,6 +7,7 @@ import {
 } from '@forma-ui/core/behaviors';
 import {
   cloneElement,
+  isValidElement,
   useEffect,
   useId,
   useImperativeHandle,
@@ -33,7 +34,10 @@ export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' 
     /** The label of a button that opens it. Leave it out when a shortcut or `open` does. */
     trigger?: ReactNode;
     label: string;
-    /** Rows with `items` of their own open those as the next page. */
+    /**
+     * Rows with `items` of their own open those as the next page. The `icon` of a row can also be an
+     * `<Avatar>`, a `<Progress layout="ring">`, or a `<Badge dot>` without words.
+     */
     items: readonly ActionItem[];
     shortcut?: string;
     inline?: boolean;
@@ -62,6 +66,8 @@ export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' 
       actions: 'div';
       'group-title': 'strong';
       row: 'button';
+      leading: 'span';
+      trailing: 'span';
       shortcut: 'kbd';
       empty: 'p';
       hints: 'div';
@@ -93,6 +99,15 @@ function pagesOf(items: readonly ActionItem[], opener?: ActionItem): CommandGrou
     ...items.filter(hasRows).flatMap((item) => pagesOf(item.items!, item)),
   ];
 }
+/** An icon stands by itself. Anything else before a name gets the place of one. */
+const leadingOf = (icon: ReactNode, props?: ComponentPropsWithRef<'span'>) =>
+  icon == null || (isValidElement(icon) && icon.type === Icon) ? (
+    icon
+  ) : (
+    <span aria-hidden="true" {...props} data-part="leading">
+      {icon}
+    </span>
+  );
 export function CommandPalette({
   trigger,
   label,
@@ -185,8 +200,16 @@ export function CommandPalette({
               const opens = hasRows(item) ? item.value : undefined;
               const content = (
                 <>
-                  {item.icon}
+                  {leadingOf(item.icon, parts?.leading)}
                   {item.label}
+                  {item.trailing != null && (
+                    <>
+                      {' '}
+                      <span {...parts?.trailing} data-part="trailing">
+                        {item.trailing}
+                      </span>
+                    </>
+                  )}
                   {item.shortcut && (
                     <kbd {...parts?.shortcut} data-part="shortcut">
                       {item.shortcut}

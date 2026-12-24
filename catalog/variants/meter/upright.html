@@ -1,0 +1,63 @@
+<div data-ui="table-scroll">
+  <table data-ui="table">
+    <caption>What has to be ready first</caption>
+    <thead>
+      <tr>
+        <th scope="col">Story</th>
+        <th scope="col">Urgency</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Working the black sand</th>
+        <td>
+          <div data-ui="cluster">
+            <span
+              data-ui="meter"
+              data-variant="upright"
+              data-tone="danger"
+              style="--fui-meter-fill: 100"
+            >
+              <meter
+                min="0"
+                max="100"
+                value="100"
+                aria-label="Urgency"
+                aria-valuetext="Urgent"
+              ></meter>
+            </span>
+            Urgent
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">Tide tables</th>
+        <td>
+          <div data-ui="cluster">
+            <span data-ui="meter" data-variant="upright" style="--fui-meter-fill: 57">
+              <meter
+                min="0"
+                max="100"
+                value="57"
+                aria-label="Urgency"
+                aria-valuetext="Medium"
+              ></meter>
+            </span>
+            Medium
+          </div>
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">A walking map of Pico</th>
+        <td>
+          <div data-ui="cluster">
+            <span data-ui="meter" data-variant="upright" style="--fui-meter-fill: 29">
+              <meter min="0" max="100" value="29" aria-label="Urgency" aria-valuetext="Low"></meter>
+            </span>
+            Low
+          </div>
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

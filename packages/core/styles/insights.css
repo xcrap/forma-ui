@@ -624,6 +624,49 @@
       stroke var(--fui-motion-duration) var(--fui-ease);
   }
 
+  /*
+    Upright, it is as small as an icon and stands beside words that say the same, or in the button
+    that changes it. It is drawn from --fui-meter-fill like the ring, and what it is called and how
+    much it is are only read out.
+  */
+  [data-ui='meter'][data-variant='upright'] {
+    --_thickness: var(--fui-meter-height, 0.875rem);
+    position: relative;
+    display: inline-block;
+    flex: none;
+    inline-size: var(--fui-meter-width, 0.25rem);
+    block-size: var(--_thickness);
+    border-radius: min(var(--_round), var(--fui-meter-width, 0.25rem) / 2);
+    background: linear-gradient(
+      to top,
+      var(--_fill) calc(var(--fui-meter-fill, 0) * 1%),
+      var(--_track) 0
+    );
+    vertical-align: -0.125em;
+    &[data-size='sm'] {
+      --_thickness: var(--fui-meter-height, 0.75rem);
+    }
+    &[data-size='lg'] {
+      --_thickness: var(--fui-meter-height, 1.25rem);
+      inline-size: var(--fui-meter-width, 0.375rem);
+      border-radius: min(var(--_round), var(--fui-meter-width, 0.375rem) / 2);
+    }
+    > * {
+      position: absolute;
+      overflow: hidden;
+      inline-size: 1px;
+      block-size: 1px;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    @media (forced-colors: active) {
+      --_fill: CanvasText;
+      --_track: Canvas;
+      outline: 1px solid CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
   /* Heatmap. A real table: a row per weekday, a column per week, a number in every day. */
   [data-ui='heatmap'] {
     --_ink: var(--fui-heatmap-color, var(--fui-chart-series-1));

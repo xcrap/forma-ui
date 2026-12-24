@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import * as api from '../packages/core/src/theme.js';
+import { selectLanguage } from './catalog-browser.mjs';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 let browser;
@@ -15,7 +16,7 @@ try {
   const editor = page.getByRole('dialog', { name: 'Theme editor' });
   const trigger = page.getByRole('button', { name: 'Theme', exact: true });
   await page.goto(url + '#/button');
-  await page.getByRole('button', { name: 'HTML', exact: true }).click();
+  await selectLanguage(page, 'HTML');
   const sample = page
     .frameLocator('[data-playground] iframe')
     .locator('[data-ui="button"]')

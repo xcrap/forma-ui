@@ -360,7 +360,7 @@ export const primitiveLabs = {
       const one = (
         <Avatar
           name="Marta Rocha"
-          src={content === 'Photo' ? '/examples/html/art/type.webp' : undefined}
+          src={content === 'Photo' ? '/examples/html/art/violet.webp' : undefined}
           presence={unless('None', presence)}
           shape={unless('Circle', shape)}
           size={size(s)}
@@ -423,7 +423,7 @@ export const primitiveLabs = {
   dropdown: defineLab(
     [
       choice('Trigger', ['Text', 'With icon', 'Icon only']),
-      choice('Contents', ['Navigation', 'Statuses', 'Menu items']),
+      choice('Contents', ['Navigation', 'Statuses', 'Menu items', 'With values']),
       choice('Button', ['Secondary', 'Primary', 'Ghost']),
       scale,
     ],
@@ -474,7 +474,19 @@ export const primitiveLabs = {
                   separator: true,
                 },
               ]
-            : undefined
+            : items === 'With values'
+              ? [
+                  {
+                    value: 'all',
+                    label: 'All issues',
+                    trailing: '48',
+                    kind: 'radio',
+                    checked: true,
+                  },
+                  { value: 'drafts', label: 'Drafts', trailing: '6', kind: 'radio' },
+                  { value: 'printed', label: 'Printed', trailing: '42', kind: 'radio' },
+                ]
+              : undefined
         }
       >
         {items === 'Navigation' ? (
@@ -571,8 +583,8 @@ export const primitiveLabs = {
         {layout !== 'Standard' && (
           <img
             data-part="cover"
-            src="/examples/html/art/harbour.webp"
-            alt="Boats in the harbor"
+            src="/examples/html/art/horizon.webp"
+            alt="The sea at first light"
             loading="lazy"
           />
         )}

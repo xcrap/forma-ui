@@ -162,6 +162,13 @@ export default {
     await page.mouse.move(0, 0);
     await expect(region).not.toHaveAttribute('data-expanded');
     await still(region);
+    // The page can lift them over a bar of its own.
+    const above = () =>
+      region.evaluate((node) => innerHeight - Math.round(node.getBoundingClientRect().bottom));
+    assert.equal(await above(), 16);
+    await region.evaluate((node) => node.style.setProperty('--fui-toast-offset', '80px'));
+    assert.equal(await above(), 80);
+    await region.evaluate((node) => node.style.removeProperty('--fui-toast-offset'));
     const closed = await spread();
     await toasts.last().hover();
     await expect(region).toHaveAttribute('data-expanded');

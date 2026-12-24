@@ -28,6 +28,8 @@ export type NavbarProps = ComponentPropsWithRef<'nav'> & {
   menuLabel?: string;
   /** For a page header that has a frame of its own, or none. */
   appearance?: 'frameless';
+  /** `bottom` is the bar of a phone, with an icon over each name. Put it last in the page. */
+  placement?: 'top' | 'bottom';
   size?: ComponentSize;
   /** The width of the bar under which the links wait behind a button: 24, 40 or 56rem. */
   breakpoint?: 'sm' | 'md' | 'lg';
@@ -43,6 +45,7 @@ export function Navbar({
   label,
   menuLabel,
   appearance,
+  placement,
   size,
   breakpoint,
   current,
@@ -61,22 +64,31 @@ export function Navbar({
   return (
     <nav
       {...props}
-      {...styleOptions({ appearance, size, breakpoint, current })}
+      {...styleOptions({
+        appearance,
+        placement: placement === 'top' ? undefined : placement,
+        size,
+        breakpoint,
+        current,
+      })}
       id={id}
       data-ui="navbar"
       aria-label={label}
       ref={root}
     >
       {brand}
-      <button
-        {...parts?.trigger}
-        data-part="trigger"
-        type="button"
-        aria-expanded="false"
-        aria-controls={linksId}
-      >
-        {menuLabel ?? word('menuLabel')}
-      </button>
+      {/* The links at the bottom never fold, so there is nothing to open. */}
+      {placement !== 'bottom' && (
+        <button
+          {...parts?.trigger}
+          data-part="trigger"
+          type="button"
+          aria-expanded="false"
+          aria-controls={linksId}
+        >
+          {menuLabel ?? word('menuLabel')}
+        </button>
+      )}
       <div {...parts?.links} data-part="links" id={linksId}>
         {children}
       </div>
@@ -463,14 +475,22 @@ export function Toggle({
   );
 }
 
+export interface RadioChoice extends Choice {
+  /** With the `tiles` layout: an image or a small sample. Only to be looked at. */
+  picture?: ReactNode;
+}
+
 export type RadioGroupProps = Omit<ComponentPropsWithRef<'fieldset'>, 'defaultValue'> & {
   /** Leave it out only inside a FormField, which brings its own label. */
   legend?: ReactNode;
-  layout?: 'list' | 'inline' | 'cards';
+  /** Keep the legend for assistive technology only. */
+  hideLegend?: boolean;
+  /** `tiles` puts the `picture` of each option above its name. */
+  layout?: 'list' | 'inline' | 'cards' | 'tiles';
   size?: ComponentSize;
   tone?: Tone;
   /** The choices. Without them, put labels with a Radio inside. */
-  options?: readonly Choice[];
+  options?: readonly RadioChoice[];
   /** The form field of the `options`. Without it the choice stays out of the submitted data. */
   name?: string;
   value?: string;
@@ -482,6 +502,7 @@ export type RadioGroupProps = Omit<ComponentPropsWithRef<'fieldset'>, 'defaultVa
 
 export function RadioGroup({
   legend,
+  hideLegend,
   layout,
   size,
   tone,
@@ -498,6 +519,30 @@ export function RadioGroup({
   const root = useBehavior<HTMLFieldSetElement>(fieldBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   const radioName = useRadioName(name);
+  const choice = (option: Choice) => (
+    <label key={option.value}>
+      <input
+        type="radio"
+        data-ui="radio"
+        name={radioName}
+        form={props.form}
+        value={option.value}
+        disabled={option.disabled}
+        required={required}
+        {...choiceState(option.value, value, defaultValue)}
+        onChange={() => onValueChange?.(option.value)}
+      />
+      {option.icon}
+      {option.description == null ? (
+        option.label
+      ) : (
+        <span>
+          <strong>{option.label}</strong>
+          <small>{option.description}</small>
+        </span>
+      )}
+    </label>
+  );
   return (
     <fieldset
       {...props}
@@ -505,31 +550,21 @@ export function RadioGroup({
       data-ui="radio-group"
       ref={root}
     >
-      {legend != null && <legend>{legend}</legend>}
-      {options?.map((option) => (
-        <label key={option.value}>
-          <input
-            type="radio"
-            data-ui="radio"
-            name={radioName}
-            form={props.form}
-            value={option.value}
-            disabled={option.disabled}
-            required={required}
-            {...choiceState(option.value, value, defaultValue)}
-            onChange={() => onValueChange?.(option.value)}
-          />
-          {option.icon}
-          {option.description == null ? (
-            option.label
-          ) : (
-            <span>
-              <strong>{option.label}</strong>
-              <small>{option.description}</small>
-            </span>
-          )}
-        </label>
-      ))}
+      {legend != null && <legend data-part={hideLegend ? 'sr-label' : undefined}>{legend}</legend>}
+      {layout === 'tiles' && options ? (
+        <div data-part="tiles">
+          {options.map((option) => (
+            <div data-part="tile" key={option.value}>
+              <div data-part="picture" inert aria-hidden="true">
+                {option.picture}
+              </div>
+              {choice(option)}
+            </div>
+          ))}
+        </div>
+      ) : (
+        options?.map(choice)
+      )}
       {children}
     </fieldset>
   );

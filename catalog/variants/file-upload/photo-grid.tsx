@@ -18,9 +18,9 @@ export default function Example() {
       dropLabel="Add photographs"
       hint="Up to 8. Drag one to the front to make it the cover."
       items={[
-        { value: 'harbour', name: 'Harbor', src: '/examples/html/art/harbour.webp' },
-        { value: 'vineyard', name: 'Vineyards', src: '/examples/html/art/vineyard.webp' },
-        { value: 'flores', name: 'Flores', src: '/examples/html/art/flores.webp' },
+        { value: 'horizon', name: 'First light', src: '/examples/html/art/horizon.webp' },
+        { value: 'sunset', name: 'Sunset', src: '/examples/html/art/sunset.webp' },
+        { value: 'dusk', name: 'Dusk', src: '/examples/html/art/dusk.webp' },
       ]}
     />
   );

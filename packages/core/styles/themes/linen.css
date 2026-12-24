@@ -26,6 +26,7 @@
     --fui-look-accent-soft: #e9f0ec;
     --fui-look-focus: #2f6f57;
     --fui-look-track-bg: #edebe6;
+    --fui-look-scrim: rgb(38 33 22 / 38%);
     --fui-look-rail-bg: #e5e2db;
     --fui-look-chart-grid: #f0eeea;
     --fui-look-chart-series-1: #2f6f57;
@@ -61,7 +62,7 @@
     --fui-look-on-accent-dark: #10231b;
     --fui-look-accent-soft-dark: #20302a;
     --fui-look-focus-dark: #8fc4ac;
-    --fui-look-track-bg-dark: #21211d;
+    --fui-look-track-bg-dark: #292924;
     --fui-look-rail-bg-dark: #302f29;
     --fui-look-chart-grid-dark: #23231f;
     --fui-look-chart-series-1-dark: #8fc4ac;

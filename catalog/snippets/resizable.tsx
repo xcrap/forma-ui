@@ -60,8 +60,8 @@ export default function Example() {
           content: (
             <article>
               <img
-                src="/examples/html/art/harbour.webp"
-                alt="Yachts moored along the painted pier in Horta"
+                src="/examples/html/art/horizon.webp"
+                alt="A blue sky over the sea at first light"
                 width={560}
                 height={420}
                 style={{

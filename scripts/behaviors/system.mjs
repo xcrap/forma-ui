@@ -1,5 +1,5 @@
 import { build } from 'esbuild';
-import { showExample } from '../catalog-browser.mjs';
+import { selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -94,9 +94,7 @@ async function reloadInUnderscoreLocale({ page, mode, expect }) {
     };
   });
   await page.reload();
-  const button = page.getByRole('button', { name: mode, exact: true }).first();
-  await button.click();
-  await expect(button).toHaveAttribute('aria-pressed', 'true');
+  await selectLanguage(page, mode);
 }
 const language = (root) => root.evaluate(({ ownerDocument }) => ownerDocument.documentElement.lang);
 
@@ -176,6 +174,7 @@ async function checkFormField({ page, expect, assert }) {
     'checkbox-group': '<CheckboxGroup><label><Checkbox /> A</label></CheckboxGroup>',
     pillbox: '<Pillbox ' + options + ' name="p" />',
     segmented: '<Segmented legend="Kind" hideLegend id="own" ' + options + ' />',
+    'segmented without a legend': '<Segmented id="own" ' + options + ' />',
     rating: '<Rating legend="Stars" hideLegend />',
   };
   for (const [kinds, find] of [

@@ -22,11 +22,10 @@ import {
   TimelineItem,
   Tree,
 } from '@forma-ui/react';
-import harbour from '../../../examples/html/art/harbour.webp';
-import { page } from './live';
+import horizon from '../../../examples/html/art/horizon.webp';
 
-/** Thirty-one weeks of orders: quiet weekends, and a rush every fourth week when an issue closes. */
-const orders = Array.from({ length: 217 }, (_, day) => {
+/** Fourteen weeks of orders: quiet weekends, and a rush every fourth week when an issue closes. */
+const orders = Array.from({ length: 98 }, (_, day) => {
   const weekend = day % 7 > 4;
   const rush = Math.floor(day / 7) % 4 === 2 ? 8 : 0;
   const noise = (day * 37 + ((day * day) % 11)) % 9;
@@ -76,9 +75,9 @@ export const data = {
       <tbody>
         {(
           [
-            ['Working the black sand', '1,840', 'Published', 'success'],
-            ['Tide tables from the harbor', '860', 'In review', 'warning'],
-            ['A walking map of Flores', '1,210', 'Draft', undefined],
+            ['Black sand', '1,840', 'Published', 'success'],
+            ['Tide tables', '860', 'In review', 'warning'],
+            ['Walking Flores', '1,210', 'Draft', undefined],
           ] as const
         ).map(([title, length, status, variant]) => (
           <tr key={title}>
@@ -102,19 +101,17 @@ export const data = {
         { id: 'review', title: 'In review' },
       ]}
       defaultCards={[
-        { id: 'guide', title: 'Coastal field guide', lane: 'draft', meta: 'Travel' },
-        { id: 'boats', title: 'The whaleboats race again', lane: 'draft', meta: 'Dispatches' },
+        { id: 'guide', title: 'Field guide', lane: 'draft', meta: 'Travel' },
+        { id: 'boats', title: 'Whaleboat race', lane: 'draft', meta: 'Dispatches' },
         { id: 'tide', title: 'Tide tables', lane: 'review', meta: 'Dispatches' },
       ]}
     />
   ),
-  heatmap: (
-    <Heatmap title="Print orders" start="2026-04-27" values={orders} measure="Orders" size="lg" />
-  ),
+  heatmap: <Heatmap title="Print orders" start="2026-08-31" values={orders} measure="Orders" />,
   compare: (
     <Compare
-      before={<img src={harbour} alt="" className="specimen-proof" data-proof="" />}
-      after={<img src={harbour} alt="" className="specimen-proof" />}
+      before={<img src={horizon} alt="" className="specimen-proof" data-proof="" />}
+      after={<img src={horizon} alt="" className="specimen-proof" />}
       beforeLabel="Proof"
       afterLabel="Print"
     />
@@ -153,8 +150,8 @@ export const data = {
           label: 'Photographs',
           icon: <Icon name="folder" />,
           items: [
-            { value: 'harbor', label: 'Harbor at first light', icon: <Icon name="image" /> },
-            { value: 'vines', label: 'Pico vineyards', icon: <Icon name="image" /> },
+            { value: 'harbor', label: 'The sea at first light', icon: <Icon name="image" /> },
+            { value: 'vines', label: 'Sunset on Pico', icon: <Icon name="image" /> },
           ],
         },
       ]}
@@ -195,7 +192,7 @@ export const data = {
   ),
   item: (
     <Item
-      href={page('item')}
+      href="#/item"
       leading={<Icon name="file-text" />}
       trailing={<Icon name="chevron-right" />}
       description="Waiting for review"

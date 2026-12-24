@@ -80,6 +80,12 @@ export default {
       'Parts follow their amounts: ' + parts,
     );
 
+    const gauges = (await reach(page, example, 'upright')).locator('[data-ui="meter"]');
+    const gauge = await box(gauges.first());
+    assert.ok(gauge.height > gauge.width * 3, 'It stands up: ' + JSON.stringify(gauge));
+    await expect(gauges.nth(1).getByRole('meter')).toHaveAccessibleName('Urgency');
+    await expect(gauges.nth(1).getByRole('meter')).toHaveAttribute('aria-valuetext', 'Medium');
+
     const rings = await reach(page, example, 'rings');
     const ring = rings.locator('[data-ui="meter"]').nth(1);
     await expect(ring).toHaveAttribute('data-level', 'warning');

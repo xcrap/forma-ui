@@ -296,7 +296,7 @@ async function probe(root, family, group) {
 }
 
 async function readSample(page, lab, mode, definition, values, family, group, label) {
-  const disclosure = lab.locator('.lab-code').first();
+  const disclosure = lab.locator('.lab-code details').first();
   if (!(await disclosure.evaluate((element) => element.open))) {
     await disclosure.locator('summary').click();
   }
@@ -383,7 +383,7 @@ try {
       await expect(reset).toBeDisabled();
       const fields = await lab.locator('.lab-fields fieldset').evaluateAll((groups) =>
         groups.map((group) => ({
-          label: group.querySelector('legend').textContent,
+          label: document.getElementById(group.getAttribute('aria-labelledby')).textContent,
           values: [...group.querySelectorAll('input[type=radio]')].map((input) => input.value),
           initial: group.querySelector('input:checked')?.value,
         })),

@@ -35,8 +35,8 @@
   background: var(--pencil-soft);
   color: var(--pencil);
 }
-.workshop-notice .tool-button {
-  color: inherit;
+.workshop-notice > [data-ui='button'] {
+  --fui-button-text: var(--pencil);
 }
 
 /* The bar. Its line is there once something goes by under it. */
@@ -56,14 +56,8 @@
     }
   }
 }
-.workshop-bar fieldset {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
 /* The words stand on the edge of the page, and the fill of the chosen one hangs over it. */
-.workshop-bar fieldset:first-child .chips {
+.workshop-bar > fieldset:first-child {
   margin-inline-start: -0.5rem;
 }
 .workshop-tools {
@@ -78,21 +72,19 @@
 .workshop {
   margin-block-start: 3rem;
 }
-.wall {
-  display: grid;
+.wall > [data-part='tiles'] {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr));
   gap: 4.5rem 3rem;
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
 }
-.tile {
-  position: relative;
-  display: grid;
-  align-content: start;
+.wall [data-part='tile'] {
   gap: 1.25rem;
-  min-inline-size: 0;
+}
+.wall [data-part='picture'] {
+  border-radius: 1.25rem;
+}
+.wall small {
+  max-inline-size: 30rem;
+  text-wrap: pretty;
 }
 /* A window on the screen. What does not fit is cut, as at the end of a display. */
 .tile-screen {
@@ -103,60 +95,12 @@
   /* The shape comes from the width alone, not from how much there is on the screen. */
   min-block-size: 0;
   inline-size: 100%;
-  overflow: clip;
-  border-radius: 1.25rem;
-}
-.tile-screen::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 6%, transparent);
-  pointer-events: none;
 }
 .tile-screen > .proof {
   zoom: 0.6;
 }
 .workshop-stage:not([data-ready]) .tile-screen > .proof {
   visibility: hidden;
-}
-.tile > label {
-  display: grid;
-  line-height: 1.5;
-}
-.tile > label strong {
-  font-size: var(--fui-type-lg);
-  font-weight: var(--fui-weight-medium);
-  letter-spacing: var(--fui-tracking-md);
-}
-.tile > label span {
-  max-inline-size: 30rem;
-  color: var(--fui-muted);
-  text-wrap: pretty;
-}
-.tile > label > input {
-  position: absolute;
-  z-index: 1;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  /* A radio is round, also under the pointer: its corners would not answer. */
-  border-radius: 0;
-  appearance: none;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.tile:has(> label > :checked) .tile-screen {
-  outline: 2px solid var(--fui-text);
-  outline-offset: 4px;
-}
-.tile:has(> label > :checked) > label strong {
-  color: var(--fui-text);
-}
-.tile:has(> label > :focus-visible) .tile-screen {
-  outline: 3px solid var(--pencil);
-  outline-offset: 5px;
 }
 
 /* One look, and what can be changed in it */
@@ -198,7 +142,7 @@
   color: var(--fui-muted);
 }
 .workshop-compare {
-  margin-inline-end: -0.5rem;
+  margin-inline-end: -0.625rem;
 }
 
 /* The settings */
@@ -220,13 +164,9 @@
   gap: 0.5rem;
   min-block-size: 1.5rem;
 }
-.panel-group > header .tool-button {
+.panel-group > header > [data-ui='button'] {
   margin-block: -0.25rem;
-  margin-inline-end: -0.5rem;
-}
-.panel-group .tool-button svg {
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
+  margin-inline-end: -0.625rem;
 }
 .panel-group h3 {
   margin: 0;
@@ -251,17 +191,6 @@
 .panel-group [data-ui='slider'] {
   inline-size: auto;
   max-inline-size: none;
-}
-/* The group has the name of the look for a title. */
-.panel-group .look-picker > legend {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-.panel-group .look-picker > div {
-  margin: 0;
 }
 .panel-color {
   display: grid;
@@ -344,20 +273,9 @@
   color: var(--fui-muted);
   text-wrap: pretty;
 }
-.adjusted button {
-  display: block;
-  min-block-size: 1.5rem;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--pencil);
-  font-weight: var(--fui-weight-medium);
-}
-@media (hover: hover) {
-  .adjusted button:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-  }
+.adjusted [data-ui='button'] {
+  --fui-button-text: var(--pencil);
+  display: flex;
 }
 
 /*
@@ -430,12 +348,8 @@
   gap: 0.75rem 1.5rem;
   margin-block-start: 2rem;
 }
-.output-form fieldset {
-  min-inline-size: 0;
-  margin: 0;
+.output-form > fieldset {
   margin-inline-start: -0.5rem;
-  padding: 0;
-  border: 0;
 }
 .output-name {
   display: flex;
@@ -487,7 +401,7 @@
 }
 
 @media (width < 80rem) {
-  .wall {
+  .wall > [data-part='tiles'] {
     gap: 4rem 2rem;
   }
   .workshop[data-view='one'] {
@@ -506,23 +420,19 @@
     block-size: auto;
     gap: 0.25rem 1rem;
   }
-  .workshop-bar fieldset:first-child {
+  .workshop-bar > fieldset:first-child {
     flex: 1 0 100%;
-    margin-inline: calc(-1 * var(--page-pad));
-    padding-inline: var(--page-pad);
-    overflow-x: auto;
-    scrollbar-width: none;
   }
-  .workshop-modes .chips {
+  .workshop-modes {
     margin-inline-start: -0.5rem;
   }
-  .workshop-tools > [data-ui='button'] {
+  .workshop-tools > [data-look] {
     display: none;
   }
   .workshop {
     margin-block-start: 1.75rem;
   }
-  .wall {
+  .wall > [data-part='tiles'] {
     gap: 3rem 2rem;
   }
   .workshop[data-view='one'] {
@@ -556,14 +466,7 @@
   }
 }
 @media (forced-colors: active) {
-  .tile:has(> label > :checked) .tile-screen,
-  .look-option:has(> label > :checked) .look-sample {
-    outline: 3px solid Highlight;
-    outline-offset: 2px;
-  }
-  .tile-screen,
-  .workshop-frame,
-  .look-sample {
+  .workshop-frame {
     border: 1px solid CanvasText;
   }
 }

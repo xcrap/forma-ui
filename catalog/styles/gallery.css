@@ -1,163 +1,247 @@
 /*
-  The gallery is one sheet of specimens. Components lie on the page at their own size, each under
-  its name, with space where another page would draw a frame.
+  The page of all components: an even grid. Every tile is a quiet stage with the component standing
+  in its middle, its name, and a line that says what it is for.
 */
 .gallery {
   container: gallery / inline-size;
-  padding-block-start: clamp(0.5rem, 3vw, 2.5rem);
 }
-.gallery-heading {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: 0.875rem;
+.gallery > .doc-heading {
+  margin-block-end: 3.5rem;
 }
-.gallery-heading > h1 {
-  margin: 0;
-  font: var(--fui-weight-medium) clamp(2.75rem, 1.7rem + 3.6vw, 4.75rem) / 1.02 var(--fui-font);
-  letter-spacing: -0.012em;
-  text-indent: -0.045em;
+.group {
+  scroll-margin-block-start: 1.5rem;
 }
-.gallery-heading > span {
-  color: var(--fui-muted);
-  font-size: clamp(1.0625rem, 0.98rem + 0.35vw, 1.25rem);
-}
-.gallery-heading > p {
-  grid-column: 1 / -1;
-  max-inline-size: 52ch;
-  margin: 1.125rem 0 0;
-  color: var(--fui-muted);
-  font-size: clamp(1.125rem, 1rem + 0.45vw, 1.375rem);
-  line-height: 1.45;
-  text-wrap: pretty;
-}
-.category-list {
-  position: sticky;
-  z-index: calc(var(--fui-z-sticky) - 1);
-  inset-block-start: var(--mast);
-  display: flex;
-  gap: 0.25rem;
-  margin: 2.5rem calc(-1 * var(--page-pad)) 4rem;
-  padding: 0.625rem calc(var(--page-pad) - 0.75rem);
-  overflow-x: auto;
-  scrollbar-width: none;
-  background: var(--page);
-}
-.category-list button {
-  flex: none;
-  min-block-size: 2rem;
-  padding-inline: 0.75rem;
-  border: 0;
-  border-radius: var(--fui-radius);
-  background: transparent;
-  color: var(--fui-muted);
-  font: var(--fui-weight-medium) var(--fui-type-base) / 1.4 var(--fui-font);
-  white-space: nowrap;
-  transition:
-    color var(--fui-duration-fast) var(--fui-ease),
-    background-color var(--fui-duration-fast) var(--fui-ease),
-    transform var(--fui-duration-fast) var(--fui-ease);
-}
-.category-list button:active {
-  transform: scale(var(--fui-press-scale));
-}
-@media (hover: hover) {
-  .category-list button:hover {
-    background: var(--fui-hover);
-    color: var(--fui-text);
-  }
-}
-.category-list button[aria-pressed='true'] {
-  background: var(--fui-subtle);
-  color: var(--fui-text);
-}
-
 .group + .group {
-  margin-block-start: clamp(4.5rem, 8vw, 8rem);
+  margin-block-start: 5rem;
 }
 .group > h2 {
   margin: 0 0 1.5rem;
-  font: var(--fui-weight-medium) clamp(1.5rem, 1.25rem + 0.8vw, 2rem) / 1.2 var(--fui-font);
-  letter-spacing: -0.012em;
+  font: var(--fui-weight-medium) var(--fui-type-xl) / 1.3 var(--fui-font);
+  letter-spacing: var(--fui-tracking-xl);
 }
-.group-sheet {
+.group > h2 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.group > h2 svg {
+  color: var(--pencil);
+  opacity: 0;
+  transition: opacity var(--fui-duration-fast) var(--fui-ease);
+}
+.group > h2 a:focus-visible svg {
+  opacity: 1;
+}
+.group > ul {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 2rem clamp(2.5rem, 5cqi, 4.5rem);
-  align-content: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@container gallery (inline-size >= 57rem) {
+  .group > ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 
-.specimen {
+.gallery-tile {
   position: relative;
-  display: grid;
-  grid-column: span 12;
-  grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
   min-inline-size: 0;
 }
-.specimen-name {
-  margin: 0;
-  padding-block: 0.75rem;
+.gallery-tile > h3 {
+  margin: 0.875rem 0 0;
+  font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
+}
+.gallery-tile > p {
+  margin: 0.125rem 0 0;
+  overflow: hidden;
   color: var(--fui-muted);
-  font: var(--fui-weight-regular) var(--fui-type-base) / 1.75rem var(--fui-font);
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.specimen-name a {
-  transition: color var(--fui-duration-fast) var(--fui-ease);
-}
-.specimen-name a::after {
+/* The link is the whole tile. */
+.gallery-tile a::after {
   content: '';
   position: absolute;
   z-index: 1;
   inset: 0;
 }
-.specimen-name a:focus-visible::after {
-  border-radius: var(--fui-radius);
-  outline: var(--fui-ring-width) solid var(--fui-focus);
-  outline-offset: 0.25rem;
-}
-.specimen-name a:focus-visible {
-  color: var(--fui-text);
+.gallery-tile a:focus-visible {
   outline: 0;
 }
+.gallery-tile a:focus-visible::after {
+  inset: -0.5rem;
+  border-radius: calc(var(--fui-radius-lg) + 0.5rem);
+  outline: var(--fui-ring-width) solid var(--fui-focus);
+}
+.gallery-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  box-sizing: border-box;
+  block-size: 13rem;
+  padding-inline: 1rem;
+  overflow: clip;
+  border-radius: var(--fui-radius-lg);
+  background: var(--stage);
+  content-visibility: auto;
+  transition:
+    background-color var(--fui-duration-fast) var(--fui-ease),
+    box-shadow var(--fui-duration-fast) var(--fui-ease);
+}
 @media (hover: hover) {
-  .specimen:hover > .specimen-name a {
-    color: var(--fui-text);
+  .group > h2 a:hover svg {
+    opacity: 1;
+  }
+  .gallery-tile:hover > .gallery-stage {
+    background: light-dark(var(--stage), color-mix(in srgb, var(--fui-text) 4%, var(--stage)));
+    box-shadow: var(--fui-shadow);
   }
 }
+
+/*
+  A component standing still, here and in the search. It is as wide as it would be on a page, and
+  what is larger than a tile is drawn smaller in one.
+*/
 .specimen-stage {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: start;
-  justify-items: start;
-  min-inline-size: 0;
-  padding-block: 0.5rem 2.5rem;
+  justify-items: center;
+  inline-size: min(100%, var(--canvas, 15rem));
+  margin-inline: auto;
   color: var(--fui-text);
 }
-/* In hand, what can be used lies above the link, and what is left of the cell stays part of it. */
-.specimen[data-in-hand] > .specimen-stage {
-  position: relative;
-  z-index: 2;
-  pointer-events: none;
+.gallery-stage > .specimen-stage {
+  zoom: calc(var(--scale, 1) * var(--shrink, 1));
 }
-.specimen[data-in-hand]
-  > .specimen-stage
-  :is(
-    a,
-    button,
-    input,
-    select,
-    textarea,
-    label,
-    summary,
-    [tabindex],
-    [contenteditable],
-    [popover],
-    [data-card],
-    [data-part='document'],
-    [data-part='plot'],
-    [data-part='track']
-  ) {
-  pointer-events: auto;
+/* Controls are taller where a finger uses them, and here they only have to fit. */
+@media (pointer: coarse) {
+  .gallery-stage {
+    --shrink: 0.86;
+  }
 }
+/* On a phone small tiles stand in pairs, and the names say enough. */
+@container gallery (inline-size < 37rem) {
+  .group > ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem 0.75rem;
+  }
+  .gallery-stage {
+    --shrink: 0.55;
+    block-size: 8.5rem;
+    padding-inline: 0.5rem;
+  }
+  .gallery-tile > h3 {
+    margin-block-start: 0.625rem;
+  }
+  .gallery-tile > p {
+    display: none;
+  }
+}
+@container gallery (inline-size < 20rem) {
+  .gallery-stage {
+    --shrink: 0.48;
+  }
+}
+/* No picture is wider than 15.75rem once it is drawn, which the narrowest tile has room for. */
+[data-thumb='action-bar'] {
+  --canvas: 15.75rem;
+}
+[data-thumb='command'] {
+  --canvas: 19.5rem;
+  --scale: 0.8;
+}
+[data-thumb='calendar'] {
+  --canvas: 14rem;
+  --scale: 0.8;
+}
+[data-thumb='phone-input'] {
+  --canvas: 17.5rem;
+  --scale: 0.9;
+}
+[data-thumb='composer'] {
+  --canvas: 17rem;
+  --scale: 0.9;
+}
+[data-thumb='editor'] {
+  --canvas: 18.5rem;
+  --scale: 0.85;
+}
+[data-thumb='alert-dialog'] {
+  --canvas: 21rem;
+  --scale: 0.72;
+}
+[data-thumb='dialog'] {
+  --canvas: 21rem;
+  --scale: 0.75;
+}
+[data-thumb='banner'] {
+  --canvas: 17rem;
+  --scale: 0.9;
+}
+[data-thumb='empty-state'] {
+  --canvas: 15rem;
+  --scale: 0.85;
+}
+[data-thumb='toast'] {
+  --canvas: 17rem;
+  --scale: 0.9;
+}
+[data-thumb='accordion'] {
+  --canvas: 17.5rem;
+  --scale: 0.9;
+}
+[data-thumb='card'] {
+  --canvas: 16rem;
+  --scale: 0.95;
+}
+[data-thumb='resizable'] {
+  --canvas: 21rem;
+  --scale: 0.75;
+}
+[data-thumb='carousel'] {
+  --canvas: 18.5rem;
+  --scale: 0.85;
+}
+[data-thumb='navbar'] {
+  --canvas: 17.5rem;
+  --scale: 0.9;
+}
+[data-thumb='sidebar'] {
+  --canvas: 22.5rem;
+  --scale: 0.7;
+}
+[data-thumb='chart'] {
+  --canvas: 21rem;
+  --scale: 0.75;
+}
+[data-thumb='heatmap'] {
+  --canvas: 17rem;
+  --scale: 0.85;
+}
+[data-thumb='kanban'] {
+  --canvas: 20.5rem;
+  --scale: 0.75;
+}
+[data-thumb='table'] {
+  --canvas: 18.5rem;
+  --scale: 0.85;
+}
+[data-thumb='timeline'] {
+  --canvas: 12rem;
+}
+
+[data-thumb='tabs'] {
+  --canvas: 13.25rem;
+}
+
+[data-thumb='skeleton'] {
+  --canvas: 15rem;
+}
+
 /* A title inside a specimen weighs what a title of the library weighs. */
 .specimen-stage strong:not([data-ui='editor'] *) {
   font-weight: var(--fui-weight-medium);
@@ -166,6 +250,7 @@
 .specimen-stage
   > :is(
     [data-ui='accordion'],
+    [data-ui='alert-dialog'],
     [data-ui='autocomplete'],
     [data-ui='banner'],
     [data-ui='callout'],
@@ -179,16 +264,12 @@
     [data-ui='editor'],
     [data-ui='field'],
     [data-ui='file-upload'],
-    [data-ui='input'],
     [data-ui='item'],
     [data-ui='kanban'],
     [data-ui='navbar'],
-    [data-ui='password-input'],
     [data-ui='phone-input'],
     [data-ui='pillbox'],
-    [data-ui='progress'],
     [data-ui='resizable'],
-    [data-ui='select'],
     [data-ui='sidebar'],
     [data-ui='slider'],
     [data-ui='stack'],
@@ -196,27 +277,28 @@
     [data-ui='stepper'],
     [data-ui='table'],
     [data-ui='tabs'],
-    [data-ui='textarea'],
     [data-ui='timeline'],
     [data-ui='tree'],
-    .specimen-editor,
     .specimen-loading,
-    .specimen-progress,
-    .specimen-returning
+    .specimen-progress
   ) {
   inline-size: 100%;
   max-inline-size: none;
   min-inline-size: 0;
 }
+[data-thumb='number-input'] > [data-ui='field'] {
+  inline-size: auto;
+}
 /* An open surface stands in the flow here, under the trigger that opened it. */
 .specimen-stage
   :is(
-    [data-ui='dropdown'] > [data-part='panel']:not([popover]),
-    [data-part='surface']:not([popover]),
-    [role='tooltip']:not([popover]),
+    [data-part='panel'],
+    [data-part='surface'],
+    [data-part='suggestions'],
+    [role='tooltip'],
     [data-ui='toast'],
     dialog[data-ui='dialog']
-  ) {
+  ):not([popover]) {
   position: static;
   max-inline-size: 100%;
   max-block-size: none;
@@ -225,41 +307,46 @@
 }
 .specimen-stage
   :is([data-ui='dropdown'], [data-ui='context'])
-  > :not([popover]):is([data-part='panel'], [data-part='surface']) {
-  min-inline-size: min(12rem, 100%);
-}
-.specimen-stage [data-ui='dropdown'] > [data-part='panel']:not([popover], [data-open]) {
-  pointer-events: none;
+  > :is([data-part='panel'], [data-part='surface']) {
+  min-inline-size: 12rem;
 }
 .specimen-stage dialog[data-ui='dialog'] {
   inline-size: 100%;
   box-shadow: var(--fui-shadow);
 }
-/* What was dismissed goes the way it came, and returns after a moment. */
-.specimen-returning {
-  display: grid;
-  justify-items: start;
-  transition:
-    opacity var(--fui-duration-fade) var(--fui-ease),
-    transform var(--fui-duration-fast) var(--fui-ease);
-}
-.specimen-returning > * {
-  max-inline-size: 100%;
-}
-.specimen-returning > :is(dialog, [data-ui='alert-dialog']) {
-  inline-size: 100%;
-}
-.specimen-returning[data-away] {
-  opacity: 0;
-  transform: scale(0.97);
-  pointer-events: none;
-}
 .specimen-stage [data-ui='chart'] {
-  --fui-chart-height: 19rem;
+  --fui-chart-height: 9rem;
 }
 .specimen-stage [data-ui='calendar'] > [data-part='fields'],
-.specimen-stage [data-ui='color-picker'] > details {
+.specimen-stage [data-ui='color-picker'] > details,
+.specimen-stage [data-ui='chart'] > details,
+.specimen-stage [data-ui='kanban'] [data-part='moves'] {
   display: none;
+}
+/* Its canvas is narrower than the room that these two ask for before they set things side by side. */
+.specimen-stage [data-ui='kanban'] [data-part='lanes'] {
+  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin-block-end: 0;
+  padding-block-end: 0;
+  overflow: visible;
+}
+.specimen-stage [data-ui='description-list'] dt {
+  flex-basis: 6rem;
+}
+/* The four weeks of its month are enough. What follows belongs to the next one. */
+.specimen-stage [data-ui='calendar'] [data-part='days'] > :nth-child(n + 29) {
+  display: none;
+}
+.specimen-stage [data-ui='heatmap'] {
+  --fui-heatmap-surface: var(--stage);
+  --fui-heatmap-cell: 0.8125rem;
+  --fui-heatmap-gap: 3px;
+}
+.specimen-stage [data-ui='carousel'] img {
+  block-size: 6.75rem;
+  object-fit: cover;
 }
 /* Its container query would fold this short menu behind a button. */
 .specimen-stage [data-ui='navbar'] {
@@ -268,12 +355,10 @@
 .specimen-open {
   display: grid;
   justify-items: start;
-  gap: 0.5rem;
-}
-.specimen-menu {
-  display: grid;
-  justify-items: start;
   gap: 0.375rem;
+}
+.specimen-open[data-centered] {
+  justify-items: center;
 }
 .specimen-badges {
   column-gap: 1.25rem;
@@ -318,11 +403,11 @@
 .specimen-loading > div > :last-child {
   inline-size: 72%;
 }
-/* The sheet is narrower than the width at which the shell would fold its sidebar away. */
+/* The stage is narrower than the width at which the shell would fold its sidebar away. */
 .specimen-shell {
-  --fui-sidebar-width: 12rem;
+  --fui-sidebar-width: 10rem;
   container-type: normal;
-  block-size: 21rem;
+  block-size: 14rem;
   border-radius: var(--fui-radius-lg);
   box-shadow: 0 0 0 1px var(--fui-border);
 }
@@ -337,12 +422,12 @@
   color: var(--fui-muted);
 }
 .specimen-panes {
-  --fui-resizable-height: 17rem;
+  --fui-resizable-height: 13rem;
 }
 .specimen-panes img {
   display: block;
   inline-size: 100%;
-  block-size: 8.5rem;
+  block-size: 6.5rem;
   object-fit: cover;
 }
 .specimen-pane {
@@ -355,101 +440,8 @@
 .specimen-proof[data-proof] {
   filter: grayscale(1);
 }
-/* The component loads behind the still, and takes its place when it can be written in. */
-.specimen-editor {
-  display: grid;
-}
-.specimen-editor > * {
-  grid-area: 1 / 1;
-  inline-size: 100%;
-  max-inline-size: none;
-}
-.specimen-editor[data-state='loading'] > :first-child {
-  visibility: hidden;
-}
 .specimen-icons {
   display: grid;
   grid-template-columns: repeat(5, auto);
-  gap: 1rem 1.375rem;
-}
-
-@container gallery (inline-size < 38rem) {
-  .group-sheet {
-    gap: 0.75rem 1.25rem;
-    /* A small specimen moves up to fill the place beside another. */
-    grid-auto-flow: dense;
-  }
-  .specimen-name {
-    padding-block: 0.625rem 0.375rem;
-  }
-  .specimen-stage {
-    padding-block-end: 1.75rem;
-  }
-  .specimen-stage [data-ui='chart'] {
-    --fui-chart-height: 13rem;
-  }
-  .specimen-icons {
-    justify-content: space-between;
-    column-gap: 0;
-    inline-size: 100%;
-    max-inline-size: 11rem;
-  }
-  .specimen-stage > [data-ui='empty-state'] {
-    inline-size: 100%;
-  }
-}
-/* On the smallest phones the page beside the sidebar still has room for its words. */
-@container gallery (inline-size < 22rem) {
-  .specimen-shell {
-    --fui-sidebar-width: 9.25rem;
-  }
-  .specimen-shell > [data-part='content'] > :is([data-part='bar'], [data-part='body']) {
-    padding-inline: 0.75rem;
-  }
-}
-.specimen[data-half] {
-  grid-column: span 6;
-}
-@container gallery (38rem <= inline-size < 52rem) {
-  .specimen:not([data-columns='6'], [data-columns='7'], [data-columns='8']) {
-    grid-column: span 6;
-  }
-}
-@container gallery (inline-size >= 52rem) {
-  .specimen[data-columns='3'] {
-    grid-column: span 3;
-  }
-  .specimen[data-columns='4'] {
-    grid-column: span 4;
-  }
-  .specimen[data-columns='5'] {
-    grid-column: span 5;
-  }
-  .specimen[data-columns='6'] {
-    grid-column: span 6;
-  }
-  .specimen[data-columns='7'] {
-    grid-column: span 7;
-  }
-  .specimen[data-columns='8'] {
-    grid-column: span 8;
-  }
-  /* Beside something tall, now that there is room for both. */
-  .specimen[data-rows='2'] {
-    grid-row: span 2;
-  }
-  .specimen[data-rows='3'] {
-    grid-row: span 3;
-  }
-}
-@media (pointer: coarse) {
-  .category-list button {
-    min-block-size: 2.75rem;
-  }
-}
-@media (forced-colors: active) {
-  .category-list button[aria-pressed='true'] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
+  gap: 1.25rem 1.75rem;
 }

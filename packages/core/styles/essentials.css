@@ -1006,6 +1006,86 @@
     }
   }
 
+  /*
+    The bar at the bottom of a phone, where the thumb is. It is written last in the page and sticks
+    to the edge, so the page ends above it without any room set aside. It is no container, because
+    its links never fold.
+  */
+  [data-ui='navbar'][data-placement='bottom'] {
+    --_control-icon: 1.25rem;
+    --_type: var(--fui-type-2xs);
+    --_mark: none;
+    container: none;
+    position: sticky;
+    inset-block-end: 0;
+    z-index: var(--fui-z-sticky);
+    display: block;
+    margin-block-start: auto;
+    padding: var(--fui-navbar-padding, var(--fui-space-1) var(--fui-space-2));
+    border: 0;
+    border-radius: var(--fui-navbar-radius, 0);
+    box-shadow: 0 calc(var(--fui-line-width) * -1) var(--fui-navbar-border, var(--fui-border));
+    background: var(--fui-navbar-bg, color-mix(in srgb, var(--fui-surface) 88%, transparent));
+    backdrop-filter: blur(1.25rem) saturate(1.6);
+  }
+  [data-ui='navbar'][data-placement='bottom'][data-size='sm'] {
+    --_control-icon: 1.125rem;
+  }
+  [data-ui='navbar'][data-placement='bottom'][data-size='lg'] {
+    --_control-icon: 1.5rem;
+    --_type: var(--fui-type-xs);
+  }
+  [data-ui='navbar'][data-placement='bottom'] > [data-part='links'] {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    align-items: stretch;
+    max-inline-size: 32rem;
+    margin-inline: auto;
+    /* Clear of the line that a phone draws there itself, and of its round corners. */
+    padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  [data-ui='navbar'][data-placement='bottom'] [data-part='links'] a {
+    flex-direction: column;
+    justify-content: center;
+    gap: var(--fui-space-1);
+    min-block-size: 3rem;
+    padding: var(--fui-space-1) var(--fui-space-half);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+  /* The color of what is selected, on the icon and the name. */
+  [data-ui='navbar'][data-placement='bottom'] [data-part='links'] a[aria-current='page'] {
+    background: var(--fui-navbar-current-bg, var(--_mark));
+    color: var(--fui-navbar-current-text, var(--fui-accent));
+  }
+  /* Inside the bar, because under it there is nothing left of the window. */
+  [data-ui='navbar'][data-placement='bottom'] a:focus-visible {
+    outline-offset: calc(var(--fui-ring-width) * -1);
+  }
+  /* The line stands over the icon, at the edge of the bar. */
+  [data-ui='navbar'][data-placement='bottom'][data-current='underline'] {
+    --_mark: linear-gradient(currentColor, currentColor) 50% 0 / 1.5rem 2px no-repeat;
+  }
+  @media (prefers-reduced-transparency: reduce) {
+    [data-ui='navbar'][data-placement='bottom'] {
+      background: var(--fui-navbar-bg, var(--fui-surface));
+      backdrop-filter: none;
+    }
+  }
+  @media (forced-colors: active) {
+    [data-ui='navbar'][data-placement='bottom'] {
+      border-block-start: 1px solid CanvasText;
+    }
+    /* In every form of the bar the current link has the ground that its text is made for. */
+    [data-ui='navbar']:is([data-current], [data-placement='bottom'])
+      [data-part='links']
+      a[aria-current='page'] {
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+
   /* Without scripts nothing can turn a page, so all of them show and the links lead to them. */
   @media not (scripting: none) {
     [data-page][hidden] {
@@ -1890,7 +1970,8 @@
     background: var(--_toggle-bg);
     box-shadow: var(--fui-shadow-button);
     color: var(--_toggle-fg);
-    font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
+    font: var(--fui-toggle-weight, var(--fui-weight-medium)) var(--fui-type-base) / 1.25rem
+      var(--fui-font);
     cursor: pointer;
     -webkit-user-select: none;
     user-select: none;
@@ -2145,6 +2226,91 @@
   @media (pointer: coarse) {
     [data-ui='radio-group'][data-variant='inline'] > label {
       min-block-size: 2.75rem;
+    }
+  }
+  /*
+    A picture above each name. The radio lies over both and is not drawn, since the frame around the
+    picture says which one is chosen. The picture stands beside the label, so whatever is in it, even
+    other controls, is neither part of the name nor something to press.
+  */
+  [data-ui='radio-group'] > [data-part='tiles'] {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
+    gap: var(--fui-space-4);
+  }
+  [data-ui='radio-group'] [data-part='tile'] {
+    position: relative;
+    display: grid;
+    align-content: start;
+    gap: var(--fui-space-2);
+    min-inline-size: 0;
+    > label {
+      color: var(--fui-muted);
+      &:has(:checked) {
+        color: var(--fui-text);
+        font-weight: var(--fui-weight-medium);
+      }
+      > [data-ui='radio'] {
+        position: absolute;
+        z-index: 1;
+        inset: 0;
+        inline-size: 100%;
+        block-size: 100%;
+        /* A round box would not answer at its corners. */
+        border-radius: 0;
+        opacity: 0;
+        transform: none;
+      }
+    }
+    strong {
+      color: var(--fui-text);
+    }
+    > [data-part='picture'] {
+      position: relative;
+      min-inline-size: 0;
+      overflow: clip;
+      border-radius: var(--fui-radius-lg);
+      outline-offset: 2px;
+      /* On a page of the same color, only this shows where the picture ends. */
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 6%, transparent);
+        pointer-events: none;
+      }
+      /* Photographs of any shape make one row. */
+      > img {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+        aspect-ratio: 4 / 3;
+        object-fit: cover;
+      }
+    }
+    &:has(> label > :checked) > [data-part='picture'] {
+      outline: 2px solid var(--_field-tone, var(--fui-accent));
+    }
+    &:has(> label > :focus-visible) > [data-part='picture'] {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: 4px;
+    }
+    &:has(> label > :disabled) > [data-part='picture'] {
+      opacity: var(--fui-disabled-opacity);
+    }
+    @media (hover: hover) {
+      &:hover:not(:has(> label > :disabled)) > label {
+        color: var(--fui-text);
+      }
+    }
+    @media (forced-colors: active) {
+      > [data-part='picture'] {
+        border: 1px solid CanvasText;
+      }
+      &:has(> label > :checked) > [data-part='picture'] {
+        outline-color: Highlight;
+      }
     }
   }
   [data-ui='timeline'][data-variant='activity'] > li > time {

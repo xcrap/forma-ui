@@ -201,6 +201,29 @@ export const rich = [
         react: 'onPointSelect',
         detail: 'Makes the bar or the point pressable as well.',
       },
+      {
+        html: 'ui:point-change',
+        react: 'onPointChange',
+        detail:
+          'Says which point the pointer or the arrow keys read, so that a figure outside the chart can follow. detail has the index, the label and the values. The index is -1 when nobody reads any more.',
+      },
+      {
+        html: 'data-readout="none"',
+        react: 'readout="none"',
+        detail: 'Leaves out the card beside the pointer, when the page shows the values itself.',
+      },
+      {
+        html: 'data-focusable',
+        react: 'focusable',
+        detail:
+          'Makes the plot a stop for Tab. The arrow keys, Home and End go from point to point, and a screen reader says each.',
+      },
+      {
+        html: 'data-table="focus"',
+        react: 'table="focus"',
+        detail:
+          'Shows the line that opens the table only to those who come to it with Tab. For a quiet trend beside a stated number.',
+      },
     ],
   },
   {
@@ -250,6 +273,12 @@ export const rich = [
         react: 'items[].icon, items[].shortcut, items[].tone',
         detail:
           'Add a leading icon, show a key hint at the end of the row, or mark a destructive action. Bind the keys yourself.',
+      },
+      {
+        html: '[data-part="leading"]',
+        react: 'items[].icon',
+        detail:
+          'Anything else before a name takes the place of an icon: an avatar, a progress ring, or a badge with data-dot and no words.',
       },
       {
         html: 'data-opens on a command, data-page on the others',

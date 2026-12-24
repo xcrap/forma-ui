@@ -17,54 +17,38 @@
   text-wrap: pretty;
 }
 /* The attribute that makes the component, in the pencil of the documentation. */
-.doc-import {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  max-inline-size: calc(100% + 0.5rem);
-  margin: 1rem 0 0 -0.5rem;
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  border-radius: var(--fui-radius-sm);
-  background: transparent;
-  color: var(--pencil);
-  transition:
-    background-color var(--fui-duration-fast) var(--fui-ease),
-    transform var(--fui-duration-fast) var(--fui-ease);
+.doc-import,
+.api-copy {
+  --fui-button-text: var(--pencil);
 }
-.doc-import:dir(rtl) {
-  margin: 1rem -0.5rem 0 0;
+.doc-import {
+  --fui-button-height: 2rem;
+  --fui-button-padding: 0.4375rem;
+  --fui-button-gap: 0.75rem;
+  margin: 1rem -0.5rem 0;
 }
 .doc-import code {
   /* Code reads left to right in every language. */
   direction: ltr;
   overflow-x: auto;
   scrollbar-width: none;
-  font: 0.8125rem/1.5rem var(--fui-font-mono);
+  font: 0.8125rem/1.25rem var(--fui-font-mono);
   white-space: nowrap;
 }
-.doc-import > span {
+/* That it was copied, at the end of the line. */
+:is(.doc-import, .api-copy) > span {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 0.25rem;
-  font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font);
+  font-size: var(--fui-type-xs);
 }
-.doc-import svg {
+:is(.doc-import, .api-copy) svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
 }
-.doc-import:active {
-  transform: scale(0.99);
-}
-@media (hover: hover) {
-  .doc-import:hover {
-    background: var(--pencil-soft);
-  }
-}
 .doc-import[data-copied] {
-  background: var(--pencil-soft);
+  --fui-button-bg: var(--pencil-soft);
 }
 
 /* The bar: where you are on the page, and which source you read. */
@@ -178,56 +162,7 @@
   }
 }
 .doc-language {
-  position: relative;
-  display: grid;
   flex: none;
-  grid-template-columns: 1fr 1fr;
-  padding: 3px;
-  border-radius: var(--fui-radius);
-  background: var(--fui-track-bg);
-}
-/* One thumb that travels, so the two sides read as one switch. */
-.doc-language::before {
-  content: '';
-  grid-area: 1 / 1;
-  border-radius: max(0px, calc(var(--fui-radius) - 3px));
-  background: var(--fui-raised);
-  box-shadow: var(--fui-shadow-raised);
-  transition: transform 180ms var(--fui-ease);
-}
-.doc-language[data-language='react']::before {
-  transform: translateX(100%);
-}
-.doc-language[data-language='react']:dir(rtl)::before {
-  transform: translateX(-100%);
-}
-.doc-language button {
-  position: relative;
-  grid-row: 1;
-  min-block-size: 1.75rem;
-  padding-inline: 0.75rem;
-  border: 0;
-  background: transparent;
-  color: var(--fui-muted);
-  font: var(--fui-weight-medium) var(--fui-type-sm) / 1.2 var(--fui-font);
-  transition: color var(--fui-duration-fast) var(--fui-ease);
-}
-.doc-language button:first-child {
-  grid-column: 1;
-}
-.doc-language button:last-child {
-  grid-column: 2;
-}
-.doc-language button[aria-pressed='true'] {
-  color: var(--fui-text);
-}
-.doc-language button:focus-visible {
-  border-radius: max(0px, calc(var(--fui-radius) - 3px));
-}
-@media (hover: hover) {
-  .doc-language button:hover {
-    color: var(--fui-text);
-  }
 }
 
 /* Sections */
@@ -341,32 +276,6 @@
   --stage-height: 28rem;
 }
 
-.code-block .code-header button {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 1.75rem;
-  padding: 0 0.5rem;
-  border: 0;
-  border-radius: var(--fui-radius-sm);
-  background: transparent;
-  color: var(--fui-muted);
-  font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
-  transition:
-    color var(--fui-duration-fast) var(--fui-ease),
-    background-color var(--fui-duration-fast) var(--fui-ease),
-    transform var(--fui-duration-fast) var(--fui-ease);
-}
-.code-block .code-header button:active {
-  transform: scale(var(--fui-press-scale));
-}
-@media (hover: hover) {
-  .code-block .code-header button:hover {
-    background: var(--fui-hover);
-    color: var(--fui-text);
-  }
-}
-
 /* Source */
 .code-block {
   --code: light-dark(#f7f7f8, #131316);
@@ -396,9 +305,12 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.code-block .code-header button {
+.code-block .code-header [data-ui='button'] {
+  --fui-button-height: 1.75rem;
+  --fui-button-padding: 0.5rem;
+  --fui-button-text: var(--fui-muted);
+  --fui-button-radius: var(--fui-radius-sm);
   flex: none;
-  margin: 0;
 }
 .code-block .code-source {
   direction: ltr;
@@ -474,8 +386,8 @@
 }
 
 /* Copying runs a marker over the lines that were taken. */
-.code-block[data-copied] .code-header button {
-  color: var(--pencil);
+.code-block[data-copied] .code-header [data-ui='button'] {
+  --fui-button-text: var(--pencil);
 }
 .code-source::before {
   content: '';
@@ -559,30 +471,13 @@
   position: absolute;
   inset-block-end: 0.75rem;
   inset-inline: 0;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
   inline-size: fit-content;
-  min-block-size: 2rem;
   margin-inline: auto;
-  padding: 0 0.625rem 0 0.75rem;
-  border: 1px solid var(--fui-control-border);
-  border-radius: var(--fui-radius);
-  background: var(--page);
-  box-shadow: var(--fui-shadow-field);
-  color: var(--fui-text);
-  font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
-  transition:
-    border-color var(--fui-duration-fast) var(--fui-ease),
-    transform var(--fui-duration-fast) var(--fui-ease);
 }
 .code-block:not([data-collapsed]) .expand-source {
   position: relative;
   inset-block-end: auto;
   margin-block-end: 1rem;
-}
-.code-block .expand-source:active {
-  transform: scale(var(--fui-press-scale));
 }
 .code-block .expand-source svg {
   inline-size: 0.875rem;
@@ -593,11 +488,6 @@
 .code-block:not([data-collapsed]) .expand-source svg {
   rotate: 180deg;
 }
-@media (hover: hover) {
-  .code-block .expand-source:hover {
-    border-color: var(--fui-control-edge);
-  }
-}
 :is(.doc-example-frame, .lab-frame, .recipe) .code-block {
   --code: transparent;
   margin: 0;
@@ -606,47 +496,19 @@
   margin-block-start: 0.5rem;
 }
 .lab-code {
+  --fui-accordion-height: 2.75rem;
   position: relative;
   min-inline-size: 0;
   margin-block-start: 0.5rem;
+  margin-inline-start: 1.25rem;
 }
 .lab-code summary {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  min-block-size: 2.75rem;
-  padding-inline: 1.25rem;
   color: var(--fui-muted);
-  font: var(--fui-weight-medium) var(--fui-type-sm) / 1.4 var(--fui-font);
-  list-style: none;
-  cursor: pointer;
-  transition: color var(--fui-duration-fast) var(--fui-ease);
 }
-@media (hover: hover) {
-  .lab-code summary:hover {
-    color: var(--fui-text);
-  }
-}
-.lab-code summary:focus-visible {
-  outline-offset: -3px;
-}
-.lab-code summary::-webkit-details-marker {
-  display: none;
-}
-.lab-code summary::before {
-  content: '';
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-  background: currentColor;
-  mask: var(--fui-chevron-mask) center / contain no-repeat;
-  rotate: -90deg;
-  transition: rotate var(--fui-duration-fast) var(--fui-ease);
-}
-.lab-code:dir(rtl) summary::before {
-  rotate: 90deg;
-}
-.lab-code[open] summary::before {
-  rotate: 0deg;
+/* The source starts where the title of its row does, and brings its own room around it. */
+.lab-code > details > div {
+  margin-inline-start: -1.25rem;
+  padding: 0;
 }
 /* The disclosure row doubles as the code header, so Copy sits on the same line. */
 .lab-code .code-block {
@@ -804,40 +666,17 @@
   font-size: var(--fui-type-xs);
 }
 .api-copy {
-  display: flex;
+  --fui-button-height: 1.75rem;
+  --fui-button-padding: 0.3125rem;
+  --fui-button-gap: 0 0.625rem;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 0.625rem;
-  max-inline-size: 100%;
   margin: -0.25rem -0.375rem;
-  padding: 0.25rem 0.375rem;
-  border: 0;
-  border-radius: var(--fui-radius-sm);
-  background: none;
-  font: inherit;
   text-align: start;
-  transition: background-color var(--fui-duration-fast) var(--fui-ease);
 }
+
 .doc-api .api-copy code {
   color: var(--pencil);
 }
-.api-copy > span {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  color: var(--pencil);
-  font-size: var(--fui-type-xs);
-}
-.api-copy > span svg {
-  inline-size: 0.75rem;
-  block-size: 0.75rem;
-}
-@media (hover: hover) {
-  .api-copy:hover {
-    background: var(--pencil-soft);
-  }
-}
-
 /* Previous and next */
 .doc-pager {
   display: grid;
@@ -924,8 +763,11 @@
   .doc-bar {
     gap: 0.75rem;
   }
-  .lab-code summary {
-    padding-inline: 1rem;
+  .lab-code {
+    margin-inline-start: 1rem;
+  }
+  .lab-code > details > div {
+    margin-inline-start: -1rem;
   }
   .code-block .code-header {
     padding-inline: 1rem 0.5rem;
@@ -999,20 +841,7 @@
     margin-block-start: 0.25rem;
   }
 }
-@media (pointer: coarse) {
-  .doc-language button,
-  .doc-import,
-  .code-block .code-header button,
-  .code-block .expand-source {
-    min-block-size: 2.5rem;
-  }
-  .api-copy {
-    min-block-size: 2.75rem;
-    align-items: center;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
-  .doc-language::before,
   .copy-icon svg,
   [data-copied] .copy-check path,
   .doc-pager svg {
@@ -1023,17 +852,9 @@
   }
 }
 @media (forced-colors: active) {
-  .doc-language button[aria-pressed='true'] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
   .doc-index a[aria-current] {
     text-decoration: underline 2px;
     text-underline-offset: 0.3em;
-  }
-  .lab-code summary::before {
-    forced-color-adjust: none;
-    background: LinkText;
   }
   .code-block {
     border: 1px solid;

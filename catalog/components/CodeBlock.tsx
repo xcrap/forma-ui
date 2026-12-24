@@ -3,6 +3,7 @@ import { reference } from '../reference';
 import { entries } from '../registry';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
+import { Button } from '@forma-ui/react';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */
 const attributes = new Set(
@@ -174,7 +175,7 @@ export function CodeBlock({
     >
       <div className="code-header">
         <span>{label}</span>
-        <button type="button" onClick={copy}>
+        <Button variant="ghost" size="sm" onClick={copy}>
           <span className="copy-icon" aria-hidden="true">
             <Copy />
             <svg viewBox="0 0 24 24" className="copy-check">
@@ -184,7 +185,7 @@ export function CodeBlock({
           <span aria-live="polite">
             {status === 'copied' ? 'Copied' : status === 'failed' ? 'Selected for copying' : 'Copy'}
           </span>
-        </button>
+        </Button>
       </div>
       <pre
         className="code-source"
@@ -202,15 +203,16 @@ export function CodeBlock({
         <code ref={code} dangerouslySetInnerHTML={{ __html: markup }} />
       </pre>
       {long && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
+          size="sm"
           className="expand-source"
           aria-expanded={expanded}
           onClick={(event) => toggle(event.detail !== 0)}
         >
           {expanded ? 'Show less' : 'Show all ' + lines + ' lines'}
           <ChevronDown aria-hidden="true" />
-        </button>
+        </Button>
       )}
     </div>
   );
