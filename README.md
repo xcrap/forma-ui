@@ -241,7 +241,7 @@ There are four looks. Graphite is the default and needs nothing. For Mist, Linen
 
 Open **Themes** in the catalog to compare the looks and change color, corners, spacing and type on live pages. The **Theme** button has the most used of these on every page. Changes persist in the browser, and **Copy CSS** exports them.
 
-Load application overrides after the core stylesheet. Set `data-theme="light"`, `data-theme="dark"` or `data-theme="system"` on the document or a subtree. `system` follows the visitor's setting while the page is open. `saveAppearance()` and `watchAppearance()` in `@forma-ui/core/theme` remember a visitor's choice. The theme editor exports CSS for all three. In your own CSS, add `[data-theme='system']` to the light block and repeat the dark block for it inside `@media (prefers-color-scheme: dark)`. Shape and spacing tokens cascade into component groups, dialogs, table cells, fields and buttons.
+Load application overrides after the core stylesheet. Set `data-theme="light"`, `data-theme="dark"` or `data-theme="system"` on the document or a subtree. `system` follows the visitor's setting while the page is open. The theme editor exports CSS for all three. In your own CSS, add `[data-theme='system']` to the light block and repeat the dark block for it inside `@media (prefers-color-scheme: dark)`. Shape and spacing tokens cascade into component groups, dialogs, table cells, fields and buttons.
 
 ```css
 :root {
@@ -275,6 +275,10 @@ Load application overrides after the core stylesheet. Set `data-theme="light"`, 
   }
 }
 ```
+
+`@forma-ui/core/theme` keeps a visitor's choice of light, dark or system. `readAppearance()`, `saveAppearance()` and `watchAppearance()` are for the switch, and `syncTheme()`, called once, shows the choice on the page and follows it in every open tab. `isDark()` and `watchDark()` say what the page shows now, with `system` worked out. In React, `useAppearance()` returns `appearance`, `dark` and `setAppearance`.
+
+A short script in the head shows the saved choice before the first paint. It is in the **Theming** guide, under Light and dark, with two switches to copy. The page starts with the `data-theme` it is written with, such as `system`, or light without one, and the script keeps that in `data-theme-start`. This attribute tells `syncTheme()` that the mode is the visitor's to choose. A `data-theme` without it stays as it is.
 
 `--fui-radius` drives the small and large corner scales. `--fui-space-unit` sets the spacing scale used by padding and gaps. `--fui-control-height` sets the base height for controls and their compact and large variants. Override `--fui-motion-duration` and `--fui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `fui.tokens` layer and component styles in `fui.components`. [Token definitions](packages/core/styles/tokens.css)
 

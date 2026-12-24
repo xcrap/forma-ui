@@ -10,5 +10,6 @@ export * from './inputs.js';
 export * from './insights.js';
 export * from './surfaces.js';
 export * from './words.js';
+export * from './appearance.js';
 export type { Parts } from './parts.js';
 export * from './theme.js';

@@ -420,6 +420,15 @@ try {
   });
   await expect(page.locator('[data-file-list]')).toContainText('cover.png');
   await expect(page.locator('[data-part="document"]')).toHaveText('The first text');
+  // The server says light. The saved mode comes in without a word from React.
+  assert.match(ssr, /Light now/);
+  await page.evaluate(() => localStorage.setItem('forma-theme', 'dark'));
+  await page.reload();
+  await expect(page.getByRole('group', { name: 'Dark now' })).toBeVisible();
+  await expect(page.getByRole('radio', { name: 'Mode dark' })).toBeChecked();
+  await page.getByRole('radio', { name: 'Mode light' }).check();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+  await expect(page.getByRole('group', { name: 'Light now' })).toBeVisible();
   await checkDevelopment(page, config);
   assert.deepEqual(failures, []);
   console.log(

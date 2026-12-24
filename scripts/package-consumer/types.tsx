@@ -7,6 +7,7 @@ import {
   Tabs,
   ToastTrigger,
   ToastRegion,
+  useAppearance,
   type TabItem,
 } from '@forma-ui/react';
 import { DatePicker, PhoneInput, Slider } from '@forma-ui/react';
@@ -17,7 +18,7 @@ import { Heatmap, Stat } from '@forma-ui/react/insights';
 import { AlertDialog, Banner } from '@forma-ui/react/surfaces';
 import { enhance, notify, type NotifyHandle } from '@forma-ui/core';
 import { dialogBehaviors, enhanceWith, treeBehaviors } from '@forma-ui/core/behaviors';
-import { saveAppearance, type Appearance } from '@forma-ui/core/theme';
+import { isDark, saveAppearance, watchDark, type Appearance } from '@forma-ui/core/theme';
 import { enhanceFilePicker } from '@forma-ui/core/file-picker';
 import { useState } from 'react';
 
@@ -81,6 +82,8 @@ export const workspace = (
 export function partial(region: HTMLElement) {
   const theme: Appearance = 'system';
   saveAppearance(theme);
+  const stopWatching: () => void = watchDark((dark: boolean) => dark !== isDark());
+  stopWatching();
   const message: NotifyHandle = notify(region, 'Saving');
   message.update('Saved', { tone: 'success' });
   return enhanceWith([...dialogBehaviors, ...treeBehaviors], region);
@@ -88,6 +91,7 @@ export function partial(region: HTMLElement) {
 
 /** Choices are the names that the app gives them, so its own setters fit without a cast. */
 export function Choices() {
+  const { appearance, setAppearance } = useAppearance();
   const [plan, setPlan] = useState<'free' | 'pro'>('free');
   const [several, setSeveral] = useState<('free' | 'pro')[]>(['free']);
   const [price, setPrice] = useState(20);
@@ -99,6 +103,15 @@ export function Choices() {
   return (
     <>
       <Segmented legend="Plan" options={plans} value={plan} onValueChange={setPlan} />
+      <Segmented
+        legend="Mode"
+        options={[
+          { value: 'light', label: 'Light' },
+          { value: 'system', label: 'System' },
+        ]}
+        value={appearance}
+        onValueChange={setAppearance}
+      />
       <SelectMenu label="Plan" options={plans} value={plan} onValueChange={setPlan} />
       <SelectMenu
         label="Plans"

@@ -87,9 +87,22 @@ export function readTheme(source?: Window): ThemeSettings;
 export function saveTheme(input: Partial<ThemeSettings>, source?: Window): void;
 export function watchTheme(callback: (value: ThemeSettings) => void, source?: Window): () => void;
 export const appearances: readonly Appearance[];
+/**
+ * The saved choice. When nothing is saved it is what the page starts with, the `data-theme-start`
+ * of the html element, or light.
+ */
 export function readAppearance(source?: Window): Appearance;
+/** Save the choice and tell every open page. `syncTheme()` shows it. */
 export function saveAppearance(value: Appearance, source?: Window): void;
 export function watchAppearance(callback: (value: Appearance) => void, source?: Window): () => void;
+/** Whether the page is dark now. In the mode `system` that is up to the device. */
+export function isDark(source?: Window): boolean;
+/** Tells when the page turns dark or light, whether by a choice, in another tab or by the device. */
+export function watchDark(callback: (dark: boolean) => void, source?: Window): () => void;
+/**
+ * Shows the saved settings and the saved mode, and follows them. A `data-theme` that the page is
+ * written with stays, unless `data-theme-start` is there too, which the script in the head sets.
+ */
 export function syncTheme(
   doc?: Document,
   source?: Window,

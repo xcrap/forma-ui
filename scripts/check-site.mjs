@@ -122,8 +122,52 @@ async function checkSectionLinks(page) {
     await page.evaluate(() => document.activeElement.closest('#doc-destructive-action')),
     'Tab goes on in the section',
   );
+  // On a slow machine the example above is drawn after the jump, and must not move the reader.
+  const client = await page.context().newCDPSession(page);
+  await client.send('Emulation.setCPUThrottlingRate', { rate: 6 });
   await page.evaluate(() => (location.hash = '#/theming'));
   await go('Density');
+  await expect(page.locator('.guide .native-preview').first()).toHaveAttribute(
+    'data-drawn',
+    'true',
+  );
+  await expect(page.getByRole('heading', { level: 2, name: 'Density' })).toBeInViewport();
+  await page.context().close();
+}
+
+/** The switches of the theming guide turn the whole site, and each shows what the other did. */
+async function checkModes(page) {
+  const site = page.locator('html');
+  for (const mode of ['HTML', 'React']) {
+    await selectLanguage(page, mode);
+    const place = (title) =>
+      mode === 'HTML'
+        ? page.frameLocator(`iframe[aria-label="${title}"]`)
+        : page.locator('#doc-modes');
+    await page.locator('#doc-modes .doc-example-frame').last().scrollIntoViewIfNeeded();
+    const switched = place('Appearance among the settings');
+    const menu = place('Appearance in a toolbar');
+    const button = menu.getByRole('button', { name: 'Appearance', exact: true });
+    const icon = button.locator('[data-icon]');
+    await expect(switched.getByRole('radio', { name: 'Light' })).toBeChecked();
+    await expect(icon).toHaveAttribute('data-icon', 'sun');
+    await switched.getByRole('radio', { name: 'Dark' }).check();
+    await expect(site).toHaveAttribute('data-theme', 'dark');
+    await expect(icon).toHaveAttribute('data-icon', 'moon');
+    await button.click();
+    await expect(menu.getByRole('menuitemradio', { name: 'Dark' })).toBeChecked();
+    await menu.getByRole('menuitemradio', { name: 'System' }).click();
+    await expect(site).toHaveAttribute('data-theme', 'system');
+    await expect(switched.getByRole('radio', { name: 'System' })).toBeChecked();
+    await expect(icon).toHaveAttribute('data-icon', 'sun');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(icon).toHaveAttribute('data-icon', 'moon');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(icon).toHaveAttribute('data-icon', 'sun');
+    await button.click();
+    await menu.getByRole('menuitemradio', { name: 'Light' }).click();
+    await expect(site).toHaveAttribute('data-theme', 'light');
+  }
   await page.context().close();
 }
 
@@ -340,6 +384,14 @@ await withCatalog(async (browser, origin) => {
   // The browser draws the empty page and its own scrollbars in the mode the visitor chose.
   const pages = files('examples/html/**/*.html');
   assert.ok(pages.length > 20, 'the showcase has its pages');
+  // Each has the script of the theming guide. Norte keeps a mode of its own under another name.
+  const guide = await read('catalog/components/GuidesTheming.tsx');
+  const [early] = guide.match(/^ {4}<script>\n {6}\/\/ Shows the saved mode[^]*?^ {4}<\/script>/m);
+  for (const path of pages) {
+    const [head] = (await read(path)).split('</head>');
+    const own = path.includes('/norte/') ? early.replace('forma-theme', 'norte-theme') : early;
+    assert.ok(head.includes(own), path + ': the script of the guide shows the saved mode');
+  }
   for (const path of ['', ...pages]) {
     const page = await open(path, { colorScheme: 'light', reducedMotion: 'no-preference' }, [
       () => {
@@ -439,6 +491,7 @@ await withCatalog(async (browser, origin) => {
   await checkInstallation(await open('#/installation', { colorScheme: 'light' }), origin);
   await checkCopiedStyles(await open('#/carousel', {}, [keepCopies]), origin);
   await checkSectionLinks(await open('#/button'));
+  await checkModes(await open('#/theming?section=modes', { colorScheme: 'light' }));
   await checkNarrow(await open('#/dialog', { viewport: { width: 390, height: 740 } }));
   await checkSearchSays(await open(''));
   await checkUnknownAddress(await open('#/nothing-here'), origin);

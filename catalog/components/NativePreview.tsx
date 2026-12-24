@@ -261,6 +261,9 @@ export function NativePreview({
         observer.current?.observe(content, { box: 'border-box' });
       };
       onDrawn?.(view.carrier ?? null);
+      // Before it takes the place of the picture. With its height a moment later the browser would
+      // scroll to make up for it, away from the section that a reader has just asked for.
+      fit();
       setArrived(frame.srcdoc);
     });
     /** Where a panel would stand in the window: under its field, unless only above is free. */

@@ -11,17 +11,20 @@
     />
     <meta name="color-scheme" content="light" />
     <script>
-      // Restores the reader's theme before the first paint. saldo.js takes over from here.
+      // Shows the saved mode before the first paint.
       try {
+        const root = document.documentElement;
+        // What the page starts with. It also lets syncTheme() change the mode.
+        root.dataset.themeStart = root.dataset.theme ?? 'light';
         const saved = localStorage.getItem('forma-theme');
-        if (saved === 'dark' || saved === 'system') {
-          document.documentElement.dataset.theme = saved;
-          // The empty page is dark as well, before the styles arrive.
+        if (saved) {
+          root.dataset.theme = saved;
+          // The empty page has it as well, before the styles arrive.
           document.querySelector('[name=color-scheme]').content =
             saved === 'system' ? 'light dark' : saved;
         }
       } catch {
-        // The page stays light when storage is unavailable.
+        // Without storage the page stays as it is written.
       }
     </script>
     <style>

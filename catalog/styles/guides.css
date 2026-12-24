@@ -107,8 +107,8 @@
   min-block-size: 1.6em;
   font-size: var(--fui-type-base);
 }
-/* A look brings its own paper, edge to edge. */
-.guide [data-preview-content] > [data-fui='theme'] {
+/* A look brings its own paper, edge to edge. In a frame it has none, nor in the picture of one. */
+.guide .react-example > [data-preview-content] > [data-fui='theme'] {
   padding: 1.5rem;
   border-radius: var(--fui-radius-lg);
 }

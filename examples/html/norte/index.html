@@ -11,17 +11,20 @@
     />
     <meta name="color-scheme" content="dark" />
     <script>
-      // Norte is dark until someone asks for light. This runs before the first paint.
+      // Shows the saved mode before the first paint.
       try {
+        const root = document.documentElement;
+        // What the page starts with. It also lets syncTheme() change the mode.
+        root.dataset.themeStart = root.dataset.theme ?? 'light';
         const saved = localStorage.getItem('norte-theme');
         if (saved) {
-          document.documentElement.dataset.theme = saved;
+          root.dataset.theme = saved;
           // The empty page has it as well, before the styles arrive.
           document.querySelector('[name=color-scheme]').content =
             saved === 'system' ? 'light dark' : saved;
         }
       } catch {
-        // The page stays dark when storage is unavailable.
+        // Without storage the page stays as it is written.
       }
     </script>
     <style>

@@ -57,10 +57,12 @@
         // A script inside the header would let it be painted in two pieces.
         if (/Mac|iPhone|iPad/.test(navigator.platform)) root.dataset.keys = 'mac';
         try {
+          // What the page starts with. It also lets syncTheme() change the mode.
+          root.dataset.themeStart = root.dataset.theme ?? 'light';
           const saved = localStorage.getItem('forma-theme');
-          if (saved === 'dark' || saved === 'system') {
+          if (saved) {
             root.dataset.theme = saved;
-            // The empty page is dark as well, before the styles arrive.
+            // The empty page has it as well, before the styles arrive.
             document.querySelector('[name=color-scheme]').content =
               saved === 'system' ? 'light dark' : saved;
           }

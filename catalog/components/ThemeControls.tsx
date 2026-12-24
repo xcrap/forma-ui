@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
-import { Button, Cluster, FormField, Segmented, Slider } from '@forma-ui/react';
+import { Button, Cluster, FormField, Segmented, Slider, useAppearance } from '@forma-ui/react';
 import {
   accentColors,
   accents,
@@ -10,37 +10,18 @@ import {
   dimensions,
   looks,
   normalizeTheme,
-  readAppearance,
-  saveAppearance,
-  watchAppearance,
   type Accent,
   type AccentValue,
-  type Appearance,
   type Density,
   type Dimension,
   type Look,
   type ThemeSettings,
 } from '@forma-ui/core/theme';
 
-const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-
-/** The saved choice, and the mode it comes to on this screen right now. */
-export function useAppearance() {
-  const [appearance, setAppearance] = useState(() => readAppearance());
-  const [prefersDark, setPrefersDark] = useState(systemDark.matches);
-  useEffect(() => watchAppearance(setAppearance), []);
-  useEffect(() => {
-    const follow = () => setPrefersDark(systemDark.matches);
-    systemDark.addEventListener('change', follow);
-    return () => systemDark.removeEventListener('change', follow);
-  }, []);
-  return { appearance, dark: appearance === 'system' ? prefersDark : appearance === 'dark' };
-}
-
 const appearanceLabels = { light: 'Light', dark: 'Dark', system: 'System' };
 
 export function AppearancePicker() {
-  const { appearance } = useAppearance();
+  const { appearance, setAppearance } = useAppearance();
   return (
     <FormField className="theme-choice" label="Appearance">
       <Segmented
@@ -48,7 +29,7 @@ export function AppearancePicker() {
         fullWidth
         options={appearances.map((value) => ({ value, label: appearanceLabels[value] }))}
         value={appearance}
-        onValueChange={(value) => saveAppearance(value as Appearance)}
+        onValueChange={setAppearance}
       />
     </FormField>
   );

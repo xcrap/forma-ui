@@ -2,7 +2,15 @@ import { Title } from '../intros';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { flushSync } from 'react-dom';
 import { Check, Copy, Link, Redo2, Undo2 } from 'lucide-react';
-import { Button, Cluster, RadioGroup, Segmented, Toggle, Tooltip } from '@forma-ui/react';
+import {
+  Button,
+  Cluster,
+  RadioGroup,
+  Segmented,
+  Toggle,
+  Tooltip,
+  useAppearance,
+} from '@forma-ui/react';
 import {
   decodeTheme,
   defaultTheme,
@@ -19,7 +27,6 @@ import { loadAllLooks, lookIds, useAllLooks } from './LookPicker';
 import { CopyStatus, useCopy } from './copying';
 import { ThemePanel } from './ThemePanel';
 import { ThemeOutput } from './ThemeOutput';
-import { useAppearance } from './ThemeControls';
 import '../styles/theme-screens.css';
 import '../styles/themes.css';
 

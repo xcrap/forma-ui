@@ -1,0 +1,54 @@
+<div data-fui="dropdown" id="mode">
+  <button
+    type="button"
+    data-fui="button"
+    data-variant="ghost"
+    data-size="sm"
+    data-icon-only
+    data-indicator="none"
+    popovertarget="mode-menu"
+    aria-haspopup="menu"
+    aria-label="Appearance"
+  >
+    <span data-fui="icon" data-icon="sun" aria-hidden="true"></span>
+  </button>
+  <div id="mode-menu" popover data-part="panel" role="menu" aria-label="Appearance">
+    <button type="button" role="menuitemradio" aria-checked="false" data-value="light">
+      <span data-fui="icon" data-icon="sun" aria-hidden="true"></span>
+      Light
+    </button>
+    <button type="button" role="menuitemradio" aria-checked="false" data-value="dark">
+      <span data-fui="icon" data-icon="moon" aria-hidden="true"></span>
+      Dark
+    </button>
+    <button type="button" role="menuitemradio" aria-checked="false" data-value="system">
+      <span data-fui="icon" data-icon="settings" aria-hidden="true"></span>
+      System
+    </button>
+  </div>
+</div>
+
+<script type="module">
+  import {
+    isDark,
+    readAppearance,
+    saveAppearance,
+    watchAppearance,
+    watchDark,
+  } from '/forma/src/theme.js';
+
+  const mode = document.getElementById('mode');
+  const icon = mode.querySelector('[data-icon]');
+  const tick = (choice) => {
+    for (const row of mode.querySelectorAll('[data-value]'))
+      row.setAttribute('aria-checked', row.dataset.value === choice);
+  };
+  const draw = (dark) => {
+    icon.dataset.icon = dark ? 'moon' : 'sun';
+  };
+  tick(readAppearance());
+  watchAppearance(tick);
+  draw(isDark());
+  watchDark(draw);
+  mode.addEventListener('fui:dropdown-select', ({ detail }) => saveAppearance(detail.value));
+</script>

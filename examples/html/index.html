@@ -8,15 +8,20 @@
     <link rel="icon" href="../../catalog/brand.ico" />
     <meta name="color-scheme" content="light" />
     <script>
-      // Restores the theme before the first paint. The module below keeps it in step from then on.
+      // Shows the saved mode before the first paint.
       try {
-        const saved = localStorage.getItem('forma-theme') ?? 'light';
-        document.documentElement.dataset.theme = saved;
-        // The empty page is dark as well, before the styles arrive.
-        document.querySelector('[name=color-scheme]').content =
-          saved === 'system' ? 'light dark' : saved;
+        const root = document.documentElement;
+        // What the page starts with. It also lets syncTheme() change the mode.
+        root.dataset.themeStart = root.dataset.theme ?? 'light';
+        const saved = localStorage.getItem('forma-theme');
+        if (saved) {
+          root.dataset.theme = saved;
+          // The empty page has it as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
       } catch {
-        // The page stays light when storage is unavailable.
+        // Without storage the page stays as it is written.
       }
     </script>
     <link rel="stylesheet" href="../../packages/core/styles/index.css" />
@@ -76,8 +81,6 @@
     </style>
     <script type="module">
       import { syncTheme } from '../../packages/core/src/theme.js';
-      // The mode goes from the script above to syncTheme, which leaves one that is set alone.
-      delete document.documentElement.dataset.theme;
       syncTheme();
     </script>
   </head>

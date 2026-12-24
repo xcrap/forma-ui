@@ -37,7 +37,7 @@ const others: Partial<Record<EntryId | (typeof guides)[number]['id'], readonly s
   icon: ['iconNames'],
   stack: ['Stack', 'Cluster'],
   table: ['TableRow', 'TableSortHeader', 'TableExpand', 'TableDetail', 'TableEmpty', 'TableCount'],
-  theming: ['Theme'],
+  theming: ['Theme', 'useAppearance'],
   timeline: ['TimelineGroup'],
 };
 export const allExportsFor = (id: string): readonly string[] => [

@@ -1,0 +1,29 @@
+<fieldset data-fui="segmented" id="mode">
+  <legend>Appearance</legend>
+  <div data-part="track">
+    <label>
+      <input type="radio" name="mode" value="light" />
+      <span>Light</span>
+    </label>
+    <label>
+      <input type="radio" name="mode" value="dark" />
+      <span>Dark</span>
+    </label>
+    <label>
+      <input type="radio" name="mode" value="system" />
+      <span>System</span>
+    </label>
+  </div>
+</fieldset>
+
+<script type="module">
+  import { readAppearance, saveAppearance, watchAppearance } from '/forma/src/theme.js';
+
+  const mode = document.getElementById('mode');
+  const show = (choice) => {
+    mode.querySelector(`[value="${choice}"]`).checked = true;
+  };
+  show(readAppearance());
+  watchAppearance(show);
+  mode.addEventListener('change', ({ target }) => saveAppearance(target.value));
+</script>

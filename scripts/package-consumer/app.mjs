@@ -1,7 +1,7 @@
 import { createElement as h, Fragment, useState } from 'react';
 import { Badge } from '@forma-ui/react/primitives';
 import { FilePicker } from '@forma-ui/react/admin';
-import { Dialog, DialogClose, Tabs } from '@forma-ui/react';
+import { Dialog, DialogClose, Segmented, Tabs, useAppearance } from '@forma-ui/react';
 import { ToastRegion } from '@forma-ui/react/interactions';
 import { Editor } from '@forma-ui/react/rich';
 
@@ -28,6 +28,16 @@ function ControlledTabs() {
   );
 }
 
+function Mode() {
+  const { appearance, dark, setAppearance } = useAppearance();
+  return h(Segmented, {
+    legend: dark ? 'Dark now' : 'Light now',
+    options: ['light', 'dark', 'system'].map((value) => ({ value, label: 'Mode ' + value })),
+    value: appearance,
+    onValueChange: setAppearance,
+  });
+}
+
 export function App() {
   return h(
     Fragment,
@@ -49,5 +59,6 @@ export function App() {
     h(ToastRegion),
     h(Editor, { label: 'Story', name: 'story' }, h('p', null, 'The first text')),
     h(ControlledTabs),
+    h(Mode),
   );
 }

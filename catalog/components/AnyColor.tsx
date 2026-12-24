@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { ColorPicker } from '@forma-ui/react';
+import { ColorPicker, useAppearance } from '@forma-ui/react';
 import { accentColors, type ThemeSettings } from '@forma-ui/core/theme';
-import { useAppearance } from './ThemeControls';
 import { changeTheme } from './theme-store';
 
 /** Our own color picker for an accent that has no name. */

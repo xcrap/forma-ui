@@ -119,8 +119,11 @@ const storageKey = 'forma-theme-settings-v1';
 const changeEvent = 'forma:theme-settings';
 const appearanceKey = 'forma-theme';
 const appearanceEvent = 'forma:appearance';
+const prefersDark = '(prefers-color-scheme: dark)';
 // What a document shows, under a name that every copy of this file finds, such as that of a frame.
 const shown = Symbol.for('forma-ui.theme');
+// The mode chosen in a document that cannot save it.
+const unsaved = Symbol.for('forma-ui.appearance');
 // A script in the head may write the saved theme into such a style, before the first paint.
 const earlyStyle = 'style[data-forma-theme-settings]';
 
@@ -549,37 +552,72 @@ export function watchTheme(callback, source = window) {
   };
 }
 
-const asAppearance = (value) => (appearances.includes(value) ? value : 'light');
+/** Anything that is no mode becomes the one the page starts with: `data-theme-start`, or light. */
+function asAppearance(value, source) {
+  const { themeStart } = source.document.documentElement.dataset;
+  return [value, themeStart].find((mode) => appearances.includes(mode)) ?? 'light';
+}
 
-/** The saved choice of light, dark or system. Light when nothing is saved. */
+/** The saved choice of light, dark or system. When nothing is saved, what the page starts with. */
 export function readAppearance(source = window) {
+  let saved = source.document[unsaved];
   try {
-    return asAppearance(source.localStorage.getItem(appearanceKey));
+    saved ??= source.localStorage.getItem(appearanceKey);
   } catch {
-    return 'light';
+    // Without storage the page has what it starts with.
   }
+  return asAppearance(saved, source);
 }
 
 export function saveAppearance(value, source = window) {
-  const appearance = asAppearance(value);
+  const appearance = asAppearance(value, source);
+  delete source.document[unsaved];
   try {
     source.localStorage.setItem(appearanceKey, appearance);
   } catch {
     // The choice still applies to the open page when storage is unavailable.
+    source.document[unsaved] = appearance;
   }
   source.dispatchEvent(new CustomEvent(appearanceEvent, { detail: appearance }));
 }
 
 export function watchAppearance(callback, source = window) {
-  const changedHere = (event) => callback(asAppearance(event.detail));
+  const changedHere = (event) => callback(asAppearance(event.detail, source));
   const changedElsewhere = (event) => {
-    if (event.key === appearanceKey || event.key === null) callback(asAppearance(event.newValue));
+    if (event.key === appearanceKey || event.key === null)
+      callback(asAppearance(event.newValue, source));
   };
+  // A page that the Back button brings back was asleep, and has heard of no change.
+  const wokenUp = (event) => event.persisted && callback(readAppearance(source));
   source.addEventListener(appearanceEvent, changedHere);
   source.addEventListener('storage', changedElsewhere);
+  source.addEventListener('pageshow', wokenUp);
   return () => {
     source.removeEventListener(appearanceEvent, changedHere);
     source.removeEventListener('storage', changedElsewhere);
+    source.removeEventListener('pageshow', wokenUp);
+  };
+}
+
+/** Whether the page is dark now. In the mode `system` that is up to the device. */
+export function isDark(source = window) {
+  const { theme } = source.document.documentElement.dataset;
+  return theme === 'dark' || (theme === 'system' && source.matchMedia(prefersDark).matches);
+}
+
+/** Tells when the page turns dark or light, whether by a choice, in another tab or by the device. */
+export function watchDark(callback, source = window) {
+  let dark = isDark(source);
+  const check = () => {
+    if (isDark(source) !== dark) callback((dark = !dark));
+  };
+  const device = source.matchMedia(prefersDark);
+  const page = new MutationObserver(check);
+  device.addEventListener('change', check);
+  page.observe(source.document.documentElement, { attributeFilter: ['data-theme'] });
+  return () => {
+    device.removeEventListener('change', check);
+    page.disconnect();
   };
 }
 
@@ -587,12 +625,15 @@ export function watchAppearance(callback, source = window) {
 export function syncTheme(doc = document, source = window, { appearance = true } = {}) {
   applyTheme(doc, readTheme(source));
   const stopWatching = watchTheme((value) => applyTheme(doc, value), source);
+  const { dataset } = doc.documentElement;
   const apply = (value) => {
-    doc.documentElement.dataset.theme = value;
+    dataset.theme = value;
   };
-  // A catalog that sets its own mode retains ownership; a standalone sample restores it.
+  // A page that is written with a mode keeps it. `data-theme-start` says that the mode is the
+  // visitor's choice, and what it was before there was one. A script in the head may set both.
   let stopAppearance;
-  if (appearance && !doc.documentElement.hasAttribute('data-theme')) {
+  if (appearance && (!dataset.theme || dataset.themeStart)) {
+    dataset.themeStart ??= asAppearance(undefined, source);
     apply(readAppearance(source));
     stopAppearance = watchAppearance(apply, source);
   }

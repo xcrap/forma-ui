@@ -33,6 +33,31 @@ const own = `.byline {
   color: var(--fui-muted);
   background: var(--fui-surface);
 }`;
+// The showcase pages have this very script. check-site compares them.
+const savedMode = `<html lang="en" data-theme="system">
+  <head>
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      // Shows the saved mode before the first paint.
+      try {
+        const root = document.documentElement;
+        // What the page starts with. It also lets syncTheme() change the mode.
+        root.dataset.themeStart = root.dataset.theme ?? 'light';
+        const saved = localStorage.getItem('forma-theme');
+        if (saved) {
+          root.dataset.theme = saved;
+          // The empty page has it as well, before the styles arrive.
+          document.querySelector('[name=color-scheme]').content =
+            saved === 'system' ? 'light dark' : saved;
+        }
+      } catch {
+        // Without storage the page stays as it is written.
+      }
+    </script>
+    …
+  </head>
+  …
+</html>`;
 
 function Looks() {
   const [look, setLook] = useState<Look>('mist');
@@ -123,6 +148,46 @@ export function Theming() {
 </Theme>`,
                 ]}
               />
+              <p>
+                To let readers choose, put this script in the head, above the stylesheet. It shows
+                the choice they saved before the first paint, so the wrong mode never flashes. Until
+                they choose, the page has the mode in its <code>data-theme</code>, or light without
+                one.
+              </p>
+              <CodeBlock label="index.html" collapsible={false} source={savedMode} />
+              <p>
+                Then call <code>syncTheme()</code> once. It follows the choice, in every open tab.
+                Without the script it leaves a <code>data-theme</code> on the page as it is. If a
+                server renders your React app, call it in an effect, and put{' '}
+                <code>suppressHydrationWarning</code> on the <code>html</code> element, because the
+                script has changed it by then.
+              </p>
+              <Snippet
+                html={[
+                  'site.js',
+                  `import { syncTheme } from '/forma/src/theme.js';
+syncTheme();`,
+                ]}
+                react={[
+                  'main.tsx',
+                  `import { syncTheme } from '@forma-ui/core/theme';
+syncTheme();`,
+                ]}
+              />
+              <p>
+                Among the settings a <a href="#/segmented">Segmented control</a> shows all three
+                modes, and in a toolbar a <a href="#/dropdown">menu</a> takes less room. Try them:
+                they change this site.
+              </p>
+              <Example name="mode" title="Appearance among the settings" />
+              <Example name="mode-menu" title="Appearance in a toolbar" />
+              <p>
+                <code>isDark()</code> says whether the page is dark now, and{' '}
+                <code>watchDark()</code> tells when that changes, for a map or a drawing with colors
+                of its own. For a single button, use a <a href="#/toggle">Toggle</a> named “Dark
+                mode” that is pressed while the page is dark. It has no way back to the reader’s
+                device, so offer it only where there is no room for a menu.
+              </p>
             </>
           ),
         },

@@ -10,7 +10,7 @@ import {
   watchTheme,
   type ThemeSettings,
 } from '@forma-ui/core/theme';
-import { useAppearance } from './components/ThemeControls';
+import { useAppearance } from '@forma-ui/react';
 import { Overview } from './components/Overview';
 import { Footer } from './components/Footer';
 import { Showcase } from './components/Showcase';
@@ -56,7 +56,7 @@ function App() {
   // Where the reader asked to go. The navigation shows it at once, before the page has arrived.
   const [target, setTarget] = useState(route);
   const [waiting, startTransition] = useTransition();
-  const { appearance, dark } = useAppearance();
+  const { dark } = useAppearance();
   const main = useRef<HTMLElement>(null);
   useEffect(() => {
     function navigate() {
@@ -94,11 +94,10 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    document.documentElement.dataset.theme = appearance;
     // Browser chrome follows the page rather than the system preference.
     const page = getComputedStyle(document.body).backgroundColor;
     if (page) document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')!.content = page;
-  }, [appearance, dark]);
+  }, [dark]);
   useEffect(() => {
     // On the way to a link its page is fetched, so it opens with the click.
     const ahead = ({ target }: Event) => {
@@ -174,7 +173,7 @@ function App() {
 }
 
 // The saved theme comes first, because the overview measures its elements when it is drawn.
-syncTheme(document, window, { appearance: false });
+syncTheme();
 // index.html applies these rules before the first paint next time.
 const keepCss = (theme: ThemeSettings) => {
   try {

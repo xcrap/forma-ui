@@ -73,6 +73,7 @@ try {
   await checkLooks(await context.newPage(), url);
   await checkSavedLook(await context.newPage(), url);
   await checkPolicy(await context.newPage(), url);
+  await checkAppearance(browser, url);
   await checkStyles(browser, url);
   await checkFinish(browser, url);
   console.log(
@@ -598,4 +599,103 @@ async function checkPolicy(page, url) {
   }
   assert.deepEqual(refused, [], 'refused by the policy');
   await page.close();
+}
+
+/** Light, dark and system: the script in the head, the saved choice and what follows it. */
+async function checkAppearance(browser, url) {
+  const guide = new URL('../catalog/components/GuidesTheming.tsx', import.meta.url);
+  const [head] = (await readFile(guide, 'utf8')).match(
+    /<script>\n {6}\/\/ Shows the saved mode[^]*?<\/script>/,
+  );
+  const context = await browser.newContext({ colorScheme: 'dark' });
+  const open = async (attributes, script = head) => {
+    const page = await context.newPage();
+    await page.route('**/mode', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body:
+          `<!doctype html><html lang="en" ${attributes}><meta name="color-scheme" content="light dark">` +
+          `<link rel="icon" href="data:,">${script}<title>Mode</title></html>`,
+      }),
+    );
+    await page.goto(url + 'mode');
+    return page;
+  };
+  /** What the head script made of the page, before anything else has run. */
+  const painted = (page) =>
+    page.evaluate(() => {
+      const { theme, themeStart } = document.documentElement.dataset;
+      return [theme, themeStart, document.querySelector('meta').content].join(' ');
+    });
+  const start = (page) =>
+    page.evaluate(async () => {
+      window.theme = await import('/packages/core/src/theme.js');
+      window.stop = window.theme.syncTheme();
+      window.heard = [];
+      window.theme.watchDark((dark) => window.heard.push(dark));
+    });
+  const now = (page) =>
+    page.evaluate(() => {
+      const { isDark, readAppearance } = window.theme;
+      return [document.documentElement.dataset.theme, readAppearance(), isDark()].join(' ');
+    });
+  const save = (page, value) => page.evaluate((mode) => window.theme.saveAppearance(mode), value);
+
+  // Nothing is saved: a page starts as it is written, and follows the device if that says so.
+  const page = await open('data-theme="system"');
+  assert.equal(await painted(page), 'system system light dark');
+  await start(page);
+  assert.equal(await now(page), 'system system true');
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await now(page), 'system system false');
+  const plain = await open('');
+  assert.equal(await painted(plain), ' light light dark');
+  await start(plain);
+  assert.equal(await now(plain), 'light light false');
+
+  // A choice shows here and in the other tab, and before the first paint of the next page.
+  await save(page, 'dark');
+  assert.equal(await now(page), 'dark dark true');
+  await expect(plain.locator('html')).toHaveAttribute('data-theme', 'dark');
+  assert.deepEqual(await plain.evaluate(() => window.heard), [true]);
+  assert.deepEqual(await page.evaluate(() => window.heard), [false, true]);
+  await page.reload();
+  assert.equal(await painted(page), 'dark system dark');
+  await start(page);
+  // React starts an effect twice in development, and the second one follows as well.
+  await page.evaluate(() => {
+    window.stop();
+    window.stop = window.theme.syncTheme();
+  });
+  await save(page, 'light');
+  assert.equal(await now(page), 'light light false');
+  // The Back button brings back a page that slept through the change.
+  await page.evaluate(() => {
+    localStorage.setItem('forma-theme', 'dark');
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  });
+  assert.equal(await now(page), 'dark dark true');
+  await plain.evaluate(() => localStorage.clear());
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'system');
+
+  // Without the script in the head the mode of the page is its own.
+  const own = await open('data-theme="dark"', '');
+  await start(own);
+  await save(own, 'light');
+  assert.equal(await now(own), 'dark light true');
+
+  // The choice holds for the open page when it cannot be saved.
+  await context.addInitScript(() =>
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    }),
+  );
+  const blocked = await open('data-theme="system"');
+  assert.equal(await painted(blocked), 'system system light dark');
+  await start(blocked);
+  await save(blocked, 'light');
+  assert.equal(await now(blocked), 'light light false');
+  await context.close();
 }

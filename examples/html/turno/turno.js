@@ -1,8 +1,10 @@
 import { enhance, notify, reportProblems } from '../../../packages/core/src/index.js';
 import {
+  isDark,
   readAppearance,
   saveAppearance,
   watchAppearance,
+  watchDark,
 } from '../../../packages/core/src/theme.js';
 import {
   check,
@@ -266,15 +268,14 @@ if (week) {
 
 /* ---------- light and dark ---------- */
 const mode = $('[data-mode]');
-const isDark = () =>
-  root.dataset.theme === 'dark' ||
-  (root.dataset.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
-const showMode = (value) => {
+const paint = (value) => {
   root.dataset.theme = value;
-  mode.setAttribute('aria-pressed', String(isDark()));
 };
-showMode(readAppearance());
-watchAppearance(showMode);
+const press = (dark) => mode.setAttribute('aria-pressed', String(dark));
+paint(readAppearance());
+watchAppearance(paint);
+press(isDark());
+watchDark(press);
 mode.addEventListener('click', () => {
   saveAppearance(isDark() ? 'light' : 'dark');
 });

@@ -1,16 +1,14 @@
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { Switch } from '@forma-ui/react';
-import { saveAppearance } from '@forma-ui/core/theme';
-import { useAppearance } from '../ThemeControls';
+import { Switch, useAppearance } from '@forma-ui/react';
 
 /** The switch of the library, a third of the window wide. It turns the whole site to night. */
 export function Night() {
-  const { dark } = useAppearance();
+  const { dark, setAppearance } = useAppearance();
   const knob = useRef<HTMLInputElement>(null);
 
   function turn(next: boolean) {
-    const change = () => flushSync(() => saveAppearance(next ? 'dark' : 'light'));
+    const change = () => flushSync(() => setAppearance(next ? 'dark' : 'light'));
     const root = document.documentElement;
     if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches)
       return change();
