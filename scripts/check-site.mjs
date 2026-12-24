@@ -554,7 +554,13 @@ await withCatalog(async (browser, origin) => {
     [true, '2026-12-24T21:30:00'],
     [false, '2026-12-27T13:00:00'],
   ]) {
-    const page = await open('examples/html/saldo/', { hasTouch: touch, isMobile: touch, now });
+    // Without motion, because a click on a row of a menu that still grows can miss it.
+    const page = await open('examples/html/saldo/', {
+      hasTouch: touch,
+      isMobile: touch,
+      reducedMotion: 'reduce',
+      now,
+    });
     for (const [width, height] of [
       [320, 568],
       [360, 740],

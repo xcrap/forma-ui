@@ -2,7 +2,7 @@ export type ReferenceRow = { react: string; html: string; detail: string };
 export type Group = 'options' | 'content' | 'events' | 'words' | 'variables';
 
 const isEvent = ({ react, html }: ReferenceRow) =>
-  /\bui:[a-z]|\bevents?\b|^\w+(\.\w+)*\(/.test(html) ||
+  /\bfui:[a-z]|\bevents?\b|^\w+(\.\w+)*\(/.test(html) ||
   /^(on[A-Z]\w*(?<!Label)\b|\w+(\.\w+)*\()/.test(react);
 /** A plain attribute, or several, as opposed to an element or something inside one. */
 const isOption = ({ react, html }: ReferenceRow) =>
