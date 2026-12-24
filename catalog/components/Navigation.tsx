@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import { Menu, Moon, Search, Sun } from 'lucide-react';
 import { Button, Dialog, DialogBody, Input, InputGroup } from '@forma-ui/react';
 import { saveAppearance } from '@forma-ui/core/theme';
+import { composing } from '../../packages/core/src/composing.js';
 import { categories, entries, guides, isPattern } from '../registry';
 import { components, everything, pages, patterns } from '../destinations';
 import { keepRecent } from '../recent';
@@ -52,6 +53,7 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
 
   /** Arrow keys walk from the field into the list and back. Tab still stops at every link. */
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
+    if (composing(event.nativeEvent)) return;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     const links = [...scroller.current!.querySelectorAll('a')];
     const at = links.indexOf(document.activeElement as HTMLAnchorElement);
@@ -79,6 +81,7 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
           value={text}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
+            if (composing(event.nativeEvent)) return;
             if (event.key === 'Escape' && text) {
               // The first Escape empties the field. The next one closes the menu around it.
               event.preventDefault();

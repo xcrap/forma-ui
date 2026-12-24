@@ -277,8 +277,9 @@ function show(wanted, { push = true, replace = false } = {}) {
     history.replaceState(null, '', address);
   if (!first) {
     scrollTo({ top: 0 });
-    const field = find('input:not([type="radio"], [type="date"])', root);
-    (step === 'when' || !field ? find('#question, input', root) : field).focus();
+    // A step begins at its first answer, among several at the chosen one, or else at its words.
+    const answer = find('input:not([type="radio"]), input:checked', root);
+    (answer ?? find('#question', root)).focus();
   }
 }
 addEventListener('popstate', () => {

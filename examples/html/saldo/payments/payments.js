@@ -175,6 +175,7 @@ const sheet = find('#payment');
 let opened;
 let stop;
 const paymentOf = (id) => payments().find((payment) => payment.id === id);
+const rowOf = (id) => find(`a[data-id="${CSS.escape(id)}"]`);
 function open(id) {
   opened = paymentOf(id);
   if (!opened) return;
@@ -184,7 +185,7 @@ function open(id) {
 }
 sheet.addEventListener('close', () => {
   address();
-  find(`a[data-id="${CSS.escape(opened.id)}"]`)?.focus({ preventScroll: true });
+  rowOf(opened.id)?.focus({ preventScroll: true });
 });
 /** Fill the sheet and wake what is in it. */
 function fillSheet(markup) {
@@ -354,29 +355,55 @@ ${memo}</textarea>
  * Keep a change, show it in the list behind the sheet, and offer the way back. A field that shows
  * its new value by itself stays as it is, and keeps the focus.
  */
-function change(fields, message, { stays } = {}) {
+function change(fields, message, control, { stays } = {}) {
   const { id } = opened;
   const undo = editPayment(id, fields);
-  const redraw = (keep) => {
-    if (opened.id === id) {
-      opened = paymentOf(id);
-      if (sheet.open && !keep) drawPayment();
-    }
-    draw();
-    drawSearch();
-  };
-  redraw(stays);
-  if (message)
-    say(message, {
-      undo: () => {
-        undo();
-        redraw();
-      },
-    });
+  opened = paymentOf(id);
+  if (!stays) drawPayment();
+  draw();
+  drawSearch();
+  say(message, {
+    undo: (event) => {
+      undo();
+      showUndone(event, id, control);
+    },
+  });
 }
+/**
+ * Show what Undo brought back. Its button goes away, so the focus moves to the control that the
+ * change belongs to. With another payment open, or none, that sheet stays as it is and the message
+ * gives the focus back to where it was. Where that is gone, the payment in the list takes it.
+ */
+function showUndone({ target }, id, control) {
+  const to = (element) => element.focus({ preventScroll: true });
+  const close = () => find('[data-dialog-close]', sheet);
+  draw();
+  drawSearch();
+  if (sheet.open && opened.id === id) {
+    const { scrollTop } = find('[data-part="body"]', sheet);
+    opened = paymentOf(id);
+    drawPayment();
+    find('[data-part="body"]', sheet).scrollTop = scrollTop;
+    return to(find(control, sheet) ?? close());
+  }
+  const message = target.closest('[data-ui="toast"]');
+  new MutationObserver((_, observer) => {
+    if (message.isConnected) return;
+    observer.disconnect();
+    if (document.activeElement !== document.body) return;
+    to(sheet.open ? close() : (rowOf(id) ?? find('h1')));
+  }).observe(document.body, { childList: true, subtree: true });
+}
+/** The one to add a receipt, or to remove it. */
+const receiptControl = '#payment-receipt, [data-remove-receipt]';
 sheet.addEventListener('change', ({ target }) => {
   if (target.name === 'category') {
-    change({ category: target.value }, `Moved to ${categories[target.value]}`, { stays: true });
+    change(
+      { category: target.value },
+      `Moved to ${categories[target.value]}`,
+      '[data-part="trigger"]',
+      { stays: true },
+    );
   }
   if (target.name === 'memo') {
     // The field stays as it is, because somebody may be on the way to the next one.
@@ -385,21 +412,18 @@ sheet.addEventListener('change', ({ target }) => {
   }
   if (target.name === 'receipt' && target.files[0]) {
     const [{ name, size }] = target.files;
-    change({ receipt: { name, size } }, 'Receipt added');
+    change({ receipt: { name, size } }, 'Receipt added', receiptControl);
     find('[data-remove-receipt]', sheet).focus();
   }
   if (target.name === 'with') drawShare();
 });
 sheet.addEventListener('click', ({ target }) => {
   if (target.closest('[data-remove-receipt]')) {
-    change({ receipt: undefined }, 'Receipt removed');
+    change({ receipt: undefined }, 'Receipt removed', receiptControl);
     find('#payment-receipt', sheet).focus();
   }
   if (target.closest('[data-split]')) drawSplit();
-  if (target.closest('[data-back]')) {
-    drawPayment();
-    find('[data-split]', sheet).focus();
-  }
+  if (target.closest('[data-back]')) backToPayment();
 });
 
 /* Split: everybody pays the same, and what does not divide stays with whoever paid. */
@@ -441,6 +465,11 @@ function drawSplit() {
   drawShare();
   find('input[name="with"]', sheet).focus();
 }
+/** From there to the payment, at the button that led away from it. */
+function backToPayment() {
+  drawPayment();
+  find('[data-split]', sheet).focus();
+}
 const counts = ['', '', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
 const chosen = () => [...sheet.querySelectorAll('[name="with"]:checked')].map(({ value }) => value);
 function drawShare() {
@@ -463,21 +492,22 @@ sheet.addEventListener('submit', (event) => {
   event.preventDefault();
   if (event.target.id !== 'split') return;
   const { others, share } = drawShare();
+  const { id } = opened;
   if (!others.length) {
     find('input[name="with"]', sheet).focus();
     return notify(find('#messages'), 'Choose at least one person.', { tone: 'warning' });
   }
   const undo = others.map((id) => ask(id, share, opened.name, opened.id));
-  drawPayment();
+  backToPayment();
   const names = others.map((id) => personOf(id).name.split(' ')[0]);
   say(
     names.length > 2
       ? `${names.length} people were asked for ${money(share)} each`
       : `${names.join(' and ')} ${names.length > 1 ? 'were' : 'was'} asked for ${money(share)}`,
     {
-      undo: () => {
+      undo: (event) => {
         for (const back of undo) back();
-        if (sheet.open) drawPayment();
+        showUndone(event, id, '[data-split]');
       },
     },
   );

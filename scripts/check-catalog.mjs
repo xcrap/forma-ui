@@ -218,6 +218,138 @@ async function checkReturn(browser, origin) {
   await page.close();
 }
 
+/** The Enter that ends a word of an input method. Safari marks it only with the old key code. */
+async function writeWord(field, key = 'Enter') {
+  for (const mark of [{ isComposing: true }, { keyCode: 229 }]) {
+    await field.dispatchEvent('keydown', { key, ...mark });
+    await expect(field, key + ' belongs to the input method').toBeFocused();
+  }
+}
+
+/** The list at the side opens its first match with Enter, but not while a word is written. */
+async function checkRail(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  await page.goto(origin + '/#/button');
+  const field = page.getByRole('searchbox', { name: 'Filter this list' });
+  await field.fill('badge');
+  for (const key of ['Enter', 'ArrowDown', 'Escape']) await writeWord(field, key);
+  await expect(page).toHaveURL(origin + '/#/button');
+  await expect(field).toHaveValue('badge');
+  await field.press('Enter');
+  await expect(page).toHaveURL(origin + '/#/badge');
+  await page.close();
+}
+
+/** The finished sites leave an input method alone, and focus goes on where a person does. */
+async function checkSites(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const site = origin + '/examples/html/';
+  await page.goto(site + 'norte/');
+  const task = page.locator('main tbody tr[data-id]:visible').first();
+  const id = await task.getAttribute('data-id');
+  const search = page.getByRole('searchbox', { name: 'Search the tasks' });
+  await search.fill('a');
+  await writeWord(search);
+  await search.press('Enter');
+  await expect(search, 'Enter goes to the first task').not.toBeFocused();
+  await page.goto(site + 'norte/work/?id=' + id);
+  const title = page.getByRole('textbox', { name: 'Title' });
+  await title.focus();
+  await writeWord(title);
+  await title.press('Enter');
+  await expect(title, 'Enter keeps the title').not.toBeFocused();
+
+  // A payment can be sent with the keyboard alone.
+  await page.goto(site + 'saldo/send/?to=marta');
+  await page.getByRole('textbox', { name: 'How much?' }).fill('5');
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('radio', { name: 'Today' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Check before it goes' })).toBeFocused();
+  await page.goto(site + 'saldo/payments/');
+  await page
+    .getByRole('link', { name: /Groenhof Market/ })
+    .first()
+    .click();
+  const split = page.getByRole('button', { name: 'Split' });
+  await split.press('Enter');
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText(/^Jonas was asked for/).first()).toBeVisible();
+  await expect(split, 'back at the button that began it').toBeFocused();
+  await checkUndo(page);
+  await page.close();
+}
+
+/** Undo takes its own button away, and the focus still goes where a person goes on. */
+async function checkUndo(page) {
+  const sheet = page.getByRole('dialog');
+  const split = sheet.getByRole('button', { name: 'Split' });
+  const category = sheet.locator('[data-part="trigger"]');
+  const memo = sheet.getByRole('textbox', { name: 'Note' });
+  const row = page.getByRole('link', { name: /Groenhof Market/ }).first();
+  const close = () => sheet.locator('[data-dialog-close]').click();
+  const undo = () => page.getByRole('button', { name: 'Undo' }).last().press('Enter');
+  const ask = async () => {
+    await split.press('Enter');
+    await page.keyboard.press('Space');
+    await page.keyboard.press('Enter');
+  };
+  const move = async () => {
+    await category.click();
+    await page.getByRole('option', { name: 'Home' }).click();
+  };
+  // Without the messages of what came before.
+  const start = async (address) => {
+    await page.goto('about:blank');
+    await page.goto(address);
+  };
+  const address = page.url();
+
+  // The same payment is still open, so the control that the change belongs to has the focus.
+  await start(address);
+  await ask();
+  await undo();
+  await expect(split, 'Undo of a split').toBeFocused();
+  await start(address);
+  await move();
+  await undo();
+  await expect(category, 'Undo of a category').toBeFocused();
+  await start(address);
+  await sheet
+    .locator('#payment-receipt')
+    .setInputFiles({ name: 'receipt.pdf', mimeType: 'application/pdf', buffer: Buffer.from('1') });
+  await undo();
+  const receipt = sheet.locator('#payment-receipt, [data-remove-receipt]');
+  await expect(receipt, 'Undo of a receipt').toBeFocused();
+
+  // Another one is open. It is not drawn again, and what had the focus gets it back.
+  await start(address);
+  await ask();
+  await close();
+  await page
+    .getByRole('link', { name: /Osteria Lume/ })
+    .first()
+    .click();
+  await memo.fill('With Marta');
+  await undo();
+  await expect(memo, 'Undo beside another payment').toBeFocused();
+  await expect(memo).toHaveValue('With Marta');
+
+  // None is open: its row has the focus, or the heading of a list that is without it again.
+  await start(address);
+  await move();
+  await close();
+  await undo();
+  await expect(row, 'Undo in the list').toBeFocused();
+  await start(address.replace('?', '?category=home&'));
+  await move();
+  await close();
+  await undo();
+  await expect(page.getByRole('heading', { level: 1 }), 'Undo out of the list').toBeFocused();
+  await expect(row).toHaveCount(0);
+}
+
 /** Search answers to a name, its id, the way it is written in React, other words and a slip. */
 async function checkSearch(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
@@ -718,10 +850,7 @@ await withCatalog(async (browser, origin) => {
   await page.keyboard.press('Control+k');
   const words = page.getByRole('textbox', { name: 'Search components and guides' });
   await words.fill('badge');
-  // The Enter that ends a word opens nothing yet. Safari marks it only with the old key code.
-  for (const mark of [{ isComposing: true }, { keyCode: 229 }])
-    await words.dispatchEvent('keydown', { key: 'Enter', ...mark });
-  await expect(words).toBeFocused();
+  await writeWord(words);
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Badge', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Use dark theme' }).click();
@@ -752,6 +881,8 @@ await withCatalog(async (browser, origin) => {
   await checkHeadline(browser, origin);
   await checkReturn(browser, origin);
   await checkSearch(browser, origin);
+  await checkRail(browser, origin);
+  await checkSites(browser, origin);
   await checkMissingFile(browser, origin);
   await checkFirstPaint(browser, origin);
   await checkOpening(browser, origin);

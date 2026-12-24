@@ -1,4 +1,5 @@
 /* All the work, as a list or as a board: groups, filters, selection and the keys that do everything. */
+import { composing } from '../../../packages/core/src/composing.js';
 import {
   cycle,
   daysUntil,
@@ -834,6 +835,7 @@ search.addEventListener('input', () => {
   go({ q: search.value.trim() }, { quiet: had });
 });
 search.addEventListener('keydown', (event) => {
+  if (composing(event)) return;
   if (event.key === 'Escape') {
     if (search.value) return;
     event.preventDefault();

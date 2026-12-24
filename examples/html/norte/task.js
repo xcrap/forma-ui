@@ -2,6 +2,7 @@
   One task: its title and its text, which are edited where they stand, its parts, what happened to it
   and what it has. The sheet over the list and the page of a task are both made from this.
 */
+import { composing } from '../../../packages/core/src/composing.js';
 import { change, comment, historyOf, people, personOf, taskOf } from './data.js';
 import * as data from './data.js';
 import {
@@ -273,6 +274,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
   /* Changes. A title or a text counts once someone leaves it. */
   root.addEventListener('keydown', (event) => {
     const { target, key } = event;
+    if (composing(event)) return;
     if (target.matches('.title') && (key === 'Enter' || key === 'Escape')) {
       event.preventDefault();
       if (key === 'Escape') target.value = taskOf(id).title;

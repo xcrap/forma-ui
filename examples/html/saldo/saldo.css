@@ -48,7 +48,8 @@ main,
   inline-size: min(70rem, 100% - 2 * var(--edge));
   margin-inline: auto;
 }
-main:focus {
+main:focus,
+h1:focus {
   outline: 0;
 }
 
@@ -395,9 +396,6 @@ main:focus {
   }
   @media (prefers-reduced-motion: reduce) {
     transition: opacity 200ms;
-  }
-  :focus:is(h1) {
-    outline: 0;
   }
 }
 .step-form {
