@@ -132,18 +132,22 @@ export function enhanceSidebar(root) {
       return;
     }
     if (!known) return;
+    let changed = false;
     for (const section of sections('')) {
-      const open = known.open?.[nameOf(section)];
+      const open = known.open?.[nameOf(section)] ?? section.open;
       // The section with the page on screen stays open, whatever it was before.
-      if (open !== undefined && !(section.open && section.querySelector('[aria-current="page"]')))
-        section.open = open;
+      if (open === section.open || (section.open && section.querySelector('[aria-current="page"]')))
+        continue;
+      section.open = open;
+      changed = true;
     }
     const { collapsed } = known;
     if (root.hasAttribute('data-collapsed') !== collapsed)
-      if (emit('fui:sidebar-change', { collapsed }))
+      if (emit('fui:sidebar-change', { collapsed })) {
         root.toggleAttribute('data-collapsed', collapsed);
-      else asked = { collapsed, then: settle };
-    settle();
+        changed = true;
+      } else asked = { collapsed, then: settle };
+    if (changed) settle();
   }
 
   function sync() {
@@ -254,6 +258,7 @@ export function enhanceSidebar(root) {
       groups.scrollTop += top - list.top - (list.height - height) / 2;
   }
 
+  let shown = false;
   const resize = new win.ResizeObserver(() => {
     if (isOpen() && !isSheet()) {
       // A wide shell has no sheet, so there is nothing to refuse here.
@@ -262,6 +267,8 @@ export function enhanceSidebar(root) {
     }
     if (!isSheet()) root.removeAttribute('data-slides');
     sync();
+    if (!shown) showCurrent();
+    shown = true;
   });
   const attributes = new win.MutationObserver(() => {
     sync();
@@ -296,8 +303,8 @@ export function enhanceSidebar(root) {
       section.setAttribute('data-folded', '');
       section.open = false;
     }
-  sync();
-  showCurrent();
+  // Its first call comes before the shell is painted, and once the page has been laid out. To ask for
+  // the width here would lay it out twice.
   resize.observe(root);
   attributes.observe(root, { attributes: true, attributeFilter: ['data-collapsed', 'data-open'] });
   root.addEventListener('fui:refresh', sync, { signal });
