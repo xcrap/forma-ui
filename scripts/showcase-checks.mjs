@@ -210,7 +210,8 @@ async function checkMoney(open) {
 }
 
 async function checkWeek(open) {
-  const page = await open('examples/html/turno/', { now });
+  // A menu that still grows makes Playwright scroll the page, and then it presses beside the menu.
+  const page = await open('examples/html/turno/', { now, reducedMotion: 'reduce' });
   const hours = page.locator('#hours');
   await page.locator('[data-person="ana"] [data-day="0"] .slot').click();
   await page.getByRole('menuitemradio', { name: 'Day off' }).click();

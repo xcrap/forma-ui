@@ -240,6 +240,8 @@ export function NativePreview({
       frame.style.height = Math.max(136, least, height) + room + 'px';
       // The extra room hangs over the page around the stage, so nothing on it moves.
       frame.style.marginBlock = `${-above}px ${-below}px`;
+      // What hangs over the page is above the samples that come next.
+      frame.toggleAttribute('data-open', room > 0);
       // Safari gives a frame its new size a moment later, unless this asks for it.
       return document.defaultView?.visualViewport?.height;
     };

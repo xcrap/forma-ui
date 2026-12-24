@@ -547,6 +547,39 @@ async function checkPanels(browser, origin) {
     if (pickers.includes(id)) await Promise.all([checkOne(id, 1440), checkOne(id, 390)]);
 }
 
+/** A long menu hangs over the example after it, and all of it can be seen and pressed. */
+async function checkLongMenu(browser, origin) {
+  const page = await browser.newPage({
+    viewport: { width: 1440, height: 1000 },
+    reducedMotion: 'reduce',
+  });
+  await openComponent(page, origin, 'dropdown');
+  await selectLanguage(page, 'HTML');
+  await showExample(page, 'filter-a-long-list');
+  const example = page.locator('[data-doc-example="filter-a-long-list"]');
+  await example.scrollIntoViewIfNeeded();
+  // The next one covers it only once it is drawn.
+  await expect(page.locator('[data-doc-example="icon-trigger"] [data-drawn]')).toBeAttached();
+  const frame = example.locator('iframe');
+  await frame.contentFrame().getByRole('button', { name: 'Choose an island' }).click();
+  await expect
+    .poll(() =>
+      frame.evaluate((node) => {
+        const edge = node.getBoundingClientRect();
+        const next = document.querySelector('[data-doc-example="icon-trigger"] iframe');
+        const last = [...node.contentDocument.querySelectorAll(':popover-open button')].at(-1);
+        const { left, bottom } = last.getBoundingClientRect();
+        const reaches = edge.top + bottom > next.getBoundingClientRect().top;
+        return (
+          reaches &&
+          document.elementFromPoint(edge.left + left + 20, edge.top + bottom - 4) === node
+        );
+      }),
+    )
+    .toBe(true);
+  await page.close();
+}
+
 /** index.html draws the header and the headline itself. The script puts the same in their place. */
 async function checkFirstPaint(browser, origin) {
   const parts = () =>
@@ -894,6 +927,7 @@ await withCatalog(async (browser, origin) => {
   await checkOwnControls(browser, origin);
   await checkLowDialog(browser, origin);
   await checkPanels(browser, origin);
+  if (entries.some(({ id }) => id === 'dropdown')) await checkLongMenu(browser, origin);
   const patterns = 2;
   if (!process.argv.slice(2).length) await checkStart(browser, origin, entries.length - patterns);
 });

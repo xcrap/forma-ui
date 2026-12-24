@@ -310,8 +310,14 @@
   min-block-size: 0;
   opacity: 0;
 }
+/* While a menu is open, its frame lies over the samples below it. A sticky stage is a layer too. */
+.native-preview iframe[data-open],
+.detail-stage:has(iframe[data-open]) {
+  z-index: 2;
+}
 /* A panel that opens upward covers the bar with the sections, as it would in a page of its own. */
 .component-doc .detail-stage iframe[data-over],
+.component-doc .detail-stage:has(iframe[data-over]),
 .lab-side:has(iframe[data-over]) {
   z-index: calc(var(--fui-z-sticky) - 1);
 }
