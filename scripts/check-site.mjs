@@ -22,12 +22,13 @@ for (const part of [
   assert.ok(!ours.has(part), part + ' belongs to the docs');
 
 await withCatalog(async (browser, origin) => {
-  const open = async (path, options = {}, prepare) => {
+  const open = async (path, { now, ...options } = {}, prepare) => {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 },
       ...options,
     });
     if (prepare) await context.addInitScript(...prepare);
+    if (now) await context.clock.setFixedTime(now);
     const page = await context.newPage();
     page.setDefaultTimeout(6000);
     await page.goto(origin + '/' + path);
@@ -130,6 +131,73 @@ await withCatalog(async (browser, origin) => {
       page.getByRole('button', { name: 'Copy CSS' }).first(),
       'The browser did not allow copying. The CSS is at the end of this page.',
     );
+    await page.context().close();
+  }
+
+  // Where a board does not fit, the lane that is cut off still shows where it begins.
+  for (const [width, height] of [
+    [390, 844],
+    [768, 1024],
+    [820, 1180],
+    [1024, 768],
+    [1180, 820],
+  ]) {
+    const page = await open('examples/html/norte/?show=board', { viewport: { width, height } });
+    await expect(page.locator('#board [data-card]').first()).toBeVisible();
+    const board = await page.locator('#board').evaluate((element) => {
+      const lanes = Array.from(element.querySelectorAll('[data-lane]'), (lane) =>
+        lane.getBoundingClientRect(),
+      );
+      const { right } = element.querySelector('[data-part="lanes"]').getBoundingClientRect();
+      const cut = lanes.find((lane) => lane.right > right + 1);
+      return {
+        lanes: lanes.length,
+        whole: lanes.filter((lane) => lane.right <= right + 1).length,
+        shows: cut ? right - cut.left : Infinity,
+        wide: document.documentElement.scrollWidth - innerWidth,
+      };
+    });
+    assert.ok(board.lanes >= 4, 'the board has its lanes');
+    assert.ok(board.shows >= 40, width + ' px: the next lane shows ' + board.shows + ' px');
+    assert.ok(width < 640 || board.whole >= 3, width + ' px: ' + board.whole + ' lanes are whole');
+    assert.ok(board.wide <= 0, width + ' px: the page is wider than the window');
+    await page.context().close();
+  }
+
+  // The first screen of a phone ends between two payments, and the bar cuts none of them in half.
+  // The payments are made for the day and the hour, so one, two or none can be of today.
+  for (const [touch, now] of [
+    [true, '2026-12-24T07:30:00'],
+    [true, '2026-12-24T21:30:00'],
+    [false, '2026-12-27T13:00:00'],
+  ]) {
+    const page = await open('examples/html/saldo/', { hasTouch: touch, isMobile: touch, now });
+    for (const [width, height] of [
+      [320, 568],
+      [360, 740],
+      [375, 667],
+      [390, 844],
+      [393, 659],
+      [402, 874],
+      [412, 915],
+      [430, 932],
+    ]) {
+      await page.setViewportSize({ width, height });
+      await expect(page.locator('#payments li').first()).toBeAttached();
+      const cut = () =>
+        page.evaluate(() => {
+          const bar = document.querySelector('.dock').getBoundingClientRect().top;
+          const parts = '#range, #payments-title, #payments li > * > *';
+          return Array.from(document.querySelectorAll(parts))
+            .filter((part) => {
+              const { top, bottom } = part.getBoundingClientRect();
+              return top < bar && bottom > bar;
+            })
+            .map((part) => part.textContent.trim().replace(/\s+/g, ' '));
+        });
+      const hand = (touch ? ' with a finger' : ' with a mouse') + ' at ' + now;
+      await expect.poll(cut, width + ' × ' + height + hand + ': the bar cuts these').toEqual([]);
+    }
     await page.context().close();
   }
 });

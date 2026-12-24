@@ -107,6 +107,21 @@ export default {
       return !busy.equals(await tab.screenshot({ clip }));
     };
     await page.setViewportSize({ width: 700, height: 600 });
+    // It runs the way one reads. Held still a third of the way, it is on the side it came from.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    for (const dir of ['ltr', 'rtl']) {
+      await plain(page, table('aria-busy="true"'), {
+        root: `dir="${dir}"`,
+        style:
+          '::after { animation-play-state: paused !important; animation-delay: -0.4s !important }',
+      });
+      const { x, y, width, height } = await page.locator('thead').boundingBox();
+      const clip = { x, y: Math.round(y + height) - 2, width, height: 1 };
+      const seen = await painted(page, await page.screenshot({ clip }));
+      const middle = (seen[0] + seen.at(-1)) / 2;
+      assert.ok(dir === 'ltr' ? middle < 0.4 : middle > 0.6, dir + ': the line is at ' + middle);
+    }
+    await page.emulateMedia({ reducedMotion: null });
     await page.emulateMedia({ forcedColors: 'active' });
     assert.ok(await drawsLine(page), 'a busy table shows its line in forced colors');
     await page.emulateMedia({ forcedColors: 'none' });

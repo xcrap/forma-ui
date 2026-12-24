@@ -548,9 +548,24 @@ table:has(.check > input:checked) .check > input {
 /* The board. A card has what a row has, in two lines. */
 #board {
   margin-inline: var(--gutter);
+  /* Up to the edge of the window, so that a lane which does not fit still shows where it begins. */
+  @media (width >= 40rem) {
+    margin-inline-end: calc(var(--gutter) - var(--margin));
+    > [data-part='lanes'] {
+      margin-inline-end: 0;
+      padding-inline-end: calc(var(--margin) - var(--fui-space-2));
+    }
+  }
   --fui-kanban-gap: var(--fui-space-4);
   --fui-kanban-card-gap: 0.5rem;
   --fui-kanban-lane-width: 14.5rem;
+  /* On a tablet the first three leave room for a piece of the fourth, or for all of it. */
+  @media (40rem <= width < 64rem) {
+    --fui-kanban-lane-width: 12.875rem;
+  }
+  @media (64rem <= width < 78rem) {
+    --fui-kanban-lane-width: 12.25rem;
+  }
   /* Four lanes stand side by side on a laptop. */
   @media (78rem <= width < 88rem) {
     > [data-part='lanes']:not(:has(> :nth-child(5))) {
@@ -602,12 +617,17 @@ table:has(.check > input:checked) .check > input {
         font-family: var(--fui-font-numeric);
         font-variant-numeric: tabular-nums;
       }
+      /* One line of text and not a row of parts, because only text can end in three dots. */
       > .label {
-        justify-content: start;
+        display: block;
         overflow: hidden;
         min-inline-size: 0;
         margin-inline-start: var(--fui-space-1);
         text-overflow: ellipsis;
+        &::before {
+          display: inline-block;
+          margin-inline-end: var(--fui-space-1);
+        }
       }
       > :not(.label) {
         flex: none;

@@ -3077,6 +3077,9 @@
       40% 100%;
     animation: fui-table-busy 1.2s linear infinite;
   }
+  [data-ui='table'][aria-busy='true']:dir(rtl) > thead > :last-child::after {
+    animation-direction: reverse;
+  }
   @keyframes fui-table-busy {
     from {
       background-position-x: -70%;

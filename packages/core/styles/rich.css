@@ -2685,6 +2685,7 @@
   @container (max-width: 25rem) {
     :where([data-ui='kanban']) [data-part='lanes'] {
       overflow: visible;
+      mask: none;
       margin-block-end: calc(var(--_room) * -1);
       padding-block-end: 0;
       grid-auto-flow: row;

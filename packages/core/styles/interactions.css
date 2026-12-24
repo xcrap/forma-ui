@@ -357,6 +357,7 @@
     [data-ui='segmented'] > [data-part='track'],
     [data-ui='button-group']:not([data-orientation='vertical']),
     [data-ui='tabs'] > [role='tablist']:not([aria-orientation='vertical']),
+    :where([data-ui='kanban']) > [data-part='lanes'],
     nav[data-ui='tabs'] {
       --_fade-start: 0px;
       --_fade-end: 0px;

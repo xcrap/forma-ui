@@ -872,7 +872,21 @@ h1:focus {
   }
   .balance-line {
     margin-block-start: 1.75rem;
-    --fui-chart-height: 10rem;
+    /*
+      The line takes the height that is left, so the first screen ends after the first payment and
+      the bar cuts none in half. How many follow on the same day changes from one day to the next.
+      In svh, because the page must stay still when the browser folds its own bars away.
+    */
+    /* The bar and everything above the sheet but the line itself. Buttons for a finger are taller. */
+    --rest: 29.1rem;
+    @media (pointer: coarse) {
+      --rest: 31.2rem;
+    }
+    --left: calc(100svh - env(safe-area-inset-bottom) - var(--rest));
+    /* On a low screen the title waits below the bar, and so does the first payment. */
+    --title: clamp(0rem, (var(--left) - 11.4rem) * 999, 4.4rem);
+    --first: clamp(0rem, (var(--left) - 17.4rem) * 999, 6rem);
+    --fui-chart-height: clamp(4.25rem, var(--left) - var(--title) - var(--first), 20rem);
   }
   .balance-range {
     justify-self: stretch;

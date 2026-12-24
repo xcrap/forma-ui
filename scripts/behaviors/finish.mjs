@@ -454,6 +454,12 @@ export default {
     if (mode === 'HTML') await checkWithoutReset(tools);
     const board = example().locator('[data-ui="kanban"]');
     await board.scrollIntoViewIfNeeded();
+    // Lanes that do not fit fade out at the side where there are more of them.
+    const row = board.locator('[data-part="lanes"]');
+    await board.evaluate((element) => (element.style.inlineSize = '26rem'));
+    await checkFades(tools, row);
+    await row.evaluate((element) => element.scrollTo({ left: 0, behavior: 'instant' }));
+    await board.evaluate((element) => (element.style.inlineSize = ''));
     const lanes = board.locator('[data-lane]');
     const card = lanes.first().locator('[data-card]').first();
     const id = await card.getAttribute('data-card');
