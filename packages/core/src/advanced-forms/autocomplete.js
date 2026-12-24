@@ -138,6 +138,8 @@ export function enhanceAutocomplete(root) {
       matches.sort((a, b) => misses(a, query) - misses(b, query));
     const sets = [...new Set(matches.map((option) => option.dataset.group))];
     matches.sort((a, b) => sets.indexOf(a.dataset.group) - sets.indexOf(b.dataset.group));
+    // Another search starts at its first match.
+    if (event?.type === 'input') list.scrollTop = 0;
     const text = input.value.trim();
     created = root.hasAttribute('data-create') && !known && !loading ? text : '';
     render(query);

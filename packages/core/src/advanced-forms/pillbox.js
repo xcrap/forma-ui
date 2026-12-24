@@ -133,7 +133,15 @@ export function enhancePillbox(root) {
     },
     { ...scope.options, capture: true },
   );
-  search.addEventListener('input', filter, scope.options);
+  search.addEventListener(
+    'input',
+    () => {
+      // Another search starts at its first match.
+      choices.scrollTop = 0;
+      filter();
+    },
+    scope.options,
+  );
   // Like every other field that is switched off, it does not open.
   summary.addEventListener(
     'click',
