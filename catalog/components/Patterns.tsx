@@ -14,7 +14,6 @@ import teamAccess from '../patterns/team-access.tsx?raw';
 import { parametersIn } from '../playground/address';
 import { entries, type EntryId } from '../registry';
 import { CodeBlock } from './CodeBlock';
-import '../styles/documentation.css';
 import '../styles/patterns.css';
 
 type Recipe = {

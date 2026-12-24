@@ -146,6 +146,8 @@ export function enhanceSidebar(root) {
     }
     if (content) content.inert = open;
     if (open) {
+      // From now on it also closes with a movement.
+      root.setAttribute('data-slides', '');
       const name = panel.querySelector('nav')?.getAttribute('aria-label');
       panel.setAttribute('role', 'dialog');
       panel.setAttribute('aria-modal', 'true');
@@ -243,6 +245,7 @@ export function enhanceSidebar(root) {
       emit('ui:sidebar-sheet', { open: false }, false);
       root.removeAttribute('data-open');
     }
+    if (!isSheet()) root.removeAttribute('data-slides');
     sync();
   });
   const attributes = new win.MutationObserver(sync);
@@ -277,6 +280,7 @@ export function enhanceSidebar(root) {
     attributes.disconnect();
     disposeTip();
     root.removeAttribute('data-open');
+    root.removeAttribute('data-slides');
     sync();
     unfoldSections();
   };

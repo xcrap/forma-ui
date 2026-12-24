@@ -9,7 +9,6 @@ import { Validation } from './GuidesForms';
 import { ServerHtml } from './GuidesServer';
 import { Theming } from './GuidesTheming';
 import { saveLanguage, useLanguage, type Language } from './language';
-import '../styles/documentation.css';
 
 function Step({ title, children }: { title: string; children: ReactNode }) {
   return (

@@ -3,7 +3,6 @@ import { reference } from '../reference';
 import { entries } from '../registry';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
-import '../styles/documentation.css';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */
 const attributes = new Set(

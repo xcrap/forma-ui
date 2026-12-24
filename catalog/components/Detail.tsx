@@ -23,7 +23,6 @@ import { NativePreview } from './NativePreview';
 import { ApiReference, Keyboard } from './ApiReference';
 import { keyboard } from './keyboard';
 import { saveLanguage, useLanguage, type Language } from './language';
-import '../styles/documentation.css';
 
 const Playground = lazy(() => import('./Playground'));
 

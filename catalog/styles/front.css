@@ -24,7 +24,7 @@ main#main-content[data-front] {
     list-style: none;
   }
   /* DM Sans closes up by itself at large sizes, so it needs very little help. */
-  :where(h1, section > h2, section > header > h2, .front-pin > h2) {
+  :where(h1, section > h2, section > header > h2) {
     font: var(--fui-weight-medium) clamp(2.375rem, 6.2vw, 5.75rem) / 1.04 var(--fui-font);
     letter-spacing: -0.008em;
     text-wrap: balance;
@@ -80,6 +80,8 @@ main#main-content[data-front] {
 /* The words, and under them five columns in the shape of the hat over the o of the logo. */
 .front-opening {
   --front-step: 5.25rem;
+  /* The same height with and without the stage, so the light behind the words never moves. */
+  min-block-size: calc(100svh - var(--mast));
   background: linear-gradient(var(--page), var(--fui-bg) 46rem);
 }
 .front-headline {
@@ -226,67 +228,106 @@ main#main-content[data-front] {
   }
 }
 
-/* An element as the browser draws it, and the same one with an attribute. */
-.front-forming {
-  padding-block: clamp(5rem, 14vh, 9rem);
-  background: linear-gradient(var(--fui-bg), var(--fui-surface) 60vh);
-  text-align: center;
-  ol {
-    display: grid;
-    gap: 5rem;
-    margin-block-start: 5rem;
+/* A form and its source, side by side on one sheet. */
+.front-change {
+  padding: clamp(6rem, 16vh, 10rem) var(--front-side);
+  background: linear-gradient(var(--fui-bg), var(--fui-surface) 50vh);
+  > header {
+    text-align: center;
+    p {
+      margin-block-start: 1.25rem;
+    }
   }
 }
-.front-pair {
+.front-source {
   display: grid;
-  justify-items: center;
-  gap: 2.5rem;
-}
-/* How an element is drawn and written goes from left to right in every language. */
-.front-thing,
-.front-pair code {
-  direction: ltr;
-}
-.front-thing {
-  --front-zoom: 1.7;
-  position: relative;
-  display: flex;
-  flex-wrap: wrap;
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: 3rem;
+  margin-block-start: clamp(3rem, 8vh, 5rem);
+  border-radius: 2rem;
+  background: var(--fui-bg);
+}
+/* Code goes from left to right in every language. */
+.front-code {
+  direction: ltr;
+  padding: 3.5rem 0 3.5rem 3.5rem;
+  color: var(--fui-muted);
   > div {
     display: grid;
-    place-items: center;
-    zoom: var(--front-zoom);
+    font: 400 0.9375rem / 2.375rem var(--fui-font-mono);
+    letter-spacing: -0.02em;
   }
-}
-
-.front-plain {
-  accent-color: auto;
-  color: initial;
-  font: initial;
-  /* What the page or the library gives every element is taken back, so this is the browser's own. */
-  :is(button, input) {
-    all: revert;
-    font:
-      400 13.333px Arial,
-      sans-serif;
-    margin: 0;
-  }
-}
-.front-pair:nth-child(2) .front-thing > div,
-.front-pair:nth-child(2) input {
-  inline-size: 9.5rem;
-}
-.front-pair code {
-  color: var(--fui-muted);
-  font: 400 clamp(0.75rem, 2.1vw, 1.875rem) / 1.4 var(--fui-font-mono);
-  letter-spacing: -0.03em;
-  white-space: pre;
+  /* A long line goes on below between two attributes, never inside one. */
   b {
     color: var(--fui-text);
-    font-weight: var(--fui-weight-medium);
+    font-weight: 400;
+    white-space: nowrap;
+  }
+  [data-ui='dropdown'] {
+    display: inline-block;
+    margin-inline: 0.0625rem;
+    vertical-align: baseline;
+    letter-spacing: 0;
+    /* The hanging indent is for the lines of the code only. */
+    text-indent: 0;
+    > [data-ui='button'] {
+      gap: 0.25rem;
+      min-block-size: 0;
+      block-size: 1.75rem;
+      padding: 0 0.375rem 0 0.4375rem;
+      border: 0;
+      border-radius: 0.5rem;
+      background: var(--fui-surface);
+      box-shadow: 0 0 0 1px var(--fui-border);
+      color: var(--pencil);
+      font: inherit;
+      line-height: 1.75rem;
+      letter-spacing: -0.02em;
+      vertical-align: baseline;
+      > [data-ui='icon'] {
+        inline-size: 0.75rem;
+        block-size: 0.75rem;
+        color: var(--fui-muted);
+      }
+      &:is(:hover, [aria-expanded='true']) {
+        box-shadow: 0 0 0 1px var(--fui-control-edge);
+      }
+    }
+    > [data-part='panel'] {
+      line-height: 1.4;
+      white-space: normal;
+    }
+  }
+}
+.front-line {
+  display: block;
+  white-space: pre-wrap;
+  text-indent: -1ch;
+  margin-inline-start: 1ch;
+}
+.front-result {
+  display: grid;
+  place-items: center;
+  padding: 3.5rem 3.5rem 3.5rem 2rem;
+  form {
+    --fui-card-radius: 1.5rem;
+    display: grid;
+    gap: calc(var(--fui-space-1) * 5);
+    box-sizing: border-box;
+    inline-size: min(100%, 19rem);
+    margin: 0;
+    font-size: var(--fui-type-base);
+    zoom: 1.2;
+  }
+  h3 {
+    margin: 0;
+    font: var(--fui-weight-medium) 1.125rem / 1.4 var(--fui-font);
+    letter-spacing: -0.006em;
+  }
+  label:has(#front-window) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
   }
 }
 
@@ -487,51 +528,105 @@ main#main-content[data-front] {
   gap: 2rem;
 }
 
+/*
+  The finished sites. Each has a panel in its own light, day and night, with the picture so large
+  that it can be read. It runs out of the panel on purpose.
+*/
 .front-made {
-  padding-block: clamp(6rem, 16vh, 10rem) clamp(4rem, 10vh, 7rem);
+  padding: clamp(6rem, 16vh, 10rem) var(--front-side);
   background: var(--fui-surface);
   > h2 {
-    padding-inline: var(--front-side);
+    text-align: center;
   }
   ul {
-    display: flex;
-    gap: 2rem;
-    padding: 3.5rem var(--front-side) 3rem;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: var(--front-side);
-    overscroll-behavior-x: contain;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 1.5rem;
+    margin-block-start: clamp(3rem, 8vh, 5rem);
   }
-  li {
-    flex: none;
-    inline-size: min(82vw, 60rem);
-    scroll-snap-align: start;
+}
+.front-site {
+  position: relative;
+  grid-column: span 12;
+  display: grid;
+  align-content: start;
+  block-size: 44rem;
+  box-sizing: border-box;
+  padding: 3.5rem 0 0 4rem;
+  border-radius: 2rem;
+  background: var(--site-ground);
+  color: var(--site-ink);
+  overflow: clip;
+  isolation: isolate;
+  h3 {
+    font: var(--fui-weight-medium) clamp(1.75rem, 3vw, 2.5rem) / 1.15 var(--fui-font);
+    letter-spacing: -0.012em;
   }
-  a {
-    display: block;
-    border-radius: 1.5rem;
+  p {
+    max-inline-size: 24rem;
+    margin-block: 0.75rem 2.75rem;
+    padding-inline-end: 2rem;
     font-size: 1.125rem;
-    outline-offset: 6px;
+    line-height: 1.45;
+    text-wrap: pretty;
+    opacity: 0.68;
+  }
+  /* The name is the link, and all of the panel answers to it. */
+  a {
+    color: inherit;
+    outline: 0;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+    }
+  }
+  &:has(a:focus-visible) {
+    outline: 2px solid var(--fui-focus);
+    outline-offset: 4px;
   }
   img {
     display: block;
-    inline-size: 100%;
+    inline-size: calc(100% + 6rem);
+    max-inline-size: none;
     block-size: auto;
-    aspect-ratio: 16 / 10;
-    margin-block-end: 1.5rem;
-    border-radius: 1.5rem;
-    object-fit: cover;
-    object-position: top;
+    border-start-start-radius: 1rem;
     box-shadow:
-      0 0 0 1px rgb(23 23 40 / 6%),
-      0 1.5rem 3rem -1.5rem rgb(23 23 40 / 16%);
+      0 0 0 1px rgb(20 20 30 / 5%),
+      0 1.5rem 3rem -1.5rem rgb(20 20 30 / 18%);
+    transition: transform 700ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  strong {
-    font-weight: var(--fui-weight-medium);
+}
+.front-site[data-night] img {
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 9%),
+    0 2rem 5rem -1rem rgb(0 0 0 / 60%);
+}
+@media (width >= 66rem) {
+  .front-site[data-span='7'] {
+    grid-column: span 7;
   }
-  span {
-    color: var(--fui-muted);
+  .front-site[data-span='5'] {
+    grid-column: span 5;
+    padding-inline: 3.5rem 0;
+    justify-items: center;
+    > div {
+      justify-self: start;
+    }
+    /* A phone, whole in its width. */
+    img {
+      inline-size: 19rem;
+      margin-inline-start: -3.5rem;
+      border-start-end-radius: 1.75rem;
+      border-start-start-radius: 1.75rem;
+    }
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .front-site:hover img {
+    transform: translateY(-0.625rem);
   }
 }
 
@@ -582,11 +677,6 @@ main#main-content[data-front] {
   }
 }
 
-@media (width >= 48rem) {
-  .front-thing {
-    --front-zoom: 2.5;
-  }
-}
 @media (width < 66rem) {
   .front-glass > article {
     grid-template-columns: minmax(0, 1fr);
@@ -598,7 +688,37 @@ main#main-content[data-front] {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+@media (width < 72rem) {
+  .front-source {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .front-code {
+    padding: 0 3.5rem 3.5rem;
+  }
+  .front-result {
+    order: -1;
+    padding: 3.5rem;
+  }
+}
+@media (width < 23rem) {
+  .front-code > div {
+    letter-spacing: -0.06em;
+  }
+}
 @media (width < 48rem) {
+  .front-code {
+    padding: 0 1.25rem 1.75rem 1.5rem;
+    > div {
+      font-size: 0.78125rem;
+      line-height: 2rem;
+    }
+  }
+  .front-result {
+    padding: 1.5rem;
+    form {
+      zoom: 1;
+    }
+  }
   .front-opening {
     --front-step: 3.5rem;
   }
@@ -623,12 +743,21 @@ main#main-content[data-front] {
   .front-figures {
     gap: 1rem;
   }
-  .front-made {
-    li {
-      inline-size: 74vw;
+  .front-made ul {
+    gap: 1rem;
+  }
+  .front-site {
+    block-size: 36rem;
+    padding: 2rem 0 0 1.75rem;
+    border-radius: 1.5rem;
+    p {
+      margin-block-end: 2rem;
+      font-size: 1rem;
     }
     img {
-      aspect-ratio: 13 / 24;
+      inline-size: 17rem;
+      border-start-end-radius: 1.5rem;
+      border-start-start-radius: 1.5rem;
     }
   }
   .front-paste {
@@ -652,17 +781,18 @@ main#main-content[data-front] {
   }
 }
 
-/* The columns come up once, when the script has drawn them. */
+/* The stage comes in as one, once everything on it works. Until then its place is kept. */
+.front-stage:not([data-ready]) {
+  opacity: 0;
+}
 @media (prefers-reduced-motion: no-preference) {
-  .front-column {
-    animation: front-rise 1.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-    animation-delay: calc(var(--step) * 90ms);
+  .front-stage[data-ready] {
+    transition:
+      opacity 700ms cubic-bezier(0.2, 0.6, 0.2, 1),
+      transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
   }
-  @keyframes front-rise {
-    from {
-      opacity: 0;
-      transform: translateY(14rem);
-    }
+  .front-stage:not([data-ready]) {
+    transform: translateY(1.5rem);
   }
 
   /* From here on the page moves with the scroll, where the browser can do that by itself. */
@@ -675,198 +805,6 @@ main#main-content[data-front] {
     @keyframes front-level {
       to {
         transform: translateY(calc(var(--step) * -1 * var(--front-step)));
-      }
-    }
-
-    .front-forming {
-      block-size: 440vh;
-      padding-block: 0;
-      view-timeline: --front-forming block;
-    }
-    .front-pin {
-      position: sticky;
-      inset-block-start: 0;
-      display: grid;
-      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
-      box-sizing: border-box;
-      block-size: 100svh;
-      padding-block: clamp(6rem, 15vh, 9rem) clamp(3rem, 10vh, 6rem);
-      overflow: clip;
-      ol {
-        margin: 0;
-        gap: 0;
-      }
-    }
-    .front-pair {
-      --front-from: calc(var(--step) * 33.333%);
-      --front-to: calc((var(--step) + 1) * 33.333%);
-      grid-area: 1 / 1;
-      grid-template: 1fr auto / minmax(0, 1fr);
-      inline-size: 100%;
-      /* The slider is the widest, and the switch the smallest. */
-      &:nth-child(2) .front-thing {
-        --front-zoom: 1.85;
-      }
-      &:nth-child(3) .front-thing {
-        --front-zoom: 4;
-      }
-      @media (width >= 48rem) {
-        &:nth-child(n) .front-thing {
-          --front-zoom: 3.6;
-        }
-        &:nth-child(3) .front-thing {
-          --front-zoom: 6;
-        }
-      }
-      @media (width >= 80rem) {
-        &:nth-child(n) .front-thing {
-          --front-zoom: 5.25;
-        }
-        &:nth-child(3) .front-thing {
-          --front-zoom: 8.5;
-        }
-      }
-    }
-    .front-pair,
-    .front-pair b,
-    .front-thing > div,
-    .front-thing::after {
-      /* Written out: the build drops "linear both" from a shorthand that has no name. */
-      animation-timing-function: linear;
-      animation-fill-mode: both;
-      animation-timeline: --front-forming;
-      animation-range: contain var(--front-from) contain var(--front-to);
-    }
-    .front-thing {
-      --front-zoom: 2.4;
-      display: grid;
-      align-self: center;
-      gap: 0;
-      > div {
-        grid-area: 1 / 1;
-      }
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -2.5rem 0;
-        border-inline-start: 1px solid var(--fui-control-edge);
-        opacity: 0;
-        animation-name: front-line;
-      }
-    }
-    .front-pair {
-      animation-name: front-beat;
-      &:first-child {
-        animation-name: front-first;
-      }
-      &:last-child {
-        animation-name: front-last;
-      }
-      b {
-        animation-name: front-attribute;
-      }
-    }
-    .front-thing > .front-plain {
-      animation-name: front-plain;
-    }
-    .front-thing > .front-formed {
-      animation-name: front-formed;
-    }
-    /* Only the pair that is in front can be pressed or reached with Tab. */
-    @keyframes front-beat {
-      0% {
-        visibility: hidden;
-        opacity: 0;
-        transform: translateY(3rem);
-      }
-      14%,
-      86% {
-        visibility: visible;
-        opacity: 1;
-        transform: none;
-      }
-      100% {
-        visibility: hidden;
-        opacity: 0;
-        transform: translateY(-3rem);
-      }
-    }
-    @keyframes front-first {
-      0%,
-      86% {
-        visibility: visible;
-        opacity: 1;
-        transform: none;
-      }
-      100% {
-        visibility: hidden;
-        opacity: 0;
-        transform: translateY(-3rem);
-      }
-    }
-    @keyframes front-last {
-      0% {
-        visibility: hidden;
-        opacity: 0;
-        transform: translateY(3rem);
-      }
-      14%,
-      100% {
-        visibility: visible;
-        opacity: 1;
-        transform: none;
-      }
-    }
-    @keyframes front-formed {
-      0%,
-      30% {
-        clip-path: inset(-20% 100% -20% 0);
-      }
-      66% {
-        clip-path: inset(-20% 0 -20% 0);
-      }
-      66.1%,
-      100% {
-        clip-path: inset(-20%);
-      }
-    }
-    @keyframes front-plain {
-      0%,
-      30% {
-        clip-path: inset(-20% 0 -20% 0);
-      }
-      66%,
-      100% {
-        clip-path: inset(-20% 0 -20% 100%);
-      }
-    }
-    @keyframes front-attribute {
-      0%,
-      26% {
-        opacity: 0;
-      }
-      44%,
-      100% {
-        opacity: 1;
-      }
-    }
-    @keyframes front-line {
-      0%,
-      28% {
-        opacity: 0;
-        transform: none;
-      }
-      30% {
-        opacity: 1;
-        transform: none;
-      }
-      64% {
-        opacity: 1;
-      }
-      66%,
-      100% {
-        opacity: 0;
-        transform: translateX(100%);
       }
     }
 

@@ -175,8 +175,15 @@ export default {
     await page.setViewportSize({ width: 390, height: 844 });
     await expect(panel).toBeHidden();
     await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    const slides = () =>
+      panel.evaluate((sheet) => {
+        const { transitionDuration } = getComputedStyle(sheet);
+        return transitionDuration.split(',').some((time) => parseFloat(time) > 0);
+      });
+    assert.equal(await slides(), false, 'a sheet that was never open has no way to cross the page');
     await toggle.click();
     await expect(panel).toBeVisible();
+    assert.ok(await slides(), 'an open one moves');
     await expect(panel).toHaveRole('dialog');
     await expect(panel).toHaveAccessibleName('Editorial desk');
     await expect(content).toHaveJSProperty('inert', true);

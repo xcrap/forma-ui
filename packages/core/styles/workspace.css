@@ -676,6 +676,12 @@
         box-shadow: var(--fui-shadow-lg);
         visibility: hidden;
         transform: translateX(-102%);
+      }
+      /*
+        Only a sheet that was open slides away. The page is sometimes laid out in two steps while
+        it loads, and the sheet would cross it then.
+      */
+      [data-ui='sidebar'][data-slides] > [data-part='panel'] {
         transition:
           transform var(--fui-duration-fast) var(--fui-ease),
           opacity var(--fui-duration-fade) var(--fui-ease),

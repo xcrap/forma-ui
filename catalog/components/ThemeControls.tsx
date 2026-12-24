@@ -20,7 +20,6 @@ import {
   type Look,
   type ThemeSettings,
 } from '@forma-ui/core/theme';
-import '../styles/theme-editor.css';
 
 const systemDark = window.matchMedia('(prefers-color-scheme: dark)');
 

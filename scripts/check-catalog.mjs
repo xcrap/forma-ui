@@ -217,6 +217,38 @@ async function checkMissingFile(browser, origin) {
   await page.close();
 }
 
+/**
+ * The start page opens without a jump, and its components show themselves only once they work: at
+ * no moment is one of them visible without what its script draws.
+ */
+async function checkOpening(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.addInitScript(() => {
+    window.seen = { shift: 0, empty: 0 };
+    new PerformanceObserver((list) => {
+      for (const { value } of list.getEntries()) window.seen.shift += value;
+    }).observe({ type: 'layout-shift', buffered: true });
+    const look = () => {
+      const stage = document.querySelector('.front-stage');
+      if (stage && Number(getComputedStyle(stage).opacity) > 0)
+        for (const [root, part] of [
+          ['chart', 'svg'],
+          ['calendar', '[data-date]'],
+        ])
+          if (!stage.querySelector(`[data-ui="${root}"] ${part}`)) window.seen.empty++;
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  await page.goto(origin);
+  await expect(page.locator('.front-stage')).toHaveCSS('opacity', '1');
+  await expect(page.getByRole('heading', { name: 'All of it.' })).toBeAttached();
+  const { shift, empty } = await page.evaluate(() => window.seen);
+  assert.ok(shift < 0.005, 'The start page moves while it opens: ' + shift);
+  assert.equal(empty, 0, 'A component shows before its script has drawn it');
+  await page.close();
+}
+
 /** index.html draws the header and the headline itself. The script puts the same in their place. */
 async function checkFirstPaint(browser, origin) {
   const parts = () =>
@@ -282,25 +314,43 @@ async function checkStart(browser, origin, components) {
   await opening.getByRole('radio', { name: 'Year' }).check();
   await expect(opening).toContainText('€512,900');
 
-  // Of the three pairs only the one in front can be reached, and it ends as the finished one.
-  const forming = page.locator('.front-forming');
-  for (const [index, name] of ['button', 'slider', 'switch'].entries()) {
-    await forming.evaluate((section, step) => {
-      const { top, height } = section.getBoundingClientRect();
-      const way = height - innerHeight;
-      scrollTo({ top: scrollY + top + way * ((step + 0.8) / 3), behavior: 'instant' });
-    }, index);
-    const pairs = forming.locator('.front-pair');
-    await expect(pairs.nth(index)).toBeVisible();
-    for (const other of [0, 1, 2].filter((other) => other !== index))
-      await expect(pairs.nth(other)).toBeHidden();
-    await expect(pairs.nth(index).locator('code')).toContainText('data-ui="' + name + '"');
-    const cut = await pairs
-      .nth(index)
-      .locator('.front-plain')
-      .evaluate((element) => getComputedStyle(element).clipPath);
-    assert.match(cut, /100%\)?$/, 'The plain ' + name + ' is still there: ' + cut);
+  // A word that is changed in the source changes the form beside it, and nothing else in it.
+  const change = page.getByRole('region', { name: 'Change one word.' });
+  const form = change.getByRole('form', { name: 'Table for two' });
+  const name = form.getByRole('textbox', { name: 'Name' });
+  await name.fill('Rui Melo');
+  for (const [label, target, attribute] of [
+    ['Density of the card', form, 'data-density'],
+    ['Appearance of the name field', name, 'data-appearance'],
+    ['Appearance of the button', form.getByRole('button'), 'data-appearance'],
+  ]) {
+    const word = change.getByRole('button', { name: label });
+    const rows = page.getByRole('menu', { name: label }).getByRole('menuitemradio');
+    const looks = new Set();
+    await word.click();
+    const values = await rows.allTextContents();
+    await page.keyboard.press('Escape');
+    for (const value of values) {
+      await word.click();
+      await rows.filter({ hasText: value }).click();
+      await expect(word).toBeFocused();
+      await expect(target).toHaveAttribute(attribute, value);
+      looks.add(
+        await target.evaluate(async (element) => {
+          await Promise.all(element.getAnimations().map((move) => move.finished));
+          const { height } = element.getBoundingClientRect();
+          const { backgroundColor, borderTopColor, borderRadius } = getComputedStyle(element);
+          return [height, backgroundColor, borderTopColor, borderRadius].join();
+        }),
+      );
+    }
+    assert.equal(looks.size, values.length, label + ': two words look the same');
   }
+  await expect(form.getByRole('switch', { name: 'By the window' })).toBeChecked();
+  await change.getByRole('button', { name: 'Kind of the choice' }).click();
+  await page.getByRole('menuitemradio', { name: 'checkbox' }).click();
+  await expect(form.getByRole('checkbox', { name: 'By the window' })).toBeChecked();
+  await expect(name).toHaveValue('Rui Melo');
 
   // The switch is the real one of the site.
   const light = page.locator('.front-night').getByRole('switch');
@@ -326,11 +376,10 @@ async function checkStart(browser, origin, components) {
   assert.equal(await page.evaluate(() => document.documentElement.dataset.look ?? null), null);
 
   // Every finished site is there, with its picture.
-  for (const link of await page
-    .getByRole('region', { name: 'See what it makes.' })
-    .getByRole('link')
-    .all()) {
-    const address = new URL(await link.getAttribute('href'), origin).href;
+  const made = page.getByRole('region', { name: 'See what it makes.' }).getByRole('listitem');
+  assert.ok((await made.count()) > 1);
+  for (const site of await made.all()) {
+    const address = new URL(await site.getByRole('link').getAttribute('href'), origin).href;
     const answer = await page.request.get(address);
     assert.equal(answer.status(), 200, address);
     assert.doesNotMatch(
@@ -338,10 +387,19 @@ async function checkStart(browser, origin, components) {
       /src="\/catalog\/start/,
       address + ' is the start page',
     );
-    await link.scrollIntoViewIfNeeded();
+    await site.scrollIntoViewIfNeeded();
     await expect
-      .poll(() => link.locator('img').evaluate((image) => image.naturalWidth), { message: address })
+      .poll(() => site.locator('img').evaluate((image) => image.naturalWidth), { message: address })
       .toBeGreaterThan(300);
+    // All of the panel leads there, also where the picture is.
+    assert.ok(
+      await site.evaluate((panel) => {
+        const { left, top, width, height } = panel.getBoundingClientRect();
+        const [x, y] = [left + width / 2, Math.min(top + height - 40, innerHeight - 10)];
+        return Boolean(document.elementFromPoint(x, y)?.closest('a'));
+      }),
+      address + ' does not open from its picture',
+    );
   }
   assert.deepEqual(errors, []);
   await page.close();
@@ -430,6 +488,7 @@ await withCatalog(async (browser, origin) => {
   await checkSearch(browser, origin);
   await checkMissingFile(browser, origin);
   await checkFirstPaint(browser, origin);
+  await checkOpening(browser, origin);
   const patterns = 2;
   if (!process.argv.slice(2).length) await checkStart(browser, origin, entries.length - patterns);
 });

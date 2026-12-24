@@ -1,17 +1,7 @@
 /*
-  The stylesheets come first, and index.html paints with them. Only then is the script asked for,
-  so on a slow line the two do not share it and the headline does not wait for the larger one.
-  The order of these files is the order of the cascade.
+  index.html links the stylesheets and paints with them. Only then is the script asked for, so on a
+  slow line the two do not share it and the headline does not wait for the larger one.
 */
-import '@forma-ui/core/styles.css';
-import './styles/documentation.css';
-import './styles/shell.css';
-import './styles/gallery.css';
-import './styles/pages.css';
-import './styles/theme-editor.css';
-import './styles/front.css';
-import './styles/showcase.css';
-
 import('./main').catch(() => {
   // The header and the headline stay. A page that is not the overview has nothing else to show.
   delete document.documentElement.dataset.start;

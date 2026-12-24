@@ -407,8 +407,10 @@
   --fui-accent: var(--pencil);
 }
 .knob-track[data-ui='slider'] input {
-  --fui-slider-track-height: 0.1875rem;
+  --fui-slider-track-height: 0.25rem;
   --fui-slider-thumb-height: 0.875rem;
+  --fui-slider-thumb-width: 0.1875rem;
+  --fui-slider-gap: 0.1875rem;
   display: block;
   inline-size: 100%;
   margin: 0;
@@ -435,7 +437,7 @@
   content: '';
   position: absolute;
   inset-block: 0.25rem;
-  inset-inline-start: calc(0.4375rem + var(--standard) * (100% - 0.875rem));
+  inset-inline-start: calc(0.625rem + var(--standard) * (100% - 1.25rem));
   inline-size: 1px;
   background: var(--fui-control-strong);
   pointer-events: none;

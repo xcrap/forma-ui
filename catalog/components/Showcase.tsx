@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import '../styles/showcase.css';
 
 const files: Record<string, string> = import.meta.glob(
   ['../../examples/html/theme.css', '../../examples/html/*/theme.css'],

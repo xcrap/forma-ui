@@ -18,7 +18,6 @@ import { lookIds, useAllLooks } from './LookPicker';
 import { ThemePanel } from './ThemePanel';
 import { ThemeOutput } from './ThemeOutput';
 import { useAppearance } from './ThemeControls';
-import '../styles/documentation.css';
 import '../styles/theme-screens.css';
 import '../styles/themes.css';
 

@@ -13,6 +13,18 @@
       crossorigin
     />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <!--
+      The order of these files is the order of the cascade. As links they are there before the first
+      paint, also on the development server.
+    -->
+    <link rel="stylesheet" href="/packages/core/styles/index.css" />
+    <link rel="stylesheet" href="/catalog/styles/documentation.css" />
+    <link rel="stylesheet" href="/catalog/styles/shell.css" />
+    <link rel="stylesheet" href="/catalog/styles/gallery.css" />
+    <link rel="stylesheet" href="/catalog/styles/pages.css" />
+    <link rel="stylesheet" href="/catalog/styles/theme-editor.css" />
+    <link rel="stylesheet" href="/catalog/styles/front.css" />
+    <link rel="stylesheet" href="/catalog/styles/showcase.css" />
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"

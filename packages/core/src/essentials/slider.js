@@ -40,7 +40,7 @@ export function enhanceSlider(root) {
       if (doc.activeElement === high) put(high, low.value);
       else put(low, high.value);
     }
-    const paint = (name, share) => low.style.setProperty(name, share * 100 + '%');
+    const paint = (name, share) => low.style.setProperty(name, share);
     paint('--fui-slider-fill', portion((high ?? low).valueAsNumber));
     if (high) {
       paint('--fui-slider-start', portion(low.valueAsNumber));
@@ -126,9 +126,8 @@ export function enhanceSlider(root) {
       event.preventDefault();
       const box = low.getBoundingClientRect();
       const upright = root.dataset.orientation === 'vertical';
-      const thumb = parseFloat(getComputedStyle(low).getPropertyValue('--_slider-thumb')) || 0;
-      const inset =
-        (thumb * (thumb < 8 ? parseFloat(getComputedStyle(doc.documentElement).fontSize) : 1)) / 2;
+      // The styles put the size of the thumb where it can be read in pixels.
+      const inset = (parseFloat(getComputedStyle(low).textIndent) || 0) / 2;
       const valueAt = ({ clientX, clientY }) => {
         const [from, length] = upright
           ? [box.bottom - clientY, box.height]

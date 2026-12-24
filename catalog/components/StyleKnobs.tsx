@@ -218,7 +218,7 @@ function NumberKnob({ knob, value, initial, onChange }: ControlProps) {
         data-ui="slider"
         style={
           {
-            '--fui-slider-fill': portion(at) * 100 + '%',
+            '--fui-slider-fill': portion(at),
             '--standard': standard === undefined ? undefined : portion(standard),
           } as CSSProperties
         }

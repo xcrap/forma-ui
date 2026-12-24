@@ -19,7 +19,6 @@ import { DensityColumns, LookStrips } from './TokenLooks';
 import { LookPicker } from './LookPicker';
 import { DensityPicker, ThemeControls } from './ThemeControls';
 import { changeTheme, isFactory, setTheme, useThemeState, wearLook } from './theme-store';
-import '../styles/documentation.css';
 import '../styles/tokens.css';
 
 /*

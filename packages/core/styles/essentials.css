@@ -1452,13 +1452,13 @@
     border: 0;
     color: var(--fui-text);
     font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) var(--fui-font);
-    --_track: 0.25rem;
+    --_track: 0.375rem;
   }
   [data-ui='slider'][data-size='sm'] {
-    --_track: 0.1875rem;
+    --_track: 0.25rem;
   }
   [data-ui='slider'][data-size='lg'] {
-    --_track: 0.375rem;
+    --_track: 0.5rem;
   }
   [data-ui='slider'] > :is(label, [data-part='label']) {
     overflow-wrap: break-word;
@@ -1474,32 +1474,58 @@
   [data-ui='slider'] > :is(input, [data-part='control'], [data-part='marks']) {
     grid-column: 1/-1;
   }
+  /* What the pointer takes hold of. The bar in its middle is much narrower. */
   [data-ui='slider'] :is(input, [data-part='control'], [data-part='marks']) {
-    --_slider-thumb: var(--fui-slider-thumb-height, var(--_choice-size, 1.125rem));
+    --_slider-thumb: max(1.25rem, var(--fui-slider-thumb-width, 0px));
   }
+  /*
+    One line, and a bar that stands in it with a little air on both sides. The script writes how far
+    along the bar is, from 0 to 1. Until then the line is whole.
+  */
   [data-ui='slider'] input {
-    --_slider-track: var(--fui-slider-track-height, var(--_track, 0.25rem));
+    --_slider-track: var(--fui-slider-track-height, var(--_track, 0.375rem));
+    --_slider-bar: var(--fui-slider-thumb-width, 0.25rem);
+    --_slider-tall: var(--fui-slider-thumb-height, calc(var(--_choice-size, 1.125rem) + 0.125rem));
     --_slider-dir: to right;
     --_slider-rail: var(--fui-slider-track-bg, var(--fui-rail-bg));
     --_slider-ink: var(--fui-slider-bg, var(--_field-tone, var(--fui-accent)));
-    /* White in every theme, and its shadow is its edge. */
-    --_slider-lift: 0 0 0 1px var(--fui-edge-dark), 0 1px 5px rgb(16 16 24 / 24%);
+    --_slider-grip: var(--fui-slider-thumb-bg, var(--_slider-ink));
+    --_slider-air: calc(var(--_slider-bar) / 2 + var(--fui-slider-gap, 0.25rem));
+    --_slider-at: calc(
+      var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--fui-slider-fill, -1)
+    );
+    /* At the very start nothing is filled, not even the end of the line behind the bar. */
+    --_slider-filled: calc(
+      (var(--_slider-at) - var(--_slider-air)) * clamp(0, var(--fui-slider-fill, -1) * 1000, 1)
+    );
     --_slider-paint: linear-gradient(
       var(--_slider-dir),
-      var(--_slider-rail) var(--fui-slider-start, 0%),
-      var(--_slider-ink) var(--fui-slider-start, 0%) var(--fui-slider-fill, 0%),
-      var(--_slider-rail) var(--fui-slider-fill, 0%)
+      var(--_slider-ink) var(--_slider-filled),
+      var(--_slider-rail) var(--_slider-filled) calc(var(--_slider-at) - var(--_slider-air)),
+      transparent calc(var(--_slider-at) - var(--_slider-air))
+        calc(var(--_slider-at) + var(--_slider-air)),
+      var(--_slider-rail) calc(var(--_slider-at) + var(--_slider-air))
     );
+    --_slider-cap: calc(var(--_slider-bar) / 2);
+    --_slider-dot:
+      var(--_slider-grip) calc(var(--_slider-cap) - 0.25px),
+      transparent calc(var(--_slider-cap) + 0.25px);
+    --_slider-shape:
+      radial-gradient(circle at 50% var(--_slider-cap), var(--_slider-dot)),
+      radial-gradient(circle at 50% calc(100% - var(--_slider-cap)), var(--_slider-dot)),
+      linear-gradient(var(--_slider-grip), var(--_slider-grip)) center / var(--_slider-bar)
+        calc(100% - var(--_slider-bar)) no-repeat;
     inline-size: 100%;
     min-inline-size: 0;
-    block-size: max(1.5rem, calc(var(--_slider-thumb) + 0.625rem));
+    block-size: max(1.5rem, calc(var(--_slider-tall) + 0.75rem));
     margin: 0;
     padding: 0;
+    /* Of no use to a range, but the script can read the thumb from it in pixels. */
+    text-indent: var(--_slider-thumb);
     background: transparent;
     border: 0;
     appearance: none;
     cursor: pointer;
-    accent-color: var(--_slider-ink);
   }
   [data-ui='slider'] input:dir(rtl) {
     --_slider-dir: to left;
@@ -1514,35 +1540,36 @@
     border-radius: var(--fui-radius-full);
     background: var(--_slider-paint);
   }
-  [data-ui='slider'] > input::-moz-range-progress {
-    block-size: var(--_slider-track);
-    border-radius: var(--fui-radius-full);
-    background: var(--_slider-ink);
-  }
   [data-ui='slider'] input::-webkit-slider-thumb {
     appearance: none;
     box-sizing: border-box;
-    width: var(--_slider-thumb);
-    height: var(--_slider-thumb);
-    margin-block-start: calc((var(--_slider-track) - var(--_slider-thumb)) / 2);
-    border: 0 solid var(--_slider-ink);
-    border-width: var(--_slider-ring, 0);
-    border-radius: 50%;
-    background: var(--fui-slider-thumb-bg, #fff);
-    box-shadow: var(--_slider-lift);
-    transition: box-shadow var(--fui-duration-fast) var(--fui-ease);
+    inline-size: var(--_slider-thumb);
+    block-size: var(--_slider-tall);
+    margin-block-start: calc((var(--_slider-track) - var(--_slider-tall)) / 2);
+    border: 0;
+    border-radius: var(--fui-radius-xs);
+    background: var(--_slider-shape);
   }
+  [data-ui='slider'] input::-moz-range-thumb {
+    box-sizing: border-box;
+    inline-size: var(--_slider-thumb);
+    block-size: var(--_slider-tall);
+    border: 0;
+    border-radius: var(--fui-radius-xs);
+    background: var(--_slider-shape);
+  }
+  /* The rest of the line shows a little more while the slider is in use. */
   [data-ui='slider'] input:enabled:active {
-    --_slider-lift: 0 0 0 1px var(--fui-edge-dark), 0 2px 8px rgb(16 16 24 / 32%);
+    --_slider-rail: var(--fui-slider-track-bg, var(--fui-control-edge));
   }
   @media (hover: hover) {
     [data-ui='slider'] input:enabled:hover {
-      --_slider-lift: 0 0 0 1px var(--fui-edge-dark), 0 2px 8px rgb(16 16 24 / 32%);
+      --_slider-rail: var(--fui-slider-track-bg, var(--fui-control-edge));
     }
   }
   @media (prefers-contrast: more) {
     [data-ui='slider'] input {
-      --_slider-ring: 2px;
+      --_slider-rail: var(--fui-slider-track-bg, var(--fui-control-strong));
     }
     [data-ui='pagination'] a[aria-current='page'] {
       border-color: var(--fui-control-strong);
@@ -1557,21 +1584,9 @@
   }
   [data-ui='slider'] input:focus-visible::-webkit-slider-thumb {
     outline: var(--fui-ring-width) solid var(--fui-focus);
-    outline-offset: var(--fui-ring-offset);
   }
   [data-ui='slider'] input:focus-visible::-moz-range-thumb {
     outline: var(--fui-ring-width) solid var(--fui-focus);
-    outline-offset: var(--fui-ring-offset);
-  }
-  [data-ui='slider'] input::-moz-range-thumb {
-    box-sizing: border-box;
-    width: var(--_slider-thumb);
-    height: var(--_slider-thumb);
-    border: 0 solid var(--_slider-ink);
-    border-width: var(--_slider-ring, 0);
-    border-radius: 50%;
-    background: var(--fui-slider-thumb-bg, #fff);
-    box-shadow: var(--_slider-lift);
   }
   [data-ui='slider'] :is(input, [data-part='marks'] > *):disabled {
     opacity: var(--fui-disabled-opacity);
@@ -1588,6 +1603,22 @@
     > input {
       grid-area: 1 / 1;
       pointer-events: none;
+      &:first-of-type {
+        --_slider-from: calc(
+          var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--fui-slider-start, -1)
+        );
+        --_slider-paint: linear-gradient(
+          var(--_slider-dir),
+          var(--_slider-rail) calc(var(--_slider-from) - var(--_slider-air)),
+          transparent calc(var(--_slider-from) - var(--_slider-air))
+            calc(var(--_slider-from) + var(--_slider-air)),
+          var(--_slider-ink) calc(var(--_slider-from) + var(--_slider-air))
+            calc(var(--_slider-at) - var(--_slider-air)),
+          transparent calc(var(--_slider-at) - var(--_slider-air))
+            calc(var(--_slider-at) + var(--_slider-air)),
+          var(--_slider-rail) calc(var(--_slider-at) + var(--_slider-air))
+        );
+      }
       &:not(:first-of-type) {
         --_slider-paint: none;
       }
@@ -1662,10 +1693,14 @@
     /* Up is more, in every language. */
     input {
       --_slider-dir: to top;
+      --_slider-shape:
+        radial-gradient(circle at var(--_slider-cap) 50%, var(--_slider-dot)),
+        radial-gradient(circle at calc(100% - var(--_slider-cap)) 50%, var(--_slider-dot)),
+        linear-gradient(var(--_slider-grip), var(--_slider-grip)) center /
+          calc(100% - var(--_slider-bar)) var(--_slider-bar) no-repeat;
       writing-mode: vertical-lr;
       direction: rtl;
       inline-size: var(--fui-slider-height, 10rem);
-      block-size: max(1.5rem, calc(var(--_slider-thumb) + 0.625rem));
     }
     > [data-part='control'] {
       touch-action: pan-x;
@@ -2007,11 +2042,9 @@
       display: none;
     }
     [data-ui='slider'] input {
-      --_slider-ring: 2px;
       --_slider-rail: GrayText;
       --_slider-ink: CanvasText;
-      --_slider-lift: none;
-      --fui-slider-thumb-bg: Canvas;
+      --_slider-grip: CanvasText;
       forced-color-adjust: none;
     }
   }

@@ -79,7 +79,7 @@ function Revenue() {
   );
 }
 
-export function Opening({ count }: { count: number }) {
+export function Opening({ count, ready }: { count: number; ready: boolean }) {
   const three = useWidth(75);
   const five = useWidth(116);
   return (
@@ -98,7 +98,12 @@ export function Opening({ count }: { count: number }) {
           </ButtonLink>
         </div>
       </header>
-      <div className="front-stage" role="group" aria-label="Components at work">
+      <div
+        className="front-stage"
+        role="group"
+        aria-label="Components at work"
+        data-ready={ready || undefined}
+      >
         <Column step={2} whole={five}>
           <Card className="front-card">
             <FormField label="Name">

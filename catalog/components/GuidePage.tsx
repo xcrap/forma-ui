@@ -13,7 +13,6 @@ import { CodeBlock } from './CodeBlock';
 import { DocBar } from './DocBar';
 import { NativePreview } from './NativePreview';
 import { saveLanguage, useLanguage } from './language';
-import '../styles/documentation.css';
 import '../styles/guides.css';
 
 /** Whether the site is dark, for the frames of the examples. */
