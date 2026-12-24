@@ -177,7 +177,16 @@ async function checkLeaving(browser, origin) {
 
 /** Compares the last frame of the picture of each example with the first of the live one. */
 function compare() {
-  if (window !== top) return;
+  if (window !== top) {
+    // On a fast machine an example is ready before its picture has been seen, so it waits a little.
+    const wait = new Promise((resolve) => setTimeout(resolve, 60));
+    let ready;
+    Object.defineProperty(window, 'drawn', {
+      get: () => ready,
+      set: (drawn) => void (ready = Promise.all([drawn, wait])),
+    });
+    return;
+  }
   const found = (window.swaps = { faults: [], done: 0 });
   const pictures = new Map();
   /** Every component in the example: where it is, how large it is, and all of the words. */
@@ -243,7 +252,7 @@ async function checkExamples(browser, origin, size) {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' });
   await context.addInitScript(compare);
   const faults = [];
-  let done = 0;
+  let all = 0;
   async function worker() {
     const page = await context.newPage();
     while (ids.length) {
@@ -253,17 +262,25 @@ async function checkExamples(browser, origin, size) {
       const previews = page.locator('.native-preview');
       for (const preview of await previews.all()) {
         await preview.scrollIntoViewIfNeeded();
+      // The first sections are drawn before the others. This is the last one.
+      await expect(page.locator('[data-doc-section="reference"]')).toBeAttached();
+      await expect(
+        page.locator('[data-doc-example]:not(:has(.native-preview))'),
+        id + ' has all of its examples',
+      ).toHaveCount(0);
         await expect(preview, id).toHaveAttribute('data-drawn', 'true', { timeout: 15_000 });
       }
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
       const swaps = await page.evaluate(() => window.swaps);
-      done += swaps.done;
+      const drawn = await previews.count();
+      all += drawn;
+      if (swaps.done !== drawn) faults.push(`${id}: ${swaps.done} pictures for ${drawn} examples`);
       faults.push(...swaps.faults);
     }
   }
   await Promise.all([worker(), worker(), worker(), worker()]);
   assert.deepEqual(faults, [], `Examples that change when they start, at ${size.width}px`);
-  assert.ok(done > 300, done + ' examples were compared');
+  assert.ok(all > 400, all + ' examples were compared');
   await context.close();
 }
 

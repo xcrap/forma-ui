@@ -304,10 +304,10 @@
   top: var(--off-y, 0px);
 }
 :is(.component-doc, .install) .native-preview:not([data-drawn]) iframe {
+  /* As high as it will be, or the sample would be laid out twice more when it takes over. */
   position: absolute;
   inset: 0;
   block-size: 100%;
-  min-block-size: 0;
   opacity: 0;
 }
 /* While a menu is open, its frame lies over the samples below it. A sticky stage is a layer too. */

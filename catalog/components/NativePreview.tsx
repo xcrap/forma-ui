@@ -72,18 +72,25 @@ function stillOf(markup: string, prefix: string) {
   return template.innerHTML;
 }
 
+const noop = () => {};
+
 /**
- * Icons are masks, which a browser fetches once it draws them. The live sample waits for its own, or
- * they would be gone for a moment when it takes the place of the picture.
+ * The live sample waits for its icons, which are masks and are fetched once a browser draws them, and
+ * for its fonts, or it would change when it has just taken the place of the picture. The fonts are
+ * asked for by name: `fonts.ready` does not know yet about one that the last layout has found, and
+ * with it changes every width in `ch`.
  */
-function picturesIn(document: Document) {
+function filesOf(document: Document) {
   const view = document.defaultView as Window & typeof globalThis;
   const addresses = new Set<string>();
+  const fonts = new Set<string>();
   for (const element of document.querySelectorAll('main *')) {
     if (!element.checkVisibility()) continue;
     for (const part of ['', '::before', '::after']) {
-      const { content, maskImage, backgroundImage } = view.getComputedStyle(element, part);
+      const style = view.getComputedStyle(element, part);
+      const { content, maskImage, backgroundImage } = style;
       if (part && content === 'none') continue;
+      fonts.add([style.fontStyle, style.fontWeight, style.fontSize, style.fontFamily].join(' '));
       for (const [, address] of (maskImage + backgroundImage).matchAll(/url\("([^"]+)"\)/g))
         addresses.add(address);
     }
@@ -93,8 +100,10 @@ function picturesIn(document: Document) {
     // The way a mask is fetched, so it is the same request.
     image.crossOrigin = 'anonymous';
     image.src = address;
-    return image.decode().catch(() => {});
+    return image.decode().catch(noop);
   });
+  const letters = '0 ' + document.querySelector('main')!.textContent;
+  for (const font of fonts) loads.push(document.fonts.load(font, letters).then(noop, noop));
   return Promise.all(loads);
 }
 
@@ -248,11 +257,7 @@ export function NativePreview({
     observer.current = new ResizeObserver(() => void fit());
     // A part that never comes, such as a font, does not keep the sample from being used.
     const patience = new Promise((resolve) => setTimeout(resolve, 10_000));
-    const whole = Promise.resolve(view.drawn).then(() => {
-      // A browser asks for a font when it measures the first text in it, and is ready until then.
-      content.getBoundingClientRect();
-      return Promise.all([document.fonts.ready, picturesIn(document)]);
-    });
+    const whole = Promise.resolve(view.drawn).then(() => filesOf(document));
     void Promise.race([whole, patience]).then(() => {
       // Another sample has taken its place in the meantime.
       if (frame.contentDocument !== document) return;
