@@ -139,9 +139,10 @@ export function Tabs({
       element.removeEventListener('ui:tab-change', onChange);
     };
   }, [root, onValueChange, onClose, value]);
+  // Also after a choice that the script made: React then writes a plain `hidden` on the old panel.
   useEffect(() => {
     root.current?.dispatchEvent(new Event('ui:refresh'));
-  }, [root, value, orientation]);
+  }, [root, active?.value, orientation]);
 
   return (
     <div

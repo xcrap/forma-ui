@@ -1,4 +1,4 @@
-import { showExample } from '../catalog-browser.mjs';
+import { selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /** A variant mounts when it comes near the window. */
 async function variant({ page, example }, slug) {
@@ -7,6 +7,25 @@ async function variant({ page, example }, slug) {
   await example(slug).locator('[data-ui]').first().waitFor({ state: 'attached' });
   await section.evaluate((element) => element.scrollIntoView({ block: 'center' }));
   return example(slug);
+}
+/** A page on a screen that can be touched. Only there the script for a finger is loaded. */
+async function touchable({ page, mode, assert }) {
+  const loaded = () =>
+    page.evaluate(() => {
+      const windows = [
+        window,
+        ...Array.from(document.querySelectorAll('iframe'), (frame) => frame.contentWindow),
+      ];
+      return windows
+        .flatMap((view) => view.performance.getEntriesByType('resource'))
+        .some(({ name }) => /\/swipe\b[^/]*\.js/.test(name));
+    });
+  assert.equal(await loaded(), false, 'nothing to swipe with a mouse');
+  await page.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }),
+  );
+  await page.reload();
+  await selectLanguage(page, mode);
 }
 /** A finger that goes down at the middle of the element, moves and lets go. */
 const swipe = (locator, { x = 0, y = 0, rest = 0 }) =>
@@ -55,6 +74,8 @@ const still = (locator) =>
 export default {
   dialog: async (tools) => {
     const { page, expect, assert } = tools;
+    await variant(tools, 'bottom-sheet');
+    await touchable(tools);
     const sheet = await variant(tools, 'bottom-sheet');
     const dialog = sheet.locator('dialog');
     const trigger = sheet.getByRole('button', { name: 'Sort stories' });
@@ -140,6 +161,8 @@ export default {
 
   toast: async (tools) => {
     const { page, expect, assert } = tools;
+    await variant(tools, 'undo-in-a-pile');
+    await touchable(tools);
     const root = await variant(tools, 'undo-in-a-pile');
     const archive = root.getByRole('button', { name: 'Archive a story' });
     const region = root.locator('[data-ui="toast-region"]');

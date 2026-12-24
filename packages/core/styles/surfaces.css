@@ -98,14 +98,11 @@
   }
   [data-ui='hover-card'] > [data-part='surface'] {
     --_corner: var(--fui-hover-card-radius, var(--fui-radius-lg));
-    position: fixed;
     inset: auto;
-    box-sizing: border-box;
     inline-size: var(--fui-hover-card-width, max-content);
     max-inline-size: min(var(--fui-hover-card-width, var(--_most)), calc(100vw - 1rem));
     /* Set here and not in the open state, or the card would shrink while it fades out. */
     gap: var(--fui-space-3);
-    margin: 0;
     padding: var(--_pad);
     overflow: auto;
     /* Not a border, which would stay white around a picture that reaches the edge. */
@@ -115,44 +112,15 @@
     border-radius: var(--_corner);
     box-shadow: var(--fui-hover-card-shadow, var(--fui-shadow));
     background: var(--fui-hover-card-bg, var(--fui-overlay));
-    color: var(--fui-text);
     font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 var(--fui-font);
     letter-spacing: normal;
     text-align: start;
     text-transform: none;
     white-space: normal;
-    opacity: 0;
-    transform: scale(0.97);
-    transform-origin: var(--fui-overlay-origin, top left);
-    transition:
-      opacity var(--fui-duration-fade) var(--fui-ease),
-      transform var(--fui-duration-fast) var(--fui-ease),
-      overlay var(--fui-duration-fade) allow-discrete,
-      display var(--fui-duration-fade) allow-discrete;
   }
   [data-ui='hover-card'] > [data-part='surface']:where(:popover-open, [data-open]) {
     z-index: var(--fui-z-overlay);
     display: grid;
-    opacity: 1;
-    transform: none;
-    transition-duration:
-      var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade),
-      var(--fui-duration-fade);
-  }
-  /* One card takes the place of another. */
-  [data-ui='hover-card'] > [data-part='surface'][data-instant] {
-    transition: none;
-  }
-  @starting-style {
-    [data-ui='hover-card'] > [data-part='surface']:popover-open {
-      opacity: 0;
-      transform: scale(0.97);
-    }
-  }
-  @supports not selector(:popover-open) {
-    [data-ui='hover-card'] > [data-part='surface']:not([data-open]) {
-      display: none;
-    }
   }
   /* Phrasing elements keep the card valid inside a paragraph, so they are laid out as blocks. */
   [data-ui='hover-card']
@@ -206,7 +174,8 @@
     transition:
       grid-template-rows var(--fui-motion-duration) var(--fui-ease),
       opacity var(--fui-duration-fade) var(--fui-ease),
-      display max(var(--fui-motion-duration), var(--fui-duration-fade)) allow-discrete;
+      display max(var(--fui-motion-duration), var(--fui-duration-fade));
+    transition-behavior: allow-discrete;
   }
   [data-ui='banner']:not([hidden]) {
     display: grid;

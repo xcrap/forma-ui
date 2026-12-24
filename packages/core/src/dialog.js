@@ -6,7 +6,7 @@ import {
   openLayers,
   trackOpen,
 } from './overlay-state.js';
-import { enableSwipe } from './swipe.js';
+import { onSwipe } from './on-swipe.js';
 
 // The value of the button that asked to close, kept for a close that is confirmed later.
 const answers = new WeakMap();
@@ -74,7 +74,7 @@ function enableSheetDrag(dialog, signal) {
     delete dialog.dataset.dragging;
   }
   const allowed = () => sideOf(dialog) && dialog.getAttribute('closedby') === 'any';
-  enableSwipe(dialog, {
+  onSwipe(dialog, {
     signal,
     edge({ target, changedTouches: [{ clientX, clientY }] }) {
       if (!dialog.open || !allowed() || dialog.hasAttribute('data-behind')) return;

@@ -15,8 +15,7 @@ export function enhanceHoverCard(root) {
   const doc = root.ownerDocument;
   const tree = root.getRootNode();
   const win = doc.defaultView;
-  const native = typeof card.showPopover === 'function';
-  const isOpen = () => (native ? card.matches(':popover-open') : card.hasAttribute('data-open'));
+  const isOpen = () => card.matches(':popover-open');
   const life = new AbortController();
   const { signal } = life;
   const report = trackOpen(root, { isOpen, show, hide, signal });
@@ -46,8 +45,7 @@ export function enhanceHoverCard(root) {
     clearTimeout(timer);
     if (isOpen()) {
       card.toggleAttribute('data-instant', atOnce === true);
-      if (native) card.hidePopover();
-      else card.removeAttribute('data-open');
+      card.hidePopover();
     }
     settle();
   }
@@ -58,8 +56,7 @@ export function enhanceHoverCard(root) {
     card.toggleAttribute('data-instant', Boolean(closeCurrent));
     closeCurrent?.(true);
     closeCurrent = hide;
-    if (native) card.showPopover();
-    else card.setAttribute('data-open', '');
+    card.showPopover();
     place();
     whileOpen = new AbortController();
     const options = { signal: whileOpen.signal };

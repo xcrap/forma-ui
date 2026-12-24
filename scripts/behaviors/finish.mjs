@@ -44,13 +44,13 @@ async function checkFades({ expect }, scroller) {
       });
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       const style = getComputedStyle(element);
-      return ['--_fade-start', '--_fade-end'].map(
-        (name) => parseFloat(style.getPropertyValue(name)) > 8,
+      return ['--_fade-start', '--_fade-end'].map((name) =>
+        Math.round(parseFloat(style.getPropertyValue(name))),
       );
     }, part);
-  await expect.poll(() => fades(0), 'at the start').toEqual([false, true]);
-  await expect.poll(() => fades(0.5), 'in the middle').toEqual([true, true]);
-  await expect.poll(() => fades(1), 'at the end').toEqual([true, false]);
+  await expect.poll(() => fades(0), 'at the start').toEqual([0, 28]);
+  await expect.poll(() => fades(0.5), 'in the middle').toEqual([28, 28]);
+  await expect.poll(() => fades(1), 'at the end').toEqual([28, 0]);
 }
 
 /** A panel asked for at the side has no room there: it opens below or above, never over its trigger. */
@@ -567,6 +567,10 @@ export default {
     const track = root.locator('[data-part="track"]');
     const position = root.locator('[data-part="position"]');
     const [x, y] = await middle(track);
+    // The script for it arrives with the first mouse.
+    await expect(track).not.toHaveAttribute('data-draggable');
+    await page.mouse.move(x, y);
+    await expect(track).toHaveAttribute('data-draggable');
     const drag = async (travel, pause = 0) => {
       await page.mouse.move(x, y);
       await page.mouse.down();
@@ -748,7 +752,9 @@ export default {
     await links.first().evaluate((link) => {
       const next = link.parentElement.nextElementSibling;
       const { performance } = link.ownerDocument.defaultView;
-      next.addEventListener('pointerenter', () => (next.since = performance.now()));
+      next.addEventListener('pointerenter', () => (next.since = performance.now()), {
+        capture: true,
+      });
       next.querySelector('[role="tooltip"]').addEventListener('beforetoggle', (event) => {
         if (event.newState === 'open') next.waited = performance.now() - next.since;
       });

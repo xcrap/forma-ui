@@ -1,4 +1,5 @@
-const PEEK = 24;
+// As much as the edge of a row that scrolls fades.
+const PEEK = 28;
 
 /** Scroll a row sideways until this item is in view, with a piece of its neighbor. */
 export function reveal(row, item) {

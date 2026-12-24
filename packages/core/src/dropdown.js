@@ -10,8 +10,6 @@ import {
   trackOpen,
 } from './overlay-state.js';
 
-let count = 0;
-
 /**
  * A button and its panel. A panel of links and buttons keeps them as ordinary tab stops; with
  * role="menu" it becomes one, and choosing a row dispatches `ui:dropdown-select`.
@@ -19,17 +17,17 @@ let count = 0;
 export function enhanceDropdown(root) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
-  const supportsPopover = 'popover' in win.HTMLElement.prototype;
-  const supportsAnchor =
-    supportsPopover &&
+  // An anchor of the browser's own, which showPopover() has to be told about.
+  const anchored =
     win.CSS.supports('position-area: block-end span-inline-end') &&
     win.CSS.supports('position-try-fallbacks: flip-block') &&
-    win.CSS.supports('min-block-size: calc-size(fit-content, size)');
+    'source' in win.ToggleEvent.prototype;
+  const measured = anchored && !win.CSS.supports('min-block-size: calc-size(fit-content, size)');
   const trigger = () => root.querySelector(':scope > button[popovertarget]');
   const panel = () => root.querySelector(':scope > [data-part="panel"][popover]');
   const anchor = () => trigger() ?? root;
   const isMenu = () => panel()?.getAttribute('role') === 'menu';
-  const isOpen = () => Boolean(panel()?.matches(supportsPopover ? ':popover-open' : '[data-open]'));
+  const isOpen = () => Boolean(panel()?.matches(':popover-open'));
   // A dialog written inside the panel keeps its own clicks, keys and focus.
   const inDialog = (node) => Boolean(panel()?.contains(node.closest?.('dialog') ?? null));
   const actions = () =>
@@ -63,6 +61,14 @@ export function enhanceDropdown(root) {
     setOverlayOrigin(surface, box, x, y);
   }
 
+  /** The height of the content, for browsers whose styles cannot ask for it. */
+  function measure() {
+    const { style } = surface;
+    style.setProperty('--_content', '0px');
+    const height = surface.scrollHeight + surface.offsetHeight - surface.clientHeight;
+    style.setProperty('--_content', `min(${height}px, var(--_half))`);
+  }
+
   function enter() {
     if (entry !== undefined) actions().at(entry)?.focus();
     else if (isMenu() && !panel().contains(focusedIn(root))) panel().focus({ preventScroll: true });
@@ -89,16 +95,24 @@ export function enhanceDropdown(root) {
   }
 
   function watch(signal) {
-    if (supportsAnchor) {
-      const box = panel().getBoundingClientRect();
-      setOverlayOrigin(panel(), anchor().getBoundingClientRect(), box.left, box.top);
+    if (anchored) {
+      if (measured) {
+        measure();
+        // Rows can arrive late, and a search hides some.
+        const rows = new win.MutationObserver(measure);
+        const attributeFilter = ['hidden'];
+        rows.observe(surface, { childList: true, subtree: true, attributeFilter });
+        signal.addEventListener('abort', () => rows.disconnect());
+      }
+      const box = surface.getBoundingClientRect();
+      setOverlayOrigin(surface, anchor().getBoundingClientRect(), box.left, box.top);
     } else {
       place();
       win.addEventListener('resize', place, { signal });
       doc.addEventListener('scroll', place, { capture: true, passive: true, signal });
     }
     // The browser watches for clicks outside an auto popover. The rest is up to this script.
-    if (!supportsPopover || panel().getAttribute('popover') === 'manual')
+    if (panel().getAttribute('popover') === 'manual')
       doc.addEventListener(
         'pointerdown',
         (event) => {
@@ -121,8 +135,7 @@ export function enhanceDropdown(root) {
     const surface = panel();
     if (!surface || !root.isConnected) return;
     focus.remember();
-    if (supportsPopover) surface.showPopover();
-    else surface.setAttribute('data-open', '');
+    surface.showPopover({ source: anchor() });
     sync();
   }
 
@@ -130,8 +143,7 @@ export function enhanceDropdown(root) {
     const surface = panel();
     if (!surface) return;
     const focused = surface.contains(focusedIn(root));
-    if (supportsPopover) surface.hidePopover();
-    else surface.removeAttribute('data-open');
+    surface.hidePopover();
     // After hiding, because focus that leaves an open panel is a request to close it.
     if (focused) focus.restore(trigger());
     else focus.restoreLost(trigger());
@@ -158,7 +170,7 @@ export function enhanceDropdown(root) {
       // Also without rows, because a menu can load them when it opens.
       const allowed = askOpen(root, open);
       if (!allowed || pressed) event.preventDefault();
-      if (allowed && (pressed || !supportsPopover)) (open ? show : hide)();
+      if (allowed && pressed) (open ? show : hide)();
       return;
     }
     const action = event.target.closest?.('button:not(:disabled), a[href]');
@@ -200,21 +212,19 @@ export function enhanceDropdown(root) {
     if (!relatedTarget.matches(':active')) close();
   }
 
-  // showPopover() has no invoker to anchor to, so the panel is told what it belongs to.
-  // A split button asks for an area of its own, which would move what place() has worked out.
-  if (!supportsAnchor) surface?.style.setProperty('position-area', 'none');
-  if (supportsAnchor && surface) {
-    const name = '--fui-dropdown-' + ++count;
-    anchor().style.setProperty('anchor-name', name);
-    surface.style.setProperty('position-anchor', name);
+  if (surface) {
+    // The styles place it, unless place() has to.
+    surface.toggleAttribute('data-placed', !anchored);
     surface.addEventListener(
       'beforetoggle',
-      () => surface.style.setProperty('--fui-dropdown-trigger', anchor().offsetHeight + 'px'),
+      (event) => {
+        followInput(surface);
+        surface.style.setProperty('--fui-dropdown-trigger', anchor().offsetHeight + 'px');
+        // Before the first frame, but not before there is something to measure.
+        if (measured && event.newState === 'open') win.requestAnimationFrame(measure);
+      },
       { signal },
     );
-  }
-  if (surface) {
-    surface.addEventListener('beforetoggle', () => followInput(surface), { signal });
     // Safari does not focus a pressed button but what is around it. That has to be the panel,
     // because focus that goes further out closes it before the click arrives.
     if (!surface.hasAttribute('tabindex')) surface.tabIndex = -1;
@@ -235,6 +245,5 @@ export function enhanceDropdown(root) {
     openListeners?.abort();
     life.abort();
     if (!root.isConnected) focus.restoreLost();
-    if (!supportsPopover) surface?.removeAttribute('data-open');
   };
 }

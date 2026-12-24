@@ -1,5 +1,5 @@
 import { focusedIn } from '../overlay-state.js';
-import { createRailTip } from './rail-tip.js';
+import { attachTips } from '../tips.js';
 
 const focusable =
   'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex="0"]';
@@ -26,8 +26,6 @@ export function enhanceSidebar(root) {
   // Menus and dialogs can live in the panel, but what is inside them is not part of the shell.
   const isWithin = (node, selector) => panel.contains(node.closest?.(selector));
   const owns = (node) => panel.contains(node) && !isWithin(node, 'dialog, [popover]');
-  const openPopover =
-    'popover' in win.HTMLElement.prototype ? ':popover-open' : '[popover][data-open]';
   const toggles = () =>
     Array.from(root.querySelectorAll('[data-sidebar-toggle]')).filter(
       (toggle) => toggle.closest('[data-ui="sidebar"]') === root,
@@ -214,7 +212,7 @@ export function enhanceSidebar(root) {
     if (isWithin(event.target, 'dialog[open], [popover]')) return;
     if (event.key === 'Escape') {
       // So does a menu or a tip that leaves focus on its button.
-      if (panel.querySelector(openPopover)) return;
+      if (panel.querySelector(':popover-open')) return;
       event.preventDefault();
       closeSheet();
     }
@@ -249,7 +247,15 @@ export function enhanceSidebar(root) {
     sync();
   });
   const attributes = new win.MutationObserver(sync);
-  const disposeTip = createRailTip(root, panel, { isRail, owns });
+  // The words the rail hides. A link keeps its full name, so they only serve the eye.
+  const textOf = (row, part) => row.querySelector(part)?.textContent.trim() ?? '';
+  const words = '[data-part="label"], [data-part="identity"] > strong, [data-part="mark"] + span';
+  const stopTips = attachTips(panel, {
+    selector: 'a[href], button, summary',
+    label: (row) => (isRail() && owns(row) ? textOf(row, words) : ''),
+    count: (row) => textOf(row, '[data-part="count"]'),
+    outside: true,
+  });
 
   recall();
   // A page that starts as a rail has nothing to fold on screen.
@@ -278,7 +284,7 @@ export function enhanceSidebar(root) {
     life.abort();
     resize.disconnect();
     attributes.disconnect();
-    disposeTip();
+    stopTips();
     root.removeAttribute('data-open');
     root.removeAttribute('data-slides');
     sync();

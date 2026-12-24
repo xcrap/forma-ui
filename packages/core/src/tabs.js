@@ -26,37 +26,21 @@ function enhanceLinks(root) {
 export function enhanceTabs(root) {
   if (root.matches('nav')) return enhanceLinks(root);
   const win = root.ownerDocument.defaultView;
+  const life = new AbortController();
+  const { signal } = life;
   let activeTab;
-  let observedList;
   let seen;
   let closing;
 
-  // Only a click sends the marker across. After a key, or when the tabs change size, it is there.
-  function placeIndicator(glide) {
-    const list = activeTab?.closest('[role="tablist"]');
-    if (observedList && observedList !== list) observedList.removeAttribute('data-indicator');
-    observedList = list;
-    if (!list || !activeTab.offsetWidth) return;
-    const box = {
-      x: activeTab.offsetLeft,
-      y: activeTab.offsetTop,
-      width: activeTab.offsetWidth,
-      height: activeTab.offsetHeight,
-    };
-    const moved = Object.entries(box).filter(
-      ([key, value]) => list.style.getPropertyValue('--fui-tab-' + key) !== value + 'px',
-    );
-    // New content in a panel comes through here too, and must not stop a marker on its way.
-    if (moved.length) list.toggleAttribute('data-instant', glide !== true);
-    for (const [key, value] of moved) list.style.setProperty('--fui-tab-' + key, value + 'px');
-    list.setAttribute('data-indicator', '');
-    // Once for each choice, or a list that someone scrolls would jump back.
-    if (seen !== activeTab) reveal(list, activeTab);
+  /** Once for each choice, or a list that someone scrolls would jump back. */
+  function showActive() {
+    if (!activeTab?.offsetWidth || seen === activeTab) return;
     seen = activeTab;
+    reveal(activeTab.closest('[role="tablist"]'), activeTab);
   }
-  const resize = new win.ResizeObserver(placeIndicator);
+  const resize = new win.ResizeObserver(showActive);
 
-  function select(active, announce, glide = false) {
+  function select(active, announce) {
     if (announce && active) {
       const change = new CustomEvent('ui:before-tab-change', {
         bubbles: true,
@@ -71,9 +55,14 @@ export function enhanceTabs(root) {
       tab.setAttribute('aria-selected', String(selected));
       tab.tabIndex = selected ? 0 : -1;
       const panel = panelFor(root, tab);
-      if (panel) panel.hidden = !selected;
+      if (!panel) continue;
+      // The page search looks into closed panels too. Browsers without that read it as `true`.
+      panel.hidden = selected ? false : 'until-found';
+      // Only what is in it is hidden then. The panel itself stays, for Tab and for a screen reader.
+      panel.ariaHidden = selected ? null : 'true';
+      if (panel.hasAttribute('tabindex')) panel.tabIndex = selected ? 0 : -1;
     }
-    placeIndicator(glide);
+    showActive();
     if (announce && active) {
       root.dispatchEvent(
         new CustomEvent('ui:tab-change', {
@@ -86,9 +75,6 @@ export function enhanceTabs(root) {
 
   function refresh() {
     const all = ownedTabs(root);
-    resize.disconnect();
-    resize.observe(root);
-    for (const tab of all) resize.observe(tab);
     const tabs = all.filter((tab) => !tab.disabled);
     inherit(tabs);
     const selected = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
@@ -130,7 +116,25 @@ export function enhanceTabs(root) {
     const tab = event.target.closest?.(tabSelector);
     if (!tab || tab.disabled || tab.closest('[data-ui="tabs"]') !== root) return;
     if (event.target.closest('[data-part="close"]')) return close(tab);
-    if (tab.getAttribute('aria-selected') !== 'true') select(tab, true, event.detail > 0);
+    if (tab.getAttribute('aria-selected') === 'true') return;
+    // Only a click sends the mark across. After a key, or when the tabs change size, it is there.
+    const list = tab.closest('[role="tablist"]');
+    list?.toggleAttribute('data-glide', event.detail > 0);
+    // Safari glides only when it knew of the transition before the mark moves.
+    if (list) getComputedStyle(list, '::before').left;
+    select(tab, true);
+  }
+  function handleArrival({ target, pseudoElement }) {
+    if (pseudoElement) target.removeAttribute('data-glide');
+  }
+
+  /** The browser found a word in a closed panel, and shows it after this. */
+  function handleMatch({ target }) {
+    const tab = ownedTabs(root).find((item) => panelFor(root, item) === target);
+    if (!tab) return;
+    select(tab, true);
+    // Also when an app refuses the change, so then the panel has to be closed again.
+    win.setTimeout(() => signal.aborted || refresh(), 100);
   }
 
   function handleKey(event) {
@@ -173,9 +177,12 @@ export function enhanceTabs(root) {
   }
 
   refresh();
-  root.addEventListener('ui:refresh', refresh);
-  root.addEventListener('click', handleClick);
-  root.addEventListener('keydown', handleKey);
+  resize.observe(root);
+  root.addEventListener('ui:refresh', refresh, { signal });
+  root.addEventListener('click', handleClick, { signal });
+  root.addEventListener('keydown', handleKey, { signal });
+  root.addEventListener('transitionend', handleArrival, { signal });
+  root.addEventListener('beforematch', handleMatch, { signal });
   const observer = new MutationObserver(refresh);
   observer.observe(root, {
     childList: true,
@@ -184,15 +191,8 @@ export function enhanceTabs(root) {
     attributeFilter: ['disabled', 'aria-controls'],
   });
   return () => {
+    life.abort();
     observer.disconnect();
     resize.disconnect();
-    observedList?.removeAttribute('data-indicator');
-    observedList?.removeAttribute('data-instant');
-    for (const key of ['x', 'y', 'width', 'height']) {
-      observedList?.style.removeProperty('--fui-tab-' + key);
-    }
-    root.removeEventListener('ui:refresh', refresh);
-    root.removeEventListener('click', handleClick);
-    root.removeEventListener('keydown', handleKey);
   };
 }

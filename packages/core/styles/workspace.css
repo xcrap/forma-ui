@@ -1,3 +1,9 @@
+/* Registered, so where sibling-index() is unknown a step counts as the first. */
+@property --_place {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
 @layer fui.components {
   /*
     Sidebar: a shell with a side navigation and a content area. Icons keep their place when the
@@ -104,8 +110,8 @@
   /* Rows dissolve under the header and footer instead of being cut by them. */
   @supports (animation-timeline: scroll()) and (animation-range: 0 1rem) {
     [data-ui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] {
-      --_fade-start: 0rem;
-      --_fade-end: 0rem;
+      --_fade-start: 0px;
+      --_fade-end: 0px;
       mask: linear-gradient(
         transparent,
         #000 var(--_fade-start) calc(100% - var(--_fade-end)),
@@ -113,32 +119,12 @@
       );
       /* Without a duration the minified file says 0s, and the fade is over at once. */
       animation:
-        fui-sidebar-fade-start 1ms linear both,
-        fui-sidebar-fade-end 1ms linear both;
+        fui-fade-start 1ms linear both,
+        fui-fade-end 1ms linear both;
       animation-timeline: scroll(self);
       animation-range:
-        0 1.5rem,
-        calc(100% - 1.5rem) 100%;
-    }
-    @property --_fade-start {
-      syntax: '<length>';
-      inherits: false;
-      initial-value: 0;
-    }
-    @property --_fade-end {
-      syntax: '<length>';
-      inherits: false;
-      initial-value: 0;
-    }
-    @keyframes fui-sidebar-fade-start {
-      to {
-        --_fade-start: 1.25rem;
-      }
-    }
-    @keyframes fui-sidebar-fade-end {
-      from {
-        --_fade-end: 1.25rem;
-      }
+        0 1.75rem,
+        calc(100% - 1.75rem) 100%;
     }
   }
   [data-ui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] > [data-part='group'] {
@@ -755,59 +741,35 @@
     }
   }
 
+  /* A hint that slides out of the rail. The bridge over the gap lets the pointer go on to it. */
   [data-ui='sidebar'] > [data-part='rail-tip'] {
-    position: fixed;
-    inset: auto;
-    margin: 0;
-    padding: var(--fui-space-1) var(--fui-space-2);
+    --_from: -3px;
+    max-inline-size: none;
     border: 0;
-    border-radius: var(--fui-radius-sm);
+    box-shadow: none;
+    line-height: 1.125rem;
     overflow: visible;
-    background: var(--fui-text);
-    color: var(--fui-bg);
-    font: var(--fui-weight-medium) var(--fui-type-xs) / 1.125rem var(--fui-font);
-    white-space: nowrap;
-    opacity: 0;
-    transform: translateX(-3px);
-    transition:
-      opacity var(--fui-duration-fade) var(--fui-ease),
-      transform var(--fui-duration-fast) var(--fui-ease),
-      overlay var(--fui-duration-fade) allow-discrete,
-      display var(--fui-duration-fade) allow-discrete;
-  }
-  [data-ui='sidebar'] > [data-part='rail-tip']:dir(rtl) {
-    transform: translateX(3px);
-  }
-  [data-ui='sidebar'] > [data-part='rail-tip'][data-instant] {
-    transition: none;
-  }
-  @media (prefers-reduced-motion: reduce) {
-    [data-ui='sidebar'] > [data-part='rail-tip']:is(*, :dir(rtl)) {
-      transform: none;
+    transform: translateX(var(--_from));
+    &:dir(rtl) {
+      --_from: 3px;
     }
-  }
-  @supports selector(:popover-open) {
-    [data-ui='sidebar'] > [data-part='rail-tip']:popover-open {
-      opacity: 1;
-      transform: none;
+    @media (prefers-reduced-motion: reduce) {
+      --_from: 0px;
     }
-    @starting-style {
-      [data-ui='sidebar'] > [data-part='rail-tip']:popover-open {
-        opacity: 0;
-        transform: translateX(-3px);
+    &:popover-open {
+      transform: none;
+      @starting-style {
+        transform: translateX(var(--_from));
       }
     }
-  }
-  /* Bridges the gap to the row, so the pointer can reach the tip. */
-  [data-ui='sidebar'] > [data-part='rail-tip']::before {
-    content: '';
-    position: absolute;
-    inset: 0 -0.5rem;
-  }
-  [data-ui='sidebar'] > [data-part='rail-tip'] > small {
-    margin-inline-start: var(--fui-space-2);
-    font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font-numeric);
-    opacity: 0.72;
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0 -0.5rem;
+    }
+    > small {
+      font-family: var(--fui-font-numeric);
+    }
   }
 
   @media (pointer: coarse) {
@@ -1237,6 +1199,9 @@
     cursor: col-resize;
     outline: 0;
     touch-action: none;
+    /* A drag selects no words on its way. */
+    -webkit-user-select: none;
+    user-select: none;
     -webkit-tap-highlight-color: transparent;
   }
   [data-ui='resizable'] > [data-part='handle'][tabindex][aria-orientation='horizontal'] {
@@ -1280,9 +1245,7 @@
     + [data-part='handle']
     > [data-part='grip'],
   [data-ui='resizable'] > [data-part='handle']:has(+ [data-collapsed]) > [data-part='grip'],
-  [data-ui='resizable']
-    > [data-part='handle']:is(:focus:not([data-pointer]), :active)
-    > [data-part='grip'] {
+  [data-ui='resizable'] > [data-part='handle']:is(:focus-visible, :active) > [data-part='grip'] {
     border-color: var(--fui-control-strong);
     box-shadow: var(--fui-shadow-raised);
   }
@@ -1302,18 +1265,17 @@
     > [data-part='handle'][aria-orientation='horizontal']:has(+ [data-collapsed]:last-child) {
     place-content: end center;
   }
-  [data-ui='resizable'] > [data-part='handle']:is(:focus:not([data-pointer]), :active)::after {
+  [data-ui='resizable'] > [data-part='handle']:is(:focus-visible, :active)::after {
     opacity: 1;
   }
-  [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer])::after {
+  [data-ui='resizable'] > [data-part='handle']:focus-visible::after {
     inset: 0 -1px;
   }
-  [data-ui='resizable']
-    > [data-part='handle'][aria-orientation='horizontal']:focus:not([data-pointer])::after {
+  [data-ui='resizable'] > [data-part='handle'][aria-orientation='horizontal']:focus-visible::after {
     inset: -1px 0;
   }
-  [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer])::after,
-  [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer]) > [data-part='grip'] {
+  [data-ui='resizable'] > [data-part='handle']:focus-visible::after,
+  [data-ui='resizable'] > [data-part='handle']:focus-visible > [data-part='grip'] {
     border-color: var(--fui-focus);
     background: var(--fui-focus);
   }
@@ -1377,8 +1339,8 @@
     [data-ui='resizable'] [data-part='grip'] {
       border-color: CanvasText;
     }
-    [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer])::after,
-    [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer]) > [data-part='grip'] {
+    [data-ui='resizable'] > [data-part='handle']:focus-visible::after,
+    [data-ui='resizable'] > [data-part='handle']:focus-visible > [data-part='grip'] {
       forced-color-adjust: none;
       border-color: Highlight;
       background: Highlight;
@@ -1556,7 +1518,6 @@
   [data-ui='stepper'] > li > [data-part='content'] {
     --_gap: initial;
     --_box: initial;
-    --_before: initial;
     display: none;
   }
   [data-ui='stepper'][data-orientation='vertical'] > li > [data-part='content'] {
@@ -1644,7 +1605,7 @@
     block-size: auto;
   }
 
-  /* The number of steps, and how many come before each one. The compact layout reads both. */
+  /* The number of steps, and the place of each one, from 0. The compact layout reads both. */
   [data-ui='stepper']:has(> li:nth-child(3)) {
     --_steps: 3;
   }
@@ -1676,40 +1637,7 @@
     --_steps: 12;
   }
   [data-ui='stepper'] > li {
-    --_before: 11;
-  }
-  [data-ui='stepper'] > li:nth-child(1) {
-    --_before: 0;
-  }
-  [data-ui='stepper'] > li:nth-child(2) {
-    --_before: 1;
-  }
-  [data-ui='stepper'] > li:nth-child(3) {
-    --_before: 2;
-  }
-  [data-ui='stepper'] > li:nth-child(4) {
-    --_before: 3;
-  }
-  [data-ui='stepper'] > li:nth-child(5) {
-    --_before: 4;
-  }
-  [data-ui='stepper'] > li:nth-child(6) {
-    --_before: 5;
-  }
-  [data-ui='stepper'] > li:nth-child(7) {
-    --_before: 6;
-  }
-  [data-ui='stepper'] > li:nth-child(8) {
-    --_before: 7;
-  }
-  [data-ui='stepper'] > li:nth-child(9) {
-    --_before: 8;
-  }
-  [data-ui='stepper'] > li:nth-child(10) {
-    --_before: 9;
-  }
-  [data-ui='stepper'] > li:nth-child(11) {
-    --_before: 10;
+    --_place: calc(sibling-index() - 1);
   }
 
   /*
@@ -1769,7 +1697,7 @@
       > [data-part='text']
       > :is([data-part='label'], small) {
       --_center: calc(
-        var(--_marker) / 2 + (100cqi - var(--_marker)) * var(--_before) / (var(--_steps) - 1)
+        var(--_marker) / 2 + (100cqi - var(--_marker)) * var(--_place) / (var(--_steps) - 1)
       );
       position: relative;
       inset-inline-start: var(--_center);

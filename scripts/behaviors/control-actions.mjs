@@ -113,6 +113,18 @@ export default {
     await page.keyboard.press('ArrowDown');
     await page.keyboard.press('ArrowRight');
     await now('Issue 12');
+    // In a window of another size it stays open beside its row, with the focus.
+    const { width, height } = page.viewportSize();
+    const gap = async () => {
+      const [outer, inner] = await Promise.all([move, last].map((row) => row.boundingBox()));
+      return Math.round(inner.x - outer.x - outer.width);
+    };
+    const beside = await gap();
+    await page.setViewportSize({ width: width - 120, height: height - 40 });
+    await expect.poll(gap).toBe(beside);
+    await now('Issue 12');
+    assert.equal(await openMenus(root), 2, 'A new size of the window closes no menu');
+    await page.setViewportSize({ width, height });
     await page.keyboard.press('ArrowLeft');
     await expect.poll(() => openMenus(root)).toBe(1);
     await page.waitForTimeout(150);

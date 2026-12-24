@@ -35,7 +35,8 @@
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
       transform var(--fui-motion-duration) var(--fui-ease),
-      display var(--fui-duration-fade) allow-discrete;
+      display var(--fui-duration-fade);
+    transition-behavior: allow-discrete;
     @starting-style {
       opacity: 0;
       transform: translateY(var(--_rise));

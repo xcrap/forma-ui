@@ -9,22 +9,19 @@ import {
   trackOpen,
 } from '../overlay-state.js';
 import { createSubmenus, menuOf } from '../submenu.js';
-import { enableSwipe } from '../swipe.js';
+import { onSwipe } from '../on-swipe.js';
 
-// All overlays live in the top layer where supported. Their fallback uses the
-// same viewport coordinates and dismissal behavior without a positioning dependency.
 // Without a trigger the panel belongs to its root, wherever that sits in the page.
 function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
-  const native = typeof panel.showPopover === 'function';
   const life = new AbortController();
   const { signal } = life;
   const focus = createFocusReturn(panel, signal);
   let origin;
   let returning = false;
   let refocus = false;
-  const isOpen = () => (native ? panel.matches(':popover-open') : panel.hasAttribute('data-open'));
+  const isOpen = () => panel.matches(':popover-open');
   const report = trackOpen(root, { isOpen, show, hide, signal });
   function place() {
     if (!isOpen()) return;
@@ -69,18 +66,14 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
     if (refocus) focus.restore(trigger);
     else focus.restoreLost(trigger);
     refocus = false;
-    if (native) panel.hidePopover();
-    else panel.removeAttribute('data-open');
+    panel.hidePopover();
     returning = false;
     sync();
   }
   function show() {
     if (!root.isConnected) return;
     focus.remember();
-    if (!isOpen()) {
-      if (native) panel.showPopover();
-      else panel.setAttribute('data-open', '');
-    }
+    if (!isOpen()) panel.showPopover();
     sync();
   }
   function open(point) {
@@ -107,7 +100,7 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
     'pointerdown',
     (event) => {
       // The browser closes an auto popover whatever the answer is, so there is nothing to ask.
-      if (native && panel.popover !== 'manual') return;
+      if (panel.popover !== 'manual') return;
       if (
         isOpen() &&
         !event.composedPath().includes(panel) &&
@@ -156,7 +149,7 @@ export function enhancePopover(root) {
   const hover = () => root.hasAttribute('data-hover');
   // On a narrow window it can be a sheet, which a finger pushes back down.
   if (root.dataset.narrow === 'sheet')
-    enableSwipe(panel, {
+    onSwipe(panel, {
       signal,
       edge: () =>
         doc.defaultView.matchMedia('(width < 30rem)').matches && { vertical: true, sign: 1 },
@@ -175,9 +168,6 @@ export function enhancePopover(root) {
         event.preventDefault();
         dismissed = false;
         popup.open();
-      } else if (!panel.showPopover) {
-        if (popup.isOpen()) popup.close();
-        else popup.open();
       } else if (!askOpen(root, !popup.isOpen())) event.preventDefault();
     },
     { signal },

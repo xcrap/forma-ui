@@ -1354,8 +1354,9 @@
       transform: none;
       transition:
         translate calc(var(--fui-motion-duration) * 1.2) var(--fui-ease-drawer),
-        overlay calc(var(--fui-motion-duration) * 1.2) allow-discrete,
-        display calc(var(--fui-motion-duration) * 1.2) allow-discrete;
+        overlay calc(var(--fui-motion-duration) * 1.2),
+        display calc(var(--fui-motion-duration) * 1.2);
+      transition-behavior: allow-discrete;
     }
     [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:not(:popover-open) {
       translate: 0 100%;
@@ -1373,8 +1374,9 @@
       background: transparent;
       transition:
         background-color var(--fui-duration-fade),
-        overlay var(--fui-duration-fade) allow-discrete,
-        display var(--fui-duration-fade) allow-discrete;
+        overlay var(--fui-duration-fade),
+        display var(--fui-duration-fade);
+      transition-behavior: allow-discrete;
     }
     [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
       background-color: var(--fui-scrim);

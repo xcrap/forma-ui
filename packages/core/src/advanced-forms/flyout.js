@@ -197,10 +197,8 @@ export function bindFlyout(
     panel.hidden = false;
     followInput(panel);
     panel.dataset.placement = 'floating';
-    if ('showPopover' in panel) {
-      panel.setAttribute('popover', 'manual');
-      panel.showPopover();
-    }
+    panel.setAttribute('popover', 'manual');
+    panel.showPopover();
     panel.style.removeProperty('--fui-picker-cap');
     settle();
     makeRoom();

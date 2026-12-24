@@ -284,4 +284,4 @@ The package check installs the packed workspaces in a temporary consumer and exe
 
 [MIT](LICENSE). Use it for anything, commercial work included, and keep the copyright notice.
 
-The core package bundles a font, icons, flags and two libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs of the sky in `examples/html/art` are free to use as well, without a credit.
+The core package bundles a font, icons, flags and the editor's libraries under their own open licenses, listed in [its notices](packages/core/THIRD-PARTY-NOTICES.md). The photographs of the sky in `examples/html/art` are free to use as well, without a credit.

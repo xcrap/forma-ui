@@ -4,6 +4,4 @@ packages/*/dist/
 package-lock.json
 packages/core/src/rich/editor-engine.js
 packages/core/src/rich/editor-engine.LICENSE.txt
-packages/core/src/rich/interest-polyfill.js
-packages/core/src/rich/interest-polyfill.LICENSE.txt
 packages/core/src/essentials/assets/

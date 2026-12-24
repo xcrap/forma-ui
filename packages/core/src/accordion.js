@@ -34,16 +34,10 @@ export function enhanceAccordion(root) {
     },
     { signal },
   );
-  // Native named groups handle both exclusivity and find-in-page reveals.
-  const native = 'name' in root.ownerDocument.createElement('details');
   root.addEventListener(
     'toggle',
     ({ target: item }) => {
       if (item.parentElement !== root || !item.matches('details')) return;
-      const group = item.getAttribute('name');
-      if (!native && item.open && group)
-        for (const other of items())
-          if (other !== item && other.getAttribute('name') === group) other.open = false;
       const open = items().filter((other) => other.open);
       send('ui:accordion-change', item, item.open, open.map(valueOf), false);
     },

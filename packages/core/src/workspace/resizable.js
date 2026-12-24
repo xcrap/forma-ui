@@ -181,11 +181,8 @@ export function enhanceResizable(root) {
     const origin = along(event);
     const before = sizes;
     const drag = new AbortController();
-    // Stops text selection. Focus then has to be moved by hand, and browsers disagree on
-    // `:focus-visible` after that, so a mark keeps the ring away until the first key.
-    event.preventDefault();
-    handle.dataset.pointer = '';
-    handle.focus({ preventScroll: true });
+    // The press focuses it again, and without the ring that a key may have left.
+    handle.blur();
     handle.setPointerCapture(event.pointerId);
     root.setAttribute('data-dragging', '');
     [index, index + 1].forEach(remember);
@@ -222,7 +219,6 @@ export function enhanceResizable(root) {
   }
 
   function keydown(event, index) {
-    handles[index].removeAttribute('data-pointer');
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const rtl = win.getComputedStyle(root).direction === 'rtl';
     const [less, more] = vertical()
@@ -256,7 +252,6 @@ export function enhanceResizable(root) {
   handles.forEach((handle, index) => {
     handle.addEventListener('pointerdown', (event) => press(event, handle, index), { signal });
     handle.addEventListener('keydown', (event) => keydown(event, index), { signal });
-    handle.addEventListener('blur', () => handle.removeAttribute('data-pointer'), { signal });
     handle.addEventListener('dblclick', () => move(index, memory.get(panels[index]).size), {
       signal,
     });
@@ -282,9 +277,6 @@ export function enhanceResizable(root) {
     observer.disconnect();
     root.removeAttribute('data-dragging');
     for (const panel of panels) panel.inert = false;
-    for (const handle of handles) {
-      handle.removeAttribute('tabindex');
-      handle.removeAttribute('data-pointer');
-    }
+    for (const handle of handles) handle.removeAttribute('tabindex');
   };
 }

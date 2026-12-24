@@ -15,8 +15,7 @@ export function enhanceTooltip(root) {
   const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
-  const native = typeof tip.showPopover === 'function';
-  const isOpen = () => (native ? tip.matches(':popover-open') : tip.hasAttribute('data-open'));
+  const isOpen = () => tip.matches(':popover-open');
   // A key moves focus, and what a key asks for is there at once.
   const byKey = () => focusedIn(anchor) === anchor && anchor.matches(':focus-visible');
 
@@ -30,19 +29,12 @@ export function enhanceTooltip(root) {
   }
   function display(open) {
     if (open === isOpen()) return;
-    if (native) {
-      if (open) tip.showPopover();
-      else tip.hidePopover();
-      return;
-    }
-    if (open) noteShowing(tip, byKey());
-    else noteHidden(tip);
-    tip.toggleAttribute('data-open', open);
-    place();
+    if (open) tip.showPopover();
+    else tip.hidePopover();
   }
 
-  /** For anchors that the browser has no interest events for, such as an input. */
-  function localFallback() {
+  /** For anchors and browsers without interest events, such as an input or Safari. */
+  function listen() {
     let hovered = false;
     let focused = false;
     let timer;
@@ -52,61 +44,65 @@ export function enhanceTooltip(root) {
       if (wait) timer = win.setTimeout(() => display(open), wait);
       else display(open);
     };
-    root.addEventListener(
-      'pointerenter',
-      (event) => {
-        if (event.pointerType === 'touch') return;
-        hovered = true;
-        settle(isWarm() || isOpen() ? 0 : Number(openDelay ?? 400));
-      },
-      { signal },
-    );
-    root.addEventListener(
-      'pointerleave',
-      () => {
-        hovered = false;
-        settle(160);
-      },
-      { signal },
-    );
-    anchor.addEventListener(
-      'focus',
-      () => {
-        focused = true;
-        settle();
-      },
-      { signal },
-    );
-    anchor.addEventListener(
-      'blur',
-      () => {
-        focused = false;
-        settle();
-      },
-      { signal },
-    );
-    doc.addEventListener(
-      'keydown',
-      (event) => {
-        if (event.key !== 'Escape') return;
-        win.clearTimeout(timer);
-        display(false);
-      },
-      { signal },
-    );
+    const on = (target, type, listener, options) =>
+      target.addEventListener(type, listener, { signal, ...options });
+    on(root, 'pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
+      hovered = true;
+      settle(isWarm() || isOpen() ? 0 : Number(openDelay ?? 400));
+    });
+    on(root, 'pointerleave', (event) => {
+      if (event.pointerType === 'touch') return;
+      hovered = false;
+      settle(160);
+    });
+    on(anchor, 'focus', () => {
+      focused = true;
+      // A panel can focus its button while it opens, and no other popover may open until it has.
+      settle(1);
+    });
+    on(anchor, 'blur', () => {
+      focused = false;
+      settle();
+    });
+    on(doc, 'keydown', (event) => {
+      if (event.key !== 'Escape') return;
+      win.clearTimeout(timer);
+      display(false);
+    });
+    // Only Chrome closes a hint for a press beside it.
+    on(doc, 'pointerdown', (event) => {
+      if (!event.composedPath().includes(root)) display(false);
+    });
     signal.addEventListener('abort', () => win.clearTimeout(timer));
+    // The browser has its own answer for a finger that stays on a link.
+    if (anchor.localName !== 'button') return;
+    // A finger cannot rest on a button without holding it down, and that is not a press.
+    let hold;
+    let held = false;
+    on(anchor, 'pointerdown', (event) => {
+      if (event.pointerType !== 'touch') return;
+      hold = win.setTimeout(() => {
+        held = true;
+        display(true);
+      }, 500);
+    });
+    for (const type of ['pointerup', 'pointercancel'])
+      on(anchor, type, () => win.clearTimeout(hold));
+    on(
+      anchor,
+      'touchend',
+      (event) => {
+        if (held) event.preventDefault();
+        held = false;
+      },
+      { passive: false },
+    );
+    signal.addEventListener('abort', () => win.clearTimeout(hold));
   }
 
-  if (!native || !anchor.matches('button[interestfor],a[href][interestfor]')) localFallback();
-  else if (!('interestForElement' in win.HTMLButtonElement.prototype)) {
-    import('./rich/interest-polyfill.js')
-      .then(() => {
-        if (!signal.aborted && focusedIn(anchor) === anchor) display(true);
-      })
-      .catch(() => {
-        if (!signal.aborted) localFallback();
-      });
-  }
+  const native = 'interestForElement' in win.HTMLButtonElement.prototype;
+  if (!native || !anchor.matches('button[interestfor],a[href][interestfor]')) listen();
   signal.addEventListener('abort', followWarmth(root));
   // Before the first frame, or the entrance would start from the wrong style.
   tip.addEventListener(
@@ -128,18 +124,6 @@ export function enhanceTooltip(root) {
     },
     { signal },
   );
-  if (anchor.hasAttribute('popovertarget')) {
-    doc.addEventListener(
-      'pointerdown',
-      (event) => {
-        if (!event.composedPath().includes(root)) display(false);
-      },
-      { signal },
-    );
-    doc.addEventListener('keydown', (event) => event.key === 'Escape' && display(false), {
-      signal,
-    });
-  }
   doc.addEventListener('scroll', place, { signal, capture: true, passive: true });
   win.addEventListener('resize', place, { signal });
   return () => {

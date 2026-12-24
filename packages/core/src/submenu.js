@@ -38,8 +38,7 @@ export function createSubmenus(panel, signal) {
   const levelOf = (menu) => chain.findIndex((entry) => entry.parent === menu);
 
   function toggle(menu, open) {
-    if (!menu.showPopover) menu.toggleAttribute('data-open', open);
-    else if (open !== menu.matches(':popover-open')) menu.togglePopover(open);
+    if (open !== menu.matches(':popover-open')) menu.togglePopover(open);
   }
 
   /** Close what this menu has opened, the innermost first. */
@@ -186,7 +185,10 @@ export function createSubmenus(panel, signal) {
     },
     { signal, capture: true },
   );
-  win.addEventListener('resize', () => closeIn(), { signal });
+  // Closing them would drop the focus, and a page gets a new size for many reasons: a keyboard on the
+  // screen, a frame that grows with its menu. The outer menu has taken its new place by then.
+  const follow = () => chain.forEach(({ row, menu, parent }) => place(row, menu, parent));
+  win.addEventListener('resize', () => win.requestAnimationFrame(follow), { signal });
   signal.addEventListener('abort', () => clearTimeout(timer));
   function close() {
     over = undefined;

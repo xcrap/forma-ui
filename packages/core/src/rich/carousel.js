@@ -1,5 +1,4 @@
 import { applyDirectionIcon } from '../direction-icon.js';
-import { enableTrackDrag } from './track-drag.js';
 
 export function enhanceCarousel(root) {
   const track = root.querySelector('[data-part="track"]');
@@ -92,7 +91,7 @@ export function enhanceCarousel(root) {
     },
     { signal, passive: true },
   );
-  enableTrackDrag(track, {
+  const drag = {
     signal,
     /** The slide that a throw would reach, one at most from where the drag began. */
     land(from, distance) {
@@ -105,7 +104,17 @@ export function enhanceCarousel(root) {
     },
     position,
     settle,
-  });
+  };
+  // A finger scrolls the track without a script. The rest is loaded for the first mouse or pen.
+  function meet({ pointerType }) {
+    if (pointerType === 'touch') return;
+    track.removeEventListener('pointerover', meet);
+    import('./track-drag.js').then(
+      ({ enableTrackDrag }) => signal.aborted || enableTrackDrag(track, drag),
+      () => {},
+    );
+  }
+  track.addEventListener('pointerover', meet, { signal });
   root.addEventListener(
     'click',
     (event) => {

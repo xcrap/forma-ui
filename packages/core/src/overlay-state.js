@@ -40,8 +40,8 @@ export const openLayers = (doc) =>
     )
     .map(({ element }) => element);
 
-// Escape only closes a dialog that is modal. Browsers without `:modal` ignore it inside `:is()`.
-const modal = 'dialog:is(:modal)';
+// Escape only closes a dialog that is modal.
+const modal = 'dialog:modal';
 
 /**
  * Whether an Escape is meant for this element, the one that trackOpen() follows: nothing opened
@@ -55,7 +55,7 @@ export function answersEscape(event, element, surface = element) {
     (layer) => !layer.matches('dialog') || layer.matches(modal),
   );
   if (top && top !== element) return false;
-  if (surface.querySelector(':is(:popover-open), ' + modal)) return false;
+  if (surface.querySelector(':popover-open, ' + modal)) return false;
   const dialog = event.composedPath().find((node) => node.matches?.(modal));
   return !dialog || around(surface).includes(dialog);
 }
@@ -92,7 +92,7 @@ export const focusedIn = (node) => node.getRootNode().activeElement;
 const focusable =
   'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
 // A closing surface keeps its boxes until its exit has finished, and so do the rows inside it.
-const closing = '[popover]:not(:is(:popover-open, [data-open])), dialog:not([open])';
+const closing = '[popover]:not(:popover-open), dialog:not([open])';
 // An open dialog can be used even when the panel around it has closed.
 const inClosed = (node) => node.closest(closing + ', dialog[open]')?.matches(closing);
 const canHold = (node) =>

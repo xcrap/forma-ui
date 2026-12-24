@@ -16,8 +16,6 @@ async function optionalModule(name, entry) {
     target: 'es2022',
     bundle: true,
     minify: true,
-    // The polyfill announces itself in every visitor's console.
-    pure: ['console.log'],
     metafile: true,
     legalComments: 'inline',
     banner: {
@@ -42,4 +40,3 @@ async function optionalModule(name, entry) {
   await writeFile(path.join(root, directory, name + '.LICENSE.txt'), notices.join('\n\n'));
 }
 await optionalModule('editor-engine', directory + '/editor-engine-source/index.js');
-await optionalModule('interest-polyfill', 'interestfor/src/interestfor.js');

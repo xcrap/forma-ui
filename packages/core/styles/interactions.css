@@ -84,7 +84,7 @@
     padding: var(--_inset);
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
-    scrollbar-width: none;
+    scrollbar-width: thin;
     border-radius: var(--_radius);
     background: var(--_track);
   }
@@ -117,6 +117,10 @@
       content: '';
       position: absolute;
       inset: calc(var(--_inset) * -1) calc(var(--_gap) * -0.5);
+    }
+    /* Past the end of the row it would count as more to scroll to, and fade the last word. */
+    &:last-child::after {
+      inset-inline-end: calc(-1 * min(var(--_gap) / 2, var(--_inset)));
     }
   }
   @media (hover: hover) {
@@ -165,34 +169,6 @@
   ):is(*, :hover) {
     color: var(--_ink);
   }
-  :where(
-    [data-ui='tabs'] > [role='tablist']:not([data-indicator]) > [aria-selected='true'],
-    nav[data-ui='tabs'] > a[aria-current]
-  ),
-  :where([data-ui='tabs']) > [role='tablist'][data-indicator]::before {
-    border-radius: var(--_round);
-    background: var(--_mark);
-    box-shadow: var(--_mark-shadow);
-  }
-  /* One thumb glides between tabs instead of each tab switching its own background. */
-  :where([data-ui='tabs']) > [role='tablist'][data-indicator]::before {
-    content: '';
-    position: absolute;
-    left: 0;
-    top: 0;
-    pointer-events: none;
-    width: var(--fui-tab-width);
-    height: var(--fui-tab-height);
-    transform: translate(var(--fui-tab-x), var(--fui-tab-y));
-    transition:
-      transform var(--fui-motion-duration) var(--fui-ease),
-      width var(--fui-motion-duration) var(--fui-ease),
-      height var(--fui-motion-duration) var(--fui-ease);
-  }
-  /* The arrow keys are there before a glide would be. */
-  :where([data-ui='tabs']) > [role='tablist'][data-instant]::before {
-    transition: none;
-  }
   [data-ui='tabs'][data-appearance='underline'] {
     &:is(nav),
     > [role='tablist'] {
@@ -200,18 +176,6 @@
       max-inline-size: calc(100% + 2 * var(--_pad));
       margin-inline: calc(var(--_pad) * -1);
       background: linear-gradient(var(--fui-border) 0 0) var(--_words) 1px no-repeat var(--_track);
-    }
-    &:is(nav) > [aria-current],
-    > [role='tablist']:not([data-indicator]) > [aria-selected='true'] {
-      border-radius: 0;
-      background: linear-gradient(var(--_mark) 0 0) var(--_words) 2px no-repeat;
-    }
-    > [role='tablist'][data-indicator]::before {
-      left: var(--_pad);
-      top: calc(var(--fui-tab-height) - 2px);
-      width: calc(var(--fui-tab-width) - 2 * var(--_pad));
-      height: 2px;
-      border-radius: 0;
     }
     > [role='tablist'][aria-orientation='vertical'] {
       --_tab: calc(var(--_box) - var(--fui-space-1));
@@ -227,18 +191,75 @@
         padding-inline: var(--fui-tabs-padding, var(--fui-space-4))
           var(--fui-tabs-padding, var(--fui-space-3));
       }
-      &:not([data-indicator]) > [aria-selected='true'] {
-        background: none;
-        box-shadow: inset 2px 0 0 var(--_mark);
+    }
+  }
+  /*
+    One mark travels between the tabs, whatever their widths, where the browser can anchor it. As
+    in a segmented control, Safari needs the scope.
+  */
+  @supports (anchor-name: --a) and (left: anchor(left)) {
+    :where([data-ui='tabs'] > [role='tablist'], nav[data-ui='tabs']) {
+      anchor-scope: --fui-tab;
+      > :is([aria-selected='true'], [aria-current]) {
+        anchor-name: --fui-tab;
       }
-      &[data-indicator]::before {
-        left: 0;
-        top: 0;
-        height: var(--fui-tab-height);
-        width: 2px;
+      &::before {
+        content: '';
+        position: absolute;
+        position-anchor: --fui-tab;
+        /* Out of sight when no tab is chosen. With :has() for that, Safari would not glide. */
+        inset: anchor(top, -9rem) anchor(right) anchor(bottom) anchor(left);
+        pointer-events: none;
+        border-radius: var(--_round);
+        background: var(--_mark);
+        box-shadow: var(--_mark-shadow);
       }
-      &[data-indicator]:dir(rtl)::before {
-        left: calc(var(--fui-tab-width) - 2px);
+    }
+    [data-ui='tabs'][data-appearance='underline'] {
+      &:is(nav)::before,
+      > [role='tablist']::before {
+        inset: calc(anchor(bottom, -9rem) - 2px) calc(anchor(right) + var(--_pad)) anchor(bottom)
+          calc(anchor(left) + var(--_pad));
+        border-radius: 0;
+      }
+      > [role='tablist'][aria-orientation='vertical'] {
+        &::before {
+          inset: anchor(top, -9rem) auto anchor(bottom) anchor(left);
+          width: 2px;
+        }
+        &:dir(rtl)::before {
+          left: auto;
+          right: anchor(right);
+        }
+      }
+    }
+    /* Side by side, because Safari does not animate logical sides. */
+    [data-ui='tabs'] > [role='tablist'][data-glide]::before {
+      transition: var(--fui-motion-duration) var(--fui-ease);
+      transition-property: top, right, bottom, left;
+    }
+  }
+  /* Elsewhere every tab has a mark of its own. */
+  @supports not ((anchor-name: --a) and (left: anchor(left))) {
+    :where([data-ui='tabs'] > [role='tablist'], nav[data-ui='tabs'])
+      > :is([aria-selected='true'], [aria-current]) {
+      background: var(--_mark);
+      box-shadow: var(--_mark-shadow);
+    }
+    [data-ui='tabs'][data-appearance='underline'] {
+      &:is(nav) > [aria-current],
+      > [role='tablist'] > [aria-selected='true'] {
+        border-radius: 0;
+        background: linear-gradient(var(--_mark) 0 0) var(--_words) 2px no-repeat;
+      }
+      > [role='tablist'][aria-orientation='vertical'] {
+        > [aria-selected='true'] {
+          background: none;
+          box-shadow: inset 2px 0 0 var(--_mark);
+        }
+        &:dir(rtl) > [aria-selected='true'] {
+          box-shadow: inset -2px 0 0 var(--_mark);
+        }
       }
     }
   }
@@ -322,6 +343,10 @@
     --_box: initial;
     padding-block-start: var(--fui-space-5);
   }
+  /* A closed panel that the page search can look into is still there, and takes up a gap. */
+  :where([data-ui='tabs']) > [role='tabpanel'][hidden] {
+    position: absolute;
+  }
   :where([data-ui='tabs']) > [role='tabpanel']:focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
@@ -342,20 +367,25 @@
         #000 var(--_fade-start) calc(100% - var(--_fade-end)),
         transparent
       );
+      /* So nothing that takes the focus stops under a fade. */
+      scroll-padding-inline: 1.75rem;
       /* Without a duration the minified file says 0s, and the fade is over at once. */
       animation:
         fui-fade-start 1ms linear both,
         fui-fade-end 1ms linear both;
       animation-timeline: scroll(self inline);
       animation-range:
-        0 1.5rem,
-        calc(100% - 1.5rem) 100%;
+        0 1.75rem,
+        calc(100% - 1.75rem) 100%;
       &:dir(rtl) {
         --_toward: left;
       }
       @media (forced-colors: active) {
         mask: none;
       }
+    }
+    :where([data-ui='tabs'] > [role='tablist'], nav[data-ui='tabs']) {
+      scrollbar-width: none;
     }
   }
   @media (prefers-contrast: more) {
@@ -430,8 +460,8 @@
   }
 
   /*
-    Menus, popovers and hints share one surface and one motion: they grow out of the edge that
-    faces the trigger and leave faster than they arrive. Scripts set --fui-overlay-origin once
+    Menus, popovers, pickers and hints share one surface and one motion: they grow out of the edge
+    that faces the trigger and leave faster than they arrive. Scripts set --fui-overlay-origin once
     the side is known, so a flipped panel still grows from its trigger.
   */
   :where(
@@ -440,7 +470,10 @@
     [data-part='submenu'],
     [data-ui='popover'] [data-part='surface'],
     [data-ui='tooltip'] [role='tooltip'],
-    [data-part='tip']
+    [data-part='tip'],
+    [data-part='rail-tip'],
+    [data-ui='hover-card'] > [data-part='surface'],
+    [data-placement='floating']
   ) {
     position: fixed;
     box-sizing: border-box;
@@ -456,77 +489,30 @@
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
       transform var(--fui-duration-fast) var(--fui-ease),
-      overlay var(--fui-duration-fade) allow-discrete,
-      display var(--fui-duration-fade) allow-discrete;
-  }
-  :where(
-    [data-ui='dropdown'] > [data-part='panel'],
-    [data-ui='context'] [data-part='surface'],
-    [data-part='submenu'],
-    [data-ui='popover'] [data-part='surface']
-  ):where(:dir(rtl)) {
-    transform-origin: var(--fui-overlay-origin, top right);
-  }
-  :where(
-    [data-ui='dropdown'] > [data-part='panel'],
-    [data-ui='context'] [data-part='surface'],
-    [data-part='submenu'],
-    [data-ui='popover'] [data-part='surface'],
-    [data-ui='tooltip'] [role='tooltip'],
-    [data-part='tip']
-  ):where(:popover-open, [data-open]) {
-    opacity: 1;
-    transform: none;
-    transition-duration:
-      var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade),
-      var(--fui-duration-fade);
-  }
-  @starting-style {
-    :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'] [data-part='surface'],
-      [data-part='submenu'],
-      [data-ui='popover'] [data-part='surface'],
-      [data-ui='tooltip'] [role='tooltip'],
-      [data-part='tip']
-    ):where(:popover-open, [data-open]) {
-      opacity: 0;
-      transform: scale(0.97);
+      overlay var(--fui-duration-fade),
+      display var(--fui-duration-fade);
+    transition-behavior: allow-discrete;
+    /* Only the fade is left, so nothing may change size while it runs. */
+    @media (prefers-reduced-motion: reduce) {
+      transform: none;
     }
-  }
-  /* What a key asked for is there with the key. So is the next hint in a row of buttons. */
-  :where(
-    [data-ui='dropdown'] > [data-part='panel'],
-    [data-ui='context'] [data-part='surface'],
-    [data-part='submenu'],
-    [data-ui='popover'] [data-part='surface'],
-    [data-ui='tooltip'] [role='tooltip'],
-    [data-part='tip']
-  )[data-instant] {
-    transition: none;
-  }
-  @supports not selector(:popover-open) {
-    :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'] [data-part='surface'],
-      [data-part='submenu'],
-      [data-ui='popover'] [data-part='surface'],
-      [data-ui='tooltip'] [role='tooltip'],
-      [data-part='tip']
-    ):where(:not([data-open])) {
-      display: none;
+    &:where(:dir(rtl)) {
+      transform-origin: var(--fui-overlay-origin, top right);
     }
-    :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'] [data-part='surface'],
-      [data-part='submenu'],
-      [data-ui='popover'] [data-part='surface'],
-      [data-ui='tooltip'] [role='tooltip'],
-      [data-part='tip']
-    )[data-open] {
-      z-index: var(--fui-z-overlay);
+    &:where(:popover-open, [data-open]) {
       opacity: 1;
       transform: none;
+      transition-duration:
+        var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade),
+        var(--fui-duration-fade);
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.97);
+      }
+    }
+    /* What a key asked for is there with the key. So is the next hint in a row of buttons. */
+    &[data-instant] {
+      transition: none;
     }
   }
 
@@ -539,17 +525,15 @@
     display: inline-flex;
   }
   :where([data-ui='tooltip']) [interestfor] {
-    --interest-delay-start: var(--_wait, 0.4s);
-    --interest-delay-end: 0.16s;
-    interest-delay-start: var(--interest-delay-start);
-    interest-delay-end: var(--interest-delay-end);
+    interest-delay-start: var(--_wait, 0.4s);
+    interest-delay-end: 0.16s;
   }
   /* Once one hint in a toolbar is open, its neighbors answer at once. */
   :where([role='group'], [role='toolbar']):has([role='tooltip']:popover-open) [interestfor],
   :where([data-ui='tooltip'][data-warm]) [interestfor] {
-    --interest-delay-start: 0s;
+    interest-delay-start: 0s;
   }
-  :where([data-ui='tooltip'] [role='tooltip'], [data-part='tip']) {
+  :where([data-ui='tooltip'] [role='tooltip'], [data-part='tip'], [data-part='rail-tip']) {
     inset: auto;
     inline-size: max-content;
     max-inline-size: min(var(--fui-tooltip-width, 15rem), calc(100vw - 0.5rem));
@@ -564,17 +548,11 @@
       var(--fui-font);
     overflow-wrap: anywhere;
     text-wrap: balance;
-    transition-duration:
-      var(--fui-duration-fade), var(--fui-duration-fast), var(--fui-duration-fade),
-      var(--fui-duration-fade);
-  }
-  :where([data-ui='tooltip'] [role='tooltip'], [data-part='tip']):where(
-    :popover-open,
-    [data-open]
-  ) {
-    transition-duration:
-      var(--fui-duration-fade), var(--fui-duration-fast), var(--fui-duration-fade),
-      var(--fui-duration-fade);
+    &:where(:popover-open, [data-open]) {
+      transition-duration:
+        var(--fui-duration-fade), var(--fui-duration-fast), var(--fui-duration-fade),
+        var(--fui-duration-fade);
+    }
   }
   /* For a definition or a sentence. */
   :where([data-ui='tooltip'][data-size='lg']) > [role='tooltip'] {
@@ -651,12 +629,14 @@
   }
   :where([data-part='tip']) {
     pointer-events: none;
-    white-space: nowrap;
   }
-  :where([data-part='tip']) > kbd {
-    margin-inline-start: var(--fui-space-2);
-    font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font);
-    opacity: 0.72;
+  :where([data-part='tip'], [data-part='rail-tip']) {
+    white-space: nowrap;
+    > :is(kbd, small) {
+      margin-inline-start: var(--fui-space-2);
+      font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font);
+      opacity: 0.72;
+    }
   }
 
   /*
@@ -1005,7 +985,8 @@
   /*
     The panel may shrink to the room on its side and scroll. The minimum is what makes it flip:
     all of its content, or half of the height that the trigger leaves free, which only the roomier
-    side can hold. A script measures the trigger, as Safari takes no anchor-size() in calc-size().
+    side can hold. A script measures the trigger, as Safari takes no anchor-size() in calc-size(),
+    and the content where there is no calc-size(). A panel with `data-placed` is up to that script.
     The last two options are for a panel too wide to start or end at its trigger. Chrome tries
     five at most, so there is no place for more.
   */
@@ -1014,9 +995,9 @@
     justify-self: anchor-center;
     margin-inline: 0.375rem;
   }
-  @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) and
-    (min-block-size: calc-size(fit-content, size)) and selector(:popover-open) {
-    :where([data-ui='dropdown']) > [data-part='panel'] {
+  @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
+    :where([data-ui='dropdown']) > [data-part='panel']:where(:not([data-placed])) {
+      --_half: max(6rem, 50dvh - var(--fui-dropdown-trigger, 3rem) / 2 - 1.25rem);
       inset: auto;
       position-area: block-end span-inline-end;
       position-try-fallbacks:
@@ -1027,19 +1008,16 @@
         --fui-dropdown-wide flip-block;
       justify-self: start;
       max-block-size: calc(100% - 0.75rem);
-      min-block-size: calc-size(
-        fit-content,
-        min(size, max(6rem, 50dvh - var(--fui-dropdown-trigger, 3rem) / 2 - 1.25rem))
-      );
+      min-block-size: var(--_content, calc-size(fit-content, min(size, var(--_half))));
       margin-block: var(--fui-space-1-5);
       min-inline-size: var(--_menu-width, max(min(11rem, 90vw), anchor-size(width, 0px)));
     }
-    :where([data-ui='dropdown'][data-align='end']) > [data-part='panel'] {
-      position-area: block-end span-inline-start;
-      justify-self: end;
-    }
     /* Row actions end where their table does. */
-    :where([data-ui='table'] td:last-child [data-ui='dropdown']) > [data-part='panel'] {
+    :where(
+        [data-ui='dropdown'][data-align='end'],
+        [data-ui='table'] td:last-child [data-ui='dropdown']
+      )
+      > [data-part='panel']:where(:not([data-placed])) {
       position-area: block-end span-inline-start;
       justify-self: end;
     }
@@ -1073,8 +1051,9 @@
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
       transform var(--fui-duration-fast) var(--fui-ease),
-      overlay var(--fui-duration-fade) allow-discrete,
-      display var(--fui-duration-fade) allow-discrete;
+      overlay var(--fui-duration-fade),
+      display var(--fui-duration-fade);
+    transition-behavior: allow-discrete;
   }
   :where([data-ui='dialog'][open]) {
     opacity: 1;
@@ -1245,8 +1224,9 @@
     background: transparent;
     transition:
       background-color var(--fui-duration-fade),
-      overlay var(--fui-duration-fade) allow-discrete,
-      display var(--fui-duration-fade) allow-discrete;
+      overlay var(--fui-duration-fade),
+      display var(--fui-duration-fade);
+    transition-behavior: allow-discrete;
   }
   :where([data-ui='dialog'][open]:not([data-behind]))::backdrop {
     background-color: var(--fui-dialog-backdrop-bg, var(--fui-scrim));
@@ -1575,15 +1555,7 @@
 
   /* Only the fades are left here, so nothing may change size or place while they run. */
   @media (prefers-reduced-motion: reduce) {
-    :where(
-      [data-ui='dropdown'] > [data-part='panel'],
-      [data-ui='context'] [data-part='surface'],
-      [data-part='submenu'],
-      [data-ui='popover'] [data-part='surface'],
-      [data-ui='tooltip'] [role='tooltip'],
-      [data-part='tip'],
-      [data-ui='dialog']
-    ) {
+    :where([data-ui='dialog']) {
       transform: none;
     }
     :where([data-ui='toast'][data-state='closing']) {
@@ -1598,8 +1570,9 @@
       translate: none;
       transition:
         opacity var(--fui-duration-fade) var(--fui-ease),
-        overlay var(--fui-duration-fade) allow-discrete,
-        display var(--fui-duration-fade) allow-discrete;
+        overlay var(--fui-duration-fade),
+        display var(--fui-duration-fade);
+      transition-behavior: allow-discrete;
     }
     dialog[data-ui='dialog'][data-layout='sheet'][open] {
       opacity: 1;
@@ -1613,6 +1586,7 @@
     }
   }
 }
+/* The edge of everything that fades out where there is more to scroll to. */
 @property --_fade-start {
   syntax: '<length>';
   inherits: false;

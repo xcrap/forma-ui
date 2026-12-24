@@ -529,12 +529,24 @@ export default {
     const { page, example, expect } = tools;
     const list = (await reveal(page, example, 'overview')).getByRole('tablist').first();
     const tabs = list.getByRole('tab');
+    // The mark glides to a click. The arrow keys are there before a glide would be.
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    await list.evaluate((element) => {
+      element.glides = [];
+      element.addEventListener('transitionrun', ({ pseudoElement, propertyName }) => {
+        if (pseudoElement === '::before') element.glides.push(propertyName);
+      });
+    });
+    const glides = () => list.evaluate((element) => element.glides.splice(0).sort().join(' '));
     await tabs.nth(1).click();
     await expect(tabs.nth(1)).toHaveAttribute('aria-selected', 'true');
-    await expect(list).not.toHaveAttribute('data-instant');
+    await expect(list, 'it has arrived').not.toHaveAttribute('data-glide');
+    expect(await glides()).toBe('left right');
     await tabs.nth(1).press('Home');
     await expect(tabs.first()).toHaveAttribute('aria-selected', 'true');
-    await expect(list).toHaveAttribute('data-instant');
+    await page.waitForTimeout(100);
+    expect(await glides()).toBe('');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
 
     // A form in tabs. The panel in view comes first, and the other opens when it holds the problem.
     const words = ['Enter a slug.', 'Enter a headline.'];
@@ -573,6 +585,29 @@ export default {
         'true',
       );
     }
+
+    // A closed panel is no stop for Tab. A link into it opens its tab, as does the page search.
+    const closed = page.locator('[role="tabpanel"][hidden]');
+    await expect(closed).toHaveJSProperty('tabIndex', -1);
+    await page.evaluate(() => (location.hash = '#headline'));
+    const text = page.getByRole('tab', { name: 'Text' });
+    await expect(text).toHaveAttribute('aria-selected', 'true');
+    await expect(page.locator('#headline')).toBeInViewport();
+    await expect(closed).toHaveCount(1);
+    // An app can refuse that one as well.
+    await page.evaluate(() => {
+      document.addEventListener(
+        'ui:before-tab-change',
+        (event) => {
+          event.preventDefault();
+          event.stopPropagation();
+        },
+        { capture: true },
+      );
+      location.hash = '#slug';
+    });
+    await expect(page.locator('#slug')).toBeHidden();
+    await expect(text).toHaveAttribute('aria-selected', 'true');
   },
 
   async accordion(tools) {

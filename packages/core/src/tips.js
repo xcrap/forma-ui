@@ -32,13 +32,13 @@ function hostFor(root) {
  * Show the names of icon buttons to the eye. One element serves all of them, so a button needs
  * nothing but its `aria-label`. It stays out of the accessibility tree, which has the name already.
  *
- * `label` returns other words for an element, or nothing to leave it out. `side` is top, bottom,
- * left or right. Returns the cleanup.
+ * `label` returns other words for an element, or nothing to leave it out, and `count` a number to
+ * print in place of the keys. `side` is top, bottom, left or right. With `outside` the hint stands
+ * beside the whole root instead, where the pointer can go on to it. Returns the cleanup.
  */
-export function attachTips(root, { selector = NAMED, label, side } = {}) {
+export function attachTips(root, { selector = NAMED, label, count, side, outside } = {}) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
-  if (!('popover' in win.HTMLElement.prototype)) return () => {};
   const life = new AbortController();
   const { signal } = life;
   let tip;
@@ -46,23 +46,32 @@ export function attachTips(root, { selector = NAMED, label, side } = {}) {
   let timer;
   // A press answers what the hint would have said, until the pointer has left the button.
   let pressed;
+  // Keyboard focus can scroll the page under a pointer that rests. The words then stay with the
+  // focus until the pointer really moves.
+  let keyed = false;
 
   const isOpen = () => Boolean(tip?.matches(':popover-open'));
   const wordsOf = (element) =>
     (label ? label(element) : element.getAttribute('aria-label'))?.trim() ?? '';
-  const place = () => placeHint(tip, anchor, side ?? root.dataset.tipSide ?? 'top');
+  function place() {
+    if (!outside) return placeHint(tip, anchor, side ?? root.dataset.tipSide ?? 'top');
+    const [row, edge] = [anchor, root].map((element) => element.getBoundingClientRect());
+    const rtl = tip.dir === 'rtl';
+    const gap = 6 + (rtl ? row.left - edge.left : edge.right - row.right);
+    placeHint(tip, anchor, rtl ? 'left' : 'right', { gap });
+  }
   function ownerOf(target) {
     const element = target.closest?.(selector);
     return element && root.contains(element) ? element : undefined;
   }
 
   function fill(words) {
-    const keys = keysOf(anchor);
+    const more = count ? count(anchor) : keysOf(anchor);
     tip.textContent = words;
-    if (!keys) return;
-    const key = doc.createElement('kbd');
-    key.textContent = keys;
-    tip.append(key);
+    if (!more) return;
+    const note = doc.createElement(count ? 'small' : 'kbd');
+    note.textContent = more;
+    tip.append(note);
   }
 
   function show(element, atOnce) {
@@ -73,11 +82,14 @@ export function attachTips(root, { selector = NAMED, label, side } = {}) {
       return hide();
     if (!tip) {
       tip = doc.createElement('div');
-      tip.dataset.part = 'tip';
+      tip.dataset.part = outside ? 'rail-tip' : 'tip';
       tip.popover = 'manual';
       tip.setAttribute('aria-hidden', 'true');
+      // Others let the pointer through and never hear these.
+      tip.addEventListener('pointerenter', () => win.clearTimeout(timer));
+      tip.addEventListener('pointerleave', leave);
     }
-    if (!tip.isConnected) hostFor(root).append(tip);
+    if (!tip.isConnected) (outside ? root.parentElement : hostFor(root)).append(tip);
     anchor = element;
     tip.dir = win.getComputedStyle(element).direction;
     fill(words);
@@ -89,32 +101,41 @@ export function attachTips(root, { selector = NAMED, label, side } = {}) {
   function hide() {
     win.clearTimeout(timer);
     anchor = undefined;
+    keyed = false;
     if (!isOpen()) return;
     noteHidden(tip);
     tip.hidePopover();
   }
 
+  function enter(event) {
+    if (keyed || event.pointerType === 'touch') return;
+    const element = ownerOf(event.target);
+    if (!element) return leave();
+    if (element === pressed) return;
+    pressed = undefined;
+    win.clearTimeout(timer);
+    if (element === anchor && isOpen()) return;
+    if (isWarm()) show(element);
+    else timer = win.setTimeout(show, 400, element);
+  }
+
   function leave() {
+    if (keyed) return;
     win.clearTimeout(timer);
     pressed = undefined;
     // Long enough to cross the gap to the next button.
     if (isOpen()) timer = win.setTimeout(hide, 120);
   }
 
+  root.addEventListener('pointerover', enter, { signal });
   root.addEventListener(
-    'pointerover',
+    'pointermove',
     (event) => {
-      if (event.pointerType === 'touch') return;
-      const element = ownerOf(event.target);
-      if (!element) return leave();
-      if (element === pressed) return;
-      pressed = undefined;
-      win.clearTimeout(timer);
-      if (element === anchor && isOpen()) return;
-      if (isWarm()) show(element);
-      else timer = win.setTimeout(show, 400, element);
+      if (!keyed || !(event.movementX || event.movementY)) return;
+      keyed = false;
+      enter(event);
     },
-    { signal },
+    { signal, passive: true },
   );
   root.addEventListener('pointerleave', leave, { signal });
   root.addEventListener(
@@ -125,7 +146,9 @@ export function attachTips(root, { selector = NAMED, label, side } = {}) {
       // open until then. It may also hand the focus on, and then there is nothing to say.
       win.queueMicrotask(() => {
         if (signal.aborted || !element || focusedIn(root) !== element) return;
-        if (element.matches(':focus-visible')) show(element, true);
+        if (!element.matches(':focus-visible')) return;
+        show(element, true);
+        keyed = isOpen();
       });
     },
     { signal },

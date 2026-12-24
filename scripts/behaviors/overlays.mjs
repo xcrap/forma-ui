@@ -154,6 +154,55 @@ async function checkLateRows({ page, expect }, { trigger, menu }) {
   await expect(menu).toBeHidden();
 }
 
+/**
+ * The browser places the panel, also where it cannot size it to its content, and a script does where
+ * a popover cannot be told its anchor. In all of them it is in the same place, and as tall as what a
+ * search leaves in it.
+ */
+async function checkOlderPlacement(context) {
+  const { page, mode, expect } = context;
+  async function measure() {
+    const root = await variant(context, 'filter-a-long-list');
+    const trigger = root.locator('button[popovertarget]');
+    const panel = root.locator('[data-part="panel"]');
+    // Near the end of the window, where there is no room for it below.
+    await trigger.evaluate((button) => {
+      const { parentElement } = button;
+      parentElement.style.cssText = 'position: fixed; z-index: 99; inset: auto auto 5rem 40%';
+    });
+    await trigger.click();
+    await expect(panel).toBeVisible();
+    const box = () =>
+      panel.evaluate(async (element) => {
+        await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const button = element.parentElement.querySelector('button').getBoundingClientRect();
+        const { left, bottom, height } = element.getBoundingClientRect();
+        return [left - button.left, button.top - bottom, height].map(Math.round);
+      });
+    const all = await box();
+    await panel.locator('input').fill('zz');
+    const none = await box();
+    const script = await panel.evaluate((element) => element.hasAttribute('data-placed'));
+    return { all, none, script };
+  }
+  const now = await measure();
+  expect(now.none[2], 'it shrinks with its rows').toBeLessThan(now.all[2]);
+  expect(now.script).toBe(false);
+  await page.addInitScript(() => {
+    const supports = CSS.supports.bind(CSS);
+    CSS.supports = (...query) => !String(query).includes('calc-size') && supports(...query);
+  });
+  await page.reload();
+  await selectLanguage(page, mode);
+  expect(await measure(), 'without calc-size()').toEqual(now);
+  await page.addInitScript(() => delete ToggleEvent.prototype.source);
+  await page.reload();
+  await selectLanguage(page, mode);
+  const placed = await measure();
+  expect(placed.script, 'without a source').toBe(true);
+  expect(placed.all.slice(0, 2)).toEqual(now.all.slice(0, 2));
+}
+
 const pressLetter = (target, key) =>
   target.evaluate(
     ({ ownerDocument }, key) =>
@@ -391,6 +440,7 @@ export default {
 
     await overview.locator('[data-ui="dropdown"]').scrollIntoViewIfNeeded();
     await checkPlacement(context, { root, trigger, panel });
+    await checkOlderPlacement(context);
   },
 
   popover: async (context) => {
@@ -494,17 +544,68 @@ export default {
     }
   },
 
-  tabs: async ({ page, example, expect }) => {
+  tabs: async (context) => {
+    const { page, mode, example, expect } = context;
     const root = example();
     const [first, second] = [root.getByRole('tab').first(), root.getByRole('tab').nth(1)];
-    await expect(root.getByRole('tablist')).toHaveAttribute('data-indicator', '');
+    const list = root.getByRole('tablist');
+    /** How far the mark is off the current tab, in whole pixels: left, top, width, height. */
+    const off = () =>
+      list.evaluate((element) => {
+        const mark = getComputedStyle(element, '::before');
+        const tab = element.querySelector('[aria-selected="true"]');
+        const { left, top, width, height } = tab.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        const is = [left - box.left, top - box.top, width, height];
+        return [mark.left, mark.top, mark.width, mark.height].map((value, index) =>
+          Math.round(Math.abs(parseFloat(value) - is[index])),
+        );
+      });
+    await expect.poll(off, 'the mark is on the first tab').toEqual([0, 0, 0, 0]);
+    // A row that fits has nothing to scroll to, or its last word would fade.
+    const beyond = await list.evaluate((element) => {
+      const look = element.parentElement.getAttribute('data-appearance');
+      const extra = ['', 'underline', 'pills'].map((name) => {
+        element.parentElement.setAttribute('data-appearance', name);
+        return element.scrollWidth - element.clientWidth;
+      });
+      if (look === null) element.parentElement.removeAttribute('data-appearance');
+      else element.parentElement.setAttribute('data-appearance', look);
+      return extra;
+    });
+    expect(beyond).toEqual([0, 0, 0]);
     await first.focus();
     await page.keyboard.press('ArrowRight');
     await expect(second).toBeFocused();
     await expect(second).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(off, 'and goes with the choice').toEqual([0, 0, 0, 0]);
+    await second.evaluate((tab) => (tab.style.paddingInline = '3rem'));
+    await expect.poll(off, 'and with the size of its tab').toEqual([0, 0, 0, 0]);
     await expect(root.getByRole('tabpanel')).toHaveCount(1);
     await page.keyboard.press('Home');
     await expect(first).toHaveAttribute('aria-selected', 'true');
+
+    // What an older browser makes of the same styles: a mark in every tab, and a scrollbar where
+    // the edge of a long row cannot fade.
+    await page.route(/\.css$/, async (route) => {
+      const response = await route.fetch();
+      const css = await response.text();
+      const body = css.replace(/\((anchor-name|animation-timeline): ?/g, '(unknown-$1:');
+      await route.fulfill({ response, body });
+    });
+    await page.reload();
+    await selectLanguage(page, mode);
+    await expect(async () => {
+      await second.click();
+      await expect(second).toHaveAttribute('aria-selected', 'true', { timeout: 300 });
+    }).toPass();
+    const look = () =>
+      list.evaluate((element) => {
+        const paint = (tab) => getComputedStyle(tab).backgroundColor;
+        const marked = [...element.children].map((tab) => paint(tab) !== 'rgba(0, 0, 0, 0)');
+        return { marked, scrollbar: getComputedStyle(element).scrollbarWidth };
+      });
+    await expect.poll(look).toEqual({ marked: [false, true, false], scrollbar: 'thin' });
   },
 
   accordion: async ({ example, expect }) => {
@@ -515,7 +616,8 @@ export default {
     await expect(sections.first()).not.toHaveAttribute('open');
   },
 
-  tooltip: async ({ page, example, expect }) => {
+  tooltip: async (context) => {
+    const { page, mode, example, expect } = context;
     const root = example();
     const hint = root.getByRole('tooltip', { includeHidden: true }).first();
     const anchor = root.locator('[data-ui="tooltip"] [interestfor]').first();
@@ -524,6 +626,36 @@ export default {
     await page.keyboard.press('Escape');
     await expect(hint).toBeHidden();
     await expect(anchor).toBeFocused();
+
+    // Without interest events a finger holds the button to read its hint, which is not a press, and
+    // a touch somewhere else puts the hint away.
+    await page.addInitScript(() => delete HTMLButtonElement.prototype.interestForElement);
+    await page.reload();
+    await selectLanguage(page, mode);
+    const help = await variant(context, 'definition-button');
+    const button = help.locator('[data-ui="tooltip"] button');
+    const words = help.locator('[role="tooltip"]');
+    const touch = (target, type) =>
+      target.evaluate((element, type) => {
+        const { PointerEvent, Event } = element.ownerDocument.defaultView;
+        const options = { bubbles: true, cancelable: true, pointerType: 'touch' };
+        const event =
+          type === 'touchend' ? new Event(type, options) : new PointerEvent(type, options);
+        return !element.dispatchEvent(event);
+      }, type);
+    await touch(button, 'pointerdown');
+    await touch(button, 'pointerup');
+    await page.waitForTimeout(600);
+    await expect(words, 'a short touch').toBeHidden();
+    await touch(button, 'pointerdown');
+    await expect(words, 'a long one').toBeVisible();
+    await touch(button, 'pointerup');
+    expect(await touch(button, 'touchend'), 'lifting the finger is no click').toBe(true);
+    await touch(button, 'pointerleave');
+    await page.waitForTimeout(300);
+    await expect(words, 'it stays to be read').toBeVisible();
+    await touch(help.locator('input'), 'pointerdown');
+    await expect(words).toBeHidden();
   },
 
   toast: async (context) => {

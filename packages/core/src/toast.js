@@ -1,5 +1,6 @@
+import { moveNode } from './move.js';
 import { around, focusedIn, openLayers } from './overlay-state.js';
-import { enableSwipe } from './swipe.js';
+import { onSwipe } from './on-swipe.js';
 import { word } from './words.js';
 
 const LIMIT = 3;
@@ -19,7 +20,6 @@ const atTop = (region) => region.dataset.position?.startsWith('top');
 function createStack(region) {
   const doc = region.ownerDocument;
   const win = doc.defaultView;
-  const canPopover = 'popover' in win.HTMLElement.prototype;
   let entries = [];
   let host = region;
   let listeners;
@@ -109,14 +109,12 @@ function createStack(region) {
     raise();
   }
   function insert(element) {
-    const before = atTop(region) ? host.firstChild : null;
-    if (host.moveBefore && element.isConnected) host.moveBefore(element, before);
-    else host.insertBefore(element, before);
+    moveNode(host, element, atTop(region) ? host.firstChild : null);
   }
 
   /** Reopening the popover puts the region above anything opened since. */
   function raise() {
-    if (!canPopover || !host.isConnected || host.contains(focusedIn(host))) return;
+    if (!host.isConnected || host.contains(focusedIn(host))) return;
     host.popover = 'manual';
     if (host.matches(':popover-open')) host.hidePopover();
     host.showPopover();
@@ -150,7 +148,7 @@ function createStack(region) {
     if (host !== region) host.remove();
     host = region;
     region.removeAttribute('data-expanded');
-    if (canPopover && region.isConnected && region.matches(':popover-open')) region.hidePopover();
+    if (region.isConnected && region.matches(':popover-open')) region.hidePopover();
   }
 
   function sync({ hover = hovered, focus = focused } = {}) {
@@ -325,7 +323,7 @@ function createStack(region) {
     const [vertical, inline = 'end'] = (region.dataset.position ?? 'bottom-end').split('-');
     const centered = region.dataset.position && !region.dataset.position.includes('-');
     let side;
-    enableSwipe(element, {
+    onSwipe(element, {
       edge() {
         const rtl = win.getComputedStyle(region).direction === 'rtl';
         const sign = centered ? vertical === 'bottom' : (inline === 'end') !== rtl;

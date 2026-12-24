@@ -988,7 +988,7 @@
     :is([data-ui='button-group'] > [data-ui='dropdown']):nth-last-child(
         1 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))
       )
-      > [data-part='panel'] {
+      > [data-part='panel']:not([data-placed]) {
       position-area: block-end span-inline-start;
       justify-self: end;
     }

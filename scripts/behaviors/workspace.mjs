@@ -106,8 +106,25 @@ export default {
     await calendar.hover();
     await expect(tip, 'the rail names what it hides').toHaveText('Calendar');
     await expect(tip).toBeVisible();
+    // The words can be reached over the gap, and stay under the pointer.
+    const at = async (locator) => {
+      const { x, y, width, height } = await locator.boundingBox();
+      return { left: x, right: x + width, middle: y + height / 2 };
+    };
+    const [rail, row, hint] = [await at(panel), await at(calendar), await at(tip)];
+    assert.equal(Math.round(hint.left - rail.right), 6, 'beside the rail');
+    assert.ok(Math.abs(hint.middle - row.middle) <= 1, 'level with its row');
+    await page.mouse.move((hint.left + hint.right) / 2, hint.middle, { steps: 8 });
+    await page.waitForTimeout(300);
+    await expect(tip).toBeVisible();
     await page.keyboard.press('Escape');
     await expect(tip).toBeHidden();
+    await setDirection(root, 'rtl');
+    await calendar.hover();
+    await expect(tip).toBeVisible();
+    assert.equal(Math.round((await at(panel)).left - (await at(tip)).right), 6, 'also in RTL');
+    await setDirection(root, 'ltr');
+    await page.keyboard.press('Escape');
     await toggle.focus();
     await page.keyboard.press('Shift+Tab');
     await expect(tip, 'keyboard focus gets the same words').toBeVisible();
@@ -516,6 +533,11 @@ export default {
     await expect(root).not.toHaveAttribute('data-dragging');
     assert.ok(Math.abs((await value()) - 38) <= 1, 'the separator follows the pointer');
     await expect(handle).toBeFocused();
+    assert.equal(
+      await root.evaluate((element) => String(element.ownerDocument.getSelection())),
+      '',
+      'a drag selects no text',
+    );
     assert.equal(await ring(), '0px', 'a drag leaves no focus ring');
     await page.keyboard.press('ArrowLeft');
     assert.equal(await ring(), '-1px', 'the first key brings it');

@@ -156,8 +156,9 @@
     translate: calc(var(--_out) * var(--_x)) calc(var(--_out) * var(--_y));
     transition:
       translate var(--fui-motion-duration) var(--fui-ease-drawer),
-      overlay var(--fui-motion-duration) allow-discrete,
-      display var(--fui-motion-duration) allow-discrete;
+      overlay var(--fui-motion-duration),
+      display var(--fui-motion-duration);
+    transition-behavior: allow-discrete;
   }
   [data-ui='dialog'][data-layout='sheet']:dir(rtl),
   [data-ui='dialog'][data-layout='sheet'][data-side='start'] {
