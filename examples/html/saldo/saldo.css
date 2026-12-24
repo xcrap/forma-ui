@@ -809,6 +809,8 @@ h1:focus {
 
 /* On a phone the four places are at the bottom, where the thumb is. */
 .dock {
+  /* A little higher than a payment, so the next one waits behind it whole and none of it hangs out. */
+  --fui-navbar-padding: var(--fui-space-2);
   display: none;
 }
 
@@ -874,8 +876,8 @@ h1:focus {
     --bleed: var(--edge);
     --fui-type-scale: 1.0715;
     /* What Tab reaches stops above the bar, and messages stand on it. */
-    scroll-padding-block-end: 5.5rem;
-    --fui-toast-offset: calc(4.5rem + env(safe-area-inset-bottom));
+    scroll-padding-block-end: calc(5rem + env(safe-area-inset-bottom));
+    --fui-toast-offset: calc(5rem + env(safe-area-inset-bottom));
   }
   .top > nav {
     --fui-navbar-height: 4rem;
@@ -906,15 +908,18 @@ h1:focus {
       the bar cuts none in half. How many follow on the same day changes from one day to the next.
       In svh, because the page must stay still when the browser folds its own bars away.
     */
-    /* The bar and everything above the sheet but the line itself. Buttons for a finger are taller. */
-    --rest: 29.1rem;
+    /*
+      The bar and everything above the sheet but the line itself. The sum grows with the width, and
+      buttons for a finger are taller.
+    */
+    --rest: calc(28.25rem + 4.8vw);
     @media (pointer: coarse) {
-      --rest: 31.2rem;
+      --rest: calc(30.35rem + 4.8vw);
     }
     --left: calc(100svh - env(safe-area-inset-bottom) - var(--rest));
     /* On a low screen the title waits below the bar, and so does the first payment. */
-    --title: clamp(0rem, (var(--left) - 11.4rem) * 999, 4.4rem);
-    --first: clamp(0rem, (var(--left) - 17.4rem) * 999, 6rem);
+    --title: clamp(0rem, (var(--left) - 11rem) * 999, 4.4rem);
+    --first: clamp(0rem, (var(--left) - 17rem) * 999, 6rem);
     --fui-chart-height: clamp(4.25rem, var(--left) - var(--title) - var(--first), 20rem);
   }
   .balance-range {

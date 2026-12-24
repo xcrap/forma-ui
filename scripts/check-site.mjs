@@ -651,7 +651,8 @@ await withCatalog(async (browser, origin) => {
     await page.context().close();
   }
 
-  // The first screen of a phone ends between two payments, and the bar cuts none of them in half.
+  // The first screen of a phone ends between two payments, and the bar cuts none of them in half. The
+  // next one waits behind the bar and does not hang out of it, where it would be too low to tap.
   // The payments are made for the day and the hour, so one, two or none can be of today.
   for (const [touch, now] of [
     [true, '2026-12-24T07:30:00'],
@@ -667,11 +668,14 @@ await withCatalog(async (browser, origin) => {
     });
     for (const [width, height] of [
       [320, 568],
+      [360, 640],
       [360, 740],
+      [360, 780],
       [375, 667],
       [390, 844],
       [393, 659],
       [402, 874],
+      [412, 823],
       [412, 915],
       [430, 932],
     ]) {
@@ -679,14 +683,19 @@ await withCatalog(async (browser, origin) => {
       await expect(page.locator('#payments li').first()).toBeAttached();
       const cut = () =>
         page.evaluate(() => {
-          const bar = document.querySelector('.dock').getBoundingClientRect().top;
+          const bar = document.querySelector('.dock').getBoundingClientRect();
           const parts = '#range, #payments-title, #payments li > * > *';
-          return Array.from(document.querySelectorAll(parts))
-            .filter((part) => {
-              const { top, bottom } = part.getBoundingClientRect();
-              return top < bar && bottom > bar;
-            })
-            .map((part) => part.textContent.trim().replace(/\s+/g, ' '));
+          const cut = Array.from(document.querySelectorAll(parts)).filter((part) => {
+            const { top, bottom } = part.getBoundingClientRect();
+            return top < bar.top && bottom > bar.top;
+          });
+          const low = Array.from(document.querySelectorAll('main a')).filter((link) => {
+            const { top, bottom, height } = link.getBoundingClientRect();
+            if (!height || top >= bar.bottom || bottom <= bar.top) return false;
+            if (top >= bar.top && bottom <= bar.bottom) return false;
+            return Math.max(bar.top - top, bottom - bar.bottom) < 24;
+          });
+          return [...cut, ...low].map((part) => part.textContent.trim().replace(/\s+/g, ' '));
         });
       const hand = (touch ? ' with a finger' : ' with a mouse') + ' at ' + now;
       await expect.poll(cut, width + ' × ' + height + hand + ': the bar cuts these').toEqual([]);
