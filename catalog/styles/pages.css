@@ -1,19 +1,20 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 .page-intro {
   max-inline-size: 42rem;
   padding-block-end: 1.75rem;
 }
 .page-intro > h1 {
   margin: 0 0 0.5rem;
-  color: var(--fui-text);
+  @apply text-fui-text;
   font: var(--fui-weight-medium) var(--fui-type-3xl) / 1.15 var(--fui-font);
   letter-spacing: -0.012em;
 }
 .page-intro p {
   margin: 0;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-md);
+  @apply text-fui-muted text-fui-md;
   line-height: 1.6;
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 .page-intro.not-loaded {
   padding-block-start: 1rem;
@@ -22,41 +23,37 @@
   }
 }
 .example-loading.not-loaded {
-  display: grid;
+  @apply grid;
   gap: 0.75rem;
-  place-content: center;
-  justify-items: center;
-  color: var(--fui-muted);
+  @apply place-content-center justify-items-center text-fui-muted;
   > p {
     margin: 0;
   }
 }
 .detail-stage {
   border: 1px solid var(--line);
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   min-height: 244px;
-  border-radius: var(--fui-radius-lg);
+  @apply rounded-fui-lg;
   background: var(--fui-surface);
   min-width: 0;
 }
 .detail-stage iframe {
-  width: 100%;
+  @apply w-full;
   height: 260px;
   border: none;
   border-radius: inherit;
-  display: block;
+  @apply block;
 }
 .detail-stage > .react-example {
-  box-sizing: border-box;
-  width: 100%;
+  @apply box-border w-full;
   min-width: 0;
   padding: 40px 16px;
 }
 
 .install :is(h2, h3) {
   margin: 0;
-  color: var(--fui-text);
+  @apply text-fui-text;
 }
 .install h2 {
   font: var(--fui-weight-medium) var(--fui-type-xl) / 1.3 var(--fui-font);
@@ -68,7 +65,7 @@
 .install p code {
   color: var(--pencil);
   font: 0.9em/1 var(--fui-font-mono);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 
 /* Installation */
@@ -90,18 +87,17 @@
   list-style: none;
 }
 .steps > li {
-  position: relative;
+  @apply relative;
   padding-inline-start: 3rem;
   padding-block-end: 2.5rem;
   counter-increment: step;
 }
 .steps > li::before {
   content: counter(step);
-  position: absolute;
+  @apply absolute;
   inset-inline-start: 0;
   inset-block-start: 0;
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   inline-size: 1.75rem;
   block-size: 1.75rem;
   border-radius: 50%;
@@ -110,16 +106,15 @@
   font: var(--fui-weight-semibold) var(--fui-type-sm) / 1 var(--fui-font);
 }
 .steps h2 {
-  font-size: var(--fui-type-md);
+  @apply text-fui-md;
   line-height: 1.75rem;
 }
 .install :where(.steps > li, .install-notes) > p {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-md);
+  @apply text-fui-muted text-fui-md;
   line-height: 1.55;
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 .install .code-block {
   margin-block: 0.75rem 0;
@@ -129,23 +124,22 @@
 }
 .install-result h2 {
   margin-block-end: 0.5rem;
-  font-size: var(--fui-type-md);
+  @apply text-fui-md;
 }
 .install-result > div {
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   min-block-size: 9rem;
   padding: 1.5rem;
-  border-radius: var(--fui-radius-lg);
+  @apply rounded-fui-lg;
   background: var(--stage, var(--fui-bg));
 }
 /* The frame has its own padding, and a dialog in it needs the height. */
 .install-result > [data-framed] {
   --stage-height: 17rem;
-  overflow: clip;
+  @apply overflow-clip;
   padding: 0;
   iframe {
-    inline-size: 100%;
+    @apply inline-full;
     min-block-size: var(--stage-height);
     border: 0;
   }
@@ -167,21 +161,20 @@
   margin-block-start: 1.25rem;
 }
 .install-notes p a {
-  color: var(--fui-text);
+  @apply text-fui-text;
   text-decoration: underline;
   text-decoration-color: var(--fui-control-edge);
   text-underline-offset: 0.2em;
 }
 .install-next {
-  display: grid;
+  @apply grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 1.5rem 2.5rem;
   margin-block-start: 5rem;
 }
 /* The arrow follows the name it belongs to, so the row needs no frame. */
 .install-next a {
-  display: flex;
-  align-items: flex-start;
+  @apply flex items-start;
   gap: 0.75rem;
   transition: color var(--fui-duration-fast) var(--fui-ease);
 }
@@ -193,14 +186,14 @@
   scale: -1 1;
 }
 .install-next strong {
-  display: block;
+  @apply block;
   font-weight: var(--fui-weight-medium);
 }
 .install-next :is(small, svg) {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 .install-next small {
-  font-size: var(--fui-type-sm);
+  @apply text-fui-sm;
 }
 @media (hover: hover) {
   .install-next a:hover {
@@ -228,12 +221,12 @@
 /* The result stands beside the steps that lead to it. */
 @media (width >= 80rem) {
   .install [role='tabpanel']:not([hidden]) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, var(--measure)) minmax(14rem, 1fr);
     gap: 2.5rem;
   }
   .install-result {
-    position: sticky;
+    @apply sticky;
     inset-block-start: calc(var(--mast) + 1.5rem);
     align-self: start;
     margin: 1rem 0 0;

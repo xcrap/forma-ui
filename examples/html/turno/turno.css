@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /*
   Text is 18 on 28, notes 15 on 22, a deck 21 on 32, a title 34 on 40, and the title of a page up to
   60 px. Two weights. Spaces are steps of 8. One hour of the week is --hour wide, all through the plan,
@@ -13,7 +15,7 @@
   *,
   *::before,
   *::after {
-    box-sizing: border-box;
+    @apply box-border;
   }
   body,
   h1,
@@ -49,9 +51,9 @@
   --title: clamp(1.75rem, 1.5rem + 1vw, 2.125rem);
 }
 body {
-  overflow-x: clip;
+  @apply overflow-x-clip;
   background: var(--fui-bg);
-  color: var(--fui-text);
+  @apply text-fui-text;
   font: 1.125rem/1.75rem var(--fui-font);
   text-size-adjust: 100%;
 }
@@ -92,36 +94,33 @@ h3 {
 p,
 li,
 dd {
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 .deck {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-size: var(--deck);
   line-height: 1.52;
   letter-spacing: 0;
 }
 .note {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-size: var(--note);
   line-height: 1.375rem;
 }
 a:where(:not([data-fui])) {
-  color: inherit;
+  @apply text-inherit;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.2em;
 }
 .unseen {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
+  @apply absolute inline-px block-px overflow-hidden;
   clip-path: inset(50%);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .skip {
-  position: absolute;
+  @apply absolute;
   inset: 0 auto auto 0;
-  z-index: 20;
+  @apply z-20;
   padding: 0.75rem 1rem;
   background: var(--fui-surface);
   translate: 0 -100%;
@@ -130,13 +129,12 @@ a:where(:not([data-fui])) {
   translate: 0;
 }
 .sheet {
-  border-radius: var(--fui-radius-lg);
+  @apply rounded-fui-lg;
   background: var(--fui-surface);
   box-shadow: var(--fui-shadow-sm);
 }
 .buttons {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: 0.75rem;
 }
 
@@ -167,12 +165,11 @@ a:where(:not([data-fui])) {
   padding: clamp(1.25rem, 2.6vw, 2.25rem);
 }
 .plan > header {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 1rem 2.5rem;
 }
 .plan > header > div {
-  flex: 1;
+  @apply flex-1;
 }
 .plan h2 {
   font-size: 1.25rem;
@@ -180,16 +177,15 @@ a:where(:not([data-fui])) {
   letter-spacing: -0.006em;
 }
 .totals {
-  display: flex;
+  @apply flex;
   gap: 2rem;
 }
 .totals div {
-  display: flex;
-  align-items: baseline;
+  @apply flex items-baseline;
   gap: 0.5rem;
 }
 .totals dt {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-size: var(--note);
 }
 .totals dd {
@@ -197,16 +193,14 @@ a:where(:not([data-fui])) {
   letter-spacing: -0.006em;
 }
 .pick-day {
-  display: none;
+  @apply hidden;
 }
 .week-scroll {
   margin-block-start: 1.75rem;
 }
 .week {
   --day: calc((100cqi - 11rem) / 7);
-  inline-size: 100%;
-  border-collapse: collapse;
-  table-layout: fixed;
+  @apply inline-full border-collapse table-fixed;
   font-size: var(--note);
   line-height: 1.25rem;
 }
@@ -215,23 +209,23 @@ a:where(:not([data-fui])) {
 }
 .week th:first-child {
   inline-size: 8rem;
-  text-align: start;
+  @apply text-start;
 }
 .week :is(th, td):last-child {
   inline-size: 3rem;
-  text-align: end;
+  @apply text-end;
 }
 .week thead th {
   padding: 0 0 0.75rem;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-weight: 400;
-  text-align: start;
+  @apply text-start;
 }
 .week thead small {
   font-size: inherit;
 }
 .week [data-short] {
-  display: none;
+  @apply hidden;
 }
 .week tbody :is(th, td) {
   block-size: 3.25rem;
@@ -246,46 +240,41 @@ a:where(:not([data-fui])) {
 }
 /* A cell is a café’s day, from 6 to 23, so a shift stands where it happens. */
 .week td[data-day] {
-  position: relative;
+  @apply relative;
 }
 .week td[data-day]::before {
   content: '';
-  position: absolute;
+  @apply absolute;
   inset-block: 0.375rem;
   inset-inline-start: 0;
   border-inline-start: 1px solid var(--fui-border);
 }
 .slot {
-  display: flex;
-  align-items: center;
-  inline-size: 100%;
-  block-size: 100%;
+  @apply flex items-center inline-full block-full;
   padding: 0;
   border: 0;
-  border-radius: var(--fui-radius-sm);
+  @apply rounded-fui-sm;
   background: none;
-  color: inherit;
+  @apply text-inherit;
   font: inherit;
-  cursor: pointer;
+  @apply cursor-pointer;
 }
 .slot:focus-visible {
   outline: 2px solid var(--fui-focus);
   outline-offset: -3px;
 }
 .week td > [data-fui='dropdown'] {
-  display: block;
-  block-size: 100%;
+  @apply block block-full;
 }
 .shift {
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   inline-size: calc(100% / 17 * var(--long, 8));
-  min-inline-size: max-content;
+  @apply min-inline-max;
   block-size: 2rem;
   margin-inline-start: calc(100% / 17 * (var(--start, 7) - 6));
-  border-radius: var(--fui-radius-xs);
+  @apply rounded-fui-xs;
   background: var(--fui-accent-soft);
-  color: var(--fui-accent);
+  @apply text-fui-accent;
   font-size: 0.875rem;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.01em;
@@ -298,13 +287,12 @@ a:where(:not([data-fui])) {
 }
 [data-broken] .shift {
   background: var(--fui-warning-soft);
-  color: var(--fui-warning);
+  @apply text-fui-warning;
 }
 .free {
-  inline-size: 100%;
-  color: var(--fui-muted);
+  @apply inline-full text-fui-muted;
   opacity: 0;
-  text-align: center;
+  @apply text-center;
 }
 .slot:focus-visible .free,
 .slot[aria-expanded='true'] .free {
@@ -327,7 +315,7 @@ a:where(:not([data-fui])) {
   }
 }
 .problems {
-  display: grid;
+  @apply grid;
   gap: 0.75rem;
   /* Room for one problem and its button, so the page below does not move when it is solved. */
   min-block-size: 4.25rem;
@@ -341,14 +329,12 @@ a:where(:not([data-fui])) {
   justify-self: start;
 }
 .problems > div {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  @apply flex flex-wrap items-center;
   gap: 0.5rem 1rem;
 }
 .problems p::before {
   content: '';
-  display: inline-block;
+  @apply inline-block;
   inline-size: 0.5rem;
   block-size: 0.5rem;
   margin-inline-end: 0.625rem;
@@ -362,9 +348,9 @@ a:where(:not([data-fui])) {
 
 /* ---------- below it ---------- */
 .split {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 30rem);
-  align-items: center;
+  @apply items-center;
   gap: 3rem clamp(3rem, 9vw, 9rem);
   margin-block-start: var(--room);
 }
@@ -391,8 +377,7 @@ a:where(:not([data-fui])) {
   margin-block: 1.75rem 0.5rem;
 }
 .days li {
-  display: flex;
-  justify-content: space-between;
+  @apply flex justify-between;
   gap: 1rem;
   padding-block: 0.5625rem;
   font-size: 1rem;
@@ -403,16 +388,14 @@ a:where(:not([data-fui])) {
   border-block-start: 1px solid var(--fui-border);
 }
 .days [data-off] {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 .rules {
-  display: grid;
+  @apply grid;
   gap: 1rem;
 }
 .rule {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex items-center justify-between;
   gap: 1rem;
   font-size: 1rem;
   line-height: 1.5rem;
@@ -425,7 +408,7 @@ a:where(:not([data-fui])) {
   line-height: 1.5rem;
 }
 .month {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 24rem) minmax(0, 1fr);
   align-items: start;
   gap: 3rem clamp(3rem, 9vw, 9rem);
@@ -448,13 +431,11 @@ a:where(:not([data-fui])) {
   margin-block: 1.25rem 2rem;
 }
 .foot {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  @apply flex flex-wrap justify-between;
   gap: 1rem 3rem;
   margin-block-start: var(--room);
   padding-block: 2.5rem 5rem;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-size: var(--note);
   line-height: 1.375rem;
 }
@@ -462,20 +443,20 @@ a:where(:not([data-fui])) {
   max-inline-size: 28rem;
 }
 .foot nav {
-  display: flex;
+  @apply flex;
   gap: 1.5rem;
 }
 
 /* ---------- pricing ---------- */
 .sum-up {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
-  align-items: center;
+  @apply items-center;
   gap: 2.5rem clamp(2.5rem, 7vw, 7rem);
   padding: clamp(1.5rem, 4vw, 3.5rem);
 }
 .ask {
-  display: grid;
+  @apply grid;
   gap: 2.5rem;
 }
 .big {
@@ -486,7 +467,7 @@ a:where(:not([data-fui])) {
   font-variant-numeric: tabular-nums;
 }
 .big small {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-size: 1.125rem;
   font-weight: 400;
   letter-spacing: 0;
@@ -510,7 +491,7 @@ a:where(:not([data-fui])) {
 
 /* ---------- what is new ---------- */
 .log li {
-  display: grid;
+  @apply grid;
   grid-template-columns: 11rem minmax(0, 40rem);
   gap: 0.75rem 3rem;
   margin-block-start: 4rem;
@@ -521,12 +502,12 @@ a:where(:not([data-fui])) {
   letter-spacing: -0.02em;
 }
 .log .note {
-  display: grid;
+  @apply grid;
   align-content: start;
   padding-block-start: 0.375rem;
 }
 .log time {
-  color: var(--fui-text);
+  @apply text-fui-text;
 }
 .log div p {
   margin-block-start: 0.5rem;
@@ -538,7 +519,7 @@ a:where(:not([data-fui])) {
   padding: clamp(1.5rem, 4vw, 2.25rem);
 }
 .start form {
-  display: grid;
+  @apply grid;
   gap: 1.5rem;
 }
 .start [data-fui='button'] {
@@ -549,7 +530,7 @@ a:where(:not([data-fui])) {
 }
 /* An address has no place to break. */
 #start-deck {
-  overflow-wrap: anywhere;
+  @apply wrap-anywhere;
 }
 #start-deck + [data-fui='button'] {
   margin-block-start: 1.75rem;
@@ -574,10 +555,10 @@ a:where(:not([data-fui])) {
     inline-size: 6.5rem;
   }
   .week [data-long] {
-    display: none;
+    @apply hidden;
   }
   .week [data-short] {
-    display: inline;
+    @apply inline;
   }
   .shift {
     font-size: 0.8125rem;
@@ -586,13 +567,13 @@ a:where(:not([data-fui])) {
 /* On a phone the week is one day at a time. The letters above choose it. */
 @media (width < 46rem) {
   .plan > header {
-    flex-wrap: wrap;
+    @apply flex-wrap;
   }
   .plan > header > div {
     flex: 1 0 100%;
   }
   .totals {
-    flex: 1;
+    @apply flex-1;
     gap: 1.25rem;
   }
   .week-scroll {
@@ -600,13 +581,13 @@ a:where(:not([data-fui])) {
   }
   @media (scripting: enabled) {
     .pick-day {
-      display: block;
+      @apply block;
       margin-block-start: 1.5rem;
     }
     .week thead,
     .week td[data-day]:not([data-now]),
     .week td[data-day]::before {
-      display: none;
+      @apply hidden;
     }
     .week tbody tr:first-child > * {
       border-block-start: 0;
@@ -617,7 +598,7 @@ a:where(:not([data-fui])) {
   }
   @media (scripting: none) {
     .week-scroll {
-      overflow-x: auto;
+      @apply overflow-x-auto;
     }
     .week {
       inline-size: 56rem;
@@ -630,7 +611,7 @@ a:where(:not([data-fui])) {
     grid-template-columns: minmax(0, 1fr);
   }
   .log .note {
-    display: flex;
+    @apply flex;
     gap: 0.75rem;
   }
 }
@@ -648,6 +629,6 @@ a:where(:not([data-fui])) {
 @media (prefers-contrast: more) {
   .week tbody :is(th, td),
   .days li + li {
-    border-color: var(--fui-control-strong);
+    @apply border-fui-control-strong;
   }
 }

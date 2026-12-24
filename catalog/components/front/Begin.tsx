@@ -1,20 +1,28 @@
 import { Button, ButtonLink } from '@forma-ui/react';
 
-const line = '<link rel="stylesheet" href="/forma/styles/index.css">';
+const line = `@layer theme, base, fui, components, utilities;
+@import 'tailwindcss';
+@import '@forma-ui/tailwind';`;
 
 export function Begin() {
   return (
     <section className="front-begin" aria-labelledby="front-begin">
-      <h2 id="front-begin">Begin with a stylesheet.</h2>
+      <h2 id="front-begin">Start with Tailwind.</h2>
       <div className="front-paste">
         <code id="front-line">{line}</code>
         <Button copyFrom="front-line">Copy</Button>
       </div>
-      <p>
-        <ButtonLink href="/guides/installation/" variant="ghost">
-          Read the installation guide
+      <div data-fui="cluster">
+        <ButtonLink href="/guides/installation/#tailwind" variant="ghost">
+          Tailwind setup
         </ButtonLink>
-      </p>
+        <ButtonLink href="/guides/installation/#html" variant="ghost">
+          Standalone HTML
+        </ButtonLink>
+        <ButtonLink href="/guides/installation/#react" variant="ghost">
+          React
+        </ButtonLink>
+      </div>
     </section>
   );
 }

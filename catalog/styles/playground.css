@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /*
   The control room of a component page. The stage and its settings on one side, everything the
   component can be told on the other. What is chosen is written in pencil, here and in the source.
@@ -7,9 +9,9 @@
 }
 .component-doc .lab-stage {
   --stage-height: 16rem;
-  position: relative;
+  @apply relative;
   grid-template-rows: auto minmax(0, 1fr);
-  color: var(--fui-text);
+  @apply text-fui-text;
 }
 /* A look brings its own paper. */
 .component-doc .lab-stage[data-look] {
@@ -18,13 +20,11 @@
 
 /* Settings of the stage: quiet words along its top edge. */
 .stage-bar {
-  position: relative;
+  @apply relative;
   z-index: 3;
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 0.125rem;
-  box-sizing: border-box;
-  inline-size: 100%;
+  @apply box-border inline-full;
   min-inline-size: 0;
   min-block-size: 3.25rem;
   padding-inline: 0.75rem;
@@ -44,7 +44,7 @@
   --fui-toggle-weight: var(--fui-weight-regular);
   --fui-toggle-pressed-bg: var(--fui-subtle);
   --fui-toggle-pressed-text: var(--fui-text);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .stage-bar [data-set] {
   --fui-button-text: var(--pencil);
@@ -55,11 +55,7 @@
 
 /* The sheet the sample lies on: all of the stage, or as wide as the reader drags it. */
 .stage-sheet {
-  position: relative;
-  align-self: center;
-  justify-self: center;
-  inline-size: 100%;
-  max-inline-size: 100%;
+  @apply relative self-center justify-self-center inline-full max-inline-full;
   min-inline-size: 0;
   margin-block-end: 1.5rem;
 }
@@ -71,15 +67,13 @@
 }
 /* It shows when the pointer comes to the stage. A keyboard finds it either way. */
 .stage-edge {
-  position: absolute;
+  @apply absolute;
   z-index: 2;
   inset-block: 0;
   inset-inline-end: 0;
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   inline-size: 1.5rem;
-  cursor: ew-resize;
-  touch-action: none;
+  @apply cursor-ew-resize touch-none;
 }
 .stage-sheet[data-narrow] .stage-edge {
   inset-inline-end: -1.5rem;
@@ -115,12 +109,12 @@
   outline-offset: 2px;
 }
 .stage-edge output {
-  position: absolute;
+  @apply absolute;
   inset-block-end: -1.375rem;
   inset-inline-end: 1.5rem;
   color: var(--pencil);
   font: var(--fui-type-xs) / 1.25rem var(--fui-font-mono);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
   opacity: 0;
 }
 .stage-edge:is([data-held], :focus-visible) output,
@@ -128,7 +122,7 @@
   opacity: 1;
 }
 .stage-sheet:has(.stage-edge[data-held]) iframe {
-  pointer-events: none;
+  @apply pointer-events-none;
 }
 @media (hover: hover) {
   .stage-edge:hover::before {
@@ -138,30 +132,30 @@
 
 /* What the variable under the reader's hand does, drawn on the sample. */
 .stage-marks {
-  position: absolute;
+  @apply absolute;
   z-index: 2;
   inset: 0;
-  overflow: hidden;
+  @apply overflow-hidden;
   color: var(--pencil);
   opacity: 0;
-  pointer-events: none;
+  @apply pointer-events-none;
   transition: opacity 120ms linear;
 }
 .stage-marks[data-on] {
   opacity: 1;
 }
 .stage-marks svg {
-  position: absolute;
+  @apply absolute;
   inset-block-start: 0;
   left: 0;
-  fill: none;
+  @apply fill-none;
   stroke: currentColor;
   stroke-width: 1;
 }
 .stage-marks .stage-fill {
   fill: var(--pencil);
   fill-opacity: 0.22;
-  stroke: none;
+  @apply stroke-none;
 }
 .stage-marks text {
   fill: currentColor;
@@ -173,13 +167,11 @@
 /* The name of the variable, at the end of the settings. */
 .stage-name {
   min-inline-size: 0;
-  margin-inline-start: auto;
-  overflow: hidden;
+  @apply ms-auto overflow-hidden;
   direction: ltr;
   color: var(--pencil);
   font: var(--fui-type-xs) / 1.25rem var(--fui-font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @apply text-ellipsis whitespace-nowrap;
 }
 
 /* The panel lies on the page. Names in one column, what they can be in the other. */
@@ -192,8 +184,7 @@
   padding-inline-end: 1.5rem;
 }
 .lab-head {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 0.125rem;
   min-block-size: 3.25rem;
   margin-inline-end: -1rem;
@@ -203,7 +194,7 @@
   font: var(--fui-weight-medium) var(--fui-type-base) / 1.5rem var(--fui-font);
 }
 .lab-head h3 {
-  margin-inline-end: auto;
+  @apply me-auto;
 }
 /* As small as the settings of the stage beside them. */
 .lab-head [data-fui='button'] {
@@ -224,7 +215,7 @@
   opacity: 0;
 }
 .lab-fields {
-  display: grid;
+  @apply grid;
   gap: 0.625rem;
 }
 /*
@@ -243,7 +234,7 @@
 }
 .lab-fields > [data-fui='field'] > label:first-child {
   padding: 0.3125rem 0.5rem 0.3125rem 0;
-  font-size: var(--fui-type-sm);
+  @apply text-fui-sm;
   line-height: 1.125rem;
 }
 
@@ -257,25 +248,24 @@
   margin-block-end: 0.5rem;
 }
 .knob {
-  position: relative;
-  display: grid;
+  @apply relative grid;
   grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr) 3.375rem;
-  align-items: center;
+  @apply items-center;
   column-gap: 0.5rem;
   min-block-size: var(--knob-row);
-  font-size: var(--fui-type-sm);
+  @apply text-fui-sm;
 }
 .knob-name {
   font-weight: var(--fui-weight-regular);
   line-height: 1.125rem;
-  overflow-wrap: anywhere;
+  @apply wrap-anywhere;
 }
 .knob[data-set] .knob-name > span:first-child {
   color: var(--pencil);
 }
 /* It does something only with other options. Its words stay readable, since it can still be set. */
 .knob[data-idle]:not([data-set]) .knob-name > span:first-child {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 .knob[data-idle] .knob-color > button > i {
   opacity: 0.55;
@@ -288,9 +278,7 @@
   --fui-slider-thumb-width: 0.1875rem;
   --fui-slider-gap: 0.1875rem;
   grid-column: 1 / 3;
-  grid-template-columns: subgrid;
-  align-items: center;
-  inline-size: 100%;
+  @apply grid-cols-subgrid items-center inline-full;
 }
 .knob[data-set] .knob-track {
   --fui-accent: var(--pencil);
@@ -320,10 +308,10 @@
   content: '';
   grid-area: 1 / 2;
   margin-inline-start: calc(0.625rem + var(--standard) * (100% - 1.25rem));
-  inline-size: 1px;
+  @apply inline-px;
   block-size: 1rem;
   background: var(--fui-control-strong);
-  pointer-events: none;
+  @apply pointer-events-none;
 }
 /* The number itself, in a field that only shows when someone comes to it. */
 .knob-value {
@@ -341,27 +329,27 @@
   --fui-field-text: var(--fui-text);
 }
 .knob-value input {
-  text-align: end;
+  @apply text-end;
 }
 .knob-value input::placeholder {
-  color: inherit;
+  @apply text-inherit;
 }
 .knob-value > span {
   color: var(--fui-field-text);
-  font-size: var(--fui-type-xs);
+  @apply text-fui-xs;
 }
 /* Beside the row, so a row does not get narrower when it can be reset. */
 .knob-reset {
   --fui-button-height: 1.5rem;
   --fui-button-text: var(--fui-muted);
   --fui-button-radius: var(--fui-radius-sm);
-  position: absolute;
+  @apply absolute;
   inset-inline-end: -1.5rem;
   inset-block: 0;
-  margin-block: auto;
+  @apply my-auto;
 }
 .knob-reset:disabled {
-  visibility: hidden;
+  @apply invisible;
 }
 .knob-reset svg {
   inline-size: 0.75rem;
@@ -379,19 +367,19 @@
   --fui-button-text: var(--fui-muted);
   --fui-button-weight: var(--fui-weight-regular);
   margin-inline-end: -0.25rem;
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .knob[data-set] .knob-color > button {
   --fui-button-text: var(--pencil);
 }
 .knob-color > button > i {
-  flex: none;
+  @apply flex-none;
   order: 1;
   inline-size: 1rem;
   block-size: 1rem;
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 18%, transparent);
-  forced-color-adjust: none;
+  @apply forced-color-adjust-none;
 }
 .knob-color i[data-none] {
   background: linear-gradient(
@@ -403,9 +391,9 @@
 }
 /* One column: the colors of the theme, then any other. The mixer needs no lid of its own here. */
 .knob-color [data-part='surface'] {
-  inline-size: auto;
+  @apply inline-auto;
   min-inline-size: 0;
-  max-inline-size: none;
+  @apply max-inline-none;
 }
 .knob-color [data-fui='color-picker'] [data-part='mixer'] {
   border: 0;
@@ -413,10 +401,10 @@
   box-shadow: none;
 }
 .knob-color [data-fui='color-picker'] [data-part='mixer'] > summary {
-  display: none;
+  @apply hidden;
 }
 .knob-color [data-fui='color-picker'] :is([data-part='plane'], input[data-channel='hue']) {
-  inline-size: 100%;
+  @apply inline-full;
   margin-inline: 0;
 }
 .knob-tokens {
@@ -426,7 +414,7 @@
   margin-block-end: 0.875rem;
 }
 .knob-tokens > [data-part='track'] {
-  justify-content: space-between;
+  @apply justify-between;
 }
 .knob-shadows label > span {
   padding-inline: 0.5rem;
@@ -443,13 +431,13 @@
 */
 @media (width >= 62rem) {
   .lab-room {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr) clamp(18rem, 28%, 20.5rem);
     align-items: start;
     column-gap: clamp(1.75rem, 3.5vw, 3.5rem);
   }
   .lab-side {
-    position: sticky;
+    @apply sticky;
     inset-block-start: calc(var(--mast) + var(--bar) + 1rem);
     min-inline-size: 0;
   }
@@ -462,11 +450,11 @@
 }
 @media (width < 62rem) {
   .lab-side {
-    display: contents;
+    @apply contents;
   }
   /* The stage stays above its controls while they scroll, so a change can always be seen. */
   .component-doc .lab-stage[data-pinned] {
-    position: sticky;
+    @apply sticky;
     z-index: 4;
     inset-block-start: calc(var(--mast) + var(--bar));
   }
@@ -486,14 +474,14 @@
   /* The stage is no wider than a phone here. */
   .stage-phone,
   .stage-edge {
-    display: none;
+    @apply hidden;
   }
   .stage-sheet[data-narrow] {
     box-shadow: none;
   }
   /* No room beside the settings, so the name takes the lower edge of the stage. */
   .stage-name {
-    position: absolute;
+    @apply absolute;
     inset-block-end: 0.5rem;
     inset-inline: 1rem;
   }

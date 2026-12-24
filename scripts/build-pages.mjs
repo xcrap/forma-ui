@@ -24,11 +24,17 @@ function put(html, pattern, text) {
 }
 
 /** What follows the heading while there is no JavaScript. */
-async function withoutScript(route, intros) {
+async function withoutScript(route, intros, release) {
   const list = '<a href="/components/">All components</a>';
   const note = (text) => `<p data-fui="text">${text} ${list}</p>`;
-  if (route === 'installation' || route === 'showcase')
-    return readSource(`catalog/without-script/${route}.html`);
+  if (route === 'installation') {
+    const { version } = JSON.parse(await readSource('package.json'));
+    const template = await readSource('catalog/without-script/installation.html');
+    return template
+      .replaceAll('{{version}}', version)
+      .replace(/<!-- downloads -->([^]*?)<!-- end downloads -->/, release ? '$1' : '');
+  }
+  if (route === 'showcase') return readSource('catalog/without-script/showcase.html');
   if (route === 'components') {
     const links = Object.keys(intros)
       .filter(isComponent)
@@ -52,7 +58,7 @@ const notFound = {
 };
 
 /** The file of one page. A route without an intro gets the page for unknown addresses. */
-async function pageFrom(html, route, intros) {
+async function pageFrom(html, route, intros, release = false) {
   const known = Object.hasOwn(intros, route);
   const { name, text, frame, wide, section } = known ? intros[route] : notFound;
   const words = text ? renderToStaticMarkup(createElement('p', null, text)) : '';
@@ -64,7 +70,7 @@ async function pageFrom(html, route, intros) {
     `<h1>${escape(name)}</h1>${words}`,
   );
   const plain = known
-    ? `<noscript><div class="without-script">${await withoutScript(route, intros)}</div></noscript>`
+    ? `<noscript><div class="without-script">${await withoutScript(route, intros, release)}</div></noscript>`
     : '';
   let page = put(html, /()<!-- page -->[^]*<!-- \/page -->/, heading + plain);
   page = put(page, /(<main id="main-content" class="still")[^>]*/, wide ? ' data-wide="true"' : '');
@@ -116,6 +122,7 @@ export const unknownPage = () => ({
 
 export function docsPages(resolveOptions) {
   let intros;
+  let release;
   let outDir;
   const read = async () => {
     const { module } = await runnerImport(
@@ -127,6 +134,7 @@ export function docsPages(resolveOptions) {
   return {
     name: 'forma-docs-pages',
     configResolved(config) {
+      release = config.mode === 'release';
       outDir = resolve(config.root, config.build.outDir);
     },
     configureServer({ watcher }) {
@@ -156,7 +164,7 @@ export function docsPages(resolveOptions) {
         ...Object.keys(all).map(async (route) =>
           write(
             addressOf(route).slice(1) + 'index.html',
-            withSite(await pageFrom(start, route, all), route, site),
+            withSite(await pageFrom(start, route, all, release), route, site),
           ),
         ),
       ]);

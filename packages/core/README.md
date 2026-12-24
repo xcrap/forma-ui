@@ -1,6 +1,18 @@
 # Forma UI core
 
-The styles of Forma UI and the scripts for its plain HTML components. Forma is a pre-alpha prototype: markup, attributes and variables may still change.
+Forma UI adds styles and behavior to native HTML elements marked with `data-fui`. The markup, attributes and variables may change before the first alpha release.
+
+## Install from a local build
+
+Run `npm run pack:release` in the Forma UI workspace after `npm ci`. Copy the core archive from `dist/release/` into your application directory and install it there.
+
+```sh
+npm install ./forma-ui-core-0.1.0.tgz
+```
+
+## Open a dialog
+
+In an application with a bundler, load the standalone stylesheet and call `enhance()` once in your browser entry. If you use `@forma-ui/tailwind`, omit the standalone stylesheet and follow the Tailwind package instructions.
 
 ```js
 import '@forma-ui/core/styles.css';
@@ -18,19 +30,24 @@ enhance();
 </dialog>
 ```
 
-One call starts every component on the page, and those that you add later. The code of large ones, such as charts and calendars, comes with the first of their kind. `await whenReady()` waits for it.
+`enhance()` also watches for components you add later. Pass an element or a shadow root to limit its scope. Call the returned function to release its listeners and observers. Charts and calendars load their code on demand. Import `whenReady` from `@forma-ui/core` and call `await whenReady()` before interacting with them from a script.
 
-| Import                        | What it has                                                               |
-| ----------------------------- | ------------------------------------------------------------------------- |
-| `@forma-ui/core`              | `enhance`, `whenReady`, `prepare`, `notify`, `setWords` and form problems |
-| `@forma-ui/core/behaviors`    | One list per component, to load only those that you use                   |
-| `@forma-ui/core/theme`        | Looks, saved themes, light and dark                                       |
-| `@forma-ui/core/words`        | `setWords`, and every word in English as a list to translate              |
-| `@forma-ui/core/styles.css`   | All styles in one file                                                    |
-| `@forma-ui/core/styles/*.css` | `base.css`, the files that go with it, and `themes/` with one per look    |
+## Imports
+
+| Import                        | What it has                                                             |
+| ----------------------------- | ----------------------------------------------------------------------- |
+| `@forma-ui/core`              | Component setup, notifications, translations and form validation        |
+| `@forma-ui/core/behaviors`    | `enhanceWith` and individual component behaviors                        |
+| `@forma-ui/core/theme`        | Looks, saved themes and color modes                                     |
+| `@forma-ui/core/words`        | `setWords` and the English strings to translate                         |
+| `@forma-ui/core/toast`        | `notify`                                                                |
+| `@forma-ui/core/copy`         | `copyText`                                                              |
+| `@forma-ui/core/file-picker`  | `enhanceFilePicker`                                                     |
+| `@forma-ui/core/styles.css`   | Standalone stylesheet for all components                                |
+| `@forma-ui/core/styles/*.css` | `base.css`, optional component groups and individual looks in `themes/` |
 
 It works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones. For React 19 there are typed components in `@forma-ui/react`.
 
 Under a Content-Security-Policy, scripts, styles, fonts and icons come from where you put this package. The pictures that someone is about to upload need `img-src blob:`, and with Trusted Types the text editor needs the policy `forma-editor`.
 
-[MIT license](LICENSE). The code and fonts of others are listed in the [third-party notices](THIRD-PARTY-NOTICES.md).
+Made by [Cesar Couto](https://www.cesarcouto.com). [MIT license](LICENSE). See the [third-party notices](THIRD-PARTY-NOTICES.md) for bundled code, icons and fonts.

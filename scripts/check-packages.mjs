@@ -8,6 +8,7 @@ import { runInNewContext } from 'node:vm';
 import { chromium, expect } from '@playwright/test';
 import { build as bundle } from 'esbuild';
 import { build, createServer, preview } from 'vite';
+import { checkTailwind } from './check-tailwind.mjs';
 import { buildForma } from './build-forma.mjs';
 
 const workspace = fileURLToPath(new URL('../', import.meta.url));
@@ -28,8 +29,8 @@ async function checkNames() {
   const kinds = '{html,css,js,mjs,ts,tsx,md}';
   for await (const file of glob([
     `{catalog,examples,scripts}/**/*.${kinds}`,
-    `packages/*/{src,styles}/**/*.${kinds}`,
-    'packages/*/*.md',
+    `packages/*/{src,styles,tailwind}/**/*.${kinds}`,
+    `packages/*/*.${kinds}`,
     '*.{md,html}',
   ])) {
     files++;
@@ -250,7 +251,7 @@ try {
   await cp(join(workspace, 'scripts/package-consumer'), consumer, { recursive: true });
   await mkdir(publicDir);
   await cp(join(consumer, 'native.html'), join(publicDir, 'native.html'));
-  const peerPackages = ['react', 'react-dom', '@types/react'];
+  const peerPackages = ['react', 'react-dom', '@types/react', 'tailwindcss'];
   const dependencies = {};
   for (const name of peerPackages) {
     const installed = JSON.parse(await readFile(join(moduleDir, name, 'package.json'), 'utf8'));
@@ -272,6 +273,8 @@ try {
         '@forma-ui/core',
         '--workspace',
         '@forma-ui/react',
+        '--workspace',
+        '@forma-ui/tailwind',
       ],
       workspace,
     ),
@@ -437,6 +440,7 @@ try {
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   await expect(page.getByRole('group', { name: 'Light now' })).toBeVisible();
   await checkDevelopment(page, config);
+  await checkTailwind(consumer, browser);
   assert.deepEqual(failures, []);
   console.log(
     'Packed HTML and React packages passed native, SSR, hydration, type and interaction checks.',

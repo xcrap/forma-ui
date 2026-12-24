@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /*
   The screens a theme is judged on: sheets on a canvas. Every distance is a number of the library's
   own steps, so a look, a density or a slider moves this page as it would move yours.
@@ -6,11 +8,11 @@
   --u: var(--fui-space-unit);
   container: proof / inline-size;
   background: var(--fui-bg);
-  color: var(--fui-text);
+  @apply text-fui-text;
   font: var(--fui-weight-regular) var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
 }
 .proof > div {
-  display: grid;
+  @apply grid;
   align-content: start;
   gap: calc(var(--u) * 6);
   padding: calc(var(--u) * 6) calc(var(--u) * 5) calc(var(--u) * 10);
@@ -21,14 +23,11 @@
 .screen-head,
 .screen-tools,
 .screen-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex flex-wrap items-center justify-between;
   gap: calc(var(--u) * 3);
 }
 .screen-title {
-  display: grid;
+  @apply grid;
   gap: var(--u);
 }
 /* The one level of box. */
@@ -38,7 +37,7 @@
 .screen-side,
 .screen-form,
 .screen-list {
-  display: grid;
+  @apply grid;
   align-content: start;
 }
 .screen-side {
@@ -51,74 +50,67 @@
   gap: calc(var(--u) * 7);
 }
 .screen-stats {
-  display: grid;
+  @apply grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
   gap: calc(var(--u) * 6);
   margin-block-end: calc(var(--u) * 12);
 }
 .screen-fields {
-  display: grid;
+  @apply grid;
   gap: calc(var(--u) * 5.5);
   margin-block-start: calc(var(--u) * 3);
 }
 .screen-actions {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: calc(var(--u) * 2);
 }
 .screen-search {
-  position: relative;
+  @apply relative;
   flex: 0 1 15rem;
 }
 .screen-search svg {
-  position: absolute;
+  @apply absolute;
   z-index: 1;
   inset-block: 0;
   inset-inline-start: calc(var(--u) * 3);
-  margin-block: auto;
-  color: var(--fui-muted);
-  pointer-events: none;
+  @apply my-auto text-fui-muted pointer-events-none;
 }
 .screen-search [data-fui='input'] {
-  inline-size: 100%;
+  @apply inline-full;
   padding-inline-start: calc(var(--u) * 3 + 1.5rem);
 }
 .screen-writer {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: calc(var(--u) * 2.5);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .proof td[data-numeric] {
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 /* The open menu stands still, so that its shadow and rows can be looked at. */
 .screen-layer {
-  display: grid;
-  justify-items: start;
+  @apply grid justify-items-start;
   gap: calc(var(--u) * 1.5);
 }
 .screen-layer [data-part='panel'] {
-  position: static;
+  @apply static;
   margin: 0;
 }
 .screen-layer [data-off] {
-  visibility: hidden;
+  @apply invisible;
 }
 .screen-notes {
-  display: grid;
+  @apply grid;
   align-content: start;
   gap: calc(var(--u) * 4);
 }
 .screen-side > [data-fui='toast'] {
-  position: static;
-  inline-size: auto;
-  max-inline-size: none;
+  @apply static inline-auto max-inline-none;
 }
 
 @container proof (inline-size < 40rem) {
   .proof [data-extra] {
-    display: none;
+    @apply hidden;
   }
 }
 @container proof (inline-size >= 32rem) {
@@ -131,7 +123,7 @@
     column-gap: calc(var(--u) * 6);
   }
   .screen-fields > [data-wide] {
-    grid-column: 1 / -1;
+    @apply col-span-full;
   }
 }
 @container proof (inline-size >= 50rem) {
@@ -144,7 +136,7 @@
     align-items: start;
   }
   .screen-pair > .screen-head {
-    grid-column: 1 / -1;
+    @apply col-span-full;
   }
   .screen-pair > .screen-sheet,
   .screen-list {

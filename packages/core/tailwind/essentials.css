@@ -3,14 +3,12 @@
 
 @layer fui.components {
   [data-fui='brand'] {
-    display: inline-flex;
-    align-items: center;
+    @apply inline-flex items-center;
     gap: var(--fui-brand-gap, var(--fui-space-2));
-    inline-size: fit-content;
-    max-inline-size: 100%;
+    @apply inline-fit max-inline-full;
     /* A name without a mark is a link of one line, which is lower than a target may be. */
     min-block-size: 1.5rem;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     color: var(--fui-brand-text, var(--fui-text));
     font: var(--fui-brand-weight, var(--fui-weight-medium))
       var(--fui-brand-font-size, var(--fui-type-md)) / var(--fui-leading-tight) var(--fui-font);
@@ -26,9 +24,7 @@
     letter-spacing: var(--fui-tracking-xl);
   }
   [data-fui='brand'] > [data-part='mark'] {
-    display: grid;
-    place-items: center;
-    flex: none;
+    @apply grid place-items-center flex-none;
     inline-size: var(--fui-brand-mark-width, 1.75em);
     aspect-ratio: 1;
     border-radius: var(--fui-brand-mark-radius, var(--fui-radius-sm));
@@ -38,26 +34,24 @@
   }
   /* A logo of your own brings its shape and its colors. */
   [data-fui='brand'] > [data-part='mark'] > :is(img, svg) {
-    inline-size: 100%;
-    block-size: 100%;
+    @apply inline-full block-full;
     border-radius: inherit;
-    object-fit: contain;
+    @apply object-contain;
   }
   [data-fui='brand'] > [data-part='mark']:has(> :is(img, svg)) {
     background: var(--fui-brand-mark-bg, none);
-    color: inherit;
+    @apply text-inherit;
   }
 
   [data-fui='icon'] {
     /* A control sets --_control-icon for its own glyphs; an explicit data-size still wins. */
     --_glyph-size: var(--fui-icon-size, var(--_control-icon, 1.125rem));
-    display: inline-block;
-    flex: none;
+    @apply inline-block flex-none;
     inline-size: var(--_glyph-size);
     block-size: var(--_glyph-size);
     vertical-align: -0.19em;
     /* Keep the glyph painted, in the color the user's palette gives the text around it. */
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
     background: currentColor;
     mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph, -9999px -9999px) / 900%
@@ -87,31 +81,24 @@
     mask: none;
   }
   [data-fui='icon'] > svg {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
+    @apply block inline-full block-full;
   }
 
   [data-fui='flag'] {
-    position: relative;
-    display: inline-grid;
-    place-items: center;
-    flex: none;
+    @apply relative inline-grid place-items-center flex-none;
     inline-size: var(--fui-flag-size, 1.875rem);
     aspect-ratio: 3/2;
-    overflow: hidden;
-    vertical-align: middle;
+    @apply overflow-hidden align-middle;
     border-radius: var(--fui-flag-radius, min(var(--fui-radius-xs), 0.1875rem));
-    background-color: var(--fui-subtle);
-    color: var(--fui-text);
+    @apply bg-fui-subtle text-fui-text;
     font: var(--fui-weight-medium) var(--fui-type-2xs) / var(--fui-leading-none) var(--fui-font);
     box-shadow: 0 0 0 1px var(--fui-flag-border, var(--fui-edge-dark));
   }
   [data-fui='flag']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     background: url('../src/essentials/assets/flags.svg') no-repeat var(--_flag, -9999px -9999px) /
       1700% 1600%;
   }
@@ -127,9 +114,7 @@
   }
 
   :where([data-fui='breadcrumbs'], [data-fui='pagination']) > ol {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    @apply flex flex-wrap items-center;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -139,7 +124,7 @@
     --_type: var(--fui-type-base);
     color: var(--fui-breadcrumbs-text, var(--fui-muted));
     font: var(--fui-breadcrumbs-font-size, var(--_type)) / var(--fui-leading-snug) var(--fui-font);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
     /* In a grid or a row it gives way too, and does not push the page wide. */
     min-inline-size: 0;
   }
@@ -151,12 +136,11 @@
     --_type: var(--fui-type-md);
   }
   [data-fui='breadcrumbs'] li {
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     /* A step with a menu holds no text, and its separator still stands on the line of the others. */
-    min-block-size: 1lh;
+    @apply min-block-lh;
     min-inline-size: 0;
-    max-inline-size: 100%;
+    @apply max-inline-full;
   }
   [data-fui='breadcrumbs'] li > :is(a, span) {
     min-inline-size: 0;
@@ -173,21 +157,17 @@
   [data-fui='breadcrumbs'] a,
   [data-fui='navbar'] a,
   [data-fui='pagination'] a {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
   }
   [data-fui='breadcrumbs'] a {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fui-space-1-5);
-    border-radius: var(--fui-radius-xs);
+    @apply relative inline-flex items-center gap-fui-1-5 rounded-fui-xs;
     transition: color var(--fui-duration-fast) var(--fui-ease);
   }
   /* The words are the button. Around them a pointer has 24 pixels to hit, and a finger 44. */
   [data-fui='breadcrumbs'] li > a::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: min(0px, (100% - 1.5rem) / 2) calc(var(--fui-space-1) * -1);
   }
   @media (hover: hover) {
@@ -201,12 +181,12 @@
   }
   /* One line at any width: long names give way, and the page in view the least. */
   [data-fui='breadcrumbs'][data-truncate] > ol {
-    flex-wrap: nowrap;
+    @apply flex-nowrap;
     > li {
       flex: 0 4 auto;
       min-inline-size: 3rem;
       &:last-child {
-        flex-shrink: 1;
+        @apply shrink;
       }
       /* The first step is where people go back to. It stays whole unless it is very long. */
       &:first-child {
@@ -216,16 +196,15 @@
       }
       &:has([data-fui='dropdown'], > a > [data-fui='icon']:only-child) {
         flex-shrink: 0;
-        min-inline-size: auto;
+        @apply min-inline-auto;
       }
       > :is(a, span) {
-        display: block;
+        @apply block;
         /* Only across: the area around the words, above and below them, still takes the finger. */
-        overflow-x: clip;
-        text-overflow: ellipsis;
+        @apply overflow-x-clip text-ellipsis;
         /* A name in another script loses its end, not its beginning. */
         unicode-bidi: plaintext;
-        white-space: nowrap;
+        @apply whitespace-nowrap;
       }
     }
   }
@@ -236,7 +215,7 @@
   [data-fui='breadcrumbs'] [data-fui='dropdown'] > [data-fui='button'] {
     --_button-box: 1.5rem;
     margin-block: -0.25rem;
-    color: inherit;
+    @apply text-inherit;
   }
 
   [data-fui='callout'] {
@@ -247,19 +226,18 @@
     --_on: var(--fui-surface);
     --_pad: var(--fui-space-4);
     --_control-icon: 1rem;
-    position: relative;
-    display: flex;
+    @apply relative flex;
     align-items: start;
     gap: var(--fui-callout-gap, var(--fui-space-3));
     padding: var(--fui-callout-padding, var(--_pad));
     border: var(--fui-line-width) solid var(--fui-callout-border, var(--_line));
     border-radius: var(--fui-callout-radius, var(--fui-radius));
     background: var(--fui-callout-bg, var(--_fill));
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / 1.25rem var(--fui-font);
   }
   [data-fui='callout'][hidden]:not([hidden='until-found' i]) {
-    display: none;
+    @apply hidden;
   }
   [data-fui='callout']:where([data-tone]:not([data-tone='neutral'])) {
     --_ink: var(--fui-tone);
@@ -270,13 +248,13 @@
   [data-fui='callout'][data-size='sm'] {
     --_pad: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
     gap: var(--fui-callout-gap, var(--fui-space-2));
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
   }
   [data-fui='callout'][data-size='lg'] {
     --_pad: var(--fui-space-6);
     --_control-icon: 1.25rem;
     border-radius: var(--fui-callout-radius, var(--fui-radius-lg));
-    font-size: var(--fui-type-md);
+    @apply text-fui-md;
     line-height: 1.5rem;
   }
   [data-fui='callout'][data-appearance='outline'] {
@@ -295,43 +273,36 @@
     --_pad: 0;
   }
   [data-fui='callout'] > div {
-    flex: 1;
+    @apply flex-1;
     min-inline-size: 0;
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   [data-fui='callout'] [data-part='icon'] {
-    display: inline-flex;
-    flex: none;
-    align-items: center;
-    block-size: 1lh;
+    @apply inline-flex flex-none items-center block-lh;
     color: var(--_ink);
   }
   /* The buttons that answer it, under the text and in line with it. */
   [data-fui='callout'] [data-part='actions'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fui-space-2);
-    margin-block-start: var(--fui-space-3);
+    @apply flex flex-wrap items-center gap-fui-2 mbs-fui-3;
   }
   /* Or at the end of the row, centered on the text, where there is room for both. */
   [data-fui='callout'][data-layout='inline'] {
     container-type: inline-size;
     /* A size container is empty to its parent, so it would collapse in a flex row. */
-    inline-size: 100%;
+    @apply inline-full;
   }
   @container (min-width: 28rem) {
     [data-fui='callout'][data-layout='inline'] > div {
-      display: grid;
+      @apply grid;
       grid-template-columns: minmax(0, 1fr) fit-content(50%);
-      column-gap: var(--fui-space-4);
+      @apply gap-x-fui-4;
     }
     [data-fui='callout'][data-layout='inline'] > div > * {
       grid-column: 1;
     }
     [data-fui='callout'][data-layout='inline'] > div > [data-part='actions'] {
       grid-area: 1 / 2 / span 2;
-      align-self: center;
+      @apply self-center;
       justify-content: end;
       margin-block-start: 0;
     }
@@ -347,7 +318,7 @@
       ) {
       > *,
       > div > * {
-        align-self: center;
+        @apply self-center;
       }
       > div > [data-part='actions'] {
         grid-row: 1;
@@ -355,32 +326,27 @@
     }
   }
   [data-fui='callout'] > [data-part='dismiss'] {
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex: none;
-    inline-size: var(--fui-control-xs);
-    block-size: var(--fui-control-xs);
+    @apply relative grid place-items-center flex-none inline-fui-control-xs block-fui-control-xs;
     /* Its middle is on the first line, and its cross as far from the edge as the text. */
     margin-block: calc((1lh - var(--fui-control-xs)) / 2);
     margin-inline-end: calc((1rem - var(--fui-control-xs)) / 2);
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: transparent;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: inherit;
-    cursor: pointer;
+    @apply cursor-pointer;
     transition:
       color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='callout'][data-appearance='solid'] > [data-part='dismiss'] {
-    color: inherit;
+    @apply text-inherit;
   }
   [data-fui='callout'] > [data-part='dismiss']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: -0.625rem;
   }
   @media (hover: hover) {
@@ -388,7 +354,7 @@
       background: color-mix(in srgb, currentColor 10%, transparent);
     }
     [data-fui='callout']:not([data-appearance='solid']) > [data-part='dismiss']:hover {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   [data-fui='callout'] > [data-part='dismiss']:active {
@@ -400,30 +366,29 @@
   }
   @media (scripting: none) {
     [data-fui='callout'] > [data-part='dismiss'] {
-      display: none;
+      @apply hidden;
     }
   }
   [data-fui='callout'] [data-part='heading'] {
-    display: block;
+    @apply block;
     font-weight: var(--fui-weight-medium);
   }
   /* The tone is in the icon and in the ground. The words are for reading. */
   [data-fui='callout'] [data-part='body'] {
-    color: var(--fui-text);
-    text-wrap: pretty;
+    @apply text-fui-text text-pretty;
   }
   [data-fui='callout'] [data-part='heading'] + [data-part='body'] {
-    margin-block-start: var(--fui-space-1);
+    @apply mbs-fui-1;
     line-height: 1.57;
   }
   [data-fui='callout'][data-appearance='solid'] [data-part='body'] {
-    color: inherit;
+    @apply text-inherit;
   }
   [data-fui='callout'] [data-part='body'] p {
     margin: 0;
   }
   [data-fui='callout'] [data-part='body'] a {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-underline-offset: 0.2em;
@@ -437,7 +402,7 @@
       var(--fui-heading-line-height, var(--fui-leading-tight)) var(--fui-font);
     letter-spacing: var(--fui-heading-tracking, var(--fui-tracking-xl));
     text-wrap: balance;
-    overflow-wrap: break-word;
+    @apply wrap-break-word;
   }
   [data-fui='heading'][data-size='sm'] {
     font-size: var(--fui-heading-font-size, var(--fui-type-md));
@@ -466,11 +431,10 @@
   [data-fui='text'] {
     margin: 0;
     max-inline-size: var(--fui-text-width, 70ch);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-text-weight, var(--fui-weight-regular))
       var(--fui-text-font-size, var(--fui-type-md)) / var(--fui-leading-relaxed) var(--fui-font);
-    overflow-wrap: anywhere;
-    text-wrap: pretty;
+    @apply wrap-anywhere text-pretty;
   }
   [data-fui='text'][data-size='sm'] {
     font-size: var(--fui-text-font-size, var(--fui-type-base));
@@ -486,20 +450,18 @@
     color: var(--fui-tone);
   }
   :is([data-fui='heading'], [data-fui='text'], [data-fui='icon'])[data-tone='muted'] {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :is([data-fui='heading'], [data-fui='text']):is([data-align='center'], [data-align='end']) {
-    text-align: end;
-    margin-inline-start: auto;
+    @apply text-end ms-auto;
   }
   :is([data-fui='heading'], [data-fui='text'])[data-align='center'] {
-    text-align: center;
-    margin-inline-end: auto;
+    @apply text-center me-auto;
   }
   /* The room for descenders keeps a cut line from losing its g and its p. */
   :is([data-fui='heading'], [data-fui='text'])[data-lines] {
     display: -webkit-box;
-    overflow: hidden;
+    @apply overflow-hidden;
     padding-block-end: 0.1em;
     margin-block-end: -0.1em;
     -webkit-box-orient: vertical;
@@ -520,11 +482,11 @@
   }
   [data-fui='heading'] + [data-fui='text'],
   [data-fui='text']:not([hidden]) + [data-fui='text'] {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   [data-fui='text'] a {
     border-radius: 0.125rem;
-    color: var(--fui-accent);
+    @apply text-fui-accent;
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-underline-offset: 0.2em;
@@ -543,7 +505,7 @@
   [data-fui='text'][data-layout='article'] {
     --_gap: var(--fui-text-gap, calc(var(--fui-text-font-size, var(--fui-type-md)) * 0.875));
     line-height: var(--fui-text-line-height, var(--fui-leading-relaxed));
-    overflow-wrap: break-word;
+    @apply wrap-break-word;
   }
   [data-fui='text'][data-layout='article'] > :where(:not([data-fui])),
   [data-fui='text'][data-layout='article'] > :where(figure, blockquote) > :where(:not([data-fui])) {
@@ -608,7 +570,7 @@
     margin-block-start: calc(var(--_gap) * 0.35);
   }
   [data-fui='text'][data-layout='article'] > :where(ul, ol) :where(li)::marker {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-variant-numeric: tabular-nums;
   }
   [data-fui='text'][data-layout='article'] > :where(blockquote) {
@@ -617,14 +579,11 @@
   }
   [data-fui='text'][data-layout='article']
     :where(img, video, svg):where(:not([data-layout='article'] [data-fui] *)) {
-    display: block;
-    max-inline-size: 100%;
-    block-size: auto;
-    border-radius: var(--fui-radius);
+    @apply block max-inline-full block-auto rounded-fui;
   }
   [data-fui='text'][data-layout='article'] > :where(figure) > :where(figcaption) {
     margin-block-start: calc(var(--_gap) * 0.5);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: max(0.8em, var(--fui-type-sm));
     line-height: var(--fui-leading-snug);
   }
@@ -641,28 +600,27 @@
     :where(mark):where(:not([data-layout='article'] [data-fui] *)) {
     margin-inline: -0.125em;
     padding-inline: 0.125em;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: color-mix(in srgb, var(--fui-warning-line) 60%, transparent);
-    color: var(--fui-text);
+    @apply text-fui-text;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
   [data-fui='text'][data-layout='article'] > :where(p, ul, ol, table) :where(code) {
     padding: 0.1em 0.3em;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: var(--fui-inset);
     font: 0.875em var(--fui-font-mono);
   }
   [data-fui='text'][data-layout='article'] > :where(pre) {
-    overflow-x: auto;
+    @apply overflow-x-auto;
     padding: 1em;
-    border-radius: var(--fui-radius);
+    @apply rounded-fui;
     background: var(--fui-inset);
     font: 0.875em/1.6 var(--fui-font-mono);
   }
   [data-fui='text'][data-layout='article'] > :where(table:not([data-fui])) {
-    inline-size: 100%;
-    border-collapse: collapse;
+    @apply inline-full border-collapse;
     font-size: max(0.875em, var(--fui-type-base));
     line-height: var(--fui-leading-snug);
     font-variant-numeric: lining-nums tabular-nums;
@@ -670,27 +628,22 @@
   [data-fui='text'][data-layout='article'] > :where(table:not([data-fui])) :where(th, td) {
     padding: 0.625em 1em 0.625em 0;
     border-block-end: 1px solid var(--fui-border);
-    text-align: start;
-    vertical-align: baseline;
+    @apply text-start align-baseline;
   }
 
   [data-fui='item'],
   [data-fui='profile'] {
-    display: inline-flex;
-    align-items: center;
+    @apply inline-flex items-center;
     min-inline-size: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
   }
   [data-fui='item'] {
     --_ground: var(--fui-item-bg, var(--fui-surface));
     --_control-icon: 1rem;
-    position: relative;
-    box-sizing: border-box;
-    display: flex;
-    justify-content: space-between;
+    @apply relative box-border flex justify-between;
     gap: var(--fui-item-gap, var(--fui-space-3));
-    inline-size: 100%;
+    @apply inline-full;
     min-block-size: var(--fui-item-height, var(--fui-control-lg));
     margin: 0;
     padding: var(--fui-item-padding, var(--fui-space-3) var(--fui-space-4));
@@ -698,7 +651,7 @@
     border-radius: var(--fui-item-radius, var(--fui-radius));
     background: var(--_ground);
     font-size: var(--fui-item-font-size, var(--fui-type-base));
-    text-align: start;
+    @apply text-start;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -734,12 +687,12 @@
     [data-selected]
   ) {
     --_ground: var(--fui-accent-soft);
-    border-color: var(--fui-accent-line);
+    @apply border-fui-accent-line;
   }
   /* A link, a button, or a row with a link that covers it and other controls beside that. */
   :is(a, button)[data-fui='item'],
   [data-fui='item']:has([data-part='link']) {
-    cursor: pointer;
+    @apply cursor-pointer;
     @media (hover: hover) {
       &:hover {
         border-color: var(--fui-item-border, var(--fui-control-border));
@@ -752,26 +705,20 @@
   }
   [data-fui='item']:is(:disabled, [aria-disabled='true']) {
     --fui-muted: var(--fui-text);
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
-    pointer-events: none;
+    @apply opacity-fui-disabled cursor-not-allowed pointer-events-none;
   }
   [data-fui='item'] [data-part='link'] {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
   }
   [data-fui='item'] [data-part='link']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
     border-radius: inherit;
   }
   [data-fui='item'] > [data-part='actions'] {
-    position: relative;
-    z-index: var(--fui-z-raised);
-    display: inline-flex;
-    flex: none;
-    gap: var(--fui-space-1);
+    @apply relative z-fui-raised inline-flex flex-none gap-fui-1;
     /* The room around a button counts as part of the row's own. */
     margin: calc(var(--fui-space-1) * -1) calc(var(--fui-space-2) * -1)
       calc(var(--fui-space-1) * -1) 0;
@@ -788,24 +735,20 @@
     outline: 0;
   }
   [data-fui='item'] > [data-part='leading'] {
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    min-inline-size: var(--fui-control-sm);
-    min-block-size: var(--fui-control-sm);
-    border-radius: var(--fui-radius-sm);
+    @apply inline-grid place-items-center flex-none min-inline-fui-control-sm;
+    @apply min-block-fui-control-sm rounded-fui-sm;
     background: var(--fui-item-leading-bg, var(--fui-accent-soft));
     color: var(--fui-item-leading-text, var(--fui-accent));
     font-weight: var(--fui-weight-medium);
     font-variant-numeric: tabular-nums;
   }
   [data-fui='item'][data-size='sm'] > [data-part='leading'] {
-    min-inline-size: var(--fui-control-xs);
-    min-block-size: var(--fui-control-xs);
+    @apply min-inline-fui-control-xs;
+    @apply min-block-fui-control-xs;
   }
   [data-fui='item'][data-size='lg'] > [data-part='leading'] {
-    min-inline-size: var(--fui-control-md);
-    min-block-size: var(--fui-control-md);
+    @apply min-inline-fui-control-md;
+    @apply min-block-fui-control-md;
   }
   [data-fui='item'][data-tone]:where(:not([data-tone='neutral'])) > [data-part='leading'] {
     background: var(--fui-item-leading-bg, color-mix(in srgb, var(--fui-tone) 12%, transparent));
@@ -820,11 +763,10 @@
   }
   [data-fui='item'] > [data-part='content'],
   [data-fui='profile'] > [data-part='identity'] {
-    display: grid;
+    @apply grid;
     row-gap: 0.125rem;
     min-inline-size: 0;
-    flex: 1;
-    overflow-wrap: anywhere;
+    @apply flex-1 wrap-anywhere;
   }
   [data-fui='item'] strong {
     font-weight: var(--fui-weight-medium);
@@ -834,16 +776,12 @@
   }
   [data-fui='item'] small,
   [data-fui='profile'] small {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: calc(1em * 13 / 14);
     line-height: var(--fui-leading-note);
   }
   [data-fui='item'] > [data-part='trailing'] {
-    display: inline-flex;
-    align-items: center;
-    flex: none;
-    gap: var(--fui-space-2);
-    color: var(--fui-muted);
+    @apply inline-flex items-center flex-none gap-fui-2 text-fui-muted;
     font-variant-numeric: tabular-nums;
   }
   /* What leads on points the way of the text. */
@@ -853,7 +791,7 @@
 
   /* Rows of one list: a hairline between them, and the frame is that of the list or of its card. */
   [data-fui='item-list'] {
-    display: grid;
+    @apply grid;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -861,14 +799,14 @@
   [data-fui='item-list'] [data-fui='item'] {
     --_ground: var(--fui-item-bg, transparent);
     border: 0;
-    border-radius: 0;
+    @apply rounded-none;
     outline-offset: calc(var(--fui-ring-width) * -1);
   }
   [data-fui='item-list'] > li + li {
     border-block-start: 1px solid var(--fui-item-border, var(--fui-border));
   }
   [data-fui='item-list'][data-appearance='outline'] {
-    overflow: clip;
+    @apply overflow-clip;
     border: var(--fui-line-width) solid var(--fui-item-border, var(--fui-border));
     border-radius: var(--fui-item-radius, var(--fui-radius));
     background: var(--fui-surface);
@@ -882,7 +820,7 @@
     margin-block-end: calc(var(--fui-space-2) - var(--_pad));
   }
   [data-fui='card'] > [data-part='header'] + [data-fui='item-list'] {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
 
   [data-fui='profile'] {
@@ -900,13 +838,12 @@
     font-size: var(--fui-profile-font-size, var(--fui-type-md));
   }
   [data-fui='profile'][data-orientation='vertical'] {
-    flex-direction: column;
+    @apply flex-col;
     gap: var(--fui-profile-gap, var(--fui-space-2));
-    text-align: center;
+    @apply text-center;
   }
   [data-fui='profile'] > [data-part='avatar'] {
-    display: inline-flex;
-    flex: none;
+    @apply inline-flex flex-none;
   }
 
   [data-fui='navbar'] {
@@ -919,11 +856,7 @@
     contain-intrinsic-inline-size: 28rem;
     /* That width is a wish. In a row of its own the bar still gives way to the window. */
     min-inline-size: 0;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fui-space-2);
-    box-sizing: border-box;
+    @apply flex flex-wrap items-center gap-fui-2 box-border;
     min-block-size: var(--fui-navbar-height, auto);
     padding: var(--fui-navbar-padding, var(--fui-space-2));
     border: var(--fui-line-width) solid var(--fui-navbar-border, var(--fui-border));
@@ -936,7 +869,7 @@
       )
     );
     background: var(--fui-navbar-bg, var(--fui-surface));
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) 1rem / 1.25 var(--fui-font);
   }
   /*
@@ -976,9 +909,7 @@
     justify-content: end;
   }
   [data-fui='navbar'] > [data-part='links'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    @apply flex flex-wrap items-center;
     gap: var(--fui-navbar-gap, var(--fui-space-1));
   }
   /*
@@ -991,15 +922,11 @@
       :not([data-part='links'] [popover] *)
     ),
   [data-fui='navbar'] > [data-part='trigger'] {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fui-space-2);
+    @apply box-border inline-flex items-center justify-center gap-fui-2;
     min-block-size: var(--_item);
     padding: 0 var(--_side);
     border: 1px solid transparent;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: transparent;
     color: var(--fui-navbar-text, var(--fui-muted));
     font: inherit;
@@ -1020,11 +947,10 @@
     --_button-pressed: var(--fui-pressed);
     --fui-press-shift: 0px;
     --fui-press-scale: 1;
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     padding-inline: var(--_side) calc(var(--_side) - var(--fui-space-1));
     box-shadow: none;
-    white-space: nowrap;
-    cursor: pointer;
+    @apply whitespace-nowrap cursor-pointer;
     > [data-fui='icon'] {
       margin-inline: 0;
     }
@@ -1096,20 +1022,16 @@
     }
   }
   [data-fui='navbar'] > [data-part='actions'] {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex items-center gap-fui-2;
   }
   [data-fui='navbar'] > [data-part='trigger'] {
     /* A button among the buttons beside it, so it has their height and corners. */
-    display: none;
+    @apply hidden;
     min-block-size: var(--_menu);
-    margin-inline-start: auto;
-    border-color: var(--fui-control-border);
-    border-radius: var(--fui-radius);
-    color: var(--fui-text);
+    @apply ms-auto border-fui-control-border;
+    @apply rounded-fui text-fui-text;
     font-size: var(--fui-navbar-font-size, var(--_type));
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   /* One icon and nothing else makes a square. The name comes from aria-label. */
   [data-fui='navbar'] > [data-part='trigger'][aria-label]:has(> [data-fui='icon']:only-child) {
@@ -1119,9 +1041,8 @@
   @container fui-navbar (max-width: 24em) {
     [data-fui='navbar'] > [data-part='links'] {
       order: 2;
-      flex-basis: 100%;
-      align-items: stretch;
-      flex-direction: column;
+      @apply basis-full items-stretch;
+      @apply flex-col;
     }
     [data-fui='navbar']
       [data-part='links']
@@ -1136,11 +1057,11 @@
       [data-fui='dropdown']:where(:not([data-part='links'] [popover] *)) {
       --_unfolds: 1;
       --_line: 100%;
-      display: block;
+      @apply block;
       > button[popovertarget] {
-        inline-size: 100%;
+        @apply inline-full;
         &::after {
-          margin-inline-start: auto;
+          @apply ms-auto;
         }
       }
     }
@@ -1148,13 +1069,13 @@
     @media (scripting: enabled) {
       [data-fui='navbar'] > [data-part='trigger'] {
         order: 1;
-        display: inline-flex;
+        @apply inline-flex;
       }
       [data-fui='navbar']:has(> [data-part='actions']) > [data-part='trigger'] {
         margin-inline-start: 0;
       }
       [data-fui='navbar'] > [data-part='trigger'][aria-expanded='false'] ~ [data-part='links'] {
-        display: none;
+        @apply hidden;
       }
     }
   }
@@ -1173,26 +1094,24 @@
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='navbar'] [data-fui='dropdown'] > [data-part='panel'][data-unfolded] {
-    position: static;
-    display: grid;
-    justify-self: stretch;
+    @apply static grid justify-self-stretch;
     gap: var(--fui-navbar-gap, var(--fui-space-1));
-    inline-size: auto;
+    @apply inline-auto;
     min-inline-size: 0;
-    max-inline-size: none;
+    @apply max-inline-none;
     min-block-size: 0;
-    max-block-size: none;
+    @apply max-block-none;
     margin: var(--fui-navbar-gap, var(--fui-space-1)) 0 0;
     padding: 0;
     padding-inline-start: var(--_side);
     border: 0;
-    border-radius: 0;
+    @apply rounded-none;
     box-shadow: none;
     background: none;
-    overflow: visible;
+    @apply overflow-visible;
     font: inherit;
     opacity: 1;
-    transform: none;
+    @apply transform-none;
   }
 
   /*
@@ -1205,11 +1124,9 @@
     --_type: var(--fui-type-2xs);
     --_mark: none;
     container: none;
-    position: sticky;
+    @apply sticky;
     inset-block-end: 0;
-    z-index: var(--fui-z-sticky);
-    display: block;
-    margin-block-start: auto;
+    @apply z-fui-sticky block mbs-auto;
     padding: var(--fui-navbar-padding, var(--fui-space-1) var(--fui-space-2));
     border: 0;
     border-radius: var(--fui-navbar-radius, 0);
@@ -1225,12 +1142,10 @@
     --_type: var(--fui-type-xs);
   }
   [data-fui='navbar'][data-placement='bottom'] > [data-part='links'] {
-    display: grid;
-    grid-auto-columns: minmax(0, 1fr);
-    grid-auto-flow: column;
-    align-items: stretch;
+    @apply grid auto-cols-fr;
+    @apply grid-flow-col items-stretch;
     max-inline-size: 32rem;
-    margin-inline: auto;
+    @apply mx-auto;
     /* Clear of the line that a phone draws there itself, and of its round corners. */
     padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
   }
@@ -1239,25 +1154,20 @@
     :is(a, button:where([data-fui='dropdown'] > *, [data-unfolded] *)):where(
       :not([data-part='links'] [popover] *)
     ) {
-    flex-direction: column;
-    justify-content: center;
-    gap: var(--fui-space-1);
+    @apply flex-col justify-center gap-fui-1;
     min-block-size: 3rem;
     padding: var(--fui-space-1) var(--fui-space-half);
-    text-align: center;
-    overflow-wrap: anywhere;
+    @apply text-center wrap-anywhere;
   }
   /* As wide as the links beside it, and like them without room for more than an icon and a name. */
   [data-fui='navbar'][data-placement='bottom']
     [data-part='links']
     [data-fui='dropdown']:where(:not([data-part='links'] [popover] *)) {
-    display: grid;
+    @apply grid;
     > button[popovertarget] {
-      gap: var(--fui-space-1);
-      padding-inline: var(--fui-space-half);
-      white-space: normal;
+      @apply gap-fui-1 px-fui-half whitespace-normal;
       &::after {
-        display: none;
+        @apply hidden;
       }
     }
   }
@@ -1328,7 +1238,7 @@
     --_current-ink: var(--fui-pagination-current-text, var(--_tone));
     font: var(--fui-weight-medium) var(--_type) / 1.25rem var(--fui-font);
     font-variant-numeric: tabular-nums;
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   [data-fui='pagination'][data-size='sm'] {
     --_type: var(--fui-type-sm);
@@ -1361,11 +1271,7 @@
   }
   [data-fui='pagination'] a,
   [data-fui='pagination'] [data-part='gap'] {
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fui-space-1);
+    @apply box-border inline-flex items-center justify-center gap-fui-1;
     min-inline-size: var(--_size);
     min-block-size: var(--_size);
     padding: 0 var(--fui-space-1);
@@ -1394,22 +1300,20 @@
   }
   [data-fui='pagination'] a[aria-current='page'] {
     background: var(--_current);
-    border-color: transparent;
+    @apply border-transparent;
     color: var(--_current-ink);
   }
   /* "3 of 13" between the arrows, where the numbers have no room or no use. */
   [data-fui='pagination'] [data-part='status'] {
-    display: none;
-    padding-inline: var(--fui-space-2);
-    white-space: nowrap;
+    @apply hidden px-fui-2 whitespace-nowrap;
   }
   [data-fui='pagination'][data-layout='compact'] {
     li:has(> a:not([rel])),
     [data-part='gap'] {
-      display: none;
+      @apply hidden;
     }
     [data-part='status'] {
-      display: block;
+      @apply block;
     }
   }
   /*
@@ -1442,80 +1346,72 @@
     container: fui-pagination / inline-size;
     contain-intrinsic-inline-size: calc(var(--_room) * 1rem + 1px);
     min-inline-size: 0;
-    max-inline-size: 100%;
+    @apply max-inline-full;
     font-size: calc(var(--_room) / 20 * 1rem);
     > * {
       font-size: var(--_type);
     }
   }
   [data-fui='pagination']:has(> [data-part='summary'], > [data-part='page-size']) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    @apply flex flex-wrap items-center;
     gap: var(--fui-space-2) var(--fui-space-5);
     > [data-part='summary'] {
       margin: 0;
-      margin-inline-end: auto;
+      @apply me-auto;
       font-weight: var(--fui-weight-regular);
     }
     > [data-part='page-size'] {
-      display: flex;
-      align-items: center;
-      gap: var(--fui-space-2);
-      color: var(--fui-muted);
+      @apply flex items-center gap-fui-2 text-fui-muted;
       font-weight: var(--fui-weight-regular);
-      white-space: nowrap;
+      @apply whitespace-nowrap;
     }
   }
   @container fui-pagination (max-width: 20em) {
     [data-fui='pagination'] ol:has([data-part='status']) {
       li:has(> a:not([rel])),
       [data-part='gap'] {
-        display: none;
+        @apply hidden;
       }
       [data-part='status'] {
-        display: block;
+        @apply block;
       }
     }
   }
 
   [data-fui='radio-group'] {
-    display: grid;
+    @apply grid;
     align-content: start;
-    gap: var(--fui-space-3);
+    @apply gap-fui-3;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) var(--fui-font);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   [data-fui='radio-group'] > legend {
-    margin-block-end: var(--fui-space-2);
+    @apply mbe-fui-2;
     padding: 0;
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='radio-group'] > label {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
+    @apply box-border flex items-center gap-fui-3;
     min-block-size: 1.5rem;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   /* A described option lines its radio up with the title, not with the middle of the text. */
   [data-fui='radio-group'] > label:has(small) {
     align-items: start;
   }
   [data-fui='radio-group'] > label:has(small) > [data-fui='radio'] {
-    margin-block-start: 1px;
+    @apply mbs-px;
   }
   [data-fui='radio-group'] > label strong {
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='radio-group'][data-variant='cards'] {
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
   }
   /* Its first card starts where the control of a field beside it does. */
   [data-fui='radio-group'][data-variant='cards'] > legend {
@@ -1524,7 +1420,7 @@
   [data-fui='radio-group'][data-variant='cards'] > label {
     padding: var(--fui-space-3) var(--fui-space-4);
     border: var(--fui-line-width) solid var(--fui-control-border);
-    border-radius: var(--fui-radius);
+    @apply rounded-fui;
     transition: border-color var(--fui-duration-fast) var(--fui-ease);
   }
   /* The one line in full ink is the one that is chosen. */
@@ -1540,9 +1436,7 @@
     outline: 0;
   }
   [data-fui='radio-group'] small {
-    display: block;
-    margin-block-start: var(--fui-space-half);
-    color: var(--fui-muted);
+    @apply block mbs-fui-half text-fui-muted;
     font-size: var(--_field-note, var(--fui-type-sm));
     font-weight: var(--fui-weight-regular);
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
@@ -1553,11 +1447,7 @@
     --_dot: calc(var(--_size) - 0.625rem);
     --_foot: calc(var(--_dot) / 2);
     --_on: var(--fui-radio-bg, var(--_choice-bg, var(--fui-accent)));
-    display: inline-grid;
-    place-items: center;
-    flex: none;
-    appearance: none;
-    cursor: pointer;
+    @apply inline-grid place-items-center flex-none appearance-none cursor-pointer;
     inline-size: var(--_size);
     block-size: var(--_size);
     margin: 0;
@@ -1602,7 +1492,7 @@
     transform: scale(calc(1 - (1 - var(--fui-press-scale)) * 2));
   }
   [data-fui='radio']:is([aria-invalid='true'], :user-invalid) {
-    border-color: var(--fui-danger);
+    @apply border-fui-danger;
   }
   @media (hover: hover) {
     [data-fui='radio']:enabled:hover:not(:checked, [aria-invalid='true']),
@@ -1610,22 +1500,19 @@
       border-color: color-mix(in srgb, var(--fui-control-strong), var(--fui-text) 45%);
     }
     [data-fui='radio-group'][data-variant='cards'] > label:not(:has(:checked, :disabled)):hover {
-      border-color: var(--fui-control-edge);
+      @apply border-fui-control-edge;
     }
   }
   [data-fui='radio']:disabled,
   [data-fui='radio-group'] label:has(:disabled) {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   [data-fui='radio-group'] label:has(:disabled) > [data-fui='radio'] {
     opacity: 1;
   }
 
   [data-fui='skeleton'] {
-    position: relative;
-    display: block;
-    overflow: hidden;
+    @apply relative block overflow-hidden;
     inline-size: var(--fui-skeleton-width, 100%);
     block-size: var(--fui-skeleton-height, 0.8em);
     border-radius: var(--fui-skeleton-radius, var(--fui-radius-xs));
@@ -1658,8 +1545,7 @@
     each is painted. So the words that arrive take exactly their place. One element inside per line.
   */
   [data-fui='skeleton'][data-shape='text'] {
-    block-size: auto;
-    border-radius: 0;
+    @apply block-auto rounded-none;
     background: none;
     /* The light runs over the lines, and not over what is between them. */
     mask: linear-gradient(transparent calc(50% - 0.35em), #000 0 calc(50% + 0.35em), transparent 0)
@@ -1686,8 +1572,7 @@
   [data-fui='skeleton'][data-shape='text']:empty::before,
   [data-fui='skeleton'][data-shape='text'] > span {
     content: '';
-    display: block;
-    block-size: 1lh;
+    @apply block block-lh;
     border-radius: calc(0.5lh);
     background: linear-gradient(var(--_wash) 0 0) center / 100% 0.7em no-repeat;
   }
@@ -1697,18 +1582,18 @@
   /* Around the real thing, which keeps its size and is not seen. */
   [data-fui='skeleton']:not([data-shape='text'], :empty) {
     inline-size: var(--fui-skeleton-width, fit-content);
-    max-inline-size: 100%;
+    @apply max-inline-full;
     block-size: var(--fui-skeleton-height, auto);
     border-radius: var(--fui-skeleton-radius, var(--fui-radius));
-    color: transparent;
+    @apply text-transparent;
     user-select: none;
   }
   [data-fui='skeleton']:not([data-shape='text']) > * {
-    visibility: hidden;
+    @apply invisible;
   }
   [data-fui='skeleton']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
     background: linear-gradient(
       105deg,
@@ -1735,23 +1620,21 @@
   @media (prefers-reduced-motion: reduce) {
     [data-fui='skeleton'],
     [data-fui='skeleton']::after {
-      animation: none;
+      @apply animate-none;
     }
   }
 
   [data-fui='slider'] {
-    display: grid;
+    @apply grid;
     /* The label keeps room for its longest word, and a long value takes a second line. */
     grid-template-columns: minmax(min-content, 1fr) auto;
-    align-items: center;
-    column-gap: var(--fui-space-3);
-    box-sizing: border-box;
+    @apply items-center gap-x-fui-3 box-border;
     inline-size: min(100%, var(--fui-slider-width, 20rem));
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) var(--fui-font);
     --_track: 0.375rem;
   }
@@ -1762,17 +1645,15 @@
     --_track: 0.5rem;
   }
   [data-fui='slider'] > :is(label, [data-part='label']) {
-    overflow-wrap: break-word;
+    @apply wrap-break-word;
     font-weight: var(--fui-weight-medium);
   }
   /* Figures of one width, so the value does not shift while the thumb moves. */
   [data-fui='slider'] output {
     align-self: start;
-    color: var(--fui-muted);
-    font-family: var(--fui-font-numeric);
+    @apply text-fui-muted font-fui-numeric;
     font-variant-numeric: tabular-nums;
-    text-align: end;
-    overflow-wrap: anywhere;
+    @apply text-end wrap-anywhere;
   }
   [data-fui='slider'] > :is(input, [data-part='control'], [data-part='marks']) {
     grid-column: 1/-1;
@@ -1818,7 +1699,7 @@
       radial-gradient(circle at 50% calc(100% - var(--_slider-cap)), var(--_slider-dot)),
       linear-gradient(var(--_slider-grip), var(--_slider-grip)) center / var(--_slider-bar)
         calc(100% - var(--_slider-bar)) no-repeat;
-    inline-size: 100%;
+    @apply inline-full;
     min-inline-size: 0;
     block-size: max(1.5rem, calc(var(--_slider-tall) + 0.75rem));
     margin: 0;
@@ -1827,38 +1708,36 @@
     text-indent: var(--_slider-thumb);
     background: transparent;
     border: 0;
-    appearance: none;
-    cursor: pointer;
+    @apply appearance-none cursor-pointer;
   }
   [data-fui='slider'] input:dir(rtl) {
     --_slider-dir: to left;
   }
   [data-fui='slider'] input::-webkit-slider-runnable-track {
     block-size: var(--_slider-track);
-    border-radius: var(--fui-radius-full);
+    @apply rounded-fui-full;
     background: var(--_slider-paint);
   }
   [data-fui='slider'] input::-moz-range-track {
     block-size: var(--_slider-track);
-    border-radius: var(--fui-radius-full);
+    @apply rounded-fui-full;
     background: var(--_slider-paint);
   }
   [data-fui='slider'] input::-webkit-slider-thumb {
-    appearance: none;
-    box-sizing: border-box;
+    @apply appearance-none box-border;
     inline-size: var(--_slider-thumb);
     block-size: var(--_slider-tall);
     margin-block-start: calc((var(--_slider-track) - var(--_slider-tall)) / 2);
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: var(--_slider-shape);
   }
   [data-fui='slider'] input::-moz-range-thumb {
-    box-sizing: border-box;
+    @apply box-border;
     inline-size: var(--_slider-thumb);
     block-size: var(--_slider-tall);
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: var(--_slider-shape);
   }
   /* The rest of the line shows a little more while the slider is in use. */
@@ -1875,7 +1754,7 @@
       --_slider-rail: var(--fui-slider-track-bg, var(--fui-control-strong));
     }
     [data-fui='pagination'] a[aria-current='page'] {
-      border-color: var(--fui-control-strong);
+      @apply border-fui-control-strong;
     }
     [data-fui='toggle'] {
       --_toggle-line: var(--fui-control-strong);
@@ -1892,20 +1771,18 @@
     outline: var(--fui-ring-width) solid var(--fui-focus);
   }
   [data-fui='slider'] :is(input, [data-part='marks'] > *):disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   /*
     Two values on one track: two native ranges in one place. The lower one draws the track for
     both, only the thumbs take the pointer, and a press on the track goes to the nearer thumb.
   */
   [data-fui='slider'] > [data-part='control'] {
-    display: grid;
-    cursor: pointer;
+    @apply grid cursor-pointer;
     touch-action: pan-y;
     > input {
       grid-area: 1 / 1;
-      pointer-events: none;
+      @apply pointer-events-none;
       &:first-of-type {
         --_slider-from: calc(
           var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--fui-slider-start, -1)
@@ -1926,17 +1803,17 @@
         --_slider-paint: none;
       }
       &::-webkit-slider-thumb {
-        pointer-events: auto;
+        @apply pointer-events-auto;
       }
       &::-moz-range-thumb {
-        pointer-events: auto;
+        @apply pointer-events-auto;
       }
       &:is(:active, :focus) {
         z-index: 1;
       }
     }
     &:has(> :disabled) {
-      cursor: not-allowed;
+      @apply cursor-not-allowed;
     }
   }
   /* Room for the marks until the script has drawn them. */
@@ -1945,50 +1822,48 @@
         :has(> [data-part='marks'])
       )::after {
       content: '';
-      grid-column: 1 / -1;
+      @apply col-span-full;
       block-size: calc(1.25rem + var(--fui-space-1));
     }
   }
   /* Values to aim for, from the datalist of the input. A thumb stops short of the ends by half. */
   [data-fui='slider'] > [data-part='marks'] {
-    position: relative;
+    @apply relative;
     block-size: calc(1.25rem + var(--fui-space-1));
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: var(--_field-note, var(--fui-type-xs));
     font-variant-numeric: tabular-nums;
     line-height: 1rem;
-    cursor: pointer;
+    @apply cursor-pointer;
     > span {
-      position: absolute;
+      @apply absolute;
       inset-inline-start: calc(
         var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_at)
       );
       inline-size: 0;
-      display: grid;
-      justify-content: center;
-      justify-items: center;
+      @apply grid justify-center;
+      @apply justify-items-center;
       gap: 2px;
-      white-space: nowrap;
+      @apply whitespace-nowrap;
       &::before {
         content: '';
-        inline-size: 1px;
+        @apply inline-px;
         block-size: 0.25rem;
         background: var(--fui-control-edge);
       }
       &[data-reached] {
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
   }
   [data-fui='slider'][data-orientation='vertical'] {
     grid-template-columns: auto auto;
     justify-content: start;
-    justify-items: start;
+    @apply justify-items-start;
     align-items: start;
-    row-gap: var(--fui-space-2);
-    inline-size: fit-content;
+    @apply gap-y-fui-2 inline-fit;
     > * {
-      grid-column: auto;
+      @apply col-auto;
     }
     > [data-part='marks'] {
       block-size: var(--fui-slider-height, 10rem);
@@ -2009,21 +1884,19 @@
       touch-action: pan-x;
     }
     > [data-part='marks'] {
-      inline-size: max-content;
+      @apply inline-max;
       min-inline-size: 2rem;
       > span {
         inset-inline-start: 0;
         inset-block-end: calc(
           var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_at)
         );
-        inline-size: auto;
+        @apply inline-auto;
         block-size: 0;
-        display: flex;
-        align-items: center;
-        gap: var(--fui-space-1);
+        @apply flex items-center gap-fui-1;
         &::before {
           inline-size: 0.25rem;
-          block-size: 1px;
+          @apply block-px;
         }
       }
     }
@@ -2038,11 +1911,11 @@
     --_dot: var(--fui-timeline-marker-width, 0.5rem);
     --_slot: var(--_dot);
     --_start: 0rem;
-    display: grid;
+    @apply grid;
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-timeline-font-size, var(--fui-type-base)) / var(--_line) var(--fui-font);
   }
   [data-fui='timeline'][data-size='sm'] {
@@ -2066,7 +1939,7 @@
   }
   [data-fui='timeline'] > li {
     --_size: var(--_dot);
-    position: relative;
+    @apply relative;
     padding-inline-start: calc(var(--_start) + var(--_slot) + 1rem);
     padding-block-end: var(--fui-timeline-gap, var(--fui-space-6));
   }
@@ -2078,10 +1951,10 @@
   }
   [data-fui='timeline'] > li:not(:has(> [data-part='icon']))::before,
   [data-fui='timeline'] > li > [data-part='icon'] {
-    position: absolute;
+    @apply absolute;
     inset-inline-start: calc(var(--_start) + (var(--_slot) - var(--_size)) / 2);
     inset-block-start: calc((var(--_line) - var(--_size)) / 2);
-    box-sizing: border-box;
+    @apply box-border;
     inline-size: var(--_size);
     block-size: var(--_size);
     border-radius: 50%;
@@ -2093,18 +1966,17 @@
   }
   [data-fui='timeline'] > li > [data-part='icon'] {
     --_control-icon: calc(var(--_size) * 7 / 12);
-    display: grid;
-    place-items: center;
+    @apply grid place-items-center;
     background: var(--fui-timeline-marker-bg, var(--fui-subtle));
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   [data-fui='timeline'] > li:not(:last-child)::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset-inline-start: calc(var(--_start) + var(--_slot) / 2 - 0.5px);
     inset-block: calc((var(--_line) + var(--_size)) / 2 + 0.375rem)
       calc(0.375rem - (var(--_line) - var(--_size)) / 2);
-    inline-size: 1px;
+    @apply inline-px;
     background: var(--fui-timeline-line-bg, var(--fui-control-border));
   }
   [data-fui='timeline'] > [data-state='complete']::before {
@@ -2129,9 +2001,9 @@
     color: var(--fui-tone);
   }
   [data-fui='timeline'] > li > :where(p, time, small) {
-    display: block;
+    @apply block;
     margin: 0;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: calc(1em * 13 / 14);
   }
   /* Times in a column before the marks, as long as there is room for one. */
@@ -2146,12 +2018,12 @@
       --_start: calc(var(--fui-timeline-time-width, 4.5rem) + var(--fui-space-3));
     }
     [data-fui='timeline'] > li > time {
-      position: absolute;
+      @apply absolute;
       inset-inline-start: 0;
       inline-size: var(--fui-timeline-time-width, 4.5rem);
-      font-family: var(--fui-font-numeric);
+      @apply font-fui-numeric;
       font-variant-numeric: tabular-nums;
-      text-align: end;
+      @apply text-end;
     }
   }
   /* The events of one day under its name. */
@@ -2159,12 +2031,12 @@
     padding-inline-start: 0;
     &::before,
     &::after {
-      display: none;
+      @apply hidden;
     }
     > :is(h2, h3, h4, strong) {
-      display: block;
+      @apply block;
       margin: 0 0 var(--fui-space-4);
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem var(--fui-font);
     }
   }
@@ -2182,11 +2054,7 @@
     --_toggle-pad: var(--fui-toggle-padding, var(--fui-space-3));
     --_button-joint: var(--_toggle-edge);
     --_control-icon: 1rem;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fui-space-2);
-    max-inline-size: 100%;
+    @apply inline-flex items-center justify-center gap-fui-2 max-inline-full;
     min-block-size: max(1.5rem, var(--_toggle-box));
     min-inline-size: max(1.5rem, var(--_toggle-box));
     padding: var(--fui-space-1) var(--_toggle-pad);
@@ -2197,7 +2065,7 @@
     color: var(--_toggle-fg);
     font: var(--fui-toggle-weight, var(--fui-weight-medium)) var(--fui-type-base) / 1.25rem
       var(--fui-font);
-    cursor: pointer;
+    @apply cursor-pointer;
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -2242,9 +2110,9 @@
   ) {
     --_toggle-box: var(--fui-toggle-height, var(--fui-control-sm));
     --_toggle-pad: var(--fui-toggle-padding, calc(var(--fui-space-1) * 2.5));
-    gap: var(--fui-space-1-5);
+    @apply gap-fui-1-5;
     padding: var(--fui-space-half) var(--_toggle-pad);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
     line-height: 1.125rem;
   }
   [data-fui='toggle']:is(
@@ -2255,7 +2123,7 @@
     --_toggle-pad: var(--fui-toggle-padding, var(--fui-space-4));
     --_control-icon: 1.25rem;
     padding-inline: var(--_toggle-pad);
-    font-size: var(--fui-type-md);
+    @apply text-fui-md;
     line-height: 1.5rem;
   }
   /* One icon and nothing else makes a square, at any size. */
@@ -2294,8 +2162,7 @@
     box-shadow: none;
   }
   [data-fui='toggle']:disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   /* 44px targets on touch, without changing how the desktop sizes look. */
   @media (pointer: coarse) {
@@ -2317,12 +2184,12 @@
       :where([data-fui='button-group'][data-size='sm'] :not([data-size], [popover] *, dialog *))
     ) {
       --_toggle-box: max(2.25rem, var(--fui-toggle-height, var(--fui-control-sm)));
-      position: relative;
+      @apply relative;
       font-size: 0.875rem;
       line-height: 1.25rem;
       &::before {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: min(0px, calc((100% - var(--fui-touch-target)) / 2)) 0;
       }
     }
@@ -2333,10 +2200,10 @@
       inset-block: min(0px, (100% - 2.75rem) / 2);
     }
     a[data-fui='brand'] {
-      position: relative;
+      @apply relative;
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: min(0px, (100% - var(--fui-touch-target)) / 2);
       }
     }
@@ -2356,10 +2223,10 @@
     }
     [data-fui='navbar'][data-size='sm'] > [data-part='trigger'] {
       --_menu: 2.25rem;
-      position: relative;
+      @apply relative;
       &::before {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: min(0px, calc((100% - var(--fui-touch-target)) / 2)) 0;
       }
     }
@@ -2379,23 +2246,23 @@
   }
   @media (forced-colors: active) {
     [data-fui='radio'] {
-      appearance: auto;
+      @apply appearance-auto;
     }
     [data-fui='radio']::before {
-      display: none;
+      @apply hidden;
     }
     [data-fui='slider'] input {
       --_slider-rail: GrayText;
       --_slider-ink: CanvasText;
       --_slider-grip: CanvasText;
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
   }
 }
 
 @layer fui.components {
   :where([data-page-target][data-fui='pagination']) {
-    margin-block-start: var(--fui-space-3);
+    @apply mbs-fui-3;
   }
 }
 
@@ -2422,29 +2289,25 @@
   [data-fui='pagination']
     a[rel='next']:not(:has([data-fui='icon'], [data-part='direction-icon']))::after {
     content: '';
-    flex: none;
+    @apply flex-none;
     inline-size: 0.875rem;
     block-size: 0.875rem;
     background: currentColor;
     mask: var(--fui-chevron-mask) center / contain no-repeat;
     rotate: var(--_turn);
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   [data-fui='pagination'] [aria-disabled='true'] {
     --fui-muted: var(--fui-text);
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   [data-fui='radio-group'][data-variant='inline'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    @apply flex flex-wrap items-center;
     gap: var(--fui-space-1) var(--fui-space-5);
   }
   [data-fui='radio-group'][data-variant='inline'] > label {
-    gap: var(--fui-space-3);
-    min-block-size: var(--fui-control-sm);
+    @apply gap-fui-3 min-block-fui-control-sm;
     font-weight: var(--fui-weight-medium);
   }
   @media (pointer: coarse) {
@@ -2458,64 +2321,59 @@
     other controls, is neither part of the name nor something to press.
   */
   [data-fui='radio-group'] > [data-part='tiles'] {
-    display: grid;
+    @apply grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
-    gap: var(--fui-space-4);
+    @apply gap-fui-4;
   }
   [data-fui='radio-group'] [data-part='tile'] {
     --_tile-ring: 0 none;
     --_tile-gap: 2px;
     --_tile-fade: 1;
-    position: relative;
-    display: grid;
+    @apply relative grid;
     align-content: start;
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     min-inline-size: 0;
     > label {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       &:has(:checked) {
-        color: var(--fui-text);
+        @apply text-fui-text;
         font-weight: var(--fui-weight-medium);
       }
       > [data-fui='radio'] {
-        position: absolute;
+        @apply absolute;
         z-index: 1;
         inset: 0;
-        inline-size: 100%;
-        block-size: 100%;
+        @apply inline-full block-full;
         /* A round box would not answer at its corners. */
-        border-radius: 0;
+        @apply rounded-none;
         opacity: 0;
-        transform: none;
+        @apply transform-none;
       }
     }
     strong {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     > [data-part='picture'] {
-      position: relative;
+      @apply relative;
       min-inline-size: 0;
-      overflow: clip;
-      border-radius: var(--fui-radius-lg);
+      @apply overflow-clip rounded-fui-lg;
       outline: var(--_tile-ring);
       outline-offset: var(--_tile-gap);
       opacity: var(--_tile-fade);
       /* On a page of the same color, only this shows where the picture ends. */
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: 0;
         border-radius: inherit;
         box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 6%, transparent);
-        pointer-events: none;
+        @apply pointer-events-none;
       }
       /* Photographs of any shape make one row. */
       > img {
-        display: block;
-        inline-size: 100%;
-        block-size: auto;
+        @apply block inline-full block-auto;
         aspect-ratio: 4 / 3;
-        object-fit: cover;
+        @apply object-cover;
       }
     }
     &:has(> label > :checked) {
@@ -2535,7 +2393,7 @@
     }
     @media (hover: hover) {
       &:hover > label:not(:has(:disabled)) {
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     @media (forced-colors: active) {
@@ -2549,15 +2407,12 @@
 @layer fui.components {
   /* The name leaves the page visually but still names the link. */
   [data-fui='brand'][data-display='mark'] {
-    position: relative;
+    @apply relative;
   }
   [data-fui='brand'][data-display='mark'] > :not([data-part='mark']) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   [data-fui='flag'][data-shape='circle'] {
     aspect-ratio: 1;
@@ -2567,28 +2422,28 @@
     inset-inline: -25%;
   }
   [data-fui='skeleton'][data-animation='static']::after {
-    display: none;
+    @apply hidden;
   }
   /* The bleed leaves room for the ring around the current step at the scroll edge. */
   [data-fui='timeline'][data-orientation='horizontal'] {
-    display: flex;
+    @apply flex;
     inline-size: calc(100% + 0.5rem);
     margin: -0.25rem;
     padding: 0.25rem;
-    overflow-x: auto;
+    @apply overflow-x-auto;
   }
   [data-fui='timeline'][data-orientation='horizontal'] > li {
     flex: 1 0 0;
-    min-inline-size: min-content;
+    @apply min-inline-min;
     padding: calc(var(--_slot) + 0.875rem) 0 0;
     padding-inline: 0 var(--fui-space-4);
-    overflow-wrap: normal;
+    @apply wrap-normal;
   }
   [data-fui='timeline'][data-orientation='horizontal'] > li:last-child {
     padding-inline-end: 0;
   }
   [data-fui='timeline'][data-orientation='horizontal'] > li > strong {
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   [data-fui='timeline'][data-orientation='horizontal'] > li > [data-part='icon'],
   [data-fui='timeline'][data-orientation='horizontal'] > li::before {
@@ -2598,7 +2453,7 @@
   [data-fui='timeline'][data-orientation='horizontal'] > li:not(:last-child)::after {
     inset-block: calc(0.25rem + var(--_slot) / 2 - 1px) auto;
     inset-inline: calc(var(--_size) + 0.25rem) 0.25rem;
-    inline-size: auto;
+    @apply inline-auto;
     block-size: 2px;
   }
   /* Selection and progress are drawn with fills, which forced colors remove. */
@@ -2611,7 +2466,7 @@
         a[aria-current='page'],
         button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
       ):where(:not([data-part='links'] [popover] *)) {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
@@ -2628,7 +2483,7 @@
     }
     [data-fui='timeline'] > li::before,
     [data-fui='timeline'] > li:not(:last-child)::after {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
     [data-fui='timeline'] > li::before {
       border-color: CanvasText;
@@ -2649,7 +2504,7 @@
     }
     /* A frame around a line of text would push the words after it, so it has only its bar. */
     [data-fui='skeleton'] {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       --_wash: color-mix(in srgb, CanvasText 25%, Canvas);
     }
     [data-fui='skeleton']:not([data-shape='text']) {

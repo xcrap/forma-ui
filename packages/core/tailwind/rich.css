@@ -18,9 +18,7 @@
     [data-fui='kanban']
   ) {
     font: var(--fui-type-base) / 1.5 var(--fui-font);
-    color: var(--fui-text);
-    box-sizing: border-box;
-    max-inline-size: 100%;
+    @apply text-fui-text box-border max-inline-full;
     min-inline-size: 0;
   }
 
@@ -28,71 +26,64 @@
     --_apart: var(--fui-carousel-gap, var(--fui-space-3));
     --_corner: var(--fui-carousel-radius, var(--fui-radius-lg));
     inline-size: var(--fui-carousel-width, 30rem);
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--fui-space-3);
+    @apply gap-fui-3;
   }
   :where([data-fui='carousel']) [data-part='controls'] {
-    display: flex;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--fui-space-1);
+    @apply flex items-center justify-end gap-fui-1;
   }
   :where([data-fui='carousel']:not([data-ready])) [data-part='controls'],
   /* How many there are depends on how many slides fit, which the script counts. */
   :where([data-fui='carousel'][data-per-view]:not([data-ready]))
     [data-part='markers']:not([data-kind='thumbnails']) {
-    visibility: hidden;
+    @apply invisible;
   }
   /* One slide has nowhere to go. */
   [data-fui='carousel']:has(> [data-part='track'] > :only-child)
     > :is([data-part='controls'], [data-part='markers']) {
-    display: none;
+    @apply hidden;
   }
   /* Two classes of button reset: this has to outrank the small button's own padding. */
   [data-fui='carousel'] [data-part='controls'] > button {
-    inline-size: var(--fui-control-sm);
+    @apply inline-fui-control-sm;
     min-inline-size: 0;
     padding: 0;
   }
   :where([data-fui='carousel']) [data-part='position'] {
     min-inline-size: 3.25em;
-    padding-inline: var(--fui-space-1);
-    text-align: center;
-    font-family: var(--fui-font-numeric);
-    font-size: var(--fui-type-xs);
+    @apply px-fui-1 text-center font-fui-numeric;
+    @apply text-fui-xs;
     font-variant-numeric: tabular-nums;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='carousel']) [aria-disabled='true'] {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where([data-fui='carousel']) [data-part='track'] {
-    display: flex;
-    overflow-x: auto;
+    @apply flex overflow-x-auto;
     scroll-snap-type: x mandatory;
-    overscroll-behavior-x: contain;
+    @apply overscroll-x-contain;
     gap: var(--_apart);
-    scrollbar-width: thin;
+    @apply scrollbar-thin;
     border-radius: var(--_corner);
-    touch-action: manipulation;
+    @apply touch-manipulation;
   }
   /* The step controls replace the scrollbar once they work. */
   :where([data-fui='carousel'][data-ready]) [data-part='track'] {
-    scrollbar-width: none;
+    @apply scrollbar-none;
   }
   @media (prefers-reduced-motion: no-preference) {
     :where([data-fui='carousel']) [data-part='track'] {
-      scroll-behavior: smooth;
+      @apply scroll-smooth;
     }
   }
   @media (hover: hover) and (pointer: fine) {
     :where([data-fui='carousel']) [data-part='track'][data-draggable] {
-      cursor: grab;
+      @apply cursor-grab;
     }
     :where([data-fui='carousel']) [data-part='track']:is([data-draggable]:active, [data-dragging]) {
-      cursor: grabbing;
+      @apply cursor-grabbing;
       user-select: none;
     }
     :where([data-fui='carousel']) [data-part='track'][data-dragging] a {
@@ -101,14 +92,14 @@
   }
   /* In the hand and on its way to rest, the script says where the track is. */
   :where([data-fui='carousel']) [data-part='track'][data-free] {
-    scroll-snap-type: none;
-    scroll-behavior: auto;
+    @apply snap-none;
+    @apply scroll-auto;
   }
   :where([data-fui='carousel']) [data-part='track'] > * {
-    box-sizing: border-box;
+    @apply box-border;
     flex: 0 0 100%;
     min-inline-size: 0;
-    scroll-snap-align: center;
+    @apply snap-center;
   }
   :where([data-fui='carousel'][data-layout='peek']) [data-part='track'] > * {
     flex-basis: var(--fui-carousel-slide-width, 76%);
@@ -127,7 +118,7 @@
       min(100%, var(--fui-carousel-slide-width, 8rem)),
       calc((100% - var(--_apart) * (var(--_n) - 1)) / var(--_n))
     );
-    scroll-snap-align: start;
+    @apply snap-start;
   }
   /* What fits at 8rem each, so that no slide is cut a little. */
   @container fui-carousel (width < 34.25rem) {
@@ -147,7 +138,7 @@
   }
   /* The buttons on the pictures, for a row that needs all of its height. */
   [data-fui='carousel'][data-controls='over'] > [data-part='controls'] {
-    display: contents;
+    @apply contents;
   }
   [data-fui='carousel'][data-controls='over'] > [data-part='track'],
   [data-fui='carousel'][data-controls='over'] > [data-part='controls'] > button {
@@ -155,12 +146,9 @@
   }
   [data-fui='carousel'][data-controls='over'] > [data-part='controls'] > button {
     z-index: 1;
-    align-self: center;
+    @apply self-center;
     justify-self: start;
-    inline-size: var(--fui-control-md);
-    min-block-size: var(--fui-control-md);
-    margin-inline: var(--fui-space-3);
-    border-radius: var(--fui-radius-full);
+    @apply inline-fui-control-md min-block-fui-control-md mx-fui-3 rounded-fui-full;
     box-shadow: var(--fui-shadow);
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
@@ -172,7 +160,7 @@
     > [data-part='controls']
     > button[aria-disabled='true'] {
     opacity: 0;
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   [data-fui='carousel'][data-controls='over']
     > [data-part='controls']
@@ -180,24 +168,20 @@
     opacity: 1;
   }
   [data-fui='carousel'][data-controls='over'] [data-part='position'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
   :where([data-fui='carousel']) [data-part='caption'] {
-    box-sizing: border-box;
-    display: grid;
+    @apply box-border grid;
     align-content: end;
-    gap: var(--fui-space-1);
+    @apply gap-fui-1;
     min-block-size: 11rem;
     margin: 0;
-    padding: var(--fui-space-5);
+    @apply p-fui-5;
     border: var(--fui-line-width) solid transparent;
     border-radius: var(--_corner, var(--fui-radius-lg));
     background: var(--fui-subtle);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   :where([data-fui='carousel']) [data-part='caption'] :where(h3, p) {
     margin: 0;
@@ -207,41 +191,36 @@
     letter-spacing: var(--fui-tracking-lg);
   }
   :where([data-fui='carousel']) [data-part='caption'] :where(p) {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='carousel']) [data-part='caption'] small {
-    margin-block-end: auto;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
+    @apply mbe-auto text-fui-muted text-fui-xs;
     font-weight: var(--fui-weight-medium);
   }
   :where([data-fui='carousel']) figcaption a,
   :where([data-fui='kanban']) footer a,
   :where([data-fui='popover'], [data-fui='tooltip']) a:not([data-fui]) {
-    color: var(--fui-accent);
-    text-decoration-line: underline;
+    @apply text-fui-accent underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
   :where([data-fui='carousel']) [data-part='markers'] {
-    display: flex;
-    gap: var(--fui-space-half);
-    justify-content: center;
+    @apply flex gap-fui-half justify-center;
   }
   /* A dot is drawn small in the middle of what a finger can hit. The current one is a dash. */
   :where([data-fui='carousel']) [data-part='markers'][data-kind='dots'] {
     gap: 0;
   }
   [data-fui='carousel'] [data-kind='dots'] > [data-slide-to] {
-    position: relative;
+    @apply relative;
     background: none;
     font-size: 0;
   }
   [data-fui='carousel'] [data-kind='dots'] > [data-slide-to]::before {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: calc(50% - 0.1875rem);
-    border-radius: var(--fui-radius-full);
+    @apply rounded-fui-full;
     background: var(--fui-control-strong);
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
@@ -250,31 +229,27 @@
     background: var(--fui-text);
   }
   :where([data-fui='carousel']) [data-part='markers'][data-kind='thumbnails'] {
-    gap: var(--fui-space-2);
-    justify-content: safe center;
-    overflow-x: auto;
-    scrollbar-width: none;
+    @apply gap-fui-2 justify-center-safe overflow-x-auto scrollbar-none;
     /* Room for the frame of the current one and for its focus ring. */
     margin: -0.25rem;
     padding: 0.25rem;
   }
   /* The frames of several slides in view keep apart. */
   :where([data-fui='carousel'][data-per-view]) [data-part='markers'][data-kind='thumbnails'] {
-    gap: var(--fui-space-3);
+    @apply gap-fui-3;
   }
   [data-fui='carousel'] [data-kind='thumbnails'] > [data-slide-to] {
-    flex: none;
+    @apply flex-none;
     inline-size: 4rem;
     padding: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: none;
     transition: box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='carousel'] [data-kind='thumbnails'] img {
-    display: block;
-    inline-size: 100%;
+    @apply block inline-full;
     aspect-ratio: 1.5;
-    object-fit: cover;
+    @apply object-cover;
     border-radius: inherit;
     background: var(--fui-subtle);
   }
@@ -300,29 +275,29 @@
     box-shadow: 0 0 0 1px var(--fui-text);
   }
   :where([data-fui='carousel']) [data-slide-to] {
-    min-inline-size: var(--fui-control-xs);
-    min-block-size: var(--fui-control-xs);
+    @apply min-inline-fui-control-xs;
+    @apply min-block-fui-control-xs;
     border: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: transparent;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :where([data-fui='carousel']) [data-slide-to][aria-current='true'] {
-    color: var(--fui-text);
+    @apply text-fui-text;
     background: var(--fui-subtle);
   }
   @media (hover: hover) {
     :where([data-fui='carousel']) [data-slide-to]:hover {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   :where([data-fui='carousel']) [data-slide-to]:active {
     background: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
 
   :where([data-fui='chart']) {
@@ -340,10 +315,9 @@
     --_text: var(--fui-type-xs);
     /* What the marks stand on, for the edge around words that lie over them. */
     --_floor: var(--fui-bg);
-    display: flex;
-    flex-wrap: wrap;
+    @apply flex flex-wrap;
     align-items: start;
-    column-gap: var(--fui-space-4);
+    @apply gap-x-fui-4;
     inline-size: var(--fui-chart-width, 32rem);
     margin: 0;
     > * {
@@ -376,38 +350,33 @@
       flex: 1 1 10rem;
     }
     > [data-part='actions'] {
-      display: flex;
+      @apply flex;
       flex: 0 1 auto;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: var(--fui-space-2);
-      margin-block-end: var(--fui-space-4);
+      @apply flex-wrap items-center gap-fui-2 mbe-fui-4;
     }
   }
   :where([data-fui='chart']) figcaption {
     font: var(--fui-weight-medium) var(--_title) / var(--fui-leading-title) var(--fui-font);
     letter-spacing: var(--fui-tracking-md);
-    margin-block-end: var(--fui-space-5);
+    @apply mbe-fui-5;
   }
   :where([data-fui='chart']) figcaption > small {
-    display: block;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply block text-fui-muted text-fui-sm;
     font-weight: var(--fui-weight-regular);
     letter-spacing: normal;
   }
   :where([data-fui='chart']) [data-part='plot'] {
-    position: relative;
+    @apply relative;
     /* A finger that moves sideways reads the values. Up and down it scrolls the page. */
     touch-action: pan-y;
   }
   /* The drawing is replaced when the data changes. Safari would lose a pointer that rests on it. */
   :where([data-fui='chart']) [data-part='plot'] > * {
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   /* It takes focus when the arrow keys read it. */
   :where([data-fui='chart']) [data-part='plot']:focus-visible {
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
@@ -422,11 +391,10 @@
     }
     /* One line of names, or of the switches that they can be. */
     :where([data-fui='chart']) [data-part='legend']:empty {
-      min-block-size: 1lh;
+      @apply min-block-lh;
     }
     :where([data-fui='chart'][data-legend='filter']) [data-part='legend']:empty {
-      min-block-size: var(--fui-control-xs);
-      margin-block-start: var(--fui-space-2);
+      @apply min-block-fui-control-xs mbs-fui-2;
       @media (pointer: coarse) {
         min-block-size: 2.75rem;
       }
@@ -475,17 +443,14 @@
     }
   }
   :where([data-fui='chart']) [data-part='plot'] svg {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    overflow: visible;
+    @apply block inline-full block-full overflow-visible;
   }
   :where([data-fui='chart']) [data-mark='grid'] {
-    stroke: var(--fui-chart-grid);
+    @apply stroke-fui-chart-grid;
   }
   /* Only where values lie on both sides of zero. */
   :where([data-fui='chart']) [data-mark='baseline'] {
-    stroke: var(--fui-control-border);
+    @apply stroke-fui-control-border;
   }
   :where([data-fui='chart']) :is([data-mark='grid'], [data-mark='baseline'], [data-mark='guide']) {
     shape-rendering: crispEdges;
@@ -495,7 +460,7 @@
     font: var(--fui-chart-font-size, var(--_text)) var(--fui-font);
   }
   :where([data-fui='chart']) svg [data-axis='value'] {
-    font-family: var(--fui-font-numeric);
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   :where([data-fui='chart']) [data-series] {
@@ -520,7 +485,7 @@
     --_ink-of-series: color-mix(in srgb, var(--fui-control-strong) 65%, var(--_floor));
   }
   :where([data-fui='chart']) [data-mark='line'] {
-    fill: none;
+    @apply fill-none;
     stroke: var(--_ink-of-series);
     stroke-linecap: round;
     stroke-linejoin: round;
@@ -600,7 +565,7 @@
     opacity: 0.16;
   }
   :where([data-fui='chart']) [data-mark='guide'] {
-    stroke: var(--fui-control-edge);
+    @apply stroke-fui-control-edge;
   }
   /* The point that is read has a ring of its own color, on whatever ground it stands. */
   :where([data-fui='chart']) [data-mark='dot'][data-active] {
@@ -618,36 +583,34 @@
       [data-last],
       [data-highlight]
     ) {
-    visibility: hidden;
+    @apply invisible;
   }
   /* What the reader came for: the latest value, at the end of its line. */
   :where([data-fui='chart']) svg [data-mark='end'] {
-    fill: var(--fui-text);
+    @apply fill-fui-text;
     font: var(--fui-weight-medium) var(--fui-chart-font-size, var(--_text)) var(--fui-font-numeric);
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   /* While another point is read, its own label is the one that stands out. */
   :where([data-fui='chart']) [data-mark='end'] tspan {
-    fill: var(--fui-muted);
-    font-family: var(--fui-font);
+    @apply fill-fui-muted font-fui;
     font-weight: var(--fui-weight-regular);
   }
   :where([data-fui='chart']) svg[data-active] [data-mark='end'] {
     opacity: 0.4;
   }
   :where([data-fui='chart']) svg [data-axis='row']:is([data-active], [data-highlight]) {
-    fill: var(--fui-text);
+    @apply fill-fui-text;
   }
   :where([data-fui='chart']) svg [data-axis='row'][data-highlight] {
     font-weight: var(--fui-weight-medium);
   }
   :where([data-fui='chart']) svg [data-mark='value'] {
-    fill: var(--fui-text);
-    font-family: var(--fui-font-numeric);
+    @apply fill-fui-text font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   :where([data-fui='chart']) svg [data-mark='target'] {
-    stroke: var(--fui-text);
+    @apply stroke-fui-text;
     stroke-width: 1.5;
     stroke-dasharray: 4 4;
   }
@@ -657,7 +620,7 @@
   }
   /* Read over the marks as well as beside them. */
   :where([data-fui='chart']) svg :is([data-mark='target-label'], [data-mark='note-label']) {
-    fill: var(--fui-text);
+    @apply fill-fui-text;
     font-weight: var(--fui-weight-medium);
     paint-order: stroke;
     stroke: var(--_floor);
@@ -672,49 +635,44 @@
     stroke-linejoin: round;
   }
   :where([data-fui='chart']) [data-mark='note'] {
-    stroke: var(--fui-control-edge);
+    @apply stroke-fui-control-edge;
     shape-rendering: crispEdges;
   }
   :where([data-fui='chart']) [data-part='plot'][data-pressable] {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :where([data-fui='chart']) [data-part='plot'] > [data-part='empty'] {
-    position: absolute;
+    @apply absolute;
     inset: 0 0 var(--fui-space-6);
-    display: grid;
-    place-items: center;
+    @apply grid place-items-center;
     margin: 0;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
-    text-align: center;
+    @apply text-fui-muted text-fui-sm text-center;
   }
   :where([data-fui='chart'][data-density='compact']) [data-part='plot'] > [data-part='empty'] {
     inset: 0;
     border-block-end: 1px solid var(--fui-border);
   }
   [data-fui='chart'][data-no-data] > :is([data-part='legend'], details) {
-    display: none;
+    @apply hidden;
   }
   :where([data-fui='chart']) [data-part='readout'] {
-    position: absolute;
+    @apply absolute;
     inset-block-start: 0;
     left: 0;
-    z-index: var(--fui-z-raised);
-    display: grid;
+    @apply z-fui-raised grid;
     /* The column may get narrower than a long name, which then ends in dots. */
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--fui-space-1);
-    box-sizing: border-box;
+    @apply gap-fui-1 box-border;
     min-inline-size: min(7.5rem, 100%);
     max-inline-size: min(100%, 15rem);
     padding: var(--fui-space-2) var(--fui-space-3);
     border: var(--fui-line-width) solid var(--fui-border);
-    border-radius: var(--fui-radius);
+    @apply rounded-fui;
     box-shadow: var(--fui-shadow);
     background: var(--fui-overlay);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-type-xs) / 1.35 var(--fui-font);
-    pointer-events: none;
+    @apply pointer-events-none;
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
     @starting-style {
       opacity: 0;
@@ -724,31 +682,28 @@
     transition: translate var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-fui='chart']) [data-part='readout'][hidden] {
-    display: none;
+    @apply hidden;
   }
   :where([data-fui='chart']) [data-part='readout'] > div {
-    color: var(--fui-text);
+    @apply text-fui-text;
     font-weight: var(--fui-weight-medium);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   :where([data-fui='chart']) [data-part='readout'] > p {
     margin: var(--fui-space-half) 0 0;
-    padding-block-start: var(--fui-space-1-5);
+    @apply pbs-fui-1-5;
     border-block-start: 1px solid var(--fui-border);
-    color: var(--fui-text);
-    overflow-wrap: anywhere;
+    @apply text-fui-text wrap-anywhere;
   }
   :where([data-fui='chart']) [data-part='readout'] > [data-part='total']::before {
-    visibility: hidden;
+    @apply invisible;
   }
   :where([data-fui='chart']) [data-part='readout'] > span {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex items-center gap-fui-2;
   }
   :where([data-fui='chart']) [data-part='readout'] > span::before {
     content: '';
-    flex: none;
+    @apply flex-none;
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 2px;
@@ -763,39 +718,29 @@
   }
   :where([data-fui='chart']) [data-part='readout'] i {
     min-inline-size: 0;
-    overflow: hidden;
-    font-style: normal;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @apply overflow-hidden not-italic text-ellipsis whitespace-nowrap;
   }
   :where([data-fui='chart']) [data-part='readout'] b {
-    margin-inline-start: auto;
-    padding-inline-start: var(--fui-space-3);
-    color: var(--fui-text);
-    font-family: var(--fui-font-numeric);
+    @apply ms-auto ps-fui-3 text-fui-text font-fui-numeric;
     font-variant-numeric: tabular-nums;
     font-weight: var(--fui-weight-medium);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   :where([data-fui='chart']) [data-part='legend'] {
-    display: flex;
-    flex-wrap: wrap;
+    @apply flex flex-wrap;
     gap: var(--fui-space-1) var(--fui-space-4);
     list-style: none;
     padding: 0;
     margin: var(--fui-space-3) 0 0;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
+    @apply text-fui-muted text-fui-xs;
     line-height: 1.35;
   }
   :where([data-fui='chart']) [data-part='legend'] li {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-1-5);
+    @apply flex items-center gap-fui-1-5;
   }
   :where([data-fui='chart']) [data-part='legend'] li::before {
     content: '';
-    flex: none;
+    @apply flex-none;
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 2px;
@@ -809,20 +754,15 @@
     border-radius: 1px;
   }
   :where([data-fui='chart'][data-legend='none']) [data-part='legend'] {
-    display: none;
+    @apply hidden;
   }
   /* Each name switches its series, so a crowded plot can be read one line at a time. */
   :where([data-fui='chart']) [data-part='legend']:has(> li > button) {
-    gap: var(--fui-space-half);
-    margin-block-start: var(--fui-space-2);
+    @apply gap-fui-half mbs-fui-2;
     margin-inline: calc(var(--fui-space-2) * -1);
   }
   :where([data-fui='chart']) [data-part='legend'] li:has(> button) {
-    position: relative;
-    min-block-size: var(--fui-control-xs);
-    padding-inline: var(--fui-space-2);
-    border-radius: var(--fui-radius-xs);
-    color: var(--fui-text);
+    @apply relative min-block-fui-control-xs px-fui-2 rounded-fui-xs text-fui-text;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-fui='chart']) [data-part='legend'] button {
@@ -830,19 +770,18 @@
     border: 0;
     outline: 0;
     background: none;
-    color: inherit;
+    @apply text-inherit;
     font: inherit;
-    text-align: start;
-    cursor: pointer;
+    @apply text-start cursor-pointer;
   }
   :where([data-fui='chart']) [data-part='legend'] button::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
   }
   :where([data-fui='chart']) [data-part='legend'] li:has(> [aria-pressed='false']) {
     --_ink-of-series: var(--fui-control-edge);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     text-decoration: line-through;
   }
   :where([data-fui='chart']) [data-part='legend'] li:has(> :focus-visible) {
@@ -860,7 +799,7 @@
   @media (pointer: coarse) {
     :where([data-fui='chart']) [data-part='legend'] li:has(> button) {
       min-block-size: 2.75rem;
-      padding-inline: var(--fui-space-3);
+      @apply px-fui-3;
     }
     :where([data-fui='chart']) [data-part='legend']:has(> li > button) {
       margin-inline: calc(var(--fui-space-3) * -1);
@@ -881,7 +820,7 @@
   :where([data-fui='chart']:is([data-variant='line'], [data-variant='area']))
     :is(li, span)[data-round]::before {
     inline-size: 1rem;
-    border-radius: 0;
+    @apply rounded-none;
     background: repeating-linear-gradient(90deg, var(--_ink-of-series) 0 6px, transparent 0 10px);
     box-shadow: none;
   }
@@ -896,11 +835,11 @@
   :where([data-fui='chart'][data-dashed]:is([data-variant='line'], [data-variant='area']))
     :is(li, span):is([data-previous], [data-series]:not([data-round], [data-series='0']))::before {
     inline-size: 1.0625rem;
-    border-radius: 0;
+    @apply rounded-none;
     background: repeating-linear-gradient(90deg, var(--_key));
   }
   :where([data-fui='chart']) details {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   /* The line that opens the table stands at the end of the legend, and the table under both. */
   @supports selector(::details-content) {
@@ -909,10 +848,9 @@
         flex: 1 1 8rem;
       }
       > [data-part='legend'] + details {
-        display: contents;
+        @apply contents;
         > summary {
-          flex: none;
-          margin-block-start: var(--fui-space-2);
+          @apply flex-none mbs-fui-2;
           margin-inline: auto calc(var(--fui-space-2) * -1);
         }
         &::details-content {
@@ -923,8 +861,7 @@
       /* The line is taller for a finger, and the names stay beside its words. */
       @media (pointer: coarse) {
         > [data-part='legend']:has(+ details):not(:has(> li > button)) {
-          align-self: center;
-          margin-block-start: var(--fui-space-2);
+          @apply self-center mbs-fui-2;
         }
       }
     }
@@ -941,13 +878,13 @@
     /* The script reads these as pixels, too. */
     --_ring-width: var(--fui-chart-ring-width, 12px);
     --_ring-gap: var(--fui-chart-ring-gap, 3px);
-    justify-content: center;
+    @apply justify-center;
     gap: var(--fui-space-4) var(--fui-space-8);
     > figcaption {
-      margin-block-end: var(--fui-space-1);
+      @apply mbe-fui-1;
     }
     > :is([data-part='plot'], [data-part='legend']) {
-      align-self: center;
+      @apply self-center;
     }
   }
   @media (pointer: coarse) {
@@ -971,14 +908,13 @@
     --_figure: var(--fui-type-xs);
     --_ring-width: var(--fui-chart-ring-width, 6px);
     --_ring-gap: var(--fui-chart-ring-gap, 2px);
-    justify-content: flex-start;
-    column-gap: var(--fui-space-6);
+    @apply justify-start gap-x-fui-6;
   }
   @media (scripting: enabled) {
     :where([data-fui='chart'][data-variant='donut']) > [data-part='plot'] {
       flex: 0 1 auto;
       inline-size: min(100%, var(--fui-chart-height, var(--_height)));
-      block-size: auto;
+      @apply block-auto;
       aspect-ratio: 1;
     }
   }
@@ -987,8 +923,7 @@
     border-radius: 50%;
   }
   :where([data-fui='chart']) [data-mark='track'] {
-    fill: none;
-    stroke: var(--fui-chart-grid);
+    @apply fill-none stroke-fui-chart-grid;
   }
   :where([data-fui='chart'][data-variant='donut']) > [data-part='plot'] > [data-part='empty'] {
     inset: 0;
@@ -998,20 +933,15 @@
     line-height: 1.35;
   }
   :where([data-fui='chart']) [data-part='middle'] {
-    position: absolute;
+    @apply absolute;
     inset: 0;
-    display: grid;
-    align-content: center;
-    justify-items: center;
-    text-align: center;
+    @apply grid content-center justify-items-center text-center;
     > * {
       max-inline-size: calc(var(--_hole) * 0.8);
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      @apply overflow-hidden text-ellipsis whitespace-nowrap;
     }
     > [data-part='figure'] {
-      color: var(--fui-text);
+      @apply text-fui-text;
       /* As large as the longest figure of the ring allows, at about 0.6em for each character. */
       font: var(--fui-weight-medium)
         min(
@@ -1022,31 +952,30 @@
       letter-spacing: var(--fui-tracking-xl);
     }
     > [data-part='figure-label'] {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       font-size: var(--_word);
       line-height: 1.35;
     }
   }
   /* Words of the page that say the point which is read. Digits of one width keep them still. */
   [data-chart-value] {
-    font-family: var(--fui-font-numeric);
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   :where([data-fui='chart'][data-density='compact']) [data-part='figure-label'] {
-    display: none;
+    @apply hidden;
   }
   [data-fui='chart'][data-variant='donut']:not([data-legend='none'], [data-no-data])
     > [data-part='legend'] {
     /* It takes the whole line, so the ring stands at its start or alone in the middle of its own. */
     flex: 1 1 13rem;
-    display: grid;
+    @apply grid;
     /* The amounts stay close to the names, however wide the chart is. */
     grid-template-columns: auto minmax(0, 14rem) auto auto;
     justify-content: start;
     gap: 0 var(--fui-space-4);
     margin: 0;
-    color: var(--fui-text);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-text text-fui-sm;
     /* A phone has the ring over the names, which fill the line there. */
     @media (width < 30rem) {
       grid-template-columns: auto minmax(0, 1fr) auto auto;
@@ -1057,40 +986,37 @@
       }
     }
     > li {
-      grid-column: 1 / -1;
-      display: grid;
-      grid-template-columns: subgrid;
+      @apply col-span-full grid;
+      @apply grid-cols-subgrid;
       gap: inherit;
       min-block-size: var(--_part-row);
       margin-inline: calc(var(--fui-space-2) * -1);
-      padding-inline: var(--fui-space-2);
-      border-radius: var(--fui-radius-xs);
+      @apply px-fui-2 rounded-fui-xs;
       transition: background-color var(--fui-duration-fast) var(--fui-ease);
       &[data-active] {
         background: var(--fui-hover);
       }
       &[data-pressable] {
-        cursor: pointer;
+        @apply cursor-pointer;
       }
     }
     [data-part='name'] {
       margin-inline-start: calc(var(--fui-space-2) * -1);
-      overflow-wrap: anywhere;
+      @apply wrap-anywhere;
     }
     :is([data-part='value'], [data-part='share']) {
-      font-family: var(--fui-font-numeric);
+      @apply font-fui-numeric;
       font-size: inherit;
       font-variant-numeric: tabular-nums;
       font-weight: var(--fui-weight-medium);
       /* Digits run to the right in every language, so this keeps ones under ones. */
-      text-align: right;
-      white-space: nowrap;
+      @apply text-right whitespace-nowrap;
     }
     [data-part='value']:last-child {
       grid-column: span 2;
     }
     [data-part='share'] {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       font-weight: var(--fui-weight-regular);
       @media (forced-colors: active) {
         color: CanvasText;
@@ -1100,11 +1026,11 @@
   /* The line that opens the table stands under both. */
   @supports selector(::details-content) {
     [data-fui='chart'][data-variant='donut']:not([data-no-data]) > [data-part='legend'] + details {
-      display: block;
+      @apply block;
       flex: 1 1 100%;
       margin: 0;
       > summary {
-        inline-size: fit-content;
+        @apply inline-fit;
         margin-block-start: 0;
       }
     }
@@ -1115,40 +1041,39 @@
   */
   @media (scripting: enabled) {
     :where([data-fui='chart'][data-table='focus']) {
-      position: relative;
+      @apply relative;
     }
     [data-fui='chart'][data-table='focus'] > details:not([open]) {
-      position: absolute;
+      @apply absolute;
       inset: auto 0 0 auto;
-      display: block;
+      @apply block;
       margin: 0;
       &:not(:focus-within) {
         clip-path: inset(50%);
       }
       > summary {
         margin: 0;
-        padding-inline: var(--fui-space-3);
-        border-radius: var(--fui-radius);
+        @apply px-fui-3 rounded-fui;
         box-shadow: var(--fui-shadow);
         background: var(--fui-overlay);
       }
     }
   }
   :where([data-fui='chart']) table {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   /* A name that opens its row, which a press in the plot does as well. */
   :where([data-fui='chart']) tbody th > button {
     padding: 0;
     border: 0;
     background: none;
-    color: inherit;
+    @apply text-inherit;
     font: inherit;
-    text-align: start;
+    @apply text-start;
     text-decoration: underline;
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-underline-offset: 0.2em;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   @media (hover: hover) {
     :where([data-fui='chart']) tbody th > button:hover {
@@ -1156,15 +1081,15 @@
     }
   }
   [data-fui='chart'] table :is(thead th:not(:first-child), td) {
-    text-align: end;
+    @apply text-end;
   }
   [data-fui='chart'] table td {
-    font-family: var(--fui-font-numeric);
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   @media (forced-colors: active) {
     :where([data-fui='chart']) :is([data-series], [data-part='legend'] li, [data-part='readout']) {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
     :where([data-fui='chart']) [data-part='readout'] {
       border-color: CanvasText;
@@ -1179,42 +1104,40 @@
 
   /* Opened many times a day from a shortcut, so the palette fades without moving. */
   [data-fui='command'] > dialog {
-    transform: none;
+    @apply transform-none;
     inline-size: min(var(--fui-command-width, 34rem), calc(100vw - 2rem));
     max-block-size: min(var(--fui-command-height, 28rem), calc(100dvh - 2rem));
     margin-block: min(16vh, 9rem) auto;
     padding: 0;
-    overflow: hidden;
+    @apply overflow-hidden;
     border-color: var(--_float-line, transparent);
     border-radius: var(--fui-command-radius, var(--fui-radius-lg));
     background: var(--fui-command-bg, var(--fui-overlay));
     box-shadow: var(--fui-command-shadow, var(--fui-shadow-lg));
     /* Here and not in the open state, or the parts would run into columns while it fades out. */
-    flex-direction: column;
+    @apply flex-col;
   }
   [data-fui='command'] > dialog[open] {
-    display: flex;
+    @apply flex;
   }
   /* In a track, because a width of its own would hold a column of the page open on a phone. */
   :where([data-fui='command'][data-inline]) {
     --_wide: 26rem;
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, var(--fui-command-width, var(--_wide)));
   }
   :where([data-fui='command'][data-inline]) [data-part='palette'] {
-    box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
+    @apply box-border flex flex-col;
     max-block-size: var(--fui-command-height, none);
-    overflow: hidden;
+    @apply overflow-hidden;
     border: var(--fui-line-width) solid var(--_float-line, transparent);
     border-radius: var(--fui-command-radius, var(--fui-radius-lg));
     background: var(--fui-command-bg, var(--fui-overlay));
     box-shadow: var(--fui-command-shadow, var(--fui-shadow-sm));
-    font-family: var(--fui-font);
+    @apply font-fui;
   }
   :where([data-fui='command'][data-appearance='frameless']) [data-part='palette'] {
-    border-color: transparent;
+    @apply border-transparent;
     border-width: 0;
     background: var(--fui-command-bg, none);
     box-shadow: var(--fui-command-shadow, none);
@@ -1223,7 +1146,7 @@
   :where([data-fui='dropdown'], [data-fui='popover'])
     :where([data-part='panel'], [data-part='surface']):has(> [data-fui='command'][data-inline]) {
     padding: 0;
-    overflow: hidden;
+    @apply overflow-hidden;
   }
   :where([data-fui='dropdown'], [data-fui='popover'])
     :where([data-part='panel'], [data-part='surface'])
@@ -1244,9 +1167,7 @@
   }
   /* The field runs edge to edge, so the caret and the hairline carry focus instead of a ring. */
   :where([data-fui='command']) [data-part='search'] {
-    display: flex;
-    flex: none;
-    align-items: center;
+    @apply flex flex-none items-center;
     /* The lens and the words stand over the icons and the words of the rows. */
     gap: var(--_row-pad);
     margin-inline: calc(var(--_list-pad, var(--fui-space-2)) + var(--_row-pad));
@@ -1256,7 +1177,7 @@
   :where([data-fui='command']) [data-part='search']::before {
     --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 33.333333% / 900% 1300%;
     content: '';
-    flex: none;
+    @apply flex-none;
     inline-size: 1rem;
     block-size: 1rem;
     background: var(--fui-muted);
@@ -1264,17 +1185,16 @@
   }
   [data-fui='command'] [data-part='search'] > input,
   [data-fui='command'] [data-part='search'] > input:focus-visible {
-    flex: 1;
+    @apply flex-1;
     min-inline-size: 0;
     min-block-size: calc(var(--_row-size) + var(--fui-space-5));
     padding: 0;
     border: 0;
-    border-radius: 0;
+    @apply rounded-none;
     outline: 0;
     background: transparent;
     box-shadow: none;
-    font-size: var(--fui-type-md);
-    appearance: none;
+    @apply text-fui-md appearance-none;
   }
   /* On a page inside the list the way back takes the place of the lens. */
   :where([data-fui='command']) [data-part='search'] > [data-command-back] {
@@ -1283,47 +1203,46 @@
   }
   :where([data-fui='command'])
     [data-part='search']:has(> [data-command-back]:not([hidden]))::before {
-    display: none;
+    @apply hidden;
   }
   [data-fui='command'] [data-part='search'] > input::-webkit-search-cancel-button {
-    display: none;
+    @apply hidden;
   }
   [data-fui='command'] [data-part='search'] > [data-command-close] {
     min-block-size: 1.5rem;
     padding: 0 var(--fui-space-1-5);
-    border-color: transparent;
-    border-radius: var(--fui-radius-xs);
+    @apply border-transparent;
+    @apply rounded-fui-xs;
     background: var(--fui-subtle);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-2xs);
+    @apply text-fui-muted text-fui-2xs;
     line-height: 1;
   }
   :where([data-fui='command']) [data-part='actions'] {
-    flex: 1;
+    @apply flex-1;
     min-block-size: 0;
     max-block-size: 22rem;
-    overflow: auto;
+    @apply overflow-auto;
     scroll-padding-block: 1.25rem;
     padding: var(--_list-pad, var(--fui-space-2));
   }
   /* In a page the wheel goes on to the page. Behind the open palette nothing moves. */
   [data-fui='command'] > dialog [data-part='actions'] {
-    overscroll-behavior: contain;
+    @apply overscroll-contain;
   }
   :where([data-fui='command']) [data-part='actions']:not(:has([data-command]:not([hidden]))) {
-    display: none;
+    @apply hidden;
   }
   /*
     What leads, name and key each keep a column, so a long name wraps inside its own. A row that
     opens a page has one more, for its chevron.
   */
   :where([data-fui='command']) [data-command]:not([hidden]) {
-    display: grid;
+    @apply grid;
     grid-template-columns: var(--_lead,) minmax(0, 1fr) auto var(--_two,) var(--_opens,);
     align-items: start;
-    align-content: center;
+    @apply content-center;
     min-block-size: max(1.5rem, var(--_row-height, var(--_row-size)));
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   :where([data-fui='command'])
     [data-command]:has(> [data-part='trailing'] ~ [data-part='shortcut']) {
@@ -1337,11 +1256,11 @@
     content: '';
     grid-area: 1 / -2;
     inline-size: 1em;
-    block-size: 1lh;
+    @apply block-lh;
     background: var(--fui-faint);
     mask: var(--fui-chevron-mask) center / 1em no-repeat;
     rotate: -90deg;
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   :where([data-fui='command']) [data-opens]:dir(rtl)::after {
@@ -1349,7 +1268,7 @@
   }
   /* Rows from a server are on their way: the ones in view stay, fainter. */
   :where([data-fui='command'][data-loading]) [data-part='actions'] {
-    opacity: var(--fui-disabled-opacity);
+    @apply opacity-fui-disabled;
     transition: opacity var(--fui-duration-fast) 200ms;
   }
   :where([data-fui='command']) [data-command] > [data-fui='icon'] {
@@ -1366,11 +1285,9 @@
   :where([data-fui='command']) [data-command] > [data-part='leading'] {
     --fui-avatar-size: calc(var(--_row-icon, 1rem) * 1.25);
     --fui-progress-height: calc(var(--_row-icon, 1rem) * 0.875);
-    display: grid;
-    place-content: center;
+    @apply grid place-content-center;
     inline-size: var(--_row-icon, 1rem);
-    block-size: 1lh;
-    color: var(--fui-muted);
+    @apply block-lh text-fui-muted;
     /* A badge without words is a dot, and has no line of text to stand on. */
     > [data-fui='badge']:empty::before {
       inset-block-end: 0;
@@ -1379,16 +1296,16 @@
   :where([data-fui='command'])
     [data-command]:where([data-tone]:not([data-tone='neutral']))
     > [data-part='leading'] {
-    color: inherit;
+    @apply text-inherit;
   }
   /* While someone types, the letters they typed keep the ink and the rest of the name steps back. */
   :where([data-fui='command']) [data-command][data-matched]:not([data-tone='danger']) {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='command'] [data-command], [data-fui='command'] [data-command] *)::highlight(
     fui-command-match
   ) {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   @media (pointer: coarse) {
     :where([data-fui='command']) [data-command]:not([hidden]) {
@@ -1398,7 +1315,7 @@
       min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
       margin-inline-end: calc(var(--fui-space-2) * -1);
-      border-color: transparent;
+      @apply border-transparent;
       background: none;
     }
     :where([data-fui='carousel']) [data-slide-to] {
@@ -1407,7 +1324,7 @@
     }
   }
   :where([data-fui='command']) [data-command] > small {
-    grid-column: 1 / -1;
+    @apply col-span-full;
   }
   /* The second line starts where the name does. */
   :where([data-fui='command'])
@@ -1420,66 +1337,53 @@
     font-weight: var(--fui-weight-regular);
   }
   :where([data-fui='command']) [data-command-group]:not([hidden]) ~ [data-command-group] {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   /* The script opens on the first page. Until it has run, the others wait too. */
   @media (scripting: enabled) {
     [data-fui='command'] [data-part='actions']:not([role]) > [data-page] {
-      display: none;
+      @apply hidden;
     }
   }
   /* The keys that work here, for those who have them. */
   :where([data-fui='command']) [data-part='hints'] {
-    display: none;
+    @apply hidden;
   }
   @media (hover: hover) and (pointer: fine) {
     :where([data-fui='command']) [data-part='hints'] {
-      display: flex;
-      flex: none;
-      flex-wrap: wrap;
-      align-items: center;
+      @apply flex flex-none;
+      @apply flex-wrap items-center;
       gap: var(--fui-space-1) var(--fui-space-4);
       padding: var(--fui-space-2) var(--fui-space-5) var(--fui-space-3);
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       font: var(--fui-type-xs) / 1.25rem var(--fui-font);
     }
   }
   :where([data-fui='command']) [data-part='hints'] > span {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-half);
+    @apply flex items-center gap-fui-half;
   }
   :where([data-fui='command']) [data-part='hints'] kbd {
-    display: grid;
-    place-items: center;
-    box-sizing: border-box;
+    @apply grid place-items-center box-border;
     min-inline-size: 1.25rem;
     block-size: 1.25rem;
-    padding-inline: var(--fui-space-1);
-    border-radius: var(--fui-radius-xs);
+    @apply px-fui-1 rounded-fui-xs;
     background: var(--fui-subtle);
     font: var(--fui-type-2xs) / 1 var(--fui-font);
   }
   :where([data-fui='command']) [data-part='hints'] kbd:last-of-type {
-    margin-inline-end: var(--fui-space-1);
+    @apply me-fui-1;
   }
   :where([data-fui='command']) [data-part='empty'] {
     margin: 0;
     padding: var(--fui-space-8) var(--fui-space-4);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-base);
-    text-align: center;
+    @apply text-fui-muted text-fui-base text-center;
   }
 
   :where([data-fui='context'], [data-fui='popover'], [data-fui='tooltip']) {
-    font-family: var(--fui-font);
-    color: var(--fui-text);
+    @apply font-fui text-fui-text;
   }
   :where([data-fui='context']) {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
+    @apply flex flex-wrap justify-between items-center;
     gap: var(--fui-space-3) var(--fui-space-4);
   }
   :where(
@@ -1487,7 +1391,7 @@
       > :is([data-fui='table'], [data-fui='table-scroll'], [data-fui='table-frame'])
     )
   ) {
-    display: block;
+    @apply block;
   }
   /* A resting finger opens the menu, and nothing that the phone would offer there itself. */
   @media (pointer: coarse) {
@@ -1498,11 +1402,10 @@
     }
   }
   :where([data-fui='context'], [data-fui='popover']) [data-part='surface'] {
-    inset: auto;
+    @apply inset-auto;
     max-inline-size: calc(100vw - 0.75rem);
     max-block-size: min(var(--fui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
-    overflow: auto;
-    overscroll-behavior: contain;
+    @apply overflow-auto overscroll-contain;
   }
   :where([data-fui='popover']) {
     --_line: transparent;
@@ -1520,7 +1423,7 @@
     --_pad: var(--fui-space-5);
   }
   :where([data-fui='popover']) > [data-part='surface'] {
-    inline-size: max-content;
+    @apply inline-max;
     min-inline-size: min(var(--fui-popover-width, var(--_least)), 90vw);
     max-inline-size: min(var(--fui-popover-width, var(--_most)), calc(100vw - 0.75rem));
     padding: var(--fui-popover-padding, var(--_pad));
@@ -1528,11 +1431,11 @@
     border-radius: var(--fui-popover-radius, var(--fui-radius-lg));
     box-shadow: var(--fui-popover-shadow, var(--fui-shadow));
     background: var(--fui-popover-bg, var(--fui-overlay));
-    font-size: var(--fui-type-base);
+    @apply text-fui-base;
     line-height: 1.5;
   }
   :where([data-fui='popover'][data-size='sm']) > [data-part='surface'] {
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
   }
   :where([data-fui='popover'][data-width='trigger']) > [data-part='surface'] {
     inline-size: var(--fui-popover-trigger-width);
@@ -1543,21 +1446,20 @@
   @media (width < 30rem) {
     [data-fui='popover'][data-narrow='sheet'] > [data-part='surface'] {
       inset: auto 0 0 !important;
-      inline-size: auto;
-      max-inline-size: none;
+      @apply inline-auto max-inline-none;
       max-block-size: 85dvh;
       padding-block-end: max(var(--fui-popover-padding, var(--_pad)), env(safe-area-inset-bottom));
       border-width: var(--fui-line-width) 0 0;
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
+      @apply rounded-es-none;
+      @apply rounded-ee-none;
       box-shadow: var(--fui-popover-shadow, var(--fui-shadow-lg));
       opacity: 1;
-      transform: none;
+      @apply transform-none;
       transition:
         translate calc(var(--fui-motion-duration) * 1.2) var(--fui-ease-drawer),
         overlay calc(var(--fui-motion-duration) * 1.2),
         display calc(var(--fui-motion-duration) * 1.2);
-      transition-behavior: allow-discrete;
+      @apply transition-discrete;
     }
     [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:not(:popover-open) {
       translate: 0 100%;
@@ -1577,17 +1479,17 @@
         background-color var(--fui-duration-fade),
         overlay var(--fui-duration-fade),
         display var(--fui-duration-fade);
-      transition-behavior: allow-discrete;
+      @apply transition-discrete;
     }
     [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
-      background-color: var(--fui-scrim);
+      @apply bg-fui-scrim;
     }
     @starting-style {
       [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
         translate: 0 100%;
       }
       [data-fui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
-        background-color: transparent;
+        @apply bg-transparent;
       }
     }
     @media (prefers-reduced-motion: reduce) {
@@ -1601,15 +1503,12 @@
   }
   /* A floor for native controls placed in a panel without their own component. */
   :where([data-fui='popover'] label:not([data-fui]):has(> input:not([data-fui]))) {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
-    cursor: pointer;
+    @apply flex items-center gap-fui-2 cursor-pointer;
   }
   :where([data-fui='popover']) input:where(:not([data-fui])) {
-    flex: none;
+    @apply flex-none;
     margin: 0;
-    accent-color: var(--fui-accent);
+    @apply accent-fui-accent;
   }
   :where([data-fui='popover'])
     input:where(:not([data-fui])):where([type='checkbox'], [type='radio']) {
@@ -1639,13 +1538,13 @@
     content: '';
     inline-size: var(--_row-icon, 1rem);
     block-size: 1rem;
-    flex: none;
+    @apply flex-none;
   }
   :where(:is([data-fui='dropdown'], [data-fui='context']) [role='menu'])
     [role^='menuitem'][aria-checked='true']::before {
     background: var(--fui-accent);
     mask: var(--fui-check-mask) center / 0.875rem no-repeat;
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
   }
 
   :where([data-fui='composer']) {
@@ -1667,7 +1566,7 @@
   }
   @media (hover: hover) {
     :where([data-fui='composer'], [data-fui='editor']):hover {
-      border-color: var(--fui-control-edge);
+      @apply border-fui-control-edge;
     }
   }
   /* Only the writing area lights the frame; toolbar buttons have a ring of their own. */
@@ -1675,7 +1574,7 @@
   :where([data-fui='editor']:not([data-appearance='frameless'])):has(
     :is([data-part='document'], textarea[data-part='value']):focus-visible
   ) {
-    border-color: var(--fui-focus);
+    @apply border-fui-focus;
     outline: 1px solid var(--fui-focus);
     outline-offset: -1px;
     box-shadow: var(--fui-focus-halo);
@@ -1688,8 +1587,8 @@
   }
   /* The text sits in the page, without a box of its own. The caret shows where the focus is. */
   :where([data-fui='editor'])[data-appearance='frameless'] {
-    border-color: transparent;
-    border-radius: 0;
+    @apply border-transparent;
+    @apply rounded-none;
     background: transparent;
     box-shadow: none;
     outline: 0;
@@ -1717,9 +1616,9 @@
   /* The outer corner wraps the buttons it holds: their radius plus the padding between. */
   :where([data-fui='composer']) {
     --_button: var(--fui-composer-button-height, var(--fui-control-sm));
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--fui-space-2);
+    @apply gap-y-fui-2;
     inline-size: min(var(--fui-composer-width, 31rem), 100%);
     --_inset: var(--fui-composer-padding, var(--fui-space-2));
     padding: var(--_inset);
@@ -1738,16 +1637,15 @@
     --_inset: var(--fui-composer-padding, var(--fui-space-3));
   }
   :where([data-fui='composer'][data-variant='input']) {
-    border-radius: var(--fui-radius);
+    @apply rounded-fui;
     box-shadow: var(--fui-shadow-field);
   }
   /* As any other field that cannot be used. */
   [data-fui='composer']:has(textarea:disabled) {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
     :disabled {
       opacity: 1;
-      cursor: not-allowed;
+      @apply cursor-not-allowed;
     }
   }
   :where([data-fui='composer']) > label {
@@ -1755,27 +1653,22 @@
     font-weight: var(--fui-weight-medium);
   }
   :where([data-fui='composer']) [data-part='sr-label'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   :where([data-fui='composer']) textarea {
-    box-sizing: border-box;
-    display: block;
-    inline-size: 100%;
+    @apply box-border block inline-full;
     min-inline-size: 0;
     /* The script says how many lines, of a message that grows with its text. */
     min-block-size: calc(var(--_at-first) * 1lh + var(--fui-space-1-5) + var(--fui-space-1));
     max-block-size: calc(var(--_at-most) * 1lh);
-    resize: none;
+    @apply resize-none;
     padding: var(--fui-space-1-5) var(--fui-space-2) var(--fui-space-1);
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: inherit;
     font-size: var(--fui-composer-font-size, var(--fui-type-base));
     line-height: 1.5;
@@ -1787,7 +1680,7 @@
     font-size: var(--fui-composer-font-size, var(--fui-type-md));
   }
   :where([data-fui='composer']) textarea::placeholder {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     opacity: 1;
   }
   @media (pointer: coarse) {
@@ -1797,32 +1690,23 @@
     }
   }
   :where([data-fui='composer']) [data-part='actions'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: var(--fui-space-2);
+    @apply flex flex-wrap items-center justify-between gap-fui-2;
   }
   /* Buttons placed straight into the bar gather at its end. */
   :where([data-fui='composer']) [data-part='actions'] > :not(button) + button {
-    margin-inline-start: auto;
+    @apply ms-auto;
   }
   :where([data-fui='composer']) :is([data-part='leading'], [data-part='trailing']) {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--fui-space-1);
+    @apply flex items-center flex-wrap gap-fui-1;
     min-inline-size: 0;
   }
   :where([data-fui='composer']) [data-part='trailing'] {
-    margin-inline-start: auto;
+    @apply ms-auto;
   }
   :where([data-fui='composer']) [data-part='actions'] select {
-    min-block-size: var(--fui-control-sm);
+    @apply min-block-fui-control-sm;
     padding-block: 0;
-    font-size: var(--fui-type-sm);
-    inline-size: auto;
-    max-inline-size: 100%;
+    @apply text-fui-sm inline-auto max-inline-full;
   }
   /* Every icon control in the bar is one square, whichever element it is made of. */
   [data-fui='composer']
@@ -1835,17 +1719,13 @@
       [data-part='leading'] > [data-fui='popover'] > button
     ):not([hidden]) {
     --fui-icon-size: 1rem;
-    display: inline-grid;
-    place-items: center;
-    position: relative;
-    flex: none;
+    @apply inline-grid place-items-center relative flex-none;
     inline-size: var(--_button);
     min-inline-size: 0;
     block-size: var(--_button);
     min-block-size: 0;
     padding: 0;
-    border-radius: var(--fui-radius);
-    cursor: pointer;
+    @apply rounded-fui cursor-pointer;
   }
   /* A square means stop, as on every player. */
   [data-fui='composer'] [data-part='stop']:not(:has(*))::before {
@@ -1868,12 +1748,11 @@
         [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
         [data-part='leading'] > [data-fui='popover'] > button
       ):not([hidden]) {
-      inline-size: var(--fui-touch-target);
-      block-size: var(--fui-touch-target);
+      @apply inline-fui-touch-target block-fui-touch-target;
     }
     /* As high as the icon buttons, in one row and with one size of type. */
     :where([data-fui='composer']) [data-part='actions'] :is(select, [data-fui='button']) {
-      min-block-size: var(--fui-touch-target);
+      @apply min-block-fui-touch-target;
     }
     :where([data-fui='composer']) [data-part='actions'] select {
       font-size: 0.875rem;
@@ -1886,10 +1765,9 @@
       [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
       [data-part='leading'] > [data-fui='popover'] > button
     ) {
-    border-color: transparent;
-    background-color: transparent;
+    @apply border-transparent bg-transparent;
     box-shadow: none;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   @media (hover: hover) {
     [data-fui='composer']
@@ -1899,13 +1777,11 @@
         [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
         [data-part='leading'] > [data-fui='popover'] > button
       ):hover {
-      background-color: var(--fui-hover);
-      color: var(--fui-text);
+      @apply bg-fui-hover text-fui-text;
     }
   }
   [data-fui='composer'] [data-part='leading'] > [data-fui='popover']:has(> :popover-open) > button {
-    background-color: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply bg-fui-pressed text-fui-text;
   }
   [data-fui='composer']
     :is(
@@ -1914,73 +1790,58 @@
       [data-part='leading'] > [data-fui='button']:has(> [data-fui='icon']:only-child),
       [data-part='leading'] > [data-fui='popover'] > button
     ):active {
-    background-color: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply bg-fui-pressed text-fui-text;
   }
   :where([data-fui='composer']) [data-part='attach']:has(:focus-visible) {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
   :where([data-fui='composer']) [data-attachments] {
-    position: absolute;
+    @apply absolute;
     inset: 0;
     opacity: 0;
-    inline-size: 100%;
-    block-size: 100%;
-    cursor: pointer;
+    @apply inline-full block-full cursor-pointer;
   }
   :where([data-fui='composer']) [data-part='attachments']:not([hidden]) {
-    display: flex;
-    align-items: flex-start;
-    gap: var(--fui-space-1);
-    justify-content: space-between;
-    font-size: var(--fui-type-sm);
+    @apply flex items-start gap-fui-1 justify-between text-fui-sm;
   }
   :where([data-fui='composer']) [data-part='attachment-names'] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fui-space-1);
+    @apply flex flex-wrap gap-fui-1;
     min-inline-size: 0;
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   :where([data-fui='composer']) [data-part='file'] {
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
+    @apply flex items-center box-border;
     max-inline-size: min(100%, 18rem);
     padding: var(--fui-space-1) var(--fui-space-2);
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: var(--fui-subtle);
     line-height: calc(1.75rem - var(--fui-space-2));
     > [data-remove] {
       --_control-icon: 0.75rem;
-      position: relative;
-      display: grid;
-      flex: none;
-      place-items: center;
+      @apply relative grid flex-none place-items-center;
       inline-size: 1.25rem;
       block-size: 1.25rem;
       margin-inline: var(--fui-space-1) calc(var(--fui-space-1) * -1);
       padding: 0;
       border: 0;
-      border-radius: var(--fui-radius-xs);
+      @apply rounded-fui-xs;
       background: transparent;
-      color: var(--fui-muted);
-      cursor: pointer;
+      @apply text-fui-muted cursor-pointer;
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: -0.25rem;
       }
       @media (hover: hover) {
         &:hover {
           background: var(--fui-hover);
-          color: var(--fui-text);
+          @apply text-fui-text;
         }
       }
       &:active {
         background: var(--fui-pressed);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
       &:focus-visible {
         outline: var(--fui-ring-width) solid var(--fui-focus);
@@ -1997,35 +1858,26 @@
   }
   /* What the text brings up while it is written: names, blocks. */
   :where([data-fui='composer'], [data-fui='editor']) > [data-part='suggestions'] {
-    box-sizing: border-box;
-    position: fixed;
-    inset: auto;
+    @apply box-border fixed inset-auto;
     min-inline-size: 12rem;
     max-inline-size: min(22rem, calc(100vw - 1rem));
     max-block-size: min(var(--_cap, 100vh), 17rem);
     margin: 0;
     /* The sheet of every menu. It opens from the keyboard, so it comes without motion. */
-    padding: var(--fui-space-1-5);
+    @apply p-fui-1-5;
     border: var(--fui-line-width) solid var(--_float-line, transparent);
-    border-radius: var(--fui-radius-menu);
-    overflow-y: auto;
+    @apply rounded-fui-menu overflow-y-auto;
     list-style: none;
     background: var(--fui-overlay);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
     box-shadow: var(--fui-shadow);
     > li {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: var(--fui-space-4);
+      @apply flex items-center justify-between gap-fui-4;
       min-block-size: calc(var(--fui-control-md) - var(--fui-space-1));
-      padding-inline: var(--fui-space-2);
-      border-radius: var(--fui-radius-sm);
-      cursor: pointer;
+      @apply px-fui-2 rounded-fui-sm cursor-pointer;
       > small {
-        color: var(--fui-muted);
-        font-size: var(--fui-type-sm);
+        @apply text-fui-muted text-fui-sm;
       }
       &[aria-selected='true'] {
         background: var(--fui-hover);
@@ -2045,41 +1897,39 @@
     }
   }
   :where([data-fui='composer']) [data-clear-files] {
-    display: grid;
-    place-content: center;
-    flex: none;
+    @apply grid place-content-center flex-none;
     inline-size: 1.75rem;
     block-size: 1.75rem;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: transparent;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: 0;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   @media (hover: hover) {
     :where([data-fui='composer']) [data-clear-files]:hover {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   :where([data-fui='composer']) [data-clear-files]:active {
     background: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   :where([data-fui='composer'][data-inline]) {
     grid-template-columns: auto minmax(0, 1fr) auto;
-    align-items: center;
+    @apply items-center;
     gap: 0 var(--fui-space-1);
   }
   :where([data-fui='composer'][data-inline])
     > :is([data-part='label'], [data-part='header'], [data-part='attachments']) {
-    margin-block-end: var(--fui-space-2);
+    @apply mbe-fui-2;
   }
   :where([data-fui='composer'][data-inline]) > [data-part='footer'] {
     grid-row: 3;
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   :where([data-fui='composer'][data-inline]) [data-part='message'] {
     grid-column: 2;
@@ -2092,7 +1942,7 @@
     grid-area: 2/3;
   }
   :where([data-fui='composer'][data-inline]) [data-part='actions'] {
-    display: contents;
+    @apply contents;
   }
   :where([data-fui='composer'][data-inline])
     :is(
@@ -2104,53 +1954,46 @@
     grid-column: 1/-1;
   }
   :where([data-fui='composer']) [data-part='footer'] {
-    padding-inline: var(--fui-space-1);
-    font-size: var(--fui-type-xs);
-    color: var(--fui-muted);
+    @apply px-fui-1 text-fui-xs text-fui-muted;
   }
   /* It starts where the message starts. */
   :where([data-fui='composer']) [data-part='character-count'] {
-    padding-inline: var(--fui-space-2);
-    color: var(--fui-muted);
-    font-family: var(--fui-font-numeric);
-    font-size: var(--fui-type-xs);
+    @apply px-fui-2 text-fui-muted font-fui-numeric;
+    @apply text-fui-xs;
     font-variant-numeric: tabular-nums;
   }
   :where([data-fui='composer']) [data-part='footer'] [data-part='character-count'] {
     padding-inline: 0;
   }
   :where([data-fui='composer']) [data-part='character-count'][data-near] {
-    color: var(--fui-danger);
+    @apply text-fui-danger;
     font-weight: var(--fui-weight-medium);
   }
   /* The message shows under the row it is about, and the frame carries its color. */
   [data-fui='composer'] > [data-part='error'] {
-    grid-column: 1 / -1;
+    @apply col-span-full;
     margin: 0 var(--fui-space-1) var(--fui-space-1);
     line-height: 1.4;
   }
   [data-fui='composer'][data-inline] > [data-part='error'] {
     grid-row: 4;
-    margin-block-start: var(--fui-space-1-5);
+    @apply mbs-fui-1-5;
   }
   :where([data-fui='composer']):has(> [data-part='message'][aria-invalid='true']) {
-    border-color: var(--fui-danger);
+    @apply border-fui-danger;
   }
   :where([data-fui='composer']):has(> [data-part='message'][aria-invalid='true']:focus-visible) {
-    outline-color: var(--fui-danger);
+    @apply outline-fui-danger;
     box-shadow: var(--fui-danger-halo);
   }
   :where([data-fui='composer']) [data-part='leading'] label {
     font-weight: var(--fui-weight-medium);
   }
   :where([data-fui='composer']) [data-part='receipt'] {
-    grid-column: 1 / -1;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
-    overflow-wrap: anywhere;
+    @apply col-span-full text-fui-muted text-fui-sm wrap-anywhere;
   }
   :where([data-fui='composer']) [data-part='receipt']:not(:empty) {
-    display: block;
+    @apply block;
     border-block-start: 1px solid var(--fui-border);
     padding: var(--fui-space-2) var(--fui-space-1) 0;
   }
@@ -2160,7 +2003,7 @@
     --_side: var(--fui-editor-padding, var(--fui-space-5));
     --_text: var(--fui-type-md);
     inline-size: min(var(--fui-editor-width, 32rem), 100%);
-    overflow: hidden;
+    @apply overflow-hidden;
     border-radius: var(--fui-editor-radius, var(--fui-radius-lg));
   }
   /* In a form it is one of the fields: as wide, with their corners, their inset and their text. */
@@ -2193,28 +2036,27 @@
     }
   }
   [data-fui='editor'][data-readonly] > [data-part='toolbar'] {
-    display: none;
+    @apply hidden;
   }
   /* As any other field that cannot be used, for itself or with the fieldset around it. */
   [data-fui='editor']:is(fieldset:disabled *, :has(> [data-part='value']:disabled)) {
     border-color: var(--_line);
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
     :disabled {
       opacity: 1;
-      cursor: not-allowed;
+      @apply cursor-not-allowed;
     }
     [data-part='document'] a {
-      pointer-events: none;
+      @apply pointer-events-none;
     }
   }
   /* The textarea has the mark too, so this also holds where it takes the place of the text box. */
   :where([data-fui='editor']:not([data-appearance='frameless'])):has(
     > [data-part='value'][aria-invalid='true']
   ) {
-    border-color: var(--fui-danger);
+    @apply border-fui-danger;
     &:has(> :is([data-part='document'], [data-part='value']):focus-visible) {
-      outline-color: var(--fui-danger);
+      @apply outline-fui-danger;
       box-shadow: var(--fui-danger-halo);
     }
   }
@@ -2229,31 +2071,29 @@
   :where([data-fui='editor']) [data-part='toolbar'] {
     --_beside: var(--fui-space-half);
     --_apart: var(--fui-space-3);
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     gap: var(--_beside);
-    flex-wrap: wrap;
+    @apply flex-wrap;
     /* The first icon starts where the text under it does. */
     padding: var(--fui-space-2) calc(var(--_side) + (1rem - var(--_button)) / 2) 0;
   }
   :where([data-fui='editor']) [data-format] {
     --fui-icon-size: 1rem;
-    display: grid;
-    place-content: center;
+    @apply grid place-content-center;
     inline-size: var(--_button);
     block-size: var(--_button);
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius);
+    @apply rounded-fui;
     background: transparent;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     /* The atlas icon stands in for the typed label. */
     font-size: 0;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :where([data-fui='editor']) [data-format][aria-pressed='true'] {
     background: var(--fui-accent-soft);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   /*
     Marks, blocks, lists and alignment are four groups, and the space between them says so. It
@@ -2295,24 +2135,24 @@
     margin-inline-end: var(--_apart);
   }
   :where([data-fui='editor']) [data-format]:disabled {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
     &:not([aria-pressed='true']) {
-      opacity: var(--fui-disabled-opacity);
+      @apply opacity-fui-disabled;
     }
   }
   /* History sits apart from formatting when a toolbar has both. */
   :where([data-fui='editor']) [data-format='undo']:not(:first-child) {
-    margin-inline-start: auto;
+    @apply ms-auto;
   }
   @media (hover: hover) {
     :where([data-fui='editor']) [data-format]:enabled:hover:not([aria-pressed='true']) {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   :where([data-fui='editor']) [data-format]:enabled:active:not([aria-pressed='true']) {
     background: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   :where([data-fui='editor']) [data-format][aria-pressed='true']:enabled:active {
     background: color-mix(in srgb, var(--fui-text) 16%, transparent);
@@ -2324,33 +2164,28 @@
       --_apart: var(--fui-space-1);
     }
     :where([data-fui='editor']) [data-format] {
-      flex: none;
-      inline-size: var(--fui-touch-target);
-      block-size: var(--fui-touch-target);
+      @apply flex-none inline-fui-touch-target block-fui-touch-target;
     }
     /* What two rows cannot hold stays in one, and a finger moves it. */
     :where([data-fui='editor']) [data-part='toolbar']:has(> :nth-child(13)) {
-      flex-wrap: nowrap;
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scrollbar-width: none;
+      @apply flex-nowrap overflow-x-auto overscroll-x-contain scrollbar-none;
     }
   }
   /* Set like the page the text is for: 16 pixels, about 60 characters a line. */
   :where([data-fui='editor']) [data-part='document'] {
-    box-sizing: border-box;
+    @apply box-border;
     min-block-size: var(--fui-editor-height, 7rem);
     padding: var(--fui-space-3) var(--_side) var(--fui-space-5);
     outline: none;
     font-size: var(--fui-editor-font-size, var(--_text));
     line-height: var(--fui-leading-relaxed);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
     font-variant-ligatures: none;
     tab-size: 4;
   }
   /* Until the editor runs, the spaces of the markup are only that. */
   :where([data-fui='editor']) [data-part='document'].ProseMirror {
-    white-space: pre-wrap;
+    @apply whitespace-pre-wrap;
   }
   :where([data-fui='editor']) [data-part='document'] > :where(*) {
     margin-block: 0 var(--fui-space-3);
@@ -2383,41 +2218,40 @@
     padding-inline-start: 1.5em;
   }
   :where([data-fui='editor']) [data-part='document'] :where(li + li, li > :is(ul, ol)) {
-    margin-block-start: var(--fui-space-1);
+    @apply mbs-fui-1;
   }
   :where([data-fui='editor']) [data-part='document'] :where(li)::marker {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-variant-numeric: tabular-nums;
   }
   :where([data-fui='editor']) [data-part='document'] :where(li > *, blockquote > *) {
     margin-block: 0;
   }
   :where([data-fui='editor']) [data-part='document'] :where(blockquote > * + *) {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   :where([data-fui='editor']) [data-part='document'] :where(blockquote) {
-    margin-block: var(--fui-space-4);
+    @apply my-fui-4;
     margin-inline: 0;
     padding-inline-start: calc(var(--fui-space-4) - 2px);
     border-inline-start: 2px solid var(--fui-control-edge);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='editor']) [data-part='document'] :where(code) {
     padding: 0.15em 0.35em;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: var(--fui-subtle);
     font: 0.875em var(--fui-font-mono);
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
   :where([data-fui='editor']) [data-part='document'] :where(pre) {
-    margin-block: var(--fui-space-4);
-    overflow-x: auto;
+    @apply my-fui-4 overflow-x-auto;
     padding: var(--fui-space-3) var(--fui-space-4);
-    border-radius: var(--fui-radius);
+    @apply rounded-fui;
     background: var(--fui-subtle);
     font: var(--fui-type-sm) / 1.6 var(--fui-font-mono);
-    white-space: pre-wrap;
+    @apply whitespace-pre-wrap;
   }
   :where([data-fui='editor']) [data-part='document'] :where(pre code) {
     padding: 0;
@@ -2425,7 +2259,7 @@
     font-size: inherit;
   }
   :where([data-fui='editor']) [data-part='document'] :where(hr) {
-    margin-block: var(--fui-space-6);
+    @apply my-fui-6;
     border: 0;
     border-block-start: 1px solid var(--fui-control-border);
   }
@@ -2435,56 +2269,51 @@
   }
   :where([data-fui='editor']) [data-part='document'][data-empty][data-placeholder]::before {
     content: attr(data-placeholder);
-    float: inline-start;
+    @apply float-start;
     block-size: 0;
-    color: var(--fui-faint);
-    pointer-events: none;
+    @apply text-fui-faint pointer-events-none;
   }
   :where([data-fui='editor']) :is([data-part='word-count'], [data-part='character-count']) {
-    display: block;
+    @apply block;
     padding: 0 var(--_side) var(--fui-space-3);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
+    @apply text-fui-muted text-fui-xs;
     font-variant-numeric: tabular-nums;
     &[data-near] {
-      color: var(--fui-danger);
+      @apply text-fui-danger;
       font-weight: var(--fui-weight-medium);
     }
   }
   :where([data-fui='editor']) [data-part='footer'] {
-    display: flex;
-    justify-content: space-between;
-    gap: var(--fui-space-3);
+    @apply flex justify-between gap-fui-3;
     padding: 0 var(--_side) var(--fui-space-3);
     > * {
       padding: 0;
     }
     > :only-child {
-      margin-inline-start: auto;
+      @apply ms-auto;
     }
   }
   /* A marker, light enough to read through. It takes no room, so no word moves for it. */
   :where([data-fui='editor']) [data-part='document'] :where(mark) {
     margin-inline: -0.125em;
     padding-inline: 0.125em;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: color-mix(in srgb, var(--fui-warning-line) 60%, transparent);
-    color: var(--fui-text);
+    @apply text-fui-text;
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
   :where([data-fui='editor']) [data-part='document'] :where(a) {
-    color: var(--fui-accent);
+    @apply text-fui-accent;
     text-decoration: underline;
     text-underline-offset: 0.15em;
   }
   /* The toolbar as a bubble over the selection, and the form for the address of a link. */
   :where([data-fui='editor']) > :is([data-part='toolbar'][popover], [data-part='link-form']) {
-    position: fixed;
-    inset: auto;
+    @apply fixed inset-auto;
     margin: 0;
     border: var(--fui-line-width) solid transparent;
-    border-radius: var(--fui-radius-menu);
+    @apply rounded-fui-menu;
     background: var(--fui-overlay);
     box-shadow: var(--fui-shadow);
     @media (prefers-contrast: more) {
@@ -2492,44 +2321,41 @@
     }
   }
   [data-fui='editor'] > [data-part='toolbar'][popover] {
-    padding: var(--fui-space-1);
-    flex-wrap: nowrap;
+    @apply p-fui-1 flex-nowrap;
     max-inline-size: calc(100vw - 1rem);
-    overflow-x: auto;
+    @apply overflow-x-auto;
     &:not(:popover-open) {
-      display: none;
+      @apply hidden;
     }
     > :is([data-format='undo'], [data-format='redo']) {
       margin-inline: 0;
     }
   }
   :where([data-fui='editor']) > [data-part='link-form'] {
-    display: flex;
-    gap: var(--fui-space-1);
+    @apply flex gap-fui-1;
     max-inline-size: calc(100vw - 1rem);
-    padding: var(--fui-space-1);
+    @apply p-fui-1;
     font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
     &:not(:popover-open) {
-      display: none;
+      @apply hidden;
     }
     > input {
-      box-sizing: border-box;
+      @apply box-border;
       flex: 1 1 14rem;
       min-inline-size: 0;
-      block-size: var(--fui-control-sm);
-      padding-inline: var(--fui-space-2);
+      @apply block-fui-control-sm px-fui-2;
       border: 0;
-      border-radius: var(--fui-radius);
+      @apply rounded-fui;
       outline: 0;
       background: transparent;
-      color: var(--fui-text);
+      @apply text-fui-text;
       font: inherit;
       &::placeholder {
-        color: var(--fui-faint);
+        @apply text-fui-faint;
         opacity: 1;
       }
       &[aria-invalid='true'] {
-        color: var(--fui-danger);
+        @apply text-fui-danger;
       }
       @media (pointer: coarse) {
         block-size: var(--fui-touch-target);
@@ -2537,15 +2363,13 @@
       }
     }
     > button {
-      flex: none;
-      block-size: var(--fui-control-sm);
-      padding-inline: var(--fui-space-2);
+      @apply flex-none block-fui-control-sm px-fui-2;
       border: 0;
-      border-radius: var(--fui-radius);
+      @apply rounded-fui;
       background: transparent;
-      color: var(--fui-text);
+      @apply text-fui-text;
       font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
-      cursor: pointer;
+      @apply cursor-pointer;
       @media (hover: hover) {
         &:hover {
           background: var(--fui-hover);
@@ -2567,12 +2391,12 @@
     background-color: color-mix(in srgb, var(--fui-focus) 24%, transparent);
   }
   :where([data-fui='editor']:not([data-ready])) [data-part='toolbar'] {
-    visibility: hidden;
+    @apply invisible;
   }
   /* The room that the script leaves and takes. */
   @media (scripting: enabled) {
     [data-fui='editor'][data-toolbar='bubble']:not([data-ready]) > [data-part='toolbar'] {
-      display: none;
+      @apply hidden;
     }
     [data-fui='editor'] :is([data-part='word-count'], [data-part='character-count']):empty::before {
       content: '\200b';
@@ -2580,20 +2404,17 @@
   }
   :where([data-fui='editor'][data-editor-unavailable])
     :is([data-part='toolbar'], [data-part='document']) {
-    display: none;
+    @apply hidden;
   }
   :where([data-fui='editor'][data-editor-unavailable]) textarea[data-part='value'] {
-    display: block;
-    box-sizing: border-box;
-    width: 100%;
+    @apply block box-border w-full;
     min-height: 7rem;
     border: 0;
     outline: 0;
-    padding: var(--fui-space-4);
-    color: var(--fui-text);
+    @apply p-fui-4 text-fui-text;
     background: transparent;
     font: inherit;
-    resize: vertical;
+    @apply resize-y;
   }
 
   /*
@@ -2631,24 +2452,20 @@
     --_between: var(--fui-kanban-card-gap, var(--fui-space-3));
   }
   :where([data-fui='kanban']) [data-part='lanes'] {
-    display: grid;
+    @apply grid;
     grid-auto-columns: minmax(var(--fui-kanban-lane-width, 12rem), 1fr);
-    grid-auto-flow: column;
-    align-items: stretch;
+    @apply grid-flow-col items-stretch;
     gap: var(--fui-kanban-gap, var(--fui-space-2));
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
+    @apply overflow-x-auto overscroll-x-contain scrollbar-thin;
     margin: calc(var(--_room) * -1);
     /* What scrolls also cuts, so the shadow of the last card needs its room in here. */
     padding-block-end: var(--_fall);
   }
   :where([data-fui='kanban']) :is([data-lane], [data-card]) {
-    box-sizing: border-box;
+    @apply box-border;
   }
   :where([data-fui='kanban']) [data-lane] {
-    display: flex;
-    flex-direction: column;
+    @apply flex flex-col;
     min-inline-size: 0;
     min-block-size: 9rem;
     padding: var(--_room);
@@ -2661,21 +2478,17 @@
     background: var(--fui-hover);
   }
   :where([data-fui='kanban']) header {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
-    min-block-size: var(--fui-control-sm);
-    margin-block-end: var(--fui-space-2);
+    @apply flex items-center gap-fui-2 min-block-fui-control-sm mbe-fui-2;
   }
   :where([data-fui='kanban']) h3 {
     min-inline-size: 0;
     margin: 0;
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
     font: var(--fui-weight-medium) var(--_text) / var(--_text-line) var(--fui-font);
   }
   :where([data-fui='kanban']) [data-lane][data-tone] > header::before {
     content: '';
-    flex: none;
+    @apply flex-none;
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 50%;
@@ -2683,55 +2496,48 @@
   }
   :where([data-fui='kanban']) [data-part='count'] {
     /* On the line of the name beside it. */
-    position: relative;
+    @apply relative;
     inset-block-start: 0.03em;
-    flex: none;
-    color: var(--fui-muted);
+    @apply flex-none text-fui-muted;
     font: var(--fui-weight-regular) var(--_note) / 1.25rem var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
   }
   /* More cards than the lane was meant to hold. */
   :where([data-fui='kanban']) [data-lane][data-over] [data-part='count'] {
-    color: var(--fui-warning);
+    @apply text-fui-warning;
     font-weight: var(--fui-weight-medium);
   }
   /* The icon ends where the cards do, not the button around it. */
   :where([data-fui='kanban']) header > [data-part='actions'] {
-    display: flex;
+    @apply flex;
     margin-inline: auto calc((1rem - var(--fui-control-sm)) / 2);
   }
   :where([data-fui='kanban']) [data-part='subheading'] {
-    display: block;
+    @apply block;
     margin-block: calc(var(--fui-space-2) * -1) var(--fui-space-3);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
   :where([data-fui='kanban']) [data-part='cards'] {
-    flex: 1;
-    display: grid;
+    @apply flex-1 grid;
     align-content: start;
     gap: var(--_between);
   }
   :where([data-fui='kanban']) [data-part='cards']:has(+ [data-part='add']) {
-    flex: none;
+    @apply flex-none;
   }
   :where([data-fui='kanban'])
     [data-part='cards'][data-empty]:not(
       :has(> :is([data-card]:not([data-lifted]), [data-part='slot']))
     )::before {
     content: attr(data-empty);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
   :where([data-fui='kanban']) [data-card] {
-    position: relative;
-    scroll-margin: var(--fui-space-3);
-    display: grid;
-    gap: var(--fui-space-1);
-    overflow-wrap: anywhere;
-    cursor: grab;
+    @apply relative scroll-m-fui-3 grid gap-fui-1 wrap-anywhere cursor-grab;
     padding: var(--_inset);
     border: var(--fui-line-width) solid var(--fui-kanban-card-border, transparent);
     border-radius: var(--_corner);
@@ -2743,10 +2549,10 @@
       box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-fui='kanban']) [data-card]:not([draggable='true'], [data-lifted]) {
-    cursor: default;
+    @apply cursor-default;
   }
   :where([data-fui='kanban']) [data-card]:has(> :is(a, button)[data-part='title']) {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   @media (hover: hover) {
     :where([data-fui='kanban'])
@@ -2755,18 +2561,15 @@
     }
   }
   :where([data-fui='kanban']) [data-card][draggable='true']:active {
-    cursor: grabbing;
+    @apply cursor-grabbing;
   }
   /* In the air: the card itself, in the top layer, where no lane can cut it off. */
   :where([data-fui='kanban']) [data-card][data-lifted] {
-    position: fixed;
-    z-index: var(--fui-z-overlay);
-    inset: auto;
+    @apply fixed z-fui-overlay inset-auto;
     margin: 0;
-    overflow: visible;
+    @apply overflow-visible;
     box-shadow: var(--fui-shadow-lg);
-    color: var(--fui-text);
-    cursor: grabbing;
+    @apply text-fui-text cursor-grabbing;
     -webkit-user-select: none;
     user-select: none;
   }
@@ -2777,11 +2580,11 @@
   }
   /* On its way down it still passes over its neighbors. */
   :where([data-fui='kanban']) [data-card][data-settling] {
-    z-index: var(--fui-z-raised);
+    @apply z-fui-raised;
   }
   /* The place that waits for it: a well with the outline of the card and nothing else. */
   :where([data-fui='kanban']) [data-part='slot'] {
-    box-sizing: border-box;
+    @apply box-border;
     border-radius: var(--_corner);
     background: var(--fui-track-bg);
   }
@@ -2792,21 +2595,20 @@
   /* A title that opens the card. A press anywhere on the card does the same. */
   :where([data-fui='kanban']) [data-card] > :is(a, button)[data-part='title'] {
     justify-self: start;
-    max-inline-size: 100%;
+    @apply max-inline-full;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: none;
-    color: inherit;
-    text-align: start;
+    @apply text-inherit text-start;
     text-decoration: none;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :where([data-fui='kanban']) [data-card] small {
     font-size: var(--_note);
     line-height: var(--_note-line);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='kanban']) [data-card] [data-fui='badge'] {
     justify-self: start;
@@ -2815,71 +2617,64 @@
     font-size: var(--fui-badge-font-size, var(--_note));
   }
   :where([data-fui='kanban']) [data-part='card-footer'] {
-    margin-block-start: var(--fui-space-1);
+    @apply mbs-fui-1;
   }
   :where([data-fui='kanban']) [data-part='brief'] {
-    padding-block-start: var(--fui-space-1);
-    color: var(--fui-muted);
+    @apply pbs-fui-1 text-fui-muted;
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
   :where([data-fui='kanban']) [data-lane] > footer {
-    margin-block-start: auto;
-    padding-block-start: var(--fui-space-3);
+    @apply mbs-auto pbs-fui-3;
     font-size: var(--_note);
     line-height: var(--_note-line);
   }
   /* Its sign stands under the edge of the cards, and its fill reaches as far as they do. */
   :where([data-fui='kanban']) [data-lane] > [data-part='add'] {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
-    min-block-size: var(--fui-control-md);
+    @apply flex items-center gap-fui-2 min-block-fui-control-md;
     /* Its icon starts where the cards do. The room for its fill is the one of the lane. */
     margin: var(--fui-space-1) calc(var(--fui-space-2) * -1) 0;
-    padding-inline: var(--fui-space-2);
+    @apply px-fui-2;
     border: 0;
     border-radius: var(--_corner);
     background: none;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-weight-regular) var(--_text) / 1.25rem var(--fui-font);
-    cursor: pointer;
+    @apply cursor-pointer;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
     @media (hover: hover) {
       &:hover {
         background: var(--fui-hover);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     &:active {
       background: var(--fui-pressed);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     @media (pointer: coarse) {
       min-block-size: var(--fui-touch-target);
     }
   }
   :where([data-fui='kanban']) [data-part='moves'] {
-    display: flex;
+    @apply flex;
     justify-content: end;
-    gap: 1px;
+    @apply gap-px;
   }
   :where([data-fui='kanban']) [data-move] {
-    display: grid;
-    place-items: center;
+    @apply grid place-items-center;
     inline-size: 1.75rem;
     block-size: 1.75rem;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: transparent;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-weight-medium) var(--fui-type-base) / 1 var(--fui-font);
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :where([data-fui='kanban']) [data-move][aria-disabled='true'] {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where([data-fui='kanban']) [data-move] [data-part='direction-icon'] {
     --fui-direction-icon-size: 0.875rem;
@@ -2888,10 +2683,8 @@
      Touch and keyboard users never lose them. */
   @media (hover: hover) and (pointer: fine) {
     :where([data-fui='kanban']) [data-part='moves'] {
-      position: absolute;
-      inset-block-end: var(--fui-space-1-5);
-      inset-inline-end: var(--fui-space-1-5);
-      border-radius: var(--fui-radius-sm);
+      @apply absolute inset-be-fui-1-5;
+      @apply inset-e-fui-1-5 rounded-fui-sm;
       background: var(--fui-overlay);
       box-shadow: var(--fui-shadow-sm);
       opacity: 0;
@@ -2911,12 +2704,12 @@
     }
     :where([data-fui='kanban']) [data-move]:hover:not([aria-disabled='true']) {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   :where([data-fui='kanban']) [data-move]:active:not([aria-disabled='true']) {
     background: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   @media (pointer: coarse) {
     /* The targets reach into the padding of the card, so their icons sit where the text ends. */
@@ -2925,8 +2718,7 @@
       margin-inline-end: calc(var(--_inset) * -1);
     }
     :where([data-fui='kanban']) [data-move] {
-      inline-size: var(--fui-touch-target);
-      block-size: var(--fui-touch-target);
+      @apply inline-fui-touch-target block-fui-touch-target;
     }
     /* A menu in the head of one lane is larger here, and the other lanes start as low as that one. */
     :where([data-fui='kanban']:has(header > [data-part='actions'])) header {
@@ -2934,10 +2726,7 @@
     }
   }
   :where([data-fui='kanban']) [data-part='announcement'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
   /* Where all lanes fit, that room lies over what follows. Where they scroll, the bar is there. */
@@ -2961,11 +2750,11 @@
   }
   @container (max-width: 25rem) {
     :where([data-fui='kanban']) [data-part='lanes'] {
-      overflow: visible;
+      @apply overflow-visible;
       mask: none;
       margin-block-end: calc(var(--_room) * -1);
       padding-block-end: 0;
-      grid-auto-flow: row;
+      @apply grid-flow-row;
       grid-template-columns: minmax(0, 1fr);
       gap: var(--fui-kanban-gap, var(--fui-space-4));
     }
@@ -3020,7 +2809,7 @@
       border: 2px dashed Highlight;
     }
     :where([data-fui='command']) [data-part='search']::before {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       background: CanvasText;
     }
   }

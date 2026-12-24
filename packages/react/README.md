@@ -1,6 +1,18 @@
 # Forma UI for React
 
-Typed React 19 components with the styles and behaviors of `@forma-ui/core`. Forma is a pre-alpha prototype: props and names may still change.
+Typed React 19 components with the styles and behaviors of `@forma-ui/core`. Component names and props may change before the first alpha release.
+
+## Install from a local build
+
+Run `npm run pack:release` in the Forma UI workspace after `npm ci`. Copy the core and React archives from `dist/release/` into your React 19 application directory and install both together.
+
+```sh
+npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-react-0.1.0.tgz
+```
+
+## Open a dialog
+
+Load the standalone stylesheet once in your application. If you use `@forma-ui/tailwind`, omit the standalone stylesheet and follow the Tailwind package instructions.
 
 ```tsx
 import '@forma-ui/core/styles.css';
@@ -15,10 +27,10 @@ export function Review() {
 }
 ```
 
-Each component starts its own behavior, so there is no `enhance()` to call. They render on the server, work before their script is there where the browser allows it, and hold their own state unless you pass `value`, `open` or the like.
+Components support server rendering and start their own behaviors on the client. Call `enhance()` only for plain HTML that you manage separately. To control this dialog from React, pass `open` and `onOpenChange` to `Dialog`.
 
-`@forma-ui/react` has every component, and a bundler keeps only the ones that you use. The smaller entries, such as `@forma-ui/react/primitives` and `@forma-ui/react/rich`, are for tools that do not. The types for `--fui-` variables in `style` come with any of them.
+Import named components from `@forma-ui/react` or use a family entry such as `@forma-ui/react/primitives` or `@forma-ui/react/rich`. Both approaches include TypeScript declarations for `--fui-` custom properties in `style`.
 
 It works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones.
 
-[MIT license](LICENSE).
+Made by [Cesar Couto](https://www.cesarcouto.com). [MIT license](LICENSE).

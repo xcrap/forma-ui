@@ -9,16 +9,13 @@
     )
     details
     > summary {
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
+    @apply box-border flex items-center;
     gap: var(--fui-chevron-gap);
-    min-block-size: var(--fui-control-md);
-    padding-block: var(--fui-space-2);
+    @apply min-block-fui-control-md py-fui-2;
     padding-inline: var(--fui-space-3) var(--fui-chevron-inset, calc(var(--fui-space-1) * 2.5));
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     list-style: none;
-    cursor: pointer;
+    @apply cursor-pointer;
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -35,7 +32,7 @@
     )
     details
     > summary::-webkit-details-marker {
-    display: none;
+    @apply hidden;
   }
   :where(
       [data-fui='accordion'],
@@ -53,14 +50,13 @@
   [data-part='direction-icon'][data-direction],
   [data-fui='breadcrumbs'] li + li::before {
     content: '';
-    display: inline-block;
-    flex: none;
+    @apply inline-block flex-none;
     inline-size: var(--fui-chevron-size);
     block-size: var(--fui-chevron-size);
     background-color: currentColor;
     mask: var(--fui-chevron-mask) center / contain no-repeat;
     /* Keep the glyph painted, in the color the user's palette gives the text around it. */
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   :where(
@@ -72,8 +68,7 @@
     )
     details
     > summary::after {
-    margin-inline-start: auto;
-    color: var(--fui-muted);
+    @apply ms-auto text-fui-muted;
   }
   :where(
       [data-fui='accordion'],
@@ -128,11 +123,11 @@
       )
       details
       > summary:hover {
-      background-color: var(--fui-hover);
+      @apply bg-fui-hover;
     }
   }
   :where([data-fui='color-picker'], [data-fui='chart']) details > summary:active {
-    background-color: var(--fui-pressed);
+    @apply bg-fui-pressed;
   }
   /* Small buttons without a frame: the ink and the fill of one fade together. */
   :where(
@@ -160,7 +155,7 @@
   }
   /* A label that somebody writes around one of our boxes is as much a target as the box. */
   :where(label:has(> :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):enabled)) {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   /*
     A plain label has more than the space of one word between the box and its text. For a finger it
@@ -180,7 +175,7 @@
       )
     )
     > :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):first-child {
-    margin-inline-end: var(--fui-space-2);
+    @apply me-fui-2;
   }
   @media (pointer: coarse) {
     :where(
@@ -196,16 +191,16 @@
           [data-fui='pillbox'] *
         ):has(> :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):first-child)
     ) {
-      display: inline-block;
+      @apply inline-block;
       padding-block: calc((3rem - 1lh) / 2);
     }
   }
   /* Accordion titles sit flush with the text around them, so hover marks the words, not a row. */
   [data-fui='accordion'] > details > summary {
-    justify-content: space-between;
+    @apply justify-between;
     min-block-size: var(--fui-accordion-height, var(--_row));
     padding: var(--fui-space-2) var(--_side);
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     font-weight: var(--fui-weight-medium);
     text-underline-offset: 0.25em;
     text-decoration-color: var(--fui-control-edge);
@@ -243,7 +238,7 @@
       [data-appearance='soft']
     )
     > details {
-    overflow: clip;
+    @apply overflow-clip;
     border: var(--fui-line-width) solid var(--_line);
     border-radius: var(--_corner);
     background: var(--_fill);
@@ -253,7 +248,7 @@
     border-color: var(--fui-accordion-border, transparent);
   }
   [data-fui='accordion'][data-layout='separate'] {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--fui-accordion-gap, var(--fui-space-2));
   }
@@ -263,7 +258,7 @@
   [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
     > details
     > summary {
-    border-radius: 0;
+    @apply rounded-none;
     outline-offset: calc(var(--fui-ring-width) * -1);
   }
   /* The ring of a row follows the corners that the frame has around it. */
@@ -286,22 +281,19 @@
   [data-fui='accordion'] > details > summary > [data-fui='icon'],
   [data-fui='accordion'] > details > summary > [data-part='icon'] {
     --_control-icon: 1rem;
-    flex: none;
-    color: var(--fui-muted);
+    @apply flex-none text-fui-muted;
   }
   [data-fui='accordion'] > details > summary:has(> [data-fui='icon'], > [data-part='icon']) {
-    justify-content: flex-start;
-    gap: var(--fui-space-3);
+    @apply justify-start gap-fui-3;
   }
   [data-fui='accordion'] > details > summary [data-part='description'] {
-    display: block;
+    @apply block;
     margin: 0;
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
     line-height: var(--fui-leading-note);
   }
   [data-fui='accordion'] > details[data-disabled] > summary {
-    opacity: var(--fui-disabled-opacity);
-    pointer-events: none;
+    @apply opacity-fui-disabled pointer-events-none;
   }
   [data-fui='accordion'][data-indicator='none'] > details > summary::after {
     content: none;
@@ -312,70 +304,68 @@
       linear-gradient(#000 0 0) center / 0.75em 1.5px no-repeat,
       linear-gradient(#000 0 0) center / 1.5px 0.75em no-repeat;
     transform: rotate(90deg);
-    rotate: none;
+    @apply rotate-none;
     transition:
       transform var(--fui-motion-duration) var(--fui-ease),
       mask-size var(--fui-motion-duration) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='accordion'][data-indicator='plus'] > details[open] > summary::after {
-    transform: none;
+    @apply transform-none;
     mask-size:
       0.75em 1.5px,
       1.5px 0;
   }
   /* Room for the focus ring of the title. */
   :where([data-fui='accordion']) > details > div {
-    padding-block-start: var(--fui-space-1);
+    @apply pbs-fui-1;
   }
   [data-fui='chart'] details > summary {
-    inline-size: fit-content;
-    min-block-size: var(--fui-control-xs);
+    @apply inline-fit min-block-fui-control-xs;
     margin-inline-start: calc(var(--fui-space-2) * -1);
     padding: var(--fui-space-1) var(--fui-space-2);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
+    @apply text-fui-muted text-fui-xs;
     font-weight: var(--fui-weight-regular);
     line-height: 1rem;
   }
   [data-fui='kanban'] details > summary {
     min-block-size: 0;
     padding: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
   }
   @media (hover: hover) {
     [data-fui='accordion'] > details > summary:hover {
       background: none;
-      text-decoration-line: underline;
+      @apply underline;
     }
     [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
       > details
       > summary:hover {
       background: var(--fui-hover);
-      text-decoration-line: none;
+      @apply no-underline;
     }
     [data-fui='kanban'] details > summary:hover {
       background: none;
     }
     [data-fui='chart'] details > summary:hover {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     :is([data-fui='accordion'], [data-fui='kanban']) details > summary:hover::after {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   [data-fui='accordion'] > details > summary:active {
-    text-decoration-line: underline;
+    @apply underline;
     text-decoration-color: currentColor;
   }
   [data-fui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
     > details
     > summary:active {
     background: var(--fui-pressed);
-    text-decoration-line: none;
+    @apply no-underline;
   }
   :is([data-fui='accordion'], [data-fui='kanban']) details > summary:active::after {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   @media (pointer: coarse) {
     [data-fui='chart'] details > summary {
@@ -390,10 +380,10 @@
     }
   }
   [data-fui='kanban'] [data-card][data-lifted] {
-    z-index: var(--fui-z-raised);
+    @apply z-fui-raised;
     box-shadow: var(--fui-shadow);
     opacity: 1;
-    pointer-events: none;
+    @apply pointer-events-none;
     user-select: none;
     -webkit-touch-callout: none;
   }
@@ -419,7 +409,7 @@
     inline-size: var(--fui-direction-icon-size, 0.875rem);
     block-size: var(--fui-direction-icon-size, 0.875rem);
     font-size: 0;
-    vertical-align: middle;
+    @apply align-middle;
   }
   [data-part='direction-icon'][data-direction='up'] {
     rotate: 180deg;
@@ -439,7 +429,7 @@
     rotate: 90deg;
   }
   [data-fui='breadcrumbs'] li + li::before {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     margin-inline: var(--fui-breadcrumbs-gap, var(--fui-space-2));
   }
   [data-fui='item']:dir(rtl) [data-part='trailing'] [data-icon='chevron-right'] {
@@ -478,14 +468,13 @@
   :where([data-fui='composer']) [data-clear-files]:not(:has(*))::before,
   :where([data-fui='editor']) [data-format]:not(:has([data-fui='icon']))::before {
     content: '';
-    display: block;
-    flex: none;
+    @apply block flex-none;
     inline-size: 1rem;
     block-size: 1rem;
     font-size: 0;
     background-color: currentColor;
     mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph) / 900% 1300%;
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   @media (forced-colors: active) {
@@ -507,7 +496,7 @@
   [data-fui='breadcrumbs'][data-separator='slash'] li + li::before {
     mask: none;
     rotate: 16deg;
-    inline-size: 1px;
+    @apply inline-px;
     block-size: 0.95em;
   }
 

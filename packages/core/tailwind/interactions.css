@@ -22,7 +22,7 @@
     --_mark-shadow: var(--fui-shadow-raised);
     --_ink: var(--fui-tabs-current-text, var(--fui-on-raised, var(--fui-text)));
     min-inline-size: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / 1.5 var(--fui-font);
     &[data-tone]:not([data-tone='neutral']) {
       --_tone: var(--fui-tone);
@@ -74,28 +74,18 @@
     }
   }
   :where([data-fui='tabs'] > [role='tablist'], nav[data-fui='tabs']) {
-    position: relative;
-    isolation: isolate;
-    box-sizing: border-box;
-    display: flex;
+    @apply relative isolate box-border flex;
     gap: var(--_gap);
-    inline-size: fit-content;
-    max-inline-size: 100%;
+    @apply inline-fit max-inline-full;
     padding: var(--_inset);
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
+    @apply scrollbar-thin;
     border-radius: var(--_radius);
     background: var(--_track);
   }
   :where([data-fui='tabs'] > [role='tablist'] > [role='tab'], nav[data-fui='tabs'] > a) {
-    position: relative;
-    box-sizing: border-box;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fui-space-2);
-    flex: none;
+    @apply relative box-border inline-flex items-center justify-center gap-fui-2 flex-none;
     min-block-size: max(1.5rem, var(--_tab));
     padding: 0 var(--_pad);
     border: 0;
@@ -104,8 +94,7 @@
     color: var(--fui-tabs-text, var(--fui-muted));
     font: var(--fui-weight-medium) var(--_type) / var(--fui-leading-tight) var(--fui-font);
     text-decoration: none;
-    white-space: nowrap;
-    cursor: pointer;
+    @apply whitespace-nowrap cursor-pointer;
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -115,7 +104,7 @@
     /* The track around a tab belongs to it, so no press between two tabs is lost. */
     &::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: calc(var(--_inset) * -1) calc(var(--_gap) * -0.5);
     }
     /* Past the end of the row it would count as more to scroll to, and fade the last word. */
@@ -172,7 +161,7 @@
   [data-fui='tabs'][data-appearance='underline'] {
     &:is(nav),
     > [role='tablist'] {
-      inline-size: auto;
+      @apply inline-auto;
       max-inline-size: calc(100% + 2 * var(--_pad));
       margin-inline: calc(var(--_pad) * -1);
       background: linear-gradient(var(--fui-border) 0 0) var(--_words) 1px no-repeat var(--_track);
@@ -180,7 +169,7 @@
     > [role='tablist'][aria-orientation='vertical'] {
       --_tab: calc(var(--_box) - var(--fui-space-1));
       --_gap: var(--fui-tabs-gap, var(--fui-space-half));
-      inline-size: fit-content;
+      @apply inline-fit;
       margin-inline: 0;
       background: var(--_track);
       box-shadow: inset 1px 0 0 var(--fui-border);
@@ -205,11 +194,11 @@
       }
       &::before {
         content: '';
-        position: absolute;
+        @apply absolute;
         position-anchor: --fui-tab;
         /* Out of sight when no tab is chosen. With :has() for that, Safari would not glide. */
         inset: anchor(top, -9rem) anchor(right) anchor(bottom) anchor(left);
-        pointer-events: none;
+        @apply pointer-events-none;
         border-radius: var(--_round);
         background: var(--_mark);
         box-shadow: var(--_mark-shadow);
@@ -220,7 +209,7 @@
       > [role='tablist']::before {
         inset: calc(anchor(bottom, -9rem) - 2px) calc(anchor(right) + var(--_pad)) anchor(bottom)
           calc(anchor(left) + var(--_pad));
-        border-radius: 0;
+        @apply rounded-none;
       }
       > [role='tablist'][aria-orientation='vertical'] {
         &::before {
@@ -228,7 +217,7 @@
           width: 2px;
         }
         &:dir(rtl)::before {
-          left: auto;
+          @apply left-auto;
           right: anchor(right);
         }
       }
@@ -249,7 +238,7 @@
     [data-fui='tabs'][data-appearance='underline'] {
       &:is(nav) > [aria-current],
       > [role='tablist'] > [aria-selected='true'] {
-        border-radius: 0;
+        @apply rounded-none;
         background: linear-gradient(var(--_mark) 0 0) var(--_words) 2px no-repeat;
       }
       > [role='tablist'][aria-orientation='vertical'] {
@@ -270,26 +259,23 @@
       /* One width for all while they fit. A longer one takes what it needs. */
       > * {
         flex: 1 0 0;
-        min-inline-size: max-content;
+        @apply min-inline-max;
       }
     }
   }
   [data-fui='tabs']:has(> [role='tablist'][aria-orientation='vertical']) {
-    display: flex;
-    flex-wrap: wrap;
+    @apply flex flex-wrap;
     align-items: start;
     gap: var(--fui-space-5) var(--fui-space-8);
     > [role='tablist'] {
-      flex: none;
-      flex-direction: column;
-      overflow: visible;
+      @apply flex-none;
+      @apply flex-col overflow-visible;
       > [role='tab'] {
-        justify-content: flex-start;
-        text-align: start;
+        @apply justify-start text-start;
         /* A number or a cross stands at the end of every row alike. */
         > [data-part='count']:last-child,
         > [data-part='close'] {
-          margin-inline-start: auto;
+          @apply ms-auto;
         }
       }
     }
@@ -297,43 +283,39 @@
     > [role='tabpanel'] {
       flex: 1 1 min(14rem, 100%);
       min-inline-size: 0;
-      padding-block-start: var(--fui-space-2);
+      @apply pbs-fui-2;
     }
   }
   :where([data-fui='tabs']) > [role='tablist'] > :disabled {
     --fui-muted: var(--fui-text);
-    cursor: not-allowed;
-    opacity: var(--fui-disabled-opacity);
+    @apply cursor-not-allowed opacity-fui-disabled;
   }
   /* The cross of a tab that can be closed. A key does it too, so it is no button of its own. */
   :where([data-fui='tabs']) [role='tab'] > [data-part='close'] {
     z-index: 1;
-    display: grid;
-    place-items: center;
+    @apply grid place-items-center;
     inline-size: 1.25rem;
     block-size: 1.25rem;
     margin-inline-end: calc((1.25rem - var(--_pad)) / 2 - 0.25rem);
-    border-radius: var(--fui-radius-xs);
-    color: var(--fui-faint);
-    position: relative;
+    @apply rounded-fui-xs text-fui-faint relative;
     > [data-fui='icon'] {
       --fui-icon-size: 0.875rem;
     }
     /* As large as a finger or a pointer needs, over the end of the tab. */
     &::before {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: -0.25rem;
     }
     @media (hover: hover) {
       &:hover {
         background: var(--fui-hover);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     &:active {
       background: var(--fui-pressed);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   :where([data-fui='tabs']) > [role='tabpanel']:not([hidden]) {
@@ -342,16 +324,16 @@
     --_gap: initial;
     --_box: initial;
     --_control-icon: initial;
-    padding-block-start: var(--fui-space-5);
+    @apply pbs-fui-5;
   }
   /* A closed panel that the page search can look into is still there, and takes up a gap. */
   :where([data-fui='tabs']) > [role='tabpanel'][hidden] {
-    position: absolute;
+    @apply absolute;
   }
   :where([data-fui='tabs']) > [role='tabpanel']:focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
   }
   /* What does not fit fades out at the side where there is more of it. */
   @supports (animation-timeline: scroll()) and (animation-range: 0 1rem) {
@@ -388,7 +370,7 @@
       }
     }
     :where([data-fui='tabs'] > [role='tablist'], nav[data-fui='tabs']) {
-      scrollbar-width: none;
+      @apply scrollbar-none;
     }
   }
   @media (prefers-contrast: more) {
@@ -408,7 +390,7 @@
     --_text: var(--fui-type-base);
     --_side: 0px;
     --_before: 0px;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-accordion-font-size, var(--_text)) / 1.5 var(--fui-font);
   }
   :where([data-fui='accordion'][data-size='sm']) {
@@ -427,14 +409,13 @@
   }
   :where([data-fui='accordion']) > details > div {
     padding-inline: var(--_side);
-    padding-block-end: var(--fui-space-4);
-    color: var(--fui-muted);
+    @apply pbe-fui-4 text-fui-muted;
     line-height: var(--fui-leading-relaxed);
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   @supports (interpolate-size: allow-keywords) and selector(::details-content) {
     :where([data-fui='accordion']) > details::details-content {
-      overflow: clip;
+      @apply overflow-clip;
       interpolate-size: allow-keywords;
       block-size: 0;
       opacity: 0;
@@ -444,7 +425,7 @@
         content-visibility var(--fui-motion-duration) allow-discrete;
     }
     :where([data-fui='accordion']) > details[open]::details-content {
-      block-size: auto;
+      @apply block-auto;
       opacity: 1;
       transition-duration: var(--fui-duration-slow);
     }
@@ -478,14 +459,12 @@
     [data-fui='hover-card'] > [data-part='surface'],
     [data-placement='floating']
   ) {
-    position: fixed;
-    box-sizing: border-box;
+    @apply fixed box-border;
     margin: 0;
     border: var(--fui-line-width) solid var(--fui-border);
     box-shadow: var(--fui-shadow);
     background: var(--fui-overlay);
-    color: var(--fui-text);
-    font-family: var(--fui-font);
+    @apply text-fui-text font-fui;
     opacity: 0;
     transform: scale(0.97);
     transform-origin: var(--fui-overlay-origin, top left);
@@ -494,7 +473,7 @@
       transform var(--fui-duration-fast) var(--fui-ease),
       overlay var(--fui-duration-fade),
       display var(--fui-duration-fade);
-    transition-behavior: allow-discrete;
+    @apply transition-discrete;
     /* Only the fade is left, so nothing may change size while it runs. */
     @media (prefers-reduced-motion: reduce) {
       transform: none;
@@ -504,7 +483,7 @@
     }
     &:where(:popover-open, [data-open]) {
       opacity: 1;
-      transform: none;
+      @apply transform-none;
       transition-duration:
         var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade),
         var(--fui-duration-fade);
@@ -524,8 +503,7 @@
     words of its own. A tip shows the name that an icon button already has.
   */
   :where([data-fui='tooltip']) {
-    position: relative;
-    display: inline-flex;
+    @apply relative inline-flex;
   }
   :where([data-fui='tooltip']) [interestfor] {
     interest-delay-start: var(--_wait, 0.4s);
@@ -537,11 +515,10 @@
     interest-delay-start: 0s;
   }
   :where([data-fui='tooltip'] [role='tooltip'], [data-part='tip'], [data-part='rail-tip']) {
-    inset: auto;
-    inline-size: max-content;
+    @apply inset-auto inline-max;
     max-inline-size: min(var(--fui-tooltip-width, 15rem), calc(100vw - 0.5rem));
     padding: var(--fui-tooltip-padding, var(--fui-space-1) var(--fui-space-2));
-    border-color: transparent;
+    @apply border-transparent;
     border-radius: var(--fui-tooltip-radius, var(--fui-radius-sm));
     /* The wide light of a sheet would lie apart from something this small. */
     box-shadow: var(--fui-shadow-raised);
@@ -549,7 +526,7 @@
     color: var(--fui-tooltip-text, var(--fui-bg));
     font: var(--fui-weight-medium) var(--fui-tooltip-font-size, var(--fui-type-xs)) / 1.5
       var(--fui-font);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
     text-wrap: balance;
     &:where(:popover-open, [data-open]) {
       transition-duration:
@@ -564,7 +541,7 @@
     border-radius: var(--fui-tooltip-radius, var(--fui-radius));
     font-size: var(--fui-tooltip-font-size, var(--fui-type-sm));
     font-weight: var(--fui-weight-regular);
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   /* Quiet, in the colors of a menu. */
   :where([data-fui='tooltip'][data-appearance='outline']) > [role='tooltip'] {
@@ -578,17 +555,17 @@
   */
   [data-arrow] :is([data-part='surface'], [role='tooltip'])[data-side]:not([data-capped]) {
     --_arm: 0.625rem;
-    overflow: visible;
+    @apply overflow-visible;
   }
   [data-arrow] [role='tooltip'][data-side]:not([data-capped]) {
     --_arm: 0.5rem;
   }
   [data-arrow] :is([data-part='surface'], [role='tooltip'])[data-side]::before {
     content: '';
-    position: absolute;
+    @apply absolute;
     left: calc(var(--_tip) - var(--_frame, var(--fui-line-width)) - var(--_arm) / 2);
     top: calc(var(--_arm) / -2);
-    box-sizing: border-box;
+    @apply box-border;
     width: var(--_arm);
     height: var(--_arm);
     border: inherit;
@@ -600,7 +577,7 @@
     rotate: 45deg;
   }
   [data-arrow] :is([data-part='surface'], [role='tooltip'])[data-side='top']::before {
-    top: auto;
+    @apply top-auto;
     bottom: calc(var(--_arm) / -2);
     rotate: 225deg;
   }
@@ -614,7 +591,7 @@
     rotate: -45deg;
   }
   [data-arrow] :is([data-part='surface'], [role='tooltip'])[data-side='left']::before {
-    left: auto;
+    @apply left-auto;
     right: calc(var(--_arm) / -2);
     rotate: 135deg;
   }
@@ -625,15 +602,15 @@
     background-color: color-mix(in srgb, currentColor 30%, transparent);
   }
   :where([data-fui='tooltip']) [role='tooltip'] a {
-    color: inherit;
+    @apply text-inherit;
   }
   :where([data-fui='tooltip']) [role='tooltip']:not([popover]):not([data-open]) {
-    display: none;
+    @apply hidden;
   }
   :where([data-part='tip'], [data-part='rail-tip']) {
-    white-space: nowrap;
+    @apply whitespace-nowrap;
     > :is(kbd, small) {
-      margin-inline-start: var(--fui-space-2);
+      @apply ms-fui-2;
       font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font);
       opacity: 0.72;
     }
@@ -641,12 +618,10 @@
 
   /* Two buttons beside a handle that was clicked instead of dragged. */
   :where([data-part='steps']) {
-    inset: auto;
-    padding: var(--fui-space-1);
-    border-color: transparent;
-    border-radius: var(--fui-radius-lg);
+    @apply inset-auto p-fui-1 border-transparent;
+    @apply rounded-fui-lg;
     &:where(:popover-open) {
-      display: flex;
+      @apply flex;
     }
     /* Room for the 44px that a finger needs. */
     @media (pointer: coarse) {
@@ -668,11 +643,11 @@
       [data-part='submenu'],
       [data-fui='popover'] [data-part='surface']
     ):not(:is(:popover-open, [data-open])):has(dialog:modal) {
-    display: block;
+    @apply block;
   }
   /* A menu that is opened before it has rows shows once they arrive. */
   :where([data-fui='dropdown'], [data-fui='context']) > [role='menu']:not(:has(*)) {
-    display: none;
+    @apply hidden;
   }
 
   /*
@@ -743,8 +718,7 @@
     [data-fui='context'] [data-part='surface'],
     [data-part='submenu']
   ) {
-    overflow: auto;
-    overscroll-behavior: contain;
+    @apply overflow-auto overscroll-contain;
     inline-size: var(--_menu-width, max-content);
     min-inline-size: var(--_menu-width, min(12rem, 90vw));
     /* A label longer than a sentence wraps, so one row cannot stretch the menu across the page. */
@@ -762,10 +736,10 @@
       var(--_menu-bg);
     background-position-y: top, bottom, top, bottom, top;
     box-shadow: var(--_menu-shadow);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   :where([data-part='submenu']) {
-    inset: auto;
+    @apply inset-auto;
     max-block-size: calc(100dvh - 0.75rem);
   }
   :where(
@@ -776,27 +750,25 @@
     [data-fui='command'] [data-command]
   ):where(:not([hidden])) {
     --fui-icon-size: var(--_row-icon);
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
+    @apply box-border flex items-center;
     column-gap: var(--_row-pad);
-    inline-size: 100%;
+    @apply inline-full;
     min-block-size: max(1.5rem, var(--_row-height, var(--_row-size)));
     padding: var(--fui-space-1) var(--_row-pad);
     border: 0;
     border-radius: var(--_row-radius);
     background: transparent;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-regular) var(--_row-type) / max(1.125rem, 1.25em) var(--fui-font);
-    text-align: start;
+    @apply text-start;
     text-decoration: none;
-    cursor: pointer;
+    @apply cursor-pointer;
     -webkit-tap-highlight-color: transparent;
   }
   :where([data-fui='dropdown'] > [data-part='panel'], [data-fui='context'], [data-fui='command'])
     :where(button, a[href]):where(:not([data-fui='dropdown'] > [data-part] dialog *))
     > :where([data-fui='icon']) {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   /*
     One row is highlighted at a time: the pressed one, else the focused one, else the one under the
@@ -848,8 +820,7 @@
     [data-fui='command'] [data-command]
   ):where(:disabled) {
     --fui-muted: var(--fui-text);
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where(
     [data-fui='dropdown']
@@ -872,7 +843,7 @@
   :where([data-fui='dropdown'], [data-fui='context'], [data-fui='command'])
     :where([data-tone]:not([data-tone='neutral']))
     > :where([data-fui='icon']) {
-    color: inherit;
+    @apply text-inherit;
   }
   /*
     The row whose menu is open keeps its fill while the highlight is over there. This names our own
@@ -884,14 +855,14 @@
     }
     &::after {
       content: '';
-      flex: none;
+      @apply flex-none;
       inline-size: var(--fui-chevron-size);
       block-size: var(--fui-chevron-size);
       margin-inline: auto calc(var(--fui-space-1) * -1);
       background: var(--fui-faint);
       mask: var(--fui-chevron-mask) center / contain no-repeat;
       rotate: -90deg;
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       forced-color-adjust: preserve-parent-color;
     }
     &:dir(rtl)::after {
@@ -902,16 +873,14 @@
   :where([data-fui='dropdown'] > [data-part='panel'], [data-fui='context'], [data-fui='command'])
     :where(button, a[href])
     small {
-    display: block;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
+    @apply block text-fui-muted text-fui-xs;
     font-weight: var(--fui-weight-regular);
     line-height: 1.3334;
   }
   :where(:is([data-fui='dropdown'], [data-fui='context']) [role='menu'])
     :where([role^='menuitem']):where(:has(small)) {
     align-items: start;
-    padding-block: var(--fui-space-1-5);
+    @apply py-fui-1-5;
     &::before,
     &::after,
     > :where([data-fui='icon']) {
@@ -921,24 +890,19 @@
   /* What belongs to the row, such as a balance or a count. It lines up at the end of every row. */
   :where([data-fui='dropdown'] > [data-part='panel'], [data-fui='context'], [data-fui='command'])
     [data-part='trailing'] {
-    margin-inline-start: auto;
-    padding-inline-start: var(--fui-space-5);
-    color: var(--fui-muted);
-    font-family: var(--fui-font-numeric);
+    @apply ms-auto ps-fui-5 text-fui-muted font-fui-numeric;
     font-variant-numeric: tabular-nums;
-    white-space: nowrap;
+    @apply whitespace-nowrap;
     + [data-part='shortcut'] {
       margin-inline-start: 0;
     }
   }
   :where([data-fui='dropdown'] > [data-part='panel'], [data-fui='context'], [data-fui='command'])
     [data-part='shortcut'] {
-    margin-inline-start: auto;
-    padding-inline-start: var(--fui-space-5);
-    color: var(--fui-muted);
+    @apply ms-auto ps-fui-5 text-fui-muted;
     font: var(--fui-weight-regular) var(--fui-type-xs) / 1.25rem var(--fui-font);
     letter-spacing: 0.04em;
-    white-space: nowrap;
+    @apply whitespace-nowrap;
     /* Keys are pressed in one order in every language, at the end of a row in both directions. */
     direction: ltr;
     unicode-bidi: isolate;
@@ -972,7 +936,7 @@
   }
   /* The panel already pads its items, so the separator primitive must not add its own margin. */
   [data-fui='dropdown'] > [data-part='panel'] > [data-fui='separator'] {
-    inline-size: auto;
+    @apply inline-auto;
     margin: var(--fui-space-1-5) var(--_row-pad);
   }
   :where(
@@ -984,10 +948,10 @@
       > [data-part='label'],
     [data-fui='command'] [data-part='group-title']
   ) {
-    display: block;
+    @apply block;
     margin: 0;
     padding: var(--fui-space-2) var(--_row-pad) var(--fui-space-1);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
   }
   :where(
@@ -996,7 +960,7 @@
         > [role='group']:not(:first-child)
     )
     > [data-part='label'] {
-    margin-block-start: var(--fui-space-1);
+    @apply mbs-fui-1;
   }
   @media (pointer: coarse) {
     :where(
@@ -1009,11 +973,11 @@
   }
 
   :where([data-fui='dropdown']) {
-    display: inline-flex;
+    @apply inline-flex;
   }
   /* Opened from elsewhere, so the wrapper must not take up a gap in a row or a stack. */
   :where([data-fui='dialog-group'], [data-fui='command']:not([data-inline])):not(:has(> button)) {
-    display: contents;
+    @apply contents;
   }
   :where([data-fui='dropdown']) > [data-part='panel'] {
     inset: var(--fui-dropdown-y, auto) auto auto var(--fui-dropdown-x, auto);
@@ -1035,7 +999,7 @@
   @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
     :where([data-fui='dropdown']) > [data-part='panel']:where(:not([data-placed])) {
       --_half: max(6rem, 50dvh - var(--fui-dropdown-trigger, 3rem) / 2 - 1.25rem);
-      inset: auto;
+      @apply inset-auto;
       position-area: block-end span-inline-end;
       position-try-fallbacks:
         flip-block,
@@ -1046,7 +1010,7 @@
       justify-self: start;
       max-block-size: calc(100% - 0.75rem);
       min-block-size: var(--_content, calc-size(fit-content, min(size, var(--_half))));
-      margin-block: var(--fui-space-1-5);
+      @apply my-fui-1-5;
       min-inline-size: var(--_menu-width, max(min(11rem, 90vw), anchor-size(width, 0px)));
     }
     /* Row actions end where their table does. */
@@ -1071,8 +1035,7 @@
     --_title: var(--fui-type-lg);
     --_corner: var(--fui-dialog-radius, var(--fui-radius-lg));
     --_fill: var(--fui-dialog-bg, var(--fui-overlay));
-    box-sizing: border-box;
-    margin: auto;
+    @apply box-border m-auto;
     inline-size: min(var(--fui-dialog-width, var(--_wide)), calc(100vw - 2rem));
     block-size: var(--fui-dialog-height, fit-content);
     max-block-size: calc(100% - 2rem);
@@ -1081,7 +1044,7 @@
     border-radius: var(--_corner);
     box-shadow: var(--fui-dialog-shadow, var(--fui-shadow-lg));
     background: var(--_fill);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / 1.5 var(--fui-font);
     opacity: 0;
     transform: scale(0.97);
@@ -1090,11 +1053,11 @@
       transform var(--fui-duration-fast) var(--fui-ease),
       overlay var(--fui-duration-fade),
       display var(--fui-duration-fade);
-    transition-behavior: allow-discrete;
+    @apply transition-discrete;
   }
   :where([data-fui='dialog'][open]) {
     opacity: 1;
-    transform: none;
+    @apply transform-none;
     transition-duration:
       var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade),
       var(--fui-duration-fade);
@@ -1111,18 +1074,17 @@
   }
   :where([data-fui='dialog']) > :where(h1, h2, h3):first-child {
     margin: 0 0 var(--fui-space-1-5);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) var(--_title) / 1.3334 var(--fui-font);
     letter-spacing: var(--fui-tracking-lg);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
     text-wrap: balance;
   }
   :where([data-fui='dialog']) > p {
     margin-block: 0 var(--fui-space-5);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-base);
+    @apply text-fui-muted text-fui-base;
     line-height: 1.55;
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   /*
     A form around the fields and the actions keeps the same rhythm as a dialog without one. A form
@@ -1132,29 +1094,28 @@
   :where([data-fui='dialog'], [data-fui='dialog'] > form:not([data-fui]))
     > :where([data-fui='field'])
     + :where([data-fui='field']) {
-    margin-block-start: var(--fui-space-4);
+    @apply mbs-fui-4;
   }
   /* These set their own margin to 0. */
   [data-fui='dialog']
     > :is(h1, h2, h3):first-child
     + :is(fieldset, [data-fui='checkbox-group'], [data-fui='radio-group']) {
-    margin-block-start: var(--fui-space-4);
+    @apply mbs-fui-4;
   }
   :where([data-fui='dialog'], [data-fui='dialog'] > form:not([data-fui]))
     > :where([data-fui='cluster'][data-align='end']) {
-    margin-block-start: var(--fui-space-7);
+    @apply mbs-fui-7;
   }
   :where([data-fui='dialog']):has(> [data-part='dismiss']) > :where(h1, h2, h3):first-child {
-    padding-inline-end: var(--fui-space-8);
+    @apply pe-fui-8;
   }
   /* The button primitive sets its own size and padding, so this rule has to outrank it. */
   [data-fui='dialog'] > [data-part='dismiss'] {
     --_hit: var(--fui-control-sm);
-    position: absolute;
+    @apply absolute;
     /* Over a picture or anything else positioned that the dialog opens with. */
     z-index: 1;
-    display: grid;
-    place-items: center;
+    @apply grid place-items-center;
     /* Centers the control on the first line of the title. */
     inset-block-start: calc(
       var(--fui-dialog-pad, var(--fui-space-7)) + var(--_title) * 0.675 - var(--_hit) / 2
@@ -1168,8 +1129,7 @@
     min-inline-size: 0;
     min-block-size: var(--_hit);
     padding: 0;
-    border-radius: var(--fui-radius-sm);
-    color: var(--fui-muted);
+    @apply rounded-fui-sm text-fui-muted;
     line-height: 1;
     transition:
       color var(--fui-duration-fast) var(--fui-ease),
@@ -1180,37 +1140,32 @@
   [data-fui='dialog'] > [data-part='dismiss'] > span[aria-hidden='true']:not([data-fui]) {
     inline-size: 1rem;
     block-size: 1rem;
-    overflow: hidden;
+    @apply overflow-hidden;
     text-indent: 100%;
     background: currentColor;
     mask: url('../src/advanced-forms/icons/x.svg') center / contain no-repeat;
   }
   @media (hover: hover) {
     [data-fui='dialog'] > [data-part='dismiss']:hover {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   /* A small control with a 44px target. */
   [data-fui='dialog'] > [data-part='dismiss']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: -0.5rem;
   }
   /* Optional regions let a long body scroll between a fixed title and a footer. */
   :where([data-fui='dialog'], [data-fui='dialog'] > form) > [data-part='footer'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: var(--fui-space-2);
-    margin-block-start: var(--fui-space-7);
+    @apply flex flex-wrap items-center justify-end gap-fui-2 mbs-fui-7;
   }
   :where([data-fui='dialog'][open]):has(> [data-part='body'], > form > [data-part='body']),
   :where([data-fui='dialog'] > form):has(> [data-part='body']) {
-    display: flex;
+    @apply flex;
   }
   :where([data-fui='dialog'], [data-fui='dialog'] > form) {
-    flex-direction: column;
+    @apply flex-col;
   }
   :where([data-fui='dialog'] > form):has(> [data-part='body']) {
     flex: 1 1 auto;
@@ -1235,17 +1190,16 @@
     min-block-size: 0;
     margin-inline: calc(var(--fui-dialog-pad) * -1);
     padding: var(--fui-space-2) var(--fui-dialog-pad);
-    overflow: auto;
-    overscroll-behavior: contain;
+    @apply overflow-auto overscroll-contain;
     background: var(--_cover), var(--_cover), var(--_edge), var(--_edge);
     background-position-y: top, bottom, 1px, calc(100% - 1px);
   }
   :where([data-fui='dialog'], [data-fui='dialog'] > form)
     > [data-part='body']
     + :is([data-part='footer'], [data-fui='cluster']) {
-    flex: none;
+    @apply flex-none;
     margin-block-start: 0;
-    padding-block-start: var(--fui-space-5);
+    @apply pbs-fui-5;
   }
   :where([data-fui='dialog'] > form) > [data-part='body']:first-child,
   :where([data-fui='dialog']) > p + [data-part='body'] {
@@ -1259,17 +1213,16 @@
     transform: translateY(-0.75rem) scale(0.95);
   }
   :where([data-fui='dialog']):modal {
-    overscroll-behavior: contain;
+    @apply overscroll-contain;
   }
   :where([data-fui='dialog'])::backdrop {
-    overflow: hidden;
-    overscroll-behavior: contain;
+    @apply overflow-hidden overscroll-contain;
     background: transparent;
     transition:
       background-color var(--fui-duration-fade),
       overlay var(--fui-duration-fade),
       display var(--fui-duration-fade);
-    transition-behavior: allow-discrete;
+    @apply transition-discrete;
   }
   :where([data-fui='dialog'][open]:not([data-behind]))::backdrop {
     background-color: var(--fui-dialog-backdrop-bg, var(--fui-scrim));
@@ -1280,7 +1233,7 @@
       transform: scale(0.97);
     }
     :where([data-fui='dialog'][open])::backdrop {
-      background-color: transparent;
+      @apply bg-transparent;
     }
   }
 
@@ -1289,25 +1242,21 @@
     It stays rendered while closed so assistive technology keeps tracking the live region.
   */
   :where([data-fui='toast-region']) {
-    position: fixed;
-    z-index: var(--fui-z-toast);
+    @apply fixed z-fui-toast;
     --_edge: 1;
     inset: auto max(var(--fui-space-4), env(safe-area-inset-right))
       max(var(--fui-toast-offset, var(--fui-space-4)), env(safe-area-inset-bottom)) auto;
-    display: grid;
-    justify-items: end;
+    @apply grid justify-items-end;
     gap: var(--fui-toast-gap, var(--fui-space-2));
-    box-sizing: border-box;
+    @apply box-border;
     inline-size: min(var(--fui-toast-width, 22rem), calc(100vw - 2rem));
-    block-size: auto;
-    max-block-size: none;
+    @apply block-auto max-block-none;
     margin: 0;
     padding: 0;
     border: 0;
-    overflow: visible;
+    @apply overflow-visible;
     background: none;
-    color: var(--fui-text);
-    pointer-events: none;
+    @apply text-fui-text pointer-events-none;
   }
   :where([data-fui='toast-region']:not([data-position='top'], [data-position='bottom'])):dir(rtl) {
     inset-inline: auto max(var(--fui-space-4), env(safe-area-inset-left));
@@ -1327,7 +1276,7 @@
   :where([data-fui='toast-region']:is([data-position='top'], [data-position='bottom'])) {
     left: 0;
     right: 0;
-    margin-inline: auto;
+    @apply mx-auto;
   }
   :where([data-fui='toast-region'][data-position^='top']) {
     --_edge: -1;
@@ -1335,21 +1284,15 @@
   }
   :where([data-fui='toast']) {
     --_line: transparent;
-    position: relative;
-    box-sizing: border-box;
-    display: flex;
-    align-items: flex-start;
-    gap: var(--fui-space-3);
-    inline-size: 100%;
+    @apply relative box-border flex items-start gap-fui-3 inline-full;
     padding: var(--fui-toast-padding, var(--fui-space-4));
     border: var(--fui-line-width) solid var(--fui-toast-border, var(--_line));
     border-radius: var(--fui-toast-radius, var(--fui-radius-lg));
     box-shadow: var(--fui-toast-shadow, var(--fui-shadow));
     background: var(--fui-toast-bg, var(--fui-overlay));
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
-    overflow-wrap: anywhere;
-    pointer-events: auto;
+    @apply wrap-anywhere pointer-events-auto;
     /* The script moves the other messages in the time of the last transition. */
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
@@ -1364,13 +1307,13 @@
   :where([data-fui='toast'][data-state='closing']) {
     opacity: 0;
     translate: 0 calc(var(--_edge) * 0.25rem);
-    pointer-events: none;
+    @apply pointer-events-none;
     transition-duration: var(--fui-duration-fade), var(--fui-duration-fast);
   }
   :where([data-fui='toast']) > :where([data-fui='icon']) {
     --fui-icon-size: 1rem;
     margin-block-start: 0.125rem;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   :where([data-fui='toast'][data-tone]:not([data-tone='neutral'])) > :where([data-fui='icon']) {
@@ -1380,7 +1323,7 @@
   [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] {
     border-color: var(--fui-toast-border, transparent);
     background: var(--fui-toast-bg, var(--fui-text));
-    color: var(--fui-bg);
+    @apply text-fui-bg;
   }
   [data-fui='toast-region'][data-appearance='solid']
     > [data-fui='toast'][data-tone]:not([data-tone='neutral']) {
@@ -1390,8 +1333,7 @@
   [data-fui='toast-region'][data-appearance='solid']
     > [data-fui='toast']
     :is([data-fui='icon'], [data-part='description'], [data-part='action'], button) {
-    background-color: transparent;
-    color: inherit;
+    @apply bg-transparent text-inherit;
   }
   [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] > [data-part='action'] {
     background-color: color-mix(in srgb, currentColor 16%, transparent);
@@ -1417,12 +1359,11 @@
     animation: fui-spin 640ms linear infinite;
   }
   :where([data-fui='toast']) > [data-part='content'] {
-    flex: 1;
+    @apply flex-1;
     min-inline-size: 0;
   }
   :where([data-fui='toast']) [data-part='description'] {
-    margin-block-start: var(--fui-space-1);
-    font-size: var(--fui-type-sm);
+    @apply mbs-fui-1 text-fui-sm;
     line-height: var(--fui-leading-note);
   }
   :where([data-fui='toast']) [data-fui='progress'] {
@@ -1430,23 +1371,21 @@
   }
   :where([data-fui='toast']) > [data-part='action'] {
     /* A link has to look the same as a button. */
-    display: flex;
-    align-items: center;
-    box-sizing: border-box;
+    @apply flex items-center box-border;
     text-decoration: none;
-    flex: none;
+    @apply flex-none;
     margin-block: calc(var(--fui-space-half) * -1);
     padding: var(--fui-space-half) calc(var(--fui-space-1) * 2.5);
     border: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: color-mix(in srgb, currentColor 7%, transparent);
-    color: inherit;
+    @apply text-inherit;
     font: var(--fui-weight-medium) var(--fui-type-sm) / 1.25rem var(--fui-font);
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   /* Under a long message, in line with its text. */
   :where([data-fui='toast'][data-tall]) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr) auto;
   }
   :where([data-fui='toast'][data-tall]):has(> [data-fui='icon']) {
@@ -1466,10 +1405,10 @@
     grid-area: 1 / 1;
     align-self: end;
     max-block-size: var(--_front, none);
-    overflow: clip;
+    @apply overflow-clip;
     translate: 0 calc(var(--_deep) * var(--_edge) * -0.5rem);
     scale: calc(1 - var(--_deep) * 0.05);
-    transform-origin: bottom;
+    @apply origin-bottom;
     z-index: calc(3 - var(--_deep));
   }
   :where([data-fui='toast-region'][data-stack]) > [data-fui='toast'] {
@@ -1481,7 +1420,7 @@
   :where([data-fui='toast-region'][data-stack][data-position^='top']:not([data-expanded]))
     > [data-fui='toast'] {
     align-self: start;
-    transform-origin: top;
+    @apply origin-top;
   }
   :where([data-fui='toast-region'][data-stack]:not([data-expanded], [data-position^='top']))
     > [data-fui='toast']:nth-last-child(2 of :not([data-state='closing'])),
@@ -1502,7 +1441,7 @@
   /* The gaps of the open list belong to it, or it would close on the way to the next message. */
   [data-fui='toast-region'][data-expanded] > [data-fui='toast']::before {
     content: '';
-    position: absolute;
+    @apply absolute;
     z-index: -1;
     inset: calc(var(--fui-toast-gap, var(--fui-space-2)) * -1) 0;
   }
@@ -1511,33 +1450,29 @@
     user-select: none;
   }
   :where([data-fui='toast']) > [data-part='dismiss'] {
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex: none;
+    @apply relative grid place-items-center flex-none;
     inline-size: 1.25rem;
     block-size: 1.25rem;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: transparent;
-    color: var(--fui-faint);
-    cursor: pointer;
+    @apply text-fui-faint cursor-pointer;
   }
   :where([data-fui='toast']) > [data-part='dismiss'] > :where([data-fui='icon']) {
     --fui-icon-size: 0.875rem;
   }
   :where([data-fui='toast']) > [data-part='dismiss']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: -0.75rem;
   }
   @media (pointer: coarse) {
     :where([data-fui='toast']) > [data-part='action'] {
       min-block-size: 2.75rem;
       margin-block: calc(var(--fui-space-3) * -1);
-      padding-inline: var(--fui-space-3);
+      @apply px-fui-3;
       background: none;
       text-decoration: underline;
       text-underline-offset: 0.2em;
@@ -1546,7 +1481,7 @@
   @media (hover: hover) {
     :where([data-fui='toast']) > [data-part='dismiss']:hover {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     :where([data-fui='toast']) > [data-part='action']:hover {
       background: color-mix(in srgb, currentColor 11%, transparent);
@@ -1561,7 +1496,7 @@
   }
   :where([data-fui='toast']) > [data-part='dismiss']:active {
     background: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   /* It has a fill at rest, so its steps start from there. */
   :where([data-fui='toast']) > [data-part='action']:active {
@@ -1604,10 +1539,10 @@
   /* Only the fades are left here, so nothing may change size or place while they run. */
   @media (prefers-reduced-motion: reduce) {
     :where([data-fui='dialog']) {
-      transform: none;
+      @apply transform-none;
     }
     :where([data-fui='toast'][data-state='closing']) {
-      translate: none;
+      @apply translate-none;
     }
     :where([data-fui='toast'][data-loading]) > :where([data-fui='icon']) {
       animation-duration: 1.8s;
@@ -1615,12 +1550,12 @@
     /* A sheet slides at full opacity otherwise. */
     dialog[data-fui='dialog'][data-layout='sheet'] {
       opacity: 0;
-      translate: none;
+      @apply translate-none;
       transition:
         opacity var(--fui-duration-fade) var(--fui-ease),
         overlay var(--fui-duration-fade),
         display var(--fui-duration-fade);
-      transition-behavior: allow-discrete;
+      @apply transition-discrete;
     }
     dialog[data-fui='dialog'][data-layout='sheet'][open] {
       opacity: 1;
@@ -1629,7 +1564,7 @@
     @starting-style {
       dialog[data-fui='dialog'][data-layout='sheet'][open] {
         opacity: 0;
-        translate: none;
+        @apply translate-none;
       }
     }
   }

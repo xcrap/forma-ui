@@ -4,11 +4,14 @@ import {
   useDeferredValue,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
 import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
+import { ButtonLink, Cluster } from '@forma-ui/react';
 import { exportsFor } from '../exports';
+import { tailwindCode, tailwindFrame } from '../tailwind';
 import { addressOf } from '../addresses';
 import { onAddress, sectionInAddress } from '../navigate';
 import { useSharedSetup } from '../playground/address';
@@ -213,16 +216,22 @@ function ExampleContent({
   slug,
   name,
   examples,
+  tailwind,
   dark,
 }: {
   id: string;
   slug: string;
   name: string;
   examples: Examples;
+  tailwind: boolean;
   dark: boolean;
 }) {
   const source = examples.source[slug];
   const Component = examples.components?.[slug];
+  const frameClasses = useMemo(
+    () => (tailwind ? tailwindFrame(source) : undefined),
+    [tailwind, source],
+  );
   // Both formats share their data attributes, so the HTML finds the rules for either.
   const styles = useStylesFor(examples.html[slug]);
   return (
@@ -235,11 +244,17 @@ function ExampleContent({
             </div>
           </div>
         ) : (
-          <NativePreview title={name + ' HTML example'} source={source} dark={dark} />
+          <NativePreview
+            key={frameClasses ? 'tailwind' : 'html'}
+            title={name + (frameClasses ? ' Tailwind example' : ' HTML example')}
+            source={examples.html[slug]}
+            frameClasses={frameClasses}
+            dark={dark}
+          />
         )}
       </div>
       <CodeBlock
-        source={source}
+        source={frameClasses ? tailwindCode(source, frameClasses) : source}
         label={(slug || id) + (Component ? '.tsx' : '.html')}
         styles={Component ? undefined : styles}
       />
@@ -252,6 +267,7 @@ function ExampleSection({
   slug,
   name,
   examples,
+  tailwind,
   dark,
 }: {
   id: string;
@@ -259,6 +275,7 @@ function ExampleSection({
   name: string;
   /** Not there yet for an example further down. It is drawn long before a reader gets to it. */
   examples?: Examples;
+  tailwind: boolean;
   dark: boolean;
 }) {
   const setup = useSharedSetup();
@@ -280,7 +297,14 @@ function ExampleSection({
       {note && <p className="doc-note">{note}</p>}
       {examples ? (
         <Boundary fallback={<ExampleNotLoaded />}>
-          <ExampleContent id={id} slug={slug} name={name} examples={examples} dark={dark} />
+          <ExampleContent
+            id={id}
+            slug={slug}
+            name={name}
+            examples={examples}
+            tailwind={tailwind}
+            dark={dark}
+          />
         </Boundary>
       ) : (
         <div className="example-loading" />
@@ -418,14 +442,28 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
       <header className="doc-heading">
         <Title of={entry.id} />
         {/* What to write to get the component. */}
-        <CopyCode
-          className="doc-import"
-          text={
-            mode === 'html'
-              ? attributeOf(entry)
-              : 'import { ' + exportsFor(entry.id).join(', ') + " } from '@forma-ui/react';"
-          }
-        />
+        <Cluster className="doc-setup">
+          <CopyCode
+            className="doc-import"
+            text={
+              mode === 'tailwind'
+                ? "@import '@forma-ui/tailwind';"
+                : mode === 'html'
+                  ? attributeOf(entry)
+                  : 'import { ' + exportsFor(entry.id).join(', ') + " } from '@forma-ui/react';"
+            }
+          />
+          {mode === 'tailwind' && (
+            <ButtonLink
+              href="/guides/installation/#tailwind"
+              aria-label="Tailwind setup"
+              appearance="frameless"
+              size="sm"
+            >
+              Setup <ArrowRight aria-hidden="true" />
+            </ButtonLink>
+          )}
+        </Cluster>
       </header>
       <DocBar
         sections={links.map((section) => ({
@@ -455,12 +493,13 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
             id={entry.id}
             slug={section.id === 'introduction' ? '' : section.id}
             name={section.name}
+            tailwind={mode === 'tailwind'}
             examples={whole || section.id === 'introduction' ? examples : undefined}
             dark={dark}
           />
         ))}
         <Keyboard entry={entry} />
-        <ApiReference entry={entry} mode={mode} />
+        <ApiReference entry={entry} mode={mode === 'react' ? 'react' : 'html'} />
         <Pager entry={entry} />
       </div>
     </article>

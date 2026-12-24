@@ -7,7 +7,7 @@ import type { Language } from './components/language';
 /** What the page of a component shows, by the name of the example. The first one has none. */
 export type Examples = {
   html: Record<string, string>;
-  /** The source in the chosen language. */
+  /** The original source. Both HTML and Tailwind use the same component markup. */
   source: Record<string, string>;
   /** Only in React. An HTML example draws itself from its source. */
   components?: Record<string, ComponentType>;
@@ -23,7 +23,7 @@ export const examplesHere = (id: string, language: Language) => here.has(id + la
 async function load(id: string, language: Language): Promise<Examples> {
   const parts = files[id];
   if (!parts) throw new Error('There are no examples of ' + id);
-  if (language === 'html') {
+  if (language !== 'react') {
     const html = await parts.html();
     // With the code of its components here, an example is complete in the first frame that shows it.
     const template = document.createElement('template');

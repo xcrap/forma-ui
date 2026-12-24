@@ -45,7 +45,7 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     heatmap: 'activity contributions grid',
     'hover-card': 'preview popup',
     input: 'text box field textfield textbox',
-    installation: 'get started setup start npm import cdn enhance',
+    installation: 'get started setup start npm import cdn enhance tailwindcss utilities standalone',
     'installation?section=browsers':
       'support supported chrome edge firefox safari typescript types nextjs vite ssr rtl',
     'installation?section=files': 'cdn cors host origin',

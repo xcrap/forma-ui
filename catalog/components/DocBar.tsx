@@ -1,11 +1,9 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
 import { Segmented } from '@forma-ui/react';
 import type { Language } from './language';
+import { languageNames } from '../tailwind';
 
-const languages = [
-  { value: 'html', label: 'HTML' },
-  { value: 'react', label: 'React' },
-] satisfies { value: Language; label: string }[];
+const languages = Object.entries(languageNames).map(([value, label]) => ({ value, label }));
 
 /**
  * The keyboard goes along to the section, as it does with a link to an id. The browser

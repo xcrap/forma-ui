@@ -2,6 +2,8 @@ import { globSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import tailwindcss from '@tailwindcss/vite';
+import { buildStyles } from './scripts/build-styles.mjs';
 import { defineConfig } from 'vite';
 import { browsers, buildForma } from './scripts/build-forma.mjs';
 import { docsPages, unknownPage } from './scripts/build-pages.mjs';
@@ -27,7 +29,15 @@ function nativeDistribution() {
     configResolved(config) {
       outDir = resolve(config.root, config.build.outDir, 'forma');
     },
-    configureServer(server) {
+    async configureServer(server) {
+      await buildStyles();
+      server.watcher.on('change', async (file) => {
+        if (
+          file.includes('/packages/core/tailwind/') ||
+          file.endsWith('/packages/tailwind/tokens.css')
+        )
+          await buildStyles();
+      });
       server.middlewares.use((request, _response, next) => {
         if (request.url?.startsWith('/forma/'))
           request.url = request.url.replace('/forma/', '/packages/core/');
@@ -101,7 +111,13 @@ const alias = [{ find: /^@forma-ui\/react$/, replacement: local('./packages/reac
 
 export default defineConfig(({ isPreview }) => ({
   appType: isPreview ? 'mpa' : 'spa',
-  plugins: [nativeDistribution(), exampleFiles(), docsPages({ alias }), unknownPage()],
+  plugins: [
+    tailwindcss({ optimize: false }),
+    nativeDistribution(),
+    exampleFiles(),
+    docsPages({ alias }),
+    unknownPage(),
+  ],
   resolve: { alias },
   // The "Vary: Origin" that CORS adds makes Safari fetch a preloaded font a second time.
   server: { cors: false },

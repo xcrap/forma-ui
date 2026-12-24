@@ -11,6 +11,8 @@ import { htmlCode, reactCode } from '../playground/source';
 import type { EntryId } from '../registry';
 import { styling, type Knob } from '../styling';
 import { SourceFold } from './SourceFold';
+import type { Language } from './language';
+import { languageNames, tailwindCode, tailwindFrame } from '../tailwind';
 import { LayoutStyles, useStylesFor } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
 import { CopyLink, StageBar, StageEdge } from './StageControls';
@@ -29,7 +31,7 @@ export default function Playground({
   id: EntryId;
   name: string;
   dark: boolean;
-  mode: 'html' | 'react';
+  mode: Language;
 }) {
   const lab = getLab(id);
   const knobs = styling[id] ?? noKnobs;
@@ -59,13 +61,17 @@ export default function Playground({
   const written = useMemo(() => dressed(settled), [target, sample, settled]);
   const styled = written !== sample;
   const markup = useMemo(() => htmlCode(written, lab.nativeScript, styled), [written, lab]);
-  const code = useMemo(
-    () => (mode === 'html' ? markup : reactCode(written)),
-    [written, markup, mode],
-  );
-  const styles = useStylesFor(markup);
   // The frame loads once for a choice. Variables reach the open document instead.
   const bare = useMemo(() => htmlCode(sample, lab.nativeScript), [sample, lab]);
+  const frameClasses = useMemo(
+    () => (mode === 'tailwind' ? tailwindFrame(bare) : undefined),
+    [mode, bare],
+  );
+  const code = useMemo(() => {
+    if (frameClasses) return tailwindCode(markup, frameClasses);
+    return mode === 'react' ? reactCode(written) : markup;
+  }, [written, markup, mode, frameClasses]);
+  const styles = useStylesFor(markup);
   const carrier = useMemo(
     () => (target ? { path: target.path, values } : undefined),
     [target, values],
@@ -75,7 +81,7 @@ export default function Playground({
   const [drawn, setDrawn] = useState<HTMLElement | null>(null);
   const content = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    if (mode === 'html' || !target) return;
+    if (mode !== 'react' || !target) return;
     let node: Element | null | undefined = content.current;
     for (const index of target.path) node = node?.children[index];
     setDrawn((node as HTMLElement | null) ?? null);
@@ -160,10 +166,12 @@ export default function Playground({
               note={shown && shown.name + ': ' + (values[shown.name] ?? shown.initial)}
             />
             <div className="stage-sheet" style={width} data-narrow={stage.width ? '' : undefined}>
-              {mode === 'html' ? (
+              {mode !== 'react' ? (
                 <NativePreview
-                  title={name + ' configured HTML example'}
+                  key={mode}
+                  title={name + ' configured ' + languageNames[mode] + ' example'}
                   source={bare}
+                  frameClasses={frameClasses}
                   dark={onStageDark}
                   stage={stage}
                   carrier={carrier}
@@ -181,10 +189,10 @@ export default function Playground({
             <StageMarks knob={shown} element={drawn} id={id} />
           </div>
           <SourceFold
-            title={(mode === 'html' ? 'HTML' : 'React') + ' code'}
-            label={id + (mode === 'html' ? '.html' : '.tsx')}
+            title={languageNames[mode] + ' code'}
+            label={id + (mode === 'react' ? '.tsx' : '.html')}
             source={code}
-            styles={mode === 'html' ? styles : undefined}
+            styles={mode === 'react' ? undefined : styles}
             open={roomy}
             live
           />
@@ -243,7 +251,7 @@ export default function Playground({
           )}
         </div>
       </div>
-      <LayoutStyles styles={styles} name={id} copied={mode === 'html'} />
+      <LayoutStyles styles={styles} name={id} copied={mode !== 'react'} />
     </div>
   );
 }

@@ -65,6 +65,7 @@ export function StackAndCluster() {
                   'tight.html',
                   `<div data-fui="stack" style="--fui-stack-gap: var(--fui-space-2)">…</div>`,
                 ]}
+                tailwind={['tight.html', `<div data-fui="stack" class="gap-fui-2">…</div>`]}
                 react={[
                   'Tight.tsx',
                   `<Stack style={{ '--fui-stack-gap': 'var(--fui-space-2)' } as CSSProperties}>…</Stack>`,

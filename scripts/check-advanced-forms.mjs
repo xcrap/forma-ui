@@ -30,14 +30,14 @@ try {
   const ids = ['autocomplete', 'date-picker', 'otp-input', 'pillbox', 'color-picker', 'calendar'];
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const mode of ['HTML', 'React']) {
+    for (const mode of ['HTML', 'Tailwind', 'React']) {
       for (const id of ids) {
         await openComponent(page, new URL(origin).origin, id);
         await selectLanguage(page, mode);
         const section = page.locator('[data-doc-example="overview"]');
         await section.scrollIntoViewIfNeeded();
         const surface =
-          mode === 'HTML'
+          mode !== 'React'
             ? section.frameLocator('.detail-stage iframe')
             : section.locator('.react-example');
         const widget = surface.locator('[data-fui="' + id + '"]');
@@ -119,13 +119,13 @@ try {
       }
     }
   }
-  for (const mode of ['HTML', 'React']) {
+  for (const mode of ['HTML', 'Tailwind', 'React']) {
     await page.goto(new URL('/components/select/#clearable-choice', origin).href);
     await selectLanguage(page, mode);
     const section = page.locator('[data-doc-example="clearable-choice"]');
     await section.scrollIntoViewIfNeeded();
     const preview =
-      mode === 'HTML' ? section.frameLocator('iframe') : section.locator('.react-example');
+      mode !== 'React' ? section.frameLocator('iframe') : section.locator('.react-example');
     const picker = preview.locator('[data-fui="select-menu"]');
     const trigger = picker.locator('[data-part="trigger"]');
     const search = picker.getByRole('combobox');
@@ -212,7 +212,7 @@ try {
   } finally {
     await plain.close();
   }
-  console.log('Verified 26 interactive previews and five JavaScript-free forms.');
+  console.log('Verified 39 interactive previews and five JavaScript-free forms.');
 } finally {
   await browser?.close();
   await server.close();

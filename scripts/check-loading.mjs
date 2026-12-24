@@ -152,7 +152,9 @@ async function checkPage(browser, origin, id, next, size) {
   });
   // The menu of a phone would have to be opened first. The address leads the same way.
   await page.evaluate((address) => location.assign(address), addressOf(next));
-  await expect(page.locator('.doc-import')).toContainText(`"${next}"`);
+  // The Tailwind import is shared by all pages. The rendered example identifies the destination.
+  await expect(page.locator('.detail-stage').first()).toHaveAttribute('data-example', next);
+  await expect(page.locator('.doc-import')).toContainText("@import '@forma-ui/tailwind';");
   verify(await settled(), `${next} after ${where}`);
   await page.close();
 }
@@ -169,7 +171,7 @@ async function checkLeaving(browser, origin) {
     document.querySelector('.lab-fields input[type="radio"]:not(:checked)').click();
     location.assign('/components/tooltip/');
   });
-  await expect(page.locator('.doc-import')).toContainText('"tooltip"');
+  await expect(page.locator('.detail-stage').first()).toHaveAttribute('data-example', 'tooltip');
   assert.equal(
     await page.evaluate(() => location.pathname),
     '/components/tooltip/',

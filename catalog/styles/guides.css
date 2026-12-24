@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /* Guides: text at a reading measure, with examples and tables as wide as they need. */
 .guide .doc-body {
   max-inline-size: 60rem;
@@ -9,8 +11,7 @@
   margin-block-start: 5rem;
 }
 .guide .doc-body > section > h2 a {
-  display: inline-flex;
-  align-items: center;
+  @apply inline-flex items-center;
   gap: 0.5rem;
 }
 .guide-section h2 svg {
@@ -29,13 +30,12 @@
 .guide-section > :is(p, ul) {
   max-inline-size: 64ch;
   margin: 0.5rem 0 0;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-md);
+  @apply text-fui-muted text-fui-md;
   line-height: 1.6;
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 .guide-section > ul {
-  display: grid;
+  @apply grid;
   gap: 0.5rem;
   padding-inline-start: 1.25rem;
 }
@@ -51,34 +51,33 @@
 .guide :is(p, li, td, th) > code {
   color: var(--pencil);
   font: 0.875em/1 var(--fui-font-mono);
-  overflow-wrap: break-word;
+  @apply wrap-break-word;
 }
 .guide :is(p, li) a {
-  color: var(--fui-text);
+  @apply text-fui-text;
   text-decoration: underline 1px;
   text-decoration-color: var(--pencil-line);
   text-underline-offset: 0.2em;
 }
 .guide-table {
-  inline-size: 100%;
+  @apply inline-full;
   margin-block-start: 1.5rem;
-  border-collapse: collapse;
+  @apply border-collapse;
   line-height: 1.5;
 }
 .guide-table :is(th, td) {
   padding: 0.875rem 2rem 0.875rem 0;
   border-block-end: 1px solid var(--fui-border);
   font-weight: var(--fui-weight-regular);
-  text-align: start;
-  vertical-align: baseline;
+  @apply text-start align-baseline;
 }
 .guide-table:dir(rtl) :is(th, td) {
   padding-inline: 0 2rem;
 }
 .guide-table thead th {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-weight: var(--fui-weight-medium);
-  font-size: var(--fui-type-sm);
+  @apply text-fui-sm;
 }
 .guide-table tbody tr:last-child > * {
   border-block-end: 0;
@@ -105,12 +104,12 @@
 }
 .guide-section > .guide-note {
   min-block-size: 1.6em;
-  font-size: var(--fui-type-base);
+  @apply text-fui-base;
 }
 /* A look brings its own paper, edge to edge. In a frame it has none, nor in the picture of one. */
 .guide .react-example > [data-preview-content] > [data-fui='theme'] {
   padding: 1.5rem;
-  border-radius: var(--fui-radius-lg);
+  @apply rounded-fui-lg;
 }
 @media (hover: hover) {
   .guide-section h2 a:hover svg {
@@ -125,6 +124,6 @@
     padding-inline-end: 0.875rem;
   }
   .guide-table code {
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
 }

@@ -87,15 +87,25 @@ async function checkSection(page, id, slug, mode) {
   await link.click();
   await expect(page).toHaveURL(new RegExp('/#' + key + '$'));
   await expect(section.getByRole('heading', { level: 2, name, exact: true })).toBeInViewport();
-  const filename = (slug || id) + (mode === 'HTML' ? '.html' : '.tsx');
+  const filename = (slug || id) + (mode === 'React' ? '.tsx' : '.html');
   const path = slug ? new URL(id + '/' + filename, variants) : new URL(filename, snippets);
   const source = (await readFile(path, 'utf8')).trim();
   // Beside its own styles, when it has any.
   const code = section.locator('.doc-example-frame > .code-block');
   await expect(code.locator('.code-header')).toContainText(filename);
-  await expect.poll(() => code.locator('pre code').textContent()).toBe(source);
   const root = previewRoot(section, mode);
   await expect(root.locator('[data-fui]').first()).toBeAttached();
+  if (mode === 'Tailwind') {
+    const classes = await root.getAttribute('class');
+    assert.match(classes, /font-fui/);
+    const markup = await code.locator('pre code').textContent();
+    assert.ok(markup.startsWith(`<div class="${classes}">`), 'Missing Tailwind frame ' + filename);
+    assert.ok(!markup.includes("from '/forma/src/"), 'Standalone import in ' + filename);
+    const documentSource = await section.locator('iframe').getAttribute('srcdoc');
+    assert.ok(documentSource.includes(source), 'Unexpected Tailwind preview ' + filename);
+  } else {
+    await expect.poll(() => code.locator('pre code').textContent()).toBe(source);
+  }
   if (mode === 'HTML') {
     const documentSource = await section.locator('iframe').getAttribute('srcdoc');
     assert.ok(documentSource.includes(source), 'HTML source differs from live example ' + filename);
@@ -812,7 +822,7 @@ async function checkOwnControls(browser, origin) {
       ['components', 'h1'],
       ['patterns', 'h1'],
       ['showcase', 'h1'],
-      ['installation', '.steps'],
+      ['installation', '.steps:visible'],
       ['theming', '.guide-looks'],
       ['tokens', '.token-more'],
       ['themes', '.tile-screen'],
@@ -821,6 +831,14 @@ async function checkOwnControls(browser, origin) {
     ]) {
       await visit(page, address, sign);
       await scan(page, address || 'the start page');
+      if (address === 'installation') {
+        for (const name of ['HTML', 'React', 'Tailwind']) {
+          const tab = page.getByRole('tab', { name, exact: true });
+          await tab.click();
+          await expect(tab).toHaveAttribute('aria-selected', 'true');
+          await scan(page, 'installation ' + name);
+        }
+      }
     }
     // One look in the workshop, with its settings.
     await visit(page, 'themes', '.tile-screen');
@@ -845,8 +863,8 @@ const entries = await catalogEntries();
 const visited = new WeakSet();
 await withCatalog(async (browser, origin) => {
   await visitEntries(browser, origin, entries, async (page, { id, variants: slugs }) => {
-    // A first visit opens on HTML. After that every page keeps the language that was left behind.
-    const kept = visited.has(page) ? 'React' : 'HTML';
+    // A first visit opens on Tailwind. After that every page keeps the language that was left behind.
+    const kept = visited.has(page) ? 'React' : 'Tailwind';
     visited.add(page);
     await expect(languageOption(page, kept)).toBeChecked();
     const sections = await page
@@ -860,7 +878,7 @@ await withCatalog(async (browser, origin) => {
     await expect(
       page.getByRole('columnheader', { name: 'HTML', exact: true }).first(),
     ).toBeAttached();
-    for (const [index, mode] of ['HTML', 'React'].entries()) {
+    for (const [index, mode] of ['Tailwind', 'HTML', 'React'].entries()) {
       await page.setViewportSize({ width: index === 0 ? 320 : 1366, height: 900 });
       await selectLanguage(page, mode);
       for (const slug of ['', ...slugs]) await checkSection(page, id, slug, mode);
@@ -961,5 +979,5 @@ console.log(
     count +
     ' authored examples across ' +
     entries.length +
-    ' families, in HTML and React.',
+    ' families, in Tailwind, HTML and React.',
 );

@@ -5,3 +5,8 @@ package-lock.json
 packages/core/src/rich/editor-engine.js
 packages/core/src/rich/editor-engine.LICENSE.txt
 packages/core/src/essentials/assets/
+packages/core/styles/*.css
+!packages/core/styles/base.css
+!packages/core/styles/index.css
+!packages/core/styles/typography.css
+!packages/core/styles/tokens.css

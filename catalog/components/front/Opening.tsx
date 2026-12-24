@@ -88,7 +88,7 @@ export function Opening({ count, ready }: { count: number; ready: boolean }) {
       <header className="front-headline">
         <h1 id="front-title">HTML, in its best form.</h1>
         <p>
-          {count} components made from native elements. Write them in any page, or import them in
+          {count} components built on native HTML. Use them with Tailwind CSS, standalone CSS or
           React.
         </p>
         <div className="front-links">

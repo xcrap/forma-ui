@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 :root {
   --shell: 90rem;
   --rail: 15.5rem;
@@ -41,7 +43,7 @@
   :where(:not([data-plain] *)),
   :where(:not([data-plain] *))::before,
   :where(:not([data-plain] *))::after {
-    box-sizing: border-box;
+    @apply box-border;
   }
   :is(button, input, textarea, select):where(:not([data-preview-content] *, .copy *)) {
     font: inherit;
@@ -50,10 +52,10 @@
     -webkit-tap-highlight-color: transparent;
   }
   button:where(:not([data-preview-content] *, .copy-slot *)) {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   a:where(:not([data-fui], [data-preview-content] *, .copy *)) {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
   }
   :where(:not([data-fui], .copy-slot *)):focus-visible {
@@ -63,7 +65,7 @@
 }
 
 html {
-  scrollbar-gutter: stable;
+  @apply scrollbar-gutter-stable;
   /* What is linked to or focused stops below the bars and never behind them. */
   scroll-padding-block-start: var(--mast);
 }
@@ -84,24 +86,20 @@ svg.lucide {
   inline-size: 1rem;
   block-size: 1rem;
   stroke-width: 1.75;
-  flex: none;
+  @apply flex-none;
 }
 .visually-hidden {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
+  @apply absolute inline-px block-px overflow-hidden;
   clip-path: inset(50%);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .skip-link {
-  position: fixed;
-  z-index: var(--fui-z-toast);
+  @apply fixed z-fui-toast;
   inset-block-start: 0.5rem;
   inset-inline-start: 0.5rem;
   padding: 0.5rem 0.875rem;
   border: 1px solid var(--fui-border);
-  border-radius: var(--fui-radius);
+  @apply rounded-fui;
   background: var(--fui-overlay);
   font-weight: var(--fui-weight-medium);
   transform: translateY(-200%);
@@ -109,16 +107,14 @@ svg.lucide {
 .skip-link:focus {
   /* Only here: a wide shadow reaches back into the page from above its edge. */
   box-shadow: var(--fui-shadow);
-  transform: none;
+  @apply transform-none;
 }
 
 /* Masthead */
 .masthead {
-  position: sticky;
+  @apply sticky;
   inset-block-start: 0;
-  z-index: var(--fui-z-sticky);
-  display: flex;
-  align-items: center;
+  @apply z-fui-sticky flex items-center;
   block-size: var(--mast);
   padding-inline: calc(var(--gutter) + 1.5rem) calc(var(--gutter) + var(--page-pad));
   border-block-end: 1px solid var(--line);
@@ -155,7 +151,7 @@ svg.lucide {
 /* The bar has no line until the page goes under it, so a page that does not scroll has none. */
 @supports (animation-timeline: scroll()) {
   .masthead {
-    border-color: transparent;
+    @apply border-transparent;
     animation: masthead-line linear both;
     animation-timeline: scroll();
     animation-range: 0 2rem;
@@ -169,8 +165,7 @@ svg.lucide {
 .brand-group,
 .brand,
 .header-actions {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
 }
 .brand-group {
   flex-shrink: 0;
@@ -178,14 +173,13 @@ svg.lucide {
   inline-size: calc(var(--rail) - 1.5rem);
 }
 .brand {
-  position: relative;
-  flex: none;
+  @apply relative flex-none;
   border-radius: 2px;
 }
 /* The link takes the height of the bar. */
 .brand::before {
   content: '';
-  position: absolute;
+  @apply absolute;
   inset: calc((1.5625rem - var(--mast)) / 2) -0.375rem;
 }
 /*
@@ -193,11 +187,10 @@ svg.lucide {
   word stands on the baseline of the links beside it, with the hat above the line.
 */
 .wordmark {
-  display: block;
-  flex: none;
+  @apply block flex-none;
   inline-size: 4.75rem;
   block-size: 1.5625rem;
-  overflow: visible;
+  @apply overflow-visible;
   fill: currentColor;
 }
 .wordmark-ui {
@@ -205,25 +198,22 @@ svg.lucide {
 }
 /* The hat takes the accent of the look, which is ink in the default one. */
 .wordmark-hat {
-  fill: var(--fui-accent);
+  @apply fill-fui-accent;
 }
 .version {
   color: var(--on-bar);
-  font-size: var(--fui-type-xs);
+  @apply text-fui-xs;
   font-variant-numeric: tabular-nums;
 }
 .top-links {
   --secondary: var(--on-bar);
-  display: flex;
-  align-items: stretch;
-  align-self: stretch;
+  @apply flex items-stretch;
+  @apply self-stretch;
   gap: 1.75rem;
   margin-inline-start: var(--page-pad);
 }
 .top-links a {
-  position: relative;
-  display: grid;
-  align-content: center;
+  @apply relative grid content-center;
   color: var(--secondary);
   font-weight: var(--fui-weight-medium);
 }
@@ -232,7 +222,7 @@ svg.lucide {
 }
 .top-links a[aria-current]::after {
   content: '';
-  position: absolute;
+  @apply absolute;
   inset-inline: 0;
   inset-block-start: calc(50% + 0.8125rem);
   block-size: 1.5px;
@@ -241,7 +231,7 @@ svg.lucide {
 /* The controls of the bar are as high as each other, whatever the theme does to the page. */
 .header-actions {
   gap: 0.5rem;
-  margin-inline-start: auto;
+  @apply ms-auto;
 }
 .header-actions > [data-fui='button'] {
   --fui-button-height: var(--tool);
@@ -254,12 +244,12 @@ svg.lucide {
   block-size: 1.125rem;
 }
 .header-actions > .theme-trigger > svg {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 /* Its copy in index.html waits for the script, and looks as it will when that has come. */
 .still-head [data-fui='button']:disabled {
   opacity: 1;
-  cursor: default;
+  @apply cursor-default;
 }
 .search-trigger {
   --fui-button-bg: var(--quiet);
@@ -268,12 +258,12 @@ svg.lucide {
   --fui-button-font-size: var(--fui-type-base);
   --fui-button-padding: 0.75rem;
   --fui-button-gap: 0.5rem;
-  justify-content: flex-start;
+  @apply justify-start;
   inline-size: 13.75rem;
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .search-trigger > [data-fui='kbd'] {
-  margin-inline-start: auto;
+  @apply ms-auto;
 }
 .top-links a,
 .rail-scroll a {
@@ -289,7 +279,7 @@ svg.lucide {
 }
 /* Sidebar, shared with the mobile drawer */
 .sidebar {
-  position: fixed;
+  @apply fixed;
   z-index: 2;
   inset-block: var(--mast) 0;
   inset-inline-start: var(--gutter);
@@ -297,22 +287,18 @@ svg.lucide {
   background: var(--rail-bg);
 }
 .rail {
-  display: flex;
-  flex-direction: column;
-  block-size: 100%;
+  @apply flex flex-col block-full;
 }
 .rail-filter {
-  flex: none;
+  @apply flex-none;
   margin: 0.75rem 1.5rem 0;
 }
 .rail-scroll {
-  flex: 1;
+  @apply flex-1;
   min-block-size: 0;
   margin-block-start: 0.75rem;
   padding: 0 0.875rem 3rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  @apply overflow-y-auto overscroll-contain scrollbar-thin;
   scrollbar-color: transparent transparent;
 }
 .rail-scroll:focus {
@@ -326,7 +312,7 @@ svg.lucide {
 }
 /* The name of a group stays while its list goes by. */
 .rail-scroll h2 {
-  position: sticky;
+  @apply sticky;
   z-index: 1;
   inset-block-start: 0;
   margin: 0;
@@ -340,11 +326,10 @@ svg.lucide {
   list-style: none;
 }
 .rail-scroll a {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   min-block-size: 2rem;
   padding-inline: 0.625rem;
-  border-radius: var(--fui-radius-sm);
+  @apply rounded-fui-sm;
   color: var(--secondary);
   line-height: 1.4;
   scroll-margin-block: 2.5rem;
@@ -365,7 +350,7 @@ svg.lucide {
 }
 .rail-scroll a > span {
   min-inline-size: 0;
-  overflow-wrap: anywhere;
+  @apply wrap-anywhere;
 }
 /* What was typed, inside the names that hold it. */
 :is(.rail-scroll, .search-results) b {
@@ -379,8 +364,7 @@ svg.lucide {
 }
 .rail-scroll p {
   margin: 1.5rem 0.625rem;
-  color: var(--fui-muted);
-  text-wrap: pretty;
+  @apply text-fui-muted text-pretty;
 }
 
 /* Page */
@@ -399,7 +383,7 @@ main#main-content:focus {
 }
 /* The menu of a phone: a sheet of the library that holds the sidebar. */
 .mobile-nav {
-  display: none;
+  @apply hidden;
 }
 /* As large as the other tools of the header, and as its copy in index.html. */
 .mobile-nav > button {
@@ -418,20 +402,17 @@ main#main-content:focus {
   --fui-dialog-pad: 0px;
 }
 .phone-menu > h1 {
-  display: flex;
-  align-items: center;
-  box-sizing: border-box;
+  @apply flex items-center box-border;
   block-size: var(--mast);
   margin: 0;
   padding: 0 1.5rem;
 }
 .phone-menu > [data-part='body'] {
-  display: block;
-  flex: 1;
+  @apply block flex-1;
   min-block-size: 0;
   margin: 0;
   padding: 0;
-  overflow: hidden;
+  @apply overflow-hidden;
 }
 .phone-menu > [data-part='dismiss'] {
   inset-block-start: calc(var(--mast) / 2);
@@ -453,22 +434,21 @@ main#main-content:focus {
   --fui-dialog-padding: 0px;
   max-inline-size: calc(100vw - 1.5rem);
   margin-block-start: min(12vh, 7rem);
-  overflow: clip;
+  @apply overflow-clip;
 }
 .search-body {
-  display: grid;
+  @apply grid;
   grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   block-size: min(64vh, 31rem);
 }
 .search-input {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 0.75rem;
   block-size: 3.75rem;
   padding-inline: 1.5rem 0.625rem;
 }
 .search-input > svg {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 /* The field is the whole bar and always has the focus, so the caret is the only sign it needs. */
 .search-input input {
@@ -476,65 +456,54 @@ main#main-content:focus {
   --fui-field-shadow: none;
   --fui-field-padding: 0px;
   --fui-field-font-size: var(--fui-type-md);
-  flex: 1;
-  block-size: 100%;
+  @apply flex-1 block-full;
   border: 0;
   outline: 0;
   box-shadow: none;
 }
 .search-close {
-  display: none;
+  @apply hidden;
 }
 .search-results {
-  position: relative;
-  overflow: auto;
-  overscroll-behavior: contain;
+  @apply relative overflow-auto overscroll-contain;
   scroll-padding-block: 2.5rem 0.5rem;
-  scrollbar-width: thin;
+  @apply scrollbar-thin;
   scrollbar-color: var(--fui-scroll-thumb) transparent;
   padding: 0 0.875rem 1rem;
 }
 .search-group > span {
-  position: sticky;
+  @apply sticky;
   z-index: 1;
   inset-block-start: 0;
-  display: block;
+  @apply block;
   padding: 0.5rem 0.625rem 0.375rem;
   background: var(--fui-overlay);
-  color: var(--fui-muted);
-  font-size: var(--fui-type-sm);
+  @apply text-fui-muted text-fui-sm;
 }
 .search-group + .search-group {
   margin-block-start: 0.75rem;
 }
 .search-results a {
-  display: block;
+  @apply block;
   padding: 0.375rem 0.625rem;
-  border-radius: var(--fui-radius-sm);
+  @apply rounded-fui-sm;
   line-height: 1.25rem;
 }
 .search-results a > span {
-  display: flex;
-  align-items: baseline;
+  @apply flex items-baseline;
   gap: 0.75rem;
-  justify-content: space-between;
+  @apply justify-between;
 }
 /* The component that an example belongs to. */
 .search-results i {
-  flex: none;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-sm);
-  font-style: normal;
+  @apply flex-none text-fui-muted text-fui-sm;
+  @apply not-italic;
   font-weight: var(--fui-weight-regular);
 }
 .search-results small {
-  display: block;
-  overflow: hidden;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-sm);
+  @apply block overflow-hidden text-fui-muted text-fui-sm;
   font-weight: var(--fui-weight-regular);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @apply text-ellipsis whitespace-nowrap;
 }
 /* One result is marked: the one the keys or the pointer reached last. Enter opens it. */
 .search-results a[data-active] {
@@ -546,43 +515,42 @@ main#main-content:focus {
 .search-results p {
   margin: 0;
   padding: 1.75rem 0.625rem;
-  color: var(--fui-muted);
-  text-align: center;
-  text-wrap: pretty;
+  @apply text-fui-muted text-center;
+  @apply text-pretty;
   a {
-    display: inline;
+    @apply inline;
     padding: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     text-decoration: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
 }
 :is(.search-preview, .search-keys) {
-  display: none;
+  @apply hidden;
 }
 @media (width >= 48rem) {
   .search-body:has(.search-preview) {
     grid-template-columns: 18rem minmax(0, 1fr);
   }
   .search-results small {
-    display: none;
+    @apply hidden;
   }
   .search-preview {
-    display: grid;
+    @apply grid;
     grid-template-rows: minmax(0, 1fr) auto auto;
     min-inline-size: 0;
     padding-inline: 0.5rem 1.25rem;
   }
   .search-stage {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
-    align-content: safe center;
+    @apply content-center-safe;
     min-block-size: 0;
     padding: 1.5rem;
-    border-radius: var(--fui-radius);
+    @apply rounded-fui;
     background: var(--stage);
-    overflow: clip;
+    @apply overflow-clip;
   }
   .search-stage > strong {
     font: var(--fui-weight-medium) var(--fui-type-3xl) / 1.1 var(--fui-font);
@@ -598,14 +566,14 @@ main#main-content:focus {
     min-inline-size: 0;
   }
   .search-about {
-    display: grid;
+    @apply grid;
     gap: 0.125rem;
     padding: 1.25rem 0.25rem 0;
     > p {
       margin: 0;
-      font-size: var(--fui-type-md);
+      @apply text-fui-md;
       line-height: 1.5;
-      text-wrap: pretty;
+      @apply text-pretty;
     }
     > code {
       color: var(--pencil);
@@ -614,27 +582,26 @@ main#main-content:focus {
   }
   /* As high with one line of examples as with two, so the buttons stay where they are. */
   .search-actions {
-    display: flex;
+    @apply flex;
     align-items: start;
     gap: 0.5rem;
     min-block-size: 5rem;
     padding: 1rem 0.25rem 0.75rem;
     > * {
-      flex: none;
+      @apply flex-none;
     }
     > nav {
-      display: flex;
-      flex: 1;
-      flex-wrap: wrap;
+      @apply flex flex-1;
+      @apply flex-wrap;
       gap: 0.125rem 1rem;
       margin-block-start: 0.125rem;
       margin-inline-start: 0.75rem;
-      font-size: var(--fui-type-sm);
+      @apply text-fui-sm;
       line-height: 1.25rem;
     }
     > nav a {
       padding-block: 0.125rem;
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       text-decoration: underline;
       text-decoration-color: var(--fui-border);
       text-underline-offset: 0.25em;
@@ -646,7 +613,7 @@ main#main-content:focus {
   .search-actions {
     min-block-size: 0;
     > nav {
-      display: none;
+      @apply hidden;
     }
   }
 }
@@ -656,15 +623,13 @@ main#main-content:focus {
     text-decoration-color: currentColor;
   }
   .search-keys {
-    display: flex;
+    @apply flex;
     gap: 1.5rem;
     margin: 0;
     padding: 0.75rem 1.5rem 1rem;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
+    @apply text-fui-muted text-fui-xs;
     > span {
-      display: inline-flex;
-      align-items: center;
+      @apply inline-flex items-center;
       gap: 0.25rem;
     }
     [data-fui='kbd']:last-of-type {
@@ -675,18 +640,18 @@ main#main-content:focus {
 
 /* Foot of every page: every way on, and where the name comes from. */
 .site-footer {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr);
   gap: 2.5rem clamp(2rem, 8vw, 8rem);
   margin-inline: var(--page-pad);
   padding-block: 4rem 2.5rem;
   border-block-start: 1px solid var(--line);
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   line-height: 1.55;
 }
 .footer-about p {
   margin: 0;
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 .footer-about p + p {
   margin-block-start: 0.625rem;
@@ -697,10 +662,10 @@ main#main-content:focus {
 }
 .site-footer i {
   color: var(--ink);
-  font-style: normal;
+  @apply not-italic;
 }
 .site-footer nav {
-  display: grid;
+  @apply grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2rem;
 }
@@ -715,18 +680,14 @@ main#main-content:focus {
   list-style: none;
 }
 .site-footer li a {
-  display: block;
-  inline-size: fit-content;
+  @apply block inline-fit;
   padding-block: 0.25rem;
 }
 .footer-legal {
-  display: flex;
-  grid-column: 1 / -1;
-  flex-wrap: wrap;
-  justify-content: space-between;
+  @apply flex col-span-full flex-wrap items-center justify-between;
   gap: 0.25rem 2rem;
   padding-block-start: 1.5rem;
-  font-size: var(--fui-type-sm);
+  @apply text-fui-sm;
 }
 @media (hover: hover) {
   .site-footer a:hover {
@@ -737,15 +698,13 @@ main#main-content:focus {
 }
 /* A wrong address, corrected the way an editor does it. */
 .not-found .not-found-address {
-  display: grid;
-  justify-items: start;
+  @apply grid justify-items-start;
   margin-block: 2.5rem 1.75rem;
   font: 400 clamp(1.75rem, 1rem + 3.4vw, 3rem) / 1.2 var(--fui-font);
   letter-spacing: -0.012em;
 }
 .not-found-address > * {
-  max-inline-size: 100%;
-  overflow-wrap: anywhere;
+  @apply max-inline-full wrap-anywhere;
 }
 .not-found-address a {
   color: var(--pencil);
@@ -753,21 +712,20 @@ main#main-content:focus {
   font-weight: var(--fui-weight-medium);
 }
 .not-found-address svg {
-  display: block;
+  @apply block;
   inline-size: 0.6em;
   margin: 0.125em auto 0.1em;
-  overflow: visible;
+  @apply overflow-visible;
   fill: currentColor;
 }
 .not-found-address del {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   text-decoration: line-through;
   text-decoration-color: var(--pencil);
   text-decoration-thickness: 0.075em;
 }
 .not-found .not-found-ways {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: 0.375rem 1.25rem;
   margin-block-start: 1.25rem;
 }
@@ -787,7 +745,7 @@ main#main-content:focus {
 }
 .page-loading {
   /* The footer waits below the window, or it would be seen moving away. */
-  min-block-size: 100vh;
+  @apply min-block-screen;
 }
 /* A page that takes its time: the open one steps back, but only once the wait can be felt. */
 main .page-width {
@@ -816,7 +774,7 @@ main[data-waiting] .page-width {
     inline-size: 10rem;
   }
   .search-trigger > [data-fui='kbd'] {
-    display: none;
+    @apply hidden;
   }
 }
 @media (width <= 63.75rem) {
@@ -825,7 +783,7 @@ main[data-waiting] .page-width {
     --fui-button-bg: transparent;
     --fui-button-border: transparent;
     --fui-button-text: var(--on-bar);
-    justify-content: center;
+    @apply justify-center;
     inline-size: var(--tool);
     padding: 0;
   }
@@ -834,7 +792,7 @@ main[data-waiting] .page-width {
     block-size: 1.125rem;
   }
   .search-trigger > span {
-    display: none;
+    @apply hidden;
   }
 }
 /* Before the sidebar leaves the page less room than it has without one. */
@@ -844,10 +802,10 @@ main[data-waiting] .page-width {
     --page-pad: clamp(1rem, 4vw, 2rem);
   }
   .sidebar {
-    display: none;
+    @apply hidden;
   }
   .mobile-nav {
-    display: block;
+    @apply block;
   }
   .masthead {
     padding-inline: 0.625rem var(--page-pad);
@@ -860,7 +818,7 @@ main[data-waiting] .page-width {
     max-inline-size: 24rem;
   }
   .brand-group {
-    inline-size: auto;
+    @apply inline-auto;
     gap: 0.5rem;
   }
   .top-links {
@@ -873,7 +831,7 @@ main[data-waiting] .page-width {
 }
 @media (width <= 53.75rem) {
   .version {
-    display: none;
+    @apply hidden;
   }
   .top-links {
     gap: 0.875rem;
@@ -885,7 +843,7 @@ main[data-waiting] .page-width {
     --mast: 3.5rem;
   }
   .top-links {
-    display: none;
+    @apply hidden;
   }
   .header-actions {
     gap: 0.25rem;
@@ -910,14 +868,14 @@ main[data-waiting] .page-width {
 @media (pointer: coarse) {
   .rail-scroll a {
     min-block-size: 2.75rem;
-    font-size: var(--fui-type-md);
+    @apply text-fui-md;
   }
   .search-results a {
-    align-content: center;
+    @apply content-center;
     min-block-size: 2.75rem;
   }
   .search-close {
-    display: inline-flex;
+    @apply inline-flex;
   }
   .site-footer li a {
     padding-block: 0.625rem;
@@ -938,7 +896,7 @@ main[data-waiting] .page-width {
   }
   /* Backgrounds are dropped here, and this line is nothing but background. */
   .top-links a[aria-current]::after {
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     background: LinkText;
   }
 }
@@ -946,7 +904,7 @@ main[data-waiting] .page-width {
   .masthead,
   .sidebar,
   .site-footer nav {
-    display: none;
+    @apply hidden;
   }
   main#main-content {
     margin-inline: 0;

@@ -7,6 +7,7 @@ import { fetchExamples, useExamples, variantsFor } from '../examples';
 import type { Destination } from '../search';
 import { Boundary } from './Boundary';
 import { useLanguage } from './language';
+import { languageNames, tailwindCode, tailwindFrame } from '../tailwind';
 import Thumb from './thumbs';
 import '../styles/preview.css';
 import { addressOf } from '../addresses';
@@ -34,6 +35,7 @@ function CopySource({ id, slug }: { id: string; slug: string }) {
     const examples = await fetchExamples(id, language);
     const text = examples.source[slug].trim() + '\n';
     const styles = stylesFor(examples.html[slug]);
+    if (language === 'tailwind') return withStyles(tailwindCode(text, tailwindFrame(text)), styles);
     if (language === 'html') return withStyles(text, styles);
     return (styles && '// Its layout styles are under the code on its page.\n') + text;
   };
@@ -45,7 +47,7 @@ function CopySource({ id, slug }: { id: string; slug: string }) {
       data-copy-failed-label="The example was not copied."
     >
       <Copy aria-hidden="true" />
-      {language === 'html' ? 'Copy HTML' : 'Copy React'}
+      Copy {languageNames[language]}
     </Button>
   );
 }

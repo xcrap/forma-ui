@@ -1,12 +1,13 @@
 import { useSyncExternalStore } from 'react';
 
 /** The version of the examples that the reader chose. It holds for every page, and next time too. */
-export type Language = 'html' | 'react';
+export type Language = 'html' | 'tailwind' | 'react';
 const key = 'forma-docs-language';
 const listeners = new Set<() => void>();
-let current: Language = 'html';
+let current: Language = 'tailwind';
 try {
-  if (localStorage.getItem(key) === 'react') current = 'react';
+  const saved = localStorage.getItem(key);
+  if (saved === 'react' || saved === 'html') current = saved;
 } catch {
   // Storage can be turned off. The choice then lasts as long as the page.
 }

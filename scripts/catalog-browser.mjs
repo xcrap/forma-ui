@@ -118,7 +118,7 @@ export async function visitEntries(browser, origin, entries, visit) {
 /** A behavior check for 'HTML' or 'React' alone. The other one is not run and not counted. */
 export const only = (mode, run) => Object.assign(run, { modes: [mode] });
 
-/** One side of the switch at the top of a component page: 'HTML' or 'React'. */
+/** One option at the top of a component page. */
 export function languageOption(page, language) {
   return page
     .getByRole('group', { name: 'Example language' })
@@ -126,7 +126,7 @@ export function languageOption(page, language) {
 }
 
 export function previewRoot(section, language) {
-  return language === 'HTML'
+  return language !== 'React'
     ? section.frameLocator('iframe').locator('[data-preview-content]')
     : section.locator('.react-example [data-preview-content]');
 }

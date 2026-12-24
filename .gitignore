@@ -3,3 +3,10 @@ dist/
 test-results/
 playwright-report/
 .DS_Store
+
+# Compiled from packages/core/tailwind by build:styles.
+/packages/core/styles/*.css
+!/packages/core/styles/base.css
+!/packages/core/styles/index.css
+!/packages/core/styles/typography.css
+!/packages/core/styles/tokens.css

@@ -1,11 +1,11 @@
 @layer fui.components {
   [data-fui='select-menu'] {
-    display: grid;
+    @apply grid;
     min-inline-size: 0;
     gap: var(--fui-field-gap, var(--fui-space-2));
     font: var(--fui-weight-regular) var(--_field-size, var(--fui-type-base)) /
       var(--_field-line, 1.25rem) var(--fui-font);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   [data-fui='select-menu'] > label {
     font-weight: var(--fui-weight-medium);
@@ -16,16 +16,13 @@
     display: none !important;
   }
   [data-fui='select-menu'] > [data-part='actions'] {
-    position: relative;
+    @apply relative;
     min-inline-size: 0;
   }
   [data-fui='select-menu'] [data-part='trigger'] {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
-    inline-size: 100%;
+    @apply flex items-center gap-fui-2 inline-full;
     min-inline-size: 0;
-    text-align: start;
+    @apply text-start;
   }
   [data-fui='select-menu'] [data-part='trigger'][aria-expanded='true'] {
     --_frame: var(--fui-focus);
@@ -35,19 +32,17 @@
     padding-inline-end: calc(var(--_inset) + var(--fui-chevron-size) + 2rem);
   }
   [data-fui='select-menu'] [data-part='value'] {
-    flex: 1;
+    @apply flex-1;
     min-inline-size: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @apply overflow-hidden text-ellipsis whitespace-nowrap;
   }
   [data-fui='select-menu'] [data-part='value'][data-placeholder] {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
   }
   /* Clearing happens inside the field, just before the chevrons. */
   [data-fui='select-menu'] [data-part='clear'] {
     --_control-icon: 0.875rem;
-    position: absolute;
+    @apply absolute;
     inset-block: 0;
     inset-inline-end: calc(
       min(
@@ -63,19 +58,18 @@
     margin: auto 0;
   }
   [data-fui='select-menu'] [data-part='picker'] {
-    display: flex;
-    flex-direction: column;
+    @apply flex flex-col;
     inline-size: min(var(--fui-picker-width, 18rem), 100%);
     max-block-size: var(--fui-picker-cap, none);
     padding: 0;
-    overflow: hidden;
+    @apply overflow-hidden;
   }
   /* The search is the first row of the panel. The moving highlight shows where the keys go. */
   [data-fui='select-menu'] [data-part='search'] {
-    flex: none;
+    @apply flex-none;
     /* The line starts and ends with the words, as in the palette. */
     inline-size: calc(100% - var(--fui-space-3) * 2);
-    margin-inline: var(--fui-space-3);
+    @apply mx-fui-3;
     padding-inline: 0;
     border: 0;
     /* A list is lighter than the page, so the line is mixed from its ink. */
@@ -83,7 +77,7 @@
     @media (prefers-contrast: more) {
       border-color: var(--fui-border);
     }
-    border-radius: 0;
+    @apply rounded-none;
     outline: 0;
     background: transparent;
     box-shadow: none;
@@ -92,15 +86,14 @@
     min-block-size: 0;
     max-block-size: var(--fui-select-list-height, 15.5rem);
     outline: 0;
-    padding: var(--fui-space-1-5);
-    scroll-padding-block: var(--fui-space-6);
+    @apply p-fui-1-5 scroll-py-fui-6;
   }
   [data-fui='select-menu'] [data-part='list']:empty {
-    display: none;
+    @apply hidden;
   }
   /* The panel keeps its height while someone searches, so the message stands in the middle of it. */
   [data-fui='select-menu'] [data-part='empty'] {
-    flex: 1;
+    @apply flex-1;
   }
   [data-fui='select-menu'] [data-part='option'][data-active] {
     background: var(--fui-hover);
@@ -113,7 +106,7 @@
     [aria-multiselectable]
     [data-part='option']:not([aria-selected='true'])::after {
     content: '';
-    flex: none;
+    @apply flex-none;
     inline-size: 1rem;
   }
   /*
@@ -122,25 +115,20 @@
   */
   [data-fui='select-menu'][data-layout='inline'] {
     inline-size: var(--fui-field-width, fit-content);
-    max-inline-size: 100%;
+    @apply max-inline-full;
     &[data-enhanced] > label {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
+      @apply absolute inline-px block-px overflow-hidden;
       clip-path: inset(50%);
-      white-space: nowrap;
+      @apply whitespace-nowrap;
     }
     &:not([data-enhanced]) {
-      display: flex;
-      align-items: center;
+      @apply flex items-center;
     }
     [data-part='trigger'] {
       max-inline-size: var(--fui-field-width, 16rem);
     }
     [data-part='name'] {
-      flex: none;
-      color: var(--fui-muted);
+      @apply flex-none text-fui-muted;
     }
     [data-part='trigger'][data-active] {
       --_field-bg: var(--fui-accent-soft);
@@ -150,7 +138,7 @@
       --_field-shadow: none;
     }
     [data-part='picker'] {
-      inline-size: max-content;
+      @apply inline-max;
       min-inline-size: 12rem;
       max-inline-size: min(22rem, 100vw - 1rem);
     }

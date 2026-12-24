@@ -1,0 +1,162 @@
+/*
+  The names a template does not spell out. A React component can render other components, and
+  enhance() can add them long after the first paint. Keep every state of those components, too.
+*/
+const dependencies = {
+  'action-bar': ['button', 'icon'],
+  'alert-dialog': ['dialog', 'field', 'input'],
+  autocomplete: ['input', 'avatar', 'flag', 'icon'],
+  'avatar-group': ['avatar'],
+  badge: ['icon'],
+  banner: ['icon'],
+  breadcrumbs: ['dropdown', 'icon'],
+  'button-group': ['button'],
+  calendar: ['input'],
+  callout: ['icon'],
+  carousel: ['button'],
+  chart: ['table'],
+  'checkbox-group': ['checkbox'],
+  'color-picker': ['input', 'icon'],
+  command: ['dialog', 'input', 'icon'],
+  compare: ['icon'],
+  composer: ['button', 'icon'],
+  context: ['button'],
+  'date-picker': ['calendar', 'select', 'icon'],
+  'datetime-picker': ['date-picker', 'time-picker'],
+  dialog: ['dialog-group', 'button'],
+  dropdown: ['button'],
+  editor: ['icon'],
+  'empty-state': ['icon'],
+  'file-picker': ['icon'],
+  'file-upload': ['dropdown', 'icon'],
+  input: ['input-group'],
+  'input-group': ['icon'],
+  'item-list': ['item'],
+  kanban: ['icon'],
+  'kbd-list': ['kbd'],
+  'number-input': ['icon'],
+  'otp-input': ['input'],
+  pagination: ['select'],
+  'password-input': ['icon'],
+  'phone-input': ['select-menu'],
+  pillbox: ['input', 'checkbox', 'icon'],
+  popover: ['button'],
+  profile: ['avatar'],
+  progress: ['progress-group'],
+  'radio-group': ['radio'],
+  resizable: ['button', 'icon'],
+  'select-menu': ['select', 'input', 'avatar', 'flag', 'icon'],
+  'settings-group': ['settings-row'],
+  sidebar: ['button', 'icon', 'tooltip'],
+  stat: ['icon', 'progress'],
+  'stat-group': ['stat'],
+  table: ['button', 'icon'],
+  'table-frame': ['table', 'checkbox'],
+  'table-scroll': ['table'],
+  tabs: ['icon'],
+  'time-picker': ['input', 'icon'],
+  toast: ['toast-region', 'icon', 'progress'],
+  'toast-region': ['toast'],
+};
+
+/** Set iteration visits new entries once, including dependencies of dependencies. */
+export function expand(names) {
+  const found = new Set(names);
+  for (const name of found) {
+    if (Object.hasOwn(dependencies, name)) {
+      for (const child of dependencies[name]) found.add(child);
+    }
+  }
+  return found;
+}
+
+// Most components have the same name as their data-fui value, with capitals instead of hyphens.
+// Parts with no data-fui of their own need the styles of their host.
+const parts = {
+  ButtonLink: 'button',
+  CardLink: 'card',
+  CardHeader: 'card',
+  CardBody: 'card',
+  CardFooter: 'card',
+  CardTitle: 'card',
+  CheckboxOption: 'checkbox-group',
+  CommandPalette: 'command',
+  ContextMenu: 'context',
+  DescriptionItem: 'description-list',
+  DialogBody: 'dialog',
+  DialogClose: 'dialog',
+  DialogFooter: 'dialog',
+  FormField: 'field',
+  InputAddon: 'input-group',
+  KbdItem: 'kbd-list',
+  RatingValue: 'rating',
+  SettingsOptions: 'settings-group',
+  SidebarTrigger: 'sidebar',
+  TabLinks: 'tabs',
+  TableCount: 'table-frame',
+  TableDetail: 'table',
+  TableEmpty: 'table',
+  TableExpand: 'table',
+  TableRow: 'table',
+  TableSortHeader: 'table',
+  TimelineGroup: 'timeline',
+  TimelineItem: 'timeline',
+};
+
+function include(found, owner, name) {
+  if (owner === 'core') {
+    if (name === 'notify' || name === 'toastBehaviors') found.add('toast');
+    return;
+  }
+  if (!/^[A-Z]/.test(name) || name === 'Words' || name === 'Description') return;
+  if (name === 'ToastTrigger') {
+    found.add('toast');
+    found.add('button');
+  } else if (name === 'MoreFilters') {
+    found.add('filter-bar');
+    found.add('popover');
+  } else {
+    found.add(parts[name] ?? name.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase());
+  }
+}
+
+/** Scan text only. Templates are never evaluated and package imports are never followed. */
+export function detect(source) {
+  const found = new Set();
+  // HTML, PHP, Twig, JSX, element.dataset.fui, setAttribute and object literals.
+  const text = source.replace(/\\(["'])/g, '$1');
+  const html = /\bdata-fui\s*=\s*([a-z][a-z0-9-]*)(?=[\s/>])/gi;
+  for (const [, value] of text.matchAll(html)) found.add(value);
+  const attribute =
+    /(?:\bdata-fui\s*=|\bdataset\s*(?:\.\s*fui|\[\s*['"]fui['"]\s*\])\s*=|['"]data-fui['"]\s*(?:[:,]|=>)|\bfui\s*:)\s*(?:["'`]([a-z][a-z0-9-]*)["'`]|\{([^{}]*)\})/gi;
+  for (const [, value, expression] of text.matchAll(attribute)) {
+    if (value) found.add(value);
+    else
+      for (const [, choice] of expression.matchAll(/['"`]([a-z][a-z0-9-]*)['"`]/g))
+        found.add(choice);
+  }
+  if (/\bdata-toast-target\b/.test(text)) found.add('toast');
+  if (/\bdata-(?:tips|copy|copy-from)\b/.test(text)) found.add('tooltip');
+
+  // Inspect the original export, never a local alias or a similarly named third party component.
+  const imports =
+    /\b(?:import|export)\s*(?:[\w$]+\s*,\s*)?(\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*['"]@forma-ui\/(react|core)(?:\/[^'"]*)?['"]/g;
+  const load =
+    /\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*['"]@forma-ui\/(react|core)(?:\/[^'"]*)?['"]\s*\)/g;
+  for (const [, specifiers, owner] of [...text.matchAll(imports), ...text.matchAll(load)]) {
+    if (!specifiers.startsWith('{')) {
+      const prefix = specifiers.split(/\s+/).at(-1).replaceAll('$', '\\$');
+      const access = new RegExp(`(?<![\\w$])${prefix}\\s*(?:\\.\\s*|\\[\\s*['"])([\\w$]+)`, 'g');
+      for (const [, name] of text.matchAll(access)) include(found, owner, name);
+    } else {
+      const list = specifiers.slice(1, -1).replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '');
+      for (const item of list.split(',')) include(found, owner, item.trim().split(/[\s:]/)[0]);
+    }
+  }
+  if (
+    (found.has('cluster') && /\btips\b/.test(text)) ||
+    (found.has('button') && /\bcopy(?:From)?\s*=/.test(text))
+  )
+    found.add('tooltip');
+  return found;
+}

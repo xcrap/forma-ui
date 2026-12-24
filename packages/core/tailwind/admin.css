@@ -1,12 +1,11 @@
 @layer fui.components {
   :where([data-fui='filter-bar']) {
-    display: flex;
+    @apply flex;
     align-items: end;
-    flex-wrap: wrap;
+    @apply flex-wrap;
     gap: var(--fui-filter-bar-gap, var(--fui-space-3));
     min-inline-size: 0;
-    color: var(--fui-text);
-    font-family: var(--fui-font);
+    @apply text-fui-text font-fui;
   }
   :where([data-fui='filter-bar'])
     > :is([data-fui='field'], [data-fui='input'], [data-fui='select']) {
@@ -16,12 +15,11 @@
   /* A list of short words needs no more room than they do. */
   :where([data-fui='filter-bar']) > :is([data-fui='select'], [data-fui='field']:has(> select)) {
     flex: 0 1 auto;
-    inline-size: auto;
-    max-inline-size: 100%;
+    @apply inline-auto max-inline-full;
   }
   /* A clear button that has nothing to clear, and a count of nothing. */
   [data-fui='filter-bar'] [hidden]:is([data-part='clear'], [data-part='count']) {
-    display: none;
+    @apply hidden;
   }
   /* Buttons follow the size of the bar, as its fields do. What one says itself comes first. */
   :where([data-fui='filter-bar'][data-size='sm']) > :where(*, [data-part='more'] > *) {
@@ -36,11 +34,10 @@
   /* Over a list: every filter as wide as its words, in one row that breaks when it has to. */
   [data-fui='filter-bar'][data-layout='toolbar'] {
     gap: var(--fui-filter-bar-gap, var(--fui-space-2));
-    align-items: center;
+    @apply items-center;
     > * {
       flex: 0 1 auto;
-      inline-size: auto;
-      max-inline-size: 100%;
+      @apply inline-auto max-inline-full;
     }
     /*
       The bar around it counts this width. The search gives up some of it before the last filter
@@ -53,22 +50,19 @@
       max-inline-size: min(100%, var(--_search-width));
     }
     > [data-part='more'] > button {
-      max-inline-size: 100%;
+      @apply max-inline-full;
     }
   }
   [data-fui='filter-bar'] > [data-part='more'][data-active] > button {
-    border-color: transparent;
-    background-color: var(--fui-accent-soft);
+    @apply border-transparent bg-fui-accent-soft;
   }
   /* The panel of the other filters: its fields, and the buttons that end it. */
   [data-fui='filter-bar'] > [data-part='more'] [data-part='footer'] {
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     justify-content: end;
-    gap: var(--fui-space-2);
-    margin-block-start: var(--fui-space-4);
+    @apply gap-fui-2 mbs-fui-4;
     > [data-part='clear'] {
-      margin-inline-end: auto;
+      @apply me-auto;
     }
   }
   @media (width < 40rem) {
@@ -78,22 +72,21 @@
         flex: 1 1 auto;
       }
       > :is([data-fui='input-group'], input) {
-        flex-basis: 100%;
-        max-inline-size: 100%;
+        @apply basis-full max-inline-full;
       }
       > [data-part='more'] > button {
-        inline-size: 100%;
+        @apply inline-full;
       }
     }
   }
 
   :where([data-fui='file-picker']) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
     gap: var(--fui-field-gap, var(--fui-space-2));
-    inline-size: 100%;
+    @apply inline-full;
     min-inline-size: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--_field-size, var(--fui-type-base)) / 1.25rem var(--fui-font);
   }
   :where([data-fui='file-picker']) > label {
@@ -106,21 +99,18 @@
     padding-inline-start: min(var(--_pad), calc(var(--_away) - var(--fui-line-width)));
   }
   :where([data-fui='file-picker']) > input[type='file'] {
-    inline-size: 100%;
-    color: var(--fui-muted);
-    cursor: pointer;
+    @apply inline-full text-fui-muted cursor-pointer;
   }
   :where([data-fui='file-picker']) ::file-selector-button {
-    box-sizing: border-box;
-    margin-inline-end: var(--fui-space-3);
+    @apply box-border me-fui-3;
     padding: 0 var(--fui-space-3);
     block-size: var(--_box);
     border: 0;
     border-radius: var(--_nest);
     background: var(--_field-part, var(--fui-subtle));
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
-    cursor: pointer;
+    @apply cursor-pointer;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
@@ -129,11 +119,10 @@
     }
   }
   :where([data-fui='file-picker']) > input:disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where([data-fui='file-picker']) > input:disabled::file-selector-button {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
   /*
     Drawn over the native input, which is transparent and stays on top: it still opens the
@@ -149,22 +138,17 @@
       grid-area: var(--_row) / 1;
     }
     > input[type='file'] {
-      z-index: var(--fui-z-raised);
+      @apply z-fui-raised;
       opacity: 0;
     }
   }
   :where([data-fui='file-picker']) > [data-part='face'] {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
-    padding-inline-end: var(--fui-space-3);
+    @apply flex items-center gap-fui-3 pe-fui-3;
   }
   :where([data-fui='file-picker']) [data-part='browse'] {
-    display: grid;
-    place-items: center;
-    flex: none;
+    @apply grid place-items-center flex-none;
     block-size: var(--_box);
-    padding-inline: var(--fui-space-3);
+    @apply px-fui-3;
     border-radius: var(--_nest);
     background: var(--_field-part, var(--fui-subtle));
     font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
@@ -174,12 +158,9 @@
   }
   :where([data-fui='file-picker']) [data-part='summary'] {
     min-inline-size: 0;
-    overflow: hidden;
-    color: var(--fui-faint);
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @apply overflow-hidden text-fui-faint text-ellipsis whitespace-nowrap;
     &[data-chosen] {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   @media (hover: hover) {
@@ -220,33 +201,33 @@
       background: var(--fui-field);
     }
     > [data-part='summary'] {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   :where([data-fui='file-picker']) > input:disabled + [data-part='face'] {
-    opacity: var(--fui-disabled-opacity);
+    @apply opacity-fui-disabled;
   }
 
   :where([data-fui='file-picker']) small {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: var(--_field-note, var(--fui-type-sm));
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
   }
   :where([data-fui='file-picker']) > [data-part='status'] {
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
     &:empty {
-      display: none;
+      @apply hidden;
     }
   }
   :where([data-fui='file-picker'], [data-fui='file-upload']) [data-part='status'][data-invalid] {
-    color: var(--fui-danger);
+    @apply text-fui-danger;
   }
   :where([data-fui='file-picker']) > [data-file-list] {
     margin: 0;
     padding: 0;
     list-style: none;
     &:empty {
-      display: none;
+      @apply hidden;
     }
     > li + li {
       border-block-start: 1px solid var(--fui-border);
@@ -256,24 +237,21 @@
   /* A long file name gives way before its last letters and its extension. */
   :where([data-file-list] > li, [data-part='files'] > li, [data-fui='composer'] [data-part='file'])
     > [data-part='name'] {
-    display: flex;
+    @apply flex;
     min-inline-size: 0;
-    white-space: pre;
+    @apply whitespace-pre;
     > :first-child {
-      overflow: hidden;
-      text-overflow: ellipsis;
+      @apply overflow-hidden text-ellipsis;
     }
     > :last-child:not(:first-child) {
-      flex: none;
+      @apply flex-none;
     }
   }
   /* The files of both the picker and the upload. */
   :where([data-fui='file-picker'] > [data-file-list], [data-fui='file-upload'] [data-part='files'])
     > li {
     --_control-icon: 1rem;
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex items-center gap-fui-2;
     min-inline-size: 0;
     min-block-size: calc(var(--fui-control-xs) + var(--fui-space-2));
     transition: opacity var(--fui-motion-duration) var(--fui-ease);
@@ -281,28 +259,22 @@
       opacity: 0;
     }
     > [data-fui='icon'] {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
     > [data-part='name'] {
-      flex: 1;
+      @apply flex-1;
     }
     > small {
-      white-space: nowrap;
+      @apply whitespace-nowrap;
     }
     > button {
       --_control-icon: 0.875rem;
-      position: relative;
-      display: grid;
-      place-items: center;
-      flex: none;
-      inline-size: var(--fui-control-xs);
-      block-size: var(--fui-control-xs);
+      @apply relative grid place-items-center flex-none inline-fui-control-xs block-fui-control-xs;
       padding: 0;
       border: 0;
-      border-radius: var(--fui-radius-sm);
+      @apply rounded-fui-sm;
       background: transparent;
-      color: var(--fui-muted);
-      cursor: pointer;
+      @apply text-fui-muted cursor-pointer;
       -webkit-tap-highlight-color: transparent;
       transition:
         color var(--fui-duration-fast) var(--fui-ease),
@@ -310,7 +282,7 @@
       @media (hover: hover) {
         &:enabled:hover {
           background: var(--fui-hover);
-          color: var(--fui-text);
+          @apply text-fui-text;
         }
       }
       &:enabled:active {
@@ -321,14 +293,13 @@
         outline-offset: 0;
       }
       &:disabled {
-        opacity: var(--fui-disabled-opacity);
-        cursor: not-allowed;
+        @apply opacity-fui-disabled cursor-not-allowed;
       }
       /* The mark stays small; an invisible margin around it takes the finger. */
       @media (pointer: coarse) {
         &::after {
           content: '';
-          position: absolute;
+          @apply absolute;
           inset: -0.5rem;
         }
       }
@@ -336,7 +307,7 @@
   }
   /* The icon stands under the start of the field, the button over the end of it. */
   :where([data-fui='file-picker']) > [data-file-list] > li {
-    padding-block: var(--fui-space-1);
+    @apply py-fui-1;
     padding-inline: var(--fui-space-2) var(--fui-space-1-5);
   }
   @media (pointer: coarse) {

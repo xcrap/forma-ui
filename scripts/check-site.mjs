@@ -8,7 +8,7 @@ import { readFile } from 'node:fs/promises';
 import { chromium, expect } from '@playwright/test';
 import { addressOf } from '../catalog/addresses.ts';
 import { browsers } from './build-forma.mjs';
-import { selectLanguage, showExample, withCatalog } from './catalog-browser.mjs';
+import { fitsViewport, selectLanguage, showExample, withCatalog } from './catalog-browser.mjs';
 import { catalogData } from './catalog-data.mjs';
 import { checkShowcase } from './showcase-checks.mjs';
 
@@ -87,8 +87,52 @@ async function checkInstallation(page, origin) {
   await page.context().close();
 }
 
+/** The Tailwind guide and the examples share a choice, but ordinary HTML stays class free. */
+async function checkTailwind(page, origin) {
+  await expect(page.getByRole('tab', { name: 'Tailwind' })).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+  const [setup] = await codeOf(page, 'src/site.css');
+  assert.match(
+    setup,
+    /@layer theme, base,.*utilities;\s*@import 'tailwindcss';\s*@import '@forma-ui\/tailwind';/,
+  );
+  const trigger = page.getByRole('button', { name: 'Review article' });
+  // rounded-fui-full must win over the component's own radius.
+  await expect
+    .poll(() => trigger.evaluate((node) => parseFloat(getComputedStyle(node).borderRadius)))
+    .toBeGreaterThan(100);
+  await trigger.click();
+  const dialog = page.getByRole('dialog', { name: 'Article review' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Done' }).click();
+  await expect(dialog).toBeHidden();
+
+  await page.goto(origin + '/components/button/');
+  await expect(page.locator('.doc-import')).toContainText("@import '@forma-ui/tailwind'");
+  await showExample(page, 'overview');
+  const example = page.locator('[data-doc-example="overview"]');
+  const frame = example.frameLocator('iframe').locator('[data-preview-content]');
+  await expect(frame).toHaveClass(/font-fui/);
+  await fitsViewport(page, frame);
+  await frame.getByRole('button', { name: 'Save draft' }).click();
+  await expect(frame.getByRole('status')).toHaveText('Draft saved');
+  await example.locator('.code-header').first().getByRole('button').click();
+  const copy = await page.evaluate(() => window.copied);
+  assert.ok(copy.includes('class="' + (await frame.getAttribute('class')) + '"'));
+  assert.match(copy, /data-fui="button"/);
+  await selectLanguage(page, 'React');
+  await expect(example.locator('.react-example')).toBeVisible();
+  await selectLanguage(page, 'HTML');
+  await expect(frame).toBeVisible();
+  await expect(frame).not.toHaveClass(/font-fui/);
+  await page.context().close();
+}
+
 /** What Copy gives looks the same in an empty page, because it brings the rules it needs. */
 async function checkCopiedStyles(page, origin) {
+  await selectLanguage(page, 'HTML');
   await page.locator('.doc-example-frame .code-header').first().getByRole('button').click();
   const copied = await page.evaluate(() => window.copied);
   assert.match(copied, /^<style>\n[^]*<\/style>\n\n</);
@@ -612,7 +656,18 @@ await withCatalog(async (browser, origin) => {
     await page.context().close();
   }
 
-  await checkInstallation(await open('guides/installation/', { colorScheme: 'light' }), origin);
+  await checkInstallation(
+    await open('guides/installation/#html', { colorScheme: 'light' }),
+    origin,
+  );
+  await checkTailwind(
+    await open(
+      'guides/installation/#tailwind',
+      { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
+      [keepCopies],
+    ),
+    origin,
+  );
   await checkCopiedStyles(await open('components/carousel/', {}, [keepCopies]), origin);
   await checkSectionLinks(await open('components/button/'));
   await checkModes(await open('guides/theming/#modes', { colorScheme: 'light' }));

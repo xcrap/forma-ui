@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /* A component page: what it is, one bar that follows the reader, then live samples and source. */
 .doc-heading {
   margin-block: clamp(0.5rem, 2vw, 1.75rem) 2rem;
@@ -11,17 +13,16 @@
 .doc-heading p {
   max-inline-size: 48ch;
   margin: 0.875rem 0 0;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
   line-height: 1.5;
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 /* The page of the themes. Its title is there before the rest of its styles. */
 .workshop-heading {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   align-items: end;
-  justify-content: space-between;
+  @apply justify-between;
   gap: 1rem 2rem;
   margin-block: 1.5rem 2.5rem;
 }
@@ -43,27 +44,33 @@
 .api-copy {
   --fui-button-text: var(--pencil);
 }
+.doc-setup {
+  --fui-cluster-gap: var(--fui-space-4);
+  @apply flex-nowrap;
+  margin-block-start: 1rem;
+}
+.doc-setup > a {
+  @apply flex-none;
+}
 .doc-import {
+  min-inline-size: 0;
   --fui-button-height: 2rem;
   --fui-button-padding: 0.4375rem;
   --fui-button-gap: 0.75rem;
-  margin: 1rem -0.5rem 0;
+  margin-inline: -0.5rem;
 }
 .doc-import code {
   /* Code reads left to right in every language. */
   direction: ltr;
-  overflow-x: auto;
-  scrollbar-width: none;
+  @apply overflow-x-auto scrollbar-none;
   font: 0.8125rem/1.25rem var(--fui-font-mono);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 /* That it was copied, at the end of the line. */
 :is(.doc-import, .api-copy) > span {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
+  @apply inline-flex flex-none items-center;
   gap: 0.25rem;
-  font-size: var(--fui-type-xs);
+  @apply text-fui-xs;
 }
 :is(.doc-import, .api-copy) svg {
   inline-size: 0.875rem;
@@ -75,11 +82,10 @@
 
 /* The bar: where you are on the page, and which source you read. */
 .doc-bar {
-  position: sticky;
+  @apply sticky;
   z-index: calc(var(--fui-z-sticky) - 1);
   inset-block-start: var(--mast);
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 1rem;
   block-size: var(--bar);
   margin-inline: calc(-1 * var(--page-pad));
@@ -101,18 +107,13 @@
   }
 }
 .doc-index {
-  flex: 1;
-  align-self: stretch;
+  @apply flex-1 self-stretch;
   min-inline-size: 0;
 }
 .doc-index > div {
-  position: relative;
-  display: flex;
+  @apply relative flex;
   gap: 1.5rem;
-  block-size: 100%;
-  overflow-x: auto;
-  scrollbar-width: none;
-  overscroll-behavior-x: contain;
+  @apply block-full overflow-x-auto scrollbar-none overscroll-x-contain;
 }
 /* Names that go on past an edge fade towards it. Nothing fades when all of them fit. */
 @property --fade-start {
@@ -155,24 +156,19 @@
   }
 }
 .doc-index a {
-  position: relative;
-  display: grid;
-  flex: none;
-  align-content: center;
-  color: var(--fui-muted);
-  white-space: nowrap;
+  @apply relative grid flex-none content-center text-fui-muted whitespace-nowrap;
   transition: color var(--fui-duration-fast) var(--fui-ease);
 }
 /* The bold copy keeps the place, so the row stands still when another link is the current one. */
 .doc-index a::after {
   content: attr(data-name) / '';
   block-size: 0;
-  overflow: hidden;
+  @apply overflow-hidden;
   font-weight: var(--fui-weight-medium);
-  visibility: hidden;
+  @apply invisible;
 }
 .doc-index a[aria-current] {
-  color: var(--fui-text);
+  @apply text-fui-text;
   font-weight: var(--fui-weight-medium);
 }
 .doc-index a:focus-visible {
@@ -180,11 +176,27 @@
 }
 @media (hover: hover) {
   .doc-index a:hover:not([aria-current]) {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
 }
 .doc-language {
-  flex: none;
+  @apply flex-none;
+}
+
+@media (width < 23rem) {
+  .doc-setup {
+    --fui-cluster-gap: var(--fui-space-2);
+  }
+  .doc-setup > a svg,
+  .doc-setup .doc-import > span:empty {
+    @apply hidden;
+  }
+  .doc-language {
+    --fui-segmented-padding: var(--fui-space-1);
+  }
+  .doc-index > div {
+    gap: var(--fui-space-3);
+  }
 }
 
 /* Sections */
@@ -206,8 +218,7 @@
   letter-spacing: var(--fui-tracking-xl);
 }
 .doc-example > h2 a {
-  display: inline-flex;
-  align-items: center;
+  @apply inline-flex items-center;
   gap: 0.5rem;
 }
 .doc-example > h2 svg {
@@ -226,10 +237,9 @@
 .doc-note {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-md);
+  @apply text-fui-muted text-fui-md;
   line-height: 1.5;
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 .doc-example > :is(.doc-example-frame, .example-loading) {
   margin-block-start: 1.5rem;
@@ -246,48 +256,43 @@
 }
 .example-loading {
   min-block-size: 20rem;
-  border-radius: var(--fui-radius-lg);
+  @apply rounded-fui-lg;
   background: var(--stage);
 }
 .component-doc .detail-stage {
   --stage-height: 14rem;
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   min-inline-size: 0;
   min-block-size: var(--stage-height);
   border: 0;
-  border-radius: var(--fui-radius-lg);
+  @apply rounded-fui-lg;
   background: var(--stage);
 }
 .component-doc .detail-stage iframe {
-  position: relative;
+  @apply relative;
   z-index: 1;
-  display: block;
-  inline-size: 100%;
+  @apply block inline-full;
   block-size: var(--stage-height);
   min-block-size: var(--stage-height);
   border: 0;
-  border-radius: 0;
+  @apply rounded-none;
 }
 /*
   A sample is drawn twice in one place: by the page itself, at once and in its final size, and then
   by a frame of its own, which takes over as soon as it can be used.
 */
 .native-preview {
-  position: relative;
-  display: grid;
+  @apply relative grid;
   grid-template-columns: minmax(0, 1fr);
-  inline-size: 100%;
+  @apply inline-full;
   min-inline-size: 0;
 }
 .native-still {
   /* In a frame a bar stands at the end of its sample, wherever the window is. */
   --_bar-place: static;
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr);
-  align-content: center;
-  justify-items: center;
-  box-sizing: border-box;
+  @apply content-center justify-items-center box-border;
   min-inline-size: 0;
   min-block-size: max(136px, var(--stage-height, 0px));
   /* The same as in the frame, which has whole pixels only. */
@@ -299,15 +304,15 @@
   --fui-type-3xl: calc(
     clamp(1.875rem, 1.5rem + 1.6 * var(--_vw), 2.625rem) * var(--fui-type-scale)
   );
-  position: relative;
+  @apply relative;
   left: var(--off-x, 0px);
   top: var(--off-y, 0px);
 }
 :is(.component-doc, .install) .native-preview:not([data-drawn]) iframe {
   /* As high as it will be, or the sample would be laid out twice more when it takes over. */
-  position: absolute;
+  @apply absolute;
   inset: 0;
-  block-size: 100%;
+  @apply block-full;
   opacity: 0;
 }
 /* While a menu is open, its frame lies over the samples below it. A sticky stage is a layer too. */
@@ -322,9 +327,7 @@
   z-index: calc(var(--fui-z-sticky) - 1);
 }
 .component-doc .detail-stage .react-example {
-  display: grid;
-  align-content: center;
-  inline-size: 100%;
+  @apply grid content-center inline-full;
   min-inline-size: 0;
   min-block-size: var(--stage-height);
   padding: 2.5rem 1.5rem;
@@ -351,70 +354,64 @@
 .code-block {
   --code: light-dark(#f7f7f8, #131316);
   --code-line: 1.375rem;
-  position: relative;
+  @apply relative;
   min-inline-size: 0;
   margin-block: 1rem;
-  overflow: clip;
-  border-radius: var(--fui-radius-lg);
+  @apply overflow-clip rounded-fui-lg;
   background: var(--code);
 }
 .code-block .code-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex items-center justify-between;
   gap: 1rem;
   min-block-size: 2.75rem;
   padding: 0 0.625rem 0 1.25rem;
   border: 0;
   background: transparent;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 .code-block .code-header > span {
   min-inline-size: 0;
-  overflow: hidden;
+  @apply overflow-hidden;
   font: var(--fui-type-xs) / 1.5 var(--fui-font-mono);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  @apply text-ellipsis whitespace-nowrap;
 }
 .code-block .code-header [data-fui='button'] {
   --fui-button-height: 1.75rem;
   --fui-button-padding: 0.5rem;
   --fui-button-text: var(--fui-muted);
   --fui-button-radius: var(--fui-radius-sm);
-  flex: none;
+  @apply flex-none;
 }
 .code-block .code-source {
   direction: ltr;
-  position: relative;
-  isolation: isolate;
+  @apply relative isolate;
   margin: 0;
   padding: 0.125rem 0 1.125rem;
-  overflow: clip;
+  @apply overflow-clip;
   container-type: inline-size;
   background: transparent;
-  color: var(--fui-text);
+  @apply text-fui-text;
   font: 0.78125rem / var(--code-line) var(--fui-font-mono);
-  text-align: left;
-  white-space: pre-wrap;
+  @apply text-left whitespace-pre-wrap;
 }
 /* A line too long for its column goes on under its own text, a step further in. */
 .code-line {
   --hang: calc((var(--indent) + 4) * 1ch);
-  display: block;
+  @apply block;
   min-block-size: var(--code-line);
   padding-inline: calc(var(--code-pad, 1.25rem) + var(--hang)) var(--code-pad, 1.25rem);
-  overflow-wrap: anywhere;
+  @apply wrap-anywhere;
   text-indent: calc(-1 * var(--hang));
 }
 .code-line :is(.hljs-attr, .hljs-string, .code-text, .code-end) {
-  white-space: pre;
+  @apply whitespace-pre;
 }
 .code-line .code-long {
-  white-space: pre-wrap;
+  @apply whitespace-pre-wrap;
 }
 /* The line break of the source stays in the text. Safari would give it a row of its own. */
 .code-break {
-  white-space: normal;
+  @apply whitespace-normal;
 }
 @container (width < 30rem) {
   .code-line {
@@ -422,7 +419,7 @@
   }
   /* Forty letters in one piece do not fit here, and the block has no way to scroll. */
   .code-line :is(.code-wide, .code-text) {
-    white-space: pre-wrap;
+    @apply whitespace-pre-wrap;
   }
 }
 /* The browser gives <code> its own monospace family, which would undo the token above. */
@@ -437,11 +434,11 @@
 .hljs-attr,
 .hljs-attribute,
 .hljs-meta {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 .hljs-name,
 .hljs-title {
-  color: var(--fui-text);
+  @apply text-fui-text;
 }
 .hljs-string,
 .hljs-number,
@@ -449,8 +446,7 @@
   color: light-dark(#8a4a1c, #e3b48c);
 }
 .hljs-comment {
-  color: var(--fui-faint);
-  font-style: italic;
+  @apply text-fui-faint italic;
 }
 .code-mark,
 .code-mark :is(.hljs-attr, .hljs-string) {
@@ -463,7 +459,7 @@
 }
 .code-source::before {
   content: '';
-  position: absolute;
+  @apply absolute;
   z-index: -1;
   inset: 0;
   background: var(--pencil-soft);
@@ -488,7 +484,7 @@
   }
 }
 .copy-icon {
-  display: grid;
+  @apply grid;
 }
 .copy-icon svg {
   grid-area: 1 / 1;
@@ -499,7 +495,7 @@
     transform var(--fui-duration-fast) var(--fui-ease);
 }
 .copy-check {
-  fill: none;
+  @apply fill-none;
   stroke: currentColor;
   stroke-width: 2.25;
   stroke-linecap: round;
@@ -540,21 +536,19 @@
   mask-image: linear-gradient(#000 calc(100% - 6rem), transparent calc(100% - 1rem));
 }
 .code-block .expand-source {
-  position: absolute;
+  @apply absolute;
   inset-block-end: 0.75rem;
   inset-inline: 0;
-  inline-size: fit-content;
-  margin-inline: auto;
+  @apply inline-fit mx-auto;
 }
 .code-block:not([data-collapsed]) .expand-source {
-  position: relative;
-  inset-block-end: auto;
+  @apply relative inset-be-auto;
   margin-block-end: 1rem;
 }
 .code-block .expand-source svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   transition: rotate var(--fui-motion-duration) var(--fui-ease);
 }
 .code-block:not([data-collapsed]) .expand-source svg {
@@ -569,13 +563,13 @@
 }
 .lab-code {
   --fui-accordion-height: 2.75rem;
-  position: relative;
+  @apply relative;
   min-inline-size: 0;
   margin-block-start: 0.5rem;
   margin-inline-start: 1.25rem;
 }
 .lab-code summary {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
 }
 /* The source starts where the title of its row does, and brings its own room around it. */
 .lab-code > details > div {
@@ -584,16 +578,16 @@
 }
 /* The disclosure row doubles as the code header, so Copy sits on the same line. */
 .lab-code .code-block {
-  position: static;
+  @apply static;
 }
 .lab-code .code-block .code-header {
-  position: absolute;
+  @apply absolute;
   inset-block-start: 0;
   inset-inline-end: 0;
   padding-inline-start: 0;
 }
 .lab-code .code-block .code-header > span {
-  display: none;
+  @apply hidden;
 }
 
 /* Keyboard */
@@ -601,33 +595,32 @@
   margin: 1rem 0 0;
 }
 .doc-keyboard dl > div {
-  display: grid;
+  @apply grid;
   grid-template-columns: 17rem minmax(0, 1fr);
-  align-items: baseline;
+  @apply items-baseline;
   gap: 0.25rem 1.5rem;
   padding-block: 0.625rem;
 }
 .doc-keyboard dt {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: 0.375rem 0.75rem;
 }
 .doc-keyboard dt > span {
-  display: inline-flex;
+  @apply inline-flex;
   gap: 0.25rem;
 }
 .doc-keyboard dd {
   max-inline-size: 60ch;
   margin: 0;
   line-height: 1.55;
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 
 /* API reference */
 .doc-api h3 {
   margin: 3.5rem 0 0;
   font-weight: var(--fui-weight-medium);
-  font-size: var(--fui-type-lg);
+  @apply text-fui-lg;
   line-height: 1.4;
   letter-spacing: var(--fui-tracking-lg);
 }
@@ -637,7 +630,7 @@
 .doc-api h3 + p {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   line-height: 1.55;
 }
 .doc-api p a {
@@ -646,28 +639,26 @@
   text-underline-offset: 0.2em;
 }
 .doc-api table {
-  inline-size: 100%;
+  @apply inline-full;
   margin-block-start: 0.75rem;
-  border-collapse: collapse;
-  table-layout: fixed;
+  @apply border-collapse table-fixed;
   line-height: 1.55;
-  text-align: start;
+  @apply text-start;
 }
 .doc-api :is(th, td) {
   padding: 0.875rem 2rem 0.875rem 0;
   border-block-end: 1px solid var(--fui-border);
   font-weight: var(--fui-weight-regular);
-  text-align: start;
-  vertical-align: baseline;
+  @apply text-start align-baseline;
 }
 .doc-api:dir(rtl) :is(th, td) {
   padding-inline: 0 2rem;
 }
 .doc-api thead th {
   padding-block: 0.5rem;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-weight: var(--fui-weight-medium);
-  font-size: var(--fui-type-sm);
+  @apply text-fui-sm;
 }
 .doc-api thead th:nth-child(-n + 2) {
   inline-size: 22%;
@@ -682,21 +673,19 @@
   inline-size: 33%;
 }
 .doc-api .api-variables thead th:nth-child(3) {
-  inline-size: auto;
+  @apply inline-auto;
 }
 .doc-api .api-parts thead th:nth-child(1) {
   inline-size: 44%;
 }
 .api-made {
-  display: block;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-sm);
+  @apply block text-fui-muted text-fui-sm;
 }
 .doc-api :is(th, td):last-child {
   padding-inline-end: 0;
 }
 .doc-api tbody td:last-child {
-  text-wrap: pretty;
+  @apply text-pretty;
 }
 .doc-api tbody tr:last-child > * {
   border-block-end: 0;
@@ -704,8 +693,7 @@
 .doc-api code {
   direction: ltr;
   unicode-bidi: isolate;
-  overflow-wrap: anywhere;
-  color: var(--fui-muted);
+  @apply wrap-anywhere text-fui-muted;
   font: 0.8125rem/1.5 var(--fui-font-mono);
 }
 /* The names of the version being read are in pencil, the other ones step back. */
@@ -714,36 +702,33 @@
   color: var(--pencil);
 }
 .api-values {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: 0 1rem;
 }
 .doc-api .api-values code {
-  display: inline-flex;
-  align-items: baseline;
+  @apply inline-flex items-baseline;
   gap: 0.375rem;
-  color: var(--fui-text);
+  @apply text-fui-text;
 }
 .api-values small {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font: var(--fui-type-xs) / 1.5 var(--fui-font);
 }
 .doc-api td > div + div {
   margin-block-start: 0.5rem;
 }
 .api-prop {
-  display: block;
+  @apply block;
   margin-block-end: 0.125rem;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-xs);
+  @apply text-fui-muted text-fui-xs;
 }
 .api-copy {
   --fui-button-height: 1.75rem;
   --fui-button-padding: 0.3125rem;
   --fui-button-gap: 0 0.625rem;
-  flex-wrap: wrap;
+  @apply flex-wrap;
   margin: -0.25rem -0.375rem;
-  text-align: start;
+  @apply text-start;
 }
 
 .doc-api .api-copy code {
@@ -751,14 +736,13 @@
 }
 /* Previous and next */
 .doc-pager {
-  display: grid;
+  @apply grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
   margin-block-start: 6rem;
 }
 .doc-pager a {
-  display: flex;
-  align-items: flex-end;
+  @apply flex items-end;
   gap: 0.75rem;
   min-inline-size: 0;
   padding-block: 1.25rem;
@@ -768,13 +752,12 @@
 }
 .doc-pager a[rel='next'] {
   grid-column: 2;
-  justify-content: flex-end;
-  text-align: end;
+  @apply justify-end text-end;
 }
 .doc-pager small {
-  display: block;
+  @apply block;
   margin-block-end: 0.125rem;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font: var(--fui-type-base) / 1.5 var(--fui-font);
   letter-spacing: 0;
 }
@@ -802,13 +785,13 @@
 /* Room for the source beside the sample. */
 @media (width >= 74rem) {
   .doc-example-frame:not([data-wide]) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     column-gap: 1.25rem;
     /* In view for as long as its source is. */
     > .detail-stage {
       --stage-height: 20rem;
-      position: sticky;
+      @apply sticky;
       inset-block-start: calc(var(--mast) + var(--bar) + 1rem);
       align-self: start;
     }
@@ -817,17 +800,17 @@
     }
     /* The sample decides how tall the pair is. A longer source waits under its fade. */
     > .code-block[data-collapsed] {
-      display: grid;
+      @apply grid;
       grid-template-rows: auto minmax(0, 1fr);
       min-block-size: 20rem;
-      max-block-size: none;
+      @apply max-block-none;
       contain: size;
     }
     > .code-block[data-collapsed] .code-source {
-      max-block-size: none;
+      @apply max-block-none;
     }
     > .lab-code {
-      grid-column: 1 / -1;
+      @apply col-span-full;
     }
   }
 }
@@ -858,7 +841,7 @@
   }
   .doc-pager a {
     gap: 0.5rem;
-    font-size: var(--fui-type-lg);
+    @apply text-fui-lg;
   }
   .doc-keyboard dl > div {
     grid-template-columns: minmax(0, 1fr);
@@ -867,31 +850,28 @@
 /* Four columns need room. Below it a row is a short card with its names on labeled lines. */
 @media (width < 62rem) {
   .doc-api thead {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
   .doc-api table,
   .doc-api tbody {
-    display: block;
+    @apply block;
   }
   .doc-api tr {
-    display: grid;
+    @apply grid;
     gap: 0.25rem;
     padding-block: 0.875rem;
     border-block-end: 1px solid var(--fui-border);
   }
   .doc-api tbody :is(th, td) {
-    display: block;
+    @apply block;
     padding: 0;
     border: 0;
   }
   .doc-api tbody [data-label] {
-    display: grid;
+    @apply grid;
     grid-template-columns: 4rem minmax(0, 1fr);
-    align-items: baseline;
+    @apply items-baseline;
   }
   .doc-api tbody [data-label] > * {
     grid-column: 2;
@@ -900,14 +880,14 @@
   .doc-api tbody [data-label]::before {
     content: attr(data-label);
     content: attr(data-label) / '';
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     font: var(--fui-type-xs) / 1.6 var(--fui-font);
   }
   .doc-api tbody td:last-child {
     margin-block-start: 0.25rem;
   }
   .doc-api tbody [data-empty] {
-    display: none;
+    @apply hidden;
   }
   .doc-api td > div + div {
     margin-block-start: 0.25rem;

@@ -1,3 +1,4 @@
+import { ButtonLink } from '@forma-ui/react';
 import { guides } from '../registry';
 import { Wordmark } from './Brand';
 import { siteAddress, sites } from './sites';
@@ -56,6 +57,9 @@ export function Footer() {
       </nav>
       <p className="footer-legal">
         <span>Version 0.1. Free to use under the MIT license.</span>
+        <ButtonLink href="https://www.cesarcouto.com" rel="author" appearance="frameless" size="sm">
+          Made by Cesar Couto
+        </ButtonLink>
       </p>
     </footer>
   );

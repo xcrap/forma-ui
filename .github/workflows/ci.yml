@@ -1,0 +1,74 @@
+name: Forma UI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forma-ui-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  checks:
+    name: Check ${{ matrix.suite }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [catalog, playgrounds, a11y, behaviors, control, theme, advanced-forms, packages]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium ${{ matrix.suite == 'behaviors' && 'webkit' || '' }}
+      # These two suites start Vite directly. The others run their own build.
+      - if: matrix.suite == 'theme' || matrix.suite == 'advanced-forms'
+        run: npm run build:library
+      - run: npm run check:${{ matrix.suite }}
+
+  archives:
+    name: Verify release archives
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y zip unzip
+      - run: npm run pack:release
+      - run: npx playwright install --with-deps chromium
+      - run: npm run check:release
+      - name: Check archives and hashes
+        working-directory: dist/release
+        run: |
+          sha256sum --check SHA256SUMS
+          unzip -t forma-ui-standalone-*.zip
+          for package in ./*.tgz; do
+            tar -tzf "$package"
+          done
+      - uses: actions/upload-artifact@v6
+        with:
+          name: forma-ui-${{ github.sha }}
+          path: dist/release/
+          if-no-files-found: error
+          compression-level: 0

@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /*
   The start page. One thing on each screen, large, with much air. The components on it are the
   library's own, so the rules here place them and hardly ever draw them.
@@ -13,9 +15,9 @@ main#main-content[data-front] {
 }
 .front {
   --front-side: max(var(--page-pad), (100vw - 75rem) / 2);
-  overflow-x: clip;
+  @apply overflow-x-clip;
   background: var(--fui-surface);
-  color: var(--fui-text);
+  @apply text-fui-text;
   :is(h1, h2, h3, p, ul, ol, dl, dd) {
     margin: 0;
     padding: 0;
@@ -30,17 +32,17 @@ main#main-content[data-front] {
     text-wrap: balance;
   }
   :where(h1, section > header > h2) + p {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: clamp(1.125rem, 1.55vw, 1.4375rem);
     line-height: 1.45;
     letter-spacing: -0.006em;
-    text-wrap: pretty;
+    @apply text-pretty;
   }
 }
 .front-card {
   --fui-card-radius: 1.5rem;
   --fui-card-padding: 0;
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
   align-content: start;
@@ -51,7 +53,7 @@ main#main-content[data-front] {
     letter-spacing: -0.006em;
   }
   :is(p, small) {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: inherit;
   }
   [data-fui='chart'] {
@@ -59,21 +61,18 @@ main#main-content[data-front] {
   }
   /* Take a closer look has the same chart with its table. */
   [data-fui='chart'] details {
-    display: none;
+    @apply hidden;
   }
 }
 .front-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex items-center justify-between;
   gap: 1rem;
   [data-fui='number-input'] {
     inline-size: 7.5rem;
   }
 }
 .front-choice {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 0.75rem;
 }
 
@@ -86,7 +85,7 @@ main#main-content[data-front] {
 }
 .front-headline {
   padding: clamp(3.25rem, 9vh, 6.5rem) 1.5rem 0;
-  text-align: center;
+  @apply text-center;
   h1 {
     font-size: clamp(2.75rem, 7.7vw, 7.75rem);
     line-height: 1;
@@ -97,9 +96,7 @@ main#main-content[data-front] {
   }
 }
 .front-links {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  @apply flex flex-wrap justify-center;
   gap: 0.75rem;
   margin-block-start: 2.25rem;
   > * {
@@ -107,76 +104,71 @@ main#main-content[data-front] {
     --fui-button-radius: var(--fui-radius-full);
     padding-inline: 1.375rem;
     font-size: 1rem;
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
 }
 .front-stage {
   --front-column: 19.5rem;
   --front-center: 30rem;
-  display: grid;
+  @apply grid;
   grid-template-columns:
     var(--front-column) var(--front-column) var(--front-center) var(--front-column)
     var(--front-column);
-  justify-content: center;
+  @apply justify-center;
   gap: 1.5rem;
   padding-block: clamp(3rem, 7vh, 5rem) 2rem;
-  font-size: var(--fui-type-sm);
+  @apply text-fui-sm;
 }
 .front-column {
   margin-block-start: calc(var(--step) * var(--front-step));
   > div {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 1.5rem;
   }
 }
 .front-guests {
-  display: grid;
+  @apply grid;
   gap: 1rem;
   li {
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     gap: 0.75rem;
   }
   small {
-    margin-inline-start: auto;
+    @apply ms-auto;
   }
 }
 .front-revenue {
   gap: 1.75rem;
   padding: 2rem;
   > header {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     gap: 0.25rem 1rem;
   }
   h2 {
-    align-self: center;
-    color: var(--fui-muted);
+    @apply self-center text-fui-muted;
     font-size: 0.9375rem;
     font-weight: 400;
   }
   header p {
-    grid-column: 1 / -1;
-    color: var(--fui-text);
+    @apply col-span-full text-fui-text;
     font-size: 3.5rem;
     font-weight: var(--fui-weight-medium);
     line-height: 1.15;
     font-variant-numeric: tabular-nums;
   }
   header small {
-    grid-column: 1 / -1;
+    @apply col-span-full;
   }
   figcaption {
-    position: absolute;
+    @apply absolute;
     clip-path: inset(50%);
   }
 }
 .front-people {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex items-center justify-between;
   gap: 1rem;
 }
 /* The fields stay for whoever does not see the month. */
@@ -184,25 +176,19 @@ main#main-content[data-front] {
   --fui-calendar-bg: transparent;
   --fui-calendar-border: transparent;
   --fui-calendar-shadow: none;
-  inline-size: 100%;
-  max-inline-size: none;
+  @apply inline-full max-inline-none;
   > [data-part='fields'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
   > [data-part='month'] {
-    inline-size: 100%;
-    max-inline-size: none;
+    @apply inline-full max-inline-none;
     margin: 0;
     padding: 0;
   }
 }
 .front-booked {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 1rem;
   border-radius: 1.5rem;
   background: #17171b;
@@ -233,16 +219,16 @@ main#main-content[data-front] {
   padding: clamp(6rem, 16vh, 10rem) var(--front-side);
   background: linear-gradient(var(--fui-bg), var(--fui-surface) 50vh);
   > header {
-    text-align: center;
+    @apply text-center;
     p {
       margin-block-start: 1.25rem;
     }
   }
 }
 .front-source {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
-  align-items: center;
+  @apply items-center;
   margin-block-start: clamp(3rem, 8vh, 5rem);
   border-radius: 2rem;
   background: var(--fui-bg);
@@ -251,22 +237,22 @@ main#main-content[data-front] {
 .front-code {
   direction: ltr;
   padding: 3.5rem 0 3.5rem 3.5rem;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   > div {
-    display: grid;
+    @apply grid;
     font: 400 0.9375rem / 2.375rem var(--fui-font-mono);
     letter-spacing: -0.02em;
   }
   /* A long line goes on below between two attributes, never inside one. */
   b {
-    color: var(--fui-text);
+    @apply text-fui-text;
     font-weight: 400;
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   [data-fui='dropdown'] {
-    display: inline-block;
+    @apply inline-block;
     margin-inline: 0.0625rem;
-    vertical-align: baseline;
+    @apply align-baseline;
     letter-spacing: 0;
     /* The hanging indent is for the lines of the code only. */
     text-indent: 0;
@@ -283,11 +269,11 @@ main#main-content[data-front] {
       font: inherit;
       line-height: 1.75rem;
       letter-spacing: -0.02em;
-      vertical-align: baseline;
+      @apply align-baseline;
       > [data-fui='icon'] {
         inline-size: 0.75rem;
         block-size: 0.75rem;
-        color: var(--fui-muted);
+        @apply text-fui-muted;
       }
       &:is(:hover, [aria-expanded='true']) {
         box-shadow: 0 0 0 1px var(--fui-control-edge);
@@ -295,28 +281,26 @@ main#main-content[data-front] {
     }
     > [data-part='panel'] {
       line-height: 1.4;
-      white-space: normal;
+      @apply whitespace-normal;
     }
   }
 }
 .front-line {
-  display: block;
-  white-space: pre-wrap;
+  @apply block whitespace-pre-wrap;
   text-indent: -1ch;
   margin-inline-start: 1ch;
 }
 .front-result {
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   padding: 3.5rem 3.5rem 3.5rem 2rem;
   form {
     --fui-card-radius: 1.5rem;
-    display: grid;
+    @apply grid;
     gap: calc(var(--fui-space-1) * 5);
-    box-sizing: border-box;
+    @apply box-border;
     inline-size: min(100%, 19rem);
     margin: 0;
-    font-size: var(--fui-type-base);
+    @apply text-fui-base;
     zoom: 1.2;
   }
   h3 {
@@ -325,22 +309,17 @@ main#main-content[data-front] {
     letter-spacing: -0.006em;
   }
   label:has(#front-window) {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
+    @apply flex items-center justify-between;
   }
 }
 
 .front-night {
-  display: grid;
-  place-items: center;
-  align-content: center;
+  @apply grid place-items-center content-center;
   gap: clamp(3rem, 8vh, 5.5rem);
-  box-sizing: border-box;
-  min-block-size: 100svh;
+  @apply box-border min-block-svh;
   padding: calc(var(--mast) + 2rem) 1.5rem 5rem;
   background: var(--fui-bg);
-  text-align: center;
+  @apply text-center;
   p {
     margin-block-start: 1.25rem;
   }
@@ -359,8 +338,7 @@ main#main-content[data-front] {
 /* The night grows out of the switch. */
 [data-turning]::view-transition-old(root),
 [data-turning]::view-transition-new(root) {
-  animation: none;
-  mix-blend-mode: normal;
+  @apply animate-none mix-blend-normal;
 }
 
 .front-closer {
@@ -371,32 +349,31 @@ main#main-content[data-front] {
   }
 }
 .front-glass {
-  display: grid;
+  @apply grid;
   margin-block-start: 3.5rem;
   border-radius: 2.25rem;
   background: var(--fui-bg);
-  overflow: clip;
+  @apply overflow-clip;
   > article {
     grid-area: 1 / 1;
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
-    align-items: center;
+    @apply items-center;
     gap: 4rem;
     padding: 4rem;
-    visibility: hidden;
+    @apply invisible;
     opacity: 0;
     /* One is gone before the next one comes, so their words never lie over each other. */
     transition:
       opacity 120ms ease,
       visibility 0s 120ms;
     &[data-shown] {
-      visibility: visible;
+      @apply visible;
       opacity: 1;
       transition: opacity 320ms ease 120ms;
     }
     > div {
-      justify-self: center;
-      font-size: var(--fui-type-sm);
+      @apply justify-self-center text-fui-sm;
       zoom: var(--front-near, 1.6);
     }
   }
@@ -415,10 +392,10 @@ main#main-content[data-front] {
   }
   p {
     margin-block-start: 0.75rem;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: 1.125rem;
     line-height: 1.5;
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   [data-piece='calendar'] {
     --front-near: 1.75;
@@ -433,26 +410,24 @@ main#main-content[data-front] {
   [data-piece='table'] {
     --front-near: 1.45;
     > div {
-      inline-size: 100%;
+      @apply inline-full;
     }
   }
 }
 
 .front-lights {
-  display: grid;
-  justify-items: center;
+  @apply grid justify-items-center;
   gap: 3.5rem;
   padding: clamp(6rem, 16vh, 10rem) var(--front-side);
   background: var(--fui-bg);
-  color: var(--fui-text);
-  text-align: center;
+  @apply text-fui-text text-center;
   transition: background-color 500ms ease;
   [data-part='tiles'] {
     grid-template-columns: repeat(4, 4rem);
     gap: clamp(0.75rem, 4vw, 2.5rem);
   }
   [data-part='tile'] {
-    justify-items: center;
+    @apply justify-items-center;
     gap: 0.75rem;
     font-size: 0.9375rem;
     > [data-part='picture'] {
@@ -462,11 +437,11 @@ main#main-content[data-front] {
   }
 }
 [data-lamp] {
-  display: block;
+  @apply block;
   inline-size: 3.5rem;
   block-size: 3.5rem;
   background: linear-gradient(135deg, var(--ink) 50%, var(--ground) 50%);
-  forced-color-adjust: none;
+  @apply forced-color-adjust-none;
   &[data-lamp='graphite'] {
     --ink: #1b1b21;
     --ground: #e6e6ec;
@@ -485,12 +460,10 @@ main#main-content[data-front] {
   }
 }
 .front-board {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr) 21rem;
   gap: 1.5rem;
-  inline-size: 100%;
-  font-size: var(--fui-type-sm);
-  text-align: start;
+  @apply inline-full text-fui-sm text-start;
   > .front-card {
     --fui-card-radius: var(--fui-radius-lg);
     gap: 1.375rem;
@@ -505,7 +478,7 @@ main#main-content[data-front] {
   }
 }
 .front-figures {
-  display: grid;
+  @apply grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 2rem;
 }
@@ -518,28 +491,27 @@ main#main-content[data-front] {
   padding: clamp(6rem, 16vh, 10rem) var(--front-side);
   background: var(--fui-surface);
   > h2 {
-    text-align: center;
+    @apply text-center;
   }
   ul {
-    display: grid;
+    @apply grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 1.5rem;
     margin-block-start: clamp(3rem, 8vh, 5rem);
   }
 }
 .front-site {
-  position: relative;
+  @apply relative;
   grid-column: span 12;
-  display: grid;
+  @apply grid;
   align-content: start;
   block-size: 44rem;
-  box-sizing: border-box;
+  @apply box-border;
   padding: 3.5rem 0 0 4rem;
   border-radius: 2rem;
   background: var(--site-ground);
   color: var(--site-ink);
-  overflow: clip;
-  isolation: isolate;
+  @apply overflow-clip isolate;
   h3 {
     font: var(--fui-weight-medium) clamp(1.75rem, 3vw, 2.5rem) / 1.15 var(--fui-font);
     letter-spacing: -0.012em;
@@ -550,16 +522,16 @@ main#main-content[data-front] {
     padding-inline-end: 2rem;
     font-size: 1.125rem;
     line-height: 1.45;
-    text-wrap: pretty;
+    @apply text-pretty;
     opacity: 0.68;
   }
   /* The name is the link, and all of the panel answers to it. */
   a {
-    color: inherit;
+    @apply text-inherit;
     outline: 0;
     &::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: 0;
       z-index: 1;
       border-radius: inherit;
@@ -570,10 +542,9 @@ main#main-content[data-front] {
     outline-offset: 4px;
   }
   img {
-    display: block;
+    @apply block;
     inline-size: calc(100% + 6rem);
-    max-inline-size: none;
-    block-size: auto;
+    @apply max-inline-none block-auto;
     border-start-start-radius: 1rem;
     box-shadow:
       0 0 0 1px rgb(20 20 30 / 5%),
@@ -593,7 +564,7 @@ main#main-content[data-front] {
   .front-site[data-span='5'] {
     grid-column: span 5;
     padding-inline: 3.5rem 0;
-    justify-items: center;
+    @apply justify-items-center;
     > div {
       justify-self: start;
     }
@@ -616,43 +587,43 @@ main#main-content[data-front] {
   padding: clamp(6rem, 16vh, 10rem) var(--front-side);
   background: var(--fui-bg);
   ul {
-    display: flex;
-    flex-wrap: wrap;
+    @apply flex flex-wrap;
     gap: 0 0.9em;
     margin-block-start: 3rem;
     font: var(--fui-weight-medium) clamp(1.5rem, 3.1vw, 2.875rem) / 1.36 var(--fui-font);
     letter-spacing: -0.014em;
   }
   a {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     transition: color 120ms ease;
     &:is(:hover, :focus-visible) {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
 }
 
+.front-begin > [data-fui='cluster'] {
+  @apply justify-center;
+}
 .front-begin {
-  display: grid;
-  justify-items: center;
+  @apply grid justify-items-center;
   gap: 2.5rem;
   padding: clamp(7rem, 20vh, 13rem) var(--front-side);
   background: var(--fui-surface);
-  text-align: center;
+  @apply text-center;
 }
 .front-paste {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 1.5rem;
-  max-inline-size: 100%;
-  box-sizing: border-box;
+  @apply max-inline-full box-border;
   padding: 1.125rem 1.125rem 1.125rem 1.75rem;
   border-radius: 1.25rem;
   background: var(--fui-bg);
   code {
+    @apply whitespace-pre-wrap text-start;
     font: 400 1.0625rem/1.5 var(--fui-font-mono);
     letter-spacing: -0.02em;
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   [data-fui='button'] {
     min-inline-size: 5.5rem;
@@ -743,10 +714,9 @@ main#main-content[data-front] {
     }
   }
   .front-paste {
-    flex-direction: column;
-    align-items: stretch;
+    @apply flex-col items-stretch;
     padding: 1.25rem;
-    text-align: start;
+    @apply text-start;
     code {
       font-size: 0.8125rem;
     }

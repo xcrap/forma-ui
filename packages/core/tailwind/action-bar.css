@@ -9,15 +9,14 @@
     --_gap: var(--fui-action-bar-gap, var(--fui-space-2));
     --_inset: var(--fui-action-bar-padding, var(--fui-space-2));
     --_rise: 0.75rem;
-    box-sizing: border-box;
+    @apply box-border;
     position: var(--_bar-place, sticky);
-    z-index: var(--fui-z-sticky);
+    @apply z-fui-sticky;
     inset-block-end: max(
       var(--fui-action-bar-offset, var(--fui-space-4)),
       env(safe-area-inset-bottom, 0px)
     );
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     gap: var(--_gap);
     min-inline-size: 0;
     max-inline-size: var(--fui-action-bar-width, none);
@@ -36,7 +35,7 @@
       opacity var(--fui-duration-fade) var(--fui-ease),
       transform var(--fui-motion-duration) var(--fui-ease),
       display var(--fui-duration-fade);
-    transition-behavior: allow-discrete;
+    @apply transition-discrete;
     @starting-style {
       opacity: 0;
       transform: translateY(var(--_rise));
@@ -44,19 +43,19 @@
   }
   [data-fui='action-bar'][data-size='sm'] {
     --_inset: var(--fui-action-bar-padding, var(--fui-space-1-5));
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
     line-height: 1.125rem;
   }
   [data-fui='action-bar'][data-size='lg'] {
     --_inset: var(--fui-action-bar-padding, var(--fui-space-3));
-    font-size: var(--fui-type-md);
+    @apply text-fui-md;
     line-height: 1.5rem;
   }
   /* As wide as what is in it, in the middle. */
   [data-fui='action-bar'][data-layout='floating'] {
-    inline-size: fit-content;
+    @apply inline-fit;
     max-inline-size: min(100%, var(--fui-action-bar-width, 100%));
-    margin-inline: auto;
+    @apply mx-auto;
   }
   [data-fui='action-bar'] > [data-part='message'] {
     flex: 1 1 auto;
@@ -64,22 +63,18 @@
     margin: 0;
     padding-inline: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
     font-weight: var(--fui-weight-medium);
-    text-wrap: pretty;
+    @apply text-pretty;
     > small {
-      display: block;
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply block text-fui-muted text-fui-sm;
       font-weight: var(--fui-weight-regular);
     }
     > [data-part='count'] {
-      font-family: var(--fui-font-numeric);
+      @apply font-fui-numeric;
       font-variant-numeric: tabular-nums;
     }
   }
   [data-fui='action-bar'] > [data-part='actions'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    @apply flex flex-wrap items-center;
     justify-content: end;
     gap: var(--_gap);
     min-inline-size: 0;
@@ -97,7 +92,7 @@
     [data-fui='table-frame']:not(:has(tbody > tr > :first-child > [data-fui='checkbox']:checked))
       > [data-part='selection']
   ) {
-    display: none;
+    @apply hidden;
     opacity: 0;
     transform: translateY(calc(var(--_rise) / 2));
     transition-duration:
@@ -106,9 +101,9 @@
   /* A form still has to be sent when no script can tell that it has changed. */
   @media (scripting: none) {
     [data-fui='action-bar'][data-show='changes']:not([hidden]) {
-      display: flex;
+      @apply flex;
       opacity: 1;
-      transform: none;
+      @apply transform-none;
     }
   }
   /* The box ends with the bar, which keeps its distance from the edges of a frame. */
@@ -124,7 +119,7 @@
     );
     &[data-layout='floating'] {
       --_edge: var(--fui-space-4);
-      inline-size: fit-content;
+      @apply inline-fit;
       max-inline-size: min(100% - var(--_edge) * 2, var(--fui-action-bar-width, 100%));
       /* Larger buttons in less room. */
       @media (pointer: coarse) {
@@ -157,7 +152,7 @@
   }
   @media (height < 22rem) {
     [data-fui='action-bar'] {
-      position: static;
+      @apply static;
     }
   }
 
@@ -168,7 +163,7 @@
   @media (width < 40rem) {
     [data-fui='action-bar'] {
       --_gap: var(--fui-action-bar-gap, var(--fui-space-1));
-      flex-wrap: wrap;
+      @apply flex-wrap;
       > [data-part='actions'] {
         flex: 1 1 auto;
         order: 1;
@@ -176,7 +171,7 @@
           flex: 1 1 auto;
         }
         > [data-fui='button']:not([data-icon-only]) > [data-fui='icon'] {
-          display: none;
+          @apply hidden;
         }
       }
       &:has(> [data-part='dismiss']) {
@@ -184,7 +179,7 @@
           flex: 1 1 0;
         }
         > [data-part='actions'] {
-          flex-basis: 100%;
+          @apply basis-full;
         }
       }
     }
@@ -201,17 +196,14 @@
   }
   @media print {
     [data-fui='action-bar'] {
-      display: none;
+      @apply hidden;
     }
   }
 
   /* Said by a screen reader, seen by nobody. */
   [data-part='announcement'][data-for='action-bar'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
 }

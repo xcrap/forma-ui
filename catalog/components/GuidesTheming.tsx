@@ -244,7 +244,16 @@ syncTheme();`,
                 the density. For sizes read the steps, such as <code>--fui-space-3</code> and{' '}
                 <code>--fui-control-md</code>, because only those follow the density.
               </p>
-              <CodeBlock label="site.css" collapsible={false} source={own} />
+              <Snippet
+                html={['site.css', own]}
+                react={['site.css', own]}
+                tailwind={[
+                  'byline.html',
+                  `<p class="rounded-fui border border-fui-border bg-fui-surface p-fui-3 text-fui-muted">
+  Photograph by Rui Melo
+</p>`,
+                ]}
+              />
             </>
           ),
         },

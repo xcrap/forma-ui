@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /*
   Layout only. How a component looks is set with its own options and variables, never with a rule
   here, so what is missing in this file is what the library can do.
@@ -6,10 +8,10 @@
   body {
     margin: 0;
     background: var(--fui-bg);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   [hidden] {
-    display: none;
+    @apply hidden;
   }
 }
 
@@ -19,10 +21,10 @@
 */
 @media (scripting: enabled) {
   html:not([data-filled]) .page {
-    visibility: hidden;
+    @apply invisible;
     /* One that the address asks for takes the focus right away. */
     dialog {
-      visibility: visible;
+      @apply visible;
     }
   }
 }
@@ -42,65 +44,63 @@
 }
 
 .skip {
-  position: fixed;
+  @apply fixed;
   z-index: 100;
   inset: 0.5rem auto auto 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-radius: var(--fui-radius);
+  @apply rounded-fui;
   background: var(--fui-accent);
-  color: var(--fui-on-accent);
+  @apply text-fui-on-accent;
   &:not(:focus) {
     clip-path: inset(50%);
   }
 }
 
 .page {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--fui-space-7);
+  @apply gap-fui-7;
   max-inline-size: 84rem;
-  margin-inline: auto;
+  @apply mx-auto;
 }
 .page-head {
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   align-items: end;
-  justify-content: space-between;
+  @apply justify-between;
   gap: var(--fui-space-3) var(--fui-space-6);
   > :first-child {
-    display: grid;
-    gap: var(--fui-space-1);
+    @apply grid gap-fui-1;
   }
 }
 
 /* Parts of one sheet are kept apart by room, not by lines. */
 .sections {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr);
   gap: calc(var(--fui-space-6) * 2);
   > section {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--fui-space-5);
+    @apply gap-fui-5;
   }
 }
 
 /* Columns that share a row while there is room for them. */
 .columns {
-  display: grid;
+  @apply grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column, 20rem)), 1fr));
-  gap: var(--fui-space-6);
+  @apply gap-fui-6;
   align-items: start;
 }
 .main-and-side {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: var(--fui-space-6);
+  @apply gap-fui-6;
   align-items: start;
   > :not([data-fui]) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--fui-space-6);
+    @apply gap-fui-6;
   }
   /* Below that the lists of the main column would have to stack like on a phone. */
   @media (width >= 80rem) {
@@ -110,14 +110,14 @@
 
 /* Said, but not shown. */
 .unseen {
-  position: absolute;
+  @apply absolute;
   clip-path: inset(50%);
 }
 
 /* A column that goes on a tablet, between the two widths that a table knows for this. */
 @container fui-table (34rem < width <= 56rem) {
   .roomy {
-    display: none;
+    @apply hidden;
   }
 }
 /* A quiet field in a table: its words begin where the column begins, and its frame outside of it. */
@@ -127,27 +127,25 @@
 
 /* On a phone the row is a card, and the glaze and the bin are on one line there. */
 #variants [data-part='actions'] {
-  align-self: center;
+  @apply self-center;
 }
 
 /* Not a gap of a grid: what sticks can only move inside its own row there. */
 .save {
-  margin-block-start: var(--fui-space-6);
+  @apply mbs-fui-6;
 }
 /* Packing slips are only for paper, and nothing else is printed with them. */
 #slips {
-  display: none;
+  @apply hidden;
 }
 @media print {
   body:has(> #slips) > :not(#slips) {
-    display: none;
+    @apply hidden;
   }
   #slips {
-    display: block;
+    @apply block;
     > article {
-      display: grid;
-      gap: var(--fui-space-7);
-      break-after: page;
+      @apply grid gap-fui-7 break-after-page;
     }
   }
 }
@@ -157,13 +155,8 @@
 }
 
 .door {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: var(--fui-space-6);
-  box-sizing: border-box;
+  @apply grid content-center justify-items-center gap-fui-6 box-border;
   max-inline-size: 26rem;
-  min-block-size: 100dvh;
-  margin-inline: auto;
+  @apply min-block-dvh mx-auto;
   padding: var(--fui-space-6) var(--fui-space-4);
 }

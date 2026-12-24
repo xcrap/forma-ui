@@ -16,6 +16,7 @@ import { CodeBlock } from './CodeBlock';
 import { DocBar } from './DocBar';
 import { NativePreview } from './NativePreview';
 import { saveLanguage, useLanguage } from './language';
+import { packageImports, tailwindCode, tailwindFrame } from '../tailwind';
 import '../styles/guides.css';
 
 /** Whether the site is dark, for the frames of the examples. */
@@ -153,6 +154,13 @@ export function Example({
   const Sample = samples['../guides/' + name + '.tsx'];
   const file = name + (react ? '.tsx' : '.html');
   const source = rewrite(sources['../guides/' + file]);
+  const frameClasses = mode === 'tailwind' ? tailwindFrame(source) : undefined;
+  const look =
+    frameClasses &&
+    source.match(/^<link rel="stylesheet" href="\/forma\/styles\/themes\/([\w-]+\.css)" \/>\s*/);
+  const code = frameClasses
+    ? tailwindCode(look ? source.slice(look[0].length) : source, frameClasses)
+    : source;
   return (
     <div className="doc-example-frame" data-wide="">
       <div className="detail-stage">
@@ -161,10 +169,19 @@ export function Example({
             <div data-preview-content="">{children ?? <Sample />}</div>
           </div>
         ) : (
-          <NativePreview title={title} source={source} dark={dark} />
+          <NativePreview
+            key={mode}
+            title={title}
+            source={source}
+            frameClasses={frameClasses}
+            dark={dark}
+          />
         )}
       </div>
-      <CodeBlock source={source} label={file} />
+      {look && (
+        <CodeBlock label="site.css" source={`@import '@forma-ui/core/styles/themes/${look[1]}';`} />
+      )}
+      <CodeBlock source={code} label={file} />
     </div>
   );
 }
@@ -173,7 +190,18 @@ export function Example({
 export function Snippet({
   html,
   react,
-}: Record<'html' | 'react', [label: string, source: string]>) {
-  const [label, source] = useLanguage() === 'react' ? react : html;
-  return <CodeBlock label={label} source={source} collapsible={false} />;
+  tailwind,
+}: Record<'html' | 'react', [label: string, source: string]> & {
+  tailwind?: [label: string, source: string];
+}) {
+  const mode = useLanguage();
+  const [label, source] =
+    mode === 'react' ? react : mode === 'tailwind' && tailwind ? tailwind : html;
+  return (
+    <CodeBlock
+      label={label}
+      source={mode === 'tailwind' ? packageImports(source) : source}
+      collapsible={false}
+    />
+  );
 }

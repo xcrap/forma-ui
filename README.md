@@ -1,8 +1,52 @@
 # Forma UI
 
+Made by [Cesar Couto](https://www.cesarcouto.com).
+
 **Pre-alpha prototype.** This is the first experimental version of Forma UI. Use it to try components and give feedback. The HTML markup, `data-*` attributes, CSS variables and React APIs may all change before the first alpha release.
 
-Forma UI provides **73 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **408 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **73 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **408 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
+
+## Use Forma in a project
+
+The three packages are pre-alpha and have not been published to npm. Use the downloads in the release build of the [installation guide](catalog/components/Guides.tsx), or build them in this workspace with Node.js 22.18 or later, npm and zip.
+
+```sh
+npm ci
+npm run pack:release
+```
+
+The `dist/release/` directory contains the three npm archives, a standalone ZIP and checksums. Copy the archives you need into your project directory and run the matching command there.
+
+| Project                                       | Packages                                                                                           |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Tailwind CSS 4.3.5 or later in the 4.x series | `npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-tailwind-0.1.0.tgz`                              |
+| React 19 with Tailwind                        | `npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-tailwind-0.1.0.tgz ./forma-ui-react-0.1.0.tgz`   |
+| React 19 with standalone CSS                  | `npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-react-0.1.0.tgz`                                 |
+| Static HTML                                   | Extract `forma-ui-standalone-0.1.0.zip` at the site root and keep the `forma/` directory together. |
+
+### Tailwind
+
+In a project using the Tailwind Vite plugin, start your main stylesheet with the layer order, Tailwind and Forma. This replaces the standalone stylesheet.
+
+```css
+@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
+@import 'tailwindcss';
+@import '@forma-ui/tailwind';
+```
+
+```html
+<div class="flex flex-wrap gap-fui-2 bg-fui-surface p-fui-4">
+  <button type="button" data-fui="button" class="w-full rounded-fui-full sm:w-auto">Save</button>
+</div>
+```
+
+Use the same utilities in React through `className`. For interactive HTML import `enhance` from `@forma-ui/core` and call it once. Tailwind detects the utilities in your source files. The full import keeps all the components, including ones created at runtime.
+
+For a smaller stylesheet, run `npx fui --out src/forma.css src` before Tailwind builds, then use `@import './forma.css';` in place of the Forma package import in `src/site.css`. Add directories containing templates and use `--include dialog,toast` for component names supplied at runtime. For the Tailwind CLI without a bundler, add `--public-dir public` so icons and fonts load from the web root. See the [Tailwind package](packages/tailwind) for details.
+
+### How the styles are built
+
+The [component sources](packages/core/tailwind) combine Tailwind utilities with native selectors, interaction states and accessibility rules. [Theme utilities](packages/tailwind/tokens.css) read the same local `--fui-*` variables as the components. The catalog and showcase use the Tailwind Vite plugin. `npm run build:styles` compiles those component sources into ordinary CSS at the existing paths in `packages/core/styles/`. Edit the sources, never the generated files. The [changelog](CHANGELOG.md) covers migration and the [release checklist](RELEASE.md) covers publication and versioning.
 
 ## Run the catalog
 
@@ -138,19 +182,7 @@ The rich text editor loads its bundled ProseMirror engine through a dynamic impo
 
 ## Add the React components
 
-Build and pack both local workspaces to use Forma in another application.
-
-```sh
-npm run build:library
-mkdir -p /tmp/forma-packages
-npm pack --workspace @forma-ui/core --workspace @forma-ui/react --pack-destination /tmp/forma-packages
-```
-
-In the consuming React 19 project, install the matching tarballs together.
-
-```sh
-npm install /tmp/forma-packages/forma-ui-core-0.1.0.tgz /tmp/forma-packages/forma-ui-react-0.1.0.tgz
-```
+Install the archives for React 19 as shown above. The example below uses standalone CSS. In a Tailwind app, omit the first line and use your Tailwind stylesheet.
 
 Import the shared CSS once, and give the body its type and colors as in the HTML above. Interactive wrappers attach their own behaviors and load only those. Forma markup that you write by hand inside a React tree needs its own `enhance()` call.
 
@@ -208,10 +240,13 @@ Forma works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones.
 
 In Next.js, import the stylesheet in `app/layout.tsx`. What needs the browser is marked with `'use client'`, so a server component can use it. The package check renders the components on a server and hydrates them, but does not run Next.js.
 
-Tailwind 4 has cascade layers of its own. With this line above both stylesheets its reset leaves Forma alone, and its classes still change a component:
+The catalog uses Tailwind without Preflight to keep native defaults on unstyled descendants. To match it, use this entry in an app with the Tailwind Vite plugin.
 
 ```css
 @layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities);
+@import '@forma-ui/tailwind';
 ```
 
 Any other reset goes in a layer before Forma's, because CSS outside a layer overrides all of it.
@@ -303,13 +338,13 @@ For component-specific changes, target public markup such as `[data-fui='button'
 
 ## Author a component or example
 
-1. Pick semantic elements and a `data-fui` name. Put reusable styles under [core styles](packages/core/styles) in `@layer fui.components`. For an interactive component, export a list with its selector and setup function, as [these behaviors](packages/core/src/workspace/index.js) do, and return a disposer from the setup function.
+1. Pick semantic elements and a `data-fui` name. Put reusable styles in the [Tailwind sources](packages/core/tailwind) in `@layer fui.components`. Add any child components created by your scripts to [the scanner](packages/tailwind/detect.mjs). For an interactive component, export a list with its selector and setup function, as [these behaviors](packages/core/src/workspace/index.js) do, and return a disposer from the setup function.
 2. Add a typed wrapper to the matching [React family](packages/react/src). Use the shared styles and behaviors, then export it from the family entry point.
 3. Register the family and its public API. New families use a [ComponentDoc](catalog/families/types.ts) in [the family definitions](catalog/families), which the [catalog registry](catalog/registry.ts) combines. Original entries keep their API rows in [reference.ts](catalog/reference.ts).
 4. Add the default pair as `catalog/snippets/<id>.html` and `catalog/snippets/<id>.tsx`. Each TSX example exports a default component and imports the public package.
 5. Add each alternative as `catalog/variants/<id>/<descriptive-slug>.html` and the matching `.tsx`. The page index discovers each pair and uses the slug for a shareable link. The preview and copyable source use the same files. See [the Checkbox examples](catalog/variants/checkbox) or [the Slider examples](catalog/variants/slider).
 
-6. Define the playground’s choices and render function in [the matching playground family](catalog/playground). Return public components or native elements. Both previews and both code samples derive from that configuration.
+6. Define the playground’s choices and render function in [the matching playground family](catalog/playground). Return public components or native elements. All three previews and their code samples derive from that configuration.
 
 ## Verify
 
@@ -325,7 +360,7 @@ npm run check:behaviors
 npm run check:control
 ```
 
-The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted HTML and React examples. The behavior check operates interactive components with pointer and keyboard in HTML and React, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
 ## License
 

@@ -19,19 +19,18 @@
     [data-fui='pillbox'],
     [data-fui='file-upload']
   ) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     min-inline-size: 0;
-    max-inline-size: 100%;
-    color: var(--fui-text);
+    @apply max-inline-full text-fui-text;
     font: var(--fui-weight-regular) var(--_field-size, var(--fui-type-base)) /
       var(--_field-line, 1.25rem) var(--fui-font);
   }
   /* What is wrong with a value, in the size it has in a plain field. */
   :where([data-fui]) > [data-part='error'][data-generated] {
     margin: 0;
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
   }
   /* A label sits as close to its control here as it does in a plain field. */
   :where(
@@ -73,8 +72,7 @@
       [data-fui='time-picker']
     )
     [data-part='fields'] {
-    display: flex;
-    flex-wrap: wrap;
+    @apply flex flex-wrap;
     /* Fields under each other stand apart, or a label would seem to belong to the one above it. */
     gap: var(--fui-space-5) var(--fui-space-3);
     min-inline-size: 0;
@@ -87,7 +85,7 @@
     )
     [data-part='fields']
     > div {
-    display: grid;
+    @apply grid;
     align-content: start;
     gap: var(--fui-field-gap, var(--fui-space-2));
     min-inline-size: 0;
@@ -145,21 +143,20 @@
     --_month: calc(var(--_pane) + var(--_inset) * 2);
 
     [data-part='month']:not(:empty) {
-      display: flex;
-      flex-wrap: wrap;
+      @apply flex flex-wrap;
       gap: var(--fui-space-4) var(--fui-space-8);
-      box-sizing: border-box;
+      @apply box-border;
       inline-size: var(--_month);
-      max-inline-size: 100%;
+      @apply max-inline-full;
       padding: var(--_inset);
     }
     /* Alone in its panel it fills it, however long the words under it are. */
     [data-part='picker-body'] > [data-part='month']:last-of-type {
       --_day-width: 1fr;
-      flex-grow: 1;
+      @apply grow;
     }
     [data-part='pane'] {
-      display: grid;
+      @apply grid;
       flex: 1 0 0;
       grid-template-columns: var(--_weeks, 0px) minmax(0, 1fr);
       align-content: start;
@@ -176,15 +173,13 @@
       --_weeks: 1.75rem;
     }
     [data-part='weeks'] {
-      display: grid;
+      @apply grid;
       grid-area: 3 / 1;
       align-content: start;
-      padding-inline-start: var(--fui-space-2);
+      @apply ps-fui-2;
       grid-auto-rows: var(--_calendar-day);
       gap: var(--_gap);
-      align-items: center;
-      color: var(--fui-faint);
-      font-size: var(--fui-type-2xs);
+      @apply items-center text-fui-faint text-fui-2xs;
       font-variant-numeric: tabular-nums;
     }
     /* Two months side by side, and only the first one where there is no room for both. */
@@ -192,29 +187,29 @@
       --_month: calc(var(--_pane) * 2 + var(--fui-space-8) + var(--_inset) * 2);
       [data-part='days'] [data-outside],
       [data-part='pane']:not(:last-of-type) [data-shift] {
-        visibility: hidden;
+        @apply invisible;
       }
       /* Without the days of other months, a week that has none of its own is only a hole. */
       [data-part='pane']:has(> [data-part='days'] > :nth-child(29)[data-outside]) {
         > [data-part='days'] > :nth-child(n + 29),
         > [data-part='weeks'] > :nth-child(n + 5) {
-          display: none;
+          @apply hidden;
         }
       }
       [data-part='pane']:has(> [data-part='days'] > :nth-child(36)[data-outside]) {
         > [data-part='days'] > :nth-child(n + 36),
         > [data-part='weeks'] > :nth-child(n + 6) {
-          display: none;
+          @apply hidden;
         }
       }
       @media (max-width: 34rem), (max-width: 44rem) and (pointer: coarse) {
         &:not([data-fui='calendar']) {
           --_month: calc(var(--_pane) + var(--_inset) * 2);
           [data-part='pane'] + [data-part='pane'] {
-            display: none;
+            @apply hidden;
           }
           [data-part='pane'] [data-shift] {
-            visibility: visible;
+            @apply visible;
           }
         }
       }
@@ -222,44 +217,38 @@
     [data-part='pane']:has(> [data-part='days'] > :nth-child(36)[data-outside])
       > [data-part='weeks']
       > :last-child {
-      visibility: hidden;
+      @apply invisible;
     }
     /* The name of the month starts over the figures of the first day. The arrows stand over the
        last two days, so the pointer stays where it is while the months go by. */
     [data-part='month-header'] {
-      display: flex;
+      @apply flex;
       grid-area: 1 / 1 / auto / -1;
-      align-items: center;
+      @apply items-center;
       [data-part='title'] {
-        flex: 1;
+        @apply flex-1;
         min-inline-size: 0;
         font-size: inherit;
         font-weight: var(--fui-weight-medium);
         letter-spacing: normal;
-        white-space: nowrap;
+        @apply whitespace-nowrap;
         &:not(:has(button)) {
-          padding-inline: var(--fui-space-2);
+          @apply px-fui-2;
         }
       }
     }
     [data-part='month'] [data-part='month-title'] {
-      display: flex;
-      align-items: center;
-      gap: var(--fui-space-1);
-      inline-size: fit-content;
-      max-inline-size: 100%;
-      padding-inline: var(--fui-space-2);
-      color: inherit;
+      @apply flex items-center gap-fui-1 inline-fit max-inline-full px-fui-2 text-inherit;
       font: inherit;
-      text-align: start;
+      @apply text-start;
       &::after {
         content: '';
-        flex: none;
+        @apply flex-none;
         inline-size: 0.75rem;
         block-size: 0.75rem;
         background: var(--fui-muted);
         mask: var(--fui-chevron-mask) center / contain no-repeat;
-        forced-color-adjust: none;
+        @apply forced-color-adjust-none;
         transition: rotate var(--fui-duration-fast) var(--fui-ease);
       }
       &[aria-expanded='true']::after {
@@ -267,7 +256,7 @@
       }
       &:disabled {
         opacity: 1;
-        cursor: default;
+        @apply cursor-default;
         &::after {
           content: none;
         }
@@ -275,34 +264,34 @@
     }
     /* The months and the years lie where the days were, so nothing around them moves. */
     [data-part='jump'] {
-      display: grid;
+      @apply grid;
       grid-template-columns: 2fr 1fr;
       grid-area: 2 / 1 / 4 / -1;
-      gap: var(--fui-space-3);
+      @apply gap-fui-3;
       min-block-size: 0;
       contain: size;
       &[hidden] {
-        display: none;
+        @apply hidden;
       }
       [data-part='time-column'] {
-        display: grid;
+        @apply grid;
         grid-template-rows: auto minmax(0, 1fr);
-        gap: var(--fui-space-1);
+        @apply gap-fui-1;
         min-block-size: 0;
-        text-align: center;
+        @apply text-center;
       }
       [data-part='times'] {
-        display: grid;
+        @apply grid;
         align-content: start;
         gap: var(--_gap);
-        block-size: auto;
+        @apply block-auto;
         padding: 0;
         scroll-snap-type: y proximity;
-        scrollbar-width: none;
+        @apply scrollbar-none;
       }
       /* The years stop on the lines of the months. */
       [data-part='times'] button {
-        scroll-snap-align: start;
+        @apply snap-start;
       }
       [data-unit='month'] > [data-part='times'] {
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -311,50 +300,47 @@
     [data-jump]
       > [data-part='pane']:first-of-type
       > :is([data-part='weekdays'], [data-part='days'], [data-part='weeks']) {
-      visibility: hidden;
+      @apply invisible;
     }
     :is([data-part='weekdays'], [data-part='days']) {
-      display: grid;
+      @apply grid;
       grid-template-columns: repeat(7, minmax(0, var(--_day-width, var(--_calendar-day))));
       gap: var(--_gap) 0;
       place-content: start center;
-      text-align: center;
+      @apply text-center;
     }
     [data-part='pane'] > [data-part='weekdays'],
     :is([data-part='jump'], [data-part='month'] + [data-part='time']) small {
-      padding-block-start: var(--fui-space-1);
+      @apply pbs-fui-1;
     }
     /* Lets the range band paint under the round ends without falling behind the panel. */
     [data-part='days'] {
-      isolation: isolate;
+      @apply isolate;
     }
     :is([data-part='weekdays'], [data-part='time-column'] > small) {
-      color: var(--fui-muted);
-      font-size: var(--fui-type-xs);
+      @apply text-fui-muted text-fui-xs;
       line-height: 1.5rem;
     }
     :is([data-part='month'], [data-part='times']) button {
-      position: relative;
-      display: grid;
-      inline-size: 100%;
+      @apply relative grid inline-full;
       min-inline-size: 1.5rem;
       block-size: var(--_calendar-day);
-      place-items: center;
+      @apply place-items-center;
       padding: 0;
       border: 0;
       border-radius: var(--_corner);
       background: transparent;
-      color: var(--fui-text);
+      @apply text-fui-text;
       font: var(--fui-weight-regular) var(--fui-type-sm) / 1.25rem var(--fui-font);
-      cursor: pointer;
+      @apply cursor-pointer;
       -webkit-tap-highlight-color: transparent;
     }
     [data-part='month-header'] button {
       inline-size: calc((100% - var(--_weeks, 0px)) / 7);
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
     [data-part='month'] [data-outside] {
-      color: var(--fui-faint);
+      @apply text-fui-faint;
     }
     /* What the page says about a day: a word under it, or a mark in its corner. */
     [data-part='month'][data-short-notes] [data-part='days'] button {
@@ -367,8 +353,7 @@
         inset-block: calc((var(--_calendar-day) - 1.125rem) / 2 - 0.25rem) auto;
       }
       small {
-        color: var(--fui-muted);
-        font-size: var(--fui-type-2xs);
+        @apply text-fui-muted text-fui-2xs;
         font-weight: var(--fui-weight-regular);
         line-height: 0.875rem;
       }
@@ -376,21 +361,21 @@
         color: var(--fui-tone);
       }
       &[aria-pressed='true'] small {
-        color: inherit;
+        @apply text-inherit;
       }
     }
     [data-short-notes] [data-part='weeks'] {
       grid-auto-rows: calc(var(--_calendar-day) + 0.75rem);
     }
     [data-part='mark'] {
-      position: absolute;
+      @apply absolute;
       inset-block-start: 0.25rem;
       inset-inline-end: 0.25rem;
       inline-size: 0.3125rem;
       block-size: 0.3125rem;
       border-radius: 50%;
       background: var(--fui-accent);
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       [data-tone] > & {
         background: var(--fui-tone-solid);
       }
@@ -399,9 +384,9 @@
       }
     }
     [data-part='days'] button[aria-disabled='true']:is(*, :hover, :active) {
-      color: var(--fui-faint);
+      @apply text-fui-faint;
       text-decoration: line-through;
-      cursor: not-allowed;
+      @apply cursor-not-allowed;
     }
     /* The morning after the last night can be the first of somebody else. */
     [data-part='days'] button[data-range='end'][aria-pressed='true'] {
@@ -412,7 +397,7 @@
       font-weight: var(--fui-weight-medium);
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset-block-end: 0.25rem;
         inline-size: 0.25rem;
         block-size: 0.25rem;
@@ -424,7 +409,7 @@
       :is([data-part='month'], [data-part='times'])
         button:enabled:hover:not([aria-disabled='true']) {
         background: var(--fui-hover);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
       [data-part='month'] button[data-in-range]:enabled:hover:not([aria-disabled='true']) {
         background: color-mix(in srgb, var(--_chosen) 10%, var(--_band));
@@ -433,7 +418,7 @@
     :is([data-part='month'], [data-part='times'])
       button:enabled:active:not([aria-disabled='true']) {
       background: var(--fui-pressed);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     [data-part='month'] button[data-in-range]:enabled:active:not([aria-disabled='true']) {
       background: color-mix(in srgb, var(--_chosen) 16%, var(--_band));
@@ -441,7 +426,7 @@
     /* The days between two ends are one band, with its corners at the ends of the week and of
        the month on show. */
     [data-part='month'] [data-in-range] {
-      border-radius: 0;
+      @apply rounded-none;
       background: var(--_band);
       &:is(:nth-child(7n + 1), [data-outside] + *) {
         border-start-start-radius: var(--_corner);
@@ -454,7 +439,7 @@
     }
     [data-part='month'] [data-range]::before {
       content: '';
-      position: absolute;
+      @apply absolute;
       z-index: -1;
       inset-block: 0;
       inset-inline: 50% 0;
@@ -487,7 +472,7 @@
     :is([data-part='jump'], [data-part='time']:not([data-single]), [data-part='month'] + *)
       button[aria-pressed='true']:is(*, :enabled:hover) {
       background: color-mix(in srgb, var(--_chosen) 10%, transparent);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     /* Between the steps of the field, or too far for a range, nothing was taken. There is only
        nothing to choose. */
@@ -498,17 +483,16 @@
     [data-part='month'] button[aria-pressed='true'][data-outside]:is(*, :enabled:hover) {
       background: transparent;
       box-shadow: inset 0 0 0 1px var(--fui-accent-line);
-      color: var(--fui-accent);
+      @apply text-fui-accent;
     }
     :is([data-part='month'], [data-part='times']) button:disabled,
     [data-part='month'] [data-shift][aria-disabled='true']:is(*, :hover, :active) {
       --fui-faint: var(--fui-text);
-      opacity: var(--fui-disabled-opacity);
-      cursor: not-allowed;
+      @apply opacity-fui-disabled cursor-not-allowed;
     }
     [data-part='month'] [data-shift][aria-disabled='true']:is(*, :hover, :active) {
       background: transparent;
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
   }
   /* On the page the days stand on the sheet that is there. Their columns are as wide as the
@@ -517,21 +501,21 @@
     --_inset: 0px;
     /* In a grid 100 % can be the width of the calendar itself, so the window has a say as well. */
     --_most: calc(100 * var(--_vw, 1vw) - 3rem);
-    gap: var(--fui-space-4);
+    @apply gap-fui-4;
     inline-size: min(var(--_month), var(--_most));
     &:not([data-months='2'], [data-full-width]):has(> [data-part='fields'] > div + div) {
       --_day-width: 1fr;
       inline-size: min(max(var(--_month), 15.5rem), var(--_most));
       > [data-part='month'] {
-        inline-size: 100%;
+        @apply inline-full;
       }
     }
   }
   [data-fui='calendar'][data-full-width]:not([data-full-width='false']) {
     --_day-width: 1fr;
-    inline-size: 100%;
+    @apply inline-full;
     > [data-part='month'] {
-      inline-size: 100%;
+      @apply inline-full;
     }
   }
   [data-fui='calendar'][data-size='sm'] {
@@ -540,7 +524,7 @@
   [data-fui='calendar'][data-size='lg'] {
     --_day: var(--fui-control-md);
     > [data-part='month'] [data-part='days'] button {
-      font-size: var(--fui-type-base);
+      @apply text-fui-base;
     }
   }
   /* On the page the place of the calendar decides, not the window. */
@@ -550,11 +534,11 @@
       [data-part='pane'] {
         max-inline-size: var(--_pane);
         + [data-part='pane'] {
-          display: none;
+          @apply hidden;
         }
       }
       [data-part='pane'] [data-shift] {
-        visibility: visible;
+        @apply visible;
       }
     }
     @media (pointer: coarse) {
@@ -562,11 +546,11 @@
         [data-part='pane'] {
           max-inline-size: var(--_pane);
           + [data-part='pane'] {
-            display: none;
+            @apply hidden;
           }
         }
         [data-part='pane'] [data-shift] {
-          visibility: visible;
+          @apply visible;
         }
       }
     }
@@ -574,7 +558,7 @@
   /* A list for pages without scripts. The calendar says the same on each of its days. */
   [data-fui]:has(> [data-part='month']:not(:empty), > [data-part='date-surface'])
     > [data-part='day-notes'] {
-    display: none;
+    @apply hidden;
   }
   /* What is wrong with the date is said right under its field, before the month. */
   :where([data-fui='calendar']) > :is([data-part='month'], [data-part='presets']) {
@@ -582,7 +566,7 @@
   }
   [data-fui='calendar'][data-appearance='framed'] {
     --_inset: var(--fui-space-4);
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     > [data-part='month']:not(:empty) {
       border-radius: var(--fui-calendar-radius, var(--fui-radius-lg));
       outline: var(--fui-line-width) solid var(--fui-calendar-border, transparent);
@@ -593,23 +577,18 @@
   }
 
   :where([data-fui='color-picker']) :is([data-part='color-fields'], [data-part='swatches']) {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: var(--fui-space-2);
+    @apply flex items-center flex-wrap gap-fui-2;
   }
   :where([data-fui='color-picker']) [data-part='color-fields'] {
     /* A panel in the flow is wider, and the button for it stands in the end of the field. */
     justify-self: start;
-    max-inline-size: 100%;
-    flex-wrap: nowrap;
+    @apply max-inline-full flex-nowrap;
   }
   :where([data-fui='color-picker']) [data-part='swatches'] {
-    padding-block: var(--fui-space-1);
+    @apply py-fui-1;
   }
   :where([data-fui='color-picker']) input[type='color'] {
-    box-sizing: border-box;
-    flex: none;
+    @apply box-border flex-none;
     --_box: var(--fui-field-height, var(--_field-height, var(--fui-control-md)));
     inline-size: var(--_box);
     block-size: var(--_box);
@@ -618,23 +597,22 @@
     border-radius: var(--fui-field-radius, var(--fui-radius));
     background: var(--fui-field);
     box-shadow: var(--fui-shadow-field);
-    cursor: pointer;
+    @apply cursor-pointer;
     transition: border-color var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-fui='color-picker']) input[type='color']:disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where([data-fui='color-picker']) input[type='color']::-webkit-color-swatch-wrapper {
     padding: 0;
   }
   :where([data-fui='color-picker']) input[type='color']::-webkit-color-swatch {
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
   }
   :where([data-fui='color-picker']) input[type='color']::-moz-color-swatch {
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
   }
   :where([data-fui='color-picker']) input[data-part='hex'] {
     flex: 0 1 auto;
@@ -660,7 +638,7 @@
     --_letters: 24ch;
   }
   :where([data-fui='color-picker']) [data-color] {
-    position: relative;
+    @apply relative;
     inline-size: var(--fui-color-picker-swatch-height, 1.5rem);
     block-size: var(--fui-color-picker-swatch-height, 1.5rem);
     padding: 0;
@@ -668,12 +646,12 @@
     border-radius: var(--fui-color-picker-swatch-radius, 50%);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 14%, transparent);
     background-color: var(--swatch, var(--fui-subtle));
-    cursor: pointer;
+    @apply cursor-pointer;
     -webkit-tap-highlight-color: transparent;
   }
   @media (hover: hover) {
     :where([data-fui='color-picker']) input[type='color']:enabled:hover {
-      border-color: var(--fui-control-edge);
+      @apply border-fui-control-edge;
     }
     :where([data-fui='color-picker'])
       [data-part='swatches']:not([data-labels])
@@ -692,53 +670,45 @@
   [data-fui='color-picker'] [data-part='swatches']:not([data-labels]) [data-color] {
     &[aria-pressed='true']::before {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: 0;
       background: #fff;
       @supports (color: oklch(from red l c h)) {
         background: oklch(from var(--swatch) clamp(0, (0.68 - l) * 1000, 1) 0 0);
       }
       mask: var(--fui-check-mask) center / 0.875rem no-repeat;
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
   }
   :where([data-fui='color-picker']) [data-color]:disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   /* What is behind a color that lets something through. */
   :where([data-fui='color-picker']) [data-part='contrast'] {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex items-center gap-fui-2;
     margin: 0;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
     font-variant-numeric: tabular-nums;
     > span {
-      flex: none;
+      @apply flex-none;
       padding: var(--fui-space-half) var(--fui-space-2);
-      border-radius: var(--fui-radius-sm);
+      @apply rounded-fui-sm;
       box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 14%, transparent);
       font-weight: var(--fui-weight-semibold);
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
   }
   :where([data-fui='color-picker']) [data-part='swatch-add'],
   :where([data-fui='color-picker']) [data-part='mixer-trigger'] {
     --_control-icon: 0.875rem;
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex: none;
+    @apply relative grid place-items-center flex-none;
     inline-size: 1.5rem;
     block-size: 1.5rem;
     padding: 0;
     border: 0;
     border-radius: 50%;
     background: transparent;
-    color: var(--fui-muted);
-    cursor: pointer;
+    @apply text-fui-muted cursor-pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
       color var(--fui-duration-fast) var(--fui-ease),
@@ -746,21 +716,20 @@
     @media (hover: hover) {
       &:enabled:hover {
         background: var(--fui-hover);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     &:enabled:active {
       background: var(--fui-pressed);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     &:disabled {
-      opacity: var(--fui-disabled-opacity);
-      cursor: not-allowed;
+      @apply opacity-fui-disabled cursor-not-allowed;
     }
     @media (pointer: coarse) {
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: -0.625rem;
       }
     }
@@ -770,16 +739,14 @@
   }
   /* In the end of the field, as the button of a date is. */
   :where([data-fui='color-picker']) [data-part='color-fields']:has([data-part='mixer-trigger']) {
-    position: relative;
+    @apply relative;
     > input[data-part='hex'] {
       padding-inline-end: calc(var(--_pad) + 1.5rem);
       inline-size: var(--fui-field-width, calc(var(--_letters) + 2 * var(--_pad) + 1.5rem));
     }
   }
   :where([data-fui='color-picker']) [data-part='mixer-trigger'] {
-    position: absolute;
-    inset-inline-end: var(--fui-space-1-5);
-    border-radius: var(--fui-radius-sm);
+    @apply absolute inset-e-fui-1-5 rounded-fui-sm;
     &:focus-visible {
       outline-offset: 0;
     }
@@ -789,8 +756,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   :where([data-fui='otp-input']) input {
-    inline-size: auto;
-    max-inline-size: 100%;
+    @apply inline-auto max-inline-full;
     padding-inline: 0.75rem;
     font: var(--fui-weight-medium) var(--fui-type-lg) / 1.5rem var(--fui-font-mono);
     letter-spacing: 0.42em;
@@ -804,15 +770,13 @@
     }
   }
   :where([data-fui='phone-input']) [data-part='phone-fields'] {
-    display: flex;
-    gap: var(--fui-space-2);
-    flex-wrap: wrap;
+    @apply flex gap-fui-2 flex-wrap;
   }
   /* Beside each other the number takes all the room that is left. Too narrow for a whole number
      beside the code, the fields stack, each at full width. */
   :where([data-fui='phone-input']) select {
     flex: 1 1 auto;
-    inline-size: auto;
+    @apply inline-auto;
   }
   :where([data-fui='phone-input'] > [data-part='phone-fields']) > input {
     flex: 999 1 9rem;
@@ -820,29 +784,27 @@
   }
 
   :where([data-fui='pillbox']) {
-    box-sizing: border-box;
+    @apply box-border;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   :where([data-fui='pillbox']) legend {
-    margin-block-end: var(--fui-space-2);
+    @apply mbe-fui-2;
     padding: 0;
   }
   :where([data-fui='pillbox']) [data-part='pills'] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fui-space-1);
+    @apply flex flex-wrap gap-fui-1;
   }
   :where([data-fui='pillbox']) [data-part='pills']:empty {
-    display: none;
+    @apply hidden;
   }
   /* Room for what the script is about to add: one row of pills, and the line that counts them. */
   @media not (scripting: none) {
     [data-fui='pillbox']:has([data-part='choices'] input:checked) > [data-part='pills']:empty {
-      display: block;
+      @apply block;
       block-size: max(1.5rem, calc(var(--_field-height, var(--fui-control-md)) - 0.625rem));
     }
     [data-fui='pillbox'][data-limit]:not(
@@ -857,11 +819,7 @@
     --_control-icon: 0.875rem;
     --_ink: var(--fui-pillbox-pill-text, var(--_field-tone, var(--fui-accent)));
     --_fill: var(--fui-pillbox-pill-bg, var(--_choice-soft, var(--fui-accent-soft)));
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fui-space-1);
-    max-inline-size: 100%;
+    @apply relative inline-flex items-center gap-fui-1 max-inline-full;
     min-block-size: max(1.5rem, calc(var(--_field-height, var(--fui-control-md)) - 0.625rem));
     padding: 0 var(--fui-space-1-5) 0 var(--fui-space-2);
     border: var(--fui-line-width) solid transparent;
@@ -869,9 +827,7 @@
     background: var(--_fill);
     color: var(--_ink);
     font: var(--fui-weight-medium) var(--_field-note, var(--fui-type-sm)) / 1.125rem var(--fui-font);
-    text-align: start;
-    overflow-wrap: anywhere;
-    cursor: pointer;
+    @apply text-start wrap-anywhere cursor-pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
@@ -888,13 +844,12 @@
     border-radius: min(var(--_radius), calc(var(--fui-control-md) / 2));
     &[open] {
       --_frame: var(--fui-focus);
-      position: relative;
-      z-index: var(--fui-z-sticky);
+      @apply relative z-fui-sticky;
       /* What the script measured lies over the page. Without it the list pushes the page down. */
       margin-block-end: calc(-1 * var(--_over, 0px));
       /* The room it gives back must not stretch it, because the script measures it. */
       align-self: start;
-      background-color: var(--fui-overlay);
+      @apply bg-fui-overlay;
       box-shadow: var(--fui-shadow);
     }
   }
@@ -914,7 +869,7 @@
       calc((var(--_height) - var(--fui-chevron-size)) / 2 - var(--fui-line-width))
     );
     border-radius: calc(var(--_radius) - var(--fui-line-width));
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     -webkit-user-select: none;
     user-select: none;
     /* The frame around it answers, like the one of every other field. */
@@ -925,26 +880,24 @@
   }
   /* It fades like every other field that is switched off, and does not answer the pointer. */
   [data-fui='pillbox']:disabled {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
     > legend {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
     > details {
-      opacity: var(--fui-disabled-opacity);
-      pointer-events: none;
+      @apply opacity-fui-disabled pointer-events-none;
     }
   }
   [data-fui='field']:has(> [data-fui='pillbox']:disabled) > [data-part='label'] {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='pillbox']) [data-part='choices'] label:has(:focus-visible) {
     background: var(--fui-hover);
   }
   :where([data-fui='pillbox']) [data-part='choices'] {
-    display: grid;
+    @apply grid;
     max-block-size: var(--fui-pillbox-list-height, 15.5rem);
-    padding: var(--fui-space-1-5);
-    scroll-padding-block: var(--fui-space-6);
+    @apply p-fui-1-5 scroll-py-fui-6;
   }
   /* A line on the row above, because the list fades at its own edge. */
   :where([data-fui='pillbox'])
@@ -954,8 +907,8 @@
   }
   /* A field to choose from has the pair of arrows, as a select has. */
   [data-fui='pillbox'] > details > summary::after {
-    mask-image: url('./icons/select-chevron.svg');
-    rotate: none;
+    mask-image: url('../styles/icons/select-chevron.svg');
+    @apply rotate-none;
   }
   /*
     Where the box around the content can be styled, the list is the sheet of the select menu, with
@@ -964,21 +917,19 @@
   @media not (scripting: none) {
     @supports selector(::details-content) {
       [data-fui='pillbox'] > details {
-        position: relative;
+        @apply relative;
         &::details-content {
-          position: absolute;
-          z-index: var(--fui-z-sticky);
-          box-sizing: border-box;
+          @apply absolute z-fui-sticky box-border;
           inset-block-start: calc(100% + 0.375rem);
           inset-inline: calc(-1 * var(--fui-line-width));
-          overflow: hidden;
+          @apply overflow-hidden;
           border: var(--fui-line-width) solid transparent;
-          border-radius: var(--fui-radius-menu);
+          @apply rounded-fui-menu;
           background: var(--fui-overlay);
           box-shadow: var(--fui-shadow);
           opacity: 0;
           transform: scale(0.97);
-          transform-origin: top;
+          @apply origin-top;
           transition:
             opacity var(--fui-duration-fade) var(--fui-ease),
             transform var(--fui-duration-fast) var(--fui-ease),
@@ -996,7 +947,7 @@
           /* There at once, because the script puts the focus in the first field of the list. */
           &::details-content {
             opacity: 1;
-            transform: none;
+            @apply transform-none;
             transition-duration: var(--fui-duration-fade), var(--fui-motion-duration), 0s;
           }
           > summary {
@@ -1004,7 +955,7 @@
           }
           > input[data-part='option-search'] {
             inline-size: calc(100% - var(--fui-space-3) * 2);
-            margin-inline: var(--fui-space-3);
+            @apply mx-fui-3;
             padding-inline: 0;
             border-block-start: 0;
             border-block-end-color: color-mix(in srgb, var(--fui-text) 8%, transparent);
@@ -1035,18 +986,14 @@
   }
 
   :where([data-fui='file-upload']) [data-part='dropzone'] {
-    position: relative;
-    display: grid;
-    justify-items: center;
-    align-content: center;
-    gap: var(--fui-space-half);
+    @apply relative grid justify-items-center content-center gap-fui-half;
     min-inline-size: min(13rem, 100%);
     min-block-size: var(--fui-file-upload-height, 0);
     padding: var(--fui-space-6) var(--fui-space-4);
     border: var(--fui-line-width) dashed var(--fui-file-upload-border, var(--fui-control-edge));
     border-radius: var(--fui-file-upload-radius, var(--fui-radius-lg));
     background: var(--fui-file-upload-bg, transparent);
-    text-align: center;
+    @apply text-center;
     transition:
       background-color var(--fui-duration-fast) var(--fui-ease),
       border-color var(--fui-duration-fast) var(--fui-ease);
@@ -1057,66 +1004,59 @@
   :where([data-fui='file-upload'])
     /* The frame stays red under the pointer. */
     [data-part='dropzone']:has(> input:is([aria-invalid='true'], :user-invalid)):is(*, :hover) {
-    border-color: var(--fui-danger);
+    @apply border-fui-danger;
   }
   :where([data-fui='file-upload']) [data-part='dropzone'][data-dragging] {
-    border-color: var(--fui-accent);
+    @apply border-fui-accent;
     background: var(--fui-accent-soft);
   }
   /* Without JavaScript the zone holds the button of the browser, dressed as ours. */
   :where([data-fui='file-upload']:not([data-enhanced])) [data-part='dropzone'] input {
-    max-inline-size: 100%;
-    margin-block-start: var(--fui-space-2);
-    color: var(--fui-muted);
+    @apply max-inline-full mbs-fui-2 text-fui-muted;
     font: var(--fui-weight-regular) var(--fui-type-sm) / var(--fui-control-xs) var(--fui-font);
   }
   :where([data-fui='file-upload'][data-enhanced]) [data-part='dropzone'] input {
-    position: absolute;
+    @apply absolute;
     inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
+    @apply inline-full block-full;
     opacity: 0;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :where([data-fui='file-upload'][data-enhanced]) [data-part='dropzone']:has(:disabled) {
-    opacity: var(--fui-disabled-opacity);
+    @apply opacity-fui-disabled;
   }
   :where([data-fui='file-upload'][data-enhanced]) [data-part='dropzone'] input:disabled {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
   :where([data-fui='file-upload']) [data-part='dropzone']:has(:focus-visible) {
-    border-color: var(--fui-focus);
+    @apply border-fui-focus;
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }
   :where([data-fui='file-upload']) [data-part='upload-icon'] {
     --_control-icon: 1.125rem;
-    display: grid;
-    place-items: center;
+    @apply grid place-items-center;
     inline-size: 2.25rem;
     block-size: 2.25rem;
-    margin-block-end: var(--fui-space-2);
-    border-radius: var(--fui-radius);
+    @apply mbe-fui-2 rounded-fui;
     background: var(--fui-subtle);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='file-upload']) :is(small, [data-part='status']) {
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
   }
   :where([data-fui='file-upload']) [data-part='status']:empty {
-    display: none;
+    @apply hidden;
   }
   :where([data-fui='file-upload']) [data-part='files'] {
-    display: grid;
-    gap: var(--fui-space-1-5);
+    @apply grid gap-fui-1-5;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   @media (hover: hover) {
     :where([data-fui='file-upload']) [data-part='dropzone']:not(:has(:disabled)):hover {
-      border-color: var(--fui-control-strong);
+      @apply border-fui-control-strong;
       background: color-mix(in srgb, var(--fui-text) 2%, transparent);
     }
   }
@@ -1124,28 +1064,25 @@
     background: var(--fui-pressed);
   }
   :where([data-fui='file-upload']) [data-part='files']:empty {
-    display: none;
+    @apply hidden;
   }
   /* One file: its frame, its picture or icon, what it is called and how far it is. */
   :where([data-fui='file-upload']) [data-part='files'] > li {
-    position: relative;
+    @apply relative;
     img {
-      display: block;
+      @apply block;
       inline-size: 2.25rem;
       block-size: 2.25rem;
-      flex: none;
-      object-fit: cover;
-      border-radius: var(--fui-radius-sm);
+      @apply flex-none object-cover rounded-fui-sm;
     }
     > progress {
-      appearance: none;
-      position: absolute;
+      @apply appearance-none absolute;
       inset: auto 0 0;
-      inline-size: 100%;
+      @apply inline-full;
       block-size: 2px;
       border: 0;
       background: var(--fui-subtle);
-      overflow: hidden;
+      @apply overflow-hidden;
       &::-webkit-progress-bar {
         background: transparent;
       }
@@ -1162,25 +1099,21 @@
     }
     /* The bar runs along the bottom line of the row, inside its corners. */
     &[data-state='uploading'] {
-      overflow: hidden;
+      @apply overflow-hidden;
     }
     &[data-state='error'] > small {
-      color: var(--fui-danger);
-      white-space: normal;
+      @apply text-fui-danger whitespace-normal;
     }
     > [data-part='retry'] {
-      inline-size: auto;
-      padding-inline: var(--fui-space-2);
-      color: var(--fui-text);
+      @apply inline-auto px-fui-2 text-fui-text;
       font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
     }
     > [data-part='handle'] {
-      cursor: grab;
-      touch-action: none;
+      @apply cursor-grab touch-none;
     }
     &[data-dragging] {
       z-index: 2;
-      cursor: grabbing;
+      @apply cursor-grabbing;
     }
   }
   /* Tiles: the pictures lead, and the zone for more is the tile after them. */
@@ -1189,45 +1122,41 @@
     grid-template-columns: repeat(auto-fill, minmax(min(var(--_tile), 100%), 1fr));
     gap: var(--fui-file-upload-gap, var(--fui-space-2));
     > :not([data-part='files']) {
-      grid-column: 1 / -1;
+      @apply col-span-full;
     }
     > :not([data-part='files'], label) {
       order: 1;
     }
     > [data-part='files']:not(:empty) {
-      display: contents;
+      @apply contents;
     }
     &:has(> [data-part='files'] > li) > [data-part='dropzone'] {
-      grid-column: auto;
+      @apply col-auto;
       aspect-ratio: 1;
       min-inline-size: 0;
       min-block-size: 0;
-      padding: var(--fui-space-2);
+      @apply p-fui-2;
       border-radius: var(--fui-file-upload-radius, var(--fui-radius));
       > strong {
-        font-size: var(--fui-type-sm);
+        @apply text-fui-sm;
         line-height: 1.125rem;
       }
       > [data-part='upload-icon'] {
         block-size: 1.5rem;
-        margin-block-end: var(--fui-space-1);
+        @apply mbe-fui-1;
         background: none;
       }
       > small {
-        position: absolute;
-        inline-size: 1px;
-        block-size: 1px;
-        overflow: hidden;
+        @apply absolute inline-px block-px overflow-hidden;
         clip-path: inset(50%);
       }
     }
     > [data-part='files'] {
       > li {
         --_over: color-mix(in srgb, #000 62%, transparent);
-        display: grid;
+        @apply grid;
         aspect-ratio: 1;
-        place-items: center;
-        overflow: hidden;
+        @apply place-items-center overflow-hidden;
         padding: 0;
         border-radius: var(--fui-file-upload-radius, var(--fui-radius));
         background: var(--fui-subtle);
@@ -1237,59 +1166,52 @@
         user-select: none;
         -webkit-touch-callout: none;
         img {
-          position: absolute;
+          @apply absolute;
           inset: 0;
-          inline-size: 100%;
-          block-size: 100%;
-          border-radius: 0;
-          object-fit: contain;
-          pointer-events: none;
+          @apply inline-full block-full rounded-none object-contain pointer-events-none;
           [data-fit='cover'] > [data-part='files'] > li > & {
-            object-fit: cover;
+            @apply object-cover;
           }
         }
         > [data-fui='icon'] {
           --_control-icon: 1.5rem;
-          margin-block-end: var(--fui-space-4);
+          @apply mbe-fui-4;
         }
         /* The picture says what it is. A file without one keeps its name in sight. */
         > [data-part='name'] {
-          position: absolute;
+          @apply absolute;
           inset: auto 0 0;
           padding: var(--fui-space-1-5) var(--fui-space-2);
-          font-size: var(--fui-type-xs);
+          @apply text-fui-xs;
         }
         > small {
-          position: absolute;
+          @apply absolute;
           inset: auto 0 0;
           padding: var(--fui-space-1-5) var(--fui-space-2);
-          font-size: var(--fui-type-xs);
-          text-align: center;
+          @apply text-fui-xs text-center;
         }
         &:has(> img) > [data-part='name'],
         &:not([data-state='uploading'], [data-state='error']) > small {
-          position: absolute;
-          inline-size: 1px;
-          block-size: 1px;
+          @apply absolute inline-px block-px;
           padding: 0;
           clip-path: inset(50%);
         }
         &:is([data-state='uploading'], [data-state='error']) {
           > small {
             background: var(--fui-surface);
-            color: var(--fui-text);
+            @apply text-fui-text;
           }
           > [data-part='name'] {
-            display: none;
+            @apply hidden;
           }
         }
         &[data-state='error'] {
           box-shadow: inset 0 0 0 1px var(--fui-danger);
           > small {
-            color: var(--fui-danger);
+            @apply text-fui-danger;
           }
           > [data-part='retry'] {
-            position: absolute;
+            @apply absolute;
             inset: 50% auto auto 50%;
             translate: -50% -100%;
             background: var(--fui-surface);
@@ -1319,19 +1241,17 @@
           }
         }
         > :is([data-part='remove'], [data-part='handle'], [data-part='actions']) {
-          position: absolute;
-          inset-block-start: var(--fui-space-1);
+          @apply absolute inset-bs-fui-1;
           z-index: 1;
         }
         > :is([data-part='remove'], [data-part='actions']) {
-          inset-inline-end: var(--fui-space-1);
+          @apply inset-e-fui-1;
         }
         > [data-part='handle'] {
-          inset-inline-start: var(--fui-space-1);
+          @apply inset-s-fui-1;
         }
         > [data-part='actions'] {
-          display: flex;
-          gap: var(--fui-space-1);
+          @apply flex gap-fui-1;
         }
         /* With a mouse the buttons come with the pointer or the focus. A finger always sees them. */
         @media (hover: hover) and (pointer: fine) {
@@ -1347,14 +1267,14 @@
         }
         &[data-badge]::after {
           content: attr(data-badge);
-          position: absolute;
+          @apply absolute;
           inset: auto auto var(--fui-space-1) var(--fui-space-1);
           padding: 0 var(--fui-space-1-5);
-          border-radius: var(--fui-radius-xs);
+          @apply rounded-fui-xs;
           background: var(--_over);
           color: #fff;
           font: var(--fui-weight-medium) var(--fui-type-xs) / 1.25rem var(--fui-font);
-          pointer-events: none;
+          @apply pointer-events-none;
         }
         &[data-dragging] {
           box-shadow: var(--fui-shadow);
@@ -1364,25 +1284,21 @@
   }
   /* The menu of a handle stands on the handle, and lets every press through to it. */
   [data-fui='file-upload'] > [data-part='move'] {
-    position: absolute;
-    pointer-events: none;
+    @apply absolute pointer-events-none;
     > [data-part='panel'] {
-      pointer-events: auto;
+      @apply pointer-events-auto;
     }
   }
   /* Where a tile went is only said: whoever moved it has seen it. */
   :where([data-fui='file-upload']) [data-part='status'][data-quiet] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
   :where([data-fui='file-upload'][data-size='sm']) [data-part='dropzone'] {
-    padding-block: var(--fui-space-3);
+    @apply py-fui-3;
   }
   :where([data-fui='file-upload'][data-size='sm']) [data-part='upload-icon'] {
-    display: none;
+    @apply hidden;
   }
   :where([data-fui='file-upload'][data-size='lg']) [data-part='dropzone'] {
     padding-block: calc(var(--fui-space-5) * 2);
@@ -1408,7 +1324,7 @@
   /* Neighboring days touch, so their ring stays inside the cell. A layer of its own would put the
      band of a range, which is behind the day, over it. */
   :is([data-part='days'], [data-part='times']) button:focus-visible {
-    z-index: auto;
+    @apply z-auto;
     outline-offset: calc(var(--fui-ring-width) * -1);
     &[aria-pressed='true'] {
       outline: 0;
@@ -1432,17 +1348,17 @@
     [data-fui='select-menu']
   ) {
     :is([data-part='suggestions'], [data-part='date-surface'], div[data-part='mixer'])[hidden] {
-      display: none;
+      @apply hidden;
     }
     [data-placement] {
-      box-sizing: border-box;
+      @apply box-border;
       margin: 0;
       padding: 0;
       /* The shadow draws the edge. The line is there for more contrast, and forced colors show it. */
       border: var(--fui-line-width) solid transparent;
-      border-radius: var(--fui-radius-menu);
+      @apply rounded-fui-menu;
       background: var(--fui-overlay);
-      color: var(--fui-text);
+      @apply text-fui-text;
       font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
       box-shadow: var(--fui-shadow);
       @media (prefers-contrast: more) {
@@ -1450,15 +1366,14 @@
       }
     }
     [data-placement='floating'] {
-      z-index: var(--fui-z-sticky);
-      inset: auto;
+      @apply z-fui-sticky inset-auto;
     }
     /* On its way out the panel must not catch a click meant for the page under it. */
     [data-placement='floating'][hidden] {
-      pointer-events: none;
+      @apply pointer-events-none;
     }
     [data-placement='inline'] {
-      position: static;
+      @apply static;
       justify-self: end;
     }
   }
@@ -1473,36 +1388,32 @@
     [data-fui='pillbox'] [data-part='choices'] label
   ) {
     --_control-icon: 1rem;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply box-border flex items-center gap-fui-2;
     min-block-size: max(
       var(--fui-control-sm),
       calc(var(--_field-height, var(--fui-control-md)) - var(--fui-space-1))
     );
     /* With the padding of the list this starts the words under those of the field. */
     padding: var(--fui-space-1) var(--fui-space-1-5);
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     font-size: var(--_field-size, var(--fui-type-base));
     line-height: var(--_field-line, 1.25rem);
-    cursor: pointer;
+    @apply cursor-pointer;
     -webkit-tap-highlight-color: transparent;
   }
   /* The names of groups, and rows with a second line, look the same in every list. */
   :where([data-fui='autocomplete'], [data-fui='select-menu']) {
     [data-part='group-label'] {
-      display: block;
+      @apply block;
       padding: var(--fui-space-2) var(--fui-space-1-5) var(--fui-space-1);
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
     }
     [data-part='list'] > * + :is([data-part='group'], [data-create]) {
-      margin-block-start: var(--fui-space-2);
+      @apply mbs-fui-2;
     }
     [data-part='symbol'] {
-      flex: none;
-      color: var(--fui-muted);
+      @apply flex-none text-fui-muted;
     }
     /* A picture is as high as the line of the name, whatever size other avatars on the page have. */
     [data-part='symbol'][data-fui='avatar'] {
@@ -1518,10 +1429,10 @@
     [data-part='symbol'][data-fui='flag']::before {
       content: attr(data-country);
       content: attr(data-country) / '';
-      text-transform: uppercase;
+      @apply uppercase;
     }
     [role='option']:has([data-part='option-text'] > small) {
-      padding-block: var(--fui-space-1-5);
+      @apply py-fui-1-5;
     }
     [role='option']:has([data-part='option-text'] > small) > [data-part='symbol'] {
       align-self: start;
@@ -1531,20 +1442,19 @@
       }
       &[data-fui='avatar'] {
         --_avatar-size: 1.75rem;
-        align-self: center;
+        @apply self-center;
         margin-block: 0;
         font-size: 0.75rem;
       }
     }
     [data-part='option-text'] {
       min-inline-size: 0;
-      overflow-wrap: anywhere;
+      @apply wrap-anywhere;
       &:has(small) {
         font-weight: var(--fui-weight-medium);
       }
       > small {
-        display: block;
-        color: var(--fui-muted);
+        @apply block text-fui-muted;
         font-size: var(--_field-note, var(--fui-type-sm));
         font-weight: var(--fui-weight-regular);
         line-height: 1.125rem;
@@ -1555,13 +1465,12 @@
   :where([data-fui='autocomplete'], [data-fui='select-menu'])
     [role='option'][aria-disabled='true'] {
     --fui-muted: var(--fui-text);
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   /* What was typed stands out from the rest of the name. */
   :where([data-fui='autocomplete']) mark {
     background: none;
-    color: inherit;
+    @apply text-inherit;
     font-weight: var(--fui-weight-semibold);
   }
   /* A panel is not the field: the look of the field ends at its edge. */
@@ -1575,13 +1484,13 @@
   ) {
     &::after {
       content: '';
-      flex: none;
+      @apply flex-none;
       inline-size: 1rem;
       block-size: 1rem;
-      margin-inline-start: auto;
+      @apply ms-auto;
       background: var(--fui-accent);
       mask: var(--fui-check-mask) center / 0.875rem no-repeat;
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
   }
   /* What scrolls fades at the edge where there is more, and is sharp at its ends. */
@@ -1592,8 +1501,7 @@
     [data-part='time-column'] > [data-part='times']
   ) {
     --_side: to bottom;
-    position: relative;
-    overflow: auto;
+    @apply relative overflow-auto;
     /* The wheel stays in a long list, or the page would carry its field away. Over a short one it
        scrolls the page, which Chrome would not do if this were always contain. */
     overscroll-behavior: var(--_overscroll, auto);
@@ -1619,31 +1527,26 @@
   }
   :where([data-fui='autocomplete']) [data-part='suggestions'] {
     inline-size: min(var(--fui-suggestion-width, 16rem), calc(100vw - 0.75rem));
-    overflow: hidden;
+    @apply overflow-hidden;
   }
   :where([data-fui='autocomplete']) [data-part='list'] {
     max-block-size: min(15.5rem, calc(var(--fui-picker-cap, 100vh) - 2px));
-    padding: var(--fui-space-1-5);
-    scroll-padding-block: var(--fui-space-6);
+    @apply p-fui-1-5 scroll-py-fui-6;
   }
   /* A list without rows says why, and shows that more may come. */
   :where([data-fui='autocomplete'], [data-fui='select-menu'], [data-fui='pillbox'])
     [data-part='empty']:not([hidden]) {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fui-space-2);
+    @apply flex items-center justify-center gap-fui-2;
     margin: 0;
     padding: var(--fui-space-5) var(--fui-space-3);
-    color: var(--fui-muted);
-    text-align: center;
+    @apply text-fui-muted text-center;
     &[data-busy]::before {
       content: '';
-      box-sizing: border-box;
+      @apply box-border;
       inline-size: 0.875rem;
       block-size: 0.875rem;
       border: 2px solid currentColor;
-      border-block-start-color: transparent;
+      @apply border-bs-transparent;
       border-radius: 50%;
       animation: fui-spin 640ms linear infinite;
       @media (prefers-reduced-motion: reduce) {
@@ -1668,7 +1571,7 @@
   ),
   [data-fui='calendar']:has(> [data-part='month']:not(:empty)) {
     input::-webkit-calendar-picker-indicator {
-      display: none;
+      @apply hidden;
     }
   }
   :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker'])
@@ -1695,7 +1598,7 @@
       grid-template-columns: minmax(0, 1fr);
     }
     > :not(input, [data-part='calendar-trigger']) {
-      grid-column: 1 / -1;
+      @apply col-span-full;
     }
     /* Without a label of its own, the field is the first row. */
     --_row: 1;
@@ -1707,13 +1610,13 @@
       padding-right: var(--_room);
       /* The direction of the field itself can differ from the one of the page. */
       &:dir(rtl) {
-        padding-right: var(--fui-space-3);
+        @apply pr-fui-3;
         padding-left: var(--_room);
       }
     }
     > [data-part='calendar-trigger'] {
       grid-area: var(--_row) / 1;
-      align-self: center;
+      @apply self-center;
       justify-self: end;
       inline-size: var(--_button);
       block-size: var(--_button);
@@ -1726,7 +1629,7 @@
       [data-part='fields']
       > div:has(> [data-part='calendar-trigger']) {
       > input {
-        padding-inline-end: var(--fui-space-3);
+        @apply pe-fui-3;
       }
       > [data-part='calendar-trigger']:enabled:not(:hover, [aria-expanded='true']) {
         background: var(--fui-field);
@@ -1758,17 +1661,12 @@
   }
   :where([data-part='calendar-trigger']) {
     --_control-icon: var(--_field-icon, 1rem);
-    position: relative;
-    display: grid;
-    place-items: center;
-    inline-size: var(--fui-control-sm);
-    block-size: var(--fui-control-sm);
+    @apply relative grid place-items-center inline-fui-control-sm block-fui-control-sm;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: transparent;
-    color: var(--fui-muted);
-    cursor: pointer;
+    @apply text-fui-muted cursor-pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
       color var(--fui-duration-fast) var(--fui-ease),
@@ -1776,51 +1674,48 @@
     @media (hover: hover) {
       &:enabled:hover {
         background: var(--fui-hover);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     &:is([aria-expanded='true'], :enabled:active) {
       background: var(--fui-pressed);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     &:disabled {
-      opacity: var(--fui-disabled-opacity);
-      cursor: not-allowed;
+      @apply opacity-fui-disabled cursor-not-allowed;
     }
   }
 
   :where([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']) {
     [data-part='date-surface'] {
       /* The same width wherever it stands, so it can be measured before it is placed. */
-      inline-size: max-content;
+      @apply inline-max;
       max-inline-size: min(100%, calc(100vw - 0.5rem));
       padding: 0;
-      border-radius: var(--fui-radius-lg);
+      @apply rounded-fui-lg;
     }
     [data-part='picker-body'] {
-      display: flex;
+      @apply flex;
     }
     [data-part='time'] {
-      display: grid;
+      @apply grid;
       grid-template-columns: repeat(var(--fui-time-columns), minmax(max-content, 1fr));
-      flex: 1;
-      column-gap: var(--fui-space-1);
+      @apply flex-1 gap-x-fui-1;
       padding: var(--fui-space-3) var(--_inset) var(--_inset);
       /* Hours come before minutes in every language. */
       direction: ltr;
       > strong,
       &[data-single] small {
-        display: none;
+        @apply hidden;
       }
       &[data-single] {
         padding-block-start: var(--_inset);
       }
     }
     [data-part='time-column'] {
-      display: grid;
+      @apply grid;
       grid-template-rows: auto minmax(0, 1fr);
-      text-align: center;
-      white-space: nowrap;
+      @apply text-center whitespace-nowrap;
       min-inline-size: 2.75rem;
       &[data-unit='time'] {
         min-inline-size: 5.5rem;
@@ -1830,28 +1725,28 @@
        there is room for that before the first and after the last. */
     [data-part='times'] {
       --_tall: calc(var(--_calendar-day) * 5 + var(--_gap) * 4);
-      display: grid;
+      @apply grid;
       align-content: start;
       gap: var(--_gap);
-      box-sizing: border-box;
+      @apply box-border;
       block-size: var(--_tall);
       padding-block: calc((var(--_tall) - var(--_calendar-day)) / 2);
       scroll-snap-type: y proximity;
-      scrollbar-width: none;
+      @apply scrollbar-none;
       button {
-        scroll-snap-align: center;
+        @apply snap-center;
       }
       /* No strip between two cells that does nothing. */
       button::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset-block: calc(var(--_gap) / -2);
         inset-inline: 0;
       }
     }
     /* One list of times is read from its beginning, and is as short as it can be. */
     [data-unit='time'] > [data-part='times'] {
-      block-size: auto;
+      @apply block-auto;
       max-block-size: calc(var(--_calendar-day) * 6 + var(--_gap) * 5);
       padding-block: 0;
     }
@@ -1864,26 +1759,23 @@
         padding-block: var(--_above) calc(var(--_above) + var(--_calendar-day) + var(--_gap));
         scroll-padding-block-start: var(--_above);
         button {
-          scroll-snap-align: start;
+          @apply snap-start;
         }
       }
       grid-template-rows: var(--_calendar-day) auto;
-      row-gap: var(--fui-space-1);
+      @apply gap-y-fui-1;
       padding-block-start: var(--_inset);
-      padding-inline-start: var(--fui-space-2);
+      @apply ps-fui-2;
       > strong {
-        display: grid;
-        grid-column: 1 / -1;
-        place-content: center;
+        @apply grid col-span-full place-content-center;
         font-weight: var(--fui-weight-medium);
       }
       > [data-part='time-column'] {
         grid-row: 2;
-        gap: var(--fui-space-1);
+        @apply gap-fui-1;
       }
       &[data-single] small {
-        display: block;
-        visibility: hidden;
+        @apply block invisible;
       }
     }
     /* In the flow it stands under the beginning of its field, like a floating one. */
@@ -1891,44 +1783,41 @@
       justify-self: start;
     }
     [data-placement='inline'] > [data-part='picker-body'] {
-      flex-wrap: wrap;
+      @apply flex-wrap;
     }
     /* Too narrow for both side by side: the hours and minutes lie down under the month. */
     [data-part='date-surface'][data-stacked] {
       [data-part='picker-body']:has([data-part='month']) {
-        flex-direction: column;
+        @apply flex-col;
       }
       [data-part='month'] + [data-part='time'] {
         grid-template-columns: minmax(3.25rem, auto) minmax(0, 1fr);
-        grid-template-rows: none;
-        gap: var(--fui-space-1);
-        box-sizing: border-box;
+        @apply grid-rows-none gap-fui-1 box-border;
         inline-size: var(--_month);
-        max-inline-size: 100%;
+        @apply max-inline-full;
         padding: 0 var(--_inset) var(--fui-space-3);
         > strong {
-          display: none;
+          @apply hidden;
         }
         > [data-part='time-column'] {
           grid-area: auto / 1 / auto / -1;
           grid-template: auto / subgrid;
-          align-items: center;
-          text-align: start;
+          @apply items-center text-start;
           > small {
-            visibility: visible;
+            @apply visible;
           }
         }
         [data-part='times'] {
           --_side: to right;
-          grid-auto-flow: column;
+          @apply grid-flow-col;
           grid-auto-columns: var(--_calendar-day);
-          block-size: auto;
+          @apply block-auto;
           padding: 0 calc(50% - var(--_calendar-day) / 2);
           scroll-snap-type: x proximity;
           button {
-            scroll-snap-align: center;
+            @apply snap-center;
           }
-          overscroll-behavior-y: auto;
+          @apply overscroll-y-auto;
           animation-timeline: scroll(self inline);
         }
         [data-unit='time'] > [data-part='times'] {
@@ -1939,38 +1828,32 @@
     }
     /* Its words start under the days, and the space above keeps it apart. */
     [data-part='picker-footer'] {
-      display: flex;
-      align-items: center;
-      gap: var(--fui-space-1);
+      @apply flex items-center gap-fui-1;
       padding: 0 var(--_inset) var(--fui-space-3);
       &[hidden],
       [hidden] {
-        display: none;
+        @apply hidden;
       }
       small {
-        flex: 1;
-        padding-inline-start: var(--fui-space-2);
-        color: var(--fui-muted);
-        font-size: var(--fui-type-sm);
+        @apply flex-1 ps-fui-2 text-fui-muted text-fui-sm;
       }
       button {
-        min-block-size: var(--fui-control-sm);
+        @apply min-block-fui-control-sm;
         padding: 0 var(--fui-space-2);
         border: 0;
-        border-radius: var(--fui-radius-sm);
+        @apply rounded-fui-sm;
         background: transparent;
-        color: var(--fui-text);
+        @apply text-fui-text;
         font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
-        cursor: pointer;
+        @apply cursor-pointer;
         &:last-child {
-          margin-inline-start: auto;
+          @apply ms-auto;
         }
         &:not([data-part='done']) {
-          color: var(--fui-muted);
+          @apply text-fui-muted;
         }
         &:disabled {
-          opacity: var(--fui-disabled-opacity);
-          cursor: not-allowed;
+          @apply opacity-fui-disabled cursor-not-allowed;
         }
       }
       small:not([hidden]) ~ button {
@@ -1979,45 +1862,43 @@
       @media (hover: hover) {
         button:hover {
           background: var(--fui-hover);
-          color: var(--fui-text);
+          @apply text-fui-text;
         }
       }
       button:active {
         background: var(--fui-pressed);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
   }
 
   :where([data-fui='otp-input']) [data-part='code'][data-enhanced] {
-    position: relative;
+    @apply relative;
     --_slot: var(--fui-field-height, var(--_field-height, var(--fui-control-md)));
     --_gap: var(--fui-otp-input-gap, var(--fui-space-1-5));
     inline-size: calc(
       var(--fui-code-length) * (var(--_slot) + var(--_gap)) - var(--_gap) +
         var(--fui-code-breaks, 0) * (0.5rem + var(--_gap))
     );
-    max-inline-size: 100%;
+    @apply max-inline-full;
     min-inline-size: 0;
     direction: ltr;
     container-type: inline-size;
   }
   :where([data-fui='otp-input']) [data-part='slots'] {
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     gap: var(--_gap);
-    pointer-events: none;
+    @apply pointer-events-none;
     > i {
-      flex: none;
+      @apply flex-none;
       inline-size: 0.5rem;
-      block-size: 1px;
+      @apply block-px;
       background: var(--fui-control-strong);
     }
   }
   [data-fui='otp-input'] [data-part='slots'] > span {
     flex: 1 1 0;
-    display: grid;
-    place-items: center;
+    @apply grid place-items-center;
     padding: 0;
     font: var(--fui-weight-medium) calc(var(--_field-size, var(--fui-type-base)) * 1.2) / 1.5rem
       var(--fui-font);
@@ -2037,9 +1918,9 @@
   }
   /* The real input is transparent, so the slot draws the caret. */
   :where([data-fui='otp-input']) [data-part='slots'] > [data-current]:empty::before {
-    inline-size: 1px;
+    @apply inline-px;
     block-size: 1.25rem;
-    border-radius: 0;
+    @apply rounded-none;
     background: var(--fui-text);
     animation: fui-caret 1.1s step-end infinite;
   }
@@ -2050,7 +1931,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     :where([data-fui='otp-input']) [data-part='slots'] > [data-current]:empty::before {
-      animation: none;
+      @apply animate-none;
     }
   }
   :where([data-fui='otp-input']) [data-part='slots'] > [data-selected] {
@@ -2064,20 +1945,17 @@
     --_frame: var(--fui-danger);
   }
   [data-fui='otp-input'] [data-part='code']:has(> input:disabled) > [data-part='slots'] {
-    opacity: var(--fui-disabled-opacity);
+    @apply opacity-fui-disabled;
   }
   /* A monospace face makes every character 1ch, which the slot spacing depends on. */
   :where([data-fui='otp-input']) [data-part='code'][data-enhanced] input {
-    position: absolute;
+    @apply absolute;
     inset: 0;
-    z-index: var(--fui-z-raised);
-    box-sizing: border-box;
-    inline-size: 100%;
-    block-size: 100%;
+    @apply z-fui-raised box-border inline-full block-full;
     opacity: 0.001;
-    cursor: text;
+    @apply cursor-text;
     &:disabled {
-      cursor: not-allowed;
+      @apply cursor-not-allowed;
     }
     /* From one slot to the next, also where a narrow place makes them smaller. */
     --_pitch: calc(
@@ -2091,11 +1969,10 @@
 
   /* The filter is the first row of the list, not a field inside a field. */
   :where([data-fui='pillbox']) input[data-part='option-search'] {
-    box-sizing: border-box;
-    inline-size: 100%;
+    @apply box-border inline-full;
     border: 0;
     border-block-start: 1px solid var(--fui-border);
-    border-radius: 0;
+    @apply rounded-none;
     outline: 0;
     background: transparent;
     box-shadow: none;
@@ -2103,53 +1980,49 @@
     transition: none;
   }
   :where([data-fui='pillbox']) [data-part='choices'] label[hidden] {
-    display: none;
+    @apply hidden;
   }
 }
 
 @layer fui.components {
   :where([data-fui='calendar']) [data-part='range-status'] {
     flex: 1 0 100%;
-    box-sizing: border-box;
+    @apply box-border;
     min-block-size: 1.25rem;
-    padding-inline: var(--fui-space-2);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply px-fui-2 text-fui-muted text-fui-sm;
   }
   :where([data-fui='color-picker']) [data-part='mixer'] {
-    box-sizing: border-box;
+    @apply box-border;
     /* As wide when it is folded, so that a centered picker stays where it is. */
     inline-size: var(--fui-field-width, 15rem);
-    max-inline-size: 100%;
+    @apply max-inline-full;
     /* A few quiet words that open the rest, not a second field. */
     > summary {
-      inline-size: fit-content;
+      @apply inline-fit;
       min-block-size: 1.5rem;
-      gap: var(--fui-space-1);
+      @apply gap-fui-1;
       padding: 0;
-      border-radius: var(--fui-radius-xs);
-      color: var(--fui-muted);
+      @apply rounded-fui-xs text-fui-muted;
       font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
-      white-space: nowrap;
+      @apply whitespace-nowrap;
       &:is(*, :hover, :active) {
         background: none;
       }
       @media (hover: hover) {
         &:hover {
-          color: var(--fui-text);
+          @apply text-fui-text;
         }
       }
       &:active {
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     &[data-placement] {
       inline-size: 16rem;
-      padding: var(--fui-space-4);
-      border-radius: var(--fui-radius-lg);
+      @apply p-fui-4 rounded-fui-lg;
     }
     &:is(details) > [data-part='plane'] {
-      margin-block-start: var(--fui-space-2);
+      @apply mbs-fui-2;
     }
   }
   /*
@@ -2157,23 +2030,22 @@
     in it for the keyboard and for screen readers. It reads the same way in every language.
   */
   :where([data-fui='color-picker']) [data-part='plane'] {
-    position: relative;
+    @apply relative;
     block-size: var(--fui-color-picker-plane-height, 8.75rem);
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background:
       linear-gradient(#fff, rgb(255 255 255 / 0%) 50%, rgb(0 0 0 / 0%) 50%, #000),
       linear-gradient(to right, #808080, hsl(var(--fui-mix-hue) 100% 50%));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 6%, transparent);
-    cursor: crosshair;
+    @apply cursor-crosshair;
     direction: ltr;
-    touch-action: none;
-    forced-color-adjust: none;
+    @apply touch-none forced-color-adjust-none;
     &::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       left: calc(var(--fui-mix-x) * 1%);
       bottom: calc(var(--fui-mix-y) * 1%);
-      box-sizing: border-box;
+      @apply box-border;
       inline-size: 1.125rem;
       block-size: 1.125rem;
       margin: -0.5625rem;
@@ -2184,32 +2056,27 @@
         0 0 0 1px var(--_rim, rgb(0 0 0 / 16%)),
         0 1px 4px rgb(0 0 0 / 28%),
         inset 0 0 0 1px var(--_rim, rgb(0 0 0 / 14%));
-      pointer-events: none;
+      @apply pointer-events-none;
     }
     &:has(:focus-visible)::after {
       outline: var(--fui-ring-width) solid var(--fui-focus);
       outline-offset: var(--fui-ring-offset);
     }
     &[data-disabled] {
-      opacity: var(--fui-disabled-opacity);
-      cursor: not-allowed;
+      @apply opacity-fui-disabled cursor-not-allowed;
     }
     > input {
-      position: absolute;
+      @apply absolute;
       inset: 0;
-      inline-size: 100%;
-      block-size: 100%;
+      @apply inline-full block-full;
       margin: 0;
       opacity: 0;
-      pointer-events: none;
+      @apply pointer-events-none;
     }
   }
   :where([data-fui='color-picker']) input[data-channel='hue'] {
     --_hues: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
-    display: block;
-    appearance: none;
-    box-sizing: border-box;
-    inline-size: 100%;
+    @apply block appearance-none box-border inline-full;
     /* The bar is 8 pixels high. What takes the pointer reaches further, above it and below. */
     block-size: calc(0.5rem + 2 * var(--_reach, 0.5rem));
     margin: var(--fui-space-2) 0 0;
@@ -2217,20 +2084,17 @@
     border: 0;
     border-radius: 0.25rem / calc(0.25rem + var(--_reach, 0.5rem));
     background: var(--_hues) content-box;
-    cursor: pointer;
+    @apply cursor-pointer;
     direction: ltr;
   }
   :where([data-fui='color-picker']) input[data-channel]:disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   /* From nothing to the whole color, over the squares that stand for nothing. */
   :where([data-fui='color-picker']) input[data-part='alpha'] {
-    display: block;
-    appearance: none;
-    box-sizing: border-box;
+    @apply block appearance-none box-border;
     inline-size: 0;
-    min-inline-size: 100%;
+    @apply min-inline-full;
     block-size: calc(0.5rem + 2 * var(--_reach, 0.5rem));
     margin: calc(-1 * var(--fui-space-1)) 0;
     padding: var(--_reach, 0.5rem) 0;
@@ -2239,12 +2103,11 @@
     background:
       linear-gradient(to right, transparent, var(--fui-color)) content-box,
       repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 0.5rem 0.5rem content-box;
-    cursor: pointer;
+    @apply cursor-pointer;
     direction: ltr;
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     &:disabled {
-      opacity: var(--fui-disabled-opacity);
-      cursor: not-allowed;
+      @apply opacity-fui-disabled cursor-not-allowed;
     }
   }
   @media (pointer: coarse) {
@@ -2260,8 +2123,7 @@
   /* A white ring with a dark edge reads on any color under it, in either theme. */
   :where([data-fui='color-picker'])
     :is(input[data-channel], input[data-part='alpha'])::-webkit-slider-thumb {
-    appearance: none;
-    box-sizing: border-box;
+    @apply appearance-none box-border;
     inline-size: 1.125rem;
     block-size: 1.125rem;
     border: 3px solid #fff;
@@ -2274,7 +2136,7 @@
   }
   :where([data-fui='color-picker'])
     :is(input[data-channel], input[data-part='alpha'])::-moz-range-thumb {
-    box-sizing: border-box;
+    @apply box-border;
     inline-size: 1.125rem;
     block-size: 1.125rem;
     border: 3px solid #fff;
@@ -2301,7 +2163,7 @@
   }
   @media (forced-colors: active) {
     :where([data-fui='color-picker']) input[data-channel='hue'] {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
   }
 }
@@ -2314,7 +2176,7 @@
       [data-fui='datetime-picker']
     )
     [data-part='presets'] {
-    display: none;
+    @apply hidden;
   }
   :where(
       [data-fui='calendar'],
@@ -2323,20 +2185,16 @@
       [data-fui='datetime-picker']
     )
     [data-part='presets'][data-enhanced] {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fui-space-1-5);
+    @apply flex flex-wrap gap-fui-1-5;
   }
   [data-part='presets'] > button[data-preset] {
-    appearance: none;
-    min-block-size: var(--fui-control-xs);
+    @apply appearance-none min-block-fui-control-xs;
     padding: var(--fui-space-1) var(--fui-space-2);
     border: var(--fui-line-width) solid var(--fui-control-border);
-    border-radius: var(--fui-radius-sm);
-    color: var(--fui-muted);
+    @apply rounded-fui-sm text-fui-muted;
     background: transparent;
     font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
-    cursor: pointer;
+    @apply cursor-pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
       color var(--fui-duration-fast) var(--fui-ease),
@@ -2345,33 +2203,32 @@
   }
   @media (hover: hover) {
     [data-part='presets'] > button[data-preset]:hover:enabled:not([aria-pressed='true']) {
-      color: var(--fui-text);
+      @apply text-fui-text;
       background: color-mix(in srgb, var(--fui-text) 6%, var(--fui-field));
     }
   }
   [data-part='presets'] > button[data-preset]:active:enabled:not([aria-pressed='true']) {
-    color: var(--fui-text);
+    @apply text-fui-text;
     background: color-mix(in srgb, var(--fui-text) 10%, var(--fui-field));
   }
   [data-part='presets'] > button[data-preset][aria-pressed='true'] {
-    border-color: transparent;
-    color: var(--fui-accent);
+    @apply border-transparent text-fui-accent;
     background: var(--fui-accent-soft);
   }
   /* In the panel they are a list beside the month, and lie above it where that is too wide. */
   [data-presets='panel']:has(> [data-part='date-surface']) > [data-part='presets'] {
-    display: none;
+    @apply hidden;
   }
   [data-part='picker-body']:has(> [data-part='presets']) {
-    display: grid;
+    @apply grid;
     grid-template-columns: auto minmax(0, 1fr);
   }
   [data-part='picker-body'] > [data-part='presets'] {
-    display: grid;
+    @apply grid;
     grid-row: 1 / span 2;
     align-content: start;
     gap: var(--_gap);
-    box-sizing: border-box;
+    @apply box-border;
     min-inline-size: 8rem;
     padding: var(--_inset) 0 var(--_inset) var(--fui-space-2);
     &:dir(rtl) {
@@ -2379,8 +2236,7 @@
     }
     > button[data-preset] {
       min-block-size: var(--_calendar-day);
-      border-color: transparent;
-      text-align: start;
+      @apply border-transparent text-start;
     }
     @media (max-width: 34rem) {
       display: flex;
@@ -2396,31 +2252,25 @@
     [data-part='picker-body']:has(> [data-part='presets']) {
       grid-template-columns: minmax(0, 1fr);
       > [data-part='presets'] {
-        grid-row: auto;
+        @apply row-auto;
       }
     }
   }
   /* One button for a toolbar, like a select menu there. */
   [data-fui='date-picker'][data-layout='button'] {
     &:has(> [data-part='trigger']) > [data-part='fields'] {
-      display: none;
+      @apply hidden;
     }
     > [data-part='trigger'] {
-      display: flex;
-      align-items: center;
-      gap: var(--fui-space-2);
+      @apply flex items-center gap-fui-2;
       inline-size: var(--fui-field-width, auto);
-      text-align: start;
-      white-space: nowrap;
+      @apply text-start whitespace-nowrap;
       > [data-part='symbol'],
       > [data-part='name'] {
-        flex: none;
-        color: var(--fui-muted);
+        @apply flex-none text-fui-muted;
       }
       > [data-part='value'] {
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        @apply flex-1 overflow-hidden text-ellipsis;
       }
       &[aria-expanded='true'] {
         --_frame: var(--fui-focus);
@@ -2438,15 +2288,13 @@
     outline-offset: var(--fui-ring-offset);
   }
   [data-part='presets'] > button[data-preset]:disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where([data-fui='autocomplete']) [role='option'] small {
     /* On the line of the name beside it. */
-    position: relative;
+    @apply relative;
     inset-block-start: 0.08em;
-    margin-inline-start: auto;
-    color: var(--fui-muted);
+    @apply ms-auto text-fui-muted;
     font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
   }
   :where([data-fui='autocomplete']) [role='option'] small + *,
@@ -2454,21 +2302,16 @@
     margin-inline-start: 0;
   }
   [data-fui='color-picker'] [data-part='swatches'][data-labels] {
-    gap: var(--fui-space-1-5);
+    @apply gap-fui-1-5;
   }
   [data-fui='color-picker'] [data-part='swatches'][data-labels] button {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fui-space-2);
-    inline-size: auto;
-    block-size: auto;
-    min-block-size: var(--fui-control-xs);
+    @apply inline-flex items-center gap-fui-2 inline-auto block-auto min-block-fui-control-xs;
     padding: var(--fui-space-1) var(--fui-space-2);
     border: var(--fui-line-width) solid var(--fui-control-border);
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: var(--fui-field);
     box-shadow: none;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
@@ -2481,7 +2324,7 @@
     background: color-mix(in srgb, var(--fui-text) 10%, var(--fui-field));
   }
   [data-fui='color-picker'] [data-part='swatches'][data-labels] button[aria-pressed='true'] {
-    border-color: var(--fui-text);
+    @apply border-fui-text;
     outline: var(--fui-line-width) solid var(--fui-text);
     outline-offset: calc(-1 * var(--fui-line-width));
   }
@@ -2498,15 +2341,15 @@
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 14%, transparent);
   }
   [data-fui='phone-input'][data-layout='joined'] [data-part='phone-fields']:has(> select) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, auto) minmax(8.5rem, 1fr);
     gap: 0;
   }
   [data-fui='phone-input'][data-layout='joined'] select {
-    inline-size: 100%;
+    @apply inline-full;
     min-inline-size: 0;
-    border-start-end-radius: 0;
-    border-end-end-radius: 0;
+    @apply rounded-se-none;
+    @apply rounded-ee-none;
   }
   /* Browsers keep telephone fields left to right, so the inner corners follow the group. */
   [data-fui='phone-input'][data-layout='joined'] select + input {
@@ -2515,19 +2358,18 @@
   }
   [data-fui='phone-input'][data-layout='joined']:dir(ltr) select + input {
     margin-left: calc(-1 * var(--fui-line-width));
-    border-top-left-radius: 0;
-    border-bottom-left-radius: 0;
+    @apply rounded-tl-none;
+    @apply rounded-bl-none;
   }
   [data-fui='phone-input'][data-layout='joined']:dir(rtl) select + input {
     margin-right: calc(-1 * var(--fui-line-width));
-    border-top-right-radius: 0;
-    border-bottom-right-radius: 0;
+    @apply rounded-tr-none;
+    @apply rounded-br-none;
   }
   /* The shared edge belongs to whichever half is active. */
   [data-fui='phone-input'][data-layout='joined']
     :is(select, select + input):is(:hover, :focus-visible) {
-    position: relative;
-    z-index: var(--fui-z-raised);
+    @apply relative z-fui-raised;
   }
   /*
     With the list that the script makes, the group is one field: the country at its start, a
@@ -2539,16 +2381,16 @@
   }
   [data-fui='phone-input']:not([data-layout='separate'])
     > [data-part='phone-fields']:not(:has(> select)) {
-    flex-wrap: nowrap;
+    @apply flex-nowrap;
     gap: 0;
     padding: 0;
     > input {
-      flex: 1;
+      @apply flex-1;
       inline-size: 0;
       min-block-size: calc(var(--_height) - 2 * var(--fui-line-width));
       padding: 0 var(--fui-space-3);
       border: 0;
-      border-radius: 0;
+      @apply rounded-none;
       outline: 0;
       background: none;
       &:not(:autofill) {
@@ -2556,15 +2398,14 @@
       }
     }
     &:has(> input:disabled) {
-      opacity: var(--fui-disabled-opacity);
-      cursor: not-allowed;
+      @apply opacity-fui-disabled cursor-not-allowed;
       > input {
         opacity: 1;
       }
     }
   }
   [data-fui='phone-input'] > [data-part='phone-fields'] > [data-fui='select-menu'] {
-    flex: none;
+    @apply flex-none;
     font: inherit;
     [data-part='trigger'] {
       --fui-chevron-gap: var(--fui-space-1);
@@ -2572,7 +2413,7 @@
     [data-part='value'] {
       direction: ltr;
       &:dir(rtl) {
-        text-align: right;
+        @apply text-right;
       }
     }
     /* As wide as a flag, so the code starts in one place. */
@@ -2583,48 +2424,42 @@
       inline-size: min(max(var(--fui-picker-width, 0px), 17rem), 100vw - 1rem);
     }
     [data-part='option'] > [data-part='symbol'] {
-      align-self: center;
+      @apply self-center;
       margin-block: 0;
     }
     /* The code stands at the end of the row, and is quiet. */
     [data-part='option-text'] {
-      flex: 1;
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: var(--fui-space-3);
+      @apply flex-1 flex items-baseline justify-between gap-fui-3;
       font-weight: var(--fui-weight-regular);
       > small {
-        flex: none;
+        @apply flex-none;
         direction: ltr;
       }
     }
     /* The countries that come first have no name for their group, only a line under them. */
     [data-part='group-label'] {
-      display: none;
+      @apply hidden;
     }
     [data-part='group'] + [data-part='group'] {
-      margin-block-start: var(--fui-space-1-5);
-      padding-block-start: var(--fui-space-1-5);
+      @apply mbs-fui-1-5 pbs-fui-1-5;
       border-block-start: 1px solid color-mix(in srgb, var(--fui-text) 8%, transparent);
     }
   }
   [data-fui='phone-input']:not([data-layout='separate'])
     > [data-part='phone-fields']
     > [data-fui='select-menu'] {
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     gap: 0;
     inline-size: var(--_lead);
     &::after {
       content: '';
-      flex: none;
+      @apply flex-none;
       block-size: 1.25rem;
       border-inline-start: var(--fui-line-width) solid
         color-mix(in srgb, var(--fui-text) 12%, transparent);
     }
     > [data-part='actions'] {
-      flex: 1;
+      @apply flex-1;
     }
     [data-part='trigger'] {
       --fui-chevron-inset: var(--fui-space-1-5);
@@ -2639,22 +2474,22 @@
       padding-inline-start: var(--_in);
       border: 0;
       border-radius: var(--_nest);
-      background-color: transparent;
+      @apply bg-transparent;
       box-shadow: none;
       &:focus-visible {
         outline: var(--fui-ring-width) solid var(--fui-focus);
         outline-offset: 0;
       }
       &[aria-expanded='true'] {
-        background-color: var(--fui-hover);
+        @apply bg-fui-hover;
       }
       @media (hover: hover) {
         &:enabled:hover {
-          background-color: var(--fui-hover);
+          @apply bg-fui-hover;
         }
       }
       &:enabled:active {
-        background-color: var(--fui-pressed);
+        @apply bg-fui-pressed;
       }
       /* The number beside it says that it cannot be changed. The country stays readable. */
       &:disabled {
@@ -2667,55 +2502,48 @@
   }
   /* A number reads left to right everywhere. It still starts beside its country. */
   [data-fui='phone-input']:dir(rtl) > [data-part='phone-fields']:not(:has(> select)) > input {
-    text-align: right;
+    @apply text-right;
   }
   [data-fui='pillbox'][data-appearance='outline'] [data-part='pills'] button {
     --_fill: var(--fui-pillbox-pill-bg, var(--fui-field));
     --_ink: var(--fui-pillbox-pill-text, var(--fui-text));
-    border-color: var(--fui-control-border);
+    @apply border-fui-control-border;
   }
   :where([data-fui='pillbox']) [data-part='pills'] button:disabled {
-    padding-inline: var(--fui-space-2);
-    border-color: var(--fui-border);
-    color: var(--fui-muted);
+    @apply px-fui-2 border-fui-border text-fui-muted;
     background: var(--fui-subtle);
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
   [data-fui='file-upload'][data-layout='inline'] [data-part='dropzone'] {
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    justify-items: start;
+    @apply items-center justify-items-start;
     gap: 0 var(--fui-space-3);
-    text-align: start;
-    padding: var(--fui-space-3);
-    border-radius: var(--fui-radius);
+    @apply text-start p-fui-3 rounded-fui;
   }
   [data-fui='file-upload'][data-layout='inline'] [data-part='upload-icon'] {
     grid-row: span 2;
     margin-block-end: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
   }
   [data-fui='file-upload'][data-layout='inline']:not([data-enhanced]) input {
-    grid-column: 1 / -1;
-    max-inline-size: 100%;
+    @apply col-span-full max-inline-full;
   }
   [data-fui='file-upload'] [data-part='files'] li {
     min-block-size: 2.75rem;
-    box-sizing: border-box;
+    @apply box-border;
     padding: var(--fui-space-1) 0;
   }
 }
 
 @layer fui.components {
   [data-fui='pillbox'] [data-part='selection-count'] {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-type-sm) / 1.25rem var(--fui-font);
-    font-family: var(--fui-font-numeric);
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   [data-fui='pillbox'] [data-part='choices'] label:has(input:disabled) {
-    color: var(--fui-muted);
-    cursor: not-allowed;
+    @apply text-fui-muted cursor-not-allowed;
   }
 
   @media (pointer: coarse) {
@@ -2735,8 +2563,7 @@
       }
     }
     [data-part='picker-footer'] button {
-      min-block-size: var(--fui-touch-target);
-      padding-inline: var(--fui-space-3);
+      @apply min-block-fui-touch-target px-fui-3;
     }
     :where([data-fui='autocomplete']) [role='option'],
     :where([data-fui='select-menu']) [data-part='option'],
@@ -2754,7 +2581,7 @@
         /* The mark keeps the size it has elsewhere; the area around it takes the finger. */
         padding: 0.3125rem;
         border-radius: calc(var(--fui-radius-sm) + 0.3125rem);
-        background-clip: content-box;
+        @apply bg-clip-content;
       }
     }
     [data-fui='phone-input'] > [data-part='phone-fields'] {
@@ -2776,12 +2603,11 @@
       min-block-size: calc(max(3rem, var(--_height, var(--fui-control-md))) - 2px);
     }
     :where([data-fui='color-picker']) [data-part='swatches']:not([data-labels]) {
-      gap: var(--fui-space-5);
-      padding-inline: var(--fui-space-2);
+      @apply gap-fui-5 px-fui-2;
     }
     :where([data-fui='pillbox']) [data-part='pills'] {
       gap: var(--fui-space-3) var(--fui-space-2);
-      padding-block: var(--fui-space-1);
+      @apply py-fui-1;
     }
     :where([data-fui='pillbox']) [data-part='pills'] button {
       min-block-size: 2rem;
@@ -2792,14 +2618,14 @@
       > li
       > [data-part='handle']::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: -0.25rem;
     }
     /* Small marks keep their size; an invisible margin around them takes the finger. */
     :where([data-fui='color-picker']) [data-part='swatches']:not([data-labels]) [data-color]::after,
     :where([data-fui='pillbox']) [data-part='pills'] button::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: -0.625rem;
     }
     :where([data-fui='pillbox']) [data-part='pills'] button::after {
@@ -2812,7 +2638,7 @@
       button[aria-pressed='true']:is(*, :enabled:hover),
     :where([data-fui='autocomplete']) [role='option'][aria-selected='true'],
     [data-part='presets'] > button[data-preset][aria-pressed='true'] {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       border-color: Highlight;
       background: Highlight;
       color: HighlightText;
@@ -2851,7 +2677,7 @@
       content: none;
     }
     :where([data-fui='color-picker']) [data-color] {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
     /* The samples keep their own colors, but the rings around them follow the ones of the system. */
     [data-fui='color-picker'] [data-color][aria-pressed='true'] {
@@ -2861,7 +2687,7 @@
       outline-color: Highlight;
     }
     :where([data-fui='color-picker']) [data-part='swatches'][data-labels] [data-color] {
-      forced-color-adjust: auto;
+      @apply forced-color-adjust-auto;
     }
     :where([data-fui='autocomplete']) [data-current]::after {
       background: CanvasText;
@@ -2878,16 +2704,16 @@
     [data-fui='phone-input']:not([data-layout='separate'])
       > [data-part='phone-fields']:not(:has(> :is(select, [data-fui='select-menu'])))::before {
       content: '';
-      flex: none;
+      @apply flex-none;
       inline-size: var(--_lead);
     }
     [data-fui='calendar'] > [data-part='month']:empty,
     [data-fui='calendar'][data-months='2'] > [data-part='month'] {
       --_said: 0px;
       --_short: 0px;
-      box-sizing: border-box;
+      @apply box-border;
       /* Two months leave out their empty weeks, and what is under them stays where it is. */
-      align-content: flex-start;
+      @apply content-start;
       min-block-size: calc(
         var(--_calendar-day) + (var(--_calendar-day) + var(--_gap) + var(--_short)) * 6 -
           var(--_gap) + 1.5rem + var(--fui-space-1) * 3 + var(--_said) + 2 * var(--_inset)
@@ -2910,15 +2736,13 @@
         [data-fui='time-picker']
       )
       > [data-part='presets']:not([data-enhanced]) {
-      display: flex;
-      flex-wrap: wrap;
-      gap: var(--fui-space-1-5);
+      @apply flex flex-wrap gap-fui-1-5;
     }
     [data-fui='date-picker']:is([data-presets='panel'], [data-layout='button'])
       > [data-part='presets']:not([data-enhanced]),
     [data-fui='date-picker'][data-layout='button'] > [data-part='fields'],
     [data-fui] > [data-part='day-notes'] {
-      display: none;
+      @apply hidden;
     }
     [data-fui='date-picker'][data-layout='button']:not(:has(> [data-part='trigger'])) {
       --_line: var(--fui-field-height, var(--_field-height, var(--fui-control-md)));
@@ -2935,10 +2759,10 @@
       /* Without a day the words are known, and there is a mark and an arrow beside them. */
       &[data-empty-label]:not(:has(input[value]))::before {
         content: attr(data-label) attr(data-empty-label);
-        visibility: hidden;
+        @apply invisible;
         inline-size: var(--fui-field-width, auto);
         padding-inline-end: calc(2.625rem + 2.5em);
-        white-space: nowrap;
+        @apply whitespace-nowrap;
       }
     }
     :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']):not(
@@ -2946,7 +2770,7 @@
     ) {
       /* A native date keeps room for a year of six figures, more than is left with a limit. */
       input::-webkit-calendar-picker-indicator {
-        visibility: hidden;
+        @apply invisible;
         inline-size: 0;
         margin-inline: 0;
       }
@@ -2960,7 +2784,7 @@
       &:not([data-fui='date-picker']) > [data-part='fields'] > div > input {
         padding-right: var(--_room);
         &:dir(rtl) {
-          padding-right: var(--fui-space-3);
+          @apply pr-fui-3;
           padding-left: var(--_room);
         }
       }
@@ -2976,7 +2800,7 @@
       )::after {
       content: '';
       inline-size: var(--fui-field-width, 15rem);
-      max-inline-size: 100%;
+      @apply max-inline-full;
       block-size: var(--_line);
       --_line: 1.5rem;
       @media (pointer: coarse) {
@@ -2995,16 +2819,14 @@
       block-size: 1.5rem;
     }
     [data-fui='file-upload'] [data-part='dropzone'] > input {
-      position: absolute;
+      @apply absolute;
       inset: 0;
-      inline-size: 100%;
-      max-inline-size: none;
-      block-size: 100%;
+      @apply inline-full max-inline-none block-full;
       margin: 0;
       opacity: 0;
-      cursor: pointer;
+      @apply cursor-pointer;
       &:disabled {
-        cursor: not-allowed;
+        @apply cursor-not-allowed;
       }
     }
   }

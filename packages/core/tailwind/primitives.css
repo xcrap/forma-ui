@@ -24,7 +24,7 @@
 @layer fui.components {
   /* The page may have a reset or not. The sizes here always include the padding and the border. */
   :where([data-fui], [data-fui] [data-part], [data-part='tip']) {
-    box-sizing: border-box;
+    @apply box-border;
   }
   /*
     These lay one part over another, by z-index. On their own they would come out above a header that
@@ -42,10 +42,10 @@
     [data-fui='resizable'],
     [data-fui='card']:has([data-part='link'])
   ) {
-    isolation: isolate;
+    @apply isolate;
   }
   :where([data-fui]) {
-    caret-color: var(--fui-accent);
+    @apply caret-fui-accent;
     scrollbar-color: var(--fui-scroll-thumb) transparent;
   }
   :where([data-fui]:focus-visible) {
@@ -61,17 +61,17 @@
     [data-fui='page'] > body,
     [data-fui] :is([data-look], [data-theme], [data-density])
   )::selection {
-    background-color: var(--fui-selection);
+    @apply bg-fui-selection;
   }
   /* Firefox and older browsers do not hand it down. */
   @supports (not (appearance: base-select)) or (-moz-orient: block) {
     :where([data-fui] *)::selection {
-      background-color: var(--fui-selection);
+      @apply bg-fui-selection;
     }
   }
   :where([data-fui='card'], [data-fui='callout'], [data-fui='dialog'], [data-fui='accordion'])
     :where(li)::marker {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     font-variant-numeric: tabular-nums;
   }
   /*
@@ -80,10 +80,10 @@
     list markers, native controls and focus rings.
   */
   :where([data-fui='page']) {
-    accent-color: var(--fui-accent);
+    @apply accent-fui-accent;
   }
   :where([data-fui='page'] li)::marker {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     font-variant-numeric: tabular-nums;
   }
   :where([data-fui='page'] :focus-visible) {
@@ -95,11 +95,7 @@
   }
 
   :where([data-fui='button'], [data-fui='badge'], [data-fui='avatar']) {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    vertical-align: middle;
-    font-family: var(--fui-font);
+    @apply inline-flex items-center justify-center align-middle font-fui;
   }
 
   /*
@@ -190,7 +186,7 @@
     --_button-pad: var(--fui-button-padding, var(--fui-space-3));
     --_control-icon: 1rem;
     min-block-size: max(1.5rem, var(--_button-box));
-    max-inline-size: 100%;
+    @apply max-inline-full;
     gap: var(--fui-button-gap, var(--fui-space-2));
     padding: var(--fui-space-1) var(--_button-pad);
     border: var(--fui-line-width) solid var(--_button-edge);
@@ -202,10 +198,10 @@
     font-size: var(--fui-button-font-size, var(--fui-type-base));
     font-weight: var(--fui-button-weight, var(--fui-weight-medium));
     line-height: max(1.25rem, 1.25em);
-    text-align: center;
+    @apply text-center;
     text-decoration: none;
     text-wrap: balance;
-    cursor: pointer;
+    @apply cursor-pointer;
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -274,7 +270,7 @@
     --_button-box: var(--fui-button-height, var(--fui-control-sm));
     --_button-pad: var(--fui-button-padding, calc(var(--fui-space-1) * 2.5));
     gap: var(--fui-button-gap, var(--fui-space-1-5));
-    padding-block: var(--fui-space-half);
+    @apply py-fui-half;
     font-size: var(--fui-button-font-size, var(--fui-type-sm));
     line-height: max(1.125rem, 1.25em);
   }
@@ -299,11 +295,10 @@
     text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
   }
   [data-fui='button'][data-appearance='frameless']:not([data-icon-only]) {
-    vertical-align: baseline;
+    @apply align-baseline;
   }
   [data-fui='button'][data-full-width] {
-    display: flex;
-    inline-size: 100%;
+    @apply flex inline-full;
   }
   @media (hover: hover) {
     [data-fui='button']:is(:enabled, :any-link):not([aria-disabled='true']):hover {
@@ -313,7 +308,7 @@
     [data-fui='button'][data-appearance='frameless']:is(:enabled, :any-link):not(
         [aria-disabled='true']
       ):hover {
-      text-decoration-line: underline;
+      @apply underline;
     }
   }
   /* While its menu is open the button stays down, so the panel has something to belong to. */
@@ -332,8 +327,7 @@
     box-shadow: none;
   }
   [data-fui='button'][aria-disabled='true']:not([aria-busy='true']) {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   /* A glyph brings its own air, so beside a word it moves toward the edge by that much. */
   [data-fui='button']:not([data-icon-only], [aria-label]) > [data-fui='icon'] {
@@ -341,7 +335,7 @@
   }
   /* A name over a role is a block of text, and starts on one line. */
   [data-fui='button'] :where([data-fui='profile']) {
-    text-align: start;
+    @apply text-start;
   }
   /* A key at the end sits as far from that edge as from the top and the bottom. */
   [data-fui='button']:has(> [data-fui='kbd']:last-child) {
@@ -367,13 +361,13 @@
     )
     > [data-part='count'] {
     /* No pill. Beside the heavier word a lighter figure is enough. */
-    flex: none;
+    @apply flex-none;
     font-weight: var(--fui-weight-regular);
   }
 
   /* A square target for one icon. The accessible name comes from aria-label. */
   [data-fui='button'][data-icon-only] {
-    flex: none;
+    @apply flex-none;
     inline-size: max(1.5rem, var(--_button-box));
     padding: 0;
   }
@@ -415,10 +409,7 @@
 
   /* The label turns transparent instead of leaving, so the width and the name both hold. */
   [data-fui='button'][aria-busy='true'] {
-    position: relative;
-    color: transparent;
-    cursor: progress;
-    pointer-events: none;
+    @apply relative text-transparent cursor-progress pointer-events-none;
     /* What is over in a blink shows no spinner, so nothing flickers. */
     transition:
       color 0s 100ms,
@@ -428,14 +419,14 @@
   }
   [data-fui='button'][aria-busy='true']::before {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
-    box-sizing: border-box;
+    @apply box-border;
     inline-size: var(--_control-icon);
     block-size: var(--_control-icon);
-    margin: auto;
+    @apply m-auto;
     border: 2px solid var(--_button-fg);
-    border-block-start-color: transparent;
+    @apply border-bs-transparent;
     border-radius: 50%;
     animation:
       fui-spin 640ms linear infinite,
@@ -465,17 +456,17 @@
   */
   :is([data-fui='button'], [data-fui='input-group'] > [data-part='copy'])[data-tick] {
     --_tick: var(--_tick-size, var(--_control-icon));
-    position: relative;
+    @apply relative;
     &::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       left: var(--_tick-left, calc(50% - var(--_tick) / 2));
       top: var(--_tick-top, calc(50% - var(--_tick) / 2));
       inline-size: var(--_tick);
       block-size: var(--_tick);
       background: var(--_button-fg, currentColor);
       mask: var(--fui-check-mask) center / contain no-repeat;
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       forced-color-adjust: preserve-parent-color;
     }
     &::after,
@@ -490,17 +481,14 @@
       scale: 0.6;
     }
     &[data-tick='on']:not(:has(> :is([data-fui='icon'], svg))) {
-      color: transparent;
+      @apply text-transparent;
       @media (forced-colors: active) {
         color: ButtonFace;
       }
     }
   }
   [data-part='announcement'][data-for='copy'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
 
@@ -513,10 +501,7 @@
     --_badge-dot: var(--fui-badge-dot-bg, currentColor);
     --_x: var(--fui-badge-padding, var(--fui-space-2));
     --_control-icon: 1em;
-    gap: var(--fui-space-1);
-    box-sizing: border-box;
-    inline-size: fit-content;
-    max-inline-size: 100%;
+    @apply gap-fui-1 box-border inline-fit max-inline-full;
     margin: 0;
     padding: 0.125rem var(--_x);
     border: 1px solid var(--_badge-line);
@@ -545,7 +530,7 @@
     content: '';
     inline-size: 0.375rem;
     block-size: 0.375rem;
-    flex: none;
+    @apply flex-none;
     border-radius: 50%;
     background-color: var(--_badge-dot);
   }
@@ -579,18 +564,17 @@
     ) {
     --_badge-fg: var(--fui-badge-text, var(--fui-muted));
     /* On the line of the words around it. The dot then moves up to the middle of its own. */
-    align-items: baseline;
-    gap: var(--fui-space-1-5);
+    @apply items-baseline gap-fui-1-5;
     padding: 0;
     border-width: 0;
-    border-radius: 0;
+    @apply rounded-none;
     background: none;
     font-size: var(--fui-badge-font-size, var(--fui-type-base));
     font-weight: var(--fui-badge-weight, var(--fui-weight-regular));
     line-height: 1.25rem;
-    vertical-align: baseline;
+    @apply align-baseline;
     &::before {
-      position: relative;
+      @apply relative;
       inset-block-end: calc(0.34em - 0.1875rem);
     }
     &[data-size='sm'] {
@@ -604,7 +588,7 @@
   /* The dot and the word alone, in line with the text around them. */
   [data-fui='badge'][data-appearance='frameless'] {
     --_x: 0px;
-    border-color: transparent;
+    @apply border-transparent;
     border-inline-width: 0;
     background: none;
   }
@@ -616,14 +600,14 @@
   }
   /* On the corner of a button or an avatar, cut out of it by a ring in the color behind both. */
   :where(:has(> [data-fui='badge'][data-placement='corner'])) {
-    position: relative;
+    @apply relative;
   }
   [data-fui='badge'][data-placement='corner'] {
-    position: absolute;
+    @apply absolute;
     inset-block-start: -0.375rem;
     inset-inline-end: -0.375rem;
     box-shadow: 0 0 0 2px var(--fui-badge-ring, var(--fui-surface));
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   /* A dot without words says that there is something new. */
   [data-fui='badge'][data-dot][data-placement='corner']:empty {
@@ -635,7 +619,7 @@
     border: 0;
     border-radius: 50%;
     background: var(--fui-badge-dot-bg, var(--_badge-full, var(--fui-muted)));
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     &::before {
       content: none;
     }
@@ -646,8 +630,7 @@
     than what is drawn, and the arrow is drawn on it.
   */
   :is(a, button)[data-fui='badge'] {
-    position: relative;
-    cursor: pointer;
+    @apply relative cursor-pointer;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
@@ -655,14 +638,14 @@
     &:where([data-fui='dropdown'] > *) {
       --fui-chevron-inset: max(0px, calc(var(--_x) - 0.125rem));
       --fui-chevron-size: 0.875rem;
-      gap: var(--fui-space-half);
+      @apply gap-fui-half;
       @media (pointer: coarse) {
         min-block-size: 2.25rem;
       }
     }
     &:not([data-fui='dropdown'] > *)::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: -0.125rem 0;
     }
     &[data-indicator]:not([data-fui='dropdown'] > *) {
@@ -670,7 +653,7 @@
       &::after {
         background: currentColor;
         mask: var(--fui-chevron-mask) right calc(var(--_x) - 0.125rem) top 50% / 0.875rem no-repeat;
-        forced-color-adjust: none;
+        @apply forced-color-adjust-none;
         forced-color-adjust: preserve-parent-color;
       }
       &:dir(rtl)::after {
@@ -690,8 +673,7 @@
       outline-offset: var(--fui-ring-offset);
     }
     &:is(:disabled, [aria-disabled='true']) {
-      opacity: var(--fui-disabled-opacity);
-      cursor: not-allowed;
+      @apply opacity-fui-disabled cursor-not-allowed;
     }
     @media (pointer: coarse) {
       &:not([data-fui='dropdown'] > *)::after {
@@ -701,10 +683,7 @@
   }
   [data-fui='badge'] > [data-part='remove'] {
     --_control-icon: 0.875rem;
-    position: relative;
-    display: grid;
-    place-items: center;
-    flex: none;
+    @apply relative grid place-items-center flex-none;
     inline-size: 1rem;
     block-size: 1rem;
     margin: 0;
@@ -713,11 +692,10 @@
     border: 0;
     border-radius: 50%;
     background: none;
-    color: inherit;
-    cursor: pointer;
+    @apply text-inherit cursor-pointer;
     &::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: -0.25rem;
     }
     @media (hover: hover) {
@@ -743,15 +721,14 @@
     --_lift: var(--fui-shadow-sm);
     --_pad: var(--fui-card-padding, var(--_room));
     --_corner: var(--fui-card-radius, var(--fui-radius-lg));
-    position: relative;
+    @apply relative;
     min-inline-size: 0;
     padding: var(--_pad);
     border: var(--fui-line-width) solid var(--fui-card-border, var(--_line));
     border-radius: var(--_corner);
     background: var(--fui-card-bg, var(--_fill));
     box-shadow: var(--fui-card-shadow, var(--_lift));
-    color: var(--fui-text);
-    font-family: var(--fui-font);
+    @apply text-fui-text font-fui;
   }
   [data-fui='card'][data-size='sm'] {
     --_room: var(--fui-space-4);
@@ -788,36 +765,36 @@
     border-width: 0;
   }
   [data-fui='card'][data-full-width] {
-    width: 100%;
+    @apply w-full;
   }
   /*
     A card that goes somewhere holds one link, and that link covers it. So the name of the link stays
     short, the rest of the text can be read by itself, and other controls work on top of it.
   */
   [data-fui='card'] [data-part='link'] {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
   }
   [data-fui='card'] [data-part='link']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
     border-radius: inherit;
   }
   [data-fui='card']:has([data-part='link'])
     :is(a, button, input, select, summary):not([data-part='link']) {
-    position: relative;
+    @apply relative;
     z-index: 1;
   }
   [data-fui='card'] [data-part='link']:focus-visible {
     outline: none;
   }
   :is(a, button, label)[data-fui='card'] {
-    display: block;
+    @apply block;
     font-size: inherit;
-    text-align: start;
+    @apply text-start;
     text-decoration: none;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   [data-fui='card']:is(a, button, label, :has([data-part='link'])) {
     transition:
@@ -856,8 +833,7 @@
     outline-offset: calc(var(--fui-line-width) * -2);
   }
   label[data-fui='card']:has(:disabled) {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   [data-fui='card']:is(
     :focus-visible,
@@ -873,13 +849,13 @@
     box-shadow: none;
   }
   [data-fui='field'] {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     min-inline-size: 0;
-    overflow-wrap: break-word;
+    @apply wrap-break-word;
     gap: var(--fui-field-gap, var(--fui-space-2));
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--_field-size, var(--fui-type-base)) / max(var(--_field-line, 1.25rem), 1.25em)
       var(--fui-font);
   }
@@ -909,7 +885,7 @@
     padding: 0;
     border: 0;
     > legend {
-      float: inline-start;
+      @apply float-start;
       padding: 0;
     }
     /* Safari does not float it, so it stays above the grid and brings the gap itself. */
@@ -934,17 +910,16 @@
       [data-fui='slider']
     ):has(:is(input, select, textarea):disabled)
     > label {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :is([data-fui='field'], [data-fui='file-picker'])
     label
     > :is([data-part='required'], [data-part='optional']) {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-weight: var(--fui-weight-regular);
   }
   [data-fui='field'] label > [data-part='optional'] {
-    margin-inline-start: var(--fui-space-1);
-    font-size: var(--fui-type-sm);
+    @apply ms-fui-1 text-fui-sm;
     /* Or the smaller type makes the line taller, and the control lower than its neighbor's. */
     line-height: 1;
   }
@@ -962,10 +937,10 @@
     > :where(small, [data-part='hint'], [data-part='error']),
   [data-fui='field'] > [data-fui='cluster'] > [data-part='hint'] {
     margin: 0;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: var(--_field-note, var(--fui-type-sm));
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   /* A tone is for a value that is fine but worth a word, so the hint takes its ink as well. */
   [data-fui='field'][data-tone] > [data-part='hint'] {
@@ -974,69 +949,65 @@
   /* The number of characters stands across from the hint, or alone at the end of its row. */
   [data-fui='field']:has(> [data-part='count']) {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-auto-flow: dense;
+    @apply grid-flow-dense;
     > * {
-      grid-column: 1 / -1;
+      @apply col-span-full;
     }
     > :is([data-part='hint'], [data-part='error']) {
       grid-column: 1;
     }
     > [data-part='count'] {
       grid-column: 2;
-      min-block-size: 1lh;
-      font-family: var(--fui-font-numeric);
+      @apply min-block-lh font-fui-numeric;
       font-variant-numeric: tabular-nums;
       transition: color var(--fui-duration-fast) var(--fui-ease);
       &[data-near] {
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
       &[data-over] {
-        color: var(--fui-danger);
+        @apply text-fui-danger;
         font-weight: var(--fui-weight-medium);
       }
     }
   }
   :where([data-part='count-words']),
   [data-fui='field'][data-label='hidden'] > :is(label, legend, [data-part='label']) {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   :where([data-fui]) > small[data-part='error'],
   [data-fui='field'] > [data-part='error'],
   [data-part='error'][data-generated] {
-    position: relative;
+    @apply relative;
     padding-inline-start: 1.25rem;
-    color: var(--fui-danger);
+    @apply text-fui-danger;
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   :where([data-fui]) > small[data-part='error']:not([hidden]),
   [data-fui='field'] > [data-part='error']:not([hidden]),
   [data-part='error'][data-generated] {
-    display: block;
+    @apply block;
   }
   /* What stops the person now comes before an earlier message of the page, which returns after it. */
   [data-part='error']:not([data-generated]):has(~ [data-part='error'][data-generated]),
   [data-part='error'][data-generated] ~ [data-part='error']:not([data-generated]) {
-    display: none;
+    @apply hidden;
   }
   /* Centered on the first line of the message, whatever its size. */
   :where([data-fui]) > small[data-part='error']::before,
   [data-fui='field'] > [data-part='error']::before,
   [data-part='error'][data-generated]::before {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset-block-start: calc((1lh - 0.875rem) / 2);
     inset-inline-start: 0;
     inline-size: 0.875rem;
     block-size: 0.875rem;
     background: currentColor;
-    mask: url('./icons/alert.svg') center / contain no-repeat;
-    forced-color-adjust: none;
+    mask: url('../styles/icons/alert.svg') center / contain no-repeat;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   :where([data-part='error'][data-generated]) {
@@ -1045,14 +1016,14 @@
   }
   /* These have no room for a line of text, so it follows them, as close as it does in a field. */
   [data-fui='number-input'] + [data-part='error'][data-generated] {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   [data-fui='stack'] > [data-fui='number-input'] + [data-part='error'][data-generated] {
     margin-block-start: calc(var(--fui-space-2) - var(--_apart));
   }
   /* It drops out of the control that it is about. */
   [data-part='error'][data-generated] {
-    flex-basis: 100%;
+    @apply basis-full;
     transition:
       opacity var(--fui-motion-duration) var(--fui-ease),
       transform var(--fui-motion-duration) var(--fui-ease);
@@ -1063,7 +1034,7 @@
   }
   /* A box in a sentence: on the middle of the capitals, with a little more than a space after it. */
   :where([data-fui='field'] > label) > [data-fui='checkbox'] {
-    margin-inline-end: var(--fui-space-1);
+    @apply me-fui-1;
   }
   /* The label stays in view when a problem above the fold takes focus. */
   [data-fui='field'] :is(input, select, textarea, button) {
@@ -1228,7 +1199,7 @@
       --fui-field-border,
       var(--_field-tone, var(--_field-edge, var(--fui-control-border)))
     );
-    box-sizing: border-box;
+    @apply box-border;
     min-inline-size: 0;
     min-block-size: var(--_height);
     padding: var(--fui-space-1) var(--_pad);
@@ -1264,7 +1235,7 @@
     /* What the browser filled in. */
     &:where(:autofill, :has(> input:autofill)) {
       --_frame: var(--fui-info-line);
-      background-color: var(--fui-autofill);
+      @apply bg-fui-autofill;
     }
     /* One firm line in the place of the outline, then a soft halo. */
     &:where(:focus-visible, :has(> :is(input, summary):focus-visible)) {
@@ -1302,7 +1273,7 @@
     }
   }
   :where([data-fui='input'], [data-fui='select'], [data-fui='textarea']) {
-    display: block;
+    @apply block;
     inline-size: var(--fui-field-width, 100%);
   }
   /*
@@ -1323,10 +1294,10 @@
   }
   :where([data-fui='input'][type='number']) {
     inline-size: var(--fui-field-width, 8rem);
-    max-inline-size: 100%;
+    @apply max-inline-full;
   }
   :where([data-fui='input'], [data-fui='textarea'])::placeholder {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     opacity: 1;
   }
   /* The arrow keys still step the value. A number input with buttons has its own component. */
@@ -1334,7 +1305,7 @@
     appearance: textfield;
   }
   [data-fui='input'][type='number']::-webkit-inner-spin-button {
-    display: none;
+    @apply hidden;
   }
   /* Safari can miss the masking dot in a web font that is split into subsets, and draws boxes. */
   @supports (font: -apple-system-body) {
@@ -1353,8 +1324,7 @@
       [type='month'],
       [type='week']
     ) {
-      display: flex;
-      align-items: center;
+      @apply flex items-center;
     }
   }
   /* The browser paints what it filled in over any background. Only a shadow inside covers that. */
@@ -1374,10 +1344,10 @@
   }
   /* The key and the card that Safari offers at the end of a field. */
   [data-fui='input']::-webkit-credentials-auto-fill-button {
-    background-color: var(--fui-muted);
+    @apply bg-fui-muted;
   }
   [data-fui='input']::-webkit-contacts-auto-fill-button {
-    background-color: var(--fui-muted);
+    @apply bg-fui-muted;
   }
   /*
     A tall box: its corners stop at half a control, or a field that is round at the ends would
@@ -1389,16 +1359,15 @@
       var(--fui-textarea-max-height, 100lvh)
     );
     max-block-size: var(--fui-textarea-max-height, none);
-    padding-block: var(--fui-space-2);
+    @apply py-fui-2;
     border-radius: min(var(--_radius), calc(var(--fui-control-md) / 2));
     line-height: max(calc(var(--_field-line, 1.25rem) + 0.125rem), 1.375em);
-    resize: vertical;
+    @apply resize-y;
   }
   /* As tall as its text, up to --fui-textarea-max-height, where it starts to scroll. */
   @supports (field-sizing: content) {
     [data-fui='textarea'][data-resize='auto'] {
-      field-sizing: content;
-      resize: none;
+      @apply field-sizing-content resize-none;
     }
   }
   /* Two short lines to pull on, clear of the rounded corner. It only resizes in height. */
@@ -1415,8 +1384,7 @@
     padding: 0;
     background: var(--fui-muted);
     mask: url('../src/advanced-forms/icons/calendar.svg') center / contain no-repeat;
-    cursor: pointer;
-    forced-color-adjust: none;
+    @apply cursor-pointer forced-color-adjust-none;
   }
   [data-fui='input'][type='time']::-webkit-calendar-picker-indicator {
     mask-image: url('../src/advanced-forms/icons/clock.svg');
@@ -1428,7 +1396,7 @@
   [data-fui='input']:is([type='date'], [type='time'], [type='datetime-local'], [type='month']) {
     --_before: calc(var(--fui-space-2) - var(--fui-line-width));
     inline-size: var(--fui-field-width, max-content);
-    max-inline-size: 100%;
+    @apply max-inline-full;
     padding-block: 0;
     font-variant-numeric: tabular-nums;
     /* Without a last day, Chrome keeps room for a year of six figures. */
@@ -1474,7 +1442,7 @@
     }
     &::-webkit-datetime-edit-text {
       padding: 0;
-      color: var(--fui-faint);
+      @apply text-fui-faint;
       unicode-bidi: isolate;
     }
     /* The figures of a date and a time read left to right in every language. Safari would turn
@@ -1482,7 +1450,7 @@
        page, decides which side is the start in Chrome, so this side is a fixed one. */
     &:dir(rtl) {
       direction: ltr;
-      text-align: right;
+      @apply text-right;
       &::-webkit-datetime-edit {
         margin-inline: auto -1px;
       }
@@ -1500,9 +1468,9 @@
     &::-webkit-datetime-edit-millisecond-field,
     &::-webkit-datetime-edit-ampm-field,
     &::-webkit-datetime-edit-meridiem-field {
-      padding: 1px;
+      @apply p-px;
       border-radius: 3px;
-      text-align: center;
+      @apply text-center;
     }
     /* The part that takes the keys looks like selected text. Chrome lets no page change the blue
        behind it, so it is blended into the color of the field. */
@@ -1515,7 +1483,7 @@
     &:focus::-webkit-datetime-edit-millisecond-field,
     &:focus::-webkit-datetime-edit-ampm-field,
     &:focus::-webkit-datetime-edit-meridiem-field {
-      mix-blend-mode: luminosity;
+      @apply mix-blend-luminosity;
       @media (forced-colors: active) {
         mix-blend-mode: normal;
       }
@@ -1531,38 +1499,35 @@
     &::-webkit-datetime-edit-meridiem-field:focus {
       outline: 0;
       background: var(--fui-selection);
-      color: var(--fui-text);
-      mix-blend-mode: normal;
+      @apply text-fui-text mix-blend-normal;
     }
   }
   [data-fui='input']::-webkit-search-cancel-button {
-    appearance: none;
+    @apply appearance-none;
     inline-size: var(--_control-icon);
     block-size: var(--_control-icon);
     margin-inline: var(--fui-space-2) var(--_tuck);
     background: var(--fui-muted);
     mask: url('../src/advanced-forms/icons/x.svg') center / contain no-repeat;
-    cursor: pointer;
-    forced-color-adjust: none;
+    @apply cursor-pointer forced-color-adjust-none;
   }
   [data-fui='input'][type='file'] {
     padding: calc(var(--_away) - var(--fui-line-width));
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     line-height: var(--_box);
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :is([data-fui='input'], [data-fui='file-upload'] input)::file-selector-button {
-    box-sizing: border-box;
+    @apply box-border;
     block-size: var(--_box, var(--fui-control-xs));
-    margin-inline-end: var(--fui-space-3);
+    @apply me-fui-3;
     padding: 0 var(--fui-space-3);
     border: 0;
     border-radius: var(--_nest, var(--fui-radius-xs));
     background: var(--_field-part, var(--fui-subtle));
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
-    vertical-align: top;
-    cursor: pointer;
+    @apply align-top cursor-pointer;
     transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
 
@@ -1572,25 +1537,23 @@
   */
   [data-fui='input-group'] {
     --_pull: calc(var(--_away) - var(--fui-line-width) - var(--_pad));
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex items-center gap-fui-2;
     inline-size: var(--fui-field-width, auto);
     padding-block: 0;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   [data-fui='input-group']:has(> input[type='number']) {
     inline-size: var(--fui-field-width, 10rem);
-    max-inline-size: 100%;
+    @apply max-inline-full;
   }
   [data-fui='input-group'] > [data-fui='input'] {
-    flex: 1;
+    @apply flex-1;
     inline-size: 0;
     min-block-size: 0;
-    align-self: stretch;
+    @apply self-stretch;
     padding: 0;
     border: 0;
-    border-radius: 0;
+    @apply rounded-none;
     outline: 0;
     background: none;
     box-shadow: none;
@@ -1614,19 +1577,15 @@
   :is([data-fui='input-group'], [data-fui='select-menu']) [data-part='clear'],
   [data-fui='input-group'] > [data-part='copy'] {
     --_control-icon: 1rem;
-    position: relative;
-    flex: none;
-    display: grid;
-    place-items: center;
+    @apply relative flex-none grid place-items-center;
     inline-size: 1.5rem;
     block-size: 1.5rem;
     margin: 0 -0.25rem;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: none;
-    color: var(--fui-muted);
-    cursor: pointer;
+    @apply text-fui-muted cursor-pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
@@ -1637,24 +1596,24 @@
       outline-offset: 0;
     }
     &[data-idle] {
-      visibility: hidden;
+      @apply invisible;
       opacity: 0;
     }
     @media (hover: hover) {
       &:enabled:hover {
         background: var(--fui-hover);
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     &:enabled:active {
       background: var(--fui-pressed);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     @media (pointer: coarse) {
       &:not([data-part='copy'])::after,
       &[data-part='copy']::before {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: -0.625rem;
       }
     }
@@ -1669,7 +1628,7 @@
     }
   }
   [data-fui='input-group'][data-clearable] > input::-webkit-search-cancel-button {
-    display: none;
+    @apply hidden;
   }
   /* The answer to what was typed, at the end: it is being checked, it is fine, or it is not. */
   [data-fui='input-group']:is(
@@ -1679,24 +1638,23 @@
       [data-tone='danger']
     )::after {
     content: '';
-    flex: none;
-    box-sizing: border-box;
+    @apply flex-none box-border;
     inline-size: 1rem;
     block-size: 1rem;
     background: var(--_field-tone, currentColor);
     mask: var(--fui-check-mask) center / 0.875rem no-repeat;
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   [data-fui='input-group'][data-tone]:is([data-tone='warning'], [data-tone='danger'])::after {
-    mask-image: url('./icons/alert.svg');
-    mask-size: contain;
+    mask-image: url('../styles/icons/alert.svg');
+    @apply mask-contain;
   }
   [data-fui='input-group'][data-loading]:not([data-loading='false'])::after {
     inline-size: 0.875rem;
     block-size: 0.875rem;
     border: 2px solid currentColor;
-    border-block-start-color: transparent;
+    @apply border-bs-transparent;
     border-radius: 50%;
     background: none;
     mask: none;
@@ -1706,11 +1664,10 @@
     }
   }
   [data-fui='input-group'][data-loading]:not([data-loading='false']) > [data-part='clear'] {
-    display: none;
+    @apply hidden;
   }
   [data-fui='input-group']:has(> [data-fui='input']:disabled) {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   [data-fui='input-group']:has(> [data-fui='input']:disabled) > :disabled {
     opacity: 1;
@@ -1722,10 +1679,9 @@
       --fui-chevron-inset,
       min(var(--_pad), calc((var(--_height) - var(--fui-chevron-size)) / 2 - var(--fui-line-width)))
     );
-    appearance: none;
+    @apply appearance-none;
     padding-inline-end: calc(var(--_inset) + var(--fui-chevron-size) + var(--fui-chevron-gap));
-    background-repeat: no-repeat;
-    text-overflow: ellipsis;
+    @apply bg-no-repeat text-ellipsis;
     cursor: var(--_cursor, pointer);
     /*
       The arrow has the ink of the theme, or it is the picture in --fui-select-indicator when that
@@ -1735,7 +1691,7 @@
     */
     --_ink: var(--fui-muted);
     --_arrow-ink: var(--fui-select-indicator, linear-gradient(var(--_ink) 0 0));
-    --_arrow-shape: var(--fui-select-indicator, url('./icons/select-chevron.svg'));
+    --_arrow-shape: var(--fui-select-indicator, url('../styles/icons/select-chevron.svg'));
     --_stroke: var(--fui-select-indicator, var(--_ink));
     --_unit: calc(var(--fui-chevron-size) / 16);
     --_line:
@@ -1772,20 +1728,18 @@
   }
   /* The button of a select menu has a part to mask. */
   button[data-fui='select']:not([multiple]):not([size]) {
-    position: relative;
-    background-image: none;
+    @apply relative bg-none;
     &::after {
       content: '';
-      display: block;
-      position: absolute;
+      @apply block absolute;
       inset-block: 0;
       inset-inline-end: var(--_inset);
       inline-size: var(--fui-chevron-size);
       block-size: var(--fui-chevron-size);
-      margin-block: auto;
+      @apply my-auto;
       background: var(--_arrow-ink) center / contain no-repeat;
       mask: var(--_arrow-shape) center / contain no-repeat;
-      pointer-events: none;
+      @apply pointer-events-none;
     }
   }
   [data-fui='select']:disabled {
@@ -1793,13 +1747,13 @@
   }
   /* An empty value reads as a placeholder until a choice is made, like in the select menu. */
   [data-fui='select']:has(option[value='']:checked) {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
   }
   [data-fui='select'] :where(option, optgroup) {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   [data-fui='select'] :where(option:disabled) {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
 
   /* Embedded images cannot inherit a user's forced-color palette. Draw the same paired
@@ -1808,7 +1762,7 @@
     [data-fui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size='']) {
       --_ink: ButtonText;
       --fui-select-indicator: initial;
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       background-color: ButtonFace;
       color: var(--_ink);
       border-color: var(--_ink);
@@ -1842,11 +1796,7 @@
           [size='0'],
           [size='']
         ) {
-        display: flex;
-        align-items: center;
-        position: relative;
-        overflow: hidden;
-        white-space: nowrap;
+        @apply flex items-center relative overflow-hidden whitespace-nowrap;
         /* Chrome keeps the text out of reach of text-overflow. A long option fades in the gap
            before the arrow, where a text that fits never comes. */
         @supports not (font: -apple-system-body) {
@@ -1854,13 +1804,13 @@
           overflow-clip-margin: content-box var(--fui-chevron-gap);
           &::after {
             content: '';
-            position: absolute;
+            @apply absolute;
             inset-block: 0;
             inset-inline-end: calc(var(--_inset) + var(--fui-chevron-size));
             inline-size: var(--fui-chevron-gap);
-            background-color: inherit;
+            @apply bg-inherit;
             mask-image: linear-gradient(to var(--_far, right), transparent, #000 80%);
-            pointer-events: none;
+            @apply pointer-events-none;
           }
           &:dir(rtl) {
             --_far: left;
@@ -1879,26 +1829,25 @@
             [size='0'],
             [size='']
           ) {
-          background-image: none;
+          @apply bg-none;
         }
       }
       @supports not (font: -apple-system-body) {
         select[data-fui='select']:not(:autofill)::picker-icon {
-          display: none;
+          @apply hidden;
         }
       }
       [data-fui='select']::picker-icon {
         content: '';
-        display: block;
-        position: absolute;
+        @apply block absolute;
         inset-block: 0;
         inset-inline-end: var(--_inset);
         inline-size: var(--fui-chevron-size);
         block-size: var(--fui-chevron-size);
-        margin-block: auto;
+        @apply my-auto;
         background: var(--_arrow-ink) center / contain no-repeat;
         mask: var(--_arrow-shape) center / contain no-repeat;
-        pointer-events: none;
+        @apply pointer-events-none;
       }
       /* The fade takes the color that Chrome gives a select that it filled in. */
       select[data-fui='select']:not([multiple]):is(
@@ -1907,7 +1856,7 @@
           [size='0'],
           [size='']
         ):autofill::after {
-        background-color: var(--fui-autofill);
+        @apply bg-fui-autofill;
       }
       [data-fui='select']::picker(select) {
         /* A long option wraps, or it would push the list out of the window. */
@@ -1916,11 +1865,11 @@
         position-try-order: normal;
         min-block-size: calc-size(fit-content, min(size, max(6rem, 50dvh - 2.75rem)));
         margin-block: 6px;
-        padding: var(--fui-space-1-5);
+        @apply p-fui-1-5;
         border: 1px solid transparent;
-        border-radius: var(--fui-radius-menu);
+        @apply rounded-fui-menu;
         background: var(--fui-overlay);
-        color: var(--fui-text);
+        @apply text-fui-text;
         box-shadow: var(--fui-shadow);
         font: var(--fui-type-base) / 1.25rem var(--fui-font);
         transition:
@@ -1928,7 +1877,7 @@
           scale var(--fui-motion-duration) var(--fui-ease),
           overlay var(--fui-duration-fade) allow-discrete,
           display var(--fui-duration-fade) allow-discrete;
-        transform-origin: top;
+        @apply origin-top;
         @media (prefers-contrast: more) {
           border-color: var(--fui-control-border);
         }
@@ -1937,7 +1886,7 @@
       select[data-fui='select']:not(:open)::picker(select) {
         opacity: 0;
         scale: 0.97;
-        pointer-events: none;
+        @apply pointer-events-none;
       }
       @starting-style {
         select[data-fui='select']:open::picker(select) {
@@ -1949,7 +1898,7 @@
         optgroup {
         border: 0;
         :is(option, optgroup) + & {
-          margin-block-start: var(--fui-space-2);
+          @apply mbs-fui-2;
         }
         /* Every browser sets this label in its own size and place, and lets no page reach it.
            It is folded away and drawn again, on the edge of the options. */
@@ -1959,16 +1908,16 @@
           &::before {
             content: attr(label);
             content: attr(label) / '';
-            display: block;
+            @apply block;
             padding: var(--fui-space-2) var(--fui-space-1-5) var(--fui-space-1);
-            color: var(--fui-muted);
+            @apply text-fui-muted;
             font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
           }
         }
       }
       [data-fui='select'] hr {
         block-size: 0;
-        margin: var(--fui-space-1-5);
+        @apply m-fui-1-5;
         border: 0;
         border-block-start: 1px solid color-mix(in srgb, var(--fui-text) 8%, transparent);
         @media (prefers-contrast: more) {
@@ -1981,19 +1930,17 @@
           var(--fui-control-sm),
           calc(var(--_field-height, var(--fui-control-md)) - var(--fui-space-1))
         );
-        gap: var(--fui-space-2);
+        @apply gap-fui-2;
         padding: var(--fui-space-1) var(--fui-space-1-5);
-        border-radius: var(--fui-radius-sm);
+        @apply rounded-fui-sm;
         font: var(--fui-weight-regular) var(--_field-size, var(--fui-type-base)) /
           var(--_field-line, 1.25rem) var(--fui-font);
         text-indent: 0;
-        white-space: normal;
-        overflow-wrap: anywhere;
-        cursor: pointer;
+        @apply whitespace-normal wrap-anywhere cursor-pointer;
       }
       [data-fui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size=''])
         option:disabled {
-        cursor: not-allowed;
+        @apply cursor-not-allowed;
       }
       [data-fui='select']:not([multiple]):is(:not([size]), [size='1'], [size='0'], [size=''])
         option:enabled:is(:hover, :focus-visible) {
@@ -2008,10 +1955,10 @@
       [data-fui='select'] option::checkmark {
         content: '';
         order: 1;
-        flex: none;
+        @apply flex-none;
         inline-size: 1rem;
         block-size: 1rem;
-        margin-inline-start: auto;
+        @apply ms-auto;
         background: var(--fui-accent);
         mask: var(--fui-check-mask) center / contain no-repeat;
       }
@@ -2024,13 +1971,10 @@
   }
 
   :where([data-fui='checkbox'], [data-fui='switch']) {
-    appearance: none;
-    position: relative;
-    display: inline-grid;
+    @apply appearance-none relative inline-grid;
     margin: 0;
     padding: 0;
-    flex: none;
-    cursor: pointer;
+    @apply flex-none cursor-pointer;
     -webkit-tap-highlight-color: transparent;
   }
   /*
@@ -2050,10 +1994,10 @@
     --_on: var(--fui-checkbox-bg, var(--_choice-bg, var(--fui-accent)));
     inline-size: var(--_size);
     block-size: var(--_size);
-    place-items: center;
+    @apply place-items-center;
     border: var(--fui-line-width) solid var(--fui-checkbox-border, var(--fui-control-strong));
     border-radius: var(--fui-checkbox-radius, min(var(--fui-radius-xs), 0.375rem));
-    background-color: var(--fui-field);
+    @apply bg-fui-field;
     color: var(--fui-checkbox-text, var(--_choice-mark, var(--fui-on-accent)));
     box-shadow: var(--fui-shadow-field);
     transition:
@@ -2065,9 +2009,9 @@
   [data-fui='checkbox']::after {
     content: '';
     grid-area: 1 / 1;
-    display: block;
+    @apply block;
     background: currentColor;
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   /* The tick is drawn from its short stroke to its long one. */
   [data-fui='checkbox']::before {
@@ -2102,16 +2046,16 @@
   }
 
   [data-fui='checkbox-group'] {
-    display: grid;
+    @apply grid;
     align-content: start;
-    gap: var(--fui-space-3);
+    @apply gap-fui-3;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--_field-size, var(--fui-type-base)) / var(--_field-line, 1.25rem) var(--fui-font);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   /* These words are part of the button. A second click must not leave a block of color on them. */
   :where(
@@ -2123,28 +2067,25 @@
     user-select: none;
   }
   [data-fui='checkbox-group'] > legend {
-    margin-block-end: var(--fui-space-2);
+    @apply mbe-fui-2;
     padding: 0;
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='checkbox-group'] > label:not([data-part]) {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
+    @apply flex items-center gap-fui-3;
     min-block-size: 1.5rem;
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   /* A plain list by default: the checkbox aligns with the first line of its label. */
   [data-fui='checkbox-group'] > [data-part='option'] {
-    display: grid;
+    @apply grid;
     grid-template-columns: auto minmax(0, 1fr);
-    align-content: center;
+    @apply content-center;
     align-items: start;
-    column-gap: var(--fui-space-3);
-    cursor: pointer;
+    @apply gap-x-fui-3 cursor-pointer;
   }
   [data-fui='checkbox-group'] > [data-part='option'] > [data-fui='checkbox'] {
-    margin-block-start: 1px;
+    @apply mbs-px;
   }
   [data-fui='checkbox-group'] [data-part='label'] {
     font-weight: var(--fui-weight-medium);
@@ -2152,14 +2093,13 @@
   [data-fui='checkbox-group'] [data-part='description'] {
     grid-column: 2;
     margin: var(--fui-space-half) 0 0;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: var(--_field-note, var(--fui-type-sm));
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
   }
   [data-fui='checkbox-group'] > :is(label, [data-part='option']):has(:disabled) {
     --fui-muted: var(--fui-text);
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
     > :disabled {
       opacity: 1;
     }
@@ -2167,7 +2107,7 @@
   /* It turns the others on and off with a script. */
   @media (scripting: none) {
     [data-fui='checkbox-group'] label:has(> [data-select-all]) {
-      display: none;
+      @apply hidden;
     }
   }
 
@@ -2184,7 +2124,7 @@
     --_round: var(--fui-switch-radius, var(--fui-radius-full));
     --_inner: max(0px, calc(var(--_round) - var(--_edge)));
     --_foot: calc(var(--_thumb) / 2);
-    align-items: center;
+    @apply items-center;
     inline-size: var(--_width);
     block-size: var(--_size);
     padding: var(--_edge);
@@ -2266,19 +2206,17 @@
     --_shut: calc(100% - var(--_thumb) - var(--_give, 0px));
     --_near: calc(var(--_thumb) + max(0.3125rem, var(--_size) * 0.2));
     --_far: max(0.375rem, var(--_size) * 0.25);
-    inline-size: auto;
+    @apply inline-auto;
     min-inline-size: var(--_width);
-    overflow: hidden;
+    @apply overflow-hidden;
     color: var(--fui-switch-text, #fff);
     &::before {
       grid-area: auto;
-      position: absolute;
+      @apply absolute;
       inset: var(--_edge);
-      inline-size: auto;
-      block-size: auto;
-      border-radius: 0;
+      @apply inline-auto block-auto rounded-none;
       box-shadow: none;
-      transform: none;
+      @apply transform-none;
       clip-path: inset(0 var(--_shut) 0 0 round var(--_inner));
       transition: clip-path var(--fui-motion-duration) var(--fui-ease);
     }
@@ -2289,8 +2227,7 @@
       block-size: 0;
       padding-inline: var(--_near) var(--_far);
       font: var(--fui-weight-medium) calc(var(--_size) * 0.55) / var(--_size) var(--fui-font);
-      text-align: center;
-      white-space: pre;
+      @apply text-center whitespace-pre;
       transform: translateY(calc(var(--_size) * -1.5));
     }
     &:checked {
@@ -2315,7 +2252,7 @@
   }
 
   [data-fui='checkbox']:is([aria-invalid='true'], :user-invalid) {
-    border-color: var(--fui-danger);
+    @apply border-fui-danger;
   }
   [data-fui='switch']:is([aria-invalid='true'], :user-invalid) {
     outline: 1px solid var(--fui-danger);
@@ -2351,8 +2288,7 @@
     [data-fui='checkbox'],
     [data-fui='switch']
   ):disabled {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
 
   [data-fui='progress'] {
@@ -2366,10 +2302,7 @@
     --_ends: var(--_round);
     --_least: 0;
     --_travel: none;
-    appearance: none;
-    display: block;
-    overflow: hidden;
-    inline-size: 100%;
+    @apply appearance-none block overflow-hidden inline-full;
     block-size: var(--fui-progress-height, var(--_tall));
     border: 0;
     border-radius: var(--_round);
@@ -2441,7 +2374,7 @@
     --_far: calc(var(--fui-progress-height, var(--_tall)) / 2 - var(--_thick) / 2);
     --_turn: calc(var(--fui-progress-value) * 1turn);
     --_dot: calc(var(--_thick) / 2 * min(1, var(--fui-progress-value) * 1000));
-    flex: none;
+    @apply flex-none;
     inline-size: var(--fui-progress-height, var(--_tall));
     border-radius: 50%;
     background:
@@ -2479,42 +2412,40 @@
   }
   /* What it is about and how far it is, over the bar or around the ring. */
   [data-fui='progress-group'] {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
+    @apply items-baseline;
     gap: var(--fui-space-2) var(--fui-space-3);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / 1.25rem var(--fui-font);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   [data-fui='progress-group'] > :is(label, [data-part='label']) {
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='progress-group'] > [data-part='value'] {
     grid-area: 1 / 2;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
     font-variant-numeric: tabular-nums;
   }
   [data-fui='progress-group'] > [data-fui='progress'] {
-    grid-column: 1 / -1;
+    @apply col-span-full;
   }
   [data-fui='progress-group']:has(> [data-layout='ring']) {
     grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
+    @apply items-center;
   }
   [data-fui='progress-group'] > [data-layout='ring'] {
     grid-area: 1 / 1;
   }
   [data-fui='progress-group']:has(> [data-layout='ring']) > [data-part='value'] {
     grid-area: 1 / 1;
-    justify-self: center;
-    color: inherit;
+    @apply justify-self-center text-inherit;
     font-size: 0.6875rem;
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='progress-group']:has(> [data-layout='ring'][data-size='lg']) > [data-part='value'] {
-    font-size: var(--fui-type-base);
+    @apply text-fui-base;
   }
   /* There is no room for a number in the smallest ring, so it stands after the words. */
   [data-fui='progress-group']:has(> [data-layout='ring'][data-size='sm']) {
@@ -2523,8 +2454,7 @@
   [data-fui='progress-group']:has(> [data-layout='ring'][data-size='sm']) > [data-part='value'] {
     grid-area: 1 / 3;
     justify-self: start;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
   }
   /* In shares of the piece itself, from the left in every direction of writing. */
   @keyframes fui-progress-travel {
@@ -2558,12 +2488,10 @@
   [data-fui='avatar'] {
     --_avatar-size: var(--fui-avatar-size, var(--_avatar, var(--fui-control-md)));
     --_control-icon: calc(var(--_avatar-size) * 0.5);
-    position: relative;
-    box-sizing: border-box;
+    @apply relative box-border;
     inline-size: var(--_avatar-size);
     block-size: var(--_avatar-size);
-    flex: none;
-    overflow: hidden;
+    @apply flex-none overflow-hidden;
     border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
     border-radius: var(--fui-avatar-radius, var(--fui-radius-full));
     background: var(--fui-avatar-bg, var(--fui-accent-soft));
@@ -2572,29 +2500,27 @@
     font-weight: var(--fui-weight-medium);
     /* As tall as the circle, because a short line is rounded to a pixel off center. */
     line-height: calc(var(--_avatar-size) - 2px);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   /* It lies over the initials, which are there until it has loaded and when it cannot. */
   [data-fui='avatar'] > :is(img, svg) {
-    position: absolute;
+    @apply absolute;
     inset: 0;
-    inline-size: 100%;
-    block-size: 100%;
+    @apply inline-full block-full;
     border-radius: inherit;
-    object-fit: cover;
-    color: transparent;
+    @apply object-cover text-transparent;
     &[data-broken] {
-      visibility: hidden;
+      @apply invisible;
     }
   }
   /* A thing rather than a face: all of it, on white, because that is how things are photographed. */
   [data-fui='avatar'][data-fit='contain'] {
-    border-color: var(--fui-border);
+    @apply border-fui-border;
     background: var(--fui-avatar-bg, #fff);
     > :is(img, svg) {
-      box-sizing: border-box;
+      @apply box-border;
       padding: 6%;
-      object-fit: contain;
+      @apply object-contain;
     }
   }
   [data-fui='avatar'][data-size='sm'] {
@@ -2613,21 +2539,21 @@
   [data-fui='avatar']:is([data-presence], :has(> [data-placement='corner'])) {
     --_mark: max(0.5rem, calc(var(--_avatar-size) * 0.26));
     --_ring: var(--fui-avatar-ring, var(--fui-surface));
-    overflow: visible;
+    @apply overflow-visible;
   }
   [data-fui='avatar'][data-presence] {
     &::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset-block-end: calc(var(--_avatar-size) * 0.146 - var(--_mark) / 2 - 1px);
       inset-inline-end: calc(var(--_avatar-size) * 0.146 - var(--_mark) / 2 - 1px);
-      box-sizing: border-box;
+      @apply box-border;
       inline-size: var(--_mark);
       block-size: var(--_mark);
       border-radius: 50%;
       background: var(--fui-success-solid);
       box-shadow: 0 0 0 2px var(--_ring);
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
     &[data-presence='away']::after {
       background: radial-gradient(
@@ -2659,10 +2585,10 @@
     --_in: calc(var(--_avatar-size) * 0.146 - var(--_tall) / 2 - 3px);
     inset-block-start: calc(var(--_in) - var(--_up, 0px));
     inset-inline-end: var(--_in);
-    justify-content: center;
+    @apply justify-center;
     block-size: var(--_tall);
     min-inline-size: var(--_tall);
-    max-inline-size: none;
+    @apply max-inline-none;
     padding-block: 0;
     background: linear-gradient(var(--_badge-bg) 0 0), var(--_ring);
     box-shadow: 0 0 0 2px var(--fui-badge-ring, var(--_ring));
@@ -2689,9 +2615,7 @@
   }
   /* Overlapping avatars are separated by a ring in the color of the surface behind them. */
   [data-fui='avatar-group'] {
-    display: inline-flex;
-    align-items: center;
-    isolation: isolate;
+    @apply inline-flex items-center isolate;
   }
   /* What stands on the corner of one is not covered by the next. */
   [data-fui='avatar-group'] > [data-fui='avatar'] {
@@ -2707,7 +2631,7 @@
     --_avatar: 3rem;
   }
   [data-fui='avatar-group'] > [data-fui='avatar'] {
-    border-color: transparent;
+    @apply border-transparent;
     box-shadow: 0 0 0 2px var(--fui-avatar-ring, var(--fui-surface));
   }
   [data-fui='avatar-group'] > [data-fui='avatar'] + [data-fui='avatar'] {
@@ -2732,19 +2656,16 @@
   }
   /* Words between two lines. An `hr` cannot hold any, so this one is a `div`. */
   [data-fui='separator']:not(hr, :empty) {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
+    @apply flex items-center gap-fui-3;
     border-width: 0;
     color: var(--fui-separator-text, var(--fui-muted));
     font: var(--fui-type-sm) / 1.25rem var(--fui-font);
-    text-align: center;
+    @apply text-center;
   }
   [data-fui='separator']:not(hr, :empty)::before,
   [data-fui='separator']:not(hr, :empty)::after {
     content: '';
-    flex: 1;
-    min-inline-size: var(--fui-space-4);
+    @apply flex-1 min-inline-fui-4;
     border: inherit;
     border-block-start-width: var(--_thick);
   }
@@ -2759,8 +2680,7 @@
     grows by the same amount, or it would cut that fill off.
   */
   [data-fui='table-scroll'] {
-    max-inline-size: 100%;
-    overflow-x: auto;
+    @apply max-inline-full overflow-x-auto;
   }
   [data-fui='table-scroll']:not(:has(> [data-appearance='framed'])) {
     --_reach: var(--fui-space-3);
@@ -2778,14 +2698,12 @@
     --_edge: var(--fui-table-edge, var(--_frame-edge, 0px));
     --_bleed: var(--_frame-bleed, var(--fui-space-3));
     --_corner: var(--_frame-corner, var(--fui-radius-sm));
-    isolation: isolate;
-    inline-size: 100%;
-    border-collapse: separate;
+    @apply isolate inline-full border-separate;
     border-spacing: 0;
     background: var(--fui-table-bg, none);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-table-font-size, var(--fui-type-base)) / max(1.25rem, 1.4em) var(--fui-font);
-    text-align: start;
+    @apply text-start;
   }
   [data-fui='table'][data-size='sm'] {
     --_y: calc(var(--fui-space-1) * 2.5);
@@ -2814,7 +2732,7 @@
   [data-fui='table'] :where(th, td, caption) {
     padding: var(--fui-table-row-padding, var(--_row-y, var(--_y)))
       var(--fui-table-column-padding, var(--_x));
-    text-align: start;
+    @apply text-start;
   }
   [data-fui='table'] :where(th, td) {
     border-block-end: 1px solid var(--_row-line, var(--_line));
@@ -2844,7 +2762,7 @@
   [data-fui='table'] thead :is(th, td) {
     padding-block: var(--_head-y);
     background: var(--fui-table-head-bg, none);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     /* One step under the text of the table, whatever size that has. */
     font-size: calc(1em * 13 / 14);
     font-weight: var(--fui-weight-regular);
@@ -2862,7 +2780,7 @@
     }
   }
   [data-fui='table'] :where(tbody, tfoot) th {
-    text-wrap: pretty;
+    @apply text-pretty;
     font-weight: var(--fui-weight-medium);
   }
   /*
@@ -2875,7 +2793,7 @@
       > tbody
       > tr
       > th:nth-last-child(n + 4) {
-      box-sizing: border-box;
+      @apply box-border;
       min-inline-size: calc(6.25em + 2 * var(--fui-table-column-padding, var(--_x)));
     }
     [data-fui='table'][data-fields='quiet'] > tbody > tr > * {
@@ -2895,7 +2813,7 @@
   [data-fui='table'] tbody > tr > [scope='rowgroup'] {
     padding-block: var(--fui-space-6) var(--fui-space-2);
     background: var(--fui-table-head-bg, none);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-size: calc(1em * 13 / 14);
   }
   [data-fui='table']
@@ -2922,17 +2840,17 @@
     the pointer adds lies on top of the color that the row already has.
   */
   [data-fui='table'] > tbody > tr {
-    position: relative;
+    @apply relative;
   }
   [data-fui='table'] > tbody > tr > :first-child::before {
     content: '';
-    position: absolute;
+    @apply absolute;
     z-index: -1;
     inset: 0 calc(var(--_bleed) * -1) var(--_join, 0px);
     border-radius: var(--_corner) var(--_corner) var(--_foot, var(--_corner))
       var(--_foot, var(--_corner));
     background: linear-gradient(var(--_wash, transparent) 0 0) var(--_ground, transparent);
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   [data-fui='table'][data-appearance='framed']
     > :last-child
@@ -3000,16 +2918,16 @@
     }
   }
   [data-fui='table'] tr[data-muted] > * {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   [data-fui='table'] :is(th, td):has(> [data-fui='checkbox']) {
-    inline-size: 1px;
+    @apply inline-px;
     padding-inline-end: 0;
-    font-size: var(--fui-type-base);
+    @apply text-fui-base;
   }
   /* The cell takes the press as well, so the target is as high as the row. */
   [data-fui='table'][data-selectable] :is(th, td):has(> [data-fui='checkbox']) {
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   /*
     What is taller than a line of text borrows from the padding, so every row is as high, and it
@@ -3017,7 +2935,7 @@
   */
   [data-fui='table'] :is(th, td) > [data-fui='badge'] {
     margin-block: -0.25rem;
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   [data-fui='table']
     td
@@ -3028,7 +2946,7 @@
       [data-fui='popover']
     ) {
     margin-block: max(-0.625rem, calc((1.25rem - var(--_tall, var(--fui-control-sm))) / 2));
-    vertical-align: top;
+    @apply align-top;
   }
   [data-fui='table'] td > [data-fui='avatar'] {
     --_tall: var(--_avatar-size);
@@ -3052,15 +2970,15 @@
       [data-fui='popover']:has(> [data-appearance='frameless'])
     ) {
     margin-block: -0.25rem;
-    vertical-align: baseline;
+    @apply align-baseline;
   }
   [data-fui='table'] td :is([data-fui='button'], [data-fui='badge']) {
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   /* Words that open something stand on the line of the row and begin where its other words do. */
   [data-fui='table'] td [data-fui='button'][data-appearance='frameless'] {
     margin-inline: calc(var(--fui-line-width) * -1);
-    vertical-align: baseline;
+    @apply align-baseline;
   }
   /*
     Fields that look like the words around them until the pointer or the keys reach them. What they
@@ -3088,29 +3006,25 @@
     ) {
     --_out: calc(var(--_pad) + var(--fui-line-width));
     inline-size: calc(100% + var(--_out) * 2);
-    max-inline-size: none;
+    @apply max-inline-none;
     margin: calc(var(--fui-space-1) * -1.5) calc(var(--_out) * -1);
   }
   /* A quiet second line, on the side of the first. */
   [data-fui='table'] :is(tbody, tfoot) :is(th, td):not([data-part]) > small {
-    display: block;
-    color: var(--fui-muted);
+    @apply block text-fui-muted;
     font-size: calc(1em * 13 / 14);
     font-weight: var(--fui-weight-regular);
   }
   /* As narrow as its buttons, at the end of the row. */
   [data-fui='table'] :is(th, td)[data-part='actions'] {
-    inline-size: 1px;
-    text-align: end;
-    white-space: nowrap;
+    @apply inline-px text-end whitespace-nowrap;
   }
   [data-fui='table'] td[data-part='actions'] > :is([data-fui='dropdown'], [data-fui='popover']) {
-    display: inline-flex;
-    vertical-align: top;
+    @apply inline-flex align-top;
   }
   [data-fui='table'] td[data-part='actions'] > [data-fui='button'] {
     /* The cell is as wide as its buttons, so a share of it would be a share of nothing. */
-    max-inline-size: none;
+    @apply max-inline-none;
   }
   [data-fui='table']
     td[data-part='actions']
@@ -3119,15 +3033,15 @@
   }
   /* One link names the row and the whole row follows it. Other controls stay on top. */
   [data-fui='table'] tr:has([data-part='row-link']) {
-    position: relative;
+    @apply relative;
   }
   [data-fui='table'] a[data-part='row-link'] {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
   }
   [data-fui='table'] a[data-part='row-link']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
   }
   [data-fui='table'] a[data-part='row-link']:focus-visible {
@@ -3136,7 +3050,7 @@
   [data-fui='table'] a[data-part='row-link']:focus-visible::after {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: calc(var(--fui-ring-width) * -1);
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
   }
   /* In the cell of the link, after it and before it. Asked of the row, every row would answer. */
   [data-fui='table']
@@ -3146,42 +3060,39 @@
       :is(th, td):has(~ * [data-part='row-link'])
     )
     :is(a, button, input, [data-fui='dropdown']):not([data-part='row-link']) {
-    position: relative;
-    z-index: var(--fui-z-raised);
+    @apply relative z-fui-raised;
   }
 
   [data-fui='table'] th > button:not([data-fui]) {
-    display: inline-flex;
+    @apply inline-flex;
     /* On the text, or a numeric header takes its baseline from the arrow it starts with. */
-    align-items: baseline;
-    gap: var(--fui-space-1);
+    @apply items-baseline gap-fui-1;
     margin: calc(var(--fui-space-1) * -1) calc(var(--fui-space-2) * -1);
     padding: var(--fui-space-1) var(--fui-space-2);
     border: 0;
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
     background: none;
-    color: inherit;
+    @apply text-inherit;
     font: inherit;
     text-align: inherit;
-    cursor: pointer;
+    @apply cursor-pointer;
     transition:
       color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='table'] th[data-numeric] > button:not([data-fui]) {
-    flex-direction: row-reverse;
+    @apply flex-row-reverse;
   }
   [data-fui='table'] th > button:not([data-fui])::after {
     content: '';
-    flex: none;
-    align-self: center;
+    @apply flex-none self-center;
     inline-size: 0.875rem;
     block-size: 0.875rem;
     background: currentColor;
     mask: var(--fui-chevron-mask) center / contain no-repeat;
     opacity: 0;
     transition: opacity var(--fui-duration-fast) var(--fui-ease);
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   [data-fui='table'] th > button:not([data-fui]):focus-visible {
@@ -3194,7 +3105,7 @@
   @media (hover: hover) {
     [data-fui='table'] th > button:not([data-fui]):hover {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
     [data-fui='table'] th > button:not([data-fui]):hover::after {
       opacity: 0.5;
@@ -3202,7 +3113,7 @@
   }
   [data-fui='table'] :is(th > button:not([data-fui]), button[data-part='expand']):active {
     background: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   /* Nothing hovers here, so the arrow says from the start that a column can be sorted. */
   @media (hover: none) {
@@ -3211,7 +3122,7 @@
     }
   }
   [data-fui='table'] th:is([aria-sort='ascending'], [aria-sort='descending']) {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   [data-fui='table']
     th:is([aria-sort='ascending'], [aria-sort='descending'])
@@ -3222,16 +3133,14 @@
     rotate: 180deg;
   }
   [data-fui='table'] td[data-part='empty'] {
-    padding-block: var(--fui-space-8);
-    color: var(--fui-muted);
-    text-align: center;
+    @apply py-fui-8 text-fui-muted text-center;
   }
   [data-fui='table'] td[data-part='empty'] > :is(strong, small, p) {
-    display: block;
+    @apply block;
     margin: 0;
   }
   [data-fui='table'] td[data-part='empty'] > strong {
-    color: var(--fui-text);
+    @apply text-fui-text;
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='table'] td[data-part='empty'] > [data-fui='button'] {
@@ -3240,19 +3149,17 @@
 
   /* A row that opens another one under it. Without scripts all of them are open. */
   [data-fui='table'] button[data-part='expand'] {
-    display: inline-grid;
-    place-items: center;
+    @apply inline-grid place-items-center;
     inline-size: 1.5rem;
     block-size: 1.5rem;
     margin: -0.125rem 0 -0.125rem -0.25rem;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-xs);
+    @apply rounded-fui-xs;
     background: none;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: inherit;
-    vertical-align: top;
-    cursor: pointer;
+    @apply align-top cursor-pointer;
   }
   [data-fui='table'] button[data-part='expand']:dir(rtl) {
     margin-inline: -0.25rem 0;
@@ -3265,7 +3172,7 @@
     mask: var(--fui-chevron-mask) center / contain no-repeat;
     rotate: -90deg;
     transition: rotate var(--fui-motion-duration) var(--fui-ease);
-    forced-color-adjust: none;
+    @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }
   [data-fui='table'] button[data-part='expand']:dir(rtl)::before {
@@ -3275,7 +3182,7 @@
     rotate: 0deg;
   }
   [data-fui='table'] :is(th, td):has(> [data-part='expand']:only-child) {
-    inline-size: 1px;
+    @apply inline-px;
     padding-inline-end: 0;
   }
   [data-fui='table'] button[data-part='expand']:focus-visible {
@@ -3285,7 +3192,7 @@
   @media (hover: hover) {
     [data-fui='table'] button[data-part='expand']:hover:not(:active) {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   /*
@@ -3307,7 +3214,7 @@
   }
   [data-fui='table'] tr[data-part='detail'] > td {
     padding-block-start: 0;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     transition: opacity var(--fui-motion-duration) var(--fui-ease);
     @starting-style {
       opacity: 0;
@@ -3315,10 +3222,10 @@
   }
   @media (scripting: none) {
     [data-fui='table'] tr[data-part='detail'][hidden] {
-      display: table-row;
+      @apply table-row;
     }
     [data-fui='table'] button[data-part='expand'] {
-      display: none;
+      @apply hidden;
     }
   }
 
@@ -3331,15 +3238,15 @@
   }
   [data-fui='table'][aria-busy='true'] > :is(tbody, tfoot) {
     opacity: 0.5;
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   /* On the row, because Safari places nothing inside a head. */
   [data-fui='table'][aria-busy='true'] > thead > :last-child {
-    position: relative;
+    @apply relative;
   }
   [data-fui='table'][aria-busy='true'] > thead > :last-child::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     z-index: calc(var(--fui-z-raised) + 1);
     inset: auto 0 0;
     block-size: 2px;
@@ -3374,14 +3281,13 @@
     --_frame-bleed: 0px;
     --_frame-corner: 0px;
     --_side: var(--fui-table-edge, var(--_frame-edge));
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
-    box-sizing: border-box;
-    overflow: clip;
+    @apply box-border overflow-clip;
     border-radius: var(--fui-table-radius, var(--fui-radius-lg));
     background: var(--fui-table-bg, var(--fui-surface));
     box-shadow: var(--fui-shadow-sm);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / 1.25rem var(--fui-font);
   }
   @media (width < 40rem) {
@@ -3394,19 +3300,18 @@
     --_frame-edge: 0px;
     --_frame-bleed: var(--fui-space-3);
     --_frame-corner: var(--fui-radius-sm);
-    overflow: visible;
-    border-radius: 0;
+    @apply overflow-visible rounded-none;
     background: none;
     box-shadow: none;
   }
   [data-fui='table-frame']:not([data-appearance='frameless'], [data-fui='card'] *)
     > [data-fui='table-scroll'] {
-    max-inline-size: 100%;
+    @apply max-inline-full;
     margin-inline: 0;
     padding-inline: 0;
   }
   [data-fui='card'] > [data-fui='heading'] + [data-fui='table-frame'] {
-    margin-block-start: var(--fui-space-4);
+    @apply mbs-fui-4;
   }
   /*
     At the start or the end of a card the first and the last words are as far from its edge as the
@@ -3439,14 +3344,11 @@
     }
   }
   [data-fui='table-frame'] [data-fui='table'] > caption {
-    padding-block: var(--fui-space-4);
+    @apply py-fui-4;
   }
   [data-fui='table-frame'] > :is([data-part='toolbar'], [data-part='selection']:not([data-fui])) {
     grid-area: 1 / 1;
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex flex-wrap items-center gap-fui-2;
     min-inline-size: 0;
     padding: var(--fui-space-4) var(--_side);
   }
@@ -3457,11 +3359,11 @@
   [data-fui='table-frame']
     > :is([data-part='toolbar'], [data-part='selection']:not([data-fui]))
     > :first-child {
-    margin-inline-end: auto;
+    @apply me-auto;
   }
   [data-fui='table-frame'] > [data-part='toolbar'] > :is(input, [data-fui='input-group']) {
     flex: 1 1 8rem;
-    inline-size: auto;
+    @apply inline-auto;
     max-inline-size: 16rem;
   }
   /* It lies over the tools, so the first row that is checked does not push the table down. */
@@ -3482,9 +3384,7 @@
   /* Without a sheet it is as high as the tools, so a title above keeps its distance. */
   [data-fui='table-frame']:is([data-appearance='frameless'], [data-fui='card'] *)
     > [data-part='selection']:not([data-fui]) {
-    min-block-size: var(--fui-control-md);
-    margin-block-end: var(--fui-space-4);
-    padding-block: var(--fui-space-1);
+    @apply min-block-fui-control-md mbe-fui-4 py-fui-1;
   }
   [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked) {
     --_frame-bar: visible;
@@ -3507,17 +3407,13 @@
     transition: visibility var(--fui-duration-fade);
   }
   [data-fui='table-frame'] > [data-part='footer'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
+    @apply flex flex-wrap items-center justify-between;
     gap: var(--fui-space-2) var(--fui-space-4);
-    min-block-size: var(--fui-control-md);
+    @apply min-block-fui-control-md;
     padding: var(--fui-space-3) var(--_side);
     border-block-start: 1px solid var(--fui-table-border, var(--fui-border));
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
-    font-family: var(--fui-font-numeric);
+    @apply text-fui-muted text-fui-sm;
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
 
@@ -3534,21 +3430,20 @@
   }
 
   [data-fui='table-frame'] [data-part='heading'] {
-    display: grid;
+    @apply grid;
     flex: 1 1 12rem;
-    padding-block: var(--fui-space-1);
+    @apply py-fui-1;
   }
   [data-fui='table-frame'] [data-part='heading'] > * {
     margin: 0;
     font: inherit;
   }
   [data-fui='table-frame'] [data-part='heading'] > :first-child {
-    font-size: var(--fui-type-md);
+    @apply text-fui-md;
     font-weight: var(--fui-weight-medium);
   }
   [data-fui='table-frame'] [data-part='heading'] > :not(:first-child) {
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
   }
   /*
     What sticks needs a ground of its own, so by itself this table is a sheet. The fill of a row is
@@ -3560,7 +3455,7 @@
       --_frame-edge: var(--fui-space-6);
       --_frame-bleed: 0px;
       --_frame-corner: 0px;
-      max-inline-size: 100%;
+      @apply max-inline-full;
       margin-inline: 0;
       padding-inline: 0;
       border-radius: var(--fui-table-radius, var(--fui-radius-lg));
@@ -3581,16 +3476,15 @@
   }
   [data-fui='table-scroll']:is([data-sticky='head'], [data-sticky='both']) {
     max-block-size: var(--fui-table-height, 24rem);
-    overflow: auto;
-    overscroll-behavior: contain;
+    @apply overflow-auto overscroll-contain;
   }
   :is([data-sticky='head'], [data-sticky='both']) > [data-fui='table'] > thead {
-    position: sticky;
+    @apply sticky;
     inset-block-start: 0;
     z-index: calc(var(--fui-z-raised) + 1);
   }
   :is([data-sticky='head'], [data-sticky='both']) > [data-fui='table'] > tfoot {
-    position: sticky;
+    @apply sticky;
     inset-block-end: 0;
     z-index: calc(var(--fui-z-raised) + 1);
   }
@@ -3600,7 +3494,7 @@
   }
   [data-sticky='head'] > [data-fui='table'] > :has(+ tfoot) > tr:last-child > *,
   [data-sticky='both'] > [data-fui='table'] > :has(+ tfoot) > tr:last-child > * {
-    border-block-end-color: transparent;
+    @apply border-be-transparent;
   }
   /*
     The first column stays, or the first two when one of them only has a checkbox or an arrow. The
@@ -3619,9 +3513,9 @@
       :first-child:not([colspan]),
       :is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child + *
     ) {
-      position: sticky;
+      @apply sticky;
       inset-inline-start: 0;
-      z-index: var(--fui-z-raised);
+      @apply z-fui-raised;
       background:
         linear-gradient(var(--_wash, transparent) 0 0),
         linear-gradient(var(--_ground, transparent) 0 0) var(--fui-table-bg, var(--fui-surface));
@@ -3639,13 +3533,13 @@
         :is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child + *
       )::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset-block: 0 -1px;
-      inset-inline-start: 100%;
+      @apply start-full;
       inline-size: 0.5rem;
       border-inline-start: 1px solid var(--_line);
       background: linear-gradient(var(--_toward, 90deg), var(--fui-edge-dark), transparent);
-      pointer-events: none;
+      @apply pointer-events-none;
       opacity: 0;
       animation: fui-table-edge linear both;
       animation-timeline: scroll(nearest inline);
@@ -3663,36 +3557,32 @@
 
   /* Column widths that the reader sets. The handle is wider than the line it shows. */
   [data-fui='table']:where([data-resizable]) :where(thead th) {
-    position: relative;
+    @apply relative;
   }
   [data-fui='table'][data-sized] {
-    table-layout: fixed;
+    @apply table-fixed;
   }
   [data-fui='table'][data-sized] thead > tr > * {
-    box-sizing: border-box;
+    @apply box-border;
   }
   [data-fui='table'][data-sized] > :not(thead) > tr > :not([colspan], [data-part='actions']) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    @apply overflow-hidden text-ellipsis whitespace-nowrap;
   }
   [data-fui='table'][data-sized] thead th > button:not([data-fui]) {
     max-inline-size: calc(100% + var(--fui-space-4));
-    overflow: hidden;
+    @apply overflow-hidden;
   }
   [data-fui='table'] [data-part='grip'] {
-    position: absolute;
-    z-index: var(--fui-z-raised);
+    @apply absolute z-fui-raised;
     inset-block: 0;
     inset-inline-end: -0.75rem;
     inline-size: 1.5rem;
-    cursor: col-resize;
-    touch-action: none;
+    @apply cursor-col-resize touch-none;
     outline: 0;
   }
   [data-fui='table'] [data-part='grip']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset-block: 30%;
     inset-inline: 50% calc(50% - 1px);
     background: var(--fui-control-border);
@@ -3714,10 +3604,7 @@
   }
   :where([data-fui='table'], [data-fui='table-frame']) [data-part='announcement'],
   [data-fui='table-scroll'] > [data-part='announcement'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
 
@@ -3731,44 +3618,40 @@
   /* A table that stays one lets go of the columns it can do without. */
   @container fui-table (max-width: 64rem) {
     [data-hide-below='lg'] {
-      display: none;
+      @apply hidden;
     }
   }
   @container fui-table (max-width: 48rem) {
     [data-hide-below='md'] {
-      display: none;
+      @apply hidden;
     }
   }
   @container fui-table (max-width: 34rem) {
     [data-hide-below='sm'] {
-      display: none;
+      @apply hidden;
     }
   }
   @container fui-table (max-width: 34rem) {
     [data-fui='table'][data-narrow='cards'],
     [data-fui='table'][data-narrow='cards'] > :is(thead, tbody, tfoot, caption) {
-      display: block;
+      @apply block;
     }
     /* What sorts and selects stays, in one line above the rows. */
     [data-fui='table'][data-narrow='cards'] > thead > tr {
-      display: flex;
-      flex-wrap: wrap;
+      @apply flex flex-wrap;
       gap: 0 var(--fui-space-4);
       padding-inline: var(--_edge);
       background: var(--fui-table-head-bg, none);
       border-block-end: 1px solid var(--_line);
     }
     [data-fui='table'][data-narrow='cards'] > thead > tr > * {
-      inline-size: auto;
+      @apply inline-auto;
       padding-inline: 0;
       border: 0;
       background: none;
     }
     [data-fui='table'][data-narrow='cards'] > thead > tr > :not(:has(button, input)) {
-      position: absolute;
-      inline-size: 1px;
-      block-size: 1px;
-      overflow: hidden;
+      @apply absolute inline-px block-px overflow-hidden;
       clip-path: inset(50%);
     }
     [data-fui='table'][data-narrow='cards'] > thead:not(:has(button, input)) > tr {
@@ -3776,7 +3659,7 @@
       border: 0;
     }
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr:not([hidden]) {
-      display: grid;
+      @apply grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: var(--fui-space-3) 0;
       padding: var(--fui-table-row-padding, var(--fui-space-4)) var(--_edge);
@@ -3788,34 +3671,26 @@
       border-block-end: 0;
     }
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr > :is(th, td) {
-      display: flex;
-      grid-column: 1 / -1;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: var(--fui-space-4);
-      inline-size: auto;
+      @apply flex col-span-full items-baseline justify-between gap-fui-4 inline-auto;
       min-inline-size: 0;
       padding: 0;
       border: 0;
       background: none;
       box-shadow: none;
-      text-align: end;
-      overflow-wrap: anywhere;
+      @apply text-end wrap-anywhere;
     }
     /* The name and the value share the first line; what follows goes under the value. */
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr > :has(> small) {
-      display: block;
+      @apply block;
       &::before {
-        float: inline-start;
+        @apply float-start;
       }
     }
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr > td[data-label]::before {
       /* The header has said it already, so it is only shown. */
       content: attr(data-label);
       content: attr(data-label) / '';
-      flex: none;
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply flex-none text-fui-muted text-fui-sm;
     }
     /* Fields stand under each other, look like fields and are as wide as they can be. */
     [data-fui='table'][data-narrow='cards']
@@ -3829,30 +3704,27 @@
           [data-fui='input-group']
         )
       ) {
-      display: grid;
+      @apply grid;
       grid-template-columns: var(--fui-table-label-width, 5rem) minmax(0, 1fr);
-      align-items: center;
-      text-align: start;
+      @apply items-center text-start;
       --_field-edge: initial;
       --_field-bg: initial;
       > :is([data-fui], input, select) {
-        inline-size: 100%;
+        @apply inline-full;
         margin: 0;
       }
     }
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr > th {
       grid-column: 1 / 3;
       grid-row: 1;
-      text-align: start;
+      @apply text-start;
     }
     [data-fui='table'][data-narrow='cards']
       > tbody
       > tr
       > :has(> :is([data-fui='checkbox'], [data-part='expand'])) {
       grid-area: 1 / 1;
-      align-items: center;
-      block-size: 1lh;
-      padding-inline-end: var(--fui-space-4);
+      @apply items-center block-lh pe-fui-4;
     }
     [data-fui='table'][data-narrow='cards']
       > tbody
@@ -3872,14 +3744,13 @@
       > tbody
       > tr:has(> [data-part='actions'])
       > th:has(> :is([data-fui='input'], [data-fui='select'], [data-fui='input-group'])) {
-      padding-inline-end: var(--fui-space-6);
+      @apply pe-fui-6;
       ~ [data-part='actions'] {
-        align-self: center;
+        @apply self-center;
       }
     }
     [data-fui='table'][data-narrow='cards'] > tbody > tr > [data-part='empty'] {
-      display: block;
-      text-align: center;
+      @apply block text-center;
     }
   }
 
@@ -3927,7 +3798,7 @@
       ),
       [data-fui='input-group'] > [data-fui='button']
     ) {
-      position: relative;
+      @apply relative;
     }
     :is(
         [data-fui='button']:is(
@@ -3938,7 +3809,7 @@
         [data-fui='input-group'] > [data-fui='button']
       ):not([aria-busy='true'])::before {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset-block: min(0px, calc((100% - var(--fui-touch-target)) / 2));
       inset-inline: 0;
     }
@@ -3951,17 +3822,17 @@
       inset-inline: min(0px, calc((100% - var(--fui-touch-target)) / 2));
     }
     :where(label:has([data-fui='switch'], [data-fui='checkbox'])) {
-      display: inline-flex;
+      @apply inline-flex;
       min-block-size: 3rem;
-      align-items: center;
+      @apply items-center;
       /* Not between the rows: a description stays close to its label. */
-      column-gap: var(--fui-space-2);
+      @apply gap-x-fui-2;
     }
     [data-fui='table'] button[data-part='expand'] {
-      position: relative;
+      @apply relative;
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: calc((100% - var(--fui-touch-target)) / 2);
       }
     }
@@ -3976,16 +3847,15 @@
     [data-fui='table'] :is(th, td) > [data-fui='checkbox'] {
       &:not(:indeterminate)::after,
       &:indeterminate::before {
-        position: absolute;
+        @apply absolute;
         inset: calc((100% - var(--fui-touch-target)) / 2);
-        inline-size: auto;
-        block-size: auto;
+        @apply inline-auto block-auto;
         background: none;
         mask: none;
         clip-path: none;
-        transform: none;
+        @apply transform-none;
         transition: none;
-        pointer-events: auto;
+        @apply pointer-events-auto;
       }
     }
   }
@@ -4056,10 +3926,10 @@
     /* No room for a line around words that are flush with the text. A line under them instead. */
     [data-fui='button'][data-appearance='frameless'] {
       --_button-edge: Canvas;
-      text-decoration-line: underline;
+      @apply underline;
     }
     :where([data-fui='checkbox'], [data-fui='switch']) {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       box-shadow: none;
     }
     [data-fui='checkbox'] {
@@ -4157,17 +4027,17 @@
     }
     /* A frame would leave nothing of a bar this thin, and a tone could look like the track. */
     [data-fui='progress'] {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       --_track: color-mix(in srgb, CanvasText 35%, Canvas);
       --_bar: CanvasText;
     }
     /* The line is a gradient, which would be left out. */
     [data-fui='table'][aria-busy='true'] > thead > :last-child::after {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       --fui-accent: Highlight;
     }
     [data-fui='badge'][data-dot]:not([data-dot='false'])::before {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       background: CanvasText;
     }
     [data-fui='table'] tbody tr[aria-selected='true'] {
@@ -4180,12 +4050,9 @@
 @layer fui.components {
   /* Short choices in a wrapping row. Each label is its own target, without a frame. */
   [data-fui='checkbox-group'][data-variant='inline'] label {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--fui-space-3);
-    min-block-size: var(--fui-control-sm);
+    @apply inline-flex items-center gap-fui-3 min-block-fui-control-sm;
     font-weight: var(--fui-weight-medium);
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   @media (pointer: coarse) {
     [data-fui='checkbox-group']:is(*, [data-layout]) > label:is(*, [data-part]),
@@ -4197,26 +4064,24 @@
     gap: var(--fui-space-1) var(--fui-space-5);
   }
   [data-fui='checkbox-group'][data-variant='inline'] label:has(:disabled) {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
     > :disabled {
       opacity: 1;
     }
   }
   [data-fui='select']:is([multiple], [size]:not([size='1'], [size='0'], [size=''])) {
-    block-size: auto;
-    padding: var(--fui-space-1);
+    @apply block-auto p-fui-1;
   }
   [data-fui='select']:is([multiple], [size]:not([size='1'], [size='0'], [size=''])) option {
     /* A border, because the height that `size` asks for leaves margins out and cut the last row. */
     border-block-end: 2px solid transparent;
     padding: var(--fui-space-1-5) var(--fui-space-2);
-    border-radius: var(--fui-radius-sm);
+    @apply rounded-fui-sm;
   }
   /* A gradient, because the browser's selection color overrides a plain background. */
   [data-fui='select']:is([multiple], [size]:not([size='1'], [size='0'], [size=''])) option:checked {
     background: linear-gradient(var(--fui-accent-soft), var(--fui-accent-soft)) padding-box;
-    background-clip: padding-box;
+    @apply bg-clip-padding;
     /* The fill, because the browser's own color for a focused list is dark on dark and important. */
     -webkit-text-fill-color: var(--fui-text);
   }
@@ -4225,28 +4090,24 @@
     font-size: 0;
   }
   [data-fui='table'] [data-part='sr-label'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
-    overflow: hidden;
+    @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   [data-fui='table'] [data-numeric] {
-    text-align: end;
-    font-family: var(--fui-font-numeric);
+    @apply text-end font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   /* A number stays with its unit. A panel that opens from the cell wraps its text as ever. */
   [data-fui='table'] td[data-numeric] {
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
   :where([data-fui='table'] td[data-numeric]) [popover] {
-    white-space: normal;
+    @apply whitespace-normal;
   }
   /* What is typed ends under the same heading as what is only read. */
   [data-fui='table'] [data-numeric] > input {
-    text-align: end;
+    @apply text-end;
     font-family: inherit;
     font-variant-numeric: tabular-nums;
   }

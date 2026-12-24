@@ -13,12 +13,12 @@ const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five'][sites.length];
 const texts: Record<string, ReactNode> = {
   components: (
     <>
-      All {components.length}, by what they are for. Each one has a page with its options, in HTML
-      and in React.
+      All {components.length}, by what they are for. Each one has a page with its options, in HTML,
+      Tailwind and React.
     </>
   ),
   installation:
-    'Forma UI is one stylesheet and one JavaScript module. Use them in any HTML page, or through the React package.',
+    'Use Forma UI with Tailwind CSS, add the standalone files to an HTML page or install the React components.',
   theming: (
     <>
       Start from one of {Object.keys(looks).length} looks, then change what you need. To do it by

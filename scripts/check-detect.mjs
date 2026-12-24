@@ -1,0 +1,68 @@
+import assert from 'node:assert/strict';
+import { globSync, readFileSync } from 'node:fs';
+import { detect, expand } from '../packages/tailwind/detect.mjs';
+
+const check = (text, names) => assert.deepEqual(detect(text), new Set(names), text);
+check(
+  `<button data-fui="button"><?= $label ?></button>
+  <span data-fui='badge'>{{ status }}</span>
+  <div data-fui = stack><input data-fui={"input"}></div>`,
+  ['button', 'badge', 'stack', 'input'],
+);
+check(
+  `node.dataset.fui = 'card';
+   node.dataset["fui"] = "tabs";
+   node.setAttribute("data-fui", "button");
+   const properties = {'data-fui': 'action-bar'};
+   const element = <span data-fui={flag ? 'icon' : 'avatar'} />;`,
+  ['card', 'tabs', 'button', 'action-bar', 'icon', 'avatar'],
+);
+check(
+  `import { Button as Save, type ButtonProps, /* render */ DialogClose } from '@forma-ui/react';
+  export { CommandPalette as Search } from '@forma-ui/react/rich';
+  import { Toggle } from 'another-lib';
+  import type { FilePickerProps } from '@forma-ui/react';`,
+  ['button', 'dialog', 'command'],
+);
+check(
+  `import * as Forms from '@forma-ui/react/advanced-forms';
+   import * as $ui from '@forma-ui/react';
+   const App = () => <><Forms.DatePicker /><$ui.ContextMenu /></>;
+   const control = $ui['KbdItem']; const ignored = MoreForms.Calendar;`,
+  ['date-picker', 'context', 'kbd-list'],
+);
+check(`import { notify as show } from '@forma-ui/core/toast';`, ['toast']);
+check(`<button data-toast-target="feedback"></button>`, ['toast']);
+check(`import{Button as B}from'@forma-ui/react'`, ['button']);
+check(
+  `const { Stat: Count } = require('@forma-ui/react');
+  const UI = await import('@forma-ui/react/rich');
+  const C = UI.Kanban;`,
+  ['stat', 'kanban'],
+);
+check(
+  `Object.assign(node.dataset, { fui: 'stack' });
+   const options = ['data-fui' => 'button'];
+   node.dataset.fui = value;`,
+  ['stack', 'button'],
+);
+check(`import { Button } from '@forma-ui/react';`, ['button']);
+check(`<button data-fui="button"></button>`, ['button']);
+check(`<button class="button"></button>`, []);
+const initial = new Set(['phone-input', 'datetime-picker', 'toast']);
+const full = expand(initial);
+assert.equal(initial.size, 3);
+assert.deepEqual(expand(full), full);
+for (const name of ['avatar', 'flag', 'select-menu', 'icon', 'calendar', 'input', 'progress-group'])
+  assert.ok(full.has(name), name);
+assert.ok(!full.has('kanban'));
+
+// HTML makes explicit what the React wrapper and its behaviors create at run time.
+const files = globSync('catalog/{variants/*/*,snippets/*}.tsx');
+assert.ok(files.length > 400);
+for (const file of files) {
+  const html = detect(readFileSync(file.replace(/\.tsx$/, '.html'), 'utf8'));
+  const react = expand(detect(readFileSync(file, 'utf8')));
+  assert.deepEqual([...html.difference(react)], [], file);
+}
+console.log(`Forma component detection passed for ${files.length} HTML and React pairs.`);

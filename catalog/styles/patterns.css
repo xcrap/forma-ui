@@ -1,6 +1,8 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /* The patterns page: each pattern at work, straight on the page. */
 .patterns {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 5.5rem;
 }
@@ -15,7 +17,7 @@
 }
 .pattern h2 {
   margin: 0;
-  color: var(--fui-text);
+  @apply text-fui-text;
   font: var(--fui-weight-medium) var(--fui-type-xl) / 1.3 var(--fui-font);
   letter-spacing: var(--fui-tracking-xl);
 }
@@ -25,9 +27,7 @@
 .pattern > header p {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-md);
-  text-wrap: pretty;
+  @apply text-fui-muted text-fui-md text-pretty;
 }
 .pattern {
   min-inline-size: 0;
@@ -37,40 +37,37 @@
 /* One canvas with the pattern on it. Its source, and what it is made of, stand below. */
 .recipe-stage {
   padding: clamp(1rem, 4vw, 3rem);
-  border-radius: var(--fui-radius-lg);
+  @apply rounded-fui-lg;
   background: var(--stage);
   > div {
-    position: relative;
-    display: grid;
+    @apply relative grid;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
-    margin-inline: auto;
+    @apply mx-auto;
   }
 }
 .recipe {
-  position: relative;
+  @apply relative;
 }
 /* In the row of the disclosure, until the source opens and needs its end for Copy. */
 .recipe-parts {
-  position: absolute;
+  @apply absolute;
   inset-block-end: 0;
   inset-inline-end: 1.25rem;
-  display: flex;
-  flex-wrap: wrap;
+  @apply flex flex-wrap;
   gap: 0 1.25rem;
   margin: 0;
   padding: 0;
-  color: var(--fui-muted);
-  font-size: var(--fui-type-sm);
+  @apply text-fui-muted text-fui-sm;
   line-height: 2.75rem;
   list-style: none;
 }
 .recipe:has(> .lab-code > [open]) .recipe-parts {
-  display: none;
+  @apply hidden;
 }
 @media (hover: hover) {
   .recipe-parts a:hover {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
 }
 @media (width < 48rem) {
@@ -78,6 +75,6 @@
     gap: 4rem;
   }
   .recipe-parts {
-    display: none;
+    @apply hidden;
   }
 }

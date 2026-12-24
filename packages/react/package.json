@@ -2,8 +2,28 @@
   "name": "@forma-ui/react",
   "version": "0.1.0",
   "license": "MIT",
-  "description": "Typed React components for Forma UI",
+  "description": "Typed Forma UI components for React 19 with shared themes and server rendering.",
+  "author": {
+    "name": "Cesar Couto",
+    "url": "https://www.cesarcouto.com"
+  },
+  "keywords": [
+    "forma-ui",
+    "components",
+    "react",
+    "typescript",
+    "accessibility"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xcrap/forma-ui.git",
+    "directory": "packages/react"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
   "type": "module",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",

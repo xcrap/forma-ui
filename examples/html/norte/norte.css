@@ -1,3 +1,5 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /*
   Norte: graphite, dark by default, with controls one step lower because this is used all day. The
   components keep their look. What is here is the layout, the marks of a task and the colors of the
@@ -9,10 +11,10 @@
 */
 @media (scripting: enabled) {
   html:not([data-filled]) #main > * {
-    visibility: hidden;
+    @apply invisible;
     /* One that the address asks for takes the focus right away. */
     dialog {
-      visibility: visible;
+      @apply visible;
     }
   }
 }
@@ -56,11 +58,11 @@
   body {
     margin: 0;
     background: var(--fui-bg);
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / 1.25rem var(--fui-font);
   }
   [hidden] {
-    display: none;
+    @apply hidden;
   }
   h1,
   h2,
@@ -76,28 +78,25 @@
 }
 /* Only read out. */
 .unseen {
-  position: absolute;
-  overflow: hidden;
-  inline-size: 1px;
-  block-size: 1px;
+  @apply absolute overflow-hidden inline-px block-px;
   clip-path: inset(50%);
-  white-space: nowrap;
+  @apply whitespace-nowrap;
 }
 .skip {
-  position: fixed;
+  @apply fixed;
   z-index: 100;
   inset: 0.5rem auto auto 0.5rem;
   padding: 0.5rem 0.75rem;
-  border-radius: var(--fui-radius);
+  @apply rounded-fui;
   background: var(--fui-accent);
-  color: var(--fui-on-accent);
+  @apply text-fui-on-accent;
   &:not(:focus) {
     clip-path: inset(50%);
   }
 }
 
 #main {
-  scrollbar-width: thin;
+  @apply scrollbar-thin;
   &:focus {
     outline: 0;
   }
@@ -105,63 +104,57 @@
 /* The button that folds the shell is in it, and one that brings it back is beside the title. */
 @media (width >= 64rem) {
   #shell:not([data-collapsed]) .unfold {
-    display: none;
+    @apply hidden;
   }
 }
 
 /* What the page is, and what can be done with all of it. */
 .head {
-  display: grid;
+  @apply grid;
   grid-template: 'fold name do' auto 'more more do' auto / auto minmax(0, 1fr) auto;
-  align-items: center;
+  @apply items-center;
   padding: 1.75rem var(--margin) 0.75rem;
   > .unfold {
     grid-area: fold;
     margin-inline: -0.5rem 0.25rem;
     margin-block: -0.25rem;
     > [data-icon='menu'] {
-      display: none;
+      @apply hidden;
     }
   }
   > h1 {
     grid-area: name;
-    font-size: var(--fui-type-xl);
+    @apply text-fui-xl;
     line-height: 1.75rem;
     letter-spacing: -0.012em;
   }
   > #summary {
     grid-area: more;
-    font-size: var(--fui-type-base);
+    @apply text-fui-base;
     line-height: 1.25rem;
   }
   > .do {
     grid-area: do;
     margin-inline-start: 1.5rem;
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex items-center gap-fui-2;
   }
 }
 
 #tools {
-  position: sticky;
+  @apply sticky;
   z-index: 3;
   inset-block-start: 0;
-  display: flex;
-  align-items: center;
-  gap: var(--fui-space-1);
+  @apply flex items-center gap-fui-1;
   block-size: var(--tools);
   padding-inline: var(--margin);
   background: var(--fui-surface);
   > #find {
     inline-size: 15rem;
-    margin-inline-end: var(--fui-space-1);
+    @apply me-fui-1;
   }
   > #chips {
-    flex: 1;
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fui-space-1);
+    @apply flex-1 flex;
+    @apply flex-wrap gap-fui-1;
     min-inline-size: 0;
   }
   [data-fui='dropdown'] > [data-fui='button'] {
@@ -176,7 +169,7 @@
 /* The key that leads here and the button that empties it take turns in one place. */
 #find:has(input:is(:focus, :not(:placeholder-shown))) > kbd,
 #find:has(input:placeholder-shown) > [data-part='clear'] {
-  display: none;
+  @apply hidden;
 }
 .chip {
   --fui-badge-font-size: var(--fui-type-sm);
@@ -190,7 +183,7 @@
 #tasks {
   /* Where the boxes to select stand, on the other side of the edge that everything else starts at. */
   --gutter: 2rem;
-  display: block;
+  @apply block;
   container: tasks / inline-size;
   padding: 0 calc(var(--margin) - var(--gutter)) 6rem;
 }
@@ -202,7 +195,7 @@
   /* The row that has the keys is drawn quietly, because it is on screen all the time. */
   --fui-focus: var(--fui-control-strong);
   --fui-ring-width: 1.5px;
-  table-layout: fixed;
+  @apply table-fixed;
   > thead > tr > * {
     block-size: 0;
     padding: 0;
@@ -210,10 +203,9 @@
     line-height: 0;
   }
   > tbody > tr > :is(td, th) {
-    vertical-align: middle;
+    @apply align-middle;
     block-size: var(--row);
-    box-sizing: border-box;
-    white-space: nowrap;
+    @apply box-border whitespace-nowrap;
   }
   tr[data-id] > :is(.check, .end) {
     border: 0;
@@ -248,39 +240,34 @@ tr[data-id] {
   > .number,
   > .estimate,
   > .due > span {
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
   }
   > .number {
-    font-family: var(--fui-font-numeric);
+    @apply font-fui-numeric;
     font-variant-numeric: tabular-nums;
   }
   > .title {
-    padding-inline-end: var(--fui-space-6);
+    @apply pe-fui-6;
     font-weight: 400;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    @apply overflow-hidden text-ellipsis;
     /* The line around a row that has the focus is where the color of a selected one ends. */
     > a::after {
       inset-inline: calc(var(--fui-space-3) * -1);
-      border-radius: var(--fui-radius-sm);
+      @apply rounded-fui-sm;
     }
   }
   > .labels > div {
-    display: flex;
-    gap: var(--fui-space-3);
-    overflow: hidden;
+    @apply flex gap-fui-3 overflow-hidden;
   }
   /* A mark takes the press on all sides, and is drawn at the start of its column. */
   > :is(.priority, .state) {
     > [data-fui='dropdown'] {
-      display: flex;
+      @apply flex;
       margin: 0;
     }
     [data-fui='button'] {
       --fui-button-padding: 0;
-      flex: none;
-      max-inline-size: none;
+      @apply flex-none max-inline-none;
       inline-size: 1.75rem;
       block-size: 1.75rem;
     }
@@ -296,7 +283,7 @@ tr[data-id] {
   > :is(.due, .person) {
     > [data-fui='dropdown'],
     > [data-fui='popover'] {
-      display: flex;
+      @apply flex;
       margin: 0;
     }
     [data-fui='button'] {
@@ -310,10 +297,10 @@ tr[data-id] {
     --fui-button-padding: 0.25rem;
     margin-inline-start: calc(-0.25rem - 1px);
     padding-inline-end: 0.5rem;
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
   }
   &[data-done] > .title a {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   > [data-late] [data-fui='button'] {
     --fui-button-text: var(--fui-danger);
@@ -340,28 +327,25 @@ table:has(.check > input:checked) .check > input {
 #tasks .group > th {
   padding: 0;
   border: 0;
-  position: sticky;
+  @apply sticky;
   z-index: 2;
   inset-block-start: var(--tools);
   background: var(--fui-surface);
   > div {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
+    @apply flex items-center gap-fui-3;
     block-size: 2.75rem;
     padding-inline: calc(var(--gutter) - 1.25rem) calc(var(--gutter) - 0.375rem);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-base);
+    @apply text-fui-muted text-fui-base;
   }
   .fold {
     --fui-button-weight: 500;
     --fui-button-text: var(--fui-text);
     --fui-button-font-size: var(--fui-type-base);
     --fui-button-padding: var(--fui-space-2);
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     margin-inline-start: calc(var(--fui-space-2) * -1 - 1px);
     > [data-fui='icon'] {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       transition: rotate var(--fui-duration-fast) var(--fui-ease);
     }
     &[aria-expanded='false'] > [data-fui='icon'] {
@@ -370,42 +354,42 @@ table:has(.check > input:checked) .check > input {
   }
   .count,
   .sum {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font-weight: 400;
   }
   .sum {
-    flex: 1;
+    @apply flex-1;
     margin-inline-start: calc(var(--fui-space-2) * -1);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
   }
 }
 /* Room between two groups. It goes by with the list, and the name above it stays. */
 #tasks tbody + tbody::before {
   content: '';
-  display: block;
+  @apply block;
   block-size: 1.25rem;
 }
 [data-closed] > tr[data-id] {
-  display: none;
+  @apply hidden;
 }
 
 /* Marks. A gauge, a ring and a circle of one size, so they stand in one line in every list. */
 [data-fui='meter'][data-variant='upright'] {
   --fui-meter-bg: var(--fui-muted);
-  display: block;
+  @apply block;
   &[data-tone='danger'] {
     --fui-meter-bg: var(--fui-danger);
   }
 }
 [data-icon^='circle'] {
   --fui-icon-size: 1rem;
-  color: var(--fui-control-strong);
+  @apply text-fui-control-strong;
 }
 [data-fui='progress'][data-layout='ring'] {
   --fui-progress-height: 0.875rem;
   --fui-progress-bar-bg: var(--fui-chart-series-1);
   --fui-progress-bg: var(--fui-control-border);
-  flex: none;
+  @apply flex-none;
   margin: 0.0625rem;
 }
 [data-label] {
@@ -452,18 +436,14 @@ table:has(.check > input:checked) .check > input {
 }
 /* Marks of any size take the same place before the words of a menu. */
 .mark {
-  flex: none;
-  display: grid;
-  place-items: center;
+  @apply flex-none grid place-items-center;
   inline-size: 1.25rem;
   --fui-avatar-size: 1.25rem;
 }
 
 /* A new task: a title, a few words and what it can be given. */
 #new-task form {
-  display: grid;
-  gap: var(--fui-space-1);
-  margin-block-start: var(--fui-space-3);
+  @apply grid gap-fui-1 mbs-fui-3;
   /* Text until someone writes, so its words stand on the edge and not its box. */
   > :is([data-fui='input'], [data-fui='textarea']) {
     --fui-field-padding: var(--fui-space-3);
@@ -471,10 +451,7 @@ table:has(.check > input:checked) .check > input {
     margin-inline: calc(var(--fui-space-3) * -1 - 1px);
   }
   > .properties {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fui-space-1-5);
-    margin-block-start: var(--fui-space-2);
+    @apply flex flex-wrap gap-fui-1-5 mbs-fui-2;
     [data-fui='button'] {
       --fui-button-weight: 400;
     }
@@ -487,35 +464,24 @@ table:has(.check > input:checked) .check > input {
     }
   }
   > footer {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-2);
-    margin-block-start: var(--fui-space-5);
+    @apply flex items-center gap-fui-2 mbs-fui-5;
     > .more {
-      display: flex;
-      align-items: center;
-      gap: var(--fui-space-2);
-      margin-inline-end: auto;
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply flex items-center gap-fui-2 me-auto text-fui-muted text-fui-sm;
     }
   }
 }
 #keys > [data-fui='settings-row'] {
-  margin-block-start: var(--fui-space-5);
+  @apply mbs-fui-5;
 }
 .keys {
   columns: 16rem 2;
   column-gap: 3rem;
-  margin-block-start: var(--fui-space-7);
+  @apply mbs-fui-7;
   > section {
-    break-inside: avoid;
-    padding-block-end: var(--fui-space-7);
+    @apply break-inside-avoid pbe-fui-7;
   }
   h3 {
-    margin-block-end: var(--fui-space-3);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply mbe-fui-3 text-fui-muted text-fui-sm;
     font-weight: 400;
   }
 }
@@ -529,7 +495,7 @@ table:has(.check > input:checked) .check > input {
   }
   > [data-fui='calendar'] {
     > [data-part='fields'] {
-      display: none;
+      @apply hidden;
     }
     > [data-part='presets'] {
       order: 2;
@@ -584,71 +550,62 @@ tr[data-id] > .title > a::highlight(norte-found) {
   /* Cards that go on below the edge fade out there. At the end this is only room. */
   &::after {
     content: '';
-    position: sticky;
+    @apply sticky;
     z-index: 1;
     inset-block-end: 0;
-    display: block;
+    @apply block;
     block-size: 5rem;
     background: linear-gradient(transparent, var(--fui-surface));
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   header {
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     > .sum {
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply text-fui-muted text-fui-sm;
     }
   }
   [data-card] {
     grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: var(--fui-space-3);
-    row-gap: var(--fui-space-3);
+    @apply gap-x-fui-3 gap-y-fui-3;
     > [data-part='title'] {
       font-weight: 400;
-      text-wrap: pretty;
+      @apply text-pretty;
     }
     > [data-fui='avatar'] {
       --fui-avatar-size: 1.25rem;
     }
     > .facts {
       container: facts / inline-size;
-      grid-column: 1 / -1;
-      display: flex;
-      align-items: center;
-      gap: var(--fui-space-2);
+      @apply col-span-full flex items-center gap-fui-2;
       min-block-size: 1rem;
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply text-fui-muted text-fui-sm;
       line-height: 1rem;
-      white-space: nowrap;
+      @apply whitespace-nowrap;
       > .number {
-        font-family: var(--fui-font-numeric);
+        @apply font-fui-numeric;
         font-variant-numeric: tabular-nums;
       }
       /* One line of text and not a row of parts, because only text can end in three dots. */
       > .label {
-        display: block;
-        overflow: hidden;
+        @apply block overflow-hidden;
         min-inline-size: 0;
-        margin-inline-start: var(--fui-space-1);
-        text-overflow: ellipsis;
+        @apply ms-fui-1 text-ellipsis;
         &::before {
-          display: inline-block;
-          margin-inline-end: var(--fui-space-1);
+          @apply inline-block me-fui-1;
         }
       }
       > :not(.label) {
-        flex: none;
+        @apply flex-none;
       }
       > .day {
-        margin-inline-start: auto;
+        @apply ms-auto;
         &[data-late] {
-          color: var(--fui-danger);
+          @apply text-fui-danger;
         }
       }
     }
     > [data-part='moves'] {
-      grid-column: 1 / -1;
+      @apply col-span-full;
     }
   }
 }
@@ -656,29 +613,29 @@ tr[data-id] > .title > a::highlight(norte-found) {
 /* In a narrow lane the number is what one misses least. */
 @container facts (width < 13.5rem) {
   #board .number {
-    display: none;
+    @apply hidden;
   }
 }
 
 /* One task: what it is on one side and what it has on the other. In the sheet they share a column. */
 .task {
-  display: grid;
+  @apply grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 2.25rem;
   min-inline-size: 0;
   :is(h2, h3):not([data-part]) {
-    font-size: var(--fui-type-base);
+    @apply text-fui-base;
     font-weight: 500;
     line-height: 1.25rem;
   }
   .title {
     /* It is text until someone writes, so its words stand on the edge and not its box. */
     --fui-field-padding: 0.5rem;
-    display: block;
+    @apply block;
     inline-size: calc(100% + 1rem + 2px);
     margin-inline: calc(-0.5rem - 1px);
     padding-block: 0.25rem;
-    font-size: var(--fui-type-2xl);
+    @apply text-fui-2xl;
     font-weight: 500;
     line-height: 1.3;
     letter-spacing: -0.012em;
@@ -687,27 +644,26 @@ tr[data-id] > .title > a::highlight(norte-found) {
   [data-fui='editor'] {
     --fui-editor-width: 42rem;
     margin-block-start: 0.25rem;
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
 }
 .facts:is(dl) {
-  display: grid;
+  @apply grid;
   gap: 0.125rem;
   align-content: start;
   > div {
-    display: grid;
+    @apply grid;
     grid-template-columns: 5.5rem minmax(0, 1fr);
-    align-items: center;
+    @apply items-center;
     min-block-size: 2rem;
   }
   dt {
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
   }
   dd {
     min-inline-size: 0;
     > [data-fui] {
-      display: flex;
+      @apply flex;
       margin: 0;
     }
   }
@@ -715,12 +671,11 @@ tr[data-id] > .title > a::highlight(norte-found) {
     --fui-button-weight: 400;
     --fui-button-font-size: var(--fui-type-base);
     --fui-button-padding: 0.5rem;
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     margin-inline-start: calc(-0.5rem - 1px);
-    text-align: start;
+    @apply text-start;
     > span:last-child:not(.names) {
-      overflow: hidden;
-      text-overflow: ellipsis;
+      @apply overflow-hidden text-ellipsis;
     }
   }
   [data-blank] [data-fui='button'] {
@@ -728,30 +683,22 @@ tr[data-id] > .title > a::highlight(norte-found) {
   }
   /* All faces and marks have one slot, so the words behind them stand in one line. */
   .mark {
-    justify-items: start;
+    @apply justify-items-start;
     > [data-fui='avatar'] {
       --fui-avatar-size: 1.25rem;
     }
   }
   .names {
-    display: flex;
-    flex-wrap: wrap;
+    @apply flex flex-wrap;
     gap: 0.125rem 0.75rem;
   }
 }
 .parts {
   > header {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
-    margin-block-end: var(--fui-space-2);
+    @apply flex items-center gap-fui-3 mbe-fui-2;
   }
   .much {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-1-5);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply flex items-center gap-fui-1-5 text-fui-muted text-fui-sm;
   }
   ul {
     margin: 0;
@@ -759,23 +706,22 @@ tr[data-id] > .title > a::highlight(norte-found) {
     list-style: none;
   }
   li {
-    display: flex;
+    @apply flex;
     align-items: start;
-    gap: var(--fui-space-2);
+    @apply gap-fui-2;
     > label {
-      flex: 1;
-      display: flex;
+      @apply flex-1 flex;
       align-items: start;
-      gap: var(--fui-space-3);
+      @apply gap-fui-3;
       min-inline-size: 0;
       padding-block: 0.375rem;
-      overflow-wrap: anywhere;
+      @apply wrap-anywhere;
       > input {
         margin: 0.125rem 0;
       }
     }
     &[data-done] span {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
     > button {
       --fui-button-text: var(--fui-muted);
@@ -787,13 +733,12 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
   }
   form {
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     > [data-fui='icon'] {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
     > input {
-      flex: 1;
+      @apply flex-1;
       --fui-field-padding: 0.5rem;
       margin-inline-start: 0.1875rem;
     }
@@ -806,33 +751,31 @@ tr[data-id] > .title > a::highlight(norte-found) {
     margin-block: var(--fui-space-4) var(--fui-space-6);
     strong {
       font-weight: 400;
-      color: var(--fui-muted);
+      @apply text-fui-muted;
       > b {
         font-weight: 500;
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
     }
     /* The day follows the words. It is the least important thing in the line. */
     > li > :is(strong, time) {
-      display: inline;
+      @apply inline;
     }
     > li > time {
-      display: inline-block;
-      margin-inline-start: var(--fui-space-2);
+      @apply inline-block ms-fui-2;
     }
     > [data-comment] {
       > strong {
         font-weight: 500;
-        color: var(--fui-text);
+        @apply text-fui-text;
       }
       > p {
         margin-block-start: 0.125rem;
-        color: var(--fui-text);
-        font-size: var(--fui-type-base);
+        @apply text-fui-text text-fui-base;
         line-height: 1.25rem;
-        text-wrap: pretty;
+        @apply text-pretty;
         /* A link has no place to break. */
-        overflow-wrap: anywhere;
+        @apply wrap-anywhere;
       }
       > [data-part='icon'] {
         border: 0;
@@ -850,7 +793,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
     grid-template:
       'story facts' auto 'parts facts' auto 'activity facts' 1fr / minmax(0, 44rem)
       17rem;
-    justify-content: space-between;
+    @apply justify-between;
     column-gap: 4rem;
     > .story {
       grid-area: story;
@@ -868,36 +811,29 @@ tr[data-id] > .title > a::highlight(norte-found) {
   }
 }
 .head.bar {
-  display: flex;
-  gap: var(--fui-space-2);
+  @apply flex gap-fui-2;
   padding-block: 1.25rem 0.75rem;
   > .do {
-    display: flex;
-    gap: var(--fui-space-1);
-    margin-inline-start: auto;
+    @apply flex gap-fui-1 ms-auto;
     margin-inline-end: -0.4375rem;
   }
 }
 #sheet {
   --fui-dialog-gap: 0.75rem;
   > header {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-1);
+    @apply flex items-center gap-fui-1;
     margin-inline-end: -0.4375rem;
     > .at {
-      margin-inline-end: var(--fui-space-2);
-      color: var(--fui-muted);
-      font-family: var(--fui-font-numeric);
-      font-size: var(--fui-type-sm);
+      @apply me-fui-2 text-fui-muted font-fui-numeric;
+      @apply text-fui-sm;
     }
     > .gap {
-      flex: 1;
+      @apply flex-1;
     }
   }
   > .view {
     /* The words that are only read out belong to this box, or the sheet around it scrolls as well. */
-    position: relative;
+    @apply relative;
     /* To the edge of the sheet, so what goes on below is seen to go on. */
     margin-block-end: calc(var(--fui-dialog-pad) * -1);
     padding-block: 0.625rem 2.5rem;
@@ -909,7 +845,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
     gap: 1.75rem;
   }
   .title {
-    font-size: var(--fui-type-xl);
+    @apply text-fui-xl;
   }
   .facts:is(dl) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -924,28 +860,28 @@ tr[data-id] > .title > a::highlight(norte-found) {
 #cycle {
   padding: 1.5rem var(--margin) 6rem;
   h2 {
-    font-size: var(--fui-type-lg);
+    @apply text-fui-lg;
     font-weight: 500;
     line-height: 1.5rem;
     letter-spacing: -0.012em;
   }
   .note {
     margin-block: 0.25rem 1.25rem;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   .two ul {
-    display: grid;
+    @apply grid;
     margin: 0;
     padding: 0;
     list-style: none;
   }
 }
 .burn {
-  display: grid;
+  @apply grid;
   gap: 2rem;
   > .figure {
     > .big {
-      inline-size: fit-content;
+      @apply inline-fit;
       direction: ltr;
       font-size: 4.5rem;
       font-weight: 500;
@@ -955,37 +891,35 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
     > #left-words {
       margin-block: 0.75rem 0.5rem;
-      font-size: var(--fui-type-lg);
+      @apply text-fui-lg;
       line-height: 1.5rem;
     }
     > #left-more {
-      color: var(--fui-muted);
-      text-wrap: pretty;
+      @apply text-fui-muted text-pretty;
     }
   }
   > [data-fui='chart'] {
     --fui-chart-width: 100%;
     > [data-part='legend'] {
       flex: 1 1 100%;
-      margin-block-start: var(--fui-space-5);
+      @apply mbs-fui-5;
     }
     min-inline-size: 0;
     margin: 0;
   }
 }
 .two {
-  display: grid;
+  @apply grid;
   gap: 3rem;
   margin-block-start: 3.5rem;
 }
 #load > li {
-  display: grid;
+  @apply grid;
   grid-template-columns: auto minmax(0, 1fr);
-  align-items: center;
-  gap: var(--fui-space-4);
+  @apply items-center gap-fui-4;
   padding-block: 0.625rem;
   a {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
     &:hover {
       text-decoration: underline;
@@ -997,28 +931,26 @@ tr[data-id] > .title > a::highlight(norte-found) {
   background: var(--fui-warning-solid);
 }
 #risks > li {
-  display: grid;
+  @apply grid;
   grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--fui-space-3);
+  @apply items-center gap-fui-3;
   padding-block: 0.625rem;
   border-block-start: 1px solid color-mix(in srgb, var(--fui-border) 72%, transparent);
   &:first-child {
     border: 0;
   }
   > p {
-    display: grid;
+    @apply grid;
   }
   a {
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   small {
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-muted text-fui-sm;
     &[data-late] {
-      color: var(--fui-danger);
+      @apply text-fui-danger;
     }
   }
   > [data-fui='dropdown'] {
@@ -1043,38 +975,37 @@ tr[data-id] > .title > a::highlight(norte-found) {
 /* The roadmap. Names on one side, weeks on the other, and one line through all of them for today. */
 #roadmap {
   --names: 17.5rem;
-  position: relative;
+  @apply relative;
   margin: 0.75rem var(--margin) 6rem;
   .scale {
-    position: sticky;
+    @apply sticky;
     z-index: 2;
     inset-block-start: 0;
     padding-block: 0.75rem 0.5rem;
     padding-inline-start: var(--names);
     background: var(--fui-surface);
     > div {
-      display: grid;
+      @apply grid;
       grid-template-columns: repeat(var(--weeks), minmax(0, 1fr));
-      white-space: nowrap;
+      @apply whitespace-nowrap;
     }
     > .months {
       font-weight: 500;
     }
     > .weeks {
       margin-block-start: 0.25rem;
-      color: var(--fui-muted);
-      font-family: var(--fui-font-numeric);
-      font-size: var(--fui-type-sm);
+      @apply text-fui-muted font-fui-numeric;
+      @apply text-fui-sm;
       font-variant-numeric: tabular-nums;
     }
     > b {
-      position: absolute;
+      @apply absolute;
       inset-block-end: 0.5rem;
       inset-inline-start: calc(var(--names) + (100% - var(--names)) * var(--at) / 100);
       translate: -50% 0;
       padding-inline: 0.5rem;
       background: var(--fui-surface);
-      font-size: var(--fui-type-sm);
+      @apply text-fui-sm;
       font-weight: 500;
       &:dir(rtl) {
         translate: 50% 0;
@@ -1086,44 +1017,38 @@ tr[data-id] > .title > a::highlight(norte-found) {
     padding: 0;
     list-style: none;
     > li {
-      display: grid;
+      @apply grid;
       grid-template-columns: var(--names) minmax(0, 1fr);
-      align-items: center;
+      @apply items-center;
       block-size: 4rem;
       border-block-start: 1px solid color-mix(in srgb, var(--fui-border) 72%, transparent);
     }
   }
   .name {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
+    @apply flex items-center gap-fui-3;
     min-inline-size: 0;
-    padding-inline-end: var(--fui-space-5);
+    @apply pe-fui-5;
     > p {
-      display: grid;
+      @apply grid;
       min-inline-size: 0;
     }
     a {
-      overflow: hidden;
-      color: inherit;
+      @apply overflow-hidden text-inherit;
       text-decoration: none;
-      text-overflow: ellipsis;
-      white-space: nowrap;
+      @apply text-ellipsis whitespace-nowrap;
     }
     small {
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply text-fui-muted text-fui-sm;
     }
   }
   [data-behind] .name small {
-    color: var(--fui-warning);
+    @apply text-fui-warning;
   }
   .track {
-    position: relative;
-    block-size: 100%;
+    @apply relative block-full;
   }
   .bar {
-    position: absolute;
+    @apply absolute;
     /* In the middle of the row, or above the words of a day that matters. */
     inset-block-start: 1.375rem;
     inset-inline-start: calc(var(--from) * 1%);
@@ -1131,24 +1056,23 @@ tr[data-id] > .title > a::highlight(norte-found) {
     margin: 0;
     > button {
       padding: 0;
-      display: block;
-      inline-size: 100%;
+      @apply block inline-full;
       min-block-size: 0;
       block-size: 1.25rem;
       border: 0;
-      border-radius: var(--fui-radius-sm);
+      @apply rounded-fui-sm;
     }
     [data-fui='meter'] {
       --fui-meter-height: 1.25rem;
       --fui-meter-radius: var(--fui-radius-sm);
       --fui-meter-bg: color-mix(in srgb, var(--fui-control-strong) 80%, var(--fui-surface));
-      display: block;
+      @apply block;
       block-size: 1.25rem;
       > meter {
-        display: block;
+        @apply block;
       }
       > :is(.whole, [data-part='target']) {
-        display: none;
+        @apply hidden;
       }
     }
     &[data-before] [data-fui='meter'] {
@@ -1165,7 +1089,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
   }
   .bar[data-away] {
-    display: none;
+    @apply hidden;
   }
   .track:has(.mark-day) .bar {
     inset-block-start: 1rem;
@@ -1174,16 +1098,15 @@ tr[data-id] > .title > a::highlight(norte-found) {
     /* Over the line of today, which would run through the words. */
     z-index: 2;
     background: var(--fui-surface);
-    position: absolute;
+    @apply absolute;
     inset-block-end: 0.375rem;
     inset-inline-start: calc(var(--at) * 1%);
-    color: var(--fui-muted);
-    font-size: var(--fui-type-xs);
+    @apply text-fui-muted text-fui-xs;
     line-height: 1rem;
-    white-space: nowrap;
+    @apply whitespace-nowrap;
     &::before {
       content: '';
-      display: inline-block;
+      @apply inline-block;
       inline-size: 0.3125rem;
       block-size: 0.3125rem;
       margin-inline-end: 0.375rem;
@@ -1196,44 +1119,39 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
   }
   .away {
-    position: absolute;
+    @apply absolute;
     inset-block: 0;
-    display: grid;
-    align-items: center;
-    color: var(--fui-muted);
-    font-size: var(--fui-type-sm);
+    @apply grid items-center text-fui-muted text-fui-sm;
     &[data-after] {
       inset-inline-end: 0;
     }
   }
   .now {
-    position: absolute;
+    @apply absolute;
     z-index: 1;
     inset-block: 3.75rem 0;
     inset-inline-start: calc(var(--names) + (100% - var(--names)) * var(--at) / 100);
-    inline-size: 1px;
+    @apply inline-px;
     background: var(--fui-chart-series-1);
-    pointer-events: none;
+    @apply pointer-events-none;
   }
 }
 .turn {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
 }
 .details {
   @media (width >= 30rem) {
     inline-size: 22rem;
   }
   > header {
-    margin-block-end: var(--fui-space-3);
+    @apply mbe-fui-3;
     > h2 {
-      font-size: var(--fui-type-base);
+      @apply text-fui-base;
       font-weight: 500;
       line-height: 1.25rem;
     }
     > p {
-      color: var(--fui-muted);
-      text-wrap: pretty;
+      @apply text-fui-muted text-pretty;
     }
   }
   > [data-fui='description-list'] {
@@ -1241,41 +1159,37 @@ tr[data-id] > .title > a::highlight(norte-found) {
     --fui-description-width: 8rem;
   }
   > ul {
-    display: grid;
-    gap: var(--fui-space-2);
+    @apply grid gap-fui-2;
     margin: var(--fui-space-5) 0 0;
     padding: 0;
     list-style: none;
     > li {
-      display: flex;
-      gap: var(--fui-space-2);
+      @apply flex gap-fui-2;
       > :first-child {
-        flex: none;
+        @apply flex-none;
         margin-block: 0.125rem;
       }
       > a {
-        color: inherit;
+        @apply text-inherit;
         text-decoration: none;
       }
     }
   }
   > footer {
-    display: flex;
-    gap: var(--fui-space-1-5);
-    margin-block-start: var(--fui-space-5);
+    @apply flex gap-fui-1-5 mbs-fui-5;
     > a {
-      margin-inline-start: auto;
+      @apply ms-auto;
     }
   }
 }
 
 /* The inbox: what waits on one side, and the question on the other. */
 #inbox {
-  display: grid;
+  @apply grid;
   gap: 1rem 4rem;
   padding: 1.25rem var(--margin) 6rem;
   > ul {
-    display: grid;
+    @apply grid;
     align-content: start;
     gap: 0.125rem;
     margin: 0 -1rem;
@@ -1291,18 +1205,14 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
     [data-part='trailing'] {
       align-self: start;
-      display: flex;
-      align-items: center;
-      gap: var(--fui-space-2);
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply flex items-center gap-fui-2 text-fui-muted text-fui-sm;
     }
     strong {
       font-weight: 500;
     }
     [data-answered] strong {
       font-weight: 400;
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
     small > [data-fui='icon'] {
       --fui-icon-size: 0.75rem;
@@ -1313,65 +1223,53 @@ tr[data-id] > .title > a::highlight(norte-found) {
 #message {
   max-inline-size: 38rem;
   > header {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
+    @apply flex items-center gap-fui-3;
     > [data-fui='avatar'] {
       --fui-avatar-size: 2rem;
     }
     > p {
-      flex: 1;
-      display: grid;
+      @apply flex-1 grid;
       > strong {
         font-weight: 500;
       }
       > small {
-        color: var(--fui-muted);
-        font-size: var(--fui-type-sm);
+        @apply text-fui-muted text-fui-sm;
       }
     }
     > time {
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply text-fui-muted text-fui-sm;
     }
   }
   > h2 {
     margin-block: 1.75rem 0.5rem;
-    font-size: var(--fui-type-xl);
+    @apply text-fui-xl;
     font-weight: 500;
     line-height: 1.75rem;
     letter-spacing: -0.012em;
     text-wrap: balance;
   }
   > .said {
-    font-size: var(--fui-type-md);
+    @apply text-fui-md;
     line-height: 1.625rem;
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   > .about {
-    display: flex;
-    align-items: center;
-    gap: var(--fui-space-3);
+    @apply flex items-center gap-fui-3;
     margin-block: 1.75rem;
     padding-block: 0.75rem;
     border-block: 1px solid color-mix(in srgb, var(--fui-border) 72%, transparent);
-    color: inherit;
+    @apply text-inherit;
     text-decoration: none;
     > .number {
-      margin-inline-start: auto;
-      color: var(--fui-muted);
-      font-family: var(--fui-font-numeric);
-      font-size: var(--fui-type-sm);
+      @apply ms-auto text-fui-muted font-fui-numeric;
+      @apply text-fui-sm;
     }
   }
   > .answers {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--fui-space-2);
-    margin-block-end: var(--fui-space-3);
+    @apply flex flex-wrap gap-fui-2 mbe-fui-3;
     > button {
       flex: 1 1 14rem;
-      gap: var(--fui-space-3);
+      @apply gap-fui-3;
       --fui-button-height: 2.5rem;
     }
   }
@@ -1379,35 +1277,28 @@ tr[data-id] > .title > a::highlight(norte-found) {
     --fui-composer-width: 100%;
   }
   .quote {
-    display: flex;
-    gap: var(--fui-space-3);
+    @apply flex gap-fui-3;
     > p {
       > strong {
         font-weight: 500;
       }
       > small {
-        display: inline-block;
-        margin-inline-start: var(--fui-space-2);
-        color: var(--fui-muted);
-        font-size: var(--fui-type-sm);
+        @apply inline-block ms-fui-2 text-fui-muted text-fui-sm;
       }
       > span {
-        display: block;
-        text-wrap: pretty;
+        @apply block text-pretty;
       }
     }
   }
   > section {
-    display: grid;
-    gap: var(--fui-space-4);
+    @apply grid gap-fui-4;
     margin-block-start: 2.5rem;
     > h3 {
-      color: var(--fui-muted);
-      font-size: var(--fui-type-sm);
+      @apply text-fui-muted text-fui-sm;
       font-weight: 400;
     }
     > .quote > p > span {
-      color: var(--fui-muted);
+      @apply text-fui-muted;
     }
   }
   > .back {
@@ -1420,23 +1311,20 @@ tr[data-id] > .title > a::highlight(norte-found) {
     grid-template-columns: 21rem minmax(0, 1fr);
   }
   #message > .back {
-    display: none;
+    @apply hidden;
   }
 }
 @media (width < 60rem) {
   #inbox[data-open] > ul,
   #inbox:not([data-open]) > #message,
   .head:has(+ #inbox[data-open]) > :not(h1) {
-    display: none;
+    @apply hidden;
   }
   /* The way back says where one is. The heading is only read out. */
   .head:has(+ #inbox[data-open]) {
     padding: 0;
     > h1 {
-      position: absolute;
-      overflow: hidden;
-      inline-size: 1px;
-      block-size: 1px;
+      @apply absolute overflow-hidden inline-px block-px;
       clip-path: inset(50%);
     }
   }
@@ -1453,7 +1341,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
   tr[data-id] > .person [data-fui='button'] {
     padding-inline-end: 0.25rem;
     > .first {
-      display: none;
+      @apply hidden;
     }
   }
 }
@@ -1469,19 +1357,18 @@ tr[data-id] > .title > a::highlight(norte-found) {
     inline-size: 0;
   }
   tr[data-id] > .estimate {
-    visibility: hidden;
-    overflow: hidden;
+    @apply invisible overflow-hidden;
   }
   .label + .label {
-    display: none;
+    @apply hidden;
   }
 }
 @container tasks (width < 48rem) {
   #tasks :is(table, tbody, .group, .group > th) {
-    display: block;
+    @apply block;
   }
   #tasks :is(colgroup, thead, .end) {
-    display: none;
+    @apply hidden;
   }
   /* The arrow of a group stands over the marks, and its name over the titles. */
   #tasks .group > th > div {
@@ -1491,14 +1378,14 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
   }
   #tasks tr[data-id] {
-    display: grid;
+    @apply grid;
     grid-template:
       'priority title title title title person' auto 'priority state number labels due person' 1.5rem / 1.5rem 1.375rem auto minmax(
         0,
         1fr
       )
       auto auto;
-    align-items: center;
+    @apply items-center;
     padding: 0.75rem 1rem;
     border-block-end: 1px solid var(--fui-table-border);
     /* There is no box here, so the row itself says that it is selected. */
@@ -1506,13 +1393,13 @@ tr[data-id] > .title > a::highlight(norte-found) {
       background: var(--fui-table-selected-bg, var(--fui-subtle));
     }
     > * {
-      block-size: auto;
+      @apply block-auto;
       border: 0;
     }
     > .check,
     > .estimate,
     .label + .label {
-      display: none;
+      @apply hidden;
     }
     > .priority {
       grid-area: priority;
@@ -1521,10 +1408,10 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
     > .title {
       grid-area: title;
-      padding-inline-end: var(--fui-space-4);
+      @apply pe-fui-4;
       font-size: 0.9375rem;
       line-height: 1.375rem;
-      white-space: normal;
+      @apply whitespace-normal;
       text-wrap: balance;
     }
     > .state {
@@ -1532,14 +1419,14 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
     > .number {
       grid-area: number;
-      padding-inline-end: var(--fui-space-3);
+      @apply pe-fui-3;
     }
     > .labels {
       grid-area: labels;
     }
     > .due {
       grid-area: due;
-      padding-inline-end: var(--fui-space-3);
+      @apply pe-fui-3;
     }
     > .person {
       grid-area: person;
@@ -1554,7 +1441,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
     > .due [data-fui='button'] {
       --_button-box: 1.375rem;
       min-block-size: 0;
-      font-size: var(--fui-type-sm);
+      @apply text-fui-sm;
     }
     > .person [data-fui='button'] {
       --_button-box: 2rem;
@@ -1565,10 +1452,10 @@ tr[data-id] > .title > a::highlight(norte-found) {
 }
 @media (width < 64rem) {
   .head > .unfold > [data-icon='panel-left'] {
-    display: none;
+    @apply hidden;
   }
   .head > .unfold > [data-icon='menu'] {
-    display: block;
+    @apply block;
   }
 }
 @media (width < 40rem) {
@@ -1585,40 +1472,39 @@ tr[data-id] > .title > a::highlight(norte-found) {
     grid-template: 'fold name do' auto 'more more more' auto / auto minmax(0, 1fr) auto;
     row-gap: 0.25rem;
     #shape {
-      display: none;
+      @apply hidden;
     }
     [data-new] {
       --fui-button-padding: 0;
       /* As small as the others beside it, and still 44 px for a finger. */
-      position: relative;
+      @apply relative;
       inline-size: 2rem;
       block-size: 2rem;
       min-block-size: 0;
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: calc(-0.375rem - 1px);
       }
       > span:last-child {
-        display: none;
+        @apply hidden;
       }
     }
   }
   #tools {
-    position: static;
-    block-size: auto;
+    @apply static block-auto;
     padding-block: 0.5rem 0.75rem;
     > #find {
-      flex: 1;
+      @apply flex-1;
       > kbd {
-        display: none;
+        @apply hidden;
       }
     }
     > [data-fui='dropdown'] > button > span:last-child {
-      display: none;
+      @apply hidden;
     }
     > #chips:empty {
-      display: none;
+      @apply hidden;
     }
   }
   #tasks .group > th {
@@ -1637,51 +1523,47 @@ tr[data-id] > .title > a::highlight(norte-found) {
    so there is no scale to move or to change. */
 @media (width < 44rem) {
   .head:has(+ #roadmap) > .do {
-    display: none;
+    @apply hidden;
   }
   #roadmap {
     .scale,
     .now,
     .mark-day,
     .away {
-      display: none;
+      @apply hidden;
     }
     > ol > li {
       grid-template-columns: minmax(0, 1fr);
-      block-size: auto;
+      @apply block-auto;
       padding-block: 0.875rem 0.25rem;
       &:first-child {
         border: 0;
       }
     }
     .track {
-      block-size: auto;
+      @apply block-auto;
     }
     .track .bar {
-      display: block;
-      position: static;
-      inline-size: 100%;
+      @apply block static inline-full;
       > button {
-        display: grid;
+        @apply grid;
         grid-template-columns: minmax(0, 1fr);
-        justify-content: stretch;
-        align-items: center;
+        @apply justify-stretch items-center;
         block-size: 2.75rem;
       }
       [data-fui='meter'] {
         --fui-meter-height: 0.375rem;
         --fui-meter-radius: var(--fui-radius-full);
-        display: grid;
-        align-items: center;
+        @apply grid items-center;
         gap: 0;
-        block-size: auto;
+        @apply block-auto;
         mask: none;
         > :is(.whole, [data-part='target']) {
-          display: block;
+          @apply block;
           grid-area: 1 / 1;
         }
         > .part {
-          display: none;
+          @apply hidden;
         }
       }
     }
@@ -1695,10 +1577,10 @@ tr[data-id] > .title > a::highlight(norte-found) {
   #load > li,
   #risks > li > p,
   #roadmap .name {
-    position: relative;
+    @apply relative;
     a::after {
       content: '';
-      position: absolute;
+      @apply absolute;
       inset: -0.125rem 0;
     }
   }
@@ -1713,13 +1595,13 @@ tr[data-id] > .title > a::highlight(norte-found) {
     --row: 2.75rem;
   }
   tr[data-id] > td [data-fui='button'] {
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   /* Nobody presses a letter here. */
   #find > kbd,
   #selection kbd,
   .answers kbd {
-    display: none;
+    @apply hidden;
   }
   /* The two arrows of a card stand at the end of its second line. */
   #board [data-card] {
@@ -1732,7 +1614,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
     }
     > [data-part='moves'] {
       grid-column: 2 / 4;
-      align-items: center;
+      @apply items-center;
       margin-block: -0.875rem;
       margin-inline-end: -0.875rem;
     }
@@ -1744,7 +1626,7 @@ html,
 dialog,
 .view,
 [popover] {
-  scrollbar-width: thin;
+  @apply scrollbar-thin;
 }
 /* Without scripts there is nothing to search, to filter or to draw. One line says so. */
 noscript > p {
@@ -1757,13 +1639,13 @@ noscript > p {
   #roadmap,
   #inbox,
   .head > .do {
-    display: none;
+    @apply hidden;
   }
 }
 /* A phone of the smallest size: the path and the tools share one line. */
 @media (width < 22rem) {
   .head.bar [data-copy] {
-    display: none;
+    @apply hidden;
   }
 }
 @media (forced-colors: active) {

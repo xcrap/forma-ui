@@ -1,18 +1,19 @@
+@reference '@forma-ui/tailwind/tokens.css';
+
 /* Theme controls, shared by the quick panel, the workshop, the overview and the token guide. */
 .accent-picker {
-  display: grid;
+  @apply grid;
   gap: 0.625rem;
   min-inline-size: 0;
 }
 .accent-picker > p {
-  display: flex;
-  justify-content: space-between;
+  @apply flex justify-between;
   margin: 0;
-  color: var(--fui-text);
+  @apply text-fui-text;
   font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
 }
 .accent-picker > p span {
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font-weight: var(--fui-weight-regular);
 }
 .accent-picker > [data-fui='cluster'] {
@@ -28,13 +29,12 @@
   --fui-segmented-thumb-bg: transparent;
 }
 .swatches i {
-  display: grid;
-  place-items: center;
+  @apply grid place-items-center;
   inline-size: var(--swatch);
   block-size: var(--swatch);
   border-radius: 50%;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 14%, transparent);
-  forced-color-adjust: none;
+  @apply forced-color-adjust-none;
 }
 .swatches :checked ~ i {
   outline: 1.5px solid var(--fui-text);
@@ -59,29 +59,25 @@
   --fui-button-text: #fff;
   outline: 1.5px solid var(--fui-text);
   outline-offset: 2px;
-  forced-color-adjust: none;
+  @apply forced-color-adjust-none;
 }
 .accent-any[data-own] svg {
-  mix-blend-mode: difference;
+  @apply mix-blend-difference;
 }
 /* The mixer stands on the panel itself: the field, the strip of hues and then the value. */
 .any-color [data-fui='color-picker'] {
-  inline-size: 100%;
-  max-inline-size: none;
+  @apply inline-full max-inline-none;
   gap: 0.75rem;
 }
 .any-color [data-fui='color-picker'] > label,
 .any-color [data-part='mixer'] > summary {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
+  @apply absolute inline-px block-px overflow-hidden;
   clip-path: inset(50%);
 }
 .any-color [data-part='mixer'] {
-  inline-size: 100%;
+  @apply inline-full;
   border: 0;
-  border-radius: 0;
+  @apply rounded-none;
   background: none;
   box-shadow: none;
 }
@@ -89,7 +85,7 @@
   margin: 0;
 }
 .any-color [data-channel='hue'] {
-  inline-size: 100%;
+  @apply inline-full;
   margin-inline: 0;
 }
 .any-color [data-part='color-fields'] {
@@ -98,7 +94,7 @@
 
 /* The looks: one sheet on the canvas of each, drawn with the real components. */
 .look-picker {
-  position: relative;
+  @apply relative;
 }
 .look-picker [data-part='tiles'] {
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -108,30 +104,24 @@
 }
 
 .look-sample {
-  display: grid;
+  @apply grid;
   block-size: 5.5rem;
   background: var(--fui-bg);
-  color: var(--fui-text);
-  font-family: var(--fui-font);
+  @apply text-fui-text font-fui;
 }
 .look-picker:not([data-ready]) .look-sample {
-  visibility: hidden;
+  @apply invisible;
 }
 /* Drawn at its own size and then made smaller, so lines and corners keep their proportion. */
 .look-sample > [data-fui='card'] {
   zoom: 0.75;
-  display: grid;
-  align-self: center;
-  justify-items: start;
+  @apply grid self-center justify-items-start;
   gap: 0.75rem;
   margin-inline: 1.25rem;
   padding: 0.75rem 0.875rem 0.875rem;
 }
 .look-sample [data-fui='card'] > div {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  inline-size: 100%;
+  @apply flex items-center justify-between inline-full;
 }
 .look-sample strong {
   font-size: 1.25rem;
@@ -139,14 +129,13 @@
   line-height: 1.5rem;
 }
 .look-more {
-  position: absolute;
+  @apply absolute;
   z-index: 2;
   inset-block-start: 0;
   inset-inline-end: 0;
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
   gap: 0.25rem;
-  color: var(--fui-muted);
+  @apply text-fui-muted;
   font: var(--fui-weight-regular) var(--fui-type-sm) / 1.25rem var(--fui-font);
 }
 .look-more svg {
@@ -158,33 +147,32 @@
 }
 @media (hover: hover) {
   .look-more:hover {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
 }
 
 .theme-controls,
 .theme-accent {
-  display: grid;
+  @apply grid;
   gap: 1.375rem;
 }
 .theme-controls [data-fui='slider'] {
-  inline-size: auto;
-  max-inline-size: none;
+  @apply inline-auto max-inline-none;
 }
 /* The way back to the value of the look, beside a value that is not it. */
 .measure {
-  position: relative;
+  @apply relative;
 }
 .measure-reset {
   --fui-button-height: 1.5rem;
   --fui-button-text: var(--fui-muted);
   --fui-button-radius: var(--fui-radius-sm);
-  position: absolute;
+  @apply absolute;
   inset-block-start: -0.125rem;
   inset-inline-end: 3rem;
 }
 .measure-reset[hidden] {
-  display: none;
+  @apply hidden;
 }
 .measure-reset svg {
   inline-size: 0.8125rem;
@@ -193,12 +181,12 @@
 
 /* The panel lies beside the page and leaves it in use, since the page is the preview. */
 .theme-editor {
-  position: fixed;
+  @apply fixed;
   inset-block: 4rem auto;
   inset-inline: auto max(1rem, calc(var(--gutter) + var(--page-pad)));
-  box-sizing: border-box;
+  @apply box-border;
   inline-size: 23rem;
-  max-inline-size: none;
+  @apply max-inline-none;
   max-block-size: calc(100dvh - 5rem);
   margin: 0;
   padding: 0;
@@ -209,52 +197,49 @@
   box-shadow:
     0 0 0 1px color-mix(in srgb, var(--fui-text) 6%, transparent),
     var(--fui-shadow-lg);
-  color: var(--fui-text);
+  @apply text-fui-text;
   font: var(--fui-type-base) / 1.45 var(--fui-font);
-  overflow: hidden;
+  @apply overflow-hidden;
 }
 .theme-editor[data-side='start'] {
   inset-inline: max(1rem, calc(var(--gutter) + 0.75rem)) auto;
 }
 .theme-editor:popover-open {
-  display: grid;
+  @apply grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
 }
 .theme-heading,
 .theme-footer {
-  display: flex;
-  align-items: center;
+  @apply flex items-center;
 }
 .theme-heading {
   padding-block: 1rem 0.5rem;
   padding-inline: 1.5rem 1rem;
-  touch-action: none;
+  @apply touch-none;
   user-select: none;
   -webkit-user-select: none;
-  cursor: grab;
+  @apply cursor-grab;
 }
 .theme-tools {
   --fui-button-text: var(--fui-muted);
-  flex: none;
+  @apply flex-none;
   gap: 0.125rem;
 }
 .theme-heading:active:not(:has(button:active)) {
-  cursor: grabbing;
+  @apply cursor-grabbing;
 }
 .theme-heading h1 {
-  flex: 1;
+  @apply flex-1;
   margin: 0;
   font: var(--fui-weight-medium) var(--fui-type-md) / 1.25 var(--fui-font);
   letter-spacing: var(--fui-tracking-md);
 }
 .theme-body {
-  display: grid;
+  @apply grid;
   align-content: start;
   gap: 2rem;
   padding: 0.75rem 1.5rem 1.5rem;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  @apply overflow-y-auto overscroll-contain scrollbar-thin;
 }
 .theme-waiting {
   block-size: 38rem;
@@ -263,7 +248,7 @@
 .theme-body .theme-choice {
   --fui-segmented-padding: 0.25rem;
   grid-template-columns: 5.5rem minmax(0, 1fr);
-  align-items: center;
+  @apply items-center;
 }
 .theme-body .theme-choice + .theme-choice {
   margin-block-start: -1.25rem;
@@ -279,16 +264,15 @@
   }
 }
 .theme-source {
-  display: grid;
+  @apply grid;
   gap: 0.375rem;
 }
 .theme-source textarea {
   block-size: 8rem;
-  font-family: var(--fui-font-mono);
-  white-space: pre;
+  @apply font-fui-mono whitespace-pre;
 }
 .theme-footer {
-  justify-content: space-between;
+  @apply justify-between;
   gap: 0.75rem;
   padding-block: 0.75rem 1.25rem;
   padding-inline: 0.875rem 1.5rem;
@@ -301,7 +285,7 @@
 }
 @media (width <= 22.5rem) {
   .theme-trigger svg {
-    display: none;
+    @apply hidden;
   }
 }
 /*
@@ -313,35 +297,34 @@
   .theme-editor[data-side='start'] {
     inset-block: auto 0;
     inset-inline: 0;
-    inline-size: 100%;
+    @apply inline-full;
     max-block-size: 54dvh;
-    border-end-start-radius: 0;
-    border-end-end-radius: 0;
+    @apply rounded-es-none;
+    @apply rounded-ee-none;
   }
   .theme-heading {
-    cursor: auto;
+    @apply cursor-auto;
   }
   .theme-side {
-    display: none;
+    @apply hidden;
   }
   .theme-footer {
     padding-block-end: max(0.625rem, env(safe-area-inset-bottom));
   }
   .theme-body .look-picker [data-part='tiles'] {
-    grid-auto-flow: column;
-    grid-template-columns: none;
+    @apply grid-flow-col;
+    @apply grid-cols-none;
     /* A part of the next one says that there are more. */
     grid-auto-columns: 7.25rem;
     margin-inline: -1.5rem;
     padding: 0.25rem 1.5rem;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
+    @apply overflow-x-auto overscroll-x-contain;
     scroll-snap-type: x proximity;
     scroll-padding-inline: 1.5rem;
-    scrollbar-width: none;
+    @apply scrollbar-none;
   }
   .theme-body .look-picker [data-part='tile'] {
-    scroll-snap-align: start;
+    @apply snap-start;
   }
   /* The end of the page can be scrolled out from under the panel. */
   body:has(.theme-editor:popover-open) {
@@ -371,7 +354,7 @@
 }
 .theme-editor:popover-open {
   opacity: 1;
-  transform: none;
+  @apply transform-none;
   transition-duration: 200ms;
   @starting-style {
     opacity: 0;

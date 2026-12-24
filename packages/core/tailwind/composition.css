@@ -1,32 +1,30 @@
 @layer fui.components {
   :where([data-fui='stack']) {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--fui-stack-gap, var(--fui-space-4));
     min-inline-size: 0;
   }
   :where([data-fui='cluster']) {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
+    @apply flex flex-wrap items-center;
     gap: var(--fui-cluster-gap, var(--fui-space-2));
     min-inline-size: 0;
   }
   :where([data-fui='cluster'][data-align='between']) {
-    justify-content: space-between;
+    @apply justify-between;
     column-gap: var(--fui-cluster-gap, var(--fui-space-4));
   }
   :where([data-fui='cluster'][data-align='end']) {
-    justify-content: flex-end;
+    @apply justify-end;
   }
   :where([data-fui='card'])[data-layout='panel'] {
     width: var(--fui-panel-width, min(100%, 25rem));
-    overflow: clip;
+    @apply overflow-clip;
     padding: 0;
   }
   [data-fui='card'][data-layout='panel'][data-full-width] {
-    width: 100%;
+    @apply w-full;
   }
   :where([data-fui='card'][data-layout='panel'])
     > :where([data-part='header'], [data-part='body'], [data-part='footer']) {
@@ -44,10 +42,9 @@
   }
   /* Title and text in one element, and the controls at the end. They go under it where both do not fit. */
   :where([data-fui='card']) > [data-part='header']:has(> [data-part='actions']) {
-    display: flex;
-    flex-wrap: wrap;
+    @apply flex flex-wrap;
     align-items: start;
-    gap: var(--fui-space-4);
+    @apply gap-fui-4;
   }
   :where([data-fui='card'])
     > [data-part='header']
@@ -56,10 +53,7 @@
     min-inline-size: 0;
   }
   :where([data-fui='card']) > [data-part='header'] > [data-part='actions'] {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--fui-space-2);
+    @apply flex flex-wrap items-center gap-fui-2;
     /* Small buttons are centered on the first line of the title, and do not make the header taller. */
     --_low: var(--fui-control-sm);
     margin-block: calc((var(--fui-type-md) * var(--fui-leading-title) - var(--_low)) / 2);
@@ -87,7 +81,7 @@
     }
   }
   :where([data-fui='card'][data-layout='panel']) > [data-part='footer'] {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
   }
   /* The rows of an accordion bring their own padding to the edges of the card. */
@@ -98,35 +92,35 @@
   /* Other libraries name their parts like this too. Those of Ark UI also have a data-scope. */
   :where([data-fui]:not([data-fui='page']) [data-part='title']:not([data-scope])) {
     margin: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
     letter-spacing: var(--fui-tracking-md);
     text-wrap: balance;
   }
   :where([data-fui]:not([data-fui='page']) [data-part='description']:not([data-scope])) {
     margin: var(--fui-space-1) 0 0;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 var(--fui-font);
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   :where([data-fui='card']) > [data-part='cover'] {
-    display: block;
+    @apply block;
     width: calc(100% + var(--fui-line-width) * 2);
-    max-width: none;
+    @apply max-w-none;
     margin: calc(var(--fui-line-width) * -1);
     margin-block-end: 0;
     border-start-start-radius: var(--_corner);
     border-start-end-radius: var(--_corner);
     height: var(--fui-card-cover-height, 8.5rem);
-    object-fit: cover;
+    @apply object-cover;
     /* In place of a picture that is late or missing. */
     background: var(--fui-subtle);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-type-sm) / 1.5 var(--fui-font);
   }
   /* The picture beside the text, as tall as the text needs. */
   [data-fui='card'][data-layout='media'] {
-    display: grid;
+    @apply grid;
     grid-template-columns: var(--fui-card-cover-width, minmax(4.5rem, 34%)) minmax(0, 1fr);
     padding: 0;
   }
@@ -135,14 +129,14 @@
     cut it off inside that line, so the picture has the corners.
   */
   [data-fui='card']:has(> [data-part='cover']) {
-    overflow: visible;
+    @apply overflow-visible;
   }
   [data-fui='card'][data-layout='media'] > [data-part='cover'] {
     grid-row: 1 / span 3;
     width: calc(100% + var(--fui-line-width));
     height: calc(100% + var(--fui-line-width) * 2);
     margin-inline-end: 0;
-    border-start-end-radius: 0;
+    @apply rounded-se-none;
     border-end-start-radius: var(--_corner);
     min-height: var(--fui-card-cover-height, 6rem);
     /* Its own height would decide how tall the card is. */
@@ -160,31 +154,27 @@
     lines up with the title; a taller control centers against the whole text block.
   */
   :where([data-fui='settings-row']) {
-    display: flex;
-    gap: var(--fui-space-4);
+    @apply flex gap-fui-4;
     align-items: start;
-    justify-content: space-between;
+    @apply justify-between;
     min-inline-size: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
-    cursor: pointer;
+    @apply cursor-pointer;
   }
   :where([data-fui='settings-row']) > :where(span, div):first-child {
     min-inline-size: 0;
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   :where([data-fui='settings-row']) small {
-    display: block;
-    margin-block-start: var(--fui-space-half);
-    color: var(--fui-muted);
+    @apply block mbs-fui-half text-fui-muted;
     font-size: var(--_field-note, var(--fui-type-sm));
     font-weight: var(--fui-weight-regular);
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
-    text-wrap: pretty;
+    @apply text-pretty;
   }
   :where([data-fui='settings-row']) strong {
-    display: block;
-    color: var(--fui-text);
+    @apply block text-fui-text;
     font-size: var(--_field-size, var(--fui-type-base));
     line-height: max(var(--_field-line, 1.25rem), 1.25em);
     font-weight: var(--fui-weight-medium);
@@ -192,60 +182,60 @@
   :where([data-fui='settings-row']):has(
     > :is([data-fui='select'], [data-fui='input'], [data-fui='button'], [data-fui='dropdown'])
   ) {
-    align-items: center;
+    @apply items-center;
   }
   :where([data-fui='settings-row']) > :where([data-fui='select'], [data-fui='input']) {
     flex: 0 1 auto;
-    inline-size: auto;
+    @apply inline-auto;
     max-inline-size: 55%;
   }
   :where([data-fui='settings-row']) > :where([data-fui='checkbox']) {
-    margin-block-start: 1px;
+    @apply mbs-px;
   }
   /* Not when a number has reached its limit, which only stops one of its buttons. */
   :where([data-fui='settings-row']):has(
     :disabled:not([data-part='increment'], [data-part='decrement'])
   ) {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
   :where([data-fui='settings-row']):has(
       :disabled:not([data-part='increment'], [data-part='decrement'])
     )
     strong {
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   @media (pointer: coarse) {
     :where([data-fui='settings-row']) {
       min-block-size: 2.75rem;
-      align-items: center;
+      @apply items-center;
     }
   }
 
   /* Related settings share a legend and hairlines instead of a frame around every row. */
   :where([data-fui='settings-group']) {
-    display: grid;
+    @apply grid;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
   }
   :where([data-fui='settings-group']) > legend {
-    margin-block-end: var(--fui-space-2);
+    @apply mbe-fui-2;
     padding: 0;
     font-weight: var(--fui-weight-medium);
   }
   :where([data-fui='settings-group']) > legend:has(+ :is(p, [data-part='description'])) {
-    margin-block-end: var(--fui-space-1);
+    @apply mbe-fui-1;
   }
   :where([data-fui='settings-group']) > :where(p, [data-part='description']) {
     margin: 0 0 var(--fui-space-2);
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     font: var(--fui-weight-regular) var(--fui-type-sm) / var(--fui-leading-note) var(--fui-font);
   }
   :where([data-fui='settings-group']) > [data-fui='settings-row'] {
-    padding-block: var(--fui-space-4);
+    @apply py-fui-4;
   }
   :where([data-fui='settings-group']) > [data-fui='settings-row'] + [data-fui='settings-row'] {
     border-block-start: 1px solid var(--fui-border);
@@ -264,8 +254,7 @@
     and their values stay in the form.
   */
   :where([data-fui='settings-group']) > [data-part='options'] {
-    display: grid;
-    gap: var(--fui-space-5);
+    @apply grid gap-fui-5;
     padding-block: var(--fui-space-1) var(--fui-space-5);
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
@@ -277,51 +266,49 @@
   }
   [data-fui='settings-row']:has(> :is([type='checkbox'], [type='radio']):not(:checked))
     + [data-part='options'] {
-    display: none;
+    @apply hidden;
   }
   /* Every row, with what belongs to it, on a sheet of its own. For a page, not for inside a card. */
   [data-fui='settings-group'][data-layout='cards'] {
     > :is([data-fui='settings-row'], [data-part='options']) {
-      padding: var(--fui-space-6);
+      @apply p-fui-6;
       border: 0;
-      border-radius: var(--fui-radius-lg);
+      @apply rounded-fui-lg;
       background: var(--fui-surface);
       box-shadow: var(--fui-shadow-sm);
     }
     > :not(legend) ~ [data-fui='settings-row'] {
-      margin-block-start: var(--fui-space-4);
+      @apply mbs-fui-4;
     }
     > [data-fui='settings-row']:has(> :checked):has(+ [data-part='options']) {
-      border-end-start-radius: 0;
-      border-end-end-radius: 0;
+      @apply rounded-es-none;
+      @apply rounded-ee-none;
     }
     /* The two halves of one sheet: the light around the lower one stops where the upper one begins. */
     > [data-part='options'] {
       padding-block-start: 0;
-      border-start-start-radius: 0;
-      border-start-end-radius: 0;
+      @apply rounded-ss-none;
+      @apply rounded-se-none;
       clip-path: inset(0 -100vmax -100vmax);
     }
   }
 
   /* What comes before the text is quieter than the text, and reads on into it. */
   :where([data-fui='field']) [data-part='prefix']:where(:not([data-fui='input-group'] > *)) {
-    display: flex;
-    align-items: center;
+    @apply flex items-center;
     gap: 0.125rem;
     padding: 0;
     padding-inline-start: var(--_pad);
-    overflow: hidden;
-    color: var(--fui-muted);
+    @apply overflow-hidden text-fui-muted;
   }
   :where([data-fui='field']) [data-part='prefix'] > input {
-    align-self: stretch;
+    @apply self-stretch;
     min-block-size: 0;
     /* A finger reaches it up to the edge of the box. */
     margin-block: calc(-1 * var(--fui-line-width));
     padding-inline-start: 0;
     border: 0;
-    border-radius: 0;
+    @apply rounded-none;
     outline: 0;
     background: none;
     box-shadow: none;
@@ -356,9 +343,9 @@
   }
   :where([data-fui='cluster']) > a:not([data-fui]),
   :where([data-fui]:not([data-fui='page']) [data-part='footer']:not([data-scope])) > a {
-    color: var(--fui-accent);
+    @apply text-fui-accent;
     /* Said here, because a reset may have taken away the line that the browser draws. */
-    text-decoration-line: underline;
+    @apply underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
@@ -369,7 +356,7 @@
     )
     > a:not([data-fui]) {
     --_room: max(0px, calc((1.5rem - 1lh) / 2));
-    display: inline-block;
+    @apply inline-block;
     padding-block: var(--_room);
     margin-block: calc(var(--_room) * -1);
   }
@@ -387,12 +374,12 @@
     font-weight: var(--fui-weight-semibold);
   }
   :where([data-fui]:not([data-fui='page'])) :where(small:not([data-part])) {
-    font-size: var(--fui-type-xs);
+    @apply text-fui-xs;
   }
   [data-fui='separator'][aria-orientation='vertical'] {
     inline-size: var(--_thick);
     block-size: calc(1em * var(--fui-leading-snug));
-    flex: none;
+    @apply flex-none;
     border-width: 0;
     border-inline-start-width: var(--_thick);
     margin: 0 var(--fui-separator-gap, var(--fui-space-2));

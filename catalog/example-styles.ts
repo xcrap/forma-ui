@@ -57,3 +57,23 @@ export function stylesFor(html: string) {
 /** The example as it works in a page of its own: its rules, if it has any, then its markup. */
 export const withStyles = (html: string, styles: string) =>
   (styles && `<style>\n${indent(styles)}\n</style>\n\n`) + html;
+
+/** Find the column the sample occupies without adding it to the live page or running scripts. */
+export function exampleWidth(html: string) {
+  const template = document.createElement('template');
+  template.innerHTML = html;
+  const frame = template.content.ownerDocument.createElement('main');
+  frame.setAttribute('data-preview-content', '');
+  frame.append(template.content);
+  let width = 'fit-content';
+  let max = '100%';
+  for (const rule of sheet.cssRules) {
+    if (!(rule instanceof CSSStyleRule) || !rule.selectorText.startsWith('[data-preview-content]'))
+      continue;
+    if (frame.matches(rule.selectorText)) {
+      width = rule.style.inlineSize || width;
+      max = rule.style.maxInlineSize || max;
+    }
+  }
+  return { width, max };
+}

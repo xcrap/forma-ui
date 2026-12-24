@@ -3,6 +3,7 @@ import { enhance } from '@forma-ui/core';
 import { loadLook, type Look } from '@forma-ui/core/theme';
 import '../styles/preview.css';
 import previewStyles from '../styles/preview.css?raw';
+import utilities from '../styles/utilities.css?inline';
 import type { Stage } from '../playground/address';
 import type { KnobValues } from '../playground/knobs';
 import { handleSearchShortcut } from '../search-shortcut';
@@ -17,6 +18,7 @@ function htmlDocument(
   dark: boolean,
   { look, density, direction }: Stage,
   carrier?: Carrier,
+  frameClasses?: string,
 ) {
   // Only checked-in examples are rendered here. The module and stylesheet are the public native entry points.
   return `<!doctype html><html lang="en" data-fui="page" data-theme="${dark ? 'dark' : 'light'}"${direction ? ` dir="${direction}"` : ''}><head><meta charset="utf-8"><title>${title}</title>
@@ -28,8 +30,9 @@ function htmlDocument(
         :where(:not([data-fui])):focus-visible{outline:var(--fui-ring-width) solid var(--fui-focus);outline-offset:var(--fui-ring-offset)}}
       html,body{margin:0;min-height:100%;color:var(--fui-text)}
       body{font:14px/1.5 var(--fui-font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;min-height:100vh;padding:1rem}
+      ${frameClasses ? utilities : ''}
       ${previewStyles}
-    </style></head><body${look ? ` data-look="${look}"` : ''}${density ? ` data-density="${density}"` : ''}><main data-preview-content>${markup}</main>
+    </style></head><body${look ? ` data-look="${look}"` : ''}${density ? ` data-density="${density}"` : ''}><main data-preview-content${frameClasses ? ` class="${frameClasses}"` : ''}>${markup}</main>
     ${carrier ? `<script>{let node=document.querySelector('main');for(const index of ${JSON.stringify(carrier.path)})node=node?.children[index];window.carrier=node;for(const [name,value] of Object.entries(${JSON.stringify(carrier.values)}))node?.style.setProperty(name,value)}</script>` : ''}
     <script type="module">import { enhance, whenReady } from '/forma/src/index.js'; import { syncTheme } from '/forma/src/theme.js'; enhance(); syncTheme(document, window.parent); window.drawn = whenReady();</script></body></html>`;
 }
@@ -122,6 +125,7 @@ export function NativePreview({
   dark,
   stage = plain,
   carrier,
+  frameClasses,
   onDrawn,
 }: {
   title: string;
@@ -130,6 +134,8 @@ export function NativePreview({
   /** Settings of the frame. The sample inside keeps its state when they change. */
   stage?: Stage;
   carrier?: Carrier;
+  /** In Tailwind examples the frame doubles as the outer element of the copied markup. */
+  frameClasses?: string;
   /** Tells which element carries the variables, each time a sample has been drawn. */
   onDrawn?: (element: HTMLElement | null) => void;
 }) {
@@ -138,8 +144,8 @@ export function NativePreview({
   // These only set the first paint. Later changes reach the open document in the effects below.
   const nativeDocument = useMemo(() => {
     set.current = new Set(Object.keys(carrier?.values ?? {}));
-    return htmlDocument(source, title, dark, stage, carrier);
-  }, [source, title]);
+    return htmlDocument(source, title, dark, stage, carrier, frameClasses);
+  }, [source, title, frameClasses]);
   const prefix = useId() + '-';
   const still = useMemo(() => stillOf(source, prefix), [source, prefix]);
   const frameRef = useRef<HTMLIFrameElement>(null);
@@ -353,7 +359,11 @@ export function NativePreview({
           dir={direction}
           data-density={density}
         >
-          <div data-preview-content="" dangerouslySetInnerHTML={{ __html: still }} />
+          <div
+            data-preview-content=""
+            className={frameClasses}
+            dangerouslySetInnerHTML={{ __html: still }}
+          />
         </div>
       )}
       {near && (

@@ -1,27 +1,25 @@
 @layer fui.components {
   :is([data-fui='segmented'], [data-fui='rating']) > legend {
-    margin-block-end: var(--fui-space-2);
+    @apply mbe-fui-2;
     padding: 0;
-    color: var(--fui-text);
+    @apply text-fui-text;
     font: var(--fui-weight-medium) var(--_field-size, var(--fui-type-base)) /
       max(var(--_field-line, 1.25rem), 1.25em) var(--fui-font);
-    overflow-wrap: anywhere;
+    @apply wrap-anywhere;
   }
   :is([data-fui='segmented'], [data-fui='rating']) > [data-part='error'] {
-    margin-block-start: var(--fui-space-2);
+    @apply mbs-fui-2;
   }
   :is([data-fui='segmented'], [data-fui='rating'], [data-fui='radio-group'])
     > legend[data-part='sr-label'],
   [data-fui='rating'] label > span,
   [data-fui='password-input'] > [data-part='status'],
   [data-fui='password-input'] [data-part='state'] {
-    position: absolute;
-    inline-size: 1px;
-    block-size: 1px;
+    @apply absolute inline-px block-px;
     margin: 0;
-    overflow: hidden;
+    @apply overflow-hidden;
     clip-path: inset(50%);
-    white-space: nowrap;
+    @apply whitespace-nowrap;
   }
 
   /*
@@ -38,13 +36,12 @@
     --_thumb: var(--fui-segmented-thumb-bg, var(--fui-raised));
     --_thumb-shadow: var(--fui-segmented-thumb-shadow, var(--fui-shadow-raised));
     --_ink: var(--fui-segmented-thumb-text, var(--fui-on-raised, var(--fui-text)));
-    position: relative;
+    @apply relative;
     /* This column asks for no width of its own, so a long track cannot widen the page. */
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    inline-size: fit-content;
-    max-inline-size: 100%;
+    @apply inline-fit max-inline-full;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -55,18 +52,18 @@
   [data-fui='segmented'][data-size='sm'] {
     --_height: var(--fui-segmented-height, var(--fui-control-sm));
     --_inset: var(--fui-space-half);
-    font-size: var(--fui-type-sm);
+    @apply text-fui-sm;
     line-height: 1.125rem;
   }
   [data-fui='segmented'][data-size='lg'] {
     --_control-icon: 1.25rem;
     --_height: var(--fui-segmented-height, var(--fui-control-lg));
     --_inset: var(--fui-space-1);
-    font-size: var(--fui-type-md);
+    @apply text-fui-md;
     line-height: 1.5rem;
   }
   [data-fui='segmented'][data-full-width] {
-    inline-size: 100%;
+    @apply inline-full;
   }
   /* A tone colors the words of the choice, or the thumb itself when that is solid. */
   [data-fui='segmented'][data-tone]:where(:not([data-tone='neutral'])) {
@@ -91,18 +88,14 @@
     }
   }
   [data-fui='segmented'] > [data-part='track'] {
-    position: relative;
-    isolation: isolate;
-    box-sizing: border-box;
-    display: grid;
-    grid-auto-flow: column;
+    @apply relative isolate box-border grid grid-flow-col;
     grid-auto-columns: minmax(max-content, 1fr);
     gap: var(--_gap);
     min-block-size: var(--_height);
     padding: var(--_inset);
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
+    @apply scrollbar-thin;
     border-radius: var(--_radius);
     background: var(--_track);
   }
@@ -130,14 +123,14 @@
     }
     [data-fui='segmented'] > [data-part='track']::before {
       content: '';
-      position: absolute;
+      @apply absolute;
       position-anchor: --fui-segment;
       inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
       background: var(--_thumb);
       box-shadow: var(--_thumb-shadow);
     }
     [data-fui='segmented'] > [data-part='track']:not(:has(:checked))::before {
-      display: none;
+      @apply hidden;
     }
     /* It glides for a pointer only. Arrow keys repeat, and a new layout is not a choice. */
     [data-fui='segmented'] > [data-part='track']:hover:not(:has(:focus-visible))::before {
@@ -148,19 +141,13 @@
   }
   @media (prefers-reduced-motion: no-preference) {
     [data-fui='segmented'] > [data-part='track']:hover:not(:has(:focus-visible)) {
-      scroll-behavior: smooth;
+      @apply scroll-smooth;
     }
   }
   [data-fui='segmented'] label {
-    position: relative;
-    box-sizing: border-box;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: var(--fui-space-2);
+    @apply relative box-border flex items-center justify-center gap-fui-2;
     padding-inline: var(--fui-segmented-padding, var(--fui-space-3));
-    white-space: nowrap;
-    cursor: pointer;
+    @apply whitespace-nowrap cursor-pointer;
     -webkit-user-select: none;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -169,7 +156,7 @@
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='segmented'][data-size='sm'] label {
-    gap: var(--fui-space-1-5);
+    @apply gap-fui-1-5;
     padding-inline: var(--fui-segmented-padding, calc(var(--fui-space-1) * 2.5));
   }
   [data-fui='segmented'][data-size='lg'] label {
@@ -181,13 +168,13 @@
   }
   @media (hover: hover) {
     [data-fui='segmented'] label:has(:enabled):hover {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   /* The next segment answers the press before the thumb gets there. */
   [data-fui='segmented'] label:has(:enabled):not(:has(:checked)):active {
     background: var(--fui-hover);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   /* A theme with a dark thumb names the ink that reads on it. */
   [data-fui='segmented'] label:has(:checked):is(*, :hover) {
@@ -195,8 +182,7 @@
   }
   /* The radio covers its segment and the track around it, so no pixel in the control is dead. */
   [data-fui='segmented'] input {
-    appearance: none;
-    position: absolute;
+    @apply appearance-none absolute;
     inset: calc(var(--_inset) * -1) calc(var(--_gap) * -0.5);
     margin: 0;
     border-radius: inherit;
@@ -205,7 +191,7 @@
   }
   /* An icon alone lies over its radio, which has the name to show. */
   [data-fui='segmented'] input[aria-label] ~ * {
-    pointer-events: none;
+    @apply pointer-events-none;
   }
   [data-fui='segmented'] label:first-child > input {
     inset-inline-start: calc(var(--_inset) * -1);
@@ -216,7 +202,7 @@
   [data-fui='segmented'] label:has(:focus-visible) {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 0;
-    scroll-snap-align: center;
+    @apply snap-center;
   }
   /*
     No track: words in a row that goes on in the next line, so nothing is hidden where there are
@@ -233,13 +219,11 @@
       --_ink: var(--fui-segmented-thumb-text, var(--fui-text));
     }
     > [data-part='track'] {
-      display: flex;
-      flex-wrap: wrap;
-      overflow: visible;
+      @apply flex flex-wrap overflow-visible;
       mask: none;
-      animation: none;
+      @apply animate-none;
       &::before {
-        display: none;
+        @apply hidden;
       }
     }
     label {
@@ -257,7 +241,7 @@
       padding-inline: var(--fui-segmented-padding, var(--fui-space-2));
     }
     &[data-full-width] label {
-      flex-grow: 1;
+      @apply grow;
     }
   }
   [data-fui='segmented']:is([aria-invalid='true'], :has(:is([aria-invalid='true'], :user-invalid)))
@@ -267,12 +251,12 @@
   }
   [data-fui='segmented']:disabled > [data-part='track'],
   [data-fui='segmented']:enabled label:has(:disabled) {
-    opacity: var(--fui-disabled-opacity);
+    @apply opacity-fui-disabled;
   }
   [data-fui='segmented'] label:has(:disabled) {
     /* Quiet text fades once, from the full ink. */
     color: var(--fui-segmented-text, var(--fui-text));
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
 
   /*
@@ -283,13 +267,12 @@
     min-inline-size: 0;
   }
   :where([data-fui='number-input'], [data-fui='password-input'] > [data-part='control']) {
-    display: flex;
-    align-items: stretch;
+    @apply flex items-stretch;
     padding: 0;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
   }
   :where([data-fui='number-input'], [data-fui='password-input'] > [data-part='control']) > input {
-    box-sizing: border-box;
+    @apply box-border;
     flex: 1 1 auto;
     /* What the field asks for where nothing stretches it. */
     inline-size: 10rem;
@@ -302,39 +285,34 @@
     background: none;
     color: var(--fui-field-text, var(--fui-text));
     font: inherit;
-    text-overflow: ellipsis;
+    @apply text-ellipsis;
   }
   :where([data-fui='number-input'], [data-fui='password-input'] > [data-part='control'])
     > input::placeholder {
-    color: var(--fui-faint);
+    @apply text-fui-faint;
     opacity: 1;
   }
   :where([data-fui='number-input'], [data-fui='password-input'] > [data-part='control']):has(
     > input:disabled
   ) {
-    opacity: var(--fui-disabled-opacity);
-    cursor: not-allowed;
+    @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where([data-fui='number-input'], [data-fui='password-input'] > [data-part='control'])
     > :disabled {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
   :where([data-fui='number-input'], [data-fui='password-input'] > [data-part='control']) > button {
-    box-sizing: border-box;
-    flex: none;
-    display: grid;
-    place-items: center;
+    @apply box-border flex-none grid place-items-center;
     margin: 0;
     padding: 0;
     border: 0;
     background: transparent;
-    color: inherit;
-    cursor: pointer;
+    @apply text-inherit cursor-pointer;
     -webkit-user-select: none;
     user-select: none;
     -webkit-touch-callout: none;
     -webkit-tap-highlight-color: transparent;
-    touch-action: manipulation;
+    @apply touch-manipulation;
     transition:
       background-color var(--fui-duration-fast) var(--fui-ease),
       color var(--fui-duration-fast) var(--fui-ease);
@@ -348,12 +326,12 @@
   [data-fui='number-input']:not([data-enhanced]) > button,
   [data-fui='password-input']:not([data-enhanced]) > [data-part='control'] > button,
   [data-fui='password-input']:not([data-enhanced]) > meter {
-    visibility: hidden;
+    @apply invisible;
   }
   @media (scripting: none) {
     :where([data-fui='number-input'], [data-fui='password-input'] > [data-part='control']) > button,
     [data-fui='password-input']:not([data-enhanced]) > meter {
-      display: none;
+      @apply hidden;
     }
   }
 
@@ -363,7 +341,7 @@
     --_beside: 0px;
     --_ends: calc(2 * (var(--_box) + var(--fui-line-width)) + var(--_beside));
     inline-size: var(--fui-field-width, fit-content);
-    max-inline-size: 100%;
+    @apply max-inline-full;
     min-inline-size: max(
       calc(3.25ch + 2 * var(--_pad) + var(--_ends)),
       min(100%, var(--fui-field-width, 100%), calc(5rem + var(--_ends)))
@@ -382,13 +360,11 @@
     }
     /* Only `display: none` also stops Chrome from stepping a focused field with the wheel. */
     [data-fui='number-input'] > input::-webkit-inner-spin-button {
-      display: none;
+      @apply hidden;
     }
   }
   [data-fui='number-input'] > [data-part='addon'] {
-    flex: none;
-    align-self: center;
-    cursor: text;
+    @apply flex-none self-center cursor-text;
   }
   [data-fui='number-input'] > [data-part='addon']:has(+ input) {
     margin-inline: var(--_pad) calc(var(--fui-space-1) * -1);
@@ -398,7 +374,7 @@
   }
   /* A square inside the box, as far from its end as from the top, and no lines between them. */
   [data-fui='number-input'] > button {
-    align-self: center;
+    @apply self-center;
     inline-size: var(--_box);
     block-size: var(--_box);
     border-radius: var(--_nest);
@@ -412,30 +388,28 @@
   }
   /* Four digits and a caret always fit, however narrow the row and however wide the buttons. */
   [data-fui='number-input'][data-layout='split'] {
-    min-inline-size: min-content;
+    @apply min-inline-min;
   }
   [data-fui='number-input'][data-layout='split'] > input {
     --_digits: max(3.25rem, 4.5ch + 2 * var(--fui-space-1));
-    padding-inline: var(--fui-space-1);
-    text-align: center;
+    @apply px-fui-1 text-center;
   }
   /* A number is never cut: the field grows with it. */
   @supports (field-sizing: content) {
     [data-fui='number-input'] > input {
-      field-sizing: content;
-      inline-size: auto;
+      @apply field-sizing-content inline-auto;
       min-inline-size: var(--_digits, 0);
       max-inline-size: 16ch;
     }
     [data-fui='number-input'][data-full-width]:not([data-full-width='false']) > input {
-      max-inline-size: none;
+      @apply max-inline-none;
     }
     /* A unit follows the last digit, and the free room comes after it. */
     [data-fui='number-input']:not([data-layout='split']) > input:has(+ [data-part='addon']) {
       flex-grow: 0;
       padding-inline-end: 0;
       + [data-part='addon'] {
-        flex-grow: 1;
+        @apply grow;
         margin-inline: var(--fui-space-1) 0;
       }
     }
@@ -443,38 +417,37 @@
   @media (hover: hover) {
     [data-fui='number-input'] > button:enabled:hover {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   [data-fui='number-input'] > button:enabled:active {
     background: var(--fui-pressed);
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   [data-fui='number-input'] > input:enabled ~ button:disabled > * {
-    opacity: var(--fui-disabled-opacity);
+    @apply opacity-fui-disabled;
   }
   /* A value that cannot change needs no buttons. Their space stays, so the text does not move. */
   [data-fui='number-input'] > input[readonly] ~ button {
-    visibility: hidden;
+    @apply invisible;
   }
 
   /* Password input */
   [data-fui='password-input'] {
-    display: grid;
+    @apply grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--fui-space-2);
-    color: var(--fui-muted);
+    @apply gap-fui-2 text-fui-muted;
     font: var(--fui-type-sm) / var(--fui-leading-note) var(--fui-font);
   }
   [data-fui='password-input'] input::-ms-reveal {
-    display: none;
+    @apply hidden;
   }
   [data-fui='password-input'] input:has(~ button) {
-    padding-inline-end: var(--fui-space-2);
+    @apply pe-fui-2;
   }
   [data-fui='password-input'] [data-part='reveal'] {
-    align-self: center;
+    @apply self-center;
     inline-size: var(--_box);
     block-size: var(--_box);
     margin-inline-end: calc(var(--_away) - var(--fui-line-width));
@@ -483,10 +456,10 @@
   /* A finger can use the whole end of the field. */
   @media (pointer: coarse) {
     [data-fui='password-input'] [data-part='reveal'] {
-      position: relative;
+      @apply relative;
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset: -0.25rem;
       }
     }
@@ -494,10 +467,10 @@
   /* The two stand side by side, so each grows up, down and away from the other. */
   @media (pointer: coarse) {
     [data-fui='number-input'] > :is([data-part='increment'], [data-part='decrement']) {
-      position: relative;
+      @apply relative;
       &::after {
         content: '';
-        position: absolute;
+        @apply absolute;
         inset-block: -0.25rem;
         inset-inline: 0 -0.25rem;
       }
@@ -508,88 +481,77 @@
   }
   [data-part='reveal'][aria-pressed='true'] > [data-icon='eye'],
   [data-part='reveal']:not([aria-pressed='true']) > [data-icon='eye-off'] {
-    display: none;
+    @apply hidden;
   }
   @media (hover: hover) {
     [data-fui='password-input'] [data-part='reveal']:enabled:hover {
       background: var(--fui-hover);
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   [data-fui='password-input'] [data-part='reveal']:enabled:active {
     background: var(--fui-pressed);
   }
   [data-fui='password-input'] [data-part='caps-lock'] {
-    align-self: center;
-    flex: none;
+    @apply self-center flex-none;
   }
   [data-fui='password-input'] [data-part='caps-lock'] > :not([hidden]) {
-    display: block;
-    margin-inline-end: var(--fui-space-2);
-    color: var(--fui-warning);
+    @apply block me-fui-2 text-fui-warning;
     font: var(--fui-weight-medium) var(--fui-type-xs) / 1rem var(--fui-font);
   }
   /* One segment for each requirement. It stays neutral until everything is met. */
   [data-fui='password-input'] > meter {
     --_gap: 0.1875rem;
-    appearance: none;
-    display: block;
-    box-sizing: border-box;
-    inline-size: 100%;
+    @apply appearance-none block box-border inline-full;
     block-size: 0.25rem;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--fui-radius-full);
+    @apply rounded-fui-full;
     background: linear-gradient(currentColor, currentColor) no-repeat left /
       calc(var(--fui-strength, 0) * 100%) 100%
       color-mix(in srgb, var(--fui-text) 6%, var(--fui-track-bg));
     mask: linear-gradient(#000, #000) 0 0 /
       calc((100% - (var(--fui-strength-steps, 1) - 1) * var(--_gap)) / var(--fui-strength-steps, 1))
       100% space no-repeat;
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     transition:
       background-size var(--fui-motion-duration) var(--fui-ease),
       color var(--fui-motion-duration) var(--fui-ease);
   }
   [data-fui='password-input'] > meter:dir(rtl) {
-    background-position: right;
+    @apply bg-right;
   }
   [data-fui='password-input'] > meter[data-complete] {
-    color: var(--fui-success-solid);
+    @apply text-fui-success-solid;
   }
   [data-fui='password-input'] > meter::-webkit-meter-inner-element,
   [data-fui='password-input'] > meter::-webkit-meter-bar {
-    appearance: none;
-    display: none;
+    @apply appearance-none hidden;
   }
   [data-fui='password-input'] > meter::-moz-meter-bar {
     background: none;
   }
   [data-fui='password-input'] > [data-part='requirements'] {
-    display: grid;
-    gap: var(--fui-space-1);
+    @apply grid gap-fui-1;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   [data-fui='password-input'] > [data-part='requirements'] > li {
-    position: relative;
-    display: grid;
+    @apply relative grid;
     grid-template-columns: 1rem minmax(0, 1fr);
-    align-items: center;
-    column-gap: var(--fui-space-2);
-    overflow-wrap: anywhere;
+    @apply items-center gap-x-fui-2 wrap-anywhere;
     transition: color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='password-input'] > [data-part='requirements'] > li::before,
   [data-fui='password-input'] > [data-part='requirements'] > li::after {
     content: '';
     grid-area: 1 / 1;
-    justify-self: center;
+    @apply justify-self-center;
   }
   [data-fui='password-input'] > [data-part='requirements'] > li::before {
-    box-sizing: border-box;
+    @apply box-border;
     inline-size: 0.375rem;
     block-size: 0.375rem;
     border-radius: 50%;
@@ -606,7 +568,7 @@
     transition: clip-path var(--fui-motion-duration) var(--fui-ease);
   }
   [data-fui='password-input'] > [data-part='requirements'] > li[data-met] {
-    color: var(--fui-text);
+    @apply text-fui-text;
   }
   [data-fui='password-input'] > [data-part='requirements'] > li[data-met]::before {
     scale: 0;
@@ -623,8 +585,8 @@
     --_gap: var(--fui-rating-gap, 0.125rem);
     --_ink: var(--fui-rating-color, var(--_field-tone, var(--fui-text)));
     /* One picture is enough for another sign: what is not lit is the same shape in gray. */
-    --_full: var(--fui-rating-icon, url('./icons/star.svg'));
-    --_empty: var(--fui-rating-icon, url('./icons/star-outline.svg'));
+    --_full: var(--fui-rating-icon, url('../styles/icons/star.svg'));
+    --_empty: var(--fui-rating-icon, url('../styles/icons/star-outline.svg'));
   }
   [data-fui='rating'][data-size='sm'] {
     --_star: var(--fui-rating-height, 1rem);
@@ -633,9 +595,7 @@
     --_star: var(--fui-rating-height, 1.75rem);
   }
   fieldset[data-fui='rating'] {
-    position: relative;
-    inline-size: fit-content;
-    max-inline-size: 100%;
+    @apply relative inline-fit max-inline-full;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -643,18 +603,13 @@
   }
   [data-fui='rating'] > [data-part='stars'] {
     --_pad: var(--fui-space-1);
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    inline-size: fit-content;
+    @apply flex flex-wrap items-center inline-fit;
     margin-inline: calc(var(--_pad) * -1);
   }
   [data-fui='rating'] label {
-    position: relative;
-    display: grid;
+    @apply relative grid;
     padding: var(--_pad);
-    border-radius: var(--fui-radius-xs);
-    cursor: pointer;
+    @apply rounded-fui-xs cursor-pointer;
     -webkit-tap-highlight-color: transparent;
   }
   [data-fui='rating'] label::before,
@@ -692,8 +647,7 @@
     scale: 0.9;
   }
   [data-fui='rating'] input {
-    appearance: none;
-    position: absolute;
+    @apply appearance-none absolute;
     z-index: 1;
     inset: 0;
     margin: 0;
@@ -710,9 +664,9 @@
   */
   [data-fui='rating'] label[data-part='clear'] {
     padding-inline-start: calc(var(--_pad) + var(--fui-space-1));
-    color: var(--fui-muted);
+    @apply text-fui-muted;
     opacity: 0;
-    pointer-events: none;
+    @apply pointer-events-none;
     transition:
       opacity var(--fui-duration-fast) var(--fui-ease),
       color var(--fui-duration-fast) var(--fui-ease);
@@ -726,22 +680,22 @@
     content: none;
   }
   [data-fui='rating'] label[data-part='clear'] > input {
-    inset-inline-start: var(--fui-space-1);
+    @apply inset-s-fui-1;
   }
   [data-fui='rating'] :has(> label:not([data-part]) > :checked) > [data-part='clear'] {
     opacity: 1;
-    pointer-events: auto;
+    @apply pointer-events-auto;
   }
   [data-fui='rating'] > * > [data-part='clear']:has(:focus-visible) {
     opacity: 1;
   }
   @media (hover: hover) {
     [data-fui='rating']:enabled label[data-part='clear']:hover {
-      color: var(--fui-text);
+      @apply text-fui-text;
     }
   }
   [data-fui='rating']:enabled label[data-part='clear']:active {
-    color: var(--fui-text);
+    @apply text-fui-text;
     &::before {
       scale: 0.9;
     }
@@ -751,13 +705,13 @@
     background: var(--fui-danger);
   }
   [data-fui='rating']:disabled > [data-part='stars'] {
-    opacity: var(--fui-disabled-opacity);
+    @apply opacity-fui-disabled;
   }
   [data-fui='rating']:disabled label {
-    cursor: not-allowed;
+    @apply cursor-not-allowed;
   }
   [data-fui='rating'][data-readonly] > [data-part='stars'] {
-    pointer-events: none;
+    @apply pointer-events-none;
   }
 
   /* A score to read, in half steps. The label carries the exact figure. */
@@ -767,9 +721,7 @@
         var(--_gap) / 2
     );
     --_max: var(--fui-rating-max, 5);
-    position: relative;
-    display: inline-block;
-    flex: none;
+    @apply relative inline-block flex-none;
     inline-size: calc((var(--_star) + var(--_gap)) * var(--_max) - var(--_gap));
     block-size: var(--_star);
     vertical-align: -0.2em;
@@ -777,7 +729,7 @@
   [data-fui='rating'][role='img']::before,
   [data-fui='rating'][role='img']::after {
     content: '';
-    position: absolute;
+    @apply absolute;
     inset: 0;
     background: var(--fui-control-strong);
     mask: var(--_empty) 0 0 / var(--_star) var(--_star) space no-repeat;
@@ -829,17 +781,14 @@
     the page otherwise, and restyle whole subtrees when a node is added.
   */
   [data-fui='button-group'] {
-    isolation: isolate;
-    display: inline-flex;
+    @apply isolate inline-flex;
     flex-shrink: 0;
-    inline-size: fit-content;
-    max-inline-size: 100%;
-    vertical-align: middle;
+    @apply inline-fit max-inline-full align-middle;
   }
   [data-fui='button-group']
     > :is([data-fui='dropdown'], [data-fui='popover'], [data-fui='tooltip']),
   [data-fui='button-group'] > [data-fui='dialog-group']:has(> button) {
-    display: grid;
+    @apply grid;
   }
   /*
     A dialog without a button of its own is not seen between the others. React marks its wrapper with
@@ -853,16 +802,16 @@
     padding: var(--_spill);
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
+    @apply scrollbar-thin;
     > * {
-      flex: none;
+      @apply flex-none;
     }
     :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       margin-inline-start: calc(var(--fui-line-width) * -1);
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
-        border-start-start-radius: 0;
-        border-end-start-radius: 0;
+        @apply rounded-ss-none;
+        @apply rounded-es-none;
       }
       /* Solid neighbors of one color would run together, so their shared line turns light. */
       &:is([data-fui='button'], [data-fui='toggle']),
@@ -873,24 +822,24 @@
     :is(& > *):nth-last-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
-        border-start-end-radius: 0;
-        border-end-end-radius: 0;
+        @apply rounded-se-none;
+        @apply rounded-ee-none;
       }
       /* Two see-through lines on one place would make a darker one. */
       &[data-appearance='outline'],
       > [data-appearance='outline'] {
-        border-inline-end-color: transparent;
+        @apply border-e-transparent;
       }
     }
   }
   [data-fui='button-group'][data-orientation='vertical'] {
-    flex-direction: column;
+    @apply flex-col;
     :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       margin-block-start: calc(var(--fui-line-width) * -1);
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
-        border-start-start-radius: 0;
-        border-start-end-radius: 0;
+        @apply rounded-ss-none;
+        @apply rounded-se-none;
       }
       &:is([data-fui='button'], [data-fui='toggle']),
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
@@ -900,12 +849,12 @@
     :is(& > *):nth-last-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
-        border-end-start-radius: 0;
-        border-end-end-radius: 0;
+        @apply rounded-es-none;
+        @apply rounded-ee-none;
       }
       &[data-appearance='outline'],
       > [data-appearance='outline'] {
-        border-block-end-color: transparent;
+        @apply border-be-transparent;
       }
     }
   }
@@ -924,7 +873,7 @@
     );
   }
   [data-fui='button-group'][data-full-width] {
-    display: flex;
+    @apply flex;
     inline-size: calc(100% + 2 * var(--_spill, 0px));
     > :not([data-icon-only], :has(> [data-icon-only])) {
       flex: 1 0 auto;
@@ -953,7 +902,7 @@
       ):has(> :focus-visible)
     ) {
     z-index: 2;
-    scroll-snap-align: center;
+    @apply snap-center;
   }
   /* Browsers leave a focused member where it is when only a part of it shows. */
   [data-fui='button-group']:has(:focus-visible),
@@ -1007,7 +956,7 @@
       color: color-mix(in srgb, var(--_label) var(--_part), var(--fui-surface));
     }
     &:is(:enabled, :any-link):not([aria-disabled='true']):active {
-      transform: none;
+      @apply transform-none;
     }
   }
   /* The menu half of a split button is slimmer than an icon button and opens toward its partner. */
@@ -1068,7 +1017,7 @@
     }
     [data-fui='segmented'] > [data-part='track']::before,
     [data-fui='segmented'] label:has(:checked) {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
     }
     [data-fui='segmented'] label:has(:checked) {
       outline-color: CanvasText;
@@ -1101,7 +1050,7 @@
     [data-fui='rating'] label::after,
     [data-fui='rating'][role='img']::before,
     [data-fui='rating'][role='img']::after {
-      forced-color-adjust: none;
+      @apply forced-color-adjust-none;
       --fui-control-strong: CanvasText;
       --fui-success: CanvasText;
       --fui-success-solid: Highlight;

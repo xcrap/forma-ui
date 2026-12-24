@@ -17,7 +17,8 @@
       The order of these files is the order of the cascade. As links they are there before the first
       paint, also on the development server.
     -->
-    <link rel="stylesheet" href="/packages/core/styles/index.css" />
+    <link rel="stylesheet" href="/packages/tailwind/index.css" />
+    <link rel="stylesheet" href="/catalog/styles/utilities.css" />
     <link rel="stylesheet" href="/catalog/styles/documentation.css" />
     <link rel="stylesheet" href="/catalog/styles/shell.css" />
     <link rel="stylesheet" href="/catalog/styles/gallery.css" />
@@ -31,14 +32,14 @@
     <meta name="color-scheme" content="light" />
     <meta
       name="description"
-      content="73 components built from native HTML elements and one attribute. Use them in any page, or import them in React."
+      content="73 components built on native HTML. Use them with Tailwind CSS, standalone CSS or React."
     />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Forma UI" />
     <meta property="og:title" content="HTML, in its best form." />
     <meta
       property="og:description"
-      content="Native elements and one attribute. Use them in any page, or import them in React."
+      content="Native HTML components for Tailwind CSS, standalone CSS and React."
     />
     <!-- A build with SITE_URL makes this a full address, as some sites need it. -->
     <meta property="og:image" content="/catalog/brand/social-card.png" />
@@ -291,7 +292,7 @@
               <header class="front-headline">
                 <h1 id="front-title">HTML, in its best form.</h1>
                 <p>
-                  73 components made from native elements. Write them in any page, or import them in
+                  73 components built on native HTML. Use them with Tailwind CSS, standalone CSS or
                   React.
                 </p>
                 <div class="front-links">
@@ -320,6 +321,22 @@
           </noscript>
           <!-- /page -->
         </div>
+        <noscript>
+          <footer class="site-footer">
+            <p class="footer-legal">
+              <span>Version 0.1. Free to use under the MIT license.</span>
+              <a
+                href="https://www.cesarcouto.com"
+                rel="author"
+                data-fui="button"
+                data-appearance="frameless"
+                data-size="sm"
+              >
+                Made by Cesar Couto
+              </a>
+            </p>
+          </footer>
+        </noscript>
       </main>
     </div>
     <template id="first-paint"></template>

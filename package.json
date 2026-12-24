@@ -12,12 +12,12 @@
   },
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build:forma": "node scripts/build-forma.mjs",
-    "build:library": "npm run build:editor && node scripts/empty-dist.mjs && tsc -p packages/react/tsconfig.json",
+    "build:forma": "npm run build:styles && npm run build:editor && node scripts/build-forma.mjs",
+    "build:library": "npm run build:styles && npm run build:editor && node scripts/empty-dist.mjs && tsc -p packages/react/tsconfig.json",
     "typecheck": "tsc -p tsconfig.json",
     "build": "npm run build:library && npm run typecheck && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "check:packages": "npm run build:library && node scripts/check-packages.mjs",
+    "check:packages": "npm run build:library && node scripts/check-detect.mjs && node scripts/check-select.mjs && node scripts/check-packages.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:catalog": "npm run build && node scripts/check-catalog.mjs && node scripts/check-site.mjs && node scripts/check-loading.mjs",
@@ -27,12 +27,16 @@
     "check:playgrounds": "npm run build && node scripts/check-playgrounds.mjs",
     "check:a11y": "npm run build && node scripts/check-a11y.mjs",
     "check:behaviors": "npm run build && node scripts/check-behaviors.mjs",
-    "check:control": "npm run build && node scripts/check-control.mjs"
+    "check:control": "npm run build && node scripts/check-control.mjs",
+    "build:styles": "node scripts/build-styles.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "pack:release": "npm run build -- --mode release && node scripts/pack-release.mjs"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "^5.3.0",
     "@forma-ui/core": "0.1.0",
     "@forma-ui/react": "0.1.0",
+    "@forma-ui/tailwind": "0.1.0",
     "highlight.js": "^11.12.0",
     "lucide-react": "^1.80.0",
     "react": "^19.3.1",
@@ -40,10 +44,13 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.1",
+    "@tailwindcss/cli": "^4.3.5",
+    "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
+    "postcss": "^8.5.35",
     "prettier": "^3.10.1",
     "prosemirror-commands": "1.7.2",
     "prosemirror-history": "1.5.2",
@@ -54,6 +61,7 @@
     "prosemirror-schema-list": "1.6.1",
     "prosemirror-state": "1.4.4",
     "prosemirror-view": "1.44.0",
+    "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
     "vite": "^8.3.8"
   }

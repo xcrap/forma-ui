@@ -1,11 +1,73 @@
+<!-- downloads -->
+<div data-fui="cluster">
+  <a
+    data-fui="button"
+    data-size="sm"
+    data-variant="secondary"
+    download
+    href="/release/forma-ui-standalone-{{version}}.zip"
+    >Standalone ZIP</a
+  >
+  <a
+    data-fui="button"
+    data-size="sm"
+    data-variant="secondary"
+    download
+    href="/release/forma-ui-core-{{version}}.tgz"
+    >@forma-ui/core</a
+  >
+  <a
+    data-fui="button"
+    data-size="sm"
+    data-variant="secondary"
+    download
+    href="/release/forma-ui-tailwind-{{version}}.tgz"
+    >@forma-ui/tailwind</a
+  >
+  <a
+    data-fui="button"
+    data-size="sm"
+    data-variant="secondary"
+    download
+    href="/release/forma-ui-react-{{version}}.tgz"
+    >@forma-ui/react</a
+  >
+</div>
+<!-- end downloads -->
+<h2 data-fui="heading" id="html">Standalone HTML</h2>
 <p data-fui="text">
   Run this in the Forma UI folder, with the path to your own site. The README in that folder has the
   full guide.
 </p>
-<pre tabindex="0"><code>npm install
+<pre tabindex="0"><code>npm ci
 npm run build:forma
 cp -R dist/forma ../my-site/public/</code></pre>
 <p data-fui="text">Then link the stylesheet and write native elements.</p>
 <pre tabindex="0"><code>&lt;link rel="stylesheet" href="/forma/styles/index.css"&gt;
 
 &lt;button type="button" data-fui="button"&gt;Review article&lt;/button&gt;</code></pre>
+<h2 data-fui="heading" id="tailwind">Tailwind CSS 4</h2>
+<p data-fui="text">
+  For Tailwind CSS 4.3.5 or later in the 4.x series, build the packages in the Forma UI folder.
+</p>
+<pre tabindex="0"><code>npm ci
+npm run pack:release</code></pre>
+<p data-fui="text">
+  Copy the core and Tailwind archives from <code>dist/release</code> to your project, then run this
+  there. For React 19, add the React archive to the same command.
+</p>
+<pre
+  tabindex="0"
+><code>npm install ./forma-ui-core-{{version}}.tgz ./forma-ui-tailwind-{{version}}.tgz</code></pre>
+<p data-fui="text">
+  Start your Tailwind stylesheet with these lines in place of the standalone stylesheet.
+</p>
+<pre
+  tabindex="0"
+><code>@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
+@import 'tailwindcss';
+@import '@forma-ui/tailwind';</code></pre>
+<p data-fui="text">Use the same HTML and add utilities to change its appearance.</p>
+<pre
+  tabindex="0"
+><code>&lt;button type="button" data-fui="button" class="rounded-fui-full"&gt;Review article&lt;/button&gt;</code></pre>
