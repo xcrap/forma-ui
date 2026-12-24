@@ -8,7 +8,7 @@ export default function Example() {
           data-size="sm"
           data-variant="secondary"
           data-icon-only=""
-          href="/#/editor"
+          href="/components/editor/"
           aria-label="Open editor"
         >
           <Icon name="pencil" />
@@ -20,7 +20,7 @@ export default function Example() {
           data-size="sm"
           data-variant="secondary"
           data-icon-only=""
-          href="/#/kanban"
+          href="/components/kanban/"
           aria-label="Open board"
         >
           <Icon name="grid" />

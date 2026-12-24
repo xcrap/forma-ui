@@ -94,8 +94,12 @@ data.getAll('topics'); // ['food', 'culture']`}
         },
       ]}
       next={[
-        { href: '#/field', name: 'Field', text: 'Labels, hints and errors, with every option' },
-        { href: '#/patterns', name: 'Patterns', text: 'A sign-in with errors, and settings' },
+        {
+          href: '/components/field/',
+          name: 'Field',
+          text: 'Labels, hints and errors, with every option',
+        },
+        { href: '/patterns/', name: 'Patterns', text: 'A sign-in with errors, and settings' },
       ]}
     />
   );

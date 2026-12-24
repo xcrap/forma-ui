@@ -12,21 +12,21 @@ export default function Example() {
           label: 'Story editor',
           description: 'Write and format an article',
           group: 'Editorial',
-          href: '/#/editor',
+          href: '/components/editor/',
         },
         {
           value: 'organize',
           label: 'Production board',
           description: 'Move work between stages',
           group: 'Editorial',
-          href: '/#/kanban',
+          href: '/components/kanban/',
         },
         {
           value: 'report',
           label: 'Readership charts',
           description: 'Explore publication data',
           group: 'Reporting',
-          href: '/#/chart',
+          href: '/components/chart/',
         },
       ]}
     />

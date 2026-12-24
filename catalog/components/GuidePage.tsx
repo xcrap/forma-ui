@@ -10,7 +10,8 @@ import {
 } from 'react';
 import { ArrowRight, Link as LinkIcon } from 'lucide-react';
 import { guideSections, type GuideWithSections } from '../guide-sections';
-import { parametersIn } from '../playground/address';
+import { addressOf } from '../addresses';
+import { onAddress, sectionInAddress } from '../navigate';
 import { CodeBlock } from './CodeBlock';
 import { DocBar } from './DocBar';
 import { NativePreview } from './NativePreview';
@@ -43,7 +44,7 @@ export function GuidePage<Id extends GuideWithSections>({
   const [active, setActive] = useState<string>(sections[0].id);
   useEffect(() => {
     const follow = () => {
-      const asked = parametersIn(location.hash).get('section');
+      const asked = sectionInAddress();
       if (asked && sections.some((section) => section.id === asked))
         document
           .getElementById('doc-' + asked)
@@ -67,16 +68,16 @@ export function GuidePage<Id extends GuideWithSections>({
       tick ||= requestAnimationFrame(read);
     };
     const frame = requestAnimationFrame(follow);
-    window.addEventListener('hashchange', follow);
+    const stop = onAddress(follow);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(tick);
-      window.removeEventListener('hashchange', follow);
+      stop();
       window.removeEventListener('scroll', onScroll);
     };
   }, []);
-  const hrefOf = (section: string) => '#/' + id + '?section=' + section;
+  const hrefOf = (section: string) => addressOf(id + '?section=' + section);
   return (
     <article className="component-doc guide">
       <header className="doc-heading">

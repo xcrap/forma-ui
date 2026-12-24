@@ -2,6 +2,7 @@ import { Component, type ReactNode } from 'react';
 import { Button } from '@forma-ui/react';
 import { everything } from '../destinations';
 import { find } from '../search';
+import { addressOf } from '../addresses';
 
 /** Keeps a file that did not arrive from taking everything around it along. */
 export class Boundary extends Component<
@@ -54,7 +55,7 @@ export function PageNotFound({ route }: { route: string }) {
       </header>
       <p className="not-found-address">
         {meant && (
-          <a href={'#/' + meant.id}>
+          <a href={addressOf(meant.id)}>
             {meant.id}
             <svg viewBox="0 0 36 20" aria-hidden="true">
               <path d="M0 11.5 18 0l18 11.5-3 4.8L18 6.7 3 16.3z" />
@@ -70,11 +71,11 @@ export function PageNotFound({ route }: { route: string }) {
       </p>
       <p className="not-found-ways">
         {others.map(({ id, name }) => (
-          <a key={id} href={'#/' + id}>
+          <a key={id} href={addressOf(id)}>
             {name}
           </a>
         ))}
-        <a href="#/components">All components</a>
+        <a href="/components/">All components</a>
       </p>
     </article>
   );

@@ -3,7 +3,7 @@ import { OtpInput } from '@forma-ui/react';
 export default function Example() {
   return (
     <OtpInput
-      id="alphanumeric-key"
+      id="alphanumeric-key-field"
       label="Contributor invitation"
       name="invite"
       format="alphanumeric"

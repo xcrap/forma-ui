@@ -21,7 +21,7 @@ export function Wordmark() {
 
 export function Brand() {
   return (
-    <a className="brand" href="#/overview" aria-label="Forma UI home">
+    <a className="brand" href="/" aria-label="Forma UI home">
       <Wordmark />
     </a>
   );

@@ -3,7 +3,7 @@ import { Autocomplete } from '@forma-ui/react';
 export default function Example() {
   return (
     <Autocomplete
-      id="minimum-query"
+      id="minimum-query-field"
       label="Find a contributor"
       name="contributor"
       placeholder="Type at least two letters"

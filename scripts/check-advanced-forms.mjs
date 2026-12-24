@@ -120,7 +120,7 @@ try {
     }
   }
   for (const mode of ['HTML', 'React']) {
-    await page.goto(origin + '#/select?section=clearable-choice');
+    await page.goto(new URL('/components/select/#clearable-choice', origin).href);
     await selectLanguage(page, mode);
     const section = page.locator('[data-doc-example="clearable-choice"]');
     await section.scrollIntoViewIfNeeded();

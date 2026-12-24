@@ -21,6 +21,7 @@ import { LookPicker } from './LookPicker';
 import { DensityPicker, ThemeControls } from './ThemeControls';
 import { changeTheme, isFactory, setTheme, useThemeState, wearLook } from './theme-store';
 import '../styles/tokens.css';
+import { sectionInAddress } from '../navigate';
 
 /*
   Names come from the stylesheet itself, and values from the browser, so this page cannot fall behind
@@ -254,7 +255,7 @@ export function Tokens() {
     };
   }, [theme.look]);
   useEffect(() => {
-    const section = new URLSearchParams(window.location.hash.split('?')[1]).get('section');
+    const section = sectionInAddress();
     if (section && !isReturning()) reveal(section);
     function read() {
       let current = 'theme';
@@ -284,7 +285,7 @@ export function Tokens() {
                   {sections.map(([id, name]) => (
                     <a
                       key={id}
-                      href={'#/tokens?section=' + id}
+                      href={'/tokens/#' + id}
                       aria-current={active === id ? 'location' : undefined}
                       onClick={() => reveal(id)}
                     >
@@ -351,7 +352,7 @@ function Workbench() {
         </div>
         <div className="workbench-controls">
           <LookPicker value={theme.look} onChange={(look) => setTheme(wearLook(look), 'look')}>
-            <a className="look-more" href="#/themes">
+            <a className="look-more" href="/themes/">
               All settings
               <ArrowRight aria-hidden="true" />
             </a>

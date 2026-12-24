@@ -8,7 +8,7 @@ const taken = [
 export default function Example() {
   return (
     <DatePicker
-      id="guesthouse-stay"
+      id="guesthouse-stay-field"
       label="Check in"
       name="check-in"
       defaultValue="2027-07-05"

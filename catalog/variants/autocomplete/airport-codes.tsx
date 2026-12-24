@@ -3,7 +3,7 @@ import { Autocomplete } from '@forma-ui/react';
 export default function Example() {
   return (
     <Autocomplete
-      id="airport-codes"
+      id="airport-codes-field"
       label="Arrival airport"
       name="airport"
       placeholder="City or airport code"

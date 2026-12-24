@@ -4,8 +4,7 @@ import { ArrowRight } from 'lucide-react';
 import { SettingsRow, Switch, Tabs } from '@forma-ui/react';
 import { guideSections } from '../guide-sections';
 import { isReturning } from '../place';
-import { parametersIn } from '../playground/address';
-import { routeIn } from '../pages';
+import { currentRoute, onAddress, sectionInAddress } from '../navigate';
 import { CodeBlock } from './CodeBlock';
 import { Dark } from './GuidePage';
 import { Accessibility } from './GuidesAccess';
@@ -63,14 +62,13 @@ const buildTarget = `export default defineConfig({
   build: { cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5'] },
 });`;
 
-const sectionInHash = () => parametersIn(location.hash).get('section');
-/** #/installation?section=react opens on React, whatever was chosen before. */
-function languageFromHash(): Language | undefined {
-  const section = sectionInHash();
+/** /guides/installation/#react opens on React, whatever was chosen before. */
+function languageInAddress(): Language | undefined {
+  const section = sectionInAddress();
   return section === 'html' || section === 'react' ? section : undefined;
 }
 
-/** The heading of a note. #/installation?section=reset leads to it. */
+/** The heading of a note. /guides/installation/#reset leads to it. */
 function NoteTitle({ id }: { id: keyof typeof guideSections.installation }) {
   return <h3 id={'doc-' + id}>{guideSections.installation[id]}</h3>;
 }
@@ -100,25 +98,24 @@ function Install() {
   const dark = use(Dark);
   useEffect(() => {
     const follow = () => {
-      const asked = sectionInHash();
+      const asked = sectionInAddress();
       if (asked && asked in guideSections.installation && !isReturning())
         document.getElementById('doc-' + asked)?.scrollIntoView({ behavior: 'instant' });
     };
     const frame = requestAnimationFrame(follow);
-    window.addEventListener('hashchange', follow);
+    const stop = onAddress(follow);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('hashchange', follow);
+      stop();
     };
   }, []);
   useLayoutEffect(() => {
     const follow = () => {
-      const linked = languageFromHash();
+      const linked = languageInAddress();
       if (linked) saveLanguage(linked);
     };
     follow();
-    window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
+    return onAddress(follow);
   }, []);
   return (
     <article className="install">
@@ -131,8 +128,8 @@ function Install() {
         onValueChange={(value) => {
           saveLanguage(value as Language);
           // The address says which guide is open, so it can be sent to somebody.
-          if (routeIn(location.hash) === 'installation')
-            history.replaceState(history.state, '', '#/installation?section=' + value);
+          if (currentRoute() === 'installation')
+            history.replaceState(history.state, '', '/guides/installation/#' + value);
         }}
         items={[
           {
@@ -334,14 +331,14 @@ export function Preferences() {
         </p>
       </section>
       <nav className="install-next" aria-label="Next steps">
-        <a href="#/theming">
+        <a href="/guides/theming/">
           <span>
             <strong>Theming</strong>
             <small>Choose a look, your color and dark mode</small>
           </span>
           <ArrowRight aria-hidden="true" />
         </a>
-        <a href="#/control">
+        <a href="/guides/control/">
           <span>
             <strong>Styling components</strong>
             <small>Options, sizes, variables and parts</small>

@@ -116,7 +116,7 @@ export function Theming() {
               <p>
                 An accent has four colors for light and four for dark: itself, the text on it, a
                 soft fill and the focus ring. Put them after the stylesheet.{' '}
-                <a href="#/themes">Themes</a> works them out from one color, and shows the contrast
+                <a href="/themes/">Themes</a> works them out from one color, and shows the contrast
                 of the accent in both modes.
               </p>
               <CodeBlock label="theme.css" collapsible={false} source={accent} />
@@ -175,18 +175,18 @@ syncTheme();`,
                 ]}
               />
               <p>
-                Among the settings a <a href="#/segmented">Segmented control</a> shows all three
-                modes, and in a toolbar a <a href="#/dropdown">menu</a> takes less room. Try them:
-                they change this site.
+                Among the settings a <a href="/components/segmented/">Segmented control</a> shows
+                all three modes, and in a toolbar a <a href="/components/dropdown/">menu</a> takes
+                less room. Try them: they change this site.
               </p>
               <Example name="mode" title="Appearance among the settings" />
               <Example name="mode-menu" title="Appearance in a toolbar" />
               <p>
                 <code>isDark()</code> says whether the page is dark now, and{' '}
                 <code>watchDark()</code> tells when that changes, for a map or a drawing with colors
-                of its own. For a single button, use a <a href="#/toggle">Toggle</a> named “Dark
-                mode” that is pressed while the page is dark. It has no way back to the reader’s
-                device, so offer it only where there is no room for a menu.
+                of its own. For a single button, use a <a href="/components/toggle/">Toggle</a>{' '}
+                named “Dark mode” that is pressed while the page is dark. It has no way back to the
+                reader’s device, so offer it only where there is no room for a menu.
               </p>
             </>
           ),
@@ -220,7 +220,7 @@ syncTheme();`,
             <>
               <p>
                 Everything else follows from a few variables. Set them on <code>:root</code>, or on
-                an element for the components inside it. The <a href="#/tokens">design tokens</a>{' '}
+                an element for the components inside it. The <a href="/tokens/">design tokens</a>{' '}
                 page lists all of them. On a touch screen a <code>--fui-control-height</code> below
                 48 px has no effect.
               </p>
@@ -250,8 +250,12 @@ syncTheme();`,
         },
       ]}
       next={[
-        { href: '#/control', name: 'Styling components', text: 'Options, variables, parts, sizes' },
-        { href: '#/tokens', name: 'Design tokens', text: 'Every variable, ready to copy' },
+        {
+          href: '/guides/control/',
+          name: 'Styling components',
+          text: 'Options, variables, parts, sizes',
+        },
+        { href: '/tokens/', name: 'Design tokens', text: 'Every variable, ready to copy' },
       ]}
     />
   );

@@ -17,7 +17,7 @@ try {
   const page = await context.newPage();
   const editor = page.getByRole('dialog', { name: 'Theme editor' });
   const trigger = page.getByRole('button', { name: 'Theme', exact: true });
-  await page.goto(url + '#/button');
+  await page.goto(url + 'components/button/');
   await selectLanguage(page, 'HTML');
   const sample = page
     .frameLocator('[data-playground] iframe')

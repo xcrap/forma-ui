@@ -506,8 +506,8 @@ export const primitiveLabs = {
       >
         {items === 'Navigation' ? (
           <>
-            <a href="/#/composer">Write a note</a>
-            <a href="/#/editor">Open editor</a>
+            <a href="/components/composer/">Write a note</a>
+            <a href="/components/editor/">Open editor</a>
           </>
         ) : (
           <>

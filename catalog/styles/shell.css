@@ -149,7 +149,7 @@ svg.lucide {
   }
 }
 /* On the start page the sheet is a surface, so the bar over it is one too. */
-:root:not([data-start='elsewhere']):has(main[data-front]) {
+:root:has(main[data-front]) {
   --page: light-dark(#fff, var(--fui-surface));
 }
 /* The bar has no line until the page goes under it, so a page that does not scroll has none. */

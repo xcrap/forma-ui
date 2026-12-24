@@ -3,7 +3,7 @@ import { TimePicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <TimePicker
-      id="appointment-slots"
+      id="appointment-slots-field"
       label="Recording slot"
       name="record_at"
       defaultValue="10:15"

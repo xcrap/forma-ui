@@ -20,6 +20,8 @@ import { readRecent } from '../recent';
 import { Boundary } from './Boundary';
 import { Matched } from './Matched';
 import { countOf, ResultStatus } from './ResultStatus';
+import { addressOf } from '../addresses';
+import { currentRoute } from '../navigate';
 
 const loadPreview = () => import('./SearchPreview');
 const SearchPreview = lazy(loadPreview);
@@ -49,7 +51,7 @@ function search(text: string, examples: readonly Destination[]): Group[] {
 
 /** Before anything is typed: where the reader was, then the whole library. */
 function start(): Group[] {
-  const here = location.hash.split('?')[0].slice(2);
+  const here = currentRoute();
   const recent = readRecent()
     .filter((id) => id !== here)
     .map((id) => everything.find((item) => item.id === id))
@@ -199,7 +201,7 @@ export function SearchLibrary() {
                   (list[at + 1] ?? list[at])?.focus();
                 }
                 if (event.key === 'Enter' && active) {
-                  window.location.hash = '/' + active.item.id;
+                  location.assign(addressOf(active.item.id));
                   close();
                 }
               }}
@@ -230,7 +232,7 @@ export function SearchLibrary() {
                     return (
                       <a
                         key={item.id}
-                        href={'#/' + item.id}
+                        href={addressOf(item.id)}
                         data-active={isActive ? '' : undefined}
                         // Arrow keys move through the list, so Tab can go on to the actions.
                         tabIndex={isActive ? 0 : -1}
@@ -256,7 +258,7 @@ export function SearchLibrary() {
               {!rows.length && (
                 <p>
                   No results for “{asked}”. Try another word, or see{' '}
-                  <a href="#/components" onClick={close}>
+                  <a href="/components/" onClick={close}>
                     all components
                   </a>
                   .

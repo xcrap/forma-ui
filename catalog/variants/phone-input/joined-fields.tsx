@@ -3,7 +3,7 @@ import { PhoneInput } from '@forma-ui/react';
 export default function Example() {
   return (
     <PhoneInput
-      id="joined-fields"
+      id="joined-fields-field"
       label="Studio contact"
       name="telephone"
       layout="joined"

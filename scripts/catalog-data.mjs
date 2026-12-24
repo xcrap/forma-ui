@@ -9,7 +9,8 @@ export async function catalogData() {
         export { attributeOf, entries, isPattern } from './catalog/registry';
         export { reference } from './catalog/reference';
         export { everything, sections } from './catalog/destinations';
-        export { find } from './catalog/search';`,
+        export { find } from './catalog/search';
+        export { intros } from './catalog/intros';`,
       resolveDir: fileURLToPath(new URL('..', import.meta.url)),
       loader: 'ts',
     },

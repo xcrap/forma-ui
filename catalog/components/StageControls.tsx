@@ -196,7 +196,7 @@ export function StageEdge({
 }
 
 /** An address can hold every setting, so a copy of it opens the same thing somewhere else. */
-export function CopyLink({ hash }: { hash: string }) {
+export function CopyLink({ address }: { address: string }) {
   const { copied, failed, copy } = useCopy();
   return (
     <>
@@ -205,7 +205,7 @@ export function CopyLink({ hash }: { hash: string }) {
         size="sm"
         data-copied={!!copied || undefined}
         // The address bar follows a change after a moment, so the link is put together here.
-        onClick={() => copy(location.href.split('#')[0] + hash)}
+        onClick={() => copy(location.origin + address)}
       >
         {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
         <span>{copied ? 'Link copied' : failed ? 'Not copied' : 'Copy link'}</span>

@@ -1,15 +1,16 @@
 import { guides } from '../registry';
 import { Wordmark } from './Brand';
-import { addressOf, sites } from './sites';
+import { siteAddress, sites } from './sites';
+import { addressOf } from '../addresses';
 
 const library = [
-  ['Components', '#/components'],
-  ['Patterns', '#/patterns'],
-  ['Themes', '#/themes'],
-  ['Design tokens', '#/tokens'],
-  ['Showcase', '#/showcase'],
+  ['Components', '/components/'],
+  ['Patterns', '/patterns/'],
+  ['Themes', '/themes/'],
+  ['Design tokens', '/tokens/'],
+  ['Showcase', '/showcase/'],
 ];
-const finished = sites.map((site) => [site.name, addressOf(site)]);
+const finished = sites.map((site) => [site.name, siteAddress(site)]);
 const elsewhere = new Set<string>([
   'overview',
   'components',
@@ -18,7 +19,9 @@ const elsewhere = new Set<string>([
   'tokens',
   'showcase',
 ]);
-const read = guides.filter(({ id }) => !elsewhere.has(id)).map(({ id, name }) => [name, '#/' + id]);
+const read = guides
+  .filter(({ id }) => !elsewhere.has(id))
+  .map(({ id, name }) => [name, addressOf(id)]);
 
 function Links({ title, items }: { title: string; items: string[][] }) {
   return (

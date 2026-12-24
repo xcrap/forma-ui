@@ -53,7 +53,7 @@ export const layout = {
           <Badge appearance="frameless" variant="success" dot>
             Published
           </Badge>
-          <a href="#/card">Read it</a>
+          <a href="/components/card/">Read it</a>
         </Cluster>
       </CardFooter>
     </Card>
@@ -127,8 +127,8 @@ export const layout = {
   ),
   text: (
     <Text>
-      The caldera fills with cloud by noon, so walkers <a href="#/text">start early</a> and take
-      their lunch up on the rim.
+      The caldera fills with cloud by noon, so walkers <a href="/components/text/">start early</a>{' '}
+      and take their lunch up on the rim.
     </Text>
   ),
 } satisfies Record<string, ReactNode>;

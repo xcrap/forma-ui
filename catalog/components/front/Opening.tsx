@@ -92,8 +92,8 @@ export function Opening({ count, ready }: { count: number; ready: boolean }) {
           React.
         </p>
         <div className="front-links">
-          <ButtonLink href="#/installation">Get started</ButtonLink>
-          <ButtonLink href="#/components" variant="secondary">
+          <ButtonLink href="/guides/installation/">Get started</ButtonLink>
+          <ButtonLink href="/components/" variant="secondary">
             See the components
           </ButtonLink>
         </div>

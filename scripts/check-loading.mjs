@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { glob, readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
+import { addressOf } from '../catalog/addresses.ts';
 import { componentIds, openComponent, withCatalog } from './catalog-browser.mjs';
+import { catalogData } from './catalog-data.mjs';
 
 /*
   How the site loads: the title is there with the first paint, nothing moves afterwards, an example
@@ -40,16 +42,11 @@ async function checkUse() {
   assert.deepEqual(found, [], 'A component has to ask `use` every time');
 }
 
-/** index.html draws the title of the page in the address. The page puts the same in its place. */
+/** The file of a page draws its title. The page puts the same in its place. */
 async function checkTitles(browser, origin, size) {
   const context = await browser.newContext({ viewport: size, reducedMotion: 'reduce' });
-  const first = await context.newPage();
-  await first.goto(origin);
-  const routes = await first.evaluate(() =>
-    Object.keys(JSON.parse(document.getElementById('page-titles').textContent)),
-  );
-  assert.ok(routes.length > 80, 'Every page has its title in index.html');
-  await first.close();
+  const routes = Object.keys((await catalogData()).intros);
+  assert.ok(routes.length > 80, 'Every page has its title');
   const faults = [];
   async function worker() {
     const page = await context.newPage();
@@ -62,8 +59,10 @@ async function checkTitles(browser, origin, size) {
       const route = routes.shift();
       held = Promise.withResolvers();
       await page.goto('about:blank');
-      await page.goto(origin + '/#/' + route, { waitUntil: 'commit' });
+      await page.goto(origin + addressOf(route), { waitUntil: 'commit' });
       await expect(page.locator('.still h1')).toBeVisible();
+      // The words are there before the stylesheets are, but nothing is drawn until then.
+      await page.waitForFunction(() => performance.getEntriesByName('first-paint').length);
       await page.evaluate(() => document.fonts.ready);
       const early = await title(page);
       held.resolve();
@@ -146,13 +145,13 @@ async function checkPage(browser, origin, id, next, size) {
     assert.equal(empty, 0, what + ' shows an empty stage');
     assert.equal(heights.length, 1, `${what}: the stage is ${heights.join(', then ')} px high`);
   };
-  await page.goto(origin + '/#/' + id);
+  await page.goto(origin + addressOf(id));
   verify(await settled(), where);
   await page.evaluate(() => {
     window.seen.moved.length = 0;
   });
   // The menu of a phone would have to be opened first. The address leads the same way.
-  await page.evaluate((route) => (location.hash = '#/' + route), next);
+  await page.evaluate((address) => location.assign(address), addressOf(next));
   await expect(page.locator('.doc-import')).toContainText(`"${next}"`);
   verify(await settled(), `${next} after ${where}`);
   await page.close();
@@ -168,10 +167,14 @@ async function checkLeaving(browser, origin) {
   });
   await page.evaluate(() => {
     document.querySelector('.lab-fields input[type="radio"]:not(:checked)').click();
-    location.hash = '#/tooltip';
+    location.assign('/components/tooltip/');
   });
   await expect(page.locator('.doc-import')).toContainText('"tooltip"');
-  assert.equal(await page.evaluate(() => location.hash), '#/tooltip', 'The address stays');
+  assert.equal(
+    await page.evaluate(() => location.pathname),
+    '/components/tooltip/',
+    'The address stays',
+  );
   await page.close();
 }
 
@@ -259,15 +262,15 @@ async function checkExamples(browser, origin, size) {
       const id = ids.shift();
       await page.goto('about:blank');
       await openComponent(page, origin, id);
-      const previews = page.locator('.native-preview');
-      for (const preview of await previews.all()) {
-        await preview.scrollIntoViewIfNeeded();
       // The first sections are drawn before the others. This is the last one.
       await expect(page.locator('[data-doc-section="reference"]')).toBeAttached();
       await expect(
         page.locator('[data-doc-example]:not(:has(.native-preview))'),
         id + ' has all of its examples',
       ).toHaveCount(0);
+      const previews = page.locator('.native-preview');
+      for (const preview of await previews.all()) {
+        await preview.scrollIntoViewIfNeeded();
         await expect(preview, id).toHaveAttribute('data-drawn', 'true', { timeout: 15_000 });
       }
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));

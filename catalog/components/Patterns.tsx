@@ -12,7 +12,8 @@ import StoryTable from '../patterns/story-table';
 import storyTable from '../patterns/story-table.tsx?raw';
 import TeamAccess from '../patterns/team-access';
 import teamAccess from '../patterns/team-access.tsx?raw';
-import { parametersIn } from '../playground/address';
+import { addressOf } from '../addresses';
+import { onAddress, sectionInAddress } from '../navigate';
 import { entries, type EntryId } from '../registry';
 import { SourceFold } from './SourceFold';
 import '../styles/patterns.css';
@@ -88,15 +89,14 @@ const recipes: readonly Recipe[] = [
 
 export function Patterns() {
   useEffect(() => {
-    // #/patterns?section=sign-in
+    // /patterns/#sign-in
     const follow = () => {
-      const asked = parametersIn(location.hash).get('section');
+      const asked = sectionInAddress();
       if (recipes.some(({ id }) => id === asked))
         document.getElementById('pattern-' + asked)?.scrollIntoView({ behavior: 'instant' });
     };
     follow();
-    window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
+    return onAddress(follow);
   }, []);
   return (
     <div className="patterns">
@@ -119,7 +119,7 @@ export function Patterns() {
             <ul role="list" className="recipe-parts" aria-label="Made of">
               {uses.map((part) => (
                 <li key={part}>
-                  <a href={'#/' + part}>{entries.find((entry) => entry.id === part)!.name}</a>
+                  <a href={addressOf(part)}>{entries.find((entry) => entry.id === part)!.name}</a>
                 </li>
               ))}
             </ul>

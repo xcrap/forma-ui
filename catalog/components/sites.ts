@@ -46,4 +46,4 @@ export const sites = [
   },
 ] as const satisfies readonly Site[];
 
-export const addressOf = ({ id }: Pick<Site, 'id'>) => '/examples/html/' + id + '/';
+export const siteAddress = ({ id }: Pick<Site, 'id'>) => '/examples/html/' + id + '/';

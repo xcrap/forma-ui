@@ -3,7 +3,7 @@ import { FileUpload } from '@forma-ui/react';
 export default function Example() {
   return (
     <FileUpload
-      id="photo-grid"
+      id="photo-grid-files"
       label="Photographs"
       name="photos"
       layout="grid"

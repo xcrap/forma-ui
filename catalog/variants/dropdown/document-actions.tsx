@@ -6,10 +6,10 @@ export default function Example() {
       <a href="/examples/html/">
         <Icon name="file-text" /> Story register
       </a>
-      <a href="/#/kanban">
+      <a href="/components/kanban/">
         <Icon name="layers" /> Production board
       </a>
-      <a href="/#/chart">
+      <a href="/components/chart/">
         <Icon name="globe" /> Readership
       </a>
     </Dropdown>

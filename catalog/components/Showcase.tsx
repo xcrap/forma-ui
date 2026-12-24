@@ -1,7 +1,7 @@
 import { Title } from '../intros';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { addressOf, sites, type Site } from './sites';
+import { siteAddress, sites, type Site } from './sites';
 
 /**
  * Whether the page in a frame can be shown: parsed, styled and with its scripts run, while its
@@ -65,7 +65,7 @@ function Frame({ site }: { site: Site }) {
       {near && width > 0 && (
         <iframe
           ref={frame}
-          src={addressOf(site)}
+          src={siteAddress(site)}
           aria-label={site.name}
           tabIndex={-1}
           data-ready={ready || undefined}
@@ -90,7 +90,7 @@ export function Showcase() {
         <article className="show" key={site.id} aria-labelledby={'show-' + site.id}>
           <div className="show-text">
             <h2 id={'show-' + site.id}>
-              <a href={addressOf(site)}>{site.name}</a>
+              <a href={siteAddress(site)}>{site.name}</a>
             </h2>
             <p>{site.text}</p>
             <span className="show-link" aria-hidden="true">

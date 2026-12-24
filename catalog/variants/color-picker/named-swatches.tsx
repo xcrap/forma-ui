@@ -3,7 +3,7 @@ import { ColorPicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <ColorPicker
-      id="named-swatches"
+      id="named-swatches-field"
       label="Print ink"
       name="ink"
       defaultValue="#294943"

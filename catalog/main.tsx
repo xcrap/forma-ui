@@ -17,17 +17,9 @@ import { Showcase } from './components/Showcase';
 import { Masthead, Sidebar } from './components/Navigation';
 import { TitleAlone } from './intros';
 import { entries, guides } from './registry';
-import {
-  currentRoute,
-  fetchFile,
-  fetchOthers,
-  fetchPage,
-  guideIds,
-  isHere,
-  pageFor,
-  routeIn,
-  type PageName,
-} from './pages';
+import { guideIds, routeIn } from './addresses';
+import { currentRoute, onAddress } from './navigate';
+import { fetchFile, fetchOthers, fetchPage, isHere, isPage, pageFor, type PageName } from './pages';
 
 /** A page whose file comes on its own. It is drawn at once when the file is here already. */
 function Page({ name, ...props }: { name: PageName; [prop: string]: unknown }) {
@@ -62,7 +54,7 @@ function App() {
     function navigate() {
       const next = currentRoute();
       setTarget(next);
-      if (next === route && !settle() && !location.hash.includes('?'))
+      if (next === route && !settle() && !location.hash)
         window.scrollTo({ top: 0, behavior: 'instant' });
       // The page that is open stays until the next one can be drawn whole. With everything here
       // already that is at once.
@@ -74,8 +66,7 @@ function App() {
         show();
       });
     }
-    window.addEventListener('hashchange', navigate);
-    return () => window.removeEventListener('hashchange', navigate);
+    return onAddress(navigate);
   }, [route]);
   const arrived = useRef('');
   useLayoutEffect(() => {
@@ -101,8 +92,8 @@ function App() {
   useEffect(() => {
     // On the way to a link its page is fetched, so it opens with the click.
     const ahead = ({ target }: Event) => {
-      const link = target instanceof Element && target.closest('a[href^="#/"]');
-      if (link) fetchPage(routeIn((link as HTMLAnchorElement).hash)).catch(() => {});
+      const link = target instanceof Element && target.closest<HTMLAnchorElement>('a[href^="/"]');
+      if (link && isPage(routeIn(link.pathname))) fetchPage(routeIn(link.pathname)).catch(() => {});
     };
     const events = ['pointerover', 'focusin', 'touchstart'] as const;
     for (const event of events) document.addEventListener(event, ahead, { passive: true });

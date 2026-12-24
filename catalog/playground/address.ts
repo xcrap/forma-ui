@@ -19,7 +19,7 @@ export const narrowest = 280;
 export const widest = 1600;
 
 /*
-  #/button?size=large&--fui-button-radius=16px&stage=dark,rtl,390&section=reference
+  /components/button/?size=large&--fui-button-radius=16px&stage=dark,rtl,390
 
   An option by the name on the page, a variable by its own name, and the stage. Whatever comes in is
   looked up among the choices that the page offers, so nothing from the address gets any further.
@@ -39,8 +39,6 @@ function nameOf({ values }: Choice, value: string) {
   return clear ? name : String(values.indexOf(value));
 }
 
-export const parametersIn = (hash: string) => new URLSearchParams(hash.split('?')[1] ?? '');
-
 function readStage(text: string) {
   const stage: Stage = {};
   for (const word of text.split(',')) {
@@ -56,11 +54,11 @@ function readStage(text: string) {
 
 /** What an address asks for, or undefined when it names nothing that this page has. */
 export function readSetup(
-  hash: string,
+  search: string,
   choices: readonly Choice[],
   knobs: readonly Knob[],
 ): Setup | undefined {
-  const parameters = parametersIn(hash);
+  const parameters = new URLSearchParams(search);
   let named = false;
   const options = choices.map((choice) => {
     const asked = parameters.get(keyOf(choice));

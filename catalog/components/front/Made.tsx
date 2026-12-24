@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { addressOf, sites } from '../sites';
+import { siteAddress, sites } from '../sites';
 
 const pictures = import.meta.glob<string>('../../art/*.webp', {
   query: '?url',
@@ -40,7 +40,7 @@ export function Made() {
           >
             <div>
               <h3>
-                <a href={addressOf(site)}>{site.name}</a>
+                <a href={siteAddress(site)}>{site.name}</a>
               </h3>
               <p>{site.short}</p>
             </div>

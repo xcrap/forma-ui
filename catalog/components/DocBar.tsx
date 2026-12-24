@@ -8,8 +8,8 @@ const languages = [
 ] satisfies { value: Language; label: string }[];
 
 /**
- * The keyboard goes along to the section, as it does with a link to an id. The address is a route
- * here, so the browser does not know where that is.
+ * The keyboard goes along to the section, as it does with a link to an id. The browser
+ * does not know this one, because its id has another word in front.
  */
 function goAlong(event: MouseEvent, id: string) {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -53,12 +53,7 @@ export function DocBar({
               href={section.href}
               data-name={section.name}
               aria-current={active === section.id ? 'location' : undefined}
-              onClick={(event) => {
-                goAlong(event, section.id);
-                // The address does not change on the second press, so nothing else would move.
-                if (section.href === location.hash)
-                  document.getElementById('doc-' + section.id)?.scrollIntoView({ block: 'start' });
-              }}
+              onClick={(event) => goAlong(event, section.id)}
             >
               {section.name}
             </a>

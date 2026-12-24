@@ -2,10 +2,9 @@ import { globSync } from 'node:fs';
 import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createElement } from 'react';
-import { renderToStaticMarkup } from 'react-dom/server';
-import { defineConfig, runnerImport } from 'vite';
+import { defineConfig } from 'vite';
 import { browsers, buildForma } from './scripts/build-forma.mjs';
+import { docsPages, unknownPage } from './scripts/build-pages.mjs';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -98,46 +97,12 @@ function exampleFiles() {
   };
 }
 
-/*
-  The title of every page, for index.html. Its script shows the one of the address before the first
-  paint, so the largest text of a page does not wait for the script that draws the page.
-*/
-function pageTitles() {
-  let titles;
-  const read = async () => {
-    const { module } = await runnerImport(local('./catalog/intros.tsx'), {
-      configFile: false,
-      resolve: config.resolve,
-    });
-    const Fragment = ({ children }) => children;
-    const written = Object.entries(module.intros).map(([id, { name, text, frame, wide }]) => [
-      id,
-      [name, renderToStaticMarkup(createElement(Fragment, null, text)), frame, wide ? 1 : 0],
-    ]);
-    // Inside a script, a tag in a text must not look like the end of it.
-    return JSON.stringify(Object.fromEntries(written)).replaceAll('<', '\\u003c');
-  };
-  return {
-    name: 'forma-page-titles',
-    async transformIndexHtml(html, { path }) {
-      if (path !== '/index.html') return;
-      titles ??= await read();
-      const attrs = { type: 'application/json', id: 'page-titles' };
-      return [{ tag: 'script', attrs, children: titles, injectTo: 'head' }];
-    },
-    configureServer({ watcher }) {
-      watcher.on('change', (file) => {
-        if (/catalog[\\/](intros|registry|families)/.test(file)) titles = undefined;
-      });
-    },
-  };
-}
+const alias = [{ find: /^@forma-ui\/react$/, replacement: local('./packages/react/src/index.ts') }];
 
-const config = defineConfig({
-  plugins: [nativeDistribution(), exampleFiles(), pageTitles()],
-  resolve: {
-    alias: [{ find: /^@forma-ui\/react$/, replacement: local('./packages/react/src/index.ts') }],
-  },
+export default defineConfig(({ isPreview }) => ({
+  appType: isPreview ? 'mpa' : 'spa',
+  plugins: [nativeDistribution(), exampleFiles(), docsPages({ alias }), unknownPage()],
+  resolve: { alias },
   // The "Vary: Origin" that CORS adds makes Safari fetch a preloaded font a second time.
   server: { cors: false },
   build: {
@@ -152,5 +117,4 @@ const config = defineConfig({
       },
     },
   },
-});
-export default config;
+}));

@@ -3,7 +3,7 @@ import { DatetimePicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <DatetimePicker
-      id="release-slots"
+      id="release-slots-field"
       label="Publication slot"
       name="release"
       defaultValue="2027-04-12T09:00"

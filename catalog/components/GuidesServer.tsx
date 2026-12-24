@@ -117,11 +117,11 @@ stop();`}
       ]}
       next={[
         {
-          href: '#/validation',
+          href: '/guides/validation/',
           name: 'Forms and validation',
           text: 'Messages, and server answers',
         },
-        { href: '#/showcase', name: 'Showcase', text: 'Four finished pages in plain HTML' },
+        { href: '/showcase/', name: 'Showcase', text: 'Four finished pages in plain HTML' },
       ]}
     />
   );

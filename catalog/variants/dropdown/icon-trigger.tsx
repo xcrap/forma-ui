@@ -11,8 +11,8 @@ export default function Example() {
       }
       triggerProps={{ variant: 'secondary' }}
     >
-      <a href="/#/composer">Write a note</a>
-      <a href="/#/editor">Open editor</a>
+      <a href="/components/composer/">Write a note</a>
+      <a href="/components/editor/">Open editor</a>
     </Dropdown>
   );
 }

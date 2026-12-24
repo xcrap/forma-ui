@@ -1,3 +1,5 @@
+import { isAgain, onAddress } from './navigate';
+
 /*
   Every page of this tab's history keeps the place it was left at, so Back returns to it. The
   browser's own memory is turned off: it scrolls the page that is still open, before the one that
@@ -26,9 +28,11 @@ let letGo: (() => void) | undefined;
 
 function enter() {
   letGo?.();
-  const known: string | undefined = history.state?.place;
-  returning = known ? places.get(known) : undefined;
+  // Without the Navigation API every page is a document of its own, and its state keeps the name.
+  const known: string | undefined = window.navigation?.currentEntry?.key ?? history.state?.place;
   entry = known ?? Date.now().toString(36) + Math.random().toString(36).slice(2);
+  if (isAgain()) places.delete(entry);
+  returning = places.get(entry);
   drawn = false;
   if (!known) history.replaceState({ ...history.state, place: entry }, '');
 }
@@ -87,18 +91,9 @@ export function settle() {
 history.scrollRestoration = 'manual';
 enter();
 // Registered first, so everything else that hears about a new address can ask isReturning().
-window.addEventListener('hashchange', () => {
+onAddress(() => {
   leave();
   enter();
-});
-// A link to the address that is open already would do nothing. It starts over instead.
-document.addEventListener('click', (event) => {
-  if (!(event.target instanceof Element) || event.defaultPrevented) return;
-  if (event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-  const link = event.target.closest<HTMLAnchorElement>('a[href^="#/"]');
-  if (!link || link.hash !== location.hash) return;
-  history.replaceState({ ...history.state, place: undefined }, '');
-  window.dispatchEvent(new HashChangeEvent('hashchange'));
 });
 window.addEventListener('pagehide', () => {
   leave();

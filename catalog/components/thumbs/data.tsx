@@ -192,7 +192,7 @@ export const data = {
   ),
   item: (
     <Item
-      href="#/item"
+      href="/components/item/"
       leading={<Icon name="file-text" />}
       trailing={<Icon name="chevron-right" />}
       description="Waiting for review"

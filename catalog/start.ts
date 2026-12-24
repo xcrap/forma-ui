@@ -4,10 +4,11 @@
   in the address needs is asked for along with the script, not after it. Nothing is imported here in
   the usual way: that would be loaded before the first paint.
 */
-import('./pages').then(({ currentRoute, fetchPage }) => fetchPage(currentRoute())).catch(() => {});
+import('./pages')
+  .then(({ fetchPage, routeIn }) => fetchPage(routeIn(location.pathname)))
+  .catch(() => {});
 import('./main').catch(() => {
-  // The header and the headline stay. A page that is not the overview has nothing else to show.
-  if (document.querySelector('.still[data-front]')) delete document.documentElement.dataset.start;
+  // The header and the title stay.
   const note = document.createElement('div');
   note.className = 'page-intro not-loaded';
   note.setAttribute('role', 'alert');

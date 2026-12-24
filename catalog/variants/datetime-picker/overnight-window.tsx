@@ -3,7 +3,7 @@ import { DatetimePicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <DatetimePicker
-      id="overnight-window"
+      id="overnight-window-field"
       label="Shift begins"
       name="starts"
       defaultValue="2027-04-11T22:00"

@@ -5,8 +5,9 @@ import { components } from './destinations';
 import { entries, guides } from './registry';
 
 /*
-  The title of every page and the sentence below it. A build writes them into index.html, which
-  shows the one of the address with its first paint. The page then draws the same in its place.
+  The title of every page and the sentence below it. scripts/build-pages.mjs writes them
+  into the file of the page, which shows them with its first paint. The page then draws the same in
+  their place.
 */
 const count = ['No', 'One', 'Two', 'Three', 'Four', 'Five'][sites.length];
 const texts: Record<string, ReactNode> = {
@@ -21,7 +22,7 @@ const texts: Record<string, ReactNode> = {
   theming: (
     <>
       Start from one of {Object.keys(looks).length} looks, then change what you need. To do it by
-      eye, open <a href="#/themes">Themes</a> and take the CSS from there.
+      eye, open <a href="/themes/">Themes</a> and take the CSS from there.
     </>
   ),
   control:
@@ -40,7 +41,7 @@ const texts: Record<string, ReactNode> = {
   patterns: (
     <>
       Components put together for a job, at work and ready to copy in React. For whole pages, in
-      plain HTML, see the <a href="#/showcase">showcase</a>.
+      plain HTML, see the <a href="/showcase/">showcase</a>.
     </>
   ),
   showcase: `${count} finished products in plain HTML. They share the same components, and each one is laid out for its own work.`,

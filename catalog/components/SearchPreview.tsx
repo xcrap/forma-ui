@@ -9,6 +9,7 @@ import { Boundary } from './Boundary';
 import { useLanguage } from './language';
 import Thumb from './thumbs';
 import '../styles/preview.css';
+import { addressOf } from '../addresses';
 
 const nameOf = (slug: string) =>
   (slug[0].toUpperCase() + slug.slice(1).replaceAll('-', ' '))
@@ -105,7 +106,7 @@ export default function SearchPreview({
         {entry && <code>{attributeOf(entry)}</code>}
       </div>
       <div className="search-actions">
-        <a data-fui="button" data-size="sm" href={'#/' + item.id} onClick={onLeave}>
+        <a data-fui="button" data-size="sm" href={addressOf(item.id)} onClick={onLeave}>
           Open
         </a>
         {entry && <CopySource id={id} slug={section ?? ''} />}
@@ -115,7 +116,7 @@ export default function SearchPreview({
             {variantsFor(id)
               .slice(0, 4)
               .map((slug) => (
-                <a key={slug} href={'#/' + id + '?section=' + slug} onClick={onLeave}>
+                <a key={slug} href={addressOf(id + '?section=' + slug)} onClick={onLeave}>
                   {nameOf(slug)}
                 </a>
               ))}

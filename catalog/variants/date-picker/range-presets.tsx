@@ -3,7 +3,7 @@ import { DatePicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <DatePicker
-      id="range-presets"
+      id="range-presets-field"
       label="Activity from"
       name="from"
       defaultValue="2027-04-01"

@@ -4,6 +4,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { preview } from 'vite';
+import { addressOf } from '../catalog/addresses.ts';
+import { unknownPage } from './build-pages.mjs';
 
 export const snippets = new URL('../catalog/snippets/', import.meta.url);
 export const variants = new URL('../catalog/variants/', import.meta.url);
@@ -55,6 +57,8 @@ export async function withCatalog(run) {
     await cp(new URL('../dist/', import.meta.url), build, { recursive: true });
     server = await preview({
       configFile: false,
+      appType: 'mpa',
+      plugins: [unknownPage()],
       build: { outDir: build },
       preview: { host: '127.0.0.1', port: 0 },
     });
@@ -73,7 +77,7 @@ export async function withCatalog(run) {
  * whole, so the address alone does not say which of them is there.
  */
 export async function openComponent(page, origin, id) {
-  await page.goto(origin + '/#/' + id);
+  await page.goto(origin + addressOf(id));
   // Many pages start at once here. How fast one opens is a matter for check-loading.
   await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached({
     timeout: 20_000,

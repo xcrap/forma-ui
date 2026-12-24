@@ -1,0 +1,174 @@
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { runnerImport } from 'vite';
+import { addressOf, routeIn } from '../catalog/addresses.ts';
+
+/*
+  A file for every page of the docs, made from index.html: with its own title and description, and
+  with its heading where the script draws it later. So a search engine, a preview of a link and a
+  browser without JavaScript get the page itself, and nothing moves when the script arrives.
+*/
+const readSource = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const escape = (text) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('"', '&quot;');
+const isComponent = (route) =>
+  addressOf(route).startsWith('/components/') && route !== 'components';
+
+/** Puts a text after the first group of a pattern, in place of the rest that it finds. */
+function put(html, pattern, text) {
+  if (!pattern.test(html)) throw new Error('index.html has no place for ' + pattern);
+  return html.replace(pattern, (_, before) => before + text);
+}
+
+/** What follows the heading while there is no JavaScript. */
+async function withoutScript(route, intros) {
+  const list = '<a href="/components/">All components</a>';
+  const note = (text) => `<p data-fui="text">${text} ${list}</p>`;
+  if (route === 'installation' || route === 'showcase')
+    return readSource(`catalog/without-script/${route}.html`);
+  if (route === 'components') {
+    const links = Object.keys(intros)
+      .filter(isComponent)
+      .sort((left, right) => intros[left].name.localeCompare(intros[right].name))
+      .map((id) => `<li><a href="${addressOf(id)}">${escape(intros[id].name)}</a></li>`);
+    return `<ul>${links.join('')}</ul>`;
+  }
+  if (!isComponent(route))
+    return note('The rest of this page is drawn with JavaScript, which is off here.');
+  const html = (await readSource(`catalog/snippets/${route}.html`)).trim();
+  return (
+    `<div class="without-script-example">${html}</div>` +
+    `<pre tabindex="0"><code>${escape(html)}</code></pre>` +
+    note('The options and the other examples are drawn with JavaScript, which is off here.')
+  );
+}
+
+const notFound = {
+  name: 'Page not found',
+  frame: ['article.page-intro not-found', 'header.doc-heading'],
+};
+
+/** The file of one page. A route without an intro gets the page for unknown addresses. */
+async function pageFrom(html, route, intros) {
+  const known = Object.hasOwn(intros, route);
+  const { name, text, frame, wide, section } = known ? intros[route] : notFound;
+  const words = text ? renderToStaticMarkup(createElement('p', null, text)) : '';
+  const heading = frame.reduceRight(
+    (inside, part) => {
+      const [tag, names] = part.split('.');
+      return `<${tag}${names ? ` class="${names}"` : ''}>${inside}</${tag}>`;
+    },
+    `<h1>${escape(name)}</h1>${words}`,
+  );
+  const plain = known
+    ? `<noscript><div class="without-script">${await withoutScript(route, intros)}</div></noscript>`
+    : '';
+  let page = put(html, /()<!-- page -->[^]*<!-- \/page -->/, heading + plain);
+  page = put(page, /(<main id="main-content" class="still")[^>]*/, wide ? ' data-wide="true"' : '');
+  page = put(page, /(<title>)[^<]*/, escape(name) + ' · Forma UI');
+  page = put(page, /(<meta\s+property="og:title"\s+content=")[^"]*/, escape(name));
+  if (words) {
+    const more = isComponent(route) ? ' With its options and examples, for HTML and React.' : '';
+    const about = (words + more)
+      .replace(/<[^>]+>/g, '')
+      .replace(/\s+/g, ' ')
+      .replaceAll('"', '&quot;');
+    page = put(page, /(<meta\s+name="description"\s+content=")[^"]*/, about);
+    page = put(page, /(<meta\s+property="og:description"\s+content=")[^"]*/, about);
+  }
+  if (section)
+    page = put(
+      page,
+      new RegExp(`(<nav class="top-links"[^]*?<a href="${addressOf(section)}")`),
+      ' aria-current="true"',
+    );
+  return page;
+}
+
+/** With SITE_URL, the full addresses that search engines and previews of links ask for. */
+function withSite(page, route, site) {
+  if (!site) return page;
+  const address = escape(new URL(addressOf(route), site).href);
+  const links = `<link rel="canonical" href="${address}"><meta property="og:url" content="${address}">`;
+  return put(page, /(<meta property="og:image" content=")(?=\/)/, new URL(site).origin).replace(
+    '</head>',
+    links + '</head>',
+  );
+}
+
+/** `vite preview` answers an unknown address with 404.html, as hosts do. */
+export const unknownPage = () => ({
+  name: 'forma-unknown-page',
+  configurePreviewServer({ config, middlewares }) {
+    const file = join(resolve(config.root, config.build.outDir), '404.html');
+    // By now the address of a page that exists has become the name of its file.
+    return () =>
+      middlewares.use(async (request, response, next) => {
+        if (request.url.split('?')[0].endsWith('.html')) return next();
+        response.writeHead(404, { 'content-type': 'text/html' });
+        response.end(await readFile(file));
+      });
+  },
+});
+
+export function docsPages(resolveOptions) {
+  let intros;
+  let outDir;
+  const read = async () => {
+    const { module } = await runnerImport(
+      fileURLToPath(new URL('../catalog/intros.tsx', import.meta.url)),
+      { configFile: false, resolve: resolveOptions },
+    );
+    return module.intros;
+  };
+  return {
+    name: 'forma-docs-pages',
+    configResolved(config) {
+      outDir = resolve(config.root, config.build.outDir);
+    },
+    configureServer({ watcher }) {
+      watcher.on('change', (file) => {
+        if (/catalog[\\/](intros|registry|families|addresses)/.test(file)) intros = undefined;
+      });
+    },
+    // While developing, the server answers every unknown address with index.html.
+    async transformIndexHtml(html, { path, originalUrl, server }) {
+      if (!server || path !== '/index.html') return;
+      const route = routeIn((originalUrl ?? '/').split(/[?#]/)[0].replace(/index\.html$/, ''));
+      if (route === 'overview') return;
+      return pageFrom(html, route, (intros ??= await read()));
+    },
+    async writeBundle() {
+      const site = process.env.SITE_URL;
+      const start = await readFile(join(outDir, 'index.html'), 'utf8');
+      const all = await read();
+      const write = async (file, page) => {
+        await mkdir(dirname(join(outDir, file)), { recursive: true });
+        await writeFile(join(outDir, file), page);
+      };
+      await Promise.all([
+        write('index.html', withSite(start, 'overview', site)),
+        // Most hosts answer an unknown address with this file.
+        write('404.html', await pageFrom(start, '', all)),
+        ...Object.keys(all).map(async (route) =>
+          write(
+            addressOf(route).slice(1) + 'index.html',
+            withSite(await pageFrom(start, route, all), route, site),
+          ),
+        ),
+      ]);
+      if (!site) return;
+      const places = ['overview', ...Object.keys(all)]
+        .map((route) => `<url><loc>${escape(new URL(addressOf(route), site).href)}</loc></url>`)
+        .join('\n');
+      await write(
+        'sitemap.xml',
+        `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${places}\n</urlset>\n`,
+      );
+      await write('robots.txt', `Sitemap: ${new URL('/sitemap.xml', site).href}\n`);
+    },
+  };
+}

@@ -3,7 +3,7 @@ import { Pillbox } from '@forma-ui/react';
 export default function Example() {
   return (
     <Pillbox
-      id="selection-limit"
+      id="selection-limit-field"
       label="Edition sections"
       name="sections"
       summary="Select sections"

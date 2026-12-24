@@ -3,7 +3,7 @@ import { DatePicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <DatePicker
-      id="clearable"
+      id="clearable-field"
       label="Embargo lifts"
       name="embargo"
       defaultValue="2027-03-10"

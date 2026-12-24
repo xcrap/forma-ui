@@ -209,7 +209,7 @@ export function ApiReference({ entry, mode }: { entry: Entry; mode: 'html' | 're
           <h3 id="api-parts">Parts</h3>
           <p>
             The elements inside, from the outside in.{' '}
-            <a href="#/control?section=parts">How to change a part</a>
+            <a href="/guides/control/#parts">How to change a part</a>
           </p>
           <table
             role="table"
@@ -253,7 +253,7 @@ export function ApiReference({ entry, mode }: { entry: Entry; mode: 'html' | 're
           <h3 id="api-variables">Style variables</h3>
           <p>
             Set them on the component, on any element around it, or in a theme.{' '}
-            <a href="#/control">How styling works</a>
+            <a href="/guides/control/">How styling works</a>
           </p>
           <table role="table" aria-labelledby="api-variables" className="api-variables">
             <thead role="rowgroup">

@@ -11,7 +11,7 @@ export function Begin() {
         <Button copyFrom="front-line">Copy</Button>
       </div>
       <p>
-        <ButtonLink href="#/installation" variant="ghost">
+        <ButtonLink href="/guides/installation/" variant="ghost">
           Read the installation guide
         </ButtonLink>
       </p>

@@ -31,6 +31,12 @@ npm run preview
 
 The build produces a static catalog in `dist/`, with the ready-made files for HTML pages in `dist/forma/`.
 
+Every page of the catalog is a file of its own, such as `dist/components/button/index.html`, with its title, its description and a plain version for browsers without JavaScript. Any static host can serve them from the root of a domain. Give the build the address of the site to add what search engines and link previews ask for: canonical addresses, a full address for the preview image, `sitemap.xml` and `robots.txt`.
+
+```sh
+SITE_URL=https://example.com npm run build
+```
+
 ## Start with plain HTML
 
 Build the ready-made files and copy the folder to your site.

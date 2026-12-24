@@ -72,7 +72,7 @@ export function Accessibility() {
                   with the other headings in order below it.
                 </li>
                 <li>
-                  Measure your colors. <a href="#/themes">Themes</a> shows the contrast of your
+                  Measure your colors. <a href="/themes/">Themes</a> shows the contrast of your
                   accent in light and dark, and the lowest contrast of all other text.
                 </li>
               </ul>
@@ -99,8 +99,12 @@ export function Accessibility() {
         },
       ]}
       next={[
-        { href: '#/validation', name: 'Forms and validation', text: 'Messages people can act on' },
-        { href: '#/themes', name: 'Themes', text: 'Pick a look and check its contrast' },
+        {
+          href: '/guides/validation/',
+          name: 'Forms and validation',
+          text: 'Messages people can act on',
+        },
+        { href: '/themes/', name: 'Themes', text: 'Pick a look and check its contrast' },
       ]}
     />
   );

@@ -21,13 +21,13 @@ export const navigation = {
     <Navbar
       label="Desk"
       brand={
-        <Brand href="#/navbar" mark={<Icon name="layers" />}>
+        <Brand href="/components/navbar/" mark={<Icon name="layers" />}>
           Edition
         </Brand>
       }
     >
       {['Stories', 'Issues'].map((name, index) => (
-        <a key={name} href="#/navbar" aria-current={index ? undefined : 'page'}>
+        <a key={name} href="/components/navbar/" aria-current={index ? undefined : 'page'}>
           {name}
         </a>
       ))}
@@ -36,14 +36,14 @@ export const navigation = {
   breadcrumbs: (
     <Breadcrumbs
       items={[
-        { label: 'Desk', href: '#/breadcrumbs' },
-        { label: 'Published', href: '#/breadcrumbs' },
+        { label: 'Desk', href: '/components/breadcrumbs/' },
+        { label: 'Published', href: '/components/breadcrumbs/' },
         { label: 'Island guide' },
       ]}
     />
   ),
   brand: (
-    <Brand href="#/brand" mark={<Icon name="layers" />}>
+    <Brand href="/components/brand/" mark={<Icon name="layers" />}>
       Edition
     </Brand>
   ),
@@ -52,7 +52,7 @@ export const navigation = {
       label="Desk"
       variant="inset"
       className="specimen-shell"
-      current="#/sidebar?view=stories"
+      current="/components/sidebar/?view=stories"
       groups={[
         {
           items: (
@@ -65,7 +65,7 @@ export const navigation = {
           ).map(([label, icon, count]) => ({
             label,
             count,
-            href: '#/sidebar?view=' + label.toLowerCase(),
+            href: '/components/sidebar/?view=' + label.toLowerCase(),
             icon: <Icon name={icon} />,
           })),
         },
@@ -129,7 +129,7 @@ export const navigation = {
       current={2}
       previousLabel={<Icon name="chevron-left" label="Previous page" />}
       nextLabel={<Icon name="chevron-right" label="Next page" />}
-      pages={[1, 2, 3].map((number) => ({ href: '#/pagination?page=' + number }))}
+      pages={[1, 2, 3].map((number) => ({ href: '/components/pagination/?page=' + number }))}
     />
   ),
 } satisfies Record<string, ReactNode>;

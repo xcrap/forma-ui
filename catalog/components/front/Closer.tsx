@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Badge, Calendar, Chart, Segmented, Table } from '@forma-ui/react';
 import { water } from './water';
+import { addressOf } from '../../addresses';
 
 const bookings = [
   ['Ana Freitas', 'Mar 5', 'Paid', 'success', '€605'],
@@ -84,7 +85,7 @@ export function Closer() {
           <article key={id} data-piece={id} data-shown={id === shown || undefined}>
             <header>
               <h3>
-                <a href={'#/' + id}>{name}</a>
+                <a href={addressOf(id)}>{name}</a>
               </h3>
               <p>{text}</p>
             </header>

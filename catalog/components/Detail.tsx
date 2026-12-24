@@ -9,7 +9,9 @@ import {
 } from 'react';
 import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
 import { exportsFor } from '../exports';
-import { parametersIn, useSharedSetup } from '../playground/address';
+import { addressOf } from '../addresses';
+import { onAddress, sectionInAddress } from '../navigate';
+import { useSharedSetup } from '../playground/address';
 import { attributeOf, entries, isPattern, type Entry } from '../registry';
 import { useExamples, variantsFor, type Examples } from '../examples';
 import { isReturning } from '../place';
@@ -183,7 +185,7 @@ function Pager({ entry }: { entry: Entry }) {
   return (
     <nav className="doc-pager" aria-label={isPattern(entry) ? 'More patterns' : 'More components'}>
       {previous && (
-        <a href={'#/' + previous.id} rel="prev">
+        <a href={addressOf(previous.id)} rel="prev">
           <ArrowLeft aria-hidden="true" />
           <span>
             <small>Previous</small> {previous.name}
@@ -191,7 +193,7 @@ function Pager({ entry }: { entry: Entry }) {
         </a>
       )}
       {next && (
-        <a href={'#/' + next.id} rel="next">
+        <a href={addressOf(next.id)} rel="next">
           <span>
             <small>Next</small> {next.name}
           </span>
@@ -202,10 +204,9 @@ function Pager({ entry }: { entry: Entry }) {
   );
 }
 
-const sectionFromHash = () => parametersIn(location.hash).get('section') || 'playground';
 /** A link to a section keeps what is set in the playground, so nothing is lost on the way. */
-const addressOf = (id: string, setup: string, section: string) =>
-  '#/' + id + '?' + (setup && setup + '&') + 'section=' + section;
+const addressIn = (id: string, setup: string, section: string) =>
+  addressOf(id + '?' + setup + '&section=' + section);
 
 function ExampleContent({
   id,
@@ -271,7 +272,7 @@ function ExampleSection({
       className="doc-example"
     >
       <h2>
-        <a href={addressOf(id, setup, key)}>
+        <a href={addressIn(id, setup, key)}>
           {name}
           <LinkIcon aria-hidden="true" />
         </a>
@@ -294,14 +295,12 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
   const examples = useExamples(entry.id, mode);
   // What shows first is on screen first. The rest follows right after it, below the window, unless
   // the reader is on the way to a place further down.
-  const [whole, setWhole] = useState(
-    () => parametersIn(location.hash).has('section') || isReturning(),
-  );
+  const [whole, setWhole] = useState(() => Boolean(sectionInAddress()) || isReturning());
   useEffect(() => {
     const frame = requestAnimationFrame(() => startTransition(() => setWhole(true)));
     return () => cancelAnimationFrame(frame);
   }, []);
-  const [active, setActive] = useState(sectionFromHash);
+  const [active, setActive] = useState(() => sectionInAddress() || 'playground');
   const setup = useSharedSetup();
   const variants = variantsFor(entry.id);
   const sections = [
@@ -333,9 +332,9 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
     const releaseAnchor = () => anchorObserver?.disconnect();
     const scrollToSection = () => {
       releaseAnchor();
-      const key = sectionFromHash();
+      const key = sectionInAddress();
       // Back returns to the place itself, which can be anywhere in a section.
-      if (!parametersIn(location.hash).has('section') || isReturning()) return;
+      if (!key || isReturning()) return;
       // A place held for the other language would pull the page away from the chosen section.
       held.current = null;
       const node = document.getElementById('doc-' + key);
@@ -403,14 +402,14 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
         signal: listeners.signal,
       });
     }
-    window.addEventListener('hashchange', scrollToSection);
+    const stop = onAddress(scrollToSection);
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => {
       releaseAnchor();
       listeners.abort();
       cancelAnimationFrame(frame);
       cancelAnimationFrame(tick);
-      window.removeEventListener('hashchange', scrollToSection);
+      stop();
       window.removeEventListener('scroll', onScroll);
     };
   }, [entry.id]);
@@ -431,7 +430,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
       <DocBar
         sections={links.map((section) => ({
           ...section,
-          href: addressOf(entry.id, setup, section.id),
+          href: addressIn(entry.id, setup, section.id),
         }))}
         active={active}
         language={chosen}

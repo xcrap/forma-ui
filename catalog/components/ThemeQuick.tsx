@@ -23,7 +23,7 @@ export function ThemeQuick({ theme, onLeave }: { theme: ThemeSettings; onLeave: 
   return (
     <>
       <LookPicker value={theme.look} onChange={(look) => setTheme(wearLook(look), 'look')}>
-        <a className="look-more" href="#/themes" onClick={onLeave}>
+        <a className="look-more" href="/themes/" onClick={onLeave}>
           All settings
           <ArrowRight aria-hidden="true" />
         </a>

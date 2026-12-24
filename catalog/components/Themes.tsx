@@ -29,6 +29,7 @@ import { ThemePanel } from './ThemePanel';
 import { ThemeOutput } from './ThemeOutput';
 import '../styles/theme-screens.css';
 import '../styles/themes.css';
+import { currentRoute, onAddress, rewriteAddress } from '../navigate';
 
 type View = 'all' | ScreenId;
 type Side = 'light' | 'dark';
@@ -222,8 +223,7 @@ function Wall({
   );
 }
 
-const linkOf = (theme: ThemeSettings) =>
-  location.href.split('#')[0] + '#/themes?t=' + encodeTheme(theme);
+const linkOf = (theme: ThemeSettings) => location.origin + '/themes/?t=' + encodeTheme(theme);
 
 /** A theme that came with the address is worn at once. Gives the one that the reader had before. */
 function useLinkedTheme(theme: ThemeSettings) {
@@ -234,20 +234,18 @@ function useLinkedTheme(theme: ThemeSettings) {
   }, [theme, mine]);
   useEffect(() => {
     function read() {
-      const [route, query] = location.hash.split('?');
-      const given = new URLSearchParams(query).get('t');
-      if (route !== '#/themes' || !given) return;
+      const given = new URLSearchParams(location.search).get('t');
+      if (currentRoute() !== 'themes' || !given) return;
       const linked = decodeTheme(given);
       // The address stops naming a theme, or a reload would undo what is changed from here on.
-      history.replaceState(history.state, '', '#/themes');
+      rewriteAddress('/themes/');
       if (!linked) return;
       const before = readTheme();
       setMine((kept) => kept ?? before);
       setTheme(linked, 'theme from the link');
     }
     read();
-    window.addEventListener('hashchange', read);
-    return () => window.removeEventListener('hashchange', read);
+    return onAddress(read);
   }, []);
   return mine;
 }

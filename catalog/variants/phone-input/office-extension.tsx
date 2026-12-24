@@ -4,7 +4,7 @@ export default function Example() {
   return (
     <Stack>
       <PhoneInput
-        id="office-extension"
+        id="office-extension-field"
         label="Switchboard"
         name="switchboard"
         defaultCountry="GB"

@@ -3,16 +3,10 @@ import { RotateCcw } from 'lucide-react';
 import { Button, FormField, Segmented } from '@forma-ui/react';
 import { loadLook } from '@forma-ui/core/theme';
 import { getLab } from '../playground';
-import {
-  parametersIn,
-  readSetup,
-  shareSetup,
-  writeSetup,
-  type Setup,
-  type Stage,
-} from '../playground/address';
+import { readSetup, shareSetup, writeSetup, type Setup, type Stage } from '../playground/address';
 import { targetIn } from '../playground/knobs';
-import { routeIn } from '../pages';
+import { addressOf } from '../addresses';
+import { currentRoute, onAddress, rewriteAddress } from '../navigate';
 import { htmlCode, reactCode } from '../playground/source';
 import type { EntryId } from '../registry';
 import { styling, type Knob } from '../styling';
@@ -43,7 +37,7 @@ export default function Playground({
     () => ({ options: lab.choices.map((choice) => choice.initial), knobs: {}, stage: {} }),
     [lab],
   );
-  const read = () => readSetup(location.hash, lab.choices, knobs);
+  const read = () => readSetup(location.search, lab.choices, knobs);
   const [setup, setSetup] = useState(() => read() ?? defaults);
   const { options, knobs: values, stage } = setup;
   const query = useMemo(() => writeSetup(setup, lab.choices, knobs), [setup, lab, knobs]);
@@ -104,11 +98,9 @@ export default function Playground({
     }
     const timer = setTimeout(() => {
       // This page stays until the next one has arrived, and by then the address is the next one's.
-      if (routeIn(location.hash) !== id) return;
-      const section = parametersIn(location.hash).get('section');
-      const parts = [query, section && 'section=' + section].filter(Boolean).join('&');
-      const next = '#/' + id + (parts && '?' + parts);
-      if (next !== location.hash) history.replaceState(history.state, '', next);
+      if (currentRoute() !== id) return;
+      if (query !== location.search.slice(1))
+        rewriteAddress(addressOf(id + '?' + query) + location.hash);
     }, 250);
     return () => clearTimeout(timer);
   }, [query, id]);
@@ -118,8 +110,7 @@ export default function Playground({
       const asked = read();
       if (asked) setSetup(asked);
     };
-    window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
+    return onAddress(follow);
   }, [lab, knobs]);
 
   /* On a phone the stage stays in view above its controls, unless it would leave them no room. */
@@ -211,7 +202,7 @@ export default function Playground({
               <RotateCcw aria-hidden="true" />
               Reset
             </Button>
-            <CopyLink hash={'#/' + id + (query && '?' + query)} />
+            <CopyLink address={addressOf(id + '?' + query)} />
           </div>
           <div className="lab-fields">
             {lab.choices.map((field, i) => (

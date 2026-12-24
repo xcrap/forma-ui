@@ -13,7 +13,7 @@ export default function Example() {
         triggerProps={{ variant: 'secondary' }}
         items={[
           { value: 'rename', label: 'Rename story…' },
-          { value: 'open', label: 'Open the editor', href: '/#/editor' },
+          { value: 'open', label: 'Open the editor', href: '/components/editor/' },
         ]}
         onSelect={(value) => value === 'rename' && setRenaming(true)}
       />

@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium, expect } from '@playwright/test';
+import { addressOf } from '../catalog/addresses.ts';
 import { browsers } from './build-forma.mjs';
 import { selectLanguage, showExample, withCatalog } from './catalog-browser.mjs';
 import { catalogData } from './catalog-data.mjs';
@@ -30,7 +31,7 @@ async function codeOf(page, label) {
 async function checkInstallation(page, origin) {
   const [head, body, script] = await codeOf(page, 'index.html');
   const [order] = await codeOf(page, 'site.css');
-  await page.evaluate(() => (location.hash = '#/control?section=words'));
+  await page.evaluate(() => location.assign('/guides/control/#words'));
   const [words] = await codeOf(page, 'site.js');
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -99,7 +100,7 @@ async function checkCopiedStyles(page, origin) {
   );
   assert.equal(figure, slide, 'The picture is as wide as its slide');
   await page.goto('about:blank');
-  await page.goto(origin + '/#/carousel');
+  await page.goto(origin + '/components/carousel/');
   await selectLanguage(page, 'React');
   await expect(page.getByText('It also needs these layout styles').first()).toBeVisible();
   await page.context().close();
@@ -125,7 +126,7 @@ async function checkSectionLinks(page) {
   // On a slow machine the example above is drawn after the jump, and must not move the reader.
   const client = await page.context().newCDPSession(page);
   await client.send('Emulation.setCPUThrottlingRate', { rate: 6 });
-  await page.evaluate(() => (location.hash = '#/theming'));
+  await page.evaluate(() => location.assign('/guides/theming/'));
   await go('Density');
   await expect(page.locator('.guide .native-preview').first()).toHaveAttribute(
     'data-drawn',
@@ -230,14 +231,114 @@ async function checkSearchSays(page) {
 /** The page for an unknown address belongs to no section, and looks like every other page. */
 async function checkUnknownAddress(page, origin) {
   const top = () =>
-    page.locator('#main-content h1').evaluate((title) => title.getBoundingClientRect().top);
+    page
+      .locator('#main-content:not(.still) h1')
+      .evaluate((title) => title.getBoundingClientRect().top);
   await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
   await expect(page.locator('.top-links [aria-current]')).toHaveCount(0);
   const place = await top();
-  await page.goto(origin + '/#/button');
+  await page.goto(origin + '/components/button/');
   await expect(page.getByRole('heading', { level: 1, name: 'Button' })).toBeVisible();
   assert.equal(await top(), place, 'The heading stands where it always does');
   await page.context().close();
+}
+
+/** Every page is a file with its own title, so a search engine and a plain browser find them all. */
+async function checkFiles(browser, origin) {
+  const { intros } = await catalogData();
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  const about = new Map();
+  const linked = new Set();
+  for (const route of ['overview', ...Object.keys(intros)]) {
+    const answer = await page.goto(origin + addressOf(route));
+    assert.equal(answer.status(), 200, route);
+    const { title, description, headings, links, words } = await page.evaluate(() => ({
+      title: document.title,
+      description: document.querySelector('meta[name="description"]').content,
+      headings: Array.from(
+        document.querySelectorAll('h1:not(.without-script-example h1)'),
+        (node) => node.textContent,
+      ),
+      links: [...document.querySelectorAll('main a')].map((link) => link.pathname),
+      words: document.querySelector('main').innerText.length,
+    }));
+    if (route !== 'overview') {
+      assert.equal(title, intros[route].name + ' · Forma UI');
+      assert.deepEqual(headings, [intros[route].name], 'The heading of ' + route);
+    }
+    assert.ok(description.length > 30 && !/[<>]/.test(description), route + ': ' + description);
+    for (const text of [title, description]) {
+      assert.ok(!about.has(text), `${route} and ${about.get(text)} are both "${text}"`);
+      about.set(text, route);
+    }
+    assert.ok(words > 100, route + ' says something without JavaScript');
+    for (const link of links) linked.add(link);
+  }
+  // Without JavaScript too, every component can be reached.
+  for (const route of Object.keys(intros))
+    if (addressOf(route).startsWith('/components/'))
+      assert.ok(linked.has(addressOf(route)), 'A plain link leads to ' + route);
+  // Every other link that is written into a file leads somewhere as well.
+  for (const link of linked)
+    assert.equal((await page.request.get(origin + link)).status(), 200, 'A link leads to ' + link);
+  assert.equal((await page.request.get(origin + '/nothing-here/')).status(), 404);
+  await context.close();
+}
+
+/** Addresses that somebody saved or sent before every page had its own still lead to the page. */
+async function checkOldAddresses(page, origin) {
+  for (const [old, now] of [
+    ['#/button', '/components/button/'],
+    ['#/button?size=large&section=reference', '/components/button/?size=large#reference'],
+    ['#/modal', '/components/dialog/'],
+    ['#/phone', '/components/phone-input/'],
+    ['#/theming?section=modes', '/guides/theming/#modes'],
+    ['#/themes', '/themes/'],
+    ['#/overview?section=components', '/components/'],
+    ['#/overview', '/'],
+  ]) {
+    await page.goto('about:blank');
+    await page.goto(origin + '/' + old);
+    await expect(page).toHaveURL(origin + now);
+    await expect(page.locator('#main-content:not(.still) h1').first()).toBeVisible();
+    // Typed while the site is open, it is only another fragment for the browser.
+    await page.goto(origin + '/tokens/');
+    await page.evaluate((hash) => (location.hash = hash), old);
+    await expect(page).toHaveURL(origin + now);
+  }
+  await page.context().close();
+}
+
+/** A click draws the next page in place, and a browser that cannot do that loads its file. */
+async function checkMoving(browser, origin) {
+  for (const native of [true, false]) {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+    if (!native) await context.addInitScript(() => delete window.navigation);
+    const page = await context.newPage();
+    const loaded = [];
+    page.on('request', (request) => {
+      if (request.isNavigationRequest() && request.frame() === page.mainFrame())
+        loaded.push(new URL(request.url()).pathname);
+    });
+    await page.goto(origin + '/components/button/');
+    const rail = page.getByRole('navigation', { name: 'Library navigation' });
+    const title = (name) => page.getByRole('heading', { level: 1, name, exact: true });
+    await rail.getByRole('link', { name: 'Badge', exact: true }).click();
+    await expect(title('Badge')).toBeVisible();
+    await expect(page).toHaveURL(origin + '/components/badge/');
+    await expect(page).toHaveTitle('Badge · Forma UI');
+    await page.getByRole('link', { name: 'Themes', exact: true }).first().click();
+    await expect(title('Themes')).toBeVisible();
+    await page.goBack();
+    await expect(title('Badge')).toBeVisible();
+    await page.goBack();
+    await expect(title('Button')).toBeVisible();
+    await expect(page).toHaveTitle('Button · Forma UI');
+    if (native) assert.deepEqual(loaded, ['/components/button/'], 'Only the first page is loaded');
+    else assert.ok(loaded.length > 2, 'Without the Navigation API every page is loaded');
+    await context.close();
+  }
 }
 
 /** With larger type set in the browser the header still fits its window. */
@@ -249,7 +350,7 @@ async function checkLargeType(origin) {
     });
     try {
       const page = await browser.newPage();
-      await page.goto(origin + '/#/button');
+      await page.goto(origin + '/components/button/');
       await expect(page.locator('.masthead')).toBeVisible();
       for (const width of [390, 720, 940, 1100, 1280, 1440, 1728]) {
         // Twice the size on a phone leaves no room for four controls and the name.
@@ -467,7 +568,7 @@ await withCatalog(async (browser, origin) => {
     ) => {
       // A page of its own, because the last sentence stays for two seconds.
       await page.goto('about:blank');
-      await page.goto(origin + '/#/' + path);
+      await page.goto(origin + addressOf(path));
       await button.click();
       const said = allowed ? copied : refused;
       await expect(
@@ -499,13 +600,16 @@ await withCatalog(async (browser, origin) => {
     await page.context().close();
   }
 
-  await checkInstallation(await open('#/installation', { colorScheme: 'light' }), origin);
-  await checkCopiedStyles(await open('#/carousel', {}, [keepCopies]), origin);
-  await checkSectionLinks(await open('#/button'));
-  await checkModes(await open('#/theming?section=modes', { colorScheme: 'light' }));
-  await checkNarrow(await open('#/dialog', { viewport: { width: 390, height: 740 } }));
+  await checkInstallation(await open('guides/installation/', { colorScheme: 'light' }), origin);
+  await checkCopiedStyles(await open('components/carousel/', {}, [keepCopies]), origin);
+  await checkSectionLinks(await open('components/button/'));
+  await checkModes(await open('guides/theming/#modes', { colorScheme: 'light' }));
+  await checkNarrow(await open('components/dialog/', { viewport: { width: 390, height: 740 } }));
   await checkSearchSays(await open(''));
-  await checkUnknownAddress(await open('#/nothing-here'), origin);
+  await checkUnknownAddress(await open('components/nothing-here/'), origin);
+  await checkFiles(browser, origin);
+  await checkOldAddresses(await open(''), origin);
+  await checkMoving(browser, origin);
   await checkLargeType(origin);
 
   await checkShowcase(open);

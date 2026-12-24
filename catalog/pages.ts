@@ -1,7 +1,10 @@
 import type { ComponentType } from 'react';
+import { guideIds, routeIn } from './addresses';
 import { arriving } from './arriving';
 import { examplesHere, fetchExamples, hasExamples } from './examples';
 import { currentLanguage } from './components/language';
+
+export { routeIn };
 
 type Page = ComponentType<Record<string, unknown>>;
 const page = (component: unknown) => component as Page;
@@ -24,29 +27,6 @@ export type PageName = keyof typeof files;
 const here = new Set<PageName>();
 const requests: Partial<Record<PageName, Promise<Page>>> = {};
 
-export const guideIds = [
-  'installation',
-  'theming',
-  'control',
-  'stack',
-  'validation',
-  'server-html',
-  'accessibility',
-] as const;
-
-export function currentRoute() {
-  // The components were a part of the overview once. Links to them there lead to their page.
-  if (location.hash === '#/overview?section=components')
-    history.replaceState(history.state, '', '#/components');
-  return routeIn(location.hash);
-}
-export function routeIn(hash: string) {
-  const route = hash.split('?')[0].replace(/^#\/?/, '') || 'overview';
-  if (route === 'modal') return 'dialog';
-  if (route === 'phone') return 'phone-input';
-  return route;
-}
-
 /** The file that draws a page, unless the first script has it already. */
 export function pageFor(route: string): PageName | undefined {
   if (hasExamples(route)) return 'detail';
@@ -67,6 +47,10 @@ export function fetchFile(name: PageName) {
   requests[name].catch(() => setTimeout(() => delete requests[name], 1000));
   return requests[name];
 }
+
+/** The start page and the showcase need no file of their own. */
+export const isPage = (route: string) =>
+  route === 'overview' || route === 'showcase' || pageFor(route) !== undefined;
 
 /** Fetches all that a page needs to be drawn in one piece. */
 export async function fetchPage(route: string) {

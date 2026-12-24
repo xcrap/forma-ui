@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { addressOf } from '../catalog/addresses.ts';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
@@ -146,7 +147,7 @@ await withCatalog(async (browser, origin) => {
     await page.goto(origin + '/?check=theme-' + theme);
     await page.evaluate((value) => localStorage.setItem('forma-theme', value), theme);
     for (const route of routes) {
-      await page.goto(origin + '/?check=' + theme + '-' + route + '#/' + route);
+      await page.goto(origin + addressOf(route + '?check=' + theme));
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
       await audit(page, route + ' ' + theme);

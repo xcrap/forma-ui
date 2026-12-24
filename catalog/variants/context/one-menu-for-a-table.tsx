@@ -66,7 +66,12 @@ export default function Example() {
 
 function actionsFor(status?: string): ActionItem[] {
   return [
-    { value: 'open', label: 'Open the editor', href: '/#/editor', icon: <Icon name="pencil" /> },
+    {
+      value: 'open',
+      label: 'Open the editor',
+      href: '/components/editor/',
+      icon: <Icon name="pencil" />,
+    },
     ...['Draft', 'In review', 'Published'].map((value) => ({
       value,
       label: value,

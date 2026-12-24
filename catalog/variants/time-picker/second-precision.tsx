@@ -3,7 +3,7 @@ import { TimePicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <TimePicker
-      id="second-precision"
+      id="second-precision-field"
       label="Start cue"
       name="start_cue"
       step={1}

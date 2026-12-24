@@ -6,8 +6,8 @@ export default function Example() {
       trigger="Article tools"
       label="Article tools"
       items={[
-        { value: 'editor', label: 'Open the editor', href: '/#/editor' },
-        { value: 'board', label: 'Open the board', href: '/#/kanban' },
+        { value: 'editor', label: 'Open the editor', href: '/components/editor/' },
+        { value: 'board', label: 'Open the board', href: '/components/kanban/' },
       ]}
     >
       <strong>Autumn field notes</strong>

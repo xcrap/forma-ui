@@ -12,6 +12,7 @@ import { Matched } from './Matched';
 import { countOf, ResultStatus } from './ResultStatus';
 import { SearchLibrary } from './Search';
 import { ThemeEditor } from './ThemeEditor';
+import { addressOf } from '../addresses';
 
 type Group = { title: string; items: readonly Destination[] };
 
@@ -103,7 +104,7 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
                 {group.items.map((item, index) => (
                   <li key={item.id}>
                     <a
-                      href={'#/' + item.id}
+                      href={addressOf(item.id)}
                       aria-current={route === item.id ? 'page' : undefined}
                       // Enter in the field opens this one.
                       data-active={query && index === 0 ? '' : undefined}
@@ -216,7 +217,7 @@ export function Masthead({ route, dark }: { route: string; dark: boolean }) {
       </div>
       <nav className="top-links" aria-label="Sections">
         {sections.map(([name, id]) => (
-          <a key={id} href={'#/' + id} aria-current={current === name ? 'true' : undefined}>
+          <a key={id} href={addressOf(id)} aria-current={current === name ? 'true' : undefined}>
             {name}
           </a>
         ))}

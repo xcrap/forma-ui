@@ -3,7 +3,7 @@ import { Pillbox } from '@forma-ui/react';
 export default function Example() {
   return (
     <Pillbox
-      id="pinned-recipient"
+      id="pinned-recipient-field"
       label="Send proofs to"
       name="recipients"
       summary="Manage recipients"

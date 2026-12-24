@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
+import { addressOf } from '../catalog/addresses.ts';
 import {
   catalogEntries,
   fitsViewport,
@@ -81,10 +82,10 @@ async function checkSection(page, id, slug, mode) {
   const section = page.locator('[data-doc-section="' + key + '"]');
   const link = page
     .getByRole('navigation', { name: 'On this page' })
-    .locator('a[href$="?section=' + key + '"]');
+    .locator('a[href$="#' + key + '"]');
   const name = await link.innerText();
   await link.click();
-  await expect(page).toHaveURL(new RegExp('section=' + key + '$'));
+  await expect(page).toHaveURL(new RegExp('/#' + key + '$'));
   await expect(section.getByRole('heading', { level: 2, name, exact: true })).toBeInViewport();
   const filename = (slug || id) + (mode === 'HTML' ? '.html' : '.tsx');
   const path = slug ? new URL(id + '/' + filename, variants) : new URL(filename, snippets);
@@ -137,7 +138,7 @@ async function checkHeadline(browser, origin) {
     last = next;
   }
   // The parts of the token guide's sample stay inside its card.
-  await page.goto(origin + '/#/tokens');
+  await page.goto(origin + '/tokens/');
   await expect(page.locator('.anatomy')).toBeVisible();
   for (let width = 1440; width >= 320; width -= 32) {
     await page.setViewportSize({ width, height: 900 });
@@ -186,7 +187,8 @@ async function checkGallery(page, origin, collection) {
     }),
   );
   assert.equal(new Set(drawn.map(({ size }) => size)).size, 1, 'Every tile has the same size');
-  for (const { id, links } of drawn) assert.deepEqual(links, ['#/' + id], 'The one link of ' + id);
+  for (const { id, links } of drawn)
+    assert.deepEqual(links, [addressOf(id)], 'The one link of ' + id);
   // The stage belongs to the link as well as the name does.
   const covered = await tiles.first().evaluate((tile) => {
     const { left, top } = tile.getBoundingClientRect();
@@ -194,7 +196,7 @@ async function checkGallery(page, origin, collection) {
   });
   assert.ok(covered, 'The link covers its tile');
   // A group has an address, and what it shows is drawn by the time it is in view.
-  await page.goto(origin + '/#/components?section=data-display');
+  await page.goto(origin + '/components/#data-display');
   await expect(collection.getByRole('heading', { name: 'Data display' })).toBeInViewport();
   await expect(
     tiles.and(page.locator('[data-catalog-entry="chart"]')).locator('svg').first(),
@@ -204,7 +206,7 @@ async function checkGallery(page, origin, collection) {
 /** Back shows the page where it was left, and a link opens the next one at its top. */
 async function checkReturn(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(origin + '/#/components');
+  await page.goto(origin + '/components/');
   const specimen = page.locator('[data-catalog-entry="dialog"]');
   await specimen.scrollIntoViewIfNeeded();
   await expect(specimen.locator('[data-fui]').first()).toBeAttached();
@@ -231,14 +233,14 @@ async function writeWord(field, key = 'Enter') {
 /** The list at the side opens its first match with Enter, but not while a word is written. */
 async function checkRail(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(origin + '/#/button');
+  await page.goto(origin + '/components/button/');
   const field = page.getByRole('searchbox', { name: 'Filter this list' });
   await field.fill('badge');
   for (const key of ['Enter', 'ArrowDown', 'Escape']) await writeWord(field, key);
-  await expect(page).toHaveURL(origin + '/#/button');
+  await expect(page).toHaveURL(origin + '/components/button/');
   await expect(field).toHaveValue('badge');
   await field.press('Enter');
-  await expect(page).toHaveURL(origin + '/#/badge');
+  await expect(page).toHaveURL(origin + '/components/badge/');
   await page.close();
 }
 
@@ -447,7 +449,7 @@ async function checkThemesOpening(browser, origin) {
     };
     requestAnimationFrame(look);
   });
-  await page.goto(origin + '/#/themes');
+  await page.goto(origin + '/themes/');
   await expect(page.locator('.tile-screen [data-fui="chart"] svg').first()).toBeVisible();
   assert.ok(held >= 3, 'The files of the looks were not found: ' + held);
   assert.equal(await page.evaluate(() => window.emptyFrames), 0, 'Themes opens with empty frames');
@@ -460,7 +462,7 @@ async function checkLowDialog(browser, origin) {
     viewport: { width: 1366, height: 900 },
     reducedMotion: 'reduce',
   });
-  await page.goto(origin + '/#/alert-dialog');
+  await page.goto(origin + '/components/alert-dialog/');
   await selectLanguage(page, 'HTML');
   const frame = page.locator('[data-doc-example="overview"] iframe');
   const trigger = frame.contentFrame().getByRole('button', { name: 'Delete', exact: true });
@@ -604,7 +606,14 @@ async function checkFirstPaint(browser, origin) {
     await expect(still.getByRole('heading', { name: 'HTML, in its best form.' })).toBeVisible();
     await expect(still.getByRole('link', { name: 'Tidewheel' })).toBeVisible();
     await still.getByRole('link', { name: 'Get started' }).click();
-    await expect(still.getByRole('heading', { name: 'Get started' })).toBeInViewport();
+    await expect(still).toHaveURL(origin + '/guides/installation/');
+    await expect(still.getByRole('heading', { level: 1 })).toBeInViewport();
+    await expect(still.locator('.without-script pre').first()).toContainText('npm run build:forma');
+    // Every component is reached from there, with an example that works.
+    await still.goto(origin + '/components/');
+    await still.getByRole('link', { name: 'Accordion' }).click();
+    await expect(still).toHaveURL(origin + '/components/accordion/');
+    await expect(still.locator('.without-script-example details').first()).toBeVisible();
     await plain.close();
 
     const page = await browser.newPage({
@@ -790,7 +799,7 @@ async function checkOwnControls(browser, origin) {
     found.push(...new Set(faults.map((fault) => where + ' has ' + fault)));
   };
   const visit = async (page, address, sign) => {
-    await page.goto(origin + '/?own=' + address.replace(/\W/g, '') + '#/' + address);
+    await page.goto(origin + addressOf(address));
     await expect(page.locator('#main-content').locator(sign).first()).toBeVisible();
   };
   for (const [width, height] of [
@@ -860,6 +869,15 @@ await withCatalog(async (browser, origin) => {
         return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
       });
       assert.deepEqual(duplicateIds, [], id + '/' + mode + ' has conflicting document IDs');
+      // The browser goes to an element of that name before the page can go to the section.
+      const taken = await page
+        .locator('[data-doc-section]')
+        .evaluateAll((nodes) =>
+          nodes
+            .map((node) => node.dataset.docSection)
+            .filter((name) => document.getElementById(name)),
+        );
+      assert.deepEqual(taken, [], id + '/' + mode + ' has an id with the name of a section');
       const overlappingGroups = await page.evaluate(() => {
         const owners = new Map();
         const repeated = new Set();
@@ -884,7 +902,7 @@ await withCatalog(async (browser, origin) => {
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   // The address that the gallery had on the overview leads to its own page.
   await page.goto(origin + '/#/overview?section=components');
-  await expect(page).toHaveURL(origin + '/#/components');
+  await expect(page).toHaveURL(origin + '/components/');
   await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible();
   const collection = page.getByRole('region', { name: 'Components' });
   if (!process.argv.slice(2).length)

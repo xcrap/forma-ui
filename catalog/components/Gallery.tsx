@@ -3,7 +3,8 @@ import { startTransition, useEffect, useRef, useState } from 'react';
 import { Link as LinkIcon } from 'lucide-react';
 import { components } from '../destinations';
 import { isReturning } from '../place';
-import { parametersIn } from '../playground/address';
+import { addressOf } from '../addresses';
+import { onAddress, sectionInAddress } from '../navigate';
 import { categories, type EntryId } from '../registry';
 import { lineFor } from './gallery-lines';
 import Thumb from './thumbs';
@@ -32,7 +33,7 @@ function Tile({ id, name, drawn }: { id: EntryId; name: string; drawn: boolean }
         )}
       </div>
       <h3>
-        <a href={'#/' + id} aria-describedby={'line-' + id}>
+        <a href={addressOf(id)} aria-describedby={'line-' + id}>
           {name}
         </a>
       </h3>
@@ -63,15 +64,14 @@ export function Gallery() {
     return () => watch.disconnect();
   }, []);
   useEffect(() => {
-    // #/components?section=forms
+    // /components/#forms
     const follow = () => {
-      const asked = parametersIn(location.hash).get('section');
+      const asked = sectionInAddress();
       if (!isReturning() && groups.some(({ id }) => id === asked))
         document.getElementById('group-' + asked)?.scrollIntoView({ behavior: 'instant' });
     };
     follow();
-    window.addEventListener('hashchange', follow);
-    return () => window.removeEventListener('hashchange', follow);
+    return onAddress(follow);
   }, []);
   return (
     <section className="gallery" ref={page} aria-labelledby="collection-title">
@@ -81,7 +81,7 @@ export function Gallery() {
       {groups.map(({ id, name, items }) => (
         <section className="group" id={'group-' + id} aria-labelledby={'title-' + id} key={id}>
           <h2 id={'title-' + id}>
-            <a href={'#/components?section=' + id}>
+            <a href={'/components/#' + id}>
               {name}
               <LinkIcon aria-hidden="true" />
             </a>

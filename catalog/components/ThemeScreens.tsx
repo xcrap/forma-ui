@@ -400,7 +400,7 @@ function Desk() {
           </Text>
           <Pagination
             label="Pages of stories"
-            pages={[1, 2, 3].map((page) => ({ href: '#/themes', label: String(page) }))}
+            pages={[1, 2, 3].map((page) => ({ href: '/themes/', label: String(page) }))}
             onClick={(event) => event.preventDefault()}
           />
         </footer>

@@ -125,7 +125,7 @@ export function Control() {
               <p>
                 If your site has a reset outside a layer, it wins over Forma too. Put it in a layer
                 before Forma’s. For Tailwind there is{' '}
-                <a href="#/installation?section=reset">one line that does it</a>.
+                <a href="/guides/installation/#reset">one line that does it</a>.
               </p>
               <CodeBlock
                 label="site.css"
@@ -188,8 +188,12 @@ enhance();`,
         },
       ]}
       next={[
-        { href: '#/theming', name: 'Theming', text: 'Looks, colors, dark mode and density' },
-        { href: '#/button', name: 'Button', text: 'Try every variable in its playground' },
+        { href: '/guides/theming/', name: 'Theming', text: 'Looks, colors, dark mode and density' },
+        {
+          href: '/components/button/',
+          name: 'Button',
+          text: 'Try every variable in its playground',
+        },
       ]}
     />
   );

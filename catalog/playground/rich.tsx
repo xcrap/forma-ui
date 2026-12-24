@@ -17,6 +17,7 @@ import {
   type OverlayPosition,
 } from '@forma-ui/react';
 import { choice, defineLab, unless } from './model';
+import { addressOf } from '../addresses';
 
 const positions = ['Top', 'Right', 'Bottom', 'Left'];
 const position = (value: string) => value.toLowerCase() as OverlayPosition;
@@ -123,7 +124,7 @@ export const richLabs = {
     ],
     ([presentation, results, leading, size]) => (
       <CommandPalette
-        id="reference"
+        id="find-a-reference"
         trigger="Find a reference"
         label="Find a reference"
         inline={presentation === 'Inline'}
@@ -136,7 +137,7 @@ export const richLabs = {
         ].map(([id, label, group, description]) => ({
           value: id,
           label,
-          href: '/#/' + id,
+          href: addressOf(id),
           group: results === 'Grouped details' ? group : undefined,
           description: results === 'Grouped details' ? description : undefined,
           icon: {

@@ -3,7 +3,7 @@ import { Calendar } from '@forma-ui/react';
 export default function Example() {
   return (
     <Calendar
-      id="limited-edition"
+      id="limited-edition-calendar"
       label="Print reservation"
       name="print_date"
       defaultValue="2027-05-12"

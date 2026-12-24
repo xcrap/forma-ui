@@ -3,7 +3,7 @@ import { ColorPicker } from '@forma-ui/react';
 export default function Example() {
   return (
     <ColorPicker
-      id="caption-color"
+      id="caption-color-field"
       label="Caption color"
       name="caption"
       defaultValue="#1f4d3c"

@@ -97,8 +97,8 @@ export function StackAndCluster() {
         },
       ]}
       next={[
-        { href: '#/card', name: 'Card', text: 'A surface around a stack' },
-        { href: '#/tokens', name: 'Design tokens', text: 'The steps of space, ready to copy' },
+        { href: '/components/card/', name: 'Card', text: 'A surface around a stack' },
+        { href: '/tokens/', name: 'Design tokens', text: 'The steps of space, ready to copy' },
       ]}
     />
   );
