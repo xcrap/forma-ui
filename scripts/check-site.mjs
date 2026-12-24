@@ -1,9 +1,230 @@
-/* The site and the showcase around the components: the head of every page, and copying. */
+/*
+  The site and the showcase around the components: the head of every page, copying, and whether the
+  texts of the docs are true.
+*/
 import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { expect } from '@playwright/test';
-import { withCatalog } from './catalog-browser.mjs';
+import { chromium, expect } from '@playwright/test';
+import { browsers } from './build-forma.mjs';
+import { selectLanguage, showExample, withCatalog } from './catalog-browser.mjs';
+import { catalogData } from './catalog-data.mjs';
+import { checkShowcase } from './showcase-checks.mjs';
+
+/** Clicks on Copy write here in place of the clipboard. */
+const keepCopies = () =>
+  Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (text) => void (window.copied = text) },
+  });
+async function codeOf(page, label) {
+  const blocks = page
+    .locator('.code-block:visible')
+    .filter({ has: page.locator('.code-header > span', { hasText: label }) })
+    .locator('pre code');
+  // The page of a guide is a file of its own, which can take a while on a busy machine.
+  await expect(blocks.first()).toBeVisible({ timeout: 20000 });
+  return blocks.allTextContents();
+}
+
+/** A page made from the code of the installation steps works, and wears the theme. */
+async function checkInstallation(page, origin) {
+  const [head, body, script] = await codeOf(page, 'index.html');
+  const [order] = await codeOf(page, 'site.css');
+  await page.evaluate(() => (location.hash = '#/control?section=words'));
+  const [words] = await codeOf(page, 'site.js');
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/made.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body:
+        `<!doctype html><html lang="pt" data-ui="page" data-theme="dark"><head>${head}</head>` +
+        `<body>${body}${script}<script type="module">${words}</script>` +
+        `<div data-ui="select-menu"><label for="a">A</label><select id="a" data-ui="select">` +
+        `<option value="">–</option><option>B</option></select></div></body></html>`,
+    }),
+  );
+  await page.goto(origin + '/made.html');
+  await page.getByRole('button', { name: 'Review article' }).click();
+  await expect(page.getByRole('dialog', { name: 'Article review' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  const { font, size, ground, wanted } = await page.evaluate(() => {
+    const { fontFamily, fontSize, backgroundColor } = getComputedStyle(document.body);
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.background = 'var(--fui-bg)';
+    const wanted = getComputedStyle(probe).backgroundColor;
+    return { font: fontFamily, size: fontSize, ground: backgroundColor, wanted };
+  });
+  assert.match(font, /DM Sans/);
+  assert.equal(size, '14px');
+  assert.equal(ground, wanted);
+  assert.deepEqual(errors, [], 'The code of the guides runs in a plain page');
+
+  // The line for Tailwind, with what matters of its reset and its classes, before and after ours.
+  const forma = `<link rel="stylesheet" href="/forma/styles/index.css">`;
+  const other = `<style>@layer theme, base, components, utilities;
+    @layer base { *, ::before { margin: 0; padding: 0; border: 0 solid }
+      button { background-color: transparent; border-radius: 0; font: inherit } }
+    @layer utilities { .px-8 { padding-inline: 32px } }</style>`;
+  const looks = async (sheets) => {
+    await page.setContent(sheets + '<button data-ui="button">A</button>'.repeat(2));
+    await page.waitForLoadState('networkidle');
+    const [plain, changed] = await page.locator('button').evaluateAll((buttons) => {
+      buttons[1].className = 'px-8';
+      return buttons.map((button) => {
+        const { backgroundColor, borderRadius, paddingInline } = getComputedStyle(button);
+        return { backgroundColor, borderRadius, paddingInline };
+      });
+    });
+    return { plain, wide: changed.paddingInline };
+  };
+  const { plain } = await looks(forma);
+  const line = `<style>${order}</style>`;
+  for (const sheets of [line + forma + other, line + other + forma])
+    assert.deepEqual(await looks(sheets), { plain, wide: '32px' }, 'Tailwind beside Forma');
+  await page.context().close();
+}
+
+/** What Copy gives looks the same in an empty page, because it brings the rules it needs. */
+async function checkCopiedStyles(page, origin) {
+  await page.locator('.doc-example-frame .code-header').first().getByRole('button').click();
+  const copied = await page.evaluate(() => window.copied);
+  assert.match(copied, /^<style>\n[^]*<\/style>\n\n</);
+  await page.setContent(`<link rel="stylesheet" href="${origin}/forma/styles/index.css">${copied}`);
+  const picture = page.locator('[data-ui="carousel"] figure').first();
+  await expect(picture).toBeVisible();
+  const [figure, slide] = await picture.evaluate((node) =>
+    [node, node.parentElement].map((part) => Math.round(part.getBoundingClientRect().width)),
+  );
+  assert.equal(figure, slide, 'The picture is as wide as its slide');
+  await page.goto('about:blank');
+  await page.goto(origin + '/#/carousel');
+  await selectLanguage(page, 'React');
+  await expect(page.getByText('It also needs these layout styles').first()).toBeVisible();
+  await page.context().close();
+}
+
+/** A link to a section takes the keyboard along. */
+async function checkSectionLinks(page) {
+  const go = async (section) => {
+    const link = page
+      .getByRole('navigation', { name: 'On this page' })
+      .getByRole('link', { name: section, exact: true });
+    await link.focus();
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('heading', { level: 2, name: section })).toBeFocused();
+    await expect(page.getByRole('heading', { level: 2, name: section })).toBeInViewport();
+  };
+  await go('Destructive action');
+  await page.keyboard.press('Tab');
+  assert.ok(
+    await page.evaluate(() => document.activeElement.closest('#doc-destructive-action')),
+    'Tab goes on in the section',
+  );
+  await page.evaluate(() => (location.hash = '#/theming'));
+  await go('Density');
+  await page.context().close();
+}
+
+/** On a phone no control is behind the pinned example, and no code is cut off. */
+async function checkNarrow(page) {
+  await expect(page.locator('.lab-stage[data-pinned]')).toBeVisible();
+  await page.locator('#doc-introduction h2 a').focus();
+  const covered = [];
+  let steps = 0;
+  for (; steps < 60; steps++) {
+    await page.keyboard.press('Shift+Tab');
+    const place = await page.evaluate(() => {
+      const control = document.activeElement;
+      if (!control.closest('.lab-room') || control.closest('.lab-stage')) return;
+      const { bottom } = document.querySelector('.lab-stage').getBoundingClientRect();
+      const box = control.getBoundingClientRect();
+      return {
+        name: control.getAttribute('aria-label') ?? control.name,
+        hidden: box.bottom < bottom,
+      };
+    });
+    if (!place) {
+      if (steps > 5) break;
+    } else if (place.hidden) covered.push(place.name);
+  }
+  assert.ok(steps > 10, 'the controls were reached');
+  assert.deepEqual(covered, [], 'These are behind the example');
+
+  for (const slug of ['overview', 'confirm-discard']) {
+    await showExample(page, slug);
+    const cut = await page.locator('.code-block:visible').evaluateAll((blocks) =>
+      blocks.flatMap((block) => {
+        const edge = block.getBoundingClientRect().right;
+        return [...block.querySelectorAll('.code-line')]
+          .filter((line) => {
+            const range = document.createRange();
+            range.selectNodeContents(line);
+            return [...range.getClientRects()].some(({ right }) => right > edge + 0.5);
+          })
+          .map((line) => line.textContent.trim());
+      }),
+    );
+    assert.deepEqual(cut, [], 'These lines of code are cut off');
+  }
+  await page.context().close();
+}
+
+/** The number of results is said once the typing stops, also when there are none. */
+async function checkSearchSays(page) {
+  await page.getByRole('button', { name: /^Search library/ }).click();
+  const field = page.getByRole('textbox', { name: 'Search components and guides' });
+  const says = page.getByRole('dialog').getByRole('status').filter({ hasText: 'for “' });
+  await field.fill('date');
+  await expect(says).toHaveText(/^\d+ results for “date”$/);
+  await field.fill('zzzz');
+  await expect(says).toHaveText('No results for “zzzz”');
+  await page.context().close();
+}
+
+/** The page for an unknown address belongs to no section, and looks like every other page. */
+async function checkUnknownAddress(page, origin) {
+  const top = () =>
+    page.locator('#main-content h1').evaluate((title) => title.getBoundingClientRect().top);
+  await expect(page.getByRole('heading', { name: 'Page not found' })).toBeVisible();
+  await expect(page.locator('.top-links [aria-current]')).toHaveCount(0);
+  const place = await top();
+  await page.goto(origin + '/#/button');
+  await expect(page.getByRole('heading', { level: 1, name: 'Button' })).toBeVisible();
+  assert.equal(await top(), place, 'The heading stands where it always does');
+  await page.context().close();
+}
+
+/** With larger type set in the browser the header still fits its window. */
+async function checkLargeType(origin) {
+  for (const size of [20, 24, 32]) {
+    const browser = await chromium.launch({
+      channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+      args: ['--blink-settings=defaultFontSize=' + size],
+    });
+    try {
+      const page = await browser.newPage();
+      await page.goto(origin + '/#/button');
+      await expect(page.locator('.masthead')).toBeVisible();
+      for (const width of [390, 720, 940, 1100, 1280, 1440, 1728]) {
+        // Twice the size on a phone leaves no room for four controls and the name.
+        if (width < size * 16) continue;
+        await page.setViewportSize({ width, height: 900 });
+        const outside = await page
+          .locator('.masthead :is(a, button):visible')
+          .evaluateAll((all) =>
+            all
+              .filter((part) => part.getBoundingClientRect().right > innerWidth + 1)
+              .map((part) => part.getAttribute('aria-label') ?? part.textContent),
+          );
+        assert.deepEqual(outside, [], `Outside at ${width} px with type of ${size} px`);
+      }
+    } finally {
+      await browser.close();
+    }
+  }
+}
 
 const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
@@ -20,6 +241,87 @@ for (const part of [
   'slider-fields',
 ])
   assert.ok(!ours.has(part), part + ' belongs to the docs');
+
+const { attributeOf, entries, everything, find, isPattern, reference, sections } =
+  await catalogData();
+
+// The numbers and names in the texts are those of the files.
+const readme = await read('README.md');
+const families = entries.filter((entry) => !isPattern(entry));
+const examples = files('catalog/{snippets,variants/*}/*.html').length;
+assert.ok(
+  readme.includes(`**${families.length} component families and two admin patterns**`),
+  'README: there are ' + families.length + ' components',
+);
+assert.equal(entries.length - families.length, 2, 'README: two patterns');
+assert.ok(readme.includes(`**${examples} examples**`), 'README: there are ' + examples);
+assert.deepEqual(
+  (await read('index.html')).match(/\d+(?= components)/g),
+  [String(families.length), String(families.length)],
+  'index.html: there are ' + families.length + ' components',
+);
+for (const [area, all] of Map.groupBy(families, ({ category }) => category)) {
+  const names = all.map(({ name }) => name).sort((left, right) => left.localeCompare(right));
+  const [, listed] = readme.match(new RegExp(`^\\| ${area} +\\| (.*?) *\\|$`, 'm')) ?? [];
+  assert.equal(listed, names.join(', '), 'README: the components of ' + area);
+}
+const [chrome, edge, firefox, safari] = browsers.map((name) => name.replace(/^[a-z]+/, ''));
+assert.equal(edge, chrome);
+const supported = `Chrome and Edge ${chrome}, Firefox ${firefox}, Safari ${safari}`;
+const installation = await read('catalog/components/Guides.tsx');
+const packed = await Promise.all(files('packages/*/README.md').map(read));
+for (const text of [readme, installation, ...packed])
+  assert.ok(text.replace(/\s+/g, ' ').includes(supported), 'The browsers are ' + supported);
+assert.ok(installation.includes(`[${browsers.map((name) => `'${name}'`).join(', ')}]`));
+
+// Every event has a row. The two left out are how our own React components talk to the scripts.
+const rows = entries.flatMap((entry) => entry.api ?? reference[entry.id]);
+const told = rows.flatMap(({ html, react, detail }) => [html, react, detail]).join('\n');
+const sources = files('packages/core/src/**/*.js').filter((file) => !/editor-engine/.test(file));
+const events = new Set(
+  (await Promise.all(sources.map(read))).join('\n').match(/(?<=')ui:[\w-]+(?=')/g),
+);
+assert.ok(events.size > 40, 'the events were found');
+for (const name of events)
+  if (!['ui:refresh', 'ui:set-open'].includes(name))
+    assert.match(told, new RegExp(name + '(?![\\w-])'), name + ' is not in the reference');
+
+// The line to copy on the page of a component is in its first example.
+for (const entry of entries)
+  assert.ok(
+    (await read(`catalog/snippets/${entry.id}.html`)).includes(attributeOf(entry)),
+    attributeOf(entry) + ' does not make the first example of ' + entry.id,
+  );
+
+// The search knows every name of the React package, and what people ask for in other words.
+const answers = (query) => find([...everything, ...sections], query).map(({ item }) => item.id);
+const exported = files('packages/react/src/**/*.tsx').map(read);
+const components = (await Promise.all(exported))
+  .join('\n')
+  .matchAll(/^export (?:function|const) ([A-Z]\w+)/gm);
+const published = await import('@forma-ui/react');
+for (const [, name] of components)
+  if (name in published) assert.ok(answers(name).length, 'The search finds nothing for ' + name);
+for (const [query, id] of Object.entries({
+  typography: 'text',
+  fonts: 'tokens',
+  rtl: 'accessibility',
+  translation: 'control?section=words',
+  'browser support': 'installation?section=browsers',
+  tailwind: 'installation?section=reset',
+  'css reset': 'installation?section=reset',
+  cluster: 'stack?section=cluster',
+  datatable: 'table',
+  title: 'heading',
+  linen: 'themes',
+  'data-density': 'theming?section=density',
+  'data-ui="badge"': 'badge',
+  '--fui-radius': 'tokens',
+  '--fui-button-radius': 'button',
+}))
+  assert.equal(answers(query)[0], id, 'The search for ' + query);
+// A short word that nothing answers to is not taken for a slip of another one.
+assert.deepEqual(answers('zone'), []);
 
 await withCatalog(async (browser, origin) => {
   const open = async (path, { now, ...options } = {}, prepare) => {
@@ -134,15 +436,31 @@ await withCatalog(async (browser, origin) => {
     await page.context().close();
   }
 
+  await checkInstallation(await open('#/installation', { colorScheme: 'light' }), origin);
+  await checkCopiedStyles(await open('#/carousel', {}, [keepCopies]), origin);
+  await checkSectionLinks(await open('#/button'));
+  await checkNarrow(await open('#/dialog', { viewport: { width: 390, height: 740 } }));
+  await checkSearchSays(await open(''));
+  await checkUnknownAddress(await open('#/nothing-here'), origin);
+  await checkLargeType(origin);
+
+  await checkShowcase(open);
+
   // Where a board does not fit, the lane that is cut off still shows where it begins.
-  for (const [width, height] of [
+  // With a finger every card has two arrows, so two lanes and a large piece of the third are enough.
+  const boards = [
     [390, 844],
     [768, 1024],
     [820, 1180],
     [1024, 768],
     [1180, 820],
-  ]) {
-    const page = await open('examples/html/norte/?show=board', { viewport: { width, height } });
+  ].flatMap(([width, height]) => [false, true].map((touch) => [width, height, touch]));
+  for (const [width, height, touch] of boards) {
+    const page = await open('examples/html/norte/?show=board', {
+      viewport: { width, height },
+      hasTouch: touch,
+      isMobile: touch,
+    });
     await expect(page.locator('#board [data-card]').first()).toBeVisible();
     const board = await page.locator('#board').evaluate((element) => {
       const lanes = Array.from(element.querySelectorAll('[data-lane]'), (lane) =>
@@ -159,7 +477,8 @@ await withCatalog(async (browser, origin) => {
     });
     assert.ok(board.lanes >= 4, 'the board has its lanes');
     assert.ok(board.shows >= 40, width + ' px: the next lane shows ' + board.shows + ' px');
-    assert.ok(width < 640 || board.whole >= 3, width + ' px: ' + board.whole + ' lanes are whole');
+    const least = width < 640 ? 0 : touch ? 2 : 3;
+    assert.ok(board.whole >= least, width + ' px: ' + board.whole + ' lanes are whole');
     assert.ok(board.wide <= 0, width + ' px: the page is wider than the window');
     await page.context().close();
   }

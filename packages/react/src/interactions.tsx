@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
   useReducer,
   useRef,
   useState,
@@ -31,8 +32,8 @@ import { useWords } from './words.js';
 export type { ActionItem } from './menu-items.js';
 export type { OpenStateProps } from './use-open-state.js';
 
-export interface TabItem {
-  value: string;
+export interface TabItem<Value extends string = string> {
+  value: Value;
   label: ReactNode;
   content: ReactNode;
   icon?: ReactNode;
@@ -64,22 +65,25 @@ const TabLabel = ({ icon, label, count }: Pick<TabItem, 'icon' | 'label' | 'coun
   </>
 );
 
-export type TabsProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'defaultValue'> & {
-  items: readonly TabItem[];
-  value?: string;
+export type TabsProps<Value extends string = string> = Omit<
+  ComponentPropsWithRef<'div'>,
+  'children' | 'defaultValue'
+> & {
+  items: readonly TabItem<Value>[];
+  value?: Value;
   orientation?: 'horizontal' | 'vertical';
   label: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
   /** Receives the value of the tab to close. Remove its item, and the one beside it opens. */
-  onClose?: (value: string) => void;
+  onClose?: (value: Value) => void;
   /** `manual` waits for Enter or Space after the arrow keys, for panels that load. */
   activation?: 'automatic' | 'manual';
   /** `list` holds the tabs. */
   parts?: Parts<{ list: 'div'; tab: 'button'; panel: 'div' }>;
 } & TabsLook;
 
-export function Tabs({
+export function Tabs<Value extends string = string>({
   items,
   label,
   value,
@@ -95,7 +99,7 @@ export function Tabs({
   parts,
   ref,
   ...props
-}: TabsProps) {
+}: TabsProps<Value>) {
   const generatedId = useId();
   const prefix = props.id ?? generatedId;
   const root = useBehavior<HTMLDivElement>(tabsBehaviors);
@@ -116,19 +120,19 @@ export function Tabs({
     if (!element) return;
     function onChange(event: Event) {
       if (event.target !== element) return;
-      const { value } = (event as CustomEvent<{ value: string }>).detail;
+      const { value } = (event as CustomEvent<{ value: Value }>).detail;
       setSelection(value);
       onValueChange?.(value);
     }
     function beforeChange(event: Event) {
       if (event.target !== element || value === undefined) return;
       event.preventDefault();
-      onValueChange?.((event as CustomEvent<{ value: string }>).detail.value);
+      onValueChange?.((event as CustomEvent<{ value: Value }>).detail.value);
     }
     function close(event: Event) {
       if (event.target !== element) return;
       event.preventDefault();
-      onClose?.((event as CustomEvent<{ value: string }>).detail.value);
+      onClose?.((event as CustomEvent<{ value: Value }>).detail.value);
     }
     element.addEventListener('ui:tab-close', close);
     element.addEventListener('ui:before-tab-change', beforeChange);
@@ -301,7 +305,11 @@ export function Accordion({
   const controlled = value !== undefined;
   const open = openIn(value ?? initial);
   const wanted = open.join('\n');
-  const reported = useRef(wanted);
+  const known = useRef(wanted);
+  // Before the browser tells that a section has opened, which can be sooner than an effect.
+  useLayoutEffect(() => {
+    if (controlled) known.current = wanted;
+  }, [controlled, wanted]);
 
   useEffect(() => {
     const element = root.current;
@@ -316,8 +324,8 @@ export function Accordion({
       }
       // Closing one section and opening another is one change.
       const now = values.join('\n');
-      if (now === (controlled ? wanted : reported.current)) return;
-      reported.current = now;
+      if (now === known.current) return;
+      if (!controlled) known.current = now;
       onValueChange?.(values);
       // The browser opened it, to show a word that someone searched for.
       if (controlled) recheck();
@@ -328,7 +336,7 @@ export function Accordion({
       element.removeEventListener('ui:before-accordion-change', listen);
       element.removeEventListener('ui:accordion-change', listen);
     };
-  }, [root, controlled, onValueChange, wanted]);
+  }, [root, controlled, onValueChange]);
   useEffect(() => {
     if (!controlled) return;
     const values = wanted.split('\n');
@@ -441,7 +449,12 @@ export function Dialog({
   useImperativeHandle(parts?.group?.ref, () => root.current!, [root]);
   useOpenState(dialog, { open, defaultOpen, onOpenChange });
   return (
-    <div {...parts?.group} data-ui="dialog-group" ref={root}>
+    <div
+      {...parts?.group}
+      data-ui="dialog-group"
+      data-trigger={trigger == null ? 'none' : undefined}
+      ref={root}
+    >
       {trigger != null && (
         <Button {...triggerProps} type="button" data-dialog-open={dialogId}>
           {trigger}
@@ -618,18 +631,24 @@ export function ToastTrigger({
   message: string;
   tone?: NotifyTone;
   description?: string;
-  /** Milliseconds on screen. Zero keeps the message until it is dismissed. */
+  /** Milliseconds on screen: 5000, or 20000 with an action. Zero keeps it until it is dismissed. */
   duration?: number;
   /** The label of a button in the message, such as “Undo”. */
   action?: string;
   /** Called when that button is pressed. Prevent the default to keep the message. */
   onAction?: (event: Event) => void;
 }) {
-  const button = useBehavior<HTMLButtonElement>(toastBehaviors, {
-    event: 'ui:toast-action',
-    onEvent: (event) => onAction?.(event),
-  });
+  const button = useBehavior<HTMLButtonElement>(toastBehaviors);
   useImperativeHandle(ref, () => button.current!, [button]);
+  const latest = useRef(onAction);
+  const [act] = useState(() => (event: Event) => latest.current?.(event));
+  useEffect(() => {
+    latest.current = onAction;
+  });
+  useEffect(() => {
+    // For good. “Undo” is there to be pressed after the row has gone, and this button with it.
+    button.current?.addEventListener('ui:toast-action', act);
+  }, [button, act]);
   return (
     <Button
       {...props}

@@ -119,7 +119,10 @@ const storageKey = 'forma-theme-settings-v1';
 const changeEvent = 'forma:theme-settings';
 const appearanceKey = 'forma-theme';
 const appearanceEvent = 'forma:appearance';
-const styleSelector = 'style[data-forma-theme-settings]';
+// What a document shows, under a name that every copy of this file finds, such as that of a frame.
+const shown = Symbol.for('forma-ui.theme');
+// A script in the head may write the saved theme into such a style, before the first paint.
+const earlyStyle = 'style[data-forma-theme-settings]';
 
 /* Color. Lightness is worked out in OKLCH, where a step looks the same for every hue. */
 
@@ -344,8 +347,10 @@ function decode(serialized) {
 }
 
 export function readTheme(source = window) {
-  const active = source.document.querySelector(styleSelector);
-  if (active) return decode(active.dataset.formaThemeSettings);
+  const doc = source.document;
+  const early = doc.querySelector(earlyStyle);
+  const active = doc[shown]?.settings ?? early?.dataset.formaThemeSettings;
+  if (active) return decode(active);
   try {
     return decode(source.localStorage.getItem(storageKey));
   } catch {
@@ -426,8 +431,16 @@ export function lookCss(input, { name = 'custom', source = '' } = {}) {
 
 /* A look in a document */
 
+// Each address in full, because build tools look for these words to find the file.
+const lookFiles = {
+  graphite: () => new URL('../styles/themes/graphite.css', import.meta.url),
+  mist: () => new URL('../styles/themes/mist.css', import.meta.url),
+  linen: () => new URL('../styles/themes/linen.css', import.meta.url),
+  dusk: () => new URL('../styles/themes/dusk.css', import.meta.url),
+};
+
 /** Where the file of a look is, beside this module. */
-export const lookUrl = (look) => new URL(`../styles/themes/${look}.css`, import.meta.url).href;
+export const lookUrl = (look) => lookFiles[look]?.().href;
 
 function hasLook(look, doc) {
   if (look === 'graphite') return true;
@@ -465,27 +478,37 @@ export async function loadLook(look, doc = document) {
 const isDefault = (preferences) =>
   Object.keys(changes(preferences)).length === 1 && preferences.look === defaultTheme.look;
 
-// The attributes a page was written with. They return when the settings are back at the defaults.
-const written = new WeakMap();
+function stateOf(doc) {
+  if (!doc[shown]) {
+    const { look, density } = doc.documentElement.dataset;
+    // The attributes a page was written with. They return when the settings are back at the defaults.
+    // Beside a style from an early script, they are the visitor's choice as well.
+    doc[shown] = { page: doc.querySelector(earlyStyle) ? {} : { look, density }, css: '' };
+  }
+  return doc[shown];
+}
+
+/** Not in a <style>, which a strict Content-Security-Policy does not allow. */
+function setCss(doc, state, css) {
+  // The DOM of a test runner has no such sheets.
+  if (!doc.adoptedStyleSheets) return;
+  if (!state.sheet && css) state.sheet = new doc.defaultView.CSSStyleSheet();
+  if (state.css !== css) state.sheet.replaceSync((state.css = css));
+  if (css && !doc.adoptedStyleSheets.includes(state.sheet))
+    doc.adoptedStyleSheets.push(state.sheet);
+}
 
 function applyTheme(doc, preferences) {
   const root = doc.documentElement;
-  let style = doc.querySelector(styleSelector);
-  // With a style from an early script in the head, the attributes are the visitor's choice as well.
-  if (!written.has(doc))
-    written.set(doc, style ? {} : { look: root.dataset.look, density: root.dataset.density });
-  if (!style) {
-    style = doc.createElement('style');
-    doc.head.append(style);
-  }
+  const state = stateOf(doc);
   const serialized = JSON.stringify(preferences);
-  style.dataset.formaThemeSettings = serialized;
+  state.settings = serialized;
   const show = () => {
     // Another choice was made while the file was on its way.
-    if (style.dataset.formaThemeSettings !== serialized) return;
+    if (state.settings !== serialized) return;
     // At the factory defaults the underlying app stylesheet remains authoritative.
     const factory = isDefault(preferences);
-    const page = written.get(doc);
+    const { page } = state;
     const { look, density } = factory ? page : preferences;
     const set = (key, value) => {
       if (value === undefined) delete root.dataset[key];
@@ -493,8 +516,8 @@ function applyTheme(doc, preferences) {
     };
     set('look', look === 'graphite' && !page.look ? undefined : look);
     set('density', density === 'default' && !page.density ? undefined : density);
-    const css = factory ? '' : themeCss(preferences);
-    if (style.textContent !== css) style.textContent = css;
+    setCss(doc, state, factory ? '' : themeCss(preferences));
+    doc.querySelector(earlyStyle)?.remove();
   };
   if (hasLook(preferences.look, doc)) show();
   else loadLook(preferences.look, doc).then(show);

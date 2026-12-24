@@ -335,7 +335,7 @@ export const essentials = [
         html: '[data-part="trigger"]',
         react: 'menuLabel',
         detail:
-          'Where scripts run, a narrow bar folds its links behind this button. In HTML, start with aria-expanded="false", so it is folded from the first paint. Escape closes it and restores focus.',
+          "Where scripts run, a narrow bar folds its links behind this button. In HTML, start with aria-expanded=\"false\", so it is folded from the first paint. Escape closes it and restores focus. For a button with only an icon, give the icon here and its name as aria-label, in React with parts={{ trigger: { 'aria-label': 'Menu' } }}.",
       },
       {
         html: '[data-part="links"]',
@@ -518,7 +518,7 @@ export const essentials = [
           'Say what is missing when no choice was made and the radios are required. The words appear below the group once someone tries to submit.',
       },
       {
-        react: 'controlSize, tone',
+        react: 'size, tone',
         html: 'data-size, data-tone',
         detail: 'Set them on one radio, or as size and tone on the group for all of them.',
       },
@@ -647,7 +647,7 @@ export const essentials = [
           'Stands upright, with the greatest value at the top. Its length is --fui-slider-height.',
       },
       {
-        react: 'controlSize, tone',
+        react: 'size, tone',
         html: 'data-size, data-tone',
         detail: 'The thickness of the track and the thumb, and what the value means.',
       },
@@ -724,7 +724,7 @@ export const essentials = [
       },
       {
         html: 'li[data-part="group"]',
-        react: 'li[data-part="group"]',
+        react: '<TimelineGroup heading>',
         detail: 'The name of a day over the events that belong to it.',
       },
       {

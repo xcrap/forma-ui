@@ -1,5 +1,14 @@
-import { categories, change, glazes, products, stockOf } from '../data.js';
-import { count, fill, find, html, icon, money, number, say } from '../admin.js';
+import {
+  categories,
+  change,
+  glazes,
+  isKept,
+  newProductId,
+  products,
+  slug,
+  stockOf,
+} from '../data.js';
+import { count, fill, find, html, icon, missing, money, number, say, title } from '../admin.js';
 import { tile } from '../glaze.js';
 
 const params = new URLSearchParams(location.search);
@@ -29,17 +38,54 @@ const start =
         name: copied.name + ', copy',
         path: copied.path + '-copy',
         state: 'draft',
+        featured: false,
+        // A SKU is of one thing only, and nothing of the new one is on the shelf yet.
+        variants: copied.variants.map((variant) => ({ ...variant, sku: '', stock: 0 })),
       }
     : empty);
 let { variants } = start;
 
 const form = find('#product');
 const { elements } = form;
-const photo = ({ id, glaze, alt }) =>
+const photo = ({ id, glaze, name = glaze, alt, src = tile(glaze, { large: true }) }) =>
   html`<li data-part="file" data-value="${id}">
-    <img src="${tile(glaze, { large: true })}" alt="${alt}" width="240" height="240" />
-    <span data-part="name"><span>${glaze}</span></span>
+    <img src="${src}" alt="${alt}" width="240" height="240" />
+    <span data-part="name"><span>${name}</span></span>
+    <button type="button" data-part="remove" aria-label="Remove ${name}">${icon('x')}</button>
   </li>`;
+
+/*
+  New photos. A shop would send them to its server here. This one keeps them in the browser, which
+  has little room, so they are made as small as the largest place where they are shown.
+*/
+const taken = new Map();
+const pending = new Set();
+async function shrink(file) {
+  const picture = await createImageBitmap(file);
+  const scale = Math.min(1, 480 / Math.max(picture.width, picture.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.round(picture.width * scale);
+  canvas.height = Math.round(picture.height * scale);
+  const context = canvas.getContext('2d');
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(picture, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.82);
+}
+find('#photos').addEventListener('ui:upload', (event) => {
+  event.preventDefault();
+  const { file, done, fail } = event.detail;
+  const work = shrink(file)
+    .then((src) => {
+      const id = `photo-${Date.now()}-${taken.size}`;
+      const name = file.name.replace(/\.\w+$/, '');
+      taken.set(id, { id, name, alt: name, src });
+      done(id);
+    })
+    .catch(() => fail('This picture cannot be opened.'))
+    .finally(() => pending.delete(work));
+  pending.add(work);
+});
 
 function rows() {
   fill(
@@ -48,9 +94,12 @@ function rows() {
       ({ glaze, size, sku, price, stock }, i) =>
         html`<tr>
           <th scope="row">
-            <select data-ui="select" name="glaze" aria-label="Glaze">
-              ${Object.keys(glazes).map((name) => html`<option ${name === glaze && 'selected'}>${name}</option>`)}
-            </select>
+            <div data-ui="select-menu" data-search="never">
+              <label for="glaze-${i}" class="unseen">Glaze</label>
+              <select data-ui="select" id="glaze-${i}" name="glaze">
+                ${Object.keys(glazes).map((name) => html`<option ${name === glaze && 'selected'}>${name}</option>`)}
+              </select>
+            </div>
           </th>
           <td>
             <input
@@ -121,7 +170,8 @@ const read = () =>
       glaze: value('glaze'),
       size: value('size').trim(),
       sku: value('sku').trim(),
-      price: Number(value('variant-price')),
+      // Without a price of its own it costs what the product costs.
+      price: Number(value('variant-price') || elements.price.value),
       stock: Number(value('stock')),
     };
   });
@@ -159,21 +209,34 @@ find('#text [data-part="document"]').innerHTML = start.text || '<p></p>';
 elements.text.value = start.text;
 set();
 
-if (!known) {
+const bar = find('[data-ui="action-bar"]');
+const asked = params.get('id') ?? params.get('copy');
+if (asked && !known && !copied) {
+  missing('product', asked);
+} else if (!known) {
+  // Nothing has it yet, so the way to keep it is there from the start.
+  const open = () => bar.setAttribute('data-open', '');
+  bar.addEventListener('ui:changes', open);
+  open();
+  find('[data-part="message"]', bar).textContent = 'Not in the shop yet';
+  find('[type="submit"]', bar).textContent = 'Add product';
   // The same page makes a new one, which has a place of its own in the menu.
   for (const link of document.querySelectorAll('#shell-menu details[open] a'))
     if (link.pathname.endsWith('/product/')) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
 } else {
-  document.title = known.name + ' · Tidewheel admin';
+  title(known.name);
   find('#title').textContent = known.name;
   find('#crumb').textContent = known.name;
   fill(
     find('#actions'),
-    html`<a data-ui="button" data-variant="secondary" href="?copy=${known.id}"
+    html`<a data-ui="button" data-variant="secondary" href="?copy=${encodeURIComponent(known.id)}"
         >${icon('copy')} Duplicate</a
       >
-      <a data-ui="button" data-variant="secondary" href="../orders/?q=${known.id}"
+      <a
+        data-ui="button"
+        data-variant="secondary"
+        href="../orders/?q=${encodeURIComponent(known.id)}"
         >${icon('package')} Orders</a
       >`,
   );
@@ -183,12 +246,7 @@ form.addEventListener('input', ({ target }) => {
   if (target.closest('#variants')) note();
   // The address follows the name until someone writes one.
   if (target === elements.name && !known) {
-    elements.path.value = target.value
-      .normalize('NFD')
-      .replace(/[^\w\s-]/g, '')
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, '-');
+    elements.path.value = slug(target.value);
   }
   found();
 });
@@ -202,20 +260,23 @@ form.addEventListener('click', ({ target }) => {
       : now.filter((_, i) => i !== Number(drop));
   rows();
   form.dispatchEvent(new Event('input', { bubbles: true }));
-  if (drop === undefined) find('#variants tbody tr:last-child select').focus();
+  // Its choice of glazes starts a moment later.
+  if (drop === undefined)
+    setTimeout(() => find('#variants tbody tr:last-child [data-part="trigger"]').focus());
 });
 form.addEventListener('reset', () =>
   setTimeout(() => {
     set();
     // The variants were put back here, so the bar has to look again.
-    find('[data-ui="action-bar"]').dispatchEvent(new Event('ui:refresh'));
+    bar.dispatchEvent(new Event('ui:refresh'));
   }),
 );
-form.addEventListener('submit', (event) => {
+form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!form.reportValidity()) return;
+  await Promise.all(pending);
   const data = Object.fromEntries(new FormData(form));
-  const order = new FormData(form).getAll('photos_order');
+  const photos = new Map([...start.photos.map((one) => [one.id, one]), ...taken]);
   const next = {
     ...start,
     name: data.name.trim(),
@@ -229,23 +290,27 @@ form.addEventListener('submit', (event) => {
     search: data.search,
     text: data.text,
     variants: read(),
-    photos: order.length
-      ? order.map((id) => start.photos.find((photo) => photo.id === id)).filter(Boolean)
-      : start.photos,
+    photos: new FormData(form)
+      .getAll('photos_order')
+      .map((id) => photos.get(id))
+      .filter(Boolean),
   };
+  if (!known) next.id = newProductId(next.name);
+  const undo = change('products', [next.id], next);
+  if (!isKept) {
+    undo();
+    return say('This browser cannot keep it. Fewer photos may help.', { tone: 'danger' });
+  }
   if (!known) {
-    next.id = next.name.slice(0, 2).toUpperCase() + (200 + products.length);
-    next.added = 0;
-    change('products', [next.id], next);
-    location.href = '?id=' + next.id;
+    bar.dispatchEvent(new Event('ui:saved'));
+    location.href = '?id=' + encodeURIComponent(next.id);
     return;
   }
-  const undo = change('products', [known.id], next);
   Object.assign(start, next);
   find('#title').textContent = next.name;
   find('#crumb').textContent = next.name;
   for (const field of elements) if ('defaultValue' in field) field.defaultValue = field.value;
-  find('[data-ui="action-bar"]').dispatchEvent(new Event('ui:saved'));
+  bar.dispatchEvent(new Event('ui:saved'));
   say(`${next.name} saved, from ${money(Math.min(...next.variants.map(({ price }) => price)))}`, {
     undo() {
       undo();

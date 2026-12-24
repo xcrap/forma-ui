@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   type ComponentPropsWithRef,
   type ElementType,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import {
@@ -25,7 +26,8 @@ import { styleOptions, takeLooks, type ControlLooks } from './options.js';
 export type NavbarProps = ComponentPropsWithRef<'nav'> & {
   brand?: ReactNode;
   label: string;
-  menuLabel?: string;
+  /** An icon needs a name too: `parts={{ trigger: { 'aria-label': 'Menu' } }}`. */
+  menuLabel?: ReactNode;
   /** For a page header that has a frame of its own, or none. */
   appearance?: 'frameless';
   /** `bottom` is the bar of a phone, with an icon over each name. Put it last in the page. */
@@ -207,16 +209,18 @@ export function Pagination({
   const arrows = pages === undefined || layout === 'compact';
   const arrow = (rel: 'prev' | 'next', page: number, text: ReactNode, name: string) => {
     if (text == null && !arrows) return null;
-    const Link = linkTo(page);
+    // An arrow at the end keeps an address, because without one it would lose the focus.
+    const atEnd = address(page) === undefined;
+    const Link = linkTo(atEnd ? current : page);
     return (
       <li>
         <Link
           {...(rel === 'prev' ? parts?.previous : parts?.next)}
           rel={rel}
           data-page={page}
-          href={address(page)}
+          href={address(atEnd ? current : page)}
           aria-label={text == null ? name : undefined}
-          aria-disabled={address(page) === undefined || undefined}
+          aria-disabled={atEnd || undefined}
         >
           {text}
         </Link>
@@ -287,7 +291,7 @@ export function Pagination({
 
 type SliderInput = Omit<
   ComponentPropsWithRef<'input'>,
-  'type' | 'children' | 'value' | 'defaultValue'
+  'type' | 'size' | 'children' | 'value' | 'defaultValue'
 >;
 export type SliderProps = SliderInput &
   ControlLooks & {
@@ -319,8 +323,22 @@ export type SliderProps = SliderInput &
     }>;
   };
 
+/** The props of a slider that holds one number, or of one that holds a pair. */
+type SliderOf<Value, Given = Value> = Omit<
+  SliderProps,
+  'value' | 'defaultValue' | 'onValueChange'
+> & {
+  value?: Given;
+  defaultValue?: Given;
+  onValueChange?: (value: Value) => void;
+};
+
 const isPair = (value: unknown): value is readonly [number, number] => Array.isArray(value);
 
+// The handler gets what the slider holds, so that a state and its setter fit as they are.
+export function Slider(props: SliderOf<number, number | string>): ReactElement;
+export function Slider(props: SliderOf<[number, number], readonly [number, number]>): ReactElement;
+export function Slider(props: SliderProps): ReactElement;
 export function Slider({
   label,
   unit,
@@ -340,7 +358,10 @@ export function Slider({
   style,
   parts,
   ...props
-}: SliderProps) {
+}: Omit<SliderProps, 'onValueChange'> & {
+  // As a method, which may take less than it can be given.
+  onValueChange?(value: number | [number, number]): void;
+}) {
   const speak = ({ detail }: CustomEvent<{ value: number; text: string }>) => {
     if (format) detail.text = format(detail.value);
   };
@@ -361,6 +382,8 @@ export function Slider({
     const inputs = root.current!.querySelectorAll<HTMLInputElement>('input[type="range"]');
     const [low, high] = Array.from(inputs, (one) => one.valueAsNumber);
     onValueChange?.(high === undefined ? low! : [low!, high]);
+    // The page can keep the old value without a new render, and then the track has to follow it.
+    queueMicrotask(() => root.current?.dispatchEvent(new Event('ui:refresh')));
   };
   const thumb = (index: 0 | 1) => (
     <input
@@ -475,12 +498,15 @@ export function Toggle({
   );
 }
 
-export interface RadioChoice extends Choice {
+export interface RadioChoice<Value extends string = string> extends Choice<Value> {
   /** With the `tiles` layout: an image or a small sample. Only to be looked at. */
   picture?: ReactNode;
 }
 
-export type RadioGroupProps = Omit<ComponentPropsWithRef<'fieldset'>, 'defaultValue'> & {
+export type RadioGroupProps<Value extends string = string> = Omit<
+  ComponentPropsWithRef<'fieldset'>,
+  'defaultValue'
+> & {
   /** Leave it out only inside a FormField, which brings its own label. */
   legend?: ReactNode;
   /** Keep the legend for assistive technology only. */
@@ -490,17 +516,17 @@ export type RadioGroupProps = Omit<ComponentPropsWithRef<'fieldset'>, 'defaultVa
   size?: ComponentSize;
   tone?: Tone;
   /** The choices. Without them, put labels with a Radio inside. */
-  options?: readonly RadioChoice[];
+  options?: readonly RadioChoice<Value>[];
   /** The form field of the `options`. Without it the choice stays out of the submitted data. */
   name?: string;
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+  value?: Value;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
   /** For the `options`: one has to be chosen. */
   required?: boolean;
 };
 
-export function RadioGroup({
+export function RadioGroup<Value extends string = string>({
   legend,
   hideLegend,
   layout,
@@ -515,11 +541,11 @@ export function RadioGroup({
   children,
   ref,
   ...props
-}: RadioGroupProps) {
+}: RadioGroupProps<Value>) {
   const root = useBehavior<HTMLFieldSetElement>(fieldBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   const radioName = useRadioName(name);
-  const choice = (option: Choice) => (
+  const choice = (option: Choice<Value>) => (
     <label key={option.value}>
       <input
         type="radio"

@@ -1,4 +1,5 @@
 import { composing } from '../composing.js';
+import { made } from '../enhance.js';
 import { fold } from '../fold.js';
 import { bindFlyout, partId } from './flyout.js';
 import { word } from '../words.js';
@@ -20,9 +21,13 @@ function findIn(text, query) {
 }
 
 export function enhanceAutocomplete(root) {
-  const input = root.querySelector('input[list]');
+  const input = root.querySelector('input[list], input[data-list]');
+  // The browser must not offer the list as well, so its name waits here. A page that was saved and
+  // shown again only has it here.
+  if (input?.dataset.list) input.setAttribute('list', input.dataset.list);
   const nativeList = input?.list;
   if (!nativeList) return () => {};
+  input.dataset.list = nativeList.id;
   const doc = root.ownerDocument;
   const controller = new AbortController();
   const options = { signal: controller.signal };
@@ -35,7 +40,7 @@ export function enhanceAutocomplete(root) {
     'aria-activedescendant',
   ];
   const original = managed.map((attr) => [attr, input.getAttribute(attr)]);
-  const panel = doc.createElement('div');
+  const panel = made(doc.createElement('div'));
   panel.dataset.part = 'suggestions';
   // The rows scroll inside the panel, so the fade at their edge leaves its border alone.
   const list = doc.createElement('div');
@@ -217,5 +222,6 @@ export function enhanceAutocomplete(root) {
       if (value === null) input.removeAttribute(attr);
       else input.setAttribute(attr, value);
     }
+    delete input.dataset.list;
   };
 }

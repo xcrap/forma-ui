@@ -63,7 +63,7 @@ export const advancedLabs = {
         label="Arrival airport"
         name="airport"
         appearance={unless<FieldLook>('Outline', look)}
-        controlSize={sizes(size)}
+        size={sizes(size)}
         minQueryLength={threshold === 'On focus' ? 0 : 2}
         placeholder={threshold === 'On focus' ? 'Find an airport' : 'Type at least two letters'}
         suggestions={style === 'Names' ? airports.map((item) => item.label) : airports}
@@ -247,7 +247,7 @@ export const advancedLabs = {
         length={Number(length)}
         appearance={unless<'soft' | 'underline'>('Boxes', appearance)}
         groups={groups === 'None' ? undefined : [Number(length) / 2, Number(length) / 2]}
-        controlSize={sizes(size)}
+        size={sizes(size)}
         format={chars === 'Digits' ? 'numeric' : 'alphanumeric'}
         masked={display === 'Private'}
       />
@@ -271,7 +271,7 @@ export const advancedLabs = {
         layout={layout === 'Joined' ? 'joined' : 'separate'}
         readOnly={state === 'Read only'}
         appearance={unless<FieldLook>('Outline', look)}
-        controlSize={sizes(size)}
+        size={sizes(size)}
         defaultValue={country === 'UK' ? '020 7946 0321' : '912 345 678'}
       />
     ),

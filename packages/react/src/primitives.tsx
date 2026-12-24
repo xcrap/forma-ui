@@ -10,9 +10,11 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { awaitedChild } from './awaited-child.js';
 import { Checkbox } from './checkbox.js';
 import { Icon, RadioGroup } from './essentials.js';
 import {
+  heightOf,
   styleOptions,
   takeLooks,
   type ControlLooks,
@@ -238,32 +240,38 @@ export function CardLink(props: ComponentPropsWithRef<'a'>) {
 export { Field };
 export type { CheckboxGroupProps, FieldMessages, FieldProps } from './field.js';
 
-/** `size` is taken by the native attributes, so the control height has its own name. */
+/** The older name of `size`. Every control still takes it. */
 export type ControlSizeProps = { controlSize?: ComponentSize };
 export type { ControlLooks, FieldLooks };
-export type InputProps = ComponentPropsWithRef<'input'> &
+export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size'> &
   FieldLooks & {
-    /** A button at the end that empties it. Then the input stands in an InputGroup. */
+    /**
+     * A button at the end that empties it. The input then stands in an InputGroup, which takes the
+     * `className` and the `style`. `false` keeps the group, so that an input which gets its button
+     * later does not lose the focus.
+     */
     clearable?: boolean;
-    /** Show that the value is being checked. */
+    /** Show that the value is being checked. `false` keeps the group as well. */
     loading?: boolean;
   };
 
 export function Input({ clearable, loading, ...props }: InputProps) {
   const [looks, input] = takeLooks(props);
-  // `loading={false}` keeps the group, so the input and its focus stay when the answer is there.
-  const grouped = clearable || loading !== undefined;
-  const control = <input {...input} {...(!grouped && looks)} data-ui="input" />;
-  if (!grouped) return control;
-  const { controlSize: size, tone, appearance, fullWidth } = props;
+  if (clearable === undefined && loading === undefined)
+    return <input {...input} {...looks} data-ui="input" />;
+  const { tone, appearance, fullWidth } = props;
+  const { className, style, ...control } = input;
   return (
-    <InputGroup {...{ size, tone, appearance, fullWidth, clearable, loading }}>
-      {control}
+    <InputGroup
+      size={heightOf(props)}
+      {...{ className, style, tone, appearance, fullWidth, clearable, loading }}
+    >
+      <input {...control} data-ui="input" />
     </InputGroup>
   );
 }
 
-export type SelectProps = ComponentPropsWithRef<'select'> & FieldLooks;
+export type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'size'> & FieldLooks;
 
 export function Select(props: SelectProps) {
   const [looks, select] = takeLooks(props);
@@ -312,15 +320,17 @@ type ControlProps = {
 };
 type FieldPart = ReactElement<ControlProps>;
 
-const controls = new Set<unknown>([
-  ...['input', 'select', 'textarea', 'progress', 'meter'],
-  ...[Input, Select, Textarea, Checkbox, Switch, Progress],
-]);
+// These are functions, because a list at the top of the file holds on to every component in it. One
+// Button would then bring them all.
+const isOneOf = (type: unknown, ...list: unknown[]) => list.includes(type);
+const isControl = (type: unknown) =>
+  isOneOf(type, 'input', 'select', 'textarea', 'progress', 'meter') ||
+  isOneOf(type, Input, Select, Textarea, Checkbox, Switch, Progress);
 /** Groups of radios, which hand `required` on to them. */
-const choices = new Set<unknown>([RadioGroup, Segmented]);
-const groups = new Set<unknown>(['fieldset', CheckboxGroup, ...choices]);
+const isChoice = (type: unknown) => isOneOf(type, RadioGroup, Segmented);
+const isGroup = (type: unknown) => isChoice(type) || isOneOf(type, 'fieldset', CheckboxGroup);
 /** What stands beside a control and is never the control itself. */
-const extras = new Set<unknown>(['button', 'svg', Button, Icon, InputAddon]);
+const isExtra = (type: unknown) => isOneOf(type, 'button', 'svg', Button, Icon, InputAddon);
 
 /**
  * The elements a label can be for. `known` ones are controls and groups. An `unknown` one is a
@@ -331,10 +341,10 @@ function findControls(node: ReactNode) {
   const unknown: FieldPart[] = [];
   // Not Children.forEach, which throws when a component takes plain objects as children.
   for (const part of [node].flat(Infinity as 1)) {
-    if (!isValidElement<ControlProps>(part) || extras.has(part.type)) continue;
+    if (!isValidElement<ControlProps>(part) || isExtra(part.type)) continue;
     const { children, role } = part.props;
     const holder = part.type === InputGroup || part.type === Fragment;
-    if (controls.has(part.type) || groups.has(part.type) || (!holder && role?.endsWith('group'))) {
+    if (isControl(part.type) || isGroup(part.type) || (!holder && role?.endsWith('group'))) {
       known.push(part);
       continue;
     }
@@ -401,9 +411,10 @@ export function FormField({
   showCount,
   characterLimit,
   parts,
-  children,
+  children: child,
   ...props
 }: FormFieldProps) {
+  const children = awaitedChild(child);
   const generated = useId();
   const { known, unknown } = findControls(children);
   const target = known[0] ?? (unknown.length === 1 ? unknown[0] : undefined);
@@ -413,14 +424,14 @@ export function FormField({
   const errorId = error ? control + '-error' : undefined;
   const describedBy = [own['aria-describedby'], hintId, errorId].filter(Boolean).join(' ');
   // A label names a control by pointing at it. Anything else may be a group, which it cannot name.
-  const labelId = target && !controls.has(target.type) ? control + '-label' : undefined;
+  const labelId = target && !isControl(target.type) ? control + '-label' : undefined;
   const connected =
     target &&
     cloneElement(target, {
       id: control,
-      // The attribute is for radios and controls. No other fieldset can hand it on.
+      // The attribute is for controls. Our own groups hand it on, and no other fieldset can.
       required:
-        groups.has(target.type) && !choices.has(target.type)
+        typeof target.type === 'string' && !isControl(target.type)
           ? undefined
           : (required ?? own.required),
       'aria-labelledby': own['aria-labelledby'] ?? labelId,
@@ -433,7 +444,7 @@ export function FormField({
         {...parts?.label}
         id={labelId}
         control={control}
-        group={!!target && groups.has(target.type)}
+        group={!!target && isGroup(target.type)}
         optional={optional}
       >
         {label}
@@ -462,7 +473,7 @@ export function FormField({
   );
 }
 
-export type SwitchProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> &
+export type SwitchProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' | 'children'> &
   ControlLooks & {
     /** Short words inside the track, one for each state. Give both. */
     onLabel?: string;
@@ -631,13 +642,24 @@ export function TableExpand({ controls, open = false, ...props }: TableExpandPro
   );
 }
 
+export type TableDetailProps = ComponentPropsWithRef<'tr'> & {
+  id: string;
+  open?: boolean;
+  /** From edge to edge, such as for a table, and not under the name of the row. */
+  fullWidth?: boolean;
+};
+
 /** The row that opens under another. It goes right after the row with its button. */
-export function TableDetail({
-  id,
-  open = false,
-  ...props
-}: ComponentPropsWithRef<'tr'> & { id: string; open?: boolean }) {
-  return <tr {...props} id={id} hidden={!open} data-part="detail" />;
+export function TableDetail({ id, open = false, fullWidth, ...props }: TableDetailProps) {
+  return (
+    <tr
+      {...props}
+      {...styleOptions({ 'full-width': fullWidth })}
+      id={id}
+      hidden={!open}
+      data-part="detail"
+    />
+  );
 }
 
 export type SortDirection = 'ascending' | 'descending' | 'none';

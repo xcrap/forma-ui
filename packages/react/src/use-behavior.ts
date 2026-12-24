@@ -18,20 +18,26 @@ export function useBehavior<T extends HTMLElement>(
   { event, onEvent, structure, refresh }: BehaviorOptions = {},
 ) {
   const root = useRef<T>(null);
+  const latest = useRef(onEvent);
   useEffect(() => {
-    if (root.current) return enhanceWith(behaviors, root.current);
-  }, [behaviors, structure]);
-  useEffect(() => {
-    if (refresh) root.current?.dispatchEvent(new Event('ui:refresh'));
+    latest.current = onEvent;
   });
   useEffect(() => {
     const element = root.current;
-    if (!element || !event || !onEvent) return;
+    if (!element) return;
     const listener = (e: Event) => {
-      if (e.target === element) onEvent(e as CustomEvent);
+      if (e.target === element) latest.current?.(e as CustomEvent);
     };
-    element.addEventListener(event, listener);
-    return () => element.removeEventListener(event, listener);
-  }, [event, onEvent, structure]);
+    // Before the behavior mounts, because one that remembers its state says so while it does.
+    if (event) element.addEventListener(event, listener);
+    const stop = enhanceWith(behaviors, element);
+    return () => {
+      stop();
+      if (event) element.removeEventListener(event, listener);
+    };
+  }, [behaviors, event, structure]);
+  useEffect(() => {
+    if (refresh) root.current?.dispatchEvent(new Event('ui:refresh'));
+  });
   return root;
 }

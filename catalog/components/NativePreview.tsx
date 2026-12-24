@@ -315,7 +315,8 @@ export function NativePreview({
       if (opened.matches("[data-ui='pillbox'] > details")) {
         content.toggleAttribute('data-menu-open', newState === 'open');
         content.style.setProperty('--menu-room', '0rem');
-        if (newState === 'open') trim(opened);
+        // The list hangs under the field, so the field says nothing about its height.
+        if (newState === 'open') trim(opened.querySelector("[data-part='choices']") ?? opened);
         else content.style.removeProperty('--menu-room');
         return void fit();
       }

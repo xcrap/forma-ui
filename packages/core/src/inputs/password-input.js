@@ -1,4 +1,5 @@
 import { formScope } from '../advanced-forms/shared.js';
+import { made } from '../enhance.js';
 import { word } from '../words.js';
 
 export function enhancePasswordInput(root) {
@@ -10,7 +11,7 @@ export function enhancePasswordInput(root) {
   const status = doc.createElement('span');
   status.dataset.part = 'status';
   status.setAttribute('role', 'status');
-  root.append(status);
+  root.append(made(status));
 
   function reveal(show) {
     if ((input.type !== 'password') === show) return;
@@ -51,7 +52,7 @@ export function enhancePasswordInput(root) {
       if (!state) {
         state = doc.createElement('span');
         state.dataset.part = 'state';
-        item.append(state);
+        item.append(made(state));
       }
       const text = ': ' + say(met ? 'metLabel' : 'unmetLabel');
       if (state.textContent === text) continue;

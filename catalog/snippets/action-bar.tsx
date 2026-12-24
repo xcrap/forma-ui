@@ -2,7 +2,12 @@ import { ActionBar, Button, Checkbox, FormField, Input, Select } from '@forma-ui
 
 export default function Example() {
   return (
-    <form method="post" action="/examples/html/" data-ui="stack">
+    <form
+      method="post"
+      action="/examples/html/"
+      data-ui="stack"
+      style={{ inlineSize: '24rem', maxInlineSize: '100%' }}
+    >
       <FormField label="Title">
         <Input name="title" defaultValue="Working the black sand" />
       </FormField>

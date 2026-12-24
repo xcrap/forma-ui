@@ -330,7 +330,7 @@ export const display = {
       '--fui-timeline-line-bg',
       'Line',
       'The line from one dot to the next.',
-      'var(--fui-border)',
+      'var(--fui-control-border)',
       '#0f766e',
     ),
     color(
@@ -526,7 +526,13 @@ export const display = {
       '#fde68a',
       { when: { 'data-appearance': 'soft' } },
     ),
-    color('--fui-badge-text', 'Text', 'The color of the words.', 'var(--fui-muted)', '#0f766e'),
+    color(
+      '--fui-badge-text',
+      'Text',
+      'The color of the words. A solid badge is filled with it.',
+      'var(--fui-muted)',
+      '#0f766e',
+    ),
     color('--fui-badge-border', 'Border', 'A line around it.', 'transparent', '#0f766e', {
       when: { 'data-appearance': 'outline' },
     }),

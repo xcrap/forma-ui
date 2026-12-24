@@ -331,6 +331,18 @@ export default {
     await expect(numbers.first()).toBeHidden();
     await expect(nav.locator('[data-part="status"]')).toBeVisible();
     await expect(page.locator('html')).toBeVisible();
+
+    // An arrow that has come to the last page keeps the focus, and goes nowhere.
+    const short = await variant(tools, 'previous-and-next');
+    const next = short.getByRole('link', { name: 'Next' });
+    await next.focus();
+    for (let step = 0; step < 3; step++) await page.keyboard.press('Enter');
+    await expect(short.getByText('Credits proof')).toBeVisible();
+    await expect(next).toHaveAttribute('aria-disabled', 'true');
+    await expect(next).toBeFocused();
+    await short.getByRole('link', { name: 'Previous' }).press('Enter');
+    await expect(short.getByText('Contents proof')).toBeVisible();
+    await expect(next).not.toHaveAttribute('aria-disabled');
   },
 
   navbar: async (tools) => {

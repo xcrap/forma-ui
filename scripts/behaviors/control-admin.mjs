@@ -70,6 +70,12 @@ export default {
     await form.locator('[name="q"]').fill('harbor');
     await form.locator('[name="q"]').press('Enter');
     await expect(rows).toHaveText([/Tide tables/]);
+    // The number of rows is said, and an empty table says why.
+    const said = frame.locator('[data-part="footer"]').getByRole('status');
+    await expect(said).toHaveText('1 story');
+    await form.locator('[name="q"]').fill('nothing like this');
+    await expect(said).toHaveText('0 stories');
+    await expect(rows).toHaveText([/No stories found/]);
     await clear.click();
     await expect(rows).toHaveCount(3);
     await expect(clear).toBeHidden();
@@ -87,5 +93,11 @@ export default {
     await expect(rows).toHaveCount(2);
     await expect(count).toHaveText('1');
     await expect(more.locator('[data-part="surface"]')).toBeHidden();
+    // The button that empties the panel is gone after it, so the focus goes to the first filter.
+    await more.locator('> button').click();
+    await more.locator('[data-part="clear"]').press('Enter');
+    await expect(more.locator('[data-part="clear"]')).toBeHidden();
+    await expect(more.locator('[name="photos"]')).not.toBeChecked();
+    await expect(more.locator('[name="cover"]')).toBeFocused();
   },
 };

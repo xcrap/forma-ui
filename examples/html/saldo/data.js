@@ -1,7 +1,8 @@
 /*
   The money behind Saldo. Nothing here is real: no bank, no shop, no person. The payments are drawn
-  from the date they are made on, so they end today and stay the same tomorrow. What you change is
-  kept in this browser, on top of the drawn data, until you reset it from the account menu.
+  from the date, so they end today. What you change is kept in this browser, on top of the drawn
+  data, until you reset it from the account menu. From the first change on the payments of the days
+  before it stay as they are, because what was changed belongs to one of them.
   Amounts are whole cents: below zero is spent, above zero is received.
 */
 const key = 'saldo';
@@ -351,7 +352,8 @@ function lived(day) {
   return list;
 }
 
-/* The last days are written by hand. They are what everybody sees first. */
+/* The last days are written by hand. They are what everybody sees first, and once something is
+   changed they stay on their days. */
 const recent = [
   [
     ['08:52', 'Café Lente', 'Flat whites, cardamom bun', -1140, 'eating'],
@@ -383,18 +385,17 @@ const recent = [
   })),
 );
 
-function draw(now) {
+function draw(now, first) {
   const list = [];
+  const start = dayOf(first ? `${first}T00:00` : now);
   for (let ago = 0; ago <= 400; ago++) {
     const day = daysFrom(now, -ago);
+    const written = recent[Math.round((start - day) / 864e5)];
     const large = once[iso(day).slice(5)];
     const found = [
       ...planned(day),
       ...moved(day),
-      ...(recent[ago]?.map(({ time, ...rest }) => ({
-        at: at(day, time),
-        ...rest,
-      })) ?? lived(day)),
+      ...(written?.map(({ time, ...rest }) => ({ at: at(day, time), ...rest })) ?? lived(day)),
       ...(large
         ? [
             {
@@ -431,8 +432,23 @@ const untouched = () => ({
   cards: {},
   goals: { made: [], edited: {}, moves: [] },
 });
+const now = Date.now();
 let changes = { ...untouched(), ...read() };
+changes.day ??= dayOfOld(changes);
+/**
+ * Changes from before their day was kept. The newest moment in them is the best guess: things that
+ * were made have it in their id, and payments that were changed the day they are of.
+ */
+function dayOfOld({ added, edited, requests, planned, goals }) {
+  const made = [...added, ...requests, ...planned, ...goals.made, ...goals.moves]
+    .map(({ id }) => Number(/-(\d{13})/.exec(id)?.[1]))
+    .filter(Boolean)
+    .map(iso);
+  const days = Object.keys(edited).map((id) => /^\d{4}-\d\d-\d\d(?=-)/.exec(id)?.[0]);
+  return [...made, ...days].filter(Boolean).sort().at(-1);
+}
 function keep() {
+  changes.day ??= iso(now);
   try {
     localStorage.setItem(key, JSON.stringify(changes));
   } catch {
@@ -448,8 +464,7 @@ export function reset() {
   }
 }
 
-const now = Date.now();
-const base = draw(now);
+const base = draw(now, changes.day);
 /** Change the fields of one thing, and return what puts back those fields alone. */
 function edit(kept, id, fields) {
   const before = { ...kept[id] };
@@ -503,6 +518,8 @@ export function add(...list) {
   };
 }
 export const editPayment = (id, fields) => edit(changes.edited, id, fields);
+/** What a payment without a line of its own says. */
+export const byYou = 'Sent by you';
 /** Send money today, or plan it for another day. */
 export function send({ on, ...payment }) {
   if (!on || on <= Date.now()) return add(payment);
@@ -510,6 +527,15 @@ export function send({ on, ...payment }) {
   changes.planned.push(planned);
   keep();
   return () => without(changes.planned, planned.id);
+}
+/** Stop what was planned, and return what plans it again. */
+export function stop(id) {
+  const planned = changes.planned.find((payment) => payment.id === id);
+  without(changes.planned, id);
+  return () => {
+    changes.planned.push(planned);
+    keep();
+  };
 }
 export const move = (from, to, amount) => add(...both(from, to, amount, 'Moved by you'));
 
@@ -519,8 +545,14 @@ export function ask(person, amount, note, about) {
   const request = { id, at: Date.now(), person, amount, note, about };
   changes.requests.unshift(request);
   keep();
+  return () => takeBack(id);
+}
+/** Ask no longer, and return what asks again. */
+export function takeBack(...ids) {
+  const taken = changes.requests.filter(({ id }) => ids.includes(id));
+  for (const id of ids) without(changes.requests, id);
   return () => {
-    changes.requests = changes.requests.filter(({ id }) => id !== request.id);
+    changes.requests = [...changes.requests, ...taken].sort((one, other) => other.at - one.at);
     keep();
   };
 }
@@ -551,10 +583,10 @@ export function spending(from, to, account) {
 /** What is known to come, the next first. */
 export function upcoming(account, days = 32) {
   const known = Array.from({ length: days }, (_, index) => planned(daysFrom(now, index))).flat();
-  const own = changes.planned.map((payment) => ({
-    ...payment,
-    note: `To ${payment.name ?? personOf(payment.person).name}`,
-  }));
+  const own = changes.planned.map((payment) => {
+    const name = payment.name ?? personOf(payment.person).name;
+    return { ...payment, planned: true, name, note: `To ${name}`, words: payment.note };
+  });
   return [...known, ...own]
     .sort((one, other) => one.at - other.at)
     .filter(
@@ -593,13 +625,17 @@ export const editCard = (id, fields) => edit(changes.cards, id, fields);
 /* The goals. */
 export function goals() {
   const all = [...goalList, ...changes.goals.made];
-  return all.map((goal) => {
-    const moves = changes.goals.moves.filter((move) => move.goal === goal.id);
-    const paid = goal.monthly;
-    return { ...goal, ...changes.goals.edited[goal.id], now: goal.now + sum(moves), moves, paid };
-  });
+  return all
+    .map((goal) => {
+      const moves = changes.goals.moves.filter((move) => move.goal === goal.id);
+      const paid = goal.monthly;
+      return { ...goal, ...changes.goals.edited[goal.id], now: goal.now + sum(moves), moves, paid };
+    })
+    .filter(({ gone }) => !gone);
 }
 export const editGoal = (id, fields) => edit(changes.goals.edited, id, fields);
+/** What it holds stays in the savings, for nothing yet. */
+export const removeGoal = (id) => editGoal(id, { gone: true });
 export function addGoal(goal) {
   const made = { id: `goal-${Date.now()}`, now: 0, months: 0, ...goal };
   changes.goals.made.push(made);
@@ -609,6 +645,8 @@ export function addGoal(goal) {
 /** What the savings hold that is for nothing yet. */
 export const spare = () =>
   balance('savings') - goals().reduce((all, { now: holds }) => all + holds, 0);
+/** What can leave an account. The savings keep what the goals hold. */
+export const free = (account) => (account === 'savings' ? Math.max(0, spare()) : balance(account));
 /** Put money into a goal, or take it out with an amount below zero. */
 export function moveToGoal(goal, amount, note, from) {
   const entry = { id: `move-${Date.now()}`, at: Date.now(), goal, amount, note };

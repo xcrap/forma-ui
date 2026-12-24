@@ -236,7 +236,9 @@
         <section aria-labelledby="payments-title">
           <header class="section-head">
             <h2 data-ui="heading" data-size="sm" id="payments-title">Payments</h2>
-            <a data-ui="button" data-appearance="frameless" href="./payments/">See all</a>
+            <a data-ui="button" data-appearance="frameless" id="see-all" href="./payments/"
+              >See all</a
+            >
           </header>
           <div class="days" id="payments"></div>
         </section>
@@ -246,6 +248,14 @@
         </div>
       </div>
 
+      <dialog
+        id="planned"
+        class="payment"
+        data-ui="dialog"
+        data-layout="sheet"
+        closedby="any"
+        aria-labelledby="planned-title"
+      ></dialog>
       <dialog id="request" data-ui="dialog" closedby="any" aria-labelledby="request-title">
         <h2 id="request-title">Request money</h2>
         <form novalidate>

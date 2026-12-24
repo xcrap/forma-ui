@@ -10,14 +10,14 @@ import {
 import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
 import { exportsFor } from '../exports';
 import { parametersIn, useSharedSetup } from '../playground/address';
-import { entries, isPattern, type Entry } from '../registry';
+import { attributeOf, entries, isPattern, type Entry } from '../registry';
 import { useExamples, variantsFor, type Examples } from '../examples';
 import { isReturning } from '../place';
 import { Boundary, ExampleNotLoaded } from './Boundary';
 import { CodeBlock } from './CodeBlock';
 import { CopyCode } from './CopyCode';
 import { DocBar } from './DocBar';
-import { LayoutStyles } from './LayoutStyles';
+import { LayoutStyles, useStylesFor } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
 import Playground from './Playground';
 import { ApiReference, Keyboard } from './ApiReference';
@@ -202,6 +202,8 @@ function ExampleContent({
 }) {
   const source = examples.source[slug];
   const Component = examples.components?.[slug];
+  // Both formats share their data attributes, so the HTML finds the rules for either.
+  const styles = useStylesFor(examples.html[slug]);
   return (
     <div className="doc-example-frame" data-wide={wide.has(id) || undefined}>
       <div className="detail-stage" data-example={id}>
@@ -215,9 +217,12 @@ function ExampleContent({
           <NativePreview title={name + ' HTML example'} source={source} dark={dark} />
         )}
       </div>
-      <CodeBlock source={source} label={(slug || id) + (Component ? '.tsx' : '.html')} />
-      {/* Both formats share their data attributes, so the HTML finds the rules for either. */}
-      <LayoutStyles markup={examples.html[slug]} name={slug || id} />
+      <CodeBlock
+        source={source}
+        label={(slug || id) + (Component ? '.tsx' : '.html')}
+        styles={Component ? undefined : styles}
+      />
+      <LayoutStyles styles={styles} name={slug || id} copied={!Component} />
     </div>
   );
 }
@@ -398,7 +403,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
           className="doc-import"
           text={
             mode === 'html'
-              ? 'data-ui="' + entry.id + '"'
+              ? attributeOf(entry)
               : 'import { ' + exportsFor(entry.id).join(', ') + " } from '@forma-ui/react';"
           }
         />

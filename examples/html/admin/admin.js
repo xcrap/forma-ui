@@ -5,7 +5,7 @@ import {
   saveAppearance,
   watchAppearance,
 } from '../../../packages/core/src/theme.js';
-import { orders, products, reset, stockOf, settings } from './data.js';
+import { canShip, lowStock, orders, reset, settings } from './data.js';
 import { tile } from './glaze.js';
 
 /* Markup. Everything put into html`` is escaped, unless it was made by html`` itself. */
@@ -33,8 +33,11 @@ export const icon = (name) =>
 /** The glaze of a piece. The words beside it say which. */
 export const swatch = (glaze) =>
   html`<span data-ui="avatar" data-shape="rounded"><img src="${tile(glaze)}" alt="" /></span>`;
-/** What the first photo of a product shows. */
-export const glazeOf = ({ photos, variants }) => (photos[0] ?? variants[0]).glaze;
+/** The first photo of a product, or its glaze while it has none. */
+export const picture = ({ photos, variants }) =>
+  photos[0]?.src
+    ? html`<span data-ui="avatar" data-shape="rounded"><img src="${photos[0].src}" alt="" /></span>`
+    : swatch((photos[0] ?? variants[0]).glaze);
 export const badge = (words, tone, more) =>
   html`<span
     data-ui="badge"
@@ -75,8 +78,6 @@ export function day(at) {
 }
 /** For the second line of a row, which stays one line. */
 export const dayAndTime = (at) => `${day(at)}, ${time(at)}`.replaceAll(' ', '\u00a0');
-/** 2026-04-09, in the time of the shop and not in UTC. */
-export const isoDay = (at) => new Date(at).toLocaleDateString('sv-SE');
 
 /* Messages. `undo` puts back what the message is about. */
 const region = find('#messages');
@@ -141,11 +142,9 @@ export function choice({ id, label, words, tone, name, options }) {
 
 /* The shell: figures in the menu, the theme, and the way back to the data as it was drawn. */
 const waiting = {
-  ship: () => orders.filter(({ payment, sent }) => payment === 'paid' && !sent).length,
+  ship: () => orders.filter(canShip).length,
   unpaid: () => orders.filter(({ payment }) => payment === 'unpaid').length,
-  low: () =>
-    products.filter((product) => product.state === 'live' && stockOf(product) <= settings.lowLimit)
-      .length,
+  low: () => lowStock().length,
 };
 export function countMenu() {
   for (const place of document.querySelectorAll('[data-waiting]')) {
@@ -153,6 +152,27 @@ export function countMenu() {
     place.textContent = number(now);
     place.hidden = !now;
   }
+}
+let [page] = document.title.split(' · ');
+/** Names the page and the shop, which can have a name of its own in the settings. */
+export function title(words = page) {
+  page = words;
+  document.title = `${page} · ${settings.shop} admin`;
+  for (const place of document.querySelectorAll('[data-shop]')) place.textContent = settings.shop;
+}
+/** The page of an order or a product that is not there. */
+export function missing(kind, id) {
+  title(`No ${kind} here`);
+  fill(
+    find('.page'),
+    html`<div data-ui="empty-state">
+      <h1 data-part="title">There is no ${kind} ${id}</h1>
+      <p data-part="description">It may have been deleted, or the number is not right.</p>
+      <div data-part="actions">
+        <a data-ui="button" data-variant="secondary" href="../${kind}s/">Show all ${kind}s</a>
+      </div>
+    </div>`,
+  );
 }
 function paint(theme) {
   document.documentElement.dataset.theme = theme;
@@ -216,6 +236,7 @@ export function list({
   const body = table.tBodies[0];
   const wide = table.tHead.rows[0].cells.length;
   let found = [];
+  let checked = false;
 
   const read = () => new URLSearchParams(location.search);
   function address(changes) {
@@ -248,6 +269,8 @@ export function list({
     found = rows().filter((row) =>
       asked.every(([name, test]) => test(row, params.get(name), params)),
     );
+    // A view that is empty by itself has other words than filters that go too far.
+    const alone = asked.length === 1 ? params.get('view') : null;
     const sort = params.get('sort') ?? first;
     const [name, turn] = sort.startsWith('-') ? [sort.slice(1), -1] : [sort, 1];
     const { compare } = new Intl.Collator(locale, { numeric: true });
@@ -275,48 +298,73 @@ export function list({
         shown.length
           ? shown.map(draw)
           : html`<tr>
-              <td data-part="empty" colspan="${wide}">${empty(asked.length > 0)}</td>
+              <td data-part="empty" colspan="${wide}">${empty(asked.length > 0, alone)}</td>
             </tr>`,
       ),
     );
-    fill(foot, pages({ page, last, from, size, shown: shown.length }));
+    // New rows come without a check.
+    checked = false;
+    turnPages({ page, last, from, size, shown: shown.length });
     after?.({ params, found, shown, address });
     countMenu();
   }
-  /** First, last, and the ones around this page. */
-  function pages({ page, last, from, size, shown }) {
+  /*
+    What is under the list. The line with the number stays the same element, because it also says
+    aloud how many were found, and so does the choice of rows, which has the focus after a change.
+  */
+  fill(
+    foot,
+    html`<nav data-ui="pagination" aria-label="Pages">
+      <p data-part="summary" role="status"></p>
+      <div data-part="page-size">
+        <div data-ui="select-menu" data-layout="inline" data-search="never">
+          <label for="page-size">Rows</label>
+          <select data-ui="select" id="page-size">
+            ${sizes.map((step) => html`<option>${step}</option>`)}
+          </select>
+        </div>
+      </div>
+      <ol></ol>
+    </nav>`,
+  );
+  const [summary, steps, perPage] = ['[role="status"]', 'ol', 'select'].map((part) =>
+    find(part, foot),
+  );
+  function turnPages({ page, last, from, size, shown }) {
+    const words = shown
+      ? `${number(from + 1)} to ${number(from + shown)} of ${count(found.length, noun)}`
+      : `No ${noun}s`;
+    if (summary.textContent !== words) summary.textContent = words;
+    if (perPage.value !== String(size)) {
+      perPage.value = size;
+      perPage.parentElement.dispatchEvent(new Event('ui:refresh'));
+    }
+    // First, last, and the ones around this page.
     const near = [1, page - 1, page, page + 1, last].filter((at) => at >= 1 && at <= last);
     if (page <= 3) near.push(...[2, 3, 4].filter((at) => at <= last));
     if (page >= last - 2) near.push(...[last - 3, last - 2, last - 1].filter((at) => at >= 1));
-    const steps = [...new Set(near)].sort((a, b) => a - b);
+    const row = [...new Set(near)].sort((a, b) => a - b);
     const to = (at) => address({ page: at === 1 ? undefined : at });
     const arrow = (rel, at, words) =>
       at < 1 || at > last
         ? html`<li><a rel="${rel}" aria-disabled="true">${words}</a></li>`
         : html`<li><a rel="${rel}" href="${to(at)}">${words}</a></li>`;
-    return html`<nav data-ui="pagination" aria-label="Pages">
-      <p data-part="summary">
-        ${shown ? `${number(from + 1)} to ${number(from + shown)} of ` : ''}${count(found.length, noun)}
-      </p>
-      <label data-part="page-size">
-        Rows
-        <select data-ui="select">
-          ${sizes.map((step) => html`<option ${step === size && 'selected'}>${step}</option>`)}
-        </select>
-      </label>
-      <ol>
-        ${arrow('prev', page - 1, 'Previous')}
-        ${steps.map((at, i) => [
-          i > 0 && at - steps[i - 1] > 1 && html`<li data-part="gap" aria-hidden="true">…</li>`,
+    const held = steps.contains(document.activeElement);
+    fill(
+      steps,
+      html`${arrow('prev', page - 1, 'Previous')}
+        ${row.map((at, i) => [
+          i > 0 && at - row[i - 1] > 1 && html`<li data-part="gap" aria-hidden="true">…</li>`,
           html`<li>
             <a href="${to(at)}" aria-label="Page ${at}" ${at === page && html`aria-current="page"`}
               >${at}</a
             >
           </li>`,
         ])}
-        ${arrow('next', page + 1, 'Next')}
-      </ol>
-    </nav>`;
+        <li data-part="status">${page} of ${last}</li>
+        ${arrow('next', page + 1, 'Next')}`,
+    );
+    if (held) find('[aria-current]', steps).focus({ preventScroll: true });
   }
 
   form.addEventListener('ui:filter-change', (event) => {
@@ -344,10 +392,32 @@ export function list({
     go(link.href);
     if (turned) table.closest('[data-ui="table-frame"]').scrollIntoView({ block: 'start' });
   });
-  foot.addEventListener('change', ({ target }) =>
-    go(address({ size: target.value, page: undefined })),
-  );
+  perPage.addEventListener('change', () => go(address({ size: perPage.value, page: undefined })));
   window.addEventListener('popstate', () => show());
+  /*
+    What can be done with the checked rows comes after all of them, so one key goes there and back.
+    The words are said once, together with the number of rows.
+  */
+  const bar = find('[data-part="selection"]', table.closest('[data-ui="table-frame"]'));
+  if (bar) {
+    const hint = document.createElement('span');
+    hint.className = 'unseen';
+    find('[data-part="message"]', bar).append(hint);
+    let back;
+    table.addEventListener('ui:table-select', ({ detail: { values } }) => {
+      hint.textContent = checked ? '' : '. Shift and F6 go to the actions and back.';
+      checked = values.length > 0;
+    });
+    bar.setAttribute('aria-keyshortcuts', 'Shift+F6');
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'F6' || !event.shiftKey || !checked) return;
+      event.preventDefault();
+      const inside = bar.contains(document.activeElement);
+      if (!inside) back = document.activeElement;
+      const row = back?.isConnected && table.contains(back) ? back : find('thead input', table);
+      (inside ? row : find('button', bar)).focus({ preventScroll: inside && row === back });
+    });
+  }
   show();
 
   return {
@@ -385,6 +455,7 @@ export function saveFile(name, text, type) {
 // The choice is the one of the documentation, and of every page here that is open.
 paint(readAppearance());
 watchAppearance(paint);
+title();
 countMenu();
 // After the page has drawn its lists, so that everything in them starts together.
 queueMicrotask(() => enhance());

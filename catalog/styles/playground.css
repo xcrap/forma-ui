@@ -470,6 +470,10 @@
     z-index: 4;
     inset-block-start: calc(var(--mast) + var(--bar));
   }
+  /* Tabbing back through the controls does not put one behind the stage. */
+  :is(.lab-code, .lab-controls) :is(button, input, summary) {
+    scroll-margin-block-start: var(--pinned-stage, 0px);
+  }
   .lab-fields,
   .lab-style {
     max-inline-size: 34rem;

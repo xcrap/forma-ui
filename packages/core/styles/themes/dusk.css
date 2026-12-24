@@ -5,6 +5,7 @@
 @layer fui.tokens, fui.looks, fui.components;
 
 @layer fui.looks {
+  :host([data-look='dusk']),
   [data-look='dusk'] {
     --fui-look: dusk;
     --fui-look-radius: 0.875rem;
@@ -54,7 +55,6 @@
     --fui-look-text-dark: #f3eff6;
     --fui-look-muted-dark: #ada2b5;
     --fui-look-faint-dark: #9d92a5;
-    --fui-look-border-dark: #28222d;
     --fui-look-control-border-dark: #3b3243;
     --fui-look-control-edge-dark: #5a4d64;
     --fui-look-control-strong-dark: #7a6d84;

@@ -1,5 +1,7 @@
 <div data-ui="stack">
-  <label for="progress-variant">Preparing the preview</label>
-  <progress id="progress-variant" data-ui="progress"></progress>
+  <div data-ui="progress-group">
+    <span id="preview-name" data-part="label">Preparing the preview</span>
+    <progress aria-labelledby="preview-name" data-ui="progress"></progress>
+  </div>
   <p data-part="description">The total size is still being calculated.</p>
 </div>

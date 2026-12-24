@@ -3,6 +3,8 @@ import { focusedIn } from '../overlay-state.js';
 
 const itemSelector = '[data-part="item"]';
 const controls = 'a[href], button, input, select, textarea, label, dialog, [popover]';
+/** What the script says about a row. Its label and its description are the page's. */
+const states = 'level setsize posinset selected checked expanded busy disabled'.split(' ');
 
 /*
   Turn a nested list into a tree. The list items hold the state; ARIA mirrors it here.
@@ -319,8 +321,7 @@ export function enhanceTree(root) {
     root.removeAttribute('aria-multiselectable');
     for (const node of root.querySelectorAll('li, ul')) node.removeAttribute('role');
     for (const item of all())
-      for (const name of item.getAttributeNames())
-        if (name === 'role' || name === 'tabindex' || name.startsWith('aria-'))
-          item.removeAttribute(name);
+      for (const name of ['role', 'tabindex', ...states.map((state) => 'aria-' + state)])
+        item.removeAttribute(name);
   };
 }

@@ -3,7 +3,7 @@ import { FormField, Select } from '@forma-ui/react';
 export default function Example() {
   return (
     <FormField label="Publication section">
-      <Select name="section" controlSize="sm" defaultValue="">
+      <Select name="section" size="sm" defaultValue="">
         <option value="" disabled>
           Choose a section…
         </option>

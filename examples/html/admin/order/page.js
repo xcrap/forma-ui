@@ -1,4 +1,4 @@
-import { change, countries, customerOf, orders, productOf } from '../data.js';
+import { canShip, countries, customerOf, orders, productOf, record } from '../data.js';
 import {
   badge,
   choice,
@@ -9,32 +9,37 @@ import {
   find,
   html,
   icon,
+  missing,
   money,
   payments,
   swatch,
   say,
   shippingOf,
   time,
+  title,
 } from '../admin.js';
 import { cancelOrders, printSlips } from '../order-work.js';
 
 const names = new Map(Object.entries(countries));
 const asked = new URLSearchParams(location.search).get('id');
 // Without a number in the address: the next one to pack.
-const first = orders.find(({ payment, sent }) => payment === 'paid' && !sent) ?? orders[0];
-const at = () =>
-  Math.max(
-    0,
-    orders.findIndex(({ id }) => id === (asked ?? first.id)),
-  );
-const id = orders[at()].id;
+const id = asked || (orders.find(canShip) ?? orders[0]).id;
+const at = () => orders.findIndex((order) => order.id === id);
 const when = (moment) => day(moment) + ', ' + time(moment);
+
+/* The two fields. What someone is typing stays, whatever else happens to the order. */
+const [tracking, note] = [find('#tracking'), find('#note-text')];
+const isOpen = (field) => field.value.trim() !== field.defaultValue.trim();
+function put(field, text) {
+  if (!isOpen(field)) field.value = text;
+  field.defaultValue = text;
+}
 
 function show() {
   const order = orders[at()];
   const customer = customerOf(order);
   const over = order.payment === 'canceled';
-  document.title = `Order ${id} · Tidewheel admin`;
+  title('Order ' + id);
   for (const place of document.querySelectorAll('[data-name]'))
     place.textContent = place.matches('h1') ? 'Order ' + id : id;
   find('#placed').textContent = `${when(order.created)}, ${order.method.toLowerCase()}`;
@@ -86,8 +91,7 @@ function show() {
           ? html`<button type="button" data-ui="button" data-do="pay">
               ${icon('circle-check')} Mark as paid
             </button>`
-          : order.payment === 'paid' &&
-            !order.sent &&
+          : canShip(order) &&
             html`<button type="button" data-ui="button" data-do="ship">
               ${icon('truck')} Mark as shipped
             </button>`
@@ -142,7 +146,7 @@ function show() {
   // Nothing leaves the shop for an order that was canceled before.
   find('#shipping').closest('section').hidden = over && !order.sent;
   fill(find('#shipping-state'), over ? '' : badge(...shippingOf(order)));
-  find('#tracking').value = order.tracking;
+  put(tracking, order.tracking);
   for (const control of find('#shipping').elements) control.disabled = over;
   fill(
     find('#customer'),
@@ -192,49 +196,32 @@ function show() {
       </div>
     </dl>`,
   );
-  find('#note-text').value = order.note;
-  const history = [
-    ...order.log,
-    order.sent &&
-      order.sentAt && {
-        at: order.sentAt,
-        title: 'Shipped',
-        text: order.tracking && 'Tracking ' + order.tracking,
-      },
-    order.payment !== 'unpaid' &&
-      !over && {
-        at: order.created + 60_000,
-        title: 'Paid',
-        text: `${money(order.total)}, ${order.method.toLowerCase()}`,
-      },
-    {
-      at: order.created,
-      title: 'Order placed',
-      text: order.promo && 'With the code ' + order.promo,
-    },
-  ].filter(Boolean);
+  put(note, order.note);
+  const more = {
+    Paid: `${money(order.total)}, ${order.method.toLowerCase()}`,
+    Shipped: order.tracking && 'Tracking ' + order.tracking,
+    'Order placed': order.promo && 'With the code ' + order.promo,
+  };
   fill(
     find('#history'),
-    history
+    [...order.history, ...order.log]
+      .reverse()
       .sort((a, b) => b.at - a.at)
       .map(
-        ({ at, title, text }) =>
+        ({ at, title }) =>
           html`<li data-state="complete">
             <strong>${title}</strong>
-            <p>${[when(at), text].filter(Boolean).join(' · ')}</p>
+            <p>${[when(at), more[title]].filter(Boolean).join(' · ')}</p>
           </li>`,
       ),
   );
   countMenu();
 }
-show();
+if (at() < 0) missing('order', id);
+else show();
 
-function update(patch, message, log) {
-  const order = orders[at()];
-  const undo = change('orders', [id], {
-    ...patch,
-    log: [...order.log, { at: Date.now(), title: log ?? message }],
-  });
+function update(patch, message, line = message) {
+  const undo = record([id], patch, line);
   show();
   say(message, {
     undo() {
@@ -247,20 +234,28 @@ document.addEventListener('click', ({ target }) => {
   const button = target.closest('button');
   if (button?.dataset.do === 'print') printSlips([orders[at()]]);
   if (button?.dataset.do === 'pay') update({ payment: 'paid' }, `${id} marked as paid`, 'Paid');
-  if (button?.dataset.do === 'ship')
-    update({ sent: true, sentAt: Date.now() }, `${id} marked as shipped`, 'Marked as shipped');
+  if (button?.dataset.do === 'ship') {
+    // A number that was typed for this step belongs to it.
+    if (!find('#shipping').reportValidity()) return;
+    const sent = { sent: true, sentAt: Date.now(), tracking: tracking.value.trim() };
+    update(sent, `${id} marked as shipped`, 'Shipped');
+  }
   const value = button?.dataset.value;
   if (!value || !button.closest('#states')) return;
+  if (value === orders[at()].payment) return;
   if (value === 'canceled') cancelOrders([orders[at()]], show);
   else
     update({ payment: value }, `${id} is ${payments[value][0].toLowerCase()}`, payments[value][0]);
 });
-find('#shipping').addEventListener('submit', (event) => {
+find('#shipping')?.addEventListener('submit', (event) => {
   event.preventDefault();
-  const tracking = find('#tracking').value.trim();
-  update({ tracking }, tracking ? 'Tracking number saved' : 'Tracking number removed');
+  const number = tracking.value.trim();
+  update({ tracking: number }, number ? 'Tracking number saved' : 'Tracking number removed');
 });
-find('#note').addEventListener('submit', (event) => {
+find('#note')?.addEventListener('submit', (event) => {
   event.preventDefault();
-  update({ note: find('#note-text').value.trim() }, 'Note saved');
+  update({ note: note.value.trim() }, 'Note saved');
+});
+window.addEventListener('beforeunload', (event) => {
+  if (isOpen(tracking) || isOpen(note)) event.preventDefault();
 });

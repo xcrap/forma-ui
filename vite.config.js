@@ -141,6 +141,8 @@ const config = defineConfig({
   // The "Vary: Origin" that CORS adds makes Safari fetch a preloaded font a second time.
   server: { cors: false },
   build: {
+    // The looks are files of their own. As addresses in the script a strict site would refuse them.
+    assetsInlineLimit: (file) => (file.endsWith('.css') ? false : undefined),
     // Older targets rewrite :dir(rtl) as a list of languages, so dir="rtl" alone stops matching.
     cssTarget: browsers,
     rolldownOptions: {

@@ -1,9 +1,9 @@
 'use client';
-import { useEffect, useId, type ReactNode } from 'react';
+import { useEffect, useId, type ChangeEvent, type ReactNode } from 'react';
 
 /** One of several choices, for a RadioGroup or a CheckboxGroup that makes its own controls. */
-export interface Choice {
-  value: string;
+export interface Choice<Value extends string = string> {
+  value: Value;
   label: ReactNode;
   description?: ReactNode;
   icon?: ReactNode;
@@ -24,6 +24,21 @@ export function useRadioName(name?: string) {
   }, [name, generated]);
   return name ?? generated;
 }
+
+type Change = (event: ChangeEvent<HTMLInputElement>) => void;
+/** One handler for `onChange` and for `onValueChange`, which gets what `read` makes of the input. */
+export const reportValue = <Value>(
+  onChange: Change | undefined,
+  onValueChange: ((value: Value) => void) | undefined,
+  read: (input: HTMLInputElement) => Value,
+): Change | undefined =>
+  onValueChange
+    ? (event) => {
+        onChange?.(event);
+        onValueChange(read(event.currentTarget));
+      }
+    : onChange;
+export const textOf = (input: HTMLInputElement) => input.value;
 
 export function choiceState<T>(own: T, value: T | undefined, defaultValue: T | undefined) {
   return value === undefined

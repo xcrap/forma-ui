@@ -1,24 +1,22 @@
-import { categories, change, glazes, products, settings, stockOf } from '../data.js';
+import { categories, change, glazes, isLow, products, settings, stockOf } from '../data.js';
 import {
   badge,
   count,
   fill,
   find,
-  glazeOf,
   html,
   icon,
   list,
   money,
   number,
-  swatch,
+  picture,
   say,
 } from '../admin.js';
 
-const isLow = (product) => product.state === 'live' && stockOf(product) <= settings.lowLimit;
 const views = {
   '': ['All', () => true],
   live: ['In the shop', ({ state }) => state === 'live'],
-  low: ['Low stock', isLow],
+  low: ['Low stock', isLow, 'Nothing is low on stock', 'What runs out shows up here in time.'],
   front: ['Front page', ({ featured }) => featured],
   hidden: ['Hidden', ({ state }) => state === 'hidden'],
   draft: ['Drafts', ({ state }) => state === 'draft'],
@@ -34,13 +32,14 @@ function row(product) {
   const stock = stockOf(product);
   const left = !stock ? 'Sold out' : number(stock) + (stock <= settings.lowLimit ? ' left' : '');
   const kinds = new Set(variants.map(({ glaze }) => glaze)).size;
+  const address = encodeURIComponent(id);
   return html`<tr data-id="${id}" ${state !== 'live' && 'data-muted'}>
     <td><input type="checkbox" data-ui="checkbox" value="${id}" aria-label="Select ${name}" /></td>
     <th scope="row">
       <span data-ui="profile">
-        <span data-part="avatar">${swatch(glazeOf(product))}</span>
+        <span data-part="avatar">${picture(product)}</span>
         <span data-part="identity"
-          ><a data-part="row-link" href="../product/?id=${id}">${name}</a
+          ><a data-part="row-link" href="../product/?id=${address}">${name}</a
           ><small
             >${id} ·
             ${count(kinds, 'glaze')}${variants.length > kinds && ', ' + count(variants.length / kinds, 'size')}</small
@@ -99,7 +98,7 @@ function row(product) {
         data-variant="ghost"
         data-size="sm"
         data-icon-only
-        href="../product/?id=${id}"
+        href="../product/?id=${address}"
         aria-label="Edit ${name}"
         >${icon('pencil')}</a
       >
@@ -124,8 +123,8 @@ function row(product) {
           role="menu"
           aria-label="Actions for ${name}"
         >
-          <a role="menuitem" href="../product/?copy=${id}">${icon('copy')} Duplicate</a>
-          <a role="menuitem" href="../orders/?q=${id}">${icon('package')} Orders with it</a>
+          <a role="menuitem" href="../product/?copy=${address}">${icon('copy')} Duplicate</a>
+          <a role="menuitem" href="../orders/?q=${address}">${icon('package')} Orders with it</a>
           <button
             type="button"
             role="menuitemcheckbox"
@@ -175,11 +174,14 @@ const productList = list({
     price: ({ price }) => price,
   },
   draw: row,
-  empty: (filtered) =>
-    html`<div data-ui="empty-state">
-      <h3 data-part="title">${filtered ? 'No products match these filters' : 'No products yet'}</h3>
+  empty(filtered, view) {
+    const [, , title, words] = views[view] ?? [];
+    return html`<div data-ui="empty-state">
+      <h3 data-part="title">
+        ${title ?? (filtered ? 'No products match these filters' : 'No products yet')}
+      </h3>
       <p data-part="description">
-        ${filtered ? 'Take one away, or search for something shorter.' : 'Add the first one and it shows up here.'}
+        ${words ?? (filtered ? 'Take one away, or search for something shorter.' : 'Add the first one and it shows up here.')}
       </p>
       <div data-part="actions">
         <a
@@ -189,7 +191,8 @@ const productList = list({
           >${filtered ? 'Show all products' : 'New product'}</a
         >
       </div>
-    </div>`,
+    </div>`;
+  },
   after({ params, address }) {
     const now = params.get('view') ?? '';
     fill(
@@ -311,14 +314,14 @@ find('#products').addEventListener(
       target,
       html`<form data-stock="${id}" data-ui="stack" style="--fui-field-label-width: 8rem">
         ${variants.map(
-          ({ glaze, size, sku, stock }) =>
+          ({ glaze, size, stock }, i) =>
             html`<div data-ui="field" data-layout="inline" data-size="sm">
-              <label for="stock-${sku}">${[glaze, size].filter(Boolean).join(', ')}</label>
+              <label for="pieces-${id}-${i}">${[glaze, size].filter(Boolean).join(', ')}</label>
               <input
                 data-ui="input"
                 type="number"
-                id="stock-${sku}"
-                name="${sku}"
+                id="pieces-${id}-${i}"
+                name="${i}"
                 value="${stock}"
                 min="0"
                 inputmode="numeric"
@@ -340,7 +343,7 @@ find('#products').addEventListener('submit', (event) => {
   event.preventDefault();
   const data = new FormData(event.target);
   const { name, variants } = products.find((product) => product.id === id);
-  const next = variants.map((variant) => ({ ...variant, stock: Number(data.get(variant.sku)) }));
+  const next = variants.map((variant, i) => ({ ...variant, stock: Number(data.get(String(i))) }));
   const [was, now] = [stockOf({ variants }), stockOf({ variants: next })];
   update([id], { variants: next }, `${name}: ${number(was)} to ${number(now)} in stock`);
 });

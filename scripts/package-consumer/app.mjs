@@ -3,6 +3,7 @@ import { Badge } from '@forma-ui/react/primitives';
 import { FilePicker } from '@forma-ui/react/admin';
 import { Dialog, DialogClose, Tabs } from '@forma-ui/react';
 import { ToastRegion } from '@forma-ui/react/interactions';
+import { Editor } from '@forma-ui/react/rich';
 
 function ControlledTabs() {
   const [view, setView] = useState('proof');
@@ -46,6 +47,7 @@ export function App() {
     }),
     h(FilePicker, { label: 'Cover image', name: 'cover' }),
     h(ToastRegion),
+    h(Editor, { label: 'Story', name: 'story' }, h('p', null, 'The first text')),
     h(ControlledTabs),
   );
 }

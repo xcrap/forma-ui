@@ -926,7 +926,8 @@ export function change(ids, patch) {
   return keep({ tasks: next, log });
 }
 export function add(task) {
-  const id = String(Math.max(...tasks.map((other) => Number(other.id)), 317) + 1);
+  // A number belongs to one task for good, also when that was deleted.
+  const id = String(Math.max(317, ...Object.keys(kept.tasks).map(Number)) + 1);
   const undo = keep({
     tasks: {
       ...kept.tasks,

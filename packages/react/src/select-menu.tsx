@@ -4,6 +4,7 @@ import {
   useId,
   type ChangeEvent,
   type ComponentPropsWithRef,
+  type ReactElement,
   type ReactNode,
 } from 'react';
 import { selectMenuBehaviors } from '@forma-ui/core/behaviors';
@@ -13,8 +14,8 @@ import { join, type Parts } from './parts.js';
 import { useBehavior } from './use-behavior.js';
 import { useWords } from './words.js';
 
-export interface SelectMenuOption {
-  value: string;
+export interface SelectMenuOption<Value extends string = string> {
+  value: Value;
   label: string;
   description?: string;
   icon?: IconName;
@@ -24,11 +25,14 @@ export interface SelectMenuOption {
   group?: string;
 }
 /** `className` and `style` go to the outer element, and everything else goes to the select. */
-export type SelectMenuProps = Omit<ComponentPropsWithRef<'select'>, 'children' | 'multiple'> &
+export type SelectMenuProps<Value extends string = string> = Omit<
+  ComponentPropsWithRef<'select'>,
+  'children' | 'multiple' | 'size'
+> &
   FieldLooks & {
     /** Leave it out only inside a FormField, which brings its own label. */
     label?: ReactNode;
-    options: readonly SelectMenuOption[];
+    options: readonly SelectMenuOption<Value>[];
     /** `inline` puts the label inside the button, for a filter above a list. */
     layout?: 'stacked' | 'inline';
     placeholder?: string;
@@ -38,7 +42,8 @@ export type SelectMenuProps = Omit<ComponentPropsWithRef<'select'>, 'children' |
     /** `false` when the server filters: listen to `onSearchChange` and pass new options. */
     filter?: boolean;
     onSearchChange?: (query: string) => void;
-    onValueChange?: (value: string) => void;
+    /** An empty string means that nothing is chosen, where that can be: `clearable` or `inline`. */
+    onValueChange?: (value: Value | '') => void;
     /** Show that options are on their way. */
     loading?: boolean;
     /** Shown when no option matches the search. */
@@ -79,6 +84,17 @@ function renderOptions(options: readonly SelectMenuOption[]) {
   );
 }
 
+export function SelectMenu<Value extends string = string>(
+  // Without a way to choose nothing, what is chosen is always one of the options.
+  props: Omit<SelectMenuProps<Value>, 'layout' | 'clearable' | 'onValueChange'> & {
+    layout?: 'stacked';
+    clearable?: false;
+    onValueChange?: (value: Value) => void;
+  },
+): ReactElement;
+export function SelectMenu<Value extends string = string>(
+  props: SelectMenuProps<Value>,
+): ReactElement;
 export function SelectMenu({
   label,
   options,

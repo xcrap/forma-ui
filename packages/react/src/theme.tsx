@@ -3,13 +3,6 @@ import type { Appearance, Density, Look } from '@forma-ui/core/theme';
 
 export type { Appearance, Density, Look };
 
-declare module 'react' {
-  interface CSSProperties {
-    // Our variables in a style prop: style={{ '--fui-button-radius': '1rem' }}
-    [variable: `--fui-${string}`]: string | number | undefined;
-  }
-}
-
 export interface ThemeProps extends ComponentPropsWithRef<'div'> {
   /** Load `@forma-ui/core/styles/themes/<look>.css` for every look but graphite. */
   look?: Look | (string & {});

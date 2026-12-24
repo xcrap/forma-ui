@@ -4,8 +4,10 @@ import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runInNewContext } from 'node:vm';
 import { chromium, expect } from '@playwright/test';
-import { build, preview } from 'vite';
+import { build as bundle } from 'esbuild';
+import { build, createServer, preview } from 'vite';
 import { buildForma } from './build-forma.mjs';
 
 const workspace = fileURLToPath(new URL('../', import.meta.url));
@@ -14,12 +16,16 @@ const publicDir = join(consumer, 'public');
 const moduleDir = join(workspace, 'node_modules');
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8' });
 
-/** A page loads two files, and one more for each rare component on it. */
+/** A page loads two files and what they share, and one more for each rare component on it. */
 async function checkReady(page, requested) {
   const loaded = () => requested.filter((path) => /\.(js|css)$/.test(path));
-  const start = ['/ready/styles/index.css', '/ready/src/index.js'];
-  assert.deepEqual(loaded(), start);
   const parts = await readdir(join(publicDir, 'ready/src/parts'));
+  const shared = parts.find((file) => file.startsWith('shared-'));
+  const start = ['styles/index.css', 'src/index.js', 'src/parts/' + shared];
+  assert.deepEqual(
+    loaded(),
+    start.map((file) => '/ready/' + file),
+  );
   const started = await page.evaluate(async () => {
     const { whenReady } = await import('/ready/src/index.js');
     const add = (html) => document.body.insertAdjacentHTML('beforeend', html);
@@ -34,7 +40,7 @@ async function checkReady(page, requested) {
     );
   });
   assert.deepEqual(started, [true, true], 'whenReady() waits for code that comes later');
-  assert.equal(loaded().length, 3, 'A date picker is one request: ' + loaded());
+  assert.equal(loaded().length, 4, 'A date picker is one request: ' + loaded());
 
   // Markup whose code was fetched first is complete in the frame that shows it.
   const counted = await page.evaluate(async () => {
@@ -49,15 +55,124 @@ async function checkReady(page, requested) {
     return new Promise((done) => requestAnimationFrame(() => done(count.textContent)));
   });
   assert.equal(counted, '0', 'prepare() lets a component start before it is painted');
-  assert.equal(loaded().length, 4, 'prepare() fetches only what is in the markup: ' + loaded());
+  assert.equal(loaded().length, 5, 'prepare() fetches only what is in the markup: ' + loaded());
   for (const file of parts) {
     const code = await readFile(join(publicDir, 'ready/src/parts', file), 'utf8');
     const imports = Array.from(code.matchAll(/\bfrom\s*"([^"]+)"/g), (match) => match[1]);
     assert.ok(
-      imports.every((from) => from === '../index.js'),
-      `${file} needs more than the entry: ${imports}`,
+      imports.every((from) => from === './' + shared),
+      `${file} needs more than the shared part: ${imports}`,
     );
   }
+}
+
+/** The address of index.js can have a version, or another name. Nothing is there twice then. */
+async function checkAddresses(page, requested, origin) {
+  const field =
+    '<div data-ui="date-picker"><div data-part="fields"><div><input type="date" /></div></div></div>';
+  const renamed = 'index.4f1c2a.js';
+  // What the server shows, which is a copy of the public folder.
+  const site = join(consumer, 'dist');
+  await cp(join(site, 'ready/src/index.js'), join(site, 'ready/src', renamed));
+  for (const name of ['index.js?v=2', renamed]) {
+    await writeFile(
+      join(site, 'address.html'),
+      `<!doctype html><title>Address</title><link rel="icon" href="data:," />${field}
+      <script type="module" src="/ready/src/${name}"></script>`,
+    );
+    requested.length = 0;
+    await page.goto(origin + '/address.html');
+    const buttons = await page.evaluate(async (name) => {
+      const { enhance, whenReady } = await import('/ready/src/' + name);
+      enhance();
+      await whenReady();
+      return document.querySelectorAll('[data-part="calendar-trigger"]').length;
+    }, name);
+    assert.equal(buttons, 1, name + ' starts a date picker');
+    const files = requested.filter((path) => /\/(index|shared)\b[^/]*\.js$/.test(path));
+    assert.equal(files.length, 2, name + ' is loaded once: ' + files);
+  }
+}
+
+/** The package and the ready-made files on one page start everything twice. One warning says so. */
+async function checkTwoCopies(page, origin) {
+  const warnings = [];
+  const listen = (message) => message.type() === 'warning' && warnings.push(message.text());
+  page.on('console', listen);
+  // This page has started the package. The button and the dialog on it are two components.
+  await page.goto(origin + '/native.html');
+  await page.evaluate(async () => {
+    const [first, second] = await Promise.all(
+      ['forma', 'ready'].map((name) => import(`/${name}/src/index.js`)),
+    );
+    // One after the other is fine.
+    const box = document.createElement('div');
+    box.innerHTML = '<button type="button" data-dialog-open="review">Open</button>';
+    first.enhance(box)();
+    second.enhance(box)();
+    second.enhance();
+  });
+  assert.equal(warnings.length, 1, 'One warning: ' + warnings);
+  assert.match(warnings[0], /on this page twice/);
+  page.off('console', listen);
+}
+
+/** A development server moves the script of a package elsewhere. The looks are still found. */
+async function checkDevelopment(page, config) {
+  await writeFile(
+    join(consumer, 'look.html'),
+    `<!doctype html><title>Look</title><link rel="icon" href="data:," /><script type="module">
+      import '@forma-ui/core/styles.css';
+      import { defaultTheme, loadLook, looks } from '@forma-ui/core/theme';
+      // The default one has no file to load.
+      const others = Object.keys(looks).filter((look) => look !== defaultTheme.look);
+      window.looks = Promise.all(others.map((look) => loadLook(look))).then(() =>
+        others.filter((look) => {
+          document.body.dataset.look = look;
+          return getComputedStyle(document.body).getPropertyValue('--fui-look').trim() !== look;
+        }),
+      );</script>`,
+  );
+  const development = await createServer({ ...config, server: { host: '127.0.0.1', port: 0 } });
+  try {
+    await development.listen();
+    await page.goto(development.resolvedUrls.local[0] + 'look.html');
+    await page.waitForFunction(() => window.looks);
+    assert.deepEqual(await page.evaluate(() => window.looks), [], 'looks in development');
+  } finally {
+    await development.close();
+  }
+}
+
+/** One component brings its own code and not that of the others. */
+async function checkSize() {
+  const { outputFiles } = await bundle({
+    stdin: { contents: "export { Button } from '@forma-ui/react';", resolveDir: consumer },
+    external: ['react', 'react/*'],
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    write: false,
+  });
+  const size = outputFiles[0].contents.length;
+  assert.ok(size < 2000, `A Button alone is ${size} bytes, without React`);
+}
+
+/** All in one file, together with what loads the large components later: no list may be left out. */
+async function checkOneFile() {
+  const contents = `import { notify } from '@forma-ui/core';
+    import * as lists from '@forma-ui/core/behaviors';
+    found(notify, Object.entries(lists));`;
+  const { outputFiles } = await bundle({
+    stdin: { contents, resolveDir: consumer },
+    bundle: true,
+    write: false,
+    logLevel: 'error',
+  });
+  let missing;
+  const found = (_, lists) => (missing = lists.filter(([, list]) => !list).map(([name]) => name));
+  runInNewContext(outputFiles[0].text, { found, performance });
+  assert.equal(missing.join(), '', 'lists that esbuild leaves out');
 }
 
 /** Making a stylesheet smaller must not change one value in it. */
@@ -131,6 +246,13 @@ try {
       workspace,
     ),
   );
+  for (const { name, files } of packages) {
+    const paths = files.map(({ path }) => path);
+    assert.ok(paths.includes('README.md'), name + ' says what it is');
+    // It imports packages that only this repository has. Its bundle is beside it.
+    const source = paths.filter((path) => path.includes('editor-engine-source'));
+    assert.deepEqual(source, [], name);
+  }
   run(
     'npm',
     [
@@ -204,19 +326,29 @@ try {
       strict: true,
       noEmit: true,
     },
-    files: ['types.tsx'],
+    files: ['types.tsx', 'style.tsx'],
   };
-  await writeFile(join(consumer, 'tsconfig.json'), JSON.stringify(tsconfig));
-  run(join(moduleDir, '.bin/tsc'), ['-p', 'tsconfig.json'], consumer);
+  // Each file on its own, or one would lend its types to the other.
+  for (const file of tsconfig.files) {
+    await writeFile(
+      join(consumer, 'tsconfig.json'),
+      JSON.stringify({ ...tsconfig, files: [file] }),
+    );
+    run(join(moduleDir, '.bin/tsc'), ['-p', 'tsconfig.json'], consumer);
+  }
+
+  await checkSize();
+  await checkOneFile();
 
   const ssr = run(process.execPath, ['server.mjs'], consumer);
+  assert.match(ssr, /<p>The first text<\/p>/, 'the text of an editor is on the page at once');
   assert.match(ssr, /data-ui="tabs"/);
   assert.match(ssr, /role="tabpanel"/);
   await writeFile(join(consumer, 'index.html'), ssr);
   const config = { root: consumer, configFile: false, logLevel: 'warn' };
   await build(config);
   server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } });
-  const port = server.httpServer.address().port;
+  const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
   browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
   const page = await browser.newPage();
   const failures = [];
@@ -229,7 +361,7 @@ try {
   page.on('request', (request) => requested.push(new URL(request.url()).pathname));
   for (const path of ['/native.html', '/ready.html', '/single.html', '/']) {
     requested.length = 0;
-    await page.goto(`http://127.0.0.1:${port}${path}`);
+    await page.goto(origin + path);
     const button = page.getByRole('button', { name: 'Open review' });
     await expect(button).toHaveCSS('display', 'inline-flex');
     await button.click();
@@ -239,6 +371,8 @@ try {
     if (path === '/ready.html') {
       await checkReady(page, requested);
       await checkValues(page);
+      await checkAddresses(page, requested, origin);
+      await checkTwoCopies(page, origin);
     }
     if (path === '/single.html') assert.ok(!requested.includes('/ready/src/index.js'));
   }
@@ -262,6 +396,8 @@ try {
     buffer: Buffer.from([1]),
   });
   await expect(page.locator('[data-file-list]')).toContainText('cover.png');
+  await expect(page.locator('[data-part="document"]')).toHaveText('The first text');
+  await checkDevelopment(page, config);
   assert.deepEqual(failures, []);
   console.log(
     'Packed HTML and React packages passed native, SSR, hydration, type and interaction checks.',

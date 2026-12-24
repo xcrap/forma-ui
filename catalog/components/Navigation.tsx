@@ -9,6 +9,7 @@ import { keepRecent } from '../recent';
 import { find, type Destination } from '../search';
 import { Brand, Wordmark } from './Brand';
 import { Matched } from './Matched';
+import { countOf, ResultStatus } from './ResultStatus';
 import { SearchLibrary } from './Search';
 import { ThemeEditor } from './ThemeEditor';
 
@@ -121,8 +122,11 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
             </section>
           ))}
         </nav>
-        {!groups.length && <p role="status">Nothing here is called “{text.trim()}”.</p>}
+        {!groups.length && <p>Nothing here is called “{text.trim()}”.</p>}
       </div>
+      <ResultStatus
+        text={query && (items.length ? countOf(items.length) : 'No results') + ` for “${query}”`}
+      />
     </div>
   );
 }
@@ -194,7 +198,8 @@ function sectionOf(route: string): (typeof sections)[number][0] | undefined {
   if (own) return own[0];
   const entry = entries.find(({ id }) => id === route);
   if (entry) return isPattern(entry) ? 'Patterns' : 'Components';
-  return guides.some(({ id }) => id === route) ? 'Guides' : 'Components';
+  // An unknown address belongs to none of them.
+  return guides.some(({ id }) => id === route) ? 'Guides' : undefined;
 }
 
 export function Masthead({ route, dark }: { route: string; dark: boolean }) {

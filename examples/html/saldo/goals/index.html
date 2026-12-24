@@ -171,11 +171,19 @@
           data-ui="button"
           data-size="sm"
           data-variant="secondary"
-          data-dialog-open="new-goal"
+          data-new-goal
         >
           New goal
         </button>
       </header>
+      <div id="no-goals" hidden>
+        <div data-ui="empty-state">
+          <h2 data-part="title">No goals</h2>
+          <p data-part="description">
+            A goal keeps a part of your savings for one thing, and puts something in every month.
+          </p>
+        </div>
+      </div>
       <div class="goals-both">
         <nav aria-label="Your goals"><ul class="goals-list" id="goals"></ul></nav>
         <article class="sheet goal-open" data-ui="card" aria-labelledby="goal-name">
@@ -187,6 +195,34 @@
                 Take out
               </button>
               <button type="button" data-ui="button" data-move="in">Put in</button>
+              <div data-ui="dropdown">
+                <button
+                  type="button"
+                  data-ui="button"
+                  data-variant="ghost"
+                  data-icon-only
+                  data-indicator="none"
+                  popovertarget="goal-menu"
+                  aria-haspopup="menu"
+                  aria-label="Change this goal"
+                >
+                  <span data-ui="icon" data-icon="ellipsis" aria-hidden="true"></span>
+                </button>
+                <div
+                  id="goal-menu"
+                  popover="auto"
+                  data-part="panel"
+                  role="menu"
+                  aria-label="Change this goal"
+                >
+                  <button type="button" role="menuitem" data-edit>
+                    <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span> Edit
+                  </button>
+                  <button type="button" role="menuitem" data-tone="danger" data-remove>
+                    <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span> Delete
+                  </button>
+                </div>
+              </div>
             </div>
           </header>
           <p class="figure" data-ui="heading" id="holds"></p>
@@ -295,7 +331,7 @@
             <button type="button" data-ui="button" data-variant="ghost" data-dialog-close>
               Cancel
             </button>
-            <button type="submit" data-ui="button">Add goal</button>
+            <button type="submit" data-ui="button" id="new-goal-do">Add goal</button>
           </div>
         </form>
       </dialog>

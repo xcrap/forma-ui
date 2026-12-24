@@ -1,9 +1,15 @@
+import { made } from './enhance.js';
 import { moveNode } from './move.js';
 import { around, focusedIn, openLayers } from './overlay-state.js';
 import { onSwipe } from './on-swipe.js';
 import { word } from './words.js';
 
 const LIMIT = 3;
+// Who works with the keyboard or listens to the page needs longer to get to a button.
+const TIME = 5000;
+const TIME_TO_ACT = 20000;
+/** Goes to the messages, and back to where the focus was. */
+const KEY = 'F6';
 const toneIcons = {
   success: 'circle-check',
   warning: 'triangle-alert',
@@ -89,7 +95,7 @@ function createStack(region) {
     const previous = host;
     removal.disconnect();
     if (modal) {
-      host = doc.createElement('div');
+      host = made(doc.createElement('div'));
       Object.assign(host.dataset, region.dataset);
       // A live region added together with its text is often missed, so prefer a direct notice.
       if (!('ariaNotify' in host)) host.setAttribute('role', 'status');
@@ -137,6 +143,23 @@ function createStack(region) {
     }
     // A dialog that opens in a shadow root only shows by the focus it takes.
     doc.addEventListener('focusin', () => rehost() && raise(), { signal });
+    doc.addEventListener('keydown', visit, { signal });
+  }
+
+  function visit(event) {
+    if (event.key !== KEY || event.defaultPrevented) return;
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    const held = focusedIn(host);
+    const inside = host.contains(held);
+    const buttons = Array.from(host.querySelectorAll('[data-ui="toast"]:not([data-state]) button'));
+    // The last thing that can be undone comes before a message that only says something.
+    if (atTop(region)) buttons.reverse();
+    const target = buttons.findLast((button) => button.dataset.part === 'action') ?? buttons.at(-1);
+    if (!inside && !target) return;
+    event.preventDefault();
+    if (!inside) target.focus({ preventScroll: true });
+    else if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
+    else held.blur();
   }
 
   function rest() {
@@ -249,6 +272,7 @@ function createStack(region) {
     // Focus on a button survives its replacement.
     const focusedPart = element.contains(focusedIn(element)) && focusedIn(element).dataset.part;
     entry.key = keyOf(message, options);
+    entry.lasting = !(duration > 0);
     entry.remaining = duration;
     entry.onDismiss = options.onDismiss;
     element.toggleAttribute('data-loading', Boolean(loading));
@@ -280,6 +304,7 @@ function createStack(region) {
       button.type = 'button';
       button.dataset.part = 'action';
       button.textContent = action.label;
+      button.setAttribute('aria-keyshortcuts', KEY);
       button.addEventListener('click', (event) => {
         action.onClick?.(event);
         if (!event.defaultPrevented) close(entry, 'action');
@@ -347,7 +372,7 @@ function createStack(region) {
   }
 
   function add(message, options) {
-    const element = doc.createElement('div');
+    const element = made(doc.createElement('div'));
     element.dataset.ui = 'toast';
     element.setAttribute('aria-atomic', 'true');
     const entry = { element };
@@ -374,7 +399,9 @@ function createStack(region) {
       });
       const open = entries.filter(({ closing }) => !closing);
       const limit = Number(region.dataset.limit) || LIMIT;
-      for (const extra of open.slice(0, Math.max(0, open.length - limit))) close(extra);
+      // The oldest go, but none that is to stay until someone has dismissed it.
+      const going = open.filter((other) => other !== entry && !other.lasting);
+      for (const extra of going.slice(0, Math.max(0, open.length - limit))) close(extra);
     }
     raise();
     announce(message, options);
@@ -417,21 +444,22 @@ function createStack(region) {
 function regionOf(doc) {
   const known = doc.querySelector('[data-ui="toast-region"]:not(dialog *)');
   if (known) return known;
-  const region = doc.createElement('div');
+  const region = made(doc.createElement('div'));
   region.dataset.ui = 'toast-region';
   region.setAttribute('role', 'status');
   doc.body.append(region);
   return region;
 }
 
-function complete({ duration = 5000, dismissible = true, closeLabel, ...options } = {}) {
+function complete({ duration, dismissible = true, closeLabel, ...options } = {}) {
+  duration ??= options.action ? TIME_TO_ACT : TIME;
   return { ...options, duration, dismissible, closeLabel };
 }
 
 /**
  * Show a message in the region, or in the one of the page without it. Up to three stack, newest
- * last. A repeated message replaces its earlier copy, unless it has an action. Pass a zero duration
- * to keep it visible until it is dismissed.
+ * last. A repeated message replaces its earlier copy, unless it has an action. It stays for five
+ * seconds, and for twenty with an action. Pass a zero duration to keep it until it is dismissed.
  * Returns a function that dismisses it, whose `update()` changes it in place.
  */
 export function notify(region, message, options) {
@@ -467,12 +495,11 @@ notify.promise = (region, promise, options) => {
 };
 
 export function enhanceToastTrigger(button) {
-  let dismiss;
   function show() {
     const { toastTarget, message = '', tone, description, duration, action } = button.dataset;
     const region = button.getRootNode().getElementById?.(toastTarget);
     if (!region?.matches('[data-ui="toast-region"]')) return;
-    dismiss = notify(region, message, {
+    notify(region, message, {
       tone,
       description,
       duration: duration ? Number(duration) : undefined,
@@ -480,15 +507,23 @@ export function enhanceToastTrigger(button) {
         label: action,
         // A listener that prevents the default keeps the message.
         onClick(event) {
-          const asked = new CustomEvent('ui:toast-action', { bubbles: true, cancelable: true });
-          if (!button.dispatchEvent(asked)) event.preventDefault();
+          const ask = (from) =>
+            from.dispatchEvent(
+              new CustomEvent('ui:toast-action', {
+                bubbles: true,
+                cancelable: true,
+                detail: { trigger: button },
+              }),
+            );
+          // The button can have left the page together with the row that it has deleted. Then the
+          // page hears it from the message.
+          const from = button.isConnected ? [button] : [button, region];
+          if (!from.map(ask).every(Boolean)) event.preventDefault();
         },
       },
     });
   }
   button.addEventListener('click', show);
-  return () => {
-    button.removeEventListener('click', show);
-    dismiss?.();
-  };
+  // A message stays for its time, whatever becomes of the button.
+  return () => button.removeEventListener('click', show);
 }

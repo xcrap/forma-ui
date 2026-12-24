@@ -84,7 +84,6 @@ export const uses: Record<string, string> = {
   selection: 'Selected text.',
   'scroll-thumb': 'Thumb of a scrollbar.',
   autofill: 'Fields that the browser filled in.',
-  'danger-solid-hover': 'Dangerous buttons under the pointer.',
   scrim: 'Layer behind a dialog.',
   rim: 'Mixed into the edge of solid buttons.',
   'edge-light': 'Highlight along the top of solid buttons.',

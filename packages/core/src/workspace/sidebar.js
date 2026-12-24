@@ -108,6 +108,16 @@ export function enhanceSidebar(root) {
     }
   }
 
+  // What an app that keeps the state itself was asked for. It follows with its next render.
+  let asked;
+
+  /** It was like this before the page changed, so nothing moves. */
+  function settle() {
+    panel.getBoundingClientRect();
+    for (const move of root.getAnimations({ subtree: true }))
+      if ('transitionProperty' in move) move.finish();
+  }
+
   function recall() {
     if (!key) return;
     let known;
@@ -123,13 +133,12 @@ export function enhanceSidebar(root) {
       if (open !== undefined && !(section.open && section.querySelector('[aria-current="page"]')))
         section.open = open;
     }
-    if (root.hasAttribute('data-collapsed') !== known.collapsed)
-      if (emit('ui:sidebar-change', { collapsed: known.collapsed }))
-        root.toggleAttribute('data-collapsed', known.collapsed);
-    // It was like this before the page changed, so nothing moves.
-    panel.getBoundingClientRect();
-    for (const move of root.getAnimations({ subtree: true }))
-      if ('transitionProperty' in move) move.finish();
+    const { collapsed } = known;
+    if (root.hasAttribute('data-collapsed') !== collapsed)
+      if (emit('ui:sidebar-change', { collapsed }))
+        root.toggleAttribute('data-collapsed', collapsed);
+      else asked = { collapsed, then: settle };
+    settle();
   }
 
   function sync() {
@@ -160,7 +169,10 @@ export function enhanceSidebar(root) {
   }
 
   function collapse(collapsed) {
-    if (!emit('ui:sidebar-change', { collapsed })) return;
+    if (!emit('ui:sidebar-change', { collapsed })) {
+      asked = { collapsed, then: remember };
+      return;
+    }
     root.toggleAttribute('data-collapsed', collapsed);
     sync();
     remember();
@@ -246,7 +258,12 @@ export function enhanceSidebar(root) {
     if (!isSheet()) root.removeAttribute('data-slides');
     sync();
   });
-  const attributes = new win.MutationObserver(sync);
+  const attributes = new win.MutationObserver(() => {
+    sync();
+    if (asked?.collapsed !== root.hasAttribute('data-collapsed')) return;
+    asked.then();
+    asked = undefined;
+  });
   // The words the rail hides. A link keeps its full name, so they only serve the eye.
   const textOf = (row, part) => row.querySelector(part)?.textContent.trim() ?? '';
   const words = '[data-part="label"], [data-part="identity"] > strong, [data-part="mark"] + span';

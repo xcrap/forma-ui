@@ -1,7 +1,8 @@
 import { highlight } from '../code-syntax';
+import { withStyles } from '../example-styles';
 import { reference } from '../reference';
 import { entries } from '../registry';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
 import { Button } from '@forma-ui/react';
 import { CopyStatus, useCopy } from './copying';
@@ -96,11 +97,14 @@ function changedLines(before: string, after: string) {
 export function CodeBlock({
   source,
   label,
+  styles = '',
   collapsible = true,
   live = false,
 }: {
   source: string;
   label: string;
+  /** Rules that the example needs. Copy puts them in front of it. */
+  styles?: string;
   /** Pass false when every line matters, such as in an installation step. */
   collapsible?: boolean;
   /** The source follows controls on the page, so it points out the lines that a choice wrote. */
@@ -127,7 +131,7 @@ export function CodeBlock({
 
   /** Where the browser refuses, the code is selected, so a key is enough. */
   async function copySource() {
-    if (!(await copy(source)) && code.current)
+    if (!(await copy(withStyles(source, styles))) && code.current)
       window.getSelection()?.selectAllChildren(code.current);
   }
   function toggle(byPointer: boolean) {
@@ -169,7 +173,15 @@ export function CodeBlock({
               <path d="M4 12.5 9.5 18 20 6.5" pathLength={1} />
             </svg>
           </span>
-          <span>{copied ? 'Copied' : failed ? 'Selected for copying' : 'Copy'}</span>
+          <span>
+            {copied
+              ? 'Copied'
+              : failed
+                ? 'Selected for copying'
+                : styles
+                  ? 'Copy with styles'
+                  : 'Copy'}
+          </span>
         </Button>
       </div>
       <CopyStatus copied={copied} failed={failed}>

@@ -34,6 +34,7 @@ import {
   menu,
   onChange,
   priorityMark,
+  say,
   setAbout,
   setSubject,
   stateMark,
@@ -226,7 +227,7 @@ const heading = (key, list, grouping) => {
           data-ui="button"
           data-variant="ghost"
           data-size="sm"
-          aria-expanded="${String(!closed.has(key))}"
+          aria-expanded="${String(!closed.has(`${grouping.label}-${key}`))}"
         >
           ${icon('chevron-down')}<span>${name}</span>
           <span class="count"><span class="unseen">, tasks: </span>${list.length}</span>
@@ -263,7 +264,21 @@ function make(id, markup) {
   drawn.set(id, { text, node });
   return node;
 }
+/** The groups that are folded, also the next time. */
+const closedKey = 'norte-folded';
 let closed = new Set();
+try {
+  closed = new Set(JSON.parse(localStorage.getItem(closedKey)));
+} catch {
+  // They all begin open.
+}
+function keepClosed() {
+  try {
+    localStorage.setItem(closedKey, JSON.stringify([...closed]));
+  } catch {
+    // They stay folded for as long as the page is open.
+  }
+}
 let selected = new Set();
 let shown = [];
 let active;
@@ -359,7 +374,7 @@ function drawList(groups, grouping) {
       body.dataset.key = key;
       body.setAttribute('role', 'rowgroup');
     }
-    body.toggleAttribute('data-closed', closed.has(key));
+    body.toggleAttribute('data-closed', closed.has(id));
     const wanted = [
       make('group-' + id, heading(key, inside, grouping)),
       ...inside.map((task) => make(task.id, row(task))),
@@ -538,6 +553,7 @@ function frame(now, list, asked, words) {
     if (on) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
+  tell(words.length + asked.length ? count(list.length, 'task').replace(/^0/, 'No') : '', now);
   const none = find('#none');
   none.hidden = shown.length > 0;
   if (!none.hidden)
@@ -555,6 +571,19 @@ function frame(now, list, asked, words) {
           </button>
         </div>`,
     );
+}
+
+/** How many were found, said when the search or a filter has changed and the typing has stopped. */
+let telling;
+let told;
+function tell(words, now) {
+  const question = JSON.stringify(['q', ...Object.keys(filters)].map((name) => now.getAll(name)));
+  const isFirst = told === undefined;
+  if (question === told) return;
+  told = question;
+  clearTimeout(telling);
+  if (isFirst) return;
+  telling = setTimeout(() => (find('#found').textContent = words || 'All tasks'), 600);
 }
 
 /** The letters that were typed, marked in the titles. */
@@ -579,6 +608,7 @@ function mark(words) {
 }
 
 /* The row that the keys act on. It is the only one that Tab stops at. */
+let standing = false;
 function stand(item, { focus = true, quiet } = {}) {
   const stops = (one) =>
     [...one.querySelectorAll('a, button, input')].filter((stop) => !stop.closest('[popover]'));
@@ -587,7 +617,9 @@ function stand(item, { focus = true, quiet } = {}) {
   active = item.dataset.id;
   for (const stop of stops(item)) stop.tabIndex = 0;
   if (!focus) return;
+  standing = true;
   find('a', item).focus({ preventScroll: true });
+  standing = false;
   if (!quiet) see(item);
 }
 /** Clear of the tools above and of the bar below. */
@@ -598,16 +630,27 @@ function see(item) {
   const bottom = page - (selected.size ? 96 : 24);
   const by = box.top < top ? box.top - top : box.bottom > bottom ? box.bottom - bottom : 0;
   if (isBoard()) item.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-  if (!by) return;
-  const box2 =
-    document.querySelector('#shell').dataset.scroll === 'page'
-      ? document.scrollingElement
-      : scroller;
-  box2.scrollBy({ top: by, behavior: 'instant' });
+  if (by) scroll(by);
+}
+function scroll(by) {
+  const isPage = find('#shell').dataset.scroll === 'page';
+  (isPage ? document.scrollingElement : scroller).scrollBy({ top: by, behavior: 'instant' });
+}
+/** The names of the groups all stay at the same place, so the next one covers those before it. */
+function uncover(group) {
+  const place = (body) => find('.group > th', body).getBoundingClientRect();
+  const next = group.nextElementSibling;
+  if (next && place(next).top < place(group).bottom)
+    scroll(group.getBoundingClientRect().top - place(group).top);
 }
 context.addEventListener('focusin', ({ target }) => {
-  const item = !target.closest('[popover]') && itemOf(target);
+  if (target.closest('[popover]')) return;
+  const item = itemOf(target);
   if (item && item.dataset.id !== active) stand(item, { focus: false });
+  // Whoever presses it with a pointer sees it already.
+  if (standing || !target.matches(':focus-visible')) return;
+  if (item) see(item);
+  else if (target.closest('.group')) uncover(target.closest('tbody'));
 });
 // The keys follow the pointer too, until the arrows are used again.
 let hovered;
@@ -863,10 +906,11 @@ document.addEventListener('click', (event) => {
   }
   const toggle = target.closest('.fold');
   if (toggle) {
-    const { key } = toggle.closest('tbody').dataset;
-    if (!closed.delete(key)) closed.add(key);
+    const { group } = toggle.closest('tbody').dataset;
+    if (!closed.delete(group)) closed.add(group);
+    keepClosed();
     draw();
-    find(`tbody[data-key="${key}"] .fold`, table)?.focus();
+    find(`tbody[data-group="${group}"] .fold`, table)?.focus();
   }
 });
 find('#shape').addEventListener('change', ({ target }) => {
@@ -1087,8 +1131,17 @@ setPage({
   // A task that is written in a group belongs to that group.
   from: (group) =>
     group === undefined ? {} : (groupings[params().get('group')] ?? groupings.state).give(group),
-  added(id, { state }) {
-    closed.delete(state);
+  added(id) {
+    const task = taskOf(id);
+    if (!shown.includes(task)) {
+      const show = { label: 'Show it', onClick: () => open(id) };
+      return say(`“${task.title}” is number ${id}, and the filters hide it`, { action: show });
+    }
+    const grouping = groupings[params().get('group')] ?? groupings.state;
+    if (closed.delete(`${grouping.label}-${grouping.of(task)}`)) {
+      keepClosed();
+      draw();
+    }
     if (!find('#new-task').open && rowOf(id)) stand(rowOf(id));
   },
   keys: [

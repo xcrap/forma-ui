@@ -571,7 +571,7 @@ export default {
     await expect(marks).toHaveCount(0);
   },
 
-  async carousel({ page, example, expect, assert }) {
+  async carousel({ page, mode, example, expect, assert }) {
     const root = example().locator('[data-ui="carousel"]');
     await root.scrollIntoViewIfNeeded();
     const track = root.locator('[data-part="track"]');
@@ -607,6 +607,20 @@ export default {
     await expect(track).not.toHaveAttribute('data-free');
     await root.locator('[data-step="next"]').click();
     await expect(position).toHaveText('3 / 3');
+
+    // The buttons of a carousel in a slide are its own.
+    if (mode === 'React') return;
+    await track.evaluate((element) => {
+      element.lastElementChild.innerHTML = `<section data-ui="carousel" aria-label="Inner">
+        <button type="button" data-step="next">Next one</button>
+        <div data-part="track"><div>One</div><div>Two</div></div></section>`;
+      element.addEventListener('ui:slide-change', (event) => {
+        element.dataset.heard = event.target.getAttribute('aria-label');
+      });
+    });
+    await track.first().locator('[data-step="previous"], [data-step="next"]').first().click();
+    await expect(track.first()).toHaveAttribute('data-heard', 'Inner');
+    await expect(position).toHaveText('3 / 3');
   },
 
   async chart({ page, example, expect, assert }) {
@@ -635,6 +649,20 @@ export default {
     await expect(label).toHaveAttribute('data-active', '');
     await page.mouse.move(2, 2);
     await expect(readout).toBeHidden();
+
+    // Past the end of a long bar there is no room, so the card goes under the bar, not over it.
+    const lying = (await variant({ page, example }, 'lying-bars')).locator('[data-part="plot"]');
+    const longest = lying.locator('[data-mark="bar"]').first();
+    await page.mouse.move(...(await middle(longest)));
+    const card = lying.locator('[data-part="readout"]');
+    await expect(card).toBeVisible();
+    const [bar, over] = [await longest.boundingBox(), await card.boundingBox()];
+    assert.ok(
+      over.x >= bar.x + bar.width || over.x + over.width <= bar.x || over.y >= bar.y + bar.height,
+      'the card leaves the bar free: ' + JSON.stringify([bar, over]),
+    );
+    await page.mouse.move(2, 2);
+    await root.scrollIntoViewIfNeeded();
 
     // Without numbers there are words in place of an empty frame, and the plot comes back with them.
     const body = await root.locator('tbody').evaluateHandle((element) => element);
@@ -819,6 +847,17 @@ export default {
     });
     expect(hints).toMatchObject({ handedOn: 0, opened: [true] });
     expect(hints.words).toContain('Undo');
+
+    // Whoever reads with a magnifier goes on to the words, and they stay.
+    const tip = row.locator('xpath=ancestor::body').locator('[data-part="tip"]:popover-open');
+    await row.locator('button').first().hover();
+    await expect(tip).toBeVisible();
+    const { x, y, width, height } = await tip.boundingBox();
+    await page.mouse.move(x + width / 2, y + height / 2, { steps: 4 });
+    await page.waitForTimeout(400);
+    await expect(tip).toBeVisible();
+    await page.mouse.move(2, 2);
+    await expect(tip).toHaveCount(0);
   },
 
   async composer(tools) {
@@ -876,6 +915,23 @@ export default {
     await page.keyboard.press('ControlOrMeta+Shift+8');
     await expect(text.locator('ul > li')).toHaveCount(1);
     await expect(root.locator('[data-format="list"]')).toHaveAttribute('aria-pressed', 'true');
+
+    // An editor that leaves the page and comes back has what was written in it, and its name.
+    if (tools.mode === 'HTML') {
+      await page.keyboard.type('Kept words');
+      const name = await text.getAttribute('aria-label');
+      await root.evaluate(async (element) => {
+        const { nextSibling, parentNode } = element;
+        element.remove();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        parentNode.insertBefore(element, nextSibling);
+      });
+      await expect(root).toHaveAttribute('data-ready', '');
+      await expect(text).toContainText('Kept words');
+      await expect(text).toHaveAttribute('aria-label', name);
+      const value = root.locator('textarea[data-part="value"]');
+      if (await value.count()) await expect(value).toHaveValue(/Kept words/);
+    }
 
     const draft = await variant(tools, 'markdown-draft');
     await expect(draft.locator('[data-part="document"]')).toHaveAttribute('data-empty', '');

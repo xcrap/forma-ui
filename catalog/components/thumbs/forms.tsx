@@ -76,7 +76,7 @@ export const forms = {
       countries={[
         { code: 'PT', label: 'PT', prefix: '+351' },
         { code: 'ES', label: 'ES', prefix: '+34' },
-        { code: 'CA', label: 'CA', prefix: '+1' },
+        { code: 'CA', label: 'CA', prefix: '+1', nationalPrefix: '1' },
       ]}
       defaultValue="912 345 678"
     />

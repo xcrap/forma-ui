@@ -126,6 +126,7 @@
     font-size: var(--_figure);
     font-weight: var(--fui-stat-value-weight, var(--fui-weight-medium));
     /* A whole pixel, or everything under a figure of 30px stands on a half one. */
+    line-height: 1.15;
     line-height: round(1.15em, 1px);
     /* The font sets large text tight by itself, which is too tight for a 1 beside a 1. */
     letter-spacing: 0.02em;
@@ -641,7 +642,16 @@
       var(--_fill) calc(var(--fui-meter-fill, 0) * 1%),
       var(--_track) 0
     );
-    vertical-align: -0.125em;
+    /*
+      A line of its own height, with nothing on it: a row that is centered then takes the baseline of
+      the words beside the bar, and not the foot of the bar.
+    */
+    line-height: var(--_thickness);
+    vertical-align: baseline;
+    &::before {
+      content: '';
+      display: inline-block;
+    }
     &[data-size='sm'] {
       --_thickness: var(--fui-meter-height, 0.75rem);
     }
@@ -792,10 +802,19 @@
     position: sticky;
     inset-inline-start: var(--_gap);
     z-index: var(--fui-z-raised);
-    background: var(--fui-heatmap-surface, var(--fui-surface));
+    --_ground: var(--fui-heatmap-surface, var(--fui-surface));
+    background: var(--_ground);
+    /*
+      It covers the gaps at its sides, and a pixel more all around, because a day can end between
+      two pixels of the screen. Not on the side of the first week, which stands right there.
+    */
     box-shadow:
-      calc(var(--_gap) * -1) 0 var(--fui-heatmap-surface, var(--fui-surface)),
-      var(--_gap) 0 var(--fui-heatmap-surface, var(--fui-surface));
+      0 0 0 1px var(--_ground),
+      calc(var(--_gap) * var(--_start, -1)) 0 0 1px var(--_ground),
+      calc((var(--_gap) - 1px) * var(--_start, -1) * -1) 0 0 1px var(--_ground);
+    &:dir(rtl) {
+      --_start: 1;
+    }
   }
   /* Text that has no room moves out of its box. Screen readers still find it. */
   [data-ui='heatmap'] tbody td,
@@ -983,6 +1002,7 @@
   }
   [data-ui='description-list'] dd > a:not([data-ui]) {
     color: var(--fui-accent);
+    text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
@@ -1139,6 +1159,10 @@
     }
     [data-ui='heatmap'] tbody td {
       outline-color: Highlight;
+    }
+    /* Shadows are gone, so an outline covers the weeks around the weekdays. */
+    [data-ui='heatmap'][data-scrolls] tr > :first-child {
+      outline: var(--_gap) solid Canvas;
     }
     /* Every button shows its edge here, so the edge is what lines up. */
     [data-ui='description-list'] [data-part='action']:has(> [data-variant='ghost']:last-child) {

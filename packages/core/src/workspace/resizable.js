@@ -1,4 +1,5 @@
 import { focusedIn } from '../overlay-state.js';
+import { offerSteps, SLIP } from '../steps.js';
 
 /*
   The size a panel starts with, and the one it opens at. They belong to the panel and not to one
@@ -20,11 +21,18 @@ function divide(list) {
   return share(list.map((size) => size ?? part));
 }
 
+const partsNamed = (root, name) =>
+  Array.from(root.querySelectorAll(`:scope > [data-part="${name}"]`));
+export const resizableParts = (root) => [
+  ...partsNamed(root, 'panel'),
+  ...partsNamed(root, 'handle'),
+];
+
 /** Panels share 100 points. Each separator trades points between the two panels it touches. */
 export function enhanceResizable(root) {
   const win = root.ownerDocument.defaultView;
-  const panels = Array.from(root.querySelectorAll(':scope > [data-part="panel"]'));
-  const handles = Array.from(root.querySelectorAll(':scope > [data-part="handle"]'));
+  const panels = partsNamed(root, 'panel');
+  const handles = partsNamed(root, 'handle');
   if (panels.length < 2 || handles.length !== panels.length - 1) return () => {};
   const life = new AbortController();
   const { signal } = life;
@@ -36,6 +44,8 @@ export function enhanceResizable(root) {
   const maxOf = (index) => Number(panels[index].dataset.max ?? 100);
   let sizes = start();
   let dragging = false;
+  // Whether the last press went anywhere. The click that follows a drag is not one.
+  let moved;
   // What the drag has asked for, so crossing a limit asks once and not on every move.
   let asked;
 
@@ -187,6 +197,7 @@ export function enhanceResizable(root) {
     root.setAttribute('data-dragging', '');
     [index, index + 1].forEach(remember);
     dragging = true;
+    moved = false;
     asked = undefined;
     const stop = () => {
       drag.abort();
@@ -199,6 +210,8 @@ export function enhanceResizable(root) {
       'pointermove',
       (e) => {
         if (e.pointerId !== event.pointerId) return;
+        moved ||= Math.abs(along(e) - origin) > SLIP;
+        if (!moved) return;
         const travel = ((along(e) - origin) / reach) * 100;
         move(index, before[index] + (rtl ? -travel : travel), true);
       },
@@ -216,6 +229,15 @@ export function enhanceResizable(root) {
       },
       options,
     );
+  }
+
+  /** One press of a button. At its limit, a panel that can close does. */
+  function step(index, way) {
+    const { total, min, max } = limits(index);
+    const size = sizes[index];
+    if (way < 0 ? !size : !sizes[index + 1]) return;
+    const atLimit = way < 0 ? size <= min + 0.005 : size >= max - 0.005;
+    move(index, atLimit ? (way < 0 ? 0 : total) : size + way * 5, atLimit);
   }
 
   function keydown(event, index) {
@@ -255,6 +277,15 @@ export function enhanceResizable(root) {
     handle.addEventListener('dblclick', () => move(index, memory.get(panels[index]).size), {
       signal,
     });
+    handle.addEventListener(
+      'click',
+      (event) => {
+        if (moved) return;
+        const options = { root, vertical: vertical(), signal };
+        offerSteps(event, handle, { ...options, step: (way) => step(index, way) });
+      },
+      { signal },
+    );
   });
   // Puts back what a page has saved. A size of 0 closes its panel.
   root.addEventListener(

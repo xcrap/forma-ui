@@ -13,6 +13,7 @@ import {
   markEmpty,
   noteOn,
   obstacle,
+  onStep,
   parseDay,
   replacePopup,
   unmarkEmpty,
@@ -57,7 +58,7 @@ function firstDayOf(root, locale) {
 export function bindCalendar(root, { inputs, control = inputs[0], view, store, onPick }) {
   const [start, end] = inputs;
   const doc = root.ownerDocument;
-  const today = civilToday();
+  let today = civilToday();
   const locale = localeOf(root);
   const format = (options) =>
     new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' });
@@ -198,6 +199,7 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
         input.value,
         input.min,
         input.max,
+        input.step,
         input.matches(':disabled'),
         input.readOnly,
       ]),
@@ -278,6 +280,11 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
         button.append(' ', short);
       }
     }
+    if (!onStep(control, value) && !button.hasAttribute('aria-disabled')) {
+      // The keys pass over it, on their way to the next one that can be chosen.
+      button.setAttribute('aria-disabled', 'true');
+      button.dataset.offStep = '';
+    }
     button.setAttribute(
       'aria-label',
       [note?.short && button.textContent, fullDay.format(date), note?.text]
@@ -288,6 +295,7 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
   }
   function draw() {
     lastState = currentState();
+    today = civilToday();
     notes = dayNotes(root);
     status.hidden = !end && !notes.length;
     view.toggleAttribute(
@@ -301,8 +309,9 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
       const date = parseDay(month + '-01');
       const caption = heading.format(date);
       if (caption !== pane.title.textContent) pane.title.textContent = caption;
-      pane.previous.disabled = first <= monthOf(lowest());
-      pane.next.disabled = month >= monthOf(highest());
+      // Not `disabled`, which would drop the focus of whoever has just come to the last month.
+      pane.previous.setAttribute('aria-disabled', String(first <= monthOf(lowest())));
+      pane.next.setAttribute('aria-disabled', String(month >= monthOf(highest())));
       const beginning = daysFrom(date, -((date.getUTCDay() - firstDay + 7) % 7));
       pane.grid.replaceChildren(
         ...Array.from({ length: 42 }, (_, day) =>
@@ -400,6 +409,7 @@ export function bindCalendar(root, { inputs, control = inputs[0], view, store, o
     const { shift: offset, date: value } = button.dataset;
     if (button === title) browse(jump.hidden, byKey(event));
     else if (offset) {
+      if (button.ariaDisabled === 'true') return;
       first = shift(first, Number(offset));
       cursor = clamp(iso(monthFrom(parseDay(cursor), Number(offset))));
       draw();

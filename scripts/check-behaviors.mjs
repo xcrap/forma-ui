@@ -16,7 +16,7 @@ const requested = process.argv.slice(2);
 const jobs = modules
   .flatMap((module) => Object.entries(module.default))
   .filter(([id]) => !requested.length || requested.includes(id))
-  .flatMap(([id, run]) => ['HTML', 'React'].map((mode) => ({ id, mode, run })));
+  .flatMap(([id, run]) => (run.modes ?? ['HTML', 'React']).map((mode) => ({ id, mode, run })));
 const known = new Set(jobs.map(({ id }) => id));
 assert.ok(
   requested.every((id) => known.has(id)),
@@ -24,6 +24,7 @@ assert.ok(
 );
 
 const total = jobs.length;
+const single = jobs.filter(({ run }) => run.modes).length;
 const faults = [];
 await withCatalog(async (browser, origin) => {
   async function worker() {
@@ -58,4 +59,4 @@ await withCatalog(async (browser, origin) => {
   await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker));
 });
 assert.deepEqual(faults, [], 'Behavior failures');
-console.log('Passed ' + total + ' behavior checks in HTML and React.');
+console.log(`Passed ${total} behavior checks in HTML and React, ${single} of them in one alone.`);

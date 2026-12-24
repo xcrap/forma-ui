@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { localeOf } from '../locale.js';
 
 const arrows = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
@@ -13,7 +14,7 @@ export function enhanceHeatmap(root) {
   const life = new AbortController();
   const { signal } = life;
   let fullDate;
-  const readout = doc.createElement('div');
+  const readout = made(doc.createElement('div'));
   readout.dataset.part = 'readout';
   readout.setAttribute('aria-hidden', 'true');
   readout.hidden = true;

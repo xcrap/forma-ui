@@ -11,6 +11,7 @@ import {
   people,
   personOf,
   requests,
+  takeBack,
   wayOf,
 } from '../data.js';
 import {
@@ -239,6 +240,9 @@ function drawPayment() {
             ${waiting.map(({ name }) => name.split(' ')[0]).join(' and ')}
             ${waiting.length === 1 ? 'was' : 'were'} asked for
             ${money(waiting[0].amount)}${waiting.length > 1 ? ' each' : ''}.
+            <button type="button" data-ui="button" data-appearance="frameless" data-take-back>
+              Take it back
+            </button>
           </p>`
         }
         <dl data-ui="description-list" data-align="end">
@@ -421,6 +425,19 @@ sheet.addEventListener('click', ({ target }) => {
   if (target.closest('[data-remove-receipt]')) {
     change({ receipt: undefined }, 'Receipt removed', receiptControl);
     find('#payment-receipt', sheet).focus();
+  }
+  if (target.closest('[data-take-back]')) {
+    const { id } = opened;
+    const waiting = requests().filter(({ about }) => about === id);
+    const undo = takeBack(...waiting.map((request) => request.id));
+    drawPayment();
+    find('[data-split]', sheet).focus();
+    say(`Nobody is asked for ${opened.name} any more`, {
+      undo: (event) => {
+        undo();
+        showUndone(event, id, '[data-take-back]');
+      },
+    });
   }
   if (target.closest('[data-split]')) drawSplit();
   if (target.closest('[data-back]')) backToPayment();

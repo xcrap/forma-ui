@@ -9,7 +9,6 @@ export function ServerHtml() {
       sections={[
         {
           id: 'swap',
-          name: 'Markup that arrives later',
           children: (
             <>
               <p>
@@ -19,22 +18,24 @@ export function ServerHtml() {
               <Example name="swap" title="Story loaded into the page" />
               <p>
                 That covers tools that put HTML from the server into the page, such as htmx or
-                Turbo, as long as they change the page itself. Forma’s own checks swap markup with
-                the DOM, and do not run those tools.
+                Turbo, as long as they change the page itself. They can replace one part of a
+                component, such as the table of a chart, morph new markup into the page, or save a
+                page and show it again. Each time the component starts again with what is there, and
+                what was open in it closes. Forma’s own checks do all of this with the DOM, and do
+                not run those tools.
               </p>
             </>
           ),
         },
         {
           id: 'state',
-          name: 'State in the markup',
           children: (
             <>
               <p>
                 The first paint is right without a script, because state is written in native
                 attributes: <code>checked</code>, <code>open</code>, <code>selected</code>,{' '}
                 <code>aria-current</code>. When the server refuses a form, send the field back with
-                its message.
+                its message. It goes as soon as someone changes the value.
               </p>
               <CodeBlock
                 label="answer.html"
@@ -57,7 +58,6 @@ export function ServerHtml() {
         },
         {
           id: 'scope',
-          name: 'One part of a page',
           children: (
             <>
               <p>
@@ -77,12 +77,26 @@ const stop = enhanceWith(
 // When this part of the page goes:
 stop();`}
               />
+              <p>
+                Styles stop at a shadow root, so link the stylesheet inside it, and in the page as
+                well: a browser takes fonts only from there. If the page does not use Forma, write{' '}
+                <code>data-ui="page"</code> on the host of the root.
+              </p>
+              <CodeBlock
+                label="widget.html"
+                collapsible={false}
+                source={`<story-notes data-ui="page" data-theme="dark">
+  <template shadowrootmode="open">
+    <link rel="stylesheet" href="/forma/styles/index.css" />
+    <button data-ui="button">Add a note</button>
+  </template>
+</story-notes>`}
+              />
             </>
           ),
         },
         {
           id: 'events',
-          name: 'Follow what happens',
           children: (
             <>
               <p>

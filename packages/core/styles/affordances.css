@@ -1,5 +1,5 @@
 @layer fui.components {
-  /* Disclosures and menu triggers use a single chevron; selects use the paired indicator. */
+  /* Disclosures and menu triggers use a single chevron. A select and a pillbox use the pair. */
   :where(
       [data-ui='accordion'],
       [data-ui='pillbox'],
@@ -161,6 +161,44 @@
   /* A label that somebody writes around one of our boxes is as much a target as the box. */
   :where(label:has(> :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch']):enabled)) {
     cursor: pointer;
+  }
+  /*
+    A plain label has more than the space of one word between the box and its text. For a finger it
+    gets its height from padding: in a row, a link in the text would become a column of its own.
+  */
+  :where(
+      label:not(
+        [data-ui],
+        [data-part],
+        [class],
+        [style],
+        [data-ui='checkbox-group'] > *,
+        [data-ui='checkbox-group'][data-variant='inline'] *,
+        [data-ui='checkbox-group'][data-variant='inline'] *,
+        [data-ui='radio-group'] *,
+        [data-ui='pillbox'] *
+      )
+    )
+    > :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch']):first-child {
+    margin-inline-end: var(--fui-space-2);
+  }
+  @media (pointer: coarse) {
+    :where(
+      label:not(
+          [data-ui],
+          [data-part],
+          [class],
+          [style],
+          [data-ui='checkbox-group'] > *,
+          [data-ui='checkbox-group'][data-variant='inline'] *,
+          [data-ui='checkbox-group'][data-variant='inline'] *,
+          [data-ui='radio-group'] *,
+          [data-ui='pillbox'] *
+        ):has(> :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch']):first-child)
+    ) {
+      display: inline-block;
+      padding-block: calc((3rem - 1lh) / 2);
+    }
   }
   /* Accordion titles sit flush with the text around them, so hover marks the words, not a row. */
   [data-ui='accordion'] > details > summary {

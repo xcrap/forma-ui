@@ -1,5 +1,5 @@
 import { showProblem } from '../../../../packages/core/src/index.js';
-import { change, daysAgo, phaseOf, promotions } from '../data.js';
+import { change, fromIso, isoDay, phaseOf, promotions } from '../data.js';
 import {
   about,
   badge,
@@ -10,7 +10,6 @@ import {
   find,
   html,
   icon,
-  isoDay,
   number,
   redraw,
   say,
@@ -29,8 +28,6 @@ const worth = ({ kind, value }) =>
     : kind === 'amount'
       ? about(value) + ' off'
       : 'Free shipping';
-const back = (value) =>
-  Math.round((new Date().setHours(0, 0, 0, 0) - new Date(value + 'T00:00').getTime()) / 864e5);
 
 function show() {
   const active = promotions.filter((promotion) => phaseOf(promotion) === 'active').length;
@@ -58,8 +55,8 @@ function show() {
             ${worth(promotion)}${terms.some(Boolean) && html`<small>${terms.filter(Boolean).join(', ')}</small>`}
           </td>
           <td>
-            ${day(daysAgo(starts))}<small
-              >${ends === null ? 'with no end' : 'to ' + day(daysAgo(ends))}</small
+            ${day(fromIso(starts))}<small
+              >${ends ? 'to ' + day(fromIso(ends)) : 'with no end'}</small
             >
           </td>
           <td>
@@ -160,8 +157,8 @@ function edit(promotion) {
   elements.once.checked = !!promotion?.once;
   elements.code.readOnly = !!promotion;
   find('#draw').hidden = !!promotion;
-  elements.first.value = isoDay(promotion ? daysAgo(promotion.starts) : Date.now());
-  elements.last.value = promotion && promotion.ends !== null ? isoDay(daysAgo(promotion.ends)) : '';
+  elements.first.value = promotion?.starts ?? isoDay(Date.now());
+  elements.last.value = promotion?.ends ?? '';
   find('#when').dispatchEvent(new Event('ui:refresh'));
   kind();
   find('#editor').showModal();
@@ -195,8 +192,8 @@ form.addEventListener('submit', (event) => {
     minimum: Number(data.minimum),
     limit: Number(data.limit),
     once: 'once' in data,
-    starts: back(data.first),
-    ends: data.last ? back(data.last) : null,
+    starts: data.first,
+    ends: data.last || null,
     uses: editing?.uses ?? 0,
     on: editing?.on ?? true,
   };

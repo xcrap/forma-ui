@@ -1,8 +1,9 @@
+import type { CSSProperties } from 'react';
 import { Badge, Cluster } from '@forma-ui/react';
 
 export default function Example() {
   return (
-    <Cluster>
+    <Cluster style={{ '--fui-cluster-gap': 'var(--fui-space-4)' } as CSSProperties}>
       <Badge variant="success" dot>
         Published
       </Badge>

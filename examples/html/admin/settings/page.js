@@ -1,5 +1,5 @@
 import { saveSettings, settings } from '../data.js';
-import { find, say } from '../admin.js';
+import { countMenu, find, say, title } from '../admin.js';
 
 const form = find('#settings');
 const bar = find('[data-ui="action-bar"]');
@@ -9,9 +9,6 @@ function set() {
     if (!(control.name in settings)) continue;
     const value = settings[control.name];
     if (control.type === 'checkbox') control.checked = control.defaultChecked = value;
-    else if (control.tagName === 'SELECT')
-      for (const option of control.options)
-        option.selected = option.defaultSelected = option.value === value;
     else control.value = control.defaultValue = value;
   }
 }
@@ -28,13 +25,18 @@ form.addEventListener('submit', (event) => {
             ? Number(control.value)
             : control.value;
   const undo = saveSettings(next);
-  set();
-  bar.dispatchEvent(new Event('ui:saved'));
+  /** The name of the shop and the figures in the menu follow as well. */
+  const show = () => {
+    set();
+    title();
+    countMenu();
+    bar.dispatchEvent(new Event('ui:saved'));
+  };
+  show();
   say('Settings saved', {
     undo() {
       undo();
-      set();
-      bar.dispatchEvent(new Event('ui:saved'));
+      show();
     },
   });
 });

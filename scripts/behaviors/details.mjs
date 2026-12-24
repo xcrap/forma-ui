@@ -20,7 +20,7 @@ async function useFinger(page) {
  * A form that no example shows, on a page of its own: `html` for the plain library, `jsx` with the
  * body of a component for React. Anything after it runs in the page, like the script of an app.
  */
-async function openForm({ page, mode }, { html, jsx }, script) {
+export async function openForm({ page, mode }, { html, jsx }, script) {
   const { outputFiles } = await build({
     stdin: {
       contents:
@@ -129,8 +129,10 @@ async function answersMeet(tools) {
   await expect(errors, 'the broken rule comes first').toHaveText(['Enter a slug.']);
   await expect(slug).toHaveAccessibleDescription('Enter a slug.');
   await slug.fill('mine');
-  await expect(errors, 'the page still says so').toHaveText(['That slug is taken.']);
-  await expect(slug).toHaveAccessibleDescription('That slug is taken.');
+  if (tools.mode === 'React') {
+    await expect(errors, 'the page still says so').toHaveText(['That slug is taken.']);
+    await expect(slug).toHaveAccessibleDescription('That slug is taken.');
+  } else await expect(errors, 'the answer was about the old value').toHaveCount(0);
 
   await slug.fill('');
   await save.click();

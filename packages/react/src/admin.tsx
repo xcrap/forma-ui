@@ -7,6 +7,7 @@ import {
   useRef,
   type ComponentProps,
   type ComponentPropsWithRef,
+  type MouseEvent,
   type ReactNode,
 } from 'react';
 import { actionBarBehaviors, filterBarBehaviors } from '@forma-ui/core/behaviors';
@@ -127,7 +128,7 @@ export type ActionBarProps = ComponentPropsWithRef<'div'> & {
   hidden?: boolean;
   /** The name of a button at the end that closes the bar. With `selection` it unchecks the rows. */
   dismissLabel?: string;
-  onDismiss?: () => void;
+  onDismiss?: (event: MouseEvent<HTMLButtonElement>) => void;
   onChanges?: (event: CustomEvent<{ count: number; changed: boolean }>) => void;
   parts?: Parts<{ message: 'p'; actions: 'div'; dismiss: 'button' }>;
 };
@@ -199,7 +200,7 @@ export function ActionBar({
 /** `className` and `style` go to the outer element, and everything else goes to the input. */
 export type FilePickerProps = Omit<
   ComponentProps<'input'>,
-  'type' | 'children' | 'value' | 'defaultValue'
+  'type' | 'size' | 'children' | 'value' | 'defaultValue'
 > &
   Omit<FieldLooks, 'fullWidth'> & {
     label: ReactNode;

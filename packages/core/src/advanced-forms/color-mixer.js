@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { word } from '../words.js';
 import { bindFlyout, partId } from './flyout.js';
 import { closeOnEscape, glyph } from './shared.js';
@@ -27,7 +28,7 @@ export function colorMixer(root, input, { field, onColor }) {
   const doc = root.ownerDocument;
   const { mixer } = root.dataset;
   const floating = mixer !== 'collapsed' && mixer !== 'expanded';
-  const box = doc.createElement(floating ? 'div' : 'details');
+  const box = made(doc.createElement(floating ? 'div' : 'details'));
   box.dataset.part = 'mixer';
   const name = word(root, 'mixLabel');
   // The control that shows the mixer: the title of what folds out, or a button in the field.
@@ -43,7 +44,7 @@ export function colorMixer(root, input, { field, onColor }) {
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-label', name);
     opener.setAttribute('aria-controls', box.id);
-    field.append(opener);
+    field.append(made(opener));
   } else {
     opener.textContent = name;
     box.open = mixer === 'expanded';
@@ -64,6 +65,8 @@ export function colorMixer(root, input, { field, onColor }) {
   box.append(plane, hue);
   root.append(box);
   let editing = false;
+  // The color that the sliders stand for.
+  let shown;
   // Where the keys go back to.
   let origin = opener;
   const flyout =
@@ -130,7 +133,7 @@ export function colorMixer(root, input, { field, onColor }) {
   }
   function change() {
     editing = true;
-    onColor(paint());
+    shown = onColor(paint());
     editing = false;
   }
   function drag(event) {
@@ -163,10 +166,12 @@ export function colorMixer(root, input, { field, onColor }) {
   });
   return {
     toggle,
-    /** Follow a color that was chosen somewhere else. */
-    sync(rgb) {
+    /** Follow a color that was chosen somewhere else. A gray has no hue, so its own stays. */
+    sync(rgb, hex) {
       if (editing) return;
-      hslOf(rgb).forEach((value, index) => (sliders[index].value = String(value)));
+      if (hex !== shown)
+        hslOf(rgb).forEach((value, index) => (sliders[index].value = String(value)));
+      shown = hex;
       paint();
     },
     remove() {

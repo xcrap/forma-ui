@@ -46,7 +46,7 @@
             <a data-ui="brand" href="../"
               ><span data-part="mark" aria-hidden="true"
                 ><span data-ui="icon" data-icon="store" aria-hidden="true"></span></span
-              ><span>Tidewheel</span></a
+              ><span data-shop>Tidewheel</span></a
             >
           </div>
           <button
@@ -224,7 +224,7 @@
             data-variant="ghost"
           >
             <span data-ui="icon" data-icon="menu" aria-hidden="true"></span></button
-          ><a data-ui="brand" href="../">Tidewheel</a>
+          ><a data-ui="brand" href="../" data-shop>Tidewheel</a>
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
@@ -404,11 +404,13 @@
                         />
                       </div>
                       <div data-ui="field">
-                        <label for="unit">In</label
-                        ><select data-ui="select" id="unit" name="unit">
-                          <option value="percent">percent</option>
-                          <option value="euro">euros</option>
-                        </select>
+                        <label for="unit">In</label>
+                        <div data-ui="select-menu" data-search="never">
+                          <select data-ui="select" id="unit" name="unit">
+                            <option value="percent">percent</option>
+                            <option value="euro">euros</option>
+                          </select>
+                        </div>
                       </div>
                     </div>
                     <label

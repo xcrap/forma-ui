@@ -5,7 +5,7 @@
 import { enhanceFilePicker } from '../admin/file-picker.js';
 import { enhanceAccordion } from './accordion.js';
 import { enhanceAvatarPicture } from './avatar.js';
-import { enhanceDialogClose, enhanceDialogTrigger, followDialog } from './dialog.js';
+import { dialogBehavior, enhanceDialogClose, enhanceDialogTrigger } from './dialog.js';
 import { enhanceDropdown } from './dropdown.js';
 import { enhanceTabs } from './tabs.js';
 import { enhanceTips } from './tips.js';
@@ -26,17 +26,19 @@ export * from './admin/index.js';
 export const fieldBehaviors = [
   ['[data-ui="field"], [data-ui="settings-row"]', enhanceField],
   ['[data-ui="radio-group"], [data-ui="checkbox-group"]', enhanceField],
-  ['[data-ui="field"]', enhanceCount],
+  ['[data-ui="field"]', enhanceCount, ['[data-part="count"]', 'input, textarea']],
 ];
 export const tipsBehaviors = [['[data-tips]', enhanceTips]];
 export const tabsBehaviors = [['[data-ui="tabs"]', enhanceTabs]];
 export const avatarBehaviors = [['[data-ui="avatar"] > img', enhanceAvatarPicture]];
 export const accordionBehaviors = [['[data-ui="accordion"]', enhanceAccordion]];
 export const dropdownBehaviors = [['[data-ui="dropdown"]', enhanceDropdown]];
-export const filePickerBehaviors = [['[data-ui="file-picker"]', enhanceFilePicker]];
+export const filePickerBehaviors = [
+  ['[data-ui="file-picker"]', enhanceFilePicker, ['input[type="file"]', '[data-file-list]']],
+];
 export const toastBehaviors = [['button[data-toast-target]', enhanceToastTrigger]];
 export const dialogBehaviors = [
   ['button[data-dialog-open]', enhanceDialogTrigger],
   ['button[data-dialog-close]', enhanceDialogClose],
-  ['dialog[data-ui="dialog"]', followDialog],
+  dialogBehavior,
 ];

@@ -346,6 +346,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     made('remove', 'The button that takes a file out'),
     made('retry', 'The button to try again'),
     made('handle', 'The grip to sort by'),
+    made('move', 'The menu that a press on the grip opens'),
   ],
   'filter-bar': [{ name: 'surface', detail: 'The panel with more filters' }],
   heatmap: [

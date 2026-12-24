@@ -127,12 +127,16 @@ function readable(text) {
       .replace(/^\(instance: .*$|^\(\(\) => Void.*$/, '')
       .replace(/ & Omit<DetailedHTMLProps<InputHTMLAttributes.*$/s, ' & InputHTMLAttributes')
       .replace(/\breadonly /g, '')
+      // The names of the values are `string` until someone lists them.
+      .replace(/\b(\w*(?:Choice|Option|Item))<string>/g, '$1')
       .replace(/"/g, "'"),
   );
   const wide = types.includes('string') ? types.filter((type) => !/^['`]/.test(type)) : types;
   const flags = wide.includes('true') && wide.includes('false');
   const kept = flags ? ['boolean', ...wide.filter((type) => !/^(true|false)$/.test(type))] : wide;
   const texts = kept.filter((type) => type.startsWith("'"));
+  // The number is the attribute of the browser, which the row is not about.
+  if (texts.includes("'md'") && kept.includes('number')) kept.splice(kept.indexOf('number'), 1);
   // A list this long says less than the word for it. The row itself says where to find the names.
   const short =
     texts.length > 12 ? ['string', ...kept.filter((type) => !texts.includes(type))] : kept;

@@ -1,3 +1,4 @@
+import { allExportsFor } from './exports';
 import { searchWords } from './search-words';
 
 export type Destination = { id: string; name: string; category: string; description: string };
@@ -16,6 +17,12 @@ const singular = (word: string) =>
         .replace(/ies$/, 'y')
         .replace(/(ch|sh|x|s)es$/, '$1')
         .replace(/s$/, '');
+
+/** Everything else that a page answers to: other names for the thing, and what React calls it. */
+const othersOf = (id: string) => [
+  ...(searchWords[id as keyof typeof searchWords]?.split(' ') ?? []),
+  ...allExportsFor(id).map(joined),
+];
 
 /** One letter wrong, missing, extra or swapped with the next. */
 function oneSlip(typed: string, meant: string) {
@@ -41,18 +48,21 @@ const nearly = (typed: string, meant: string) =>
  */
 function rank(item: Destination, query: string) {
   const text = joined(query);
-  const names = [joined(item.name), joined(item.id)];
+  // A section of a guide goes by its own id, not by that of the guide.
+  const [page, section] = item.id.split('?section=');
+  const names = [joined(item.name), joined(section ?? page)];
   if (names[0] === text) return 0;
   if (names.some((name) => name === text || singular(name) === singular(text))) return 1;
   if (names.some((name) => name.startsWith(text))) return 2;
   if (names.some((name) => name.includes(text) || name.includes(singular(text)))) return 3;
-  const others = (searchWords[item.id as keyof typeof searchWords] ?? '').split(' ');
+  const others = othersOf(item.id);
   const at = others.findIndex((word) => word.startsWith(text) || word === singular(text));
   // The words of an entry are in order too: "modal" is a dialog before it is an alert dialog.
   if (at >= 0) return 4 + at / 100;
   // Two letters begin a word in nearly every description.
   if (text.length < 3) return Infinity;
-  const all = [item.name, item.id, ...others, item.category, item.description].join(' ');
+  const about = section ? [] : [item.id, item.category, item.description];
+  const all = [item.name, ...others, ...about].join(' ');
   const words = wordsOf(all).map(singular);
   const every = wordsOf(query).every((asked) =>
     words.some((word) => word.startsWith(asked) || word.startsWith(singular(asked))),
@@ -62,18 +72,27 @@ function rank(item: Destination, query: string) {
 /** Only for a text that nothing answers to, so a slip never hides or outranks a real match. */
 function guess(item: Destination, query: string) {
   const text = joined(query);
-  if (text.length < 4) return Infinity;
+  // Too short a word is close to many others: "font" to "context", "vite" to "item".
+  if (text.length < 5) return Infinity;
   if ([item.name, item.id].some((name) => nearly(text, joined(name)))) return 6;
-  const words = [
-    ...wordsOf(item.name),
-    ...(searchWords[item.id as keyof typeof searchWords] ?? '').split(' '),
-  ];
-  return words.some((word) => word.length > 3 && nearly(text, word)) ? 7 : Infinity;
+  const words = [...wordsOf(item.name), ...othersOf(item.id)];
+  return words.some((word) => word.length > 4 && nearly(text, word)) ? 7 : Infinity;
+}
+
+/** A style variable leads to the component that its name begins with, or to the list of all. */
+function ownersOf(items: readonly Destination[], variable: string) {
+  const own = items.filter(({ id }) => variable.startsWith(id + '-'));
+  const found = own.length ? own : items.filter(({ id }) => id === 'tokens');
+  return found.map((item) => ({ item, score: 1 }));
 }
 
 /** What answers to a text, the closest first. Entries that are equally close keep their order. */
-export function find(items: readonly Destination[], query: string) {
-  if (!joined(query)) return [];
+export function find(items: readonly Destination[], asked: string) {
+  if (!joined(asked)) return [];
+  const [, variable] = asked.match(/^\s*--fui-(.*)/) ?? [];
+  if (variable !== undefined) return ownersOf(items, variable.trim());
+  // An attribute that was copied from a source: data-density, data-ui="button".
+  const query = asked.replace(/^\s*data-(ui=)?(?=.*\w)/, '');
   for (const measure of [rank, guess]) {
     const found = items
       .map((item) => ({ item, score: measure(item, query) }))

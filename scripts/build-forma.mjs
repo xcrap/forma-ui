@@ -1,8 +1,9 @@
 /*
   The ready-made files for plain HTML pages, in dist/forma: node scripts/build-forma.mjs [folder]
 
-  src/index.js and styles/index.css hold everything, in one minified file each. Beside them is every
-  other file under the name it has in packages/core, for a page that loads single components.
+  A page names src/index.js and styles/index.css, and the code of the components is in src/parts.
+  Beside them is every other file under the name it has in packages/core, for a page that loads
+  single components.
 */
 import { globSync } from 'node:fs';
 import { cp, rm } from 'node:fs/promises';
@@ -59,8 +60,9 @@ export async function buildForma(folder) {
       target: browsers,
       lib: { entry: 'src/index.js', formats: ['es'] },
       rolldownOptions: {
-        // The parts import what they share with the entry from it, so it is there only once.
-        preserveEntrySignatures: 'allow-extension',
+        // Its address may get a version or a fingerprint, so no part imports it: that would be a second
+        // copy. What they share is a part of its own, and is there only once.
+        preserveEntrySignatures: 'strict',
         output: {
           entryFileNames: 'src/index.js',
           chunkFileNames: 'src/parts/[name]-[hash].js',
@@ -68,7 +70,12 @@ export async function buildForma(folder) {
           comments: { legal: true, annotation: false, jsdoc: false },
           codeSplitting: {
             // All that index.js imports, and two tiny files that only parts share. One request a part.
-            groups: [{ name: 'entry', test: /[\\/](index|direction-icon|flip)\.js$/ }],
+            groups: [
+              {
+                name: 'shared',
+                test: /[\\/](common|enhance|command-open|direction-icon|flip)\.js$/,
+              },
+            ],
           },
         },
       },
@@ -76,5 +83,10 @@ export async function buildForma(folder) {
   });
 }
 
-if (process.argv[1] === import.meta.filename)
-  await buildForma(process.argv[2] ?? fileURLToPath(new URL('../dist/forma', import.meta.url)));
+if (process.argv[1] === import.meta.filename) {
+  const folder = process.argv[2] ?? fileURLToPath(new URL('../dist/forma', import.meta.url));
+  await buildForma(folder);
+  // index.js needs this one at once, and its name changes with its content.
+  const [shared] = globSync('src/parts/shared-*.js', { cwd: folder });
+  console.log(`For the head of a page: <link rel="modulepreload" href="/forma/${shared}" />`);
+}

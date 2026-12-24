@@ -30,7 +30,35 @@ const short = (key) => `${shifts[key].from}–${shifts[key].to}`;
 /* ---------- the week ---------- */
 const week = $('#week');
 let plan = structuredClone(first);
-const set = { ...rules };
+let set = { ...rules };
+
+/** The week and the rules are kept in this browser until somebody starts again. */
+const store = 'turno';
+function read() {
+  let kept;
+  try {
+    kept = JSON.parse(localStorage.getItem(store));
+  } catch {
+    // What cannot be read is not there.
+  }
+  // Somebody can have kept a week of other people or other shifts.
+  const isPlan = people.every(({ id }) => {
+    const days = kept?.plan?.[id];
+    return days?.length === 7 && days.every((shift) => shift === '' || shift in shifts);
+  });
+  if (isPlan) plan = Object.fromEntries(people.map(({ id }) => [id, kept.plan[id]]));
+  for (const name of Object.keys(rules))
+    if (Number.isFinite(kept?.set?.[name])) set[name] = kept.set[name];
+}
+const isFirst = () => JSON.stringify([plan, set]) === JSON.stringify([first, rules]);
+function keep() {
+  try {
+    if (isFirst()) localStorage.removeItem(store);
+    else localStorage.setItem(store, JSON.stringify({ plan, set }));
+  } catch {
+    // The week lasts as long as the page.
+  }
+}
 
 /** Every day of the table becomes a button with the shifts to choose from. */
 function openWeek() {
@@ -45,7 +73,15 @@ function openWeek() {
         `${[...Object.keys(shifts), ''].map(rowOf).join('')}</div></div>`;
     }
 }
+const few = 3;
+let everything = false;
 function show() {
+  keep();
+  $('#again').hidden = isFirst();
+  for (const [name, value] of Object.entries(set)) {
+    const field = $('#rules').elements[name];
+    if (Number(field.value) !== value) field.value = value;
+  }
   const problems = check(plan, set);
   const broken = new Set(
     problems.filter(({ kind }) => kind === 'rest').map(({ person, day }) => person + day),
@@ -77,7 +113,7 @@ function show() {
 
   const list = $('#problems');
   list.replaceChildren(
-    ...problems.slice(0, 3).map(({ text, fix }) => {
+    ...problems.slice(0, everything ? undefined : few).map(({ text, fix }) => {
       const line = document.createElement('div');
       const words = document.createElement('p');
       words.textContent = text;
@@ -97,9 +133,18 @@ function show() {
   );
   if (!problems.length)
     list.innerHTML = `<p data-good>Nobody has less than ${set.rest} hours of rest or works more than ${set.hours}, and there are enough people every day.</p>`;
-  else if (problems.length > 3) {
-    const more = document.createElement('div');
-    more.textContent = `And ${problems.length - 3} more.`;
+  else if (problems.length > few && !everything) {
+    const more = document.createElement('button');
+    Object.assign(more, { type: 'button', textContent: `Show ${problems.length - few} more` });
+    Object.assign(more.dataset, { ui: 'button', appearance: 'frameless' });
+    more.addEventListener('click', () => {
+      everything = true;
+      show();
+      // The keyboard goes on where the new ones begin.
+      [...list.querySelectorAll('button')]
+        .find((button) => button.closest('#problems > :nth-child(n + 4)'))
+        ?.focus({ preventScroll: true });
+    });
     list.append(more);
   }
   const count = problems.length;
@@ -127,23 +172,26 @@ function showPhone() {
       .join('') +
     `<li><span>In all</span><span>${total} hours</span></li></ul>`;
 }
-function change(next) {
-  const before = plan;
-  plan = next;
+function change(next, nextSet = set, message = 'Schedule changed') {
+  const before = [plan, set];
+  [plan, set] = [next, nextSet];
   show();
-  notify('Schedule changed', {
+  notify(message, {
     id: 'change',
     action: {
       label: 'Undo',
       onClick: () => {
-        plan = before;
+        [plan, set] = before;
         show();
       },
     },
   });
 }
 
-if (week) openWeek();
+if (week) {
+  read();
+  openWeek();
+}
 enhance();
 
 if (week) {
@@ -173,7 +221,8 @@ if (week) {
   pick('0');
   $('#send').addEventListener('click', () => {
     const { length: count } = people.filter(({ id }) => hoursOf(plan[id]));
-    notify(`${numbers[count][0].toUpperCase() + numbers[count].slice(1)} phones would ring now`, {
+    const words = `${numbers[count]} phone${count === 1 ? '' : 's'} would ring now`;
+    notify(words[0].toUpperCase() + words.slice(1), {
       description: 'This is an example, so nothing was sent.',
     });
   });
@@ -182,8 +231,13 @@ if (week) {
   $('#rules').addEventListener('submit', (event) => event.preventDefault());
   $('#rules').addEventListener('input', ({ target }) => {
     if (!target.validity.valid || target.value === '') return;
-    set[target.name] = Number(target.value);
+    set = { ...set, [target.name]: Number(target.value) };
     show();
+  });
+  $('#again').addEventListener('click', () => {
+    everything = false;
+    change(structuredClone(first), { ...rules }, 'The first schedule and its rules are back');
+    $('#send').focus();
   });
   $('#download').addEventListener('click', () => {
     const lines = [['Name', 'Shifts', 'Hours', 'An hour', 'Wages']];

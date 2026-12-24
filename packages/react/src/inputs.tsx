@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  useEffect,
   useId,
   useImperativeHandle,
   useState,
@@ -16,7 +15,7 @@ import {
   segmentedBehaviors,
 } from '@forma-ui/core/behaviors';
 import { Icon } from './essentials.js';
-import { choiceState, useRadioName } from './choice.js';
+import { choiceState, reportValue, textOf, useRadioName } from './choice.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
 import type { ComponentSize, Tone } from './primitives.js';
 import { join, type Parts } from './parts.js';
@@ -30,8 +29,8 @@ type FieldInputProps = Omit<
 > &
   FieldLooks;
 
-export interface SegmentedOption {
-  value: string;
+export interface SegmentedOption<Value extends string = string> {
+  value: Value;
   label: string;
   icon?: ReactNode;
   /** A number after the label, such as how many there are. */
@@ -39,18 +38,18 @@ export interface SegmentedOption {
   disabled?: boolean;
 }
 
-export type SegmentedProps = FieldsetProps & {
+export type SegmentedProps<Value extends string = string> = FieldsetProps & {
   /** Leave it out only inside a FormField, which brings its own label. */
   legend?: ReactNode;
   /** Keep the legend for assistive technology only. */
   hideLegend?: boolean;
   /** Two to five short choices, or more of them with the `ghost` appearance. */
-  options: readonly SegmentedOption[];
+  options: readonly SegmentedOption<Value>[];
   /** The form field. Without it the choice stays out of the submitted data. */
   name?: string;
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+  value?: Value;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
   size?: ComponentSize;
   /** What the choice means. */
   tone?: Tone;
@@ -74,7 +73,7 @@ export type SegmentedProps = FieldsetProps & {
 };
 
 /** One choice among a few, always in view. Native radios, so it submits and resets with its form. */
-export function Segmented({
+export function Segmented<Value extends string = string>({
   legend,
   hideLegend,
   options,
@@ -92,7 +91,7 @@ export function Segmented({
   parts,
   ref,
   ...props
-}: SegmentedProps) {
+}: SegmentedProps<Value>) {
   const radioName = useRadioName(name);
   const root = useBehavior<HTMLFieldSetElement>(segmentedBehaviors, { refresh: true });
   useImperativeHandle(ref, () => root.current!, [root]);
@@ -142,7 +141,11 @@ export function Segmented({
   );
 }
 
-export type NumberInputProps = FieldInputProps & {
+export type NumberInputProps = Omit<FieldInputProps, 'value'> & {
+  /** `null` is an empty field. */
+  value?: FieldInputProps['value'] | null;
+  /** The number, or `null` while the field holds none. */
+  onValueChange?: (value: number | null) => void;
   /** `split` puts a button on either side of a centered value. */
   layout?: 'end' | 'split';
   prefix?: ReactNode;
@@ -163,6 +166,9 @@ export function NumberInput({
   suffix,
   incrementLabel,
   decrementLabel,
+  value,
+  onChange,
+  onValueChange,
   parts,
   className,
   style,
@@ -185,7 +191,14 @@ export function NumberInput({
           {prefix}
         </span>
       )}
-      <input {...input} type="number" />
+      <input
+        {...input}
+        {...(value !== undefined && { value: value ?? '' })}
+        onChange={reportValue(onChange, onValueChange, ({ value, valueAsNumber }) =>
+          value === '' ? null : valueAsNumber,
+        )}
+        type="number"
+      />
       {suffix != null && (
         <span {...parts?.addon} data-part="addon">
           {suffix}
@@ -220,6 +233,7 @@ export interface PasswordRequirement {
 }
 
 export type PasswordInputProps = Omit<FieldInputProps, 'fullWidth'> & {
+  onValueChange?: (value: string) => void;
   revealLabel?: string;
   /** Shown inside the field while caps lock is on. */
   capsLockLabel?: string;
@@ -248,6 +262,8 @@ export function PasswordInput({
   requirementsLabel,
   metLabel,
   unmetLabel,
+  onChange,
+  onValueChange,
   parts,
   className,
   style,
@@ -276,6 +292,7 @@ export function PasswordInput({
           autoCorrect="off"
           spellCheck={false}
           {...input}
+          onChange={reportValue(onChange, onValueChange, textOf)}
           id={inputId}
           type={revealed ? 'text' : 'password'}
           aria-describedby={described || undefined}

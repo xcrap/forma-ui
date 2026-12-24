@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
 
@@ -106,7 +107,7 @@ export function enhanceChart(root) {
   const life = new AbortController();
   const { signal } = life;
   const prefix = 'fui-chart-' + ++count;
-  const readout = doc.createElement('div');
+  const readout = made(doc.createElement('div'));
   readout.dataset.part = 'readout';
   readout.hidden = true;
   let drawing;
@@ -802,6 +803,7 @@ export function enhanceChart(root) {
       height,
       // Clears the marks it describes.
       reach: lines ? 14 : lying ? 12 : groupWidth / 2 + 8,
+      half: groupWidth / 2 + 6,
       x: (index) =>
         lying
           ? along(Math.max(0, ...spans[index].map(([, to]) => to || 0)))
@@ -913,8 +915,17 @@ export function enhanceChart(root) {
       : after + offsetWidth > width
         ? before
         : after;
-    const middle = drawing.place(index) - offsetHeight / 2;
-    const top = lying ? Math.max(0, Math.min(middle, height - offsetHeight)) : 0;
+    // Where it does not fit past the end of a lying bar, it goes under the bar, or over it.
+    const beside = flip ? before >= 0 : after + offsetWidth <= width;
+    const row = drawing.place(index);
+    const under = row + drawing.half;
+    const over = row - drawing.half - offsetHeight;
+    const spot = beside
+      ? row - offsetHeight / 2
+      : under + offsetHeight > height && over >= 0
+        ? over
+        : under;
+    const top = lying ? Math.max(0, Math.min(spot, height - offsetHeight)) : 0;
     readout.style.translate = `${Math.max(0, left)}px ${top}px`;
   }
 

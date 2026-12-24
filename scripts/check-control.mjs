@@ -22,17 +22,34 @@ const { styling } = await import(
 );
 
 /**
- * Components that are only there once something shows them: how to show them, and the element that
- * carries their variables.
+ * What has to happen before a variable can show, for components that have such: how to get there, the
+ * way back where it matters, and the element that carries the variables if it is another one.
  */
 const scenes = {
+  // Only an open one has something behind it.
+  dialog: {
+    // Not by its button, which is in a closed menu in one of the examples.
+    show: (root) =>
+      root
+        .locator('dialog')
+        .first()
+        .evaluate((dialog) => dialog.showModal()),
+    hide: (root) => root.locator('dialog[open]').evaluate((dialog) => dialog.close()),
+  },
+  table: {
+    show: (root) =>
+      root
+        .locator('tbody tr')
+        .first()
+        .evaluate((row) => row.setAttribute('aria-selected', 'true')),
+  },
   toast: {
     carrier: 'toast-region',
     async show(root) {
       const toasts = root.locator("[data-ui='toast']:not([data-state='closing'])");
       // Two where they stack, because the gap is between them.
       for (let clicks = 0; clicks < 2 && (await toasts.count()) < 2; clicks++)
-        await root.getByRole('button').first().click({ timeout: 2500 });
+        await root.getByRole('button').first().click();
       // The pointer on one of them stops their clocks.
       await toasts.first().hover();
       await root.evaluate((node) =>
@@ -43,92 +60,158 @@ const scenes = {
 };
 const carrierOf = (id) => scenes[id]?.carrier ?? id;
 
-/** Everything the browser computed for the component, its parts and their generated content. */
-function look(container) {
+/** Sets variables on an example and tells which of them show. Runs in the page of the example. */
+function workbench(container, [id, carrier]) {
+  const root = container.ownerDocument.documentElement;
+  const undo = [];
+  const parts = [undefined, '::before', '::after', '::backdrop', '::placeholder', '::marker'];
   const read = (element, pseudo) => {
     const style = getComputedStyle(element, pseudo);
     if (pseudo && style.content === 'none') return '';
     let text = '';
-    for (const name of style) text += style.getPropertyValue(name) + ';';
+    // Variables are listed too. Setting one that nobody reads must not count as a change.
+    for (const name of style)
+      if (!name.startsWith('--')) text += style.getPropertyValue(name) + ';';
     return text;
   };
-  return [...container.querySelectorAll('*')]
-    .filter((element) => !element.closest('script, style, link'))
-    .map((element) => {
-      const { width, height } = element.getBoundingClientRect();
-      const parts = [undefined, '::before', '::after', '::backdrop', '::placeholder', '::marker'];
-      return parts.map((part) => read(element, part)).join('|') + width + 'x' + height;
-    });
+  /** Everything the browser computed for the component, its parts and their generated content. */
+  const look = () =>
+    [...container.querySelectorAll('*')]
+      .filter((element) => !element.closest('script, style, link'))
+      .map((element) => {
+        const { width, height } = element.getBoundingClientRect();
+        return parts.map((part) => read(element, part)).join('|') + width + 'x' + height;
+      });
+  const all = (name) => container.querySelectorAll(`[data-ui='${name}']`);
+  const frames = () =>
+    new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  /** Gives the component the attributes that a variable needs. */
+  async function dress({ when = {} }) {
+    for (const element of all(id))
+      for (const [name, value] of Object.entries(when)) {
+        const old = element.getAttribute(name);
+        undo.push(() =>
+          old === null ? element.removeAttribute(name) : element.setAttribute(name, old),
+        );
+        element.setAttribute(name, value);
+      }
+    await frames();
+    return undo.length;
+  }
+  function put({ name, sample, where }) {
+    for (const { style } of where === 'on the page' ? [root] : all(carrier)) {
+      const old = style.getPropertyValue(name);
+      style.setProperty(name, sample);
+      undo.push(() => (old ? style.setProperty(name, old) : style.removeProperty(name)));
+    }
+  }
+  function clear(left = 0) {
+    while (undo.length > left) undo.pop()();
+  }
+  /** The settings that change nothing here. */
+  async function silent(settings) {
+    const found = [];
+    for (const setting of settings) {
+      const dressed = await dress(setting);
+      const before = look();
+      put(setting);
+      const after = look();
+      clear(dressed);
+      const again = look();
+      // What moves by itself, such as a bar without an end, says nothing.
+      const shows = after.some((one, at) => one !== before[at] && before[at] === again[at]);
+      if (!shows) found.push(setting);
+      clear();
+    }
+    return found;
+  }
+  return { dress, put, clear, frames, silent };
 }
 
-function put(container, [id, knob, where, carrier]) {
-  const doc = container.ownerDocument;
-  const components = [...container.querySelectorAll(`[data-ui='${id}']`)];
-  for (const element of components)
-    for (const [name, value] of Object.entries(knob.when ?? {})) element.setAttribute(name, value);
-  const carriers = container.querySelectorAll(`[data-ui='${carrier}']`);
-  const targets = where === 'on the component' ? carriers : [doc.documentElement];
-  for (const element of targets) element.style.setProperty(knob.name, knob.sample);
-  return targets.length;
-}
-
-function clear(container, [carrier, knob]) {
-  const doc = container.ownerDocument;
-  for (const element of [
-    doc.documentElement,
-    ...container.querySelectorAll(`[data-ui='${carrier}']`),
-  ])
-    element.style.removeProperty(knob.name);
-}
-
-function setWhen(container, [id, when]) {
-  for (const element of container.querySelectorAll(`[data-ui='${id}']`))
-    for (const [name, value] of Object.entries(when)) element.setAttribute(name, value);
+/**
+ * Two pictures of the same thing differ at the edges now and then. Over all pixels that adds up to a
+ * few thousand steps of color, and the smallest change that a variable makes to some 20,000.
+ */
+async function differ(page, a, b) {
+  if (a === b || !a || !b) return a !== b;
+  return page.evaluate(
+    async (sources) => {
+      const [one, other] = await Promise.all(
+        sources.map(async (source) => {
+          const image = new Image();
+          image.src = 'data:image/png;base64,' + source;
+          await image.decode();
+          const pen = new OffscreenCanvas(image.width, image.height).getContext('2d');
+          pen.drawImage(image, 0, 0);
+          return pen.getImageData(0, 0, image.width, image.height);
+        }),
+      );
+      if (one.width !== other.width || one.height !== other.height) return true;
+      const steps = (sum, value, at) => sum + Math.abs(value - other.data[at]);
+      return one.data.reduce(steps, 0) > 10_000;
+    },
+    [a, b],
+  );
 }
 
 /** Parts only the browser can reach, such as a slider's thumb, show up in the picture alone. */
-async function picture(root) {
-  // A badge on a corner takes no room, and alone it leaves nothing to photograph.
-  if (await root.evaluate((node) => !node.offsetWidth || !node.offsetHeight)) return '';
-  return (await root.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64');
+async function painted({ page, root, bench }, setting) {
+  const picture = async () => {
+    await bench.evaluate((bench) => bench.frames());
+    // A badge on a corner takes no room, and alone it leaves nothing to photograph.
+    if (await root.evaluate((node) => !node.offsetWidth || !node.offsetHeight)) return '';
+    return (await root.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64');
+  };
+  const dressed = await bench.evaluate((bench, setting) => bench.dress(setting), setting);
+  const before = await picture();
+  await bench.evaluate((bench, setting) => bench.put(setting), setting);
+  const after = await picture();
+  await bench.evaluate((bench, dressed) => bench.clear(dressed), dressed);
+  const again = await picture();
+  await bench.evaluate((bench) => bench.clear());
+  return (await differ(page, before, after)) && !(await differ(page, before, again));
 }
 
-const still = (root) =>
-  root.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  );
-
-async function roots(page, id, language) {
-  const sections = [page.locator('[data-playground]')];
-  for (const slug of await page
-    .locator('[data-doc-example]')
-    .evaluateAll((all) => all.map((node) => node.dataset.docExample)))
-    sections.push(page.locator(`[data-doc-example="${slug}"]`));
-  return sections.map((section) => ({ section, root: previewRoot(section, language), id }));
-}
-
-async function changes(page, places, id, knob, where) {
-  for (const { section, root } of places) {
-    if (!(await section.count())) continue;
+/** Every example of a component, once it is on the page and has started. */
+async function* examples(page, { id, variants }, language) {
+  const sections = page.locator('[data-playground], [data-doc-example]');
+  await expect(sections).toHaveCount(variants.length + 2);
+  for (const section of await sections.all()) {
     await section.scrollIntoViewIfNeeded();
+    if (language === 'HTML') await expect(section.locator('[data-drawn]')).toBeAttached();
+    const root = previewRoot(section, language);
+    await expect(root.locator('> *').first()).toBeAttached();
+    await scenes[id]?.show(root);
+    if (!(await root.locator(`[data-ui='${id}']`).count())) continue;
     try {
-      await scenes[id]?.show(root);
-      await expect(root.locator(`[data-ui='${id}']`).first()).toBeAttached({ timeout: 2500 });
-    } catch {
-      continue;
+      yield { page, root, bench: await root.evaluateHandle(workbench, [id, carrierOf(id)]) };
+    } finally {
+      await scenes[id]?.hide?.(root);
     }
-    if (knob.when) await root.evaluate(setWhen, [id, knob.when]);
-    await still(root);
-    const [before, drawn] = [await root.evaluate(look), await picture(root)];
-    await root.evaluate(put, [id, knob, where, carrierOf(id)]);
-    await still(root);
-    const after = await root.evaluate(look);
-    const changed = String(before) !== String(after) || drawn !== (await picture(root));
-    await root.evaluate(clear, [carrierOf(id), knob]);
-    if (changed) return true;
   }
-  return false;
 }
+
+/** The settings that change nothing in any example of a component. */
+async function silentIn(page, entry, language, settings) {
+  for (const look of [
+    ({ bench }, left) => bench.evaluate((bench, left) => bench.silent(left), left),
+    async (example, left) => {
+      const found = [];
+      for (const setting of left) if (!(await painted(example, setting))) found.push(setting);
+      return found;
+    },
+  ])
+    for await (const example of examples(page, entry, language)) {
+      settings = await look(example, settings);
+      // The made-up ones always stay.
+      if (settings.every(({ name }) => name === madeUp)) break;
+    }
+  return settings;
+}
+
+/** Nobody reads this one. A check that sees it change something would never find a silent one. */
+const madeUp = '--fui-nobody-reads-this';
+const places = ['on the component', 'on the page'];
 
 const entries = (await catalogEntries()).filter(({ id }) => styling[id]?.length);
 const known = new Set((await catalogEntries()).map(({ id }) => id));
@@ -140,19 +223,23 @@ if (process.argv.length === 2)
   );
 let tried = 0;
 await withCatalog((browser, origin) =>
-  visitEntries(browser, origin, entries, async (page, { id }) => {
-    const silent = [];
+  visitEntries(browser, origin, entries, async (page, entry) => {
+    const { id } = entry;
+    const [silent, seen] = [[], []];
+    const knobs = [{ name: madeUp, sample: '3px' }, ...styling[id]];
+    const settings = knobs.flatMap(({ name, sample, when }) =>
+      places.map((where) => ({ name, sample, when, where })),
+    );
     for (const language of ['HTML', 'React']) {
       await selectLanguage(page, language);
-      const places = await roots(page, id, language);
-      for (const knob of styling[id])
-        for (const where of ['on the component', 'on the page']) {
-          tried++;
-          if (!(await changes(page, places, id, knob, where)))
-            silent.push(`${knob.name} ${where} in ${language}`);
-        }
+      const left = await silentIn(page, entry, language, settings);
+      const real = left.filter(({ name }) => name !== madeUp);
+      if (left.length - real.length !== places.length) seen.push(language);
+      tried += settings.length - places.length;
+      silent.push(...real.map(({ name, where }) => `${name} ${where} in ${language}`));
     }
-    assert.deepEqual(silent, [], 'Variables that change nothing');
+    assert.deepEqual(seen, [], 'A made-up variable shows, so the check proves nothing');
+    assert.deepEqual(silent, [], 'Variables that change nothing: ' + silent.join(', '));
   }),
 );
 console.log(

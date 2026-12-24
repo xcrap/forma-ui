@@ -54,7 +54,7 @@ export default function TeamAccess() {
               trailing={
                 <>
                   <Select
-                    controlSize="sm"
+                    size="sm"
                     aria-label={'Role of ' + name}
                     value={role}
                     onChange={(event) => {

@@ -1,5 +1,15 @@
-import { enhanceResizable } from './resizable.js';
+import { enhanceResizable, resizableParts } from './resizable.js';
 import { enhanceSidebar } from './sidebar.js';
 
-export const resizableBehaviors = [['[data-ui="resizable"]', enhanceResizable]];
-export const sidebarBehaviors = [['[data-ui="sidebar"]', enhanceSidebar]];
+export const resizableBehaviors = [['[data-ui="resizable"]', enhanceResizable, resizableParts]];
+export const sidebarBehaviors = [
+  [
+    '[data-ui="sidebar"]',
+    enhanceSidebar,
+    [
+      ':scope > [data-part="panel"]',
+      ':scope > [data-part="content"]',
+      ':scope > [data-part="panel"] > nav > [data-part="groups"]',
+    ],
+  ],
+];

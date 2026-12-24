@@ -9,7 +9,7 @@ export default function Example() {
           <strong>Edition</strong>
           <small>Sets the stories on your front page.</small>
         </span>
-        <Select controlSize="sm" name="edition">
+        <Select size="sm" name="edition">
           <option>Pico</option>
           <option>Faial</option>
           <option>Flores</option>

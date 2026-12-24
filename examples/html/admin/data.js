@@ -3,8 +3,78 @@
   from a fixed seed and end today, so "Last 7 days" always has something in it. What you change is
   kept in this browser, on top of the drawn data, until you reset it from the account menu.
 */
-const day = 86_400_000;
 const key = 'tidewheel-admin';
+const hour = 3_600_000;
+const now = Date.now();
+
+/* Days are written as 2026-04-09, in the time of the shop and not in UTC. */
+export const isoDay = (at) => new Date(at).toLocaleDateString('sv-SE');
+export const fromIso = (day) => new Date(day + 'T00:00');
+/** The beginning of a day, so many days before today or before another one. */
+export function daysAgo(days, from = now) {
+  const date = new Date(from);
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate() - days);
+}
+
+function saved() {
+  try {
+    return JSON.parse(localStorage.getItem(key)) ?? {};
+  } catch {
+    return {};
+  }
+}
+const changes = {
+  orders: {},
+  products: {},
+  customers: {},
+  promotions: {},
+  settings: {},
+  ...saved(),
+};
+/*
+  The day that all of this is drawn for. The first change keeps it, so tomorrow the order with a note
+  still has its number, its customer and its date, and the orders of the new day follow after it.
+*/
+const drawnOn = changes.day ? fromIso(changes.day) : daysAgo(0, lastMoment());
+/** Changes from before their day was kept with them: the last moment they know is the best guess. */
+function lastMoment() {
+  const moments = Object.values(changes.orders).flatMap(({ sentAt, log = [] }) => [
+    sentAt ?? 0,
+    ...log.map(({ at }) => at),
+  ]);
+  return Math.max(0, ...moments) || now;
+}
+/** False when there was no room, and then a change lasts as long as the page. */
+export let isKept = true;
+const keep = () => {
+  changes.day ??= isoDay(drawnOn);
+  try {
+    localStorage.setItem(key, JSON.stringify(changes));
+    isKept = true;
+  } catch {
+    isKept = false;
+  }
+};
+export function reset() {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Nothing was kept.
+  }
+}
+// What was shipped from the list is not in the log of older changes, and otherwise in other words.
+for (const order of Object.values(changes.orders)) {
+  if (!order || order.history) continue;
+  order.log ??= [];
+  const line = order.log.find(({ title }) => /^(Marked as s|S)hipped$/.test(title));
+  if (line) line.title = 'Shipped';
+  else if (order.sent && order.sentAt) order.log.push({ at: order.sentAt, title: 'Shipped' });
+}
+const before = (days) => isoDay(daysAgo(days, drawnOn));
+// The days of a code were counted back from today once, and then it never came to its end.
+for (const code of Object.values(changes.promotions).filter(Boolean))
+  for (const name of ['starts', 'ends'])
+    if (typeof code[name] === 'number') code[name] = before(code[name]);
 
 /** The same numbers on every visit. */
 function drawn(seed) {
@@ -68,10 +138,10 @@ const shelf = [
   ['Glaze sample tiles', 5, 'tile', 9, 0, 120, 'Oat Tide Kelp Rust Butter', '', 140, 'hidden', 0],
 ];
 
-const slug = (text) =>
+export const slug = (text) =>
   text
     .normalize('NFD')
-    .replace(/[^\w\s-]/g, '')
+    .replace(/[^a-z\d\s-]/gi, '')
     .trim()
     .toLowerCase()
     .replace(/\s+/g, '-');
@@ -281,7 +351,7 @@ const firstPromotions = [
     uses: 184,
     limit: 0,
     once: true,
-    starts: 420,
+    starts: before(420),
     ends: null,
     on: true,
   },
@@ -293,8 +363,8 @@ const firstPromotions = [
     minimum: 80,
     uses: 0,
     limit: 200,
-    starts: 21,
-    ends: -11,
+    starts: before(21),
+    ends: before(-11),
     on: true,
   },
   {
@@ -305,7 +375,7 @@ const firstPromotions = [
     minimum: 30,
     uses: 0,
     limit: 0,
-    starts: 140,
+    starts: before(140),
     ends: null,
     on: true,
   },
@@ -317,8 +387,8 @@ const firstPromotions = [
     minimum: 40,
     uses: 0,
     limit: 40,
-    starts: 64,
-    ends: 50,
+    starts: before(64),
+    ends: before(50),
     on: true,
   },
   {
@@ -329,8 +399,8 @@ const firstPromotions = [
     minimum: 50,
     uses: 0,
     limit: 150,
-    starts: -74,
-    ends: -81,
+    starts: before(-74),
+    ends: before(-81),
     on: true,
   },
   {
@@ -341,7 +411,7 @@ const firstPromotions = [
     minimum: 0,
     uses: 12,
     limit: 40,
-    starts: 300,
+    starts: before(300),
     ends: null,
     on: false,
   },
@@ -349,22 +419,24 @@ const firstPromotions = [
 
 export const methods = ['Card', 'Bank transfer', 'Invoice'];
 
-function drawOrders(products, customers) {
+const passed = Math.round((daysAgo(0) - drawnOn) / (24 * hour));
+/** How many days the orders go back. */
+export const orderDays = 180 + passed;
+
+function drawOrders(products) {
   const orders = [];
   const known = new Set();
-  const midnight = new Date().setHours(0, 0, 0, 0);
   const live = products.filter(({ state }) => state === 'live');
   let number = 4207;
-  for (let ago = 179; ago >= 0; ago--) {
-    const date = new Date(midnight - ago * day);
+  for (let ago = 179; ago >= -passed; ago--) {
+    const date = daysAgo(ago, drawnOn);
     const weekend = [0, 6].includes(date.getDay());
     // More people buy presents, and the last month went a little better than the one before.
     const season = (date.getMonth() > 9 ? 1.6 : 1) * (ago < 30 ? 1.25 : 1);
     const many = Math.round((0.6 + random() * 2.4) * season * (weekend ? 1.35 : 1));
     for (let n = 0; n < many; n++) {
-      const hour = 8 + ((n + random()) / many) * 14;
-      const created = midnight - ago * day + hour * 3_600_000;
-      if (created > Date.now()) break;
+      const created = date.getTime() + (8 + ((n + random()) / many) * 14) * hour;
+      if (created > now) break;
       const items = [];
       for (let k = 1 + Math.floor(random() ** 2 * 4); k > 0; k--) {
         const product = pick(live, random() ** 1.5);
@@ -387,8 +459,8 @@ function drawOrders(products, customers) {
         ({ on, once, minimum, starts, ends }) =>
           on &&
           goods >= minimum &&
-          ago <= starts &&
-          ago >= (ends ?? 0) &&
+          isoDay(date) >= starts &&
+          !(ends && isoDay(date) > ends) &&
           !(once && known.has(customer)),
       );
       const code = random() > 0.75 ? pick(codes) : undefined;
@@ -408,7 +480,7 @@ function drawOrders(products, customers) {
               ? 'unpaid'
               : 'paid';
       const sent = payment === 'paid' && (ago > 5 || (ago > 1 && random() > 0.45));
-      orders.push({
+      const order = {
         id: String(number++),
         created,
         customer,
@@ -419,8 +491,8 @@ function drawOrders(products, customers) {
         total: goods - discount + shipping,
         method,
         payment,
-        sent: sent || payment === 'refunded',
-        sentAt: sent ? Math.min(created + (8 + random() * 40) * 3_600_000, Date.now()) : 0,
+        sent,
+        sentAt: sent ? created + (8 + random() * (ago > 2 ? 40 : 18)) * hour : 0,
         tracking: sent ? 'TW' + String(10_000_000 + Math.floor(random() * 89_999_999)) : '',
         note:
           random() > 0.94
@@ -431,17 +503,50 @@ function drawOrders(products, customers) {
               ])
             : '',
         log: [],
-      });
+      };
+      // An order that somebody has changed goes on only when somebody changes it.
+      const days = changes.orders[order.id] ? ago : ago + passed;
+      orders.push({ ...order, ...goneOn(order, ago, days) });
     }
   }
   return orders.reverse();
+}
+/*
+  What became of an order until today, if nobody has touched it, and the lines in its history. The
+  numbers for this are of the order itself, so those of all others stay what they are.
+*/
+function goneOn(order, ago, days) {
+  const own = drawn(Number(order.id));
+  const { created } = order;
+  const history = [];
+  const add = (at, title) => history.push({ at: Math.min(at, now), title });
+  add(created, 'Order placed');
+  if (order.payment === 'canceled') {
+    add(created + (0.2 + own()) * hour, 'Canceled');
+    return { history };
+  }
+  let { payment, sent, sentAt, tracking } = order;
+  let paidAt = created + 60_000;
+  if (payment === 'unpaid') {
+    if (days <= 3) return { history };
+    // Money that did not come at once came in the days after it.
+    paidAt = created + (24 + own() * 48) * hour;
+    payment = 'paid';
+  }
+  add(paidAt, 'Paid');
+  if (!sent && days > 5 && (payment === 'paid' || ago > 5)) {
+    sent = true;
+    sentAt = paidAt + (8 + own() * 40) * hour;
+    tracking = 'TW' + String(10_000_000 + Math.floor(own() * 89_999_999));
+  }
+  if (sent) add(sentAt, 'Shipped');
+  if (payment === 'refunded') add(sent ? sentAt + 48 * hour : created + 5 * hour, 'Refunded');
+  return { payment, sent, sentAt, tracking, history };
 }
 
 export const firstSettings = {
   shop: 'Tidewheel',
   email: 'orders@tidewheel.example',
-  currency: 'EUR',
-  zone: 'Atlantic/Azores',
   unpaid: true,
   unpaidHours: 24,
   cancel: true,
@@ -464,46 +569,17 @@ export const firstSettings = {
   backupDays: 30,
 };
 
-function saved() {
-  try {
-    return JSON.parse(localStorage.getItem(key)) ?? {};
-  } catch {
-    return {};
-  }
-}
-const changes = {
-  orders: {},
-  products: {},
-  customers: {},
-  promotions: {},
-  settings: {},
-  ...saved(),
-};
-const keep = () => {
-  try {
-    localStorage.setItem(key, JSON.stringify(changes));
-  } catch {
-    // Without storage the change lasts as long as the page.
-  }
-};
-export function reset() {
-  try {
-    localStorage.removeItem(key);
-  } catch {
-    // Nothing was kept.
-  }
-}
-
 /** The drawn list with the saved changes laid over it, new rows first and removed ones left out. */
 function laid(list, name, id) {
   const over = changes[name];
   const known = new Set(list.map((entry) => entry[id]));
-  const added = Object.entries(over).filter(([at, change]) => change && !known.has(at));
+  // A part of a row that is not drawn any more is not a row.
+  const added = Object.entries(over).filter(([at, change]) => change?.[id] && !known.has(at));
   return [...added.map(([, change]) => change).reverse(), ...list]
     .filter((entry) => over[entry[id]] !== null)
     .map((entry) => ({ ...entry, ...over[entry[id]] }));
 }
-const drawnOrders = drawOrders(firstProducts, firstCustomers);
+const drawnOrders = drawOrders(firstProducts);
 for (const promotion of firstPromotions)
   promotion.uses += drawnOrders.filter(({ promo }) => promo === promotion.code).length;
 
@@ -520,6 +596,13 @@ const lists = {
   promotions: [promotions, 'code'],
 };
 
+const stateOf = ({ payment, sent, sentAt, tracking, history }) => ({
+  payment,
+  sent,
+  sentAt,
+  tracking,
+  history,
+});
 /**
  * Change some rows at once. Returns a function that puts them back as they were, for the Undo of a
  * toast. A change of null removes the row, and a row that is not there yet is added.
@@ -532,7 +615,9 @@ export function change(name, ids, patch) {
   });
   for (const { at, entry } of before) {
     const next = typeof patch === 'function' ? patch(entry) : patch;
-    changes[name][at] = next && { ...changes[name][at], ...next };
+    // From here on nothing happens to an order by itself.
+    const still = name === 'orders' && !changes.orders[at]?.history && stateOf(entry);
+    changes[name][at] = next && { ...still, ...changes[name][at], ...next };
     const index = list.findIndex((other) => other[id] === at);
     if (!next) list.splice(index, 1);
     else if (entry) list[index] = { ...entry, ...next };
@@ -550,6 +635,12 @@ export function change(name, ids, patch) {
     keep();
   };
 }
+/** Change orders, and add a line to the history of each one. */
+export const record = (ids, patch, title) =>
+  change('orders', ids, (order) => ({
+    ...(typeof patch === 'function' ? patch(order) : patch),
+    log: [...order.log, { at: Date.now(), title }],
+  }));
 export function saveSettings(next) {
   const before = { ...settings };
   Object.assign(settings, next);
@@ -562,12 +653,30 @@ export const customerOf = (order) => customers.find(({ id }) => id === order.cus
 export const productOf = (id) => products.find((product) => product.id === id);
 export const stockOf = (product) => product.variants.reduce((sum, { stock }) => sum + stock, 0);
 export const piecesOf = (order) => order.items.reduce((sum, { count }) => sum + count, 0);
+/** Only what is paid can leave the shop, and only once. */
+export const canShip = ({ payment, sent }) => payment === 'paid' && !sent;
+export const isLow = (product) => product.state === 'live' && stockOf(product) <= settings.lowLimit;
+/** What the shop warns about, unless that is turned off. */
+export const lowStock = () => (settings.low ? products.filter(isLow) : []);
 
-/** What a promotion is doing today. `starts` and `ends` count the days back from now. */
+/** Two letters of the name, and a number that no product has had, not even one that is gone. */
+export function newProductId(name) {
+  const letters =
+    slug(name)
+      .replace(/[^a-z]/g, '')
+      .slice(0, 2)
+      .toUpperCase() || 'PR';
+  const numbers = [...firstProducts.map(({ id }) => id), ...Object.keys(changes.products)].map(
+    (id) => Number(id.match(/\d+$/)),
+  );
+  return letters + (Math.max(...numbers) + 1);
+}
+
+/** What a promotion is doing today. */
 export function phaseOf({ on, starts, ends, uses, limit }) {
+  const today = isoDay(now);
   if (!on) return 'off';
-  if (starts < 0) return 'planned';
-  if (ends !== null && ends > 0) return 'ended';
+  if (starts > today) return 'planned';
+  if (ends && ends < today) return 'ended';
   return limit && uses >= limit ? 'used up' : 'active';
 }
-export const daysAgo = (days) => new Date(new Date().setHours(0, 0, 0, 0) - days * day);

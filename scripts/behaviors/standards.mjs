@@ -1,4 +1,5 @@
 import { webkit } from '@playwright/test';
+import { only } from '../catalog-browser.mjs';
 
 /** A page of its own, with nothing but the library and this markup. */
 async function plain(page, body, { headers = {}, root = '', style = '', origin } = {}) {
@@ -59,9 +60,9 @@ const table = (options = '', head = '') =>
   '<th>Name</th><th><button type="button">Words</button></th><th>Note</th></tr></thead>' +
   `<tbody>${rows.join('')}</tbody></table></div>`;
 
-export default {
-  table: async ({ page, mode, expect, assert }) => {
-    if (mode === 'React') return;
+/** They are about the markup and the styles, which are the same in React. */
+const checks = {
+  table: async ({ page, expect, assert }) => {
     await plain(page, table('data-sortable data-narrow="cards"'));
     const words = page.getByRole('columnheader', { name: 'Words' });
     const sort = words.getByRole('button');
@@ -130,8 +131,7 @@ export default {
     });
   },
 
-  progress: async ({ page, mode, assert }) => {
-    if (mode === 'React') return;
+  progress: async ({ page, assert }) => {
     // Without a value the bar begins where reading begins.
     for (const dir of ['ltr', 'rtl']) {
       await page.emulateMedia({ reducedMotion: 'no-preference' });
@@ -149,8 +149,7 @@ export default {
     }
   },
 
-  skeleton: async ({ page, mode, assert }) => {
-    if (mode === 'React') return;
+  skeleton: async ({ page, assert }) => {
     await plain(
       page,
       '<div id="s" style="padding:8px"><span data-ui="skeleton" data-shape="text"><span></span><span></span></span></div>',
@@ -160,8 +159,7 @@ export default {
     assert.ok(seen.length, 'a line that waits shows in forced colors');
   },
 
-  field: async ({ page, mode, assert }) => {
-    if (mode === 'React') return;
+  field: async ({ page, assert }) => {
     const field = (layout) =>
       `<fieldset data-ui="field" ${layout}><legend>Prints</legend>` +
       '<input data-ui="input" aria-label="Amount"></fieldset>';
@@ -187,8 +185,7 @@ export default {
     });
   },
 
-  badge: async ({ page, mode, expect }) => {
-    if (mode === 'React') return;
+  badge: async ({ page, expect }) => {
     await plain(
       page,
       '<span data-ui="badge" data-appearance="outline" style="--fui-badge-border: #f00">New</span>',
@@ -196,8 +193,7 @@ export default {
     await expect(page.locator('span')).toHaveCSS('border-top-color', 'rgb(255, 0, 0)');
   },
 
-  composer: async ({ page, mode, expect, assert }) => {
-    if (mode === 'React') return;
+  composer: async ({ page, expect, assert }) => {
     await plain(
       page,
       '<form data-ui="composer"><textarea data-part="message" aria-label="Note" rows="2" data-max-rows="5"></textarea>' +
@@ -239,8 +235,7 @@ export default {
     assert.ok(await short.evaluate(({ firstChild: a }) => a.scrollWidth <= a.clientWidth));
   },
 
-  'file-upload': async ({ page, mode, expect }) => {
-    if (mode === 'React') return;
+  'file-upload': async ({ page, expect }) => {
     await plain(
       page,
       '<div data-ui="file-upload" data-preview-images><label for="u">Files</label>' +
@@ -267,8 +262,7 @@ export default {
     await expect(page.getByRole('status')).toHaveText('dusk.png is uploaded.');
   },
 
-  editor: async ({ page, mode, expect }) => {
-    if (mode === 'React') return;
+  editor: async ({ page, expect }) => {
     // A page can forbid every other way to write markup and still have an editor.
     await plain(
       page,
@@ -303,3 +297,7 @@ export default {
     await expect(story.locator('a')).toHaveAttribute('href', 'https://forma.example');
   },
 };
+
+export default Object.fromEntries(
+  Object.entries(checks).map(([id, run]) => [id, only('HTML', run)]),
+);

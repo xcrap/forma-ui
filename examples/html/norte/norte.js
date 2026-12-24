@@ -92,6 +92,7 @@ export const avatar = (person) =>
 /* Words for numbers and days. */
 const locale = 'en-US';
 const short = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' });
+const far = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric', year: 'numeric' });
 const long = new Intl.DateTimeFormat(locale, { weekday: 'long', month: 'long', day: 'numeric' });
 const weekdays = new Intl.DateTimeFormat(locale, { weekday: 'long' });
 export const count = (value, one, many = one + 's') => value + ' ' + (value === 1 ? one : many);
@@ -110,9 +111,11 @@ export function dayWords(day) {
   if (left === 0) return 'Today';
   if (left === 1) return 'Tomorrow';
   if (left === -1) return 'Yesterday';
-  return short.format(fromIso(day));
+  return shortDay(day);
 }
-export const shortDay = (day) => short.format(fromIso(day));
+/** The year is only said where the day alone could be of two of them. */
+export const shortDay = (day) =>
+  (Math.abs(daysUntil(day)) < 300 ? short : far).format(fromIso(day));
 export const longDay = (day) => long.format(fromIso(day));
 export const weekdayOf = (day) => weekdays.format(fromIso(day));
 const clock = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' });
@@ -236,7 +239,7 @@ export const fields = {
       dueChoices.map(([value, words]) => ({
         value,
         words,
-        note: value && short.format(fromIso(value)),
+        note: value && shortDay(value),
       })),
   },
   project: {
@@ -458,6 +461,27 @@ export function choose(ids, choice, extra) {
   did(words, change(ids, { ...extra, [name]: value }));
 }
 
+/**
+ * What someone is still typing: a new task or a comment. It outlives a dialog that closes, another
+ * page and a reload, until it is sent or thrown away.
+ */
+const draftsKey = 'norte-drafts';
+export function draftOf(name) {
+  try {
+    return JSON.parse(sessionStorage.getItem(draftsKey))?.[name];
+  } catch {
+    return undefined;
+  }
+}
+export function keepDraft(name, value) {
+  try {
+    const all = JSON.parse(sessionStorage.getItem(draftsKey)) ?? {};
+    sessionStorage.setItem(draftsKey, JSON.stringify({ ...all, [name]: value || undefined }));
+  } catch {
+    // It holds for as long as the page is open.
+  }
+}
+
 /* The shell: theme, folding, counts. */
 const themeKey = 'norte-theme';
 function paint(theme) {
@@ -484,6 +508,12 @@ document.addEventListener('click', ({ target }) => {
 });
 export function startOver() {
   reset();
+  try {
+    // The numbers of the tasks begin again too, so a comment would come to another one.
+    sessionStorage.removeItem(draftsKey);
+  } catch {
+    // Nothing was kept.
+  }
   past.length = 0;
   changed();
   say('Everything is as it was at first');

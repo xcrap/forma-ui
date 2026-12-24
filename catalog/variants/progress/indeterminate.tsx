@@ -1,12 +1,9 @@
-import { useId } from 'react';
-import { Progress, Stack, Description } from '@forma-ui/react';
+import { Description, Progress, Stack } from '@forma-ui/react';
 
 export default function Example() {
-  const id = useId();
   return (
     <Stack>
-      <label htmlFor={id}>Preparing the preview</label>
-      <Progress id={id} />
+      <Progress label="Preparing the preview" />
       <Description>The total size is still being calculated.</Description>
     </Stack>
   );

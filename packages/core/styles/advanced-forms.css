@@ -75,7 +75,8 @@
     [data-part='fields'] {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--fui-space-3);
+    /* Fields under each other stand apart, or a label would seem to belong to the one above it. */
+    gap: var(--fui-space-5) var(--fui-space-3);
     min-inline-size: 0;
   }
   :where(
@@ -487,16 +488,25 @@
       background: color-mix(in srgb, var(--_chosen) 10%, transparent);
       color: var(--fui-text);
     }
+    /* Between the steps of the field nothing was taken, there is only nothing to choose. */
+    [data-part='days'] button[data-off-step][aria-disabled='true'] {
+      text-decoration: none;
+    }
     /* A chosen day that belongs to a neighboring month is marked, but does not lead. */
     [data-part='month'] button[aria-pressed='true'][data-outside]:is(*, :enabled:hover) {
       background: transparent;
       box-shadow: inset 0 0 0 1px var(--fui-accent-line);
       color: var(--fui-accent);
     }
-    :is([data-part='month'], [data-part='times']) button:disabled {
+    :is([data-part='month'], [data-part='times']) button:disabled,
+    [data-part='month'] [data-shift][aria-disabled='true']:is(*, :hover, :active) {
       --fui-faint: var(--fui-text);
       opacity: var(--fui-disabled-opacity);
       cursor: not-allowed;
+    }
+    [data-part='month'] [data-shift][aria-disabled='true']:is(*, :hover, :active) {
+      background: transparent;
+      color: var(--fui-muted);
     }
   }
   /* On the page the days stand on the sheet that is there. Their columns are as wide as the
@@ -535,8 +545,11 @@
   [data-ui='calendar'][data-months='2'] {
     container-type: inline-size;
     @container (width < 27rem) {
-      [data-part='pane'] + [data-part='pane'] {
-        display: none;
+      [data-part='pane'] {
+        max-inline-size: var(--_pane);
+        + [data-part='pane'] {
+          display: none;
+        }
       }
       [data-part='pane'] [data-shift] {
         visibility: visible;
@@ -806,9 +819,11 @@
 
   :where([data-ui='pillbox']) {
     box-sizing: border-box;
+    min-inline-size: 0;
     margin: 0;
     padding: 0;
     border: 0;
+    overflow-wrap: anywhere;
   }
   :where([data-ui='pillbox']) legend {
     margin-block-end: var(--fui-space-2);
@@ -906,6 +921,20 @@
       background: none;
     }
   }
+  /* It fades like every other field that is switched off, and does not answer the pointer. */
+  [data-ui='pillbox']:disabled {
+    cursor: not-allowed;
+    > legend {
+      color: var(--fui-muted);
+    }
+    > details {
+      opacity: var(--fui-disabled-opacity);
+      pointer-events: none;
+    }
+  }
+  [data-ui='field']:has(> [data-ui='pillbox']:disabled) > [data-part='label'] {
+    color: var(--fui-muted);
+  }
   :where([data-ui='pillbox']) [data-part='choices'] label:has(:focus-visible) {
     background: var(--fui-hover);
   }
@@ -920,6 +949,70 @@
     details[open]
     > :nth-last-child(1 of :not([data-part='choices'], [data-part='empty'])) {
     border-block-end: 1px solid var(--fui-border);
+  }
+  /* A field to choose from has the pair of arrows, as a select has. */
+  [data-ui='pillbox'] > details > summary::after {
+    mask-image: url('./icons/select-chevron.svg');
+    rotate: none;
+  }
+  /*
+    Where the box around the content can be styled, the list is the sheet of the select menu, with
+    its distance and its motion. Elsewhere, and without a script, it opens in the field as above.
+  */
+  @media not (scripting: none) {
+    @supports selector(::details-content) {
+      [data-ui='pillbox'] > details {
+        position: relative;
+        &::details-content {
+          position: absolute;
+          z-index: var(--fui-z-sticky);
+          box-sizing: border-box;
+          inset-block-start: calc(100% + 0.375rem);
+          inset-inline: calc(-1 * var(--fui-line-width));
+          overflow: hidden;
+          border: var(--fui-line-width) solid transparent;
+          border-radius: var(--fui-radius-menu);
+          background: var(--fui-overlay);
+          box-shadow: var(--fui-shadow);
+          opacity: 0;
+          transform: scale(0.97);
+          transform-origin: top;
+          transition:
+            opacity var(--fui-duration-fade) var(--fui-ease),
+            transform var(--fui-duration-fast) var(--fui-ease),
+            content-visibility var(--fui-duration-fade) allow-discrete;
+          @media (prefers-reduced-motion: reduce) {
+            transform: none;
+          }
+          @media (prefers-contrast: more) {
+            border-color: var(--fui-control-border);
+          }
+        }
+        &[open] {
+          background-color: var(--fui-field-bg, var(--_field-bg, var(--fui-field)));
+          box-shadow: none;
+          /* There at once, because the script puts the focus in the first field of the list. */
+          &::details-content {
+            opacity: 1;
+            transform: none;
+            transition-duration: var(--fui-duration-fade), var(--fui-motion-duration), 0s;
+          }
+          > summary {
+            border-block-end: 0;
+          }
+          > input[data-part='option-search'] {
+            inline-size: calc(100% - var(--fui-space-3) * 2);
+            margin-inline: var(--fui-space-3);
+            padding-inline: 0;
+            border-block-start: 0;
+            border-block-end-color: color-mix(in srgb, var(--fui-text) 8%, transparent);
+            @media (prefers-contrast: more) {
+              border-block-end-color: var(--fui-border);
+            }
+          }
+        }
+      }
+    }
   }
   @media (hover: hover) {
     :where([data-ui='pillbox']) [data-part='pills'] button:enabled:hover {
@@ -1245,7 +1338,8 @@
             transition: opacity var(--fui-duration-fast) var(--fui-ease);
           }
           &:is(:hover, :focus-within)
-            > :is([data-part='remove'], [data-part='handle'], [data-part='actions']) {
+            > :is([data-part='remove'], [data-part='handle'], [data-part='actions']),
+          > [data-part='handle'][aria-expanded='true'] {
             opacity: 1;
           }
         }
@@ -1264,6 +1358,14 @@
           box-shadow: var(--fui-shadow);
         }
       }
+    }
+  }
+  /* The menu of a handle stands on the handle, and lets every press through to it. */
+  [data-ui='file-upload'] > [data-part='move'] {
+    position: absolute;
+    pointer-events: none;
+    > [data-part='panel'] {
+      pointer-events: auto;
     }
   }
   /* Where a tile went is only said: whoever moved it has seen it. */
@@ -1544,6 +1646,18 @@
   :is([data-ui='date-picker'], [data-ui='datetime-picker'], [data-ui='time-picker'])
     [data-part='fields']
     > div:has(> [data-part='calendar-trigger']) {
+    /*
+      The first column is the field, and the button stands at its end. A label or a message that is
+      longer runs on into the second one, which starts with nothing.
+    */
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0;
+    [data-full-width]:not([data-full-width='false']) > [data-part='fields'] > & {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    > :not(input, [data-part='calendar-trigger']) {
+      grid-column: 1 / -1;
+    }
     /* Without a label of its own, the field is the first row. */
     --_row: 1;
     &:has(> label) {
@@ -2052,7 +2166,7 @@
     }
   }
   :where([data-ui='color-picker']) input[data-channel='hue'] {
-    --fui-track: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+    --_hues: linear-gradient(to right, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
     display: block;
     appearance: none;
     box-sizing: border-box;
@@ -2063,7 +2177,7 @@
     padding: var(--_reach, 0.5rem) 0;
     border: 0;
     border-radius: 0.25rem / calc(0.25rem + var(--_reach, 0.5rem));
-    background: var(--fui-track) content-box;
+    background: var(--_hues) content-box;
     cursor: pointer;
     direction: ltr;
   }
@@ -2487,6 +2601,15 @@
     }
     :where([data-ui='pillbox']) [data-part='pills'] button {
       min-block-size: 2rem;
+    }
+    /* On a picture they stay as small as they can, up to the corner that they are in. */
+    [data-ui='file-upload'][data-layout='grid']
+      [data-part='files']
+      > li
+      > [data-part='handle']::after {
+      content: '';
+      position: absolute;
+      inset: -0.25rem;
     }
     /* Small marks keep their size; an invisible margin around them takes the finger. */
     :where([data-ui='color-picker']) [data-part='swatches']:not([data-labels]) [data-color]::after,

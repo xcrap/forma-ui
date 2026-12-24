@@ -15,10 +15,11 @@ import { Button, Dialog, Input, Kbd } from '@forma-ui/react';
 import { composing } from '../../packages/core/src/composing.js';
 import { handleSearchShortcut } from '../search-shortcut';
 import { find, findExamples, type Destination } from '../search';
-import { components, everything, pages, patterns } from '../destinations';
+import { components, everything, pages, patterns, sections } from '../destinations';
 import { readRecent } from '../recent';
 import { Boundary } from './Boundary';
 import { Matched } from './Matched';
+import { countOf, ResultStatus } from './ResultStatus';
 
 const loadPreview = () => import('./SearchPreview');
 const SearchPreview = lazy(loadPreview);
@@ -30,10 +31,12 @@ const allGroups: Group[] = [
   { title: 'Pattern parts', items: patterns },
 ];
 
+const searched: Group[] = [...allGroups, { title: 'In the guides', items: sections }];
+
 /** The closest name leads, and the group that holds it comes first. Examples come after all names. */
 function search(text: string, examples: readonly Destination[]): Group[] {
-  const found = find(everything, text);
-  const groups = allGroups
+  const found = find([...everything, ...sections], text);
+  const groups = searched
     .map(({ title, items }) => {
       const ranked = found.filter(({ item }) => items.includes(item));
       return { title, items: ranked.map(({ item }) => item), best: ranked[0]?.score ?? Infinity };
@@ -241,17 +244,22 @@ export function SearchLibrary() {
                           <span>
                             <Matched text={item.name} query={asked} />
                           </span>
-                          {title === 'Examples' && <i>{item.category}</i>}
+                          {/* A part of a page says of which one. */}
+                          {item.id.includes('?') && <i>{item.category}</i>}
                         </span>
-                        <small>{item.description}</small>
+                        {title !== 'In the guides' && <small>{item.description}</small>}
                       </a>
                     );
                   })}
                 </div>
               ))}
               {!rows.length && (
-                <p role="status">
-                  No results for “{asked}”. Try a component name such as “button”.
+                <p>
+                  No results for “{asked}”. Try another word, or see{' '}
+                  <a href="#/components" onClick={close}>
+                    all components
+                  </a>
+                  .
                 </p>
               )}
             </div>
@@ -267,6 +275,9 @@ export function SearchLibrary() {
               </Boundary>
             )}
           </div>
+          <ResultStatus
+            text={asked && (rows.length ? countOf(rows.length) : 'No results') + ` for “${asked}”`}
+          />
           <p className="search-keys" aria-hidden="true">
             <span>
               <Kbd appearance="soft">↑</Kbd>

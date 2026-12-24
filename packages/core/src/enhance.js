@@ -1,5 +1,9 @@
 // Shared by every caller, so overlapping roots and behavior lists mount each behavior once.
 const mounted = new WeakMap();
+// The copy of this file that started an element. Another copy, such as the ready-made files beside a
+// bundle, has a `mounted` of its own and would start it a second time.
+const owners = (globalThis[Symbol.for('forma-ui.owners')] ??= new WeakMap());
+let warned = false;
 const selectors = new WeakMap();
 
 function selectorFor(behaviors) {
@@ -11,38 +15,111 @@ function selectorFor(behaviors) {
   return selector;
 }
 
-// One component that cannot start is reported and stays plain HTML. The others still mount.
-function start(mount, element) {
-  try {
-    return mount(element);
-  } catch (error) {
-    reportError(error);
-    return () => {};
-  }
+/*
+  A page changes under its components, in three ways that are settled here for all of them:
+
+  - The server replaces a part. A behavior names the parts it holds on to in third place, as
+    selectors, each for its first match, or as a function that finds them. When these are other
+    elements than before, it mounts again. That can close what was open, so nothing else counts as a
+    reason.
+  - The server's markup is morphed into the page, as Turbo does when it refreshes. That takes away
+    what scripts have added, and with it the mark that every mounted element has.
+  - A page is saved and shown again, as Turbo and htmx do when the reader goes back. Its copy also
+    has the parts that scripts have added. Those carry a mark, see made(), and leave before
+    anything mounts.
+*/
+const mark = 'data-mounted';
+const added = 'data-made';
+// On the element and under a shared name, because a copy of the element must not have it and
+// another copy of this file must know it.
+const alive = Symbol.for('forma-ui.made');
+
+/** Marks a part that a script adds beside the markup of the page. Returns the part. */
+export function made(part) {
+  part.setAttribute(added, '');
+  part[alive] = true;
+  return part;
 }
 
-function acquire(element, mount) {
+/** Takes away the parts that a script has added to an earlier version of this markup. */
+function sweep(node) {
+  for (const part of [node, ...node.querySelectorAll(`[${added}]`)])
+    if (part.hasAttribute?.(added) && !part[alive]) part.remove();
+}
+
+function partsOf(element, [, , parts = []]) {
+  if (typeof parts === 'function') return Array.from(parts(element));
+  return parts.map((selector) => element.querySelector(selector));
+}
+
+// One component that cannot start is reported and stays plain HTML. The others still mount.
+function start(instance, element) {
+  try {
+    instance.dispose = instance.behavior[1](element);
+  } catch (error) {
+    reportError(error);
+    instance.dispose = () => {};
+  }
+  instance.parts = partsOf(element, instance.behavior);
+}
+
+function claim(element) {
+  if (!owners.has(element)) owners.set(element, mounted);
+  if (warned || owners.get(element) === mounted) return;
+  warned = true;
+  console.warn(
+    'Forma UI is on this page twice, and both copies start the same components. ' +
+      'Load it from one place, the package or the ready-made files.',
+    element,
+  );
+}
+
+function acquire(element, behavior) {
   let instances = mounted.get(element);
   if (!instances) mounted.set(element, (instances = new Map()));
-  let instance = instances.get(mount);
+  if (!instances.size) claim(element);
+  let instance = instances.get(behavior[1]);
   if (!instance) {
-    instance = { users: 0, dispose: start(mount, element) };
-    instances.set(mount, instance);
+    instance = { users: 0, behavior };
+    instances.set(behavior[1], instance);
+    start(instance, element);
+    element.setAttribute(mark, '');
   }
   instance.users++;
 }
 
-function release(element, mount) {
+function release(element, [, mount]) {
   const instances = mounted.get(element);
   const instance = instances.get(mount);
-  if (--instance.users === 0) {
-    instance.dispose();
-    instances.delete(mount);
-  }
+  if (--instance.users) return;
+  instance.dispose();
+  instances.delete(mount);
+  if (instances.size) return;
+  element.removeAttribute(mark);
+  if (owners.get(element) === mounted) owners.delete(element);
 }
 
-const mountsFor = (behaviors, element) =>
-  behaviors.filter(([pattern]) => element.matches(pattern)).map(([, mount]) => mount);
+/** Mounts one behavior on one element, shared with everybody else who needs it there. */
+export function share(element, behavior) {
+  acquire(element, behavior);
+  return () => release(element, behavior);
+}
+
+/** Starts again what has lost its parts, or everything on an element that has lost its mark. */
+function renew(element) {
+  const morphed = !element.hasAttribute(mark);
+  const lost = Array.from(mounted.get(element).values()).filter(({ behavior, parts }) => {
+    // What it has loaded is mounted beside it.
+    if (behavior[1].load) return false;
+    const now = partsOf(element, behavior);
+    return morphed || now.length !== parts.length || now.some((part, at) => part !== parts[at]);
+  });
+  for (const instance of lost) instance.dispose();
+  for (const instance of lost) start(instance, element);
+  element.setAttribute(mark, '');
+}
+
+const matching = (behaviors, element) => behaviors.filter(([pattern]) => element.matches(pattern));
 
 /**
  * Enhance current and future components under a Document, ShadowRoot or Element, using only
@@ -53,34 +130,40 @@ export function enhanceWith(behaviors, root = document) {
   const owned = new Map();
   function attach(element) {
     if (owned.has(element)) return;
-    const mounts = mountsFor(behaviors, element);
-    owned.set(element, mounts);
-    for (const mount of mounts) acquire(element, mount);
+    const wanted = matching(behaviors, element);
+    owned.set(element, wanted);
+    for (const behavior of wanted) acquire(element, behavior);
   }
   function detach(element) {
-    for (const mount of owned.get(element)) release(element, mount);
+    for (const behavior of owned.get(element)) release(element, behavior);
     owned.delete(element);
   }
 
   function visit(node) {
+    if (!node.querySelectorAll) return;
+    sweep(node);
+    if (!root.contains(node)) return;
     if (node.matches?.(selector)) attach(node);
-    node.querySelectorAll?.(selector).forEach(attach);
+    node.querySelectorAll(selector).forEach(attach);
   }
 
   visit(root);
   const observer = new MutationObserver((changes) => {
     let removed = false;
-    for (const change of changes) {
-      removed ||= change.removedNodes.length > 0;
-      for (const node of change.addedNodes) {
-        if (root.contains(node)) visit(node);
-      }
+    // What has changed inside, and all that is around it.
+    const touched = new Set();
+    for (const { type, target, addedNodes, removedNodes } of changes) {
+      if (type === 'attributes' && target.hasAttribute(mark)) continue;
+      removed ||= removedNodes.length > 0;
+      for (let node = target; node && !touched.has(node); node = node.parentNode) touched.add(node);
+      for (const node of addedNodes) if (root.contains(node)) visit(node);
     }
     if (removed) {
       for (const element of owned.keys()) if (!root.contains(element)) detach(element);
     }
+    for (const node of touched) if (owned.has(node)) renew(node);
   });
-  observer.observe(root, { childList: true, subtree: true });
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: [mark] });
   return () => {
     observer.disconnect();
     for (const element of owned.keys()) detach(element);
@@ -98,7 +181,8 @@ export function starting(promise) {
 
 /**
  * A behavior whose code comes with the first element that needs it. `load` imports a file with
- * lists of behaviors.
+ * lists of behaviors. When that fails, it tries again once the network is back or someone uses the
+ * component.
  */
 export function onDemand(selector, load) {
   // The code, once it has arrived. The next component of its kind then starts with the others, and
@@ -106,18 +190,36 @@ export function onDemand(selector, load) {
   let here;
   const fetch = () => load().then((lists) => (here = lists));
   function mount(element) {
-    let mounts = [];
-    let gone = false;
-    function start(lists) {
-      if (gone) return;
-      mounts = mountsFor(Object.values(lists).flat(), element);
-      for (const run of mounts) acquire(element, run);
+    const life = new AbortController();
+    let wanted = [];
+    function begin(lists) {
+      if (life.signal.aborted) return;
+      wanted = matching(Object.values(lists).flat(), element);
+      for (const behavior of wanted) acquire(element, behavior);
     }
-    if (here) start(here);
-    else starting(fetch().then(start));
+    function request() {
+      const failed = (error) => {
+        reportError(error);
+        wait();
+      };
+      starting(fetch().then(begin, failed));
+    }
+    function wait() {
+      const once = new AbortController();
+      const signal = AbortSignal.any([once.signal, life.signal]);
+      const again = () => {
+        once.abort();
+        request();
+      };
+      element.ownerDocument.defaultView?.addEventListener('online', again, { signal });
+      for (const type of ['pointerdown', 'keydown', 'focusin'])
+        element.addEventListener(type, again, { signal });
+    }
+    if (here) begin(here);
+    else request();
     return () => {
-      gone = true;
-      for (const run of mounts) release(element, run);
+      life.abort();
+      for (const behavior of wanted) release(element, behavior);
     };
   }
   mount.load = fetch;

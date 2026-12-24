@@ -1,4 +1,5 @@
 import { composing } from '../composing.js';
+import { made } from '../enhance.js';
 import { fold } from '../fold.js';
 import { clearProblem, standFor } from '../validation.js';
 import { bindFlyout, partId } from './flyout.js';
@@ -75,7 +76,7 @@ export function enhanceSelectMenu(root) {
   empty.textContent = word(root, 'emptyLabel');
   empty.setAttribute('role', 'status');
   panel.append(search, list, empty);
-  root.append(actions, panel);
+  root.append(made(actions), made(panel));
   select.hidden = true;
   root.dataset.enhanced = '';
   // Problems with the value show on the button that people see.
@@ -87,6 +88,9 @@ export function enhanceSelectMenu(root) {
   let visible = [];
   let rows = [];
   let active = -1;
+  // What the list shows, and whether someone is on their way through it.
+  let drawn;
+  let moved = false;
   let described = [];
   const flyout = bindFlyout(
     root,
@@ -123,7 +127,12 @@ export function enhanceSelectMenu(root) {
     keys.setAttribute('aria-activedescendant', row.id);
     if (reveal) scrollToRow(list, row);
   }
+  function move(index, reveal) {
+    moved = true;
+    point(index, reveal);
+  }
   function renderOptions() {
+    const held = moved ? visible[active] : undefined;
     // The page can look for the options itself, on a server for example.
     const query = root.dataset.filter === 'none' ? '' : fold(search.value.trim());
     visible = Array.from(select.options).filter(
@@ -134,6 +143,21 @@ export function enhanceSelectMenu(root) {
           [option.label, option.dataset.description, option.dataset.keywords].join(' '),
         ).includes(query),
     );
+    const loading = root.hasAttribute('data-loading');
+    // A page can render again at any time, and that alone is no reason to draw anything.
+    const now = JSON.stringify([
+      loading,
+      visible.map((option) => [
+        option.value,
+        option.label,
+        option.selected,
+        option.closest('optgroup')?.label,
+        option.dataset,
+      ]),
+    ]);
+    if (now === drawn) return;
+    drawn = now;
+    const { scrollTop } = list;
     rows = visible.map((option, i) => {
       const row = rowOf(doc, prefix + '-option', i, option.selected, option.dataset);
       row.lastChild.prepend(option.label);
@@ -143,10 +167,15 @@ export function enhanceSelectMenu(root) {
       const group = visible[i].closest('optgroup');
       return group && { key: group, name: group.label };
     });
-    const loading = root.hasAttribute('data-loading');
     empty.toggleAttribute('data-busy', loading);
     empty.textContent = loading ? word(root, 'loadingLabel') : word(root, 'emptyLabel');
     empty.hidden = !!rows.length;
+    const kept = held ? visible.findIndex((option) => option.value === held.value) : -1;
+    if (kept >= 0) {
+      list.scrollTop = scrollTop;
+      point(kept, true);
+      return;
+    }
     const current = visible.findIndex((option) => option.selected);
     point(current >= 0 ? current : visible.length ? 0 : -1, true);
   }
@@ -205,6 +234,8 @@ export function enhanceSelectMenu(root) {
     if (trigger.disabled) return;
     search.value = '';
     typed = '';
+    drawn = undefined;
+    moved = false;
     search.hidden = !searches();
     keys = search.hidden ? list : search;
     trigger.setAttribute('aria-haspopup', search.hidden ? 'listbox' : 'dialog');
@@ -226,7 +257,8 @@ export function enhanceSelectMenu(root) {
     keys.focus({ preventScroll: true });
   }
   function choose(option) {
-    if (option && !option.matches(':disabled')) {
+    // As in a native select, the choice that is there already is no change.
+    if (option && !option.matches(':disabled') && !option.selected) {
       select.value = option.value;
       emitChange(select);
     }
@@ -243,6 +275,9 @@ export function enhanceSelectMenu(root) {
     }
   });
   listen(search, 'input', () => {
+    // Another search starts at its first match.
+    drawn = undefined;
+    moved = false;
     renderOptions();
     const detail = { query: search.value };
     root.dispatchEvent(new CustomEvent('ui:search', { bubbles: true, detail }));
@@ -252,7 +287,7 @@ export function enhanceSelectMenu(root) {
     const { key } = event;
     if (key === 'Home' || key === 'End') {
       event.preventDefault();
-      point(key === 'Home' ? 0 : visible.length - 1, true);
+      move(key === 'Home' ? 0 : visible.length - 1, true);
     } else if (key === ' ' && !typed) {
       event.preventDefault();
       if (active >= 0) choose(visible[active]);
@@ -266,7 +301,7 @@ export function enhanceSelectMenu(root) {
       const start = active + (same ? 1 : 0);
       const order = [...visible.keys()].map((i) => (i + start) % visible.length);
       const found = order.find((i) => fold(visible[i].label).startsWith(same ? typed[0] : typed));
-      if (found !== undefined) point(found, true);
+      if (found !== undefined) move(found, true);
     } else if (key === 'Tab') flyout.close('selection');
   }
   listen(panel, 'keydown', (event) => {
@@ -274,16 +309,13 @@ export function enhanceSelectMenu(root) {
     if (composing(event) || event.altKey || event.ctrlKey || event.metaKey) return;
     if (visible.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
-      point(
-        (active + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length,
-        true,
-      );
+      move((active + (event.key === 'ArrowDown' ? 1 : -1) + visible.length) % visible.length, true);
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (active >= 0) choose(visible[active]);
     } else if (keys === list) jump(event);
   });
-  followPointer(list, point, scope.options);
+  followPointer(list, move, scope.options);
   listen(list, 'pointerdown', (event) => event.preventDefault());
   listen(list, 'click', (event) => {
     const row = event.target.closest('[role="option"]');

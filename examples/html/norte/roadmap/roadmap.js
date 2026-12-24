@@ -181,12 +181,15 @@ function row(project, place, px) {
   </li>`;
 }
 
+/** How far the roadmap was moved. The address can say anything, and ten years are enough. */
+const weeksOf = () => Math.max(-520, Math.min(520, Math.round(params().get('weeks')) || 0));
+
 let last;
 function draw() {
   const now = params();
   const zoom = zooms[now.get('zoom')] ? now.get('zoom') : 'quarter';
   const { weeks, before } = zooms[zoom];
-  const start = addDays((Number(now.get('weeks') ?? 0) - before) * 7, monday);
+  const start = addDays((weeksOf() - before) * 7, monday);
   const place = (day) => ((daysUntil(day) - daysUntil(start)) / (weeks * 7)) * 100;
   const all = Object.keys(projects)
     .map(projectOf)
@@ -250,8 +253,7 @@ function go(changes) {
   draw();
 }
 const turn = (by) => {
-  const now = Number(params().get('weeks') ?? 0);
-  go({ weeks: by ? now + by * 4 : 0 });
+  go({ weeks: by ? weeksOf() + by * 4 : 0 });
 };
 function shift(id, weeks) {
   const { name } = projects[id];

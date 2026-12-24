@@ -4,7 +4,10 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useLayoutEffect,
+  useReducer,
   useRef,
+  useState,
   type ChangeEvent,
   type ComponentProps,
   type CSSProperties,
@@ -24,6 +27,7 @@ import {
   timePickerBehaviors,
   type BehaviorList,
 } from '@forma-ui/core/behaviors';
+import { reportValue, textOf } from './choice.js';
 import type { IconName } from './essentials/icon-names.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
 import { join, type Parts } from './parts.js';
@@ -34,7 +38,7 @@ import { useOpenState, type OpenStateProps } from './use-open-state.js';
 import { useWords } from './words.js';
 
 /** `className` and `style` go to the outer element, and everything else goes to the input. */
-type InputFieldProps = Omit<ComponentProps<'input'>, 'children' | 'type'> & {
+type InputFieldProps = Omit<ComponentProps<'input'>, 'children' | 'type' | 'size'> & {
   /** Leave it out only inside a FormField, which brings its own label. */
   label?: ReactNode;
 };
@@ -75,6 +79,8 @@ export type AutocompleteProps = InputFieldProps &
     minQueryLength?: number;
     /** `false` when the server filters: listen to `onChange` and pass new suggestions. */
     filter?: boolean;
+    /** What is in the field, typed or chosen. */
+    onValueChange?: (value: string) => void;
     /** Called when a suggestion is chosen from the list. */
     onSelectSuggestion?: (suggestion: { value: string; label: string }) => void;
     /** Offers to add what was typed when no suggestion has that name. */
@@ -92,6 +98,8 @@ export function Autocomplete({
   id,
   minQueryLength,
   filter = true,
+  onChange,
+  onValueChange,
   onSelectSuggestion,
   onCreate,
   loading,
@@ -129,7 +137,16 @@ export function Autocomplete({
           {label}
         </label>
       )}
-      <input {...join(parts?.input, input)} type="text" data-ui="input" id={control} list={list} />
+      <input
+        {...join(parts?.input, {
+          ...input,
+          onChange: reportValue(onChange, onValueChange, textOf),
+        })}
+        type="text"
+        data-ui="input"
+        id={control}
+        list={list}
+      />
       <datalist id={list}>
         {suggestions.map((item) =>
           typeof item === 'string' ? (
@@ -151,7 +168,10 @@ export function Autocomplete({
   );
 }
 
-/** A day or a pair of days. "today", "yesterday", "last-7", "this-month" and such count from today. */
+/**
+ * A day or a pair of days. "today", "yesterday", "last-7", "this-month" and such count from today. In
+ * a field with a time, a day alone keeps the time that is there.
+ */
 export type TimePreset = { label: string; value: string; end?: string };
 
 /** Something to say about days: a price, a mark, or why they cannot be chosen. */
@@ -194,7 +214,7 @@ type TemporalParts = {
   presets: 'div';
   preset: 'button';
 };
-export type TemporalFieldProps = Omit<InputFieldProps, 'size'> &
+export type TemporalFieldProps = InputFieldProps &
   FieldLook & {
     /** The second field of a range. */
     end?: { label: ReactNode } & InputProps;
@@ -252,7 +272,12 @@ export type DatetimePickerProps = TemporalFieldProps &
   Omit<MonthProps, 'nights' | 'months'> &
   PickerProps &
   TimeProps;
-export type TimePickerProps = TemporalFieldProps & Omit<PickerProps, 'today'> & TimeProps;
+export type TimePickerProps = TemporalFieldProps &
+  Omit<PickerProps, 'today'> &
+  TimeProps & {
+    /** The end of a range can be on the next day, as in opening hours from 18:00 to 02:00. */
+    overnight?: boolean;
+  };
 
 type TemporalKind = 'calendar' | 'date-picker' | 'datetime-picker' | 'time-picker';
 
@@ -271,6 +296,7 @@ function TemporalField({
   onMonthChange,
   today,
   hourCycle,
+  overnight,
   layout,
   buttonLabel,
   emptyLabel,
@@ -292,6 +318,7 @@ function TemporalField({
   ...props
 }: Omit<DatePickerProps, 'appearance' | 'parts'> &
   Pick<CalendarProps, 'appearance' | 'parts'> &
+  Pick<TimePickerProps, 'overnight'> &
   TimeProps & { kind: TemporalKind; behaviors: BehaviorList }) {
   const say = useWords(kind);
   const structure = JSON.stringify([
@@ -350,7 +377,7 @@ function TemporalField({
         'week-numbers': weekNumbers,
         months: months === 2 && months,
         'start-view': startView === 'years' && startView,
-        range: nights && 'nights',
+        range: (nights && 'nights') || (overnight && 'overnight'),
         today,
         'hour-cycle': hourCycle,
       })}
@@ -463,7 +490,7 @@ export interface ColorSwatch {
   value: string;
   label: string;
 }
-export type ColorPickerProps = Omit<InputFieldProps, 'size'> &
+export type ColorPickerProps = Omit<InputFieldProps, 'value' | 'defaultValue'> &
   FieldLook & {
     swatches?: readonly ColorSwatch[];
     hexLabel?: string;
@@ -472,12 +499,18 @@ export type ColorPickerProps = Omit<InputFieldProps, 'size'> &
     mixer?: 'collapsed' | 'expanded' | 'popover';
     /** How the value is written. All of CSS can be typed, whichever it is. */
     format?: 'hex' | 'rgb' | 'oklch';
-    /** Adds an opacity from 0 to 100, as a field of its own in the form. */
+    /**
+     * Adds an opacity from 0 to 100, as a field of its own in the form. It starts at `defaultValue`
+     * and not at an opacity in `value`.
+     */
     alpha?: { name?: string; defaultValue?: number; label?: string } | boolean;
     /** Says in words how well the color reads on this one. */
     contrastWith?: string;
-    /** The color in its format, with its opacity. */
+    /** The color in its format, with its opacity. It can go back into `value` as it is. */
     onValueChange?: (value: string) => void;
+    /** `#rrggbb`, or what `onValueChange` has handed out. */
+    value?: string;
+    defaultValue?: string;
     /** Adds a button after the swatches. Keep the color it hands you in `swatches`. */
     onSwatchAdd?: (value: string) => void;
     parts?: Parts<{
@@ -501,6 +534,9 @@ export function ColorPicker({
   format,
   alpha,
   contrastWith,
+  value,
+  defaultValue,
+  onChange,
   onValueChange,
   onSwatchAdd,
   size,
@@ -519,14 +555,29 @@ export function ColorPicker({
     structure: [mixer, Boolean(alpha), Boolean(onSwatchAdd)].join(),
     refresh: true,
   });
+  // The native input only knows #rrggbb, so this has the one behind every color handed out.
+  const [known] = useState(() => new Map<string, string>());
+  const written = useRef<string>(undefined);
+  const native = () => root.current?.querySelector<HTMLInputElement>('input[type="color"]');
+  const nativeOf = (color?: string) =>
+    color && (known.get(color) ?? (/^#[\da-f]{8}$/i.test(color) ? color.slice(0, 7) : color));
   useEvents(root, {
-    'ui:color-change': (event) => onValueChange?.(event.detail.value),
+    'ui:color-change': (event) => {
+      written.current = event.detail.value;
+      known.set(event.detail.value, native()!.value);
+    },
     'ui:swatch-add': (event) => {
       if (!onSwatchAdd) return;
       event.preventDefault();
       onSwatchAdd(event.detail.value);
     },
   });
+  // From React's own event, or React puts the old value back before the page has rendered.
+  function report() {
+    onValueChange?.(written.current ?? native()!.value);
+    // The page can refuse a color, and then the core has to look again.
+    queueMicrotask(() => root.current?.dispatchEvent(new Event('ui:refresh')));
+  }
   const plain = !alpha && (format === undefined || format === 'hex');
   const opacity = typeof alpha === 'object' ? alpha : {};
   return (
@@ -548,7 +599,19 @@ export function ColorPicker({
         </label>
       )}
       <div {...parts?.['color-fields']} data-part="color-fields">
-        <input {...join(parts?.input, props)} id={control} type="color" />
+        <input
+          {...join(parts?.input, {
+            ...props,
+            value: nativeOf(value),
+            defaultValue: nativeOf(defaultValue),
+            onChange(event: ChangeEvent<HTMLInputElement>) {
+              onChange?.(event);
+              report();
+            },
+          })}
+          id={control}
+          type="color"
+        />
         <input
           {...parts?.hex}
           data-ui="input"
@@ -556,12 +619,11 @@ export function ColorPicker({
           aria-label={hexLabel ?? say('hexLabel')}
           type="text"
           spellCheck={false}
-          maxLength={plain ? 7 : undefined}
           pattern={plain ? '#[0-9a-fA-F]{6}' : undefined}
           required
           disabled={props.disabled}
           readOnly={props.readOnly}
-          defaultValue={props.value ?? props.defaultValue ?? '#000000'}
+          defaultValue={value ?? defaultValue ?? '#000000'}
           form={props.form}
         />
       </div>
@@ -571,6 +633,7 @@ export function ColorPicker({
           data-part="alpha"
           name={opacity.name}
           defaultValue={opacity.defaultValue ?? 100}
+          onChange={report}
           aria-label={opacity.label ?? say('alphaLabel')}
           disabled={props.disabled || props.readOnly}
           form={props.form}
@@ -606,6 +669,7 @@ export type OtpInputProps = InputFieldProps &
     length?: number;
     /** How the characters stand together, such as `[3, 3]`. */
     groups?: readonly number[];
+    onValueChange?: (value: string) => void;
     /** Called with the code once every place is filled. */
     onComplete?: (code: string) => void;
     format?: 'numeric' | 'alphanumeric';
@@ -621,6 +685,8 @@ export function OtpInput({
   format = 'numeric',
   masked,
   groups,
+  onChange,
+  onValueChange,
   onComplete,
   appearance,
   className,
@@ -662,6 +728,7 @@ export function OtpInput({
             size: length,
             spellCheck: false,
             ...input,
+            onChange: reportValue(onChange, onValueChange, textOf),
           })}
           data-ui="input"
           id={control}
@@ -681,7 +748,12 @@ export interface DialingCountry {
 export type PhoneInputProps = InputFieldProps &
   Omit<FieldLooks, 'fullWidth'> & {
     countries: readonly DialingCountry[];
+    onValueChange?: (value: string) => void;
+    /** The `code` of the country. The calling code of a number that is typed wins over it. */
+    country?: string;
     defaultCountry?: string;
+    /** Another country was chosen, or came with the calling code of the number. */
+    onCountryChange?: (country: string) => void;
     layout?: 'separate' | 'joined';
     countryLabel?: string;
     parts?: Parts<{
@@ -697,7 +769,11 @@ export function PhoneInput({
   id,
   label,
   countries,
+  country,
   defaultCountry,
+  onCountryChange,
+  onChange,
+  onValueChange,
   layout,
   countryLabel,
   className,
@@ -709,7 +785,22 @@ export function PhoneInput({
   const generated = useId();
   const control = id ?? generated;
   const say = useWords('phone-input');
-  const root = useBehavior<HTMLDivElement>(phoneInputBehaviors, { refresh: true });
+  const [, recheck] = useReducer((count: number) => count + 1, 0);
+  const root = useBehavior<HTMLDivElement>(phoneInputBehaviors, {
+    event: 'ui:country-change',
+    onEvent: (event: CustomEvent<{ country: string }>) => {
+      // What the parent has set is no news to it.
+      if (event.detail.country === country) return;
+      onCountryChange?.(event.detail.country);
+      // The list has changed already. Put it back unless the parent agrees.
+      if (country !== undefined) recheck();
+    },
+    refresh: true,
+  });
+  // Not as the `value` of the list, which React would put back before the parent has answered.
+  useLayoutEffect(() => {
+    if (country !== undefined) root.current!.querySelector('select')!.value = country;
+  });
   return (
     <div
       {...parts?.root}
@@ -730,18 +821,18 @@ export function PhoneInput({
           {...parts?.select}
           data-ui="select"
           aria-label={countryLabel ?? say('countryLabel')}
-          defaultValue={defaultCountry}
+          defaultValue={country ?? defaultCountry}
           disabled={props.disabled || props.readOnly}
           form={props.form}
         >
-          {countries.map((country) => (
+          {countries.map(({ code, label, prefix, nationalPrefix }) => (
             <option
-              key={country.code}
-              value={country.code}
-              data-prefix={country.prefix}
-              data-national-prefix={country.nationalPrefix}
+              key={code}
+              value={code}
+              data-prefix={prefix}
+              data-national-prefix={nationalPrefix}
             >
-              {country.label} {country.prefix}
+              {label} {prefix}
             </option>
           ))}
         </select>
@@ -750,6 +841,7 @@ export function PhoneInput({
             autoComplete: 'tel',
             pattern: '\\+[1-9][0-9]{1,14}',
             ...input,
+            onChange: reportValue(onChange, onValueChange, textOf),
           })}
           data-ui="input"
           type="tel"
@@ -760,12 +852,12 @@ export function PhoneInput({
   );
 }
 
-export interface PillboxOption {
-  value: string;
+export interface PillboxOption<Value extends string = string> {
+  value: Value;
   label: string;
   disabled?: boolean;
 }
-export type PillboxProps = Omit<
+export type PillboxProps<Value extends string = string> = Omit<
   ComponentProps<'fieldset'>,
   'children' | 'defaultValue' | 'onChange'
 > & {
@@ -773,15 +865,17 @@ export type PillboxProps = Omit<
   tone?: FieldLooks['tone'];
   /** Leave it out only inside a FormField, which brings its own label. */
   label?: ReactNode;
-  options: readonly PillboxOption[];
+  options: readonly PillboxOption<Value>[];
   summary?: string;
   searchLabel?: string;
   emptyLabel?: string;
   appearance?: 'solid' | 'outline';
   maxSelections?: number;
-  value?: readonly string[];
-  defaultValue?: readonly string[];
-  onValueChange?: (values: string[]) => void;
+  /** At least one has to be chosen. */
+  required?: boolean;
+  value?: readonly Value[];
+  defaultValue?: readonly Value[];
+  onValueChange?: (values: Value[]) => void;
   parts?: Parts<{
     legend: 'legend';
     pills: 'div';
@@ -793,7 +887,7 @@ export type PillboxProps = Omit<
   }>;
 };
 
-export function Pillbox({
+export function Pillbox<Value extends string = string>({
   label,
   options,
   name,
@@ -802,6 +896,7 @@ export function Pillbox({
   onValueChange,
   summary,
   maxSelections,
+  required,
   searchLabel,
   emptyLabel,
   appearance,
@@ -811,7 +906,7 @@ export function Pillbox({
   parts,
   ref,
   ...props
-}: PillboxProps) {
+}: PillboxProps<Value>) {
   const say = useWords('pillbox');
   const root = useBehavior<HTMLFieldSetElement>(pillboxBehaviors, {
     structure: options.length > 0,
@@ -821,7 +916,7 @@ export function Pillbox({
   return (
     <fieldset
       {...props}
-      {...styleOptions({ size, tone })}
+      {...styleOptions({ size, tone, required })}
       form={form}
       data-ui="pillbox"
       ref={root}
@@ -843,7 +938,7 @@ export function Pillbox({
                       onValueChange?.(
                         Array.from(
                           root.current.querySelectorAll<HTMLInputElement>('input:checked'),
-                          (input) => input.value,
+                          (input) => input.value as Value,
                         ),
                       );
                   },
@@ -885,7 +980,7 @@ export type UploadProgress = {
   progress: (value: number) => void;
   signal: AbortSignal;
 };
-export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue' | 'size'> & {
+export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue'> & {
   hint?: ReactNode;
   dropLabel?: ReactNode;
   layout?: 'dropzone' | 'inline' | 'grid';
@@ -907,11 +1002,16 @@ export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue' | '
   onUpload?: (file: File, upload: UploadProgress) => Promise<string | void>;
   /** Or let the component send each file there, as a form would. The answer is its name. */
   uploadUrl?: string;
+  /**
+   * The form field of the files. Those that the server has already are sent by their names, as
+   * `uploaded-` and this name, or as `orderName` if you set that.
+   */
+  name?: string;
   /** Change the order by dragging, or with the arrow keys on the handle of a file. */
   sortable?: boolean;
   /** The names of uploaded files, and the files themselves that are still in the form. */
   onSort?: (order: (string | File)[]) => void;
-  /** Send the order with the form under this name. */
+  /** Send the order with the form under this name, with one value for each file. */
   orderName?: string;
   /** A mark on the first file, such as "Cover". */
   firstLabel?: string;
@@ -958,7 +1058,11 @@ export function FileUpload({
       if (!onUpload) return;
       event.preventDefault();
       const { file, progress, signal, done, fail } = event.detail;
-      onUpload(file, { progress, signal }).then(done, (error) => fail(error?.message));
+      // In a promise from the start, so that an error before the first `await` fails the file too.
+      new Promise<string | void>((settle) => settle(onUpload(file, { progress, signal }))).then(
+        done,
+        (error) => fail(error?.message),
+      );
     },
     'ui:sort': (event) => onSort?.(event.detail.order),
     'ui:file-remove': (event) => {

@@ -573,6 +573,11 @@
 .token-list li > span {
   text-wrap: pretty;
 }
+.token-list li > span > small {
+  display: block;
+  color: var(--fui-muted);
+  font-size: var(--fui-type-xs);
+}
 .token-list li > code {
   color: var(--fui-muted);
   font: 0.75rem/1.25rem var(--fui-font-mono);

@@ -4,6 +4,8 @@ import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import * as api from '../packages/core/src/theme.js';
 import { selectLanguage } from './catalog-browser.mjs';
+import { checkFinish } from './look-cases.mjs';
+import { checkStyles } from './style-cases.mjs';
 
 const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logLevel: 'error' });
 let browser;
@@ -70,6 +72,9 @@ try {
   await checkSettings();
   await checkLooks(await context.newPage(), url);
   await checkSavedLook(await context.newPage(), url);
+  await checkPolicy(await context.newPage(), url);
+  await checkStyles(browser, url);
+  await checkFinish(browser, url);
   console.log(
     'Theme controls, CSS export, dark mode, persistence, reset, iframe/demo sync and mobile geometry passed.',
   );
@@ -545,5 +550,52 @@ async function checkSavedLook(page, url) {
   await expect(root).not.toHaveAttribute('data-look');
   await expect(root).not.toHaveAttribute('data-density');
   assert.equal(await page.evaluate(() => localStorage.getItem('forma-theme-settings-v1')), null);
+  await page.close();
+}
+
+/** A saved theme under a strict Content-Security-Policy, and one that a script in the head wrote. */
+async function checkPolicy(page, url) {
+  const refused = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') refused.push(message.text());
+  });
+  const plain = (head) =>
+    `<!doctype html><html lang="en" data-density="compact"><link rel="icon" href="data:,">
+      <link rel="stylesheet" href="/packages/core/styles/base.css?direct">${head}
+      <button data-ui="button">Save</button></html>`;
+  const early =
+    `<style data-forma-theme-settings='{"radius":3,"line":3}'>` +
+    ':root{--fui-radius:3px;--fui-line-width:3px}</style>';
+  const policy = { 'content-security-policy': "default-src 'self'; img-src data:" };
+  await page.route('**/plain-*', (route) => {
+    const strict = route.request().url().endsWith('strict');
+    route.fulfill({
+      headers: { 'content-type': 'text/html', ...(strict && policy) },
+      body: plain(strict ? '' : early),
+    });
+  });
+  const button = page.locator('button');
+  const save = (theme) =>
+    page.evaluate(async (theme) => {
+      const { readTheme, saveTheme, syncTheme } = await import('/packages/core/src/theme.js');
+      window.stop ??= syncTheme();
+      if (theme) saveTheme(theme);
+      return readTheme().radius;
+    }, theme);
+  for (const [name, radius] of [
+    ['strict', 10],
+    ['early', 3],
+  ]) {
+    await page.goto(url + 'plain-' + name);
+    assert.equal(await save(), radius, name + ': the settings the page starts with');
+    await expect(button).toHaveCSS('border-radius', radius + 'px');
+    await save({ radius: 0, accent: 'forest' });
+    await expect(button).toHaveCSS('border-radius', '0px');
+    await expect(button).toHaveCSS('--fui-accent', '#17674d');
+    await expect(button, 'nothing stays of the early style').toHaveCSS('--fui-line-width', '1px');
+    await save({});
+    await expect(button).toHaveCSS('border-radius', '10px');
+  }
+  assert.deepEqual(refused, [], 'refused by the policy');
   await page.close();
 }

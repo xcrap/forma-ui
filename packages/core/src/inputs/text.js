@@ -1,4 +1,16 @@
 import { formScope, glyph, updateInput, wordOf } from '../advanced-forms/shared.js';
+import { made } from '../enhance.js';
+
+/** Run now and once more after the page, which can put the old text back when it refuses this one. */
+const onInput = (input, render, options) =>
+  input.addEventListener(
+    'input',
+    () => {
+      render();
+      setTimeout(() => options.signal.aborted || render());
+    },
+    options,
+  );
 
 /**
  * A field says how much of a text is used, in its [data-part="count"]. The limit is the `maxlength`
@@ -16,7 +28,7 @@ export function enhanceCount(root) {
   spoken.dataset.part = 'count-words';
   spoken.setAttribute('role', 'status');
   const before = Array.from(count.childNodes);
-  count.replaceChildren(shown, spoken);
+  count.replaceChildren(made(shown), made(spoken));
   let timer;
   let stopped = false;
   function render() {
@@ -41,7 +53,7 @@ export function enhanceCount(root) {
     else spoken.textContent = '';
   }
   const scope = formScope(root, input, render);
-  input.addEventListener('input', render, scope.options);
+  onInput(input, render, scope.options);
   const observer = new MutationObserver(render);
   observer.observe(input, { attributeFilter: ['maxlength', 'data-limit', 'value'] });
   render();
@@ -63,7 +75,7 @@ export function enhanceInputGroup(root) {
   clear.type = 'button';
   clear.dataset.part = 'clear';
   clear.append(glyph(doc, 'x'));
-  input.after(clear);
+  input.after(made(clear));
   function render() {
     const name = input.getAttribute('aria-label') ?? input.labels[0]?.textContent.trim();
     clear.setAttribute('aria-label', wordOf(root, 'clearLabel', 'Clear', name && { name }));
@@ -71,7 +83,7 @@ export function enhanceInputGroup(root) {
     clear.toggleAttribute('data-idle', !input.value || input.matches(':disabled, [readonly]'));
   }
   const scope = formScope(root, input, render);
-  input.addEventListener('input', render, scope.options);
+  onInput(input, render, scope.options);
   clear.addEventListener('pointerdown', (event) => event.preventDefault(), scope.options);
   clear.addEventListener(
     'click',

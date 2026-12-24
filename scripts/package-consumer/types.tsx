@@ -9,6 +9,7 @@ import {
   ToastRegion,
   type TabItem,
 } from '@forma-ui/react';
+import { DatePicker, Slider } from '@forma-ui/react';
 import { FormField, Input } from '@forma-ui/react/primitives';
 import { Sidebar, Tree } from '@forma-ui/react/workspace';
 import { NumberInput, Segmented } from '@forma-ui/react/inputs';
@@ -18,6 +19,7 @@ import { enhance, notify, type NotifyHandle } from '@forma-ui/core';
 import { dialogBehaviors, enhanceWith, treeBehaviors } from '@forma-ui/core/behaviors';
 import { saveAppearance, type Appearance } from '@forma-ui/core/theme';
 import { enhanceFilePicker } from '@forma-ui/core/file-picker';
+import { useState } from 'react';
 
 const items: TabItem[] = [{ value: 'article', label: 'Article', content: 'Preview' }];
 export const controls = (
@@ -80,4 +82,32 @@ export function partial(region: HTMLElement) {
   const message: NotifyHandle = notify(region, 'Saving');
   message.update('Saved', { tone: 'success' });
   return enhanceWith([...dialogBehaviors, ...treeBehaviors], region);
+}
+
+/** Choices are the names that the app gives them, so its own setters fit without a cast. */
+export function Choices() {
+  const [plan, setPlan] = useState<'free' | 'pro'>('free');
+  const [price, setPrice] = useState(20);
+  const [range, setRange] = useState<[number, number]>([20, 40]);
+  const plans = [
+    { value: 'free' as const, label: 'Free' },
+    { value: 'pro' as const, label: 'Pro' },
+  ];
+  return (
+    <>
+      <Segmented legend="Plan" options={plans} value={plan} onValueChange={setPlan} />
+      <SelectMenu label="Plan" options={plans} value={plan} onValueChange={setPlan} />
+      <Slider label="Price" value={price} onValueChange={setPrice} />
+      <Slider label="Prices" value={range} onValueChange={setRange} />
+      <DatePicker label="From" size="sm" />
+      <Input aria-label="Name" size="sm" />
+      <Input aria-label="Name" controlSize="sm" />
+      <Input aria-label="Code" size={6} style={{ '--fui-control-radius': '1rem' }} />
+    </>
+  );
+}
+
+export function listen() {
+  document.addEventListener('ui:tab-change', (event) => event.detail.value.toUpperCase());
+  window.addEventListener('ui:open-change', (event) => event.detail.open);
 }

@@ -14,8 +14,10 @@ import {
   fold,
   home,
   html,
+  draftOf,
   icon,
   isTyping,
+  keepDraft,
   menu,
   setAbout,
   setSubject,
@@ -62,6 +64,7 @@ const everywhere = [
       ['Find anything', 'command+K'],
       ['New task', 'C'],
       ['Undo', 'command+Z'],
+      ['The last message, and back', 'F6'],
       ['Hide or show the sidebar', '['],
       ['These keys', '?'],
     ],
@@ -113,7 +116,7 @@ fill(
           <label class="more"
             ><input type="checkbox" data-ui="switch" role="switch" name="more" /> Add another</label
           >
-          <button type="button" data-ui="button" data-variant="ghost" data-dialog-close>
+          <button type="button" data-ui="button" data-variant="ghost" data-throw-away>
             Cancel
           </button>
           <button type="submit" data-ui="button">Add task</button>
@@ -128,10 +131,17 @@ fill(
       style="--fui-dialog-width: 44rem"
     >
       <h2 id="keys-title">Keyboard</h2>
+      <label data-ui="settings-row"
+        ><span
+          ><strong>Single-letter shortcuts</strong
+          ><small>Turn them off if you dictate, or press keys by accident.</small></span
+        ><input type="checkbox" data-ui="switch" role="switch" name="letters"
+      /></label>
       <div class="keys"></div>
       <button
         data-part="dismiss"
         aria-label="Close"
+        autofocus
         data-dialog-close
         type="button"
         data-ui="button"
@@ -179,8 +189,25 @@ fill(
 );
 find('#messages').before(holder.content);
 
-/* The keys. */
+/* The keys. Those without another key beside them can be turned off, and that is kept. */
+const lettersKey = 'norte-letters';
+let letters = true;
+try {
+  letters = localStorage.getItem(lettersKey) !== 'off';
+} catch {
+  // They are on.
+}
 const keysDialog = find('#keys');
+const lettersSwitch = find('[name="letters"]', keysDialog);
+lettersSwitch.checked = letters;
+lettersSwitch.addEventListener('change', () => {
+  letters = lettersSwitch.checked;
+  try {
+    localStorage.setItem(lettersKey, letters ? 'on' : 'off');
+  } catch {
+    // The choice holds for this page.
+  }
+});
 export function showKeys() {
   fill(
     find('.keys', keysDialog),
@@ -242,13 +269,32 @@ function drawDraft() {
     button.toggleAttribute('data-blank', nothing);
   }
 }
+/** What was not finished the last time is still there. */
 export function compose(more) {
-  draft = { ...empty, ...more };
+  const { title = '', text = '', ...left } = draftOf('task') ?? {};
+  draft = { ...empty, ...left, ...more };
   if (draft.state === 'done') draft.state = 'next';
   form.reset();
+  form.elements.title.value = title;
+  form.elements.text.value = text;
   drawDraft();
   dialog.showModal();
 }
+function keepTask() {
+  const [title, text] = [form.elements.title.value, form.elements.text.value];
+  keepDraft('task', (title.trim() || text.trim()) && { ...draft, title, text });
+}
+form.addEventListener('input', keepTask);
+find('[data-throw-away]', dialog).addEventListener('click', () => {
+  const left = draftOf('task');
+  keepDraft('task');
+  dialog.close();
+  if (!left) return;
+  did('The new task is thrown away', () => {
+    keepDraft('task', left);
+    compose();
+  });
+});
 setAbout({
   draft: () => draft,
   give(choice) {
@@ -262,6 +308,7 @@ setAbout({
         ? draft[name].filter((one) => one !== value)
         : [...draft[name], value];
     drawDraft();
+    keepTask();
   },
 });
 form.addEventListener('keydown', (event) => {
@@ -285,6 +332,7 @@ form.addEventListener('submit', (event) => {
     title,
     text: text.value.trim().split(/\n+/).filter(Boolean).map(paragraph).join(''),
   });
+  keepDraft('task');
   if (more.checked) {
     field.value = text.value = '';
     field.focus();
@@ -419,6 +467,8 @@ document.addEventListener('keydown', (event) => {
     event.preventDefault();
     return undoLast();
   }
+  const isLetter = key.length === 1 && key !== ' ' && !command && !event.altKey;
+  if (isLetter && !letters) return;
   if (page.key?.(event)) return event.preventDefault();
   if (command || event.altKey) return;
   if (going && Date.now() - going < 1500 && letter in places) {

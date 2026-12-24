@@ -5,7 +5,9 @@
   A form with a field in it gets `novalidate` from this script, so without it the browser reports
   the same problems its own way.
 */
+import { made } from './enhance.js';
 import { around, focusedIn } from './overlay-state.js';
+import { word } from './words.js';
 
 const fieldSelector = '[data-ui="field"]';
 const rowSelector = '[data-ui="settings-row"]';
@@ -57,6 +59,8 @@ const problems = new Map();
 const notes = new WeakMap();
 let count = 0;
 const theirsSelector = '[data-part="error"]:not([data-generated])';
+/** Messages of the server about a value that has changed since. */
+const spent = new WeakSet();
 
 /** What is around a control and can speak for it, the widest first. */
 const homesOf = (control) =>
@@ -67,19 +71,23 @@ const fieldOf = (control) => homesOf(control)[0];
 const canJudge = ({ willValidate, form }) =>
   Boolean(willValidate) && (!form || (ours.get(form) ?? !form.noValidate));
 
-/** The words of the author, from the most to the least specific. The browser has the last one. */
+/** The words of the author for a reason, from the most to the least specific. */
+function saidFor(control, reason) {
+  for (const name of reason ? ['data-error-' + reason, 'data-error'] : ['data-error'])
+    for (const holder of [control, ...homesOf(control).reverse()]) {
+      const text = holder.getAttribute(name);
+      if (text) return text;
+    }
+}
+/** The browser has the last word, where the author has none. */
 function wordsFor(control) {
   // A custom element can be wrong without saying why.
   const { validity = {}, validationMessage = '' } = control;
   if (validity.customError && validationMessage.trim())
     return { text: validationMessage, own: true };
   const reason = reasons.find(([key]) => validity[key])?.[1];
-  for (const name of reason ? ['data-error-' + reason, 'data-error'] : ['data-error'])
-    for (const holder of [control, ...homesOf(control).reverse()]) {
-      const text = holder.getAttribute(name);
-      if (text) return { text, own: true };
-    }
-  return { text: validationMessage.trim() };
+  const text = saidFor(control, reason);
+  return text ? { text, own: true } : { text: validationMessage.trim() };
 }
 
 const prefix = 'fui-problem-';
@@ -114,7 +122,8 @@ function noteFor(control, within) {
   else host.append(element);
   // It describes the control, and is no part of the name that this label gives it.
   if (element.closest('label')) element.setAttribute('aria-hidden', 'true');
-  const note = { host, element, users: new Set(), text: theirs?.hidden ? theirs.textContent : '' };
+  const text = theirs?.hidden && !spent.has(theirs) ? theirs.textContent : '';
+  const note = { host, element, users: new Set(), text };
   notes.set(host, note);
   return note;
 }
@@ -251,12 +260,38 @@ function sweep(root, invalid = null) {
 
 const isWrong = ({ willValidate, validity }) => Boolean(willValidate) && !validity.valid;
 
+/** The rules of groups on the page. Every attempt asks them first. */
+const rules = new Set();
+const applyRules = () => rules.forEach((apply) => apply());
+/**
+ * With `data-required` a group of checkboxes wants one of them. HTML has no rule for that, so the
+ * first one that can be checked says it for all.
+ */
+function requireChoice(root, signal) {
+  let speaker;
+  function apply() {
+    const boxes = Array.from(root.querySelectorAll('input[type="checkbox"]'));
+    const missing = root.hasAttribute('data-required') && !boxes.some(({ checked }) => checked);
+    const first = missing ? boxes.find((box) => !box.matches(':disabled')) : undefined;
+    if (speaker && speaker !== first) speaker.setCustomValidity('');
+    first?.setCustomValidity(saidFor(first, 'required') ?? word(root, 'requiredLabel'));
+    speaker = first;
+  }
+  rules.add(apply);
+  apply();
+  signal.addEventListener('abort', () => {
+    rules.delete(apply);
+    speaker?.setCustomValidity('');
+  });
+}
+
 let presence;
 /**
  * Ends the problems that are over: the control was put right, or the page took it or the message
  * away. A script that sets a value fires no event, so every attempt asks this too.
  */
 function recheck(target) {
+  applyRules();
   for (const [control, { byRule, note }] of problems) {
     const gone = !control.isConnected || !note.element.isConnected;
     if (gone || (!isWrong(control) && (byRule || control === target))) clearProblem(control);
@@ -281,12 +316,20 @@ const coversOf = (face) =>
     .filter((node) => node.matches?.('details:not([open]), [role="tabpanel"][hidden]'))
     .reverse();
 
+/** Nobody can see why the form is not sent, so at least its author hears of it. */
+const warnAbout = (control) =>
+  console.warn('A form control with a problem stays out of sight:', control);
+
 /** Moves focus to the first of these controls that can take it. Opens what hides them if none can. */
 function lead(controls) {
   const first = controls.find((control) => take(faceOf(control)));
   if (first) return first;
   const hidden = controls.find((control) => coversOf(faceOf(control)).length);
-  if (!hidden) return;
+  if (!hidden) {
+    const [unseen] = controls;
+    if (unseen && !inReach(faceOf(unseen))) warnAbout(unseen);
+    return;
+  }
   const face = faceOf(hidden);
   for (const cover of coversOf(face)) {
     if (cover.matches('details')) cover.open = true;
@@ -300,7 +343,7 @@ function lead(controls) {
     opening.observe(cover, { attributeFilter: ['hidden'] });
     setTimeout(() => {
       opening.disconnect();
-      if (!inReach(face)) console.warn('A form control with a problem stays out of sight:', hidden);
+      if (!inReach(face)) warnAbout(hidden);
     }, 1000);
     return hidden;
   }
@@ -383,6 +426,7 @@ function watch(tree) {
       // The values are restored after this event.
       setTimeout(() => {
         if (event.defaultPrevented) return;
+        applyRules();
         for (const control of problems.keys())
           if (control.form === event.target) clearProblem(control);
       }),
@@ -449,7 +493,7 @@ function announce(control, words) {
   if ('ariaNotify' in control) return control.ariaNotify(text);
   let speaker = speakers.get(doc);
   if (!speaker) {
-    speaker = doc.createElement('div');
+    speaker = made(doc.createElement('div'));
     speaker.dataset.part = 'speaker';
     speaker.setAttribute('aria-live', 'polite');
     speaker.style.cssText =
@@ -460,6 +504,68 @@ function announce(control, words) {
   speaker.textContent = '';
   // After the name of the control that took focus.
   setTimeout(() => (speaker.textContent = text), 500);
+}
+
+/**
+ * One of these controls can be wrong because of the other, like the end of a range. It says so once
+ * somebody who has changed either of them leaves `root`, which holds both.
+ */
+export function judgeTogether(root, controls, signal) {
+  const state = followPeople(root.ownerDocument);
+  function judge() {
+    if (signal.aborted || root.contains(focusedIn(root))) return;
+    if (!controls.some((control) => state.edited.has(control))) return;
+    for (const control of controls) {
+      if (!control.validity.customError || !canJudge(control) || problems.has(control)) continue;
+      announce(control, showProblem(control, { focus: false }));
+    }
+  }
+  root.addEventListener(
+    'focusout',
+    () => {
+      if (state.holding) state.waiting.add(judge);
+      else setTimeout(judge);
+    },
+    { signal },
+  );
+}
+
+/**
+ * What the server wrote about a value goes with the next change of that value. A script that writes
+ * new words into the same message brings it back.
+ */
+function endAnswer(root, controls, signal) {
+  const answer = root.querySelector(':scope > ' + theirsSelector + ':not([hidden])');
+  const marked = controls.filter((control) => control.getAttribute('aria-invalid') === 'true');
+  if (!answer || !marked.length) return;
+  // A page can also write there itself on each change, and has done so before the event gets here.
+  let before = answer.textContent;
+  const look = () => (before = answer.textContent);
+  const end = ({ target }) => {
+    if (answer.hidden || !('validity' in target) || answer.textContent !== before) return;
+    answer.hidden = true;
+    spent.add(answer);
+    for (const control of marked) {
+      setAttribute(control, 'aria-invalid', 'false');
+      const ids = tokensOf(control.getAttribute('aria-describedby'));
+      ids.delete(answer.id);
+      setAttribute(control, 'aria-describedby', [...ids].join(' ') || null);
+    }
+  };
+  for (const type of ['input', 'change']) {
+    root.addEventListener(type, look, { signal, capture: true });
+    root.addEventListener(type, end, { signal });
+  }
+  const renewed = new MutationObserver(() => {
+    if (!spent.delete(answer)) return;
+    answer.hidden = false;
+    for (const control of marked) {
+      const ids = tokensOf(control.getAttribute('aria-describedby'));
+      if (answer.id) setAttribute(control, 'aria-describedby', [...ids.add(answer.id)].join(' '));
+    }
+  });
+  renewed.observe(answer, { childList: true, characterData: true, subtree: true });
+  signal.addEventListener('abort', () => renewed.disconnect());
 }
 
 export function enhanceField(root) {
@@ -491,8 +597,22 @@ export function enhanceField(root) {
   // A form is in here also when this field is still on its way into it.
   watch(doc);
   prepareAll();
-  root.addEventListener('ui:refresh', prepareAll, { signal });
-  // A control that was added since, or that belongs to another form now.
+  // An application that draws its errors itself also takes them away itself.
+  if (root.matches(fieldSelector + ':not([data-controlled])'))
+    endAnswer(root, Array.from(root.querySelectorAll(entries)).filter(owns), signal);
+  if (root.matches('[data-ui="checkbox-group"], [data-ui="pillbox"]')) requireChoice(root, signal);
+  root.addEventListener(
+    'ui:refresh',
+    () => {
+      prepareAll();
+      applyRules();
+    },
+    { signal },
+  );
+  // A control that was added since, or that the server has replaced.
+  const arrivals = new MutationObserver(prepareAll);
+  arrivals.observe(root, { childList: true, subtree: true });
+  // One that belongs to another form now.
   root.addEventListener(
     'focusin',
     ({ target }) => {
@@ -538,6 +658,7 @@ export function enhanceField(root) {
   );
   return () => {
     life.abort();
+    arrivals.disconnect();
     for (const control of problems.keys()) if (homeOf(control) === root) clearProblem(control);
     homes.delete(root);
     forms.forEach(release);

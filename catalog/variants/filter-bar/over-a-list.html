@@ -79,7 +79,7 @@
           <th scope="col">Status</th>
         </tr>
       </thead>
-      <tbody id="story-rows" aria-live="polite">
+      <tbody id="story-rows">
         <tr data-cover="yes" data-photos="yes">
           <th scope="row">Working the black sand</th>
           <td>Live</td>
@@ -92,12 +92,20 @@
           <th scope="row">A walking map of Flores</th>
           <td>Draft</td>
         </tr>
+        <tr id="no-stories" hidden>
+          <td data-part="empty" colspan="2">
+            <strong>No stories found</strong>
+            <small>Try another word, or clear the filters.</small>
+          </td>
+        </tr>
       </tbody>
     </table>
   </div>
+  <div data-part="footer"><span id="story-count" role="status">3 stories</span></div>
 </section>
 <script type="module">
-  const rows = document.querySelectorAll('#story-rows > tr');
+  const none = document.getElementById('no-stories');
+  const rows = [...document.querySelectorAll('#story-rows > tr')].filter((row) => row !== none);
   document.getElementById('story-filters').addEventListener('ui:filter-change', (event) => {
     // Without this line the browser asks the server for the list.
     event.preventDefault();
@@ -111,5 +119,10 @@
         (!params.has('photos') || row.dataset.photos)
       );
     }
+    const found = rows.filter((row) => !row.hidden).length;
+    none.hidden = found > 0;
+    // Its role lets a screen reader say the number too.
+    document.getElementById('story-count').textContent =
+      found === 1 ? '1 story' : found + ' stories';
   });
 </script>

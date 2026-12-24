@@ -1,4 +1,5 @@
 import { formScope, updateInput } from '../advanced-forms/shared.js';
+import { made } from '../enhance.js';
 
 /** One native range, or two that share a track and never pass each other. */
 export function enhanceSlider(root) {
@@ -13,7 +14,11 @@ export function enhanceSlider(root) {
   const { set } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(low), 'value');
   const put = (range, value) => set.call(range, value);
   let marks;
-  let started = false;
+  const numbers = () => ranges.map((range) => range.value).join(' – ');
+  // What the page has written for the value it starts with, such as a time or a price. It may start
+  // to listen for `ui:format` only later, and the bare number would show in between.
+  const atStart = ranges.every((range) => range.value === range.defaultValue) && numbers();
+  const written = output?.textContent.trim();
   const portion = (value) => {
     const min = Number(low.min || 0);
     const max = Number(low.max || 100);
@@ -49,15 +54,8 @@ export function enhanceSlider(root) {
       low.style.zIndex = portion(low.valueAsNumber) > 0.5 ? 1 : '';
     }
     const text = ranges.map(describe).join(' – ');
-    // The page may have written the first value as a time or a price, and may start to listen for
-    // `ui:format` only after this. The bare number would show in between.
-    const written =
-      !started &&
-      output?.textContent.trim() &&
-      ranges.every((range) => range.value === range.defaultValue) &&
-      text === ranges.map((range) => range.value).join(' – ');
-    if (output && !written && output.value !== text) output.value = text;
-    started = true;
+    const shown = written && text === atStart ? written : text;
+    if (output && output.value.trim() !== shown) output.value = shown;
     for (const mark of marks?.children ?? []) {
       const at = Number(mark.dataset.value);
       mark.toggleAttribute(
@@ -71,7 +69,7 @@ export function enhanceSlider(root) {
     marks = undefined;
     const options = Array.from(low.list?.options ?? []);
     if (!options.length) return;
-    marks = doc.createElement('div');
+    marks = made(doc.createElement('div'));
     marks.dataset.part = 'marks';
     marks.setAttribute('aria-hidden', 'true');
     for (const option of options) {

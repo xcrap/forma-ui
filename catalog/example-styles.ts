@@ -2,7 +2,8 @@ import previewStyles from './styles/preview.css?raw';
 
 /*
   Some examples lay out their own text or pictures with a few rules from preview.css. Those rules
-  are not in the library, so the page prints the ones that a sample matches next to its code.
+  are not in the library, so the page prints the ones that a sample matches next to its code, and
+  they are copied with it.
 */
 const sheet = new CSSStyleSheet();
 sheet.replaceSync(previewStyles);
@@ -52,3 +53,7 @@ function print(rules: CSSRuleList, sample: Document, nested = false): string {
 export function stylesFor(html: string) {
   return print(sheet.cssRules, new DOMParser().parseFromString(html, 'text/html')).trim();
 }
+
+/** The example as it works in a page of its own: its rules, if it has any, then its markup. */
+export const withStyles = (html: string, styles: string) =>
+  (styles && `<style>\n${indent(styles)}\n</style>\n\n`) + html;

@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { placesOf, rest, shiftOf, slide } from './flip.js';
 
 const holdTime = 350;
@@ -63,7 +64,7 @@ export function enableCardDrag(root, { signal, timing, drop }) {
     // A card can still be on its way from the last move.
     const { left, top, width, height } = card.getBoundingClientRect();
     rest(card);
-    const slot = doc.createElement('div');
+    const slot = made(doc.createElement('div'));
     slot.dataset.part = 'slot';
     slot.style.blockSize = height + 'px';
     slot.setAttribute('aria-hidden', 'true');

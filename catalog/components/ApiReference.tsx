@@ -33,7 +33,6 @@ function Code({ children }: { children: string }) {
 /** Says what a prop is for when the row had nothing more to say than its values. */
 const purposes: Record<string, string> = {
   size: 'How large it is.',
-  controlSize: 'How large it is, at the same heights as every other control.',
   tone: 'What it means, shown as color.',
   variant: 'How much it stands out.',
 };

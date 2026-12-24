@@ -46,7 +46,7 @@
             <a data-ui="brand" href="../"
               ><span data-part="mark" aria-hidden="true"
                 ><span data-ui="icon" data-icon="store" aria-hidden="true"></span></span
-              ><span>Tidewheel</span></a
+              ><span data-shop>Tidewheel</span></a
             >
           </div>
           <button
@@ -224,7 +224,7 @@
             data-variant="ghost"
           >
             <span data-ui="icon" data-icon="menu" aria-hidden="true"></span></button
-          ><a data-ui="brand" href="../">Tidewheel</a>
+          ><a data-ui="brand" href="../" data-shop>Tidewheel</a>
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
@@ -259,8 +259,10 @@
                           />
                         </div>
                         <div data-ui="field" data-layout="inline">
-                          <label for="category">Category</label
-                          ><select data-ui="select" id="category" name="category"></select>
+                          <label for="category">Category</label>
+                          <div data-ui="select-menu" data-search="never">
+                            <select data-ui="select" id="category" name="category"></select>
+                          </div>
                         </div>
                         <div data-ui="field" data-layout="inline">
                           <span data-part="label" id="text-label">Description</span>
@@ -322,6 +324,7 @@
                       <div
                         data-ui="file-upload"
                         data-layout="grid"
+                        data-fit="cover"
                         data-preview-images
                         data-sortable
                         data-order-name="photos_order"
@@ -431,11 +434,11 @@
                           aria-labelledby="variants-title"
                         >
                           <colgroup>
-                            <col style="width: 10rem" />
-                            <col style="width: 8rem" />
-                            <col />
+                            <col style="width: 8.5rem" />
                             <col style="width: 6rem" />
-                            <col style="width: 5.5rem" />
+                            <col />
+                            <col style="width: 5rem" />
+                            <col style="width: 4.5rem" />
                             <col />
                           </colgroup>
                           <thead>

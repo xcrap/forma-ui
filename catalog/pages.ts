@@ -28,6 +28,7 @@ export const guideIds = [
   'installation',
   'theming',
   'control',
+  'stack',
   'validation',
   'server-html',
   'accessibility',

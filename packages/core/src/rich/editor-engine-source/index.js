@@ -137,20 +137,29 @@ const inert = { createHTML: (markup) => markup };
 const policy = globalThis.trustedTypes?.createPolicy('forma-editor', inert) ?? inert;
 
 /** `tools` are the parts of the library that the page has loaded already. */
-export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) {
+export function mountEditor(root, { word, placeBeside, bindSuggest, matching, made }) {
   const content = root.querySelector('[data-part="document"]');
-  const name = content?.getAttribute('aria-label') || word(root, 'documentLabel');
+  const label = content?.getAttribute('aria-label');
+  const name = label || word(root, 'documentLabel');
   const field = root.querySelector('textarea[data-part="value"]');
   if (!content) return () => {};
+  // A page that was saved while the editor ran has the marks that hold empty lines open.
+  for (const mark of content.querySelectorAll('[class^="ProseMirror-"]')) mark.remove();
   const doc = root.ownerDocument;
   const life = new AbortController();
   const { signal } = life;
   const parser = DOMParser.fromSchema(schema);
   // A textarea can carry saved markup as inert text, including in server rendering.
   // Schema parsing strips unrecognized nodes and attributes before any are mounted.
-  const template = doc.createElement('template');
-  if (field?.defaultValue) template.innerHTML = policy.createHTML(field.defaultValue);
-  const initial = parser.parse(field?.defaultValue ? template.content : content);
+  function read(markup) {
+    const template = doc.createElement('template');
+    template.innerHTML = policy.createHTML(markup);
+    return parser.parse(template.content);
+  }
+  /** What a reset goes back to. */
+  const initial = field?.defaultValue ? read(field.defaultValue) : parser.parse(content);
+  // Someone has written here before: the editor starts again, or the reader came back to the page.
+  const kept = field && field.value !== field.defaultValue;
   const keys = {
     'Mod-b': operations.bold,
     'Mod-i': operations.italic,
@@ -211,7 +220,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
   const editor = new EditorView(
     { mount: content },
     {
-      state: createState(initial),
+      state: createState(kept ? read(field.value) : initial),
       editable: () => !root.hasAttribute('data-readonly'),
       attributes: () => ({
         role: 'textbox',
@@ -321,7 +330,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
     const { from, to, href } = linkAt(editor.state);
     if (from === to) return true;
     linkForm?.remove();
-    linkForm = doc.createElement('div');
+    linkForm = made(doc.createElement('div'));
     linkForm.dataset.part = 'link-form';
     const field = doc.createElement('input');
     field.type = 'text';
@@ -394,9 +403,13 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
     );
     return wrapper.innerHTML;
   }
+  let written;
   function synchronize(changed) {
     const value = html();
-    if (field) field.value = value;
+    if (field) {
+      field.value = value;
+      written = field.value;
+    }
     const count = root.querySelector('[data-part="word-count"]');
     if (count) {
       const text = editor.state.doc.textBetween(0, editor.state.doc.content.size, ' ', ' ').trim();
@@ -495,6 +508,17 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
       },
       { capture: true, passive: true, signal },
     );
+  // The browser can fill the field in after the editor has started, and says nothing.
+  doc.defaultView.addEventListener(
+    'pageshow',
+    () => {
+      if (!field || field.value === written) return;
+      editor.updateState(createState(read(field.value)));
+      synchronize(false);
+      updateToolbar();
+    },
+    { signal },
+  );
   const form = field?.form ?? root.closest('form');
   let resetTimer;
   form?.addEventListener(
@@ -535,6 +559,8 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching }) 
     });
     editor.destroy();
     content.replaceChildren(document);
+    // The engine takes away every attribute that it has set, also this one.
+    if (label) content.setAttribute('aria-label', label);
     root.removeAttribute('data-ready');
   };
 }

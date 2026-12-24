@@ -11,6 +11,7 @@ import {
   enhanceRange,
   glyph,
   noteOn,
+  onStep,
   parseDay,
   updateInput,
 } from './shared.js';
@@ -125,7 +126,10 @@ export function enhanceDatePicker(root) {
     const [{ min, max }] = inputs;
     const day = civilToday();
     today.disabled =
-      day < min || (max && day > max) || Boolean(noteOn(dayNotes(root), day)?.blocked);
+      day < min ||
+      (max && day > max) ||
+      !onStep(inputs[0], day) ||
+      Boolean(noteOn(dayNotes(root), day)?.blocked);
   }
   picker.sync();
   return () => {

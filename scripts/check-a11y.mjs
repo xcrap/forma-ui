@@ -12,21 +12,23 @@ import {
 
 const source = await readFile(new URL(import.meta.resolve('axe-core/axe.min.js')), 'utf8');
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
+/** All that can change between light and dark. The rest is read once. */
+const colorRules = ['color-contrast', 'link-in-text-block'];
 const violations = [];
 let scans = 0;
 
-async function audit(target, name, selector = null) {
+async function audit(target, name, selector = null, rules = null) {
   if (!(await target.evaluate(() => Boolean(window.axe)))) {
     await target.addScriptTag({ content: source });
   }
   const found = await target.evaluate(
-    async ({ selector, tags }) => {
+    async ({ selector, runOnly }) => {
       // Native previews are scanned in their own documents once their contents have mounted.
       const context = selector ? document.querySelector(selector) : document;
       const result = await window.axe.run(context, {
         iframes: false,
         resultTypes: ['violations'],
-        runOnly: { type: 'tag', values: tags },
+        runOnly,
       });
       return result.violations.flatMap((rule) =>
         rule.nodes.map((node) => ({
@@ -36,9 +38,11 @@ async function audit(target, name, selector = null) {
         })),
       );
     },
-    { selector, tags },
+    { selector, runOnly: rules ?? { type: 'tag', values: tags } },
   );
   violations.push(...found.map((issue) => ({ page: name, ...issue })));
+  scans++;
+  if (rules) return;
   // Safari takes the role away from a list without markers, unless it says so itself. Axe does not.
   const bare = await target.evaluate((selector) => {
     const root = selector ? document.querySelector(selector) : document;
@@ -48,12 +52,19 @@ async function audit(target, name, selector = null) {
       .map((list) => list.cloneNode().outerHTML);
   }, selector);
   violations.push(...bare.map((target) => ({ page: name, rule: 'role="list"', target })));
-  scans++;
 }
 
 async function nativeFrame(section) {
   const iframe = await section.locator('iframe').elementHandle();
-  return iframe.contentFrame();
+  const frame = await iframe.contentFrame();
+  // The page shows through a frame. Without this, its colors would be judged on white.
+  await frame.evaluate(() => {
+    let node = window.frameElement;
+    const ground = () => getComputedStyle(node).backgroundColor;
+    while (node.parentElement && ground() === 'rgba(0, 0, 0, 0)') node = node.parentElement;
+    document.body.style.backgroundColor = ground();
+  });
+  return frame;
 }
 
 const overlays = {
@@ -78,7 +89,7 @@ const settled = (surface) =>
     ),
   );
 
-async function checkOverlay(page, section, mode, id) {
+async function checkOverlay(page, section, mode, id, theme, rules) {
   if (!Object.hasOwn(overlays, id)) return;
   const [selector, opened, action = 'click'] = overlays[id];
   const root = previewRoot(section, mode);
@@ -89,33 +100,46 @@ async function checkOverlay(page, section, mode, id) {
   await expect(root.locator(opened)).toBeVisible();
   await settled(root.locator(opened));
   const target = mode === 'HTML' ? await nativeFrame(section) : page;
-  await audit(target, id + '/' + mode + '/open', mode === 'HTML' ? '[data-preview-content]' : null);
+  const inside = mode === 'HTML' ? '[data-preview-content]' : null;
+  await audit(target, `${id}/${mode}/open ${theme}`, inside, rules);
   await page.keyboard.press('Escape');
   await expect(root.locator(opened)).toHaveCount(0);
 }
 
 const entries = await catalogEntries();
+const named = process.argv.length > 2;
 await withCatalog(async (browser, origin) => {
   await visitEntries(browser, origin, entries, async (page, { id, variants }) => {
     const sections = page.locator('[data-playground], [data-doc-example]');
     await expect(sections).toHaveCount(variants.length + 2);
     for (const mode of ['HTML', 'React']) {
       await selectLanguage(page, mode);
-      for (const section of await sections.all()) {
-        await section.scrollIntoViewIfNeeded();
-        await expect(previewRoot(section, mode).locator('[data-ui]').first()).toBeAttached();
-        if (mode === 'HTML') {
-          const name = (await section.getAttribute('data-doc-example')) || 'playground';
-          await audit(await nativeFrame(section), id + '/HTML/' + name, '[data-preview-content]');
+      for (const theme of ['light', 'dark']) {
+        const rules = theme === 'dark' ? colorRules : null;
+        for (const section of await sections.all()) {
+          await section.scrollIntoViewIfNeeded();
+          await expect(previewRoot(section, mode).locator('[data-ui]').first()).toBeAttached();
+          if (mode === 'HTML') {
+            const example = (await section.getAttribute('data-doc-example')) || 'playground';
+            const frame = await nativeFrame(section);
+            await expect(frame.locator('html')).toHaveAttribute('data-theme', theme);
+            await audit(frame, `${id}/HTML/${example} ${theme}`, '[data-preview-content]', rules);
+          }
         }
+        // Anywhere else, the sticky header covers part of whatever is passing under it.
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+        await audit(page, `${id}/${mode} ${theme}`, null, rules);
+        const overview = page.locator('[data-doc-example="overview"]');
+        await checkOverlay(page, overview, mode, id, theme, rules);
+        const next = theme === 'light' ? 'dark' : 'light';
+        await page.getByRole('button', { name: `Use ${next} theme` }).click();
+        await expect(page.locator('html')).toHaveAttribute('data-theme', next);
       }
-      // Anywhere else, the sticky header covers part of whatever is passing under it.
-      await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-      await audit(page, id + '/' + mode);
-      await checkOverlay(page, page.locator('[data-doc-example="overview"]'), mode, id);
     }
   });
 
+  // With names of components, only those are asked for.
+  if (named) return;
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   const routes = 'overview components patterns installation themes tokens showcase'.split(' ');
   for (const theme of ['light', 'dark']) {
@@ -174,5 +198,6 @@ console.log(
     scans +
     ' accessibility scans across ' +
     entries.length +
-    ' component and pattern pages, guides, catalog navigation and showcase pages.',
+    ' component and pattern pages in light and dark' +
+    (named ? '.' : ', guides, catalog navigation and showcase pages.'),
 );

@@ -133,12 +133,15 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
   };
 }
 
-export function enhancePopover(root) {
+export function popoverParts(root) {
   const panel = root.querySelector('[popover]');
+  const buttons = Array.from(root.querySelectorAll('[popovertarget]'));
+  return [panel, buttons.find((button) => !panel?.contains(button))];
+}
+
+export function enhancePopover(root) {
+  const [panel, trigger] = popoverParts(root);
   if (!panel) return () => {};
-  const trigger = Array.from(root.querySelectorAll('[popovertarget]')).find(
-    (button) => !panel.contains(button),
-  );
   const doc = root.ownerDocument;
   const life = new AbortController();
   const { signal } = life;
@@ -229,13 +232,20 @@ export function enhancePopover(root) {
   };
 }
 
-export function enhanceContext(root) {
-  const trigger = root.querySelector('[data-context-trigger]');
+export const contextParts = (root) => [
   // The area may hold menus of its own, such as one in every row of a table.
-  const panel = root.querySelector(':scope > [role="menu"]') ?? root.querySelector('[role="menu"]');
+  root.querySelector(':scope > [role="menu"]') ?? root.querySelector('[role="menu"]'),
+  root.querySelector('[data-context-trigger]'),
+];
+
+export function enhanceContext(root) {
+  const [panel, trigger] = contextParts(root);
   if (!panel) return () => {};
   const life = new AbortController();
   const { signal } = life;
+  // An area can stand in another one, as a file does in its folder. The inner one answers.
+  const isMine = ({ target }) =>
+    target.closest('[data-ui="context"]') === root && !panel.contains(target);
   const submenus = createSubmenus(panel, signal);
   const items = submenus.rows;
   const moveFocus = createMenuKeys(items);
@@ -265,7 +275,7 @@ export function enhanceContext(root) {
   root.addEventListener(
     'contextmenu',
     (event) => {
-      if (panel.contains(event.target)) return;
+      if (event.defaultPrevented || !isMine(event)) return;
       event.preventDefault();
       open(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined);
     },
@@ -281,7 +291,7 @@ export function enhanceContext(root) {
     (event) => {
       release();
       held = false;
-      if (event.pointerType !== 'touch' || !event.isPrimary || panel.contains(event.target)) return;
+      if (event.pointerType !== 'touch' || !event.isPrimary || !isMine(event)) return;
       // A card of a board is picked up that way.
       if (event.target.closest('[draggable="true"]')) return;
       from = { x: event.clientX, y: event.clientY };

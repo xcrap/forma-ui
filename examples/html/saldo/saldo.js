@@ -41,6 +41,10 @@ export const amount = (payment) => {
   >`;
 };
 
+/** The most that can be asked for at once, and that a goal can be of. */
+export const mostAsked = 1_000_000;
+export const mostSaved = 100_000_000;
+
 /** A large figure, with its cents in a quieter color. What came in has a plus. */
 export function figure(cents) {
   const [whole, part] = money(Math.abs(cents)).split('.');
@@ -78,6 +82,12 @@ export function day(at) {
   const apart = Math.round((dayOf(at) - dayOf(Date.now())) / 864e5);
   return { '-1': 'Yesterday', 0: 'Today', 1: 'Tomorrow' }[apart] ?? weekday(at);
 }
+
+/** The same inside a sentence: today, yesterday, on Thursday 3 December. */
+export const onDay = (at) => {
+  const words = day(at);
+  return /^(Today|Yesterday|Tomorrow)$/.test(words) ? words.toLowerCase() : `on ${words}`;
+};
 
 /** A round tile for a person, a square one for a shop. */
 export function tile({ name, person, own }) {

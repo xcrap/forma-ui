@@ -1,13 +1,14 @@
 import { composing } from '../composing.js';
 import { around, openLayers } from '../overlay-state.js';
+import { judgeTogether } from '../validation.js';
 import { fill, word } from '../words.js';
 
 /**
- * Bind derived views to form reset, React prop updates, a fieldset that is enabled or disabled
- * around the control, and the widget's lifecycle.
- * After a reset, refresh gets true.
+ * Bind derived views to form reset, React prop updates, values that the browser brings back, a
+ * control or a fieldset around it that is switched on or off, and the widget's lifecycle. `others`
+ * are more controls to watch, like the end of a range. After a reset, refresh gets true.
  */
-export function formScope(root, control, refresh) {
+export function formScope(root, control, refresh, others = []) {
   const controller = new AbortController();
   const options = { signal: controller.signal };
   root.addEventListener(
@@ -28,7 +29,11 @@ export function formScope(root, control, refresh) {
     },
     { ...options, capture: true },
   );
+  // After the Back button Chrome fills a form in without an event, when the page has loaded.
+  root.ownerDocument.defaultView.addEventListener('pageshow', () => refresh(), options);
   const observer = new MutationObserver(() => refresh());
+  for (const node of [control, ...others])
+    observer.observe(node, { attributeFilter: ['disabled', 'readonly'] });
   for (let set = control.closest('fieldset'); set; set = set.parentElement?.closest('fieldset'))
     observer.observe(set, { attributeFilter: ['disabled'] });
   controller.signal.addEventListener('abort', () => observer.disconnect());
@@ -222,6 +227,14 @@ export function updateInput(input, value) {
 export const iso = (date) => date.toISOString().slice(0, 10);
 export const parseDay = (value) => new Date(value + 'T12:00:00Z');
 
+/** Whether a date field takes a day, when its `step` lets it have only every seventh, for example. */
+export function onStep({ type, step, min, defaultValue }, day) {
+  const size = type === 'date' ? Math.round(Number(step)) : 1;
+  // The browser counts from here as well.
+  const from = dayOf(min) || dayOf(defaultValue) || '1970-01-01';
+  return !(size > 1) || ((parseDay(day) - parseDay(from)) / 864e5) % size === 0;
+}
+
 /** The day in the value of a field. A year that is still being typed can have too many digits. */
 export const dayOf = (value) => /^\d{4}-\d\d-\d\d/.exec(value)?.[0] ?? '';
 
@@ -274,7 +287,6 @@ export function daysOf({ preset, end = '' }) {
   );
 }
 
-/** The rules of date and time fields, of one or of a range, and the shortcuts beside them. */
 /**
  * What stands in the way of a range: a day between its ends that cannot be chosen. Of a stay, with
  * `data-range="nights"`, the last day is free again, because its night is not part of it.
@@ -287,8 +299,36 @@ export function obstacle(root, notes, from, to) {
   }
 }
 
+const shapes = {
+  date: /^\d{4,}-\d\d-\d\d$/,
+  'datetime-local': /^\d{4,}-\d\d-\d\dT\d\d:\d\d/,
+  time: /^\d\d:\d\d/,
+};
+/** Whether a preset says only a day, for a field that has a time as well. */
+const dayOnly = ({ type }, preset) => type === 'datetime-local' && shapes.date.test(preset);
+/**
+ * What a preset puts into a field, or undefined if the field cannot hold it. With only a day the
+ * time stays. An empty field starts with the day, and as the end of a range it ends with it.
+ */
+function valueFor(input, preset, ends) {
+  if (!dayOnly(input, preset))
+    return !preset || shapes[input.type]?.test(preset) ? preset : undefined;
+  const time = input.value.split('T')[1] ?? (ends ? '23:59' : '00:00');
+  const copy = input.cloneNode();
+  copy.value = preset + 'T' + time;
+  if (copy.validity.stepMismatch) copy[ends ? 'stepDown' : 'stepUp']();
+  for (const [limit, broken] of [
+    [input.min, 'rangeUnderflow'],
+    [input.max, 'rangeOverflow'],
+  ])
+    if (copy.validity[broken] && dayOf(limit) === preset) return limit;
+  return copy.value;
+}
+
+/** The rules of date and time fields, of one or of a range, and the shortcuts beside them. */
 export function enhanceRange(root) {
-  const [start, end] = root.querySelectorAll('input');
+  const inputs = Array.from(root.querySelectorAll('input')).slice(0, 2);
+  const [start, end] = inputs;
   if (!start) return () => {};
   const presets = root.querySelector('[data-part="presets"]');
   // Leaves the message of an application alone, unless there is something to say.
@@ -301,10 +341,12 @@ export function enhanceRange(root) {
   }
   function validate() {
     const notes = dayNotes(root);
-    for (const input of [start, end].filter(Boolean)) {
+    // A shift can end on the next day, where the page allows it.
+    const overnight = root.dataset.range === 'overnight' && start.type === 'time';
+    for (const input of inputs) {
       const day = dayOf(input.value);
       const stay = root.dataset.range === 'nights' && input === end;
-      const reversed = input === end && end.valueAsNumber < start.valueAsNumber;
+      const reversed = input === end && !overnight && end.valueAsNumber < start.valueAsNumber;
       const whole = input === end && start.value && day && !reversed;
       const note = whole
         ? obstacle(root, notes, dayOf(start.value), day)
@@ -318,15 +360,19 @@ export function enhanceRange(root) {
             : '',
       );
     }
-    const off = [start, end].some((input) => input?.matches(':disabled') || input?.readOnly);
+    const off = inputs.some((input) => input.matches(':disabled') || input.readOnly);
     for (const button of root.querySelectorAll('button[data-preset]')) {
-      const [from, to] = daysOf(button.dataset);
-      const on = start.value === from && (!end || end.value === to);
+      const wanted = daysOf(button.dataset);
+      const on = inputs.every(
+        (input, index) =>
+          (dayOnly(input, wanted[index]) ? dayOf(input.value) : input.value) === wanted[index],
+      );
       button.setAttribute('aria-pressed', String(on));
-      button.disabled = off;
+      button.disabled =
+        off || inputs.some((input, index) => valueFor(input, wanted[index], index) === undefined);
     }
   }
-  const scope = formScope(root, start, validate);
+  const scope = formScope(root, start, validate, inputs);
   root.addEventListener('input', validate, scope.options);
   root.addEventListener('change', validate, scope.options);
   root.addEventListener(
@@ -334,12 +380,13 @@ export function enhanceRange(root) {
     (event) => {
       const button = event.target.closest('button[data-preset]');
       if (!button || button.disabled) return;
-      const [from, to] = daysOf(button.dataset);
-      updateInput(start, from);
-      if (end) updateInput(end, to);
+      const wanted = daysOf(button.dataset);
+      const values = inputs.map((input, index) => valueFor(input, wanted[index], index));
+      values.forEach((value, index) => updateInput(inputs[index], value));
     },
     scope.options,
   );
+  if (end) judgeTogether(root, inputs, scope.options.signal);
   if (presets) presets.dataset.enhanced = '';
   validate();
   return () => {

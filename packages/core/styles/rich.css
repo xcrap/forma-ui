@@ -216,6 +216,7 @@
   :where([data-ui='kanban']) footer a,
   :where([data-ui='popover'], [data-ui='tooltip']) a:not([data-ui]) {
     color: var(--fui-accent);
+    text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
@@ -981,7 +982,7 @@
       color: CanvasText;
     }
     :where([data-ui='chart']) [data-part='readout'] b,
-    :where([data-ui='chart']) [data-part='legend'] li {
+    :where([data-ui='chart']) [data-part='legend'] li:is(*, :has(> [aria-pressed])) {
       color: CanvasText;
     }
   }
@@ -1416,19 +1417,22 @@
     block-size: 1rem;
   }
   /* Every row keeps the column of ticks and icons, so labels line up whether or not it has one. */
-  :where([role='menu']) [role^='menuitem'][aria-checked]::before,
+  :where(:is([data-ui='dropdown'], [data-ui='context']) [role='menu'])
+    [role^='menuitem'][aria-checked]::before,
   :where(
-      [role='menu']:has(
-        > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
-        > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
-      )
+      :is([data-ui='dropdown'], [data-ui='context'])
+        [role='menu']:has(
+          > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
+          > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
+        )
     )
     > [role^='menuitem']:not(:has(> [data-ui='icon']))::before,
   :where(
-      [role='menu']:has(
-        > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
-        > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
-      )
+      :is([data-ui='dropdown'], [data-ui='context'])
+        [role='menu']:has(
+          > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
+          > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
+        )
     )
     > [role='group']
     > [role^='menuitem']:not(:has(> [data-ui='icon']))::before {
@@ -1437,7 +1441,8 @@
     block-size: 1rem;
     flex: none;
   }
-  :where([role='menu']) [role^='menuitem'][aria-checked='true']::before {
+  :where(:is([data-ui='dropdown'], [data-ui='context']) [role='menu'])
+    [role^='menuitem'][aria-checked='true']::before {
     background: var(--fui-accent);
     mask: var(--fui-check-mask) center / 0.875rem no-repeat;
     forced-color-adjust: none;
@@ -1467,7 +1472,7 @@
   }
   /* Only the writing area lights the frame; toolbar buttons have a ring of their own. */
   :where([data-ui='composer']):has([data-part='message']:focus-visible),
-  :where([data-ui='editor']):has(
+  :where([data-ui='editor']:not([data-appearance='frameless'])):has(
     :is([data-part='document'], textarea[data-part='value']):focus-visible
   ) {
     border-color: var(--fui-focus);
@@ -1481,7 +1486,7 @@
     --_line: transparent;
     box-shadow: none;
   }
-  /* The text sits in the page, without a box of its own. */
+  /* The text sits in the page, without a box of its own. The caret shows where the focus is. */
   :where([data-ui='editor'])[data-appearance='frameless'] {
     border-color: transparent;
     border-radius: 0;
@@ -1666,8 +1671,12 @@
       inline-size: var(--fui-touch-target);
       block-size: var(--fui-touch-target);
     }
+    /* As high as the icon buttons, in one row and with one size of type. */
+    :where([data-ui='composer']) [data-part='actions'] :is(select, [data-ui='button']) {
+      min-block-size: var(--fui-touch-target);
+    }
     :where([data-ui='composer']) [data-part='actions'] select {
-      min-block-size: 2.75rem;
+      font-size: 0.875rem;
     }
   }
   [data-ui='composer']
@@ -1795,8 +1804,9 @@
     max-inline-size: min(22rem, calc(100vw - 1rem));
     max-block-size: min(var(--_cap, 100vh), 17rem);
     margin: 0;
-    padding: var(--fui-space-1);
-    border: var(--fui-line-width) solid var(--fui-border);
+    /* The sheet of every menu. It opens from the keyboard, so it comes without motion. */
+    padding: var(--fui-space-1-5);
+    border: var(--fui-line-width) solid var(--_float-line, transparent);
     border-radius: var(--fui-radius-menu);
     overflow-y: auto;
     list-style: none;
@@ -1898,8 +1908,9 @@
     font-size: var(--fui-type-xs);
     color: var(--fui-muted);
   }
+  /* It starts where the message starts. */
   :where([data-ui='composer']) [data-part='character-count'] {
-    padding-inline: var(--fui-space-1);
+    padding-inline: var(--fui-space-2);
     color: var(--fui-muted);
     font-family: var(--fui-font-numeric);
     font-size: var(--fui-type-xs);
@@ -2716,13 +2727,21 @@
   }
   @media (forced-colors: active) {
     /* Theme colors can match the user's background, so the tick takes a system color. */
-    :where([role='menu']) [role^='menuitem'][aria-checked='true']::before {
+    :where(:is([data-ui='dropdown'], [data-ui='context']) [role='menu'])
+      [role^='menuitem'][aria-checked='true']::before {
       background: ButtonText;
     }
     :where([data-ui='editor']) [data-format][aria-pressed='true'],
     :where([data-ui='kanban']) [data-lane][data-drop-target] {
       outline: 2px solid Highlight;
       outline-offset: -2px;
+    }
+    /* Beside the text there is room for a frame, which these colors ask for. */
+    [data-ui='editor'][data-appearance='frameless']:has(
+        :is([data-part='document'], textarea[data-part='value']):focus-visible
+      ) {
+      outline: 2px solid Highlight;
+      outline-offset: var(--fui-space-1);
     }
     :where([data-ui='kanban']) [data-part='slot'] {
       border: 2px dashed Highlight;

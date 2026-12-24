@@ -1,7 +1,8 @@
 import { Suspense, type KeyboardEvent } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { Button } from '@forma-ui/react';
-import { entries, isPattern, type EntryId } from '../registry';
+import { attributeOf, entries, isPattern, type EntryId } from '../registry';
+import { stylesFor, withStyles } from '../example-styles';
 import { fetchExamples, useExamples, variantsFor } from '../examples';
 import type { Destination } from '../search';
 import { Boundary } from './Boundary';
@@ -30,15 +31,17 @@ function CopySource({ id, slug }: { id: string; slug: string }) {
   const language = useLanguage();
   const { copied, failed, copy } = useCopy();
   const label = language === 'html' ? 'Copy HTML' : 'Copy React';
-  const source = () => fetchExamples(id, language).then((examples) => examples.source[slug]);
+  /** With the rules it needs, as on its page. React has no place for them, so there it says where. */
+  const source = async () => {
+    const examples = await fetchExamples(id, language);
+    const text = examples.source[slug].trim() + '\n';
+    const styles = stylesFor(examples.html[slug]);
+    if (language === 'html') return withStyles(text, styles);
+    return (styles && '// Its layout styles are under the code on its page.\n') + text;
+  };
   return (
     <>
-      <Button
-        type="button"
-        variant="secondary"
-        size="sm"
-        onClick={() => copy(source().then((text) => text.trim() + '\n'))}
-      >
+      <Button type="button" variant="secondary" size="sm" onClick={() => copy(source())}>
         {copied ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
         {/* The longest text keeps the width, so the button does not move under the pointer. */}
         <span className="search-copy" data-label={label}>
@@ -105,7 +108,7 @@ export default function SearchPreview({
       </div>
       <div className="search-about">
         <p>{item.description}</p>
-        {entry && <code>data-ui="{id}"</code>}
+        {entry && <code>{attributeOf(entry)}</code>}
       </div>
       <div className="search-actions">
         <a data-ui="button" data-size="sm" href={'#/' + item.id} onClick={onLeave}>

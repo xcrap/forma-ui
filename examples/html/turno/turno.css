@@ -340,6 +340,9 @@ a:where(:not([data-ui])) {
   font-size: 1rem;
   line-height: 1.5rem;
 }
+.problems > [data-ui='button'] {
+  justify-self: start;
+}
 .problems > div {
   display: flex;
   flex-wrap: wrap;
@@ -546,6 +549,13 @@ a:where(:not([data-ui])) {
 }
 #start-title:focus {
   outline: 0;
+}
+/* An address has no place to break. */
+#start-deck {
+  overflow-wrap: anywhere;
+}
+#start-deck + [data-ui='button'] {
+  margin-block-start: 1.75rem;
 }
 
 @media (width < 62rem) {

@@ -1,20 +1,91 @@
+import { enhanceDropdown } from '../dropdown.js';
+import { made, share } from '../enhance.js';
 import { moveNode } from '../move.js';
 import { placesOf, shiftOf, slide } from '../rich/flip.js';
+import { word } from '../words.js';
+import { partId } from './flyout.js';
+import { part } from './shared.js';
 
 /** How long a finger rests on a tile to pick it up, and how far a mouse moves to do so. */
 const HOLD = 350;
 const REACH = 4;
 
+/** The menu of a handle, for whoever cannot drag. All handles share it, and it stands on one. */
+function moveMenu(root, signal, onPick) {
+  const doc = root.ownerDocument;
+  const menu = made(part(doc, 'div', 'move'));
+  const panel = part(doc, 'div', 'panel');
+  menu.dataset.ui = 'dropdown';
+  panel.id = partId('move');
+  panel.popover = 'auto';
+  panel.setAttribute('role', 'menu');
+  const rows = ['toStart', 'earlier', 'later', 'toEnd'].map((value) => {
+    const row = doc.createElement('button');
+    row.type = 'button';
+    row.dataset.value = value;
+    row.setAttribute('role', 'menuitem');
+    row.textContent = word(root, value + 'Label');
+    return row;
+  });
+  panel.append(...rows);
+  menu.append(panel);
+  root.append(menu);
+  let handle;
+  const isOpen = () => panel.matches(':popover-open');
+  const own = (type, run) =>
+    menu.addEventListener(
+      type,
+      (event) => {
+        // Only a means to an end, which the page hears of as `ui:sort`.
+        event.stopPropagation();
+        run(event.detail);
+      },
+      { signal },
+    );
+  own('ui:before-open-change', () => {});
+  own('ui:open-change', ({ open }) => handle?.setAttribute('aria-expanded', String(open)));
+  own('ui:dropdown-select', ({ value }) => handle && onPick(handle, value));
+  const dispose = share(menu, ['[data-ui="dropdown"]', enhanceDropdown]);
+  signal.addEventListener('abort', () => {
+    dispose();
+    menu.remove();
+  });
+  return {
+    isOn: (node) => isOpen() && handle === node,
+    show(node, { first, last, byKeys }) {
+      handle = node;
+      panel.setAttribute('aria-label', handle.getAttribute('aria-label'));
+      for (const row of rows)
+        row.disabled = /start|earlier/i.test(row.dataset.value) ? first : last;
+      const { style } = menu;
+      style.left = style.top = '0';
+      const from = menu.getBoundingClientRect();
+      const { left, top, width, height } = handle.getBoundingClientRect();
+      style.left = left - from.left + 'px';
+      style.top = top - from.top + 'px';
+      style.width = width + 'px';
+      style.height = height + 'px';
+      // Safari does not focus what is pressed, and the focus comes back here.
+      handle.focus();
+      menu.dispatchEvent(new CustomEvent('ui:set-open', { detail: { open: true } }));
+      if (byKeys) rows.find((row) => !row.disabled).focus();
+    },
+  };
+}
+
 /**
- * Change the order of the items of a list: with a mouse, with a finger that rests on one, or with
- * the arrow keys on its handle. The item itself follows the pointer and the others make room.
- * `onSort` gets the item that has moved, and whether the keys moved it.
+ * Change the order of the items of a list: with a mouse, with a finger that rests on one, with the
+ * arrow keys on its handle, or with the menu that a click on the handle opens. The item itself
+ * follows the pointer and the others make room. `onSort` gets the item that has moved, and whether
+ * that has to be said, because it was not dragged.
  */
-export function sortTiles(list, { signal, onSort }) {
+export function sortTiles(list, { root, signal, onSort }) {
   const doc = list.ownerDocument;
   const win = doc.defaultView;
   const tiles = () => Array.from(list.children);
   let press;
+  // What the last press was on, until its click. A finger that has held a tile clicks on the tile.
+  let tap;
 
   /** Put a tile in another place. What moves aside slides, and so does the tile if it is not held. */
   function put(tile, index, held) {
@@ -56,6 +127,22 @@ export function sortTiles(list, { signal, onSort }) {
     tile.setAttribute('data-dragging', '');
     if (press.id !== undefined) tile.setPointerCapture(press.id);
   }
+  /** Move the tile of a handle to another place, or to the end that is nearest to it. */
+  function moveTo(handle, to) {
+    const all = tiles();
+    const tile = all.find((item) => item.contains(handle));
+    const place = Math.min(all.length - 1, Math.max(0, to));
+    if (place === all.indexOf(tile)) return;
+    put(tile, place);
+    handle.focus();
+    onSort(tile, true);
+  }
+  const placeOf = (handle) => tiles().findIndex((item) => item.contains(handle));
+  const menu = moveMenu(root, signal, (handle, value) => {
+    const from = placeOf(handle);
+    const places = { toStart: 0, earlier: from - 1, later: from + 1, toEnd: Infinity };
+    moveTo(handle, places[value]);
+  });
   function release(cancelled) {
     if (!press) return;
     const { tile, timer, grip, home, life } = press;
@@ -81,6 +168,7 @@ export function sortTiles(list, { signal, onSort }) {
     if (press || event.button || !event.isPrimary) return;
     const tile = tiles().find((item) => item.contains(event.target));
     const handle = event.target.closest('[data-part="handle"]');
+    tap = { handle, closes: menu.isOn(handle) };
     if (!tile || (!handle && event.target.closest('a, button, input, [data-part="actions"]')))
       return;
     const byTouch = event.pointerType === 'touch';
@@ -96,8 +184,10 @@ export function sortTiles(list, { signal, onSort }) {
         { signal: life.signal },
       );
     mine('pointermove', (e) => {
+      const far =
+        Math.hypot(e.clientX - event.clientX, e.clientY - event.clientY) > (byTouch ? 8 : REACH);
+      if (far) tap.handle = null;
       if (!press.grip) {
-        const far = Math.hypot(e.clientX - press.x, e.clientY - press.y) > (byTouch ? 8 : REACH);
         if (!far) return;
         // A finger that moves at once scrolls the page.
         if (byTouch) return release(true);
@@ -108,6 +198,17 @@ export function sortTiles(list, { signal, onSort }) {
     });
     mine('pointerup', () => release());
     mine('pointercancel', () => release(true));
+  });
+  listen(list, 'click', (event) => {
+    // The keys click without a press.
+    const { handle, closes } = (event.detail && tap) || {
+      handle: event.target.closest('[data-part="handle"]'),
+    };
+    tap = undefined;
+    const count = list.children.length;
+    if (!handle || closes || count < 2) return;
+    const place = placeOf(handle);
+    menu.show(handle, { first: !place, last: place === count - 1, byKeys: !event.detail });
   });
   // Once a finger holds a tile, the page stays where it is.
   listen(list, 'touchmove', (event) => press?.grip && event.preventDefault(), { passive: false });
@@ -144,11 +245,7 @@ export function sortTiles(list, { signal, onSort }) {
     }[event.key];
     if (step === undefined) return;
     event.preventDefault();
-    const to = Math.min(all.length - 1, Math.max(0, from + step));
-    if (to === from) return;
-    put(tile, to);
-    handle.focus();
-    onSort(tile, true);
+    moveTo(handle, from + step);
   });
   signal.addEventListener('abort', () => release(true));
 }

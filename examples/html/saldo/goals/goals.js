@@ -5,10 +5,12 @@ import {
   balance,
   daysFrom,
   editGoal,
+  free,
   goals,
   historyOf,
   iso,
   moveToGoal,
+  removeGoal,
   spare,
 } from '../data.js';
 import {
@@ -21,6 +23,7 @@ import {
   html,
   money,
   monthAndYear,
+  mostSaved,
   say,
   shortMonthAndYear,
 } from '../saldo.js';
@@ -29,7 +32,7 @@ const now = new Date();
 const whole = (cents) => money(cents).replace(/\.00$/, '');
 const goalOf = (id) => goals().find((goal) => goal.id === id);
 const asked = () => new URLSearchParams(location.search).get('goal');
-let shown = goalOf(asked())?.id ?? goals()[0].id;
+let shown = goalOf(asked())?.id ?? goals()[0]?.id;
 
 /* The transfers go on the 26th. */
 const transfer = (index) => {
@@ -43,8 +46,12 @@ const transfersOf = ({ now: holds, target, monthly }) =>
 /* All of them, with one open. */
 function drawList() {
   const all = goals();
+  const left = spare();
   find('#summary').textContent =
-    `${whole(balance('savings'))} saved, ${whole(Math.max(0, spare()))} of it without a goal.`;
+    `${whole(balance('savings'))} saved, ` +
+    (left < 0
+      ? `${whole(-left)} less than the goals hold.`
+      : `${whole(left)} of it without a goal.`);
   fill(
     find('#goals'),
     all.map(
@@ -174,7 +181,7 @@ function drawHistory(goal) {
 }
 function drawGoal() {
   const goal = goalOf(shown);
-  const { name, now: holds, target, monthly } = goal;
+  const { name, now: holds, target, monthly, paid } = goal;
   find('#goal-name').textContent = name;
   const [euros, part] = money(holds).split('.');
   fill(find('#holds'), html`${euros}<span>.${part}</span> <small>of ${whole(target)}</small>`);
@@ -186,6 +193,8 @@ function drawGoal() {
     </tr>`,
   );
   const slider = find('#each-month');
+  // As a rule up to a thousand. A goal that began with more goes up to twice that.
+  slider.max = Math.max(100_000, paid > 100_000 && paid * 2, monthly) / 100;
   slider.value = holds >= target ? 0 : monthly / 100;
   slider.disabled = holds >= target;
   slider.dispatchEvent(new Event('input', { bubbles: true }));
@@ -208,9 +217,11 @@ find('#each-month').addEventListener('change', () => {
 });
 
 function draw() {
-  if (!goalOf(shown)) shown = goals()[0].id;
+  if (!goalOf(shown)) shown = goals()[0]?.id;
+  find('#no-goals').hidden = Boolean(shown);
+  find('.goals-both').hidden = !shown;
   drawList();
-  drawGoal();
+  if (shown) drawGoal();
 }
 draw();
 /** Show what has changed, say it, and offer the way back. */
@@ -229,7 +240,7 @@ const main = find('#main');
 const phone = matchMedia('(width < 48rem)');
 function open(id, { push = true, focus = true } = {}) {
   everything = false;
-  shown = id ?? goals()[0].id;
+  shown = id ?? goals()[0]?.id;
   main.toggleAttribute('data-open', Boolean(id));
   if (push)
     history[phone.matches ? 'pushState' : 'replaceState'](
@@ -241,7 +252,7 @@ function open(id, { push = true, focus = true } = {}) {
   if (!focus) return;
   if (phone.matches) scrollTo({ top: 0 });
   if (phone.matches && id) find('#goal-name').focus();
-  else find(`[data-goal="${shown}"]`).focus();
+  else find(shown ? `[data-goal="${shown}"]` : '[data-new-goal]').focus();
 }
 main.toggleAttribute('data-open', Boolean(goalOf(asked())));
 addEventListener('popstate', () => open(goalOf(asked())?.id, { push: false }));
@@ -259,42 +270,65 @@ main.addEventListener('click', (event) => {
   open(link.dataset.goal);
 });
 
-/* A new goal: the date says how much goes in every month. */
+/* A new goal: the date says how much goes in every month. For a goal that is changed, the slider
+   under its line does. */
 const making = find('#new-goal form');
 const { name: nameField, target: targetField, by: byField } = making.elements;
 byField.min = iso(daysFrom(now, 32));
 const inAYear = () => iso(new Date(now.getFullYear() + 1, now.getMonth(), 1));
-byField.value = inAYear();
+let changing;
+function openForm(goal) {
+  changing = goal;
+  for (const field of [nameField, targetField, byField]) clearProblem(field);
+  nameField.value = goal?.name ?? '';
+  targetField.value = goal ? (goal.target / 100).toFixed(2).replace('.00', '') : '';
+  // Some goals are for whenever they are full.
+  byField.required = !goal || Boolean(goal.by);
+  byField.value = goal ? (goal.by ?? '') : inAYear();
+  byField.dispatchEvent(new Event('input', { bubbles: true }));
+  find('#new-goal-title').textContent = goal ? `Edit ${goal.name}` : 'New goal';
+  find('#new-goal-do').textContent = goal ? 'Save' : 'Add goal';
+  making.closest('dialog').showModal();
+}
 /** The transfers before a day, and what each has to bring. */
 function needs() {
-  const target = centsOf(targetField.value);
-  if (!target || !byField.value) return;
+  const missing = centsOf(targetField.value) - (changing?.now ?? 0);
+  if (!(missing > 0) || !byField.value) return;
   const by = new Date(`${byField.value}T00:00`);
   let count = 0;
   while (transfer(count) < by) count++;
-  return count && { target, monthly: Math.ceil(target / count / 1000) * 1000, count };
+  return count && { monthly: Math.ceil(missing / count / 1000) * 1000, count };
 }
 making.addEventListener('input', ({ target }) => {
   clearProblem(target);
-  const found = needs();
-  find('#goal-needs').textContent = found
-    ? `That is ${whole(found.monthly)} a month from ${accounts.everyday.name}, ${found.count} times.`
-    : '';
+  const found = centsOf(targetField.value) <= mostSaved && needs();
+  find('#goal-needs').textContent = !found
+    ? ''
+    : changing
+      ? `To be full by then it needs ${whole(found.monthly)} a month. It gets ${whole(changing.monthly)}.`
+      : `That is ${whole(found.monthly)} a month from ${accounts.everyday.name}, ${found.count} times.`;
 });
 making.addEventListener('submit', (event) => {
   event.preventDefault();
   const name = nameField.value.trim();
+  const target = centsOf(targetField.value);
+  const by = byField.value;
   if (!name) return showProblem(nameField, { message: 'Give it a name.' });
-  if (!centsOf(targetField.value))
-    return showProblem(targetField, { message: 'Write an amount, such as 900.' });
+  if (!target) return showProblem(targetField, { message: 'Write an amount, such as 900.' });
+  if (target > mostSaved)
+    return showProblem(targetField, { message: `A goal is ${whole(mostSaved)} at most.` });
   const found = needs();
-  if (!found) return showProblem(byField, { message: 'Choose a day at least a month from now.' });
-  const { target, monthly } = found;
-  const { id, undo } = addGoal({ name, target, monthly, by: byField.value });
+  const isSame = changing && by === (changing.by ?? '');
+  if (!isSame && (!by || by < byField.min))
+    return showProblem(byField, { message: 'Choose a day at least a month from now.' });
   making.closest('dialog').close();
-  making.reset();
-  byField.value = inAYear();
-  byField.dispatchEvent(new Event('input', { bubbles: true }));
+  if (changing) {
+    return change(
+      editGoal(changing.id, { name, target, by: by || undefined }),
+      `${name} is changed`,
+    );
+  }
+  const { id, undo } = addGoal({ name, target, monthly: found.monthly, by });
   open(id);
   say(`${name} is a goal now`, {
     undo: () => {
@@ -303,13 +337,29 @@ making.addEventListener('submit', (event) => {
     },
   });
 });
+find('[data-new-goal]').addEventListener('click', () => openForm());
+find('[data-edit]').addEventListener('click', () => openForm(goalOf(shown)));
+find('[data-remove]').addEventListener('click', () => {
+  const { id, name, now: holds } = goalOf(shown);
+  const undo = removeGoal(id);
+  open(undefined);
+  say(
+    holds ? `${name} is deleted, and its ${whole(holds)} stay in Savings` : `${name} is deleted`,
+    {
+      undo: () => {
+        undo();
+        open(id);
+      },
+    },
+  );
+});
 
 /* Put money in, or take it out. What is taken out stays in Savings. */
 const moving = find('#move-goal form');
 let way = 'in';
 const most = () => {
   if (way === 'out') return goalOf(shown).now;
-  return moving.elements.from.value === 'everyday' ? balance('everyday') : Math.max(0, spare());
+  return free(moving.elements.from.value);
 };
 function drawMove() {
   const { name } = goalOf(shown);

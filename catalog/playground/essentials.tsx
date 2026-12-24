@@ -433,7 +433,7 @@ export const essentialLabs = {
         defaultValue={thumbs === 'Two' ? [10, 40] : Number(max) === 50 ? 30 : 60}
         marks={marks === 'Shown' ? [0, 25, 50] : undefined}
         orientation={unless<'vertical'>('Horizontal', direction)}
-        controlSize={sizes(size)}
+        size={sizes(size)}
         disabled={state === 'Disabled'}
       />
     ),

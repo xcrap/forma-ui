@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ArrowRight, Link as LinkIcon } from 'lucide-react';
+import { guideSections, type GuideWithSections } from '../guide-sections';
 import { parametersIn } from '../playground/address';
 import { CodeBlock } from './CodeBlock';
 import { DocBar } from './DocBar';
@@ -19,23 +20,27 @@ import '../styles/guides.css';
 /** Whether the site is dark, for the frames of the examples. */
 export const Dark = createContext(false);
 
-type Section = { id: string; name: string; children: ReactNode };
-
 /** A page that explains something, section by section, with examples that run. */
-export function GuidePage({
+export function GuidePage<Id extends GuideWithSections>({
   id,
-  sections,
+  sections: contents,
   next,
   languages = true,
 }: {
-  id: string;
-  sections: readonly Section[];
+  id: Id;
+  /** Their names are in guide-sections.ts. */
+  sections: readonly {
+    id: Extract<keyof (typeof guideSections)[Id], string>;
+    children: ReactNode;
+  }[];
   next: readonly { href: string; name: string; text: string }[];
   /** False when there is only one version of the examples. */
   languages?: boolean;
 }) {
   const chosen = useLanguage();
-  const [active, setActive] = useState(sections[0].id);
+  const names: Record<string, string> = guideSections[id];
+  const sections = contents.map((section) => ({ ...section, name: names[section.id] }));
+  const [active, setActive] = useState<string>(sections[0].id);
   useEffect(() => {
     const follow = () => {
       const asked = parametersIn(location.hash).get('section');

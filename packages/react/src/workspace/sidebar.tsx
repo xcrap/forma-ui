@@ -30,6 +30,7 @@ export interface SidebarLink {
   props?: PartProps<'a'>;
 }
 export interface SidebarSection {
+  /** A section is known by these words: it stays as the person left it for as long as they do. */
   label: ReactNode;
   icon?: ReactNode;
   /** Links one level down, behind a native disclosure. */
@@ -111,6 +112,22 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
     >;
 };
 
+/**
+ * Rows with what each is known by, so that an open section stays open when another comes in before
+ * it: its words or its address, or else its place.
+ */
+function keyed<Item>(items: readonly Item[], nameOf: (item: Item) => ReactNode) {
+  const times = new Map<string, number>();
+  return items.map((item, index) => {
+    const name = nameOf(item);
+    const own = typeof name === 'string' ? name : ':' + index;
+    const before = times.get(own) ?? 0;
+    times.set(own, before + 1);
+    return { item, key: before ? own + ':' + before : own };
+  });
+}
+const nameOf = (item: SidebarItem) => (item.items ? item.label : item.href);
+
 function LinkRow({
   link,
   current,
@@ -179,8 +196,8 @@ function Section({
         </span>
       </summary>
       <ul>
-        {section.items.map((link) => (
-          <li key={link.href}>
+        {keyed(section.items, nameOf).map(({ item: link, key }) => (
+          <li key={key}>
             <LinkRow link={link} current={current} as={as} parts={parts} />
           </li>
         ))}
@@ -276,8 +293,8 @@ export function Sidebar({
             {parts?.close?.children ?? <Icon name="x" />}
           </Button>
           <div {...parts?.groups} data-part="groups">
-            {groups.map((group, index) => (
-              <div {...parts?.group} data-part="group" key={index}>
+            {keyed(groups, ({ label }) => label).map(({ item: group, key }, index) => (
+              <div {...parts?.group} data-part="group" key={key}>
                 {group.label != null && (
                   <p
                     {...parts?.['group-label']}
@@ -288,8 +305,8 @@ export function Sidebar({
                   </p>
                 )}
                 <ul aria-labelledby={group.label != null ? `${prefix}-group-${index}` : undefined}>
-                  {group.items.map((item, at) => (
-                    <li key={at}>
+                  {keyed(group.items, nameOf).map(({ item, key }) => (
+                    <li key={key}>
                       {item.items ? (
                         <Section section={item} current={current} as={linkAs} parts={parts} />
                       ) : (

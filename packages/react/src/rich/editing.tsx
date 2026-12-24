@@ -278,7 +278,13 @@ export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: string;
   name?: string;
   defaultText?: string;
+  /** The first text as saved markup. A form sends it from the start. */
   defaultHTML?: string;
+  /**
+   * The first text as elements. A server writes them into the page, so there is something to read
+   * before the editor has loaded. Later changes are left to the editor.
+   */
+  children?: ReactNode;
   markdown?: boolean;
   wordCount?: boolean;
   tools?: readonly (EditorFormat | EditorTool)[];
@@ -308,6 +314,7 @@ export function Editor({
   name,
   defaultText = '',
   defaultHTML,
+  children,
   markdown,
   wordCount,
   tools = ['bold', 'italic', 'heading', 'list', 'undo', 'redo'],
@@ -324,7 +331,10 @@ export function Editor({
   ...props
 }: EditorProps) {
   const say = useWords('editor');
-  const [initial] = useState(() => ({ text: defaultText, html: defaultHTML }));
+  const [initial] = useState(() => ({
+    content: children ?? <p>{defaultText}</p>,
+    html: defaultHTML,
+  }));
   const root = useBehavior<HTMLDivElement>(editorBehaviors, {
     event: 'ui:editor-change',
     onEvent: (event) => onContentChange?.(event.detail.html),
@@ -398,7 +408,7 @@ export function Editor({
         contentEditable={!readOnly}
         suppressContentEditableWarning
       >
-        <p>{initial.text}</p>
+        {initial.content}
       </div>
       {wordCount && maxLength === undefined && (
         <small {...parts?.['word-count']} data-part="word-count" />

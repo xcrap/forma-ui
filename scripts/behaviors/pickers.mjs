@@ -602,7 +602,7 @@ export default inSight({
     if (mode === 'HTML')
       await expect
         .poll(() =>
-          shown.evaluate((node) => {
+          shown.locator('[data-part="choices"]').evaluate((node) => {
             const { bottom } = node.getBoundingClientRect();
             return bottom <= node.ownerDocument.defaultView.innerHeight;
           }),

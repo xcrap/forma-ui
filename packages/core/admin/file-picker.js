@@ -1,4 +1,5 @@
 import { bindFiles } from '../src/advanced-forms/files.js';
+import { made } from '../src/enhance.js';
 import { fileSize } from '../src/file-size.js';
 import { localeOf } from '../src/locale.js';
 import { enhanceField } from '../src/validation.js';
@@ -22,8 +23,8 @@ function mount(root, input, list) {
   face.append(browse, summary);
   const status = make('small', 'status');
   status.setAttribute('role', 'status');
-  input.after(face);
-  root.append(status);
+  input.after(made(face));
+  root.append(made(status));
   root.dataset.enhanced = '';
   const { dataset } = root;
   const stop = bindFiles(root, {
@@ -31,6 +32,8 @@ function mount(root, input, list) {
     zone: root,
     list,
     status,
+    // As when they are dropped. Each has a button that takes it away again.
+    adds: true,
     onRender(files) {
       const { multiple } = input;
       browse.textContent = word(

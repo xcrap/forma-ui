@@ -400,6 +400,14 @@ export const surfaces = {
       '180px',
       { min: 48, max: 280, part: 'cover', when: { 'data-layout': 'media' } },
     ),
+    length(
+      '--fui-panel-width',
+      'Panel width',
+      'How wide a card with the panel layout is.',
+      'min(100%, 25rem)',
+      '280px',
+      { min: 200, max: 640, when: { 'data-layout': 'panel' } },
+    ),
   ],
   accordion: [
     length(
@@ -516,7 +524,7 @@ export const surfaces = {
       '--fui-skeleton-bg',
       'Fill',
       'The color of the shape. The shimmer runs over it.',
-      'color-mix(in srgb, var(--fui-text) 7%, var(--fui-surface))',
+      'color-mix(in srgb, var(--fui-text) 7%, transparent)',
       '#99f6e4',
     ),
   ],

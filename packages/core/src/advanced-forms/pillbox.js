@@ -1,4 +1,5 @@
 import { composing } from '../composing.js';
+import { made } from '../enhance.js';
 import { fold } from '../fold.js';
 import { standFor } from '../validation.js';
 import { word } from '../words.js';
@@ -22,13 +23,15 @@ export function enhancePillbox(root) {
   empty.textContent = word(root, 'emptyLabel');
   empty.setAttribute('role', 'status');
   empty.hidden = true;
-  choices.before(search);
-  choices.after(empty);
+  choices.before(made(search));
+  choices.after(made(empty));
   const counter = doc.createElement('small');
   counter.dataset.part = 'selection-count';
   counter.setAttribute('role', 'status');
-  list.after(counter);
+  list.after(made(counter));
   const limited = new Set();
+  // What each pill says, to tell whether it can stay.
+  const drawn = new WeakMap();
   // A closed list cannot take focus, so problems with a choice show on the button that opens it.
   let stands = [];
   const release = () => stands.forEach((stop) => stop());
@@ -36,6 +39,7 @@ export function enhancePillbox(root) {
     for (const input of limited) input.disabled = false;
     limited.clear();
   };
+  const isOff = () => root.matches(':disabled');
   const enabledChips = () => Array.from(list.querySelectorAll('button:not(:disabled)'));
   const visibleOptions = () =>
     Array.from(choices.querySelectorAll('label:not([hidden]) input:not(:disabled)'));
@@ -70,22 +74,35 @@ export function enhancePillbox(root) {
         }
       }
     }
-    const chips = doc.createDocumentFragment();
-    for (const checkbox of checked) {
+    const wanted = Array.from(checked, (checkbox) => {
       const label = checkbox.labels[0]?.textContent.trim() || checkbox.value;
+      const off = checkbox.matches(':disabled');
+      const key = JSON.stringify([checkbox.value, label, off]);
+      // One that stays also keeps the focus.
+      const known = Array.from(list.children).find((chip) => drawn.get(chip) === key);
+      if (known) return known;
       const button = doc.createElement('button');
       button.type = 'button';
       button.dataset.value = checkbox.value;
-      button.disabled = checkbox.matches(':disabled');
-      button.setAttribute(
-        'aria-label',
-        button.disabled ? label : word(root, 'removeLabel', { name: label }),
-      );
+      button.disabled = off;
+      button.setAttribute('aria-label', off ? label : word(root, 'removeLabel', { name: label }));
       button.append(label);
-      if (!button.disabled) button.append(glyph(doc, 'x'));
-      chips.append(button);
+      if (!off) button.append(glyph(doc, 'x'));
+      drawn.set(button, key);
+      return button;
+    });
+    for (const chip of Array.from(list.children)) if (!wanted.includes(chip)) chip.remove();
+    wanted.forEach((chip, index) => {
+      if (list.children[index] !== chip) list.insertBefore(chip, list.children[index] ?? null);
+    });
+    if (isOff()) {
+      details.open = false;
+      summary.setAttribute('aria-disabled', 'true');
+      summary.tabIndex = -1;
+    } else if (summary.hasAttribute('aria-disabled')) {
+      summary.removeAttribute('aria-disabled');
+      summary.removeAttribute('tabindex');
     }
-    list.replaceChildren(chips);
     filter();
   }
   function remove(chip, retainSearch = false) {
@@ -117,6 +134,14 @@ export function enhancePillbox(root) {
     { ...scope.options, capture: true },
   );
   search.addEventListener('input', filter, scope.options);
+  // Like every other field that is switched off, it does not open.
+  summary.addEventListener(
+    'click',
+    (event) => {
+      if (isOff()) event.preventDefault();
+    },
+    scope.options,
+  );
   // The change of the attribute is heard before the next frame, the `toggle` event only after it.
   const { MutationObserver, ResizeObserver } = doc.defaultView;
   const opened = new MutationObserver(settle);
@@ -169,6 +194,17 @@ export function enhancePillbox(root) {
       }
       const items = visibleOptions();
       const index = items.indexOf(event.target);
+      if (event.key === 'Enter' && (event.target === search || index >= 0)) {
+        // The browser would send the form, which is not what somebody asks for in a list.
+        event.preventDefault();
+        if (index >= 0) event.target.click();
+        else if (search.value.trim()) {
+          if (items[0] && !items[0].checked) items[0].click();
+          // The next letters look for another one.
+          search.select();
+        }
+        return;
+      }
       if ((event.target === search || index >= 0) && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
         event.preventDefault();
         const target =
@@ -199,6 +235,10 @@ export function enhancePillbox(root) {
     search.remove();
     empty.remove();
     list.replaceChildren();
+    if (summary.hasAttribute('aria-disabled')) {
+      summary.removeAttribute('aria-disabled');
+      summary.removeAttribute('tabindex');
+    }
     for (const row of choices.querySelectorAll('[hidden]')) row.hidden = false;
   };
 }

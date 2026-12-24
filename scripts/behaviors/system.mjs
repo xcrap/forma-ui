@@ -291,6 +291,8 @@ export default {
       root.locator('input').fill('+447700900123'),
     ),
   async 'color-picker'(tools) {
+    // Its playground is tall, and an example mounts when it comes near the window.
+    await showExample(tools.page, 'overview');
     const root = part(tools.example(), 'color-picker');
     // On a busy computer the example shows before its script has run.
     await tools.expect(root.locator('[data-part="mixer"]')).toBeAttached();
@@ -659,7 +661,7 @@ export default {
     await expect(board.locator('[data-lifted], [data-dragging], [data-drop-target]')).toHaveCount(
       0,
     );
-    await expect(board.getByRole('status')).toContainText('→');
+    await expect(board.getByRole('status')).toContainText(/ is now \d of \d in /);
 
     // The buttons stay as the way that needs no dragging.
     await board.locator(`[data-card="${id}"] [data-move="previous"]`).click();

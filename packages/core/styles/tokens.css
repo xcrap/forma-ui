@@ -7,9 +7,14 @@
      density, so any section can have its own. What a look leaves out is graphite.
   3. Each component derives its sizes and tints from the nearest tokens.
   Set the tokens to change a page. Set --fui-look-* to write a look.
+
+  Inside a shadow root :root matches nothing. Most hosts take their values from the page around them,
+  and a plain :host would cut those off. A host that brings the stylesheet along by itself says
+  data-ui="page", like <html>, and starts afresh.
 */
 @layer fui.tokens {
-  :root {
+  :root,
+  :host([data-ui='page']) {
     /* Chrome and Firefox ignore ui-monospace, so a named face must follow it. */
     --fui-font-mono:
       ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, 'Cascadia Mono', 'Segoe UI Mono',
@@ -40,7 +45,8 @@
   }
 
   /* A look may leave any of these out, and a look inside another must not see what that one set. */
-  [data-look] {
+  [data-look],
+  :host([data-look]) {
     --fui-look-font: initial;
     --fui-look-font-numeric: initial;
     --fui-look-radius: initial;
@@ -175,7 +181,8 @@
   }
 
   :root,
-  [data-look] {
+  [data-look],
+  :host(:is([data-ui='page'], [data-look])) {
     /* Set --fui-font-numeric with it, to the same face if that has tabular figures. */
     --fui-font: var(--fui-look-font, 'DM Sans Variable', 'DM Sans', system-ui, sans-serif);
     /* For columns of numbers and numbers that count in place: digits of one width, and the text
@@ -231,7 +238,8 @@
     Compact takes 8 pixels off a control; comfortable is more room around controls of the same size.
     A table and a chart have a compact form of their own under the same word.
   */
-  [data-density]:not([data-ui='table'], [data-ui='chart']) {
+  [data-density]:not([data-ui='table'], [data-ui='chart']),
+  :host([data-density]) {
     --_dense-height: 0rem;
     --_step-1: initial;
     --_step-1-5: initial;
@@ -243,7 +251,8 @@
     --_step-7: initial;
     --_step-8: initial;
   }
-  [data-density='compact']:not([data-ui='table'], [data-ui='chart']) {
+  [data-density='compact']:not([data-ui='table'], [data-ui='chart']),
+  :host([data-density='compact']) {
     --_dense-height: -0.5rem;
     --_step-1: 0.75;
     --_step-1-5: 1;
@@ -255,7 +264,8 @@
     --_step-7: 5;
     --_step-8: 6;
   }
-  [data-density='comfortable']:not([data-ui='table'], [data-ui='chart']) {
+  [data-density='comfortable']:not([data-ui='table'], [data-ui='chart']),
+  :host([data-density='comfortable']) {
     --_step-1-5: 2;
     --_step-2: 2.5;
     --_step-3: 3.5;
@@ -266,7 +276,8 @@
     --_step-8: 10;
   }
 
-  :where(:root, [data-look], [data-theme], [data-density], [data-ui]) {
+  :where(:root, [data-look], [data-theme], [data-density], [data-ui]),
+  :host(:is([data-ui='page'], [data-look], [data-theme], [data-density])) {
     --fui-space-half: calc(var(--fui-space-unit) * 0.5);
     --fui-space-1: calc(var(--fui-space-unit) * var(--_step-1, 1));
     --fui-space-1-5: calc(var(--fui-space-unit) * var(--_step-1-5, 1.5));
@@ -323,7 +334,9 @@
     A pair of colors touches, because a space between the two would end up in the computed token.
   */
   :root,
-  [data-theme='light'] {
+  [data-theme='light'],
+  :host([data-ui='page']),
+  :host([data-theme='light']) {
     color-scheme: light;
     --_light: initial;
     --_dark: ;
@@ -331,7 +344,8 @@
     --_invert-dark: initial;
     --_invert-scheme: dark;
   }
-  [data-theme='dark'] {
+  [data-theme='dark'],
+  :host([data-theme='dark']) {
     color-scheme: dark;
     --_light: ;
     --_dark: initial;
@@ -339,7 +353,8 @@
     --_invert-dark: ;
     --_invert-scheme: light;
   }
-  [data-theme='system'] {
+  [data-theme='system'],
+  :host([data-theme='system']) {
     color-scheme: light dark;
     --_light: initial;
     --_dark: ;
@@ -348,7 +363,8 @@
     --_invert-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
-    [data-theme='system'] {
+    [data-theme='system'],
+    :host([data-theme='system']) {
       --_light: ;
       --_dark: initial;
       --_invert-light: initial;
@@ -363,13 +379,25 @@
     --_dark: var(--_invert-dark);
   }
 
+  /* Paper is white, so a dark page and a dark section print in the light mode of their look. */
+  @media print {
+    :root,
+    [data-theme],
+    :host(:is([data-ui='page'], [data-theme])) {
+      color-scheme: light;
+      --_light: initial;
+      --_dark: ;
+    }
+  }
+
   /*
     Surfaces step from page (bg) to panel (surface) to control (field) to floating layer
     (overlay). Wells (inset) recess: footers, table heads, code. raised is a moving part, track-bg
     what it moves in, and rail-bg the empty rest of a slider or a progress bar.
     Lines step from hairline (border) to control outline (control-border), its hover
     (control-edge) and the outline of small controls that must clear 3:1 (control-strong). control-off is the
-    track of a switch that is off.
+    track of a switch that is off. In dark the hairline is a little of the ink over whatever is under
+    it: a dialog is lighter there than a page, and one color for both was not seen on the dialog.
     Each tone has ink, a soft fill, a line around that fill, a solid fill and ink on that one.
     Elevation steps from cards (shadow-sm) to menus (shadow) to dialogs (shadow-lg): one soft
     light from above, with a faint ring in place of an outline. In dark the light on the top edge
@@ -380,7 +408,8 @@
   /* prettier-ignore */
   :root,
   [data-look],
-  [data-theme] {
+  [data-theme],
+  :host(:is([data-ui='page'], [data-look], [data-theme])) {
     --fui-bg: var(--_light, var(--fui-look-bg, #f6f6f8))var(--_dark, var(--fui-look-bg-dark, #0f0f12));
     --fui-surface: var(--_light, var(--fui-look-surface, #fff))var(--_dark, var(--fui-look-surface-dark, #17171b));
     --fui-field: var(--_light, var(--fui-look-field, #fff))var(--_dark, var(--fui-look-field-dark, #1c1c21));
@@ -391,7 +420,7 @@
     --fui-text: var(--_light, var(--fui-look-text, #17171c))var(--_dark, var(--fui-look-text-dark, #f1f1f4));
     --fui-muted: var(--_light, var(--fui-look-muted, #62626d))var(--_dark, var(--fui-look-muted-dark, #a3a3af));
     --fui-faint: var(--_light, var(--fui-look-faint, #6d6d78))var(--_dark, var(--fui-look-faint-dark, #92929e));
-    --fui-border: var(--_light, var(--fui-look-border, #ededf1))var(--_dark, var(--fui-look-border-dark, #232329));
+    --fui-border: var(--_light, var(--fui-look-border, #ededf1))var(--_dark, var(--fui-look-border-dark, color-mix(in srgb, var(--fui-text) 6%, transparent)));
     --fui-control-border: var(--_light, var(--fui-look-control-border, #dcdce2))var(--_dark, var(--fui-look-control-border-dark, #34343d));
     --fui-control-edge: var(--_light, var(--fui-look-control-edge, #bcbcc6))var(--_dark, var(--fui-look-control-edge-dark, #50505c));
     --fui-control-strong: var(--_light, var(--fui-look-control-strong, #888890))var(--_dark, var(--fui-look-control-strong-dark, #72727b));
@@ -414,7 +443,7 @@
     --fui-danger-line: var(--_light, var(--fui-look-danger-line, #ffcaca))var(--_dark, var(--fui-look-danger-line-dark, #662a2d));
     --fui-danger-solid: var(--_light, var(--fui-look-danger-solid, #d4212d))var(--_dark, var(--fui-look-danger-solid-dark, #d2262f));
     --fui-info: var(--_light, var(--fui-look-info, #1964b7))var(--_dark, var(--fui-look-info-dark, #83c1fb));
-    --fui-info-soft: var(--_light, var(--fui-look-info-soft, #f1f5fa))var(--_dark, var(--fui-look-info-soft-dark, #192129));
+    --fui-info-soft: var(--_light, var(--fui-look-info-soft, #e9f1fb))var(--_dark, var(--fui-look-info-soft-dark, #192129));
     --fui-info-line: var(--_light, var(--fui-look-info-line, #beddfd))var(--_dark, var(--fui-look-info-line-dark, #1f4266));
     --fui-info-solid: var(--_light, var(--fui-look-info-solid, #2072d5))var(--_dark, var(--fui-look-info-solid-dark, #3587e3));
     --fui-on-danger: var(--_light, #fff)var(--_dark, #3a1013);
@@ -466,7 +495,8 @@
   @media (prefers-contrast: more) {
     :root,
     [data-look],
-    [data-theme] {
+    [data-theme],
+    :host(:is([data-ui='page'], [data-look], [data-theme])) {
       --fui-border: color-mix(in srgb, var(--fui-muted) 46%, var(--fui-surface));
       --fui-control-border: color-mix(in srgb, var(--fui-muted) 82%, var(--fui-surface));
       --fui-control-edge: var(--fui-muted);
@@ -482,7 +512,8 @@
     /* prettier-ignore */
     :root,
     [data-look],
-    [data-theme] {
+    [data-theme],
+    :host(:is([data-ui='page'], [data-look], [data-theme])) {
       --fui-scrim: var(--_light, rgb(16 16 24 / 82%))var(--_dark, rgb(0 0 0 / 88%));
     }
   }
@@ -490,6 +521,7 @@
   @media (prefers-reduced-motion: reduce) {
     :root,
     [data-look],
+    :host(:is([data-ui='page'], [data-look], [data-theme])),
     :where([data-theme], [data-ui]) {
       --fui-motion-duration: 0s;
       --fui-duration-fade: 0.1s;

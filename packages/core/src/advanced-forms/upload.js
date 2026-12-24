@@ -1,4 +1,4 @@
-import { starting } from '../enhance.js';
+import { made, starting } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
 import { word } from '../words.js';
@@ -23,7 +23,9 @@ function post(url, name, { file, signal, progress, done, fail }) {
 /**
  * Files to send with a form, or one by one as they are added. A page takes them with the event
  * `ui:upload`, and `data-upload-url` sends them by itself. The list can also hold what the server
- * has already, as `<li data-part="file" data-value="id">`.
+ * has already, as `<li data-part="file" data-value="id">`. The form sends those values under a name
+ * of their own, `data-order-name` or `uploaded-` and the name of the input, so a page that also
+ * sends them itself does not get them twice.
  */
 export function enhanceUpload(root) {
   const input = root.querySelector('input[type="file"]');
@@ -35,6 +37,9 @@ export function enhanceUpload(root) {
   const life = new AbortController();
   const { signal } = life;
   const running = new Map();
+  // What was uploaded here, which a reset takes back.
+  const sent = new Set();
+  let needed = false;
   const percent = new Intl.NumberFormat(localeOf(root), { style: 'percent' });
   root.setAttribute('data-enhanced', '');
 
@@ -77,8 +82,9 @@ export function enhanceUpload(root) {
       if (value) {
         // The server has it now, so the form sends its name there and not the file once more.
         row.dataset.value = value;
-        files.release(file);
+        sent.add(row);
         settle();
+        files.release(file);
       }
       // What went wrong with another file stays in sight.
       if (!status?.hasAttribute('data-invalid'))
@@ -108,7 +114,7 @@ export function enhanceUpload(root) {
   const order = doc.createElement('span');
   order.hidden = true;
   order.dataset.part = 'value';
-  root.append(order);
+  root.append(made(order));
   let wasSortable = false;
   let sorted = [];
   /** What depends on the place of each tile. */
@@ -151,14 +157,26 @@ export function enhanceUpload(root) {
       handle.type = 'button';
       handle.dataset.part = 'handle';
       handle.append(glyph(doc, 'grip-vertical'));
+      handle.setAttribute('aria-haspopup', 'menu');
+      handle.setAttribute('aria-expanded', 'false');
       handle.setAttribute('aria-label', word(root, 'moveLabel', { name: nameOf(tile) }));
-      tile.prepend(handle);
+      tile.prepend(made(handle));
+    }
+    const stored = Array.from(list.querySelectorAll(':scope > [data-value]'));
+    // They count for a field that has to be filled in, although the browser only sees new files.
+    if (input.required && stored.length) {
+      needed = true;
+      input.required = false;
+    } else if (needed && !stored.length) {
+      needed = false;
+      input.required = true;
     }
     order.replaceChildren(
-      ...(orderName ? Array.from(list.children) : []).map((tile) => {
+      ...(orderName ? Array.from(list.children) : input.name ? stored : []).map((tile) => {
         const field = doc.createElement('input');
         field.type = 'hidden';
-        field.name = orderName;
+        field.name = orderName || 'uploaded-' + input.name;
+        if (input.hasAttribute('form')) field.setAttribute('form', input.getAttribute('form'));
         // A file that goes with the form has no name on the server yet.
         field.value = tile.dataset.value ?? 'file';
         if (input.matches(':disabled')) field.disabled = true;
@@ -168,7 +186,7 @@ export function enhanceUpload(root) {
     if (sortable && !wasSortable) {
       wasSortable = true;
       const sorting = import('./sort-tiles.js').then(({ sortTiles }) => {
-        if (!signal.aborted) sortTiles(list, { signal, onSort });
+        if (!signal.aborted) sortTiles(list, { root, signal, onSort });
       });
       starting(sorting);
     }
@@ -211,6 +229,13 @@ export function enhanceUpload(root) {
         }
       settle();
     },
+    onReset() {
+      for (const row of sent) {
+        URL.revokeObjectURL(row.querySelector('img')?.src);
+        row.remove();
+      }
+      sent.clear();
+    },
   });
   for (const pair of added) send(...pair);
   settle();
@@ -234,6 +259,7 @@ export function enhanceUpload(root) {
     life.abort();
     for (const own of running.values()) own.abort();
     files();
+    if (needed) input.required = true;
     order.remove();
     for (const part of list.querySelectorAll('[data-part="handle"]')) part.remove();
     root.removeAttribute('data-enhanced');

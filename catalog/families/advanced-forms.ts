@@ -15,12 +15,13 @@ import type { ComponentDoc } from './types';
 const bounds = {
   html: 'min / max / step',
   react: 'min / max / step',
-  detail: 'Constrain the native input and its validity.',
+  detail:
+    'Constrain the native input and its validity. The step of a date counts in days from min, and the calendar only offers the days that fit: step 7 from a Monday gives all Mondays.',
 };
 /** The options that every control holding text has. */
 const looks = [
   {
-    react: 'controlSize',
+    react: 'size',
     html: 'data-size',
     detail:
       'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size.',
@@ -126,6 +127,12 @@ const relative = {
   detail:
     'A preset can count from today: today, yesterday, last-7 (any number), this-month, last-month, this-year or today+30.',
 };
+const dayPreset = {
+  html: 'button[data-preset="today+1"]',
+  react: 'presets={[{ label, value: "today+1" }]}',
+  detail:
+    'A preset can count from today, as in the date picker: today, last-7, this-month or today+1. With only a day it keeps the time of the field. An empty field gets the start of the day, and the end of a range its last minute.',
+};
 const hourCycle = {
   html: 'data-hour-cycle="12|24"',
   react: 'hourCycle={12}',
@@ -166,7 +173,7 @@ export const advancedForms = [
       },
       {
         html: 'name / value',
-        react: 'name / defaultValue / value',
+        react: 'name / defaultValue / value / onValueChange(value)',
         detail: 'Submit or control the typed text, including values outside the list.',
       },
       words(
@@ -189,7 +196,7 @@ export const advancedForms = [
         react: 'onCreate',
         html: 'data-create, ui:create',
         detail:
-          'Offer to add what was typed when no suggestion has that name. Add it to the list in your own handler.',
+          'Offer to add what was typed when no suggestion has that name. Add it to the list in your own handler, which gets the text, in HTML as { value }.',
       },
       {
         react: 'filter={false}',
@@ -302,6 +309,7 @@ export const advancedForms = [
     description: 'Choose a date and a time in one panel, or type both into the field.',
     api: [
       presets,
+      dayPreset,
       {
         html: 'input[type="datetime-local"]',
         react: 'defaultValue / value',
@@ -361,6 +369,12 @@ export const advancedForms = [
       openState,
       valueChange,
       range,
+      {
+        html: 'data-range="overnight"',
+        react: 'overnight',
+        detail:
+          'Let the end of a range be on the next day, for a shift or for opening hours from 18:00 to 02:00. Without it, an end before the start is a mistake.',
+      },
       bounds,
       words(
         'data-choose-label / data-clear-label / data-done-label / data-time-label / data-error-range',
@@ -396,7 +410,7 @@ export const advancedForms = [
         html: 'input[type="range"][data-part="alpha"]',
         react: 'alpha={{ name }}',
         detail:
-          'Add an opacity from 0 to 100. It is a field of its own in the form, because the color input of the browser has none.',
+          'Add an opacity from 0 to 100. It is a field of its own in the form, because the color input of the browser has none, and it starts at its own value, in React alpha={{ defaultValue }}.',
       },
       {
         html: 'data-contrast="#ffffff"',
@@ -411,8 +425,9 @@ export const advancedForms = [
       },
       {
         html: 'ui:color-change',
-        react: 'onValueChange(value)',
-        detail: 'Get the color in its format, with its opacity.',
+        react: 'value / onValueChange(value)',
+        detail:
+          'Get the color in its format, with its opacity. In React it can go back into value as it is, and value also takes #rrggbb.',
       },
       fieldLooks,
       {
@@ -479,13 +494,18 @@ export const advancedForms = [
           'Show the characters in groups, as they are printed in the message. A pasted code can have spaces or dashes.',
       },
       {
+        react: 'value, onValueChange(value)',
+        html: 'value, input event',
+        detail: 'Get the characters that are there so far.',
+      },
+      {
         react: 'onComplete',
         html: 'ui:complete',
         detail:
           'Sent once every place is filled, with the code. Use it to submit without a button.',
       },
       {
-        react: 'controlSize, tone, fullWidth',
+        react: 'size, tone, fullWidth',
         html: 'data-size, data-tone, data-full-width',
         detail:
           'The places are as high as a button of that size, and as wide as the code unless you ask for the full width.',
@@ -510,15 +530,27 @@ export const advancedForms = [
         detail: 'Supply the supported countries and calling codes.',
       },
       {
+        html: 'ui:country-change',
+        react: 'country, onCountryChange(country)',
+        detail:
+          'Sent when another country is chosen, and when a number is typed that starts with the code of another one, with { country } from the value of its option.',
+      },
+      {
         html: 'aria-label on select',
         react: 'countryLabel',
         detail: 'Names the list of countries for a screen reader.',
       },
       {
         html: 'input[type="tel"]',
-        react: 'name / defaultValue / onChange',
+        react: 'name / defaultValue / onChange / onValueChange(value)',
         detail:
-          'On blur, remove formatting and prefix national significant digits with the selected code. Check country-specific validity on the server.',
+          'On blur, remove formatting and prefix national significant digits with the selected code. A (0) after a calling code goes. A long number that starts with the code but has no plus stays as it was typed, because it can be read in two ways, and the pattern then asks for it again. Check country-specific validity on the server.',
+      },
+      {
+        html: 'option[data-national-prefix]',
+        react: 'countries={[{ nationalPrefix }]}',
+        detail:
+          'The digit that people dial first inside the country, which the international number leaves out: 0 in the UK and Germany, 1 in the US.',
       },
       ...looks,
     ],
@@ -560,7 +592,13 @@ export const advancedForms = [
         html: 'details > summary',
         react: 'summary',
         detail:
-          'Search the options, use arrow keys to move, and press Space to check. Backspace in an empty search removes the last pill.',
+          'Search the options, use arrow keys to move, and press Space or Enter to check. Enter in the search checks the first match. Backspace in an empty search removes the last pill.',
+      },
+      {
+        html: 'data-required',
+        react: 'required',
+        detail:
+          'Ask for at least one choice. The words for it are data-error-required on the pillbox.',
       },
       words(
         'data-remove-label / data-count-label',
@@ -615,6 +653,12 @@ export const advancedForms = [
           'Or let the component send each file there with POST, under the name of the input. The text of the answer is the value of the file from then on.',
       },
       {
+        html: 'name="uploaded-images"',
+        react: 'FormData.getAll("uploaded-" + name)',
+        detail:
+          'The form sends the values of all files that the server has, one field each, under uploaded- and the name of the input. It is a name of its own, so a page that already sends the values itself does not get them twice. Set data-order-name to choose the name. These files count for required, and a reset takes the ones uploaded since then off the list.',
+      },
+      {
         html: 'li[data-part="file"][data-value]',
         react: 'items={[{ value, name, src }]} / onItemRemove',
         detail:
@@ -624,13 +668,13 @@ export const advancedForms = [
         html: 'data-sortable / ui:sort',
         react: 'sortable / onSort(order)',
         detail:
-          'Drag files into another order. A finger rests on one for a moment first, and the handle takes the arrow keys.',
+          'Drag files into another order. A finger rests on one for a moment first. The handle takes the arrow keys, and a click on it opens a menu that moves the file.',
       },
       {
         html: 'data-order-name / data-first-label',
         react: 'orderName / firstLabel',
         detail:
-          'Send the order with the form as one value for each file, and mark the first one, for example as the cover.',
+          'Send the order with the form as one value for each file, where one that goes with the form is called file, and mark the first one, for example as the cover.',
       },
       {
         html: 'data-preview-images',
@@ -656,8 +700,8 @@ export const advancedForms = [
         detail: 'Removing a file updates the native FileList and dispatches a change event.',
       },
       words(
-        'data-remove-label / data-refused-label / data-too-big-label / data-too-many-label / data-failed-label / data-retry-label',
-        'The name of the remove button, the messages for files that are refused, too large or too many, and the words of a failed upload.',
+        'data-remove-label / data-refused-label / data-too-big-label / data-too-many-label / data-failed-label / data-retry-label / data-to-start-label / data-earlier-label / data-later-label / data-to-end-label',
+        'The name of the remove button, the messages for files that are refused, too large or too many, the words of a failed upload, and the rows of the menu that moves a file.',
       ),
     ],
   },

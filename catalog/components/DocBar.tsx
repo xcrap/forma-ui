@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type MouseEvent } from 'react';
 import { Segmented } from '@forma-ui/react';
 import type { Language } from './language';
 
@@ -6,6 +6,18 @@ const languages = [
   { value: 'html', label: 'HTML' },
   { value: 'react', label: 'React' },
 ] satisfies { value: Language; label: string }[];
+
+/**
+ * The keyboard goes along to the section, as it does with a link to an id. The address is a route
+ * here, so the browser does not know where that is.
+ */
+function goAlong(event: MouseEvent, id: string) {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const heading = document.querySelector<HTMLElement>(`#doc-${CSS.escape(id)} h2`);
+  if (!heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
 
 /** Stays at the top of a page: its sections, and the version of the examples. */
 export function DocBar({
@@ -41,7 +53,8 @@ export function DocBar({
               href={section.href}
               data-name={section.name}
               aria-current={active === section.id ? 'location' : undefined}
-              onClick={() => {
+              onClick={(event) => {
+                goAlong(event, section.id);
                 // The address does not change on the second press, so nothing else would move.
                 if (section.href === location.hash)
                   document.getElementById('doc-' + section.id)?.scrollIntoView({ block: 'start' });

@@ -15,6 +15,11 @@ export const english = {
   dismissLabel: 'Dismiss',
   doneLabel: 'Done',
   removeLabel: 'Remove {name}',
+  // The two buttons beside a handle that was clicked instead of dragged.
+  smallerLabel: 'Smaller',
+  largerLabel: 'Larger',
+  // What a group of checkboxes says when one of them has to be checked.
+  requiredLabel: 'Choose at least one option.',
   'alert-dialog': { cancelLabel: 'Cancel', phraseLabel: 'Type {phrase} to confirm' },
   autocomplete: {
     loadingLabel: 'Loading suggestions…',
@@ -165,6 +170,10 @@ export const english = {
     retryFileLabel: 'Retry {name}',
     moveLabel: 'Move {name}',
     movedLabel: '{name} is now {place} of {count}.',
+    toStartLabel: 'Move to the start',
+    earlierLabel: 'Move earlier',
+    laterLabel: 'Move later',
+    toEndLabel: 'Move to the end',
     refusedLabel: {
       one: '{name} is not in an accepted format.',
       other: '{count} files are not in an accepted format.',
@@ -179,6 +188,7 @@ export const english = {
     nextLabel: 'Move {name} to next stage',
     addLabel: 'Add a card',
     overLabel: 'over its limit of {limit}',
+    movedLabel: '{name} is now {place} of {count} in {lane}',
   },
   kbd: {
     command: 'Command',
@@ -247,6 +257,7 @@ export const english = {
     sortLabel: 'Sortable',
     ascendingLabel: 'Sorted by {name}, ascending',
     descendingLabel: 'Sorted by {name}, descending',
+    noneLabel: 'None selected',
   },
   'time-picker': { chooseLabel: 'Choose time' },
   'toast-region': { closeLabel: 'Dismiss notification' },

@@ -2,7 +2,7 @@
 
 **Pre-alpha prototype.** This is the first experimental version of Forma UI. Use it to try components and give feedback. The HTML markup, `data-*` attributes, CSS variables and React APIs may all change before the first alpha release.
 
-Forma UI provides **73 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **306 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **73 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **392 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Run the catalog
 
@@ -41,12 +41,19 @@ npm run build:forma
 cp -R dist/forma /path/to/site/public/
 ```
 
-`forma/src/index.js` and `forma/styles/index.css` hold everything, in one minified file each. Keep the rest of the folder beside them: a page loads fonts, icons and the code of its large components from there. [Core package](packages/core)
+A page names two files, `forma/src/index.js` and `forma/styles/index.css`. Keep the rest of the folder beside them: the code of the components, fonts and icons load from there. Both addresses can have a version, such as `index.js?v=2`. The build also prints a `modulepreload` line. In the head of the page it saves one round trip. [Core package](packages/core)
 
-Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to attach interactive behaviors. Buttons, fields, checkboxes and other native controls can use the stylesheet alone.
+Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to attach interactive behaviors. Buttons, fields, checkboxes and other native controls can use the stylesheet alone. The page itself stays as it is, so give its body the type and the colors too.
 
 ```html
 <link rel="stylesheet" href="/forma/styles/index.css" />
+<style>
+  body {
+    background: var(--fui-bg);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
+  }
+</style>
 
 <button type="button" data-ui="button" data-dialog-open="review">Review article</button>
 
@@ -63,6 +70,10 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
 ```
 
 Forma styles only what has a `data-ui` attribute. Add `data-ui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
+
+If the files are on another host than the page, such as a CDN, that host has to send `Access-Control-Allow-Origin` with them. Without it the script does not start, and ticks, arrows and icons are missing. A page opened from `file://` has the same problem.
+
+Forma works with the Content-Security-Policy `default-src 'self'`, if your own script and style are in files and not in the page. File upload shows its pictures with `img-src 'self' blob:`. With Trusted Types, the text editor needs the policy `forma-editor`.
 
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `@forma-ui/core` and `@forma-ui/core/styles.css` from their application entry.
 
@@ -135,7 +146,7 @@ In the consuming React 19 project, install the matching tarballs together.
 npm install /tmp/forma-packages/forma-ui-core-0.1.0.tgz /tmp/forma-packages/forma-ui-react-0.1.0.tgz
 ```
 
-Import the shared CSS once. Interactive wrappers attach their own behaviors and load only those. Forma markup that you write by hand inside a React tree needs its own `enhance()` call.
+Import the shared CSS once, and give the body its type and colors as in the HTML above. Interactive wrappers attach their own behaviors and load only those. Forma markup that you write by hand inside a React tree needs its own `enhance()` call.
 
 ```tsx
 import '@forma-ui/core/styles.css';
@@ -185,6 +196,20 @@ The root entry exports all public components and types. These family entry point
 | `@forma-ui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                      |
 | `@forma-ui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                         |
 
+## Browsers and frameworks
+
+Forma works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones. The React package needs React 19 and brings its types.
+
+In Next.js, import the stylesheet in `app/layout.tsx`. What needs the browser is marked with `'use client'`, so a server component can use it. The package check renders the components on a server and hydrates them, but does not run Next.js.
+
+Tailwind 4 has cascade layers of its own. With this line above both stylesheets its reset leaves Forma alone, and its classes still change a component:
+
+```css
+@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
+```
+
+Any other reset goes in a layer before Forma's, because CSS outside a layer overrides all of it.
+
 ## Catalog
 
 | Area         | Component families                                                                                                                                                                                                                                                                  |
@@ -195,6 +220,8 @@ The root entry exports all public components and types. These family entry point
 | Navigation   | Brand, Breadcrumbs, Carousel, Navbar, Pagination, Sidebar, Stepper, Tabs                                                                                                                                                                                                            |
 | Data display | Avatar, Chart, Description list, Flag, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Stat, Table, Timeline, Tree                                                                                                                            |
 | Layout       | Accordion, Card, Heading, Popover, Resizable, Separator, Text                                                                                                                                                                                                                       |
+
+**Stack and cluster** are two plain elements that keep the space between components, one under the other or side by side. The catalog explains them among its guides, and does not count them as components.
 
 **Admin patterns.** Filter bar submits named controls as a GET form. File picker presents the selected filenames and sizes before submission. Connect them to your search and upload endpoints. The shop admin in [examples/html/admin](examples/html/admin) uses both with data kept in the browser.
 
@@ -258,7 +285,7 @@ Load application overrides after the core stylesheet. Set `data-theme="light"`, 
 @import '@forma-ui/core/styles/workspace.css';
 ```
 
-The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--fui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--fui-font-numeric`. Point it at `var(--fui-font)` if your typeface supports them. The example pages load four more open-licensed fonts from npm: Instrument Serif on the editorial desk, Barlow on the ferry page, Besley on the press page and Source Sans 3 on the weather page. They are not part of the packages.
+The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--fui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--fui-font-numeric`. Point it at `var(--fui-font)` if your typeface supports them.
 
 Right-to-left layouts follow the `dir` attribute through `:dir(rtl)`. Build tools that target older browsers can rewrite that selector as a list of languages, and `dir="rtl"` alone then has no effect. In Vite, set `build.cssTarget` to browsers that support it, as [this workspace does](vite.config.js).
 
@@ -288,7 +315,7 @@ npm run check:behaviors
 npm run check:control
 ```
 
-The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
 ## License
 

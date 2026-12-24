@@ -1,3 +1,5 @@
+import { made } from '../enhance.js';
+
 /** What the form would send now. A file counts by its name and size. */
 function valuesOf(form) {
   const values = new Map();
@@ -25,7 +27,7 @@ export function enhanceActionBar(bar) {
   status.dataset.part = 'announcement';
   status.dataset.for = 'action-bar';
   status.setAttribute('role', 'status');
-  bar.after(status);
+  bar.after(made(status));
 
   const isShown = () => !bar.hidden && (!form || 'open' in bar.dataset);
   let shown = isShown();

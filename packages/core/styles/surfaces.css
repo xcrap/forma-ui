@@ -75,6 +75,7 @@
   [data-ui='hover-card'] > a:not([data-ui]) {
     color: var(--fui-accent);
     font-weight: var(--fui-weight-medium);
+    text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
@@ -255,6 +256,7 @@
   [data-ui='banner'] a:not([data-ui]) {
     color: inherit;
     font-weight: var(--fui-weight-medium);
+    text-decoration-line: underline;
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-underline-offset: 0.2em;
   }
@@ -464,6 +466,7 @@
   [data-ui='empty-state'] a:not([data-ui]) {
     color: var(--fui-accent);
     font-weight: var(--fui-weight-medium);
+    text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }

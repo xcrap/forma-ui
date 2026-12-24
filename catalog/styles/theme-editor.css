@@ -294,12 +294,12 @@
   padding-inline: 0.875rem 1.5rem;
 }
 
-@media (max-width: 420px) {
+@media (width <= 26.25rem) {
   .theme-trigger {
     --fui-button-padding: 0.5rem;
   }
 }
-@media (max-width: 360px) {
+@media (width <= 22.5rem) {
   .theme-trigger svg {
     display: none;
   }

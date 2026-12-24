@@ -2,10 +2,10 @@ import words from '../guides/words.tsx?raw';
 import { CodeBlock } from './CodeBlock';
 import { Example, GuidePage, Snippet } from './GuidePage';
 
-const sizes: readonly (readonly [string, string, string, string])[] = [
-  ['Small', 'sm', '28 px', 'Toolbars, table rows, filters'],
-  ['Regular', '', '36 px', 'Everything else'],
-  ['Large', 'lg', '44 px', 'One main action, sign-in'],
+const sizes: readonly (readonly [string, string, string, string, string])[] = [
+  ['Small', 'sm', '28 px', '36 px', 'Toolbars, table rows, filters'],
+  ['Regular', '', '36 px', '48 px', 'Everything else'],
+  ['Large', 'lg', '44 px', '52 px', 'One main action, sign-in'],
 ];
 
 export function Control() {
@@ -15,7 +15,6 @@ export function Control() {
       sections={[
         {
           id: 'options',
-          name: 'Tone and appearance',
           children: (
             <>
               <p>
@@ -30,31 +29,32 @@ export function Control() {
         },
         {
           id: 'sizes',
-          name: 'Sizes',
           children: (
             <>
               <p>
                 There are three heights, and all controls share them, so an input, a select and a
-                button of one size line up in a row. The size is <code>data-size</code> in HTML. In
-                React it is <code>size</code>, or <code>controlSize</code> where the element has a{' '}
-                <code>size</code> of its own.
+                button of one size line up in a row. The size is <code>data-size</code> in HTML and{' '}
+                <code>size</code> in React. A number for <code>size</code> on an input or a select
+                is still the attribute of the browser.
               </p>
               <Example name="sizes" title="Inputs and buttons in three sizes" />
-              <table className="guide-table" data-columns="4">
+              <table className="guide-table" data-columns="5">
                 <thead>
                   <tr>
                     <th scope="col">Size</th>
                     <th scope="col">Value</th>
                     <th scope="col">Height</th>
+                    <th scope="col">On touch</th>
                     <th scope="col">For</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {sizes.map(([name, value, height, use]) => (
+                  {sizes.map(([name, value, height, touch, use]) => (
                     <tr key={name}>
                       <th scope="row">{name}</th>
                       <td>{value ? <code>{value}</code> : 'None'}</td>
                       <td>{height}</td>
+                      <td>{touch}</td>
                       <td>{use}</td>
                     </tr>
                   ))}
@@ -63,15 +63,19 @@ export function Control() {
               <p>
                 The heights come from <code>--fui-control-height</code>. Small is two space units
                 lower and large is two higher, and none goes below 24 px. Rows in menus, lists and
-                calendars are 32 px high. On a touch screen all of them answer in an area at least
-                44 px high.
+                calendars are 32 px high.
+              </p>
+              <p>
+                On a touch screen buttons are drawn larger, as the table says, and inputs and
+                selects are 48 px high in every size. These are the least heights there, so a{' '}
+                <code>--fui-control-height</code> below 48 px changes nothing for a regular control.
+                What is drawn smaller than 44 px still answers in an area of that height.
               </p>
             </>
           ),
         },
         {
           id: 'width',
-          name: 'Width',
           children: (
             <>
               <p>
@@ -86,7 +90,6 @@ export function Control() {
         },
         {
           id: 'variables',
-          name: 'Style variables',
           children: (
             <>
               <p>
@@ -105,7 +108,6 @@ export function Control() {
         },
         {
           id: 'parts',
-          name: 'One part of it',
           children: (
             <>
               <p>
@@ -122,7 +124,8 @@ export function Control() {
               </p>
               <p>
                 If your site has a reset outside a layer, it wins over Forma too. Put it in a layer
-                before Forma’s.
+                before Forma’s. For Tailwind there is{' '}
+                <a href="#/installation?section=reset">one line that does it</a>.
               </p>
               <CodeBlock
                 label="site.css"
@@ -137,7 +140,6 @@ export function Control() {
         },
         {
           id: 'markup',
-          name: 'Your own markup',
           children: (
             <>
               <p>
@@ -152,20 +154,19 @@ export function Control() {
         },
         {
           id: 'words',
-          name: 'Your own words',
           children: (
             <>
               <p>
-                Everything the library says by itself is in one list, <code>english</code> from{' '}
-                <code>@forma-ui/core/words</code>. Change some or all of it with{' '}
-                <code>setWords()</code>, before <code>enhance()</code> runs. With a language in
-                front, the words count for the parts of the page with that <code>lang</code>. Forma
-                brings English only.
+                Everything the library says by itself is in one list. It is <code>english</code> in{' '}
+                <code>/forma/src/words.js</code>, or in <code>@forma-ui/core/words</code> with a
+                bundler. Change some or all of it with <code>setWords()</code>, before{' '}
+                <code>enhance()</code> runs. With a language in front, the words count for the parts
+                of the page with that <code>lang</code>. Forma brings English only.
               </p>
               <Snippet
                 html={[
                   'site.js',
-                  `import { enhance, setWords } from '@forma-ui/core';
+                  `import { enhance, setWords } from '/forma/src/index.js';
 
 setWords('pt', {
   clearLabel: 'Limpar',

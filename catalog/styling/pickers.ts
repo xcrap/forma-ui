@@ -54,6 +54,15 @@ export const pickers = {
   calendar: [
     ...month,
     {
+      name: '--fui-calendar-range-bg',
+      label: 'Range',
+      detail: 'The band from the first day to the last.',
+      kind: 'color',
+      initial: 'var(--fui-accent-soft)',
+      sample: '#a7f3d0',
+      part: 'days',
+    },
+    {
       name: '--fui-calendar-bg',
       label: 'Ground',
       detail: 'Behind the month.',
@@ -331,6 +340,17 @@ export const pickers = {
       min: 0,
       max: 64,
       part: 'document',
+    },
+    {
+      name: '--fui-editor-button-height',
+      label: 'Button size',
+      detail: 'The side of a button in the toolbar.',
+      kind: 'length',
+      initial: 'var(--fui-control-sm)',
+      sample: '44px',
+      min: 24,
+      max: 48,
+      part: 'toolbar',
     },
     {
       name: '--fui-editor-font-size',

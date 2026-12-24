@@ -12,6 +12,7 @@ export function whenReady(): Promise<void>;
  */
 export function prepare(root?: Document | DocumentFragment | Element): Promise<void>;
 
+export type { FormaEventMap } from './events.js';
 export {
   notify,
   type NotifyHandle,

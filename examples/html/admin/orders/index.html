@@ -46,7 +46,7 @@
             <a data-ui="brand" href="../"
               ><span data-part="mark" aria-hidden="true"
                 ><span data-ui="icon" data-icon="store" aria-hidden="true"></span></span
-              ><span>Tidewheel</span></a
+              ><span data-shop>Tidewheel</span></a
             >
           </div>
           <button
@@ -224,7 +224,7 @@
             data-variant="ghost"
           >
             <span data-ui="icon" data-icon="menu" aria-hidden="true"></span></button
-          ><a data-ui="brand" href="../">Tidewheel</a>
+          ><a data-ui="brand" href="../" data-shop>Tidewheel</a>
         </header>
         <main data-part="body" id="main" tabindex="-1">
           <div class="page">
@@ -336,19 +336,23 @@
                       >
                         <div data-ui="stack">
                           <div data-ui="field">
-                            <label for="method">Payment method</label
-                            ><select data-ui="select" id="method" name="method">
-                              <option value="">All</option>
-                              <option>Card</option>
-                              <option>Bank transfer</option>
-                              <option>Invoice</option>
-                            </select>
+                            <label for="method">Payment method</label>
+                            <div data-ui="select-menu" data-search="never">
+                              <select data-ui="select" id="method" name="method">
+                                <option value="">All</option>
+                                <option>Card</option>
+                                <option>Bank transfer</option>
+                                <option>Invoice</option>
+                              </select>
+                            </div>
                           </div>
                           <div data-ui="field">
-                            <label for="country">Country</label
-                            ><select data-ui="select" id="country" name="country">
-                              <option value="">All</option>
-                            </select>
+                            <label for="country">Country</label>
+                            <div data-ui="select-menu" data-search="auto">
+                              <select data-ui="select" id="country" name="country">
+                                <option value="">All</option>
+                              </select>
+                            </div>
                           </div>
                           <div data-ui="field" role="group" aria-labelledby="total-label">
                             <span data-part="label" id="total-label">Total</span>
@@ -439,7 +443,7 @@
                       </th>
                       <th scope="col">Payment</th>
                       <th scope="col">Shipping</th>
-                      <th scope="col" data-hide-below="md">Products</th>
+                      <th scope="col" class="roomy">Products</th>
                       <th scope="col" data-key="total" data-numeric>
                         <button type="button">Total</button>
                       </th>

@@ -6,6 +6,7 @@ export function SourceFold({
   title,
   label,
   source,
+  styles,
   open = false,
   live,
   className = '',
@@ -13,6 +14,8 @@ export function SourceFold({
   title: string;
   label: string;
   source: string;
+  /** Rules that Copy puts in front of the source. */
+  styles?: string;
   open?: boolean;
   live?: boolean;
   className?: string;
@@ -27,7 +30,7 @@ export function SourceFold({
         {
           value: 'source',
           title,
-          content: <CodeBlock label={label} source={source} live={live} />,
+          content: <CodeBlock label={label} source={source} styles={styles} live={live} />,
         },
       ]}
     />

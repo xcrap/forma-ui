@@ -4,7 +4,7 @@ import type { ComponentDoc } from './types';
 /** The options that every control holding text has. */
 const looks = [
   {
-    react: 'controlSize',
+    react: 'size',
     html: 'data-size',
     detail:
       'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size.',
@@ -117,9 +117,9 @@ export const inputs = [
       },
       {
         html: 'input and change events',
-        react: 'onChange',
+        react: 'onChange, onValueChange(value)',
         detail:
-          'Every step sends input. Releasing the button sends change, once for each new value. After setting .value from a script, dispatch input to refresh the buttons.',
+          'Every step sends input. Releasing the button sends change, once for each new value. After setting .value from a script, dispatch input to refresh the buttons. In React onValueChange gets the number, or null while the field is empty.',
       },
       {
         html: 'data-layout="split"',
@@ -159,6 +159,11 @@ export const inputs = [
     icon: KeyRound,
     description: 'Enter a password, check it and see what it still needs.',
     api: [
+      {
+        html: 'input event',
+        react: 'onValueChange(value)',
+        detail: 'Get what is in the field with every change.',
+      },
       {
         html: 'autocomplete',
         react: 'autoComplete',

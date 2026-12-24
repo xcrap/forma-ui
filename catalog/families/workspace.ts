@@ -294,7 +294,7 @@ export const workspace = [
         html: 'Keyboard',
         react: 'Keyboard',
         detail:
-          'Arrow keys move the separator by 2, with Shift by 10. Home and End go to the limits. Double-click resets, and Escape cancels a drag.',
+          'Arrow keys move the separator by 2, with Shift by 10. Home and End go to the limits. Double-click resets, and Escape cancels a drag. A single click shows two buttons for who cannot drag, which move it by 5.',
       },
       {
         html: 'data-appearance="outline"',

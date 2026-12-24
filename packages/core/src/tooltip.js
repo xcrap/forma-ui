@@ -1,6 +1,6 @@
 import { placeAround, placementOf } from './overlay-origin.js';
 import { focusedIn } from './overlay-state.js';
-import { followWarmth, isWarm, noteHidden, noteShowing } from './tip-clock.js';
+import { followWarmth, hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 
 /** Center a hint on one side of its anchor, or on the opposite side where there is no room. */
 export function placeHint(tip, anchor, side, options) {
@@ -65,11 +65,7 @@ export function enhanceTooltip(root) {
       focused = false;
       settle();
     });
-    on(doc, 'keydown', (event) => {
-      if (event.key !== 'Escape') return;
-      win.clearTimeout(timer);
-      display(false);
-    });
+    on(doc, 'keydown', (event) => event.key === 'Escape' && win.clearTimeout(timer));
     // Only Chrome closes a hint for a press beside it.
     on(doc, 'pointerdown', (event) => {
       if (!event.composedPath().includes(root)) display(false);
@@ -104,6 +100,7 @@ export function enhanceTooltip(root) {
   const native = 'interestForElement' in win.HTMLButtonElement.prototype;
   if (!native || !anchor.matches('button[interestfor],a[href][interestfor]')) listen();
   signal.addEventListener('abort', followWarmth(root));
+  hideOnEscape(tip, () => display(false), signal);
   // Before the first frame, or the entrance would start from the wrong style.
   tip.addEventListener(
     'beforetoggle',

@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
 import { colorMixer } from './color-mixer.js';
@@ -68,7 +69,11 @@ export function enhanceColor(root) {
   }
   const mixer = colorMixer(root, input, {
     field: text.parentElement,
-    onColor: (color) => updateInput(input, hexOf(read(color).channels)),
+    onColor(color) {
+      const hex = hexOf(read(color).channels);
+      updateInput(input, hex);
+      return hex;
+    },
   });
   const ratio = new Intl.NumberFormat(localeOf(root), { maximumFractionDigits: 1 });
   let contrast;
@@ -86,7 +91,7 @@ export function enhanceColor(root) {
       contrast.append(doc.createElement('span'), doc.createElement('output'));
       contrast.firstChild.textContent = word(root, 'contrastSample');
       contrast.firstChild.setAttribute('aria-hidden', 'true');
-      root.append(contrast);
+      root.append(made(contrast));
     }
     const [sample, words] = contrast.children;
     sample.style.color = hexOf(color.channels, color.alpha);
@@ -108,19 +113,39 @@ export function enhanceColor(root) {
     add.dataset.part = 'swatch-add';
     add.setAttribute('aria-label', word(root, 'swatchAddLabel'));
     add.append(glyph(doc, 'plus'));
-    swatches.append(add);
+    swatches.append(made(add));
+  }
+  // What is off because the color is. What the page has switched off itself stays off.
+  const idle = new Map();
+  function rest() {
+    for (const [part, name] of idle) part[name] = false;
+    idle.clear();
+    const off = input.matches(':disabled');
+    if (!off && !input.readOnly) return;
+    const stop = (part, name) => {
+      if (!part || part[name]) return;
+      part[name] = true;
+      idle.set(part, name);
+    };
+    stop(text, off ? 'disabled' : 'readOnly');
+    stop(alpha, 'disabled');
+    for (const swatch of root.querySelectorAll('button[data-color]')) stop(swatch, 'disabled');
   }
   let typing = false;
   let last;
-  function sync() {
+  /** With `keep`, what someone is typing stays, unless the color is another one by now. */
+  function sync(keep) {
     // Out of the page nothing has a style to read. React refreshes a tree that was taken out, too.
     if (!root.isConnected) return;
     const color = { channels: read(input.value).channels, alpha: opacity() };
     const value = write();
     const same = hexOf(color.channels, color.alpha);
-    mixer.sync(color.channels);
-    if (!typing) text.value = value;
-    text.setCustomValidity('');
+    rest();
+    mixer.sync(color.channels, input.value);
+    if (!keep || value !== last || !text.matches(':focus')) {
+      if (!typing) text.value = value;
+      text.setCustomValidity('');
+    }
     root.style.setProperty('--fui-color', input.value);
     alpha?.setAttribute('aria-valuetext', Math.round(color.alpha * 100) + '%');
     const off = input.matches(':disabled') || input.readOnly;
@@ -148,10 +173,10 @@ export function enhanceColor(root) {
     if (alpha) updateInput(alpha, String(Math.round(color.alpha * Number(alpha.max || 100))));
     updateInput(input, hexOf(color.channels));
   }
-  const scope = formScope(root, input, sync);
+  const scope = formScope(root, input, (reset) => sync(!reset));
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
   for (const node of [input, alpha].filter(Boolean))
-    for (const type of ['input', 'change']) listen(node, type, sync);
+    for (const type of ['input', 'change']) listen(node, type, () => sync());
   // The swatch opens the mixer, not the color window of the browser.
   listen(input, 'click', (event) => {
     event.preventDefault();
@@ -199,6 +224,7 @@ export function enhanceColor(root) {
   sync();
   return () => {
     scope.dispose();
+    for (const [part, name] of idle) part[name] = false;
     mixer.remove();
     contrast?.remove();
     add?.remove();

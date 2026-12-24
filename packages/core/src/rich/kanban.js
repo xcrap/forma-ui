@@ -62,7 +62,9 @@ export function enhanceKanban(root) {
     refresh();
     const lane = list.closest('[data-over]');
     const over = lane ? ', ' + word(root, 'overLabel', { limit: lane.dataset.limit }) : '';
-    if (status) status.textContent = name + ' → ' + (title || to) + over;
+    const cards = Array.from(list.querySelectorAll('[data-card]'));
+    const place = { name, place: cards.indexOf(moved) + 1, count: cards.length, lane: title || to };
+    if (status) status.textContent = word(root, 'movedLabel', place) + over;
   }
 
   const cardNamed = (name) =>

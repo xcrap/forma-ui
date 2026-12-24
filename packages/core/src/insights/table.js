@@ -1,5 +1,7 @@
+import { made } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
+import { offerSteps, SLIP } from '../steps.js';
 import { word } from '../words.js';
 
 const box = '[data-ui="checkbox"]';
@@ -17,9 +19,12 @@ export function enhanceTable(table) {
   const { signal } = life;
   const frame = table.closest('[data-ui="table-frame"]');
   const on = (name) => name in table.dataset;
-  const listen = (type, run) => table.addEventListener(type, run, { signal });
-  const send = (name, detail) =>
-    table.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable: true, detail }));
+  // A row that was opened can hold a table too, which looks after itself.
+  const isMine = ({ target }) => target.closest('[data-ui="table"]') === table;
+  const listen = (type, run) =>
+    table.addEventListener(type, (event) => isMine(event) && run(event), { signal });
+  const send = (name, detail, cancelable = false) =>
+    table.dispatchEvent(new CustomEvent(name, { bubbles: true, cancelable, detail }));
 
   const heads = () => Array.from(Array.from(table.tHead?.rows ?? []).at(-1)?.cells ?? []);
   const rowsOf = (body) => Array.from(body.rows);
@@ -29,7 +34,7 @@ export function enhanceTable(table) {
   /** Said once, for those who do not see what changed. */
   function say(words) {
     if (!status?.isConnected) {
-      status = doc.createElement('span');
+      status = made(doc.createElement('span'));
       status.dataset.part = 'announcement';
       status.setAttribute('role', 'status');
       (frame ?? table.parentElement).append(status);
@@ -38,7 +43,11 @@ export function enhanceTable(table) {
   }
 
   /* Selection. The checkboxes are the state, so a form sends them and a script can set them. */
-  const boxes = () => Array.from(table.querySelectorAll('tbody > tr > :first-child > ' + box));
+  const boxes = () =>
+    Array.from(table.tBodies)
+      .flatMap(rowsOf)
+      .map((row) => row.firstElementChild?.querySelector(':scope > ' + box))
+      .filter(Boolean);
   const chosen = () =>
     boxes()
       .filter((input) => input.checked)
@@ -67,7 +76,8 @@ export function enhanceTable(table) {
     known = now;
     if (!tell) return;
     send('ui:table-select', { values });
-    say(values.length ? textOf(bar?.firstElementChild) || String(values.length) : '0');
+    if (!values.length) say(word(table, 'noneLabel'));
+    else say(textOf(bar?.firstElementChild) || String(values.length));
   }
   function check(inputs, checked) {
     for (const input of inputs) if (!input.disabled) input.checked = checked;
@@ -82,24 +92,39 @@ export function enhanceTable(table) {
   }
 
   /* Order. Empty cells stay at the end, and a row that was opened takes its details along. */
+  let sortedBy;
   function sort(head) {
     const direction = head.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
     const column = head.cellIndex;
-    if (!send('ui:table-sort', { column, key: head.dataset.key, direction })) return;
+    if (!send('ui:table-sort', { column, key: head.dataset.key, direction }, true)) return;
     for (const other of heads()) if (other !== head) other.removeAttribute('aria-sort');
     head.setAttribute('aria-sort', direction);
+    sortedBy = head;
+    order();
+  }
+  function order() {
+    const direction = sortedBy?.isConnected && sortedBy.getAttribute('aria-sort');
+    if (!direction || !on('sortable')) return;
+    const column = sortedBy.cellIndex;
     const locale = localeOf(table);
     const { compare } = new Intl.Collator(locale, { numeric: true });
     const point = new Intl.NumberFormat(locale).format(1.5).match(/1(.)/)?.[1] ?? '.';
-    const numeric = 'numeric' in head.dataset;
+    const numeric = 'numeric' in sortedBy.dataset;
+    const digits = new RegExp(`[^\\d\\-${point}]`, 'g');
     const read = (row) => {
       const cell = row.cells[column];
       const text = cell?.dataset.value ?? textOf(cell);
-      if (!text || !numeric || cell.dataset.value) return numeric && text ? Number(text) : text;
-      const digits = text
-        .replace(/[\u2212–]/g, '-')
-        .replace(new RegExp(`[^\\d\\-${point}]`, 'g'), '');
-      return digits ? Number(digits.replace(point, '.')) : '';
+      if (!text || !numeric) return text;
+      const number = cell.dataset.value
+        ? Number(text)
+        : parseFloat(
+            text
+              .replace(/[\u2212–]/g, '-')
+              .replace(digits, '')
+              .replace(point, '.'),
+          );
+      // A dash or a word in a column of numbers is no value.
+      return Number.isNaN(number) ? '' : number;
     };
     const turn = direction === 'ascending' ? 1 : -1;
     for (const body of table.tBodies) {
@@ -109,10 +134,12 @@ export function enhanceTable(table) {
         else if (!row.querySelector('[scope="rowgroup"], [data-part="empty"]'))
           groups.push({ rows: [row], value: read(row) });
       }
+      const before = [...groups];
       groups.sort(({ value: a }, { value: b }) => {
         if (a === '' || b === '') return (a === '') - (b === '');
         return turn * (numeric ? a - b : compare(a, b));
       });
+      if (groups.every((group, at) => group === before[at])) continue;
       for (const { rows } of groups) for (const row of rows) moveNode(body, row);
     }
   }
@@ -121,7 +148,7 @@ export function enhanceTable(table) {
   const detailOf = (button) => doc.getElementById(button.getAttribute('aria-controls'));
   function toggle(button) {
     const detail = detailOf(button);
-    if (!detail || !send('ui:table-expand', { id: detail.id, open: detail.hidden })) return;
+    if (!detail || !send('ui:table-expand', { id: detail.id, open: detail.hidden }, true)) return;
     detail.hidden = !detail.hidden;
     button.setAttribute('aria-expanded', String(!detail.hidden));
   }
@@ -147,8 +174,19 @@ export function enhanceTable(table) {
   function resize(grip, width) {
     const head = grip.parentElement;
     head.style.inlineSize = Math.max(least, Math.round(width)) + 'px';
-    grip.setAttribute('aria-valuenow', parseInt(head.style.inlineSize));
+    tell(grip, parseInt(head.style.inlineSize));
     fill();
+  }
+  const stepBy = (grip, pixels) => {
+    measure();
+    resize(grip, parseFloat(grip.parentElement.style.inlineSize) + pixels);
+    resized(grip);
+  };
+  /** A column has no upper limit, but without one the value would count as a part of 100. */
+  function tell(grip, width = Math.round(grip.parentElement.offsetWidth)) {
+    grip.setAttribute('aria-valuenow', width);
+    grip.setAttribute('aria-valuemax', Math.max(width, table.parentElement.clientWidth));
+    grip.setAttribute('aria-valuetext', width + ' px');
   }
   /** As wide as the longest text in the column. */
   function fit(grip) {
@@ -176,36 +214,46 @@ export function enhanceTable(table) {
       const name = textOf(head);
       // The handle has the name of its column, which must not be read twice with every cell.
       if (name && !head.hasAttribute('aria-label')) head.setAttribute('aria-label', name);
-      const grip = doc.createElement('span');
+      const grip = made(doc.createElement('span'));
       const marks = { role: 'separator', tabindex: 0, 'aria-orientation': 'vertical' };
       marks['aria-label'] = name;
       marks['aria-valuemin'] = least;
-      marks['aria-valuenow'] = Math.round(head.offsetWidth);
       for (const [key, value] of Object.entries(marks)) grip.setAttribute(key, value);
       grip.dataset.part = 'grip';
       head.append(grip);
+      tell(grip);
     }
   }
+  listen('focusin', ({ target }) => {
+    if (target.dataset.part === 'grip') tell(target);
+  });
+  // Whether the last press on a grip went anywhere. The click that follows a drag is not one.
+  let moved;
   listen('pointerdown', (event) => {
     const grip = event.target.closest('[data-part="grip"]');
     if (!grip || event.button) return;
     // Without this the drag selects the names of the columns.
     event.preventDefault();
     grip.focus({ preventScroll: true });
-    measure();
-    const from = grip.parentElement.getBoundingClientRect().width;
+    let from;
     const way = rtl() ? -1 : 1;
     const drag = new AbortController();
     const options = { signal: AbortSignal.any([drag.signal, signal]) };
-    let moved;
+    moved = false;
     grip.setPointerCapture(event.pointerId);
     grip.style.setProperty('--_through', table.offsetHeight + 'px');
     grip.toggleAttribute('data-active', true);
     grip.addEventListener(
       'pointermove',
       (move) => {
-        moved = true;
-        resize(grip, from + way * (move.clientX - event.clientX));
+        const travel = move.clientX - event.clientX;
+        if (!moved) {
+          if (Math.abs(travel) <= SLIP) return;
+          moved = true;
+          measure();
+          from = grip.parentElement.getBoundingClientRect().width;
+        }
+        resize(grip, from + way * travel);
       },
       options,
     );
@@ -228,15 +276,10 @@ export function enhanceTable(table) {
     const grip = event.target.closest('[data-part="grip"]');
     if (!grip || !/^(Arrow(Left|Right)|Enter)$/.test(event.key)) return;
     event.preventDefault();
+    const way = (event.key === 'ArrowRight') === rtl() ? -1 : 1;
+    if (event.key !== 'Enter') return stepBy(grip, way * (event.shiftKey ? 64 : 16));
     measure();
-    if (event.key === 'Enter') fit(grip);
-    else {
-      const way = (event.key === 'ArrowRight') === rtl() ? -1 : 1;
-      resize(
-        grip,
-        parseFloat(grip.parentElement.style.inlineSize) + way * (event.shiftKey ? 64 : 16),
-      );
-    }
+    fit(grip);
     resized(grip);
   });
 
@@ -247,6 +290,10 @@ export function enhanceTable(table) {
   });
   listen('click', (event) => {
     const { target } = event;
+    const grip = target.closest('[data-part="grip"]');
+    if (grip && !moved)
+      offerSteps(event, grip, { root: table, step: (way) => stepBy(grip, way * 16), signal });
+    if (grip) return;
     const expander = target.closest('button[data-part="expand"]');
     if (expander) return toggle(expander);
     if (on('selectable')) {
@@ -300,14 +347,17 @@ export function enhanceTable(table) {
   function sync() {
     if (table.dataset.narrow === 'cards') label();
     if (on('resizable')) addGrips();
-    for (const button of table.querySelectorAll('thead th > button:not([data-ui])'))
+    for (const button of table.tHead?.querySelectorAll('th > button:not([data-ui])') ?? [])
       button.setAttribute('aria-description', word(table, 'sortLabel'));
     for (const button of table.querySelectorAll('button[data-part="expand"]')) {
+      if (!isMine({ target: button })) continue;
       const open = String(!detailOf(button)?.hidden);
       if (button.getAttribute('aria-expanded') !== open) button.setAttribute('aria-expanded', open);
     }
   }
-  const observer = new MutationObserver((changes) => {
+  const observer = new MutationObserver((all) => {
+    const changes = all.filter(isMine);
+    if (!changes.length) return;
     const [sorted] = changes
       .filter((change) => change.attributeName === 'aria-sort')
       .map((change) => change.target)
@@ -317,6 +367,11 @@ export function enhanceTable(table) {
       say(word(table, sorted.getAttribute('aria-sort') + 'Label', { name }));
     }
     if (changes.some((change) => change.type === 'childList')) {
+      // Rows that come later go where they belong. What that moves is no news.
+      if (changes.some(({ target }) => target.localName === 'tbody')) {
+        order();
+        observer.takeRecords();
+      }
       sync();
       // Rows can leave with their checkboxes, or arrive with checked ones.
       count(true);
@@ -335,7 +390,7 @@ export function enhanceTable(table) {
     life.abort();
     observer.disconnect();
     status?.remove();
-    for (const grip of table.querySelectorAll('[data-part="grip"]')) grip.remove();
+    for (const grip of table.tHead?.querySelectorAll('[data-part="grip"]') ?? []) grip.remove();
   };
 }
 

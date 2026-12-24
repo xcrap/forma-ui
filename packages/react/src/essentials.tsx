@@ -285,7 +285,8 @@ export function Profile({
   );
 }
 
-export type RadioProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> & ControlLooks;
+export type RadioProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' | 'children'> &
+  ControlLooks;
 
 export function Radio(props: RadioProps) {
   const [looks, input] = takeLooks(props);

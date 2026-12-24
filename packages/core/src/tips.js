@@ -1,5 +1,6 @@
+import { made } from './enhance.js';
 import { focusedIn } from './overlay-state.js';
-import { isWarm, noteHidden, noteShowing } from './tip-clock.js';
+import { hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 import { placeHint } from './tooltip.js';
 
 const NAMED = 'button[aria-label], a[href][aria-label]';
@@ -19,11 +20,14 @@ function keysOf(element) {
     : parts.map((key) => (key === 'Control' ? 'Ctrl' : key)).join('+');
 }
 
-/** Beside the theme it takes its colors from, and never between the children of a layout. */
+/**
+ * Beside the theme it takes its colors from, and never between the children of a layout. What is
+ * outside an open dialog cannot be reached with the pointer, so there it stays inside.
+ */
 function hostFor(root) {
   const doc = root.ownerDocument;
   const tree = root.getRootNode();
-  const themed = root.closest('[data-theme], [data-look], [data-density]');
+  const themed = root.closest('[data-theme], [data-look], [data-density], dialog:modal');
   if (themed && themed !== doc.documentElement) return themed;
   return tree === doc ? doc.body : tree;
 }
@@ -81,13 +85,14 @@ export function attachTips(root, { selector = NAMED, label, count, side, outside
     if (!words || !element.isConnected || element.getAttribute('aria-expanded') === 'true')
       return hide();
     if (!tip) {
-      tip = doc.createElement('div');
+      tip = made(doc.createElement('div'));
       tip.dataset.part = outside ? 'rail-tip' : 'tip';
       tip.popover = 'manual';
       tip.setAttribute('aria-hidden', 'true');
-      // Others let the pointer through and never hear these.
+      // Whoever reads the words with a large pointer or a magnifier can go on to them.
       tip.addEventListener('pointerenter', () => win.clearTimeout(timer));
       tip.addEventListener('pointerleave', leave);
+      hideOnEscape(tip, hide, signal);
     }
     if (!tip.isConnected) (outside ? root.parentElement : hostFor(root)).append(tip);
     anchor = element;
@@ -123,8 +128,8 @@ export function attachTips(root, { selector = NAMED, label, count, side, outside
     if (keyed) return;
     win.clearTimeout(timer);
     pressed = undefined;
-    // Long enough to cross the gap to the next button.
-    if (isOpen()) timer = win.setTimeout(hide, 120);
+    // Long enough to cross the gap to the next button, or to the hint itself.
+    if (isOpen()) timer = win.setTimeout(hide, 160);
   }
 
   root.addEventListener('pointerover', enter, { signal });
@@ -173,7 +178,11 @@ export function attachTips(root, { selector = NAMED, label, count, side, outside
     },
     { signal, capture: true, passive: true },
   );
-  doc.addEventListener('keydown', (event) => event.key === 'Escape' && hide(), { signal });
+  doc.addEventListener(
+    'keydown',
+    (event) => event.key === 'Escape' && !isOpen() && win.clearTimeout(timer),
+    { signal },
+  );
   win.addEventListener('blur', hide, { signal });
   return () => {
     life.abort();

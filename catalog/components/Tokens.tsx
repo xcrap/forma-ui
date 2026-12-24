@@ -27,7 +27,7 @@ import '../styles/tokens.css';
   either: what it shows is what a component gets in the theme that is set.
 */
 // These have a value and no component reads them, so setting one would change nothing.
-const unread = ['accent-hover', 'on-danger', 'shadow-inset', 'weight-bold'];
+const unread = ['accent-hover', 'danger-solid-hover', 'on-danger', 'shadow-inset', 'weight-bold'];
 const names = [
   ...new Set(
     Array.from(stylesheet.matchAll(/^\s*--fui-(?!look-)([\w-]+):/gm), ([, name]) => name).concat(
@@ -38,6 +38,24 @@ const names = [
 ]
   .filter((name) => !unread.includes(name))
   .sort();
+/*
+  Every component works these out again, so that they follow what is set on any part of the page. A
+  value on :root never arrives there: it is the variable behind them that has to be set.
+*/
+const derived = new Map(
+  Array.from(
+    (/\[data-ui\]\)[^{]*\{([^}]*--fui-space-half:[^}]*)\}/.exec(stylesheet)?.[1] ?? '').matchAll(
+      /^\s*--([\w-]+):([^;]*);/gm,
+    ),
+    ([, name, value]) => [name, value] as const,
+  ),
+);
+function source(name: string): string | undefined {
+  for (const [, next] of (derived.get(name) ?? '').matchAll(/var\(--((?!fui-look-)[\w-]+)/g)) {
+    const found = derived.has(next) ? source(next) : next.startsWith('fui-') && next.slice(4);
+    if (found) return found;
+  }
+}
 type Side = 'light' | 'dark';
 type Values = Record<Side, Map<string, string>> & {
   /** In pixels. */
@@ -646,7 +664,14 @@ function All() {
   const folded = !open && !text.trim() && found.length > 12;
   const shown = folded ? found.slice(0, 10) : found;
   return (
-    <Section id="all" text={'All ' + names.length + ', with their values in the current theme.'}>
+    <Section
+      id="all"
+      text={
+        'All ' +
+        names.length +
+        ', with their values in the current theme. What follows another variable is worked out in every component, so change the one that it follows.'
+      }
+    >
       <InputGroup className="token-filter">
         <Search aria-hidden="true" />
         <Input
@@ -670,10 +695,18 @@ function All() {
         {shown.map((name) => {
           const light = values.light.get(name) ?? '';
           const dark = values.dark.get(name) ?? '';
+          const behind = source('fui-' + name);
           return (
             <li key={name}>
               <Token name={name} />
-              <span>{uses[name]}</span>
+              <span>
+                {uses[name]}
+                {behind && (
+                  <small>
+                    Follows <code>--fui-{behind}</code>
+                  </small>
+                )}
+              </span>
               <code data-two={dark !== light || undefined}>
                 <span>
                   <Value name={name} text={light} />

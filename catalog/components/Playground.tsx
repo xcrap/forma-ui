@@ -12,11 +12,12 @@ import {
   type Stage,
 } from '../playground/address';
 import { targetIn } from '../playground/knobs';
+import { routeIn } from '../pages';
 import { htmlCode, reactCode } from '../playground/source';
 import type { EntryId } from '../registry';
 import { styling, type Knob } from '../styling';
 import { SourceFold } from './SourceFold';
-import { LayoutStyles } from './LayoutStyles';
+import { LayoutStyles, useStylesFor } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
 import { CopyLink, StageBar, StageEdge } from './StageControls';
 import { StageMarks } from './StageMarks';
@@ -68,6 +69,7 @@ export default function Playground({
     () => (mode === 'html' ? markup : reactCode(written)),
     [written, markup, mode],
   );
+  const styles = useStylesFor(markup);
   // The frame loads once for a choice. Variables reach the open document instead.
   const bare = useMemo(() => htmlCode(sample, lab.nativeScript), [sample, lab]);
   const carrier = useMemo(
@@ -101,6 +103,8 @@ export default function Playground({
       return;
     }
     const timer = setTimeout(() => {
+      // This page stays until the next one has arrived, and by then the address is the next one's.
+      if (routeIn(location.hash) !== id) return;
       const section = parametersIn(location.hash).get('section');
       const parts = [query, section && 'section=' + section].filter(Boolean).join('&');
       const next = '#/' + id + (parts && '?' + parts);
@@ -121,10 +125,17 @@ export default function Playground({
   /* On a phone the stage stays in view above its controls, unless it would leave them no room. */
   const tray = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
+  const room = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const node = tray.current;
     if (!node) return;
-    const measure = () => setPinned(node.offsetHeight < window.innerHeight * 0.42);
+    const measure = () => {
+      const pinned = node.offsetHeight < window.innerHeight * 0.42;
+      setPinned(pinned);
+      // What gets the focus stops below it, with a little room for the ring.
+      const taken = pinned ? node.offsetHeight + 12 + 'px' : '0px';
+      room.current?.style.setProperty('--pinned-stage', taken);
+    };
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     window.addEventListener('resize', measure);
@@ -141,7 +152,7 @@ export default function Playground({
   const width = stage.width ? { inlineSize: stage.width } : undefined;
   return (
     <div className="lab-frame" data-playground={id}>
-      <div className="lab-room">
+      <div className="lab-room" ref={room}>
         <div className="lab-side">
           <div
             ref={tray}
@@ -182,6 +193,7 @@ export default function Playground({
             title={(mode === 'html' ? 'HTML' : 'React') + ' code'}
             label={id + (mode === 'html' ? '.html' : '.tsx')}
             source={code}
+            styles={mode === 'html' ? styles : undefined}
             open={roomy}
             live
           />
@@ -240,7 +252,7 @@ export default function Playground({
           )}
         </div>
       </div>
-      <LayoutStyles markup={markup} name={id} />
+      <LayoutStyles styles={styles} name={id} copied={mode === 'html'} />
     </div>
   );
 }

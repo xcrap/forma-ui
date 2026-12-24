@@ -1,12 +1,18 @@
 export type NotifyTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 
 export interface NotifyOptions {
-  /** Milliseconds on screen, paused while hovered or focused. Zero keeps the message open. */
+  /**
+   * Milliseconds on screen, paused while hovered or focused: 5000, or 20000 with an action. Zero
+   * keeps the message until it is dismissed, also when newer ones arrive.
+   */
   duration?: number;
   tone?: NotifyTone;
   /** A second, quieter line. */
   description?: string;
-  /** One button. The message closes afterwards unless the click event is default-prevented. */
+  /**
+   * One button. The message closes afterwards unless the click event is default-prevented. The F6
+   * key moves the focus to it, and back.
+   */
   action?: { label: string; onClick?: (event: MouseEvent) => void };
   /** Set to false to leave out the close button. */
   dismissible?: boolean;
@@ -47,7 +53,7 @@ export interface NotifyPromiseOptions<Value> extends Omit<
 }
 
 /**
- * Show a message in a toast region. Up to three stack and they stay above open dialogs.
+ * Show a message in a toast region. Up to three stack, and they stay above open dialogs.
  * Returns a function that dismisses this message and can update it.
  */
 export function notify(region: HTMLElement, message: string, options?: NotifyOptions): NotifyHandle;

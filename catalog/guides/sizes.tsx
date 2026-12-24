@@ -5,7 +5,7 @@ export default function Example() {
     <Stack>
       <Cluster>
         <Input
-          controlSize="sm"
+          size="sm"
           aria-label="Small search"
           defaultValue="Pico"
           style={{ inlineSize: '9rem' }}
@@ -18,7 +18,7 @@ export default function Example() {
       </Cluster>
       <Cluster>
         <Input
-          controlSize="lg"
+          size="lg"
           aria-label="Large search"
           defaultValue="Pico"
           style={{ inlineSize: '9rem' }}

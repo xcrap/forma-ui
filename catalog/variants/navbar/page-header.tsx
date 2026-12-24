@@ -7,6 +7,9 @@ export default function Example() {
       appearance="frameless"
       breakpoint="md"
       current="underline"
+      size="sm"
+      menuLabel={<Icon name="menu" />}
+      parts={{ trigger: { 'aria-label': 'Menu' } }}
       brand={
         <Brand href="/examples/html/" mark={<Icon name="layers" />}>
           Island Journal
@@ -14,10 +17,10 @@ export default function Example() {
       }
       actions={
         <>
-          <Button variant="ghost" iconOnly aria-label="Search">
+          <Button variant="ghost" size="sm" iconOnly aria-label="Search">
             <Icon name="search" />
           </Button>
-          <Button>Subscribe</Button>
+          <Button size="sm">Subscribe</Button>
         </>
       }
     >

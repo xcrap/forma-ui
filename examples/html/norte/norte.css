@@ -503,10 +503,13 @@ table:has(.check > input:checked) .check > input {
     }
   }
 }
+#keys > [data-ui='settings-row'] {
+  margin-block-start: var(--fui-space-5);
+}
 .keys {
   columns: 16rem 2;
   column-gap: 3rem;
-  margin-block-start: var(--fui-space-5);
+  margin-block-start: var(--fui-space-7);
   > section {
     break-inside: avoid;
     padding-block-end: var(--fui-space-7);
@@ -571,6 +574,13 @@ table:has(.check > input:checked) .check > input {
     > [data-part='lanes']:not(:has(> :nth-child(5))) {
       --fui-kanban-lane-width: 12.875rem;
     }
+  }
+  /* With the arrows for a finger on every card, a lane needs more. */
+  @media (width >= 40rem) and (pointer: coarse) {
+    --fui-kanban-lane-width: 17rem;
+  }
+  @media (64rem <= width < 78rem) and (pointer: coarse) {
+    --fui-kanban-lane-width: 16.5rem;
   }
   --fui-focus: var(--fui-control-strong);
   /* Cards that go on below the edge fade out there. At the end this is only room. */
@@ -655,6 +665,7 @@ table:has(.check > input:checked) .check > input {
 /* One task: what it is on one side and what it has on the other. In the sheet they share a column. */
 .task {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 2.25rem;
   min-inline-size: 0;
   :is(h2, h3):not([data-part]) {
@@ -758,9 +769,11 @@ table:has(.check > input:checked) .check > input {
       display: flex;
       align-items: start;
       gap: var(--fui-space-3);
+      min-inline-size: 0;
       padding-block: 0.375rem;
+      overflow-wrap: anywhere;
       > input {
-        margin-block: 0.125rem;
+        margin: 0.125rem 0;
       }
     }
     &[data-done] span {
@@ -820,6 +833,8 @@ table:has(.check > input:checked) .check > input {
         font-size: var(--fui-type-base);
         line-height: 1.25rem;
         text-wrap: pretty;
+        /* A link has no place to break. */
+        overflow-wrap: anywhere;
       }
       > [data-part='icon'] {
         border: 0;

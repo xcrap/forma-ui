@@ -158,8 +158,8 @@ export function enhanceFilterBar(form) {
       const hadFocus = clear.contains(form.getRootNode().activeElement);
       empty(controls().filter((control) => !inside || isIn(control)));
       // The button is gone now, so the focus goes to the first filter.
-      if (hadFocus && !inside)
-        form
+      if (hadFocus)
+        (inside ? panel : form)
           .querySelector('input:not([type="hidden"]), button, select')
           ?.focus({ preventScroll: true });
       if (!inside) apply();

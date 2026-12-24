@@ -1,14 +1,24 @@
 import { applyDirectionIcon } from '../direction-icon.js';
 
+/** A slide can hold a carousel too, whose parts are its own. */
+const own = (root, selector) =>
+  Array.from(root.querySelectorAll(selector)).filter(
+    (part) => part.closest('[data-ui="carousel"]') === root,
+  );
+export const carouselParts = (root) =>
+  [
+    '[data-part="track"]',
+    '[data-part="position"]',
+    '[data-step="previous"]',
+    '[data-step="next"]',
+  ].map((selector) => own(root, selector)[0]);
+
 export function enhanceCarousel(root) {
-  const track = root.querySelector('[data-part="track"]');
+  const [track, status, previous, next] = carouselParts(root);
   if (!track) return () => {};
   const win = root.ownerDocument.defaultView;
   const life = new AbortController();
   const { signal } = life;
-  const status = root.querySelector('[data-part="position"]');
-  const previous = root.querySelector('[data-step="previous"]');
-  const next = root.querySelector('[data-step="next"]');
   applyDirectionIcon(previous, 'previous');
   applyDirectionIcon(next, 'next');
   let pending = null;
@@ -52,7 +62,7 @@ export function enhanceCarousel(root) {
     const pages = visible();
     if (previous) previous.setAttribute('aria-disabled', String(index <= 0));
     if (next) next.setAttribute('aria-disabled', String(index >= lastStop()));
-    root.querySelectorAll('[data-slide-to]').forEach((button) => {
+    own(root, '[data-slide-to]').forEach((button) => {
       const current = Number(button.dataset.slideTo) === index;
       button.setAttribute('aria-current', String(current));
       if (current && moved) reveal(button);
@@ -119,7 +129,8 @@ export function enhanceCarousel(root) {
     'click',
     (event) => {
       const control = event.target.closest('[data-step], [data-slide-to]');
-      if (!control || control.getAttribute('aria-disabled') === 'true') return;
+      if (control?.closest('[data-ui="carousel"]') !== root) return;
+      if (control.getAttribute('aria-disabled') === 'true') return;
       const delta = control.dataset.step === 'next' ? visible() : -visible();
       go(
         control.hasAttribute('data-slide-to')

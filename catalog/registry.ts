@@ -148,6 +148,8 @@ export const originalEntries = [
   },
   {
     id: 'toast',
+    // The script makes the messages. What people write is the place for them.
+    attribute: 'toast-region',
     name: 'Toast',
     category: 'Feedback',
     icon: BellRing,
@@ -200,6 +202,9 @@ export type OriginalId = (typeof originalEntries)[number]['id'];
 export type Entry = (typeof entries)[number];
 export type EntryId = Entry['id'];
 export const isPattern = (entry: Entry) => 'pattern' in entry;
+/** The attribute that makes the component in HTML. */
+export const attributeOf = (entry: Entry) =>
+  `data-ui="${'attribute' in entry ? entry.attribute : entry.id}"`;
 export const guides = [
   {
     id: 'overview',
@@ -225,6 +230,11 @@ export const guides = [
     id: 'control',
     name: 'Styling components',
     description: 'Tone, appearance, sizes and the style variables of each component.',
+  },
+  {
+    id: 'stack',
+    name: 'Stack and cluster',
+    description: 'Put components one under the other or side by side, with even space.',
   },
   {
     id: 'validation',

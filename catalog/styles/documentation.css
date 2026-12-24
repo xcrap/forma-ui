@@ -303,7 +303,7 @@
   left: var(--off-x, 0px);
   top: var(--off-y, 0px);
 }
-.component-doc .native-preview:not([data-drawn]) iframe {
+:is(.component-doc, .install) .native-preview:not([data-drawn]) iframe {
   position: absolute;
   inset: 0;
   block-size: 100%;
@@ -414,7 +414,8 @@
   .code-line {
     --hang: calc((var(--indent) + 2) * 1ch);
   }
-  .code-line .code-wide {
+  /* Forty letters in one piece do not fit here, and the block has no way to scroll. */
+  .code-line :is(.code-wide, .code-text) {
     white-space: pre-wrap;
   }
 }

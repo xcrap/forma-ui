@@ -1,4 +1,4 @@
-import type { EntryId } from './registry';
+import type { EntryId, guides } from './registry';
 
 /** What the React package calls a component. Every other family exports one, named after its id. */
 const exportNames: Partial<Record<EntryId, readonly string[]>> = {
@@ -28,3 +28,19 @@ const exportNames: Partial<Record<EntryId, readonly string[]>> = {
 };
 export const exportsFor = (id: EntryId): readonly string[] =>
   exportNames[id] ?? [id.replace(/(^|-)(\w)/g, (_, __, letter) => letter.toUpperCase())];
+
+/** The other exports of the package, by the page that explains them. The search finds them there. */
+const others: Partial<Record<EntryId | (typeof guides)[number]['id'], readonly string[]>> = {
+  avatar: ['avatarToneOf', 'initialsOf'],
+  card: ['CardLink', 'Description'],
+  control: ['Words', 'useWords'],
+  icon: ['iconNames'],
+  stack: ['Stack', 'Cluster'],
+  table: ['TableRow', 'TableSortHeader', 'TableExpand', 'TableDetail', 'TableEmpty', 'TableCount'],
+  theming: ['Theme'],
+  timeline: ['TimelineGroup'],
+};
+export const allExportsFor = (id: string): readonly string[] => [
+  ...(exportNames[id as EntryId] ?? []),
+  ...(others[id as EntryId] ?? []),
+];

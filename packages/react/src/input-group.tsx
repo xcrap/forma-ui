@@ -5,7 +5,7 @@ import { styleOptions, type FieldLooks } from './essentials/options.js';
 import { useBehavior } from './use-behavior.js';
 
 export type InputGroupProps = ComponentPropsWithRef<'div'> &
-  Omit<FieldLooks, 'controlSize'> & {
+  Omit<FieldLooks, 'size' | 'controlSize'> & {
     size?: FieldLooks['controlSize'];
     /** A button after the input that empties it. */
     clearable?: boolean;

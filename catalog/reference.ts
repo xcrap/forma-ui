@@ -119,7 +119,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   switch: [
     {
-      react: 'controlSize',
+      react: 'size',
       html: 'data-size',
       detail: 'Choose sm, md (default) or lg. The track, thumb and travel scale together.',
     },
@@ -199,7 +199,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
     },
     {
-      react: 'controlSize',
+      react: 'size',
       html: 'data-size',
       detail:
         'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size.',
@@ -242,7 +242,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'clearable, clearLabel, loading',
       html: 'data-ui="input-group" with data-clearable, data-clear-label, data-loading',
       detail:
-        'A button that empties the field and sends an input event, the word before the label on that button, and a spinner while the value is being checked. React puts the group around the input.',
+        'A button that empties the field and sends an input event, the word before the label on that button, and a spinner while the value is being checked. In React, Input takes clearable and loading as well and puts the group around itself, which then has the className and the style. Pass false, not undefined, while there is no button, so the input keeps the focus.',
     },
     {
       react: 'fullWidth',
@@ -404,7 +404,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'dismissible',
       html: 'closedby="any | closerequest"',
       detail:
-        'A click outside closes the dialog by default. Pass false when it holds unsaved input. Escape and the close button still work.',
+        'In React a click outside closes the dialog by default, so pass false when it holds unsaved input. In HTML it does so only with closedby="any". Escape and the close button always work.',
     },
     {
       react: 'trigger, triggerProps',
@@ -466,7 +466,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   checkbox: [
     {
-      react: 'controlSize, tone',
+      react: 'size, tone',
       html: 'data-size, data-tone',
       detail: 'Set them on one box, or as size and tone on the group for all of them.',
     },
@@ -488,6 +488,11 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Name the group with a legend. Add spans with data-part="label" and optional data-part="description" for each choice.',
     },
     {
+      react: '<CheckboxGroup required>',
+      html: 'data-required on the fieldset',
+      detail: 'Ask for at least one choice. A box of its own takes the native required.',
+    },
+    {
       react: 'data-error-required on <CheckboxGroup>',
       html: 'data-error-required on the fieldset',
       detail:
@@ -503,7 +508,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'indeterminate',
       html: 'input.indeterminate',
       detail:
-        'Set this boolean DOM property when some items in a group are selected. Recalculate it after each change to keep the select-all control in sync.',
+        'Set this boolean DOM property when some items in a group are selected. Recalculate it after each change to keep the select-all control in sync. In React, a box with checked keeps it until you change it.',
     },
     {
       react: 'disabled',
@@ -646,7 +651,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
     },
     {
-      react: 'controlSize',
+      react: 'size',
       html: 'data-size',
       detail:
         'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size. Use --fui-chevron-inset and --fui-chevron-size to adjust the indicator.',
@@ -727,10 +732,16 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'For SelectMenu: always (default), auto for a search field over nine options or more, or never. Without one, type the first letters.',
     },
     {
+      react: 'style',
+      html: '--fui-select-list-height',
+      detail:
+        'For SelectMenu: how high the list gets before it scrolls, 15.5rem without it. Set it on SelectMenu, on something around it or on the page.',
+    },
+    {
       react: 'filter={false}, onSearchChange',
       html: 'data-filter="none", ui:search',
       detail:
-        'For SelectMenu: let the server find the options. Listen to the search and replace the options.',
+        'For SelectMenu: let the server find the options. Listen to the search, whose detail is { query }, and replace the options.',
     },
   ],
   card: [
@@ -744,6 +755,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-part="header", "body", "footer"',
       detail:
         'Place these sections directly inside the panel in reading order. All three are optional.',
+    },
+    {
+      react: '<CardTitle>, <Description>',
+      html: '[data-part="title"], [data-part="description"]',
+      detail:
+        'The title and the quieter text under it. Both can also stand outside a card, for example in a stack.',
     },
     {
       react: 'children',
@@ -876,13 +893,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'hint, error',
       html: '<small data-part="hint | error" id>',
       detail:
-        'Text below the control. An error also marks the control as invalid. In HTML, set aria-describedby and aria-invalid.',
+        'Text below the control. An error also marks the control as invalid. In HTML, set aria-describedby and aria-invalid. There the error of the server goes with the next change of the control. In React it stays until you take it away.',
     },
     {
       react: 'required, optional',
       html: 'required, data-part="required | optional"',
       detail:
-        'Mark the label, and make the control required. Pass optional a word of your own if you like.',
+        'Mark the label, and make the control required. Of a CheckboxGroup or a Pillbox, one choice is then required. Pass optional a word of your own if you like.',
     },
     {
       react: 'id',
@@ -911,7 +928,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'showProblem, clearProblem, reportProblems',
       html: 'showProblem(control, { message }), clearProblem(control), reportProblems(form)',
       detail:
-        'Import these from the core package to report a problem from a script, such as an answer from the server. A broken rule needs none of them: its message appears when the control is left or the form is sent, focus goes to the first problem, and the message clears once it is fixed. A message of your own, like error in React, gives way to a broken rule and returns once that is fixed. form.reportValidity() does the same as reportProblems(form). Use showProblem(control) in place of control.reportValidity(), which shows nothing by itself.',
+        'Import these from the core package to report a problem from a script, such as an answer from the server. A broken rule needs none of them: its message appears when the control is left or the form is sent, focus goes to the first problem, and the message clears once it is fixed. The error prop in React gives way to a broken rule and returns once that is fixed. form.reportValidity() does the same as reportProblems(form). Use showProblem(control) in place of control.reportValidity(), which shows nothing by itself.',
     },
     {
       react: 'size, tone, appearance',
@@ -939,7 +956,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
     },
     {
-      react: 'controlSize',
+      react: 'size',
       html: 'data-size',
       detail: 'Choose sm, md (default) or lg.',
     },
@@ -998,7 +1015,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'duration',
       html: 'data-duration',
       detail:
-        'Set the time on screen in milliseconds. The default is 5000 and hover or focus pauses it. Zero keeps the message open.',
+        'Set the time on screen in milliseconds. The default is 5000, and 20000 for a message with an action. Hover or focus pauses it. Zero keeps the message until it is dismissed, also when newer ones arrive.',
     },
     {
       react: '<ToastRegion ref={ref}>',
@@ -1027,7 +1044,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '{ action, dismissible, closeLabel }',
       html: '{ action, dismissible, closeLabel }',
       detail:
-        'Options for notify. Add one button with a label and onClick, leave out the close button, or rename it.',
+        'Options for notify. Add one button with a label and onClick, leave out the close button, or rename it. F6 moves the focus to the messages, first to the newest action, and back.',
     },
     {
       html: 'data-position on the region',
@@ -1050,7 +1067,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-action, ui:toast-action',
       react: 'action, onAction',
       detail:
-        'Adds one button, such as Undo, to a message that a button shows. The event comes from that button. preventDefault() keeps the message.',
+        'Adds one button, such as Undo, to a message that a button shows. The event comes from that button, or from the region when the button has left the page, with the button as detail.trigger. preventDefault() keeps the message.',
     },
     {
       html: 'notify(text, options)',
@@ -1104,13 +1121,18 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'selectable, selection, selected, onSelectedChange',
       html: 'data-selectable, [data-part="selection"]',
       detail:
-        'A checkbox in the first column selects a row, the one in the head selects all, and Shift with a click selects a range. The selection bar takes the place of the tools. In HTML listen for ui:table-select.',
+        'A checkbox in the first column selects a row, the one in the head selects all, and Shift with a click selects a range. The selection bar takes the place of the tools. In HTML listen for ui:table-select with { values }.',
+    },
+    {
+      react: '<TableCount>',
+      html: '[data-part="count"]',
+      detail: 'In the selection bar: the number of checked rows, which the script writes.',
     },
     {
       react: 'sortable, onSort',
       html: 'data-sortable, th > button',
       detail:
-        'A press on a header sorts the rows on the page, numbers and dates as such. Prevent ui:table-sort, or pass onSort, to order them on your server.',
+        'A press on a header sorts the rows on the page, and rows that come later go where they belong. A column with data-numeric on its header sorts by number, and what is no number goes last. For dates and other values that do not sort as they are written, put one that does in data-value on the cell, such as 2026-03-01. To order them yourself, prevent ui:table-sort or pass onSort. Both get { column, key, direction }, where key is the data-key of the header.',
     },
     {
       react: '<TableSortHeader direction onSort>',
@@ -1121,13 +1143,19 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'resizable, onColumnResize',
       html: 'data-resizable',
       detail:
-        'Drag the end of a header to set the width of its column, or use the arrow keys on it. Enter goes back to the first width.',
+        'Drag the end of a header to set the width of its column, or use the arrow keys on it. A click on it shows two buttons for who cannot drag. Enter or a double click makes it as wide as its longest text. ui:table-resize tells { column, key, width } once the width is set.',
     },
     {
       react: '<TableExpand>, <TableDetail>',
       html: 'button[data-part="expand"][aria-controls], tr[data-part="detail"]',
       detail:
-        'A row under a row, for what most people do not need to see. The arrow in the first cell opens it.',
+        'A row under a row, for what most people do not need to see. The arrow in the first cell opens it. Its words start under the name. data-full-width on it, or fullWidth in React, gives it the whole width, such as for a table.',
+    },
+    {
+      react: 'The same event, through a ref',
+      html: 'ui:table-expand',
+      detail:
+        'Sent before a row opens or closes, with { id, open }, where id is that of the detail row. preventDefault() leaves it as it is.',
     },
     {
       react: '<TableRow tone muted selected>',
@@ -1295,7 +1323,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'accept, multiple',
       html: 'accept, multiple',
       detail:
-        'Suggest allowed file types with accept. Set multiple to let the user choose more than one file.',
+        'Suggest allowed file types with accept. Set multiple to let the user choose more than one file. A second choice then adds to the first.',
     },
     {
       react: 'onChange',
@@ -1323,7 +1351,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Sets the file field’s submission name. Use a POST form with multipart/form-data when sending files to a server.',
     },
     {
-      react: 'controlSize, appearance, tone',
+      react: 'size, appearance, tone',
       html: 'data-size, data-appearance, data-tone',
       detail: 'The same as for an input, so it stands in a row with one.',
     },

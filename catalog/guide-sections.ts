@@ -1,0 +1,53 @@
+/*
+  The sections of the guides, by the page and then by the name they have in an address. The pages
+  take their headings from here and the search finds them by it, without loading a guide.
+*/
+export const guideSections = {
+  installation: {
+    page: 'The rest of the page',
+    reset: 'If your site has a CSS reset',
+    browsers: 'Browsers and frameworks',
+    files: 'Files on another host',
+    policy: 'Content-Security-Policy',
+  },
+  theming: {
+    looks: 'Choose a look',
+    accent: 'Use your color',
+    modes: 'Light and dark',
+    density: 'Density',
+    values: 'Change single values',
+    'own-css': 'In your own CSS',
+  },
+  control: {
+    options: 'Tone and appearance',
+    sizes: 'Sizes',
+    width: 'Width',
+    variables: 'Style variables',
+    parts: 'One part of it',
+    markup: 'Your own markup',
+    words: 'Your own words',
+  },
+  stack: {
+    stack: 'Stack',
+    cluster: 'Cluster',
+    reference: 'Reference',
+  },
+  validation: {
+    rules: 'Rules and messages',
+    server: 'An answer from your server',
+    'without-script': 'What the server receives',
+  },
+  'server-html': {
+    swap: 'Markup that arrives later',
+    state: 'State in the markup',
+    scope: 'One part of a page',
+    events: 'Follow what happens',
+  },
+  accessibility: {
+    'built-in': 'What you get',
+    yours: 'What you write',
+    checks: 'How it is checked',
+  },
+} as const satisfies Record<string, Record<string, string>>;
+
+export type GuideWithSections = keyof typeof guideSections;

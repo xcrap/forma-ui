@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { askOpen, trackOpen } from '../overlay-state.js';
 import { word } from '../words.js';
 import { bindFlyout, partId } from './flyout.js';
@@ -29,10 +30,11 @@ export function bindPicker(
     const home = field.parentElement;
     (home.parentElement.matches('[data-part="fields"]') ? home : root).append(trigger);
   } else root.append(trigger);
+  made(trigger);
   trigger.type = 'button';
   trigger.setAttribute('aria-haspopup', 'dialog');
   trigger.setAttribute('aria-expanded', 'false');
-  const panel = doc.createElement('div');
+  const panel = made(doc.createElement('div'));
   panel.id = partId('picker');
   panel.dataset.part = 'date-surface';
   panel.setAttribute('role', 'dialog');

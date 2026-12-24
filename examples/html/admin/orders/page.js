@@ -1,4 +1,13 @@
-import { change, countries, customerOf, orders, piecesOf } from '../data.js';
+import {
+  canShip,
+  countries,
+  customerOf,
+  isoDay,
+  orderDays,
+  orders,
+  piecesOf,
+  record,
+} from '../data.js';
 import {
   badge,
   choice,
@@ -11,7 +20,6 @@ import {
   find,
   html,
   icon,
-  isoDay,
   list,
   money,
   number,
@@ -23,12 +31,17 @@ import {
 } from '../admin.js';
 import { cancelOrders, printSlips } from '../order-work.js';
 
+find('#summary').textContent = `Everything sold in the last ${orderDays} days.`;
 const table = find('#orders table');
-const wantsShipping = ({ payment, sent }) => payment === 'paid' && !sent;
 const views = {
   '': ['All', () => true],
-  ship: ['To ship', wantsShipping],
-  unpaid: ['Unpaid', ({ payment }) => payment === 'unpaid'],
+  ship: ['To ship', canShip, 'All is packed', 'An order comes here once it is paid.'],
+  unpaid: [
+    'Unpaid',
+    ({ payment }) => payment === 'unpaid',
+    'All is paid',
+    'An order waits here until the money has come.',
+  ],
   shipped: ['Shipped', ({ sent, payment }) => sent && payment === 'paid'],
   canceled: ['Canceled', ({ payment }) => payment === 'canceled'],
 };
@@ -201,30 +214,30 @@ function row(order) {
           text,
           value === order.payment,
         ]),
-      })}
+      })}<small>${order.method}</small>
     </td>
     <td>
       ${
         over
           ? html`<span aria-label="None">–</span>`
-          : choice({
-              id: 'sent-' + order.id,
-              name: 'sent',
-              label: 'Shipping of ' + order.id,
-              words: sent,
-              tone: sentTone,
-              options: Object.entries(shippings).map(([value, [text]]) => [
-                value,
-                text,
-                value === String(order.sent),
-              ]),
-            })
+          : order.payment !== 'paid'
+            ? html`<div data-ui="dropdown">${badge(sent, sentTone)}</div>`
+            : choice({
+                id: 'sent-' + order.id,
+                name: 'sent',
+                label: 'Shipping of ' + order.id,
+                words: sent,
+                tone: sentTone,
+                options: Object.entries(shippings).map(([value, [text]]) => [
+                  value,
+                  text,
+                  value === String(order.sent),
+                ]),
+              })
       }${!over && order.tracking && html`<small>${order.tracking}</small>`}
     </td>
-    <td data-hide-below="md">${items(order)}</td>
-    <td data-numeric>
-      ${money(order.total)}<small>${[order.method, order.promo].filter(Boolean).join(', ')}</small>
-    </td>
+    <td class="roomy">${items(order)}</td>
+    <td data-numeric>${money(order.total)}${order.promo && html`<small>${order.promo}</small>`}</td>
     <td data-part="actions">${address(order)}${menu(order)}</td>
   </tr>`;
 }
@@ -261,14 +274,18 @@ const orderList = list({
     total: ({ total }) => total,
   },
   draw: row,
-  empty: (filtered) =>
-    html`<div data-ui="empty-state">
-      <h3 data-part="title">${filtered ? 'No orders match these filters' : 'No orders yet'}</h3>
+  empty(filtered, view) {
+    const [, , title, words] = views[view] ?? [];
+    return html`<div data-ui="empty-state">
+      <h3 data-part="title">
+        ${title ?? (filtered ? 'No orders match these filters' : 'No orders yet')}
+      </h3>
       <p data-part="description">
-        ${filtered ? 'Take one away, or search for something shorter.' : 'The first one will show up here.'}
+        ${words ?? (filtered ? 'Take one away, or search for something shorter.' : 'The first one will show up here.')}
       </p>
       ${filtered && html`<div data-part="actions"><a data-ui="button" data-variant="secondary" data-stay href="./">Show all orders</a></div>`}
-    </div>`,
+    </div>`;
+  },
   after({ params, address: to }) {
     const now = params.get('view') ?? '';
     fill(
@@ -295,8 +312,8 @@ const orderList = list({
 });
 
 /** Change orders and say so, with a way back. */
-function update(ids, patch, message) {
-  const undo = change('orders', ids, patch);
+function update(ids, patch, message, line) {
+  const undo = record(ids, patch, line);
   orderList.show();
   say(message, {
     undo() {
@@ -307,17 +324,17 @@ function update(ids, patch, message) {
 }
 const some = (list, one, many) =>
   list.length === 1 ? list[0] + ' ' + one : count(list.length, 'order') + ' ' + many;
-const now = () => ({ sentAt: Date.now() });
 const actions = {
   ship(chosen) {
-    const ids = chosen.filter(wantsShipping).map(({ id }) => id);
+    const ids = chosen.filter(canShip).map(({ id }) => id);
     if (!ids.length) return say('Only paid orders that wait can be shipped', { tone: 'info' });
-    update(ids, { sent: true, ...now() }, some(ids, 'marked as shipped', 'marked as shipped'));
+    const message = some(ids, 'marked as shipped', 'marked as shipped');
+    update(ids, { sent: true, sentAt: Date.now() }, message, 'Shipped');
   },
   pay(chosen) {
     const ids = chosen.filter(({ payment }) => payment === 'unpaid').map(({ id }) => id);
     if (!ids.length) return say('None of these orders is unpaid', { tone: 'info' });
-    update(ids, { payment: 'paid' }, some(ids, 'marked as paid', 'marked as paid'));
+    update(ids, { payment: 'paid' }, some(ids, 'marked as paid', 'marked as paid'), 'Paid');
   },
   slips: printSlips,
   cancel: (chosen) => cancelOrders(chosen, orderList.show),
@@ -333,16 +350,15 @@ find('#orders').addEventListener('click', ({ target }) => {
   const name = button.closest('[data-choice]')?.dataset.choice;
   if (!name || value === undefined) return;
   const { id } = button.closest('tr').dataset;
+  const order = orders.find((one) => one.id === id);
+  if (value === String(order[name])) return;
   // Canceling asks what happens to the pieces, wherever it begins.
-  if (value === 'canceled') return actions.cancel(orders.filter((order) => order.id === id));
+  if (value === 'canceled') return actions.cancel([order]);
+  const [state] = payments[value] ?? [];
   if (name === 'payment')
-    update([id], { payment: value }, `${id} is ${payments[value][0].toLowerCase()}`);
-  else
-    update(
-      [id],
-      { sent: value === 'true', ...now() },
-      value === 'true' ? `${id} marked as shipped` : `${id} is back in To ship`,
-    );
+    update([id], { payment: value }, `${id} is ${state.toLowerCase()}`, state);
+  else if (value === 'true') actions.ship([order]);
+  else update([id], { sent: false, sentAt: 0 }, `${id} is back in To ship`, 'Back in To ship');
 });
 find('#export').addEventListener('click', () => {
   const found = orderList.found();

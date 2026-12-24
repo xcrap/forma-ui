@@ -490,6 +490,21 @@
       }
     }
   }
+  /* The two stand side by side, so each grows up, down and away from the other. */
+  @media (pointer: coarse) {
+    [data-ui='number-input'] > :is([data-part='increment'], [data-part='decrement']) {
+      position: relative;
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: -0.25rem;
+        inset-inline: 0 -0.25rem;
+      }
+    }
+    [data-ui='number-input'] > [data-part='decrement']::after {
+      inset-inline: -0.25rem 0;
+    }
+  }
   [data-part='reveal'][aria-pressed='true'] > [data-icon='eye'],
   [data-part='reveal']:not([aria-pressed='true']) > [data-icon='eye-off'] {
     display: none;
@@ -824,6 +839,10 @@
   [data-ui='button-group'] > [data-ui='dialog-group']:has(> button) {
     display: grid;
   }
+  /*
+    A dialog without a button of its own is not seen between the others. React marks its wrapper with
+    data-trigger="none". A `:has()` in here would make Chrome restyle a whole table for one checked box.
+  */
   [data-ui='button-group']:not([data-orientation='vertical']) {
     /* A long group scrolls. The padding holds the shadows, and the margin gives its room back. */
     --_spill: var(--fui-space-1);
@@ -836,7 +855,7 @@
     > * {
       flex: none;
     }
-    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))) {
+    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       margin-inline-start: calc(var(--fui-line-width) * -1);
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
@@ -849,9 +868,7 @@
         border-inline-start-color: var(--fui-button-group-divider-bg, var(--_button-joint));
       }
     }
-    :is(& > *):nth-last-child(
-      n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))
-    ) {
+    :is(& > *):nth-last-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
         border-start-end-radius: 0;
@@ -866,7 +883,7 @@
   }
   [data-ui='button-group'][data-orientation='vertical'] {
     flex-direction: column;
-    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))) {
+    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       margin-block-start: calc(var(--fui-line-width) * -1);
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
@@ -878,9 +895,7 @@
         border-block-start-color: var(--fui-button-group-divider-bg, var(--_button-joint));
       }
     }
-    :is(& > *):nth-last-child(
-      n + 2 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))
-    ) {
+    :is(& > *):nth-last-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
         border-end-start-radius: 0;
@@ -968,6 +983,27 @@
         transparent
       );
     }
+    /*
+      A solid fill says "press me" louder than the label does, so it fades with it. Together they
+      come out as the same button does on its own.
+    */
+    &:is(
+        [data-ui='button']:not([data-variant], [data-appearance]),
+        [data-variant='primary']:not([data-appearance]),
+        [data-variant='danger']:not([data-appearance]),
+        [data-appearance='solid']
+      ):is(:disabled, [aria-disabled='true']):not([aria-busy='true']) {
+      --_part: calc(var(--fui-disabled-opacity) * 100%);
+      --_button-edge: transparent;
+      --_button-edge-end: transparent;
+      --_button-joint: color-mix(in srgb, var(--_label) 28%, transparent);
+      background-color: color-mix(
+        in srgb,
+        var(--_button-bg, var(--_toggle-bg)) var(--_part),
+        transparent
+      );
+      color: color-mix(in srgb, var(--_label) var(--_part), var(--fui-surface));
+    }
     &:is(:enabled, :any-link):not([aria-disabled='true']):active {
       transform: none;
     }
@@ -986,7 +1022,7 @@
   }
   @supports (position-area: block-end span-inline-start) {
     :is([data-ui='button-group'] > [data-ui='dropdown']):nth-last-child(
-        1 of :not(dialog, [popover], [hidden], :has(> dialog:only-child))
+        1 of :not(dialog, [popover], [hidden], [data-trigger='none'])
       )
       > [data-part='panel']:not([data-placed]) {
       position-area: block-end span-inline-start;
@@ -1010,9 +1046,9 @@
         padding-inline: var(--fui-segmented-padding, var(--fui-space-3));
       }
     }
-    [data-ui='button-group'] > [data-ui='toggle']:is(*, [data-size]),
-    [data-ui='button-group'] > [data-ui='tooltip'] > [data-ui='toggle']:is(*, [data-size]) {
-      --_toggle-box: max(3rem, var(--fui-toggle-height, var(--fui-control-md)));
+    /* It cuts off what is outside, so the room has to hold the 44px of a small member too. */
+    [data-ui='button-group']:not([data-orientation='vertical']) {
+      --_spill: max(0.25rem, var(--fui-space-1));
     }
     fieldset[data-ui='rating'] > [data-part='stars'] {
       --_pad: max(var(--fui-space-1), calc((2.75rem - var(--_star)) / 2));

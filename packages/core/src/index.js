@@ -1,5 +1,6 @@
 import * as common from './common.js';
 import { enhanceWith, onDemand, prepareWith } from './enhance.js';
+import { commandOpenBehavior } from './rich/command-open.js';
 export { whenReady } from './enhance.js';
 export { notify } from './toast.js';
 export { setWords } from './words.js';
@@ -8,6 +9,7 @@ export { clearProblem, reportProblems, showProblem, standFor } from './validatio
 const dates = ['calendar', 'date-picker', 'datetime-picker', 'time-picker'];
 const behaviors = [
   ...Object.values(common).flat(),
+  commandOpenBehavior,
   onDemand('[data-ui="carousel"]', () => import('./on-demand/carousel.js')),
   onDemand('[data-ui="chart"]', () => import('./on-demand/chart.js')),
   onDemand('[data-ui="color-picker"]', () => import('./on-demand/color-picker.js')),

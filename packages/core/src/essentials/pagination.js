@@ -26,13 +26,10 @@ export function enhancePagination(nav) {
     if (status) status.textContent = status.textContent.replace(/\p{N}+/u, String(index + 1));
     for (const control of nav.querySelectorAll('a[rel="prev"], a[rel="next"]')) {
       const to = listed[index + (control.rel === 'next' ? 1 : -1)];
-      if (to) {
-        control.setAttribute('href', to.getAttribute('href'));
-        control.removeAttribute('aria-disabled');
-      } else {
-        control.removeAttribute('href');
-        control.setAttribute('aria-disabled', 'true');
-      }
+      // An arrow at the end keeps its address, because without one it would lose the focus.
+      if (to) control.setAttribute('href', to.getAttribute('href'));
+      if (to) control.removeAttribute('aria-disabled');
+      else control.setAttribute('aria-disabled', 'true');
     }
     return true;
   }
@@ -54,6 +51,7 @@ export function enhancePagination(nav) {
       return;
     const clicked = event.target.closest('a[href]');
     if (!clicked || !nav.contains(clicked)) return;
+    if (clicked.getAttribute('aria-disabled') === 'true') return event.preventDefault();
     const link =
       nav.dataset.pageTarget && clicked.rel
         ? links().find((item) => item.href === clicked.href)

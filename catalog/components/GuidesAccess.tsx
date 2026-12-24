@@ -4,7 +4,10 @@ const settings: readonly (readonly [string, string])[] = [
   ['Reduced motion', 'Nothing moves or grows. Fades stay, and are shorter.'],
   ['More contrast', 'Lines are stronger, and the faintest text takes the color of the rest.'],
   ['Forced colors', 'The system’s own colors. Borders and marks stand in for fills and shadows.'],
-  ['Touch', 'Controls and menu rows answer in an area at least 44 px high, also the small ones.'],
+  [
+    'Touch',
+    'Controls are drawn larger, 48 px for most. Smaller ones and menu rows answer in an area at least 44 px high.',
+  ],
   ['Text at 200%', 'Sizes are in rem, so controls grow with their text and rows wrap.'],
   ['Right to left', 'Layout, arrows and arrow keys follow the direction of the page.'],
 ];
@@ -16,7 +19,6 @@ export function Accessibility() {
       sections={[
         {
           id: 'built-in',
-          name: 'What you get',
           children: (
             <>
               <p>
@@ -48,7 +50,6 @@ export function Accessibility() {
         },
         {
           id: 'yours',
-          name: 'What you write',
           children: (
             <>
               <p>Only you know what things are called and what they are for.</p>
@@ -81,7 +82,6 @@ export function Accessibility() {
         },
         {
           id: 'checks',
-          name: 'How it is checked',
           children: (
             <>
               <p>

@@ -18,7 +18,7 @@ export default function Example() {
         max={8}
         defaultValue={2}
         layout="split"
-        controlSize="sm"
+        size="sm"
         decrementLabel="One print fewer"
         incrementLabel="One more print"
         aria-describedby={id + '-hint'}

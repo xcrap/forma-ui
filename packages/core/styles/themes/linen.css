@@ -5,6 +5,7 @@
 @layer fui.tokens, fui.looks, fui.components;
 
 @layer fui.looks {
+  :host([data-look='linen']),
   [data-look='linen'] {
     --fui-look: linen;
     --fui-look-radius: 0.5rem;
@@ -54,7 +55,6 @@
     --fui-look-text-dark: #f2f1ec;
     --fui-look-muted-dark: #a8a69c;
     --fui-look-faint-dark: #98968b;
-    --fui-look-border-dark: #252520;
     --fui-look-control-border-dark: #37362f;
     --fui-look-control-edge-dark: #55534a;
     --fui-look-control-strong-dark: #777468;

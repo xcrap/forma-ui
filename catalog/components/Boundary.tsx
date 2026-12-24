@@ -49,7 +49,9 @@ export function PageNotFound({ route }: { route: string }) {
     .map(({ item }) => item);
   return (
     <article className="page-intro not-found">
-      <h1>Page not found</h1>
+      <header className="doc-heading">
+        <h1>Page not found</h1>
+      </header>
       <p className="not-found-address">
         {meant && (
           <a href={'#/' + meant.id}>

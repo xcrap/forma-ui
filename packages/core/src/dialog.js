@@ -1,4 +1,4 @@
-import { enhanceWith } from './enhance.js';
+import { share } from './enhance.js';
 import {
   answersEscape,
   askOpen,
@@ -10,10 +10,10 @@ import { onSwipe } from './on-swipe.js';
 
 // The value of the button that asked to close, kept for a close that is confirmed later.
 const answers = new WeakMap();
-const lifecycle = [['dialog[data-ui="dialog"]', enhanceDialog]];
+export const dialogBehavior = ['dialog[data-ui="dialog"]', enhanceDialog];
 
-/** Follow a dialog. Each of its controls calls this, and enhanceWith() mounts it only once. */
-export const followDialog = (dialog) => enhanceWith(lifecycle, dialog);
+/** Follow a dialog. Each of its controls calls this, and it is mounted only once. */
+export const followDialog = (dialog) => share(dialog, dialogBehavior);
 
 export function openDialog(dialog) {
   if (dialog.open || !askOpen(dialog, true, 'trigger')) return;

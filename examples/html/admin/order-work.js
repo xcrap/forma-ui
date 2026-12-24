@@ -1,5 +1,5 @@
 /* What can be done with an order from the list and from its own page: cancel it, print its slips. */
-import { change, countries, customerOf, productOf } from './data.js';
+import { change, countries, customerOf, productOf, record, settings } from './data.js';
 import { count, date, fill, find, html, say } from './admin.js';
 
 const names = new Map(Object.entries(countries));
@@ -52,10 +52,10 @@ export function cancelOrders(chosen, show) {
   form.reset();
   form.onsubmit = () => {
     const undo = [
-      change(
-        'orders',
+      record(
         open.map(({ id }) => id),
         { payment: 'canceled' },
+        'Canceled',
       ),
     ];
     if (form.elements.restock.checked) {
@@ -95,7 +95,7 @@ export function printSlips(chosen) {
       return html`<article>
         <header class="page-head">
           <div>
-            <p data-ui="text">Tidewheel</p>
+            <p data-ui="text">${settings.shop}</p>
             <h1 data-ui="heading" data-size="lg">Order ${order.id}</h1>
             <p data-ui="text" data-size="sm">${date(order.created)}</p>
           </div>

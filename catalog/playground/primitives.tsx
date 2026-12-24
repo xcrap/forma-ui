@@ -263,7 +263,7 @@ export const primitiveLabs = {
             </span>
             <Switch
               name={item.name}
-              controlSize={size(s)}
+              size={size(s)}
               tone={unless<Tone>('Neutral', tone)}
               mark={inside === 'Marks' || undefined}
               onLabel={inside === 'Words' ? 'On' : undefined}
@@ -304,7 +304,7 @@ export const primitiveLabs = {
           name="entry"
           type={type.toLowerCase()}
           appearance={unless<FieldLook>('Outline', look)}
-          controlSize={size(s)}
+          size={size(s)}
           clearable={clear === 'Shown' || undefined}
           defaultValue={clear === 'Shown' ? 'Leonor' : undefined}
           disabled={state === 'Disabled'}
@@ -548,7 +548,7 @@ export const primitiveLabs = {
           <Select
             name="section"
             appearance={unless<FieldLook>('Outline', look)}
-            controlSize={size(s)}
+            size={size(s)}
             defaultValue={start === 'Placeholder' ? '' : start}
             disabled={state === 'Disabled'}
           >
@@ -865,7 +865,7 @@ export const primitiveLabs = {
         multiple={count === 'Multiple'}
         required={required === 'Required'}
         appearance={unless<FieldLook>('Outline', look)}
-        controlSize={size(s)}
+        size={size(s)}
       />
     ),
   ),

@@ -10,7 +10,7 @@ export default function Example() {
       countries={[
         { code: 'PT', prefix: '+351', label: 'Portugal' },
         { code: 'GB', nationalPrefix: '0', prefix: '+44', label: 'UK' },
-        { code: 'US', prefix: '+1', label: 'US' },
+        { code: 'US', nationalPrefix: '1', prefix: '+1', label: 'US' },
       ]}
     />
   );

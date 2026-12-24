@@ -111,6 +111,9 @@ export async function visitEntries(browser, origin, entries, visit) {
   assert.deepEqual(faults, [], 'Catalog failures');
 }
 
+/** A behavior check for 'HTML' or 'React' alone. The other one is not run and not counted. */
+export const only = (mode, run) => Object.assign(run, { modes: [mode] });
+
 /** One side of the switch at the top of a component page: 'HTML' or 'React'. */
 export function languageOption(page, language) {
   return page

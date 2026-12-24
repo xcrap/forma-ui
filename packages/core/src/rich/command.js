@@ -1,7 +1,8 @@
 import { composing } from '../composing.js';
-import { closeDialog, followDialog, openDialog } from '../dialog.js';
+import { closeDialog, followDialog } from '../dialog.js';
 import { fold } from '../fold.js';
 import { word } from '../words.js';
+import { followShortcut } from './command-open.js';
 
 let count = 0;
 
@@ -34,13 +35,15 @@ function find(text, word) {
   return at < 0 ? undefined : [places[at], places[at + word.length]];
 }
 
-export function enhanceCommand(root) {
+export function commandParts(root) {
   const dialog = root.querySelector('dialog');
+  const names = ['input[type="search"]', '[data-part="actions"]', '[data-command-back]'];
+  return [dialog, ...names.map((name) => (dialog ?? root).querySelector(name))];
+}
+
+export function enhanceCommand(root) {
+  const [dialog, search, list, back] = commandParts(root);
   const panel = dialog ?? root;
-  const search = panel.querySelector('input[type="search"]');
-  const list = panel.querySelector('[data-part="actions"]');
-  const trigger = root.querySelector('[data-command-open]');
-  const back = panel.querySelector('[data-command-back]');
   if (!search) return () => {};
   const doc = root.ownerDocument;
   const life = new AbortController();
@@ -199,43 +202,16 @@ export function enhanceCommand(root) {
       },
       { signal },
     );
-  trigger?.addEventListener(
-    'click',
-    () => {
-      // Safari does not focus a clicked button, and focus has to come back to it.
-      trigger.focus({ preventScroll: true });
-      if (dialog) openDialog(dialog);
-      else start();
-    },
-    { signal },
-  );
+  // What opens a dialog is in command-open.js. Without one, the same only goes to the list.
+  if (!dialog) {
+    root.querySelector('[data-command-open]')?.addEventListener('click', () => start(), { signal });
+    followShortcut(root, start, signal);
+  }
   search.addEventListener(
     'input',
     () => {
       filter();
       report();
-    },
-    { signal },
-  );
-  doc.addEventListener(
-    'keydown',
-    (event) => {
-      if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.altKey ||
-        !(event.metaKey || event.ctrlKey)
-      )
-        return;
-      if (
-        root.dataset.shortcut &&
-        event.key.toLowerCase() === root.dataset.shortcut.toLowerCase()
-      ) {
-        event.preventDefault();
-        if (!dialog) start();
-        else if (dialog.open) closeDialog(dialog);
-        else openDialog(dialog);
-      }
     },
     { signal },
   );
@@ -288,7 +264,8 @@ export function enhanceCommand(root) {
   search.addEventListener(
     'keydown',
     (event) => {
-      if (composing(event)) return;
+      // An Escape that a hint has answered is not for the palette.
+      if (composing(event) || event.defaultPrevented) return;
       const options = visible();
       const index = options.indexOf(active);
       if (event.key === 'Escape' && dialog) {
@@ -328,7 +305,6 @@ export function enhanceCommand(root) {
     observer.disconnect();
     for (const range of ranges) highlight.delete(range);
     unfollow?.();
-    if (dialog?.isConnected && dialog.open) dialog.close();
     for (const name of ['role', 'aria-expanded', 'aria-activedescendant'])
       search.removeAttribute(name);
     list?.removeAttribute('role');

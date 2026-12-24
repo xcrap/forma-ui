@@ -2,7 +2,7 @@
   max-inline-size: 42rem;
   padding-block-end: 1.75rem;
 }
-.page-intro h1 {
+.page-intro > h1 {
   margin: 0 0 0.5rem;
   color: var(--fui-text);
   font: var(--fui-weight-medium) var(--fui-type-3xl) / 1.15 var(--fui-font);
@@ -46,9 +46,6 @@
   border: none;
   border-radius: inherit;
   display: block;
-}
-.detail-stage [data-ui='card'][data-layout='panel']:not([data-full-width]) {
-  width: min(100%, 25rem);
 }
 .detail-stage > .react-example {
   box-sizing: border-box;
@@ -116,7 +113,7 @@
   font-size: var(--fui-type-md);
   line-height: 1.75rem;
 }
-.install :not(.doc-heading) > p {
+.install :where(.steps > li, .install-notes) > p {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
   color: var(--fui-muted);
@@ -142,17 +139,32 @@
   border-radius: var(--fui-radius-lg);
   background: var(--stage, var(--fui-bg));
 }
+/* The frame has its own padding, and a dialog in it needs the height. */
+.install-result > [data-framed] {
+  --stage-height: 17rem;
+  overflow: clip;
+  padding: 0;
+  iframe {
+    inline-size: 100%;
+    min-block-size: var(--stage-height);
+    border: 0;
+  }
+}
 .install-notes {
   margin-block-start: 3.5rem;
 }
 .install-notes h3 {
+  scroll-margin-block-start: 1.5rem;
   margin-block-start: 1.25rem;
 }
-.install-notes .code-block + h3 {
+.install-notes :is(.code-block, p) + h3 {
   margin-block-start: 2.5rem;
 }
-.install-notes p + p {
+.install-notes :is(p, .code-block) + p {
   margin-block-start: 0.75rem;
+}
+.install-notes .code-block + p {
+  margin-block-start: 1.25rem;
 }
 .install-notes p a {
   color: var(--fui-text);
@@ -202,7 +214,7 @@
   }
 }
 
-@media (max-width: 620px) {
+@media (width <= 38.75rem) {
   .steps > li {
     padding-inline-start: 0;
   }

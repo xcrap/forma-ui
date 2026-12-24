@@ -30,6 +30,8 @@ const texts: Record<string, ReactNode> = {
     'The rules are the browser’s own, such as required and max. Forma shows what is wrong under the control, in your words, in place of the browser’s bubble.',
   'server-html':
     'Send markup from any server. One script gives it behavior, and keeps doing so for whatever you add to the page later.',
+  stack:
+    'Two plain elements that keep the space between components: a stack puts them one under the other, a cluster side by side. Many examples in these pages use them.',
   accessibility:
     'What the components do by themselves, what they need from you, and how both are checked.',
   themes:
@@ -37,8 +39,8 @@ const texts: Record<string, ReactNode> = {
   tokens: 'Every color, size, shadow and duration is a CSS variable. Press a name to copy it.',
   patterns: (
     <>
-      Components put together for a job, at work and ready to copy. For whole pages, see the{' '}
-      <a href="#/showcase">showcase</a>.
+      Components put together for a job, at work and ready to copy in React. For whole pages, in
+      plain HTML, see the <a href="#/showcase">showcase</a>.
     </>
   ),
   showcase: `${count} finished products in plain HTML. They share the same components, and each one is laid out for its own work.`,

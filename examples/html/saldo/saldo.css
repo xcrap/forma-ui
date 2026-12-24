@@ -138,9 +138,14 @@ h1:focus {
   }
 }
 .figure {
-  --fui-heading-font-size: clamp(3.25rem, 2.4rem + 4.2vw, 4.5rem);
+  /* A very large sum is smaller, so that it stays on one line. */
+  --fui-heading-font-size: min(
+    clamp(3.25rem, 2.4rem + 4.2vw, 4.5rem),
+    (100vw - 2 * var(--edge)) / (var(--letters, 1) * 0.55)
+  );
   --fui-heading-tracking: -0.012em;
   --fui-heading-line-height: 1.15;
+  white-space: nowrap;
   /* While it follows the pointer along the line, every digit is as wide as the others. */
   &[data-reading] {
     font-family: var(--fui-font-numeric);
@@ -268,6 +273,9 @@ h1:focus {
 }
 #coming > ul {
   margin-block-start: var(--fui-space-4);
+}
+#coming > button {
+  margin-block-start: var(--fui-space-3);
 }
 
 /* The other pages begin with their name on the ground, and the sheet follows. */
@@ -661,6 +669,9 @@ h1:focus {
   align-items: start;
   padding-block-start: 0.5rem;
 }
+.goals-both[hidden] {
+  display: none;
+}
 .goals-list {
   display: grid;
   gap: 2.5rem;
@@ -740,6 +751,10 @@ h1:focus {
   align-items: center;
   justify-content: space-between;
   gap: var(--fui-space-3);
+  /* The three dots end where the lines below them do. */
+  [data-ui='dropdown'] {
+    margin-inline-end: -0.625rem;
+  }
   h2:focus {
     outline: 0;
   }

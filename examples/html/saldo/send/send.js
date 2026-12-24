@@ -1,5 +1,16 @@
 import { clearProblem, enhance, showProblem } from '../../../../packages/core/src/index.js';
-import { accounts, balance, daysFrom, iso, payments, people, personOf, send } from '../data.js';
+import {
+  accounts,
+  balance,
+  byYou,
+  daysFrom,
+  free,
+  iso,
+  payments,
+  people,
+  personOf,
+  send,
+} from '../data.js';
 import {
   cents as centsOf,
   date,
@@ -9,6 +20,7 @@ import {
   home,
   html,
   money,
+  onDay,
   say,
   tile,
   weekday,
@@ -221,9 +233,7 @@ const views = {
       </p>
       ${
         answers.iban &&
-        html`<p data-ui="text" data-tone="muted">
-          Account ${answers.iban}. You have not sent anything there before.
-        </p>`
+        html`<p data-ui="text" data-tone="muted">Account ${answers.iban}. ${before()}</p>`
       }
       <form novalidate class="step-form">
         <div class="step-end">
@@ -242,7 +252,7 @@ const views = {
     <p data-ui="text" data-tone="muted" id="after">
       ${
         goesOn()
-          ? `Until then it stays in ${accounts[answers.from].name}, and you can still change your mind.`
+          ? `Until then it stays in ${accounts[answers.from].name}, and you can stop it under Coming up on the overview.`
           : `${accounts[answers.from].name} has ${money(balance(answers.from))} now.`
       }
     </p>
@@ -254,6 +264,14 @@ const views = {
     </div>
   `,
 };
+
+/** Whether anything went to this number, which says more than a name does. */
+function before() {
+  const last = payments().find(({ iban, amount }) => iban === answers.iban && amount < 0);
+  return last
+    ? `You last sent something there ${onDay(last.at)}.`
+    : 'You have not sent anything there before.';
+}
 
 let stop;
 let step;
@@ -351,11 +369,11 @@ const ready = {
         ),
       );
       find('#from > button').textContent = `From ${accounts[answers.from].name}`;
-      const holds = balance(answers.from);
+      const [holds, most] = [balance(answers.from), free(answers.from)];
       const value = centsOf(field.value) || 0;
       find('#stays').textContent =
-        value > holds
-          ? `has ${money(holds)}`
+        value > most
+          ? `has ${money(most)}${most < holds ? ' without a goal' : ''}`
           : value
             ? `${money(holds - value)} stays there`
             : `${money(holds)} there now`;
@@ -456,10 +474,11 @@ const leave = {
   amount() {
     const field = find('#much');
     const value = centsOf(field.value);
-    const holds = balance(answers.from);
+    const most = free(answers.from);
     const message = !value
       ? 'Write an amount, such as 25 or 12.50.'
-      : value > holds && `That is ${money(value - holds)} more than there is.`;
+      : value > most &&
+        `That is ${money(value - most)} more than there is${answers.from === 'savings' ? ' without a goal' : ''}.`;
     if (message) return showProblem(field, { message });
     answers.amount = value;
     show('when');
@@ -475,7 +494,7 @@ const leave = {
     const { amount, person, name, iban, from, note } = answers;
     answers.undo = send({
       ...(person ? { person } : { name, iban }),
-      note: note || 'Sent by you',
+      note: note || byYou,
       amount: -amount,
       account: from,
       on: goesOn(),

@@ -485,7 +485,7 @@ export default {
   },
 
   context: async (context) => {
-    const { page, example, expect } = context;
+    const { page, mode, example, expect } = context;
     const root = example().locator('[data-ui="context"]');
     const trigger = root.getByRole('button', { name: 'Article tools' });
     const menu = root.locator('[role="menu"]');
@@ -509,6 +509,26 @@ export default {
       await page.keyboard.press('Escape');
       await expect(menu).toBeHidden();
       await page.waitForTimeout(600);
+    }
+
+    // An area inside another one answers alone, as a file does in its folder.
+    if (mode === 'HTML') {
+      const outer = example().locator('[data-ui="context"]').first();
+      await outer.evaluate((element) =>
+        element.insertAdjacentHTML(
+          'beforeend',
+          `<div data-ui="context"><p>Inner area</p><div role="menu" data-part="surface"
+            popover="auto" aria-label="Inner"><button type="button" role="menuitem">Rename</button>
+            </div></div>`,
+        ),
+      );
+      await outer.getByText('Inner area').click({ button: 'right' });
+      await expect(outer.getByRole('menuitem', { name: 'Rename' })).toBeVisible();
+      await expect(outer.getByRole('menu')).toHaveCount(1);
+      // The menu itself has the focus after a click, so that no row looks chosen.
+      await expect(outer.getByRole('menu')).toBeFocused();
+      await page.keyboard.press('Escape');
+      await outer.locator('[data-ui="context"]').evaluate((element) => element.remove());
     }
 
     const sorting = await variant(context, 'sort-records');
@@ -627,6 +647,44 @@ export default {
     await expect(hint).toBeHidden();
     await expect(anchor).toBeFocused();
 
+    // In a dialog, Escape puts away the hint and not the dialog.
+    if (mode === 'HTML') {
+      await root.evaluate((element) => {
+        const dialog = element.ownerDocument.createElement('dialog');
+        dialog.innerHTML = `<input aria-label="Name" />
+          <span data-ui="tooltip"><button type="button" aria-describedby="in-dialog"
+            interestfor="in-dialog">Help</button><span role="tooltip" id="in-dialog"
+            popover="hint">Words</span></span>
+          <span data-tips><button type="button" aria-label="Bold">B</button></span>`;
+        element.append(dialog);
+        dialog.showModal();
+      });
+      const dialog = root.locator('dialog');
+      const shown = root
+        .locator('xpath=ancestor::body')
+        .locator('[role="tooltip"]:popover-open, [data-part="tip"]:popover-open');
+      await dialog.getByRole('textbox').focus();
+      for (const name of ['Help', 'Bold']) {
+        await page.keyboard.press('Tab');
+        await expect(dialog.getByRole('button', { name })).toBeFocused();
+        await expect(shown).toHaveCount(1);
+        await page.keyboard.press('Escape');
+        await expect(shown).toHaveCount(0);
+        await expect(dialog, 'the dialog of ' + name).toBeVisible();
+      }
+      // There the pointer can rest on the name of an icon button too, to read it enlarged.
+      await dialog.getByRole('button', { name: 'Bold' }).hover();
+      await expect(shown).toHaveCount(1);
+      await shown.hover();
+      await page.waitForTimeout(500);
+      await expect(shown).toHaveCount(1);
+      await page.keyboard.press('Escape');
+      await expect(shown).toHaveCount(0);
+      await expect(dialog, 'the first Escape is for the name').toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog).toBeHidden();
+    }
+
     // Without interest events a finger holds the button to read its hint, which is not a press, and
     // a touch somewhere else puts the hint away.
     await page.addInitScript(() => delete HTMLButtonElement.prototype.interestForElement);
@@ -673,5 +731,40 @@ export default {
       await toast.getByRole('button', { name: 'Dismiss notification' }).click();
       await expect(toast).toHaveCount(0);
     }
+    if (context.mode !== 'HTML') return;
+
+    // The button leaves with the row that it deletes. Its message stays, and so does the way back.
+    const region = root.locator('[data-ui="toast-region"]');
+    await region.evaluate((element) => {
+      element.id ||= 'messages';
+      element.insertAdjacentHTML(
+        'beforebegin',
+        `<button type="button" data-toast-target="${element.id}" data-message="Row deleted"
+          data-action="Undo">Delete row</button>`,
+      );
+      element.addEventListener('ui:toast-action', ({ detail }) => {
+        element.dataset.undone = detail.trigger.textContent;
+      });
+    });
+    const remove = root.getByRole('button', { name: 'Delete row' });
+    await remove.click();
+    await remove.evaluate((element) => element.remove());
+    await context.page.waitForTimeout(400);
+    await expect(toast).toContainText('Row deleted');
+    // A key goes to it from anywhere.
+    await context.page.keyboard.press('F6');
+    await expect(toast.getByRole('button', { name: 'Undo' })).toBeFocused();
+    await context.page.keyboard.press('Enter');
+    await expect(region).toHaveAttribute('data-undone', 'Delete row');
+    await expect(toast).toHaveCount(0);
+
+    // What is to stay is not pushed out by what goes by itself.
+    await region.evaluate(async (element) => {
+      const { notify } = await import('/forma/src/index.js');
+      notify(element, 'Upload failed', { duration: 0 });
+      for (const text of ['Saved', 'Copied', 'Sent']) notify(element, text);
+    });
+    await expect(toast).toHaveCount(3);
+    await expect(toast.first()).toContainText('Upload failed');
   },
 };

@@ -19,6 +19,7 @@ import {
   hoverCardBehaviors,
 } from '@forma-ui/core/behaviors';
 import { english } from '@forma-ui/core/words';
+import { awaitedChild } from './awaited-child.js';
 import { styleOptions } from './essentials/options.js';
 import { Icon } from './essentials.js';
 import {
@@ -117,7 +118,12 @@ export function AlertDialog({
   useImperativeHandle(parts?.group?.ref, () => root.current!, [root]);
   useOpenState(dialog, { open, defaultOpen, onOpenChange });
   return (
-    <div {...parts?.group} data-ui="alert-dialog" ref={root}>
+    <div
+      {...parts?.group}
+      data-ui="alert-dialog"
+      data-trigger={trigger == null ? 'none' : undefined}
+      ref={root}
+    >
       {trigger != null && (
         <Button {...triggerProps} type="button" data-dialog-open={dialogId}>
           {trigger}
@@ -233,6 +239,7 @@ export function HoverCard({
     onEvent: (event) => onOpenChange?.(event.detail.open),
   });
   useImperativeHandle(ref, () => root.current!, []);
+  const child = awaitedChild(children);
   return (
     <span
       {...props}
@@ -248,8 +255,8 @@ export function HoverCard({
       ref={root}
       data-ui="hover-card"
     >
-      {cloneElement(children, {
-        'aria-describedby': [children.props['aria-describedby'], cardId].filter(Boolean).join(' '),
+      {cloneElement(child, {
+        'aria-describedby': [child.props['aria-describedby'], cardId].filter(Boolean).join(' '),
       })}
       <span {...parts?.surface} id={cardId} popover="hint" data-part="surface">
         {content}

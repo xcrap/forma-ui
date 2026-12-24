@@ -25,7 +25,9 @@ export interface FieldMessages {
 }
 
 /** They reach every control inside. */
-type Looks = Omit<FieldLooks, 'controlSize' | 'fullWidth'> & { size?: FieldLooks['controlSize'] };
+type Looks = Omit<FieldLooks, 'size' | 'controlSize' | 'fullWidth'> & {
+  size?: FieldLooks['controlSize'];
+};
 
 export type FieldProps = ComponentPropsWithRef<'div'> &
   Looks & {
@@ -60,50 +62,63 @@ export function Field({
     <div
       {...props}
       {...styleOptions({ layout, size, tone, appearance, ...Object.fromEntries(words) })}
+      // An error in here is the page's to take away, and not that of the next edit.
+      data-controlled=""
       data-ui="field"
       ref={root}
     />
   );
 }
 
-export type CheckboxGroupProps = Omit<ComponentPropsWithRef<'fieldset'>, 'defaultValue'> &
+export type CheckboxGroupProps<Value extends string = string> = Omit<
+  ComponentPropsWithRef<'fieldset'>,
+  'defaultValue'
+> &
   Omit<Looks, 'appearance'> & {
     /** Leave it out only inside a FormField, which brings its own label. */
     legend?: ReactNode;
     layout?: 'list' | 'inline' | 'cards' | 'pills';
     /** The choices. Without them, put CheckboxOptions inside. */
-    options?: readonly Choice[];
+    options?: readonly Choice<Value>[];
     /** The form field of the `options`. */
     name?: string;
-    value?: readonly string[];
-    defaultValue?: readonly string[];
-    onValueChange?: (values: string[]) => void;
+    /** At least one has to be chosen. */
+    required?: boolean;
+    value?: readonly Value[];
+    defaultValue?: readonly Value[];
+    onValueChange?: (values: Value[]) => void;
   };
 
-export function CheckboxGroup({
+export function CheckboxGroup<Value extends string = string>({
   legend,
   layout,
   size,
   tone,
   options,
   name,
+  required,
   value,
   defaultValue,
   onValueChange,
   children,
   ref,
   ...props
-}: CheckboxGroupProps) {
+}: CheckboxGroupProps<Value>) {
   const root = useFieldRoot(ref);
   const report = () => {
     const boxes = root.current!.querySelectorAll<HTMLInputElement>(':scope > label > :checked');
-    onValueChange?.(Array.from(boxes, (box) => box.value));
+    onValueChange?.(Array.from(boxes, (box) => box.value as Value));
   };
   return (
     <fieldset
       {...props}
       // The inline list predates the other layouts and is a variant in the stylesheet.
-      {...styleOptions({ size, tone, [layout === 'inline' ? 'variant' : 'layout']: layout })}
+      {...styleOptions({
+        size,
+        tone,
+        required,
+        [layout === 'inline' ? 'variant' : 'layout']: layout,
+      })}
       data-ui="checkbox-group"
       ref={root}
     >

@@ -310,7 +310,14 @@ async function readSample(page, lab, mode, definition, values, family, group, la
     window.copiedExample = null;
   });
   await disclosure.locator('.code-header button').click();
-  assert.equal(await page.evaluate(() => window.copiedExample), source, label + ' clipboard text');
+  // The HTML brings its layout styles along, as they are shown under the code.
+  const [rules] =
+    mode === 'HTML' ? await lab.locator('.lab-room ~ .lab-code pre code').allTextContents() : [];
+  assert.equal(
+    await page.evaluate(() => window.copiedExample),
+    rules ? '<style>\n' + rules.replace(/^(?=.)/gm, '  ') + '\n</style>\n\n' + source : source,
+    label + ' clipboard text',
+  );
   const expected = render(definition.render(values));
   await compareMarkup(
     page,
@@ -326,7 +333,7 @@ async function readSample(page, lab, mode, definition, values, family, group, la
           lab.locator('iframe').evaluate((frame) => {
             const doc = frame.contentDocument;
             return (
-              !!doc?.querySelector('style[data-forma-theme-settings]') &&
+              !!doc?.[Symbol.for('forma-ui.theme')] &&
               !doc.documentElement.hasAttribute('data-qa-stale')
             );
           }),

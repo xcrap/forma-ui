@@ -1,4 +1,4 @@
-import { previewRoot, selectLanguage, showExample } from '../catalog-browser.mjs';
+import { only, previewRoot, selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /** The height of an example and of the names under a chart, and the width of the fields. */
 const sizes = (content) =>
@@ -17,7 +17,8 @@ async function keepsItsSize(page, expect, assert) {
   const example = (slug) => previewRoot(page.locator(`[data-doc-example="${slug}"]`), 'HTML');
   const arrived = Promise.withResolvers();
   const parts = new Set();
-  await page.route('**/forma/src/parts/*.js', async (route) => {
+  // Not the part that index.js needs itself.
+  await page.route(/\/forma\/src\/parts\/(?!shared-)/, async (route) => {
     parts.add(route.request().url());
     await arrived.promise;
     await route.continue();
@@ -52,7 +53,6 @@ async function keepsItsSize(page, expect, assert) {
  * has the size that it has afterwards, so nothing around it moves. React has the code at once.
  */
 async function comesLate({ page, mode, expect, assert }) {
-  if (mode === 'React') return;
   await keepsItsSize(page, expect, assert);
   // For a finger many parts are taller.
   const phone = await page
@@ -74,13 +74,33 @@ async function comesLate({ page, mode, expect, assert }) {
   }
 }
 
-export default Object.fromEntries(
+/** The button of the palette works while the code of the palette is on its way. */
+async function opensEarly(tools) {
+  await comesLate(tools);
+  const { page, expect } = tools;
+  const arrived = Promise.withResolvers();
+  await page.unrouteAll();
+  await page.route(/\/forma\/src\/parts\/(?!shared-)/, async (route) => {
+    await arrived.promise;
+    await route.continue();
+  });
+  await page.reload();
+  await showExample(page, 'overview');
+  const root = previewRoot(page.locator('[data-doc-example="overview"]'), 'HTML');
+  const palette = root.locator('dialog');
+  await root.locator('[data-command-open]').click();
+  await expect(palette).toBeVisible();
+  await page.keyboard.type('board');
+  arrived.resolve();
+  await expect(palette.getByRole('option')).toHaveCount(1);
+}
+
+const late = Object.fromEntries(
   [
     'calendar',
     'carousel',
     'chart',
     'color-picker',
-    'command',
     'date-picker',
     'datetime-picker',
     'file-upload',
@@ -88,5 +108,6 @@ export default Object.fromEntries(
     'kanban',
     'time-picker',
     'tree',
-  ].map((id) => [id, comesLate]),
+  ].map((id) => [id, only('HTML', comesLate)]),
 );
+export default { ...late, command: only('HTML', opensEarly) };

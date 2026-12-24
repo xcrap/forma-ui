@@ -70,7 +70,7 @@ export const inputsLabs = {
           step={10}
           defaultValue={state === 'At the limit' ? 500 : 240}
           layout={layout === 'Split' ? 'split' : undefined}
-          controlSize={sizes(size)}
+          size={sizes(size)}
           appearance={unless<FieldLook>('Outline', look)}
           prefix={unit === 'Prefix' ? '×' : undefined}
           suffix={unit === 'Suffix' ? 'copies' : undefined}
@@ -96,7 +96,7 @@ export const inputsLabs = {
           name="password"
           autoComplete="off"
           defaultValue="paper-boat"
-          controlSize={sizes(size)}
+          size={sizes(size)}
           appearance={unless<FieldLook>('Outline', look)}
           capsLockLabel="Caps lock is on"
           requirements={

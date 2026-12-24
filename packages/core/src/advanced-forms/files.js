@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { fileSize } from '../file-size.js';
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
@@ -39,9 +40,10 @@ export function fileName(doc, name) {
  * The files of a native input as rows that can be removed, and a zone that takes dropped files.
  * The input keeps the files, so they are sent with the form. `data-max-size` in bytes and
  * `data-max-files` limit them. With `adds`, a second choice adds to the first. `onAdd` gets each
- * new file with its row. The list can hold rows of the page as well, about files it already has.
+ * new file with its row, and `onReset` hears that the form starts again. The list can hold rows of
+ * the page as well, about files it already has.
  */
-export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRender }) {
+export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRender, onReset }) {
   const doc = root.ownerDocument;
   const rows = new Map();
   const urls = new Map();
@@ -65,7 +67,7 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
     urls.delete(file);
   }
   function add(file) {
-    const row = doc.createElement('li');
+    const row = made(doc.createElement('li'));
     const size = doc.createElement('small');
     size.textContent = fileSize(file.size, locale);
     const remove = doc.createElement('button');
@@ -155,7 +157,10 @@ export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRend
     return files;
   }
   const scope = formScope(root, input, (reset) => {
-    if (reset) say('');
+    if (reset) {
+      say('');
+      onReset?.();
+    }
     render();
   });
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);

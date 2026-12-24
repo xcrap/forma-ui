@@ -21,7 +21,8 @@
 .guide-section h2 a:focus-visible svg {
   opacity: 1;
 }
-.guide-section h3 {
+/* Not the headings inside an example. */
+.guide-section > h3 {
   margin: 1.75rem 0 0;
   font: var(--fui-weight-medium) var(--fui-type-md) / 1.5 var(--fui-font);
 }
@@ -91,7 +92,7 @@
 .guide-table td:not(:last-child) {
   inline-size: 34%;
 }
-.guide-table[data-columns='4'] td:not(:last-child) {
+.guide-table[data-columns='5'] :is(tbody th, td:not(:last-child)) {
   inline-size: 16%;
 }
 

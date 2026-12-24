@@ -6,6 +6,7 @@
 @layer fui.tokens, fui.looks, fui.components;
 
 @layer fui.looks {
+  :host([data-look='graphite']),
   [data-look='graphite'] {
     --fui-look: graphite;
   }

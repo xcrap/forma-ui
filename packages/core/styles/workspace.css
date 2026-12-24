@@ -1,9 +1,3 @@
-/* Registered, so where sibling-index() is unknown a step counts as the first. */
-@property --_place {
-  syntax: '<integer>';
-  inherits: true;
-  initial-value: 0;
-}
 @layer fui.components {
   /*
     Sidebar: a shell with a side navigation and a content area. Icons keep their place when the
@@ -99,6 +93,13 @@
       flex: 1;
       min-block-size: 0;
       padding: var(--fui-space-1) var(--_pad) var(--fui-space-3);
+      /* Without a header the first row stands at the height of the bar beside it. */
+      &:not([data-part='header'] ~ *) {
+        padding-block-start: var(--_pad);
+        > [data-part='group']:first-child > [data-part='group-label'] {
+          margin-block-start: calc((var(--_head) - 1.75rem) / 2);
+        }
+      }
       overflow: hidden auto;
       scrollbar-width: thin;
     }
@@ -900,8 +901,11 @@
     }
   }
   [data-ui='tree'] [data-part='item'] {
-    /* Very deep levels stop moving in, so their labels keep most of the row. */
-    --_start: min(var(--_indent), 40%);
+    /*
+      Very deep levels stop moving in, so their labels keep most of the row. The first ones always
+      do: a tree that is as wide as its content measures that with 0 for a share of its own width.
+    */
+    --_start: min(var(--_indent), max(40%, 4rem));
     box-sizing: border-box;
     position: relative;
     display: flex;
@@ -983,15 +987,14 @@
     inset-block-start: var(--_drop, 0.08em);
     flex: none;
     color: var(--fui-muted);
-    font: var(--fui-type-xs) / 1rem var(--fui-font-numeric);
-    font-variant-numeric: tabular-nums;
+    font: var(--fui-type-xs) / 1rem var(--fui-font);
   }
   /* A guide drops from the chevron that opened the branch. */
   [data-ui='tree']:not([data-guides='none']) ul::before {
     content: '';
     position: absolute;
     inset-block: 0;
-    inset-inline-start: calc(min(var(--_parent), 40%) + 1rem);
+    inset-inline-start: calc(min(var(--_parent), max(40%, 4rem)) + 1rem);
     inline-size: 1px;
     background: var(--fui-tree-guide-bg, var(--fui-border));
     pointer-events: none;
@@ -1026,7 +1029,7 @@
     inline-size: 1rem;
     block-size: 1rem;
     border: 1px solid var(--fui-control-strong);
-    border-radius: var(--fui-radius-xs);
+    border-radius: var(--fui-checkbox-radius, min(var(--fui-radius-xs), 0.375rem));
     background: var(--fui-surface);
     /* The whole height of the row answers, as far as the icon beside it. */
     &::after {
@@ -1099,7 +1102,8 @@
       forced-color-adjust: none;
       background: CanvasText;
     }
-    [data-ui='tree'] li[data-selected] > [data-part='item'] {
+    /* As heavy as the rules for the pointer above, which would lay their pale tint over it. */
+    [data-ui='tree'] li[data-selected] > [data-part='item']:is(*, [role]:hover, [role]:active) {
       forced-color-adjust: none;
       background: Highlight;
       color: HighlightText;
@@ -1369,7 +1373,8 @@
     list-style: none;
     color: var(--fui-text);
     font: var(--fui-type-base) / 1.25rem var(--fui-font);
-    font-size: calc(max(4, var(--_steps)) * 0.25rem);
+    /* Not `* 0.25rem`: esbuild would shorten that to `/ 4rem`, which no browser accepts. */
+    font-size: calc(max(4, var(--_steps)) * 1rem / 4);
   }
   [data-ui='stepper'][data-size='sm'] {
     --_box: 1.375rem;
@@ -1636,8 +1641,42 @@
   [data-ui='stepper']:has(> li:nth-child(12)) {
     --_steps: 12;
   }
+  /* Not sibling-index(), which the oldest browsers here do not know. */
   [data-ui='stepper'] > li {
-    --_place: calc(sibling-index() - 1);
+    --_place: 0;
+  }
+  [data-ui='stepper'] > li:nth-child(2) {
+    --_place: 1;
+  }
+  [data-ui='stepper'] > li:nth-child(3) {
+    --_place: 2;
+  }
+  [data-ui='stepper'] > li:nth-child(4) {
+    --_place: 3;
+  }
+  [data-ui='stepper'] > li:nth-child(5) {
+    --_place: 4;
+  }
+  [data-ui='stepper'] > li:nth-child(6) {
+    --_place: 5;
+  }
+  [data-ui='stepper'] > li:nth-child(7) {
+    --_place: 6;
+  }
+  [data-ui='stepper'] > li:nth-child(8) {
+    --_place: 7;
+  }
+  [data-ui='stepper'] > li:nth-child(9) {
+    --_place: 8;
+  }
+  [data-ui='stepper'] > li:nth-child(10) {
+    --_place: 9;
+  }
+  [data-ui='stepper'] > li:nth-child(11) {
+    --_place: 10;
+  }
+  [data-ui='stepper'] > li:nth-child(12) {
+    --_place: 11;
   }
 
   /*

@@ -8,6 +8,7 @@ import {
   SelectMenu,
   Stack,
   Table,
+  TableEmpty,
   TableFrame,
   TableScroll,
 } from '@forma-ui/react';
@@ -67,6 +68,10 @@ export default function Example() {
           </Button>
         </FilterBar>
       }
+      // Its role lets a screen reader say the number too.
+      footer={
+        <span role="status">{found.length === 1 ? '1 story' : found.length + ' stories'}</span>
+      }
     >
       <TableScroll>
         <Table aria-label="Stories">
@@ -76,13 +81,18 @@ export default function Example() {
               <th scope="col">Status</th>
             </tr>
           </thead>
-          <tbody aria-live="polite">
+          <tbody>
             {found.map(({ title, status }) => (
               <tr key={title}>
                 <th scope="row">{title}</th>
                 <td>{status}</td>
               </tr>
             ))}
+            {!found.length && (
+              <TableEmpty columns={2} title="No stories found">
+                Try another word, or clear the filters.
+              </TableEmpty>
+            )}
           </tbody>
         </Table>
       </TableScroll>

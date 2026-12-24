@@ -1,14 +1,20 @@
 import { Title } from '../intros';
-import { useLayoutEffect, type ReactNode } from 'react';
+import { use, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
-import { Button, Dialog, SettingsRow, Switch, Tabs } from '@forma-ui/react';
+import { SettingsRow, Switch, Tabs } from '@forma-ui/react';
+import { guideSections } from '../guide-sections';
+import { isReturning } from '../place';
+import { parametersIn } from '../playground/address';
+import { routeIn } from '../pages';
 import { CodeBlock } from './CodeBlock';
 import { Dark } from './GuidePage';
 import { Accessibility } from './GuidesAccess';
 import { Control } from './GuidesControl';
 import { Validation } from './GuidesForms';
 import { ServerHtml } from './GuidesServer';
+import { StackAndCluster } from './GuidesStack';
 import { Theming } from './GuidesTheming';
+import { NativePreview } from './NativePreview';
 import { saveLanguage, useLanguage, type Language } from './language';
 
 function Step({ title, children }: { title: string; children: ReactNode }) {
@@ -20,15 +26,30 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Result({ children }: { children: ReactNode }) {
+function Result({ framed, children }: { framed?: boolean; children: ReactNode }) {
   return (
     <div className="install-result">
       <h2>Result</h2>
-      <div>{children}</div>
+      <div data-framed={framed || undefined}>{children}</div>
     </div>
   );
 }
 
+/** The type and the colors of the theme for the page itself, which Forma leaves alone. */
+const bodyRule = `body {
+  background: var(--fui-bg);
+  color: var(--fui-text);
+  font: var(--fui-type-base) / 1.5 var(--fui-font);
+}`;
+const firstDialog = `<button type="button" data-ui="button" data-dialog-open="review">
+  Review article
+</button>
+
+<dialog data-ui="dialog" id="review" aria-labelledby="review-title">
+  <h2 id="review-title">Article review</h2>
+  <p>Check the byline and photo credit before publishing.</p>
+  <button type="button" data-ui="button" data-dialog-close>Done</button>
+</dialog>`;
 const layerNote = `<style>
   @layer reset, fui.tokens, fui.looks, fui.components;
   @layer reset {
@@ -37,16 +58,28 @@ const layerNote = `<style>
 </style>
 <link rel="stylesheet" href="/forma/styles/index.css">`;
 
+const tailwindLine = `@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;`;
+const buildTarget = `export default defineConfig({
+  build: { cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5'] },
+});`;
+
+const sectionInHash = () => parametersIn(location.hash).get('section');
 /** #/installation?section=react opens on React, whatever was chosen before. */
 function languageFromHash(): Language | undefined {
-  const section = new URLSearchParams(location.hash.split('?')[1]).get('section');
+  const section = sectionInHash();
   return section === 'html' || section === 'react' ? section : undefined;
+}
+
+/** The heading of a note. #/installation?section=reset leads to it. */
+function NoteTitle({ id }: { id: keyof typeof guideSections.installation }) {
+  return <h3 id={'doc-' + id}>{guideSections.installation[id]}</h3>;
 }
 
 const guides = {
   installation: Install,
   theming: Theming,
   control: Control,
+  stack: StackAndCluster,
   validation: Validation,
   'server-html': ServerHtml,
   accessibility: Accessibility,
@@ -64,6 +97,20 @@ export default function Guide({ id, dark }: { id: GuideId; dark: boolean }) {
 
 function Install() {
   const language = useLanguage();
+  const dark = use(Dark);
+  useEffect(() => {
+    const follow = () => {
+      const asked = sectionInHash();
+      if (asked && asked in guideSections.installation && !isReturning())
+        document.getElementById('doc-' + asked)?.scrollIntoView({ behavior: 'instant' });
+    };
+    const frame = requestAnimationFrame(follow);
+    window.addEventListener('hashchange', follow);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('hashchange', follow);
+    };
+  }, []);
   useLayoutEffect(() => {
     const follow = () => {
       const linked = languageFromHash();
@@ -84,7 +131,8 @@ function Install() {
         onValueChange={(value) => {
           saveLanguage(value as Language);
           // The address says which guide is open, so it can be sent to somebody.
-          history.replaceState(history.state, '', '#/installation?section=' + value);
+          if (routeIn(location.hash) === 'installation')
+            history.replaceState(history.state, '', '#/installation?section=' + value);
         }}
         items={[
           {
@@ -95,8 +143,8 @@ function Install() {
                 <ol role="list" className="steps">
                   <Step title="Add the files">
                     <p>
-                      Run this in the Forma UI folder, with the path to your own site. It makes one
-                      script and one stylesheet, and copies them with the fonts and icons.
+                      Run this in the Forma UI folder, with the path to your own site. It makes the
+                      script and the stylesheet, and copies them with the fonts and icons.
                     </p>
                     <CodeBlock
                       label="Terminal"
@@ -109,30 +157,22 @@ cp -R dist/forma ../my-site/public/`}
                   <Step title="Link the stylesheet">
                     <p>
                       Put it in the head of the page. The fonts, icons and both themes come with it.
+                      The page itself stays as it is, so give its body the type and the colors too.
                     </p>
                     <CodeBlock
                       label="index.html"
                       collapsible={false}
-                      source={`<link rel="stylesheet" href="/forma/styles/index.css">`}
+                      source={`<link rel="stylesheet" href="/forma/styles/index.css">
+<style>
+${bodyRule.replace(/^/gm, '  ')}
+</style>`}
                     />
                   </Step>
                   <Step title="Add markup">
                     <p>
                       Components are native elements with a <code>data-ui</code> attribute.
                     </p>
-                    <CodeBlock
-                      label="index.html"
-                      collapsible={false}
-                      source={`<button type="button" data-ui="button" data-dialog-open="review">
-  Review article
-</button>
-
-<dialog data-ui="dialog" id="review" aria-labelledby="review-title">
-  <h2 id="review-title">Article review</h2>
-  <p>Check the byline and photo credit before publishing.</p>
-  <button type="button" data-ui="button" data-dialog-close>Done</button>
-</dialog>`}
-                    />
+                    <CodeBlock label="index.html" collapsible={false} source={firstDialog} />
                   </Step>
                   <Step title="Call enhance()">
                     <p>
@@ -156,11 +196,8 @@ cp -R dist/forma ../my-site/public/`}
                     />
                   </Step>
                 </ol>
-                <Result>
-                  <Dialog title="Article review" trigger="Review article">
-                    <p>Check the byline and photo credit before publishing.</p>
-                    <Button data-dialog-close="">Done</Button>
-                  </Dialog>
+                <Result framed>
+                  <NativePreview title="Result" source={firstDialog} dark={dark} />
                 </Result>
               </>
             ),
@@ -191,12 +228,17 @@ npm pack --workspace @forma-ui/react`}
                     />
                   </Step>
                   <Step title="Import the stylesheet">
-                    <p>Once, where your app starts.</p>
+                    <p>
+                      Once, where your app starts. The page itself stays as it is, so give its body
+                      the type and the colors in a stylesheet of your own.
+                    </p>
                     <CodeBlock
                       label="main.tsx"
                       collapsible={false}
-                      source={`import '@forma-ui/core/styles.css';`}
+                      source={`import '@forma-ui/core/styles.css';
+import './site.css';`}
                     />
+                    <CodeBlock label="site.css" collapsible={false} source={bodyRule} />
                   </Step>
                   <Step title="Use a component">
                     <p>
@@ -238,7 +280,7 @@ export function Preferences() {
       />
       <section className="install-notes" aria-labelledby="notes-title">
         <h2 id="notes-title">Good to know</h2>
-        <h3>The rest of the page</h3>
+        <NoteTitle id="page" />
         <p>
           Forma styles only what has a <code>data-ui</code> attribute. Put{' '}
           <code>data-ui="page"</code> on the <code>html</code> element to give your theme to what
@@ -250,12 +292,46 @@ export function Preferences() {
           collapsible={false}
           source={`<html lang="en" data-ui="page" data-theme="system">`}
         />
-        <h3>If your site has a CSS reset</h3>
+        <NoteTitle id="reset" />
         <p>
           Forma’s styles are in cascade layers. CSS outside a layer overrides them, so put your
           reset in an earlier layer.
         </p>
         <CodeBlock label="index.html" collapsible={false} source={layerNote} />
+        <p>
+          Tailwind 4 has layers of its own. With this line above both stylesheets its reset leaves
+          Forma alone, and its classes still change a component.
+        </p>
+        <CodeBlock label="site.css" collapsible={false} source={tailwindLine} />
+        <NoteTitle id="browsers" />
+        <p>
+          Forma works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones. The React
+          package needs React 19 and brings its types.
+        </p>
+        <p>
+          In Next.js, import the stylesheet in <code>app/layout.tsx</code>. What needs the browser
+          is marked with <code>'use client'</code>, so a server component can use it. Our checks
+          render the components on a server and hydrate them, but do not run Next.js.
+        </p>
+        <p>
+          A build for older browsers rewrites <code>:dir(rtl)</code> as a list of languages, and
+          then <code>dir="rtl"</code> alone does nothing. In Vite, name the browsers.
+        </p>
+        <CodeBlock label="vite.config.js" collapsible={false} source={buildTarget} />
+        <NoteTitle id="files" />
+        <p>
+          A host other than the one of your page, such as a CDN, has to send{' '}
+          <code>Access-Control-Allow-Origin</code> with the files. Without it the script does not
+          start, and ticks, arrows and icons are missing. A page opened from <code>file://</code>{' '}
+          has the same problem.
+        </p>
+        <NoteTitle id="policy" />
+        <p>
+          Forma works with <code>default-src 'self'</code>, if your own script and style are in
+          files and not in the page. File upload shows its pictures with{' '}
+          <code>img-src 'self' blob:</code>. With Trusted Types, the text editor needs the policy{' '}
+          <code>forma-editor</code>.
+        </p>
       </section>
       <nav className="install-next" aria-label="Next steps">
         <a href="#/theming">

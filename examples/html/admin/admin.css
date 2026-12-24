@@ -94,6 +94,28 @@
   }
 }
 
+/* Said, but not shown. */
+.unseen {
+  position: absolute;
+  clip-path: inset(50%);
+}
+
+/* A column that goes on a tablet, between the two widths that a table knows for this. */
+@container fui-table (34rem < width <= 56rem) {
+  .roomy {
+    display: none;
+  }
+}
+/* A quiet field in a table: its words begin where the column begins, and its frame outside of it. */
+#variants [data-ui='select-menu'] {
+  margin: calc(var(--fui-space-1) * -1.5) calc((var(--fui-space-3) + var(--fui-line-width)) * -1);
+}
+
+/* On a phone the row is a card, and the glaze and the bin are on one line there. */
+#variants [data-part='actions'] {
+  align-self: center;
+}
+
 /* Not a gap of a grid: what sticks can only move inside its own row there. */
 .save {
   margin-block-start: var(--fui-space-6);

@@ -8,12 +8,14 @@ import * as data from './data.js';
 import {
   avatar,
   did,
+  draftOf,
   estimateWords,
   fields,
   fill,
   find,
   html,
   icon,
+  keepDraft,
   labelMark,
   menu,
   priorityMark,
@@ -220,6 +222,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
         </section>
       </article>`,
     );
+    find('.activity textarea', root).value = draftOf('comment-' + id) ?? '';
     refresh();
   }
 
@@ -281,14 +284,15 @@ export function taskView(root, { heading = 'h1' } = {}) {
       target.blur();
     }
   });
-  root.addEventListener('focusout', ({ target }) => {
-    if (target.matches('.title')) {
-      const title = target.value.replace(/\s+/g, ' ').trim();
-      const task = taskOf(id);
-      if (!title) target.value = task.title;
-      else if (title !== task.title) did('The title is changed', change([id], { title }));
-    }
-  });
+  function keepTitle() {
+    const field = find('.title', root);
+    const task = taskOf(id);
+    if (!field || !task) return;
+    const title = field.value.replace(/\s+/g, ' ').trim();
+    if (!title) field.value = task.title;
+    else if (title !== task.title) did('The title is changed', change([id], { title }));
+  }
+  root.addEventListener('focusout', ({ target }) => target.matches('.title') && keepTitle());
   let text;
   root.addEventListener('ui:editor-change', ({ target }) => {
     text = find('[data-part="value"]', target).value;
@@ -302,6 +306,14 @@ export function taskView(root, { heading = 'h1' } = {}) {
     if (next === task.text) return;
     did('The text is changed', change([id], { text: next }));
   }
+  // Who closes the page has left the field as well.
+  addEventListener('pagehide', () => {
+    keepTitle();
+    leave();
+  });
+  root.addEventListener('input', ({ target }) => {
+    if (target.name === 'comment') keepDraft('comment-' + id, target.value);
+  });
   root.addEventListener('focusout', ({ target, relatedTarget }) => {
     const editor = target.closest('[data-ui="editor"]');
     if (editor && !editor.contains(relatedTarget)) leave();
@@ -349,6 +361,7 @@ export function taskView(root, { heading = 'h1' } = {}) {
     event.preventDefault();
     const { text: words } = event.detail;
     event.target.reset();
+    keepDraft('comment-' + id);
     did('Your comment is sent', comment(id, words));
   });
   return { show, refresh, leave };

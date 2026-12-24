@@ -1,4 +1,4 @@
-import { starting } from '../enhance.js';
+import { made, starting } from '../enhance.js';
 import { placeBeside } from '../overlay-origin.js';
 import { attachTips } from '../tips.js';
 import { word } from '../words.js';
@@ -59,7 +59,7 @@ export function enhanceEditor(root) {
 
   function editSource() {
     const existing = root.querySelector('textarea[data-part="value"]');
-    const source = existing ?? root.ownerDocument.createElement('textarea');
+    const source = existing ?? made(root.ownerDocument.createElement('textarea'));
     if (!existing) {
       source.dataset.part = 'value';
       root.append(source);
@@ -85,7 +85,13 @@ export function enhanceEditor(root) {
   const engine = import('./editor-engine.js')
     .then(({ mountEditor }) => {
       if (disposed) return;
-      const unmountEngine = mountEditor(root, { word, placeBeside, bindSuggest, matching });
+      const unmountEngine = mountEditor(root, {
+        word,
+        placeBeside,
+        bindSuggest,
+        matching,
+        made,
+      });
       const stopWatching = watchBlocks();
       const toolbar = root.querySelector('[data-part="toolbar"]');
       // A name can start with the letters on the button: "H2 – Heading level 2".

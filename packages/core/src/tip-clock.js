@@ -1,3 +1,5 @@
+import { composing } from './composing.js';
+
 /*
   One clock for every hint on the page. The first one waits for intent and fades in. While one is
   up, or has just gone, the next answers at once and without a transition: whoever moves along a
@@ -38,6 +40,19 @@ export function noteShowing(tip, atOnce) {
   if (shown && shown !== tip) shown.setAttribute('data-instant', '');
   shown = tip;
   tell();
+}
+
+/** Escape puts away the hint, and not the dialog or the menu that it stands in. */
+export function hideOnEscape(tip, hide, signal) {
+  tip.ownerDocument.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape' || composing(event) || !tip.matches(':popover-open')) return;
+      event.preventDefault();
+      hide();
+    },
+    { signal, capture: true },
+  );
 }
 
 export function noteHidden(tip) {

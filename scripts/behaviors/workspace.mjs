@@ -446,7 +446,18 @@ export default {
     assert.ok(probe.stayed, 'an empty branch has nowhere to go');
     assert.deepEqual(probe.chosen, ['file-4'], 'one item is selected');
 
-    if (mode === 'HTML') return;
+    if (mode === 'HTML') {
+      // A tree that goes takes along what the script wrote on a row, and not what the page did.
+      const left = await root.evaluate(async (tree) => {
+        const row = tree.querySelector('[data-part="item"]');
+        row.setAttribute('aria-label', 'Start here');
+        tree.remove();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return ['aria-label', 'role'].map((name) => row.getAttribute(name));
+      });
+      assert.deepEqual(left, ['Start here', null]);
+      return;
+    }
     const app = await mount(
       page,
       `const files = ['Drafts', 'Photographs', 'Contracts'].map((label) => ({
@@ -555,6 +566,19 @@ export default {
     await page.mouse.up();
     assert.ok((await value()) < before, 'so does the pointer');
     await setDirection(root, 'ltr');
+
+    // A click that goes nowhere offers the steps as buttons.
+    const steps = root.locator('xpath=ancestor::body').locator('[data-part="steps"]');
+    const still = await value();
+    await page.waitForTimeout(400);
+    await expect(steps, 'a drag is no click').toHaveCount(0);
+    await handle.click();
+    await steps.getByRole('button', { name: 'Smaller' }).click();
+    assert.equal(await value(), still - 5);
+    await steps.getByRole('button', { name: 'Larger' }).click();
+    assert.equal(await value(), still);
+    await page.keyboard.press('Escape');
+    await expect(steps).toHaveCount(0);
 
     const panel = root.locator(':scope > [data-part="panel"]');
     await handle.focus();

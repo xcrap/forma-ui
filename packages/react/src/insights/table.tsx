@@ -2,6 +2,7 @@
 import {
   useEffect,
   useImperativeHandle,
+  useReducer,
   useRef,
   type ComponentPropsWithRef,
   type ReactNode,
@@ -64,6 +65,7 @@ export function TableFrame({
 }: TableFrameProps) {
   const root = useRef<HTMLElement>(null);
   const handlers = useRef({ onSelectedChange, onSort, onColumnResize });
+  const [, recheck] = useReducer((count: number) => count + 1, 0);
   useImperativeHandle(ref, () => root.current!);
   useEffect(() => {
     handlers.current = { onSelectedChange, onSort, onColumnResize };
@@ -84,7 +86,11 @@ export function TableFrame({
     const life = new AbortController();
     const on = (name: string, run: (event: CustomEvent) => void) =>
       frame.addEventListener('ui:table-' + name, run as EventListener, { signal: life.signal });
-    on('select', (event) => handlers.current.onSelectedChange?.(event.detail.values));
+    on('select', (event) => {
+      handlers.current.onSelectedChange?.(event.detail.values);
+      // The boxes have changed already. Put them back unless the parent agrees.
+      recheck();
+    });
     on('resize', (event) => handlers.current.onColumnResize?.(event.detail));
     on('sort', (event) => {
       if (!handlers.current.onSort) return;

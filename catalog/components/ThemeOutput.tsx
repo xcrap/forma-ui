@@ -124,7 +124,7 @@ export function ThemeOutput({
           <label className="output-name">
             Name
             <Input
-              controlSize="sm"
+              size="sm"
               value={name}
               maxLength={40}
               autoComplete="off"

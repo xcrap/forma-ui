@@ -1,4 +1,5 @@
 import { composing } from '../composing.js';
+import { made } from '../enhance.js';
 import { placeBeside, setOverlayOrigin } from '../overlay-origin.js';
 
 let sequence = 0;
@@ -9,7 +10,7 @@ let sequence = 0;
  */
 export function bindSuggest(root, input, { label, signal, onPick }) {
   const doc = root.ownerDocument;
-  const list = doc.createElement('ul');
+  const list = made(doc.createElement('ul'));
   list.dataset.part = 'suggestions';
   list.id = 'forma-suggestions-' + ++sequence;
   list.setAttribute('role', 'listbox');

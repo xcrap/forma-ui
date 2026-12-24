@@ -268,7 +268,7 @@ function NumberKnob({ knob, hint, value, initial, onChange }: ControlProps) {
     <>
       <Slider
         className="knob-track"
-        controlSize="sm"
+        size="sm"
         label={<Name id={id} knob={knob} hint={hint} />}
         aria-label={knob.label}
         aria-describedby={hintOf(id)}

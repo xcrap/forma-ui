@@ -263,6 +263,12 @@ export const rich = [
           'Display the search and results directly on the page. The dialog presentation opens from a button or shortcut.',
       },
       {
+        html: 'ui:command',
+        react: 'onSelect(value)',
+        detail:
+          'Sent when a command is chosen, with { value } from its data-command. A dialog closes first.',
+      },
+      {
         html: '[data-command-group]',
         react: 'items[].group, items[].description',
         detail:
@@ -295,7 +301,7 @@ export const rich = [
         html: 'ui:command-query, data-filter="none", data-loading',
         react: 'onQueryChange(query), filter={false}, loading',
         detail:
-          'Search on your server: listen to the query, turn off the built-in filter, and mark the list while results are on their way.',
+          'Search on your server: listen to the query, turn off the built-in filter, and mark the list while results are on their way. The detail of the event is { query }.',
       },
       {
         html: 'data-size, data-appearance="frameless"',
@@ -338,7 +344,7 @@ export const rich = [
         html: '[role="menuitem"][data-value]',
         react: 'items[], onSelect(value)',
         detail:
-          'Items can navigate or emit ui:context-select. Arrow keys, Home and End move focus.',
+          'An item is a link, or sends ui:context-select with { value } from its data-value. Arrow keys, Home and End move focus.',
       },
       {
         html: '[role="menuitemcheckbox"]',
@@ -411,7 +417,7 @@ export const rich = [
         html: 'ui:compose',
         react: 'onSend(text, formData)',
         detail:
-          'Handle a draft locally or submit it to a server. Prevent the native event to handle submission in application code.',
+          'Sent before the form is submitted, with { text, formData }. preventDefault() stops the submission, so your own code can send the message.',
       },
       {
         html: 'button[type="submit|reset"]',
@@ -496,6 +502,12 @@ export const rich = [
           'Initialize with plain text or saved HTML. The lazy-loaded editor parses formatting against its schema and supports clipboard editing and undo. Lists pasted from Word or a web page stay lists, and Shift+Enter starts a new line in the same paragraph.',
       },
       {
+        html: 'The text inside [data-part="document"]',
+        react: 'children',
+        detail:
+          'The first text as elements, which can be read before the editor has loaded. Give saved HTML in the textarea or in defaultHTML as well, so a form sends it from the start.',
+      },
+      {
         html: '[data-format]',
         react: 'tools',
         detail:
@@ -540,7 +552,13 @@ export const rich = [
         html: 'textarea[data-part="value"]',
         react: 'name, onContentChange(html)',
         detail:
-          'A named field submits normalized HTML. Listen for ui:editor-change to receive edits.',
+          'A named field submits normalized HTML. Listen for ui:editor-change with { html } to receive edits.',
+      },
+      {
+        html: 'ui:editor-error',
+        react: 'The same event, through a ref',
+        detail:
+          'Sent when the code of the editor did not load. A plain field with the HTML takes its place, so nothing that was written is lost.',
       },
       {
         html: 'data-markdown',
@@ -583,7 +601,7 @@ export const rich = [
         html: 'ui:kanban-move',
         react: 'cards, onCardsChange(next)',
         detail:
-          'The bubbling, cancelable event supplies card, source, destination and next sibling. React supports controlled and uncontrolled boards.',
+          'Sent before a card moves, with { card, from, to, before }: its id, the two lanes, and the card it goes in front of, or null at the end. preventDefault() leaves it where it is. In React pass cards to hold the board in your own state.',
       },
       {
         html: '[data-move="up|down"]',

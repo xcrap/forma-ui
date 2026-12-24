@@ -1,18 +1,24 @@
-import { showProblem } from '../../../packages/core/src/index.js';
+import { enhance, showProblem } from '../../../packages/core/src/index.js';
 import {
   accounts,
   ask,
   balance,
+  byYou,
   categories,
   dayOf,
   daysFrom,
+  free,
+  iso,
   move,
   payments,
   people,
   personOf,
   requests,
   spending,
+  stop,
+  takeBack,
   upcoming,
+  wayOf,
 } from './data.js';
 import {
   amount,
@@ -21,6 +27,7 @@ import {
   date,
   day,
   drawSearch,
+  figure,
   fill,
   find,
   fullDate,
@@ -28,6 +35,7 @@ import {
   html,
   money,
   month,
+  mostAsked,
   once,
   row,
   say,
@@ -37,8 +45,16 @@ import {
 } from './saldo.js';
 
 const now = Date.now();
-let account;
+/* The account and the period are in the address, so both are the same again after Back. */
+const wanted = new URLSearchParams(location.search);
+let account = accounts[wanted.get('account')] && wanted.get('account');
 let range = '6m';
+function address() {
+  const params = new URLSearchParams();
+  if (account) params.set('account', account);
+  if (range !== '6m') params.set('range', range);
+  history.replaceState(null, '', params.size ? `?${params}` : location.pathname);
+}
 
 /* The balance, and the choice of the account it is of. */
 const names = { undefined: 'Total balance', ...accounts };
@@ -62,6 +78,7 @@ function drawAccounts() {
 function drawFigure(cents, words) {
   const [whole, part] = money(cents).split('.');
   fill(find('#total'), html`${whole}<span>.${part}</span>`);
+  find('#total').style.setProperty('--letters', money(cents).length);
   fill(find('#change'), words);
 }
 
@@ -132,6 +149,10 @@ function placeDates() {
   }
 }
 new ResizeObserver(placeDates).observe(find('#line'));
+if (ranges[wanted.get('range')]) {
+  range = wanted.get('range');
+  find(`#range [value="${range}"]`).checked = true;
+}
 let read;
 function drawLine() {
   const chosen = ranges[range];
@@ -210,6 +231,7 @@ function drawLine() {
 const phone = matchMedia('(width < 40rem)');
 function drawPayments() {
   const list = account ? payments(account) : once(payments());
+  find('#see-all').href = `${home}payments/${account ? `?account=${account}` : ''}`;
   fill(
     find('#payments'),
     byDay(list.slice(0, phone.matches ? 6 : 9)).map(
@@ -241,6 +263,9 @@ function drawMonth() {
   );
   const apart = total - then;
   const most = Math.max(1, ...list.map(([, cents]) => cents));
+  // The payments behind a sum are of the same days and the same account.
+  const those = new URLSearchParams({ from: iso(from), to: iso(early ? to - 1 : to) });
+  if (account) those.set('account', account);
   fill(
     find('#month'),
     html`<h2 data-ui="heading" data-size="sm" id="month-title">
@@ -258,7 +283,7 @@ function drawMonth() {
                   ([category, cents]) =>
                     html`<div data-ui="meter" data-size="sm">
                       <label for="spent-${category}"
-                        ><a href="${home}payments/?category=${category}"
+                        ><a href="${home}payments/?category=${category}&${those}"
                           >${categories[category]}</a
                         ></label
                       >
@@ -279,39 +304,149 @@ function drawMonth() {
   );
 }
 
+/* What is to come. Each of them opens in a sheet, and what is only planned or asked for can be
+   stopped there. */
+const few = 4;
+let everything = false;
+let coming;
 function drawComing() {
   const asked = account && account !== 'everyday' ? [] : requests();
-  const list = [
+  coming = [
     ...asked.map((request) => ({
       ...request,
+      asked: true,
       note: `From ${request.name}`,
+      words: request.note,
       when: `Asked ${day(request.at).replace(/^(To|Yes)/, (start) => start.toLowerCase())}`,
     })),
     ...upcoming(account),
-  ].slice(0, 4);
+  ];
   fill(
     find('#coming'),
-    html`<h2 data-ui="heading" data-size="sm" id="coming-title">Coming up</h2>
+    html`<h2 data-ui="heading" data-size="sm" id="coming-title" tabindex="-1">Coming up</h2>
       ${
-        list.length
+        coming.length
           ? html`<ul role="list">
-              ${list.map(
-                (payment) =>
-                  html`<li data-ui="item" data-appearance="ghost">
-                    <span data-part="content"
-                      ><strong>${payment.note}</strong
-                      ><small>${payment.when ?? day(payment.at)}</small></span
+              ${coming.slice(0, everything ? undefined : few).map(
+                (payment, index) =>
+                  html`<li>
+                    <button
+                      type="button"
+                      data-ui="item"
+                      data-appearance="ghost"
+                      data-coming="${index}"
                     >
-                    <span data-part="trailing">${amount(payment)}</span>
+                      <span data-part="content"
+                        ><strong>${payment.note}</strong
+                        ><small>${payment.when ?? day(payment.at)}</small></span
+                      >
+                      <span data-part="trailing">${amount(payment)}</span>
+                    </button>
                   </li>`,
               )}
             </ul>`
           : html`<p data-ui="text" data-size="sm" data-tone="muted">
               Nothing is planned for the next month.
             </p>`
+      }
+      ${
+        coming.length > few &&
+        !everything &&
+        html`<button type="button" data-ui="button" data-appearance="frameless" data-everything>
+          Show all ${coming.length}
+        </button>`
       }`,
   );
 }
+
+const sheet = find('#planned');
+let opened;
+let sleep;
+function openComing(payment) {
+  opened = payment;
+  const { name, note, words, planned, asked, iban, at } = payment;
+  const facts = asked
+    ? [
+        ['Asked', day(at)],
+        ['Arrives in', accounts.everyday.name],
+      ]
+    : [
+        ['When', day(at)],
+        [payment.amount < 0 ? 'From' : 'To', accounts[payment.account].name],
+        ['How', planned ? 'Transfer' : `${wayOf(payment)}, every month`],
+        iban && ['Account number', iban],
+      ].filter(Boolean);
+  const byReader = planned ? 'Planned by you' : asked && 'Asked by you';
+  sleep?.();
+  fill(
+    sheet,
+    html`<h2 id="planned-title">${byReader ? note : name}</h2>
+      <p>${byReader ? (words !== byYou && words) || byReader : note}</p>
+      <form method="dialog">
+        <div data-part="body">
+          <p class="figure" data-ui="heading">${figure(payment.amount)}</p>
+          <dl data-ui="description-list" data-align="end">
+            ${facts.map(
+              ([term, value]) =>
+                html`<div>
+                  <dt>${term}</dt>
+                  <dd>${value}</dd>
+                </div>`,
+            )}
+          </dl>
+        </div>
+        ${
+          byReader &&
+          html`<div data-part="footer">
+            <button type="button" data-ui="button" data-variant="secondary" data-stop>
+              ${planned ? 'Stop it' : 'Take it back'}
+            </button>
+          </div>`
+        }
+      </form>
+      <button
+        type="button"
+        data-part="dismiss"
+        data-dialog-close
+        data-ui="button"
+        data-variant="ghost"
+        aria-label="Close"
+      >
+        <span aria-hidden="true">×</span>
+      </button>`,
+  );
+  sleep = enhance(sheet);
+  sheet.showModal();
+}
+find('#coming').addEventListener('click', ({ target }) => {
+  const item = target.closest('[data-coming]');
+  if (item) openComing(coming[item.dataset.coming]);
+  if (target.closest('[data-everything]')) {
+    everything = true;
+    drawComing();
+    // The keyboard goes on where the new ones begin.
+    find(`[data-coming="${few}"]`).focus({ preventScroll: true });
+  }
+});
+sheet.addEventListener('click', ({ target }) => {
+  if (!target.closest('[data-stop]')) return;
+  const { id, name, planned, amount: cents } = opened;
+  const undo = planned ? stop(id) : takeBack(id);
+  sheet.close();
+  update();
+  find('#coming-title').focus({ preventScroll: true });
+  say(
+    planned
+      ? `${money(-cents)} to ${name} is stopped`
+      : `${name} is no longer asked for ${money(cents)}`,
+    {
+      undo: () => {
+        undo();
+        update();
+      },
+    },
+  );
+});
 
 function draw() {
   drawAccounts();
@@ -326,10 +461,13 @@ phone.addEventListener('change', drawPayments);
 find('#line').addEventListener('ui:point-change', ({ detail }) => read(detail.index));
 find('#range').addEventListener('change', ({ target }) => {
   range = target.value;
+  address();
   drawLine();
 });
 find('#account').addEventListener('ui:dropdown-select', ({ detail }) => {
   account = detail.value || undefined;
+  everything = false;
+  address();
   draw();
 });
 
@@ -344,12 +482,18 @@ fill(
 function drawHolds() {
   const { from, to, amount: field } = moving.elements;
   const asked = centsOf(field.value) || 0;
-  const value = asked <= balance(from.value) ? asked : 0;
+  const value = asked <= free(from.value) ? asked : 0;
   for (const [account, change, hint] of [
     [from.value, -value, '#move-from-holds'],
     [to.value, value, '#move-to-holds'],
   ]) {
-    find(hint).textContent = `${money(balance(account) + change)} ${value ? 'after this' : 'now'}`;
+    const most = free(account);
+    find(hint).textContent =
+      `${money(balance(account) + change)} ${value ? 'after this' : 'now'}` +
+      // The goals keep theirs until it is taken out there.
+      (account === from.value && most < balance(account)
+        ? `, and ${money(most - value)} of it has no goal`
+        : '');
   }
 }
 // Money cannot stay where it is, so choosing the account of the other side swaps the two.
@@ -365,7 +509,7 @@ moving.addEventListener('input', () => {
 });
 
 /** Read the amount of a form, or say under the field what is wrong with it. */
-function amountOf(form, most) {
+function amountOf(form, most, tooMuch) {
   const field = form.elements.amount;
   const value = centsOf(field.value);
   const message =
@@ -374,7 +518,7 @@ function amountOf(form, most) {
       : value === 0
         ? 'Write more than zero.'
         : value > most
-          ? `${accounts[form.elements.from.value].name} has ${money(most)}.`
+          ? tooMuch
           : undefined;
   if (!message) return value;
   showProblem(field, { message });
@@ -402,14 +546,21 @@ moving.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target;
   const [from, to] = [form.elements.from.value, form.elements.to.value];
-  const value = amountOf(form, balance(from));
+  const most = free(from);
+  const value = amountOf(
+    form,
+    most,
+    most < balance(from)
+      ? `Your goals keep the rest, so the most is ${money(most)}.`
+      : `${accounts[from].name} has ${money(most)}.`,
+  );
   if (value) finish(form, `${money(value)} moved to ${accounts[to].name}`, move(from, to, value));
 });
 requesting.addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target;
   const { from, note } = form.elements;
-  const value = amountOf(form, Infinity);
+  const value = amountOf(form, mostAsked, `The most at once is ${money(mostAsked)}.`);
   if (value)
     finish(
       form,

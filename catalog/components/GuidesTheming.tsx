@@ -23,6 +23,9 @@ const values = `:root {
   --fui-font: 'Your Sans', system-ui, sans-serif;
   --fui-motion-duration: 120ms;
 }`;
+const follows = `[data-ui] {
+  --fui-hover: rgb(0 80 200 / 8%);
+}`;
 const own = `.byline {
   padding: var(--fui-space-3);
   border: 1px solid var(--fui-border);
@@ -69,7 +72,6 @@ export function Theming() {
       sections={[
         {
           id: 'looks',
-          name: 'Choose a look',
           children: (
             <>
               <p>
@@ -84,7 +86,6 @@ export function Theming() {
         },
         {
           id: 'accent',
-          name: 'Use your color',
           children: (
             <>
               <p>
@@ -99,7 +100,6 @@ export function Theming() {
         },
         {
           id: 'modes',
-          name: 'Light and dark',
           children: (
             <>
               <p>
@@ -128,15 +128,14 @@ export function Theming() {
         },
         {
           id: 'density',
-          name: 'Density',
           children: (
             <>
               <p>
                 <code>data-density</code> takes <code>compact</code> or <code>comfortable</code>.
                 Compact makes controls 8 px lower and puts 16 px inside a card instead of 24.
                 Comfortable leaves controls as high as they are and gives them more room, with 32 px
-                inside a card. On a touch screen the area that answers a finger stays at least 44 px
-                high.
+                inside a card. On a touch screen compact and comfortable controls have the same
+                height, 48 px for a regular one, because a finger needs it.
               </p>
               <Snippet
                 html={['desk.html', `<section data-density="compact">…</section>`]}
@@ -152,21 +151,27 @@ export function Theming() {
         },
         {
           id: 'values',
-          name: 'Change single values',
           children: (
             <>
               <p>
                 Everything else follows from a few variables. Set them on <code>:root</code>, or on
                 an element for the components inside it. The <a href="#/tokens">design tokens</a>{' '}
-                page lists all of them.
+                page lists all of them. On a touch screen a <code>--fui-control-height</code> below
+                48 px has no effect.
               </p>
               <CodeBlock label="theme.css" collapsible={false} source={values} />
+              <p>
+                Some variables follow another one, and that page says which. Every component works
+                them out again, so <code>--fui-hover</code> on <code>:root</code> changes nothing:
+                set <code>--fui-text</code>, which it follows. To set only the one, name the
+                components.
+              </p>
+              <CodeBlock label="theme.css" collapsible={false} source={follows} />
             </>
           ),
         },
         {
           id: 'own-css',
-          name: 'In your own CSS',
           children: (
             <>
               <p>

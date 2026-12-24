@@ -1,13 +1,15 @@
 import {
+  canShip,
   customerOf,
   daysAgo,
+  fromIso,
+  isoDay,
+  lowStock,
   orders,
   phaseOf,
   piecesOf,
   productOf,
-  products,
   promotions,
-  settings,
   stockOf,
 } from './data.js';
 import {
@@ -18,12 +20,12 @@ import {
   dayAndTime,
   fill,
   find,
-  glazeOf,
   html,
   icon,
   money,
   number,
   payments,
+  picture,
   swatch,
   shippingOf,
 } from './admin.js';
@@ -134,8 +136,8 @@ function best(days) {
     rows.map((item) => {
       const product = productOf(item.product);
       return html`<li>
-        <a data-ui="item" href="./product/?id=${item.product}">
-          <span data-part="leading">${swatch(product ? glazeOf(product) : item.glaze)}</span>
+        <a data-ui="item" href="./product/?id=${encodeURIComponent(item.product)}">
+          <span data-part="leading">${product ? picture(product) : swatch(item.glaze)}</span>
           <span data-part="content"
             ><strong>${product?.name ?? item.name}</strong
             ><small>${count(item.count, 'piece')}</small></span
@@ -189,15 +191,13 @@ find('#period').addEventListener('change', ({ target }) => show(Number(target.va
 show(30);
 
 /* What waits. A line that has nothing to say is left out. */
-const waiting = orders.filter(({ payment, sent }) => payment === 'paid' && !sent);
+const waiting = orders.filter(canShip);
 const unpaid = orders.filter(({ payment }) => payment === 'unpaid');
-const low = products.filter(
-  (product) => product.state === 'live' && stockOf(product) <= settings.lowLimit,
-);
+const low = lowStock();
 const none = low.filter((product) => !stockOf(product));
 const ending = promotions.filter(
   (promotion) =>
-    phaseOf(promotion) === 'active' && promotion.ends !== null && promotion.ends >= -14,
+    phaseOf(promotion) === 'active' && promotion.ends && promotion.ends <= isoDay(daysAgo(-14)),
 );
 const todo = [
   waiting.length && [
@@ -229,7 +229,7 @@ const todo = [
     undefined,
     'promotions/',
     code + ' ends soon',
-    short.format(daysAgo(ends)) + ' is the last day',
+    short.format(fromIso(ends)) + ' is the last day',
   ]),
 ].filter(Boolean);
 fill(

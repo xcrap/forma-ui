@@ -1,3 +1,4 @@
+import { made } from '../enhance.js';
 import { formScope, updateInput } from './shared.js';
 
 export function enhanceOtp(root) {
@@ -5,7 +6,7 @@ export function enhanceOtp(root) {
   const input = control?.querySelector('input');
   if (!input || input.maxLength < 1 || input.maxLength > 16) return () => {};
   const doc = root.ownerDocument;
-  const slots = doc.createElement('div');
+  const slots = made(doc.createElement('div'));
   slots.dataset.part = 'slots';
   slots.setAttribute('aria-hidden', 'true');
   control.append(slots);
@@ -74,15 +75,38 @@ export function enhanceOtp(root) {
     },
     scope.options,
   );
-  // The browser spaces the hidden text evenly, so past a break it takes the wrong slot.
+  // The browser spaces the hidden text evenly, so past a break it takes the wrong slot. What is in
+  // the slot is selected, so that the next figure takes its place.
   input.addEventListener(
     'click',
     ({ clientX }) => {
       if (input.selectionStart !== input.selectionEnd) return;
       const at = cells.findIndex((cell) => clientX <= cell.getBoundingClientRect().right);
       const caret = Math.min(at < 0 ? cells.length : at, input.value.length);
-      input.setSelectionRange(caret, caret);
+      input.setSelectionRange(caret, caret + (at < 0 ? 0 : 1));
       render();
+    },
+    scope.options,
+  );
+  /** The arrow keys lead to a figure as well, and a full code has no room for one more beside it. */
+  function makeRoom() {
+    const { selectionStart: at, selectionEnd: end, value, maxLength, readOnly } = input;
+    if (!readOnly && at === end && at < value.length && value.length === maxLength)
+      input.setSelectionRange(at, at + 1);
+  }
+  // Safari has already dropped the figure when it sends `beforeinput`, and the keyboard on a screen
+  // does not say which key it is.
+  input.addEventListener(
+    'keydown',
+    ({ key, ctrlKey, metaKey, altKey }) => {
+      if (key.length === 1 && !ctrlKey && !metaKey && !altKey) makeRoom();
+    },
+    scope.options,
+  );
+  input.addEventListener(
+    'beforeinput',
+    ({ inputType }) => {
+      if (inputType === 'insertText') makeRoom();
     },
     scope.options,
   );

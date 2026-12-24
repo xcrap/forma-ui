@@ -67,6 +67,20 @@
   [data-ui='card'] > [data-part='body'][data-flush] {
     padding: 0;
   }
+  /* In a panel the lines of a table then reach the edges, and its words start under the title. */
+  [data-ui='card'][data-layout='panel'] > [data-part='body'][data-flush] {
+    --_frame-edge: var(--_pad);
+    --_frame-bleed: 0px;
+    --_frame-corner: 0px;
+    [data-ui='table-scroll'] {
+      --_reach: 0px;
+    }
+    :is([data-ui='table-frame'], [data-ui='table-scroll'][data-sticky]) {
+      --_frame-edge: inherit;
+      --_frame-bleed: 0px;
+      --_frame-corner: 0px;
+    }
+  }
   :where([data-ui='card'][data-layout='panel']) > [data-part='footer'] {
     color: var(--fui-muted);
     font: var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
@@ -76,14 +90,15 @@
     > [data-ui='accordion'] {
     margin-block: calc(var(--fui-space-3) * -1);
   }
-  :where([data-part='title']) {
+  /* Other libraries name their parts like this too. Those of Ark UI also have a data-scope. */
+  :where([data-ui]:not([data-ui='page']) [data-part='title']:not([data-scope])) {
     margin: 0;
     color: var(--fui-text);
     font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
     letter-spacing: var(--fui-tracking-md);
     text-wrap: balance;
   }
-  :where([data-part='description']) {
+  :where([data-ui]:not([data-ui='page']) [data-part='description']:not([data-scope])) {
     margin: var(--fui-space-1) 0 0;
     color: var(--fui-muted);
     font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 var(--fui-font);
@@ -151,10 +166,11 @@
   }
   :where([data-ui='settings-row']) > :where(span, div):first-child {
     min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
   :where([data-ui='settings-row']) small {
     display: block;
-    margin-block-start: 0.25rem;
+    margin-block-start: var(--fui-space-half);
     color: var(--fui-muted);
     font-size: var(--_field-note, var(--fui-type-sm));
     font-weight: var(--fui-weight-regular);
@@ -330,13 +346,19 @@
     background: var(--fui-avatar-bg, light-dark(#f3d9e3, #4a2738));
   }
   :where([data-ui='cluster']) > a:not([data-ui]),
-  :where([data-part='footer']) > a {
+  :where([data-ui]:not([data-ui='page']) [data-part='footer']:not([data-scope])) > a {
     color: var(--fui-accent);
+    /* Said here, because a reset may have taken away the line that the browser draws. */
+    text-decoration-line: underline;
     text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
   /* A link of one line is lower than a target may be. The margin gives back what the box takes. */
-  :where([data-ui='cluster'], [data-part='footer']) > a:not([data-ui]) {
+  :where(
+      [data-ui='cluster'],
+      [data-ui]:not([data-ui='page']) [data-part='footer']:not([data-scope])
+    )
+    > a:not([data-ui]) {
     --_room: max(0px, calc((1.5rem - 1lh) / 2));
     display: inline-block;
     padding-block: var(--_room);

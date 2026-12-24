@@ -113,11 +113,23 @@
   }
   /* The box ends with the bar, which keeps its distance from the edges of a frame. */
   [data-ui='table-frame'] > [data-ui='action-bar'] {
-    inline-size: calc(100% - var(--fui-space-2) * 2);
-    margin: var(--fui-space-2) auto;
+    --_edge: var(--fui-space-2);
+    inline-size: calc(100% - var(--_edge) * 2);
+    margin: var(--fui-space-2) auto var(--_edge);
+    /* A short one, because the frame would cut the end off a long one. */
+    box-shadow: var(
+      --fui-action-bar-shadow,
+      var(--fui-shadow-raised),
+      0 0.5rem 1rem -0.5rem var(--fui-edge-dark)
+    );
     &[data-layout='floating'] {
+      --_edge: var(--fui-space-4);
       inline-size: fit-content;
-      max-inline-size: min(100% - var(--fui-space-2) * 2, var(--fui-action-bar-width, 100%));
+      max-inline-size: min(100% - var(--_edge) * 2, var(--fui-action-bar-width, 100%));
+      /* Larger buttons in less room. */
+      @media (pointer: coarse) {
+        --_edge: var(--fui-space-2);
+      }
     }
   }
 

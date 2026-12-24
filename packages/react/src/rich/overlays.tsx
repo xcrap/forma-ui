@@ -17,6 +17,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { awaitedChild } from '../awaited-child.js';
 import { Icon } from '../essentials.js';
 import { styleOptions } from '../essentials/options.js';
 import { hasRows, MenuItems, type ActionItem, type MenuParts } from '../menu-items.js';
@@ -264,6 +265,7 @@ export function CommandPalette({
       key={presentation}
       ref={root}
       data-ui="command"
+      data-trigger={!inline && trigger == null ? 'none' : undefined}
       {...styleOptions({ appearance, size, loading, filter: filter ? undefined : 'none' })}
       data-inline={inline || undefined}
       data-shortcut={shortcut}
@@ -483,6 +485,7 @@ export function Tooltip({
   const generatedId = useId();
   const id = props.id ? props.id + '-hint' : generatedId;
   const root = useBehavior<HTMLSpanElement>(tooltipBehaviors);
+  const child = awaitedChild(children);
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <span
@@ -491,12 +494,12 @@ export function Tooltip({
       ref={root}
       data-ui="tooltip"
     >
-      {cloneElement(children, {
+      {cloneElement(child, {
         interestfor: id,
         ...(activatable
           ? { popoverTarget: id, popoverTargetAction: 'show' as const, 'aria-expanded': false }
           : {}),
-        'aria-describedby': [children.props['aria-describedby'], id].filter(Boolean).join(' '),
+        'aria-describedby': [child.props['aria-describedby'], id].filter(Boolean).join(' '),
       })}
       <span {...parts?.surface} role="tooltip" popover="hint" id={id}>
         {content}

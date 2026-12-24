@@ -22,7 +22,6 @@ export function Validation() {
       sections={[
         {
           id: 'rules',
-          name: 'Rules and messages',
           children: (
             <>
               <p>
@@ -60,7 +59,6 @@ export function Validation() {
         },
         {
           id: 'server',
-          name: 'An answer from your server',
           children: (
             <>
               <p>
@@ -76,7 +74,6 @@ export function Validation() {
         },
         {
           id: 'without-script',
-          name: 'What the server receives',
           children: (
             <>
               <p>

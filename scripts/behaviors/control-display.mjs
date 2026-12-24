@@ -82,7 +82,7 @@ export default {
     await expect(all).toBeChecked();
     await all.click();
     await expect(bar).toBeHidden();
-    await expect(root.getByRole('status')).toHaveText('0');
+    await expect(root.getByRole('status')).toHaveText('None selected');
 
     // Order: numbers as numbers, said once for those who do not see it.
     const words = table.getByRole('columnheader', { name: 'Words' });
@@ -94,6 +94,22 @@ export default {
     await expect(words).toHaveAttribute('aria-sort', 'descending');
     await expect(first).toHaveText('Working the black sand');
     await expect(root.getByRole('status')).toHaveText('Sorted by Words, descending');
+    // A dash is no number. Its row goes last, whatever the direction.
+    const at = await words.evaluate((head) => head.cellIndex);
+    const read = () =>
+      table.evaluate((element, at) => {
+        const cells = Array.from(element.tBodies[0].rows, (row) => row.cells[at].textContent);
+        return cells.map((text) => text.trim());
+      }, at);
+    const given = await read();
+    await table.evaluate((element, at) => {
+      element.tBodies[0].rows[1].cells[at].textContent = '–';
+    }, at);
+    const others = given.toSpliced(1, 1);
+    for (const order of [others.toReversed(), others]) {
+      await words.getByRole('button').click();
+      assert.deepEqual(await read(), [...order, '–']);
+    }
 
     // Widths, with the keys: a step, a large step, and as wide as the longest text.
     await table.evaluate((element) => element.setAttribute('data-resizable', ''));
@@ -110,6 +126,26 @@ export default {
     const room = await first.evaluate((cell) => cell.scrollWidth <= cell.clientWidth);
     assert.ok(room, 'The longest story fits in ' + fitted);
     assert.equal((await heard()).at(-1)[0], 'resize');
+    // The whole width counts, and not the part of it under 100.
+    const most = Number(await grip.getAttribute('aria-valuemax'));
+    assert.ok(most >= fitted, 'at most ' + most);
+    await expect(grip).toHaveAttribute('aria-valuetext', fitted + ' px');
+    // A click that goes nowhere offers the steps as buttons, and a drag does not.
+    const steps = root.locator('xpath=ancestor::body').locator('[data-part="steps"]');
+    await grip.click();
+    await steps.getByRole('button', { name: 'Larger' }).click();
+    await steps.getByRole('button', { name: 'Larger' }).click();
+    await steps.getByRole('button', { name: 'Smaller' }).click();
+    assert.equal(await width(), fitted + 16);
+    await page.keyboard.press('Escape');
+    await expect(steps).toHaveCount(0);
+    const { x, y, width: thick, height } = await grip.boundingBox();
+    await page.mouse.move(x + thick / 2, y + height / 2);
+    await page.mouse.down();
+    await page.mouse.move(x + thick / 2 + 20, y + height / 2, { steps: 4 });
+    await page.mouse.up();
+    await page.waitForTimeout(400);
+    await expect(steps).toHaveCount(0);
 
     // A row that opens.
     const rows = await reach(tools, 'rows-that-open');
