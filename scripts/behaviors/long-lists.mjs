@@ -228,5 +228,9 @@ export default {
     await checkActive(tools, COUNT);
     await page.keyboard.type('grove');
     await checkActive(tools, 1, COUNT / 25);
+    const live = await page.evaluate(
+      () => [...CSS.highlights.get('fui-command-match')].filter((it) => it instanceof Range).length,
+    );
+    expect(live, 'ranges that are checked with every node that leaves').toBe(0);
   },
 };

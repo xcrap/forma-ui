@@ -130,9 +130,13 @@ export function enhanceCommand(root) {
           for (const text of texts) {
             const place = find(text.data, word);
             if (!place) continue;
-            const range = doc.createRange();
-            range.setStart(text, place[0]);
-            range.setEnd(text, place[1]);
+            // Not a live one, which the browser would check with every node that leaves the page.
+            const range = new doc.defaultView.StaticRange({
+              startContainer: text,
+              startOffset: place[0],
+              endContainer: text,
+              endOffset: place[1],
+            });
             ranges.add(range);
             highlight.add(range);
             marked = true;
