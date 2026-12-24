@@ -545,40 +545,70 @@ export const advancedForms = [
     name: 'Phone input',
     category: 'Forms',
     icon: Phone,
-    description: 'Choose a calling code and enter an international contact number.',
+    description: 'Choose a country and type a number the way people write it there.',
     api: [
       {
-        html: 'data-layout="joined"',
-        react: 'layout="joined"',
-        detail: 'Join the calling-code selector and number in a single field outline.',
+        html: 'data-country="PT"',
+        react: 'defaultCountry / country, onCountryChange(country)',
+        detail:
+          'The country to start with, as an ISO code. The attribute follows the choice. Without it the field takes the country from the calling code that someone types or pastes. A whole number always keeps the country of its code.',
       },
       {
-        html: 'option[data-prefix]',
-        react: 'countries / defaultCountry',
-        detail: 'Supply the supported countries and calling codes.',
+        html: 'data-countries="PT ES GB"',
+        react: "countries={['PT', 'ES', 'GB']}",
+        detail:
+          'Offer only these countries. Without it, all of them are there, with their names in the language of the page.',
+      },
+      {
+        html: 'data-country-order="PT ES"',
+        react: "countryOrder={['PT', 'ES']}",
+        detail: 'Put these first in the list. A line divides them from the others.',
+      },
+      {
+        html: 'input[type="tel"]',
+        react: 'name / value / defaultValue / onValueChange(value)',
+        detail:
+          'The field groups the figures while someone types, and its form gets the number in E.164, such as +351912345678. Give it a value in E.164 too. Its script also shows the number of an example, unless you set a placeholder.',
+      },
+      {
+        html: 'fui:phone-change',
+        react: 'onValueChange(value)',
+        detail:
+          'Sent when the number changes, with { value }: in E.164 once it is a whole number, and as it was typed until then.',
       },
       {
         html: 'fui:country-change',
-        react: 'country, onCountryChange(country)',
+        react: 'onCountryChange(country)',
         detail:
-          'Sent when another country is chosen, and when a number is typed that starts with the code of another one, with { country } from the value of its option.',
+          'Sent when another country is chosen, and when a number is typed that starts with the code of another one, with { country }. It is empty when the code is not in the list.',
       },
       {
-        html: 'aria-label on select',
+        html: 'data-error-pattern on the input',
+        react: 'data-error-pattern',
+        detail:
+          'Your own words for a number that is not whole or has no country. For a whole site, set errorLabel and errorCountryLabel with setWords. Whether a number can exist is all that a browser can tell, so check on the server whether it is in use.',
+      },
+      {
+        html: 'data-country-label',
         react: 'countryLabel',
         detail: 'Names the list of countries for a screen reader.',
       },
       {
-        html: 'input[type="tel"]',
-        react: 'name / defaultValue / onChange / onValueChange(value)',
+        html: 'data-layout="separate"',
+        react: 'layout="separate"',
+        detail: 'Put the country and the number in a field each. A list of your own starts out so.',
+      },
+      {
+        html: 'option[data-prefix]',
+        react: 'countries={[{ code, label, prefix }]}',
         detail:
-          'On blur, remove formatting and prefix national significant digits with the selected code. A (0) after a calling code goes. A long number that starts with the code but has no plus stays as it was typed, because it can be read in two ways, and the pattern then asks for it again. Check country-specific validity on the server.',
+          'Write the list yourself, as a select before the input. It also works without a script, and the number then stands in the field in E.164.',
       },
       {
         html: 'option[data-national-prefix]',
         react: 'countries={[{ nationalPrefix }]}',
         detail:
-          'The digit that people dial first inside the country, which the international number leaves out: 0 in the UK and Germany, 1 in the US.',
+          'In a list of your own: the digit that people dial first inside the country, which the international number leaves out. It is 0 in the UK and Germany, and 1 in the US.',
       },
       ...looks,
     ],

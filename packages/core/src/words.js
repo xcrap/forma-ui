@@ -225,7 +225,14 @@ export const english = {
     metLabel: 'Met',
     unmetLabel: 'Not met',
   },
-  'phone-input': { countryLabel: 'Calling code' },
+  'phone-input': {
+    countryLabel: 'Calling code',
+    chooseLabel: 'Choose a country',
+    searchLabel: 'Search countries…',
+    emptyLabel: 'No matching countries',
+    errorLabel: 'Enter a full phone number.',
+    errorCountryLabel: 'Choose a country, or start with + and its code.',
+  },
   pillbox: {
     summaryLabel: 'Choose options',
     searchLabel: 'Filter options',

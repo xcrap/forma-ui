@@ -33,7 +33,7 @@ const lines: Partial<Record<EntryId, string>> = {
   'otp-input': 'Enter or paste a verification code.',
   pagination: 'Move through pages of results.',
   'password-input': 'Enter a password and check it.',
-  'phone-input': 'Choose a calling code, type a number.',
+  'phone-input': 'Choose a country, type a number.',
   pillbox: 'Select several options, shown as pills.',
   popover: 'Open a small panel for a few settings.',
   resizable: 'Divide the space between two panels.',

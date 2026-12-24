@@ -49,6 +49,8 @@ export interface FormaEventMap {
   'fui:open-change': CustomEvent<OpenChange>;
   'fui:page-change': CustomEvent<Page>;
   'fui:panel-change': CustomEvent<{ index: number; collapsed: boolean }>;
+  /** In E.164 once it is a whole number, and as it was typed until then. */
+  'fui:phone-change': CustomEvent<Value>;
   /** With an `index` of -1, no point is read any more. */
   'fui:point-change': CustomEvent<{
     index: number;

@@ -1,15 +1,9 @@
 <div data-fui="stack">
-  <div data-fui="phone-input" data-layout="joined">
+  <div data-fui="phone-input" data-country="GB">
     <label for="office-extension">Switchboard</label>
     <div data-part="phone-fields">
-      <select data-fui="select" aria-label="Calling code">
-        <option value="PT" data-prefix="+351">Portugal +351</option>
-        <option value="ES" data-prefix="+34">Spain +34</option>
-        <option value="GB" data-prefix="+44" data-national-prefix="0" selected="">UK +44</option>
-      </select>
       <input
         autocomplete="tel"
-        pattern="\+[1-9][0-9]{1,14}"
         data-fui="input"
         type="tel"
         id="office-extension"

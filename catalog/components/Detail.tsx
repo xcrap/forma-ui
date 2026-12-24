@@ -72,7 +72,7 @@ const overviewNames: Record<string, string> = {
   navbar: 'Workspace navigation',
   'otp-input': 'Verification code',
   pagination: 'Page numbers',
-  'phone-input': 'Country selector',
+  'phone-input': 'Contact number',
   pillbox: 'Topic selection',
   profile: 'Author profile',
   skeleton: 'Profile placeholder',
@@ -142,6 +142,11 @@ const notes: Record<string, string> = {
   'select/several-choices':
     'The list stays open while you tick its rows, and the button says how many there are.',
   'select/with-icons-and-descriptions': 'Icons and descriptions help tell similar options apart.',
+  'phone-input/': 'Paste a number from another country, and the list follows its calling code.',
+  'phone-input/a-few-countries': 'Up to eight countries need no search.',
+  'phone-input/joined-fields':
+    'A list that you write yourself also works before the script is there. The number then stands in its international form.',
+  'phone-input/short-list-first': 'Put the countries of most visitors on top, and keep the others.',
   'field/checked-before-sending':
     'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',
   'date-picker/guesthouse-stay':

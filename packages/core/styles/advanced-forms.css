@@ -814,7 +814,7 @@
     flex: 1 1 auto;
     inline-size: auto;
   }
-  :where([data-fui='phone-input']) input {
+  :where([data-fui='phone-input'] > [data-part='phone-fields']) > input {
     flex: 999 1 9rem;
     min-inline-size: 0;
   }
@@ -2497,7 +2497,7 @@
     background: var(--swatch);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 14%, transparent);
   }
-  [data-fui='phone-input'][data-layout='joined'] [data-part='phone-fields'] {
+  [data-fui='phone-input'][data-layout='joined'] [data-part='phone-fields']:has(> select) {
     display: grid;
     grid-template-columns: minmax(0, auto) minmax(8.5rem, 1fr);
     gap: 0;
@@ -2509,24 +2509,165 @@
     border-end-end-radius: 0;
   }
   /* Browsers keep telephone fields left to right, so the inner corners follow the group. */
-  [data-fui='phone-input'][data-layout='joined'] input {
+  [data-fui='phone-input'][data-layout='joined'] select + input {
     inline-size: calc(100% + var(--fui-line-width));
     padding-inline-start: max(var(--_pad), var(--fui-space-2));
   }
-  [data-fui='phone-input'][data-layout='joined']:dir(ltr) input {
+  [data-fui='phone-input'][data-layout='joined']:dir(ltr) select + input {
     margin-left: calc(-1 * var(--fui-line-width));
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
   }
-  [data-fui='phone-input'][data-layout='joined']:dir(rtl) input {
+  [data-fui='phone-input'][data-layout='joined']:dir(rtl) select + input {
     margin-right: calc(-1 * var(--fui-line-width));
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
   }
   /* The shared edge belongs to whichever half is active. */
-  [data-fui='phone-input'][data-layout='joined'] :is(select, input):is(:hover, :focus-visible) {
+  [data-fui='phone-input'][data-layout='joined']
+    :is(select, select + input):is(:hover, :focus-visible) {
     position: relative;
     z-index: var(--fui-z-raised);
+  }
+  /*
+    With the list that the script makes, the group is one field: the country at its start, a
+    hairline and the number. The group draws the outline, so what is inside drops its own.
+  */
+  [data-fui='phone-input'] > [data-part='phone-fields'] {
+    /* Room for a flag and for the longest code. It is always the same, so the number never moves. */
+    --_lead: calc(var(--_pad) + 1.3125rem + 4.2ch + var(--fui-chevron-size) + 1rem);
+  }
+  [data-fui='phone-input']:not([data-layout='separate'])
+    > [data-part='phone-fields']:not(:has(> select)) {
+    flex-wrap: nowrap;
+    gap: 0;
+    padding: 0;
+    > input {
+      flex: 1;
+      inline-size: 0;
+      min-block-size: calc(var(--_height) - 2 * var(--fui-line-width));
+      padding: 0 var(--fui-space-3);
+      border: 0;
+      border-radius: 0;
+      outline: 0;
+      background: none;
+      &:not(:autofill) {
+        box-shadow: none;
+      }
+    }
+    &:has(> input:disabled) {
+      opacity: var(--fui-disabled-opacity);
+      cursor: not-allowed;
+      > input {
+        opacity: 1;
+      }
+    }
+  }
+  [data-fui='phone-input'] > [data-part='phone-fields'] > [data-fui='select-menu'] {
+    flex: none;
+    font: inherit;
+    [data-part='trigger'] {
+      --fui-chevron-gap: var(--fui-space-1);
+    }
+    [data-part='value'] {
+      direction: ltr;
+      &:dir(rtl) {
+        text-align: right;
+      }
+    }
+    /* As wide as a flag, so the code starts in one place. */
+    [data-part='symbol'][data-fui='icon'] {
+      margin-inline: 0.15625rem;
+    }
+    [data-part='picker'] {
+      inline-size: min(max(var(--fui-picker-width, 0px), 17rem), 100vw - 1rem);
+    }
+    [data-part='option'] > [data-part='symbol'] {
+      align-self: center;
+      margin-block: 0;
+    }
+    /* The code stands at the end of the row, and is quiet. */
+    [data-part='option-text'] {
+      flex: 1;
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: var(--fui-space-3);
+      font-weight: var(--fui-weight-regular);
+      > small {
+        flex: none;
+        direction: ltr;
+      }
+    }
+    /* The countries that come first have no name for their group, only a line under them. */
+    [data-part='group-label'] {
+      display: none;
+    }
+    [data-part='group'] + [data-part='group'] {
+      margin-block-start: var(--fui-space-1-5);
+      padding-block-start: var(--fui-space-1-5);
+      border-block-start: 1px solid color-mix(in srgb, var(--fui-text) 8%, transparent);
+    }
+  }
+  [data-fui='phone-input']:not([data-layout='separate'])
+    > [data-part='phone-fields']
+    > [data-fui='select-menu'] {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    inline-size: var(--_lead);
+    &::after {
+      content: '';
+      flex: none;
+      block-size: 1.25rem;
+      border-inline-start: var(--fui-line-width) solid
+        color-mix(in srgb, var(--fui-text) 12%, transparent);
+    }
+    > [data-part='actions'] {
+      flex: 1;
+    }
+    [data-part='trigger'] {
+      --fui-chevron-inset: var(--fui-space-1-5);
+      --_side: calc(var(--_away) - var(--fui-line-width));
+      /* The flag starts where the words of other fields do, also where they have no edge. */
+      --_in: max(var(--fui-space-1-5), var(--_pad) - var(--_away));
+      --_out: calc(var(--_pad) - var(--_in) - var(--fui-line-width));
+      inline-size: calc(100% - var(--_side) - var(--_out));
+      min-block-size: var(--_box);
+      margin-inline: var(--_out) var(--_side);
+      padding-block: 0;
+      padding-inline-start: var(--_in);
+      border: 0;
+      border-radius: var(--_nest);
+      background-color: transparent;
+      box-shadow: none;
+      &:focus-visible {
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+        outline-offset: 0;
+      }
+      &[aria-expanded='true'] {
+        background-color: var(--fui-hover);
+      }
+      @media (hover: hover) {
+        &:enabled:hover {
+          background-color: var(--fui-hover);
+        }
+      }
+      &:enabled:active {
+        background-color: var(--fui-pressed);
+      }
+      /* The number beside it says that it cannot be changed. The country stays readable. */
+      &:disabled {
+        opacity: 1;
+        &::after {
+          opacity: 0;
+        }
+      }
+    }
+  }
+  /* A number reads left to right everywhere. It still starts beside its country. */
+  [data-fui='phone-input']:dir(rtl) > [data-part='phone-fields']:not(:has(> select)) > input {
+    text-align: right;
   }
   [data-fui='pillbox'][data-appearance='outline'] [data-part='pills'] button {
     --_fill: var(--fui-pillbox-pill-bg, var(--fui-field));
@@ -2616,8 +2757,12 @@
         background-clip: content-box;
       }
     }
-    [data-fui='phone-input'] input {
-      flex: 999 1 10.75rem;
+    [data-fui='phone-input'] > [data-part='phone-fields'] {
+      /* The button of the country is as large as a finger, with a hair of the field around it. */
+      --_box: calc(var(--_height) - 0.25rem);
+      > input {
+        flex: 999 1 10.75rem;
+      }
     }
     :where([data-fui='color-picker']) input[type='color'] {
       --_box: max(3rem, var(--fui-field-height, var(--_field-height, var(--fui-control-md))));
@@ -2730,6 +2875,12 @@
 */
 @layer fui.components {
   @media (scripting: enabled) {
+    [data-fui='phone-input']:not([data-layout='separate'])
+      > [data-part='phone-fields']:not(:has(> :is(select, [data-fui='select-menu'])))::before {
+      content: '';
+      flex: none;
+      inline-size: var(--_lead);
+    }
     [data-fui='calendar'] > [data-part='month']:empty,
     [data-fui='calendar'][data-months='2'] > [data-part='month'] {
       --_said: 0px;

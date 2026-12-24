@@ -936,11 +936,11 @@ export default inSight({
 
   async 'phone-input'(tools) {
     const { example, expect } = tools;
-    const input = example().locator('[data-fui="phone-input"] input');
-    await input.fill('912 345 678');
+    const input = example().locator('[data-fui="phone-input"] input[type="tel"]');
+    await input.fill('+351 912 345 678');
     await writeWord(tools, input);
-    await expect(input, 'nothing is rewritten under a word').toHaveValue('912 345 678');
+    await expect(input, 'nothing is rewritten under a word').toHaveValue('+351 912 345 678');
     await input.press('Enter');
-    await expect(input).toHaveValue('+351912345678');
+    await expect(input, 'the code is on the button').toHaveValue('912 345 678');
   },
 });

@@ -1094,6 +1094,8 @@
     [data-fui='select'],
     [data-fui='textarea'],
     [data-fui='input-group'],
+    [data-fui='phone-input']:not([data-layout='separate'])
+      > [data-part='phone-fields']:not(:has(> select)),
     [data-fui='number-input'],
     [data-fui='password-input'] > [data-part='control'],
     [data-fui='field'] [data-part='prefix']:not([data-fui='input-group'] > *),

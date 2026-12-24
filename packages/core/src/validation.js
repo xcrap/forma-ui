@@ -72,7 +72,7 @@ const canJudge = ({ willValidate, form }) =>
   Boolean(willValidate) && (!form || (ours.get(form) ?? !form.noValidate));
 
 /** The words of the author for a reason, from the most to the least specific. */
-function saidFor(control, reason) {
+export function saidFor(control, reason) {
   for (const name of reason ? ['data-error-' + reason, 'data-error'] : ['data-error'])
     for (const holder of [control, ...homesOf(control).reverse()]) {
       const text = holder.getAttribute(name);

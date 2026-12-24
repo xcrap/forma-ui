@@ -46,6 +46,179 @@ const valuesOf = (page, ...ids) =>
   page.evaluate((all) => all.map((id) => document.getElementById(id).value), ids);
 const save = '<button>Save</button>';
 const saveIn = '<Button type="submit">Save</Button>';
+/** A telephone field with a list of countries that the page has written. */
+const ownList = (id, more = '') => `<div data-fui="phone-input"><label for="${id}">Phone</label>
+  <div data-part="phone-fields"><select data-fui="select" aria-label="Calling code">
+    <option value="PT" data-prefix="+351" selected>Portugal +351</option>
+    <option value="GB" data-prefix="+44" data-national-prefix="0">UK +44</option>
+    <option value="US" data-prefix="+1" data-national-prefix="1">US +1</option></select>
+  <input data-fui="input" id="${id}" type="tel" name="${id}" autocomplete="tel"
+    pattern="\\+[1-9][0-9]{1,14}" ${more} /></div></div>`;
+/** The one that brings its list along: figures in groups, and E.164 for the form. */
+async function checkPhone(tools) {
+  const { page, expect } = tools;
+  const phone = (id, field = '', input = '') => `<div data-fui="phone-input" ${field}>
+    <label for="${id}">${id}</label><div data-part="phone-fields">
+    <input data-fui="input" id="${id}" name="${id}" type="tel" autocomplete="tel" ${input} /></div></div>`;
+  const phoneIn = (id, more = '') =>
+    `<Forma.PhoneInput id="${id}" name="${id}" label="${id}" ${more} />`;
+  const { errors } = await openForm(
+    tools,
+    {
+      html: `<form>${phone('main', 'data-country="PT" data-country-order="GB ES"')}${phone('none')}
+        ${phone('few', 'data-country="ES" data-countries="PT ES" lang="pt"', 'data-error-pattern="Falta um algarismo."')}
+        ${phone('fixed', 'data-country="GB"', 'readonly value="+351912345678"')}
+        ${phone('off', 'data-country="PT"', 'disabled value="+351912345678"')}${save}</form>`,
+      jsx: `return <form>${phoneIn('main', 'defaultCountry="PT" countryOrder={["GB", "ES"]}')}
+        ${phoneIn('none')}
+        <div lang="pt">${phoneIn('few', 'defaultCountry="ES" countries={["PT", "ES"]} data-error-pattern="Falta um algarismo."')}</div>
+        ${phoneIn('fixed', 'defaultCountry="GB" readOnly defaultValue="+351912345678"')}
+        ${phoneIn('off', 'defaultCountry="PT" disabled defaultValue="+351912345678"')}${saveIn}</form>;`,
+    },
+    () => {
+      window.said = [];
+      // Enter sends the form.
+      addEventListener('submit', (event) => event.preventDefault());
+      for (const type of ['change', 'fui:phone-change', 'fui:country-change'])
+        addEventListener(type, ({ target, detail }) => {
+          if (type === 'change' && target.type !== 'tel') return;
+          window.said.push(detail?.value ?? detail?.country ?? 'change ' + target.value);
+        });
+    },
+  );
+  const said = () => page.evaluate(() => window.said.splice(0));
+  const field = (id) => page.locator('#' + id);
+  const root = (id) => page.locator('[data-fui="phone-input"]').filter({ has: field(id) });
+  const country = (id) => root(id).locator('[data-part="trigger"]');
+  const code = (id) => country(id).locator('[data-part="value"]');
+  /** What the clipboard or the browser itself writes, which does not come key by key. */
+  const write = (id, text, inputType) =>
+    field(id).evaluate(
+      (input, [value, type]) => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, value);
+        input.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: type }));
+      },
+      [text, inputType],
+    );
+  const caret = (at) =>
+    field('main').evaluate((input, place) => input.setSelectionRange(place, place), at);
+  const place = () => field('main').evaluate((input) => input.selectionStart);
+  const main = field('main');
+
+  // Each figure goes to its group, and the form gets the number without them.
+  await expect(code('main')).toHaveText('+351');
+  await expect(country('main')).toHaveAccessibleName('Calling code Portugal +351');
+  await expect(main).toHaveAttribute('placeholder', '912 345 678');
+  await main.pressSequentially('912345678');
+  await expect(main).toHaveValue('912 345 678');
+  expect((await said()).at(-1)).toBe('+351912345678');
+  expect(await sent(page)).toEqual(['main=+351912345678', 'none=', 'few=', 'fixed=+351912345678']);
+  // The caret stays at its figure, wherever the spaces go.
+  for (const [at, key, text, next] of [
+    [5, '9', '912 394 5678', 6],
+    [6, 'Backspace', '912 345 678', 5],
+    // Only a space is before the caret, or behind it: the figure on its other side goes.
+    [4, 'Backspace', '913 456 78', 2],
+    [3, 'Delete', '913 567 8', 3],
+  ]) {
+    await caret(at);
+    await main.press(key);
+    await expect(main, key).toHaveValue(text);
+    expect(await place(), 'the caret after ' + key).toBe(next);
+  }
+  await said();
+  await main.blur();
+  await expect(errors).toHaveText(['Enter a full phone number.']);
+  expect(await said(), 'one change, for the whole visit').toEqual(['change 913 567 8']);
+  expect(await valid(page)).toBe(false);
+
+  // Nothing is rewritten under a word that an input method is still working on.
+  await main.evaluate((input) => {
+    input.focus();
+    input.value = '91234';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+  });
+  await expect(main).toHaveValue('91234');
+  await main.dispatchEvent('compositionend');
+  await expect(main).toHaveValue('912 34');
+
+  // A number from somewhere else brings its country along.
+  await write('main', '+44 (0)20 7946 0958', 'insertFromPaste');
+  await expect(main).toHaveValue('20 7946 0958');
+  await expect(code('main')).toHaveText('+44');
+  await expect(errors).toHaveCount(0);
+  // Without a country the field asks for one, or takes it from the number.
+  await expect(country('none')).toHaveAccessibleName('Calling code Choose a country +');
+  await field('none').pressSequentially('612345678');
+  await field('none').blur();
+  await expect(errors).toHaveText(['Choose a country, or start with + and its code.']);
+  await write('none', '+34 612 345 678');
+  await expect(code('none')).toHaveText('+34');
+  await expect(field('none')).toHaveValue('612 34 56 78');
+  await field('none').fill('');
+  await expect(code('none'), 'an empty field keeps its country').toHaveText('+34');
+  await field('none').pressSequentially('+14155552671');
+  await expect(field('none')).toHaveValue('+1 (415) 555-2671');
+  await field('none').press('Enter');
+  await expect(field('none')).toHaveValue('(415) 555-2671');
+  await expect(country('none')).toHaveAccessibleName('Calling code United States +1');
+  // From there 011 is the plus, also when the country has changed in the middle of the number.
+  await field('none').fill('');
+  await country('none').click();
+  await page.keyboard.type('united s');
+  // The list was scrolled to the country before. What is left of it fits, so nothing fades.
+  await expect(root('none').locator('[data-part="list"]')).toHaveCSS('--_fade-start', '0px');
+  await page.keyboard.press('Enter');
+  await field('none').pressSequentially('011442079460958');
+  await field('none').press('Enter');
+  await expect(field('none')).toHaveValue('20 7946 0958');
+  await expect(code('none')).toHaveText('+44');
+  await field('none').fill('');
+
+  // The list says who is in it, in the language of the page, and never shows the wrong country.
+  await country('few').click();
+  await expect(root('few').getByRole('option')).toHaveText([/Espanha\+34$/, /Portugal\+351$/]);
+  await expect(root('few').locator('[data-part="search"]')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await field('few').pressSequentially('61234567');
+  await field('few').blur();
+  await expect(errors, 'the words of the page').toHaveText(['Falta um algarismo.']);
+  await write('few', '+33612345678', 'insertFromPaste');
+  await expect(field('few')).toHaveValue('+33 6 12 34 56 78');
+  await expect(code('few')).toHaveText('+');
+  expect(await sent(page)).toContain('few=+33612345678');
+
+  // A fixed number has the country of its code, whatever the page says, and no list.
+  await expect(field('fixed')).toHaveValue('912 345 678');
+  await expect(code('fixed')).toHaveText('+351');
+  for (const id of ['fixed', 'off']) await expect(country(id)).toBeDisabled();
+
+  // Another country takes the figures over, and the caret is back in the number.
+  await write('main', '612345678', 'insertFromPaste');
+  await said();
+  await country('main').click();
+  const rows = root('main').getByRole('option');
+  await expect(rows.nth(0)).toHaveText(/United Kingdom\+44$/);
+  await expect(rows.nth(1)).toHaveText(/Spain\+34$/);
+  await expect(rows.nth(2)).toHaveText(/Afghanistan\+93$/);
+  await page.keyboard.type('+34');
+  await page.keyboard.press('Enter');
+  await expect(main).toBeFocused();
+  await expect(main).toHaveValue('612 34 56 78');
+  expect((await said()).filter((one) => !one.startsWith('change'))).toEqual(['+34612345678', 'ES']);
+
+  // On the way back the browser fills in what was in the field, so that is the whole number then.
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide')));
+  await expect(main).toHaveValue('+34612345678');
+  await page.evaluate(() =>
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })),
+  );
+  await expect(main).toHaveValue('612 34 56 78');
+  await page.evaluate(() => document.querySelector('form').reset());
+  await expect(main).toHaveValue('');
+  await expect(code('main')).toHaveText('+351');
+  await expect(field('fixed')).toHaveValue('912 345 678');
+}
 const cities = `Array.from({ length: 30 }, (_, index) => ({ value: 'c' + index, label: 'City ' + index }))`;
 
 export default {
@@ -94,15 +267,25 @@ export default {
   async 'phone-input'(tools) {
     const { page, expect } = tools;
     await openForm(tools, {
-      html: `<form>${await read('phone-input')}${save}</form>`,
-      jsx: `return <form><Forma.PhoneInput id="phone" name="phone" label="Phone" defaultCountry="PT"
-        countries={[
+      html: `<form>${ownList('phone')}${ownList('fixed', 'readonly value="+351912345678"')}${save}</form>`,
+      jsx: `const countries = [
           { code: 'PT', prefix: '+351', label: 'Portugal' },
           { code: 'GB', prefix: '+44', nationalPrefix: '0', label: 'UK' },
           { code: 'US', prefix: '+1', nationalPrefix: '1', label: 'US' },
-        ]} />${saveIn}</form>;`,
+        ];
+        const own = { defaultCountry: 'PT', countries };
+        return <form><Forma.PhoneInput id="phone" name="phone" label="Phone" {...own} />
+          <Forma.PhoneInput id="fixed" name="fixed" label="Fixed" readOnly
+            defaultValue="+351912345678" {...own} />${saveIn}</form>;`,
     });
     const field = page.locator('#phone');
+    const fixed = page.locator('select').last();
+    await expect(fixed, 'the country of a number that is fixed').toBeDisabled();
+    await fixed.evaluate((select) => {
+      select.value = 'GB';
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    await expect(page.locator('#fixed')).toHaveValue('+351912345678');
     for (const [country, typed, number] of [
       ['GB', '+44 (0)20 7946 0958', '+442079460958'],
       ['GB', '020 7946 0958', '+442079460958'],
@@ -113,12 +296,24 @@ export default {
       // The code without its plus, or a very long number: nobody but the writer can say.
       ['PT', '351 912 345 678', '351 912 345 678'],
     ]) {
-      await page.locator('select').selectOption(country);
+      await page.locator('select').first().selectOption(country);
       await field.fill(typed);
       await field.blur();
       await expect(field, country + ' ' + typed).toHaveValue(number);
     }
     expect(await valid(page), 'the pattern asks again').toBe(false);
+    // Three figures are no number, and must not become one.
+    await field.fill('912');
+    await field.blur();
+    await expect(field).toHaveValue('912');
+    expect(await valid(page)).toBe(false);
+    await expect(page.locator('[data-part="error"]')).toHaveText('Enter a full phone number.');
+    // France is not in the list, so the list shows no country at all.
+    await field.fill('+33 6 12 34 56 78');
+    await field.blur();
+    await expect(field).toHaveValue('+33612345678');
+    await expect(page.locator('select').first()).toHaveValue('');
+    await checkPhone(tools);
   },
 
   async pillbox(tools) {

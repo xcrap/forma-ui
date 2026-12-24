@@ -2,7 +2,7 @@
 
 **Pre-alpha prototype.** This is the first experimental version of Forma UI. Use it to try components and give feedback. The HTML markup, `data-*` attributes, CSS variables and React APIs may all change before the first alpha release.
 
-Forma UI provides **73 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **392 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **73 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **400 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Run the catalog
 

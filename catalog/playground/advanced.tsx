@@ -17,11 +17,7 @@ const airports = [
   { label: 'Horta', value: 'HOR' },
   { label: 'Santa Maria', value: 'SMA' },
 ];
-const countries = [
-  { code: 'PT', label: 'Portugal', prefix: '+351' },
-  { code: 'GB', label: 'UK', prefix: '+44', nationalPrefix: '0' },
-  { code: 'ES', label: 'Spain', prefix: '+34' },
-];
+const homes = { Portugal: 'PT', UK: 'GB', 'United States': 'US', None: undefined };
 const ink = [
   { label: 'Pine', value: '#294943' },
   { label: 'Sienna', value: '#944e38' },
@@ -262,24 +258,26 @@ export const advancedLabs = {
   ),
   'phone-input': defineLab(
     [
+      choice('Default country', ['Portugal', 'UK', 'United States', 'None']),
+      choice('Countries', ['All', 'A few first', 'Only a few']),
       choice('Layout', ['Joined', 'Separate']),
-      choice('Default country', ['Portugal', 'UK', 'Spain']),
       choice('State', ['Editable', 'Read only']),
       fieldLook,
       scale,
     ],
-    ([layout, country, state, look, size]) => (
+    ([country, list, layout, state, look, size]) => (
       <PhoneInput
         id="lab-phone"
         label="Contact number"
         name="phone"
-        countries={countries}
-        defaultCountry={countries.find((item) => item.label === country)?.code}
-        layout={layout === 'Joined' ? 'joined' : 'separate'}
+        countries={list === 'Only a few' ? ['PT', 'ES', 'GB', 'US'] : undefined}
+        countryOrder={list === 'A few first' ? ['PT', 'ES', 'GB'] : undefined}
+        defaultCountry={homes[country as keyof typeof homes]}
+        layout={layout === 'Separate' ? 'separate' : undefined}
         readOnly={state === 'Read only'}
         appearance={unless<FieldLook>('Outline', look)}
         size={sizes(size)}
-        defaultValue={country === 'UK' ? '020 7946 0321' : '912 345 678'}
+        defaultValue={state === 'Read only' ? '+351912345678' : undefined}
       />
     ),
   ),

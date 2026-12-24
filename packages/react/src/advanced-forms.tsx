@@ -756,6 +756,7 @@ export function OtpInput({
   );
 }
 
+/** A country of a list that you write yourself. */
 export interface DialingCountry {
   code: string;
   label: string;
@@ -764,7 +765,14 @@ export interface DialingCountry {
 }
 export type PhoneInputProps = InputFieldProps &
   Omit<FieldLooks, 'fullWidth'> & {
-    countries: readonly DialingCountry[];
+    /**
+     * The countries to choose from, as ISO codes: `['PT', 'ES']`. Without it, all of them. With
+     * objects you write the list yourself, and the field shows the number in E.164.
+     */
+    countries?: readonly string[] | readonly DialingCountry[];
+    /** These countries come first in the list. */
+    countryOrder?: readonly string[];
+    /** The number in E.164, `+351912345678`, or what was typed as long as it is no whole number. */
     onValueChange?: (value: string) => void;
     /** The `code` of the country. The calling code of a number that is typed wins over it. */
     country?: string;
@@ -782,15 +790,20 @@ export type PhoneInputProps = InputFieldProps &
     }>;
   };
 
+const listOf = (codes?: readonly string[]) => codes?.join(' ');
+
 export function PhoneInput({
   id,
   label,
   countries,
+  countryOrder,
   country,
   defaultCountry,
   onCountryChange,
   onChange,
   onValueChange,
+  value,
+  defaultValue,
   layout,
   countryLabel,
   className,
@@ -803,6 +816,10 @@ export function PhoneInput({
   const control = id ?? generated;
   const say = useWords('phone-input');
   const [, recheck] = useReducer((count: number) => count + 1, 0);
+  const written = countries?.filter((one) => typeof one === 'object');
+  const own = !written?.length;
+  // The number that the field and the page agree on.
+  const known = useRef(value);
   const root = useBehavior<HTMLDivElement>(phoneInputBehaviors, {
     event: 'fui:country-change',
     onEvent: (event: CustomEvent<{ country: string }>) => {
@@ -812,18 +829,39 @@ export function PhoneInput({
       // The list has changed already. Put it back unless the parent agrees.
       if (country !== undefined) recheck();
     },
+    structure: own,
     refresh: true,
+  });
+  useEvent(root, 'fui:phone-change', (detail: { value: string }) => {
+    known.current = detail.value;
+    onValueChange?.(detail.value);
+    if (value !== undefined) recheck();
   });
   // Not as the `value` of the list, which React would put back before the parent has answered.
   useLayoutEffect(() => {
-    if (country !== undefined) root.current!.querySelector('select')!.value = country;
+    if (country === undefined) return;
+    if (own) root.current!.dataset.country = country;
+    else root.current!.querySelector('select')!.value = country;
   });
+  // The field shows the number in groups, so it is written only when the page has another one.
+  useLayoutEffect(() => {
+    if (!own || value === undefined || value === known.current) return;
+    known.current = value;
+    root.current!.querySelector<HTMLInputElement>('input[type="tel"]')!.value = String(value);
+  });
+  const text = own ? { defaultValue: value ?? defaultValue } : { value, defaultValue };
   return (
     <div
       {...parts?.root}
       className={className}
       style={style}
       {...looks}
+      {...(own && {
+        'data-country': country ?? defaultCountry,
+        'data-countries': listOf(countries as readonly string[] | undefined),
+        'data-country-order': listOf(countryOrder),
+        'data-country-label': countryLabel,
+      })}
       ref={root}
       data-fui="phone-input"
       data-layout={layout}
@@ -834,31 +872,34 @@ export function PhoneInput({
         </label>
       )}
       <div {...parts?.['phone-fields']} data-part="phone-fields">
-        <select
-          {...parts?.select}
-          data-fui="select"
-          aria-label={countryLabel ?? say('countryLabel')}
-          defaultValue={country ?? defaultCountry}
-          disabled={props.disabled || props.readOnly}
-          form={props.form}
-        >
-          {countries.map(({ code, label, prefix, nationalPrefix }) => (
-            <option
-              key={code}
-              value={code}
-              data-prefix={prefix}
-              data-national-prefix={nationalPrefix}
-            >
-              {label} {prefix}
-            </option>
-          ))}
-        </select>
+        {written && !own && (
+          <select
+            {...parts?.select}
+            data-fui="select"
+            aria-label={countryLabel ?? say('countryLabel')}
+            defaultValue={country ?? defaultCountry}
+            disabled={props.disabled || props.readOnly}
+            form={props.form}
+          >
+            {written.map(({ code, label, prefix, nationalPrefix }) => (
+              <option
+                key={code}
+                value={code}
+                data-prefix={prefix}
+                data-national-prefix={nationalPrefix}
+              >
+                {label} {prefix}
+              </option>
+            ))}
+          </select>
+        )}
         <input
           {...join(parts?.input, {
             autoComplete: 'tel',
-            pattern: '\\+[1-9][0-9]{1,14}',
+            pattern: own ? undefined : '\\+[1-9][0-9]{1,14}',
             ...input,
-            onChange: reportValue(onChange, onValueChange, textOf),
+            ...text,
+            onChange: own ? onChange : reportValue(onChange, onValueChange, textOf),
           })}
           data-fui="input"
           type="tel"

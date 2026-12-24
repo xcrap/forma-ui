@@ -70,16 +70,7 @@ export const forms = {
     </div>
   ),
   'phone-input': (
-    <PhoneInput
-      label="Contact number"
-      layout="joined"
-      countries={[
-        { code: 'PT', label: 'PT', prefix: '+351' },
-        { code: 'ES', label: 'ES', prefix: '+34' },
-        { code: 'CA', label: 'CA', prefix: '+1', nationalPrefix: '1' },
-      ]}
-      defaultValue="912 345 678"
-    />
+    <PhoneInput label="Contact number" defaultCountry="PT" defaultValue="+351912345678" />
   ),
   checkbox: (
     <div className="specimen-choices">

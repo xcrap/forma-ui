@@ -245,14 +245,18 @@ export function emitChange(input) {
   input.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
-export function updateInput(input, value) {
-  if (input.value === value) return;
-  // Use the built-in setter so framework change tracking sees this as user input.
+/** With the built-in setter, so framework change tracking sees this as user input. */
+export function writeInput(input, value) {
   const { set } = Object.getOwnPropertyDescriptor(
     input.ownerDocument.defaultView.HTMLInputElement.prototype,
     'value',
   );
   set.call(input, value);
+}
+
+export function updateInput(input, value) {
+  if (input.value === value) return;
+  writeInput(input, value);
   emitChange(input);
 }
 

@@ -233,7 +233,8 @@ const checks = {
         (listed) => {
           const main = document.querySelector('main');
           const reached = [
-            '[data-part], [data-fui], [role], [contenteditable] *, svg *, summary, option',
+            // The options of a hidden select only feed the list that people see.
+            '[data-part], [data-fui], [role], [contenteditable] *, svg *, summary, option, optgroup',
             ...listed,
           ].join();
           const nameless = [...main.querySelectorAll('*')].filter(

@@ -9,7 +9,7 @@ import {
   ToastRegion,
   type TabItem,
 } from '@forma-ui/react';
-import { DatePicker, Slider } from '@forma-ui/react';
+import { DatePicker, PhoneInput, Slider } from '@forma-ui/react';
 import { FormField, Input } from '@forma-ui/react/primitives';
 import { Sidebar, Tree } from '@forma-ui/react/workspace';
 import { NumberInput, Segmented } from '@forma-ui/react/inputs';
@@ -56,6 +56,8 @@ export const workspace = (
     <Tree label="Files" items={[{ value: 'cover', label: 'Cover' }]} />
     <Stat label="Readers" value="48,210" trend={[1, 2, 3]} />
     <Heatmap title="Stories filed" measure="stories" start="2025-10-01" values={[1, null, 3]} />
+    <PhoneInput label="Desk" countries={['PT', 'ES']} countryOrder={['PT']} defaultCountry="PT" />
+    <PhoneInput label="Studio" countries={[{ code: 'PT', label: 'Portugal', prefix: '+351' }]} />
     <FormField label="Credit" error="Add a credit" required>
       <Input name="credit" />
     </FormField>

@@ -59,7 +59,9 @@ export function bindFlyout(
   /** The fields in `reference`, without the labels above them. */
   function boxOf() {
     const { left, top, width, bottom } = reference.getBoundingClientRect();
-    const above = reference.querySelector('input')?.getBoundingClientRect().top ?? top;
+    const inputs = Array.from(reference.querySelectorAll('input'));
+    const above =
+      inputs.find((input) => !panel.contains(input))?.getBoundingClientRect().top ?? top;
     return new win.DOMRect(left, above, width, bottom - above);
   }
   // A list gives way to a low window once, when it opens or the window changes. Measured again

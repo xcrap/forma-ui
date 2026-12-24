@@ -164,6 +164,7 @@ async function checkFormField({ page, expect, assert }) {
     'number-input in a group':
       '<InputGroup><Icon name="search" /><NumberInput id="own" /></InputGroup>',
     'password-input': '<PasswordInput />',
+    'phone-input': '<PhoneInput id="own" />',
     'select-menu': '<SelectMenu ' + options + ' />',
     tooltip: '<Tooltip content="From the desk"><Input id="own" /></Tooltip>',
     fragment: '<><Text>Note</Text><div><div><Textarea id="own" /></div></div></>',
@@ -288,7 +289,7 @@ export default {
     ),
   'phone-input': (tools) =>
     checkReset(tools, part(tools.example(), 'phone-input'), (root) =>
-      root.locator('input').fill('+447700900123'),
+      root.locator('input[type="tel"]').fill('+447700900123'),
     ),
   async 'color-picker'(tools) {
     // Its playground is tall, and an example mounts when it comes near the window.

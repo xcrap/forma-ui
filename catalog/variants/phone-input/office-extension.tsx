@@ -7,12 +7,6 @@ export default function Example() {
         id="office-extension"
         label="Switchboard"
         name="switchboard"
-        layout="joined"
-        countries={[
-          { code: 'PT', prefix: '+351', label: 'Portugal' },
-          { code: 'ES', prefix: '+34', label: 'Spain' },
-          { code: 'GB', prefix: '+44', label: 'UK', nationalPrefix: '0' },
-        ]}
         defaultCountry="GB"
         defaultValue="+442079460321"
       />

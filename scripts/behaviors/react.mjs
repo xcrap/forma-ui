@@ -148,6 +148,51 @@ export default {
     await select.selectOption('gb');
     await expect(select, 'the app refused this one').toHaveValue('es');
     expect(await said(page)).toEqual(['es', 'gb']);
+
+    // With the list of the field itself: the number and the country both belong to the app.
+    const own = await mount(
+      { page },
+      `const [value, setValue] = useState('+351912345678');
+       const [country, setCountry] = useState('PT');
+       window.write = setValue;
+       return <PhoneInput label="Phone" value={value} country={country}
+         onValueChange={(next) => { said.push(next); if (!next.startsWith('+34')) setValue(next); }}
+         onCountryChange={(next) => { said.push(next); if (next !== 'GB') setCountry(next); }} />;`,
+    );
+    const field = own.locator('input[type="tel"]');
+    const button = own.locator('[data-part="trigger"]');
+    const code = own.locator('[data-part="trigger"] [data-part="value"]');
+    const choose = async (code) => {
+      await button.click();
+      await page.keyboard.type(code);
+      await page.keyboard.press('Enter');
+    };
+    await expect(field).toHaveValue('912 345 678');
+    await field.press('End');
+    await field.press('Backspace');
+    await expect(field, 'the app keeps what is not whole yet').toHaveValue('912 345 67');
+    await field.press('8');
+    await page.evaluate(() => window.write('+447700900123'));
+    await expect(field).toHaveValue('7700 900123');
+    await expect(code).toHaveText('+44');
+    await page.evaluate(() => window.write('+351912345678'));
+    await expect(code).toHaveText('+351');
+    await page.evaluate(() => window.said.splice(0));
+    await choose('united k');
+    await expect(code, 'the app refused this country').toHaveText('+351');
+    await expect(field).toHaveValue('912 345 678');
+    await field.fill('+34 612 345 678');
+    await field.press('Enter');
+    await expect(field, 'and this number').toHaveValue('912 345 678');
+    await expect(code).toHaveText('+351');
+
+    // Two props that say different things do not send the field back and forth.
+    const torn = await mount(
+      { page },
+      `return <PhoneInput label="Phone" value="+351912345678" country="ES" />;`,
+    );
+    await expect(torn.locator('input[type="tel"]')).toHaveValue('912 345 678');
+    await expect(torn.locator('[data-part="trigger"] [data-part="value"]')).toHaveText('+351');
   }),
 
   'otp-input': checkField('OtpInput label="Code"'),

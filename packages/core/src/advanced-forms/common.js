@@ -1,8 +1,8 @@
 import { enhanceSelectMenu } from './select-menu.js';
 import { enhanceAutocomplete } from './autocomplete.js';
 import { enhanceOtp } from './otp.js';
-import { enhancePhone } from './phone.js';
 import { enhancePillbox } from './pillbox.js';
+import { onDemand } from '../enhance.js';
 import { enhanceField } from '../validation.js';
 
 /*
@@ -22,7 +22,8 @@ export const otpInputBehaviors = [
   ['[data-fui="otp-input"]', enhanceField],
 ];
 export const phoneInputBehaviors = [
-  ['[data-fui="phone-input"]', enhancePhone, ['input[type="tel"]', 'select']],
+  // The numbers of all countries come with the first field that needs them, also in a bundle.
+  /* @__PURE__ */ onDemand('[data-fui="phone-input"]', () => import('./phone.js')),
   ['[data-fui="phone-input"]', enhanceField],
 ];
 export const pillboxBehaviors = [

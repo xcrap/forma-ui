@@ -93,6 +93,8 @@ export function enhanceSelectMenu(root) {
   empty.setAttribute('role', 'status');
   panel.append(search, list, empty);
   root.append(made(actions), made(panel));
+  // Inside another field, such as the one for a telephone number, the list is as wide as that.
+  const frame = root.closest('[data-part="phone-fields"]') ?? actions;
   select.hidden = true;
   root.dataset.enhanced = '';
   // Problems with the value show on the button that people see.
@@ -117,7 +119,7 @@ export function enhanceSelectMenu(root) {
       keys.removeAttribute('aria-activedescendant');
       if (reason === 'escape' || reason === 'selection') trigger.focus({ preventScroll: true });
     },
-    { reference: actions, shrinks: true },
+    { reference: frame, shrinks: true },
   );
   const searches = () => {
     const wish = root.dataset.search ?? (inline ? 'auto' : 'always');
@@ -263,7 +265,9 @@ export function enhanceSelectMenu(root) {
     const { shortLabel } = chosen?.dataset ?? {};
     value.textContent =
       shortLabel || chosen?.label || word(root, count ? 'countLabel' : 'placeholder', { count });
-    whole.textContent = shortLabel ? chosen.label : '';
+    // The words on the button are a part of its name, or nobody could press it by saying them.
+    const isSaid = !shortLabel || chosen.label.includes(shortLabel);
+    whole.textContent = shortLabel ? chosen.label + (isSaid ? '' : ' ' + shortLabel) : '';
     copy('aria-labelledby', namedBy + ' ' + (shortLabel ? whole : value).id);
     // In a toolbar, "All" is an answer like the others.
     const isEmpty = several ? !count && !inline : !select.value && !(chosen && chooses(chosen));
@@ -304,7 +308,7 @@ export function enhanceSelectMenu(root) {
     panel.style.removeProperty('inline-size');
     renderOptions();
     if (!inline)
-      panel.style.setProperty('--fui-picker-width', actions.getBoundingClientRect().width + 'px');
+      panel.style.setProperty('--fui-picker-width', frame.getBoundingClientRect().width + 'px');
     flyout.open();
     // As wide as its longest option, also while a search leaves only short ones.
     if (inline) panel.style.inlineSize = panel.offsetWidth + 'px';
@@ -349,7 +353,10 @@ export function enhanceSelectMenu(root) {
     // Another search starts at its first match.
     drawn = undefined;
     moved = false;
+    // Chrome keeps the fade of a list that was scrolled, even once all its rows fit.
+    list.style.animation = 'none';
     renderOptions();
+    list.style.removeProperty('animation');
     const detail = { query: search.value };
     root.dispatchEvent(new CustomEvent('fui:search', { bubbles: true, detail }));
   });
