@@ -147,34 +147,43 @@ export function symbolOf(doc, { icon, flag, image }, name = '') {
   return symbol;
 }
 
+/** An empty row to copy, by document. A copy is made faster than a row from its parts. */
+const blanks = new WeakMap();
+function blankIn(doc) {
+  const row = part(doc, 'div', 'option');
+  row.setAttribute('role', 'option');
+  row.append(part(doc, 'span', 'option-text'));
+  blanks.set(doc, row);
+  return row;
+}
+
 /**
  * A row for an option, with its symbol and the line under its name. The name itself goes first in
  * the text, and the caller puts it there.
  */
 export function rowOf(doc, id, index, selected, details = {}, name) {
-  const row = part(doc, 'div', 'option');
+  const row = (blanks.get(doc) ?? blankIn(doc)).cloneNode(true);
   row.id = id + '-' + index;
-  row.dataset.index = index;
-  row.setAttribute('role', 'option');
+  row.setAttribute('data-index', index);
   row.setAttribute('aria-selected', String(selected));
   const symbol = symbolOf(doc, details, name);
-  if (symbol) row.append(symbol);
-  const text = part(doc, 'span', 'option-text');
-  if (details.description) text.append(part(doc, 'small', 'hint', details.description));
-  row.append(text);
+  if (symbol) row.prepend(symbol);
+  const { description } = details;
+  if (description) row.lastChild.append(part(doc, 'small', 'hint', description));
   return row;
 }
 
 /** Fill a list with its rows. Neighbors with the same `key` stand under the name they share. */
 export function fillList(list, rows, groupOf) {
-  list.replaceChildren();
+  // In one piece, so whoever watches the page hears of one change and not of one for each row.
+  const all = list.ownerDocument.createDocumentFragment();
   let last;
-  let box = list;
+  let box = all;
   for (const [index, row] of rows.entries()) {
     const { key, name } = groupOf(index) ?? {};
     if (key !== last) {
       last = key;
-      box = list;
+      box = all;
       if (key) {
         box = part(list.ownerDocument, 'div', 'group');
         box.setAttribute('role', 'group');
@@ -182,11 +191,12 @@ export function fillList(list, rows, groupOf) {
         const title = part(list.ownerDocument, 'span', 'group-label', name);
         title.setAttribute('aria-hidden', 'true');
         box.append(title);
-        list.append(box);
+        all.append(box);
       }
     }
     box.append(row);
   }
+  list.replaceChildren(all);
 }
 
 /**

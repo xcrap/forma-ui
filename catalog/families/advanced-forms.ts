@@ -185,7 +185,7 @@ export const advancedForms = [
         html: 'input[list] + datalist',
         react: 'suggestions={strings}',
         detail:
-          'Type to filter suggestions, use the arrows to highlight an option and press Enter to choose. Without JavaScript, the native datalist remains available.',
+          'Type to filter suggestions, use the arrows to highlight an option and press Enter to choose. Without JavaScript, the native datalist remains available. It stays quick with several thousand suggestions.',
       },
       {
         html: 'name / value',
@@ -639,7 +639,8 @@ export const advancedForms = [
       {
         html: 'input[type="checkbox"][name]',
         react: 'options / name',
-        detail: 'Checked options submit repeated values under one name.',
+        detail:
+          'Checked options submit repeated values under one name. It stays quick with several thousand options.',
       },
       {
         html: 'checked',

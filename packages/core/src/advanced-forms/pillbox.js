@@ -1,6 +1,7 @@
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
-import { fold } from '../fold.js';
+import { fold, folder } from '../fold.js';
+import { longList } from '../long-list.js';
 import { standFor } from '../validation.js';
 import { word } from '../words.js';
 import { closeOnEscape, focusLeft, formScope, glyph } from './shared.js';
@@ -29,6 +30,8 @@ export function enhancePillbox(root) {
   counter.dataset.part = 'selection-count';
   counter.setAttribute('role', 'status');
   list.after(made(counter));
+  const long = longList(choices, 'label');
+  const wordsIn = folder();
   const limited = new Set();
   // What each pill says, to tell whether it can stay.
   const drawn = new WeakMap();
@@ -46,13 +49,17 @@ export function enhancePillbox(root) {
   // The open list lies over what is below it, so opening and filtering move nothing on the page.
   function settle() {
     const over = details.open && details.clientHeight - summary.offsetHeight;
-    details.style.setProperty('--_over', (over || 0) + 'px');
+    details.style.setProperty('--_beyond', (over || 0) + 'px');
   }
   function filter() {
     const term = fold(search.value.trim());
     const rows = Array.from(choices.querySelectorAll('label'));
-    for (const row of rows) row.hidden = !fold(row.textContent).includes(term);
+    for (const row of rows) {
+      const misses = Boolean(term) && !wordsIn(row, row.textContent).includes(term);
+      if (row.hidden !== misses) row.hidden = misses;
+    }
     empty.hidden = !rows.length || rows.some((row) => !row.hidden);
+    long.arrange();
     settle();
   }
   function render() {
@@ -152,7 +159,10 @@ export function enhancePillbox(root) {
   );
   // The change of the attribute is heard before the next frame, the `toggle` event only after it.
   const { MutationObserver, ResizeObserver } = doc.defaultView;
-  const opened = new MutationObserver(settle);
+  const opened = new MutationObserver(() => {
+    if (details.open) long.measure();
+    settle();
+  });
   opened.observe(details, { attributeFilter: ['open'] });
   const sized = new ResizeObserver(settle);
   sized.observe(details);
@@ -173,7 +183,7 @@ export function enhancePillbox(root) {
           },
           layer.signal,
         );
-      } else {
+      } else if (search.value) {
         search.value = '';
         filter();
       }
@@ -236,7 +246,7 @@ export function enhancePillbox(root) {
     scope.dispose();
     opened.disconnect();
     sized.disconnect();
-    details.style.removeProperty('--_over');
+    details.style.removeProperty('--_beyond');
     release();
     releaseLimit();
     counter.remove();
@@ -248,5 +258,6 @@ export function enhancePillbox(root) {
       summary.removeAttribute('tabindex');
     }
     for (const row of choices.querySelectorAll('[hidden]')) row.hidden = false;
+    long.dispose();
   };
 }

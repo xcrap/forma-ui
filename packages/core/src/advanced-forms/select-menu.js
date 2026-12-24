@@ -1,6 +1,7 @@
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
-import { fold } from '../fold.js';
+import { fold, folder } from '../fold.js';
+import { longList } from '../long-list.js';
 import { clearProblem, standFor } from '../validation.js';
 import { bindFlyout, partId } from './flyout.js';
 import { word } from '../words.js';
@@ -106,8 +107,11 @@ export function enhanceSelectMenu(root) {
   let visible = [];
   let rows = [];
   let active = -1;
-  // What the list shows, and whether someone is on their way through it.
+  const wordsIn = folder();
+  const long = longList(list, '[role="option"]', { fits: inline });
+  // What the list shows and what was chosen then, and whether someone is on their way through it.
   let drawn;
+  let chosen;
   let moved = false;
   let described = [];
   const flyout = bindFlyout(
@@ -136,8 +140,13 @@ export function enhanceSelectMenu(root) {
       root.hasAttribute('data-clearable') ||
       (!inline && option.label === (root.dataset.placeholder ?? ''))
     );
+  const groupOf = (option) => (option.parentNode === select ? null : option.closest('optgroup'));
   // An option can be out of reach by itself or with its whole group.
-  const isOff = (option) => option.matches(':disabled');
+  const isOff = (option) => option.disabled || Boolean(groupOf(option)?.disabled);
+  const searchedIn = (option) => {
+    const { description, keywords } = option.dataset;
+    return wordsIn(option, [option.label, description, keywords].join(' '));
+  };
   /** The closest option in one direction that can be chosen. After the last one comes the first. */
   function reach(index, step) {
     const { length } = visible;
@@ -148,31 +157,30 @@ export function enhanceSelectMenu(root) {
     return -1;
   }
   function point(index, reveal) {
-    active = index;
-    rows.forEach((row, i) => row.toggleAttribute('data-active', i === index));
     const row = rows[index];
+    if (row !== rows[active]) rows[active]?.removeAttribute('data-active');
+    active = index;
+    row?.setAttribute('data-active', '');
     if (!row) {
       keys.removeAttribute('aria-activedescendant');
       return;
     }
     keys.setAttribute('aria-activedescendant', row.id);
-    if (reveal) scrollToRow(list, row);
+    if (reveal && !panel.hidden) scrollToRow(list, row);
   }
   function move(index, reveal) {
     moved = true;
     point(index, reveal);
   }
-  function renderOptions() {
+  /** With `restart` the place is lost: a list that opens, or that is searched. */
+  function renderOptions(restart) {
+    if (restart) moved = false;
     const held = moved ? visible[active] : undefined;
     // The page can look for the options itself, on a server for example.
     const query = root.dataset.filter === 'none' ? '' : fold(search.value.trim());
     visible = Array.from(select.options).filter(
       (option) =>
-        chooses(option) &&
-        !option.hidden &&
-        fold(
-          [option.label, option.dataset.description, option.dataset.keywords].join(' '),
-        ).includes(query),
+        chooses(option) && !option.hidden && (!query || searchedIn(option).includes(query)),
     );
     const loading = root.hasAttribute('data-loading');
     // A page can render again at any time, and that alone is no reason to draw anything.
@@ -181,30 +189,36 @@ export function enhanceSelectMenu(root) {
       visible.map((option) => [
         option.value,
         option.label,
-        !several && option.selected,
         isOff(option),
-        option.closest('optgroup')?.label,
+        groupOf(option)?.label,
         option.dataset,
       ]),
     ]);
+    const { selectedIndex } = select;
+    const scrollTop = held && list.scrollTop;
     if (now === drawn) {
       // A tick comes and goes in its row, and nothing else moves.
-      rows.forEach((row, i) => row.setAttribute('aria-selected', String(visible[i].selected)));
-      return;
+      rows.forEach((row, i) => {
+        const ticked = String(visible[i].selected);
+        if (row.getAttribute('aria-selected') !== ticked) row.setAttribute('aria-selected', ticked);
+      });
+      if (!restart && (several || selectedIndex === chosen)) return;
+    } else {
+      drawn = now;
+      rows = visible.map((option, i) => {
+        const { dataset, label, selected } = option;
+        const row = rowOf(doc, prefix + '-option', i, selected, dataset, label);
+        row.lastChild.prepend(label);
+        if (isOff(option)) row.setAttribute('aria-disabled', 'true');
+        return row;
+      });
+      fillList(list, rows, (i) => {
+        const group = groupOf(visible[i]);
+        return group && { key: group, name: group.label };
+      });
+      long.arrange();
     }
-    drawn = now;
-    const { scrollTop } = list;
-    rows = visible.map((option, i) => {
-      const { dataset, label, selected } = option;
-      const row = rowOf(doc, prefix + '-option', i, selected, dataset, label);
-      row.lastChild.prepend(label);
-      if (isOff(option)) row.setAttribute('aria-disabled', 'true');
-      return row;
-    });
-    fillList(list, rows, (i) => {
-      const group = visible[i].closest('optgroup');
-      return group && { key: group, name: group.label };
-    });
+    chosen = selectedIndex;
     empty.toggleAttribute('data-busy', loading);
     empty.textContent = loading ? word(root, 'loadingLabel') : word(root, 'emptyLabel');
     empty.hidden = !!rows.length;
@@ -297,8 +311,6 @@ export function enhanceSelectMenu(root) {
     if (trigger.disabled) return;
     search.value = '';
     typed = '';
-    drawn = undefined;
-    moved = false;
     search.hidden = !searches();
     keys = search.hidden ? list : search;
     trigger.setAttribute('aria-haspopup', search.hidden ? 'listbox' : 'dialog');
@@ -306,10 +318,10 @@ export function enhanceSelectMenu(root) {
     else list.removeAttribute('tabindex');
     panel.style.removeProperty('block-size');
     panel.style.removeProperty('inline-size');
-    renderOptions();
     if (!inline)
       panel.style.setProperty('--fui-picker-width', frame.getBoundingClientRect().width + 'px');
-    flyout.open();
+    flyout.open(() => renderOptions(true));
+    long.measure();
     // As wide as its longest option, also while a search leaves only short ones.
     if (inline) panel.style.inlineSize = panel.offsetWidth + 'px';
     // The list can only scroll to the chosen option once it is on the page.
@@ -350,12 +362,10 @@ export function enhanceSelectMenu(root) {
     }
   });
   listen(search, 'input', () => {
-    // Another search starts at its first match.
-    drawn = undefined;
-    moved = false;
     // Chrome keeps the fade of a list that was scrolled, even once all its rows fit.
     list.style.animation = 'none';
-    renderOptions();
+    // Another search starts at its first match.
+    renderOptions(true);
     list.style.removeProperty('animation');
     const detail = { query: search.value };
     root.dispatchEvent(new CustomEvent('fui:search', { bubbles: true, detail }));
