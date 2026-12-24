@@ -5,7 +5,7 @@ export default function Example() {
       <Cluster>
         <label htmlFor="license-credit">Image credit</label>
         <Tooltip activatable position="right" content="As written in the license">
-          <Button size="sm" variant="ghost" aria-label="About image credit">
+          <Button size="sm" variant="ghost" iconOnly aria-label="About image credit">
             <Icon name="info" />
           </Button>
         </Tooltip>

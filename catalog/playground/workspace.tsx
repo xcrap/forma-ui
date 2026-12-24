@@ -12,26 +12,31 @@ import {
   Stepper,
   Text,
   Tree,
+  type Tone,
   type TreeItem,
 } from '@forma-ui/react';
 import { choice, defineLab, unless, type Lab } from './model';
 
 const desk = '/examples/html/?view=';
+const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
 
 export const workspaceLabs = {
   sidebar: defineLab(
     [
       choice('Content', ['Flush', 'Inset']),
       choice('Sidebar', ['Open', 'Icon rail', 'Hidden']),
-      choice('Section', ['Open', 'Closed']),
+      choice('Current page', ['Soft', 'Solid']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
       choice('Extras', ['Count and badge', 'None']),
       choice('Footer', ['Profile', 'None']),
     ],
-    ([content, sidebar, section, extras, footer]) => (
+    ([content, sidebar, look, size, extras, footer]) => (
       <Sidebar
         id="lab-sidebar"
         label="Island Journal"
         variant={unless('Flush', content)}
+        appearance={unless('Soft', look)}
+        size={sizes(size)}
         collapseMode={sidebar === 'Hidden' ? 'hide' : undefined}
         defaultCollapsed={sidebar !== 'Open'}
         current={desk + 'stories'}
@@ -69,7 +74,7 @@ export const workspaceLabs = {
               {
                 label: 'In review',
                 icon: <Icon name="eye" />,
-                defaultOpen: section === 'Open' ? true : undefined,
+                defaultOpen: true,
                 items: [
                   { label: 'Fact check', href: desk + 'facts' },
                   { label: 'Copy edit', href: desk + 'copy' },
@@ -95,11 +100,11 @@ export const workspaceLabs = {
   ),
   tree: defineLab(
     [
-      choice('Size', ['Medium', 'Small']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
       choice('Guides', ['Line', 'None']),
       choice('Icons', ['Shown', 'Hidden']),
       choice('Notes', ['Shown', 'Hidden']),
-      choice('Rows', ['Items', 'Links']),
+      choice('Rows', ['One to select', 'Several to choose', 'Links']),
     ],
     ([size, guides, icons, notes, rows]) => {
       const link = (value: string) => (rows === 'Links' ? desk + value : undefined);
@@ -149,10 +154,12 @@ export const workspaceLabs = {
       return (
         <Tree
           label="Issue 12"
-          size={size === 'Small' ? 'sm' : undefined}
+          size={sizes(size)}
           guides={unless('Line', guides)}
           defaultExpanded={['stories']}
-          defaultSelected="tides"
+          {...(rows === 'Several to choose'
+            ? { selection: 'multiple', defaultSelected: ['tides'] }
+            : { defaultSelected: 'tides' })}
           items={items}
         />
       );
@@ -163,7 +170,7 @@ export const workspaceLabs = {
       choice('Direction', ['Columns', 'Rows']),
       choice('Panels', ['Two', 'Three']),
       choice('First panel', ['Open', 'Collapsed']),
-      choice('Frame', ['Framed', 'Plain']),
+      choice('Frame', ['Framed', 'Outline', 'Plain']),
     ],
     ([direction, count, first, frame]) => {
       const pane = (heading: string, content: ReactNode) => (
@@ -177,7 +184,8 @@ export const workspaceLabs = {
           id="lab-panels"
           orientation={direction === 'Rows' ? 'vertical' : undefined}
           variant={frame === 'Framed' ? 'framed' : undefined}
-          style={{ '--ui-resizable-height': '20rem' } as CSSProperties}
+          appearance={frame === 'Outline' ? 'outline' : undefined}
+          style={{ '--fui-resizable-height': '20rem' } as CSSProperties}
           panels={[
             {
               label: 'Stories',
@@ -235,18 +243,20 @@ export const workspaceLabs = {
       choice('Current step', ['Write', 'Review', 'Publish', 'All done'], 'Review'),
       choice('Descriptions', ['Shown', 'Hidden']),
       choice('Error', ['None', 'Illustrate']),
-      choice('Steps', ['Text', 'Links']),
+      choice('Tone', ['Accent', 'Info', 'Success', 'Warning', 'Danger']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
     ],
-    ([direction, current, descriptions, error, kind]) => {
+    ([direction, current, descriptions, error, tone, size]) => {
       const step = (value: string, label: string, description: string) => ({
         value,
         label,
         description: descriptions === 'Shown' ? description : undefined,
-        href: kind === 'Links' ? desk + value : undefined,
       });
       return (
         <Stepper
           label="Publish a story"
+          tone={unless<Tone>('Accent', tone)}
+          size={sizes(size)}
           orientation={direction === 'Vertical' ? 'vertical' : undefined}
           current={current === 'All done' ? undefined : current.toLowerCase()}
           complete={current === 'All done' ? true : undefined}

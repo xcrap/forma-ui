@@ -1,4 +1,4 @@
-@layer ui.components {
+@layer fui.components {
   /*
     Alert dialog. The dialog itself, its backdrop and its motion come from [data-ui='dialog'].
     The wrapper only connects a trigger to it, so it takes no part in the layout around it.
@@ -7,45 +7,34 @@
     display: contents;
   }
   [data-ui='alert-dialog'] > dialog {
-    inline-size: min(26rem, calc(100vw - 2rem));
-    transition:
-      opacity var(--ui-duration-fade) var(--ui-ease),
-      transform var(--ui-duration-fast) var(--ui-ease),
-      overlay var(--ui-duration-fade) allow-discrete,
-      display var(--ui-duration-fade) allow-discrete;
+    --_wide: var(--fui-alert-dialog-width, 26rem);
   }
-  [data-ui='alert-dialog'] > dialog[open] {
-    transition-duration:
-      var(--ui-duration-fade), var(--ui-motion-duration), var(--ui-duration-fade),
-      var(--ui-duration-fade);
+  [data-ui='alert-dialog'] > dialog[data-size='sm'] {
+    --_wide: var(--fui-alert-dialog-width, 20rem);
   }
-  [data-ui='alert-dialog'] > dialog::backdrop {
-    transition:
-      background-color var(--ui-duration-fade),
-      overlay var(--ui-duration-fade) allow-discrete,
-      display var(--ui-duration-fade) allow-discrete;
+  [data-ui='alert-dialog'] > dialog[data-size='lg'] {
+    --_wide: var(--fui-alert-dialog-width, 32rem);
   }
   [data-ui='alert-dialog'] > dialog > [data-part='icon'] {
-    --control-icon: 1.125rem;
+    --_control-icon: 1.125rem;
     display: grid;
     place-items: center;
     inline-size: 2.25rem;
     block-size: 2.25rem;
-    margin-block-end: var(--ui-space-4);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-inset);
-    color: var(--ui-muted);
+    margin-block-end: var(--fui-space-4);
+    border-radius: var(--fui-radius);
+    background: var(--fui-subtle);
+    color: var(--fui-muted);
   }
-  [data-ui='alert-dialog'] > [data-tone='danger'] > [data-part='icon'] {
-    border-color: var(--ui-danger-line);
-    background: var(--ui-danger-soft);
-    color: var(--ui-danger);
+  [data-ui='alert-dialog'] > [data-tone]:not([data-tone='neutral']) > [data-part='icon'] {
+    background: var(--fui-tone-soft);
+    color: var(--fui-tone);
   }
+  /* A sign stands between the start of the dialog and its title. */
   [data-ui='alert-dialog'] > dialog > h1 {
-    margin: 0 0 var(--ui-space-1-5);
-    font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.35 var(--ui-font);
-    letter-spacing: var(--ui-tracking-lg);
+    margin: 0 0 var(--fui-space-1-5);
+    font: var(--fui-weight-medium) var(--_title) / 1.3334 var(--fui-font);
+    letter-spacing: var(--fui-tracking-lg);
     overflow-wrap: anywhere;
     text-wrap: balance;
   }
@@ -53,26 +42,25 @@
     margin: 0;
   }
   [data-ui='alert-dialog'] > dialog > [data-ui='field'] {
-    margin-block-start: var(--ui-space-5);
+    margin-block-start: var(--fui-space-5);
   }
   /* The phrase stands out from the instruction around it. */
   [data-ui='alert-dialog'] > dialog > [data-ui='field'] label {
-    color: var(--ui-muted);
-    font-weight: var(--ui-weight-regular);
+    color: var(--fui-muted);
+    font-weight: var(--fui-weight-regular);
     overflow-wrap: anywhere;
   }
   [data-ui='alert-dialog'] > dialog > [data-ui='field'] label strong {
-    color: var(--ui-text);
+    color: var(--fui-text);
   }
   [data-ui='alert-dialog'] > dialog > [data-part='error']:not([hidden]) {
-    margin: var(--ui-space-4) 0 0;
-    padding: var(--ui-space-2) var(--ui-space-3);
-    border: 1px solid var(--ui-danger-line);
-    border-radius: var(--ui-radius);
-    background: var(--ui-danger-soft);
-    color: var(--ui-danger);
-    font-size: var(--ui-type-sm);
-    line-height: var(--ui-leading-snug);
+    margin: var(--fui-space-4) 0 0;
+    padding: var(--fui-space-2) var(--fui-space-3);
+    border-radius: var(--fui-radius);
+    background: var(--fui-danger-soft);
+    color: var(--fui-danger);
+    font-size: var(--fui-type-sm);
+    line-height: var(--fui-leading-note);
   }
   @media (max-width: 30rem) {
     [data-ui='alert-dialog'] > dialog > [data-part='footer'] > [data-ui='button'] {
@@ -85,9 +73,9 @@
     set again here. The motion is the one that menus and popovers share.
   */
   [data-ui='hover-card'] > a:not([data-ui]) {
-    color: var(--ui-accent);
-    font-weight: var(--ui-weight-medium);
-    text-decoration-color: var(--ui-control-edge);
+    color: var(--fui-accent);
+    font-weight: var(--fui-weight-medium);
+    text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
   @media (hover: hover) {
@@ -95,44 +83,61 @@
       text-decoration-color: currentColor;
     }
   }
+  [data-ui='hover-card'] {
+    --_line: transparent;
+    --_most: 20rem;
+    --_pad: var(--fui-hover-card-padding, var(--fui-space-4));
+  }
+  [data-ui='hover-card'][data-size='sm'] {
+    --_most: 15rem;
+    --_pad: var(--fui-hover-card-padding, var(--fui-space-3));
+  }
+  [data-ui='hover-card'][data-size='lg'] {
+    --_most: 26rem;
+    --_pad: var(--fui-hover-card-padding, var(--fui-space-5));
+  }
   [data-ui='hover-card'] > [data-part='surface'] {
+    --_corner: var(--fui-hover-card-radius, var(--fui-radius-lg));
     position: fixed;
     inset: auto;
     box-sizing: border-box;
-    inline-size: max-content;
-    max-inline-size: min(20rem, calc(100vw - 1rem));
+    inline-size: var(--fui-hover-card-width, max-content);
+    max-inline-size: min(var(--fui-hover-card-width, var(--_most)), calc(100vw - 1rem));
     /* Set here and not in the open state, or the card would shrink while it fades out. */
-    gap: var(--ui-space-3);
+    gap: var(--fui-space-3);
     margin: 0;
-    padding: var(--ui-space-4);
+    padding: var(--_pad);
     overflow: auto;
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius-lg);
-    box-shadow: var(--ui-shadow);
-    background: var(--ui-overlay);
-    color: var(--ui-text);
-    font: var(--ui-weight-regular) var(--ui-type-base) / 1.5 var(--ui-font);
+    /* Not a border, which would stay white around a picture that reaches the edge. */
+    --_frame: 0px;
+    border: 0;
+    outline: var(--fui-line-width) solid var(--fui-hover-card-border, var(--_line));
+    border-radius: var(--_corner);
+    box-shadow: var(--fui-hover-card-shadow, var(--fui-shadow));
+    background: var(--fui-hover-card-bg, var(--fui-overlay));
+    color: var(--fui-text);
+    font: var(--fui-weight-regular) var(--fui-type-base) / 1.5 var(--fui-font);
     letter-spacing: normal;
     text-align: start;
     text-transform: none;
     white-space: normal;
     opacity: 0;
     transform: scale(0.97);
-    transform-origin: var(--ui-overlay-origin, top left);
+    transform-origin: var(--fui-overlay-origin, top left);
     transition:
-      opacity var(--ui-duration-fade) var(--ui-ease),
-      transform var(--ui-duration-fast) var(--ui-ease),
-      overlay var(--ui-duration-fade) allow-discrete,
-      display var(--ui-duration-fade) allow-discrete;
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      transform var(--fui-duration-fast) var(--fui-ease),
+      overlay var(--fui-duration-fade) allow-discrete,
+      display var(--fui-duration-fade) allow-discrete;
   }
   [data-ui='hover-card'] > [data-part='surface']:where(:popover-open, [data-open]) {
-    z-index: var(--ui-z-overlay);
+    z-index: var(--fui-z-overlay);
     display: grid;
     opacity: 1;
     transform: none;
     transition-duration:
-      var(--ui-duration-fade), var(--ui-motion-duration), var(--ui-duration-fade),
-      var(--ui-duration-fade);
+      var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade),
+      var(--fui-duration-fade);
   }
   /* One card takes the place of another. */
   [data-ui='hover-card'] > [data-part='surface'][data-instant] {
@@ -157,30 +162,29 @@
     margin: 0;
   }
   [data-ui='hover-card'] > [data-part='surface'] > [data-part='title'] + [data-part='description'] {
-    margin-block-start: calc(var(--ui-space-2) * -1);
+    margin-block-start: calc(var(--fui-space-2) * -1);
   }
   [data-ui='hover-card'] > [data-part='surface'] > [data-part='cover'] {
     display: block;
-    inline-size: calc(100% + var(--ui-space-4) * 2);
+    inline-size: calc(100% + var(--_pad) * 2);
     max-inline-size: none;
     block-size: auto;
     aspect-ratio: 2;
-    margin: calc(var(--ui-space-4) * -1) calc(var(--ui-space-4) * -1) 0;
+    margin: calc(var(--_pad) * -1) calc(var(--_pad) * -1) 0;
+    border-radius: var(--_corner) var(--_corner) 0 0;
     object-fit: cover;
   }
   [data-ui='hover-card'] > [data-part='surface'] > [data-part='meta'] {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--ui-space-1) var(--ui-space-4);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
+    gap: var(--fui-space-1) var(--fui-space-4);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
   }
   [data-ui='hover-card'] > [data-part='surface'] > [data-part='meta'] strong {
-    color: var(--ui-text);
-    font-family: var(--ui-font-numeric);
-    font-weight: var(--ui-weight-medium);
-    font-variant-numeric: tabular-nums;
+    color: var(--fui-text);
+    font-weight: var(--fui-weight-medium);
   }
 
   /*
@@ -188,18 +192,21 @@
     that comes back later slides in: one that is there from the start never moves the page.
   */
   [data-ui='banner'] {
-    --banner-ink: var(--ui-text);
-    --banner-fill: var(--ui-subtle);
-    --banner-line: var(--ui-border);
+    --_ink: var(--fui-muted);
+    --_fill: var(--fui-subtle);
+    --_line: transparent;
+    --_full: var(--fui-text);
+    --_on: var(--fui-surface);
+    --_pad: var(--fui-space-3);
     container-type: inline-size;
     /* A size container is empty to its parent, so it would collapse in a flex row. */
     inline-size: 100%;
-    color: var(--banner-ink);
-    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    color: var(--fui-banner-text, var(--fui-text));
+    font: var(--fui-type-base) / 1.25rem var(--fui-font);
     transition:
-      grid-template-rows var(--ui-motion-duration) var(--ui-ease),
-      opacity var(--ui-duration-fade) var(--ui-ease),
-      display max(var(--ui-motion-duration), var(--ui-duration-fade)) allow-discrete;
+      grid-template-rows var(--fui-motion-duration) var(--fui-ease),
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      display max(var(--fui-motion-duration), var(--fui-duration-fade)) allow-discrete;
   }
   [data-ui='banner']:not([hidden]) {
     display: grid;
@@ -215,64 +222,70 @@
       opacity: 0;
     }
   }
-  [data-ui='banner'][data-tone='info'] {
-    --banner-ink: var(--ui-info);
-    --banner-fill: var(--ui-info-soft);
-    --banner-line: var(--ui-info-line);
+  [data-ui='banner']:where([data-tone]:not([data-tone='neutral'])) {
+    --_ink: var(--fui-tone);
+    --_fill: var(--fui-tone-soft);
+    --_full: var(--fui-tone-solid);
+    --_on: var(--fui-on-tone);
   }
-  [data-ui='banner'][data-tone='success'] {
-    --banner-ink: var(--ui-success);
-    --banner-fill: var(--ui-success-soft);
-    --banner-line: var(--ui-success-line);
+  [data-ui='banner'][data-size='sm'] {
+    --_pad: var(--fui-space-1-5);
+    font-size: var(--fui-type-sm);
   }
-  [data-ui='banner'][data-tone='warning'] {
-    --banner-ink: var(--ui-warning);
-    --banner-fill: var(--ui-warning-soft);
-    --banner-line: var(--ui-warning-line);
-  }
-  [data-ui='banner'][data-tone='danger'] {
-    --banner-ink: var(--ui-danger);
-    --banner-fill: var(--ui-danger-soft);
-    --banner-line: var(--ui-danger-line);
+  [data-ui='banner'][data-size='lg'] {
+    --_pad: var(--fui-space-4);
+    font-size: var(--fui-type-md);
+    line-height: 1.5rem;
   }
   [data-ui='banner'] > [data-part='strip'] {
-    --control-icon: 1rem;
+    --_control-icon: 1rem;
     display: grid;
     grid-template-columns: 1fr auto auto auto 1fr;
     align-items: center;
     min-block-size: 0;
     overflow: hidden;
-    padding-inline: var(--ui-space-3);
-    background: var(--banner-fill);
-    box-shadow: inset 0 -1px var(--banner-line);
+    padding-inline: var(--fui-space-3);
+    background: var(--fui-banner-bg, var(--_fill));
+    box-shadow: inset 0 -1px var(--fui-banner-border, var(--_line));
   }
   [data-ui='banner'] > [data-part='strip']::before {
     content: '';
   }
+  /* The tone is in the icon and in the ground. The words are for reading. */
   [data-ui='banner'] [data-part='icon'] {
     display: inline-flex;
     grid-column: 2;
-    margin-inline-end: var(--ui-space-2);
+    margin-inline-end: calc(var(--fui-space-1) * 2.5);
+    color: var(--_ink);
   }
   [data-ui='banner'] [data-part='message'] {
     grid-column: 3;
     margin: 0;
-    padding-block: calc(var(--ui-space-unit) * 2.5);
-    color: var(--ui-text);
+    padding-block: var(--fui-banner-padding, var(--_pad));
+    color: inherit;
     text-wrap: pretty;
     overflow-wrap: anywhere;
   }
   [data-ui='banner'] [data-part='message'] strong {
-    font-weight: var(--ui-weight-semibold);
+    font-weight: var(--fui-weight-medium);
   }
   [data-ui='banner'] [data-part='action'] {
     grid-column: 4;
-    margin-inline-start: var(--ui-space-3);
+    margin-inline-start: var(--fui-space-3);
     white-space: nowrap;
+  }
+  /* One line of text is lower than a target may be. */
+  [data-ui='banner'] [data-part='action'] > a:not([data-ui]) {
+    position: relative;
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.25rem;
+    }
   }
   [data-ui='banner'] a:not([data-ui]) {
     color: inherit;
-    font-weight: var(--ui-weight-medium);
+    font-weight: var(--fui-weight-medium);
     text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
     text-underline-offset: 0.2em;
   }
@@ -285,55 +298,77 @@
     position: relative;
     grid-column: 5;
     justify-self: end;
-    margin-inline-start: var(--ui-space-2);
+    margin-inline-start: var(--fui-space-2);
     display: grid;
     place-items: center;
-    inline-size: var(--ui-control-xs);
-    block-size: var(--ui-control-xs);
+    inline-size: var(--fui-control-xs);
+    block-size: var(--fui-control-xs);
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--fui-radius-sm);
     background: transparent;
-    color: var(--ui-muted);
+    color: var(--fui-muted);
+    font: inherit;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--ui-duration-fast) var(--ui-ease);
+    transition:
+      color var(--fui-duration-fast) var(--fui-ease),
+      background-color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-ui='banner'] [data-part='dismiss']::after {
     content: '';
     position: absolute;
-    inset: -0.5rem;
+    inset: -0.625rem;
   }
   @media (hover: hover) {
     [data-ui='banner'] [data-part='dismiss']:hover {
-      background: var(--ui-hover);
-      color: var(--ui-text);
+      background: var(--fui-hover);
+      color: var(--fui-text);
     }
   }
   [data-ui='banner'] [data-part='dismiss']:active {
-    background: var(--ui-pressed);
+    background: var(--fui-pressed);
+    color: var(--fui-text);
   }
   [data-ui='banner'] :is(a, button):not([data-ui]):focus-visible {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
-    outline-offset: 1px;
-    border-radius: var(--ui-radius-xs);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
   }
-  /* The ink of a tone becomes the fill, and the surface color the ink. Both pairs are AA. */
+  [data-ui='banner'] a:not([data-ui]):focus-visible {
+    border-radius: var(--fui-radius-xs);
+  }
+  /* Ink, or the full color of a tone. */
   [data-ui='banner'][data-appearance='solid'] {
-    --ui-focus: currentColor;
-    --banner-fill: var(--banner-ink);
-    color: var(--ui-surface);
+    --fui-focus: currentColor;
+    --_ink: currentColor;
+    --_fill: var(--_full);
+    color: var(--fui-banner-text, var(--_on));
+  }
+  /* The page, with a line under it. The tone is left in the icon. */
+  [data-ui='banner'][data-appearance='outline'] {
+    --_fill: var(--fui-surface);
+    --_line: var(--fui-border);
+  }
+  /* In line with a page that starts at the edge. A narrow strip does that by itself. */
+  @container (min-width: 40.01rem) {
+    [data-ui='banner'][data-align='start'] > [data-part='strip'] {
+      grid-template-columns: 0 auto minmax(0, max-content) auto 1fr;
+      padding-inline: var(--fui-space-4);
+    }
   }
   [data-ui='banner'][data-appearance='solid'] > [data-part='strip'] {
     box-shadow: none;
   }
-  [data-ui='banner'][data-appearance='solid']
-    > [data-part='strip']
-    > :is([data-part='message'], [data-part='dismiss']) {
+  [data-ui='banner'][data-appearance='solid'] > [data-part='strip'] > [data-part='dismiss'] {
     color: inherit;
   }
-  [data-ui='banner'][data-appearance='solid'] [data-part='dismiss']:is(:hover, :active) {
-    background: color-mix(in srgb, currentColor 18%, transparent);
+  @media (hover: hover) {
+    [data-ui='banner'][data-appearance='solid'] [data-part='dismiss']:hover {
+      background: color-mix(in srgb, currentColor 14%, transparent);
+    }
+  }
+  [data-ui='banner'][data-appearance='solid'] [data-part='dismiss']:active {
+    background: color-mix(in srgb, currentColor 22%, transparent);
   }
   /* Nothing can dismiss it without scripts, so the button does not pretend to. */
   @media (scripting: none) {
@@ -346,30 +381,33 @@
     [data-ui='banner'] > [data-part='strip'] {
       grid-template-columns: auto minmax(0, 1fr) auto;
       align-items: start;
-      padding-inline: var(--ui-space-4);
+      padding-inline: var(--fui-space-4);
     }
     [data-ui='banner'] > [data-part='strip']::before {
       content: none;
     }
     [data-ui='banner'] [data-part='icon'] {
       grid-column: 1;
-      block-size: 1.25rem;
+      block-size: 1lh;
       align-items: center;
-      margin-block-start: calc(var(--ui-space-unit) * 2.5);
+      margin-block-start: var(--fui-banner-padding, var(--_pad));
     }
     [data-ui='banner'] [data-part='message'] {
       grid-column: 2;
     }
     [data-ui='banner'] [data-part='action'] {
       grid-area: 2 / 2;
-      margin: calc(var(--ui-space-1-5) * -1) 0 calc(var(--ui-space-unit) * 2.5);
+      margin: calc(var(--fui-space-1-5) * -1) 0 var(--fui-banner-padding, var(--_pad));
       white-space: normal;
       overflow-wrap: anywhere;
     }
     [data-ui='banner'] [data-part='dismiss'] {
       grid-column: 3;
-      margin-block-start: var(--ui-space-1-5);
-      margin-inline-end: calc(var(--ui-space-1-5) * -1);
+      /* Its middle is on the first line of the text. */
+      margin-block-start: calc(
+        var(--fui-banner-padding, var(--_pad)) + (1lh - var(--fui-control-xs)) / 2
+      );
+      margin-inline-end: calc(var(--fui-space-1-5) * -1);
     }
   }
 
@@ -388,7 +426,7 @@
       min-block-size: 2.25rem;
       margin-block: 0.375rem;
       padding-block: 0;
-      font-size: var(--ui-type-base);
+      font-size: var(--fui-type-base);
     }
     [data-ui='banner'] [data-part='action'] > [data-ui='button']::after {
       content: '';
@@ -398,37 +436,52 @@
   }
 
   /*
-    Empty state. The picture is a small stack of pages that borrows the paper and the lines of the
-    theme, with a sign for the reason. Every length is in em, so a size only sets one font size.
+    Empty state. One icon says why there is nothing, in quiet ink until something went wrong or a
+    tone is set.
   */
   [data-ui='empty-state'] {
+    --_pad: calc(var(--fui-space-6) * 2) var(--fui-space-6);
+    --_measure: 22rem;
+    --_sign: var(--fui-muted);
+    --_icon: 1.5rem;
     display: grid;
     justify-items: center;
-    padding: var(--ui-space-8) var(--ui-space-5);
-    color: var(--ui-text);
-    font: var(--ui-type-base) / 1.5 var(--ui-font);
+    padding: var(--fui-empty-state-padding, var(--_pad));
+    border-radius: var(--fui-empty-state-radius, var(--fui-radius-lg));
+    background: var(--fui-empty-state-bg, none);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
     text-align: center;
   }
   [data-ui='empty-state'][data-surface='dashed'] {
-    border: 1px dashed var(--ui-control-border);
-    border-radius: var(--ui-radius-lg);
+    border: var(--fui-line-width) dashed var(--fui-empty-state-border, var(--fui-control-border));
+  }
+  [data-ui='empty-state'][data-surface='soft'] {
+    background: var(--fui-empty-state-bg, var(--fui-subtle));
+  }
+  [data-ui='empty-state'][data-align='start'] {
+    justify-items: start;
+    text-align: start;
+  }
+  [data-ui='empty-state'][data-align='start'] > [data-part='actions'] {
+    justify-content: flex-start;
   }
   [data-ui='empty-state'] > [data-part='illustration'] {
-    margin-block-end: var(--ui-space-5);
+    margin-block-end: var(--fui-space-3);
     font-size: 1rem;
     line-height: 1;
   }
   [data-ui='empty-state'] > [data-part='title'] {
     margin: 0;
-    font: var(--ui-weight-semibold) var(--ui-type-md) / 1.4 var(--ui-font);
-    letter-spacing: var(--ui-tracking-md);
+    font: var(--fui-weight-medium) var(--fui-type-md) / var(--fui-leading-title) var(--fui-font);
+    letter-spacing: var(--fui-tracking-md);
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
   [data-ui='empty-state'] > [data-part='description'] {
-    max-inline-size: 22rem;
-    margin: var(--ui-space-1) 0 0;
-    color: var(--ui-muted);
+    max-inline-size: var(--fui-empty-state-width, var(--_measure));
+    margin: var(--fui-space-1) 0 0;
+    color: var(--fui-muted);
     text-wrap: balance;
     overflow-wrap: anywhere;
   }
@@ -436,117 +489,58 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
-    gap: var(--ui-space-2);
-    margin-block-start: var(--ui-space-5);
+    gap: var(--fui-space-2);
+    margin-block-start: var(--fui-space-5);
   }
   [data-ui='empty-state'] a:not([data-ui]) {
-    color: var(--ui-accent);
-    font-weight: var(--ui-weight-medium);
-    text-decoration-color: var(--ui-control-edge);
+    color: var(--fui-accent);
+    font-weight: var(--fui-weight-medium);
+    text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
   [data-ui='empty-state'][data-size='sm'] {
-    padding: var(--ui-space-6) var(--ui-space-4);
+    --_pad: var(--fui-space-8) var(--fui-space-4);
+    --_icon: 1.25rem;
   }
   [data-ui='empty-state'][data-size='sm'] > [data-part='illustration'] {
-    margin-block-end: var(--ui-space-3);
-    font-size: 0.6875rem;
+    margin-block-end: var(--fui-space-2);
   }
   [data-ui='empty-state'][data-size='sm'] > [data-part='title'] {
-    font-size: var(--ui-type-base);
+    font-size: var(--fui-type-base);
     letter-spacing: normal;
   }
   [data-ui='empty-state'][data-size='sm'] > [data-part='description'] {
-    margin-block-start: var(--ui-space-half);
-    font-size: var(--ui-type-sm);
+    font-size: var(--fui-type-sm);
   }
   [data-ui='empty-state'][data-size='sm'] > [data-part='actions'] {
-    margin-block-start: var(--ui-space-4);
+    margin-block-start: var(--fui-space-4);
   }
   [data-ui='empty-state'][data-size='lg'] {
-    padding: calc(var(--ui-space-8) * 1.75) var(--ui-space-6);
+    --_pad: calc(var(--fui-space-8) * 2.25) var(--fui-space-8);
+    --_measure: 26rem;
+    --_icon: 2rem;
   }
   [data-ui='empty-state'][data-size='lg'] > [data-part='illustration'] {
-    margin-block-end: var(--ui-space-6);
-    font-size: 1.375rem;
+    margin-block-end: var(--fui-space-4);
   }
   [data-ui='empty-state'][data-size='lg'] > [data-part='title'] {
-    font-size: var(--ui-type-xl);
-    letter-spacing: var(--ui-tracking-xl);
+    font-size: var(--fui-type-xl);
+    letter-spacing: var(--fui-tracking-xl);
   }
   [data-ui='empty-state'][data-size='lg'] > [data-part='description'] {
-    max-inline-size: 26rem;
-    margin-block-start: var(--ui-space-1-5);
-    font-size: var(--ui-type-md);
-  }
-  [data-ui='empty-state'] [data-part='pages'] {
-    --_paper: var(--ui-surface);
-    --_print: color-mix(in srgb, var(--ui-text) 11%, transparent);
-    position: relative;
-    isolation: isolate;
-    display: block;
-    inline-size: 6.5em;
-    block-size: 5em;
-  }
-  [data-ui='empty-state'] [data-part='page'],
-  [data-ui='empty-state'] [data-part='pages']::before,
-  [data-ui='empty-state'] [data-part='pages']::after {
-    content: '';
-    position: absolute;
-    box-sizing: border-box;
-    inset-block-start: 0.375em;
-    left: 1.5em;
-    inline-size: 3.5em;
-    block-size: 4.5em;
-    border: 1px solid var(--ui-control-border);
-    border-radius: 0.375em;
-    background: var(--_paper);
-  }
-  [data-ui='empty-state'] [data-part='pages']::before {
-    border-color: var(--ui-border);
-    transform: translate(-1em, 0.125em) rotate(-9deg);
-  }
-  [data-ui='empty-state'] [data-part='pages']::after {
-    border-color: var(--ui-border);
-    transform: translate(1em, 0.125em) rotate(9deg);
-  }
-  /* Four lines of print: a picture, a headline and two rows of text. */
-  [data-ui='empty-state'] [data-part='page'] {
-    z-index: 1;
-    box-shadow: var(--ui-shadow-sm);
-    background:
-      linear-gradient(var(--_print) 0 0) 0.5em 0.5em / 2.375em 1.25em no-repeat,
-      linear-gradient(var(--_print) 0 0) 0.5em 2.125em / 1.75em 0.1875em no-repeat,
-      linear-gradient(var(--_print) 0 0) 0.5em 2.625em / 2.375em 0.125em no-repeat,
-      linear-gradient(var(--_print) 0 0) 0.5em 3em / 2em 0.125em no-repeat,
-      var(--_paper);
+    margin-block-start: var(--fui-space-1-5);
+    font-size: var(--fui-type-md);
   }
   [data-ui='empty-state'] [data-part='sign'] {
-    --ui-icon-size: 1em;
-    position: absolute;
-    z-index: 2;
-    inset-block-end: -0.25em;
-    left: 4em;
+    --fui-icon-size: var(--_icon);
     display: grid;
-    place-items: center;
-    inline-size: 1.75em;
-    block-size: 1.75em;
-    border-radius: 50%;
-    background: var(--ui-accent);
-    color: var(--ui-on-accent);
+    color: var(--_sign);
   }
-  /* The first page is still blank, and a page that failed has slipped out of the stack. */
-  [data-ui='empty-state'][data-kind='first-use'] [data-part='page'] {
-    border-style: dashed;
-    border-color: var(--ui-control-edge);
-    background: var(--_paper);
+  [data-ui='empty-state'][data-kind='error'] {
+    --_sign: var(--fui-danger);
   }
-  [data-ui='empty-state'][data-kind='error'] [data-part='page'] {
-    transform: translate(0.25em, 0.125em) rotate(6deg);
-  }
-  [data-ui='empty-state'][data-kind='error'] [data-part='sign'] {
-    background: var(--ui-danger-solid);
-    color: var(--ui-on-danger-solid);
+  [data-ui='empty-state'][data-tone]:not([data-tone='neutral']) {
+    --_sign: var(--fui-tone);
   }
 
   /*
@@ -555,14 +549,16 @@
   */
   [data-ui='compare'] {
     /* These sit on photographs, so they are the same in light and dark. */
-    --_chrome: var(--ui-compare-color, #fff);
-    --_chrome-ink: var(--ui-compare-ink, #18181b);
-    --_shade: var(--ui-compare-shade, #101018);
+    --_chrome: var(--fui-compare-color, #fff);
+    --_chrome-ink: var(--fui-compare-ink, #18181b);
+    --_shade: var(--fui-compare-shade, #101018);
     --_grip: 2.75rem;
+    --_round: var(--fui-compare-handle-height, 2.25rem);
+    --_thin: var(--fui-compare-handle-width, 2px);
     min-inline-size: 0;
     margin: 0;
-    color: var(--ui-text);
-    font: var(--ui-type-base) / 1.5 var(--ui-font);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
   }
   [data-ui='compare'] > [data-part='frame'] {
     position: relative;
@@ -571,7 +567,8 @@
     gap: 2px;
     overflow: hidden;
     isolation: isolate;
-    border-radius: var(--ui-radius-lg);
+    aspect-ratio: var(--fui-compare-ratio, auto);
+    border-radius: var(--fui-compare-radius, var(--fui-radius-lg));
   }
   /* A hairline keeps a pale sky from melting into the page. */
   [data-ui='compare'] > [data-part='frame']::after {
@@ -579,7 +576,7 @@
     position: absolute;
     inset: 0;
     z-index: 2;
-    border: 1px solid color-mix(in srgb, var(--ui-text) 12%, transparent);
+    border: 1px solid color-mix(in srgb, var(--fui-text) 12%, transparent);
     border-radius: inherit;
     pointer-events: none;
   }
@@ -587,7 +584,7 @@
   [data-ui='compare'] :is([data-part='before'], [data-part='after']) {
     position: relative;
     min-inline-size: 0;
-    background: var(--ui-inset);
+    background: var(--fui-inset);
   }
   [data-ui='compare']
     :is([data-part='before'], [data-part='after'])
@@ -599,15 +596,15 @@
   }
   [data-ui='compare'] [data-part='label'] {
     position: absolute;
-    inset-block-start: var(--ui-space-3);
-    inset-inline-start: var(--ui-space-3);
-    max-inline-size: calc(50% - var(--ui-space-5));
-    padding: var(--ui-space-half) var(--ui-space-2);
+    inset-block-start: var(--fui-space-3);
+    inset-inline-start: var(--fui-space-3);
+    max-inline-size: calc(50% - var(--fui-space-5));
+    padding: var(--fui-space-half) var(--fui-space-2);
     overflow: hidden;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--fui-radius-sm);
     background: color-mix(in srgb, var(--_shade) 72%, transparent);
     color: var(--_chrome);
-    font: var(--ui-weight-medium) var(--ui-type-xs) / 1.25rem var(--ui-font);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1.25rem var(--fui-font);
     text-overflow: ellipsis;
     white-space: nowrap;
     /* On a right-to-left page a Latin label that is cut keeps its beginning. */
@@ -617,37 +614,41 @@
     display: none;
   }
   [data-ui='compare'] > figcaption {
-    margin-block-start: var(--ui-space-2);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
+    margin-block-start: var(--fui-space-2);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
     text-wrap: pretty;
   }
   @media (scripting: enabled) {
     [data-ui='compare'] > [data-part='frame'] {
       display: block;
     }
+    /* A frame with a shape of its own is filled by both pictures. */
+    [data-ui='compare'] [data-part='after'] {
+      block-size: 100%;
+    }
     [data-ui='compare'] [data-part='before'] {
       position: absolute;
       inset: 0;
       z-index: 1;
-      clip-path: inset(0 calc(100% - var(--ui-compare-position, 50%)) 0 0);
+      clip-path: inset(0 calc(100% - var(--fui-compare-position, 50%)) 0 0);
     }
     [data-ui='compare'] [data-part='before']:dir(rtl) {
-      clip-path: inset(0 0 0 calc(100% - var(--ui-compare-position, 50%)));
+      clip-path: inset(0 0 0 calc(100% - var(--fui-compare-position, 50%)));
     }
     [data-ui='compare'] [data-part='after'] > [data-part='label'] {
-      inset-inline: auto var(--ui-space-3);
+      inset-inline: auto var(--fui-space-3);
     }
     [data-ui='compare'] [data-part='divider'] {
       position: absolute;
       z-index: 2;
       inset-block: 0;
-      inset-inline-start: calc(var(--ui-compare-position, 50%) - 1px);
+      inset-inline-start: calc(var(--fui-compare-position, 50%) - var(--_thin) / 2);
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.1875rem;
-      inline-size: 2px;
+      gap: 0.25rem;
+      inline-size: var(--_thin);
       background: var(--_chrome);
       box-shadow: 0 0 0 1px color-mix(in srgb, var(--_shade) 16%, transparent);
       color: var(--_chrome-ink);
@@ -656,16 +657,18 @@
     [data-ui='compare'] [data-part='divider']::before {
       content: '';
       position: absolute;
-      inset: calc(50% - 1.125rem);
+      inset: calc(50% - var(--_round) / 2);
       border-radius: 50%;
       background: var(--_chrome);
       box-shadow:
         0 0 0 1px color-mix(in srgb, var(--_shade) 10%, transparent),
-        0 2px 8px color-mix(in srgb, var(--_shade) 28%, transparent);
-      transition: scale var(--ui-duration-fast) var(--ui-ease);
+        0 2px 8px color-mix(in srgb, var(--_shade) var(--_handle-shade, 28%), transparent);
+      transition:
+        scale var(--fui-duration-fast) var(--fui-ease),
+        box-shadow var(--fui-duration-fast) var(--fui-ease);
     }
     [data-ui='compare'] [data-part='divider'] > [data-ui='icon'] {
-      --ui-icon-size: 0.875rem;
+      --fui-icon-size: 0.875rem;
       position: relative;
     }
     /* A chevron takes up a third of its box, so the boxes overlap to bring the two together. */
@@ -704,28 +707,32 @@
       block-size: 100%;
       border: 0;
     }
+    /* A deeper shadow for the pointer, as on the thumb of a slider. */
+    [data-ui='compare'] input:is(:hover, :active) + [data-part='divider']::before {
+      --_handle-shade: 48%;
+    }
     [data-ui='compare'] input:active + [data-part='divider']::before {
-      scale: 0.92;
+      scale: var(--fui-press-scale);
     }
     [data-ui='compare'] input:focus-visible + [data-part='divider']::before {
-      outline: var(--ui-ring-width) solid var(--_chrome);
+      outline: var(--fui-ring-width) solid var(--_chrome);
       outline-offset: 2px;
       box-shadow: 0 0 0 6px var(--_chrome-ink);
     }
 
     [data-ui='compare'][data-orientation='vertical'] [data-part='before'],
     [data-ui='compare'][data-orientation='vertical'] [data-part='before']:dir(rtl) {
-      clip-path: inset(0 0 calc(100% - var(--ui-compare-position, 50%)) 0);
+      clip-path: inset(0 0 calc(100% - var(--fui-compare-position, 50%)) 0);
     }
     [data-ui='compare'][data-orientation='vertical'] [data-part='after'] > [data-part='label'] {
-      inset-block: auto var(--ui-space-3);
-      inset-inline: var(--ui-space-3) auto;
+      inset-block: auto var(--fui-space-3);
+      inset-inline: var(--fui-space-3) auto;
     }
     [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] {
-      inset-block: calc(var(--ui-compare-position, 50%) - 1px) auto;
+      inset-block: calc(var(--fui-compare-position, 50%) - var(--_thin) / 2) auto;
       inset-inline: 0;
       inline-size: auto;
-      block-size: 2px;
+      block-size: var(--_thin);
     }
     [data-ui='compare'][data-orientation='vertical'] [data-part='divider'] {
       flex-direction: column;
@@ -774,20 +781,20 @@
   */
   [data-ui='kbd'] {
     --_cap: 1.25rem;
-    --_cap-fill: var(--ui-raised);
-    --_cap-ink: var(--ui-on-raised);
-    --_cap-line: var(--ui-control-border);
-    --_cap-shadow: var(--ui-shadow-control);
+    --_cap-fill: var(--fui-kbd-bg, var(--fui-raised));
+    --_cap-ink: var(--fui-kbd-text, var(--fui-on-raised));
+    --_cap-line: var(--fui-kbd-border, var(--fui-control-border));
+    --_cap-shadow: var(--fui-kbd-shadow, var(--fui-shadow-control));
     display: inline-flex;
     gap: 0.1875rem;
-    color: var(--ui-text);
-    font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font);
+    color: var(--fui-text);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font);
     white-space: nowrap;
     unicode-bidi: plaintext;
   }
   /* A theme with dark caps names the ink that reads on them. Words between the caps keep theirs. */
   [data-ui='kbd']:where(:not(:has(> kbd))) {
-    color: var(--ui-on-raised, var(--ui-text));
+    color: var(--fui-kbd-text, var(--fui-on-raised, var(--fui-text)));
   }
   [data-ui='kbd'] > kbd {
     color: var(--_cap-ink, inherit);
@@ -803,11 +810,11 @@
     align-items: baseline;
     gap: 0;
     box-sizing: border-box;
-    min-inline-size: var(--_cap);
-    block-size: var(--_cap);
+    min-inline-size: var(--fui-kbd-height, var(--_cap));
+    block-size: var(--fui-kbd-height, var(--_cap));
     padding-inline: 0.3em;
     border: 1px solid var(--_cap-line);
-    border-radius: min(0.3125rem, var(--ui-radius-sm));
+    border-radius: var(--fui-kbd-radius, min(0.3125rem, var(--fui-radius-sm)));
     background: var(--_cap-fill);
     box-shadow: var(--_cap-shadow);
   }
@@ -816,11 +823,32 @@
   }
   [data-ui='kbd'][data-size='sm'] {
     --_cap: 1.125rem;
-    font-size: var(--ui-type-2xs);
+    --_symbol: 0.625rem;
+    font-size: var(--fui-type-2xs);
   }
   [data-ui='kbd'][data-size='lg'] {
     --_cap: 1.75rem;
-    font-size: var(--ui-type-base);
+    font-size: var(--fui-type-base);
+  }
+  /* Flat, for a table full of keys. Or without a cap, for a hint at the end of a line. */
+  [data-ui='kbd']:is([data-appearance='soft'], [data-appearance='ghost']) {
+    --_cap-fill: var(--fui-kbd-bg, var(--fui-pressed));
+    --_cap-line: var(--fui-kbd-border, transparent);
+    --_cap-shadow: var(--fui-kbd-shadow, none);
+    --_cap-ink: var(--fui-kbd-text, var(--fui-text));
+    color: var(--fui-kbd-text, var(--fui-text));
+  }
+  [data-ui='kbd'][data-appearance='ghost'] {
+    --_cap-fill: none;
+    --_cap-ink: var(--fui-kbd-text, var(--fui-muted));
+    gap: 1px;
+    color: var(--fui-kbd-text, var(--fui-muted));
+    &:not(:has(> kbd)),
+    > kbd {
+      min-inline-size: auto;
+      padding-inline: 0;
+      border-inline: 0;
+    }
   }
   /*
     A named key draws its symbol and pushes its name out of the cap, where it is still read out.
@@ -829,6 +857,7 @@
   [data-ui='kbd'][data-key],
   [data-ui='kbd'] > [data-key] {
     grid-template-columns: auto 0;
+    padding-inline: 0.1875rem;
     overflow: clip;
     text-indent: 1em;
     /* The name has to run out of the cap on the side the page reads towards. */
@@ -838,8 +867,8 @@
   [data-ui='kbd'] > [data-key]::before {
     content: '';
     align-self: center;
-    inline-size: 1em;
-    block-size: 1em;
+    inline-size: var(--_symbol, 1em);
+    block-size: var(--_symbol, 1em);
     text-indent: 0;
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
@@ -918,9 +947,9 @@
     --_cap-shadow: none;
     gap: 1px;
     margin-inline-start: auto;
-    padding-inline-start: var(--ui-space-5);
-    color: var(--ui-faint);
-    font: var(--ui-weight-regular) var(--ui-type-xs) / 1 var(--ui-font);
+    padding-inline-start: var(--fui-space-5);
+    color: var(--fui-muted);
+    font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font);
   }
   :where(
       [data-ui='dropdown'] > [data-part='panel'],
@@ -951,8 +980,22 @@
     [data-ui='banner'] > [data-part='strip'] {
       border-block-end: 1px solid;
     }
-    [data-ui='empty-state'] [data-part='sign'] {
-      border: 1px solid;
+  }
+
+  /* A soft light is not an edge for everyone, so more contrast draws the line again. */
+  @media (prefers-contrast: more) {
+    [data-ui='card']:not([data-appearance='frameless'], [data-selected]),
+    [data-ui='dialog'],
+    [data-ui='alert-dialog'] > dialog,
+    [data-ui='popover'],
+    [data-ui='hover-card'],
+    [data-ui='toast'],
+    [data-ui='banner']:not([data-appearance='solid']),
+    [data-ui='callout']:not([data-appearance='ghost']) {
+      --_line: var(--fui-control-border);
+    }
+    [data-ui='tooltip'][data-appearance='outline'] > [role='tooltip'] {
+      border-color: var(--fui-control-border);
     }
   }
 

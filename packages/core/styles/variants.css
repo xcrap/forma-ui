@@ -1,70 +1,60 @@
-@layer ui.components {
-  [data-ui='input'][data-size='sm'] {
-    min-block-size: var(--ui-control-sm);
-    padding-block: var(--ui-space-1);
-    font-size: var(--ui-type-sm);
-    line-height: 1.125rem;
-  }
-  [data-ui='input'][data-size='lg'] {
-    min-block-size: var(--ui-control-lg);
-    font-size: var(--ui-type-md);
-    line-height: 1.5rem;
-  }
+@layer fui.components {
   [data-ui='badge'][data-appearance='solid'] {
-    color: var(--ui-surface);
-    background: var(--badge-fg);
-    border-color: var(--badge-fg);
+    color: var(--fui-surface);
+    background: var(--_badge-fg);
+    border-color: var(--_badge-fg);
   }
   [data-ui='badge'][data-size='sm'] {
-    padding: 1px 0.375rem;
-    font-size: var(--ui-type-2xs);
+    --_x: var(--fui-badge-padding, 0.375rem);
+    padding-block: 1px;
+    font-size: var(--fui-badge-font-size, var(--fui-type-2xs));
     line-height: 0.875rem;
   }
   [data-ui='badge'][data-size='lg'] {
-    padding: 0.1875rem 0.625rem;
-    font-size: var(--ui-type-sm);
+    --_x: var(--fui-badge-padding, 0.625rem);
+    padding-block: 0.1875rem;
+    font-size: var(--fui-badge-font-size, var(--fui-type-sm));
     line-height: 1.125rem;
   }
   [data-ui='avatar'][data-shape='rounded'] {
-    border-radius: var(--ui-radius);
+    border-radius: var(--fui-avatar-radius, var(--fui-radius));
   }
   [data-ui='avatar'][data-shape='square'] {
-    border-radius: 0;
+    border-radius: var(--fui-avatar-radius, 0);
   }
   [data-ui='checkbox-group'][data-layout='cards'],
   [data-ui='checkbox-group'][data-layout='pills'] {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ui-space-2);
+    gap: var(--fui-space-2);
   }
   [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
     > [data-part='option'] {
-    border: var(--ui-line-width) solid var(--ui-control-border);
-    background: var(--ui-field);
-    box-shadow: var(--ui-shadow-field);
+    border: var(--fui-line-width) solid var(--fui-control-border);
     transition:
-      border-color var(--ui-duration-fast) var(--ui-ease),
-      background-color var(--ui-duration-fast) var(--ui-ease),
-      color var(--ui-duration-fast) var(--ui-ease);
+      border-color var(--fui-duration-fast) var(--fui-ease),
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-ui='checkbox-group'][data-layout='cards'] > [data-part='option'] {
     flex: 1 1 9rem;
     align-content: start;
-    padding: var(--ui-space-3) var(--ui-space-4);
-    border-radius: var(--ui-radius);
+    padding: var(--fui-space-3) var(--fui-space-4);
+    border-radius: var(--fui-radius);
   }
   [data-ui='checkbox-group'][data-layout='cards'] [data-part='label'] {
-    font-weight: var(--ui-weight-medium);
+    font-weight: var(--fui-weight-medium);
   }
-  /* A pill is the whole target. The native checkbox covers it and a tick slides in. */
+  /* A pill is the whole target. The native checkbox covers it, and a mark says what is on. */
   [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option'] {
     position: relative;
     display: inline-flex;
     align-items: center;
     column-gap: 0;
-    min-block-size: var(--ui-control-sm);
-    padding: var(--ui-space-1) var(--ui-space-3);
-    border-radius: var(--ui-radius-full);
+    min-block-size: max(1.5rem, calc(var(--_field-height, var(--fui-control-md)) - 0.25rem));
+    padding-block: var(--fui-space-1);
+    padding-inline: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
+    border-radius: var(--fui-radius-full);
   }
   [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option'] > [data-ui='checkbox'] {
     position: absolute;
@@ -78,55 +68,53 @@
   [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']::before {
     content: '';
     flex: none;
-    inline-size: 0;
+    box-sizing: border-box;
+    inline-size: 0.875rem;
     block-size: 0.875rem;
-    margin-inline-end: 0;
-    background: currentColor;
-    mask: var(--ui-check-mask) center / 0.875rem no-repeat;
-    opacity: 0;
-    transition:
-      inline-size var(--ui-motion-duration) var(--ui-ease),
-      margin var(--ui-motion-duration) var(--ui-ease),
-      opacity var(--ui-motion-duration) var(--ui-ease);
+    margin-inline-end: var(--fui-space-1-5);
+    border: 1px solid var(--fui-control-strong);
+    border-radius: 50%;
   }
   [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:checked)::before {
-    inline-size: 0.875rem;
-    margin-inline-end: var(--ui-space-1);
-    opacity: 1;
+    border-color: transparent;
+    border-radius: 0;
+    background: currentColor;
+    mask: var(--fui-check-mask) center / 0.875rem no-repeat;
   }
   [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
     > [data-part='option']:has(:focus-visible) {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
-    outline-offset: var(--ui-ring-offset);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
   }
   [data-ui='checkbox-group'][data-layout='cards'] > [data-part='option'] > :focus-visible {
     outline: 0;
   }
-  [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
-    > label:has(:checked) {
-    border-color: var(--ui-accent-line);
-    background: var(--ui-accent-soft);
-  }
+  /* A pill that is on is a fill without a line, a card the one with a line in full ink. */
   [data-ui='checkbox-group'][data-layout='pills'] > label:has(:checked) {
-    color: var(--ui-accent);
+    border-color: transparent;
+    background: var(--_choice-soft, var(--fui-accent-soft));
+    color: var(--_field-tone, var(--fui-accent));
+    @media (prefers-contrast: more) {
+      border-color: currentColor;
+    }
   }
   [data-ui='checkbox-group'][data-layout='cards'] > label:has(:checked) {
-    border-color: var(--ui-accent);
+    border-color: var(--_field-tone, var(--fui-accent));
   }
   [data-ui='checkbox-group'][data-layout='pills'] > label:has([aria-invalid='true']) {
-    border-color: var(--ui-danger);
+    border-color: var(--fui-danger);
   }
   [data-ui='checkbox-group'][data-layout='pills'] > label:has(:disabled) {
-    opacity: var(--ui-disabled-opacity);
+    opacity: var(--fui-disabled-opacity);
   }
   @media (hover: hover) {
     [data-ui='checkbox-group']:is([data-layout='cards'], [data-layout='pills'])
       > label:has(:enabled):not(:has(:checked)):hover {
-      border-color: var(--ui-control-edge);
+      border-color: var(--fui-control-edge);
     }
   }
   @media (forced-colors: active) {
-    [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']::before {
+    [data-ui='checkbox-group'][data-layout='pills'] > [data-part='option']:has(:checked)::before {
       forced-color-adjust: none;
       background: CanvasText;
     }
@@ -137,162 +125,91 @@
   }
   [data-ui='settings-row'][data-position='leading'] {
     justify-content: start;
-    gap: var(--ui-space-3);
+    gap: var(--fui-space-3);
   }
   [data-ui='settings-row'][data-position='leading']
     > :where([data-ui='switch'], [data-ui='checkbox']) {
     order: -1;
   }
-  [data-ui='tabs'][data-size='sm'] > [role='tablist'] {
-    --_inset: calc(var(--ui-space-unit) * 0.75);
-    padding: var(--_inset);
-  }
-  [data-ui='tabs'][data-size='sm']:not([data-appearance]) > [role='tablist'] > [role='tab'],
-  [data-ui='tabs'][data-size='sm']:not([data-appearance]) > [role='tablist']::before {
-    border-radius: max(0px, calc(var(--ui-radius) - var(--_inset)));
-  }
-  [data-ui='tabs'][data-size='sm'] > [role='tablist'] > [role='tab'] {
-    min-block-size: calc(var(--ui-control-sm) - var(--ui-space-unit) * 1.5);
-    padding-inline: calc(var(--ui-space-unit) * 2.5);
-    font-size: var(--ui-type-sm);
-  }
-  [data-ui='tabs']:is([data-appearance='underline'], [data-appearance='pills']) > [role='tablist'] {
-    padding: 0;
-    border-radius: 0;
-    background: transparent;
-  }
-  /* Underline tabs run the width of their container on a hairline the indicator sits on. */
-  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'] {
-    inline-size: auto;
-    gap: var(--ui-space-4);
-    box-shadow: inset 0 -1px 0 var(--ui-border);
-  }
-  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'] > [role='tab'] {
-    min-block-size: var(--ui-control-height);
-    padding-inline: var(--ui-space-1);
-  }
-  [data-ui='tabs'][data-appearance='underline'][data-size='sm'] > [role='tablist'] > [role='tab'] {
-    min-block-size: var(--ui-control-sm);
-    padding-inline: var(--ui-space-1);
-  }
-  [data-ui='tabs'][data-appearance='underline']
-    > [role='tablist']:not([data-indicator])
-    > [aria-selected='true'] {
-    border-radius: 0;
-    background-color: transparent;
-    box-shadow: inset 0 -2px 0 var(--ui-accent);
-  }
-  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'][data-indicator]::before {
-    top: calc(var(--ui-tab-height) - 2px);
-    height: 2px;
-    border-radius: 0;
-    box-shadow: none;
-    background: var(--ui-accent);
-  }
-  [data-ui='tabs'][data-appearance='underline'] > [role='tablist'][aria-orientation='vertical'] {
-    inline-size: fit-content;
-    gap: var(--ui-space-half);
-    box-shadow: inset 1px 0 0 var(--ui-border);
-  }
-  [data-ui='tabs'][data-appearance='underline']
-    > [role='tablist'][aria-orientation='vertical']:dir(rtl) {
-    box-shadow: inset -1px 0 0 var(--ui-border);
-  }
-  [data-ui='tabs'][data-appearance='underline']
-    > [role='tablist'][aria-orientation='vertical']
-    > [role='tab'] {
-    min-block-size: var(--ui-control-sm);
-    padding-inline: var(--ui-space-4) var(--ui-space-3);
-  }
-  [data-ui='tabs'][data-appearance='underline']
-    > [role='tablist'][aria-orientation='vertical']:not([data-indicator])
-    > [aria-selected='true'] {
-    box-shadow: inset 2px 0 0 var(--ui-accent);
-  }
-  [data-ui='tabs'][data-appearance='underline']
-    > [role='tablist'][aria-orientation='vertical'][data-indicator]::before {
-    top: 0;
-    height: var(--ui-tab-height);
-    width: 2px;
-  }
-  [data-ui='tabs'][data-appearance='underline']
-    > [role='tablist'][aria-orientation='vertical'][data-indicator]:dir(rtl)::before {
-    left: calc(var(--ui-tab-width) - 2px);
-  }
-  /* Pills carry the accent tint so a themed interface shows its color in navigation. */
-  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'] {
-    gap: var(--ui-space-1);
-  }
-  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'] > [role='tab'] {
-    border-radius: var(--ui-radius-full);
-  }
-  [data-ui='tabs'][data-appearance='pills']
-    > [role='tablist']:not([data-indicator])
-    > [aria-selected='true'],
-  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'][data-indicator]::before {
-    border-radius: var(--ui-radius-full);
-    background-color: var(--ui-accent-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ui-accent) 10%, transparent);
-  }
-  [data-ui='tabs'][data-appearance='pills'] > [role='tablist'] > [aria-selected='true'] {
-    color: var(--ui-accent);
-  }
-  @media (hover: hover) {
-    [data-ui='tabs'][data-appearance='pills']
-      > [role='tablist']
-      > [role='tab']:enabled:hover:not([aria-selected='true']) {
-      background-color: var(--ui-hover);
-    }
-  }
   /*
     A sheet slides from the edge it belongs to, so it moves its own size instead of scaling.
-    The body scrolls; the actions stay pinned to the far edge.
+    The body scrolls; the actions stay pinned to the far edge. With a gap it floats inside the
+    window: only then does it have corners and a line on every side.
   */
   [data-ui='dialog'][data-layout='sheet'] {
-    --_away: 100% 0;
-    inset-block: 0;
-    inset-inline: auto 0;
-    inline-size: min(28rem, 90vw);
+    --_x: 1;
+    --_y: 0;
+    --_sheet-gap: var(--fui-dialog-gap, 0px);
+    --_round: min(var(--_corner), calc(var(--_sheet-gap) * 99));
+    --_sheet-rim: min(var(--fui-line-width), calc(var(--_sheet-gap) * 99));
+    --_out: calc(100% + var(--_sheet-gap));
+    inset-block: var(--_sheet-gap);
+    inset-inline: auto var(--_sheet-gap);
+    inline-size: min(
+      var(--fui-dialog-width, var(--_wide)),
+      100vw - max(3.25rem, var(--_sheet-gap) * 2)
+    );
     max-inline-size: none;
-    block-size: 100dvh;
-    max-block-size: 100dvh;
+    block-size: auto;
+    max-block-size: none;
     margin: 0;
-    border-width: 0;
-    border-inline-start-width: var(--ui-line-width);
-    border-radius: 0;
+    border-width: var(--_sheet-rim);
+    border-inline-start-width: var(--fui-line-width);
+    border-radius: var(--_round);
     opacity: 1;
     transform: none;
-    translate: var(--_away);
+    translate: calc(var(--_out) * var(--_x)) calc(var(--_out) * var(--_y));
     transition:
-      translate calc(var(--ui-motion-duration) * 1.2) var(--ui-ease-drawer),
-      overlay calc(var(--ui-motion-duration) * 1.2) allow-discrete,
-      display calc(var(--ui-motion-duration) * 1.2) allow-discrete;
+      translate var(--fui-motion-duration) var(--fui-ease-drawer),
+      overlay var(--fui-motion-duration) allow-discrete,
+      display var(--fui-motion-duration) allow-discrete;
   }
-  [data-ui='dialog'][data-layout='sheet']:dir(rtl) {
-    --_away: -100% 0;
+  [data-ui='dialog'][data-layout='sheet']:dir(rtl),
+  [data-ui='dialog'][data-layout='sheet'][data-side='start'] {
+    --_x: -1;
   }
   [data-ui='dialog'][data-layout='sheet'][data-side='start'] {
-    --_away: -100% 0;
-    inset-inline: 0 auto;
-    border-inline-width: 0 var(--ui-line-width);
+    inset-inline: var(--_sheet-gap) auto;
+    border-inline-width: var(--_sheet-rim) var(--fui-line-width);
   }
   [data-ui='dialog'][data-layout='sheet'][data-side='start']:dir(rtl) {
-    --_away: 100% 0;
+    --_x: 1;
+  }
+  [data-ui='dialog'][data-layout='sheet']:is([data-side='top'], [data-side='bottom']) {
+    --_x: 0;
+    --_y: 1;
+    --_sheet-tall: 85dvh;
+    inset: auto var(--_sheet-gap) var(--_sheet-gap);
+    inline-size: auto;
+    block-size: var(--fui-dialog-height, auto);
+    max-block-size: calc(var(--_sheet-tall) - var(--_sheet-gap));
+    border-width: var(--fui-line-width) var(--_sheet-rim) var(--_sheet-rim);
+    border-radius: var(--_corner) var(--_corner) var(--_round) var(--_round);
   }
   [data-ui='dialog'][data-layout='sheet'][data-side='bottom'] {
-    --_away: 0 100%;
-    inset: auto 0 0;
-    inline-size: 100%;
-    block-size: auto;
-    max-block-size: 85dvh;
-    border-width: var(--ui-line-width) 0 0;
-    border-start-start-radius: var(--ui-radius-lg);
-    border-start-end-radius: var(--ui-radius-lg);
-    padding-block-end: max(var(--ui-dialog-pad), env(safe-area-inset-bottom));
+    padding-block-end: max(var(--fui-dialog-pad), env(safe-area-inset-bottom));
+  }
+  [data-ui='dialog'][data-layout='sheet'][data-side='top'] {
+    --_y: -1;
+    inset: var(--_sheet-gap) var(--_sheet-gap) auto;
+    border-width: var(--_sheet-rim) var(--_sheet-rim) var(--fui-line-width);
+    border-radius: var(--_round) var(--_round) var(--_corner) var(--_corner);
+    padding-block-start: max(var(--fui-dialog-pad), env(safe-area-inset-top));
+  }
+  /* Across the window a size is a height: up to half of it, most of it, or all but a strip. */
+  [data-ui='dialog'][data-layout='sheet'][data-side][data-size='sm'] {
+    --_sheet-tall: 50dvh;
+  }
+  [data-ui='dialog'][data-layout='sheet']:is(
+      [data-side='top'],
+      [data-side='bottom']
+    )[data-size='lg'] {
+    --_sheet-tall: calc(100dvh - 2.5rem);
+    block-size: var(--fui-dialog-height, var(--_sheet-tall));
   }
   /* The actions of this sheet are at the bottom, where a message would cover them. */
   [data-ui='dialog'][data-layout='sheet'][data-side='bottom'] > [data-ui='toast-region'] {
-    inset-block: max(var(--ui-space-4), env(safe-area-inset-top)) auto;
+    inset-block: max(var(--fui-space-4), env(safe-area-inset-top)) auto;
   }
   @starting-style {
     [data-ui='dialog'][data-layout='sheet'][data-side='bottom']
@@ -303,125 +220,173 @@
   }
   [data-ui='dialog'][data-layout='sheet'][open] {
     display: flex;
-    flex-direction: column;
     translate: none;
-    transition-duration: calc(var(--ui-motion-duration) * 1.6);
+    transition-duration: var(--fui-duration-slow);
+  }
+  /* Another sheet from the same side leaves the edge of this one in sight. */
+  [data-ui='dialog'][data-layout='sheet'][data-behind='sheet'] {
+    translate: calc(var(--_x) * -1.75rem) calc(var(--_y) * -0.75rem);
   }
   @starting-style {
     [data-ui='dialog'][data-layout='sheet'][open] {
-      translate: var(--_away);
+      translate: calc(var(--_out) * var(--_x)) calc(var(--_out) * var(--_y));
     }
   }
-  [data-ui='dialog'][data-layout='sheet']
+  /* The finger says where it is. Pulled the wrong way, it stretches instead of coming off its edge. */
+  [data-ui='dialog'][data-layout='sheet'][data-dragging] {
+    transition: none;
+    user-select: none;
+  }
+  [data-ui='dialog'][data-layout='sheet'][closedby='any'] {
+    --_slack: max(0px, calc(2rem - var(--_sheet-gap) * 99));
+    box-shadow:
+      calc(var(--_x) * var(--_slack)) calc(var(--_y) * var(--_slack)) var(--_fill),
+      var(--fui-dialog-shadow, var(--fui-shadow-lg));
+  }
+  @media (pointer: coarse) and (scripting: enabled) {
+    [data-ui='dialog'][data-layout='sheet'][data-side='bottom'][closedby='any']::before {
+      content: '';
+      position: absolute;
+      inset-block-start: var(--fui-space-2);
+      left: calc(50% - 1.125rem);
+      inline-size: 2.25rem;
+      block-size: 0.25rem;
+      border-radius: var(--fui-radius-full);
+      background: var(--fui-control-edge);
+    }
+  }
+  [data-ui='dialog']:is([data-layout='sheet'], [data-layout='full'])
     > :is([data-part='footer'], [data-ui='cluster'][data-align='end']) {
     position: sticky;
-    inset-block-end: calc(var(--ui-dialog-pad) * -1);
+    inset-block-end: calc(var(--fui-dialog-pad) * -1);
     flex: none;
-    margin: auto calc(var(--ui-dialog-pad) * -1) calc(var(--ui-dialog-pad) * -1);
-    padding: var(--ui-space-4) var(--ui-dialog-pad);
-    border-block-start: 1px solid var(--ui-border);
-    background: var(--ui-overlay);
+    margin: auto calc(var(--fui-dialog-pad) * -1) calc(var(--fui-dialog-pad) * -1);
+    padding: var(--fui-space-4) var(--fui-dialog-pad);
+    border-block-start: var(--fui-line-width) solid transparent;
+    background: var(--_fill);
   }
-  [data-ui='progress'][data-tone='success'] {
-    --ui-accent: var(--ui-success-solid);
+  /*
+    A line stands over the actions only while something goes on under them. A `body` part draws it in
+    every browser. Without one the sheet scrolls as a whole, and the browser has to say that it can.
+  */
+  [data-ui='dialog'][data-layout] {
+    container-type: scroll-state;
   }
-  [data-ui='progress'][data-tone='warning'] {
-    --ui-accent: var(--ui-warning-solid);
+  @container scroll-state(scrollable: block-end) {
+    [data-ui='dialog'][data-layout]
+      > :is([data-part='footer'], [data-ui='cluster'][data-align='end']) {
+      border-block-start-color: var(--fui-border);
+    }
   }
-  [data-ui='progress'][data-tone='danger'] {
-    --ui-accent: var(--ui-danger-solid);
+  /* The whole window. There is no edge to come from, so it only settles into place. */
+  [data-ui='dialog'][data-layout='full'] {
+    inline-size: auto;
+    block-size: auto;
+    max-inline-size: none;
+    max-block-size: none;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
   }
-  [data-ui='progress'][data-tone='info'] {
-    --ui-accent: var(--ui-info-solid);
+  [data-ui='dialog'][data-layout='full'][open] {
+    display: flex;
+  }
+  [data-ui='dialog'][data-layout='full']:not([open]) {
+    transform: scale(0.985);
   }
   /* The chevron leads and the panel lines up with the title, not with the chevron. */
   [data-ui='accordion'][data-indicator-position='leading'] > details > summary {
     justify-content: flex-start;
-    gap: var(--ui-space-2);
+    gap: var(--fui-space-2);
   }
   [data-ui='accordion'][data-indicator-position='leading'] > details > div {
-    padding-inline-start: calc(var(--ui-chevron-size) + var(--ui-space-2));
+    padding-inline-start: calc(var(--_side) + var(--fui-chevron-size) + var(--fui-space-2));
   }
+  /*
+    The label beside its control. With --fui-field-label-width, set on the field or on anything
+    around it, the controls of a whole form line up, and each label moves above its control where
+    there is no room for both.
+  */
   [data-ui='field'][data-layout='inline'] {
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: var(--ui-space-2) var(--ui-space-3);
+    grid-template-columns: var(--fui-field-label-width, auto) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--fui-space-2) var(--fui-space-3);
+    > * {
+      grid-column: 2;
+    }
+    > :is(label, legend, [data-part='label']) {
+      grid-column: 1;
+      /* On the first line of the control, also beside a tall one. */
+      padding-block-start: max(0px, calc((var(--_field-height, var(--fui-control-md)) - 1lh) / 2));
+      @media (pointer: coarse) {
+        padding-block-start: calc((3rem - 1lh) / 2);
+      }
+    }
+    &:has(> :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch'], [data-ui='slider']))
+      > :is(label, legend, [data-part='label']) {
+      padding: 0;
+    }
+    &:has(> [data-part='count']) {
+      grid-template-columns: var(--fui-field-label-width, auto) minmax(0, 1fr) auto;
+      > :not(label, legend, [data-part]) {
+        grid-column: 2 / -1;
+      }
+      > :is([data-part='hint'], [data-part='error']) {
+        grid-column: 2;
+      }
+      > [data-part='count'] {
+        grid-column: 3;
+      }
+    }
   }
-  [data-ui='field'][data-layout='inline'] small {
-    grid-column: 2;
+  @media (width < 30rem) {
+    @container style(--fui-field-label-width) {
+      [data-ui='field'][data-layout='inline'] > * {
+        grid-column: 1 / -1;
+        padding-block-start: 0;
+      }
+    }
+  }
+  @container (width < 30rem) {
+    @container style(--fui-field-label-width) {
+      [data-ui='field'][data-layout='inline'] > * {
+        grid-column: 1 / -1;
+        padding-block-start: 0;
+      }
+    }
   }
   [data-ui='textarea'][data-resize='fixed'] {
     resize: none;
   }
-  [data-ui='table'][data-density='compact'] :is(th, td) {
-    padding-block: var(--ui-space-1);
+  [data-ui='table'][data-density='compact'] {
+    --_y: var(--fui-space-2);
+    --_two: 0.1875rem;
+    --_head-y: var(--fui-space-1-5);
   }
   [data-ui='table'][data-appearance='striped'] tbody tr:nth-child(even) {
-    background: var(--ui-inset);
+    --_ground: color-mix(in srgb, var(--fui-text) 3%, transparent);
   }
-  /*
-    On the page itself, without a card around it. The first and last column end where the text
-    around the table does, so there is no fill under the pointer that the words would touch.
-  */
-  [data-ui='table'][data-appearance='frameless'] {
-    border: 0;
-    border-radius: 0;
-    background: none;
+  [data-ui='table'][data-dividers='grid'] tr > :not(:last-child) {
+    border-inline-end: 1px solid var(--_line);
   }
-  [data-ui='table'][data-appearance='frameless'] thead th {
-    background: none;
-  }
-  [data-ui='table'][data-appearance='frameless'] tr > :is(th, td) {
-    border-radius: 0;
-  }
-  [data-ui='table'][data-appearance='frameless'] tr > :first-child {
-    padding-inline-start: 0;
-  }
-  [data-ui='table'][data-appearance='frameless'] tr > :last-child {
-    padding-inline-end: 0;
-  }
-  @media (hover: hover) {
-    [data-ui='table'][data-appearance='frameless']:not([data-hover='false'])
-      tbody
-      tr:not([aria-selected='true'], [data-selected]):hover
-      > :is(th, td) {
-      background: none;
-      border-color: var(--ui-control-border);
-    }
+  [data-ui='table'][data-dividers='none'] tbody > tr > * {
+    border-block-end-color: transparent;
   }
   [data-ui='navbar'][data-appearance='frameless'] {
-    padding: 0;
+    padding: var(--fui-navbar-padding, 0);
     border: 0;
     border-radius: 0;
-    background: none;
+    background: var(--fui-navbar-bg, none);
   }
   [data-ui='navbar'][data-appearance='frameless'] > [data-ui='brand'] {
     margin-inline-start: 0;
   }
   [data-ui='separator'][data-stroke='dashed'] {
+    --_rule: var(--fui-control-border);
     border-style: dashed;
-    border-width: 1px 0 0;
-    border-color: var(--ui-control-border);
-  }
-  [data-ui='separator'][data-stroke='dashed'][aria-orientation='vertical'] {
-    border-width: 0;
-    border-inline-start: 1px dashed var(--ui-control-border);
-  }
-  /* Every tone shares one surface; only the icon carries the color. */
-  [data-ui='toast'][data-tone='success'] {
-    --toast-tone: var(--ui-success);
-  }
-  [data-ui='toast'][data-tone='warning'] {
-    --toast-tone: var(--ui-warning);
-  }
-  [data-ui='toast'][data-tone='danger'] {
-    --toast-tone: var(--ui-danger);
-  }
-  [data-ui='toast'][data-tone='info'] {
-    --toast-tone: var(--ui-info);
   }
 }
-@layer ui.components {
+@layer fui.components {
   [data-ui='separator']:not([aria-orientation='vertical']) {
     inline-size: 100%;
     margin-inline: 0;

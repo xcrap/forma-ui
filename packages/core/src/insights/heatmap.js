@@ -28,11 +28,21 @@ export function enhanceHeatmap(root) {
   }
 
   const rows = () => Array.from(table.tBodies[0].rows);
-  function dateOf(cell) {
+  function dayOf(cell) {
     const week = table.tHead.querySelectorAll('time')[cell.cellIndex - 1];
     const date = new Date(week.dateTime + 'T12:00:00Z');
     date.setUTCDate(date.getUTCDate() + cell.parentElement.sectionRowIndex);
-    return fullDate.format(date);
+    return date;
+  }
+  const dateOf = (cell) => fullDate.format(dayOf(cell));
+  /** With `data-selectable`: a press or Enter chooses a day, such as to show what happened then. */
+  function choose(cell) {
+    if (!('selectable' in root.dataset)) return;
+    const detail = { date: dayOf(cell).toISOString().slice(0, 10), value: cell.textContent.trim() };
+    const event = new CustomEvent('ui:day-select', { bubbles: true, cancelable: true, detail });
+    if (!root.dispatchEvent(event)) return;
+    table.querySelector('td[aria-selected]')?.removeAttribute('aria-selected');
+    cell.setAttribute('aria-selected', 'true');
   }
   /** The first and the last day in time, which runs down the weeks and not along the rows. */
   function ends() {
@@ -141,6 +151,10 @@ export function enhanceHeatmap(root) {
     (event) => {
       const cell = event.target;
       if (!cell.matches(dayCells) || event.altKey || event.metaKey || event.shiftKey) return;
+      if ((event.key === 'Enter' || event.key === ' ') && 'selectable' in root.dataset) {
+        event.preventDefault();
+        return choose(cell);
+      }
       const next = target(event, cell);
       // At the edge the key keeps its usual meaning and scrolls the page.
       if (!next) return;
@@ -160,6 +174,14 @@ export function enhanceHeatmap(root) {
     { signal },
   );
   table.addEventListener('focusout', hide, { signal });
+  table.addEventListener(
+    'click',
+    ({ target }) => {
+      const cell = target.closest(dayCells);
+      if (cell) choose(cell);
+    },
+    { signal },
+  );
   table.addEventListener(
     'pointerover',
     ({ target }) => {

@@ -1,378 +1,138 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ArrowRight, Search } from 'lucide-react';
-import {
-  Avatar,
-  Badge,
-  Button,
-  Field,
-  FilePicker,
-  FilterBar,
-  Icon,
-  Input,
-  PasswordInput,
-  Profile,
-  Select,
-  Switch,
-  Table,
-  Textarea,
-  type BadgeVariant,
-} from '@forma-ui/react';
+import { useEffect, type ComponentType } from 'react';
+import CommandList from '../patterns/command-list';
+import commandList from '../patterns/command-list.tsx?raw';
+import PhotoForm from '../patterns/photo-form';
+import photoForm from '../patterns/photo-form.tsx?raw';
+import SettingsPage from '../patterns/settings-page';
+import settingsPage from '../patterns/settings-page.tsx?raw';
+import SignIn from '../patterns/sign-in';
+import signIn from '../patterns/sign-in.tsx?raw';
+import StoryTable from '../patterns/story-table';
+import storyTable from '../patterns/story-table.tsx?raw';
+import TeamAccess from '../patterns/team-access';
+import teamAccess from '../patterns/team-access.tsx?raw';
+import { parametersIn } from '../playground/address';
+import { entries, type EntryId } from '../registry';
+import { CodeBlock } from './CodeBlock';
 import '../styles/documentation.css';
 import '../styles/patterns.css';
 
+type Recipe = {
+  id: string;
+  name: string;
+  text: string;
+  source: string;
+  Sample: ComponentType;
+  /** What it is made of, the main parts first. */
+  uses: readonly EntryId[];
+  /** As wide as it would be in a page. */
+  width?: string;
+};
+
+/** Each one is a file of its own: what runs here is the source below it. */
+const recipes: readonly Recipe[] = [
+  {
+    id: 'story-table',
+    name: 'Table with bulk actions',
+    text: 'Search, filter, sort, turn pages, and act on the rows that are checked. Every action can be undone.',
+    source: storyTable,
+    Sample: StoryTable,
+    uses: ['table', 'filter-bar', 'pagination', 'toast'],
+  },
+  {
+    id: 'settings-page',
+    name: 'Settings page',
+    text: 'Change anything and a bar comes up with Save and Discard. It leaves when nothing is left to save.',
+    source: settingsPage,
+    Sample: SettingsPage,
+    uses: ['action-bar', 'switch', 'field', 'card'],
+    width: '36rem',
+  },
+  {
+    id: 'sign-in',
+    name: 'Sign-in with errors',
+    text: 'Send it empty, with half an address, and with the wrong password. Each time it says what to do next.',
+    source: signIn,
+    Sample: SignIn,
+    uses: ['field', 'password-input', 'callout'],
+    width: '25rem',
+  },
+  {
+    id: 'command-list',
+    name: 'List with commands',
+    text: 'Every task can be finished or given to somebody from the keyboard. Open the commands and type a part of its name.',
+    source: commandList,
+    Sample: CommandList,
+    uses: ['command', 'item', 'avatar'],
+    width: '36rem',
+  },
+  {
+    id: 'team-access',
+    name: 'Team with roles',
+    text: 'A role changes in its row. Removing somebody asks first, and says what happens to their work.',
+    source: teamAccess,
+    Sample: TeamAccess,
+    uses: ['item', 'select', 'alert-dialog'],
+    width: '36rem',
+  },
+  {
+    id: 'photo-form',
+    name: 'Form with files',
+    text: 'The files go with the rest of the form. Nothing is uploaded before it is sent.',
+    source: photoForm,
+    Sample: PhotoForm,
+    uses: ['file-picker', 'field', 'textarea'],
+    width: '30rem',
+  },
+];
+
 export function Patterns() {
+  useEffect(() => {
+    // #/patterns?section=sign-in
+    const follow = () => {
+      const asked = parametersIn(location.hash).get('section');
+      if (recipes.some(({ id }) => id === asked))
+        document.getElementById('pattern-' + asked)?.scrollIntoView({ behavior: 'instant' });
+    };
+    follow();
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, []);
   return (
     <div className="patterns">
       <header className="doc-heading">
         <h1>Patterns</h1>
         <p>
-          Components put together for a job: finding a story, sending photographs, signing in. For
-          whole pages, see the <a href="#/showcase">showcase</a>.
+          Components put together for a job, at work and ready to copy. For whole pages, see the{' '}
+          <a href="#/showcase">showcase</a>.
         </p>
       </header>
-      <Pattern
-        id="filter-bar"
-        name="Filter bar"
-        text="Narrow a list by text, section and status. It is a GET form, so filters can live in the URL."
-      >
-        <StoryFilter />
-      </Pattern>
-      <Pattern
-        id="file-picker"
-        name="File picker"
-        text="A native file input that lists what was chosen. It submits with the form and needs no upload script."
-      >
-        <PhotoForm />
-      </Pattern>
-      <section className="pattern" aria-labelledby="screens-title">
-        <header>
-          <h2 id="screens-title">Everyday forms</h2>
-          <p>Sign in, team access and publishing, built only from library components.</p>
-        </header>
-        <div className="screens">
-          <SignIn />
-          <Team />
-          <Publishing />
-        </div>
-      </section>
+      {recipes.map(({ id, name, text, source, Sample, uses, width }) => (
+        <section key={id} className="pattern" id={'pattern-' + id} aria-labelledby={'title-' + id}>
+          <header>
+            <h2 id={'title-' + id}>{name}</h2>
+            <p>{text}</p>
+          </header>
+          <div className="recipe">
+            <div className="recipe-stage">
+              <div style={{ maxInlineSize: width }}>
+                <Sample />
+              </div>
+            </div>
+            <details className="lab-code">
+              <summary>React code</summary>
+              <CodeBlock label={id + '.tsx'} source={source} />
+            </details>
+            <ul className="recipe-parts" aria-label="Made of">
+              {uses.map((part) => (
+                <li key={part}>
+                  <a href={'#/' + part}>{entries.find((entry) => entry.id === part)!.name}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ))}
     </div>
-  );
-}
-
-function Pattern({
-  id,
-  name,
-  text,
-  children,
-}: {
-  id: string;
-  name: string;
-  text: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className="pattern" aria-labelledby={id + '-title'}>
-      <header>
-        <h2 id={id + '-title'}>
-          <a href={'#/' + id}>
-            {name} <ArrowRight aria-hidden="true" />
-          </a>
-        </h2>
-        <p>{text}</p>
-      </header>
-      {children}
-    </section>
-  );
-}
-
-const tones: Record<string, BadgeVariant> = {
-  Published: 'success',
-  Scheduled: 'info',
-  'In review': 'warning',
-  Draft: 'neutral',
-};
-const stories = [
-  ['Working the black sand', 'Pico', 'Field notes', 'Published', '24 Nov'],
-  ['Tide tables from the harbor', 'Faial', 'Dispatches', 'Draft', '24 Nov'],
-  ['Seven months in the cheese cellar', 'São Jorge', 'Food', 'In review', '22 Nov'],
-  ['The whaling boats race again', 'Pico', 'Culture', 'Scheduled', '21 Nov'],
-];
-
-function StoryFilter() {
-  const [filter, setFilter] = useState({ q: '', section: '', status: '' });
-  const shown = stories.filter(
-    ([title, island, section, status]) =>
-      (title + ' ' + island).toLowerCase().includes(filter.q.trim().toLowerCase()) &&
-      (!filter.section || section === filter.section) &&
-      (!filter.status || status === filter.status),
-  );
-  const active = Object.values(filter).some(Boolean);
-  return (
-    <div className="pattern-panel">
-      <FilterBar
-        action="/examples/html/"
-        aria-label="Filter stories"
-        onSubmit={(event) => event.preventDefault()}
-      >
-        <div data-ui="input-group" className="filter-query">
-          <Search aria-hidden="true" />
-          <Input
-            type="search"
-            name="q"
-            aria-label="Title or island"
-            placeholder="Title or island…"
-            value={filter.q}
-            onChange={(event) => setFilter({ ...filter, q: event.currentTarget.value })}
-          />
-        </div>
-        <Select
-          name="section"
-          aria-label="Section"
-          value={filter.section}
-          onChange={(event) => setFilter({ ...filter, section: event.currentTarget.value })}
-        >
-          <option value="">All sections</option>
-          <option>Culture</option>
-          <option>Dispatches</option>
-          <option>Field notes</option>
-          <option>Food</option>
-        </Select>
-        <Select
-          name="status"
-          aria-label="Status"
-          value={filter.status}
-          onChange={(event) => setFilter({ ...filter, status: event.currentTarget.value })}
-        >
-          <option value="">Any status</option>
-          {Object.keys(tones).map((status) => (
-            <option key={status}>{status}</option>
-          ))}
-        </Select>
-        {active && (
-          <Button variant="ghost" onClick={() => setFilter({ q: '', section: '', status: '' })}>
-            Clear
-          </Button>
-        )}
-        <span className="filter-count" role="status">
-          {shown.length} of {stories.length} stories
-        </span>
-      </FilterBar>
-      <Table className="filter-results" aria-label="Stories">
-        <thead>
-          <tr>
-            <th scope="col">Story</th>
-            <th scope="col" className="filter-section">
-              Section
-            </th>
-            <th scope="col">Status</th>
-            <th scope="col" data-numeric="" className="filter-date">
-              Updated
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {shown.map(([title, island, section, status, updated]) => (
-            <tr key={title}>
-              <th scope="row">
-                {title}
-                <small>{island}</small>
-              </th>
-              <td className="filter-section">{section}</td>
-              <td>
-                <Badge variant={tones[status]} data-dot="">
-                  {status}
-                </Badge>
-              </td>
-              <td data-numeric="" className="filter-date">
-                {updated}
-              </td>
-            </tr>
-          ))}
-          {!shown.length && (
-            <tr>
-              <td colSpan={4} data-part="empty">
-                No story matches these filters.
-              </td>
-            </tr>
-          )}
-        </tbody>
-      </Table>
-    </div>
-  );
-}
-
-function PhotoForm() {
-  const form = useRef<HTMLFormElement>(null);
-  const [saved, setSaved] = useState(false);
-  // A file input starts empty by design, so the sample files go in through the DOM.
-  useEffect(() => {
-    const input = form.current!.querySelector<HTMLInputElement>('input[type="file"]')!;
-    const files = new DataTransfer();
-    for (const [name, bytes] of [
-      ['harbor-morning.webp', 148_300],
-      ['tide-gauge.webp', 96_700],
-    ] as const)
-      files.items.add(new File([new Uint8Array(bytes)], name, { type: 'image/webp' }));
-    input.files = files.files;
-    input.dispatchEvent(new Event('change', { bubbles: true }));
-  }, []);
-  return (
-    <form
-      className="pattern-panel photo-form"
-      ref={form}
-      onChange={() => setSaved(false)}
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSaved(true);
-      }}
-    >
-      <FilePicker
-        label="Story photos"
-        name="photos"
-        hint="WebP or JPEG, up to 5 MB each."
-        accept="image/*"
-        multiple
-      />
-      <div className="photo-details">
-        <Field>
-          <label htmlFor="photo-credit">Photographer</label>
-          <Input id="photo-credit" name="credit" defaultValue="Marta Rocha" autoComplete="off" />
-        </Field>
-        <Field>
-          <label htmlFor="photo-caption">Caption</label>
-          <Textarea
-            id="photo-caption"
-            name="caption"
-            rows={3}
-            defaultValue="The tide gauge at Horta, read by hand twice a day."
-          />
-        </Field>
-      </div>
-      <footer>
-        <span role="status">{saved && 'Photos saved to the draft.'}</span>
-        <Button type="submit">Save photos</Button>
-      </footer>
-    </form>
-  );
-}
-
-function SignIn() {
-  const id = useId();
-  const [sent, setSent] = useState(false);
-  return (
-    <form
-      className="pattern-panel screen"
-      onSubmit={(event) => {
-        event.preventDefault();
-        setSent(true);
-      }}
-    >
-      <header>
-        <h3>Sign in</h3>
-        <p>Use your newsroom account.</p>
-      </header>
-      <Field>
-        <label htmlFor={id + '-email'}>Email</label>
-        <Input
-          id={id + '-email'}
-          name="email"
-          type="email"
-          autoComplete="off"
-          defaultValue="leonor@island.example"
-          required
-        />
-      </Field>
-      <Field>
-        <label htmlFor={id + '-password'}>Password</label>
-        <PasswordInput id={id + '-password'} name="password" autoComplete="off" required />
-      </Field>
-      <footer>
-        <Button type="submit">{sent ? 'Signed in' : 'Sign in'}</Button>
-        <Button variant="secondary">
-          <Icon name="mail" /> Email me a link
-        </Button>
-      </footer>
-    </form>
-  );
-}
-
-const team = [
-  ['Ana Freitas', 'AF', 'Editor'],
-  ['João Costa', 'JC', 'Editor'],
-  ['Marta Rocha', 'MR', 'Contributor'],
-  ['Rui Melo', 'RM', 'Contributor'],
-];
-
-function Team() {
-  return (
-    <div className="pattern-panel screen">
-      <header>
-        <h3>Team access</h3>
-        <p>Editors can publish. Contributors can only draft.</p>
-      </header>
-      <ul className="team-list">
-        {team.map(([name, initials, role]) => (
-          <li key={name}>
-            <Profile name={name} avatar={<Avatar size="sm">{initials}</Avatar>} />
-            <Select data-size="sm" aria-label={'Role for ' + name} defaultValue={role}>
-              <option>Editor</option>
-              <option>Contributor</option>
-            </Select>
-          </li>
-        ))}
-      </ul>
-      <footer>
-        <Button variant="secondary">
-          <Icon name="plus" /> Invite someone
-        </Button>
-      </footer>
-    </div>
-  );
-}
-
-function Publishing() {
-  const id = useId();
-  const [scheduled, setScheduled] = useState(true);
-  return (
-    <form className="pattern-panel screen" onSubmit={(event) => event.preventDefault()}>
-      <header>
-        <h3>Publishing</h3>
-        <p>Applies to the winter issue.</p>
-      </header>
-      <label className="setting">
-        <span>
-          Publish on a schedule
-          <small>Stories go live without a final check.</small>
-        </span>
-        <Switch
-          name="scheduled"
-          checked={scheduled}
-          onChange={(event) => setScheduled(event.currentTarget.checked)}
-        />
-      </label>
-      <Field>
-        <label htmlFor={id + '-time'}>Time of day</label>
-        <Input
-          id={id + '-time'}
-          name="time"
-          type="time"
-          defaultValue="07:30"
-          disabled={!scheduled}
-        />
-      </Field>
-      <label className="setting">
-        <span>
-          Notify the editor
-          <small>One email for each published story.</small>
-        </span>
-        <Switch name="notify" defaultChecked />
-      </label>
-      <footer>
-        <Button type="submit">Save</Button>
-        <Button type="reset" variant="ghost">
-          Cancel
-        </Button>
-      </footer>
-    </form>
   );
 }

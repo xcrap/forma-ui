@@ -4,9 +4,11 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useReducer,
   useRef,
   useState,
   type ComponentPropsWithRef,
+  type ElementType,
   type ReactNode,
 } from 'react';
 import {
@@ -17,10 +19,14 @@ import {
   toastBehaviors,
 } from '@forma-ui/core/behaviors';
 import type { NotifyTone } from '@forma-ui/core/toast';
-import { MenuItems, type ActionItem } from './menu-items.js';
-import { Button, type ButtonProps } from './primitives.js';
+import { MenuItems, type ActionItem, type MenuParts } from './menu-items.js';
+import { styleOptions } from './essentials/options.js';
+import { Icon } from './essentials.js';
+import { join, type PartProps, type Parts } from './parts.js';
+import { Button, type ButtonProps, type ComponentSize, type Tone } from './primitives.js';
 import { useBehavior } from './use-behavior.js';
 import { useOpenState, type OpenStateProps } from './use-open-state.js';
+import { useWords } from './words.js';
 
 export type { ActionItem } from './menu-items.js';
 export type { OpenStateProps } from './use-open-state.js';
@@ -29,8 +35,34 @@ export interface TabItem {
   value: string;
   label: ReactNode;
   content: ReactNode;
+  icon?: ReactNode;
+  /** A number after the label. */
+  count?: ReactNode;
+  /** Show a cross, and let Delete close the tab. The app removes the item in `onClose`. */
+  closable?: boolean;
   disabled?: boolean;
+  /** Attributes for this tab alone, such as `data-testid`. */
+  props?: PartProps<'button'>;
 }
+
+type TabsLook = {
+  /** The track is the default. */
+  appearance?: 'underline' | 'pills';
+  size?: ComponentSize;
+  tone?: Tone;
+  /** Tabs share the width of the container. */
+  fullWidth?: boolean;
+};
+const tabsLook = ({ appearance, size, tone, fullWidth }: TabsLook) =>
+  styleOptions({ appearance, size, tone, 'full-width': fullWidth });
+
+const TabLabel = ({ icon, label, count }: Pick<TabItem, 'icon' | 'label' | 'count'>) => (
+  <>
+    {icon}
+    {label}
+    {count != null && <span data-part="count">{count}</span>}
+  </>
+);
 
 export type TabsProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'defaultValue'> & {
   items: readonly TabItem[];
@@ -39,7 +71,13 @@ export type TabsProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'default
   label: string;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
-};
+  /** Receives the value of the tab to close. Remove its item, and the one beside it opens. */
+  onClose?: (value: string) => void;
+  /** `manual` waits for Enter or Space after the arrow keys, for panels that load. */
+  activation?: 'automatic' | 'manual';
+  /** `list` holds the tabs. */
+  parts?: Parts<{ list: 'div'; tab: 'button'; panel: 'div' }>;
+} & TabsLook;
 
 export function Tabs({
   items,
@@ -48,6 +86,13 @@ export function Tabs({
   orientation,
   defaultValue,
   onValueChange,
+  onClose,
+  activation,
+  appearance,
+  size,
+  tone,
+  fullWidth,
+  parts,
   ref,
   ...props
 }: TabsProps) {
@@ -56,6 +101,12 @@ export function Tabs({
   const root = useBehavior<HTMLDivElement>(tabsBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   const [selection, setSelection] = useState(defaultValue);
+  // By place among the tabs that ever were, so closing one gives no other a new id.
+  const [known] = useState(() => new Map<string, number>());
+  const idOf = (part: string, { value }: TabItem) => {
+    if (!known.has(value)) known.set(value, known.size);
+    return `${prefix}-${part}-${known.get(value)}`;
+  };
   const active =
     items.find((item) => item.value === (value ?? selection) && !item.disabled) ??
     items.find((item) => !item.disabled);
@@ -74,42 +125,63 @@ export function Tabs({
       event.preventDefault();
       onValueChange?.((event as CustomEvent<{ value: string }>).detail.value);
     }
+    function close(event: Event) {
+      if (event.target !== element) return;
+      event.preventDefault();
+      onClose?.((event as CustomEvent<{ value: string }>).detail.value);
+    }
+    element.addEventListener('ui:tab-close', close);
     element.addEventListener('ui:before-tab-change', beforeChange);
     element.addEventListener('ui:tab-change', onChange);
     return () => {
+      element.removeEventListener('ui:tab-close', close);
       element.removeEventListener('ui:before-tab-change', beforeChange);
       element.removeEventListener('ui:tab-change', onChange);
     };
-  }, [root, onValueChange, value]);
+  }, [root, onValueChange, onClose, value]);
   useEffect(() => {
     root.current?.dispatchEvent(new Event('ui:refresh'));
   }, [root, value, orientation]);
 
   return (
-    <div {...props} data-ui="tabs" ref={root}>
-      <div role="tablist" aria-label={label} aria-orientation={orientation}>
-        {items.map((item, index) => (
+    <div
+      {...props}
+      {...tabsLook({ appearance, size, tone, fullWidth })}
+      {...styleOptions({ activation })}
+      data-ui="tabs"
+      ref={root}
+    >
+      <div {...parts?.list} role="tablist" aria-label={label} aria-orientation={orientation}>
+        {items.map((item) => (
           <button
+            {...join(parts?.tab, item.props)}
             key={item.value}
             type="button"
             role="tab"
-            id={`${prefix}-tab-${index}`}
-            aria-controls={`${prefix}-panel-${index}`}
+            id={idOf('tab', item)}
+            aria-controls={idOf('panel', item)}
+            aria-keyshortcuts={item.closable ? 'Delete' : undefined}
             aria-selected={item === active}
             tabIndex={item === active ? 0 : -1}
             data-value={item.value}
             disabled={item.disabled}
           >
-            {item.label}
+            <TabLabel {...item} />
+            {item.closable && (
+              <span data-part="close" aria-hidden="true">
+                <Icon name="x" />
+              </span>
+            )}
           </button>
         ))}
       </div>
-      {items.map((item, index) => (
+      {items.map((item) => (
         <div
+          {...parts?.panel}
           key={item.value}
           role="tabpanel"
-          id={`${prefix}-panel-${index}`}
-          aria-labelledby={`${prefix}-tab-${index}`}
+          id={idOf('panel', item)}
+          aria-labelledby={idOf('tab', item)}
           tabIndex={0}
           hidden={item !== active}
         >
@@ -120,22 +192,102 @@ export function Tabs({
   );
 }
 
+export type TabLinksProps = Omit<ComponentPropsWithRef<'nav'>, 'children'> & {
+  /** Names the navigation. */
+  label: string;
+  items: readonly (Pick<TabItem, 'icon' | 'label' | 'count'> & {
+    href: string;
+    /** This is the page in view. */
+    current?: boolean;
+  })[];
+  /** The link component of your router. */
+  linkAs?: ElementType;
+} & TabsLook;
+
+/** Links that look like Tabs, for views with an address of their own. */
+export function TabLinks({
+  label,
+  items,
+  appearance,
+  size,
+  tone,
+  fullWidth,
+  linkAs: Link = 'a',
+  ref,
+  ...props
+}: TabLinksProps) {
+  const root = useBehavior<HTMLElement>(tabsBehaviors);
+  useImperativeHandle(ref, () => root.current!, [root]);
+  return (
+    <nav
+      aria-label={label}
+      {...props}
+      {...tabsLook({ appearance, size, tone, fullWidth })}
+      data-ui="tabs"
+      ref={root}
+    >
+      {items.map((item) => (
+        <Link key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
+          <TabLabel {...item} />
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
 export interface AccordionItem {
   value: string;
   title: ReactNode;
   content: ReactNode;
+  /** A sign before the title. */
+  icon?: ReactNode;
+  /** A second, quieter line under the title. */
+  description?: ReactNode;
+  /** Shows the title and cannot be opened. */
+  disabled?: boolean;
+  /** Attributes for this section alone, such as `data-testid`. */
+  props?: PartProps<'details'>;
 }
 
-export type AccordionProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'defaultValue'> & {
+export type AccordionProps = Omit<
+  ComponentPropsWithRef<'div'>,
+  'children' | 'defaultValue' | 'value'
+> & {
   items: readonly AccordionItem[];
-  defaultValue?: string;
+  /** What is open now. With it, nothing opens until this value changes. */
+  value?: string | readonly string[];
+  /** What is open at the start. */
+  defaultValue?: string | readonly string[];
+  /** Receives the values of all open sections. */
+  onValueChange?: (values: string[]) => void;
+  /** Opening one section closes the others. */
   exclusive?: boolean;
+  size?: ComponentSize;
+  /** One frame around all sections, or a filled ground. */
+  appearance?: 'outline' | 'soft';
+  /** With an appearance, each section gets a frame of its own. */
+  layout?: 'joined' | 'separate';
+  indicator?: 'chevron' | 'plus' | 'none';
+  indicatorPosition?: 'leading' | 'trailing';
+  /** `item` is every section, and `content` what it shows. */
+  parts?: Parts<{ item: 'details'; summary: 'summary'; content: 'div' }>;
 };
+
+const openIn = (value: AccordionProps['value']) =>
+  value === undefined || value === '' ? [] : typeof value === 'string' ? [value] : [...value];
 
 export function Accordion({
   items,
   exclusive = false,
+  value,
   defaultValue,
+  onValueChange,
+  size,
+  appearance,
+  layout,
+  indicator,
+  indicatorPosition,
+  parts,
   ref,
   ...props
 }: AccordionProps) {
@@ -143,16 +295,87 @@ export function Accordion({
   const group = props.id ? props.id + '-group' : generatedId;
   const root = useBehavior<HTMLDivElement>(accordionBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
+  const [initial] = useState(() => openIn(defaultValue));
+  const [round, recheck] = useReducer((count: number) => count + 1, 0);
+  const controlled = value !== undefined;
+  const open = openIn(value ?? initial);
+  const wanted = open.join('\n');
+  const reported = useRef(wanted);
+
+  useEffect(() => {
+    const element = root.current;
+    if (!element) return;
+    function listen(event: Event) {
+      if (event.target !== element) return;
+      const { values } = (event as CustomEvent<{ values: string[] }>).detail;
+      if (event.type === 'ui:before-accordion-change') {
+        if (!controlled) return;
+        event.preventDefault();
+        return onValueChange?.(values);
+      }
+      // Closing one section and opening another is one change.
+      const now = values.join('\n');
+      if (now === (controlled ? wanted : reported.current)) return;
+      reported.current = now;
+      onValueChange?.(values);
+      // The browser opened it, to show a word that someone searched for.
+      if (controlled) recheck();
+    }
+    element.addEventListener('ui:before-accordion-change', listen);
+    element.addEventListener('ui:accordion-change', listen);
+    return () => {
+      element.removeEventListener('ui:before-accordion-change', listen);
+      element.removeEventListener('ui:accordion-change', listen);
+    };
+  }, [root, controlled, onValueChange, wanted]);
+  useEffect(() => {
+    if (!controlled) return;
+    const values = wanted.split('\n');
+    for (const item of root.current?.querySelectorAll<HTMLDetailsElement>(':scope > details') ?? [])
+      item.open = values.includes(item.dataset.value!);
+  }, [root, controlled, wanted, round]);
+
   return (
-    <div {...props} data-ui="accordion" ref={root}>
+    <div
+      {...props}
+      {...styleOptions({
+        size,
+        appearance,
+        layout: layout === 'joined' ? undefined : layout,
+        indicator: indicator === 'chevron' ? undefined : indicator,
+        'indicator-position': indicatorPosition === 'trailing' ? undefined : indicatorPosition,
+      })}
+      data-ui="accordion"
+      ref={root}
+    >
       {items.map((item) => (
         <details
+          {...join(parts?.item, item.props)}
           key={item.value}
           name={exclusive ? group : undefined}
-          open={item.value === defaultValue}
+          open={open.includes(item.value)}
+          data-value={item.value}
+          {...styleOptions({ disabled: item.disabled })}
         >
-          <summary>{item.title}</summary>
-          <div>{item.content}</div>
+          <summary
+            {...parts?.summary}
+            {...(item.disabled && { 'aria-disabled': true, tabIndex: -1 })}
+          >
+            {item.icon != null && (
+              <span data-part="icon" aria-hidden="true">
+                {item.icon}
+              </span>
+            )}
+            {item.description == null ? (
+              item.title
+            ) : (
+              <span>
+                {item.title}
+                <small data-part="description">{item.description}</small>
+              </span>
+            )}
+          </summary>
+          <div {...parts?.content}>{item.content}</div>
         </details>
       ))}
     </div>
@@ -162,29 +385,46 @@ export function Accordion({
 export type DialogProps = Omit<ComponentPropsWithRef<'dialog'>, 'open' | 'title'> &
   OpenStateProps & {
     title: ReactNode;
+    /** One line under the title. It is read out with the title when the dialog opens. */
+    description?: ReactNode;
     /** The label of a button that opens it. Leave it out and use `open` to open it from elsewhere. */
     trigger?: ReactNode;
     triggerProps?: Omit<ButtonProps, 'children' | 'type'>;
     closeLabel?: string;
-    /** A sheet slides in from one side of the window and keeps its actions in view. */
-    layout?: 'center' | 'sheet';
+    /** The close button in the corner. Leave it out only if another control closes the dialog. */
+    dismissButton?: boolean;
+    /** The width, or the height of a sheet that comes from the top or the bottom. */
+    size?: ComponentSize;
+    /** A sheet slides in from one side and keeps its actions in view. `full` takes the window. */
+    layout?: 'center' | 'sheet' | 'full';
     /** The edge a sheet belongs to. The default is the end of the reading direction. */
-    side?: 'start' | 'end' | 'bottom';
-    /** Close on a click outside. Turn it off when the dialog holds unsaved input. */
+    side?: 'start' | 'end' | 'top' | 'bottom';
+    /**
+     * Close on a click outside, and when a finger pushes a sheet back over its edge. Turn it off
+     * when the dialog holds unsaved input.
+     */
     dismissible?: boolean;
+    /**
+     * `group` is around the dialog and its trigger. The `children` of `dismiss` replace the cross.
+     */
+    parts?: Parts<{ group: 'div'; title: 'h1'; description: 'p'; dismiss: 'button' }, 'dismiss'>;
   };
 
 export function Dialog({
   title,
+  description,
   trigger,
   triggerProps,
   children,
   id,
   ref,
-  closeLabel = 'Close dialog',
+  closeLabel,
+  dismissButton = true,
+  size,
   layout,
   side,
   dismissible = true,
+  parts,
   open,
   defaultOpen,
   onOpenChange,
@@ -192,35 +432,66 @@ export function Dialog({
 }: DialogProps) {
   const generatedId = useId();
   const dialogId = id ?? generatedId;
+  const say = useWords('dialog');
   const titleId = `${dialogId}-title`;
   const root = useBehavior<HTMLDivElement>(dialogBehaviors);
   const dialog = useRef<HTMLDialogElement>(null);
   useImperativeHandle(ref, () => dialog.current!, []);
+  useImperativeHandle(parts?.group?.ref, () => root.current!, [root]);
   useOpenState(dialog, { open, defaultOpen, onOpenChange });
   return (
-    <div data-ui="dialog-group" ref={root}>
+    <div {...parts?.group} data-ui="dialog-group" ref={root}>
       {trigger != null && (
         <Button {...triggerProps} type="button" data-dialog-open={dialogId}>
           {trigger}
         </Button>
       )}
       <dialog
-        {...(layout === 'sheet' ? { 'data-layout': 'sheet', 'data-side': side } : {})}
+        {...styleOptions({
+          size,
+          layout: layout === 'center' ? undefined : layout,
+          side: layout === 'sheet' ? side : undefined,
+        })}
         {...{ closedby: dismissible ? 'any' : 'closerequest' }}
+        aria-describedby={description != null ? dialogId + '-description' : undefined}
         {...props}
         ref={dialog}
         id={dialogId}
         data-ui="dialog"
         aria-labelledby={titleId}
       >
-        <h1 id={titleId}>{title}</h1>
+        <h1 {...parts?.title} id={titleId}>
+          {title}
+        </h1>
+        {description != null && (
+          <p {...parts?.description} id={dialogId + '-description'}>
+            {description}
+          </p>
+        )}
         {children}
-        <DialogClose variant="ghost" data-part="dismiss" aria-label={closeLabel}>
-          <span aria-hidden="true">×</span>
-        </DialogClose>
+        {dismissButton && (
+          <DialogClose
+            variant="ghost"
+            {...parts?.dismiss}
+            data-part="dismiss"
+            aria-label={closeLabel ?? say('closeLabel')}
+          >
+            {parts?.dismiss?.children ?? <span aria-hidden="true">×</span>}
+          </DialogClose>
+        )}
       </dialog>
     </div>
   );
+}
+
+/** The part between the title and the actions. It scrolls while those stay where they are. */
+export function DialogBody(props: ComponentPropsWithRef<'div'>) {
+  return <div {...props} data-part="body" />;
+}
+
+/** The actions, on a ground of their own at the end of the dialog. */
+export function DialogFooter(props: ComponentPropsWithRef<'div'>) {
+  return <div {...props} data-part="footer" />;
 }
 
 export function DialogClose(props: Omit<ButtonProps, 'type'>) {
@@ -241,6 +512,13 @@ export type DropdownProps = Omit<ComponentPropsWithRef<'div'>, 'title' | 'onSele
     onSelect?: (value: string) => void;
     /** Names a menu that has no trigger to take its name from. */
     menuLabel?: string;
+    /** The size of the rows, and of the button unless `triggerProps` says otherwise. */
+    size?: ComponentSize;
+    /** `end` lines the panel up with the end of the button. */
+    align?: 'start' | 'end';
+    /** The link component of your router, for rows with an `href`. */
+    linkAs?: ElementType;
+    parts?: Parts<MenuParts & { panel: 'div' }>;
   };
 
 export function Dropdown({
@@ -250,6 +528,10 @@ export function Dropdown({
   items,
   onSelect,
   menuLabel,
+  size,
+  align,
+  linkAs,
+  parts,
   open,
   defaultOpen,
   onOpenChange,
@@ -266,9 +548,10 @@ export function Dropdown({
   useImperativeHandle(ref, () => root.current!, [root]);
   useOpenState(root, { open, defaultOpen, onOpenChange });
   return (
-    <div {...props} data-ui="dropdown" ref={root}>
+    <div {...props} {...styleOptions({ size, align })} data-ui="dropdown" ref={root}>
       {label != null && (
         <Button
+          size={size}
           {...triggerProps}
           id={triggerId}
           type="button"
@@ -279,6 +562,7 @@ export function Dropdown({
         </Button>
       )}
       <div
+        {...parts?.panel}
         id={panelId}
         // The browser closes an auto popover on its own, which would overrule `open`.
         popover={open === undefined ? 'auto' : 'manual'}
@@ -289,14 +573,32 @@ export function Dropdown({
           'aria-labelledby': menuLabel || label == null ? undefined : triggerId,
         })}
       >
-        {items ? <MenuItems id={panelId} items={items} /> : children}
+        {items ? <MenuItems id={panelId} items={items} parts={parts} linkAs={linkAs} /> : children}
       </div>
     </div>
   );
 }
 
-export function ToastRegion(props: Omit<ComponentPropsWithRef<'div'>, 'children'>) {
-  return <div {...props} data-ui="toast-region" role="status" aria-atomic="true" />;
+export type ToastRegionProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
+  position?: 'top' | 'top-start' | 'top-end' | 'bottom' | 'bottom-start' | 'bottom-end';
+  /** Lay the messages on a pile that opens while a pointer or the focus is on it. */
+  stack?: boolean;
+  /** How many messages show at once. The default is 3. */
+  limit?: number;
+  /** `solid` is ink, or the full color of a message with a tone. */
+  appearance?: 'outline' | 'solid';
+};
+
+export function ToastRegion({ position, stack, limit, appearance, ...props }: ToastRegionProps) {
+  return (
+    <div
+      {...props}
+      {...styleOptions({ position, stack, limit, appearance })}
+      data-ui="toast-region"
+      role="status"
+      aria-atomic="true"
+    />
+  );
 }
 
 export function ToastTrigger({
@@ -305,18 +607,27 @@ export function ToastTrigger({
   tone,
   description,
   duration,
+  action,
+  onAction,
   children,
   ref,
   ...props
-}: ButtonProps & {
+}: Omit<ButtonProps, 'tone'> & {
   targetId: string;
   message: string;
   tone?: NotifyTone;
   description?: string;
   /** Milliseconds on screen. Zero keeps the message until it is dismissed. */
   duration?: number;
+  /** The label of a button in the message, such as “Undo”. */
+  action?: string;
+  /** Called when that button is pressed. Prevent the default to keep the message. */
+  onAction?: (event: Event) => void;
 }) {
-  const button = useBehavior<HTMLButtonElement>(toastBehaviors);
+  const button = useBehavior<HTMLButtonElement>(toastBehaviors, {
+    event: 'ui:toast-action',
+    onEvent: (event) => onAction?.(event),
+  });
   useImperativeHandle(ref, () => button.current!, [button]);
   return (
     <Button
@@ -327,6 +638,7 @@ export function ToastTrigger({
       data-tone={tone}
       data-description={description}
       data-duration={duration}
+      data-action={action}
     >
       {children}
     </Button>

@@ -1,8 +1,9 @@
 import { fileSize } from '../file-size.js';
 import { localeOf } from '../locale.js';
-import { emitChange, formScope, glyph, wordOf } from './shared.js';
+import { word } from '../words.js';
+import { emitChange, formScope, glyph } from './shared.js';
 
-function accepts(file, accept) {
+export function accepts(file, accept) {
   const types = accept
     .toLowerCase()
     .split(',')
@@ -36,14 +37,16 @@ function fileName(doc, name) {
 
 /**
  * The files of a native input as rows that can be removed, and a zone that takes dropped files.
- * The input keeps the files, so they are sent with the form.
+ * The input keeps the files, so they are sent with the form. `data-max-size` in bytes and
+ * `data-max-files` limit them. With `adds`, a second choice adds to the first. `onAdd` gets each
+ * new file with its row. The list can hold rows of the page as well, about files it already has.
  */
-export function bindFiles(root, { input, zone, list, status, onRender }) {
+export function bindFiles(root, { input, zone, list, status, adds, onAdd, onRender }) {
   const doc = root.ownerDocument;
   const rows = new Map();
   const urls = new Map();
   const locale = localeOf(root);
-  const previews = () => root.hasAttribute('data-preview-images');
+  const previews = () => root.hasAttribute('data-preview-images') || root.dataset.layout === 'grid';
   function preview(file) {
     if (!previews() || !/^image\/(jpeg|png|webp|gif|avif)$/i.test(file.type))
       return glyph(doc, file.type.startsWith('image/') ? 'image' : 'file-text');
@@ -53,9 +56,11 @@ export function bindFiles(root, { input, zone, list, status, onRender }) {
     thumbnail.src = urls.get(file);
     return thumbnail;
   }
-  function forget(file) {
-    rows.get(file).remove();
+  function forget(file, keeps) {
+    if (!keeps) rows.get(file).remove();
     rows.delete(file);
+    // The picture of a row that stays is still on screen.
+    if (keeps) return;
     URL.revokeObjectURL(urls.get(file));
     urls.delete(file);
   }
@@ -65,38 +70,83 @@ export function bindFiles(root, { input, zone, list, status, onRender }) {
     size.textContent = fileSize(file.size, locale);
     const remove = doc.createElement('button');
     remove.type = 'button';
+    remove.dataset.part = 'remove';
     remove.append(glyph(doc, 'x'));
-    remove.setAttribute('aria-label', wordOf(root, 'removeLabel', 'Remove') + ' ' + file.name);
+    remove.setAttribute('aria-label', word(root, 'removeLabel', { name: file.name }));
     row.append(preview(file), fileName(doc, file.name), size, remove);
     rows.set(file, row);
+    return row;
   }
   let withPreviews = previews();
+  /** The rows that are ours, in the order they have on the page. */
+  const ownRows = () => {
+    const own = new Set(rows.values());
+    return Array.from(list.children).filter((row) => own.has(row));
+  };
   function render() {
     const files = Array.from(input.files);
     const redraw = withPreviews !== previews();
     withPreviews = previews();
     for (const file of rows.keys()) if (redraw || !files.includes(file)) forget(file);
+    const fresh = files.filter((file) => !rows.has(file));
+    for (const file of fresh) add(file);
     files.forEach((file, index) => {
-      if (!rows.has(file)) add(file);
       const row = rows.get(file);
-      const remove = row.lastChild;
+      const remove = row.querySelector('[data-part="remove"]');
       remove.dataset.remove = String(index);
       remove.disabled = input.matches(':disabled');
       // A row that stays is not inserted again, so only new ones fade in.
-      if (list.children[index] !== row) list.insertBefore(row, list.children[index] ?? null);
+      const here = ownRows()[index];
+      if (here === row) return;
+      if (here) here.before(row);
+      else list.append(row);
     });
     onRender?.(files);
+    for (const file of fresh) onAdd?.(file, rows.get(file));
   }
   function say(message) {
     if (!status) return;
     status.textContent = message;
     status.toggleAttribute('data-invalid', Boolean(message));
+    status.removeAttribute('data-quiet');
   }
+  /** Something to read out that everybody else can see. */
+  function tell(message) {
+    say(message);
+    status?.removeAttribute('data-invalid');
+    status?.setAttribute('data-quiet', '');
+  }
+  let assigning = false;
   function assign(files) {
     const transfer = new DataTransfer();
     for (const file of files) transfer.items.add(file);
     input.files = transfer.files;
+    assigning = true;
     emitChange(input);
+    assigning = false;
+  }
+  /** Add what fits to the files that stay, and say in words what does not. */
+  function take(files, kept) {
+    const { maxSize, maxFiles } = root.dataset;
+    const problems = [];
+    const sift = (label, fits, limit) => {
+      const out = files.filter((file, index) => !fits(file, index));
+      if (!out.length) return;
+      files = files.filter((file) => !out.includes(file));
+      const name = out.map((file) => file.name).join(', ');
+      problems.push(word(root, label, { count: out.length, name, limit }));
+    };
+    sift('refusedLabel', (file) => accepts(file, input.accept));
+    if (maxSize)
+      sift('tooBigLabel', ({ size }) => size <= Number(maxSize), fileSize(Number(maxSize), locale));
+    if (maxFiles && input.multiple) {
+      const taken = kept.length + list.querySelectorAll(':scope > [data-value]').length;
+      sift('tooManyLabel', (_, index) => taken + index < Number(maxFiles), maxFiles);
+    }
+    if (!input.multiple) files = files.slice(0, 1);
+    if (files.length) assign([...kept, ...files]);
+    say(problems.join(' '));
+    return files;
   }
   const scope = formScope(root, input, (reset) => {
     if (reset) say('');
@@ -104,8 +154,15 @@ export function bindFiles(root, { input, zone, list, status, onRender }) {
   });
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
   listen(input, 'change', () => {
-    say('');
-    render();
+    const picked = Array.from(input.files);
+    const known = Array.from(rows.keys());
+    if (assigning) return render();
+    if (!picked.length || picked.every((file) => known.includes(file))) {
+      say('');
+      return render();
+    }
+    // The chooser of the browser has already put its files in the place of the others.
+    if (!take(picked, adds && input.multiple ? known : []).length) assign(known);
   });
   const drag = (on) => {
     if (zone.hasAttribute('data-dragging') === on) return;
@@ -126,27 +183,36 @@ export function bindFiles(root, { input, zone, list, status, onRender }) {
     event.preventDefault();
     drag(false);
     if (input.matches(':disabled')) return;
-    const files = Array.from(event.dataTransfer.files);
-    const valid = files.filter((file) => accepts(file, input.accept));
-    const refused = files.filter((file) => !valid.includes(file));
-    if (valid.length) assign(input.multiple ? [...input.files, ...valid] : valid.slice(0, 1));
-    const words = wordOf(root, 'refusedLabel');
-    if (words && refused.length) say(words + ' ' + refused.map(({ name }) => name).join(', '));
-    else if (refused.length === 1) say(refused[0].name + ' is not in an accepted format.');
-    else if (refused.length) say(refused.length + ' files are not in an accepted format.');
+    take(Array.from(event.dataTransfer.files), input.multiple ? Array.from(input.files) : []);
   });
   listen(list, 'click', (event) => {
     const button = event.target.closest('button[data-remove]');
     if (!button || input.matches(':disabled')) return;
     const index = Number(button.dataset.remove);
+    say('');
     assign(Array.from(input.files).filter((_, i) => i !== index));
-    const left = list.querySelectorAll('button');
+    const left = list.querySelectorAll('[data-part="remove"]');
     (left[index] ?? left[index - 1] ?? input).focus();
   });
   render();
-  return () => {
+  function dispose() {
     scope.dispose();
     for (const file of rows.keys()) forget(file);
     zone.removeAttribute('data-dragging');
-  };
+  }
+  return Object.assign(dispose, {
+    rows,
+    listen,
+    tell,
+    /** Give the files the order that their rows have. */
+    reorder() {
+      const files = Array.from(rows.keys());
+      assign(ownRows().map((row) => files.find((file) => rows.get(file) === row)));
+    },
+    /** Take a file out of the form and leave its row, because the server has the file now. */
+    release(file) {
+      forget(file, true);
+      assign(Array.from(input.files).filter((other) => other !== file));
+    },
+  });
 }

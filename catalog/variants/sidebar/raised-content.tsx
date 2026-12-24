@@ -69,7 +69,7 @@ export default function Example() {
                 blockSize: 'auto',
                 aspectRatio: '4 / 3',
                 objectFit: 'cover',
-                borderRadius: 'var(--ui-radius)',
+                borderRadius: 'var(--fui-radius)',
                 marginBlockEnd: '0.375rem',
               }}
             />

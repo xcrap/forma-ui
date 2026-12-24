@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="en" data-ui="page" data-look="dusk">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Write a letter. Correio</title>
+    <meta name="description" content="A new letter from the shared mailbox." />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <script>
+      // Restores the visitor's mode before the first paint. correio.js takes over from here.
+      document.documentElement.classList.add('js');
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      @layer reset;
+    </style>
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../../../../packages/core/styles/themes/dusk.css" />
+    <link rel="stylesheet" href="../theme.css" />
+    <link rel="stylesheet" href="../correio.css" />
+    <script type="module" src="../correio.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the letters</a>
+    <div id="mail" data-ui="sidebar" data-variant="inset" data-breakpoint="lg">
+      <div data-part="panel" id="mail-panel">
+        <nav aria-label="Mailbox">
+          <div data-part="header"><a href="../" data-ui="brand">Correio</a></div>
+          <button
+            data-part="close"
+            data-sidebar-toggle
+            aria-label="Close the menu"
+            data-icon-only
+            type="button"
+            data-ui="button"
+            data-size="sm"
+            data-variant="ghost"
+          >
+            <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+          </button>
+          <div data-part="groups">
+            <div data-part="group">
+              <ul>
+                <li>
+                  <a href="../write/" aria-current="page"
+                    ><span data-ui="icon" data-icon="pencil" aria-hidden="true"></span
+                    ><span data-part="label">Write a letter</span></a
+                  >
+                </li>
+              </ul>
+            </div>
+            <div data-part="group">
+              <p data-part="group-label" id="boxes">Island Journal</p>
+              <ul aria-labelledby="boxes">
+                <li>
+                  <a href="../" data-box="inbox"
+                    ><span data-ui="icon" data-icon="inbox" aria-hidden="true"></span
+                    ><span data-part="label">Inbox</span><span data-part="count">9</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../?box=mine" data-box="mine"
+                    ><span data-ui="icon" data-icon="user" aria-hidden="true"></span
+                    ><span data-part="label">Mine</span><span data-part="count">2</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../?box=open" data-box="open"
+                    ><span data-ui="icon" data-icon="users" aria-hidden="true"></span
+                    ><span data-part="label">For anyone</span><span data-part="count">4</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../?box=waiting" data-box="waiting"
+                    ><span data-ui="icon" data-icon="clock" aria-hidden="true"></span
+                    ><span data-part="label">Waiting</span><span data-part="count">1</span></a
+                  >
+                </li>
+                <li>
+                  <a href="../?box=done" data-box="done"
+                    ><span data-ui="icon" data-icon="archive" aria-hidden="true"></span
+                    ><span data-part="label">Done</span><span data-part="count"></span
+                  ></a>
+                </li>
+              </ul>
+            </div>
+            <div data-part="group">
+              <ul>
+                <li>
+                  <a href="../settings/"
+                    ><span data-ui="icon" data-icon="settings" aria-hidden="true"></span
+                    ><span data-part="label">Settings</span></a
+                  >
+                </li>
+              </ul>
+            </div>
+          </div>
+          <div data-part="footer">
+            <p class="note">
+              Leonor Melo<br />An example made with <a href="../../../../">Forma&nbsp;UI</a>
+            </p>
+          </div>
+        </nav>
+      </div>
+      <div data-part="content">
+        <div data-part="bar" data-show="narrow">
+          <button
+            aria-expanded="true"
+            aria-controls="mail-panel"
+            aria-label="Open the menu"
+            data-sidebar-toggle
+            data-icon-only
+            type="button"
+            data-ui="button"
+            data-size="sm"
+            data-variant="ghost"
+          >
+            <span data-ui="icon" data-icon="panel-left" aria-hidden="true"></span>
+          </button>
+        </div>
+        <main id="main" class="page">
+          <h1>Write a letter</h1>
+          <form id="write" class="write">
+            <div data-ui="field">
+              <label for="to">To</label
+              ><input
+                data-ui="input"
+                id="to"
+                name="to"
+                type="email"
+                multiple
+                list="known"
+                autocomplete="off"
+                required
+                data-error-required="Who is it for?"
+                data-error-type="One of these addresses is not complete. Put a comma between two."
+              /><datalist id="known">
+                <option value="ines@example.com">Inês Avelar</option>
+                <option value="oficina@canal.example">Tipografia do Canal</option>
+                <option value="escola@corvo.example">Escola do Corvo</option>
+                <option value="joao@journal.example">João Costa</option>
+                <option value="tomas@example.com">Tomás Brum</option>
+                <option value="marta@journal.example">Marta Rocha</option>
+                <option value="encomendas@rampa.example">Livraria da Rampa</option>
+                <option value="duarte@example.com">Duarte Sousa</option>
+                <option value="teresa@example.com">Teresa Garcia</option>
+                <option value="horarios@linha.example">Linha do Canal</option>
+                <option value="contas@clara.example">Oficina Clara</option>
+                <option value="klaas@example.com">Klaas de Wit</option>
+              </datalist>
+            </div>
+            <div data-ui="field">
+              <label for="about">Subject</label
+              ><input
+                data-ui="input"
+                id="about"
+                name="about"
+                required
+                data-error-required="A few words, so that it is found again."
+              />
+            </div>
+            <div data-ui="field">
+              <label for="text">Letter</label
+              ><textarea
+                data-ui="textarea"
+                id="text"
+                name="text"
+                rows="12"
+                required
+                data-error-required="The letter is still empty."
+              ></textarea>
+            </div>
+            <div class="buttons">
+              <button type="submit" data-ui="button">Send</button
+              ><button type="button" data-ui="button" data-variant="ghost" id="drop">
+                Throw away
+              </button>
+              <p class="note" id="draft" role="status"></p>
+            </div>
+          </form>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>

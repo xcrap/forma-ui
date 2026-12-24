@@ -9,7 +9,7 @@ import './styles/shell.css';
 import './styles/gallery.css';
 import './styles/pages.css';
 import './styles/theme-editor.css';
-import './styles/marked-up.css';
+import './styles/front.css';
 import './styles/showcase.css';
 
 import('./main').catch(() => {

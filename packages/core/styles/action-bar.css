@@ -1,0 +1,198 @@
+@layer fui.tokens, fui.looks, fui.components;
+@layer fui.components {
+  /*
+    A bar for what can be done now: save a form, or act on the rows that are checked. It is the last
+    thing in the box it works for and stands there, under the last field, so it never lies on top of
+    it. Above that place it holds on to the bottom of the window. Only its visibility needs a script.
+  */
+  [data-ui='action-bar'] {
+    --_gap: var(--fui-action-bar-gap, var(--fui-space-2));
+    --_inset: var(--fui-action-bar-padding, var(--fui-space-2));
+    --_rise: 0.75rem;
+    box-sizing: border-box;
+    position: sticky;
+    z-index: var(--fui-z-sticky);
+    inset-block-end: max(
+      var(--fui-action-bar-offset, var(--fui-space-4)),
+      env(safe-area-inset-bottom, 0px)
+    );
+    display: flex;
+    align-items: center;
+    gap: var(--_gap);
+    min-inline-size: 0;
+    max-inline-size: var(--fui-action-bar-width, none);
+    padding: var(--_inset);
+    border: var(--fui-line-width) solid var(--fui-action-bar-border, var(--_bar-line, transparent));
+    /* Around the corners of its buttons, and square where those are. */
+    border-radius: var(
+      --fui-action-bar-radius,
+      min(calc(var(--fui-radius) + var(--_inset)), calc(var(--fui-radius) * 2.5))
+    );
+    background: var(--fui-action-bar-bg, var(--fui-overlay));
+    box-shadow: var(--fui-action-bar-shadow, var(--fui-shadow));
+    color: var(--fui-action-bar-text, var(--fui-text));
+    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+    transition:
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      transform var(--fui-motion-duration) var(--fui-ease),
+      display var(--fui-duration-fade) allow-discrete;
+    @starting-style {
+      opacity: 0;
+      transform: translateY(var(--_rise));
+    }
+  }
+  [data-ui='action-bar'][data-size='sm'] {
+    --_inset: var(--fui-action-bar-padding, var(--fui-space-1-5));
+    font-size: var(--fui-type-sm);
+    line-height: 1.125rem;
+  }
+  [data-ui='action-bar'][data-size='lg'] {
+    --_inset: var(--fui-action-bar-padding, var(--fui-space-3));
+    font-size: var(--fui-type-md);
+    line-height: 1.5rem;
+  }
+  /* As wide as what is in it, in the middle. */
+  [data-ui='action-bar'][data-layout='floating'] {
+    inline-size: fit-content;
+    max-inline-size: min(100%, var(--fui-action-bar-width, 100%));
+    margin-inline: auto;
+  }
+  [data-ui='action-bar'] > [data-part='message'] {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    padding-inline: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
+    font-weight: var(--fui-weight-medium);
+    text-wrap: pretty;
+    > small {
+      display: block;
+      color: var(--fui-muted);
+      font-size: var(--fui-type-sm);
+      font-weight: var(--fui-weight-regular);
+    }
+    > [data-part='count'] {
+      font-family: var(--fui-font-numeric);
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  [data-ui='action-bar'] > [data-part='actions'] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: end;
+    gap: var(--_gap);
+    min-inline-size: 0;
+  }
+
+  /*
+    Gone: `hidden`, a form without changes and a table without checked rows. The last two are asked
+    for with data-show="changes" and data-part="selection". The table also marks the bar itself,
+    because Safari does not look again when checked rows leave the page.
+  */
+  [data-ui='action-bar']:is(
+    [hidden]:not([hidden='until-found' i]),
+    [data-show='changes']:not([data-open]),
+    [data-part='selection'][data-empty],
+    [data-ui='table-frame']:not(:has(tbody > tr > :first-child > [data-ui='checkbox']:checked))
+      > [data-part='selection']
+  ) {
+    display: none;
+    opacity: 0;
+    transform: translateY(calc(var(--_rise) / 2));
+    transition-duration:
+      var(--fui-duration-fade), var(--fui-duration-fast), var(--fui-duration-fade);
+  }
+  /* A form still has to be sent when no script can tell that it has changed. */
+  @media (scripting: none) {
+    [data-ui='action-bar'][data-show='changes']:not([hidden]) {
+      display: flex;
+      opacity: 1;
+      transform: none;
+    }
+  }
+  /* The box ends with the bar, which keeps its distance from the edges of a frame. */
+  [data-ui='table-frame'] > [data-ui='action-bar'] {
+    inline-size: calc(100% - var(--fui-space-2) * 2);
+    margin: var(--fui-space-2) auto;
+    &[data-layout='floating'] {
+      inline-size: fit-content;
+      max-inline-size: min(100% - var(--fui-space-2) * 2, var(--fui-action-bar-width, 100%));
+    }
+  }
+
+  /* What gets the focus scrolls clear of the bar. */
+  :where(:has(> [data-ui='action-bar']))
+    :is(a, button, input, select, textarea, summary, [tabindex], [contenteditable]):not(
+      [data-ui='action-bar'] *
+    ) {
+    scroll-margin-block-end: calc(var(--fui-control-lg) + var(--fui-space-8));
+  }
+  /* Writing on a phone, and any window that is hardly higher than the bar: back to its own place. */
+  @media (pointer: coarse) {
+    :has(> [data-ui='action-bar']):has(
+        :is(textarea, [contenteditable], input:not([type='checkbox'], [type='radio'])):focus
+      )
+      > [data-ui='action-bar'] {
+      position: static;
+    }
+  }
+  @media (height < 22rem) {
+    [data-ui='action-bar'] {
+      position: static;
+    }
+  }
+
+  /*
+    A phone has no room for all of it in one row. The words go over the buttons, with what closes
+    the bar beside them, and the icons before the words of a button leave.
+  */
+  @media (width < 40rem) {
+    [data-ui='action-bar'] {
+      --_gap: var(--fui-action-bar-gap, var(--fui-space-1));
+      flex-wrap: wrap;
+      > [data-part='actions'] {
+        flex: 1 1 auto;
+        order: 1;
+        > * {
+          flex: 1 1 auto;
+        }
+        > [data-ui='button']:not([data-icon-only]) > [data-ui='icon'] {
+          display: none;
+        }
+      }
+      &:has(> [data-part='dismiss']) {
+        > [data-part='message'] {
+          flex: 1 1 0;
+        }
+        > [data-part='actions'] {
+          flex-basis: 100%;
+        }
+      }
+    }
+  }
+  @media (prefers-contrast: more) {
+    [data-ui='action-bar'] {
+      --_bar-line: var(--fui-control-border);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-ui='action-bar'] {
+      --_rise: 0rem;
+    }
+  }
+  @media print {
+    [data-ui='action-bar'] {
+      display: none;
+    }
+  }
+
+  /* Said by a screen reader, seen by nobody. */
+  [data-part='announcement'][data-for='action-bar'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}

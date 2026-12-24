@@ -1,0 +1,716 @@
+/*
+  The control room of a component page. The stage and its settings on one side, everything the
+  component can be told on the other. What is chosen is written in pencil, here and in the source.
+*/
+.lab-room {
+  min-inline-size: 0;
+}
+.component-doc .lab-stage {
+  --stage-height: 16rem;
+  position: relative;
+  grid-template-rows: auto minmax(0, 1fr);
+  color: var(--fui-text);
+}
+/* A look brings its own paper. */
+.component-doc .lab-stage[data-look] {
+  background: var(--fui-bg);
+}
+
+/* Settings of the stage: quiet words along its top edge. */
+.stage-bar {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  min-block-size: 3.25rem;
+  padding-inline: 0.75rem;
+}
+.stage-bar :is(button, select[data-ui='select']) {
+  box-sizing: border-box;
+  inline-size: auto;
+  min-block-size: 1.75rem;
+  block-size: 1.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--fui-radius-sm);
+  background-color: transparent;
+  box-shadow: none;
+  color: var(--fui-muted);
+  font: var(--fui-weight-regular) var(--fui-type-sm) / 1.2 var(--fui-font);
+  letter-spacing: 0;
+  white-space: nowrap;
+  transition:
+    color var(--fui-duration-fast) var(--fui-ease),
+    background-color var(--fui-duration-fast) var(--fui-ease);
+}
+.stage-bar label {
+  position: relative;
+  display: grid;
+  align-items: center;
+}
+.stage-bar select[data-ui='select'] {
+  padding-inline-end: 1.375rem;
+  background-image: none;
+  field-sizing: content;
+}
+.stage-bar select[data-ui='select']::picker-icon {
+  display: none;
+}
+.stage-bar label::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0.4375rem;
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+  background: var(--fui-muted);
+  mask: var(--fui-chevron-mask) center / contain no-repeat;
+  pointer-events: none;
+}
+.stage-bar label[data-set]::after {
+  background: var(--pencil);
+}
+.stage-bar abbr {
+  text-decoration: none;
+}
+.stage-bar [data-set] :is(select[data-ui='select']),
+.stage-bar button[data-set] {
+  color: var(--pencil);
+}
+.stage-bar button[aria-pressed='true'] {
+  background-color: var(--fui-subtle);
+  color: var(--fui-text);
+}
+.stage-bar button[aria-pressed='true'][data-set] {
+  background-color: var(--pencil-soft);
+  color: var(--pencil);
+}
+@media (hover: hover) {
+  .stage-bar :is(button:not([aria-pressed='true']), select[data-ui='select']):hover {
+    background-color: var(--fui-hover);
+    color: var(--fui-text);
+  }
+}
+
+/* The sheet the sample lies on: all of the stage, or as wide as the reader drags it. */
+.stage-sheet {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  margin-block-end: 1.5rem;
+}
+.stage-sheet[data-narrow] {
+  box-shadow: 0 0 0 1px var(--pencil-line);
+}
+.component-doc .lab-stage :is(iframe, .react-example) {
+  min-block-size: calc(var(--stage-height) - 4.25rem);
+}
+/* It shows when the pointer comes to the stage. A keyboard finds it either way. */
+.stage-edge {
+  position: absolute;
+  z-index: 2;
+  inset-block: 0;
+  inset-inline-end: 0;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  cursor: ew-resize;
+  touch-action: none;
+}
+.stage-sheet[data-narrow] .stage-edge {
+  inset-inline-end: -1.5rem;
+}
+.stage-edge::before {
+  content: '';
+  inline-size: 0.25rem;
+  block-size: 1.75rem;
+  border-radius: 1rem;
+  background: var(--fui-control-edge);
+  transition:
+    opacity var(--fui-duration-fast) var(--fui-ease),
+    background-color var(--fui-duration-fast) var(--fui-ease),
+    scale var(--fui-duration-fast) var(--fui-ease);
+}
+@media (hover: hover) {
+  .lab-stage:not(:hover) .stage-sheet:not([data-narrow]) .stage-edge:not(:focus-visible)::before {
+    opacity: 0;
+  }
+}
+.stage-edge:is(:focus-visible, [data-held])::before,
+.stage-sheet[data-narrow] .stage-edge::before {
+  background: var(--pencil);
+}
+.stage-edge[data-held]::before {
+  scale: 1 1.2;
+}
+.stage-edge:focus-visible {
+  outline: 0;
+}
+.stage-edge:focus-visible::before {
+  outline: var(--fui-ring-width) solid var(--fui-focus);
+  outline-offset: 2px;
+}
+.stage-edge output {
+  position: absolute;
+  inset-block-end: -1.375rem;
+  inset-inline-end: 1.5rem;
+  color: var(--pencil);
+  font: var(--fui-type-xs) / 1.25rem var(--fui-font-mono);
+  white-space: nowrap;
+  opacity: 0;
+}
+.stage-edge:is([data-held], :focus-visible) output,
+.stage-sheet[data-narrow] .stage-edge output {
+  opacity: 1;
+}
+.stage-sheet:has(.stage-edge[data-held]) iframe {
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .stage-edge:hover::before {
+    background: var(--pencil);
+  }
+}
+
+/* What the variable under the reader's hand does, drawn on the sample. */
+.stage-marks {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  overflow: hidden;
+  color: var(--pencil);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 120ms linear;
+}
+.stage-marks[data-on] {
+  opacity: 1;
+}
+.stage-marks svg {
+  position: absolute;
+  inset-block-start: 0;
+  left: 0;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+.stage-marks .stage-fill {
+  fill: var(--pencil);
+  fill-opacity: 0.22;
+  stroke: none;
+}
+.stage-marks text {
+  fill: currentColor;
+  stroke: var(--stage);
+  stroke-width: 4;
+  paint-order: stroke;
+  font: var(--fui-type-xs) / 1 var(--fui-font-mono);
+}
+/* The name of the variable, at the end of the settings. */
+.stage-name {
+  min-inline-size: 0;
+  margin-inline-start: auto;
+  overflow: hidden;
+  direction: ltr;
+  color: var(--pencil);
+  font: var(--fui-type-xs) / 1.25rem var(--fui-font-mono);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The panel lies on the page. Names in one column, what they can be in the other. */
+.lab-controls {
+  --names: 6.5rem;
+  --knob-row: 2rem;
+  min-inline-size: 0;
+  margin-block-start: 1.25rem;
+  /* The end has room for what takes a value back. */
+  padding-inline-end: 1.5rem;
+}
+.lab-head {
+  display: flex;
+  align-items: center;
+  gap: 0.125rem;
+  min-block-size: 3.25rem;
+  margin-inline-end: -1rem;
+}
+:is(.lab-head, .lab-style) h3 {
+  margin: 0;
+  font: var(--fui-weight-medium) var(--fui-type-base) / 1.5rem var(--fui-font);
+}
+.lab-head h3 {
+  margin-inline-end: auto;
+}
+:is(.lab-reset, .lab-link) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-block-size: 1.75rem;
+  padding: 0 0.5rem;
+  border: 0;
+  border-radius: var(--fui-radius-sm);
+  background: transparent;
+  color: var(--fui-muted);
+  font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
+  white-space: nowrap;
+  transition:
+    color var(--fui-duration-fast) var(--fui-ease),
+    background-color var(--fui-duration-fast) var(--fui-ease),
+    opacity var(--fui-duration-fast) var(--fui-ease),
+    transform var(--fui-duration-fast) var(--fui-ease);
+}
+.lab-link[data-copied] {
+  color: var(--pencil);
+}
+/* It stays in the page while there is nothing to reset, so the layout never moves. */
+.lab-reset:disabled {
+  opacity: 0;
+  cursor: default;
+}
+:is(.lab-reset, .lab-link) svg {
+  inline-size: 0.875rem;
+  block-size: 0.875rem;
+}
+:is(.lab-reset:enabled, .lab-link):active {
+  transform: scale(var(--fui-press-scale));
+}
+@media (hover: hover) {
+  :is(.lab-reset:enabled, .lab-link):hover {
+    background: var(--fui-hover);
+    color: var(--fui-text);
+  }
+  .lab-link[data-copied]:hover {
+    color: var(--pencil);
+  }
+}
+.lab-fields {
+  display: grid;
+  gap: 0.625rem;
+}
+.lab-fields fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+/* A floated legend stops being the caption box of its fieldset and starts the row. */
+.lab-fields legend {
+  float: inline-start;
+  box-sizing: border-box;
+  inline-size: var(--names);
+  padding: 0.3125rem 0.75rem 0.3125rem 0;
+  font-size: var(--fui-type-sm);
+  line-height: 1.125rem;
+}
+.lab-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.125rem;
+  margin-inline-start: calc(var(--names) - 0.5rem);
+}
+.lab-values label {
+  position: relative;
+  cursor: pointer;
+}
+.lab-values label > span {
+  display: grid;
+  place-items: center;
+  min-block-size: 1.75rem;
+  padding-inline: 0.5rem;
+  border-radius: var(--fui-radius-sm);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
+  line-height: 1.2;
+  transition:
+    color var(--fui-duration-fast) var(--fui-ease),
+    background-color var(--fui-duration-fast) var(--fui-ease),
+    transform var(--fui-duration-fast) var(--fui-ease);
+}
+.lab-values input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .lab-values input:hover + span {
+    background: var(--fui-hover);
+    color: var(--fui-text);
+  }
+}
+/* What is chosen from the start is gray. Color means that somebody changed it. */
+.lab-values input:checked + span {
+  background: var(--fui-subtle);
+  color: var(--fui-text);
+}
+[data-set] > .lab-values input:checked + span {
+  background: var(--pencil-soft);
+  color: var(--pencil);
+}
+.lab-values input:active + span {
+  transform: scale(var(--fui-press-scale));
+}
+.lab-values input:focus-visible + span {
+  outline: var(--fui-ring-width) solid var(--fui-focus);
+  outline-offset: 1px;
+}
+
+/* Style variables. The controls keep their own size, or a slider would move under the pointer. */
+.lab-style {
+  --fui-space-unit: 0.25rem;
+  --fui-control-height: 2.25rem;
+  margin-block-start: 2.25rem;
+}
+.lab-style h3 {
+  margin-block-end: 0.5rem;
+}
+.knob {
+  position: relative;
+  display: grid;
+  grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr) 3.375rem;
+  align-items: center;
+  column-gap: 0.5rem;
+  min-block-size: var(--knob-row);
+  font-size: var(--fui-type-sm);
+}
+.knob > :is(label, .knob-label) {
+  line-height: 1.125rem;
+  overflow-wrap: anywhere;
+}
+.knob[data-set] > :is(label, .knob-label) {
+  color: var(--pencil);
+}
+/* It does something only with other options. Its words stay readable, since it can still be set. */
+.knob[data-idle]:not([data-set]) > :is(label, .knob-label) {
+  color: var(--fui-muted);
+}
+.knob[data-idle] .knob-color > button > i {
+  opacity: 0.55;
+}
+.knob-track[data-ui='slider'] {
+  --fui-accent: var(--fui-control-strong);
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  max-inline-size: none;
+}
+.knob[data-set] .knob-track {
+  --fui-accent: var(--pencil);
+}
+.knob-track[data-ui='slider'] input {
+  --fui-slider-track-height: 0.1875rem;
+  --fui-slider-thumb-height: 0.875rem;
+  display: block;
+  inline-size: 100%;
+  margin: 0;
+  block-size: 1.5rem;
+}
+/*
+  At rest a row is its name and its value. The track comes with the pointer, with focus, and stays
+  once the value has been changed. A screen that nothing can hover over shows all of them.
+*/
+@media (hover: hover) {
+  .knob-track[data-ui='slider'] {
+    opacity: 0;
+    transition: opacity 160ms var(--fui-ease);
+  }
+  .lab-style:hover .knob-track {
+    opacity: 0.4;
+  }
+  .knob:is(:hover, :focus-within, [data-set]) .knob-track {
+    opacity: 1;
+  }
+}
+/* Where the default is, once the value has left it. */
+.knob[data-set] .knob-track[data-standard]::after {
+  content: '';
+  position: absolute;
+  inset-block: 0.25rem;
+  inset-inline-start: calc(0.4375rem + var(--standard) * (100% - 0.875rem));
+  inline-size: 1px;
+  background: var(--fui-control-strong);
+  pointer-events: none;
+}
+.knob-value {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: 1.5rem;
+  padding-inline: 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--fui-radius-sm);
+  color: var(--fui-muted);
+  font-variant-numeric: tabular-nums;
+}
+.knob-value input {
+  flex: 1;
+  box-sizing: border-box;
+  inline-size: 0;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  font: var(--fui-type-sm) / 1.25rem var(--fui-font);
+  text-align: end;
+}
+.knob-value input::placeholder {
+  color: inherit;
+}
+.knob-value span {
+  margin-inline-start: 0.1875rem;
+  font-size: var(--fui-type-xs);
+}
+.knob[data-set] .knob-value {
+  color: var(--pencil);
+}
+.knob-value:focus-within {
+  border-color: var(--fui-focus);
+  background: var(--fui-field);
+  color: var(--fui-text);
+}
+/* Beside the row, so a row does not get narrower when it can be reset. */
+.knob-reset {
+  position: absolute;
+  inset-inline-end: -1.5rem;
+  inset-block: 0.125rem;
+  display: grid;
+  place-items: center;
+  inline-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--fui-radius-sm);
+  background: none;
+  color: var(--fui-muted);
+}
+.knob-reset:disabled {
+  visibility: hidden;
+}
+.knob-reset svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+.knob > .knob-color {
+  grid-column: 2 / -1;
+  justify-self: end;
+  min-inline-size: 0;
+}
+.knob-color > button {
+  --fui-control-sm: 1.625rem;
+  gap: 0.5rem;
+  max-inline-size: 100%;
+  margin-inline-end: -0.25rem;
+  padding-inline: 0.375rem;
+  color: var(--fui-muted);
+  font-weight: var(--fui-weight-regular);
+  font-size: var(--fui-type-sm);
+  white-space: nowrap;
+}
+.knob[data-set] .knob-color > button {
+  color: var(--pencil);
+}
+.knob-color > button > i {
+  flex: none;
+  order: 1;
+  inline-size: 1rem;
+  block-size: 1rem;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 18%, transparent);
+  forced-color-adjust: none;
+}
+.knob-color i[data-none] {
+  background: linear-gradient(
+    to top right,
+    transparent calc(50% - 1px),
+    var(--fui-control-strong) calc(50% - 1px) calc(50% + 1px),
+    transparent calc(50% + 1px)
+  ) !important;
+}
+/* One column: the colors of the theme, then any other. The mixer needs no lid of its own here. */
+.knob-color [data-part='surface'] {
+  inline-size: auto;
+  min-inline-size: 0;
+  max-inline-size: none;
+}
+.knob-color [data-ui='color-picker'] [data-part='mixer'] {
+  border: 0;
+  background: none;
+  box-shadow: none;
+}
+.knob-color [data-ui='color-picker'] [data-part='mixer'] > summary {
+  display: none;
+}
+.knob-color [data-ui='color-picker'] :is([data-part='plane'], input[data-channel='hue']) {
+  inline-size: 100%;
+  margin-inline: 0;
+}
+.knob-tokens {
+  display: flex;
+  justify-content: space-between;
+  inline-size: 15rem;
+  margin-block-end: 0.875rem;
+}
+.knob-tokens button {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 18%, transparent);
+  forced-color-adjust: none;
+}
+.knob-tokens button[aria-pressed='true'] {
+  outline: 2px solid var(--pencil);
+  outline-offset: 2px;
+}
+.knob-shadows {
+  grid-column: 2 / -1;
+  justify-content: flex-end;
+  margin-inline: 0 -0.25rem;
+}
+@media (hover: hover) {
+  .knob-value:hover:not(:focus-within) {
+    border-color: var(--fui-control-border);
+  }
+  .knob-reset:enabled:hover {
+    color: var(--fui-text);
+  }
+}
+
+/*
+  Room for the controls beside the stage and the source that they write. Space keeps them apart. The
+  sample and its source stay in the window while the reader goes down a long list of controls.
+*/
+@media (width >= 62rem) {
+  .lab-room {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 28%, 20.5rem);
+    align-items: start;
+    column-gap: clamp(1.75rem, 3.5vw, 3.5rem);
+  }
+  .lab-side {
+    position: sticky;
+    inset-block-start: calc(var(--mast) + var(--bar) + 1rem);
+    min-inline-size: 0;
+  }
+  .component-doc .lab-stage {
+    --stage-height: clamp(22rem, 100svh - var(--mast) - var(--bar) - 20rem, 30rem);
+  }
+  .lab-controls {
+    margin-block-start: 0;
+  }
+}
+@media (width < 62rem) {
+  .lab-side {
+    display: contents;
+  }
+  /* The stage stays above its controls while they scroll, so a change can always be seen. */
+  .component-doc .lab-stage[data-pinned] {
+    position: sticky;
+    z-index: 4;
+    inset-block-start: calc(var(--mast) + var(--bar));
+  }
+  .lab-fields,
+  .lab-style {
+    max-inline-size: 34rem;
+  }
+}
+@media (width < 40rem) {
+  .component-doc .lab-stage {
+    --stage-height: 13rem;
+  }
+  /* The stage is no wider than a phone here. */
+  .stage-phone,
+  .stage-edge {
+    display: none;
+  }
+  .stage-sheet[data-narrow] {
+    box-shadow: none;
+  }
+  /* No room beside the settings, so the name takes the lower edge of the stage. */
+  .stage-name {
+    position: absolute;
+    inset-block-end: 0.5rem;
+    inset-inline: 1rem;
+  }
+}
+@media (pointer: coarse) {
+  .lab-controls {
+    --knob-row: 2.75rem;
+  }
+  .stage-bar :is(button, select[data-ui='select']),
+  .lab-values label > span,
+  :is(.lab-reset, .lab-link) {
+    min-block-size: 2.5rem;
+  }
+  .lab-values label > span {
+    padding-inline: 0.75rem;
+  }
+  .lab-values {
+    margin-inline-start: calc(var(--names) - 0.75rem);
+  }
+  /* Four short words stay in one row. */
+  .knob-shadows label > span {
+    padding-inline: 0.5rem;
+  }
+  .lab-fields legend {
+    padding-block: 0.6875rem;
+  }
+  .knob-value input {
+    /* Safari zooms in on a field with smaller text. */
+    font-size: 1rem;
+  }
+  .knob {
+    grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr) 4rem;
+  }
+  .knob-track[data-ui='slider'] input {
+    --fui-slider-thumb-height: 1.25rem;
+    block-size: 2.5rem;
+  }
+  .knob[data-set] .knob-track[data-standard]::after {
+    inset-block: 0.625rem;
+    inset-inline-start: calc(0.625rem + var(--standard) * (100% - 1.25rem));
+  }
+  .lab-controls {
+    padding-inline-end: 2.75rem;
+  }
+  .lab-head {
+    margin-inline-end: -2.25rem;
+  }
+  .knob-reset {
+    inset-block: 0;
+    inset-inline-end: -2.75rem;
+    inline-size: 2.75rem;
+  }
+  .knob-tokens button {
+    inline-size: 1.75rem;
+    block-size: 1.75rem;
+  }
+}
+@media (forced-colors: active) {
+  .stage-bar select[data-ui='select'] {
+    color: ButtonText;
+  }
+  .stage-bar label::after {
+    forced-color-adjust: none;
+    background: ButtonText;
+  }
+  .lab-values input:checked + span,
+  .stage-bar button[aria-pressed='true'] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  .stage-edge::before {
+    background: ButtonText;
+  }
+}

@@ -8,12 +8,16 @@ import {
   useRef,
   useState,
 } from 'react';
-import { ArrowLeft, ArrowRight, Check, Link as LinkIcon } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
+import { exportsFor } from '../exports';
+import { parametersIn, useSharedSetup } from '../playground/address';
 import { entries, isPattern, type Entry } from '../registry';
 import { examplePath, reactExampleFor, sourceFor, variantsFor } from '../examples';
 import { isReturning } from '../place';
 import { Boundary, ExampleNotLoaded } from './Boundary';
 import { CodeBlock } from './CodeBlock';
+import { CopyCode } from './CopyCode';
+import { DocBar } from './DocBar';
 import { LayoutStyles } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
 import { ApiReference, Keyboard } from './ApiReference';
@@ -89,27 +93,12 @@ const wide = new Set<string>([
   'heatmap',
   'kanban',
   'navbar',
+  'pagination',
   'resizable',
   'sidebar',
   'stat',
   'stepper',
   'table',
-]);
-/** Samples that fill about half a row. The rest are smaller and leave more of it to their source. */
-const roomy = new Set<string>([
-  'carousel',
-  'checkbox',
-  'composer',
-  'context',
-  'description-list',
-  'dropdown',
-  'heading',
-  'hover-card',
-  'kbd',
-  'meter',
-  'rating',
-  'segmented',
-  'text',
 ]);
 const titleFor = (id: string) =>
   (id[0].toUpperCase() + id.slice(1).replaceAll('-', ' '))
@@ -162,28 +151,6 @@ const notes: Record<string, string> = {
   'toast/progress-and-result':
     'One message follows a request from start to finish, so results never pile up.',
 };
-// Every other family exports one component named after its id.
-const exportNames: Partial<Record<Entry['id'], string>> = {
-  command: 'CommandPalette',
-  context: 'ContextMenu',
-  toast: 'ToastTrigger, ToastRegion',
-  radio: 'RadioGroup, Radio',
-  card: 'Card, CardHeader, CardTitle, CardBody, CardFooter',
-  checkbox: 'Checkbox, CheckboxGroup, CheckboxOption',
-  dialog: 'Dialog, DialogClose',
-  field: 'FormField, Field',
-  switch: 'Switch, SettingsGroup, SettingsRow',
-  table: 'Table, TableScroll',
-  timeline: 'Timeline, TimelineItem',
-  select: 'Select, SelectMenu',
-};
-const exportsFor = (id: Entry['id']) =>
-  exportNames[id] ??
-  id
-    .split('-')
-    .map((word) => word[0].toUpperCase() + word.slice(1))
-    .join('');
-
 function Pager({ entry }: { entry: Entry }) {
   const siblings = entries
     .filter((item) => isPattern(item) === isPattern(entry))
@@ -213,8 +180,10 @@ function Pager({ entry }: { entry: Entry }) {
   );
 }
 
-const sectionFromHash = () =>
-  new URLSearchParams(location.hash.split('?')[1]).get('section') || 'playground';
+const sectionFromHash = () => parametersIn(location.hash).get('section') || 'playground';
+/** A link to a section keeps what is set in the playground, so nothing is lost on the way. */
+const addressOf = (id: string, setup: string, section: string) =>
+  '#/' + id + '?' + (setup && setup + '&') + 'section=' + section;
 
 function ExampleContent({
   id,
@@ -236,11 +205,7 @@ function ExampleContent({
   // Both formats share their data attributes, so the HTML finds the rules for either.
   const markup = use(sourceFor(file + '.html'));
   return (
-    <div
-      className="doc-example-frame"
-      data-wide={wide.has(id) || undefined}
-      data-roomy={roomy.has(id) || undefined}
-    >
+    <div className="doc-example-frame" data-wide={wide.has(id) || undefined}>
       <div className="detail-stage" data-example={id}>
         {mode === 'html' ? (
           <NativePreview title={name + ' HTML example'} source={source} dark={dark} />
@@ -290,6 +255,7 @@ function ExampleSection({
     observer.observe(node);
     return () => observer.disconnect();
   }, [slug]);
+  const setup = useSharedSetup();
   const key = slug || 'introduction';
   const note = notes[id + '/' + slug];
   return (
@@ -301,7 +267,7 @@ function ExampleSection({
       className="doc-example"
     >
       <h2>
-        <a href={'#/' + id + '?section=' + key}>
+        <a href={addressOf(id, setup, key)}>
           {name}
           <LinkIcon aria-hidden="true" />
         </a>
@@ -326,45 +292,12 @@ function ExampleSection({
     </section>
   );
 }
-/** What to write to get the component. Pressing it copies it. */
-function Import({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
-  useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(false), 1600);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  return (
-    <button
-      type="button"
-      className="doc-import"
-      data-copied={copied || undefined}
-      title="Copy"
-      onClick={() => {
-        navigator.clipboard?.writeText(text).then(
-          () => setCopied(true),
-          () => {},
-        );
-      }}
-    >
-      <code>{text}</code>
-      <span role="status">
-        {copied && (
-          <>
-            <Check aria-hidden="true" /> Copied
-          </>
-        )}
-      </span>
-    </button>
-  );
-}
-
 export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
   const chosen = useLanguage();
   // The buttons answer at once. The examples stay in place until their other version has loaded.
   const mode = useDeferredValue(chosen);
   const [active, setActive] = useState(sectionFromHash);
-  const bar = useRef<HTMLDivElement>(null);
+  const setup = useSharedSetup();
   const variants = variantsFor(entry.id);
   const sections = [
     { id: 'playground', name: 'Playground' },
@@ -390,16 +323,6 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
     held.current = null;
     window.scrollBy({ top: node.getBoundingClientRect().top - top, behavior: 'instant' });
   }, [mode]);
-  // The link of the section being read is always in view in the bar.
-  useEffect(() => {
-    const list = bar.current?.querySelector<HTMLElement>('nav > div');
-    const link = list?.querySelector<HTMLElement>('[aria-current]');
-    if (!list || !link) return;
-    const from = link.offsetLeft - 48;
-    const to = link.offsetLeft + link.offsetWidth + 48 - list.clientWidth;
-    if (list.scrollLeft > from) list.scrollTo({ left: from });
-    else if (list.scrollLeft < to) list.scrollTo({ left: to });
-  }, [active]);
   useEffect(() => {
     let anchorObserver: ResizeObserver | undefined;
     const releaseAnchor = () => anchorObserver?.disconnect();
@@ -407,7 +330,9 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
       releaseAnchor();
       const key = sectionFromHash();
       // Back returns to the place itself, which can be anywhere in a section.
-      if (!location.hash.includes('?section=') || isReturning()) return;
+      if (!parametersIn(location.hash).has('section') || isReturning()) return;
+      // A place held for the other language would pull the page away from the chosen section.
+      held.current = null;
       const node = document.getElementById('doc-' + key);
       if (node) {
         const align = () => node.scrollIntoView({ block: 'start', behavior: 'instant' });
@@ -489,52 +414,25 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
       <header className="doc-heading">
         <h1>{entry.name}</h1>
         <p>{entry.description}</p>
-        <Import
+        {/* What to write to get the component. */}
+        <CopyCode
+          className="doc-import"
           text={
             mode === 'html'
               ? 'data-ui="' + entry.id + '"'
-              : 'import { ' + exportsFor(entry.id) + " } from '@forma-ui/react';"
+              : 'import { ' + exportsFor(entry.id).join(', ') + " } from '@forma-ui/react';"
           }
         />
       </header>
-      <div className="doc-bar" ref={bar}>
-        <nav className="doc-index" aria-label="On this page">
-          <div>
-            {links.map((section) => (
-              <a
-                key={section.id}
-                href={'#/' + entry.id + '?section=' + section.id}
-                aria-current={active === section.id ? 'location' : undefined}
-                onClick={() => {
-                  if (section.id === sectionFromHash())
-                    document
-                      .getElementById('doc-' + section.id)
-                      ?.scrollIntoView({ block: 'start' });
-                }}
-              >
-                {section.name}
-              </a>
-            ))}
-          </div>
-        </nav>
-        <div
-          className="doc-language"
-          role="group"
-          aria-label="Example language"
-          data-language={chosen}
-        >
-          {(['html', 'react'] as const).map((value) => (
-            <button
-              key={value}
-              type="button"
-              aria-pressed={chosen === value}
-              onClick={() => choose(value)}
-            >
-              {value === 'html' ? 'HTML' : 'React'}
-            </button>
-          ))}
-        </div>
-      </div>
+      <DocBar
+        sections={links.map((section) => ({
+          ...section,
+          href: addressOf(entry.id, setup, section.id),
+        }))}
+        active={active}
+        language={chosen}
+        onLanguage={choose}
+      />
       <div className="doc-body">
         <section
           id="doc-playground"

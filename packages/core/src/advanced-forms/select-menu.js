@@ -1,7 +1,8 @@
 import { fold } from '../fold.js';
 import { clearProblem, standFor } from '../validation.js';
 import { bindFlyout, partId } from './flyout.js';
-import { emitChange, followPointer, formScope, glyph, scrollToRow, wordOf } from './shared.js';
+import { word } from '../words.js';
+import { emitChange, followPointer, formScope, glyph, scrollToRow } from './shared.js';
 
 // Keep the real select as the form control. The searchable view can be detached
 // without losing its value, required constraint, option list or form owner.
@@ -31,6 +32,11 @@ export function enhanceSelectMenu(root) {
   trigger.setAttribute('aria-expanded', 'false');
   const value = make('span', 'value');
   value.id = prefix + '-value';
+  // In a toolbar the button carries its own label, before the value.
+  const inline = root.dataset.layout === 'inline';
+  const name = make('span', 'name');
+  // The space keeps the visible words the same as the name that is read out.
+  if (inline) trigger.append(name, ' ');
   trigger.append(value);
   const namedBy = wrapped ? trigger.id : label.id;
   trigger.setAttribute('aria-labelledby', namedBy + ' ' + value.id);
@@ -51,7 +57,7 @@ export function enhanceSelectMenu(root) {
   search.autocomplete = 'off';
   search.spellcheck = false;
   search.dataset.ui = 'input';
-  search.placeholder = wordOf(root, 'searchLabel', 'Search options…');
+  search.placeholder = word(root, 'searchLabel');
   search.setAttribute('role', 'combobox');
   search.setAttribute('aria-autocomplete', 'list');
   const list = make('div', 'list');
@@ -60,7 +66,7 @@ export function enhanceSelectMenu(root) {
   list.setAttribute('aria-labelledby', namedBy);
   search.setAttribute('aria-controls', list.id);
   const empty = make('p', 'empty');
-  empty.textContent = wordOf(root, 'emptyLabel', 'No matching options');
+  empty.textContent = word(root, 'emptyLabel');
   empty.setAttribute('role', 'status');
   panel.append(search, list, empty);
   root.append(actions, panel);
@@ -68,6 +74,10 @@ export function enhanceSelectMenu(root) {
   root.dataset.enhanced = '';
   // Problems with the value show on the button that people see.
   const stand = standFor(select, trigger);
+  // What has the focus while the list is open. A short list needs no search and takes it itself.
+  let keys = search;
+  let typed = '';
+  let typing;
   let visible = [];
   let rows = [];
   let active = -1;
@@ -78,27 +88,41 @@ export function enhanceSelectMenu(root) {
     panel,
     (reason) => {
       search.setAttribute('aria-expanded', 'false');
-      search.removeAttribute('aria-activedescendant');
+      keys.removeAttribute('aria-activedescendant');
       if (reason === 'escape' || reason === 'selection') trigger.focus({ preventScroll: true });
     },
     { reference: actions, shrinks: true },
   );
+  const searches = () => {
+    const wish = root.dataset.search ?? (inline ? 'auto' : 'always');
+    return wish === 'auto' ? select.options.length > 8 : wish !== 'never';
+  };
+  /** An empty option is a choice too, unless it only stands for "nothing chosen yet". */
+  const chooses = (option) =>
+    option.value !== '' ||
+    !(
+      select.required ||
+      option.hidden ||
+      root.hasAttribute('data-clearable') ||
+      (!inline && option.label === (root.dataset.placeholder ?? ''))
+    );
   function point(index, reveal) {
     active = index;
     rows.forEach((row, i) => row.toggleAttribute('data-active', i === index));
     const row = rows[index];
     if (!row) {
-      search.removeAttribute('aria-activedescendant');
+      keys.removeAttribute('aria-activedescendant');
       return;
     }
-    search.setAttribute('aria-activedescendant', row.id);
+    keys.setAttribute('aria-activedescendant', row.id);
     if (reveal) scrollToRow(list, row);
   }
   function renderOptions() {
-    const query = fold(search.value.trim());
+    // The page can look for the options itself, on a server for example.
+    const query = root.dataset.filter === 'none' ? '' : fold(search.value.trim());
     visible = Array.from(select.options).filter(
       (option) =>
-        option.value !== '' &&
+        chooses(option) &&
         !option.matches(':disabled') &&
         fold(
           [option.label, option.dataset.description, option.dataset.keywords].join(' '),
@@ -118,7 +142,7 @@ export function enhanceSelectMenu(root) {
       const text = make('span', 'option-text');
       text.textContent = option.label;
       if (option.dataset.description) {
-        const description = doc.createElement('small');
+        const description = make('small', 'hint');
         description.textContent = option.dataset.description;
         text.append(description);
       }
@@ -144,9 +168,7 @@ export function enhanceSelectMenu(root) {
     }
     const loading = root.hasAttribute('data-loading');
     empty.toggleAttribute('data-busy', loading);
-    empty.textContent = loading
-      ? wordOf(root, 'loadingLabel', 'Loading options…')
-      : wordOf(root, 'emptyLabel', 'No matching options');
+    empty.textContent = loading ? word(root, 'loadingLabel') : word(root, 'emptyLabel');
     empty.hidden = !!rows.length;
     const current = visible.findIndex((option) => option.selected);
     point(current >= 0 ? current : visible.length ? 0 : -1, true);
@@ -155,10 +177,14 @@ export function enhanceSelectMenu(root) {
   function rename() {
     const text = label.cloneNode(true);
     for (const part of text.querySelectorAll('[data-ui="select-menu"], select')) part.remove();
-    const name = text.textContent.trim();
-    if (wrapped) trigger.setAttribute('aria-label', name);
-    clear.setAttribute('aria-label', wordOf(root, 'clearLabel', 'Clear') + ' ' + name);
-    search.setAttribute('aria-label', wordOf(root, 'searchLabel', 'Search ' + name));
+    const words = text.textContent.trim();
+    name.textContent = words;
+    if (wrapped) trigger.setAttribute('aria-label', words);
+    clear.setAttribute('aria-label', word(root, 'clearLabel', { name: words }));
+    search.setAttribute(
+      'aria-label',
+      word(root, ['searchFieldLabel', 'searchLabel'], { field: words }),
+    );
   }
   /** Only a change is written, because validation.js follows these attributes as well. */
   function copy(name, text) {
@@ -166,11 +192,23 @@ export function enhanceSelectMenu(root) {
     if (text) trigger.setAttribute(name, text);
     else trigger.removeAttribute(name);
   }
+  let symbol;
+  function showIcon(icon) {
+    if (symbol?.dataset.icon === icon) return;
+    symbol?.remove();
+    symbol = icon && glyph(doc, icon);
+    if (symbol) {
+      symbol.dataset.part = 'symbol';
+      value.before(symbol);
+    }
+  }
   function sync() {
     rename();
-    value.textContent =
-      select.selectedOptions[0]?.label || root.dataset.placeholder || 'Choose an option…';
-    value.toggleAttribute('data-placeholder', !select.value);
+    const [chosen] = select.selectedOptions;
+    value.textContent = chosen?.label || word(root, 'placeholder');
+    value.toggleAttribute('data-placeholder', !select.value && !(chosen && chooses(chosen)));
+    showIcon(chosen?.dataset.icon);
+    trigger.toggleAttribute('data-active', inline && !!select.value && select.selectedIndex > 0);
     trigger.disabled = select.matches(':disabled');
     clear.disabled = trigger.disabled;
     clear.hidden = !root.hasAttribute('data-clearable') || !select.value;
@@ -189,16 +227,26 @@ export function enhanceSelectMenu(root) {
   function open() {
     if (trigger.disabled) return;
     search.value = '';
+    typed = '';
+    search.hidden = !searches();
+    keys = search.hidden ? list : search;
+    trigger.setAttribute('aria-haspopup', search.hidden ? 'listbox' : 'dialog');
+    if (search.hidden) list.tabIndex = -1;
+    else list.removeAttribute('tabindex');
     panel.style.removeProperty('block-size');
+    panel.style.removeProperty('inline-size');
     renderOptions();
-    panel.style.setProperty('--ui-picker-width', actions.getBoundingClientRect().width + 'px');
+    if (!inline)
+      panel.style.setProperty('--fui-picker-width', actions.getBoundingClientRect().width + 'px');
     flyout.open();
+    // As wide as its longest option, also while a search leaves only short ones.
+    if (inline) panel.style.inlineSize = panel.offsetWidth + 'px';
     // The list can only scroll to the chosen option once it is on the page.
     point(active, true);
     // The panel keeps its size while a search shortens the list.
     if (panel.dataset.placement === 'floating') panel.style.blockSize = panel.offsetHeight + 'px';
     search.setAttribute('aria-expanded', 'true');
-    search.focus({ preventScroll: true });
+    keys.focus({ preventScroll: true });
   }
   function choose(option) {
     if (option && !option.matches(':disabled')) {
@@ -217,8 +265,35 @@ export function enhanceSelectMenu(root) {
       open();
     }
   });
-  listen(search, 'input', renderOptions);
-  listen(search, 'keydown', (event) => {
+  listen(search, 'input', () => {
+    renderOptions();
+    const detail = { query: search.value };
+    root.dispatchEvent(new CustomEvent('ui:search', { bubbles: true, detail }));
+  });
+  /** Letters lead to the option that starts with them, as in a native select. */
+  function jump(event) {
+    const { key } = event;
+    if (key === 'Home' || key === 'End') {
+      event.preventDefault();
+      point(key === 'Home' ? 0 : visible.length - 1, true);
+    } else if (key === ' ' && !typed) {
+      event.preventDefault();
+      if (active >= 0) choose(visible[active]);
+    } else if (key.length === 1) {
+      event.preventDefault();
+      typed += fold(key);
+      clearTimeout(typing);
+      typing = setTimeout(() => (typed = ''), 700);
+      // One letter again and again goes through the options that start with it.
+      const same = [...typed].every((letter) => letter === typed[0]);
+      const start = active + (same ? 1 : 0);
+      const order = [...visible.keys()].map((i) => (i + start) % visible.length);
+      const found = order.find((i) => fold(visible[i].label).startsWith(same ? typed[0] : typed));
+      if (found !== undefined) point(found, true);
+    } else if (key === 'Tab') flyout.close('selection');
+  }
+  listen(panel, 'keydown', (event) => {
+    if (event.target !== keys) return;
     if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
     if (visible.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
@@ -229,7 +304,7 @@ export function enhanceSelectMenu(root) {
     } else if (event.key === 'Enter') {
       event.preventDefault();
       if (active >= 0) choose(visible[active]);
-    }
+    } else if (keys === list) jump(event);
   });
   followPointer(list, point, scope.options);
   listen(list, 'pointerdown', (event) => event.preventDefault());
@@ -263,6 +338,7 @@ export function enhanceSelectMenu(root) {
   observer.observe(root, { attributeFilter: ['data-loading', 'data-placeholder'] });
   sync();
   return () => {
+    clearTimeout(typing);
     flyout.close();
     stand();
     observer.disconnect();

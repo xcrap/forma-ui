@@ -1,0 +1,70 @@
+/*
+  Dusk. Soft mauve and the roundest corners, with an aubergine accent.
+  Load it after index.css and set data-look="dusk" on the page or on any section.
+*/
+@layer fui.tokens, fui.looks, fui.components;
+
+@layer fui.looks {
+  [data-look='dusk'] {
+    --fui-look: dusk;
+    --fui-look-radius: 0.875rem;
+    --fui-look-radius-sm: calc(6 / 7);
+    --fui-look-radius-lg: calc(13 / 7);
+
+    /* Light */
+    --fui-look-bg: #f5f3f7;
+    --fui-look-inset: #fbfafc;
+    --fui-look-subtle: #f1eef4;
+    --fui-look-text: #1f1826;
+    --fui-look-muted: #675e70;
+    --fui-look-faint: #73697c;
+    --fui-look-border: #eeeaf1;
+    --fui-look-control-border: #ddd6e2;
+    --fui-look-control-edge: #bdb2c5;
+    --fui-look-control-strong: #8c8194;
+    --fui-look-accent: #5a2f63;
+    --fui-look-accent-soft: #f4ecf5;
+    --fui-look-focus: #8a4a92;
+    --fui-look-track-bg: #ede8f0;
+    --fui-look-rail-bg: #e4dde9;
+    --fui-look-chart-grid: #f1edf3;
+    --fui-look-chart-series-1: #8a4a92;
+    --fui-look-chart-series-2: #099bae;
+    --fui-look-chart-series-3: #9a7d22;
+    --fui-look-chart-series-4: #d0717a;
+    --fui-look-shadow-sm:
+      0 0 0 1px rgb(50 24 66 / 4%), 0 1px 2px rgb(50 24 66 / 5%),
+      0 32px 64px -32px rgb(50 24 66 / 20%);
+    --fui-look-shadow:
+      0 0 0 1px rgb(50 24 66 / 4%), 0 1px 3px rgb(50 24 66 / 8%),
+      0 20px 40px -12px rgb(50 24 66 / 24%);
+    --fui-look-shadow-lg:
+      0 0 0 1px rgb(50 24 66 / 4%), 0 2px 6px rgb(50 24 66 / 8%),
+      0 40px 80px -24px rgb(50 24 66 / 34%);
+
+    /* Dark */
+    --fui-look-bg-dark: #110e14;
+    --fui-look-surface-dark: #1a161e;
+    --fui-look-field-dark: #201b25;
+    --fui-look-raised-dark: #403649;
+    --fui-look-overlay-dark: #221d28;
+    --fui-look-inset-dark: #16121a;
+    --fui-look-subtle-dark: #28222e;
+    --fui-look-text-dark: #f3eff6;
+    --fui-look-muted-dark: #ada2b5;
+    --fui-look-faint-dark: #9d92a5;
+    --fui-look-border-dark: #28222d;
+    --fui-look-control-border-dark: #3b3243;
+    --fui-look-control-edge-dark: #5a4d64;
+    --fui-look-control-strong-dark: #7a6d84;
+    --fui-look-accent-dark: #dfb6e6;
+    --fui-look-on-accent-dark: #2a1530;
+    --fui-look-accent-soft-dark: #33253a;
+    --fui-look-focus-dark: #cf97d9;
+    --fui-look-track-bg-dark: #241e29;
+    --fui-look-rail-bg-dark: #342b3b;
+    --fui-look-chart-grid-dark: #261f2b;
+    --fui-look-chart-series-1-dark: #cf97d9;
+    --fui-look-chart-series-2-dark: #0c8d9e;
+  }
+}

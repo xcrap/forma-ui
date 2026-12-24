@@ -1,0 +1,82 @@
+<section
+  data-ui="carousel"
+  data-controls="over"
+  aria-label="Pictures of the issue"
+  aria-roledescription="carousel"
+>
+  <div data-part="controls">
+    <button
+      data-step="previous"
+      aria-label="Previous slide"
+      type="button"
+      data-ui="button"
+      data-size="sm"
+      data-variant="secondary"
+    >
+      ←
+    </button>
+    <span data-part="position" role="status">1 / 3</span>
+    <button
+      data-step="next"
+      aria-label="Next slide"
+      type="button"
+      data-ui="button"
+      data-size="sm"
+      data-variant="secondary"
+    >
+      →
+    </button>
+  </div>
+  <div data-part="track" tabindex="0" role="group" aria-label="Slides">
+    <div role="group" aria-roledescription="slide" aria-label="1 of 3, Pico vineyards">
+      <figure data-part="photograph">
+        <img
+          src="/examples/html/art/vineyard.webp"
+          alt=""
+          width="560"
+          height="340"
+          loading="lazy"
+        />
+        <figcaption>Pico vineyards</figcaption>
+      </figure>
+    </div>
+    <div role="group" aria-roledescription="slide" aria-label="2 of 3, Harbor at first light">
+      <figure data-part="photograph">
+        <img src="/examples/html/art/harbour.webp" alt="" width="560" height="340" loading="lazy" />
+        <figcaption>Harbor at first light</figcaption>
+      </figure>
+    </div>
+    <div role="group" aria-roledescription="slide" aria-label="3 of 3, The highlands of Flores">
+      <figure data-part="photograph">
+        <img src="/examples/html/art/flores.webp" alt="" width="560" height="340" loading="lazy" />
+        <figcaption>The highlands of Flores</figcaption>
+      </figure>
+    </div>
+  </div>
+  <div role="group" data-part="markers" data-kind="thumbnails" aria-label="Choose slide">
+    <button
+      type="button"
+      data-slide-to="0"
+      aria-label="Slide 1 – Pico vineyards"
+      aria-current="true"
+    >
+      <img src="/examples/html/art/vineyard.webp" alt="" />
+    </button>
+    <button
+      type="button"
+      data-slide-to="1"
+      aria-label="Slide 2 – Harbor at first light"
+      aria-current="false"
+    >
+      <img src="/examples/html/art/harbour.webp" alt="" />
+    </button>
+    <button
+      type="button"
+      data-slide-to="2"
+      aria-label="Slide 3 – The highlands of Flores"
+      aria-current="false"
+    >
+      <img src="/examples/html/art/flores.webp" alt="" />
+    </button>
+  </div>
+</section>

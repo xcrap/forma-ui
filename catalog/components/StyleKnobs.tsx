@@ -1,0 +1,348 @@
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { ColorPicker, Popover } from '@forma-ui/react';
+import { X } from 'lucide-react';
+import {
+  accept,
+  rangeOf,
+  shadows,
+  toCss,
+  tokenLabel,
+  tokensFor,
+  toNumber,
+  type KnobValues,
+} from '../playground/knobs';
+import type { Knob } from '../styling';
+import { shownPart } from './StageMarks';
+
+type Change = (knob: Knob, value: string | undefined) => void;
+
+const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+/** Any color the browser can compute, as the hex that a picker takes, and how much of it covers. */
+function readColor(color: string) {
+  if (!canvas || !color) return undefined;
+  canvas.canvas.width = canvas.canvas.height = 1;
+  canvas.fillStyle = color;
+  canvas.fillRect(0, 0, 1, 1);
+  const [red, green, blue, alpha] = canvas.getImageData(0, 0, 1, 1).data;
+  if (alpha < 8) return undefined;
+  const hex = '#' + [red, green, blue].map((part) => part.toString(16).padStart(2, '0')).join('');
+  return { color: hex, cover: Math.round((alpha / 255) * 100) };
+}
+
+const syntaxes = { length: '<length>', color: '<color>', time: '<time>', number: '<number>' };
+/** What a property falls back to when a value such as `auto` does not fit it. Nothing else is that. */
+const blanks = { length: '-98765px', color: 'transparent', time: '-98765s', number: '-98765' };
+
+/**
+ * What a value comes to on the component itself, with its own tokens and font size: a registered
+ * property computes it without touching anything that shows.
+ */
+function computed(element: HTMLElement, kind: Exclude<Knob['kind'], 'shadow'>, css: string) {
+  const view = element.ownerDocument.defaultView as (Window & typeof globalThis) | null;
+  if (!view?.CSS?.registerProperty) return undefined;
+  const name = '--docs-computed-' + kind;
+  try {
+    view.CSS.registerProperty({
+      name,
+      syntax: syntaxes[kind],
+      inherits: false,
+      initialValue: blanks[kind],
+    });
+  } catch {
+    // It is registered already.
+  }
+  element.style.setProperty(name, css);
+  const text = view.getComputedStyle(element).getPropertyValue(name);
+  element.style.removeProperty(name);
+  if (!element.getAttribute('style')) element.removeAttribute('style');
+  return text === blanks[kind] ? undefined : text;
+}
+
+/** `now` is the size on the stage of something that has no size of its own, such as a full width. */
+type Default = { number?: number; now?: number; color?: string; cover?: number };
+function defaultOf(element: HTMLElement, id: string, knob: Knob): Default {
+  if (knob.kind === 'shadow') return {};
+  const text = computed(element, knob.kind, knob.initial);
+  if (!text) {
+    const { width, height } = shownPart(element, id, knob).getBoundingClientRect();
+    if (knob.name.endsWith('width')) return { now: Math.round(width) };
+    return knob.name.endsWith('height') ? { now: Math.round(height) } : {};
+  }
+  return knob.kind === 'color' ? (readColor(text) ?? {}) : { number: toNumber(knob.kind, text) };
+}
+
+export function StyleKnobs({
+  id,
+  knobs,
+  values,
+  element,
+  scene,
+  onChange,
+  onShow,
+}: {
+  id: string;
+  knobs: readonly Knob[];
+  values: KnobValues;
+  /** The element on the stage that carries the variables, once it is there. */
+  element: HTMLElement | null;
+  /** Changes whenever the defaults may have. */
+  scene: string;
+  onChange: Change;
+  /** The variable to mark on the stage. */
+  onShow: (knob: Knob | undefined) => void;
+}) {
+  const [defaults, setDefaults] = useState<Record<string, Default>>({});
+  const [idle, setIdle] = useState<Record<string, string>>({});
+  useLayoutEffect(() => {
+    if (!element) return;
+    const found: Record<string, Default> = {};
+    const without: Record<string, string> = {};
+    for (const knob of knobs) {
+      const part = shownPart(element, id, { ...knob, part: undefined });
+      found[knob.name] = defaultOf(part, id, knob);
+      const missing = Object.entries(knob.when ?? {}).filter(
+        ([name, value]) => part.getAttribute(name) !== value,
+      );
+      if (missing.length)
+        without[knob.name] = missing
+          .map(([name, value]) => (value ? `${name}="${value}"` : name))
+          .join(' ');
+    }
+    setDefaults(found);
+    setIdle(without);
+  }, [element, knobs, id, scene]);
+
+  // The row under the pointer, or else the one that has focus. A drag holds on to its own.
+  const over = useRef<Knob | undefined>(undefined);
+  const focused = useRef<Knob | undefined>(undefined);
+  const held = useRef(false);
+  const show = () => onShow(over.current ?? focused.current);
+
+  return (
+    <section className="lab-style" aria-label="Style variables">
+      <h3>Style</h3>
+      {knobs.map((knob) => (
+        <div
+          key={knob.name}
+          className="knob"
+          data-kind={knob.kind}
+          data-set={values[knob.name] === undefined ? undefined : ''}
+          data-idle={idle[knob.name] ? '' : undefined}
+          title={idle[knob.name] ? 'Shows with ' + idle[knob.name] : knob.detail}
+          onPointerEnter={() => {
+            if (held.current) return;
+            over.current = knob;
+            show();
+          }}
+          onPointerLeave={() => {
+            if (held.current) return;
+            over.current = undefined;
+            show();
+          }}
+          onPointerDown={() => {
+            held.current = true;
+            over.current = knob;
+            show();
+            window.addEventListener(
+              'pointerup',
+              (event) => {
+                held.current = false;
+                const row = (event.target as Element | null)?.closest?.('.knob');
+                if (!row || event.pointerType !== 'mouse') over.current = undefined;
+                show();
+              },
+              { once: true, capture: true },
+            );
+          }}
+          onFocus={() => {
+            focused.current = knob;
+            show();
+          }}
+          onBlur={() => {
+            focused.current = undefined;
+            show();
+          }}
+        >
+          <Control
+            knob={knob}
+            value={values[knob.name]}
+            initial={defaults[knob.name] ?? {}}
+            onChange={onChange}
+          />
+          <button
+            type="button"
+            className="knob-reset"
+            aria-label={'Reset ' + knob.label}
+            title="Back to the default"
+            disabled={values[knob.name] === undefined}
+            onClick={() => onChange(knob, undefined)}
+          >
+            <X aria-hidden="true" />
+          </button>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+type ControlProps = { knob: Knob; value?: string; initial: Default; onChange: Change };
+
+function Control(props: ControlProps) {
+  if (props.knob.kind === 'color') return <ColorKnob {...props} />;
+  if (props.knob.kind === 'shadow') return <ShadowKnob {...props} />;
+  return <NumberKnob {...props} />;
+}
+
+function NumberKnob({ knob, value, initial, onChange }: ControlProps) {
+  const id = useId();
+  const { min, max, step } = rangeOf(knob);
+  const standard = initial.number;
+  const number = value === undefined ? standard : toNumber(knob.kind, value);
+  const unit = knob.kind === 'length' ? 'px' : knob.kind === 'time' ? 'ms' : '';
+  const at = number ?? Math.min(max, Math.max(min, initial.now ?? min));
+  const portion = (point: number) => Math.min(1, Math.max(0, (point - min) / (max - min || 1)));
+  const shown = number === undefined ? '' : String(Math.round(number * 100) / 100);
+  const word = { '100%': 'Full', none: 'None' }[knob.initial] ?? 'Auto';
+  const [typed, setTyped] = useState<string>();
+  function commit() {
+    if (typed === undefined) return;
+    const next = accept(knob, typed);
+    if (next !== undefined) onChange(knob, next);
+    setTyped(undefined);
+  }
+  return (
+    <>
+      <label htmlFor={id}>{knob.label}</label>
+      <span
+        className="knob-track"
+        data-ui="slider"
+        style={
+          {
+            '--fui-slider-fill': portion(at) * 100 + '%',
+            '--standard': standard === undefined ? undefined : portion(standard),
+          } as CSSProperties
+        }
+        data-standard={standard === undefined ? undefined : ''}
+      >
+        <input
+          id={id}
+          type="range"
+          min={min}
+          max={max}
+          step={step}
+          value={at}
+          aria-valuetext={shown ? shown + (unit && ' ' + unit) : word}
+          onChange={(event) => onChange(knob, toCss(knob, event.currentTarget.valueAsNumber))}
+        />
+      </span>
+      <span className="knob-value">
+        <input
+          type="text"
+          inputMode="decimal"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label={knob.label + (unit && ' in ' + unit)}
+          placeholder={word}
+          value={typed ?? shown}
+          onChange={(event) => setTyped(event.currentTarget.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commit();
+            if (event.key === 'Escape') setTyped(undefined);
+            if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+            event.preventDefault();
+            setTyped(undefined);
+            const by = (event.key === 'ArrowUp' ? step : -step) * (event.shiftKey ? 10 : 1);
+            onChange(knob, toCss(knob, at + by));
+          }}
+        />
+        {unit && (shown || typed) && <span aria-hidden="true">{unit}</span>}
+      </span>
+    </>
+  );
+}
+
+function ColorKnob({ knob, value, initial, onChange }: ControlProps) {
+  const id = useId();
+  const css = value ?? knob.initial;
+  const token = css.match(/^var\(--fui-([a-z-]+)\)$/)?.[1];
+  const cover = initial.cover === 100 ? '' : ' ' + initial.cover + '%';
+  const words = token
+    ? tokenLabel(token)
+    : (value ?? (initial.color ? initial.color + cover : 'None'));
+  const hex = value?.startsWith('#') ? value : initial.color;
+  // The color that the stage has, since the same words can mean another one out here.
+  const swatch =
+    value || !initial.color
+      ? css
+      : `color-mix(in srgb, ${initial.color} ${initial.cover ?? 100}%, transparent)`;
+  return (
+    <>
+      <span className="knob-label" id={id}>
+        {knob.label}
+      </span>
+      <Popover
+        label={knob.label}
+        position="bottom"
+        className="knob-color"
+        trigger={
+          <>
+            <i
+              style={{ background: swatch }}
+              data-none={!value && !initial.color ? '' : undefined}
+            />
+            <span>{words}</span>
+          </>
+        }
+        triggerProps={{ variant: 'ghost', size: 'sm', 'aria-describedby': id }}
+      >
+        <div className="knob-tokens" role="group" aria-label="Theme colors">
+          {tokensFor(knob).map((name) => (
+            <button
+              key={name}
+              type="button"
+              aria-pressed={value !== undefined && token === name}
+              aria-label={tokenLabel(name)}
+              title={tokenLabel(name)}
+              style={{ background: `var(--fui-${name})` }}
+              onClick={() => onChange(knob, `var(--fui-${name})`)}
+            />
+          ))}
+        </div>
+        <ColorPicker
+          label="Any color"
+          mixer="expanded"
+          value={hex ?? '#808080'}
+          onChange={(event) => onChange(knob, accept(knob, event.currentTarget.value))}
+        />
+      </Popover>
+    </>
+  );
+}
+
+function ShadowKnob({ knob, value, onChange }: ControlProps) {
+  const id = useId();
+  const standard = shadows.find(({ css }) => css === knob.initial.trim())?.key;
+  const chosen = value === undefined ? standard : shadows.find(({ css }) => css === value)?.key;
+  return (
+    <>
+      <span className="knob-label" id={id}>
+        {knob.label}
+      </span>
+      <span className="lab-values knob-shadows" role="radiogroup" aria-labelledby={id}>
+        {shadows.map(({ key, label, css }) => (
+          <label key={key} title={label}>
+            <input
+              type="radio"
+              name={id}
+              aria-label={label}
+              checked={chosen === key}
+              onChange={() => onChange(knob, css)}
+            />
+            <span aria-hidden="true">{key === 'none' ? label : key.toUpperCase()}</span>
+          </label>
+        ))}
+      </span>
+    </>
+  );
+}

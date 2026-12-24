@@ -2,65 +2,131 @@ import {
   createContext,
   use,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { ChevronDown, RotateCcw, Search } from 'lucide-react';
+import { ArrowRight, ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { Button, Field, Input, Select } from '@forma-ui/react';
-import {
-  accents,
-  defaultTheme,
-  readTheme,
-  saveTheme,
-  themeCss,
-  watchTheme,
-  type ThemeSettings,
-} from '@forma-ui/core/theme';
+import { defaultTheme, loadLook, themeCss, type ThemeSettings } from '@forma-ui/core/theme';
 import stylesheet from '../../packages/core/styles/tokens.css?raw';
 import { isReturning } from '../place';
 import { uses } from './token-uses';
 import { CodeBlock } from './CodeBlock';
-import { ThemeControls } from './ThemeControls';
+import { DensityColumns, LookStrips } from './TokenLooks';
+import { LookPicker } from './LookPicker';
+import { DensityPicker, ThemeControls } from './ThemeControls';
+import { changeTheme, isFactory, setTheme, useThemeState, wearLook } from './theme-store';
 import '../styles/documentation.css';
 import '../styles/tokens.css';
 
-/* Names and values come from the stylesheet itself, so this page cannot fall behind it. */
-type Value = { light: string; dark: string };
-const values = new Map<string, Value>();
-// What stands in a media query is an exception to these values.
-const css = stylesheet
-  .replace(/\/\*[\s\S]*?\*\//g, '')
-  .replace(/@media[^{]*\{(?:[^{}]*\{[^{}]*\})*[^{}]*\}/g, '');
-for (const [, name, raw] of css.matchAll(/--ui-([\w-]+):\s*([^;]+);/g)) {
-  const value = raw.replace(/\s+/g, ' ').trim();
-  const pair = value.match(/^var\(\s*--_light, (.+?)\s*\)\s*var\(\s*--_dark, (.+?)\s*\)$/);
-  if (!values.has(name)) values.set(name, { light: pair?.[1] ?? value, dark: pair?.[2] ?? value });
-}
-// The one general variable that the stylesheet reads and leaves to you.
-values.set('select-indicator', { light: 'Not set', dark: 'Not set' });
-const token = (name: string) => 'var(--ui-' + name + ')';
-const accentOrder = ['accent', 'on-accent', 'accent-soft', 'focus'];
-const lengths: Record<string, 'radius' | 'spacing' | 'height'> = {
-  radius: 'radius',
-  'space-unit': 'spacing',
-  'control-height': 'height',
+/*
+  Names come from the stylesheet itself, and values from the browser, so this page cannot fall behind
+  either: what it shows is what a component gets in the theme that is set.
+*/
+const names = [
+  ...new Set(
+    Array.from(stylesheet.matchAll(/^\s*--fui-(?!look-)([\w-]+):/gm), ([, name]) => name).concat(
+      // The one general variable that the stylesheet reads and leaves to you.
+      'select-indicator',
+    ),
+  ),
+].sort();
+type Side = 'light' | 'dark';
+type Values = Record<Side, Map<string, string>> & {
+  /** In pixels. */
+  size: (name: string) => number;
+  /** In milliseconds. */
+  time: (name: string) => number;
 };
+const token = (name: string) => 'var(--fui-' + name + ')';
 
-/** The value in the current theme: an accent and three lengths are the reader's own choice. */
-function valueOf(name: string, side: 'light' | 'dark', theme: ThemeSettings) {
-  const accent = accentOrder.indexOf(name);
-  if (accent >= 0) return accents[theme.accent][side][accent];
-  if (name in lengths) return theme[lengths[name]] / 16 + 'rem';
-  return values.get(name)?.[side] ?? '';
+function readValues(): Values {
+  const probe = document.createElement('div');
+  probe.hidden = true;
+  const read = (side: Side) => {
+    const node = document.createElement('i');
+    node.dataset.theme = side;
+    probe.append(node);
+    return node;
+  };
+  const [light, dark] = [read('light'), read('dark')];
+  document.body.append(probe);
+  const texts = (node: HTMLElement) => {
+    const style = getComputedStyle(node);
+    return new Map(
+      names.map((name) => {
+        const text = style
+          .getPropertyValue('--fui-' + name)
+          .replace(/\s+/g, ' ')
+          .trim();
+        // What is worked out from others reads better as the color or the length it comes to.
+        if (text.startsWith('color-mix(')) {
+          node.style.color = token(name);
+          return [name, colorText(style.color) ?? text];
+        }
+        if (!/^(calc|max|min)\(/.test(text)) return [name, text || 'Not set'];
+        node.style.inlineSize = '';
+        node.style.inlineSize = token(name);
+        const size = parseFloat(style.inlineSize);
+        return [name, Number.isNaN(size) ? text : tidy(size) + 'px'];
+      }),
+    );
+  };
+  const sizes = new Map(
+    names.map((name) => {
+      light.style.inlineSize = '';
+      light.style.inlineSize = token(name);
+      return [name, parseFloat(getComputedStyle(light).inlineSize) || 0];
+    }),
+  );
+  const times = new Map(
+    ['duration-fast', 'motion-duration', 'duration-slow'].map((name) => {
+      light.style.transitionDuration = token(name);
+      return [name, parseFloat(getComputedStyle(light).transitionDuration) * 1000 || 0];
+    }),
+  );
+  const values = { light: texts(light), dark: texts(dark) };
+  probe.remove();
+  return {
+    ...values,
+    size: (name) => sizes.get(name) ?? 0,
+    time: (name) => times.get(name) ?? 0,
+  };
 }
+/** `color(srgb 0.1 0.1 0.12 / 0.06)` as a hex color, with how much of it there is. */
+function colorText(color: string) {
+  const numbers = color.match(/-?[\d.]+(?:e-?\d+)?/g)?.map(Number);
+  if (!numbers || !/^(rgb|color\(srgb )/.test(color)) return;
+  const [red, green, blue, alpha = 1] = numbers;
+  const scale = color.startsWith('rgb') ? 1 : 255;
+  const hex = [red, green, blue]
+    .map((part) =>
+      Math.round(Math.min(255, Math.max(0, part * scale)))
+        .toString(16)
+        .padStart(2, '0'),
+    )
+    .join('');
+  return '#' + hex + (alpha < 1 ? ' at ' + tidy(alpha * 100) + '%' : '');
+}
+const tidy = (size: number) => String(Math.round(size * 100) / 100);
 
-const Clipboard = createContext<{ copied: string; copy: (name: string) => void }>({
+const Clipboard = createContext<{
+  copied: string;
+  copy: (name: string, text?: string) => void;
+}>({
   copied: '',
   copy: () => {},
 });
 const Theme = createContext<ThemeSettings>(defaultTheme);
+const Values = createContext<Values>({
+  light: new Map(),
+  dark: new Map(),
+  size: () => 0,
+  time: () => 0,
+});
 
 /** The name of a variable. Pressing it copies the variable, and the name says so where it stands. */
 function Token({
@@ -71,7 +137,7 @@ function Token({
   ...props
 }: {
   name: string;
-  /** Leaves out the --ui- that every name starts with, where the names stand close together. */
+  /** Leaves out the --fui- that every name starts with, where the names stand close together. */
   short?: boolean;
   children?: ReactNode;
   value?: string;
@@ -93,7 +159,7 @@ function Token({
           'Copied'
         ) : (
           <>
-            <span className={short ? 'visually-hidden' : undefined}>--ui-</span>
+            <span className={short ? 'visually-hidden' : undefined}>--fui-</span>
             {name}
           </>
         )}
@@ -103,8 +169,25 @@ function Token({
   );
 }
 
+/** An attribute to put on a page or a section. Pressing it copies it, as with a variable. */
+function Attribute({ text }: { text: string }) {
+  const { copied, copy } = use(Clipboard);
+  return (
+    <button
+      type="button"
+      className="token"
+      data-copied={copied === text || undefined}
+      onClick={() => copy(text, text)}
+    >
+      <code>{copied === text ? 'Copied' : text}</code>
+    </button>
+  );
+}
+const attribute = (text: string) => <Attribute text={text} />;
+
 const sections = [
   ['theme', 'Theme'],
+  ['looks', 'Looks and density'],
   ['color', 'Color'],
   ['type', 'Type'],
   ['shape', 'Shape and space'],
@@ -130,11 +213,23 @@ function Section({ id, text, children }: { id: SectionId; text: string; children
 }
 
 export function Tokens() {
-  const [theme, setTheme] = useState(readTheme);
+  const { theme } = useThemeState();
   const [copied, setCopied] = useState('');
   const [active, setActive] = useState<string>('theme');
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-  useEffect(() => watchTheme(setTheme), []);
+  // The file of a look can arrive after the choice of it.
+  const [arrived, setArrived] = useState('');
+  const values = useMemo(readValues, [theme, arrived]);
+  useEffect(() => {
+    let current = true;
+    loadLook(theme.look).then(
+      () => current && setArrived(theme.look),
+      () => {},
+    );
+    return () => {
+      current = false;
+    };
+  }, [theme.look]);
   useEffect(() => {
     const section = new URLSearchParams(window.location.hash.split('?')[1]).get('section');
     if (section && !isReturning()) reveal(section);
@@ -155,8 +250,8 @@ export function Tokens() {
       clearTimeout(timer.current);
     };
   }, []);
-  function copy(name: string) {
-    navigator.clipboard?.writeText('var(--ui-' + name + ')').then(
+  function copy(name: string, text = 'var(--fui-' + name + ')') {
+    navigator.clipboard?.writeText(text).then(
       () => {
         setCopied(name);
         clearTimeout(timer.current);
@@ -167,41 +262,44 @@ export function Tokens() {
   }
   return (
     <Theme value={theme}>
-      <Clipboard value={{ copied, copy }}>
-        <article className="component-doc tokens">
-          <header className="doc-heading">
-            <h1>Design tokens</h1>
-            <p>
-              Every color, size, shadow and duration is a CSS variable. Press a name to copy it.
+      <Values value={values}>
+        <Clipboard value={{ copied, copy }}>
+          <article className="component-doc tokens">
+            <header className="doc-heading">
+              <h1>Design tokens</h1>
+              <p>
+                Every color, size, shadow and duration is a CSS variable. Press a name to copy it.
+              </p>
+            </header>
+            <div className="doc-bar">
+              <nav className="doc-index" aria-label="On this page">
+                <div>
+                  {sections.map(([id, name]) => (
+                    <a
+                      key={id}
+                      href={'#/tokens?section=' + id}
+                      aria-current={active === id ? 'location' : undefined}
+                      onClick={() => reveal(id)}
+                    >
+                      {name}
+                    </a>
+                  ))}
+                </div>
+              </nav>
+            </div>
+            <p className="visually-hidden" role="status">
+              {copied && 'Copied ' + (copied.includes('=') ? copied : 'var(--fui-' + copied + ')')}
             </p>
-          </header>
-          <div className="doc-bar">
-            <nav className="doc-index" aria-label="On this page">
-              <div>
-                {sections.map(([id, name]) => (
-                  <a
-                    key={id}
-                    href={'#/tokens?section=' + id}
-                    aria-current={active === id ? 'location' : undefined}
-                    onClick={() => reveal(id)}
-                  >
-                    {name}
-                  </a>
-                ))}
-              </div>
-            </nav>
-          </div>
-          <p className="visually-hidden" role="status">
-            {copied && 'Copied var(--ui-' + copied + ')'}
-          </p>
-          <Workbench />
-          <Color />
-          <Type />
-          <Shape />
-          <Depth />
-          <All />
-        </article>
-      </Clipboard>
+            <Workbench />
+            <Looks />
+            <Color />
+            <Type />
+            <Shape />
+            <Depth />
+            <All />
+          </article>
+        </Clipboard>
+      </Values>
     </Theme>
   );
 }
@@ -209,13 +307,12 @@ export function Tokens() {
 /** One small screen with the variables that draw it at its sides. */
 function Workbench() {
   const theme = use(Theme);
-  const update = (patch: Partial<ThemeSettings>) => saveTheme({ ...theme, ...patch });
   return (
     <Section
       id="theme"
-      text="Four settings change the whole library, and this site with it. Most other variables follow from them."
+      text="A few settings change the whole library, and this site with it. Most other variables follow from them."
     >
-      <div className="lab-frame">
+      <div className="workbench">
         <div className="anatomy">
           <div className="anatomy-paper" />
           <h3>Correct the byline</h3>
@@ -247,18 +344,28 @@ function Workbench() {
           <Token name="accent" data-side="start" />
           <Token name="space-2" data-side="end" />
         </div>
-        <div className="lab-controls">
-          <ThemeControls theme={theme} update={update} />
+        <div className="workbench-controls">
+          <LookPicker value={theme.look} onChange={(look) => setTheme(wearLook(look), 'look')}>
+            <a className="look-more" href="#/themes">
+              All settings
+              <ArrowRight aria-hidden="true" />
+            </a>
+          </LookPicker>
+          <DensityPicker
+            value={theme.density}
+            onChange={(density) => changeTheme({ density }, 'density')}
+          />
+          <ThemeControls theme={theme} update={changeTheme} />
           <button
             type="button"
-            className="lab-reset"
-            disabled={JSON.stringify(theme) === JSON.stringify(defaultTheme)}
-            onClick={() => update(defaultTheme)}
+            className="tool-button"
+            disabled={isFactory(theme)}
+            onClick={() => setTheme(defaultTheme, 'reset')}
           >
             <RotateCcw aria-hidden="true" /> Reset
           </button>
         </div>
-        <details className="lab-code" open>
+        <details className="workbench-code" open>
           <summary>Theme CSS</summary>
           <CodeBlock label="theme.css" source={themeCss(theme)} live />
         </details>
@@ -267,15 +374,27 @@ function Workbench() {
   );
 }
 
+function Looks() {
+  return (
+    <Section
+      id="looks"
+      text="A look sets every variable on this page at once, and a density the spaces and heights. Put either on the page, or on any part of it."
+    >
+      <LookStrips mark={attribute} />
+      <DensityColumns mark={attribute} />
+    </Section>
+  );
+}
+
 /** Each name is written in, or on, the color that it names. */
-function Palette({ side }: { side: 'light' | 'dark' }) {
-  const theme = use(Theme);
+function Palette({ side }: { side: Side }) {
+  const values = use(Values);
   const color = (name: string, style: CSSProperties, className = '') => (
     <Token
       key={name}
       name={name}
       short
-      value={valueOf(name, side, theme)}
+      value={values[side].get(name)}
       className={className}
       style={style}
     />
@@ -333,7 +452,7 @@ function Color() {
     <Section
       id="color"
       text={
-        'Both themes, side by side. Every name is written in the color it names, or on it. What you copy starts with\u00a0--ui.'
+        'Both themes, side by side. Every name is written in the color it names, or on it. What you copy starts with\u00a0--fui.'
       }
     >
       <div className="palettes">
@@ -344,15 +463,11 @@ function Color() {
   );
 }
 
-/** "0.875rem" reads as 14 px; a clamp reads as the range between its ends. */
-function pixels(value: string) {
-  const sizes = Array.from(value.matchAll(/([\d.]+)rem(?!\s*\+)/g), ([, rem]) => Number(rem) * 16);
-  return (sizes.length > 1 ? sizes[0] + ' to ' + sizes.at(-1) : sizes[0]) + ' px';
-}
-
+const px = (value: number) => tidy(value) + ' px';
 const steps = ['3xl', '2xl', 'xl', 'lg', 'md', 'base', 'sm', 'xs', '2xs'];
 
 function Type() {
+  const values = use(Values);
   return (
     <Section
       id="type"
@@ -362,16 +477,12 @@ function Type() {
         {steps.map((step) => {
           const heading = steps.indexOf(step) < 5;
           return (
-            <Token
-              key={step}
-              name={'type-' + step}
-              value={pixels(values.get('type-' + step)?.light ?? '')}
-            >
+            <Token key={step} name={'type-' + step} value={px(values.size('type-' + step))}>
               <span
                 style={{
                   fontSize: token('type-' + step),
-                  fontWeight: token(heading ? 'weight-semibold' : 'weight-regular'),
-                  letterSpacing: values.has('tracking-' + step)
+                  fontWeight: token(heading ? 'weight-medium' : 'weight-regular'),
+                  letterSpacing: names.includes('tracking-' + step)
                     ? token('tracking-' + step)
                     : undefined,
                 }}
@@ -387,7 +498,7 @@ function Type() {
           <Token
             key={weight}
             name={'weight-' + weight}
-            value={values.get('weight-' + weight)?.light}
+            value={values.light.get('weight-' + weight)}
           >
             <span style={{ fontWeight: token('weight-' + weight) }}>Ferry</span>
           </Token>
@@ -408,66 +519,45 @@ function Type() {
   );
 }
 
-const spaces: [string, number][] = [
-  ['half', 0.5],
-  ['1', 1],
-  ['1-5', 1.5],
-  ['2', 2],
-  ['3', 3],
-  ['4', 4],
-  ['5', 5],
-  ['6', 6],
-  ['7', 7],
-  ['8', 8],
-];
+const spaces = ['half', '1', '1-5', '2', '3', '4', '5', '6', '7', '8'];
 
 function Shape() {
-  const { radius, spacing, height } = use(Theme);
-  const px = (value: number) => Math.round(value * 10) / 10 + ' px';
+  const values = use(Values);
   return (
     <Section
       id="shape"
-      text="One radius, one unit of space and one height. Every other step is a multiple, so nested corners stay parallel."
+      text="One radius, one unit of space and one height. Every other step follows from them, so nested corners stay parallel."
     >
       <div className="token-grid" data-kind="corner">
-        {(
-          [
-            ['radius-xs', px(Math.max(0, radius - spacing))],
-            ['radius-sm', px(radius * 0.75)],
-            ['radius', px(radius)],
-            ['radius-menu', px(radius && radius * 0.75 + spacing)],
-            ['radius-lg', px(radius * 1.5)],
-            ['radius-full', 'Round'],
-          ] as const
-        ).map(([name, value]) => (
-          <Token key={name} name={name} value={value}>
-            <i aria-hidden="true" style={{ borderStartStartRadius: token(name) }} />
-          </Token>
-        ))}
+        {['radius-xs', 'radius-sm', 'radius', 'radius-menu', 'radius-lg', 'radius-full'].map(
+          (name) => (
+            <Token
+              key={name}
+              name={name}
+              value={name === 'radius-full' ? 'Round' : px(values.size(name))}
+            >
+              <i aria-hidden="true" style={{ borderStartStartRadius: token(name) }} />
+            </Token>
+          ),
+        )}
       </div>
       <div className="space-steps">
-        {spaces.map(([step, factor]) => (
-          <Token key={step} name={'space-' + step} value={px(spacing * factor)}>
+        {spaces.map((step) => (
+          <Token key={step} name={'space-' + step} value={px(values.size('space-' + step))}>
             <i aria-hidden="true" style={{ inlineSize: token('space-' + step) }} />
           </Token>
         ))}
       </div>
       <div className="token-grid" data-kind="height">
-        {(
-          [
-            ['control-xs', 0.7],
-            ['control-sm', 0.8],
-            ['control-height', 1],
-            ['control-lg', 1.2],
-          ] as const
-        ).map(([name, factor]) => (
-          <Token key={name} name={name} value={px(height * factor)}>
-            <i aria-hidden="true" style={{ blockSize: token(name) }} />
+        {['control-xs', 'control-sm', 'control-md', 'control-lg', 'touch-target'].map((name) => (
+          <Token key={name} name={name} value={px(values.size(name))}>
+            <i
+              aria-hidden="true"
+              data-touch={name === 'touch-target' ? '' : undefined}
+              style={{ blockSize: token(name) }}
+            />
           </Token>
         ))}
-        <Token name="touch-target" value={pixels(values.get('touch-target')?.light ?? '')}>
-          <i aria-hidden="true" data-touch="" style={{ blockSize: token('touch-target') }} />
-        </Token>
       </div>
     </Section>
   );
@@ -485,8 +575,8 @@ function Curve({ value }: { value: string }) {
 
 function Depth() {
   const [played, setPlayed] = useState<Record<string, number>>({});
-  const base = parseFloat(values.get('motion-duration')!.light);
-  const eases = [...values.keys()].filter((name) => /^ease(-|$)/.test(name));
+  const values = use(Values);
+  const eases = names.filter((name) => /^ease(-|$)/.test(name));
   const play = (name: string) => setPlayed((all) => ({ ...all, [name]: (all[name] ?? 0) + 1 }));
   return (
     <Section
@@ -494,7 +584,7 @@ function Depth() {
       text="Shadows say how far something floats, and curves how it gets there. Point at a curve to play it."
     >
       <div className="token-depth">
-        {['inset', 'field', 'control', 'raised', 'sm', '', 'lg'].map((level) => {
+        {['inset', 'field', 'control', 'button', 'raised', 'sm', '', 'lg'].map((level) => {
           const name = level ? 'shadow-' + level : 'shadow';
           return (
             <Token key={name} name={name} style={{ boxShadow: token(name) }} value={uses[name]} />
@@ -506,7 +596,7 @@ function Depth() {
           // Pointing or tabbing to a curve plays it once. Its button copies it.
           <div key={name} onPointerEnter={() => play(name)} onFocus={() => play(name)}>
             <Token name={name} value={uses[name]}>
-              <Curve value={values.get(name)!.light} />
+              <Curve value={values.light.get(name) ?? ''} />
             </Token>
             <span className="motion-track" aria-hidden="true">
               <i
@@ -519,34 +609,53 @@ function Depth() {
         ))}
       </div>
       <div className="token-times">
-        {(
-          [
-            ['duration-fast', 0.65],
-            ['motion-duration', 1],
-            ['duration-slow', 1.4],
-          ] as const
-        ).map(([name, factor]) => (
+        {['duration-fast', 'motion-duration', 'duration-slow'].map((name) => (
           <Token key={name} name={name} value={uses[name]}>
-            <span>{Math.round(base * factor)} ms</span>
+            <span>{Math.round(values.time(name))} ms</span>
           </Token>
         ))}
       </div>
+      {!values.time('motion-duration') && (
+        <p className="token-still">Your system asks for less motion, so all three are 0.</p>
+      )}
     </Section>
   );
 }
 
+/** What a variable holds. A color is shown beside its value, and a shape in place of its source. */
+function Value({ name, text }: { name: string; text: string }) {
+  const [, hex, part] = /^(#[\da-f]{3,8})(?: at ([\d.]+%))?$/i.exec(text) ?? [];
+  if (hex)
+    return (
+      <>
+        <i
+          className="token-dot"
+          aria-hidden="true"
+          style={{ background: part ? `color-mix(in srgb, ${hex} ${part}, transparent)` : hex }}
+        />
+        {text}
+      </>
+    );
+  if (!text.startsWith('url(')) return text;
+  return (
+    <i className="token-glyph" role="img" aria-label="A shape" style={{ maskImage: token(name) }} />
+  );
+}
+
 function All() {
-  const theme = use(Theme);
+  const values = use(Values);
   const [text, setText] = useState('');
   const [open, setOpen] = useState(false);
   const words = text.trim().toLowerCase().split(/\s+/);
-  const found = [...values.keys()].filter((name) =>
-    words.every((word) => ('--ui-' + name + ' ' + (uses[name] ?? '')).toLowerCase().includes(word)),
+  const found = names.filter((name) =>
+    words.every((word) =>
+      ('--fui-' + name + ' ' + (uses[name] ?? '')).toLowerCase().includes(word),
+    ),
   );
   const folded = !open && !text.trim() && found.length > 12;
   const shown = folded ? found.slice(0, 10) : found;
   return (
-    <Section id="all" text={'All ' + values.size + ', with their values in the current theme.'}>
+    <Section id="all" text={'All ' + names.length + ', with their values in the current theme.'}>
       <label className="token-filter">
         <Search aria-hidden="true" />
         <input
@@ -558,23 +667,31 @@ function All() {
           value={text}
           onChange={(event) => setText(event.target.value)}
         />
-        <span role="status">{text.trim() && found.length + ' of ' + values.size}</span>
+        <span role="status">{text.trim() && found.length + ' of ' + names.length}</span>
       </label>
+      {found.length > 0 && (
+        <p className="token-sides" aria-hidden="true">
+          <span>Light</span>
+          <span>Dark</span>
+        </p>
+      )}
       <ul className="token-list" data-folded={folded || undefined}>
         {shown.map((name) => {
-          const light = valueOf(name, 'light', theme);
-          const dark = valueOf(name, 'dark', theme);
+          const light = values.light.get(name) ?? '';
+          const dark = values.dark.get(name) ?? '';
           return (
             <li key={name}>
               <Token name={name} />
               <span>{uses[name]}</span>
-              <code>
-                {light}
+              <code data-two={dark !== light || undefined}>
+                <span>
+                  <Value name={name} text={light} />
+                </span>
                 {dark !== light && (
-                  <>
-                    <span className="visually-hidden">, in the dark theme</span>
-                    <span>{dark}</span>
-                  </>
+                  <span>
+                    <span className="visually-hidden">In the dark theme </span>
+                    <Value name={name} text={dark} />
+                  </span>
                 )}
               </code>
             </li>

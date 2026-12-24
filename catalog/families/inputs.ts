@@ -1,6 +1,28 @@
 import { KeyRound, PanelsTopLeft, Star, TableColumnsSplit, Diff } from 'lucide-react';
 import type { ComponentDoc } from './types';
 
+/** The options that every control holding text has. */
+const looks = [
+  {
+    react: 'controlSize',
+    html: 'data-size',
+    detail:
+      'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size.',
+  },
+  {
+    react: 'appearance',
+    html: 'data-appearance',
+    detail:
+      'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
+  },
+  {
+    react: 'tone',
+    html: 'data-tone',
+    detail:
+      'What the value means: accent, info, success, warning or danger. For a mistake, set aria-invalid.',
+  },
+];
+
 export const inputs = [
   {
     id: 'segmented',
@@ -43,6 +65,17 @@ export const inputs = [
         html: 'data-size',
         react: 'size',
         detail: 'Choose sm, md (default) or lg. Heights match buttons, inputs and selects.',
+      },
+      {
+        html: 'data-appearance, data-tone',
+        react: 'appearance, tone',
+        detail:
+          'Choose soft (default), solid to fill the choice, or outline to frame the control without a track. tone colors the choice.',
+      },
+      {
+        html: '[data-part="count"]',
+        react: 'options[].count',
+        detail: 'A number after the text, such as how many results an option has.',
       },
       {
         html: 'data-icon-only',
@@ -100,11 +133,6 @@ export const inputs = [
           'Show a unit before or after the value, or a control such as a currency select. Name a plain unit in the label too, or link it with aria-describedby.',
       },
       {
-        html: 'data-size',
-        react: 'controlSize',
-        detail: 'Choose sm, md (default) or lg.',
-      },
-      {
         html: 'data-error-min | max | step | required',
         react: 'data-error-min | max | step | required',
         detail:
@@ -115,6 +143,12 @@ export const inputs = [
         react: 'disabled, readOnly, aria-invalid',
         detail:
           'Native states on the input. A disabled fieldset around it works too. React sends every prop except className and style to the input.',
+      },
+      ...looks,
+      {
+        react: 'fullWidth',
+        html: 'data-full-width',
+        detail: 'As wide as its container, where it would be as wide as its value.',
       },
     ],
   },
@@ -165,11 +199,7 @@ export const inputs = [
         react: 'automatic',
         detail: 'Sent when the password is shown or hidden. event.detail.revealed holds the state.',
       },
-      {
-        html: 'data-size',
-        react: 'controlSize',
-        detail: 'Choose sm, md (default) or lg.',
-      },
+      ...looks,
     ],
   },
   {
@@ -180,10 +210,10 @@ export const inputs = [
     description: 'Give a score in stars, or show an average.',
     api: [
       {
-        html: '[data-part="stars"] > label',
-        react: 'legend, labels',
+        html: '[data-part="stars"] > label, legend[data-part="sr-label"]',
+        react: 'legend, hideLegend, labels',
         detail:
-          'Five native radios with the values 1 to 5. The text of each label names its star and is visually hidden.',
+          'Five native radios with the values 1 to 5. The text of each label names its star and is visually hidden. The legend can be hidden the same way.',
       },
       {
         html: 'name, value, checked',
@@ -221,10 +251,33 @@ export const inputs = [
         detail: 'Choose sm, md (default) or lg.',
       },
       {
-        html: '--ui-rating-color',
+        html: '--fui-rating-color',
         react: 'style',
         detail:
           'Replace the star color, which is the text color by default. Keep yours at 3:1 or more against the surface.',
+      },
+      {
+        react: 'max',
+        html: 'one label for each star',
+        detail:
+          'How many stars there are, five by default. For a score, set --fui-rating-max and --fui-rating-value in HTML.',
+      },
+      {
+        react: 'readOnly',
+        html: 'data-readonly, disabled',
+        detail:
+          'Show a rating that is sent with its form but takes no new answer. In HTML, disable the radios that are not chosen.',
+      },
+      {
+        react: 'tone',
+        html: 'data-tone',
+        detail: 'A color with a meaning for the stars that are lit.',
+      },
+      {
+        react: 'style',
+        html: '--fui-rating-icon',
+        detail:
+          'A mask image in place of the star, such as a heart. What is not lit is the same shape in gray.',
       },
     ],
   },
@@ -250,6 +303,12 @@ export const inputs = [
         html: 'data-orientation="vertical"',
         react: 'orientation="vertical"',
         detail: 'Stack the members. Corners and shared lines follow.',
+      },
+      {
+        html: 'data-size, data-full-width',
+        react: 'size, fullWidth',
+        detail:
+          'One size for every button inside: sm, md or lg. At full width the buttons share the row.',
       },
       {
         html: '[data-ui="dropdown"] with a data-icon-only trigger',

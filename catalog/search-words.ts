@@ -1,7 +1,12 @@
 import type { EntryId, guides } from './registry';
 
-/** Other names people search for. A page's own name, category and description already match. */
+/**
+ * Other names people search for, the most likely first. A page's own name, category and
+ * description already match.
+ */
 export const searchWords: Partial<Record<EntryId | (typeof guides)[number]['id'], string>> = {
+  accessibility: 'a11y aria contrast keyboard screen reader wcag',
+  'action-bar': 'bulk actions save bar selection toolbar unsaved changes',
   accordion: 'collapse disclosure expander faq',
   'alert-dialog': 'confirm confirmation modal',
   autocomplete: 'combobox typeahead suggestions',
@@ -19,20 +24,22 @@ export const searchWords: Partial<Record<EntryId | (typeof guides)[number]['id']
   checkbox: 'tick multiple choice',
   command: 'cmdk launcher spotlight search',
   compare: 'before after slider',
+  components: 'all gallery index list overview',
   composer: 'chat message prompt',
   context: 'right click menu',
+  control: 'css custom properties density override size styling tone variables',
   'description-list': 'details key value properties',
   dialog: 'drawer modal overlay sheet popup',
   dropdown: 'actions menu',
   editor: 'markdown rich text wysiwyg',
   'empty-state': 'blank zero no results',
-  field: 'error form hint label validation formfield',
+  field: 'label error form hint validation formfield',
   'file-picker': 'attachment upload',
   'file-upload': 'attachment dropzone',
   heatmap: 'activity contributions grid',
   'hover-card': 'preview popup',
   input: 'text box field textfield textbox',
-  installation: 'dark mode setup start theme npm import',
+  installation: 'get started setup start npm import cdn',
   item: 'list row',
   kanban: 'board columns drag',
   kbd: 'hotkey shortcut',
@@ -45,13 +52,15 @@ export const searchWords: Partial<Record<EntryId | (typeof guides)[number]['id']
   pillbox: 'chip multiselect tag tokens',
   popover: 'dropdown panel popup',
   profile: 'account user',
-  progress: 'bar loader loading percent spinner',
+  progress: 'spinner loader loading bar percent',
   radio: 'button radiobutton option single choice',
   rating: 'review score stars',
   resizable: 'pane split splitter',
   segmented: 'switcher toggle group view',
   select: 'combobox dropdown listbox picker',
   separator: 'divider line rule',
+  'server-html': 'backend htmx php rails ssr templates turbo',
+  showcase: 'demo examples templates',
   sidebar: 'drawer navigation rail shell menu',
   skeleton: 'loading placeholder shimmer',
   slider: 'range',
@@ -64,7 +73,10 @@ export const searchWords: Partial<Record<EntryId | (typeof guides)[number]['id']
   timeline: 'activity events history',
   toast: 'message notification snackbar',
   toggle: 'pressed button',
+  theming: 'accent brand color dark mode customize',
+  themes: 'accent appearance brand color dark mode editor looks skins',
   tokens: 'accent color css variables dark mode radius theme',
   tooltip: 'hint tip',
   tree: 'files folders hierarchy outline',
+  validation: 'errors invalid messages required submit',
 };

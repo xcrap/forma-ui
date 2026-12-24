@@ -1,0 +1,95 @@
+<div
+  id="issue-shell"
+  data-size="sm"
+  data-appearance="solid"
+  data-remember="issue-shell"
+  data-ui="sidebar"
+>
+  <div data-part="panel" id="issue-shell-panel">
+    <nav aria-label="Issue 12">
+      <button
+        data-part="close"
+        data-sidebar-toggle=""
+        aria-label="Close sidebar"
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        data-ui="button"
+        type="button"
+      >
+        <span data-icon="x" data-ui="icon" aria-hidden="true"></span>
+      </button>
+      <div data-part="groups">
+        <div data-part="group">
+          <p data-part="group-label" id="issue-shell-group-0">Issue 12</p>
+          <ul aria-labelledby="issue-shell-group-0">
+            <li>
+              <a href="/examples/html/">
+                <span data-icon="file-text" data-ui="icon" aria-hidden="true"></span>
+                <span data-part="label">Stories</span>
+                <span data-part="count">8</span>
+              </a>
+            </li>
+            <li>
+              <a href="/examples/html/?view=photos">
+                <span data-icon="image" data-ui="icon" aria-hidden="true"></span>
+                <span data-part="label">Photographs</span>
+                <span data-part="count">64</span>
+              </a>
+            </li>
+            <li>
+              <details open="">
+                <summary>
+                  <span data-icon="eye" data-ui="icon" aria-hidden="true"></span>
+                  <span data-part="label">Review</span>
+                </summary>
+                <ul>
+                  <li>
+                    <a href="/examples/html/?review=facts" aria-current="page">
+                      <span data-part="label">Fact check</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/examples/html/?review=copy">
+                      <span data-part="label">Copy edit</span>
+                    </a>
+                  </li>
+                </ul>
+              </details>
+            </li>
+            <li>
+              <a href="/examples/html/?view=settings">
+                <span data-icon="settings" data-ui="icon" aria-hidden="true"></span>
+                <span data-part="label">Settings</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </nav>
+  </div>
+  <div data-part="content">
+    <div data-part="bar">
+      <button
+        aria-expanded="true"
+        aria-controls="issue-shell-panel"
+        aria-label="Toggle sidebar"
+        data-sidebar-toggle=""
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        data-ui="button"
+        type="button"
+      >
+        <span data-icon="panel-left" data-ui="icon" aria-hidden="true"></span>
+      </button>
+      <strong>Fact check</strong>
+    </div>
+    <div data-part="body">
+      <h3 data-size="sm" data-ui="heading">Tide tables from the harbor</h3>
+      <p data-size="sm" data-tone="muted" data-ui="text">
+        Fold the sidebar or a section, then reload the page. It comes back as you left it.
+      </p>
+    </div>
+  </div>
+</div>

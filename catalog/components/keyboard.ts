@@ -7,6 +7,7 @@ const menu: readonly Row[] = [
     'ArrowDown ArrowUp',
     'Open the menu from its button. Inside, move between items and wrap around.',
   ],
+  ['ArrowRight ArrowLeft', 'Open the menu of an item, and go back out of it.'],
   ['Home End', 'Go to the first or last item.'],
   ['A–Z', 'Go to the next item that starts with what you type.'],
   ['Enter Space', 'Choose the item.'],
@@ -44,12 +45,20 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
   button: [['Enter Space', 'Press the button. A link that looks like one takes Enter only.']],
   calendar: [...days, ['Enter Space', 'Choose the day.']],
   checkbox: [['Space', 'Check or clear the box.']],
+  'color-picker': [
+    [
+      'ArrowLeft ArrowRight',
+      'On the area of colors, less or more color. Hold Shift for ten steps.',
+    ],
+    ['ArrowUp ArrowDown', 'On the same area, lighter or darker.'],
+  ],
   command: [
     [
       'ArrowDown ArrowUp',
       'Move between commands and wrap around. Focus stays in the search field.',
     ],
-    ['Enter', 'Run the highlighted command.'],
+    ['Enter', 'Run the highlighted command, or open its page.'],
+    ['Backspace', 'With an empty search field, go back a page.'],
     ['Escape', 'Close the palette.'],
   ],
   compare: [
@@ -75,6 +84,11 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Mod+Alt+2 Mod+Alt+0', 'Turn the line into a heading or back into a paragraph.'],
     ['Mod+Shift+8', 'Start or end a bullet list.'],
     ['Mod+Z', 'Undo.'],
+  ],
+  'file-upload': [
+    ['ArrowLeft ArrowRight', 'On the handle of a picture, move it one place.'],
+    ['ArrowUp ArrowDown', 'Move it one row.'],
+    ['Home End', 'Move it to the start or the end.'],
   ],
   heatmap: [
     ['ArrowLeft ArrowRight ArrowUp ArrowDown', 'Move between days and show their value.'],
@@ -109,9 +123,18 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
   sidebar: [['Escape', 'Close the sidebar when it covers the page on a small screen.']],
   slider: range,
   switch: [['Space', 'Turn it on or off.']],
+  table: [
+    ['Space', 'Check the row whose box has focus.'],
+    [
+      'ArrowLeft ArrowRight',
+      'On the handle of a column, change its width. Hold Shift for larger steps.',
+    ],
+    ['Enter', 'On the same handle, make the column as wide as its content.'],
+  ],
   tabs: [
     ['ArrowLeft ArrowRight', 'Go to the tab before or after. A vertical list uses up and down.'],
     ['Home End', 'Go to the first or last tab.'],
+    ['Delete', 'Close the tab, if it has a cross.'],
   ],
   'time-picker': [
     ...popup,
@@ -127,9 +150,10 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['ArrowDown ArrowUp', 'Move between the rows that are showing.'],
     ['ArrowRight', 'Open a folder, or go to its first row.'],
     ['ArrowLeft', 'Close a folder, or go to the one that holds it.'],
-    ['Enter Space', 'Choose the row.'],
+    ['Enter Space', 'Choose the row. With boxes, Space checks it and Enter opens a folder.'],
     ['*', 'Open every folder at this level.'],
   ],
+  kanban: [['Escape', 'Put a card back while you are dragging it.']],
   navbar: [['Escape', 'Close the menu on a small screen and return to its button.']],
   chart: disclosure.map(([keys]) => [keys, 'Show or hide the table of data.']),
 };

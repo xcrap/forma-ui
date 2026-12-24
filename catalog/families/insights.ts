@@ -54,7 +54,33 @@ export const insights = [
         html: '[data-ui="stat-group"], data-columns',
         react: '<StatGroup label columns>',
         detail:
-          'Several stats on one surface. Four columns become two and then one by the width of the group, and the parts line up across each row. Choose 2, 3 or 4 columns. A last row with fewer stats leaves its end open.',
+          'Several stats in a row. Four columns become two on a phone, and the parts line up across each row. Choose 2, 3 or 4 columns, and set --fui-stat-gap for the space between them.',
+      },
+      {
+        html: 'a[data-part="link"]',
+        react: 'href, linkAs',
+        detail: 'Makes the whole stat a link to the page behind the figure.',
+      },
+      {
+        html: '[data-part="target"]',
+        react: 'target',
+        detail: 'How far the figure is from its goal: a thin bar over the words that say it.',
+      },
+      {
+        html: '[data-part="icon"]',
+        react: 'icon, iconTone',
+        detail: 'What it counts, before the label.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail: 'Colors the figure and its trend, for the one that needs attention.',
+      },
+      {
+        html: 'data-appearance',
+        react: 'appearance',
+        detail:
+          'A stat stands on the page without a box. Outline gives one a sheet of its own, and framed puts one frame around a group, with lines between the stats.',
       },
     ],
   },
@@ -96,7 +122,7 @@ export const insights = [
           'Show what the amount is made of. Each part has a label, a value and its text. Give up to four parts a data-series from 0 to 3, and group the rest without one. Parts replace the tone, the thresholds and the ring.',
       },
       {
-        html: 'data-variant="ring", --ui-meter-fill',
+        html: 'data-variant="ring", --fui-meter-fill',
         react: 'variant="ring"',
         detail:
           'Draw the amount around its value. In HTML, set the share from 0 to 100, and data-level to warning or danger. When a script changes the meter inside, enhancement updates both. Five characters fit in the ring, or four in a small one. Put a longer text beside it in [data-part="amount"], as React does.',
@@ -105,6 +131,12 @@ export const insights = [
         html: 'data-size, [data-part="help"]',
         react: 'size, help',
         detail: 'Choose sm, md or lg. Help text describes the meter to assistive technology.',
+      },
+      {
+        html: '[data-part="target"], --fui-meter-target',
+        react: 'target',
+        detail:
+          'A line on the bar where the amount should be, as a share from 0 to 100 in HTML. Say in the help text what it stands for.',
       },
     ],
   },
@@ -151,10 +183,21 @@ export const insights = [
         detail: 'Name the heatmap, sum it up in a line and set the two words around the scale.',
       },
       {
-        html: 'data-size, --ui-heatmap-color, --ui-heatmap-cell',
+        html: 'data-size, --fui-heatmap-color, --fui-heatmap-cell',
         react: 'size, style',
         detail:
-          'Choose sm, md or lg. One color makes the whole ramp in both themes. Set --ui-heatmap-surface when the heatmap does not sit on a card.',
+          'Choose sm, md or lg. One color makes the whole ramp in both themes. Set --fui-heatmap-surface when the heatmap does not sit on a card.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail: 'Choose success, warning, danger, info or accent for the color of the steps.',
+      },
+      {
+        html: 'data-selectable, ui:day-select',
+        react: 'onDaySelect, selected',
+        detail:
+          'Makes the days buttons. The event carries the date as YYYY-MM-DD and the value. Prevent it to keep the choice in your own code.',
       },
     ],
   },
@@ -188,10 +231,25 @@ export const insights = [
           'Place a small button or link at the end of a row. Name the row in its aria-label when several say the same.',
       },
       {
-        html: '--ui-term-width, --ui-description-width',
+        html: '--fui-term-width, --fui-description-width',
         react: 'style',
         detail:
           'Terms take 8rem in every list, so lists line up. Set another length for longer or shorter terms, or the least width of a column in a grid.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail: 'Choose sm, md (default) or lg.',
+      },
+      {
+        html: 'data-align="end", [data-part="total"]',
+        react: 'align="end", <DescriptionItem total>',
+        detail: 'Amounts under each other at the end, as on a receipt, with the sum under a line.',
+      },
+      {
+        html: 'data-columns="2 | 3 | 4"',
+        react: 'columns',
+        detail: 'The most columns of a grid. A narrow list has fewer.',
       },
     ],
   },

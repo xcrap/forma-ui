@@ -1,20 +1,35 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { loadLook, type Look } from '@forma-ui/core/theme';
 import '../styles/preview.css';
 import previewStyles from '../styles/preview.css?raw';
+import type { Stage } from '../playground/address';
+import type { KnobValues } from '../playground/knobs';
 import { handleSearchShortcut } from '../search-shortcut';
-function htmlDocument(markup: string, title: string, dark: boolean) {
+
+/** The element of a sample that carries style variables, found before any script moves things. */
+export type Carrier = { path: readonly number[]; values: KnobValues };
+type SampleWindow = Window & { carrier?: HTMLElement };
+
+function htmlDocument(
+  markup: string,
+  title: string,
+  dark: boolean,
+  { look, density, direction }: Stage,
+  carrier?: Carrier,
+) {
   // Only checked-in examples are rendered here. The module and stylesheet are the public native entry points.
-  return `<!doctype html><html lang="en" data-ui="page" data-theme="${dark ? 'dark' : 'light'}"><head><meta charset="utf-8"><title>${title}</title>
+  return `<!doctype html><html lang="en" data-ui="page" data-theme="${dark ? 'dark' : 'light'}"${direction ? ` dir="${direction}"` : ''}><head><meta charset="utf-8"><title>${title}</title>
     <meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
-    <link rel="stylesheet" href="/forma/styles/index.css">
+    <link rel="stylesheet" href="/forma/styles/index.css">${look ? `<link rel="stylesheet" href="/forma/styles/themes/${look}.css">` : ''}
     <style>
       /* Shares the token layer, like the catalog's own reset, so component rules always win. */
-      @layer ui.tokens{*,*::before,*::after{box-sizing:border-box}
-        :where(:not([data-ui])):focus-visible{outline:var(--ui-ring-width) solid var(--ui-focus);outline-offset:var(--ui-ring-offset)}}
-      html,body{margin:0;min-height:100%;color:var(--ui-text)}
-      body{font:14px/1.5 var(--ui-font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;min-height:100vh;padding:1rem}
+      @layer fui.tokens{*,*::before,*::after{box-sizing:border-box}
+        :where(:not([data-ui])):focus-visible{outline:var(--fui-ring-width) solid var(--fui-focus);outline-offset:var(--fui-ring-offset)}}
+      html,body{margin:0;min-height:100%;color:var(--fui-text)}
+      body{font:14px/1.5 var(--fui-font);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;display:grid;grid-template-columns:minmax(0,1fr);align-content:center;justify-items:center;min-height:100vh;padding:1rem}
       ${previewStyles}
-    </style></head><body><main data-preview-content>${markup}</main>
+    </style></head><body${look ? ` data-look="${look}"` : ''}${density ? ` data-density="${density}"` : ''}><main data-preview-content>${markup}</main>
+    ${carrier ? `<script>{let node=document.querySelector('main');for(const index of ${JSON.stringify(carrier.path)})node=node?.children[index];window.carrier=node;for(const [name,value] of Object.entries(${JSON.stringify(carrier.values)}))node?.style.setProperty(name,value)}</script>` : ''}
     <script type="module">import { enhance } from '/forma/src/index.js'; import { syncTheme } from '/forma/src/theme.js'; enhance(); syncTheme(document, window.parent);</script></body></html>`;
 }
 
@@ -23,24 +38,63 @@ function htmlDocument(markup: string, title: string, dark: boolean) {
  * open while typing, and the frame would cover the controls below. A date picker is taller than this.
  */
 const menus = `[data-ui='dropdown'] > [popover], [data-ui='select-menu'] [data-placement='floating']`;
+const plain: Stage = {};
 
 export function NativePreview({
   title,
   source,
   dark,
+  stage = plain,
+  carrier,
+  onDrawn,
 }: {
   title: string;
   source: string;
   dark: boolean;
+  /** Settings of the frame. The sample inside keeps its state when they change. */
+  stage?: Stage;
+  carrier?: Carrier;
+  /** Tells which element carries the variables, each time a sample has been drawn. */
+  onDrawn?: (element: HTMLElement | null) => void;
 }) {
-  // The mode only sets the first paint. Later changes reach the open document in the effect below.
-  const nativeDocument = useMemo(() => htmlDocument(source, title, dark), [source, title]);
+  /** The variables this page set. One that the sample came with is not ours to remove. */
+  const set = useRef(new Set<string>());
+  // These only set the first paint. Later changes reach the open document in the effects below.
+  const nativeDocument = useMemo(() => {
+    set.current = new Set(Object.keys(carrier?.values ?? {}));
+    return htmlDocument(source, title, dark, stage, carrier);
+  }, [source, title]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const theme = dark ? 'dark' : 'light';
-  useEffect(() => {
-    const root = frameRef.current?.contentDocument?.documentElement;
-    if (root) root.dataset.theme = theme;
-  }, [theme]);
+  const { look, density, direction } = stage;
+  const wanted = useRef({ theme, look, density, direction, carrier });
+  wanted.current = { theme, look, density, direction, carrier };
+  /** Brings the open document up to date with what the page asks for. */
+  const dress = useRef(() => {
+    const doc = frameRef.current?.contentDocument;
+    if (!doc?.body) return;
+    const now = wanted.current;
+    doc.documentElement.dataset.theme = now.theme;
+    if (now.direction) doc.documentElement.dir = now.direction;
+    else doc.documentElement.removeAttribute('dir');
+    if (now.density) doc.body.dataset.density = now.density;
+    else delete doc.body.dataset.density;
+    if (now.look) {
+      const look: Look = now.look;
+      loadLook(look, doc).then(() => {
+        if (wanted.current.look === look && doc.body) doc.body.dataset.look = look;
+      });
+    } else delete doc.body.dataset.look;
+    const element = (doc.defaultView as SampleWindow | null)?.carrier;
+    if (!element) return;
+    for (const name of set.current)
+      if (now.carrier?.values[name] === undefined) element.style.removeProperty(name);
+    for (const [name, value] of Object.entries(now.carrier?.values ?? {})) {
+      element.style.setProperty(name, value);
+      set.current.add(name);
+    }
+  });
+  useLayoutEffect(() => dress.current(), [theme, look, density, direction, carrier]);
   const observer = useRef<ResizeObserver | null>(null);
   useEffect(() => () => observer.current?.disconnect(), []);
 
@@ -55,7 +109,8 @@ export function NativePreview({
         const content = document?.querySelector('main');
         observer.current?.disconnect();
         if (!document || !content) return;
-        document.documentElement.dataset.theme = theme;
+        dress.current();
+        onDrawn?.((document.defaultView as SampleWindow | null)?.carrier ?? null);
         document.addEventListener('keydown', handleSearchShortcut);
         const fit = () => {
           // Measure the content, whose height is independent of the centered viewport.

@@ -18,7 +18,7 @@ export function enhanceSidebar(root) {
   const { signal } = life;
   let returnFocus;
 
-  const isSheet = () => win.getComputedStyle(panel).position === 'absolute';
+  const isSheet = () => win.getComputedStyle(panel).getPropertyValue('--_sheet').trim() === '1';
   const isOpen = () => root.hasAttribute('data-open');
   const isCollapsed = () => root.hasAttribute('data-collapsed') && !isSheet();
   const hides = () => root.dataset.collapseMode === 'hide';
@@ -87,6 +87,53 @@ export function enhanceSidebar(root) {
     for (const section of folded) section.removeAttribute('data-folded');
   }
 
+  /*
+    With data-remember the folded panel and the open sections come back on the next page. A person's
+    choice is kept by the words on a section, so it survives a new order of the list.
+  */
+  const key = root.dataset.remember && 'fui-sidebar:' + root.dataset.remember;
+  const nameOf = (section) =>
+    section.querySelector('summary [data-part="label"]')?.textContent.trim();
+
+  function remember() {
+    if (!key || signal.aborted) return;
+    const open = {};
+    for (const section of sections(''))
+      open[nameOf(section)] = section.open || section.hasAttribute('data-folded');
+    try {
+      win.localStorage.setItem(
+        key,
+        JSON.stringify({ collapsed: root.hasAttribute('data-collapsed'), open }),
+      );
+    } catch {
+      // Private windows can refuse. The page then starts as it was written.
+    }
+  }
+
+  function recall() {
+    if (!key) return;
+    let known;
+    try {
+      known = JSON.parse(win.localStorage.getItem(key));
+    } catch {
+      return;
+    }
+    if (!known) return;
+    for (const section of sections('')) {
+      const open = known.open?.[nameOf(section)];
+      // The section with the page on screen stays open, whatever it was before.
+      if (open !== undefined && !(section.open && section.querySelector('[aria-current="page"]')))
+        section.open = open;
+    }
+    if (root.hasAttribute('data-collapsed') !== known.collapsed)
+      if (emit('ui:sidebar-change', { collapsed: known.collapsed }))
+        root.toggleAttribute('data-collapsed', known.collapsed);
+    // It was like this before the page changed, so nothing moves.
+    panel.getBoundingClientRect();
+    for (const move of root.getAnimations({ subtree: true }))
+      if ('transitionProperty' in move) move.finish();
+  }
+
   function sync() {
     // First, because the browser drops focus from what is hidden as soon as that changes.
     rescueFocus();
@@ -116,6 +163,7 @@ export function enhanceSidebar(root) {
     if (!emit('ui:sidebar-change', { collapsed })) return;
     root.toggleAttribute('data-collapsed', collapsed);
     sync();
+    remember();
   }
 
   function openSheet(trigger) {
@@ -200,6 +248,7 @@ export function enhanceSidebar(root) {
   const attributes = new win.MutationObserver(sync);
   const disposeTip = createRailTip(root, panel, { isRail, owns });
 
+  recall();
   // A page that starts as a rail has nothing to fold on screen.
   if (isRail())
     for (const section of sections('[open]')) {
@@ -211,6 +260,7 @@ export function enhanceSidebar(root) {
   resize.observe(root);
   attributes.observe(root, { attributes: true, attributeFilter: ['data-collapsed', 'data-open'] });
   root.addEventListener('ui:refresh', sync, { signal });
+  groups?.addEventListener('toggle', () => isRail() || remember(), { signal, capture: true });
   root.addEventListener('click', click, { signal });
   root.addEventListener('keydown', keydown, { signal });
   // When the focused element goes away, the keys arrive at the page.

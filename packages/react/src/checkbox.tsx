@@ -1,10 +1,12 @@
 'use client';
 
 import { useCallback, type ComponentPropsWithRef } from 'react';
+import { takeLooks, type ControlLooks } from './essentials/options.js';
 
-export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> & {
-  indeterminate?: boolean;
-};
+export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> &
+  ControlLooks & {
+    indeterminate?: boolean;
+  };
 
 export function Checkbox({ indeterminate, ref, ...props }: CheckboxProps) {
   const attach = useCallback(
@@ -16,5 +18,6 @@ export function Checkbox({ indeterminate, ref, ...props }: CheckboxProps) {
     [indeterminate, ref],
   );
 
-  return <input {...props} ref={attach} type="checkbox" data-ui="checkbox" />;
+  const [looks, input] = takeLooks(props);
+  return <input {...input} {...looks} ref={attach} type="checkbox" data-ui="checkbox" />;
 }

@@ -36,7 +36,7 @@ export default function Example() {
     setReached(0);
   }
   return (
-    <Card id="edition-flow" layout="panel" style={{ '--ui-panel-width': '100%' } as CSSProperties}>
+    <Card id="edition-flow" layout="panel" style={{ '--fui-panel-width': '100%' } as CSSProperties}>
       <CardHeader>
         <Stepper
           label="New edition"

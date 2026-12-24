@@ -9,10 +9,10 @@ export default function Example() {
   return (
     <div>
       <div id={listId} aria-live="polite">
-        <Text id={page1Id} data-page={1}>
+        <Text id={page1Id} data-page={1} hidden>
           Into the caldera
         </Text>
-        <Text id={page2Id} data-page={2}>
+        <Text id={page2Id} data-page={2} hidden>
           The harbor at dusk
         </Text>
         <Text id={page3Id} data-page={3}>

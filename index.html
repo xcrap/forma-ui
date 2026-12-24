@@ -3,11 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <link rel="icon" href="./catalog/brand.ico" sizes="32x32" />
-    <link
-      rel="icon"
-      type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cstyle%3E.a%7Bfill:%231d1d20%7D.b%7Bfill:%23fff%7D@media (prefers-color-scheme:dark)%7B.a%7Bfill:%23e4e4e7%7D.b%7Bfill:%2318181b%7D%7D%3C/style%3E%3Crect class='a' width='24' height='24' rx='6'/%3E%3Cpath class='b' d='M6 4.5h12v3H6zM6 10.5h8v3H6zM6 16.5h3v3H6z'/%3E%3C/svg%3E"
-    />
+    <link rel="icon" type="image/svg+xml" href="./catalog/brand/icon.svg" />
+    <link rel="apple-touch-icon" href="./catalog/brand/touch-icon.png" />
     <link
       rel="preload"
       as="font"
@@ -19,33 +16,51 @@
     <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="72 components built from native HTML elements and one attribute. Use them in any page, or import them in React."
+      content="73 components built from native HTML elements and one attribute. Use them in any page, or import them in React."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Forma UI" />
+    <meta property="og:title" content="HTML, in its best form." />
+    <meta
+      property="og:description"
+      content="Native elements and one attribute. Use them in any page, or import them in React."
+    />
+    <!-- Some sites need the full address here, so add it when the site has one. -->
+    <meta property="og:image" content="./catalog/brand/social-card.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Forma UI. HTML, in its best form." />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>Component library · Forma UI</title>
     <script>
       // Runs before the first paint, so neither the saved theme nor the wrong page ever flashes.
       {
         const root = document.documentElement;
-        const overview = /^(#\/?(overview(\?.*)?)?)?$/.test(location.hash);
+        // The one address with "section=components" leads to the page of the components.
+        const overview = /^(#\/?(overview(\?(?!section=components$).*)?)?)?$/.test(location.hash);
         if (!overview) root.dataset.start = 'elsewhere';
         try {
           const saved = localStorage.getItem('forma-theme');
           if (saved === 'dark' || saved === 'system') root.dataset.theme = saved;
           const settings = localStorage.getItem('forma-theme-settings-v1');
-          const [written, css] = JSON.parse(localStorage.getItem('forma-docs-theme-css') ?? '[]');
-          if (settings && settings === written) {
+          if (settings) {
+            // The rules that catalog/main.tsx kept for these settings. Others are left for the script.
+            const [written, css] = JSON.parse(localStorage.getItem('forma-docs-saved-css') ?? '[]');
             const style = document.createElement('style');
             style.dataset.formaThemeSettings = settings;
-            style.textContent = css;
+            style.textContent = settings === written ? css : '';
+            const { look, density } = JSON.parse(settings);
+            if (/^(mist|linen|dusk)$/.test(look ?? '')) {
+              const link = document.createElement('link');
+              link.rel = 'stylesheet';
+              link.href = '/forma/styles/themes/' + look + '.css';
+              link.dataset.formaLook = root.dataset.look = look;
+              link.blocking = 'render';
+              document.head.append(link);
+            }
+            if (/^(compact|comfortable)$/.test(density ?? '')) root.dataset.density = density;
             document.head.append(style);
           }
-          // On a first visit the script draws the headline itself, unless it is late.
-          if (
-            overview &&
-            !sessionStorage.getItem('forma-marks-played') &&
-            !matchMedia('(prefers-reduced-motion: reduce)').matches
-          )
-            root.dataset.opening = '';
         } catch {
           /* Without storage the page starts as it is written here. */
         }
@@ -61,20 +76,6 @@
       }
       [data-start='elsewhere'] .still-head .top-links a {
         color: var(--secondary);
-      }
-      [data-opening=''] .still .copy {
-        animation: still 1ms 700ms backwards;
-      }
-      @keyframes still {
-        from {
-          visibility: hidden;
-        }
-      }
-      /* In one column this mark stands below the variables, which only the script can draw. */
-      @media (width < 50rem) {
-        .still .copy-note > .mark {
-          display: none;
-        }
       }
       .still-moon,
       [data-theme='dark'] .still-sun {
@@ -94,18 +95,13 @@
     </style>
     <noscript>
       <style>
-        .still-head :is(.mobile-nav, .header-actions, [href='#/patterns']),
-        .still .copy-note {
+        .still-head :is(.mobile-nav, .header-actions, [href='#/patterns'], [href='#/themes']) {
           display: none;
         }
         .without-script {
           max-inline-size: 44rem;
-          margin-block-start: 4rem;
-        }
-        @media (width >= 50rem) {
-          .without-script {
-            margin-inline-start: 15.5rem;
-          }
+          margin: 4rem auto;
+          padding-inline: 1.5rem;
         }
         .without-script section {
           margin-block-start: 3rem;
@@ -120,10 +116,10 @@
         }
         .without-script pre {
           padding: 1rem;
-          border: 1px solid var(--ui-border);
-          border-radius: var(--ui-radius);
+          border: 1px solid var(--fui-border);
+          border-radius: var(--fui-radius);
           overflow-x: auto;
-          font: 0.8125rem/1.6 var(--ui-font-mono);
+          font: 0.8125rem/1.6 var(--fui-font-mono);
         }
       </style>
     </noscript>
@@ -132,7 +128,7 @@
     <div id="root">
       <!--
         The header and the headline as the script will draw them, for the time before it has arrived.
-        The words and classes are those of catalog/main.tsx and catalog/components/MarkedUp.tsx, and
+        The words and classes are those of catalog/main.tsx and catalog/components/front/Opening.tsx, and
         check-catalog.mjs compares the two.
       -->
       <header class="masthead still-head">
@@ -144,16 +140,28 @@
               </svg>
             </button>
           </div>
-          <a class="brand" href="#/overview" aria-label="Forma UI home"
-            ><span class="forma-mark" aria-hidden="true"><i></i><i></i><i></i></span
-            ><span>Forma <span class="brand-ui">UI</span></span></a
-          >
+          <a class="brand" href="#/overview" aria-label="Forma UI home">
+            <svg class="wordmark" viewBox="0 -850 3800 1250" aria-hidden="true">
+              <path
+                d="M0 0V-700H435V-618H100V-391H381V-311H100V0ZM749 12Q679 12 622 -20Q566 -53 533 -111Q500 -170 500 -248Q500 -326 533 -385Q567 -443 623 -476Q680 -508 751 -508Q822 -508 878 -476Q935 -443 968 -385Q1000 -327 1000 -248Q1000 -170 967 -111Q934 -53 877 -20Q820 12 749 12ZM749 -74Q789 -74 823 -93Q856 -113 877 -152Q898 -191 898 -248Q898 -306 878 -345Q857 -383 824 -403Q790 -422 751 -422Q712 -422 678 -403Q644 -383 623 -345Q602 -306 602 -248Q602 -191 623 -152Q644 -113 677 -93Q711 -74 749 -74ZM1075 0V-496H1165L1174 -401Q1190 -434 1216 -458Q1243 -482 1278 -495Q1314 -508 1358 -508V-403H1331Q1298 -403 1270 -395Q1241 -387 1220 -369Q1199 -351 1187 -319Q1175 -288 1175 -241V0ZM1425 0V-496H1514L1522 -426Q1546 -465 1586 -486Q1626 -508 1676 -508Q1715 -508 1747 -498Q1778 -488 1802 -467Q1827 -446 1842 -414Q1869 -458 1914 -483Q1960 -508 2013 -508Q2074 -508 2118 -484Q2162 -459 2186 -410Q2210 -360 2210 -286V0H2111V-276Q2111 -348 2082 -386Q2053 -423 1998 -423Q1960 -423 1930 -403Q1901 -384 1884 -347Q1867 -310 1867 -257V0H1768V-276Q1768 -348 1739 -386Q1710 -423 1654 -423Q1617 -423 1588 -403Q1558 -384 1542 -347Q1525 -310 1525 -257V0ZM2696 0V-78Q2673 -43 2629 -16Q2586 12 2520 12Q2448 12 2392 -22Q2337 -56 2306 -115Q2275 -174 2275 -249Q2275 -324 2306 -382Q2337 -441 2393 -474Q2449 -508 2521 -508Q2561 -508 2594 -498Q2627 -487 2653 -467Q2679 -447 2696 -419L2707 -496H2796V0ZM2536 -75Q2583 -75 2619 -97Q2655 -119 2675 -158Q2695 -197 2695 -248Q2695 -300 2675 -338Q2655 -377 2619 -399Q2583 -421 2536 -421Q2490 -421 2454 -399Q2418 -377 2397 -338Q2377 -300 2377 -248Q2377 -197 2397 -158Q2418 -119 2454 -97Q2490 -75 2536 -75Z"
+              />
+              <path
+                class="wordmark-ui"
+                d="M3315 12Q3241 12 3181 -18Q3121 -47 3086 -108Q3050 -168 3050 -262V-700H3150V-261Q3150 -198 3171 -157Q3192 -117 3229 -97Q3267 -78 3317 -78Q3368 -78 3405 -97Q3441 -117 3462 -157Q3483 -198 3483 -261V-700H3583V-262Q3583 -168 3546 -108Q3510 -47 3450 -18Q3389 12 3315 12ZM3700 0V-700H3800V0Z"
+              />
+              <path
+                class="wordmark-hat"
+                d="M574 -692L750 -806L926 -692L880 -619L750 -703L621 -619z"
+              />
+            </svg>
+          </a>
           <span class="version">v0.1</span>
         </div>
         <nav class="top-links" aria-label="Sections">
-          <a href="#/overview" aria-current="true">Components</a>
+          <a href="#/components">Components</a>
           <a href="#/patterns">Patterns</a>
           <a href="#/installation">Guides</a>
+          <a href="#/themes">Themes</a>
           <a href="#/showcase">Showcase</a>
         </nav>
         <div class="header-actions">
@@ -202,62 +210,25 @@
           </button>
         </div>
       </header>
-      <main id="main-content" class="still" data-wide="true">
+      <main id="main-content" class="still" data-wide="true" data-front="true">
         <div class="page-width">
-          <section class="copy" aria-label="Marked-up page">
-            <header class="copy-head">
-              <div class="copy-line" data-side="start" data-line="title">
-                <span class="mark"
-                  ><span>&lt;h1 <b>data-ui="heading"</b>&gt;</span></span
-                >
-                <div class="copy-place">
-                  <div class="copy-slot">
-                    <h1 data-ui="heading" data-size="xl">A component library made of HTML</h1>
-                  </div>
-                </div>
-              </div>
-              <div class="copy-half">
-                <div class="copy-line" data-side="start" data-line="lead">
-                  <span class="mark"
-                    ><span>&lt;p <b>data-ui="text"</b>&gt;</span></span
+          <div class="front">
+            <section class="front-opening" aria-labelledby="front-title">
+              <header class="front-headline">
+                <h1 id="front-title">HTML, in its best form.</h1>
+                <p>
+                  73 components made from native elements. Write them in any page, or import them in
+                  React.
+                </p>
+                <div class="front-links">
+                  <a data-ui="button" href="#/installation">Get started</a>
+                  <a data-ui="button" data-variant="secondary" href="#/components"
+                    >See the components</a
                   >
-                  <div class="copy-place">
-                    <div class="copy-slot">
-                      <p data-ui="text" data-size="lg" data-tone="muted">
-                        72 components, built from native elements and one attribute. Write them in
-                        any page, or import them in React.
-                      </p>
-                    </div>
-                  </div>
                 </div>
-                <div class="copy-line" data-side="start" data-line="start">
-                  <span class="mark"
-                    ><span>&lt;a <b>data-ui="button"</b>&gt;</span></span
-                  >
-                  <div class="copy-place">
-                    <div class="copy-slot">
-                      <div class="copy-row">
-                        <a data-ui="button" href="#/installation">Get started</a>
-                        <a
-                          data-ui="button"
-                          data-variant="secondary"
-                          href="#/overview?section=components"
-                          >Browse components</a
-                        >
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div class="copy-note">
-                <span class="mark"
-                  ><span>&lt;link rel="stylesheet"</span
-                  ><span><b>href="/forma/styles/index.css"</b>&gt;</span></span
-                >
-                <p>Strike out a mark to see its element without it.</p>
-              </div>
-            </header>
-          </section>
+              </header>
+            </section>
+          </div>
           <noscript>
             <div class="without-script">
               <p data-ui="text">
@@ -280,19 +251,13 @@ cp -R packages/core/styles packages/core/src packages/core/admin ../my-site/publ
               <section id="/showcase">
                 <h2 data-ui="heading">Finished pages</h2>
                 <p data-ui="text">The components at work, in plain HTML.</p>
-                <ul id="/overview?section=components">
-                  <li><a href="/examples/html/">Editorial desk</a>, the day of a small magazine</li>
+                <ul id="/components">
+                  <li><a href="/examples/html/">Island Journal</a>, a magazine to read</li>
                   <li>
-                    <a href="/examples/html/worlds/ferry/">Dois Ilhéus</a>, departures and tickets
-                    for a ferry
+                    <a href="/examples/html/admin/">Tidewheel</a>, the admin of a pottery shop
                   </li>
-                  <li>
-                    <a href="/examples/html/worlds/press/">Caixa Baixa</a>, a letterpress shop
-                  </li>
-                  <li>
-                    <a href="/examples/html/worlds/weather/">Corvo station</a>, the weather on a
-                    small island
-                  </li>
+                  <li><a href="/examples/html/turno/">Turno</a>, shifts for a café</li>
+                  <li><a href="/examples/html/mail/">Correio</a>, mail for a small team</li>
                 </ul>
               </section>
             </div>

@@ -17,3 +17,4 @@ export {
   type ProblemOptions,
   type ValidatedControl,
 } from './validation.js';
+export { setWords, type Word, type WordForms, type WordList } from './words.js';

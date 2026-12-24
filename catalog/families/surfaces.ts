@@ -74,6 +74,17 @@ export const surfaces = [
         detail:
           'Control the dialog from your own state, for example without a trigger. In HTML, dialog.returnValue is “confirm” after the action and “cancel” or empty otherwise.',
       },
+      {
+        html: 'data-size="sm | lg"',
+        react: 'size="sm | lg"',
+        detail: 'Smaller for one short question, larger when the reader has to compare or type.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail:
+          'The color of the icon: accent, info, success or warning. Only danger also colors the button.',
+      },
     ],
   },
   {
@@ -123,6 +134,17 @@ export const surfaces = [
         react: 'onOpenChange',
         detail: 'Use it to load the preview the first time the card opens.',
       },
+      {
+        html: 'data-size="sm | lg"',
+        react: 'size="sm | lg"',
+        detail: 'Changes the largest width, the padding and the title.',
+      },
+      {
+        html: 'data-align, data-gap, data-arrow',
+        react: 'align, gap, arrow',
+        detail:
+          'Line the card up with the start (the default), the center or the end of its link, set the distance in pixels, or point at the link.',
+      },
     ],
   },
   {
@@ -151,12 +173,13 @@ export const surfaces = [
       {
         html: 'data-tone',
         react: 'tone',
-        detail: 'Choose neutral (default), info, success, warning or danger.',
+        detail: 'Choose neutral (default), accent, info, success, warning or danger.',
       },
       {
-        html: 'data-appearance="solid"',
-        react: 'appearance="solid"',
-        detail: 'Fills the strip with the color of the tone. Soft is the default.',
+        html: 'data-appearance="outline | solid"',
+        react: 'appearance',
+        detail:
+          'Soft is the default. Outline keeps the ground of the page, and solid fills the strip with the color of the tone.',
       },
       {
         html: '[data-part="icon"], [data-part="action"]',
@@ -181,6 +204,16 @@ export const surfaces = [
         detail:
           'A dismissed strip stays hidden when only its text changes. Give each message its own key, for example <Banner key={message.id}>{message.text}</Banner>. In HTML, set hidden to false after you change the text.',
       },
+      {
+        html: 'data-size="sm | lg"',
+        react: 'size="sm | lg"',
+        detail: 'Changes the height of the strip and its text.',
+      },
+      {
+        html: 'data-align="start"',
+        react: 'align="start"',
+        detail: 'Begins at the edge instead of in the middle of a wide page.',
+      },
     ],
   },
   {
@@ -193,8 +226,7 @@ export const surfaces = [
       {
         html: 'data-kind',
         react: 'kind',
-        detail:
-          'Choose first-use (default), no-results or error. Each one changes the picture and its sign.',
+        detail: 'Choose first-use (default), no-results or error. Each one has its own icon.',
       },
       {
         html: 'h3[data-part="title"]',
@@ -215,7 +247,7 @@ export const surfaces = [
         html: '[data-part="illustration"], [data-part="sign"]',
         react: 'icon, illustration',
         detail:
-          'The stack of pages follows the theme. Pass an icon for its sign, replace it with your own picture, or pass null to leave it out.',
+          'The icon follows the kind. Pass another one, put your own picture in its place, or pass null to leave it out.',
       },
       {
         html: 'data-size',
@@ -223,9 +255,19 @@ export const surfaces = [
         detail: 'Choose sm for a panel, md (default) or lg for a whole page.',
       },
       {
-        html: 'data-surface="dashed"',
-        react: 'surface="dashed"',
-        detail: 'Draws a dashed outline around a place that can be filled.',
+        html: 'data-surface="dashed | soft"',
+        react: 'surface',
+        detail: 'A dashed outline around a place that can be filled, or a quiet ground.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail: 'The color of the icon. An error is red without it.',
+      },
+      {
+        html: 'data-align="start"',
+        react: 'align="start"',
+        detail: 'Begins at the edge, for a panel whose text does too.',
       },
     ],
   },
@@ -274,7 +316,7 @@ export const surfaces = [
         detail: 'An optional line under the images.',
       },
       {
-        html: '--ui-compare-color, --ui-compare-ink, --ui-compare-shade',
+        html: '--fui-compare-color, --fui-compare-ink, --fui-compare-shade',
         react: 'style',
         detail:
           'Replace the white of the line, the handle and the label text, the arrows on the handle, and the ground under the labels. They stay the same in light and dark, because they lie on photographs.',
@@ -309,6 +351,12 @@ export const surfaces = [
         html: 'data-size',
         react: 'size',
         detail: 'Choose sm, md (default) or lg.',
+      },
+      {
+        html: 'data-appearance',
+        react: 'appearance',
+        detail:
+          'A raised cap by default. soft lies flat, for a page full of shortcuts. ghost has no cap at all, for a hint at the end of a line.',
       },
       {
         html: 'Inside a button, tooltip or menu',

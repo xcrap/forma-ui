@@ -26,14 +26,10 @@
     "check:playgrounds": "npm run build && node scripts/check-playgrounds.mjs",
     "check:a11y": "npm run build && node scripts/check-a11y.mjs",
     "check:behaviors": "npm run build && node scripts/check-behaviors.mjs",
-    "check:desk": "npm run build && node scripts/copy-desk-plan.mjs --check"
+    "check:control": "npm run build && node scripts/check-control.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/besley": "^5.3.1",
     "@fontsource-variable/dm-sans": "^5.3.0",
-    "@fontsource-variable/source-sans-3": "^5.3.2",
-    "@fontsource/barlow": "^5.3.1",
-    "@fontsource/instrument-serif": "^5.3.0",
     "@forma-ui/core": "0.1.0",
     "@forma-ui/react": "0.1.0",
     "highlight.js": "^11.12.0",

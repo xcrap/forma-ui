@@ -1,0 +1,30 @@
+<div role="group" aria-label="Filters" data-ui="cluster" id="story-filters">
+  <span data-appearance="soft" data-ui="badge">
+    Travel
+    <button type="button" data-part="remove" aria-label="Remove Travel">
+      <span data-icon="x" data-ui="icon" aria-hidden="true"></span>
+    </button>
+  </span>
+  <span data-appearance="soft" data-ui="badge">
+    In review
+    <button type="button" data-part="remove" aria-label="Remove In review">
+      <span data-icon="x" data-ui="icon" aria-hidden="true"></span>
+    </button>
+  </span>
+  <span data-appearance="soft" data-ui="badge">
+    Rui Melo
+    <button type="button" data-part="remove" aria-label="Remove Rui Melo">
+      <span data-icon="x" data-ui="icon" aria-hidden="true"></span>
+    </button>
+  </span>
+</div>
+<script type="module">
+  const filters = document.getElementById('story-filters');
+  filters.addEventListener('click', (event) => {
+    const badge = event.target.closest('[data-part="remove"]')?.parentElement;
+    const next = badge?.nextElementSibling ?? badge?.previousElementSibling;
+    badge?.remove();
+    // The focus goes to the next one, so that several can be removed with the keys.
+    next?.querySelector('[data-part="remove"]').focus();
+  });
+</script>

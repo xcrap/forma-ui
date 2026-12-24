@@ -1,0 +1,61 @@
+<div id="review-queue" data-full-width="" data-ui="tabs">
+  <div role="tablist" aria-label="Review queue">
+    <button
+      type="button"
+      role="tab"
+      id="review-queue-tab-0"
+      aria-controls="review-queue-panel-0"
+      aria-selected="true"
+      tabindex="0"
+      data-value="waiting"
+    >
+      Waiting
+      <span data-part="count">12</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="review-queue-tab-1"
+      aria-controls="review-queue-panel-1"
+      aria-selected="false"
+      tabindex="-1"
+      data-value="review"
+    >
+      In review
+      <span data-part="count">3</span>
+    </button>
+    <button
+      type="button"
+      role="tab"
+      id="review-queue-tab-2"
+      aria-controls="review-queue-panel-2"
+      aria-selected="false"
+      tabindex="-1"
+      data-value="done"
+    >
+      Done
+      <span data-part="count">128</span>
+    </button>
+  </div>
+  <div role="tabpanel" id="review-queue-panel-0" aria-labelledby="review-queue-tab-0" tabindex="0">
+    <p data-ui="text">Rui Melo has the oldest one, from Friday.</p>
+  </div>
+  <div
+    role="tabpanel"
+    id="review-queue-panel-1"
+    aria-labelledby="review-queue-tab-1"
+    tabindex="0"
+    hidden=""
+  >
+    <p data-ui="text">All three are due before the ferry leaves on Thursday.</p>
+  </div>
+  <div
+    role="tabpanel"
+    id="review-queue-panel-2"
+    aria-labelledby="review-queue-tab-2"
+    tabindex="0"
+    hidden=""
+  >
+    <p data-ui="text">The last one was the walking map of Flores.</p>
+  </div>
+</div>

@@ -651,7 +651,7 @@ export default {
     const field = (await reveal(page, example, 'overview')).locator('textarea').first();
     const accent = await field.evaluate((element) => {
       const probe = document.createElement('i');
-      probe.style.color = 'var(--ui-accent)';
+      probe.style.color = 'var(--fui-accent)';
       element.after(probe);
       const { color } = getComputedStyle(probe);
       probe.remove();
@@ -662,7 +662,7 @@ export default {
       selection: getComputedStyle(element, '::selection').backgroundColor,
       thumb: getComputedStyle(element).scrollbarColor,
     }));
-    assert.match(drawn.selection, /0\.2\)$/, 'a tint of the accent');
+    assert.match(drawn.selection, /0\.13\)$/, 'a tint of the accent');
     assert.notEqual(drawn.thumb, 'auto');
   },
 };

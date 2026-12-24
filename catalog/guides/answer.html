@@ -1,0 +1,30 @@
+<form id="claim">
+  <div data-ui="stack">
+    <div data-ui="field">
+      <label for="claim-name">Pen name</label>
+      <input data-ui="input" id="claim-name" name="name" value="leonor" required />
+      <small data-part="hint">The name leonor is taken in this example.</small>
+    </div>
+    <div data-ui="cluster">
+      <button type="submit" data-ui="button">Reserve</button>
+      <p data-ui="text" data-size="sm" data-tone="muted" role="status"></p>
+    </div>
+  </div>
+</form>
+<script type="module">
+  import { showProblem } from '/forma/src/index.js';
+
+  const form = document.getElementById('claim');
+  const status = form.querySelector('[role="status"]');
+  // Stands in for a request to your server.
+  const ask = (name) =>
+    new Promise((resolve) => setTimeout(() => resolve(name.toLowerCase() !== 'leonor'), 400));
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    status.textContent = 'Checking…';
+    const free = await ask(form.elements.name.value);
+    status.textContent = free ? 'Reserved for you.' : '';
+    if (!free) showProblem(form.elements.name, { message: 'Someone already writes as leonor.' });
+  });
+</script>

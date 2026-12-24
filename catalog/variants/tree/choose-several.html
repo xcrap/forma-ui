@@ -1,0 +1,72 @@
+<div data-ui="stack">
+  <ul
+    id="print-parts"
+    data-selection="multiple"
+    data-ui="tree"
+    aria-label="Parts of the issue to print"
+  >
+    <li data-value="front" data-expanded="">
+      <div data-part="item">
+        <span data-part="chevron" aria-hidden="true"></span>
+        <span data-part="check" aria-hidden="true"></span>
+        <span data-part="label">Front pages</span>
+      </div>
+      <ul>
+        <li data-value="cover" data-selected="">
+          <div data-part="item">
+            <span data-part="check" aria-hidden="true"></span>
+            <span data-part="label">Cover</span>
+          </div>
+        </li>
+        <li data-value="contents">
+          <div data-part="item">
+            <span data-part="check" aria-hidden="true"></span>
+            <span data-part="label">Contents</span>
+          </div>
+        </li>
+      </ul>
+    </li>
+    <li data-value="stories" data-expanded="">
+      <div data-part="item">
+        <span data-part="chevron" aria-hidden="true"></span>
+        <span data-part="check" aria-hidden="true"></span>
+        <span data-part="label">Stories</span>
+      </div>
+      <ul>
+        <li data-value="tides">
+          <div data-part="item">
+            <span data-part="check" aria-hidden="true"></span>
+            <span data-part="label">Tide tables</span>
+          </div>
+        </li>
+        <li data-value="vineyard">
+          <div data-part="item">
+            <span data-part="check" aria-hidden="true"></span>
+            <span data-part="label">A vineyard on lava</span>
+          </div>
+        </li>
+        <li data-value="draft" data-disabled="">
+          <div data-part="item">
+            <span data-part="check" aria-hidden="true"></span>
+            <span data-part="label">The long levada</span>
+            <span data-part="meta">Draft</span>
+          </div>
+        </li>
+      </ul>
+    </li>
+    <li data-value="map" data-selected="">
+      <div data-part="item">
+        <span data-part="check" aria-hidden="true"></span>
+        <span data-part="label">Walking map</span>
+      </div>
+    </li>
+  </ul>
+  <p data-part="description">2 chosen</p>
+</div>
+<script type="module">
+  const tree = document.querySelector('#print-parts');
+  const count = document.querySelector('[data-part="description"]');
+  tree.addEventListener('ui:tree-select', (event) => {
+    count.textContent = event.detail.values.length + ' chosen';
+  });
+</script>

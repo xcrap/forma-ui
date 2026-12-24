@@ -5,6 +5,7 @@ import { workspace } from './families/workspace';
 import { inputs } from './families/inputs';
 import { insights } from './families/insights';
 import { surfaces } from './families/surfaces';
+import { admin } from './families/admin';
 import {
   AppWindow,
   BadgeCheck,
@@ -193,6 +194,7 @@ export const entries = [
   ...inputs,
   ...insights,
   ...surfaces,
+  ...admin,
 ] as const;
 export type OriginalId = (typeof originalEntries)[number]['id'];
 export type Entry = (typeof entries)[number];
@@ -202,12 +204,47 @@ export const guides = [
   {
     id: 'overview',
     name: 'Overview',
-    description: 'What the library is, and all 72 components at their own size.',
+    description: 'What the library is, and what it gives you.',
+  },
+  {
+    id: 'components',
+    name: 'Components',
+    description: 'Every component at its own size, working under your pointer.',
   },
   {
     id: 'installation',
     name: 'Installation',
     description: 'Add the stylesheet to a page, or the package to a React app.',
+  },
+  {
+    id: 'theming',
+    name: 'Theming',
+    description: 'Choose a look, use your color, and set dark mode and density.',
+  },
+  {
+    id: 'control',
+    name: 'Styling components',
+    description: 'Tone, appearance, sizes and the style variables of each component.',
+  },
+  {
+    id: 'validation',
+    name: 'Forms and validation',
+    description: 'Rules, messages in your words, and answers from a server.',
+  },
+  {
+    id: 'server-html',
+    name: 'Server-rendered HTML',
+    description: 'Markup from any server, and markup that arrives later.',
+  },
+  {
+    id: 'accessibility',
+    name: 'Accessibility',
+    description: 'What the components do, what you write, and how it is checked.',
+  },
+  {
+    id: 'themes',
+    name: 'Themes',
+    description: 'Pick a complete look, change it, check its contrast and take the CSS.',
   },
   {
     id: 'tokens',
@@ -217,7 +254,7 @@ export const guides = [
   {
     id: 'patterns',
     name: 'Patterns',
-    description: 'Filters, uploads and forms, put together from components.',
+    description: 'Tables, forms, settings and lists, put together from components.',
   },
   {
     id: 'showcase',

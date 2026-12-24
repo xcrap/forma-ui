@@ -1,0 +1,12 @@
+/*
+  Graphite. Clear whites and grays with a near-black accent.
+  index.css has this look already, and data-look="graphite" brings it back inside another one
+  without this file. It is here so that a list of looks can load themes/<name>.css for each.
+*/
+@layer fui.tokens, fui.looks, fui.components;
+
+@layer fui.looks {
+  [data-look='graphite'] {
+    --fui-look: graphite;
+  }
+}

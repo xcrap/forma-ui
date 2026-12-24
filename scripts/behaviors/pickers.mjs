@@ -68,7 +68,10 @@ async function variant({ page, example }, slug, name) {
   return example(slug).locator('[data-ui="' + name + '"]');
 }
 
-/** The chosen time stands in the middle of every column, so hours and minutes read as one line. */
+/**
+ * The chosen time stands in the middle of every column, so hours and minutes read as one line. Beside
+ * a month the columns have the six lines of its weeks, and the middle is the third of them.
+ */
 async function readsAsOneLine({ expect }, panel, times) {
   const middles = () =>
     panel.locator('[data-part="times"]').evaluateAll((lists) =>
@@ -77,7 +80,10 @@ async function readsAsOneLine({ expect }, panel, times) {
         if (!cell) return 'nothing chosen';
         const [column, row] = [list, cell].map((node) => node.getBoundingClientRect());
         const x = Math.abs(row.left + row.width / 2 - column.left - column.width / 2);
-        const y = Math.abs(row.top + row.height / 2 - column.top - column.height / 2);
+        const pitch = cell.nextElementSibling.offsetTop - cell.offsetTop;
+        const even = Math.round(column.height / pitch) % 2 === 0;
+        const middle = column.top + column.height / 2 - (even ? pitch / 2 : 0);
+        const y = Math.abs(row.top + row.height / 2 - middle);
         return Math.max(x, y) <= 1 ? Number(cell.textContent) || 'half' : 'off by ' + x + ', ' + y;
       }),
     );
@@ -551,13 +557,13 @@ export default inSight({
     const blank = await shot(x + width - 56);
     const arrow = await shot(x + width - 26);
     assert.ok(!arrow.equals(blank), 'The select has no arrow');
-    await paint('--ui-muted', 'red');
+    await paint('--fui-muted', 'red');
     const red = await shot(x + width - 26);
     assert.ok(!red.equals(arrow), 'The arrow does not follow the ink of the theme');
-    await paint('--ui-select-indicator', 'linear-gradient(red, red)');
+    await paint('--fui-select-indicator', 'linear-gradient(red, red)');
     const picture = await shot(x + width - 26);
     assert.ok(![red, blank].some((other) => picture.equals(other)), 'The picture does not show');
-    for (const name of ['--ui-muted', '--ui-select-indicator'])
+    for (const name of ['--fui-muted', '--fui-select-indicator'])
       await native.evaluate((node, name) => node.style.removeProperty(name), name);
 
     const menu = await variant(tools, 'searchable-list', 'select-menu');

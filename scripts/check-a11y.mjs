@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { readdir, readFile } from 'node:fs/promises';
+import { globSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import {
   catalogEntries,
@@ -56,6 +57,18 @@ const overlays = {
   popover: ['[popovertarget]', ':popover-open'],
 };
 
+/** Text is only readable at its real contrast once the surface has faded in. */
+const settled = (surface) =>
+  surface.evaluate((element) =>
+    Promise.all(
+      element
+        .getAnimations()
+        // One that follows the scroll position never ends.
+        .filter(({ timeline }) => timeline === element.ownerDocument.timeline)
+        .map(({ finished }) => finished),
+    ),
+  );
+
 async function checkOverlay(page, section, mode, id) {
   if (!Object.hasOwn(overlays, id)) return;
   const [selector, opened, action = 'click'] = overlays[id];
@@ -65,16 +78,7 @@ async function checkOverlay(page, section, mode, id) {
   // Hovering does not give the preview frame the keyboard, which Escape needs below.
   if (action === 'hover') await opener.focus();
   await expect(root.locator(opened)).toBeVisible();
-  // Text is only readable at its real contrast once the surface has faded in.
-  await root.locator(opened).evaluate((element) =>
-    Promise.all(
-      element
-        .getAnimations()
-        // One that follows the scroll position never ends.
-        .filter(({ timeline }) => timeline === element.ownerDocument.timeline)
-        .map(({ finished }) => finished),
-    ),
-  );
+  await settled(root.locator(opened));
   const target = mode === 'HTML' ? await nativeFrame(section) : page;
   await audit(target, id + '/' + mode + '/open', mode === 'HTML' ? '[data-preview-content]' : null);
   await page.keyboard.press('Escape');
@@ -104,21 +108,37 @@ await withCatalog(async (browser, origin) => {
   });
 
   const page = await browser.newPage({ reducedMotion: 'reduce' });
-  for (const route of ['overview', 'patterns', 'installation', 'tokens', 'showcase']) {
-    await page.goto(origin + '/?check=' + route + '#/' + route);
-    await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
-    await audit(page, route);
+  const routes = 'overview components patterns installation themes tokens showcase'.split(' ');
+  for (const theme of ['light', 'dark']) {
+    await page.goto(origin + '/?check=theme-' + theme);
+    await page.evaluate((value) => localStorage.setItem('forma-theme', value), theme);
+    for (const route of routes) {
+      await page.goto(origin + '/?check=' + theme + '-' + route + '#/' + route);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(page.getByRole('main').getByRole('heading', { level: 1 })).toBeVisible();
+      await audit(page, route + ' ' + theme);
+    }
   }
-  // The showcase pages set their own colors, so each one is read in both of its themes.
-  const worlds = await readdir(new URL('../examples/html/worlds/', import.meta.url));
-  for (const path of [
-    '/examples/html/',
-    ...worlds.map((id) => '/examples/html/worlds/' + id + '/'),
-  ])
+  await page.evaluate(() => localStorage.removeItem('forma-theme'));
+  // The showcase pages set their own colors, so every one of them, at any depth, is read in both themes.
+  const pages = globSync('examples/html/**/index.html', { cwd: new URL('../', import.meta.url) })
+    .map((file) => '/' + file.replaceAll('\\', '/').replace(/index\.html$/, ''))
+    .sort();
+  assert.ok(pages.length > 0, 'There are showcase pages to scan');
+  for (const path of pages)
     for (const theme of ['light', 'dark']) {
       await page.evaluate((value) => localStorage.setItem('forma-theme', value), theme);
       await page.goto(origin + path);
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+      // Reading the page before its styles arrive makes them fade in. Colors halfway are not judged.
+      await page.evaluate(() =>
+        Promise.allSettled(
+          document
+            .getAnimations()
+            .filter((move) => move instanceof CSSTransition)
+            .map((move) => move.finished),
+        ),
+      );
       await audit(page, path + ' ' + theme);
     }
   await page.evaluate(() => localStorage.clear());
@@ -132,6 +152,7 @@ await withCatalog(async (browser, origin) => {
     await page.getByRole('button', { name: button, exact: typeof button === 'string' }).click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
+    await settled(dialog);
     await audit(page, name);
     await page.keyboard.press('Escape');
     await expect(dialog).toHaveCount(0);

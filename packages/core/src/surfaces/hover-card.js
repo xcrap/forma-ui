@@ -1,4 +1,4 @@
-import { setOverlayOrigin } from '../overlay-origin.js';
+import { placeAround, placementOf } from '../overlay-origin.js';
 import { trackOpen } from '../overlay-state.js';
 
 // One card is open at a time. Moving from its link to the next one skips the wait.
@@ -31,38 +31,8 @@ export function enhanceHoverCard(root) {
     if (!link) return hide();
     const whole = link.getBoundingClientRect();
     const rect = link.getClientRects()[line] ?? whole;
-    const { clientWidth: w, clientHeight: h } = doc.documentElement;
-    const gap = 8;
-    const position = root.dataset.position || 'bottom';
-    const { offsetWidth: width } = card;
-    const before = rect.left - width - gap;
-    const after = rect.right + gap;
-    const fits = { left: before >= gap, right: after + width <= w - gap };
-    // The wanted side, else the other one. With room on neither the card goes below or above,
-    // because the link stays in sight.
-    const sides = { left: ['left', 'right'], right: ['right', 'left'] }[position];
-    const side = sides?.find((name) => fits[name]);
-    // A card taller than the room it has scrolls.
-    const room = side ? h - gap * 2 : Math.max(whole.top, h - whole.bottom) - gap * 2;
-    card.style.maxHeight = Math.max(96, room) + 'px';
-    // Layout sizes, because the entrance scales the painted box.
-    const { offsetHeight: height } = card;
-    let x = win.getComputedStyle(root).direction === 'rtl' ? rect.right - width : rect.left;
-    let y = rect.top + (rect.height - height) / 2;
-    if (side) x = side === 'left' ? before : after;
-    else {
-      const above = whole.top - height - gap;
-      const below = whole.bottom + gap;
-      const roomy = { top: above >= gap, bottom: below + height <= h - gap };
-      y = (position === 'top' ? roomy.top || !roomy.bottom : roomy.top && !roomy.bottom)
-        ? above
-        : below;
-    }
-    x = Math.max(gap, Math.min(x, w - width - gap));
-    y = Math.max(gap, Math.min(y, h - height - gap));
-    card.style.left = x + 'px';
-    card.style.top = y + 'px';
-    setOverlayOrigin(card, rect, x, y);
+    const wanted = placementOf(root, { side: 'bottom', gap: 6, align: 'start' });
+    placeAround(card, rect, { ...wanted, lines: whole, edge: 4, cap: 'max-height' });
   }
   function settle() {
     if (isOpen() || !whileOpen) return;

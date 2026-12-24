@@ -1,0 +1,37 @@
+<div data-ui="field">
+  <label for="story-address">Story address</label>
+  <div data-ui="input-group" data-clearable data-tone="success" id="story-address-group">
+    <input
+      data-ui="input"
+      id="story-address"
+      name="address"
+      autocapitalize="none"
+      spellcheck="false"
+      aria-describedby="story-address-hint"
+      value="harbor-notes"
+    />
+  </div>
+  <small data-part="hint" id="story-address-hint" role="status">This address is free.</small>
+</div>
+<script type="module">
+  const input = document.getElementById('story-address');
+  const group = document.getElementById('story-address-group');
+  const hint = document.getElementById('story-address-hint');
+  const taken = ['field-notes', 'culture'];
+  let timer;
+
+  input.addEventListener('input', () => {
+    const free = !taken.includes(input.value);
+    clearTimeout(timer);
+    delete group.dataset.tone;
+    group.toggleAttribute('data-loading', input.value !== '');
+    hint.textContent = input.value ? 'Checking…' : 'Letters and hyphens.';
+    if (!input.value) return;
+    // Ask your server here.
+    timer = setTimeout(() => {
+      group.removeAttribute('data-loading');
+      group.dataset.tone = free ? 'success' : 'warning';
+      hint.textContent = free ? 'This address is free.' : 'Another story has this address.';
+    }, 600);
+  });
+</script>

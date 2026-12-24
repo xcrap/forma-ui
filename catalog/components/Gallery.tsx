@@ -1,8 +1,7 @@
 import { lazy, startTransition, Suspense, useEffect, useRef, useState } from 'react';
 import { entries, categories, isPattern, type Category, type Entry } from '../registry';
-import { isReturning } from '../place';
 import { Boundary } from './Boundary';
-import { perform } from './perform';
+import { interrupt, perform } from './perform';
 
 const Thumb = lazy(() => import('./thumbs'));
 const components = entries
@@ -18,9 +17,10 @@ const sheet: Partial<Record<Entry['id'], [order: number, columns: number, rows?:
   button: [1, 5],
   'button-group': [2, 3],
   toggle: [3, 4],
-  command: [4, 6],
+  command: [4, 6, 2],
   dropdown: [5, 3],
   context: [6, 3],
+  'action-bar': [7, 6],
 
   field: [1, 4],
   input: [2, 4],
@@ -97,32 +97,38 @@ const sheet: Partial<Record<Entry['id'], [order: number, columns: number, rows?:
 const halves = new Set<Entry['id']>([
   'button-group',
   'toggle',
-  'dropdown',
-  'context',
   'input',
   'password-input',
   'select',
   'autocomplete',
   'checkbox',
   'radio',
-  'date-picker',
-  'switch',
-  'toast',
-  'tooltip',
   'progress',
   'skeleton',
-  'popover',
-  'heading',
-  'meter',
-  'profile',
   'avatar',
   'flag',
   'icon',
   'kbd',
 ]);
 
+/*
+  A specimen lies still for the keyboard and for touch, where its name is a link to its page. Under
+  a mouse it is the component itself, and the link covers only what is left of the cell.
+*/
 function Specimen({ entry, live }: { entry: Entry; live: boolean }) {
   const [, columns = 4, rows = 1] = sheet[entry.id] ?? [];
+  const [inHand, setInHand] = useState(false);
+  const stage = useRef<HTMLDivElement>(null);
+  /** A list that gets shorter while someone uses it moves nothing below. */
+  const hold = () => {
+    stage.current!.style.minBlockSize = stage.current!.getBoundingClientRect().height + 'px';
+  };
+  /** It lies down again once neither the pointer nor the cursor is in it. */
+  const settle = (cell: HTMLElement) => {
+    if (cell.matches(':hover') || stage.current!.querySelector(':focus')) return;
+    setInHand(false);
+    stage.current!.style.minBlockSize = '';
+  };
   return (
     <div
       className="specimen"
@@ -130,19 +136,33 @@ function Specimen({ entry, live }: { entry: Entry; live: boolean }) {
       data-columns={columns}
       data-rows={rows > 1 ? rows : undefined}
       data-half={halves.has(entry.id) || undefined}
-      onPointerEnter={(event) => {
-        if (event.pointerType === 'mouse') perform(entry.id, event.currentTarget);
+      data-in-hand={inHand || undefined}
+      onPointerEnter={({ pointerType, currentTarget }) => {
+        if (pointerType !== 'mouse') return;
+        setInHand(true);
+        hold();
+        perform(entry.id, currentTarget, 140);
       }}
+      onPointerLeave={({ currentTarget }) => settle(currentTarget)}
+      onBlur={({ currentTarget }) => requestAnimationFrame(() => settle(currentTarget))}
       onFocus={(event) => {
-        if (event.target.matches(':focus-visible')) perform(entry.id, event.currentTarget);
+        if (!event.target.matches('.specimen-name a:focus-visible')) return;
+        hold();
+        perform(entry.id, event.currentTarget);
       }}
     >
-      <h4>
+      <h3 className="specimen-name">
         <a href={'#/' + entry.id}>{entry.name}</a>
-        <code aria-hidden="true">data-ui="{entry.id}"</code>
-      </h4>
-      {/* The component itself, at its own size. The link above names it and covers the specimen. */}
-      <div className="specimen-stage" data-thumb={entry.id} inert aria-hidden="true">
+      </h3>
+      <div
+        className="specimen-stage"
+        ref={stage}
+        data-thumb={entry.id}
+        inert={!inHand}
+        aria-hidden={!inHand || undefined}
+        onPointerDownCapture={(event) => interrupt(event.currentTarget.parentElement!)}
+        onSubmit={(event) => event.preventDefault()}
+      >
         {live && (
           <Boundary fallback={null}>
             <Suspense>
@@ -156,30 +176,12 @@ function Specimen({ entry, live }: { entry: Entry; live: boolean }) {
 }
 
 function Group({ category, live }: { category: Category; live: boolean }) {
-  const items = components.filter((entry) => entry.category === category);
-  const placed = [...items].sort(
-    (left, right) => (sheet[left.id]?.[0] ?? 99) - (sheet[right.id]?.[0] ?? 99),
-  );
+  const placed = components
+    .filter((entry) => entry.category === category)
+    .sort((left, right) => (sheet[left.id]?.[0] ?? 99) - (sheet[right.id]?.[0] ?? 99));
   return (
     <section className="group" aria-labelledby={'group-' + category.replace(' ', '-')}>
-      <div className="group-index">
-        <h3 id={'group-' + category.replace(' ', '-')}>{category}</h3>
-        {/* The same links again for the eye: every name in the group, in alphabetical order. */}
-        <ul aria-hidden="true">
-          {items.map((entry) => (
-            <li key={entry.id}>
-              <a
-                href={'#/' + entry.id}
-                tabIndex={-1}
-                onPointerEnter={(event) => point(event.currentTarget, entry.id, true)}
-                onPointerLeave={(event) => point(event.currentTarget, entry.id, false)}
-              >
-                {entry.name}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </div>
+      <h2 id={'group-' + category.replace(' ', '-')}>{category}</h2>
       <div className="group-sheet">
         {placed.map((entry) => (
           <Specimen entry={entry} live={live} key={entry.id} />
@@ -189,12 +191,7 @@ function Group({ category, live }: { category: Category; live: boolean }) {
   );
 }
 
-/** A name in the margin points at its component on the sheet. */
-function point(link: Element, id: Entry['id'], on: boolean) {
-  const specimen = link.closest('.group')?.querySelector(`[data-catalog-entry='${id}']`);
-  specimen?.toggleAttribute('data-pointed', on);
-}
-
+/** The page of all components. `live` draws the specimens. */
 export function Gallery() {
   // The choice belongs to the page in the history, so Back shows the same list again.
   const [filter, setFilter] = useState<Category | 'All'>(() => history.state?.filter ?? 'All');
@@ -209,36 +206,19 @@ export function Gallery() {
   }
   // The first screen paints first. The specimens follow in an interruptible render.
   useEffect(() => startTransition(() => setLive(true)), []);
-  useEffect(() => {
-    // Another address of this page keeps the list as it is, or has one of its own.
-    const keep = () => {
-      if (history.state?.filter) setFilter(history.state.filter);
-      else history.replaceState({ ...history.state, filter }, '');
-    };
-    window.addEventListener('hashchange', keep);
-    return () => window.removeEventListener('hashchange', keep);
-  }, [filter]);
-  useEffect(() => {
-    const show = () => {
-      if (!location.hash.endsWith('?section=components') || isReturning()) return;
-      top.current!.scrollIntoView({ block: 'start', behavior: 'instant' });
-      top.current!.querySelector('h2')!.focus({ preventScroll: true });
-    };
-    show();
-    window.addEventListener('hashchange', show);
-    return () => window.removeEventListener('hashchange', show);
-  }, []);
   const shown = categories.filter((category) => filter === 'All' || category === filter);
   const count = components.filter((entry) => shown.includes(entry.category)).length;
   return (
     <section className="gallery" ref={top} aria-labelledby="collection-title">
       <div className="gallery-heading">
-        <h2 id="collection-title" tabIndex={-1}>
-          Components
-        </h2>
+        <h1 id="collection-title">Components</h1>
         <span role="status">
           {count === components.length ? count + ' in total' : count + ' of ' + components.length}
         </span>
+        <p>
+          Each one at its own size, ready to try. Its name opens the page with every option, in HTML
+          and in React.
+        </p>
       </div>
       <div className="category-list" role="group" aria-label="Filter by category">
         {(['All', ...categories] as const).map((category) => (

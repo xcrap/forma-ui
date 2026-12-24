@@ -1,11 +1,36 @@
-import { useId, useMemo, useState } from 'react';
+import {
+  useDeferredValue,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { RotateCcw } from 'lucide-react';
+import { loadLook } from '@forma-ui/core/theme';
 import { getLab } from '../playground';
-import type { EntryId } from '../registry';
+import {
+  parametersIn,
+  readSetup,
+  shareSetup,
+  writeSetup,
+  type Setup,
+  type Stage,
+} from '../playground/address';
+import { targetIn } from '../playground/knobs';
 import { htmlCode, reactCode } from '../playground/source';
-import { NativePreview } from './NativePreview';
+import type { EntryId } from '../registry';
+import { styling, type Knob } from '../styling';
 import { CodeBlock } from './CodeBlock';
 import { LayoutStyles } from './LayoutStyles';
+import { NativePreview } from './NativePreview';
+import { CopyLink, StageBar, StageEdge } from './StageControls';
+import { StageMarks } from './StageMarks';
+import { StyleKnobs } from './StyleKnobs';
+import '../styles/playground.css';
+
+const noKnobs: readonly Knob[] = [];
 
 export default function Playground({
   id,
@@ -19,68 +44,216 @@ export default function Playground({
   mode: 'html' | 'react';
 }) {
   const lab = getLab(id);
+  const knobs = styling[id] ?? noKnobs;
   const uid = useId();
-  const defaults = useMemo(() => lab.choices.map((c) => c.initial), [lab]);
-  const [values, setValues] = useState<readonly string[]>(defaults);
-  const element = useMemo(() => lab.render(values), [lab, values]);
-  const markup = useMemo(() => htmlCode(element, lab.nativeScript), [element, lab]);
-  const code = useMemo(
-    () => (mode === 'html' ? markup : reactCode(element)),
-    [element, markup, mode],
+  const defaults = useMemo<Setup>(
+    () => ({ options: lab.choices.map((choice) => choice.initial), knobs: {}, stage: {} }),
+    [lab],
   );
-  const dirty = values.some((v, i) => v !== defaults[i]);
-  function change(index: number, value: string) {
-    setValues((current) => current.map((old, i) => (i === index ? value : old)));
-  }
+  const read = () => readSetup(location.hash, lab.choices, knobs);
+  const [setup, setSetup] = useState(() => read() ?? defaults);
+  const { options, knobs: values, stage } = setup;
+  const query = useMemo(() => writeSetup(setup, lab.choices, knobs), [setup, lab, knobs]);
+  const change = (part: Partial<Setup>) => setSetup((current) => ({ ...current, ...part }));
+  const changeStage = (part: Partial<Stage>) =>
+    setSetup((current) => ({ ...current, stage: { ...current.stage, ...part } }));
+
+  /* The sample, with the variables on the element that carries them. */
+  const sample = useMemo(() => lab.render(options), [lab, options]);
+  const target = useMemo(
+    () => (knobs.length ? targetIn(sample, id) : undefined),
+    [sample, id, knobs],
+  );
+  const dressed = (set: Setup['knobs']) =>
+    target && Object.keys(set).length ? target.dress(set) : sample;
+  const element = useMemo(() => dressed(values), [target, sample, values]);
+  // While a slider moves, the stage goes first and the source follows as soon as it can.
+  const settled = useDeferredValue(values);
+  const written = useMemo(() => dressed(settled), [target, sample, settled]);
+  const styled = written !== sample;
+  const markup = useMemo(() => htmlCode(written, lab.nativeScript, styled), [written, lab]);
+  const code = useMemo(
+    () => (mode === 'html' ? markup : reactCode(written)),
+    [written, markup, mode],
+  );
+  // The frame loads once for a choice. Variables reach the open document instead.
+  const bare = useMemo(() => htmlCode(sample, lab.nativeScript), [sample, lab]);
+  const carrier = useMemo(
+    () => (target ? { path: target.path, values } : undefined),
+    [target, values],
+  );
+
+  /* What the page draws marks around and measures defaults on. */
+  const [drawn, setDrawn] = useState<HTMLElement | null>(null);
+  const content = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    if (mode === 'html' || !target) return;
+    let node: Element | null | undefined = content.current;
+    for (const index of target.path) node = node?.children[index];
+    setDrawn((node as HTMLElement | null) ?? null);
+  }, [mode, target]);
+  const [shown, setShown] = useState<Knob>();
+
+  /* The address says what is set, a moment after the last change. Safari counts how often it moves. */
+  useEffect(() => {
+    if (stage.look) loadLook(stage.look);
+  }, [stage.look]);
+  useEffect(() => {
+    shareSetup(query);
+    return () => shareSetup('');
+  }, [query]);
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      const section = parametersIn(location.hash).get('section');
+      const parts = [query, section && 'section=' + section].filter(Boolean).join('&');
+      const next = '#/' + id + (parts && '?' + parts);
+      if (next !== location.hash) history.replaceState(history.state, '', next);
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [query, id]);
+  useEffect(() => {
+    // Another link to this same page. One that names no settings only moves the reader.
+    const follow = () => {
+      const asked = read();
+      if (asked) setSetup(asked);
+    };
+    window.addEventListener('hashchange', follow);
+    return () => window.removeEventListener('hashchange', follow);
+  }, [lab, knobs]);
+
+  /* On a phone the stage stays in view above its controls, unless it would leave them no room. */
+  const tray = useRef<HTMLDivElement>(null);
+  const [pinned, setPinned] = useState(false);
+  useEffect(() => {
+    const node = tray.current;
+    if (!node) return;
+    const measure = () => setPinned(node.offsetHeight < window.innerHeight * 0.42);
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    window.addEventListener('resize', measure);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', measure);
+    };
+  }, []);
+
+  // Beside the controls the source has room from the start. Above them it waits to be opened.
+  const [roomy] = useState(() => matchMedia('(width >= 62rem)').matches);
+
+  const onStageDark = stage.mode ? stage.mode === 'dark' : dark;
+  const width = stage.width ? { inlineSize: stage.width } : undefined;
   return (
     <div className="lab-frame" data-playground={id}>
-      <div className="detail-stage lab-stage" data-example={id}>
-        {mode === 'html' ? (
-          <NativePreview title={name + ' configured HTML example'} source={code} dark={dark} />
-        ) : (
-          <div className="react-example">
-            <div key={JSON.stringify(values)} data-preview-content="">
-              {element}
+      <div className="lab-room">
+        <div className="lab-side">
+          <div
+            ref={tray}
+            className="detail-stage lab-stage"
+            data-example={id}
+            data-theme={stage.mode}
+            data-look={stage.look}
+            data-pinned={pinned || undefined}
+          >
+            <StageBar
+              stage={stage}
+              dark={onStageDark}
+              onChange={changeStage}
+              note={shown && shown.name + ': ' + (values[shown.name] ?? shown.initial)}
+            />
+            <div className="stage-sheet" style={width} data-narrow={stage.width ? '' : undefined}>
+              {mode === 'html' ? (
+                <NativePreview
+                  title={name + ' configured HTML example'}
+                  source={bare}
+                  dark={onStageDark}
+                  stage={stage}
+                  carrier={carrier}
+                  onDrawn={setDrawn}
+                />
+              ) : (
+                <div className="react-example" dir={stage.direction} data-density={stage.density}>
+                  <div ref={content} key={JSON.stringify(options)} data-preview-content="">
+                    {element}
+                  </div>
+                </div>
+              )}
+              <StageEdge width={stage.width} onChange={(value) => changeStage({ width: value })} />
             </div>
+            <StageMarks knob={shown} element={drawn} id={id} />
           </div>
-        )}
-      </div>
-      <div className="lab-controls">
-        <div className="lab-fields">
-          {lab.choices.map((field, i) => (
-            <fieldset key={field.label} data-control={field.label}>
-              <legend>{field.label}</legend>
-              <div className="lab-values">
-                {field.values.map((value) => (
-                  <label key={value}>
-                    <input
-                      type="radio"
-                      name={uid + '-' + i}
-                      value={value}
-                      checked={values[i] === value}
-                      onChange={() => change(i, value)}
-                    />
-                    <span>{value}</span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-          ))}
+          <details className="lab-code" open={roomy}>
+            <summary>{mode === 'html' ? 'HTML' : 'React'} code</summary>
+            <CodeBlock label={id + (mode === 'html' ? '.html' : '.tsx')} source={code} live />
+          </details>
         </div>
-        <button
-          type="button"
-          className="lab-reset"
-          disabled={!dirty}
-          onClick={() => setValues(defaults)}
-        >
-          <RotateCcw aria-hidden="true" />
-          Reset
-        </button>
+        <div className="lab-controls">
+          <div className="lab-head">
+            <h3>Options</h3>
+            <button
+              type="button"
+              className="lab-reset"
+              disabled={!query}
+              onClick={() => setSetup(defaults)}
+            >
+              <RotateCcw aria-hidden="true" />
+              Reset
+            </button>
+            <CopyLink hash={'#/' + id + (query && '?' + query)} />
+          </div>
+          <div className="lab-fields">
+            {lab.choices.map((field, i) => (
+              <fieldset
+                key={field.label}
+                data-control={field.label}
+                data-set={options[i] === field.initial ? undefined : ''}
+              >
+                <legend>{field.label}</legend>
+                <div className="lab-values">
+                  {field.values.map((value) => (
+                    <label key={value}>
+                      <input
+                        type="radio"
+                        name={uid + '-' + i}
+                        value={value}
+                        checked={options[i] === value}
+                        onChange={() =>
+                          change({ options: options.map((old, at) => (at === i ? value : old)) })
+                        }
+                      />
+                      <span>{value}</span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+          </div>
+          {knobs.length > 0 && (
+            <StyleKnobs
+              id={id}
+              knobs={knobs}
+              values={values}
+              element={drawn}
+              // A default can follow the mode, the look and the options.
+              scene={[mode, onStageDark, stage.look, stage.density, ...options].join()}
+              onChange={(knob, value) =>
+                setSetup((current) => {
+                  const { [knob.name]: _, ...others } = current.knobs;
+                  return {
+                    ...current,
+                    knobs: value === undefined ? others : { ...others, [knob.name]: value },
+                  };
+                })
+              }
+              onShow={setShown}
+            />
+          )}
+        </div>
       </div>
-      <details className="lab-code" open>
-        <summary>{mode === 'html' ? 'HTML' : 'React'} code</summary>
-        <CodeBlock label={id + (mode === 'html' ? '.html' : '.tsx')} source={code} live />
-      </details>
       <LayoutStyles markup={markup} name={id} />
     </div>
   );

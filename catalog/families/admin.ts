@@ -1,0 +1,97 @@
+import { PanelBottom } from 'lucide-react';
+import type { ComponentDoc } from './types';
+
+export const admin = [
+  {
+    id: 'action-bar',
+    name: 'Action bar',
+    category: 'Actions',
+    icon: PanelBottom,
+    description: 'Keep the actions for a long form or for selected rows in reach.',
+    api: [
+      {
+        html: 'last child of a form or a box',
+        react: '<ActionBar>',
+        detail:
+          'It has a place of its own at the end and holds on to the bottom of the window until you get there, so it never covers the last field. A field that gets the focus scrolls clear of it, and while someone writes on a phone it stays at its place.',
+      },
+      {
+        html: '[data-part="message"]',
+        react: 'message, detail',
+        detail:
+          'What the bar is about, in a few words. A <small> in it is a second, quieter line. A screen reader says the message when the bar comes.',
+      },
+      {
+        html: '[data-part="actions"]',
+        react: 'children',
+        detail:
+          'The buttons, the main one last. On a phone they go under the message, without the icons before their words.',
+      },
+      {
+        html: '[data-part="dismiss"]',
+        react: 'dismissLabel, onDismiss',
+        detail:
+          'A button at the end that closes the bar, and stays beside the message on a phone. With data-select="none" it unchecks the rows. Anywhere else your own script hides the bar.',
+      },
+      {
+        html: 'data-show="changes"',
+        react: 'show="changes"',
+        detail:
+          'Show the bar while the form around it differs from what it held at first. Undoing a change by hand counts too. Discard is a reset button. Without JavaScript the bar is always there.',
+      },
+      {
+        html: '[data-part="count"]',
+        react: '<span data-part="count">',
+        detail: 'In the message: how many fields have changed, or how many rows are checked.',
+      },
+      {
+        html: 'ui:saved on the bar',
+        react: 'ui:saved on the ref',
+        detail:
+          'Send this event after saving without leaving the page. What the form holds then is the new start, and the bar goes.',
+      },
+      {
+        html: 'ui:refresh on the bar',
+        react: 'ui:refresh on the ref',
+        detail: 'Send this event after a script has changed a field, so the bar compares again.',
+      },
+      {
+        html: 'ui:changes',
+        react: 'onChanges',
+        detail: 'Reports { count, changed } when the number of changed fields is another one.',
+      },
+      {
+        html: 'data-confirm-leave',
+        react: 'confirmLeave',
+        detail:
+          'With data-show="changes", the browser asks before the page closes with unsaved changes.',
+      },
+      {
+        html: 'data-part="selection" in a table-frame',
+        react: 'selection',
+        detail: 'Show the bar while rows of the table are checked. The table keeps the count.',
+      },
+      {
+        html: 'data-layout="floating"',
+        react: 'layout="floating"',
+        detail: 'As wide as its content, in the middle. Otherwise it is as wide as its box.',
+      },
+      {
+        html: 'data-theme="invert"',
+        react: 'theme="invert"',
+        detail:
+          'Dark on a light page and light on a dark one, with everything in it: buttons, focus rings and menus.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail: 'Room around the actions and the size of the message: sm, md (default) or lg.',
+      },
+      {
+        html: 'hidden',
+        react: 'hidden',
+        detail: 'Decide yourself when it shows. It is announced then as well.',
+      },
+    ],
+  },
+] as const satisfies readonly ComponentDoc[];

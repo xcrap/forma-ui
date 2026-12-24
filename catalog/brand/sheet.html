@@ -1,0 +1,699 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Logo sheet · Forma UI</title>
+    <link rel="icon" type="image/svg+xml" href="icon.svg" />
+    <style>
+      @font-face {
+        font-family: 'DM Sans Variable';
+        font-weight: 100 1000;
+        src: url('../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2') format('woff2');
+      }
+      :root {
+        --ink: #17171c;
+        --soft: #62626d;
+        --panel: #fff;
+      }
+      .dark {
+        --ink: #f1f1f4;
+        --soft: #a3a3af;
+        --panel: #0f0f12;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        max-width: 90rem;
+        margin: 0 auto;
+        padding: 4rem clamp(1.25rem, 5vw, 4.5rem) 6rem;
+        color: var(--ink);
+        background: #f6f6f8;
+        font:
+          400 0.875rem/1.5 'DM Sans Variable',
+          system-ui,
+          sans-serif;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: 1.75rem;
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: -0.028em;
+      }
+      h2 {
+        margin: 6rem 0 2rem;
+        font-size: 1.25rem;
+        font-weight: 500;
+        letter-spacing: -0.016em;
+      }
+      h3 {
+        margin: 1.5rem 0 0.25rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+      }
+      p {
+        max-width: 62ch;
+        color: var(--soft);
+        text-wrap: pretty;
+      }
+      p b {
+        color: var(--ink);
+        font-weight: 500;
+      }
+      .reason {
+        margin-top: 0.75rem;
+        font-size: 1rem;
+      }
+      svg,
+      img {
+        display: block;
+        max-width: 100%;
+      }
+      svg {
+        flex: none;
+        overflow: visible;
+        fill: var(--ink);
+      }
+      .soft {
+        fill: var(--soft);
+      }
+      .ring {
+        fill: none;
+        stroke: var(--ink);
+      }
+      .panel {
+        display: grid;
+        gap: 2.5rem;
+        align-content: center;
+        justify-items: start;
+        min-width: 0;
+        padding: 2.5rem;
+        border-radius: 1.125rem;
+        background: var(--panel);
+        color: var(--ink);
+      }
+      .panel > svg {
+        height: auto;
+        width: min(100%, 18rem);
+      }
+      .two,
+      .three,
+      .dirs {
+        display: grid;
+        gap: 1.5rem;
+      }
+      .two {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr));
+      }
+      .three {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
+      }
+      .dirs {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+        gap: 3.5rem 2.5rem;
+      }
+      .dirs p + p {
+        margin-top: 0.25rem;
+      }
+      .three .panel {
+        min-height: 16.5rem;
+      }
+      .three .sizes {
+        gap: 1rem;
+      }
+      i {
+        color: var(--ink);
+        font-style: normal;
+      }
+      .panel + .panel {
+        margin-top: 1.5rem;
+      }
+      .two > .panel + .panel {
+        margin-top: 0;
+      }
+      .lead {
+        margin-top: 2.5rem;
+      }
+      .lead .panel {
+        padding: 4.5rem 3.5rem;
+        justify-items: center;
+      }
+      .lead img {
+        width: 30rem;
+      }
+      .sizes {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 1.25rem;
+        align-items: end;
+      }
+      .sizes > :first-child {
+        margin-inline-end: 0.75rem;
+      }
+      dl {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+        gap: 0.75rem 2rem;
+        margin: 2.5rem 0 0;
+      }
+      dl div {
+        display: flex;
+        gap: 0.75rem;
+      }
+      dt {
+        font-weight: 500;
+      }
+      dt a {
+        color: inherit;
+        text-underline-offset: 0.25em;
+      }
+      dd {
+        margin: 0;
+        color: var(--soft);
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="caret" viewBox="0 0 64 64">
+        <path
+          d="M29.33 20H34.67A23.33 20 0 0 1 58 40V44A23.33 20 0 0 1 34.67 64H29.33A23.33 20 0 0 1 6 44V40A23.33 20 0 0 1 29.33 20zM29.33 32A9.33 8 0 0 0 20 40V44A9.33 8 0 0 0 29.33 52H34.67A9.33 8 0 0 0 44 44V40A9.33 8 0 0 0 34.67 32z"
+        />
+        <path class="soft" d="M32 0L51 16H37L32 11.79L27 16H13z" />
+      </symbol>
+      <symbol id="assign" viewBox="0 0 64 64">
+        <rect x="8" y="4" width="13" height="56" />
+        <rect x="26" y="4" width="32" height="17" />
+        <rect class="soft" x="26" y="28" width="32" height="17" rx="8.5" />
+      </symbol>
+      <symbol id="same" viewBox="0 0 64 64">
+        <rect x="6" y="8" width="52" height="22" />
+        <rect class="soft" x="6" y="34" width="52" height="22" rx="11" />
+      </symbol>
+      <symbol id="cutter" viewBox="0 0 64 64">
+        <path
+          class="ring"
+          stroke-width="6"
+          stroke-linejoin="round"
+          d="M12 59V11a6 6 0 0 1 6-6H54V21H30V28H46V43H30V59H6"
+        />
+      </symbol>
+      <symbol id="forme" viewBox="0 0 64 64">
+        <path class="ring" stroke-width="5" d="M4.5 4.5h55v55h-55z" />
+        <rect x="13" y="13" width="12" height="38" />
+        <rect x="29" y="13" width="22" height="10" />
+        <rect x="29" y="27" width="14" height="9" />
+        <path class="soft" d="M29 40H51V43L29 51z" />
+      </symbol>
+      <symbol id="slice" viewBox="0 0 64 64">
+        <path
+          d="M14 6H50A13 13 0 0 1 56 30V52A6 6 0 0 1 50 58H14A6 6 0 0 1 8 52V30A13 13 0 0 1 14 6z"
+        />
+      </symbol>
+      <symbol id="stet" viewBox="0 0 64 64">
+        <rect x="4" y="14" width="56" height="16" />
+        <circle class="soft" cx="10" cy="46" r="6" />
+        <circle class="soft" cx="32" cy="46" r="6" />
+        <circle class="soft" cx="54" cy="46" r="6" />
+      </symbol>
+      <symbol id="tin" viewBox="0 0 64 64">
+        <path
+          fill-rule="evenodd"
+          d="M62.2 32L61.76 33.04L60.61 34L59.17 34.86L57.96 35.65L57.41 36.48L57.65 37.45L58.51 38.61L59.57 39.91L60.32 41.2L60.38 42.33L59.61 43.16L58.2 43.67L56.56 43.98L55.15 44.31L54.34 44.9L54.24 45.89L54.65 47.28L55.2 48.86L55.47 50.33L55.13 51.41L54.13 51.93L52.63 51.92L50.98 51.65L49.54 51.49L48.58 51.76L48.14 52.66L48.06 54.1L48.04 55.78L47.78 57.25L47.1 58.15L45.98 58.29L44.57 57.78L43.11 56.96L41.82 56.31L40.82 56.24L40.1 56.94L39.53 58.26L38.94 59.83L38.19 61.13L37.24 61.74L36.14 61.49L35 60.52L33.91 59.25L32.92 58.2L32 57.8L31.08 58.2L30.09 59.25L29 60.52L27.86 61.49L26.76 61.74L25.81 61.13L25.06 59.83L24.47 58.26L23.9 56.94L23.18 56.24L22.18 56.31L20.89 56.96L19.43 57.78L18.02 58.29L16.9 58.15L16.22 57.25L15.96 55.78L15.94 54.1L15.86 52.66L15.42 51.76L14.46 51.49L13.02 51.65L11.37 51.92L9.87 51.93L8.87 51.41L8.53 50.33L8.8 48.86L9.35 47.28L9.76 45.89L9.66 44.9L8.85 44.31L7.44 43.98L5.8 43.67L4.39 43.16L3.62 42.33L3.68 41.2L4.43 39.91L5.49 38.61L6.35 37.45L6.59 36.48L6.04 35.65L4.83 34.86L3.39 34L2.24 33.04L1.8 32L2.24 30.96L3.39 30L4.83 29.14L6.04 28.35L6.59 27.52L6.35 26.55L5.49 25.39L4.43 24.09L3.68 22.8L3.62 21.67L4.39 20.84L5.8 20.33L7.44 20.02L8.85 19.69L9.66 19.1L9.76 18.11L9.35 16.72L8.8 15.14L8.53 13.67L8.87 12.59L9.87 12.07L11.37 12.08L13.02 12.35L14.46 12.51L15.42 12.24L15.86 11.34L15.94 9.9L15.96 8.22L16.22 6.75L16.9 5.85L18.02 5.71L19.43 6.22L20.89 7.04L22.18 7.69L23.18 7.76L23.9 7.06L24.47 5.74L25.06 4.17L25.81 2.87L26.76 2.26L27.86 2.51L29 3.48L30.09 4.75L31.08 5.8L32 6.2L32.92 5.8L33.91 4.75L35 3.48L36.14 2.51L37.24 2.26L38.19 2.87L38.94 4.17L39.53 5.74L40.1 7.06L40.82 7.76L41.82 7.69L43.11 7.04L44.57 6.22L45.98 5.71L47.1 5.85L47.78 6.75L48.04 8.22L48.06 9.9L48.14 11.34L48.58 12.24L49.54 12.51L50.98 12.35L52.63 12.08L54.13 12.07L55.13 12.59L55.47 13.67L55.2 15.14L54.65 16.72L54.24 18.11L54.34 19.1L55.15 19.69L56.56 20.02L58.2 20.33L59.61 20.84L60.38 21.67L60.32 22.8L59.57 24.09L58.51 25.39L57.65 26.55L57.41 27.52L57.96 28.35L59.17 29.14L60.61 30L61.76 30.96zM18 32a14 14 0 1 0 28 0a14 14 0 1 0 -28 0z"
+        />
+      </symbol>
+      <symbol id="sign" viewBox="0 0 64 64">
+        <path
+          d="M13 41.2a19 19 0 1 0 38 0a19 19 0 1 0 -38 0zM18 41.2a14 14 0 1 1 28 0a14 14 0 1 1 -28 0zM17.59 17.47L32 8.11L46.41 17.47L44.37 20.61L32 12.58L19.63 20.61z"
+        />
+      </symbol>
+      <symbol id="sign-16" viewBox="0 0 64 64">
+        <path
+          d="M12 44a20 20 0 1 0 40 0a20 20 0 1 0 -40 0zM20 44a12 12 0 1 1 24 0a12 12 0 1 1 -24 0zM16.1 15.02L32 5.09L47.9 15.02L44.72 20.11L32 12.16L19.28 20.11z"
+        />
+      </symbol>
+      <symbol id="stem-sign" viewBox="0 0 64 64">
+        <path class="ring" stroke-width="5" d="M17 10V54M27.5 12.5H49M27.5 27.5H49" />
+      </symbol>
+      <symbol id="stem-16" viewBox="0 0 64 64">
+        <path class="ring" stroke-width="8" d="M17 10V54M27.5 14H49M27.5 29H49" />
+      </symbol>
+      <symbol id="lockup" viewBox="0 -1097 5021.6 1202">
+        <circle class="ring" cx="435" cy="-350" r="386" stroke-width="98" />
+        <path
+          class="ring"
+          fill="none"
+          stroke-width="74"
+          stroke-linecap="butt"
+          stroke-linejoin="miter"
+          d="M139.043 -839.835L435 -1032.032L730.957 -839.835"
+        />
+        <g transform="translate(1230 0)">
+          <path
+            transform="translate(-71.79 0)"
+            d="M71.8 0V-700H507.2V-618.5H171.8V-390.9H452.3V-310.9H171.8V0Z"
+          />
+          <path
+            transform="translate(425.01 0)"
+            d="M297.3 12Q227.2 12 170.7 -20.4Q114.1 -52.7 81.2 -111.4Q48.4 -170 48.4 -247.6Q48.4 -326.3 81.6 -384.9Q114.9 -443.4 171.9 -475.7Q228.8 -508 298.9 -508Q369.9 -508 426.5 -475.7Q483 -443.4 515.9 -385Q548.8 -326.6 548.8 -247.7Q548.8 -169.7 515.5 -111.2Q482.2 -52.7 425.3 -20.4Q368.4 12 297.3 12ZM297.7 -74Q337.4 -74 371.1 -93.4Q404.8 -112.9 425.7 -151.8Q446.6 -190.7 446.6 -248.1Q446.6 -306.2 426.1 -344.7Q405.6 -383.1 371.9 -402.6Q338.2 -422 299 -422Q260.7 -422 226.5 -402.6Q192.3 -383.1 171.4 -344.6Q150.6 -306 150.6 -247.9Q150.6 -190.7 171.4 -151.8Q192.3 -112.9 225.7 -93.4Q259.1 -74 297.7 -74Z"
+          />
+          <path
+            transform="translate(986.08 0)"
+            d="M67.7 0V-496H157.5L166.3 -400.9Q183.1 -434.4 209.2 -458.2Q235.3 -482 270.8 -495Q306.3 -508 350.9 -508V-402.9H323.5Q291 -402.9 262.5 -394.9Q234 -386.8 212.6 -368.7Q191.2 -350.7 179.5 -319.3Q167.7 -288 167.7 -241.4V0Z"
+          />
+          <path
+            transform="translate(1319.24 0)"
+            d="M67.7 0V-496H157.1L164.8 -425.7Q188.8 -464.6 228.6 -486.3Q268.4 -508 319.2 -508Q357.7 -508 389.3 -497.8Q420.9 -487.6 445.1 -466.7Q469.3 -445.8 484.5 -414.1Q511.2 -458.4 557.1 -483.2Q602.9 -508 655.4 -508Q716.4 -508 760.7 -483.6Q805 -459.2 828.7 -409.8Q852.4 -360.4 852.4 -286.3V0H753.4V-276.2Q753.4 -348.4 724.7 -385.7Q695.9 -422.9 640.4 -422.9Q602.5 -422.9 573 -403.3Q543.5 -383.7 526.8 -347Q510.1 -310.2 510.1 -256.6V0H410.3V-276.2Q410.3 -348.4 381.5 -385.7Q352.8 -422.9 296.7 -422.9Q259.9 -422.9 230.5 -403.3Q201.1 -383.7 184.4 -347Q167.7 -310.2 167.7 -256.6V0Z"
+          />
+          <path
+            transform="translate(2203.32 0)"
+            d="M469.7 0V-78Q445.9 -43.1 402.8 -15.5Q359.6 12 293.6 12Q221.1 12 165.7 -22Q110.3 -56 79.3 -115.1Q48.4 -174.2 48.4 -248.9Q48.4 -324 79.3 -382.5Q110.3 -441 166.1 -474.5Q221.9 -508 294.4 -508Q334.1 -508 367.3 -497.6Q400.6 -487.3 426.7 -467.1Q452.7 -446.9 469.7 -418.5L480 -496H569.7V0ZM309.3 -75Q356.2 -75 392.3 -96.9Q428.3 -118.9 448.6 -157.8Q468.8 -196.7 468.8 -248.1Q468.8 -299.6 448.6 -338.5Q428.3 -377.3 392.2 -399.2Q356.1 -421 309.2 -421Q263.4 -421 227.2 -399.2Q191 -377.3 170.8 -338.4Q150.6 -299.5 150.6 -248.2Q150.6 -196.8 170.7 -157.8Q190.9 -118.9 227.1 -96.9Q263.4 -75 309.3 -75Z"
+          />
+          <path
+            class="soft"
+            transform="translate(2968.72 0)"
+            d="M331 12Q257.4 12 197.5 -17.6Q137.6 -47.1 102 -107.5Q66.3 -167.9 66.3 -261.7V-700H166.3V-260.7Q166.3 -197.6 187.2 -157.1Q208 -116.6 245.7 -97.4Q283.4 -78.3 333.2 -78.3Q384 -78.3 420.9 -97.4Q457.8 -116.6 478.3 -157.1Q498.9 -197.6 498.9 -260.7V-700H598.9V-261.7Q598.9 -167.9 562.8 -107.5Q526.8 -47.1 466.2 -17.6Q405.5 12 331 12Z"
+          />
+          <path class="soft" transform="translate(3619.78 0)" d="M71.8 0V-700H171.8V0Z" />
+        </g>
+      </symbol>
+      <symbol id="stem" viewBox="0 -900 4681.1 1000">
+        <g transform="translate(-200 -890) scale(15.5)">
+          <path class="ring" stroke-width="6" d="M17 10V54M27.5 13H49M27.5 28H49" />
+        </g>
+        <g transform="translate(889.5 0)">
+          <path
+            transform="translate(-71.79 0)"
+            d="M71.8 0V-700H507.2V-618.5H171.8V-390.9H452.3V-310.9H171.8V0Z"
+          />
+          <path
+            transform="translate(425.01 0)"
+            d="M297.3 12Q227.2 12 170.7 -20.4Q114.1 -52.7 81.2 -111.4Q48.4 -170 48.4 -247.6Q48.4 -326.3 81.6 -384.9Q114.9 -443.4 171.9 -475.7Q228.8 -508 298.9 -508Q369.9 -508 426.5 -475.7Q483 -443.4 515.9 -385Q548.8 -326.6 548.8 -247.7Q548.8 -169.7 515.5 -111.2Q482.2 -52.7 425.3 -20.4Q368.4 12 297.3 12ZM297.7 -74Q337.4 -74 371.1 -93.4Q404.8 -112.9 425.7 -151.8Q446.6 -190.7 446.6 -248.1Q446.6 -306.2 426.1 -344.7Q405.6 -383.1 371.9 -402.6Q338.2 -422 299 -422Q260.7 -422 226.5 -402.6Q192.3 -383.1 171.4 -344.6Q150.6 -306 150.6 -247.9Q150.6 -190.7 171.4 -151.8Q192.3 -112.9 225.7 -93.4Q259.1 -74 297.7 -74Z"
+          />
+          <path
+            transform="translate(986.08 0)"
+            d="M67.7 0V-496H157.5L166.3 -400.9Q183.1 -434.4 209.2 -458.2Q235.3 -482 270.8 -495Q306.3 -508 350.9 -508V-402.9H323.5Q291 -402.9 262.5 -394.9Q234 -386.8 212.6 -368.7Q191.2 -350.7 179.5 -319.3Q167.7 -288 167.7 -241.4V0Z"
+          />
+          <path
+            transform="translate(1319.24 0)"
+            d="M67.7 0V-496H157.1L164.8 -425.7Q188.8 -464.6 228.6 -486.3Q268.4 -508 319.2 -508Q357.7 -508 389.3 -497.8Q420.9 -487.6 445.1 -466.7Q469.3 -445.8 484.5 -414.1Q511.2 -458.4 557.1 -483.2Q602.9 -508 655.4 -508Q716.4 -508 760.7 -483.6Q805 -459.2 828.7 -409.8Q852.4 -360.4 852.4 -286.3V0H753.4V-276.2Q753.4 -348.4 724.7 -385.7Q695.9 -422.9 640.4 -422.9Q602.5 -422.9 573 -403.3Q543.5 -383.7 526.8 -347Q510.1 -310.2 510.1 -256.6V0H410.3V-276.2Q410.3 -348.4 381.5 -385.7Q352.8 -422.9 296.7 -422.9Q259.9 -422.9 230.5 -403.3Q201.1 -383.7 184.4 -347Q167.7 -310.2 167.7 -256.6V0Z"
+          />
+          <path
+            transform="translate(2203.32 0)"
+            d="M469.7 0V-78Q445.9 -43.1 402.8 -15.5Q359.6 12 293.6 12Q221.1 12 165.7 -22Q110.3 -56 79.3 -115.1Q48.4 -174.2 48.4 -248.9Q48.4 -324 79.3 -382.5Q110.3 -441 166.1 -474.5Q221.9 -508 294.4 -508Q334.1 -508 367.3 -497.6Q400.6 -487.3 426.7 -467.1Q452.7 -446.9 469.7 -418.5L480 -496H569.7V0ZM309.3 -75Q356.2 -75 392.3 -96.9Q428.3 -118.9 448.6 -157.8Q468.8 -196.7 468.8 -248.1Q468.8 -299.6 448.6 -338.5Q428.3 -377.3 392.2 -399.2Q356.1 -421 309.2 -421Q263.4 -421 227.2 -399.2Q191 -377.3 170.8 -338.4Q150.6 -299.5 150.6 -248.2Q150.6 -196.8 170.7 -157.8Q190.9 -118.9 227.1 -96.9Q263.4 -75 309.3 -75Z"
+          />
+          <path
+            class="soft"
+            transform="translate(2968.72 0)"
+            d="M331 12Q257.4 12 197.5 -17.6Q137.6 -47.1 102 -107.5Q66.3 -167.9 66.3 -261.7V-700H166.3V-260.7Q166.3 -197.6 187.2 -157.1Q208 -116.6 245.7 -97.4Q283.4 -78.3 333.2 -78.3Q384 -78.3 420.9 -97.4Q457.8 -116.6 478.3 -157.1Q498.9 -197.6 498.9 -260.7V-700H598.9V-261.7Q598.9 -167.9 562.8 -107.5Q526.8 -47.1 466.2 -17.6Q405.5 12 331 12Z"
+          />
+          <path class="soft" transform="translate(3619.78 0)" d="M71.8 0V-700H171.8V0Z" />
+        </g>
+      </symbol>
+      <symbol id="word" viewBox="0 -900 3830 1000">
+        <path
+          d="M0 0V-700H435V-618H100V-391H381V-311H100V0ZM750 12Q680 12 624 -20Q567 -53 534 -111Q501 -170 501 -248Q501 -326 535 -385Q568 -443 625 -476Q682 -508 752 -508Q823 -508 880 -476Q936 -443 969 -385Q1002 -327 1002 -248Q1002 -170 969 -111Q935 -53 878 -20Q821 12 750 12ZM751 -74Q790 -74 824 -93Q858 -113 879 -152Q900 -191 900 -248Q900 -306 879 -345Q859 -383 825 -403Q791 -422 752 -422Q714 -422 680 -403Q645 -383 624 -345Q604 -306 604 -248Q604 -191 624 -152Q645 -113 679 -93Q712 -74 751 -74ZM1082 0V-496H1172L1180 -401Q1197 -434 1223 -458Q1249 -482 1285 -495Q1320 -508 1365 -508V-403H1338Q1305 -403 1277 -395Q1248 -387 1227 -369Q1205 -351 1194 -319Q1182 -288 1182 -241V0ZM1425 0V-496H1514L1522 -426Q1546 -465 1586 -486Q1626 -508 1676 -508Q1715 -508 1747 -498Q1778 -488 1802 -467Q1827 -446 1842 -414Q1868 -458 1914 -483Q1960 -508 2013 -508Q2074 -508 2118 -484Q2162 -459 2186 -410Q2210 -360 2210 -286V0H2111V-276Q2111 -348 2082 -386Q2053 -423 1998 -423Q1960 -423 1930 -403Q1901 -384 1884 -347Q1867 -310 1867 -257V0H1768V-276Q1768 -348 1739 -386Q1710 -423 1654 -423Q1617 -423 1588 -403Q1558 -384 1542 -347Q1525 -310 1525 -257V0ZM2711 0V-78Q2687 -43 2644 -16Q2601 12 2535 12Q2462 12 2407 -22Q2352 -56 2321 -115Q2290 -174 2290 -249Q2290 -324 2321 -382Q2352 -441 2407 -474Q2463 -508 2536 -508Q2575 -508 2609 -498Q2642 -487 2668 -467Q2694 -447 2711 -419L2721 -496H2811V0ZM2551 -75Q2597 -75 2634 -97Q2670 -119 2690 -158Q2710 -197 2710 -248Q2710 -300 2690 -338Q2670 -377 2634 -399Q2597 -421 2550 -421Q2505 -421 2468 -399Q2432 -377 2412 -338Q2392 -300 2392 -248Q2392 -197 2412 -158Q2432 -119 2468 -97Q2505 -75 2551 -75ZM605 -697L752 -788L898 -697L872 -656L752 -731L631 -656z"
+        />
+        <path
+          class="soft"
+          d="M3338 12Q3264 12 3204 -18Q3144 -47 3109 -108Q3073 -168 3073 -262V-700H3173V-261Q3173 -198 3194 -157Q3215 -117 3252 -97Q3290 -78 3340 -78Q3391 -78 3428 -97Q3465 -117 3485 -157Q3506 -198 3506 -261V-700H3606V-262Q3606 -168 3570 -108Q3534 -47 3473 -18Q3412 12 3338 12ZM3730 0V-700H3830V0Z"
+        />
+      </symbol>
+      <symbol id="word-small" viewBox="0 -850 3800 1250">
+        <path
+          d="M0 0V-700H435V-618H100V-391H381V-311H100V0ZM749 12Q679 12 622 -20Q566 -53 533 -111Q500 -170 500 -248Q500 -326 533 -385Q567 -443 623 -476Q680 -508 751 -508Q822 -508 878 -476Q935 -443 968 -385Q1000 -327 1000 -248Q1000 -170 967 -111Q934 -53 877 -20Q820 12 749 12ZM749 -74Q789 -74 823 -93Q856 -113 877 -152Q898 -191 898 -248Q898 -306 878 -345Q857 -383 824 -403Q790 -422 751 -422Q712 -422 678 -403Q644 -383 623 -345Q602 -306 602 -248Q602 -191 623 -152Q644 -113 677 -93Q711 -74 749 -74ZM1075 0V-496H1165L1174 -401Q1190 -434 1216 -458Q1243 -482 1278 -495Q1314 -508 1358 -508V-403H1331Q1298 -403 1270 -395Q1241 -387 1220 -369Q1199 -351 1187 -319Q1175 -288 1175 -241V0ZM1425 0V-496H1514L1522 -426Q1546 -465 1586 -486Q1626 -508 1676 -508Q1715 -508 1747 -498Q1778 -488 1802 -467Q1827 -446 1842 -414Q1869 -458 1914 -483Q1960 -508 2013 -508Q2074 -508 2118 -484Q2162 -459 2186 -410Q2210 -360 2210 -286V0H2111V-276Q2111 -348 2082 -386Q2053 -423 1998 -423Q1960 -423 1930 -403Q1901 -384 1884 -347Q1867 -310 1867 -257V0H1768V-276Q1768 -348 1739 -386Q1710 -423 1654 -423Q1617 -423 1588 -403Q1558 -384 1542 -347Q1525 -310 1525 -257V0ZM2696 0V-78Q2673 -43 2629 -16Q2586 12 2520 12Q2448 12 2392 -22Q2337 -56 2306 -115Q2275 -174 2275 -249Q2275 -324 2306 -382Q2337 -441 2393 -474Q2449 -508 2521 -508Q2561 -508 2594 -498Q2627 -487 2653 -467Q2679 -447 2696 -419L2707 -496H2796V0ZM2536 -75Q2583 -75 2619 -97Q2655 -119 2675 -158Q2695 -197 2695 -248Q2695 -300 2675 -338Q2655 -377 2619 -399Q2583 -421 2536 -421Q2490 -421 2454 -399Q2418 -377 2397 -338Q2377 -300 2377 -248Q2377 -197 2397 -158Q2418 -119 2454 -97Q2490 -75 2536 -75ZM574 -692L750 -806L926 -692L880 -619L750 -703L621 -619z"
+        />
+        <path
+          class="soft"
+          d="M3315 12Q3241 12 3181 -18Q3121 -47 3086 -108Q3050 -168 3050 -262V-700H3150V-261Q3150 -198 3171 -157Q3192 -117 3229 -97Q3267 -78 3317 -78Q3368 -78 3405 -97Q3441 -117 3462 -157Q3483 -198 3483 -261V-700H3583V-262Q3583 -168 3546 -108Q3510 -47 3450 -18Q3389 12 3315 12ZM3700 0V-700H3800V0Z"
+        />
+      </symbol>
+    </svg>
+    <h1>The Forma UI logo</h1>
+    <p class="reason">
+      One mark over the o turns the Portuguese word for a shape into the word for the mold that
+      gives it, and it is also the caret an editor writes where something goes in. That is what the
+      library does: a native element takes one attribute, and with it its form.
+    </p>
+    <div class="two lead">
+      <div class="panel"><img src="word-light.svg" alt="Forma UI, with a mark over the o" /></div>
+      <div class="panel dark"><img src="word-dark.svg" alt="" /></div>
+    </div>
+    <h2>Eight directions</h2>
+    <div class="dirs">
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#caret" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#caret" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#caret" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#caret" />
+          </svg>
+        </div>
+        <h3>One mark over the o</h3>
+        <p>
+          In Portuguese, <i lang="pt">forma</i> is a shape and <i lang="pt">fôrma</i> is the mold.
+          The circumflex is also the caret an editor writes where something goes in.
+        </p>
+        <p><b>Developed twice, beside the name and in it.</b></p>
+      </article>
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#assign" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#assign" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#assign" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#assign" />
+          </svg>
+        </div>
+        <h3>An F from an attribute</h3>
+        <p>A stem and an equals sign, the one character that every attribute with a value needs.</p>
+        <p><b>Developed. Clear at 16 px, but it is an F like many others.</b></p>
+      </article>
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#same" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#same" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#same" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#same" />
+          </svg>
+        </div>
+        <h3>The same element</h3>
+        <p>
+          An equals sign. The bar above is what the browser draws, the one below is the same bar
+          with a radius.
+        </p>
+        <p><b>Dropped. Beside a page it is read as a menu button.</b></p>
+      </article>
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#cutter" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#cutter" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#cutter" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#cutter" />
+          </svg>
+        </div>
+        <h3>Cookie cutter</h3>
+        <p>One strip of tin bent into an F, with its ends overlapping at the foot.</p>
+        <p><b>Dropped. The outline closes up below 24 px.</b></p>
+      </article>
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#forme" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#forme" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#forme" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#forme" />
+          </svg>
+        </div>
+        <h3>Locked type</h3>
+        <p>The printer’s forme: blocks and a wedge, held in an iron frame.</p>
+        <p><b>Dropped. It looks like a layout icon and is not clear at 16 px.</b></p>
+      </article>
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#slice" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#slice" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#slice" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#slice" />
+          </svg>
+        </div>
+        <h3>Pão de forma</h3>
+        <p>The slice of a loaf baked in a tin, which the language named after the tin.</p>
+        <p><b>Dropped. Other companies have the slice of toast.</b></p>
+      </article>
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#stet" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#stet" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#stet" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#stet" />
+          </svg>
+        </div>
+        <h3>Let it stand</h3>
+        <p>Dots under a line are how an editor says: keep this as it was.</p>
+        <p><b>Dropped. Without the story it is a loading sign.</b></p>
+      </article>
+      <article>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="80" height="80" aria-hidden="true">
+            <use href="#tin" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#tin" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#tin" /></svg
+          ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#tin" />
+          </svg>
+        </div>
+        <h3>Fluted tin</h3>
+        <p>The mold for a cake, seen from above.</p>
+        <p><b>Dropped. It is read as settings.</b></p>
+      </article>
+    </div>
+    <h2>Three developed</h2>
+    <div class="three">
+      <article>
+        <div class="panel">
+          <svg viewBox="0 0 5021.6 1202" width="359.3" height="86" aria-hidden="true">
+            <use href="#lockup" />
+          </svg>
+          <div class="sizes">
+            <svg viewBox="0 0 5021.6 1202" width="100.3" height="24" aria-hidden="true">
+              <use href="#lockup" /></svg
+            ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+              <use href="#sign-16" />
+            </svg>
+          </div>
+        </div>
+        <div class="panel dark">
+          <svg viewBox="0 0 5021.6 1202" width="359.3" height="86" aria-hidden="true">
+            <use href="#lockup" />
+          </svg>
+          <div class="sizes">
+            <svg viewBox="0 0 5021.6 1202" width="100.3" height="24" aria-hidden="true">
+              <use href="#lockup" /></svg
+            ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+              <use href="#sign-16" />
+            </svg>
+          </div>
+        </div>
+        <h3>The sign beside the name</h3>
+        <p>
+          The name is plain and the sign stands alone. Two drawings say the same thing next to each
+          other.
+        </p>
+      </article>
+      <article>
+        <div class="panel">
+          <svg viewBox="0 0 3830 1000" width="329.4" height="86" aria-hidden="true">
+            <use href="#word" />
+          </svg>
+          <div class="sizes">
+            <svg viewBox="0 0 3830 1000" width="91.9" height="24" aria-hidden="true">
+              <use href="#word" /></svg
+            ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+              <use href="#sign-16" />
+            </svg>
+          </div>
+        </div>
+        <div class="panel dark">
+          <svg viewBox="0 0 3830 1000" width="329.4" height="86" aria-hidden="true">
+            <use href="#word" />
+          </svg>
+          <div class="sizes">
+            <svg viewBox="0 0 3830 1000" width="91.9" height="24" aria-hidden="true">
+              <use href="#word" /></svg
+            ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+              <use href="#sign" /></svg
+            ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+              <use href="#sign-16" />
+            </svg>
+          </div>
+        </div>
+        <h3>The mark over the word</h3>
+        <p>
+          One drawing. It has to be made twice, because a fine mark turns gray at the size of a
+          header.
+        </p>
+      </article>
+      <article>
+        <div class="panel">
+          <svg viewBox="0 0 4681.1 1000" width="402.6" height="86" aria-hidden="true">
+            <use href="#stem" />
+          </svg>
+          <div class="sizes">
+            <svg viewBox="0 0 4681.1 1000" width="112.3" height="24" aria-hidden="true">
+              <use href="#stem" /></svg
+            ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <use href="#stem-sign" /></svg
+            ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+              <use href="#stem-sign" /></svg
+            ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+              <use href="#stem-16" />
+            </svg>
+          </div>
+        </div>
+        <div class="panel dark">
+          <svg viewBox="0 0 4681.1 1000" width="402.6" height="86" aria-hidden="true">
+            <use href="#stem" />
+          </svg>
+          <div class="sizes">
+            <svg viewBox="0 0 4681.1 1000" width="112.3" height="24" aria-hidden="true">
+              <use href="#stem" /></svg
+            ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+              <use href="#stem-sign" /></svg
+            ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+              <use href="#stem-sign" /></svg
+            ><svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+              <use href="#stem-16" />
+            </svg>
+          </div>
+        </div>
+        <h3>The F from an attribute</h3>
+        <p>Clean, but nothing in it belongs to this library alone.</p>
+      </article>
+    </div>
+    <h2>Two sizes, two drawings</h2>
+    <div class="two">
+      <div class="panel">
+        <div class="sizes">
+          <svg viewBox="0 0 3800 1250" width="76" height="25" aria-hidden="true">
+            <use href="#word-small" /></svg
+          ><svg viewBox="0 0 3830 1000" width="275.8" height="72" aria-hidden="true">
+            <use href="#word" />
+          </svg>
+        </div>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#sign-16" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#sign" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#sign" /></svg
+          ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+            <use href="#sign" /></svg
+          ><svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true">
+            <use href="#sign" />
+          </svg>
+        </div>
+      </div>
+      <div class="panel dark">
+        <div class="sizes">
+          <svg viewBox="0 0 3800 1250" width="76" height="25" aria-hidden="true">
+            <use href="#word-small" /></svg
+          ><svg viewBox="0 0 3830 1000" width="275.8" height="72" aria-hidden="true">
+            <use href="#word" />
+          </svg>
+        </div>
+        <div class="sizes">
+          <svg viewBox="0 0 64 64" width="16" height="16" aria-hidden="true">
+            <use href="#sign-16" /></svg
+          ><svg viewBox="0 0 64 64" width="24" height="24" aria-hidden="true">
+            <use href="#sign" /></svg
+          ><svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+            <use href="#sign" /></svg
+          ><svg viewBox="0 0 64 64" width="64" height="64" aria-hidden="true">
+            <use href="#sign" /></svg
+          ><svg viewBox="0 0 64 64" width="128" height="128" aria-hidden="true">
+            <use href="#sign" />
+          </svg>
+        </div>
+      </div>
+    </div>
+    <p class="reason">
+      Under 32 px the mark is nearly as strong as the letters and stands higher, and the stems are
+      set for whole pixels at 20 px. The sign has a drawing of its own for 16 px. In the header the
+      mark takes the accent of the theme, and in one color everything is ink.
+    </p>
+    <h2>Files</h2>
+    <dl>
+      <div>
+        <dt><a href="word-light.svg">word-light.svg</a></dt>
+        <dd>word, for light pages</dd>
+      </div>
+      <div>
+        <dt><a href="word-dark.svg">word-dark.svg</a></dt>
+        <dd>word, for dark pages</dd>
+      </div>
+      <div>
+        <dt><a href="word-mono.svg">word-mono.svg</a></dt>
+        <dd>word, one color</dd>
+      </div>
+      <div>
+        <dt><a href="sign-light.svg">sign-light.svg</a></dt>
+        <dd>sign, for light pages</dd>
+      </div>
+      <div>
+        <dt><a href="sign-dark.svg">sign-dark.svg</a></dt>
+        <dd>sign, for dark pages</dd>
+      </div>
+      <div>
+        <dt><a href="sign-mono.svg">sign-mono.svg</a></dt>
+        <dd>sign, one color</dd>
+      </div>
+      <div>
+        <dt><a href="icon.svg">icon.svg</a></dt>
+        <dd>tab icon, follows dark mode</dd>
+      </div>
+      <div>
+        <dt><a href="../brand.ico">brand.ico</a></dt>
+        <dd>tab icon, 16, 32 and 48 px</dd>
+      </div>
+      <div>
+        <dt><a href="touch-icon.png">touch-icon.png</a></dt>
+        <dd>180 × 180</dd>
+      </div>
+      <div>
+        <dt><a href="social-card.png">social-card.png</a></dt>
+        <dd>1200 × 630, from social-card.html</dd>
+      </div>
+    </dl>
+  </body>
+</html>

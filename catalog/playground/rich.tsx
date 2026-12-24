@@ -14,10 +14,12 @@ import {
   Tooltip,
   type OverlayPosition,
 } from '@forma-ui/react';
-import { choice, defineLab } from './model';
+import { choice, defineLab, unless } from './model';
 
 const positions = ['Top', 'Right', 'Bottom', 'Left'];
 const position = (value: string) => value.toLowerCase() as OverlayPosition;
+const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
+const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
 const stages = [
   { id: 'desk', title: 'At the desk' },
   { id: 'press', title: 'At press' },
@@ -26,14 +28,25 @@ const stages = [
 export const richLabs = {
   carousel: defineLab(
     [
-      choice('Layout', ['Full slide', 'Peek ahead']),
-      choice('Navigation', ['Step controls', 'Numbered indicators']),
+      choice('Layout', ['Full slide', 'Peek ahead', 'Two in view']),
+      choice('Navigation', ['Step controls', 'Numbers', 'Dots', 'Thumbnails']),
+      choice('Buttons', ['Above', 'On the slides']),
     ],
-    ([layout, navigation]) => (
+    ([layout, navigation, buttons]) => (
       <Carousel
         label="Island contact sheet"
-        layout={layout === 'Full slide' ? undefined : 'peek'}
-        indicators={navigation === 'Numbered indicators'}
+        layout={layout === 'Peek ahead' ? 'peek' : undefined}
+        perView={layout === 'Two in view' ? 2 : undefined}
+        controls={buttons === 'Above' ? undefined : 'over'}
+        indicators={
+          navigation === 'Numbers'
+            ? true
+            : navigation === 'Dots'
+              ? 'dots'
+              : navigation === 'Thumbnails'
+                ? 'thumbnails'
+                : undefined
+        }
         slides={[
           ['vineyard', 'Pico vineyards'],
           ['harbour', 'Harbor at first light'],
@@ -41,6 +54,7 @@ export const richLabs = {
         ].map(([id, title]) => ({
           id,
           label: title,
+          thumbnail: <img src={'/examples/html/art/' + id + '.webp'} alt="" />,
           content: (
             <figure data-part="photograph">
               <img
@@ -60,16 +74,26 @@ export const richLabs = {
   chart: defineLab(
     [
       choice('Mark', ['Bars', 'Line', 'Area']),
-      choice('Series', ['Print', 'Print and digital']),
+      choice('Series', ['Print', 'Print and digital', 'Stacked']),
+      choice('Direction', ['Upright', 'Lying']),
+      choice('Values', ['Auto', 'All']),
+      choice('Target', ['None', '60 copies']),
       choice('Density', ['Default', 'Compact']),
+      scale,
     ],
-    ([mark, series, density]) => (
+    ([mark, series, direction, values, target, density, size]) => (
       <Chart
         title="Edition circulation"
+        description="Thousands of copies"
         labelHeading="Issue"
         valueHeading="Print"
         variant={mark === 'Area' ? 'area' : mark === 'Line' ? 'line' : undefined}
+        stacked={series === 'Stacked' || undefined}
+        orientation={direction === 'Lying' ? 'horizontal' : undefined}
+        values={unless('Auto', values)}
+        target={target === 'None' ? undefined : { label: 'Goal', value: 60 }}
         density={density === 'Compact' ? 'compact' : undefined}
+        size={sizes(size)}
         series={series === 'Print' ? undefined : ['Print', 'Digital']}
         data={[
           ['Spring', 42, 21],
@@ -86,15 +110,17 @@ export const richLabs = {
   ),
   command: defineLab(
     [
-      choice('Presentation', ['Dialog', 'Inline']),
+      choice('Presentation', ['Inline', 'Dialog']),
       choice('Results', ['Compact', 'Grouped details']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
     ],
-    ([presentation, results]) => (
+    ([presentation, results, size]) => (
       <CommandPalette
         id="reference"
         trigger="Find a reference"
         label="Find a reference"
         inline={presentation === 'Inline'}
+        size={sizes(size)}
         placeholder="Search the reference…"
         items={[
           ['composer', 'Composer', 'Writing', 'Compose a message'],
@@ -114,10 +140,12 @@ export const richLabs = {
     [
       choice('Target', ['Issue record', 'Cover image']),
       choice('Actions', ['Navigate', 'Manage', 'Toggle columns', 'Sort order']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
     ],
-    ([target, actions]) => (
+    ([target, actions, size]) => (
       <ContextMenu
         id="record-options"
+        size={sizes(size)}
         trigger="Record options"
         label="Record options"
         items={
@@ -203,8 +231,11 @@ export const richLabs = {
       choice('Layout', ['Panel', 'Inline', 'Borderless']),
       choice('Tools', ['Writing tools', 'Send only']),
       choice('Send key', ['Control or Command + Enter', 'Enter']),
+      choice('Appearance', ['Outline', 'Soft']),
+      choice('Tone', ['Neutral', 'Warning']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
     ],
-    ([layout, tools, key]) => (
+    ([layout, tools, key, look, tone, size]) => (
       <Composer
         id="desk-note"
         label="Editorial message"
@@ -217,6 +248,9 @@ export const richLabs = {
         rows={2}
         maxRows={5}
         submitKey={key === 'Enter' ? 'enter' : undefined}
+        appearance={look === 'Soft' ? 'soft' : undefined}
+        tone={tone === 'Warning' ? 'warning' : undefined}
+        size={size === 'Small' ? 'sm' : size === 'Large' ? 'lg' : undefined}
         sendLabel="Send note"
         sendIcon={<Icon name="send" />}
         clearLabel={tools === 'Send only' ? false : 'Clear draft'}
@@ -277,20 +311,28 @@ export const richLabs = {
       choice('Toolbar', ['Essentials', 'Article', 'Prose']),
       choice('Typing', ['Plain', 'Markdown shortcuts']),
       choice('Word count', ['Visible', 'Hidden']),
+      choice('Tools', ['Above the text', 'Beside a selection']),
+      choice('Appearance', ['Outline', 'Soft', 'Frameless']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
+      choice('State', ['Editable', 'Read only']),
     ],
-    ([toolbar, typing, count]) => (
+    ([toolbar, typing, count, place, look, size, state]) => (
       <Editor
         label="Editor’s note"
         name="note"
         defaultText="The first ferry arrives just after sunrise."
         markdown={typing === 'Markdown shortcuts'}
         wordCount={count === 'Visible'}
+        toolbar={place === 'Beside a selection' ? 'bubble' : undefined}
+        appearance={look === 'Soft' ? 'soft' : look === 'Frameless' ? 'frameless' : undefined}
+        size={size === 'Small' ? 'sm' : size === 'Large' ? 'lg' : undefined}
+        readOnly={state === 'Read only'}
         tools={
           toolbar === 'Essentials'
             ? ['bold', 'italic', 'undo', 'redo']
             : toolbar === 'Article'
               ? ['heading', 'paragraph', 'quote', 'list', 'ordered', 'lift', 'undo', 'redo']
-              : ['bold', 'italic', 'code', 'quote']
+              : ['bold', 'italic', 'code', 'link', 'quote']
         }
       />
     ),
@@ -299,11 +341,21 @@ export const richLabs = {
     [
       choice('Cards', ['Headlines', 'Expandable briefs']),
       choice('Ordering', ['Across stages', 'Across and within stages']),
+      choice('Lanes', ['Plain', 'Colored, with a limit']),
+      scale,
     ],
-    ([cards, ordering]) => (
+    ([cards, ordering, lanes, size]) => (
       <Kanban
         label="Edition production"
-        lanes={stages}
+        lanes={
+          lanes === 'Plain'
+            ? stages
+            : [
+                { ...stages[0], tone: 'info', limit: 2 },
+                { ...stages[1], tone: 'success', limit: 1 },
+              ]
+        }
+        size={sizes(size)}
         reorderable={ordering === 'Across and within stages'}
         defaultCards={[
           ['ferry', 'The morning ferry', 'desk', 'Verify the harbor timetable and the lead image.'],
@@ -327,15 +379,21 @@ export const richLabs = {
     [
       choice('Trigger', ['Click', 'Hover or focus']),
       choice('Position', positions, 'Bottom'),
+      choice('Align', ['Start', 'Center', 'End']),
+      choice('Arrow', ['Hidden', 'Visible']),
+      choice('Size', ['Small', 'Medium', 'Large'], 'Medium'),
       choice('Panel', ['Edition details', 'Display preferences']),
     ],
-    ([trigger, side, panel]) => (
+    ([trigger, side, align, arrow, size, panel]) => (
       <Popover
         id="layout-notes"
         trigger={panel}
         label={panel}
         hover={trigger === 'Hover or focus'}
         position={position(side)}
+        align={unless(side === 'Left' || side === 'Right' ? 'Center' : 'Start', align)}
+        arrow={arrow === 'Visible'}
+        size={size === 'Small' ? 'sm' : size === 'Large' ? 'lg' : undefined}
       >
         {panel === 'Edition details' ? (
           <Stack>
@@ -361,11 +419,20 @@ export const richLabs = {
     ),
   ),
   tooltip: defineLab(
-    [choice('Trigger', ['Hover or focus', 'Press for help']), choice('Position', positions)],
-    ([trigger, side]) => (
+    [
+      choice('Trigger', ['Hover or focus', 'Press for help']),
+      choice('Position', positions),
+      choice('Appearance', ['Solid', 'Outline']),
+      choice('Size', ['Regular', 'Large']),
+      choice('Arrow', ['Hidden', 'Visible']),
+    ],
+    ([trigger, side, appearance, size, arrow]) => (
       <Tooltip
         id="proof-hint"
         position={position(side)}
+        appearance={unless('Solid', appearance)}
+        size={size === 'Large' ? 'lg' : undefined}
+        arrow={arrow === 'Visible'}
         activatable={trigger === 'Press for help'}
         content={trigger === 'Press for help' ? 'Copies per edition' : 'Open the workspace'}
       >

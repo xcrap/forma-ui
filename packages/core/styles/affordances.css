@@ -1,4 +1,4 @@
-@layer ui.components {
+@layer fui.components {
   /* Disclosures and menu triggers use a single chevron; selects use the paired indicator. */
   :where(
       [data-ui='accordion'],
@@ -12,12 +12,19 @@
     box-sizing: border-box;
     display: flex;
     align-items: center;
-    gap: var(--ui-chevron-gap);
-    min-block-size: var(--ui-control-height);
-    padding: var(--ui-space-2) var(--ui-chevron-inset, max(0.625em, var(--ui-space-3)));
-    border-radius: var(--ui-radius-sm);
+    gap: var(--fui-chevron-gap);
+    min-block-size: var(--fui-control-md);
+    padding-block: var(--fui-space-2);
+    padding-inline: var(--fui-space-3) var(--fui-chevron-inset, calc(var(--fui-space-1) * 2.5));
+    border-radius: var(--fui-radius-sm);
     list-style: none;
     cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      color var(--fui-duration-fast) var(--fui-ease),
+      background-color var(--fui-duration-fast) var(--fui-ease);
   }
   :where(
       [data-ui='accordion'],
@@ -48,10 +55,10 @@
     content: '';
     display: inline-block;
     flex: none;
-    inline-size: var(--ui-chevron-size);
-    block-size: var(--ui-chevron-size);
+    inline-size: var(--fui-chevron-size);
+    block-size: var(--fui-chevron-size);
     background-color: currentColor;
-    mask: var(--ui-chevron-mask) center / contain no-repeat;
+    mask: var(--fui-chevron-mask) center / contain no-repeat;
     /* Keep the glyph painted, in the color the user's palette gives the text around it. */
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
@@ -66,7 +73,7 @@
     details
     > summary::after {
     margin-inline-start: auto;
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
   :where(
       [data-ui='accordion'],
@@ -79,8 +86,8 @@
     > summary::after,
   [data-ui='dropdown'] > button[popovertarget]::after {
     transition:
-      rotate var(--ui-motion-duration) var(--ui-ease),
-      background-color var(--ui-duration-fast) var(--ui-ease);
+      rotate var(--fui-motion-duration) var(--fui-ease),
+      background-color var(--fui-duration-fast) var(--fui-ease);
   }
   /* A key opens the menu at once, so the arrow does not lag behind it. */
   [data-ui='dropdown']:has(> [data-part='panel'][data-instant]) > button[popovertarget]::after {
@@ -108,8 +115,8 @@
     )
     details
     > summary:focus-visible {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
-    outline-offset: var(--ui-ring-offset);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
   }
   @media (hover: hover) {
     :where(
@@ -121,55 +128,214 @@
       )
       details
       > summary:hover {
-      background-color: var(--ui-subtle);
+      background-color: var(--fui-hover);
     }
+  }
+  :where([data-ui='color-picker'], [data-ui='chart']) details > summary:active {
+    background-color: var(--fui-pressed);
+  }
+  /* Small buttons without a frame: the ink and the fill of one fade together. */
+  :where(
+    [data-ui='editor'] [data-format],
+    [data-ui='kanban'] [data-move],
+    [data-ui='composer'] :is([data-part='attach'], [data-clear-files]),
+    [data-ui='carousel'] [data-slide-to],
+    [data-ui='tabs'] [data-part='close'],
+    [data-ui='table'] [data-part='expand'],
+    [data-part='month-header'] > button,
+    [data-part='picker-footer'] > button
+  ) {
+    transition:
+      color var(--fui-duration-fast) var(--fui-ease),
+      background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  /* The line under a link in running text is faint at rest and takes the full ink on hover. */
+  :where([data-ui]:not([data-ui='page']) a:not([data-ui])) {
+    transition: text-decoration-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  @media (hover: hover) {
+    :where([data-ui]:not([data-ui='page'])) a:any-link:not([data-ui], [data-part]):hover {
+      text-decoration-color: currentColor;
+    }
+  }
+  /* A label that somebody writes around one of our boxes is as much a target as the box. */
+  :where(label:has(> :is([data-ui='checkbox'], [data-ui='radio'], [data-ui='switch']):enabled)) {
+    cursor: pointer;
   }
   /* Accordion titles sit flush with the text around them, so hover marks the words, not a row. */
   [data-ui='accordion'] > details > summary {
     justify-content: space-between;
-    min-block-size: 2.75rem;
-    padding: var(--ui-space-3) 0;
-    border-radius: var(--ui-radius-xs);
-    font-weight: var(--ui-weight-medium);
+    min-block-size: var(--fui-accordion-height, var(--_row));
+    padding: var(--fui-space-2) var(--_side);
+    border-radius: var(--fui-radius-xs);
+    font-weight: var(--fui-weight-medium);
     text-underline-offset: 0.25em;
-    text-decoration-color: var(--ui-control-edge);
+    text-decoration-color: var(--fui-control-edge);
   }
   /* The glyph ends inside its box. This puts the stroke on the end of the hairline. */
+  /* What a section says lines up with its title, not with the sign before it. */
+  [data-ui='accordion'] > details:has(> summary > :is([data-ui='icon'], [data-part='icon'])) > div {
+    padding-inline-start: calc(var(--_side) + var(--_before) + 1rem + var(--fui-space-3));
+  }
+  [data-ui='accordion'][data-indicator-position='leading'] {
+    --_before: calc(var(--fui-chevron-size) + var(--fui-space-3));
+  }
   [data-ui='accordion']:not([data-indicator-position='leading']) > details > summary::after {
     margin-inline-end: -0.125rem;
   }
+  /*
+    One frame around all of them, or with `separate` one around each. Then a row reaches the edges,
+    so the row is what answers the pointer.
+  */
+  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft']) {
+    --_side: var(--fui-accordion-padding, var(--fui-space-4));
+    --_corner: var(--fui-accordion-radius, var(--fui-radius-lg));
+    --_fill: var(--fui-accordion-bg, var(--fui-surface));
+  }
+  [data-ui='accordion'][data-appearance='soft'] {
+    --_fill: var(--fui-accordion-bg, var(--fui-subtle));
+  }
+  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft']):not(
+      [data-layout='separate']
+    ),
+  [data-ui='accordion'][data-layout='separate']:is(
+      [data-appearance='outline'],
+      [data-appearance='soft']
+    )
+    > details {
+    overflow: clip;
+    border: var(--fui-line-width) solid var(--_line);
+    border-radius: var(--_corner);
+    background: var(--_fill);
+  }
+  [data-ui='accordion'][data-appearance='soft']:not([data-layout='separate']),
+  [data-ui='accordion'][data-appearance='soft'][data-layout='separate'] > details {
+    border-color: var(--fui-accordion-border, transparent);
+  }
+  [data-ui='accordion'][data-layout='separate'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fui-accordion-gap, var(--fui-space-2));
+  }
+  [data-ui='accordion'][data-layout='separate']:not([data-appearance]) > details {
+    border-block-end: 0;
+  }
+  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+    > details
+    > summary {
+    border-radius: 0;
+    outline-offset: calc(var(--fui-ring-width) * -1);
+  }
+  /* The ring of a row follows the corners that the frame has around it. */
+  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+    > details:first-child
+    > summary {
+    border-start-start-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
+    border-start-end-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
+  }
+  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+    > details:last-child:not([open])
+    > summary {
+    border-end-start-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
+    border-end-end-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
+  }
+  [data-ui='accordion'][data-layout='separate'][data-appearance] > details > summary {
+    border-radius: max(0px, calc(var(--_corner) - var(--fui-line-width)));
+  }
+  /* A sign and a second line belong to the title. */
+  [data-ui='accordion'] > details > summary > [data-ui='icon'],
+  [data-ui='accordion'] > details > summary > [data-part='icon'] {
+    --_control-icon: 1rem;
+    flex: none;
+    color: var(--fui-muted);
+  }
+  [data-ui='accordion'] > details > summary:has(> [data-ui='icon'], > [data-part='icon']) {
+    justify-content: flex-start;
+    gap: var(--fui-space-3);
+  }
+  [data-ui='accordion'] > details > summary [data-part='description'] {
+    display: block;
+    margin: 0;
+    font-size: var(--fui-type-sm);
+    line-height: var(--fui-leading-note);
+  }
+  [data-ui='accordion'] > details[data-disabled] > summary {
+    opacity: var(--fui-disabled-opacity);
+    pointer-events: none;
+  }
+  [data-ui='accordion'][data-indicator='none'] > details > summary::after {
+    content: none;
+  }
+  /* The plus makes a quarter turn while its other stroke shrinks away, and a minus is left. */
+  [data-ui='accordion'][data-indicator='plus'] > details > summary::after {
+    mask:
+      linear-gradient(#000 0 0) center / 0.75em 1.5px no-repeat,
+      linear-gradient(#000 0 0) center / 1.5px 0.75em no-repeat;
+    transform: rotate(90deg);
+    rotate: none;
+    transition:
+      transform var(--fui-motion-duration) var(--fui-ease),
+      mask-size var(--fui-motion-duration) var(--fui-ease),
+      background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-ui='accordion'][data-indicator='plus'] > details[open] > summary::after {
+    transform: none;
+    mask-size:
+      0.75em 1.5px,
+      1.5px 0;
+  }
   /* Room for the focus ring of the title. */
   :where([data-ui='accordion']) > details > div {
-    padding-block-start: var(--ui-space-1);
+    padding-block-start: var(--fui-space-1);
   }
   [data-ui='chart'] details > summary {
     inline-size: fit-content;
-    min-block-size: var(--ui-control-xs);
-    margin-inline-start: calc(var(--ui-space-2) * -1);
-    padding: var(--ui-space-1) var(--ui-space-2);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
-    font-weight: var(--ui-weight-medium);
+    min-block-size: var(--fui-control-xs);
+    margin-inline-start: calc(var(--fui-space-2) * -1);
+    padding: var(--fui-space-1) var(--fui-space-2);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-xs);
+    font-weight: var(--fui-weight-regular);
+    line-height: 1rem;
   }
   [data-ui='kanban'] details > summary {
     min-block-size: 0;
     padding: 0;
-    border-radius: var(--ui-radius-xs);
+    border-radius: var(--fui-radius-xs);
   }
   @media (hover: hover) {
     [data-ui='accordion'] > details > summary:hover {
       background: none;
       text-decoration-line: underline;
     }
+    [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+      > details
+      > summary:hover {
+      background: var(--fui-hover);
+      text-decoration-line: none;
+    }
     [data-ui='kanban'] details > summary:hover {
       background: none;
     }
     [data-ui='chart'] details > summary:hover {
-      color: var(--ui-text);
+      color: var(--fui-text);
     }
     :is([data-ui='accordion'], [data-ui='kanban']) details > summary:hover::after {
-      color: var(--ui-text);
+      color: var(--fui-text);
     }
+  }
+  [data-ui='accordion'] > details > summary:active {
+    text-decoration-line: underline;
+    text-decoration-color: currentColor;
+  }
+  [data-ui='accordion']:is([data-appearance='outline'], [data-appearance='soft'])
+    > details
+    > summary:active {
+    background: var(--fui-pressed);
+    text-decoration-line: none;
+  }
+  :is([data-ui='accordion'], [data-ui='kanban']) details > summary:active::after {
+    color: var(--fui-text);
   }
   @media (pointer: coarse) {
     [data-ui='chart'] details > summary {
@@ -184,26 +350,34 @@
     }
   }
   [data-ui='kanban'] [data-card][data-lifted] {
-    z-index: var(--ui-z-raised);
-    border-color: var(--ui-control-border);
-    box-shadow: var(--ui-shadow);
+    z-index: var(--fui-z-raised);
+    box-shadow: var(--fui-shadow);
     opacity: 1;
     pointer-events: none;
     user-select: none;
     -webkit-touch-callout: none;
   }
   [data-ui='dropdown'] > button[popovertarget] {
-    gap: var(--ui-chevron-gap);
+    gap: var(--fui-chevron-gap);
   }
   [data-ui='dropdown']
     > button[popovertarget]:not([data-indicator='none'], [data-icon-only]:has(> *)) {
-    padding-inline-end: var(--ui-chevron-inset, max(0.625em, var(--ui-space-3)));
+    padding-inline-end: var(
+      --fui-chevron-inset,
+      min(
+        var(--_button-pad, var(--fui-space-3)),
+        calc(
+          (var(--_button-box, var(--fui-control-md)) - var(--fui-chevron-size)) / 2 -
+            var(--fui-line-width)
+        )
+      )
+    );
   }
 
   [data-part='direction-icon'][data-direction] {
     /* The original arrow text still works without styles. */
-    inline-size: var(--ui-direction-icon-size, 1rem);
-    block-size: var(--ui-direction-icon-size, 1rem);
+    inline-size: var(--fui-direction-icon-size, 0.875rem);
+    block-size: var(--fui-direction-icon-size, 0.875rem);
     font-size: 0;
     vertical-align: middle;
   }
@@ -225,8 +399,8 @@
     rotate: 90deg;
   }
   [data-ui='breadcrumbs'] li + li::before {
-    color: var(--ui-muted);
-    margin-inline: var(--ui-space-2);
+    color: var(--fui-faint);
+    margin-inline: var(--fui-breadcrumbs-gap, var(--fui-space-2));
   }
   [data-ui='item']:dir(rtl) [data-part='trailing'] [data-icon='chevron-right'] {
     scale: -1 1;
@@ -256,7 +430,7 @@
 
   /*
     Glyphs typed into the markup (×, B, ¶) keep working without styles. The atlas icon named by
-    --glyph-x and --glyph-y in icons.css replaces them here.
+    --_glyph-x and --_glyph-y in icons.css replaces them here.
   */
   :where([data-ui='dialog'], [data-ui='toast'])
     > [data-part='dismiss']
@@ -270,8 +444,8 @@
     block-size: 1rem;
     font-size: 0;
     background-color: currentColor;
-    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--glyph-x) var(--glyph-y) / 900%
-      1000%;
+    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph-x) var(--_glyph-y) / 900%
+      1200%;
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
   }
@@ -286,7 +460,7 @@
   }
 }
 
-@layer ui.components {
+@layer fui.components {
   [data-ui='accordion'][data-indicator-position='leading'] > details > summary::after {
     order: -1;
     margin-inline-start: 0;
@@ -300,7 +474,7 @@
 
   /* Undo keeps room for redo and redo moves back into it, so a full toolbar wraps both at once. */
   [data-ui='editor'] [data-part='toolbar'] {
-    --_step: var(--ui-control-sm);
+    --_step: var(--fui-control-sm);
   }
   @media (pointer: coarse) {
     [data-ui='editor'] [data-part='toolbar'] {

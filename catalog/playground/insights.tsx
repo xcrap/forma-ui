@@ -32,22 +32,28 @@ export const insightsLabs = {
     [
       choice('Change', Object.keys(changes)),
       choice('Trend', ['Line', 'Bars', 'None']),
+      choice('Target', ['None', '60,000']),
       choice('Layout', ['Stacked', 'Split']),
+      choice('Appearance', ['Plain', 'Outline']),
       scale,
     ],
-    ([change, trend, layout, size]) => (
-      <Card>
-        <Stat
-          label="Readers this week"
-          value="48,210"
-          change={{ ...changes[change], period: 'vs last week' }}
-          trend={trend === 'None' ? undefined : [31, 34, 33, 37, 36, 40, 38, 42, 41, 48]}
-          trendVariant={trend === 'Bars' ? 'bars' : undefined}
-          trendLabel="Readers per week over ten weeks, from 31,000 to 48,000"
-          layout={unless('Stacked', layout)}
-          size={sizes(size)}
-        />
-      </Card>
+    ([change, trend, target, layout, appearance, size]) => (
+      <Stat
+        label="Readers this week"
+        value="48,210"
+        change={{ ...changes[change], period: 'vs last week' }}
+        trend={trend === 'None' ? undefined : [31, 34, 33, 37, 36, 40, 38, 42, 41, 48]}
+        trendVariant={trend === 'Bars' ? 'bars' : undefined}
+        trendLabel="Readers per week over ten weeks, from 31,000 to 48,000"
+        target={
+          target === 'None'
+            ? undefined
+            : { value: 48210, max: 60000, label: '80% of the goal of 60,000' }
+        }
+        layout={unless('Stacked', layout)}
+        appearance={unless('Plain', appearance)}
+        size={sizes(size)}
+      />
     ),
   ),
   meter: defineLab(
@@ -55,9 +61,10 @@ export const insightsLabs = {
       choice('Shape', ['Bar', 'Parts', 'Ring']),
       choice('Amount', ['Comfortable', 'High', 'Too high']),
       choice('Tone', ['By threshold', 'Success', 'Info']),
+      choice('Target', ['None', '80%']),
       scale,
     ],
-    ([shape, amount, tone, size]) => {
+    ([shape, amount, tone, target, size]) => {
       const used = { Comfortable: 52, High: 78, 'Too high': 94 }[amount]!;
       const left = 100 - used + ' GB left on this plan.';
       if (shape === 'Parts')
@@ -85,6 +92,7 @@ export const insightsLabs = {
           help={left}
           variant={shape === 'Ring' ? 'ring' : undefined}
           tone={unless('By threshold', tone)}
+          target={target === 'None' ? undefined : 80}
           size={sizes(size)}
         />
       );
@@ -95,10 +103,10 @@ export const insightsLabs = {
       choice('Size', ['Small', 'Medium', 'Large'], 'Large'),
       choice('Week starts on', ['Monday', 'Sunday']),
       choice('Steps', ['Quarters', 'Fixed']),
-      choice('Color', ['Blue', 'Violet', 'Neutral']),
+      choice('Color', ['Series 1', 'Series 2', 'Neutral']),
     ],
     ([size, first, steps, color]) => {
-      const ink = { Violet: 'var(--ui-chart-series-4)', Neutral: 'var(--ui-muted)' }[color];
+      const ink = { 'Series 2': 'var(--fui-chart-series-2)', Neutral: 'var(--fui-muted)' }[color];
       return (
         <Card>
           <Heatmap
@@ -110,7 +118,7 @@ export const insightsLabs = {
             weekStartsOn={unless('Monday', first)}
             levels={steps === 'Fixed' ? [1, 3, 6, 9] : undefined}
             size={sizes(size)}
-            style={ink ? ({ '--ui-heatmap-color': ink } as CSSProperties) : undefined}
+            style={ink ? ({ '--fui-heatmap-color': ink } as CSSProperties) : undefined}
           />
         </Card>
       );
@@ -119,11 +127,18 @@ export const insightsLabs = {
   'description-list': defineLab(
     [
       choice('Layout', ['Inline', 'Stacked', 'Grid']),
+      choice('Values', ['At the start', 'At the end']),
       choice('Dividers', ['Visible', 'Hidden']),
       choice('Row action', ['Hidden', 'Visible']),
+      scale,
     ],
-    ([layout, dividers, action]) => (
-      <DescriptionList layout={unless('Inline', layout)} dividers={dividers === 'Visible'}>
+    ([layout, align, dividers, action, size]) => (
+      <DescriptionList
+        layout={unless('Inline', layout)}
+        align={align === 'At the end' ? 'end' : undefined}
+        dividers={dividers === 'Visible'}
+        size={sizes(size)}
+      >
         <DescriptionItem term="Story">Working the black sand</DescriptionItem>
         <DescriptionItem term="Status">
           <Badge variant="success" dot>
@@ -140,7 +155,7 @@ export const insightsLabs = {
             ) : undefined
           }
         >
-          Friday 12 December, 07:00
+          Friday, December 12, 07:00
         </DescriptionItem>
         <DescriptionItem term="Print run">12,000 copies</DescriptionItem>
       </DescriptionList>

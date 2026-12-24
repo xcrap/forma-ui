@@ -47,7 +47,7 @@ export default {
       await page.setViewportSize({ width, height: 900 });
       const room = (await box(group)).width / 16;
       const count = await columns();
-      assert.equal(count, room > 46 ? 4 : room > 25 ? 2 : 1, 'Columns in ' + room + 'rem');
+      assert.equal(count, room > 42 ? 4 : room > 18 ? 2 : 1, 'Columns in ' + room + 'rem');
       seen.add(count);
     }
     assert.ok(seen.has(1) && seen.has(2), 'Columns below the full width: ' + [...seen]);
@@ -83,7 +83,7 @@ export default {
     const rings = await reach(page, example, 'rings');
     const ring = rings.locator('[data-ui="meter"]').nth(1);
     await expect(ring).toHaveAttribute('data-level', 'warning');
-    const fill = () => ring.evaluate((el) => el.style.getPropertyValue('--ui-meter-fill').trim());
+    const fill = () => ring.evaluate((el) => el.style.getPropertyValue('--fui-meter-fill').trim());
     assert.equal(await fill(), '92');
     if (mode === 'React') return;
     // In plain HTML a script changes the native meter alone, and the ring follows.

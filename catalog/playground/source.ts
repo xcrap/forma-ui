@@ -6,6 +6,9 @@ const names = new Map<unknown, string>(
   Object.entries(components).map(([name, value]) => [value, name]),
 );
 
+/** Single quotes, as in the rest of the source, unless the text has one itself. */
+const quote = (text: string) => (/['\\\n]/.test(text) ? JSON.stringify(text) : "'" + text + "'");
+
 function collection(
   open: string,
   items: string[],
@@ -35,17 +38,19 @@ function expression(value: unknown, imports: Set<string>, depth: number): string
     const pairs = Object.entries(value)
       .filter(([, v]) => v !== undefined)
       .map(([key, val]) => {
-        const property = /^[A-Za-z_$][\w$]*$/.test(key) ? key : JSON.stringify(key);
+        const property = /^[A-Za-z_$][\w$]*$/.test(key) ? key : quote(key);
         return property + ': ' + expression(val, imports, depth + 1);
       });
     return collection('{', pairs, '}', depth, true);
   }
   if (typeof value === 'function') throw new Error('Use an authored example for event handlers.');
-  return JSON.stringify(value) ?? 'undefined';
+  return typeof value === 'string' ? quote(value) : (JSON.stringify(value) ?? 'undefined');
 }
 
 function jsx(child: ReactNode, imports: Set<string>, depth: number): string {
   const pad = '  '.repeat(depth);
+  if (typeof child === 'string' && child === child.trim() && !/[{}<>&\n]/.test(child))
+    return pad + child;
   if (!isValidElement(child)) return pad + '{' + expression(child, imports, depth) + '}';
   const fragment = child.type === Fragment;
   const name = fragment ? '' : typeof child.type === 'string' ? child.type : names.get(child.type);
@@ -108,19 +113,37 @@ const voidElements = new Set([
   'wbr',
 ]);
 
+/** What an element is comes first, and how it looks here comes last. */
+const attributesOf = (el: Element) =>
+  [...el.attributes].sort(
+    (left, right) => Number(left.name === 'style') - Number(right.name === 'style'),
+  );
+
 function openingTag(el: Element, depth: number): string {
   const pad = '  '.repeat(depth);
-  const attributes = Array.from(el.attributes, ({ name, value }) => {
+  const attributes = attributesOf(el).map(({ name, value }) => {
     if (!value) return name;
     const escaped = value
       .replaceAll('&', '&amp;')
       .replaceAll('"', '&quot;')
       .replaceAll('<', '&lt;');
+    // Several style variables get a line each, as in a stylesheet.
+    if (name === 'style' && escaped.startsWith('--fui-') && escaped.includes('; '))
+      return (
+        'style="\n' +
+        pad +
+        '    ' +
+        escaped.replaceAll('; ', ';\n' + pad + '    ') +
+        ';\n' +
+        pad +
+        '  "'
+      );
     return name + '="' + escaped + '"';
   });
   const head = '<' + el.localName;
   const compact = [head, ...attributes].join(' ') + '>';
-  if (compact.length + pad.length <= 98 || attributes.length < 2) return pad + compact;
+  const short = compact.length + pad.length <= 98 && !compact.includes('\n');
+  if (short || attributes.length < 2) return pad + compact;
   return (
     pad +
     head +
@@ -156,9 +179,13 @@ function formatElement(el: Element, depth = 0): string {
   );
 }
 
-export function htmlCode(element: ReactElement, script?: string) {
+/** Pass `spaced` for a sample with style variables, to print them as people write CSS. */
+export function htmlCode(element: ReactElement, script?: string, spaced = false) {
   const template = document.createElement('template');
   template.innerHTML = renderToStaticMarkup(element, { identifierPrefix: 'sample-' });
+  if (spaced)
+    for (const node of template.content.querySelectorAll('[style*="--fui-"]'))
+      node.setAttribute('style', (node as HTMLElement).style.cssText.replace(/;$/, ''));
   const markup = Array.from(template.content.children, (el) => formatElement(el)).join('\n');
   return script ? markup + '\n\n<script type="module">\n' + script + '\n</script>' : markup;
 }

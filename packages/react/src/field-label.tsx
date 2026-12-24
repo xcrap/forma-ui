@@ -1,5 +1,12 @@
 'use client';
-import { useEffect, useRef, useState, type ComponentPropsWithRef } from 'react';
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+} from 'react';
+import { useWords } from './words.js';
 
 declare const process: { env: { NODE_ENV?: string } };
 
@@ -7,13 +14,19 @@ declare const process: { env: { NODE_ENV?: string } };
 export function FieldLabel({
   control,
   group,
+  optional,
+  children,
+  ref,
   ...props
 }: ComponentPropsWithRef<'label'> & {
+  optional?: boolean | string;
   control: string;
   /** Known before the page is there, as for a RadioGroup. */
   group: boolean;
 }) {
+  const say = useWords('field');
   const label = useRef<HTMLLabelElement>(null);
+  useImperativeHandle(ref, () => label.current!, []);
   const warned = useRef(false);
   const [unlabelable, setUnlabelable] = useState(group);
   useEffect(() => {
@@ -33,5 +46,12 @@ export function FieldLabel({
         'aria-describedby and aria-invalid on to its control or group.',
     );
   });
-  return <label {...props} htmlFor={unlabelable ? undefined : control} ref={label} />;
+  return (
+    <label {...props} htmlFor={unlabelable ? undefined : control} ref={label}>
+      {children}
+      {optional && (
+        <span data-part="optional">{optional === true ? say('optionalLabel') : optional}</span>
+      )}
+    </label>
+  );
 }

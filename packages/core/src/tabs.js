@@ -1,3 +1,5 @@
+import { reveal } from './reveal.js';
+
 const tabSelector = 'button[role="tab"]';
 
 function ownedTabs(root) {
@@ -13,10 +15,21 @@ function panelFor(root, tab) {
   return panel?.closest('[data-ui="tabs"]') === root ? panel : null;
 }
 
+/** Links that look like tabs need nothing but the current one in view. */
+function enhanceLinks(root) {
+  const show = () => reveal(root, root.querySelector(':scope > [aria-current]'));
+  const observer = new root.ownerDocument.defaultView.ResizeObserver(show);
+  observer.observe(root);
+  return () => observer.disconnect();
+}
+
 export function enhanceTabs(root) {
+  if (root.matches('nav')) return enhanceLinks(root);
   const win = root.ownerDocument.defaultView;
   let activeTab;
   let observedList;
+  let seen;
+  let closing;
 
   // Only a click sends the marker across. After a key, or when the tabs change size, it is there.
   function placeIndicator(glide) {
@@ -31,12 +44,15 @@ export function enhanceTabs(root) {
       height: activeTab.offsetHeight,
     };
     const moved = Object.entries(box).filter(
-      ([key, value]) => list.style.getPropertyValue('--ui-tab-' + key) !== value + 'px',
+      ([key, value]) => list.style.getPropertyValue('--fui-tab-' + key) !== value + 'px',
     );
     // New content in a panel comes through here too, and must not stop a marker on its way.
     if (moved.length) list.toggleAttribute('data-instant', glide !== true);
-    for (const [key, value] of moved) list.style.setProperty('--ui-tab-' + key, value + 'px');
+    for (const [key, value] of moved) list.style.setProperty('--fui-tab-' + key, value + 'px');
     list.setAttribute('data-indicator', '');
+    // Once for each choice, or a list that someone scrolls would jump back.
+    if (seen !== activeTab) reveal(list, activeTab);
+    seen = activeTab;
   }
   const resize = new win.ResizeObserver(placeIndicator);
 
@@ -74,13 +90,46 @@ export function enhanceTabs(root) {
     resize.observe(root);
     for (const tab of all) resize.observe(tab);
     const tabs = all.filter((tab) => !tab.disabled);
+    inherit(tabs);
     const selected = tabs.find((tab) => tab.getAttribute('aria-selected') === 'true');
     select(selected ?? tabs[0], false);
+  }
+
+  /** Without an app the tab goes, together with its panel. An app can refuse, or remove it itself. */
+  function close(tab) {
+    closing = {
+      tab,
+      index: ownedTabs(root)
+        .filter((item) => !item.disabled)
+        .indexOf(tab),
+      selected: tab.getAttribute('aria-selected') === 'true',
+      focused: tab === tab.getRootNode().activeElement,
+    };
+    const event = new CustomEvent('ui:tab-close', {
+      bubbles: true,
+      cancelable: true,
+      detail: { value: tab.dataset.value ?? tab.id },
+    });
+    if (!root.dispatchEvent(event)) return;
+    panelFor(root, tab)?.remove();
+    tab.remove();
+    refresh();
+  }
+
+  /** Once a tab has really gone, its neighbor takes over what it had. */
+  function inherit(tabs) {
+    if (!closing || root.contains(closing.tab)) return;
+    const { index, selected, focused } = closing;
+    closing = undefined;
+    const next = tabs[Math.min(index, tabs.length - 1)];
+    if (selected && next) select(next, true);
+    if (focused) next?.focus();
   }
 
   function handleClick(event) {
     const tab = event.target.closest?.(tabSelector);
     if (!tab || tab.disabled || tab.closest('[data-ui="tabs"]') !== root) return;
+    if (event.target.closest('[data-part="close"]')) return close(tab);
     if (tab.getAttribute('aria-selected') !== 'true') select(tab, true, event.detail > 0);
   }
 
@@ -109,13 +158,18 @@ export function enhanceTabs(root) {
       case 'End':
         target = tabs.at(-1);
         break;
+      case 'Delete':
+        if (!tab.querySelector('[data-part="close"]')) return;
+        event.preventDefault();
+        return close(tab);
       default:
         return;
     }
     if (!target) return;
     event.preventDefault();
     target.focus();
-    select(target, tab !== target);
+    // Panels that take a while to load wait for Enter or Space, which the button turns into a click.
+    if (root.dataset.activation !== 'manual') select(target, tab !== target);
   }
 
   refresh();
@@ -135,7 +189,7 @@ export function enhanceTabs(root) {
     observedList?.removeAttribute('data-indicator');
     observedList?.removeAttribute('data-instant');
     for (const key of ['x', 'y', 'width', 'height']) {
-      observedList?.style.removeProperty('--ui-tab-' + key);
+      observedList?.style.removeProperty('--fui-tab-' + key);
     }
     root.removeEventListener('ui:refresh', refresh);
     root.removeEventListener('click', handleClick);

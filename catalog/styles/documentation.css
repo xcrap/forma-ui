@@ -1,19 +1,19 @@
 /* A component page: what it is, one bar that follows the reader, then live samples and source. */
 .doc-heading {
-  margin-block: 0.5rem 1.5rem;
+  margin-block: clamp(0.5rem, 2vw, 1.75rem) 2rem;
 }
 .doc-heading h1 {
   margin: 0;
-  font: var(--ui-weight-semibold) clamp(2.25rem, 1.6rem + 2vw, 3.25rem) / 1.05 var(--ui-font);
-  letter-spacing: -0.024em;
+  font: var(--fui-weight-medium) clamp(2.125rem, 1.6rem + 1.6vw, 2.875rem) / 1.08 var(--fui-font);
+  letter-spacing: -0.012em;
   text-wrap: balance;
 }
 .doc-heading p {
-  max-inline-size: 46ch;
-  margin: 0.75rem 0 0;
-  color: var(--ui-muted);
-  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
-  line-height: 1.45;
+  max-inline-size: 48ch;
+  margin: 0.875rem 0 0;
+  color: var(--fui-muted);
+  font-size: clamp(1.0625rem, 1rem + 0.2vw, 1.1875rem);
+  line-height: 1.5;
   text-wrap: pretty;
 }
 /* The attribute that makes the component, in the pencil of the documentation. */
@@ -26,12 +26,12 @@
   margin: 1rem 0 0 -0.5rem;
   padding: 0.25rem 0.5rem;
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--fui-radius-sm);
   background: transparent;
   color: var(--pencil);
   transition:
-    background-color var(--ui-duration-fast) var(--ui-ease),
-    transform var(--ui-duration-fast) var(--ui-ease);
+    background-color var(--fui-duration-fast) var(--fui-ease),
+    transform var(--fui-duration-fast) var(--fui-ease);
 }
 .doc-import:dir(rtl) {
   margin: 1rem -0.5rem 0 0;
@@ -41,7 +41,7 @@
   direction: ltr;
   overflow-x: auto;
   scrollbar-width: none;
-  font: 0.8125rem/1.5rem var(--ui-font-mono);
+  font: 0.8125rem/1.5rem var(--fui-font-mono);
   white-space: nowrap;
 }
 .doc-import > span {
@@ -49,7 +49,7 @@
   flex: none;
   align-items: center;
   gap: 0.25rem;
-  font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font);
+  font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font);
 }
 .doc-import svg {
   inline-size: 0.875rem;
@@ -70,7 +70,7 @@
 /* The bar: where you are on the page, and which source you read. */
 .doc-bar {
   position: sticky;
-  z-index: calc(var(--ui-z-sticky) - 1);
+  z-index: calc(var(--fui-z-sticky) - 1);
   inset-block-start: var(--mast);
   display: flex;
   align-items: center;
@@ -78,8 +78,21 @@
   block-size: var(--bar);
   margin-inline: calc(-1 * var(--page-pad));
   padding-inline: var(--page-pad);
-  border-block-end: 1px solid var(--ui-border);
+  border-block-end: 1px solid var(--fui-border);
   background: var(--page);
+}
+/* Its edge shows once something slides under it. Until then the page is one sheet. */
+@supports (animation-timeline: scroll()) {
+  .doc-bar {
+    animation: doc-bar-edge linear both;
+    animation-timeline: scroll();
+    animation-range: 11rem 15rem;
+  }
+}
+@keyframes doc-bar-edge {
+  from {
+    border-color: transparent;
+  }
 }
 .doc-index {
   flex: 1;
@@ -89,41 +102,79 @@
 .doc-index > div {
   position: relative;
   display: flex;
-  gap: 1.375rem;
-  block-size: calc(100% + 1px);
+  gap: 1.5rem;
+  block-size: 100%;
   overflow-x: auto;
   scrollbar-width: none;
   overscroll-behavior-x: contain;
+}
+/* Names that go on past an edge fade towards it. Nothing fades when all of them fit. */
+@property --fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@supports (animation-timeline: scroll()) {
+  .doc-index > div {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--fade-start),
+      #000 calc(100% - var(--fade-end)),
+      transparent
+    );
+    /* The time stands for the whole way. Without one a minifier writes 0s, which ends at once. */
+    animation:
+      doc-index-start 1ms linear both,
+      doc-index-end 1ms linear both;
+    animation-timeline: scroll(self inline);
+    animation-range:
+      0 2.5rem,
+      calc(100% - 2.5rem) 100%;
+  }
+}
+@keyframes doc-index-start {
+  to {
+    --fade-start: 2.5rem;
+  }
+}
+@keyframes doc-index-end {
+  from {
+    --fade-end: 2.5rem;
+  }
 }
 .doc-index a {
   position: relative;
   display: grid;
   flex: none;
   align-content: center;
-  color: var(--ui-muted);
+  color: var(--fui-muted);
   white-space: nowrap;
-  transition: color var(--ui-duration-fast) var(--ui-ease);
+  transition: color var(--fui-duration-fast) var(--fui-ease);
 }
+/* The bold copy keeps the place, so the row stands still when another link is the current one. */
 .doc-index a::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 0;
-  block-size: 2px;
-  background: var(--pencil);
-  opacity: 0;
+  content: attr(data-name) / '';
+  block-size: 0;
+  overflow: hidden;
+  font-weight: var(--fui-weight-medium);
+  visibility: hidden;
 }
 .doc-index a[aria-current] {
-  color: var(--pencil);
-}
-.doc-index a[aria-current]::after {
-  opacity: 1;
+  color: var(--fui-text);
+  font-weight: var(--fui-weight-medium);
 }
 .doc-index a:focus-visible {
   outline-offset: -3px;
 }
 @media (hover: hover) {
   .doc-index a:hover:not([aria-current]) {
-    color: var(--ui-text);
+    color: var(--fui-text);
   }
 }
 .doc-language {
@@ -132,17 +183,17 @@
   flex: none;
   grid-template-columns: 1fr 1fr;
   padding: 3px;
-  border-radius: var(--ui-radius);
-  background: var(--ui-track-bg);
+  border-radius: var(--fui-radius);
+  background: var(--fui-track-bg);
 }
 /* One thumb that travels, so the two sides read as one switch. */
 .doc-language::before {
   content: '';
   grid-area: 1 / 1;
-  border-radius: max(0px, calc(var(--ui-radius) - 3px));
-  background: var(--ui-raised);
-  box-shadow: var(--ui-shadow-raised);
-  transition: transform 180ms var(--ui-ease);
+  border-radius: max(0px, calc(var(--fui-radius) - 3px));
+  background: var(--fui-raised);
+  box-shadow: var(--fui-shadow-raised);
+  transition: transform 180ms var(--fui-ease);
 }
 .doc-language[data-language='react']::before {
   transform: translateX(100%);
@@ -157,9 +208,9 @@
   padding-inline: 0.75rem;
   border: 0;
   background: transparent;
-  color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-sm) / 1.2 var(--ui-font);
-  transition: color var(--ui-duration-fast) var(--ui-ease);
+  color: var(--fui-muted);
+  font: var(--fui-weight-medium) var(--fui-type-sm) / 1.2 var(--fui-font);
+  transition: color var(--fui-duration-fast) var(--fui-ease);
 }
 .doc-language button:first-child {
   grid-column: 1;
@@ -168,21 +219,21 @@
   grid-column: 2;
 }
 .doc-language button[aria-pressed='true'] {
-  color: var(--ui-text);
+  color: var(--fui-text);
 }
 .doc-language button:focus-visible {
-  border-radius: max(0px, calc(var(--ui-radius) - 3px));
+  border-radius: max(0px, calc(var(--fui-radius) - 3px));
 }
 @media (hover: hover) {
   .doc-language button:hover {
-    color: var(--ui-text);
+    color: var(--fui-text);
   }
 }
 
 /* Sections */
 .doc-body {
   min-inline-size: 0;
-  padding-block-start: 1.75rem;
+  padding-block-start: 1.25rem;
 }
 .doc-body > section {
   scroll-margin-block-start: 1.5rem;
@@ -190,12 +241,12 @@
 .doc-example,
 .doc-api,
 .doc-keyboard {
-  margin-block-start: 4rem;
+  margin-block-start: 5.5rem;
 }
 .doc-body > section > h2:not(.visually-hidden) {
   margin: 0;
-  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
-  letter-spacing: var(--ui-tracking-xl);
+  font: var(--fui-weight-medium) var(--fui-type-xl) / 1.3 var(--fui-font);
+  letter-spacing: var(--fui-tracking-xl);
 }
 .doc-example > h2 a {
   display: inline-flex;
@@ -205,7 +256,7 @@
 .doc-example > h2 svg {
   color: var(--pencil);
   opacity: 0;
-  transition: opacity var(--ui-duration-fast) var(--ui-ease);
+  transition: opacity var(--fui-duration-fast) var(--fui-ease);
 }
 .doc-example > h2 a:focus-visible svg {
   opacity: 1;
@@ -218,42 +269,40 @@
 .doc-note {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-md);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-md);
   line-height: 1.5;
   text-wrap: pretty;
 }
 .doc-example > :is(.doc-example-frame, .example-loading) {
-  margin-block-start: 1.125rem;
+  margin-block-start: 1.5rem;
 }
 
 /*
-  The sample lies in a tray, a shade deeper than the page, so that white cards and buttons have an
-  edge on it. Its source is on paper beside it. Nothing here is clipped:
-  while a menu is open its frame hangs over whatever is below.
+  The sample lies on a canvas, a shade deeper than the page, so that white cards and buttons have an
+  edge on it. That is the only box: its source stands on the page beside it. Nothing here is clipped.
+  While a menu is open its frame hangs over whatever is below.
 */
 .lab-frame,
-.doc-example-frame,
-.example-loading {
+.doc-example-frame {
   min-inline-size: 0;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
 }
 .example-loading {
-  min-block-size: 16rem;
+  min-block-size: 20rem;
+  border-radius: var(--fui-radius-lg);
+  background: var(--stage);
 }
 .example-loading[data-lab] {
   min-block-size: 28rem;
 }
 .component-doc .detail-stage {
-  --stage-height: 8.5rem;
-  --corner: calc(var(--ui-radius-lg) - 1px);
+  --stage-height: 14rem;
   display: grid;
   place-items: center;
   min-inline-size: 0;
   min-block-size: var(--stage-height);
   border: 0;
-  border-radius: var(--corner) var(--corner) 0 0;
+  border-radius: var(--fui-radius-lg);
   background: var(--stage);
 }
 .component-doc .detail-stage iframe {
@@ -266,23 +315,25 @@
   border: 0;
   border-radius: 0;
 }
-.component-doc .detail-stage > .react-example {
+.component-doc .detail-stage .react-example {
   display: grid;
   align-content: center;
   inline-size: 100%;
   min-inline-size: 0;
   min-block-size: var(--stage-height);
-  padding: 2rem 1rem;
-}
-.component-doc .lab-stage {
-  --stage-height: 14rem;
+  padding: 2.5rem 1.5rem;
 }
 /* Floating panels open inside the preview's own document and need room below their trigger. */
 .component-doc
-  :is([data-example='dialog'], [data-example='context'], [data-example='dropdown']).detail-stage {
+  :is(
+    [data-example='dialog'],
+    [data-example='context'],
+    [data-example='dropdown']
+  ).detail-stage:not(.lab-stage) {
   --stage-height: 19rem;
 }
-.component-doc :is([data-example='popover'], [data-example='command']).detail-stage {
+.component-doc
+  :is([data-example='popover'], [data-example='command']).detail-stage:not(.lab-stage) {
   --stage-height: 25rem;
 }
 /* The whole sheet, so its footer does not cover the notes. */
@@ -290,80 +341,6 @@
   --stage-height: 28rem;
 }
 
-/* Playground controls. What is chosen is written in pencil, here and in the source below. */
-.lab-controls {
-  position: relative;
-  min-inline-size: 0;
-  padding: 1.125rem 1.25rem 1.25rem;
-  border-block-start: 1px solid var(--ui-border);
-}
-.lab-fields {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
-  gap: 1.125rem 1.5rem;
-}
-.lab-fields fieldset {
-  min-inline-size: 0;
-  margin: 0;
-  padding: 0;
-  border: 0;
-}
-.lab-fields legend {
-  margin-block-end: 0.375rem;
-  padding: 0;
-  font-weight: var(--ui-weight-medium);
-  line-height: 1.5rem;
-}
-.lab-values {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-  margin-inline-start: -0.5rem;
-}
-.lab-values label {
-  position: relative;
-  cursor: pointer;
-}
-.lab-values label > span {
-  display: grid;
-  place-items: center;
-  min-block-size: 1.75rem;
-  padding-inline: 0.5rem;
-  border-radius: var(--ui-radius-sm);
-  color: var(--ui-muted);
-  line-height: 1.2;
-  transition:
-    color var(--ui-duration-fast) var(--ui-ease),
-    background-color var(--ui-duration-fast) var(--ui-ease),
-    transform var(--ui-duration-fast) var(--ui-ease);
-}
-.lab-values input {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-@media (hover: hover) {
-  .lab-values input:hover + span {
-    background: var(--ui-hover);
-    color: var(--ui-text);
-  }
-}
-.lab-values input:checked + span {
-  background: var(--pencil-soft);
-  color: var(--pencil);
-}
-.lab-values input:active + span {
-  transform: scale(var(--ui-press-scale));
-}
-.lab-values input:focus-visible + span {
-  outline: var(--ui-ring-width) solid var(--ui-focus);
-  outline-offset: 1px;
-}
-.lab-reset,
 .code-block .code-header button {
   display: inline-flex;
   align-items: center;
@@ -371,38 +348,22 @@
   min-block-size: 1.75rem;
   padding: 0 0.5rem;
   border: 0;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--fui-radius-sm);
   background: transparent;
-  color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-sm) / 1 var(--ui-font);
+  color: var(--fui-muted);
+  font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
   transition:
-    color var(--ui-duration-fast) var(--ui-ease),
-    background-color var(--ui-duration-fast) var(--ui-ease),
-    opacity var(--ui-duration-fast) var(--ui-ease),
-    transform var(--ui-duration-fast) var(--ui-ease);
+    color var(--fui-duration-fast) var(--fui-ease),
+    background-color var(--fui-duration-fast) var(--fui-ease),
+    transform var(--fui-duration-fast) var(--fui-ease);
 }
-.lab-reset {
-  position: absolute;
-  inset-block-start: 1rem;
-  inset-inline-end: 0.75rem;
-}
-/* It stays in the page while there is nothing to reset, so the layout never moves. */
-.lab-reset:disabled {
-  opacity: 0;
-  cursor: default;
-}
-.lab-reset svg {
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-}
-:is(.lab-reset:enabled, .code-block .code-header button):active {
-  transform: scale(var(--ui-press-scale));
+.code-block .code-header button:active {
+  transform: scale(var(--fui-press-scale));
 }
 @media (hover: hover) {
-  .lab-reset:enabled:hover,
   .code-block .code-header button:hover {
-    background: var(--ui-hover);
-    color: var(--ui-text);
+    background: var(--fui-hover);
+    color: var(--fui-text);
   }
 }
 
@@ -414,7 +375,7 @@
   min-inline-size: 0;
   margin-block: 1rem;
   overflow: clip;
-  border-radius: var(--ui-radius-lg);
+  border-radius: var(--fui-radius-lg);
   background: var(--code);
 }
 .code-block .code-header {
@@ -426,12 +387,12 @@
   padding: 0 0.625rem 0 1.25rem;
   border: 0;
   background: transparent;
-  color: var(--ui-muted);
+  color: var(--fui-muted);
 }
 .code-block .code-header > span {
   min-inline-size: 0;
   overflow: hidden;
-  font: var(--ui-type-xs) / 1.5 var(--ui-font-mono);
+  font: var(--fui-type-xs) / 1.5 var(--fui-font-mono);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -448,8 +409,8 @@
   overflow: clip;
   container-type: inline-size;
   background: transparent;
-  color: var(--ui-text);
-  font: 0.78125rem / var(--code-line) var(--ui-font-mono);
+  color: var(--fui-text);
+  font: 0.78125rem / var(--code-line) var(--fui-font-mono);
   text-align: left;
   white-space: pre-wrap;
 }
@@ -492,11 +453,11 @@
 .hljs-attr,
 .hljs-attribute,
 .hljs-meta {
-  color: var(--ui-muted);
+  color: var(--fui-muted);
 }
 .hljs-name,
 .hljs-title {
-  color: var(--ui-text);
+  color: var(--fui-text);
 }
 .hljs-string,
 .hljs-number,
@@ -504,7 +465,7 @@
   color: light-dark(#8a4a1c, #e3b48c);
 }
 .hljs-comment {
-  color: var(--ui-faint);
+  color: var(--fui-faint);
   font-style: italic;
 }
 .code-mark,
@@ -525,7 +486,7 @@
   opacity: 0;
 }
 .code-block[data-copied] .code-source::before {
-  animation: code-copied 900ms var(--ui-ease);
+  animation: code-copied 900ms var(--fui-ease);
 }
 @keyframes code-copied {
   from {
@@ -550,8 +511,8 @@
   inline-size: 0.875rem;
   block-size: 0.875rem;
   transition:
-    opacity var(--ui-duration-fast) var(--ui-ease),
-    transform var(--ui-duration-fast) var(--ui-ease);
+    opacity var(--fui-duration-fast) var(--fui-ease),
+    transform var(--fui-duration-fast) var(--fui-ease);
 }
 .copy-check {
   fill: none;
@@ -570,7 +531,7 @@
 }
 [data-copied] .copy-check path {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 220ms var(--ui-ease) 60ms;
+  transition: stroke-dashoffset 220ms var(--fui-ease) 60ms;
 }
 /* The line that a choice in the playground just wrote. */
 .code-written {
@@ -605,15 +566,15 @@
   min-block-size: 2rem;
   margin-inline: auto;
   padding: 0 0.625rem 0 0.75rem;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--ui-radius);
+  border: 1px solid var(--fui-control-border);
+  border-radius: var(--fui-radius);
   background: var(--page);
-  box-shadow: var(--ui-shadow-field);
-  color: var(--ui-text);
-  font: var(--ui-weight-medium) var(--ui-type-sm) / 1 var(--ui-font);
+  box-shadow: var(--fui-shadow-field);
+  color: var(--fui-text);
+  font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
   transition:
-    border-color var(--ui-duration-fast) var(--ui-ease),
-    transform var(--ui-duration-fast) var(--ui-ease);
+    border-color var(--fui-duration-fast) var(--fui-ease),
+    transform var(--fui-duration-fast) var(--fui-ease);
 }
 .code-block:not([data-collapsed]) .expand-source {
   position: relative;
@@ -621,49 +582,49 @@
   margin-block-end: 1rem;
 }
 .code-block .expand-source:active {
-  transform: scale(var(--ui-press-scale));
+  transform: scale(var(--fui-press-scale));
 }
 .code-block .expand-source svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
-  color: var(--ui-muted);
-  transition: rotate var(--ui-motion-duration) var(--ui-ease);
+  color: var(--fui-muted);
+  transition: rotate var(--fui-motion-duration) var(--fui-ease);
 }
 .code-block:not([data-collapsed]) .expand-source svg {
   rotate: 180deg;
 }
 @media (hover: hover) {
   .code-block .expand-source:hover {
-    border-color: var(--ui-control-edge);
+    border-color: var(--fui-control-edge);
   }
 }
-:is(.doc-example-frame, .lab-frame) .code-block {
-  --code: light-dark(#fff, #131316);
+:is(.doc-example-frame, .lab-frame, .recipe) .code-block {
+  --code: transparent;
   margin: 0;
-  border-start-start-radius: 0;
-  border-start-end-radius: 0;
-  border-end-start-radius: calc(var(--ui-radius-lg) - 1px);
-  border-end-end-radius: calc(var(--ui-radius-lg) - 1px);
+}
+.doc-example-frame > .code-block {
+  margin-block-start: 0.5rem;
 }
 .lab-code {
   position: relative;
-  border-block-start: 1px solid var(--ui-border);
+  min-inline-size: 0;
+  margin-block-start: 0.5rem;
 }
 .lab-code summary {
   display: flex;
   align-items: center;
   gap: 0.375rem;
   min-block-size: 2.75rem;
-  padding-inline: 1.125rem;
-  color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-sm) / 1.4 var(--ui-font);
+  padding-inline: 1.25rem;
+  color: var(--fui-muted);
+  font: var(--fui-weight-medium) var(--fui-type-sm) / 1.4 var(--fui-font);
   list-style: none;
   cursor: pointer;
-  transition: color var(--ui-duration-fast) var(--ui-ease);
+  transition: color var(--fui-duration-fast) var(--fui-ease);
 }
 @media (hover: hover) {
   .lab-code summary:hover {
-    color: var(--ui-text);
+    color: var(--fui-text);
   }
 }
 .lab-code summary:focus-visible {
@@ -677,20 +638,15 @@
   inline-size: 0.875rem;
   block-size: 0.875rem;
   background: currentColor;
-  mask: var(--ui-chevron-mask) center / contain no-repeat;
+  mask: var(--fui-chevron-mask) center / contain no-repeat;
   rotate: -90deg;
-  transition: rotate var(--ui-duration-fast) var(--ui-ease);
+  transition: rotate var(--fui-duration-fast) var(--fui-ease);
 }
 .lab-code:dir(rtl) summary::before {
   rotate: 90deg;
 }
 .lab-code[open] summary::before {
   rotate: 0deg;
-}
-.lab-code[open] {
-  background: light-dark(#fff, #131316);
-  border-end-start-radius: calc(var(--ui-radius-lg) - 1px);
-  border-end-end-radius: calc(var(--ui-radius-lg) - 1px);
 }
 /* The disclosure row doubles as the code header, so Copy sits on the same line. */
 .lab-code .code-block {
@@ -734,9 +690,30 @@
 }
 
 /* API reference */
+.doc-api h3 {
+  margin: 3.5rem 0 0;
+  font-weight: var(--fui-weight-medium);
+  font-size: var(--fui-type-lg);
+  line-height: 1.4;
+  letter-spacing: var(--fui-tracking-lg);
+}
+.doc-api h2 + h3 {
+  margin-block-start: 2rem;
+}
+.doc-api h3 + p {
+  max-inline-size: 60ch;
+  margin: 0.25rem 0 0;
+  color: var(--fui-muted);
+  line-height: 1.55;
+}
+.doc-api p a {
+  color: var(--pencil);
+  text-decoration: underline 1px;
+  text-underline-offset: 0.2em;
+}
 .doc-api table {
   inline-size: 100%;
-  margin-block-start: 1rem;
+  margin-block-start: 0.75rem;
   border-collapse: collapse;
   table-layout: fixed;
   line-height: 1.55;
@@ -744,21 +721,42 @@
 }
 .doc-api :is(th, td) {
   padding: 0.875rem 2rem 0.875rem 0;
-  border-block-end: 1px solid var(--ui-border);
-  font-weight: var(--ui-weight-regular);
+  border-block-end: 1px solid var(--fui-border);
+  font-weight: var(--fui-weight-regular);
   text-align: start;
   vertical-align: baseline;
 }
+.doc-api:dir(rtl) :is(th, td) {
+  padding-inline: 0 2rem;
+}
 .doc-api thead th {
   padding-block: 0.5rem;
-  color: var(--ui-muted);
-  font-weight: var(--ui-weight-medium);
+  color: var(--fui-muted);
+  font-weight: var(--fui-weight-medium);
+  font-size: var(--fui-type-sm);
 }
-.doc-api thead th:nth-child(1) {
-  inline-size: 30%;
+.doc-api thead th:nth-child(-n + 2) {
+  inline-size: 22%;
 }
-.doc-api thead th:nth-child(2) {
-  inline-size: 26%;
+.doc-api thead th:nth-child(3) {
+  inline-size: 21%;
+}
+.doc-api .api-variables thead th:nth-child(1) {
+  inline-size: 32%;
+}
+.doc-api .api-variables thead th:nth-child(2) {
+  inline-size: 33%;
+}
+.doc-api .api-variables thead th:nth-child(3) {
+  inline-size: auto;
+}
+.doc-api .api-parts thead th:nth-child(1) {
+  inline-size: 44%;
+}
+.api-made {
+  display: block;
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
 }
 .doc-api :is(th, td):last-child {
   padding-inline-end: 0;
@@ -772,17 +770,72 @@
 .doc-api code {
   direction: ltr;
   unicode-bidi: isolate;
-  overflow-wrap: break-word;
-  color: var(--ui-muted);
-  font: 0.8125rem/1.5 var(--ui-font-mono);
+  overflow-wrap: anywhere;
+  color: var(--fui-muted);
+  font: 0.8125rem/1.5 var(--fui-font-mono);
 }
 /* The names of the version being read are in pencil, the other ones step back. */
 .doc-api [data-language='html'] [data-label='HTML'] code,
 .doc-api [data-language='react'] [data-label='React'] code {
   color: var(--pencil);
 }
-.doc-api tbody td:last-child code {
-  color: var(--ui-text);
+.api-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+}
+.doc-api .api-values code {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.375rem;
+  color: var(--fui-text);
+}
+.api-values small {
+  color: var(--fui-muted);
+  font: var(--fui-type-xs) / 1.5 var(--fui-font);
+}
+.doc-api td > div + div {
+  margin-block-start: 0.5rem;
+}
+.api-prop {
+  display: block;
+  margin-block-end: 0.125rem;
+  color: var(--fui-muted);
+  font-size: var(--fui-type-xs);
+}
+.api-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.625rem;
+  max-inline-size: 100%;
+  margin: -0.25rem -0.375rem;
+  padding: 0.25rem 0.375rem;
+  border: 0;
+  border-radius: var(--fui-radius-sm);
+  background: none;
+  font: inherit;
+  text-align: start;
+  transition: background-color var(--fui-duration-fast) var(--fui-ease);
+}
+.doc-api .api-copy code {
+  color: var(--pencil);
+}
+.api-copy > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  color: var(--pencil);
+  font-size: var(--fui-type-xs);
+}
+.api-copy > span svg {
+  inline-size: 0.75rem;
+  block-size: 0.75rem;
+}
+@media (hover: hover) {
+  .api-copy:hover {
+    background: var(--pencil-soft);
+  }
 }
 
 /* Previous and next */
@@ -790,8 +843,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 1.5rem;
-  margin-block-start: 4rem;
-  border-block-start: 1px solid var(--ui-border);
+  margin-block-start: 6rem;
 }
 .doc-pager a {
   display: flex;
@@ -799,9 +851,9 @@
   gap: 0.75rem;
   min-inline-size: 0;
   padding-block: 1.25rem;
-  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
-  letter-spacing: var(--ui-tracking-xl);
-  transition: color var(--ui-duration-fast) var(--ui-ease);
+  font: var(--fui-weight-medium) var(--fui-type-xl) / 1.3 var(--fui-font);
+  letter-spacing: var(--fui-tracking-xl);
+  transition: color var(--fui-duration-fast) var(--fui-ease);
 }
 .doc-pager a[rel='next'] {
   grid-column: 2;
@@ -811,15 +863,15 @@
 .doc-pager small {
   display: block;
   margin-block-end: 0.125rem;
-  color: var(--ui-muted);
-  font: var(--ui-type-base) / 1.5 var(--ui-font);
+  color: var(--fui-muted);
+  font: var(--fui-type-base) / 1.5 var(--fui-font);
   letter-spacing: 0;
 }
 .doc-pager svg {
   inline-size: 1.25rem;
   block-size: 1.25rem;
   margin-block-end: 0.25rem;
-  transition: translate var(--ui-duration-fast) var(--ui-ease);
+  transition: translate var(--fui-duration-fast) var(--fui-ease);
 }
 .doc-pager svg:dir(rtl) {
   scale: -1 1;
@@ -836,54 +888,21 @@
   }
 }
 
-/* Room for controls beside the sample and the source that they write. */
-@media (width >= 62rem) {
-  .lab-frame {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 17.5rem;
-    grid-template-rows: minmax(min-content, 1fr);
-    > .lab-code {
-      grid-column: 1;
-    }
-    > .lab-code[open] {
-      border-end-end-radius: 0;
-    }
-    .code-block {
-      border-end-end-radius: 0;
-    }
-  }
-  .component-doc .lab-stage {
-    border-start-end-radius: 0;
-  }
-  .lab-controls {
-    grid-area: 1 / 2 / span 3;
-    border-block-start: 0;
-    border-inline-start: 1px solid var(--ui-border);
-  }
-  .lab-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
 /* Room for the source beside the sample. */
 @media (width >= 74rem) {
   .doc-example-frame:not([data-wide]) {
     display: grid;
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    &[data-roomy] {
-      grid-template-columns: minmax(0, 11fr) minmax(0, 13fr);
-    }
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 1.25rem;
+    /* In view for as long as its source is. */
     > .detail-stage {
-      border-radius: var(--corner) 0 0 var(--corner);
-    }
-    > .detail-stage:dir(rtl) {
-      border-radius: 0 var(--corner) var(--corner) 0;
+      --stage-height: 20rem;
+      position: sticky;
+      inset-block-start: calc(var(--mast) + var(--bar) + 1rem);
+      align-self: start;
     }
     > .code-block {
-      border-radius: 0 calc(var(--ui-radius-lg) - 1px) calc(var(--ui-radius-lg) - 1px) 0;
-      border-inline-start: 1px solid var(--ui-border);
-    }
-    > .code-block:dir(rtl) {
-      border-radius: calc(var(--ui-radius-lg) - 1px) 0 0 calc(var(--ui-radius-lg) - 1px);
+      margin-block-start: 0;
     }
     /* The sample decides how tall the pair is. A longer source waits under its fade. */
     > .code-block[data-collapsed] {
@@ -905,14 +924,8 @@
   .doc-bar {
     gap: 0.75rem;
   }
-  .component-doc .lab-stage {
-    --stage-height: 13rem;
-  }
-  .lab-controls {
-    padding-inline: 1rem;
-  }
   .lab-code summary {
-    padding-inline: 0.875rem;
+    padding-inline: 1rem;
   }
   .code-block .code-header {
     padding-inline: 1rem 0.5rem;
@@ -924,18 +937,21 @@
   .doc-keyboard,
   .doc-api,
   .doc-pager {
-    margin-block-start: 3rem;
+    margin-block-start: 4rem;
   }
   .doc-pager {
     gap: 1rem;
   }
   .doc-pager a {
     gap: 0.5rem;
-    font-size: var(--ui-type-lg);
+    font-size: var(--fui-type-lg);
   }
   .doc-keyboard dl > div {
     grid-template-columns: minmax(0, 1fr);
   }
+}
+/* Four columns need room. Below it a row is a short card with its names on labeled lines. */
+@media (width < 62rem) {
   .doc-api thead {
     position: absolute;
     inline-size: 1px;
@@ -951,7 +967,7 @@
     display: grid;
     gap: 0.25rem;
     padding-block: 0.875rem;
-    border-block-end: 1px solid var(--ui-border);
+    border-block-end: 1px solid var(--fui-border);
   }
   .doc-api tbody :is(th, td) {
     display: block;
@@ -960,37 +976,39 @@
   }
   .doc-api tbody [data-label] {
     display: grid;
-    grid-template-columns: 3rem minmax(0, 1fr);
+    grid-template-columns: 4rem minmax(0, 1fr);
     align-items: baseline;
+  }
+  .doc-api tbody [data-label] > * {
+    grid-column: 2;
   }
   /* The empty alternative keeps the visible label out of the cell's accessible text. */
   .doc-api tbody [data-label]::before {
     content: attr(data-label);
     content: attr(data-label) / '';
-    color: var(--ui-faint);
-    font: var(--ui-type-xs) / 1.6 var(--ui-font);
+    color: var(--fui-faint);
+    font: var(--fui-type-xs) / 1.6 var(--fui-font);
   }
   .doc-api tbody td:last-child {
+    margin-block-start: 0.25rem;
+  }
+  .doc-api tbody [data-empty] {
+    display: none;
+  }
+  .doc-api td > div + div {
     margin-block-start: 0.25rem;
   }
 }
 @media (pointer: coarse) {
   .doc-language button,
-  .lab-values label > span,
-  .lab-reset,
   .doc-import,
   .code-block .code-header button,
   .code-block .expand-source {
     min-block-size: 2.5rem;
   }
-  .lab-values label > span {
-    padding-inline: 0.75rem;
-  }
-  .lab-values {
-    margin-inline-start: -0.75rem;
-  }
-  .lab-reset {
-    inset-block-start: 0.625rem;
+  .api-copy {
+    min-block-size: 2.75rem;
+    align-items: center;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1005,8 +1023,7 @@
   }
 }
 @media (forced-colors: active) {
-  .doc-language button[aria-pressed='true'],
-  .lab-values input:checked + span {
+  .doc-language button[aria-pressed='true'] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
@@ -1020,5 +1037,9 @@
   }
   .code-block {
     border: 1px solid;
+  }
+  .detail-stage,
+  .recipe-stage {
+    outline: 1px solid;
   }
 }

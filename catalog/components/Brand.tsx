@@ -1,21 +1,28 @@
-/** An F of three rows, like lines of markup: two bars and a dot. Its corners follow the theme. */
-export function Mark() {
+/*
+  The word Forma with a hat over the o. In Portuguese "forma" is a shape and "fôrma" the mold that
+  gives it, and the same mark is an editor's caret. The hat is only in the drawing: in writing, and
+  for screen readers, the name is Forma UI.
+
+  This drawing is for small sizes. Its hat is stronger and higher than in catalog/brand/word-*.svg,
+  which is for 32 px and up, and at 20 px its stems stand on whole pixels. index.html repeats it.
+*/
+export function Wordmark() {
   return (
-    <span className="forma-mark" aria-hidden="true">
-      <i />
-      <i />
-      <i />
-    </span>
+    <svg className="wordmark" viewBox="0 -850 3800 1250" aria-hidden="true">
+      <path d="M0 0V-700H435V-618H100V-391H381V-311H100V0ZM749 12Q679 12 622 -20Q566 -53 533 -111Q500 -170 500 -248Q500 -326 533 -385Q567 -443 623 -476Q680 -508 751 -508Q822 -508 878 -476Q935 -443 968 -385Q1000 -327 1000 -248Q1000 -170 967 -111Q934 -53 877 -20Q820 12 749 12ZM749 -74Q789 -74 823 -93Q856 -113 877 -152Q898 -191 898 -248Q898 -306 878 -345Q857 -383 824 -403Q790 -422 751 -422Q712 -422 678 -403Q644 -383 623 -345Q602 -306 602 -248Q602 -191 623 -152Q644 -113 677 -93Q711 -74 749 -74ZM1075 0V-496H1165L1174 -401Q1190 -434 1216 -458Q1243 -482 1278 -495Q1314 -508 1358 -508V-403H1331Q1298 -403 1270 -395Q1241 -387 1220 -369Q1199 -351 1187 -319Q1175 -288 1175 -241V0ZM1425 0V-496H1514L1522 -426Q1546 -465 1586 -486Q1626 -508 1676 -508Q1715 -508 1747 -498Q1778 -488 1802 -467Q1827 -446 1842 -414Q1869 -458 1914 -483Q1960 -508 2013 -508Q2074 -508 2118 -484Q2162 -459 2186 -410Q2210 -360 2210 -286V0H2111V-276Q2111 -348 2082 -386Q2053 -423 1998 -423Q1960 -423 1930 -403Q1901 -384 1884 -347Q1867 -310 1867 -257V0H1768V-276Q1768 -348 1739 -386Q1710 -423 1654 -423Q1617 -423 1588 -403Q1558 -384 1542 -347Q1525 -310 1525 -257V0ZM2696 0V-78Q2673 -43 2629 -16Q2586 12 2520 12Q2448 12 2392 -22Q2337 -56 2306 -115Q2275 -174 2275 -249Q2275 -324 2306 -382Q2337 -441 2393 -474Q2449 -508 2521 -508Q2561 -508 2594 -498Q2627 -487 2653 -467Q2679 -447 2696 -419L2707 -496H2796V0ZM2536 -75Q2583 -75 2619 -97Q2655 -119 2675 -158Q2695 -197 2695 -248Q2695 -300 2675 -338Q2655 -377 2619 -399Q2583 -421 2536 -421Q2490 -421 2454 -399Q2418 -377 2397 -338Q2377 -300 2377 -248Q2377 -197 2397 -158Q2418 -119 2454 -97Q2490 -75 2536 -75Z" />
+      <path
+        className="wordmark-ui"
+        d="M3315 12Q3241 12 3181 -18Q3121 -47 3086 -108Q3050 -168 3050 -262V-700H3150V-261Q3150 -198 3171 -157Q3192 -117 3229 -97Q3267 -78 3317 -78Q3368 -78 3405 -97Q3441 -117 3462 -157Q3483 -198 3483 -261V-700H3583V-262Q3583 -168 3546 -108Q3510 -47 3450 -18Q3389 12 3315 12ZM3700 0V-700H3800V0Z"
+      />
+      <path className="wordmark-hat" d="M574 -692L750 -806L926 -692L880 -619L750 -703L621 -619z" />
+    </svg>
   );
 }
 
 export function Brand() {
   return (
     <a className="brand" href="#/overview" aria-label="Forma UI home">
-      <Mark />
-      <span>
-        Forma <span className="brand-ui">UI</span>
-      </span>
+      <Wordmark />
     </a>
   );
 }

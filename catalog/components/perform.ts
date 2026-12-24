@@ -2,10 +2,11 @@ import type { EntryId } from '../registry';
 
 /*
   Each component in the gallery can show what it does, once, when it is pointed at. It uses the
-  component's own behavior, then puts everything back.
+  component's own behavior, then puts everything back. A press on the specimen ends the show at
+  once, and leaves the component to the hand that pressed it.
 */
 type Undo = () => void;
-type Act = (stage: HTMLElement) => Undo | void;
+type Act = (stage: HTMLElement, signal: AbortSignal) => Undo | void;
 
 /** Presses the first match, then the element that was current before. */
 const press =
@@ -49,12 +50,12 @@ const draw =
 /** Moves a range out and back, the way a hand would. */
 const slide =
   (selector: string, to: number): Act =>
-  (stage) => {
+  (stage, signal) => {
     const input = stage.querySelector<HTMLInputElement>(selector);
     if (!input) return;
     const from = input.valueAsNumber;
-    glide(from, to, 420, (value) => set(input, value));
-    return () => glide(to, from, 420, (value) => set(input, value));
+    glide(from, to, 420, signal, (value) => set(input, value));
+    return () => glide(to, from, 420, signal, (value) => set(input, value));
   };
 
 function set(input: HTMLInputElement, value: number | string) {
@@ -65,9 +66,16 @@ function set(input: HTMLInputElement, value: number | string) {
   );
   input.dispatchEvent(new Event('input', { bubbles: true }));
 }
-function glide(from: number, to: number, duration: number, step: (value: number) => void) {
+function glide(
+  from: number,
+  to: number,
+  duration: number,
+  signal: AbortSignal,
+  step: (value: number) => void,
+) {
   const start = performance.now();
   requestAnimationFrame(function frame(now) {
+    if (signal.aborted) return;
     const part = Math.min(1, Math.max(0, (now - start) / duration));
     step(from + (to - from) * (1 - (1 - part) ** 3));
     if (part < 1) requestAnimationFrame(frame);
@@ -83,7 +91,7 @@ const acts: Partial<Record<EntryId, Act>> = {
       if (!first?.closest('details')?.open) first?.click();
     };
   },
-  'alert-dialog': arrive('[data-ui="card"]', 'scale(0.96)', 'center'),
+  'alert-dialog': arrive('[data-ui="dialog"]', 'scale(0.96)', 'center'),
   calendar: press('[data-date="2026-11-26"]', '[data-date="2026-11-25"]'),
   carousel: (stage) => {
     stage.querySelector<HTMLElement>('[data-step="next"]')?.click();
@@ -91,10 +99,15 @@ const acts: Partial<Record<EntryId, Act>> = {
   },
   chart: draw('[data-part="plot"] svg'),
   checkbox: press('input:not(:checked)'),
-  command: arrive('[data-part="palette"]', 'scale(0.97)'),
+  command: (stage) => {
+    const input = stage.querySelector('input');
+    if (!input) return;
+    set(input, 'tides');
+    return () => set(input, '');
+  },
   compare: slide('input[type="range"]', 78),
   context: arrive('[data-part="surface"]', 'scale(0.96)', 'top left'),
-  dialog: arrive('[data-ui="card"]', 'scale(0.96)', 'center'),
+  dialog: arrive('[data-ui="dialog"]', 'scale(0.96)', 'center'),
   dropdown: arrive('[data-part="panel"]', 'scale(0.96)', 'top left'),
   heatmap: draw('tbody'),
   'hover-card': arrive('[data-part="surface"]', 'translateY(4px) scale(0.98)', 'bottom'),
@@ -108,30 +121,31 @@ const acts: Partial<Record<EntryId, Act>> = {
     more?.click();
     return () => less?.click();
   },
-  'otp-input': (stage) => {
+  'otp-input': (stage, signal) => {
     const input = stage.querySelector<HTMLInputElement>('input');
     if (!input || stage.querySelectorAll('input').length > 1) return;
     set(input, '4829');
-    const next = setTimeout(() => set(input, '48291'), 240);
-    return () => {
-      clearTimeout(next);
-      set(input, '482');
-    };
+    setTimeout(() => signal.aborted || set(input, '48291'), 240);
+    return () => set(input, '482');
   },
   'password-input': press('button'),
   pillbox: press('input[type="checkbox"]:not(:checked)'),
   popover: arrive('[data-part="surface"]', 'translateY(-4px) scale(0.97)'),
-  progress: (stage) => {
+  progress: (stage, signal) => {
     const bar = stage.querySelector('progress');
     if (!bar) return;
     const { value } = bar;
-    glide(0, value, 800, (now) => (bar.value = now));
+    glide(0, value, 800, signal, (now) => (bar.value = now));
   },
   radio: press('input:not(:checked)', 'input:checked'),
   rating: press('input[value="5"]', 'input:checked'),
+  pagination: press('[rel="next"]', '[aria-current="page"]'),
+  navbar: press('[aria-current="page"] ~ a', '[aria-current="page"]'),
   segmented: press('input:checked ~ input, label:has(:checked) + label input', 'input:checked'),
+  sidebar: press('a[href$="photographs"]', 'a[aria-current="page"]'),
   slider: slide('input[type="range"]', 92),
   stat: draw('[data-part="trend"] svg'),
+  stepper: press('[data-state="upcoming"] button', '[aria-current="step"]'),
   switch: press('input:not(:checked)'),
   tabs: press('[role="tab"][aria-selected="false"]', '[role="tab"][aria-selected="true"]'),
   toast: arrive('[data-ui="toast"]', 'translateY(100%)'),
@@ -144,16 +158,45 @@ const acts: Partial<Record<EntryId, Act>> = {
   },
 };
 
-const playing = new WeakSet<Element>();
-export function perform(id: EntryId, specimen: HTMLElement) {
+/** What a hand can use. Whoever points straight at one of these is about to press it. */
+export const parts =
+  'a, button, input, select, textarea, label, summary, [tabindex], [contenteditable], [data-card]';
+
+const playing = new Map<Element, AbortController>();
+export function perform(id: EntryId, specimen: HTMLElement, delay = 0) {
   const act = acts[id];
   const stage = specimen.querySelector<HTMLElement>('.specimen-stage');
   if (!act || !stage?.firstElementChild || playing.has(specimen)) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  playing.add(specimen);
-  const undo = act(stage);
+  const show = new AbortController();
+  const { signal } = show;
+  playing.set(specimen, show);
+  signal.addEventListener('abort', () => playing.delete(specimen));
+  // Some components put the cursor on what changed. Here nobody pressed anything, so it goes back.
+  const held = document.activeElement;
+  stage.addEventListener(
+    'focusin',
+    ({ target }) => {
+      if (held instanceof HTMLElement && held !== document.body)
+        held.focus({ preventScroll: true });
+      else (target as HTMLElement).blur();
+    },
+    { signal },
+  );
+  // Whoever takes the keyboard goes on alone.
+  document.addEventListener('keydown', () => show.abort(), { signal });
   setTimeout(() => {
-    undo?.();
-    setTimeout(() => playing.delete(specimen), 500);
-  }, 1100);
+    // A pointer on its way across the sheet sets nothing off.
+    if (signal.aborted) return;
+    if (delay && stage.querySelector(`:is(${parts}):hover`)) return show.abort();
+    const undo = act(stage, signal);
+    setTimeout(() => {
+      if (signal.aborted) return;
+      undo?.();
+      setTimeout(() => show.abort(), 500);
+    }, 1100);
+  }, delay);
 }
+
+/** Ends the show where it is. */
+export const interrupt = (specimen: Element) => playing.get(specimen)?.abort();

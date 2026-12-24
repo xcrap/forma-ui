@@ -23,7 +23,7 @@ function keysOf(element) {
 function hostFor(root) {
   const doc = root.ownerDocument;
   const tree = root.getRootNode();
-  const themed = root.closest('[data-theme]');
+  const themed = root.closest('[data-theme], [data-look], [data-density]');
   if (themed && themed !== doc.documentElement) return themed;
   return tree === doc ? doc.body : tree;
 }

@@ -1,4 +1,6 @@
 import { around, focusedIn, openLayers } from './overlay-state.js';
+import { enableSwipe } from './swipe.js';
+import { word } from './words.js';
 
 const LIMIT = 3;
 const toneIcons = {
@@ -8,6 +10,10 @@ const toneIcons = {
   info: 'info',
 };
 const stacks = new WeakMap();
+const keyOf = (message, { tone, description }) => JSON.stringify([message, tone, description]);
+
+/** Messages at the top grow downward, so there the newest comes first. */
+const atTop = (region) => region.dataset.position?.startsWith('top');
 
 /** The queue of messages that belongs to one region. */
 function createStack(region) {
@@ -50,7 +56,17 @@ function createStack(region) {
 
   function watch(target, signal) {
     target.addEventListener('pointerenter', () => sync({ hover: true }), { signal });
-    target.addEventListener('pointerleave', () => sync({ hover: false }), { signal });
+    // A finger that lifts has not lost interest. A tap somewhere else says so.
+    target.addEventListener(
+      'pointerleave',
+      ({ pointerType }) => pointerType === 'touch' || sync({ hover: false }),
+      { signal },
+    );
+    doc.addEventListener(
+      'pointerdown',
+      (event) => event.composedPath().includes(target) || sync({ hover: false }),
+      { signal },
+    );
     target.addEventListener(
       'focusin',
       (event) => {
@@ -74,7 +90,7 @@ function createStack(region) {
     removal.disconnect();
     if (modal) {
       host = doc.createElement('div');
-      host.dataset.ui = 'toast-region';
+      Object.assign(host.dataset, region.dataset);
       // A live region added together with its text is often missed, so prefer a direct notice.
       if (!('ariaNotify' in host)) host.setAttribute('role', 'status');
       modal.append(host);
@@ -84,16 +100,18 @@ function createStack(region) {
       for (const root of new Set([doc, modal.getRootNode()]))
         removal.observe(root, { childList: true, subtree: true });
     } else host = region;
-    for (const { element } of entries) {
-      if (host.moveBefore && element.isConnected) host.moveBefore(element, null);
-      else host.append(element);
-    }
+    for (const { element } of entries) insert(element);
     if (previous !== region) previous.remove();
     return true;
   }
   function follow() {
     rehost();
     raise();
+  }
+  function insert(element) {
+    const before = atTop(region) ? host.firstChild : null;
+    if (host.moveBefore && element.isConnected) host.moveBefore(element, before);
+    else host.insertBefore(element, before);
   }
 
   /** Reopening the popover puts the region above anything opened since. */
@@ -131,12 +149,16 @@ function createStack(region) {
     returnFocus = undefined;
     if (host !== region) host.remove();
     host = region;
+    region.removeAttribute('data-expanded');
     if (canPopover && region.isConnected && region.matches(':popover-open')) region.hidePopover();
   }
 
   function sync({ hover = hovered, focus = focused } = {}) {
     hovered = hover;
     focused = focus;
+    // A pile opens while it is of interest.
+    if (host.hasAttribute('data-expanded') !== (hovered || focused))
+      reflow(() => host.toggleAttribute('data-expanded', hovered || focused));
     const next = hovered || focused || doc.hidden;
     if (next === paused) return;
     paused = next;
@@ -149,7 +171,7 @@ function createStack(region) {
   function start(entry) {
     if (paused || entry.closing || !(entry.remaining > 0)) return;
     entry.started = win.performance.now();
-    entry.timer = win.setTimeout(() => close(entry), entry.remaining);
+    entry.timer = win.setTimeout(() => close(entry, 'timeout'), entry.remaining);
   }
 
   function stop(entry) {
@@ -171,7 +193,7 @@ function createStack(region) {
     const style = win.getComputedStyle(entries[0].element);
     const duration = parseFloat(style.transitionDuration.split(',').at(-1)) * 1000;
     if (!duration) return;
-    const easing = style.getPropertyValue('--ui-ease').trim() || 'ease-out';
+    const easing = style.getPropertyValue('--fui-ease').trim() || 'ease-out';
     for (const { element } of entries) {
       const offset = before.get(element) - element.getBoundingClientRect().top;
       if (offset)
@@ -198,11 +220,13 @@ function createStack(region) {
     if (!entries.length) rest();
   }
 
-  function close(entry) {
+  function close(entry, reason = 'program') {
     if (entry.closing || !entries.includes(entry)) return;
     win.clearTimeout(entry.timer);
     entry.closing = true;
+    entry.onDismiss?.(reason);
     entry.element.dataset.state = 'closing';
+    measure();
     // Reading the animations applies the closing style; none means motion is off.
     const exits = entry.element.isConnected
       ? entry.element.getAnimations().filter((animation) => 'transitionProperty' in animation)
@@ -221,12 +245,14 @@ function createStack(region) {
 
   /** Fill a new toast, or give one already on screen something else to say. */
   function fill(entry, message, options) {
-    const { duration, tone, description, action, dismissible, closeLabel, loading } = options;
+    const { duration, tone, description, action, dismissible, closeLabel, loading, progress } =
+      options;
     const { element } = entry;
     // Focus on a button survives its replacement.
     const focusedPart = element.contains(focusedIn(element)) && focusedIn(element).dataset.part;
-    entry.key = JSON.stringify([message, tone, description]);
+    entry.key = keyOf(message, options);
     entry.remaining = duration;
+    entry.onDismiss = options.onDismiss;
     element.toggleAttribute('data-loading', Boolean(loading));
     if (tone) element.dataset.tone = tone;
     else delete element.dataset.tone;
@@ -241,6 +267,15 @@ function createStack(region) {
       detail.textContent = description;
       content.append(detail);
     }
+    entry.meter = undefined;
+    if (progress != null) {
+      const meter = doc.createElement('progress');
+      meter.dataset.ui = 'progress';
+      meter.setAttribute('aria-label', message);
+      meter.value = progress;
+      content.append(meter);
+      entry.meter = meter;
+    }
     parts.push(content);
     if (action) {
       const button = doc.createElement('button');
@@ -249,7 +284,7 @@ function createStack(region) {
       button.textContent = action.label;
       button.addEventListener('click', (event) => {
         action.onClick?.(event);
-        if (!event.defaultPrevented) close(entry);
+        if (!event.defaultPrevented) close(entry, 'action');
       });
       parts.push(button);
     }
@@ -257,16 +292,56 @@ function createStack(region) {
       const button = doc.createElement('button');
       button.type = 'button';
       button.dataset.part = 'dismiss';
-      button.setAttribute('aria-label', closeLabel);
+      button.setAttribute('aria-label', closeLabel ?? word(region, 'closeLabel'));
       button.append(icon('x'));
-      button.addEventListener('click', () => close(entry));
+      button.addEventListener('click', () => close(entry, 'close'));
       parts.push(button);
     }
     element.replaceChildren(...parts);
+    if (element.isConnected) fit(entry);
     if (focusedPart) {
       const next = element.querySelector(`[data-part="${focusedPart}"]`);
       (next ?? element.querySelector('button') ?? returnFocus)?.focus({ preventScroll: true });
     }
+  }
+
+  /** Beside a long message the action would stand in a narrow column of its own. */
+  function fit({ element }) {
+    const content = element.querySelector('[data-part="content"]');
+    element.removeAttribute('data-tall');
+    const line = parseFloat(win.getComputedStyle(element).lineHeight);
+    element.toggleAttribute('data-tall', content.offsetHeight > line * 2.6);
+    measure();
+  }
+  /** The messages under the front of a pile are as tall as that one. */
+  function measure() {
+    const front = entries.findLast(({ closing }) => !closing)?.element;
+    if (front) host.style.setProperty('--_front', front.offsetHeight + 'px');
+  }
+
+  /** On touch a message leaves over the edge that it is next to. */
+  function followFinger(entry) {
+    const { element } = entry;
+    const [vertical, inline = 'end'] = (region.dataset.position ?? 'bottom-end').split('-');
+    const centered = region.dataset.position && !region.dataset.position.includes('-');
+    let side;
+    enableSwipe(element, {
+      edge() {
+        const rtl = win.getComputedStyle(region).direction === 'rtl';
+        const sign = centered ? vertical === 'bottom' : (inline === 'end') !== rtl;
+        return (side = !entry.closing && { vertical: Boolean(centered), sign: sign ? 1 : -1 });
+      },
+      dismiss(time, release) {
+        release(true);
+        if (time) {
+          const far = side.sign * 110 + '%';
+          element.style.transitionDuration = time + 'ms';
+          element.style.translate = side.vertical ? '0 ' + far : far;
+        }
+        close(entry, 'close');
+        return true;
+      },
+    });
   }
 
   function announce(message, { description }) {
@@ -278,13 +353,17 @@ function createStack(region) {
     element.dataset.ui = 'toast';
     element.setAttribute('aria-atomic', 'true');
     const entry = { element };
+    entry.id = options.id;
     fill(entry, message, options);
+    followFinger(entry);
     // Each message is announced on its own instead of rereading the whole stack.
     region.setAttribute('aria-atomic', 'false');
     if (host !== region && !host.isConnected) host = region;
     listen();
     rehost();
-    const repeated = entries.find(({ key, closing }) => key === entry.key && !closing);
+    // Each “Undo” takes back something else, so a message with an action never replaces another.
+    const repeated =
+      !options.action && entries.find(({ key, closing }) => key === entry.key && !closing);
     if (repeated) {
       win.clearTimeout(repeated.timer);
       repeated.element.replaceWith(entry.element);
@@ -292,10 +371,12 @@ function createStack(region) {
     } else {
       reflow(() => {
         entries.push(entry);
-        host.append(entry.element);
+        insert(entry.element);
+        fit(entry);
       });
       const open = entries.filter(({ closing }) => !closing);
-      for (const extra of open.slice(0, Math.max(0, open.length - LIMIT))) close(extra);
+      const limit = Number(region.dataset.limit) || LIMIT;
+      for (const extra of open.slice(0, Math.max(0, open.length - limit))) close(extra);
     }
     raise();
     announce(message, options);
@@ -304,9 +385,20 @@ function createStack(region) {
   }
 
   return function show(message, options) {
-    let entry = add(message, options);
+    const known = options.id && entries.find(({ id, closing }) => id === options.id && !closing);
+    let entry = known || add(message, options);
     const dismiss = () => close(entry);
     dismiss.update = (next, changes) => {
+      // Every step of an upload would be read out if its message were written again.
+      if (
+        entry.meter &&
+        changes.progress != null &&
+        !entry.closing &&
+        keyOf(next, changes) === entry.key
+      ) {
+        entry.meter.value = changes.progress;
+        return;
+      }
       // The outcome still matters after the reader has dismissed what came before it.
       if (entry.closing || !entries.includes(entry)) {
         entry = add(next, changes);
@@ -318,25 +410,34 @@ function createStack(region) {
       announce(next, changes);
       start(entry);
     };
+    if (known) dismiss.update(message, options);
     return dismiss;
   };
 }
 
-function complete({
-  duration = 5000,
-  dismissible = true,
-  closeLabel = 'Dismiss notification',
-  ...options
-} = {}) {
+/** The region of the page, for a message that does not say where it goes. */
+function regionOf(doc) {
+  const known = doc.querySelector('[data-ui="toast-region"]:not(dialog *)');
+  if (known) return known;
+  const region = doc.createElement('div');
+  region.dataset.ui = 'toast-region';
+  region.setAttribute('role', 'status');
+  doc.body.append(region);
+  return region;
+}
+
+function complete({ duration = 5000, dismissible = true, closeLabel, ...options } = {}) {
   return { ...options, duration, dismissible, closeLabel };
 }
 
 /**
- * Show a message in the region. Up to three stack, newest last; a repeated message replaces
- * its earlier copy. Pass a zero duration to keep it visible until it is dismissed.
+ * Show a message in the region, or in the one of the page without it. Up to three stack, newest
+ * last. A repeated message replaces its earlier copy, unless it has an action. Pass a zero duration
+ * to keep it visible until it is dismissed.
  * Returns a function that dismisses it, whose `update()` changes it in place.
  */
 export function notify(region, message, options) {
+  if (typeof region === 'string') return notify(regionOf(document), region, message);
   let show = stacks.get(region);
   if (!show) stacks.set(region, (show = createStack(region)));
   const dismiss = show(message, complete(options));
@@ -346,7 +447,9 @@ export function notify(region, message, options) {
 }
 
 /** One message that follows a promise: loading until it settles, then the outcome in place. */
-notify.promise = (region, promise, { loading, success, error, ...shared }) => {
+notify.promise = (region, promise, options) => {
+  if (typeof region.then === 'function') return notify.promise(regionOf(document), region, promise);
+  const { loading, success, error, ...shared } = options;
   const toast = notify(region, loading, { ...shared, loading: true, duration: 0 });
   const settle = (tone, outcome) => (value) => {
     let result = outcome;
@@ -368,13 +471,21 @@ notify.promise = (region, promise, { loading, success, error, ...shared }) => {
 export function enhanceToastTrigger(button) {
   let dismiss;
   function show() {
-    const { toastTarget, message = '', tone, description, duration } = button.dataset;
+    const { toastTarget, message = '', tone, description, duration, action } = button.dataset;
     const region = button.getRootNode().getElementById?.(toastTarget);
     if (!region?.matches('[data-ui="toast-region"]')) return;
     dismiss = notify(region, message, {
       tone,
       description,
       duration: duration ? Number(duration) : undefined,
+      action: action && {
+        label: action,
+        // A listener that prevents the default keeps the message.
+        onClick(event) {
+          const asked = new CustomEvent('ui:toast-action', { bubbles: true, cancelable: true });
+          if (!button.dispatchEvent(asked)) event.preventDefault();
+        },
+      },
     });
   }
   button.addEventListener('click', show);

@@ -26,13 +26,15 @@ export const surfacesLabs = {
       choice('Intent', ['Neutral', 'Danger'], 'Danger'),
       choice('Guard', ['None', 'Type the name']),
       choice('Icon', ['Hidden', 'Visible']),
+      scale,
     ],
-    ([intent, guard, icon]) => {
+    ([intent, guard, icon, size]) => {
       const danger = intent === 'Danger';
       return (
         <AlertDialog
           id="edition-alert"
           tone={danger ? 'danger' : undefined}
+          size={sizes(size)}
           trigger={danger ? 'Delete edition' : 'Publish edition'}
           triggerProps={{ variant: 'secondary' }}
           icon={icon === 'Visible' ? <Icon name={danger ? 'trash-2' : 'send'} /> : undefined}
@@ -50,14 +52,23 @@ export const surfacesLabs = {
     },
   ),
   'hover-card': defineLab(
-    [choice('Preview', ['Person', 'Story']), choice('Position', ['Bottom', 'Top', 'Right'])],
-    ([preview, position]) => {
+    [
+      choice('Preview', ['Person', 'Story']),
+      choice('Position', ['Bottom', 'Top', 'Right']),
+      choice('Align', ['Start', 'Center', 'End']),
+      choice('Arrow', ['Hidden', 'Visible']),
+      scale,
+    ],
+    ([preview, position, align, arrow, size]) => {
       const linked = (
         <Text>
-          {preview === 'Person' ? 'The story is by' : 'Many of you wrote about'}{' '}
+          {preview === 'Person' ? 'The words and the walk are by' : 'Many of you wrote to us about'}{' '}
           <HoverCard
             id="credit-preview"
             position={unless('Bottom', position)}
+            align={unless('Start', align)}
+            arrow={arrow === 'Visible'}
+            size={sizes(size)}
             content={
               preview === 'Person' ? (
                 <>
@@ -117,14 +128,17 @@ export const surfacesLabs = {
   ),
   banner: defineLab(
     [
-      choice('Tone', ['Neutral', 'Info', 'Success', 'Warning', 'Danger']),
-      choice('Appearance', ['Soft', 'Solid']),
+      choice('Tone', ['Neutral', 'Accent', 'Info', 'Success', 'Warning', 'Danger']),
+      choice('Appearance', ['Soft', 'Outline', 'Solid']),
+      scale,
+      choice('Align', ['Center', 'Start']),
       choice('Action', ['Link', 'Button', 'None']),
       choice('Dismiss button', ['Visible', 'Hidden']),
     ],
-    ([tone, appearance, action, dismiss]) => {
+    ([tone, appearance, size, align, action, dismiss]) => {
       const notices = {
         Neutral: ['megaphone', 'Issue 12 is out.', 'Fourteen stories from three islands.'],
+        Accent: ['calendar', 'Open day on May 9.', 'Come and see the proofs on the wall.'],
         Info: ['info', 'New section.', 'The style guide now covers place names.'],
         Success: ['circle-check', 'Sent to print.', 'The printer has all 96 pages.'],
         Warning: ['clock', 'Read only tonight.', 'The archive is back at 23:00.'],
@@ -137,6 +151,8 @@ export const surfacesLabs = {
             label="Notice"
             tone={unless('Neutral', tone)}
             appearance={unless('Soft', appearance)}
+            size={sizes(size)}
+            align={unless('Center', align)}
             icon={<Icon name={icon} />}
             heading={heading}
             action={
@@ -169,10 +185,12 @@ export const surfacesLabs = {
     [
       choice('Kind', ['First use', 'No results', 'Error']),
       scale,
-      choice('Surface', ['Plain', 'Dashed']),
-      choice('Sign', ['By kind', 'Image', 'Calendar']),
+      choice('Surface', ['Plain', 'Dashed', 'Soft']),
+      choice('Align', ['Center', 'Start']),
+      choice('Icon', ['By kind', 'Image', 'Calendar']),
+      choice('Tone', ['By kind', 'Info', 'Success', 'Warning', 'Danger']),
     ],
-    ([kind, size, surface, sign]) => {
+    ([kind, size, surface, align, sign, tone]) => {
       const states = {
         'First use': ['Start the winter edition', 'Write the first story or import drafts.'],
         'No results': ['No stories match “lighthose”', 'Check the spelling or clear the filters.'],
@@ -184,6 +202,8 @@ export const surfacesLabs = {
           kind={kind === 'No results' ? 'no-results' : kind === 'Error' ? 'error' : undefined}
           size={sizes(size)}
           surface={unless('Plain', surface)}
+          align={unless('Center', align)}
+          tone={unless('By kind', tone)}
           title={title}
           description={description}
           icon={
@@ -238,10 +258,12 @@ export const surfacesLabs = {
   kbd: defineLab(
     [
       choice('Shortcut', ['One key', 'Two keys', 'Three keys'], 'Two keys'),
+      choice('Appearance', ['Raised', 'Soft', 'Ghost']),
       scale,
       choice('Place', ['Text', 'Button']),
     ],
-    ([shortcut, size, place]) => {
+    ([shortcut, look, size, place]) => {
+      const appearance = unless<'soft' | 'ghost'>('Raised', look);
       const keys =
         shortcut === 'One key'
           ? 'escape'
@@ -251,11 +273,11 @@ export const surfacesLabs = {
       return place === 'Button' ? (
         <Button size={sizes(size)}>
           Search
-          <Kbd size={sizes(size)} keys={keys} />
+          <Kbd size={sizes(size)} appearance={appearance} keys={keys} />
         </Button>
       ) : (
         <Text size={sizes(size)}>
-          Press <Kbd size={sizes(size)} keys={keys} /> to search.
+          Press <Kbd size={sizes(size)} appearance={appearance} keys={keys} /> to search.
         </Text>
       );
     },

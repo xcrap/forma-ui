@@ -10,7 +10,9 @@ const edge = 56;
 /** How far outside the board a card still belongs to the lane beside it. */
 const margin = 48;
 
-const fields = 'input, select, textarea, button, [contenteditable]';
+/** What keeps the press for itself. A title that opens the card is still a place to hold it by. */
+const fields =
+  'input, select, textarea, button:not([data-card] > [data-part="title"]), [contenteditable]';
 
 /** What scrolls under a point, from the inside out, and how far this frame should take it. */
 function scrollStep(from, x, y) {

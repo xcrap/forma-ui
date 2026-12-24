@@ -4,14 +4,14 @@
 }
 .page-intro h1 {
   margin: 0 0 0.5rem;
-  color: var(--ui-text);
-  font: var(--ui-weight-semibold) var(--ui-type-3xl) / 1.15 var(--ui-font);
-  letter-spacing: -0.022em;
+  color: var(--fui-text);
+  font: var(--fui-weight-medium) var(--fui-type-3xl) / 1.15 var(--fui-font);
+  letter-spacing: -0.012em;
 }
 .page-intro p {
   margin: 0;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-md);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-md);
   line-height: 1.6;
   text-wrap: pretty;
 }
@@ -26,7 +26,7 @@
   gap: 0.75rem;
   place-content: center;
   justify-items: center;
-  color: var(--ui-muted);
+  color: var(--fui-muted);
   > p {
     margin: 0;
   }
@@ -36,8 +36,8 @@
   display: grid;
   place-items: center;
   min-height: 244px;
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
+  border-radius: var(--fui-radius-lg);
+  background: var(--fui-surface);
   min-width: 0;
 }
 .detail-stage iframe {
@@ -59,18 +59,18 @@
 
 .install :is(h2, h3) {
   margin: 0;
-  color: var(--ui-text);
+  color: var(--fui-text);
 }
 .install h2 {
-  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
-  letter-spacing: var(--ui-tracking-xl);
+  font: var(--fui-weight-medium) var(--fui-type-xl) / 1.3 var(--fui-font);
+  letter-spacing: var(--fui-tracking-xl);
 }
 .install h3 {
-  font: var(--ui-weight-semibold) var(--ui-type-md) / 1.5 var(--ui-font);
+  font: var(--fui-weight-medium) var(--fui-type-md) / 1.5 var(--fui-font);
 }
 .install p code {
   color: var(--pencil);
-  font: 0.9em/1 var(--ui-font-mono);
+  font: 0.9em/1 var(--fui-font-mono);
   white-space: nowrap;
 }
 
@@ -95,7 +95,7 @@
 .steps > li {
   position: relative;
   padding-inline-start: 3rem;
-  padding-block-end: 1.75rem;
+  padding-block-end: 2.5rem;
   counter-increment: step;
 }
 .steps > li::before {
@@ -110,25 +110,17 @@
   border-radius: 50%;
   background: var(--pencil-soft);
   color: var(--pencil);
-  font: var(--ui-weight-semibold) var(--ui-type-sm) / 1 var(--ui-font);
-}
-/* The line that ties one step to the next. */
-.steps > li:not(:last-child)::after {
-  content: '';
-  position: absolute;
-  inset-inline-start: 0.875rem;
-  inset-block: 2.25rem 0.5rem;
-  border-inline-start: 1px solid var(--ui-border);
+  font: var(--fui-weight-semibold) var(--fui-type-sm) / 1 var(--fui-font);
 }
 .steps h2 {
-  font-size: var(--ui-type-md);
+  font-size: var(--fui-type-md);
   line-height: 1.75rem;
 }
 .install :not(.doc-heading) > p {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-md);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-md);
   line-height: 1.55;
   text-wrap: pretty;
 }
@@ -140,21 +132,18 @@
 }
 .install-result h2 {
   margin-block-end: 0.5rem;
-  font-size: var(--ui-type-md);
+  font-size: var(--fui-type-md);
 }
 .install-result > div {
   display: grid;
   place-items: center;
   min-block-size: 9rem;
   padding: 1.5rem;
-  border: 1px solid var(--ui-border);
-  border-radius: 0.875rem;
-  background: var(--stage, var(--ui-bg));
+  border-radius: var(--fui-radius-lg);
+  background: var(--stage, var(--fui-bg));
 }
 .install-notes {
-  margin-block-start: 2.5rem;
-  padding-block-start: 2rem;
-  border-block-start: 1px solid var(--ui-border);
+  margin-block-start: 3.5rem;
 }
 .install-notes h3 {
   margin-block-start: 1.25rem;
@@ -166,51 +155,56 @@
   margin-block-start: 0.75rem;
 }
 .install-notes p a {
-  color: var(--ui-text);
+  color: var(--fui-text);
   text-decoration: underline;
-  text-decoration-color: var(--ui-control-edge);
+  text-decoration-color: var(--fui-control-edge);
   text-underline-offset: 0.2em;
 }
 .install-next {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 0.75rem;
-  margin-block-start: 2rem;
+  gap: 1.5rem 2.5rem;
+  margin-block-start: 5rem;
 }
+/* The arrow follows the name it belongs to, so the row needs no frame. */
 .install-next a {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  padding: 0.875rem 1rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  transition: border-color var(--ui-duration-fast) var(--ui-ease);
+  align-items: flex-start;
+  gap: 0.75rem;
+  transition: color var(--fui-duration-fast) var(--fui-ease);
+}
+.install-next svg {
+  margin-block-start: 0.1875rem;
+  transition: translate var(--fui-duration-fast) var(--fui-ease);
+}
+.install-next svg:dir(rtl) {
+  scale: -1 1;
 }
 .install-next strong {
   display: block;
-  font-weight: var(--ui-weight-medium);
+  font-weight: var(--fui-weight-medium);
 }
 .install-next :is(small, svg) {
-  color: var(--ui-muted);
+  color: var(--fui-muted);
 }
 .install-next small {
-  font-size: var(--ui-type-sm);
+  font-size: var(--fui-type-sm);
 }
 @media (hover: hover) {
   .install-next a:hover {
-    border-color: var(--pencil-line);
     color: var(--pencil);
+  }
+  .install-next a:hover svg {
+    translate: 0.1875rem;
+  }
+  .install-next a:hover svg:dir(rtl) {
+    translate: -0.1875rem;
   }
 }
 
 @media (max-width: 620px) {
   .steps > li {
     padding-inline-start: 0;
-  }
-  .steps > li::after {
-    display: none;
   }
   .steps h2 {
     padding-inline-start: 2.5rem;

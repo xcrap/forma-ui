@@ -1,5 +1,5 @@
 import { checkRow, createMenuKeys, followPointer, pressLink } from '../menu-keys.js';
-import { placeBeside, setOverlayOrigin } from '../overlay-origin.js';
+import { placeAround, placementOf, setOverlayOrigin } from '../overlay-origin.js';
 import {
   answersEscape,
   askOpen,
@@ -8,6 +8,8 @@ import {
   followInput,
   trackOpen,
 } from '../overlay-state.js';
+import { createSubmenus, menuOf } from '../submenu.js';
+import { enableSwipe } from '../swipe.js';
 
 // All overlays live in the top layer where supported. Their fallback uses the
 // same viewport coordinates and dismissal behavior without a positioning dependency.
@@ -26,39 +28,32 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
   const report = trackOpen(root, { isOpen, show, hide, signal });
   function place() {
     if (!isOpen()) return;
-    const anchor = (trigger ?? root).getBoundingClientRect();
-    const rtl = win.getComputedStyle(trigger ?? root).direction === 'rtl';
-    const gap = Math.max(0, Number(root.dataset.gap ?? 6));
-    const pos = root.dataset.position || 'bottom';
-    const cap = '--ui-popover-available-height';
-    const { clientWidth: w, clientHeight: h } = doc.documentElement;
-    const before = anchor.left - panel.offsetWidth - gap;
-    const after = anchor.right + gap;
-    const fits = { left: before >= 4, right: after + panel.offsetWidth <= w - 4 };
-    // The wanted side, else the other one. With room on neither the panel goes below or above,
-    // because at the side it would lie over its own trigger.
-    const sides = { left: ['left', 'right'], right: ['right', 'left'] }[pos];
-    const side = !origin && sides?.find((name) => fits[name]);
-    let x, y;
-    if (origin || side) panel.style.removeProperty(cap);
-    else ({ x, y } = placeBeside(panel, anchor, { gap, cap, rtl, above: pos === 'top' }));
-    // Layout sizes, because the entrance scales the painted box.
-    const { offsetWidth: width, offsetHeight: height } = panel;
-    if (origin) {
-      // A menu opened at the pointer keeps one corner under it.
-      x = rtl || origin.x + width > w - 4 ? origin.x - width : origin.x;
-      if (x < 4) x = origin.x;
-      y = origin.y + height > h - 4 && origin.y - height >= 4 ? origin.y - height : origin.y;
-    } else if (side) {
-      x = side === 'left' ? before : after;
-      y = anchor.top + (anchor.height - height) / 2;
+    const from = trigger ?? root;
+    const cap = '--fui-popover-available-height';
+    if (!origin) {
+      const anchor = from.getBoundingClientRect();
+      if (root.dataset.width === 'trigger')
+        panel.style.setProperty('--fui-popover-trigger-width', anchor.width + 'px');
+      const wanted = placementOf(root, { side: 'bottom', gap: 6, align: root.dataset.align });
+      // Beside its trigger a panel lines up with the middle of it.
+      const beside = wanted.side === 'left' || wanted.side === 'right';
+      wanted.align ||= beside ? 'center' : 'start';
+      return placeAround(panel, anchor, { ...wanted, cap });
     }
+    // A menu opened at the pointer keeps one corner under it.
+    const { x: at, y: down } = origin;
+    const { clientWidth: w, clientHeight: h } = doc.documentElement;
+    const rtl = win.getComputedStyle(from).direction === 'rtl';
+    panel.style.removeProperty(cap);
+    const { offsetWidth: width, offsetHeight: height } = panel;
+    let x = rtl || at + width > w - 4 ? at - width : at;
+    if (x < 4) x = at;
     x = Math.max(4, Math.min(x, w - width - 4));
-    y = Math.max(4, Math.min(y, h - height - 4));
+    const y = down + height > h - 4 && down - height >= 4 ? down - height : down;
+    const top = Math.max(4, Math.min(y, h - height - 4));
     panel.style.left = x + 'px';
-    panel.style.top = y + 'px';
-    const facing = origin ? { left: origin.x, top: origin.y, width: 0, height: 0 } : anchor;
-    setOverlayOrigin(panel, facing, x, y);
+    panel.style.top = top + 'px';
+    setOverlayOrigin(panel, { left: at, top: down, width: 0, height: 0 }, x, top);
   }
   /** Catch up with the panel, whoever opened or closed it. */
   function sync() {
@@ -159,6 +154,19 @@ export function enhancePopover(root) {
   let dismissed = false;
   const popup = floating(root, panel, trigger, { onEscape: () => (dismissed = true) });
   const hover = () => root.hasAttribute('data-hover');
+  // On a narrow window it can be a sheet, which a finger pushes back down.
+  if (root.dataset.narrow === 'sheet')
+    enableSwipe(panel, {
+      signal,
+      edge: () =>
+        doc.defaultView.matchMedia('(width < 30rem)').matches && { vertical: true, sign: 1 },
+      dismiss(time, release) {
+        popup.close();
+        if (popup.isOpen()) return false;
+        release();
+        return true;
+      },
+    });
   trigger?.addEventListener(
     'click',
     (event) => {
@@ -237,7 +245,8 @@ export function enhanceContext(root) {
   if (!panel) return () => {};
   const life = new AbortController();
   const { signal } = life;
-  const items = () => Array.from(panel.querySelectorAll('[role^="menuitem"]:not(:disabled)'));
+  const submenus = createSubmenus(panel, signal);
+  const items = submenus.rows;
   const moveFocus = createMenuKeys(items);
   // The row that takes focus on opening: 0 for the first, -1 for the last.
   let entry;
@@ -254,7 +263,14 @@ export function enhanceContext(root) {
     if (wasOpen) enter();
   }
   panel.tabIndex = -1;
-  followPointer(panel, items, signal);
+  followPointer(panel, items, signal, submenus.heading);
+  root.addEventListener(
+    'ui:open-change',
+    (event) => {
+      if (event.target === root && !event.detail.open) submenus.close();
+    },
+    { signal },
+  );
   root.addEventListener(
     'contextmenu',
     (event) => {
@@ -263,6 +279,45 @@ export function enhanceContext(root) {
       open(event.clientX || event.clientY ? { x: event.clientX, y: event.clientY } : undefined);
     },
     { signal },
+  );
+  // Safari on a phone sends no contextmenu event. A finger that rests asks for the menu here.
+  let rest;
+  let from;
+  let held = false;
+  const release = () => clearTimeout(rest);
+  root.addEventListener(
+    'pointerdown',
+    (event) => {
+      release();
+      held = false;
+      if (event.pointerType !== 'touch' || !event.isPrimary || panel.contains(event.target)) return;
+      from = { x: event.clientX, y: event.clientY };
+      rest = setTimeout(() => {
+        held = true;
+        open(from);
+      }, 500);
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'pointermove',
+    (event) => {
+      if (from && Math.hypot(event.clientX - from.x, event.clientY - from.y) > 8) release();
+    },
+    { signal, passive: true },
+  );
+  for (const type of ['pointerup', 'pointercancel', 'contextmenu'])
+    root.addEventListener(type, release, { signal });
+  // The finger that opened the menu goes up again, which is no click on what lies below.
+  root.addEventListener(
+    'click',
+    (event) => {
+      if (!held || panel.contains(event.target)) return;
+      held = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { signal, capture: true },
   );
   trigger?.addEventListener(
     'click',
@@ -291,6 +346,7 @@ export function enhanceContext(root) {
   panel.addEventListener(
     'keydown',
     (event) => {
+      if (submenus.key(event)) return;
       // Focus goes back to the trigger, and the browser tabs on from there.
       if (event.key === 'Tab') popup.close(true);
       else if (!moveFocus(event)) pressLink(event);
@@ -301,9 +357,9 @@ export function enhanceContext(root) {
     'click',
     (event) => {
       const item = event.target.closest('[role^="menuitem"]');
-      if (!item || item.matches(':disabled')) return;
-      checkRow(item, panel);
-      popup.close(true);
+      if (!item || item.matches(':disabled') || submenus.click(event)) return;
+      checkRow(item, menuOf(item));
+      if (!item.hasAttribute('data-keep-open')) popup.close(true);
       root.dispatchEvent(
         new CustomEvent('ui:context-select', {
           bubbles: true,
@@ -314,6 +370,7 @@ export function enhanceContext(root) {
     { signal },
   );
   return () => {
+    release();
     life.abort();
     popup.dispose();
   };

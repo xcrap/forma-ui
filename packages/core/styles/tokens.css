@@ -1,116 +1,320 @@
-@layer ui.tokens, ui.components;
+@layer fui.tokens, fui.looks, fui.components;
 
-@layer ui.tokens {
+/*
+  How the values reach a component:
+  1. A look (themes/<name>.css) fills in --fui-look-* on [data-look]. Nothing else reads those.
+  2. The blocks below turn them into tokens, again on every element that starts a look, a mode or a
+     density, so any section can have its own. What a look leaves out is graphite.
+  3. Each component derives its sizes and tints from the nearest tokens.
+  Set the tokens to change a page. Set --fui-look-* to write a look.
+*/
+@layer fui.tokens {
   :root {
-    --ui-font: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
     /* Chrome and Firefox ignore ui-monospace, so a named face must follow it. */
-    --ui-font-mono:
+    --fui-font-mono:
       ui-monospace, 'SF Mono', SFMono-Regular, Menlo, Monaco, 'Cascadia Mono', 'Segoe UI Mono',
       Consolas, 'Liberation Mono', 'DejaVu Sans Mono', monospace;
-
-    /* DM Sans ships no tabular figures. Columns of numbers use a system face that has them;
-       point this at var(--ui-font) when the brand face supports tnum. */
-    --ui-font-numeric: ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
-
-    --ui-radius: 0.5rem;
-    --ui-radius-full: 100vmax;
-    /* The frame around a control, a card or a table. Hairlines between rows stay one pixel. */
-    --ui-line-width: 1px;
-    --ui-space-unit: 0.25rem;
-    --ui-control-height: 2.5rem;
-    --ui-chevron-size: 1em;
-    --ui-chevron-gap: 0.5em;
-    --ui-chevron-mask: url('./icons/chevron.svg');
-    --ui-check-mask: url('./icons/check.svg');
-
-    /* Type scale. Components pick a step; none sets its own size. */
-    --ui-type-2xs: 0.6875rem;
-    --ui-type-xs: 0.75rem;
-    --ui-type-sm: 0.8125rem;
-    --ui-type-base: 0.875rem;
-    --ui-type-md: 1rem;
-    --ui-type-lg: 1.125rem;
-    --ui-type-xl: 1.375rem;
-    --ui-type-2xl: clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem);
-    --ui-type-3xl: clamp(1.875rem, 1.5rem + 1.6vw, 2.625rem);
-    --ui-weight-regular: 400;
-    --ui-weight-medium: 500;
-    --ui-weight-semibold: 600;
-    --ui-weight-bold: 700;
-    --ui-leading-none: 1;
-    --ui-leading-tight: 1.25;
-    --ui-leading-snug: 1.45;
-    --ui-leading-relaxed: 1.6;
-    /* Tracking pairs with the type steps. Large steps stay loose because the optical-size
-       axis already draws a tighter display cut. */
-    --ui-tracking-md: -0.011em;
-    --ui-tracking-lg: -0.015em;
-    --ui-tracking-xl: -0.02em;
-    --ui-tracking-2xl: -0.014em;
-    --ui-tracking-3xl: -0.01em;
-
-    --ui-motion-duration: 180ms;
-    /* Nine tenths of the way in a third of the time, so every answer feels immediate. */
-    --ui-ease: cubic-bezier(0.23, 1, 0.32, 1);
+    /* 14 pixels at least, so it stands on whole pixels in a small control. */
+    --fui-chevron-size: max(0.875rem, 1em);
+    --fui-chevron-gap: 0.5em;
+    --fui-chevron-mask: url('./icons/chevron.svg');
+    --fui-check-mask: url('./icons/check.svg');
+    --fui-leading-none: 1;
+    --fui-leading-tight: 1.25;
+    /* Whole pixels on the step they are for, so what stands below starts on a pixel too:
+       snug is 20 on 14 (labels, text), title 22 on 16, note 18 on 13. */
+    --fui-leading-snug: 1.4286;
+    --fui-leading-title: 1.375;
+    --fui-leading-note: 1.385;
+    --fui-leading-relaxed: 1.6;
     /* For a sheet that crosses the window. It covers the distance at a pace the eye can follow. */
-    --ui-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-    --ui-ease-spring: cubic-bezier(0.3, 1.36, 0.5, 1);
-    --ui-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
-    /* How far a pressed control gives way. Reduced motion sets it to 1. */
-    --ui-press-scale: 0.97;
+    --fui-ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+    --fui-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
     /* The smallest target on touch. A small control reaches it with its hit area, not its height. */
-    --ui-touch-target: 2.75rem;
-    --ui-disabled-opacity: 0.5;
-    --ui-ring-width: 2px;
-    --ui-ring-offset: 2px;
-    --ui-z-raised: 1;
-    --ui-z-sticky: 10;
-    --ui-z-overlay: 50;
-    --ui-z-toast: 100;
+    --fui-touch-target: 2.75rem;
+    --fui-disabled-opacity: 0.5;
+    --fui-z-raised: 1;
+    --fui-z-sticky: 10;
+    --fui-z-overlay: 50;
+    --fui-z-toast: 100;
   }
 
-  :where(:root, [data-theme], [data-ui]) {
-    --ui-radius-sm: calc(var(--ui-radius) * 0.75);
-    --ui-radius-lg: calc(var(--ui-radius) * 1.5);
-    /* Concentric corners: xs sits one unit inside --ui-radius, menu wraps -sm rows. Around square
-       rows it stays square. */
-    --ui-radius-xs: max(0px, calc(var(--ui-radius) - var(--ui-space-unit)));
-    --ui-radius-menu: min(
-      calc(var(--ui-radius-sm) + var(--ui-space-unit)),
-      calc(var(--ui-radius-sm) * 99)
+  /* A look may leave any of these out, and a look inside another must not see what that one set. */
+  [data-look] {
+    --fui-look-font: initial;
+    --fui-look-font-numeric: initial;
+    --fui-look-radius: initial;
+    --fui-look-radius-full: initial;
+    --fui-look-line: initial;
+    --fui-look-spacing: initial;
+    --fui-look-height: initial;
+    --fui-look-type: initial;
+    --fui-look-weight-regular: initial;
+    --fui-look-weight-medium: initial;
+    --fui-look-weight-semibold: initial;
+    --fui-look-tracking: initial;
+    --fui-look-motion: initial;
+    --fui-look-ease: initial;
+    --fui-look-ease-spring: initial;
+    --fui-look-press-scale: initial;
+    --fui-look-press-shift: initial;
+    --fui-look-ring-width: initial;
+    --fui-look-ring-offset: initial;
+    --fui-look-radius-sm: initial;
+    --fui-look-radius-lg: initial;
+    --fui-look-halo: initial;
+    --fui-look-halo-mix: initial;
+    --fui-look-selection: initial;
+    --fui-look-selection-dark: initial;
+    --fui-look-bg: initial;
+    --fui-look-bg-dark: initial;
+    --fui-look-surface: initial;
+    --fui-look-surface-dark: initial;
+    --fui-look-field: initial;
+    --fui-look-field-dark: initial;
+    --fui-look-raised: initial;
+    --fui-look-raised-dark: initial;
+    --fui-look-overlay: initial;
+    --fui-look-overlay-dark: initial;
+    --fui-look-inset: initial;
+    --fui-look-inset-dark: initial;
+    --fui-look-subtle: initial;
+    --fui-look-subtle-dark: initial;
+    --fui-look-text: initial;
+    --fui-look-text-dark: initial;
+    --fui-look-muted: initial;
+    --fui-look-muted-dark: initial;
+    --fui-look-faint: initial;
+    --fui-look-faint-dark: initial;
+    --fui-look-border: initial;
+    --fui-look-border-dark: initial;
+    --fui-look-control-border: initial;
+    --fui-look-control-border-dark: initial;
+    --fui-look-control-edge: initial;
+    --fui-look-control-edge-dark: initial;
+    --fui-look-control-strong: initial;
+    --fui-look-control-strong-dark: initial;
+    --fui-look-accent: initial;
+    --fui-look-accent-dark: initial;
+    --fui-look-on-accent: initial;
+    --fui-look-on-accent-dark: initial;
+    --fui-look-accent-soft: initial;
+    --fui-look-accent-soft-dark: initial;
+    --fui-look-focus: initial;
+    --fui-look-focus-dark: initial;
+    --fui-look-rim: initial;
+    --fui-look-rim-dark: initial;
+    --fui-look-success: initial;
+    --fui-look-success-dark: initial;
+    --fui-look-success-soft: initial;
+    --fui-look-success-soft-dark: initial;
+    --fui-look-success-line: initial;
+    --fui-look-success-line-dark: initial;
+    --fui-look-success-solid: initial;
+    --fui-look-success-solid-dark: initial;
+    --fui-look-warning: initial;
+    --fui-look-warning-dark: initial;
+    --fui-look-warning-soft: initial;
+    --fui-look-warning-soft-dark: initial;
+    --fui-look-warning-line: initial;
+    --fui-look-warning-line-dark: initial;
+    --fui-look-warning-solid: initial;
+    --fui-look-warning-solid-dark: initial;
+    --fui-look-danger: initial;
+    --fui-look-danger-dark: initial;
+    --fui-look-danger-soft: initial;
+    --fui-look-danger-soft-dark: initial;
+    --fui-look-danger-line: initial;
+    --fui-look-danger-line-dark: initial;
+    --fui-look-danger-solid: initial;
+    --fui-look-danger-solid-dark: initial;
+    --fui-look-info: initial;
+    --fui-look-info-dark: initial;
+    --fui-look-info-soft: initial;
+    --fui-look-info-soft-dark: initial;
+    --fui-look-info-line: initial;
+    --fui-look-info-line-dark: initial;
+    --fui-look-info-solid: initial;
+    --fui-look-info-solid-dark: initial;
+    --fui-look-chart-series-1: initial;
+    --fui-look-chart-series-1-dark: initial;
+    --fui-look-chart-series-2: initial;
+    --fui-look-chart-series-2-dark: initial;
+    --fui-look-chart-series-3: initial;
+    --fui-look-chart-series-3-dark: initial;
+    --fui-look-chart-series-4: initial;
+    --fui-look-chart-series-4-dark: initial;
+    --fui-look-scrim: initial;
+    --fui-look-scrim-dark: initial;
+    --fui-look-button-face: initial;
+    --fui-look-button-face-dark: initial;
+    --fui-look-control-off: initial;
+    --fui-look-control-off-dark: initial;
+    --fui-look-track-bg: initial;
+    --fui-look-track-bg-dark: initial;
+    --fui-look-rail-bg: initial;
+    --fui-look-rail-bg-dark: initial;
+    --fui-look-chart-grid: initial;
+    --fui-look-chart-grid-dark: initial;
+    --fui-look-shadow-control: initial;
+    --fui-look-shadow-control-dark: initial;
+    --fui-look-shadow-field: initial;
+    --fui-look-shadow-field-dark: initial;
+    --fui-look-shadow-button: initial;
+    --fui-look-shadow-button-dark: initial;
+    --fui-look-shadow-raised: initial;
+    --fui-look-shadow-raised-dark: initial;
+    --fui-look-shadow-inset: initial;
+    --fui-look-shadow-inset-dark: initial;
+    --fui-look-shadow-sm: initial;
+    --fui-look-shadow-sm-dark: initial;
+    --fui-look-shadow: initial;
+    --fui-look-shadow-dark: initial;
+    --fui-look-shadow-lg: initial;
+    --fui-look-shadow-lg-dark: initial;
+  }
+
+  :root,
+  [data-look] {
+    /* Set --fui-font-numeric with it, to the same face if that has tabular figures. */
+    --fui-font: var(--fui-look-font, 'DM Sans Variable', 'DM Sans', system-ui, sans-serif);
+    /* For columns of numbers and numbers that count in place: digits of one width, and the text
+       face for everything else. A brand face with tabular figures of its own goes here. */
+    --fui-font-numeric: var(--fui-look-font-numeric, 'DM Sans Figures', var(--fui-font));
+
+    --fui-radius: var(--fui-look-radius, 0.625rem);
+    /* Badges, switches, sliders, avatars. A square look can square these too. */
+    --fui-radius-full: var(--fui-look-radius-full, 100vmax);
+    /* The frame around a control, a card or a table. Hairlines between rows stay one pixel. */
+    --fui-line-width: var(--fui-look-line, 1px);
+    /* Two settings. Components read --fui-space-1 and --fui-control-md, which follow the density. */
+    --fui-space-unit: var(--fui-look-spacing, 0.25rem);
+    --fui-control-height: var(--fui-look-height, 2.25rem);
+
+    /* Type scale. Components pick a step; none sets its own size. */
+    --fui-type-scale: var(--fui-look-type, 1);
+    --fui-type-2xs: calc(0.6875rem * var(--fui-type-scale));
+    --fui-type-xs: calc(0.75rem * var(--fui-type-scale));
+    --fui-type-sm: calc(0.8125rem * var(--fui-type-scale));
+    --fui-type-base: calc(0.875rem * var(--fui-type-scale));
+    --fui-type-md: calc(1rem * var(--fui-type-scale));
+    --fui-type-lg: calc(1.125rem * var(--fui-type-scale));
+    --fui-type-xl: calc(1.375rem * var(--fui-type-scale));
+    --fui-type-2xl: calc(clamp(1.5rem, 1.3rem + 0.9vw, 1.875rem) * var(--fui-type-scale));
+    --fui-type-3xl: calc(clamp(1.875rem, 1.5rem + 1.6vw, 2.625rem) * var(--fui-type-scale));
+    --fui-weight-regular: var(--fui-look-weight-regular, 400);
+    --fui-weight-medium: var(--fui-look-weight-medium, 500);
+    --fui-weight-semibold: var(--fui-look-weight-semibold, 600);
+    --fui-weight-bold: 700;
+    /* Tracking pairs with the type steps. Large steps stay loose because the optical-size
+       axis already draws a tighter display cut. */
+    --fui-tracking-md: calc(-0.011em + var(--fui-look-tracking, 0em));
+    --fui-tracking-lg: calc(-0.015em + var(--fui-look-tracking, 0em));
+    --fui-tracking-xl: calc(-0.02em + var(--fui-look-tracking, 0em));
+    --fui-tracking-2xl: calc(-0.014em + var(--fui-look-tracking, 0em));
+    --fui-tracking-3xl: calc(-0.01em + var(--fui-look-tracking, 0em));
+
+    --fui-motion-duration: var(--fui-look-motion, 200ms);
+    /* Nine tenths of the way in a third of the time, so every answer feels immediate. */
+    --fui-ease: var(--fui-look-ease, cubic-bezier(0.23, 1, 0.32, 1));
+    --fui-ease-spring: var(--fui-look-ease-spring, cubic-bezier(0.2, 0.9, 0.3, 1));
+    /* How a pressed control gives way: smaller, or down. Reduced motion takes both away. */
+    --fui-press-scale: var(--fui-look-press-scale, 0.97);
+    --fui-press-shift: var(--fui-look-press-shift, 0px);
+    --fui-ring-width: var(--fui-look-ring-width, 2px);
+    --fui-ring-offset: var(--fui-look-ring-offset, 2px);
+  }
+
+  /*
+    On any container. Steps, not one factor: what belongs together stays together, what is around
+    it gives way, and all of them are whole pixels. A card has 16, 24 or 32 inside.
+    Compact takes 8 pixels off a control; comfortable is more room around controls of the same size.
+    A table and a chart have a compact form of their own under the same word.
+  */
+  [data-density]:not([data-ui='table'], [data-ui='chart']) {
+    --_dense-height: 0rem;
+    --_step-1: initial;
+    --_step-1-5: initial;
+    --_step-2: initial;
+    --_step-3: initial;
+    --_step-4: initial;
+    --_step-5: initial;
+    --_step-6: initial;
+    --_step-7: initial;
+    --_step-8: initial;
+  }
+  [data-density='compact']:not([data-ui='table'], [data-ui='chart']) {
+    --_dense-height: -0.5rem;
+    --_step-1: 0.75;
+    --_step-1-5: 1;
+    --_step-2: 1.5;
+    --_step-3: 2.5;
+    --_step-4: 3;
+    --_step-5: 3.5;
+    --_step-6: 4;
+    --_step-7: 5;
+    --_step-8: 6;
+  }
+  [data-density='comfortable']:not([data-ui='table'], [data-ui='chart']) {
+    --_step-1-5: 2;
+    --_step-2: 2.5;
+    --_step-3: 3.5;
+    --_step-4: 5;
+    --_step-5: 6;
+    --_step-6: 8;
+    --_step-7: 9;
+    --_step-8: 10;
+  }
+
+  :where(:root, [data-look], [data-theme], [data-density], [data-ui]) {
+    --fui-space-half: calc(var(--fui-space-unit) * 0.5);
+    --fui-space-1: calc(var(--fui-space-unit) * var(--_step-1, 1));
+    --fui-space-1-5: calc(var(--fui-space-unit) * var(--_step-1-5, 1.5));
+    --fui-space-2: calc(var(--fui-space-unit) * var(--_step-2, 2));
+    --fui-space-3: calc(var(--fui-space-unit) * var(--_step-3, 3));
+    --fui-space-4: calc(var(--fui-space-unit) * var(--_step-4, 4));
+    --fui-space-5: calc(var(--fui-space-unit) * var(--_step-5, 5));
+    --fui-space-6: calc(var(--fui-space-unit) * var(--_step-6, 6));
+    --fui-space-7: calc(var(--fui-space-unit) * var(--_step-7, 7));
+    --fui-space-8: calc(var(--fui-space-unit) * var(--_step-8, 8));
+    /* Whole pixels, and never under 24, the smallest target a pointer can be asked to hit. */
+    --_dense-control: calc(var(--fui-control-height) + var(--_dense-height, 0rem));
+    --fui-control-xs: max(1.5rem, calc(var(--_dense-control) - var(--fui-space-unit) * 3));
+    --fui-control-sm: max(1.5rem, calc(var(--_dense-control) - var(--fui-space-unit) * 2));
+    --fui-control-md: max(1.5rem, var(--_dense-control));
+    --fui-control-lg: max(1.5rem, calc(var(--_dense-control) + var(--fui-space-unit) * 2));
+    --fui-radius-sm: calc(var(--fui-radius) * var(--fui-look-radius-sm, 0.8));
+    --fui-radius-lg: calc(var(--fui-radius) * var(--fui-look-radius-lg, 1.8));
+    /* Concentric corners: xs sits one step inside --fui-radius, menu wraps -sm rows with
+       their gap and its own line. Around square rows it stays square. */
+    --fui-radius-xs: max(0px, calc(var(--fui-radius) - var(--fui-space-1)));
+    --fui-radius-menu: min(
+      calc(var(--fui-radius-sm) + var(--fui-space-1-5) + var(--fui-line-width)),
+      calc(var(--fui-radius-sm) * 99)
     );
-    --ui-space-half: calc(var(--ui-space-unit) * 0.5);
-    --ui-space-1: var(--ui-space-unit);
-    --ui-space-1-5: calc(var(--ui-space-unit) * 1.5);
-    --ui-space-2: calc(var(--ui-space-unit) * 2);
-    --ui-space-3: calc(var(--ui-space-unit) * 3);
-    --ui-space-4: calc(var(--ui-space-unit) * 4);
-    --ui-space-5: calc(var(--ui-space-unit) * 5);
-    --ui-space-6: calc(var(--ui-space-unit) * 6);
-    --ui-space-7: calc(var(--ui-space-unit) * 7);
-    --ui-space-8: calc(var(--ui-space-unit) * 8);
-    --ui-control-xs: calc(var(--ui-control-height) * 0.7);
-    --ui-control-sm: calc(var(--ui-control-height) * 0.8);
-    --ui-control-lg: calc(var(--ui-control-height) * 1.2);
-    /* Motion steps derive from the one public duration, so 0s still wins. */
-    --ui-duration-fast: calc(var(--ui-motion-duration) * 0.65);
-    --ui-duration-slow: calc(var(--ui-motion-duration) * 1.4);
+    /* 160, 200 and 240 ms. All derive from the one public duration, so 0s still wins. */
+    --fui-duration-fast: calc(var(--fui-motion-duration) * 0.8);
+    --fui-duration-slow: calc(var(--fui-motion-duration) * 1.2);
     /* For opacity alone. Reduced motion shortens a fade where it removes movement. */
-    --ui-duration-fade: var(--ui-duration-fast);
+    --fui-duration-fade: var(--fui-duration-fast);
     /* Derived paint resolves here so an accent set on any subtree recolors it. */
-    --ui-accent-line: color-mix(in srgb, var(--ui-accent) 32%, var(--ui-border));
-    --ui-accent-hover: color-mix(in srgb, var(--ui-accent), var(--ui-on-accent) 14%);
-    --ui-danger-solid-hover: color-mix(in srgb, var(--ui-danger-solid), #000 14%);
-    --ui-focus-halo: 0 0 0 3px color-mix(in srgb, var(--ui-focus) 22%, transparent);
-    --ui-danger-halo: 0 0 0 3px color-mix(in srgb, var(--ui-danger) 22%, transparent);
-    --ui-hover: color-mix(in srgb, var(--ui-text) 6%, transparent);
-    --ui-pressed: color-mix(in srgb, var(--ui-text) 10%, transparent);
-    --ui-track-bg: color-mix(in srgb, var(--ui-text) 7%, var(--ui-surface));
-    --ui-rail-bg: color-mix(in srgb, var(--ui-text) 14%, var(--ui-surface));
+    --fui-accent-line: color-mix(in srgb, var(--fui-accent) 32%, var(--fui-border));
+    --fui-accent-hover: color-mix(in srgb, var(--fui-accent), var(--fui-on-accent) 14%);
+    --fui-danger-solid-hover: color-mix(in srgb, var(--fui-danger-solid), #000 14%);
+    /* Around a field that has the focus: a wide tint, or a second line. */
+    --_focus-ring: 0 0 0 var(--fui-look-halo, 3px);
+    --_focus-ring-mix: var(--fui-look-halo-mix, 22%), transparent;
+    --fui-focus-halo: var(--_focus-ring) color-mix(in srgb, var(--fui-focus) var(--_focus-ring-mix));
+    --fui-danger-halo: var(--_focus-ring)
+      color-mix(in srgb, var(--fui-danger) var(--_focus-ring-mix));
+    --fui-hover: color-mix(in srgb, var(--fui-text) 6%, transparent);
+    --fui-pressed: color-mix(in srgb, var(--fui-text) 10%, transparent);
     /* What the browser draws by itself: selected text, scrollbar thumbs and filled-in fields. */
-    --ui-selection: color-mix(in srgb, var(--ui-accent) 20%, transparent);
-    --ui-scroll-thumb: var(--ui-control-strong);
-    --ui-autofill: var(--ui-info-soft);
+    --_mark-tint: color-mix(in srgb, var(--fui-accent) 13%, transparent);
+    --fui-selection: var(--_light, var(--fui-look-selection, var(--_mark-tint)))
+      var(--_dark, var(--fui-look-selection-dark, var(--_mark-tint)));
+    --fui-scroll-thumb: var(--fui-control-strong);
+    --fui-autofill: var(--fui-info-soft);
   }
 
   /*
@@ -123,122 +327,153 @@
     color-scheme: light;
     --_light: initial;
     --_dark: ;
+    --_invert-light: ;
+    --_invert-dark: initial;
+    --_invert-scheme: dark;
   }
   [data-theme='dark'] {
     color-scheme: dark;
     --_light: ;
     --_dark: initial;
+    --_invert-light: initial;
+    --_invert-dark: ;
+    --_invert-scheme: light;
   }
   [data-theme='system'] {
     color-scheme: light dark;
     --_light: initial;
     --_dark: ;
+    --_invert-light: ;
+    --_invert-dark: initial;
+    --_invert-scheme: dark;
   }
   @media (prefers-color-scheme: dark) {
     [data-theme='system'] {
       --_light: ;
       --_dark: initial;
+      --_invert-light: initial;
+      --_invert-dark: ;
+      --_invert-scheme: light;
     }
+  }
+  /* The opposite of what is around it, for a bar or a panel that has to stand out. */
+  [data-theme='invert'] {
+    color-scheme: var(--_invert-scheme);
+    --_light: var(--_invert-light);
+    --_dark: var(--_invert-dark);
   }
 
   /*
     Surfaces step from page (bg) to panel (surface) to control (field) to floating layer
-    (overlay). Wells (inset) recess: footers, table heads, code. raised is a moving part.
+    (overlay). Wells (inset) recess: footers, table heads, code. raised is a moving part, track-bg
+    what it moves in, and rail-bg the empty rest of a slider or a progress bar.
     Lines step from hairline (border) to control outline (control-border), its hover
-    (control-edge) and the outline of small controls that must clear 3:1 (control-strong).
-    Each tone has ink, a soft fill, a line around that fill and a solid fill.
-    Elevation steps from cards (shadow-sm) to menus (shadow) to dialogs (shadow-lg).
+    (control-edge) and the outline of small controls that must clear 3:1 (control-strong). control-off is the
+    track of a switch that is off.
+    Each tone has ink, a soft fill, a line around that fill, a solid fill and ink on that one.
+    Elevation steps from cards (shadow-sm) to menus (shadow) to dialogs (shadow-lg): one soft
+    light from above, with a faint ring in place of an outline. In dark the light on the top edge
+    lies on that ring, since an inset one would start inside a transparent border.
+    A filled button stands on shadow-control. One with an outline has its own face
+    (button-face) and shadow (shadow-button), which are those of a field unless a look says so.
   */
   /* prettier-ignore */
   :root,
-  [data-theme='light'],
-  [data-theme='dark'],
-  [data-theme='system'] {
-    --ui-bg: var(--_light, #fafafb)var(--_dark, #0c0c0e);
-    --ui-surface: var(--_light, #fff)var(--_dark, #151518);
-    --ui-field: var(--_light, #fff)var(--_dark, #1a1a1d);
-    --ui-raised: var(--_light, #fff)var(--_dark, #3c3c42);
-    --ui-overlay: var(--_light, #fff)var(--_dark, #1d1d20);
-    --ui-inset: var(--_light, #f6f6f8)var(--_dark, #101012);
-    --ui-subtle: var(--_light, #f2f2f4)var(--_dark, #27272b);
-    --ui-text: var(--_light, #18181b)var(--_dark, #eeeef0);
-    --ui-muted: var(--_light, #5d5d65)var(--_dark, #a5a5ae);
-    --ui-faint: var(--_light, #6b6b74)var(--_dark, #94949d);
-    --ui-border: var(--_light, #e5e5e8)var(--_dark, #2c2c31);
-    --ui-control-border: var(--_light, #d0d0d4)var(--_dark, #3e3e43);
-    --ui-control-edge: var(--_light, #adadb3)var(--_dark, #5a5a61);
-    --ui-control-strong: var(--_light, #888890)var(--_dark, #72727b);
-    --ui-accent: var(--_light, #1d1d20)var(--_dark, #e4e4e7);
-    --ui-on-accent: var(--_light, #fff)var(--_dark, #18181b);
-    --ui-accent-soft: var(--_light, #f0f0f2)var(--_dark, #2a2a2e);
-    --ui-focus: var(--_light, #63636f)var(--_dark, #d4d4d9);
-    --ui-rim: var(--_light, #000)var(--_dark, #fff);
+  [data-look],
+  [data-theme] {
+    --fui-bg: var(--_light, var(--fui-look-bg, #f6f6f8))var(--_dark, var(--fui-look-bg-dark, #0f0f12));
+    --fui-surface: var(--_light, var(--fui-look-surface, #fff))var(--_dark, var(--fui-look-surface-dark, #17171b));
+    --fui-field: var(--_light, var(--fui-look-field, #fff))var(--_dark, var(--fui-look-field-dark, #1c1c21));
+    --fui-raised: var(--_light, var(--fui-look-raised, #fff))var(--_dark, var(--fui-look-raised-dark, #34343c));
+    --fui-overlay: var(--_light, var(--fui-look-overlay, #fff))var(--_dark, var(--fui-look-overlay-dark, #1e1e23));
+    --fui-inset: var(--_light, var(--fui-look-inset, #fafafb))var(--_dark, var(--fui-look-inset-dark, #141418));
+    --fui-subtle: var(--_light, var(--fui-look-subtle, #f1f1f4))var(--_dark, var(--fui-look-subtle-dark, #222228));
+    --fui-text: var(--_light, var(--fui-look-text, #17171c))var(--_dark, var(--fui-look-text-dark, #f1f1f4));
+    --fui-muted: var(--_light, var(--fui-look-muted, #62626d))var(--_dark, var(--fui-look-muted-dark, #a3a3af));
+    --fui-faint: var(--_light, var(--fui-look-faint, #6d6d78))var(--_dark, var(--fui-look-faint-dark, #92929e));
+    --fui-border: var(--_light, var(--fui-look-border, #ededf1))var(--_dark, var(--fui-look-border-dark, #232329));
+    --fui-control-border: var(--_light, var(--fui-look-control-border, #dcdce2))var(--_dark, var(--fui-look-control-border-dark, #34343d));
+    --fui-control-edge: var(--_light, var(--fui-look-control-edge, #bcbcc6))var(--_dark, var(--fui-look-control-edge-dark, #50505c));
+    --fui-control-strong: var(--_light, var(--fui-look-control-strong, #888890))var(--_dark, var(--fui-look-control-strong-dark, #72727b));
+    --fui-accent: var(--_light, var(--fui-look-accent, #1b1b21))var(--_dark, var(--fui-look-accent-dark, #ececf1));
+    --fui-on-accent: var(--_light, var(--fui-look-on-accent, #fff))var(--_dark, var(--fui-look-on-accent-dark, #17171b));
+    --fui-accent-soft: var(--_light, var(--fui-look-accent-soft, #f1f1f4))var(--_dark, var(--fui-look-accent-soft-dark, #26262d));
+    --fui-focus: var(--_light, var(--fui-look-focus, #63636f))var(--_dark, var(--fui-look-focus-dark, #d4d4d9));
+    --fui-rim: var(--_light, var(--fui-look-rim, #000))var(--_dark, var(--fui-look-rim-dark, #fff));
 
-    --ui-success: var(--_light, #12773d)var(--_dark, #6cd894);
-    --ui-success-soft: var(--_light, #e9f9ee)var(--_dark, #0f2418);
-    --ui-success-line: var(--_light, #b6e7c4)var(--_dark, #1c4a30);
-    --ui-success-solid: var(--_light, #078543)var(--_dark, #32b364);
-    --ui-warning: var(--_light, #8c5708)var(--_dark, #f5c057);
-    --ui-warning-soft: var(--_light, #fff6dc)var(--_dark, #2a1f0d);
-    --ui-warning-line: var(--_light, #f5d58f)var(--_dark, #574016);
-    --ui-warning-solid: var(--_light, #efa30f)var(--_dark, #f3ab2a);
-    --ui-danger: var(--_light, #bc2028)var(--_dark, #f98a8a);
-    --ui-danger-soft: var(--_light, #fff0f0)var(--_dark, #311518);
-    --ui-danger-line: var(--_light, #ffcaca)var(--_dark, #662a2d);
-    --ui-danger-solid: var(--_light, #d4212d)var(--_dark, #d2262f);
-    --ui-info: var(--_light, #1964b7)var(--_dark, #83c1fb);
-    --ui-info-soft: var(--_light, #eef6ff)var(--_dark, #112131);
-    --ui-info-line: var(--_light, #beddfd)var(--_dark, #1f4266);
-    --ui-info-solid: var(--_light, #2072d5)var(--_dark, #3587e3);
-    --ui-on-danger: var(--_light, #fff)var(--_dark, #3a1013);
-    --ui-on-danger-solid: #fff;
-
+    --fui-success: var(--_light, var(--fui-look-success, #12773d))var(--_dark, var(--fui-look-success-dark, #6cd894));
+    --fui-success-soft: var(--_light, var(--fui-look-success-soft, #eff7f1))var(--_dark, var(--fui-look-success-soft-dark, #18221b));
+    --fui-success-line: var(--_light, var(--fui-look-success-line, #b6e7c4))var(--_dark, var(--fui-look-success-line-dark, #1c4a30));
+    --fui-success-solid: var(--_light, var(--fui-look-success-solid, #078543))var(--_dark, var(--fui-look-success-solid-dark, #32b364));
+    --fui-warning: var(--_light, var(--fui-look-warning, #8c5708))var(--_dark, var(--fui-look-warning-dark, #f5c057));
+    --fui-warning-soft: var(--_light, var(--fui-look-warning-soft, #fbf6e9))var(--_dark, var(--fui-look-warning-soft-dark, #262018));
+    --fui-warning-line: var(--_light, var(--fui-look-warning-line, #f5d58f))var(--_dark, var(--fui-look-warning-line-dark, #574016));
+    --fui-warning-solid: var(--_light, var(--fui-look-warning-solid, #efa30f))var(--_dark, var(--fui-look-warning-solid-dark, #f3ab2a));
+    --fui-danger: var(--_light, var(--fui-look-danger, #bc2028))var(--_dark, var(--fui-look-danger-dark, #f98a8a));
+    --fui-danger-soft: var(--_light, var(--fui-look-danger-soft, #faf2f2))var(--_dark, var(--fui-look-danger-soft-dark, #291a1b));
+    --fui-danger-line: var(--_light, var(--fui-look-danger-line, #ffcaca))var(--_dark, var(--fui-look-danger-line-dark, #662a2d));
+    --fui-danger-solid: var(--_light, var(--fui-look-danger-solid, #d4212d))var(--_dark, var(--fui-look-danger-solid-dark, #d2262f));
+    --fui-info: var(--_light, var(--fui-look-info, #1964b7))var(--_dark, var(--fui-look-info-dark, #83c1fb));
+    --fui-info-soft: var(--_light, var(--fui-look-info-soft, #f1f5fa))var(--_dark, var(--fui-look-info-soft-dark, #192129));
+    --fui-info-line: var(--_light, var(--fui-look-info-line, #beddfd))var(--_dark, var(--fui-look-info-line-dark, #1f4266));
+    --fui-info-solid: var(--_light, var(--fui-look-info-solid, #2072d5))var(--_dark, var(--fui-look-info-solid-dark, #3587e3));
+    --fui-on-danger: var(--_light, #fff)var(--_dark, #3a1013);
+    --fui-on-success-solid: var(--_light, #fff)var(--_dark, #04210f);
+    --fui-on-warning-solid: #241804;
+    --fui-on-danger-solid: #fff;
+    --fui-on-info-solid: var(--_light, #fff)var(--_dark, #04152b);
     /* Data ink, not status: each clears 3:1 on the surface and neighbors stay apart. */
-    --ui-chart-series-1: var(--_light, #257de0)var(--_dark, #338ced);
-    --ui-chart-series-2: var(--_light, #e2601a)var(--_dark, #e76624);
-    --ui-chart-series-3: var(--_light, #009b7d)var(--_dark, #00a888);
-    --ui-chart-series-4: var(--_light, #7b57e0)var(--_dark, #9887ef);
+    --fui-chart-series-1: var(--_light, var(--fui-look-chart-series-1, #3f4a5e))var(--_dark, var(--fui-look-chart-series-1-dark, #b9c2d6));
+    --fui-chart-series-2: var(--_light, var(--fui-look-chart-series-2, #278c97))var(--_dark, var(--fui-look-chart-series-2-dark, #2ca0ac));
+    --fui-chart-series-3: var(--_light, var(--fui-look-chart-series-3, #a88b34))var(--_dark, var(--fui-look-chart-series-3-dark, #b99b46));
+    --fui-chart-series-4: var(--_light, var(--fui-look-chart-series-4, #a04a35))var(--_dark, var(--fui-look-chart-series-4-dark, #b95c66));
 
-    --ui-scrim: var(--_light, rgb(16 16 24 / 40%))var(--_dark, rgb(0 0 0 / 60%));
-    --ui-edge-light: rgb(255 255 255 / 14%);
-    --ui-edge-dark: var(--_light, rgb(16 16 24 / 7%))var(--_dark, rgb(0 0 0 / 36%));
-    --ui-shadow-control: inset 0 1px var(--ui-edge-light), 0 1px 2px var(--ui-edge-dark);
-    --ui-shadow-field:
-      var(--_light, 0 1px 2px rgb(16 16 24 / 4%))
-      var(--_dark, 0 1px 2px rgb(0 0 0 / 24%));
-    --ui-shadow-raised:
-      var(--_light, 0 0 0 1px rgb(16 16 24 / 5%), 0 1px 2px rgb(16 16 24 / 8%),
-        0 2px 4px -1px rgb(16 16 24 / 6%))
-      var(--_dark, inset 0 1px rgb(255 255 255 / 7%), 0 1px 2px rgb(0 0 0 / 40%));
-    --ui-shadow-inset:
-      var(--_light, inset 0 1px 2px rgb(16 16 24 / 6%))
-      var(--_dark, inset 0 1px 2px rgb(0 0 0 / 30%));
-    --ui-shadow-sm:
-      var(--_light, 0 1px 2px rgb(16 16 24 / 4%), 0 2px 6px -1px rgb(16 16 24 / 4%))
-      var(--_dark, inset 0 1px rgb(255 255 255 / 3%), 0 1px 2px rgb(0 0 0 / 30%));
-    --ui-shadow:
-      var(--_light, 0 1px 2px rgb(16 16 24 / 5%), 0 4px 8px -2px rgb(16 16 24 / 7%),
-        0 12px 24px -6px rgb(16 16 24 / 10%))
-      var(--_dark, inset 0 1px rgb(255 255 255 / 5%), 0 4px 8px -2px rgb(0 0 0 / 40%),
-        0 16px 32px -8px rgb(0 0 0 / 56%));
-    --ui-shadow-lg:
-      var(--_light, 0 2px 4px rgb(16 16 24 / 5%), 0 12px 24px -8px rgb(16 16 24 / 12%),
-        0 32px 64px -16px rgb(16 16 24 / 20%))
-      var(--_dark, inset 0 1px rgb(255 255 255 / 6%), 0 12px 24px -8px rgb(0 0 0 / 50%),
-        0 32px 64px -16px rgb(0 0 0 / 70%));
+    --fui-scrim: var(--_light, var(--fui-look-scrim, rgb(16 16 24 / 40%)))var(--_dark, var(--fui-look-scrim-dark, rgb(0 0 0 / 60%)));
+    --fui-edge-light: rgb(255 255 255 / 14%);
+    --fui-edge-dark: var(--_light, rgb(16 16 24 / 7%))var(--_dark, rgb(0 0 0 / 36%));
+    --fui-button-face: var(--_light, var(--fui-look-button-face, var(--fui-field)))var(--_dark, var(--fui-look-button-face-dark, var(--fui-field)));
+    --fui-control-off: var(--_light, var(--fui-look-control-off, var(--fui-control-strong)))var(--_dark, var(--fui-look-control-off-dark, var(--fui-control-strong)));
+    --fui-track-bg: var(--_light, var(--fui-look-track-bg, #efeff3))var(--_dark, var(--fui-look-track-bg-dark, #1f1f25));
+    --fui-rail-bg: var(--_light, var(--fui-look-rail-bg, #e8e8ed))var(--_dark, var(--fui-look-rail-bg-dark, #2c2c34));
+    --fui-chart-grid: var(--_light, var(--fui-look-chart-grid, #f0f0f4))var(--_dark, var(--fui-look-chart-grid-dark, #212127));
+    --fui-shadow-control:
+      var(--_light, var(--fui-look-shadow-control, inset 0 1px var(--fui-edge-light), 0 1px 2px var(--fui-edge-dark)))
+      var(--_dark, var(--fui-look-shadow-control-dark, inset 0 1px var(--fui-edge-light), 0 1px 2px var(--fui-edge-dark)));
+    --fui-shadow-field:
+      var(--_light, var(--fui-look-shadow-field, 0 1px 2px rgb(23 23 40 / 5%)))
+      var(--_dark, var(--fui-look-shadow-field-dark, 0 1px 2px rgb(0 0 0 / 24%)));
+    --fui-shadow-button:
+      var(--_light, var(--fui-look-shadow-button, var(--fui-shadow-field)))
+      var(--_dark, var(--fui-look-shadow-button-dark, var(--fui-shadow-field)));
+    --fui-shadow-raised:
+      var(--_light, var(--fui-look-shadow-raised, 0 0 0 1px rgb(23 23 40 / 4%), 0 1px 3px rgb(23 23 40 / 12%)))
+      var(--_dark, var(--fui-look-shadow-raised-dark, inset 0 1px rgb(255 255 255 / 7%), 0 1px 2px rgb(0 0 0 / 40%)));
+    --fui-shadow-inset:
+      var(--_light, var(--fui-look-shadow-inset, inset 0 1px 2px rgb(16 16 24 / 6%)))
+      var(--_dark, var(--fui-look-shadow-inset-dark, inset 0 1px 2px rgb(0 0 0 / 30%)));
+    --fui-shadow-sm:
+      var(--_light, var(--fui-look-shadow-sm, 0 0 0 1px rgb(23 23 40 / 4%), 0 1px 2px rgb(23 23 40 / 4%), 0 24px 48px -24px rgb(23 23 40 / 12%)))
+      var(--_dark, var(--fui-look-shadow-sm-dark, 0 -1px rgb(255 255 255 / 4%), 0 0 0 1px rgb(255 255 255 / 4%), 0 32px 64px -32px rgb(0 0 0 / 70%)));
+    --fui-shadow:
+      var(--_light, var(--fui-look-shadow, 0 0 0 1px rgb(23 23 40 / 4%), 0 2px 4px rgb(23 23 40 / 4%), 0 20px 40px -12px rgb(23 23 40 / 16%)))
+      var(--_dark, var(--fui-look-shadow-dark, 0 -1px rgb(255 255 255 / 4%), 0 0 0 1px rgb(255 255 255 / 4%), 0 2px 4px rgb(0 0 0 / 20%), 0 20px 40px -12px rgb(0 0 0 / 60%)));
+    --fui-shadow-lg:
+      var(--_light, var(--fui-look-shadow-lg, 0 0 0 1px rgb(23 23 40 / 4%), 0 4px 8px rgb(23 23 40 / 4%), 0 40px 80px -24px rgb(23 23 40 / 28%)))
+      var(--_dark, var(--fui-look-shadow-lg-dark, 0 -1px rgb(255 255 255 / 4%), 0 0 0 1px rgb(255 255 255 / 4%), 0 4px 8px rgb(0 0 0 / 20%), 0 40px 80px -24px rgb(0 0 0 / 80%)));
   }
 
+  /* Mixed from the look's own ink and paper, so more contrast keeps its color. */
   @media (prefers-contrast: more) {
-    /* prettier-ignore */
     :root,
-    [data-theme='light'],
-    [data-theme='dark'],
-    [data-theme='system'] {
-      --ui-border: var(--_light, #b4b4bb)var(--_dark, #55555c);
-      --ui-control-border: var(--_light, #7a7a83)var(--_dark, #85858e);
-      --ui-control-edge: var(--_light, #5d5d65)var(--_dark, #a5a5ae);
-      --ui-control-strong: var(--_light, #5d5d65)var(--_dark, #a5a5ae);
-      --ui-faint: var(--_light, #5d5d65)var(--_dark, #a5a5ae);
+    [data-look],
+    [data-theme] {
+      --fui-border: color-mix(in srgb, var(--fui-muted) 46%, var(--fui-surface));
+      --fui-control-border: color-mix(in srgb, var(--fui-muted) 82%, var(--fui-surface));
+      --fui-control-edge: var(--fui-muted);
+      --fui-control-strong: var(--fui-muted);
+      /* prettier-ignore */
+      --fui-control-off: var(--_light, var(--fui-muted))var(--_dark, var(--fui-look-control-off-dark, #72727b));
+      --fui-faint: var(--fui-muted);
     }
   }
 
@@ -246,19 +481,30 @@
   @media (prefers-reduced-transparency: reduce) {
     /* prettier-ignore */
     :root,
-    [data-theme='light'],
-    [data-theme='dark'],
-    [data-theme='system'] {
-      --ui-scrim: var(--_light, rgb(16 16 24 / 82%))var(--_dark, rgb(0 0 0 / 88%));
+    [data-look],
+    [data-theme] {
+      --fui-scrim: var(--_light, rgb(16 16 24 / 82%))var(--_dark, rgb(0 0 0 / 88%));
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
     :root,
+    [data-look],
     :where([data-theme], [data-ui]) {
-      --ui-motion-duration: 0s;
-      --ui-duration-fade: 0.1s;
-      --ui-press-scale: 1;
+      --fui-motion-duration: 0s;
+      --fui-duration-fade: 0.1s;
+      --fui-press-scale: 1;
+      --fui-press-shift: 0px;
     }
+  }
+}
+
+/* A section with a look or a mode of its own: <section data-ui="theme" data-look="mist">. */
+@layer fui.components {
+  :where([data-ui='theme']) {
+    background-color: var(--fui-bg);
+    color: var(--fui-text);
+    font-family: var(--fui-font);
+    accent-color: var(--fui-accent);
   }
 }

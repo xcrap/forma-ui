@@ -1,0 +1,31 @@
+<link rel="stylesheet" href="/forma/styles/themes/mist.css" />
+
+<section data-ui="theme" data-look="mist">
+  <article data-ui="card" data-layout="panel">
+    <div data-part="header">
+      <h3 data-part="title">Winter issue</h3>
+      <p data-part="description">Three stories are still open.</p>
+    </div>
+    <div data-part="body">
+      <div data-ui="stack">
+        <div data-ui="field">
+          <label for="issue-title">Cover line</label>
+          <input data-ui="input" id="issue-title" value="The islands in December" />
+        </div>
+        <label data-ui="settings-row">
+          <span>
+            <strong>Publish on schedule</strong>
+            <small>Friday at 07:30.</small>
+          </span>
+          <input data-ui="switch" type="checkbox" role="switch" checked />
+        </label>
+      </div>
+    </div>
+    <div data-part="footer">
+      <div data-ui="cluster">
+        <button type="button" data-ui="button">Send to print</button>
+        <button type="button" data-ui="button" data-variant="secondary">Preview</button>
+      </div>
+    </div>
+  </article>
+</section>

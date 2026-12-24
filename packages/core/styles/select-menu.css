@@ -1,14 +1,15 @@
-@layer ui.components {
+@layer fui.components {
   [data-ui='select-menu'] {
     display: grid;
     min-inline-size: 0;
-    gap: var(--ui-space-1-5);
-    font: var(--ui-weight-regular) var(--ui-type-base) / 1.25rem var(--ui-font);
-    color: var(--ui-text);
+    gap: var(--fui-field-gap, var(--fui-space-2));
+    font: var(--fui-weight-regular) var(--_field-size, var(--fui-type-base)) /
+      var(--_field-line, 1.25rem) var(--fui-font);
+    color: var(--fui-text);
   }
   [data-ui='select-menu'] > label {
-    font-weight: var(--ui-weight-medium);
-    line-height: var(--ui-leading-snug);
+    font-weight: var(--fui-weight-medium);
+    line-height: max(var(--_field-line, 1.25rem), 1.25em);
   }
   /* The parts below set display, so the attribute needs the last word. */
   [data-ui='select-menu'] [hidden] {
@@ -21,16 +22,17 @@
   [data-ui='select-menu'] [data-part='trigger'] {
     display: flex;
     align-items: center;
+    gap: var(--fui-space-2);
     inline-size: 100%;
     min-inline-size: 0;
     text-align: start;
   }
   [data-ui='select-menu'] [data-part='trigger'][aria-expanded='true'] {
-    border-color: var(--ui-focus);
+    --_frame: var(--fui-focus);
   }
   [data-ui='select-menu']
     [data-part='trigger']:has(+ [data-part='clear']:not([hidden])):not([multiple]) {
-    padding-inline-end: calc(var(--_inset) + var(--ui-chevron-size) + 2rem);
+    padding-inline-end: calc(var(--_inset) + var(--fui-chevron-size) + 2rem);
   }
   [data-ui='select-menu'] [data-part='value'] {
     flex: 1;
@@ -40,14 +42,24 @@
     white-space: nowrap;
   }
   [data-ui='select-menu'] [data-part='value'][data-placeholder] {
-    color: var(--ui-faint);
+    color: var(--fui-faint);
   }
   /* Clearing happens inside the field, just before the chevrons. */
   [data-ui='select-menu'] [data-part='clear'] {
-    --control-icon: 0.875rem;
+    --_control-icon: 0.875rem;
     position: absolute;
     inset-block: 0;
-    inset-inline-end: calc(max(0.625rem, calc(var(--ui-space-unit) * 2.5)) + 1.125rem);
+    inset-inline-end: calc(
+      min(
+          var(--_field-pad, 1rem),
+          (
+              var(--fui-field-height, var(--_field-height, var(--fui-control-md))) -
+                var(--fui-chevron-size)
+            ) /
+            2 - var(--fui-line-width)
+        ) +
+        var(--fui-chevron-size) + 0.25rem
+    );
     display: grid;
     place-items: center;
     inline-size: 1.5rem;
@@ -55,32 +67,39 @@
     margin-block: auto;
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-xs);
+    border-radius: var(--fui-radius-xs);
     background: transparent;
-    color: var(--ui-muted);
+    color: var(--fui-muted);
     cursor: pointer;
     transition:
-      background-color var(--ui-duration-fast) var(--ui-ease),
-      color var(--ui-duration-fast) var(--ui-ease);
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-ui='select-menu'] [data-part='clear']:focus-visible {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 0;
   }
   [data-ui='select-menu'] [data-part='picker'] {
     display: flex;
     flex-direction: column;
-    inline-size: min(var(--ui-picker-width, 18rem), 100%);
-    max-block-size: var(--ui-picker-cap, none);
+    inline-size: min(var(--fui-picker-width, 18rem), 100%);
+    max-block-size: var(--fui-picker-cap, none);
     padding: 0;
     overflow: hidden;
   }
   /* The search is the first row of the panel. The moving highlight shows where the keys go. */
   [data-ui='select-menu'] [data-part='search'] {
     flex: none;
-    inline-size: 100%;
+    /* The line starts and ends with the words, as in the palette. */
+    inline-size: calc(100% - var(--fui-space-3) * 2);
+    margin-inline: var(--fui-space-3);
+    padding-inline: 0;
     border: 0;
-    border-block-end: 1px solid var(--ui-border);
+    /* A list is lighter than the page, so the line is mixed from its ink. */
+    border-block-end: 1px solid color-mix(in srgb, var(--fui-text) 8%, transparent);
+    @media (prefers-contrast: more) {
+      border-color: var(--fui-border);
+    }
     border-radius: 0;
     outline: 0;
     background: transparent;
@@ -88,48 +107,72 @@
   }
   [data-ui='select-menu'] [data-part='list'] {
     min-block-size: 0;
-    max-block-size: 15rem;
-    padding: var(--ui-space-1);
-    scroll-padding-block: var(--ui-space-6);
+    max-block-size: var(--fui-select-list-height, 15.5rem);
+    outline: 0;
+    padding: var(--fui-space-1-5);
+    scroll-padding-block: var(--fui-space-6);
   }
   [data-ui='select-menu'] [data-part='list']:empty {
     display: none;
   }
-  /* The names of the groups look as they do in a native select. */
-  [data-ui='select-menu'] [data-part='group-label'] {
-    display: block;
-    padding: var(--ui-space-1-5) var(--ui-space-2) 2px;
-    color: var(--ui-muted);
-    font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
-  }
-  [data-ui='select-menu'] [data-part='list'] > * + [data-part='group'] {
-    margin-block-start: var(--ui-space-2);
+  /* The panel keeps its height while someone searches, so the message stands in the middle of it. */
+  [data-ui='select-menu'] [data-part='empty'] {
+    flex: 1;
   }
   [data-ui='select-menu'] [data-part='option'][data-active] {
-    background: var(--ui-subtle);
+    background: var(--fui-hover);
   }
-  [data-ui='select-menu'] [data-part='option'] > [data-part='symbol'] {
-    color: var(--ui-muted);
+  [data-ui='select-menu'] [data-part='option']:not([aria-disabled='true']):active {
+    background: var(--fui-pressed);
   }
-  [data-ui='select-menu'] [data-part='option']:has(small) > [data-part='symbol'] {
-    align-self: start;
-    margin-block-start: 0.125rem;
-  }
-  [data-ui='select-menu'] [data-part='option-text']:has(small) {
-    font-weight: var(--ui-weight-medium);
-  }
-  [data-ui='select-menu'] [data-part='option-text'] small {
-    display: block;
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
-    font-weight: var(--ui-weight-regular);
-    line-height: 1.125rem;
+  /*
+    A filter in a toolbar: the label is inside the button, before the value, and the button is as
+    wide as both. One that is in use stands out.
+  */
+  [data-ui='select-menu'][data-layout='inline'] {
+    inline-size: var(--fui-field-width, fit-content);
+    max-inline-size: 100%;
+    &[data-enhanced] > label {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    &:not([data-enhanced]) {
+      display: flex;
+      align-items: center;
+    }
+    [data-part='trigger'] {
+      max-inline-size: var(--fui-field-width, 16rem);
+    }
+    [data-part='name'] {
+      flex: none;
+      color: var(--fui-muted);
+    }
+    [data-part='trigger'][data-active] {
+      --_field-bg: var(--fui-accent-soft);
+      --_field-bg-hover: color-mix(in srgb, var(--fui-accent-soft), var(--fui-accent) 5%);
+      --_field-edge: transparent;
+      --_field-edge-hover: transparent;
+      --_field-shadow: none;
+    }
+    [data-part='picker'] {
+      inline-size: max-content;
+      min-inline-size: 12rem;
+      max-inline-size: min(22rem, 100vw - 1rem);
+    }
   }
   @media (hover: hover) {
     [data-ui='select-menu'] [data-part='clear']:enabled:hover {
-      background: var(--ui-hover);
-      color: var(--ui-text);
+      background: var(--fui-hover);
+      color: var(--fui-text);
     }
+  }
+  [data-ui='select-menu'] [data-part='clear']:enabled:active {
+    background: var(--fui-pressed);
+    color: var(--fui-text);
   }
   @media (pointer: coarse) {
     [data-ui='select-menu'] [data-part='clear']::after {
@@ -139,7 +182,7 @@
     }
   }
   @media (forced-colors: active) {
-    [data-ui='select-menu'] [data-active] {
+    [data-ui='select-menu'] [data-part='option'][data-active] {
       outline: 1px solid Highlight;
       outline-offset: -1px;
     }

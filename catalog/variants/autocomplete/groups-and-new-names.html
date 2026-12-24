@@ -1,0 +1,34 @@
+<div data-ui="autocomplete" data-create id="tag-field">
+  <label for="tag">Harbor</label>
+  <input
+    data-ui="input"
+    id="tag"
+    name="harbor"
+    type="text"
+    list="harbors"
+    placeholder="Find or add a harbor"
+  />
+  <datalist id="harbors">
+    <option
+      value="Ponta Delgada"
+      data-group="São Miguel"
+      data-description="Ferries and freight"
+    ></option>
+    <option
+      value="Vila Franca"
+      data-group="São Miguel"
+      data-description="Boats to the islet"
+    ></option>
+    <option value="Horta" data-group="Faial" data-description="Marina for visitors"></option>
+    <option value="Madalena" data-group="Pico" data-description="Ferries to Faial"></option>
+  </datalist>
+</div>
+<script type="module">
+  const field = document.getElementById('tag-field');
+  field.addEventListener('ui:create', (event) => {
+    const option = document.createElement('option');
+    option.value = event.detail.value;
+    option.dataset.group = 'Added by you';
+    document.getElementById('harbors').append(option);
+  });
+</script>

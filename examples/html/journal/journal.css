@@ -1,0 +1,656 @@
+/*
+  Everything stands on a step of 8 px. Reading text is 20 on 32, notes 15 on 24, a deck 22 on 36,
+  a title 36 on 44, and the title of a page 72 on 76.
+*/
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  body,
+  h1,
+  h2,
+  h3,
+  p,
+  ul,
+  ol,
+  figure,
+  blockquote {
+    margin: 0;
+    padding: 0;
+  }
+  ul,
+  ol {
+    list-style: none;
+  }
+  img,
+  svg {
+    display: block;
+    max-inline-size: 100%;
+  }
+}
+
+:root {
+  --edge: clamp(1.25rem, 4.5vw, 4rem);
+  --read: 1.25rem;
+  --read-line: 2rem;
+  --note: 0.9375rem;
+  --note-line: 1.5rem;
+  --deck: 1.4375rem;
+  --deck-line: 2.25rem;
+  --title: 2.25rem;
+  --title-line: 2.75rem;
+  --head: clamp(2.5rem, 1.2rem + 3.9vw, 4.5rem);
+  --room: clamp(5rem, 11vw, 10rem);
+}
+@media (width < 48rem) {
+  :root {
+    --read: 1.125rem;
+    --read-line: 1.75rem;
+    --deck: 1.25rem;
+    --deck-line: 1.875rem;
+    --title: 1.75rem;
+    --title-line: 2.125rem;
+  }
+}
+[data-reading='small'] {
+  --read: 1.125rem;
+  --read-line: 1.75rem;
+}
+[data-reading='large'] {
+  --read: 1.4375rem;
+  --read-line: 2.25rem;
+}
+
+html {
+  scroll-padding-block-start: 1.5rem;
+}
+body {
+  background: var(--fui-bg);
+  color: var(--fui-text);
+  font: var(--read) / var(--read-line) var(--fui-font);
+  font-kerning: normal;
+  text-size-adjust: 100%;
+}
+main,
+.top,
+.foot {
+  padding-inline: max(var(--edge), 50% - 41rem);
+}
+h1,
+h2,
+h3 {
+  font-weight: 400;
+  text-wrap: balance;
+}
+h1 {
+  font-size: var(--head);
+  line-height: 1.055;
+  letter-spacing: -0.022em;
+  /* The capitals of a large size start a little inside their box. */
+  margin-inline-start: -0.03em;
+}
+h2 {
+  font-size: var(--title);
+  line-height: var(--title-line);
+  letter-spacing: -0.014em;
+}
+p {
+  text-wrap: pretty;
+}
+.deck {
+  font-size: var(--deck);
+  line-height: var(--deck-line);
+  letter-spacing: -0.008em;
+}
+.by {
+  color: var(--fui-muted);
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+a:where(:not([data-ui])) {
+  color: inherit;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+h1 a,
+h2 a,
+h3 a {
+  text-decoration: none;
+}
+@media (hover: hover) {
+  :is(h1, h2, h3) a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.05em;
+    text-underline-offset: 0.12em;
+  }
+}
+.skip {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: 20;
+  padding: 0.75rem 1rem;
+  background: var(--fui-bg);
+  font-size: var(--note);
+  translate: 0 -100%;
+}
+.skip:focus {
+  translate: 0;
+}
+
+/* ---------- top ---------- */
+.top {
+  padding-block: 1.5rem;
+  /* The last button is a picture with room around it. The picture stands on the edge of the page. */
+  padding-inline-end: calc(max(var(--edge), 50% - 41rem) - 0.5rem);
+}
+@media (width < 48rem) {
+  .top {
+    /* Here the last button is Menu, which has an outline. */
+    padding-inline-end: var(--edge);
+  }
+}
+.aa {
+  font-size: 1.1875rem;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- the first page ---------- */
+.lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 35rem);
+  grid-template-rows: auto auto 1fr;
+  gap: 0 clamp(2.5rem, 6vw, 6rem);
+  padding-block-start: clamp(2rem, 6vw, 5rem);
+}
+.lead h1 {
+  grid-column: 1 / -1;
+  margin-block-end: clamp(2rem, 5vw, 4.5rem);
+  font-size: clamp(3.25rem, 0.75rem + 9.4vw, 9rem);
+  line-height: 0.98;
+  letter-spacing: -0.034em;
+}
+.lead .deck {
+  max-inline-size: 26em;
+  /* The first line starts as high as the photograph beside it. */
+  margin-block-start: -0.5rem;
+}
+.lead .by {
+  margin-block-start: 1.75rem;
+}
+.lead img {
+  grid-area: 2 / 2 / span 2;
+  inline-size: 100%;
+  border-radius: 0.25rem;
+}
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4rem clamp(2.5rem, 6vw, 6rem);
+  margin-block-start: var(--room);
+}
+.pair p {
+  max-inline-size: 30em;
+}
+.pair h2 + p {
+  margin-block-start: 0.75rem;
+}
+.pair .by {
+  margin-block-start: 1rem;
+}
+.contents {
+  margin-block-start: var(--room);
+}
+.contents > header,
+.shelf > header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+  align-items: end;
+  gap: 0.75rem 2rem;
+  margin-block-end: 2.5rem;
+}
+.contents > header p,
+.shelf > header p {
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+.contents li {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 5fr) minmax(0, 6fr) 8rem;
+  align-items: baseline;
+  gap: 0 1.5rem;
+  padding-block: 1.25rem 1.1875rem;
+  border-block-start: 1px solid var(--fui-border);
+}
+.contents h3 {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  letter-spacing: -0.008em;
+}
+.contents h3 a {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+.contents li p,
+.who {
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+.page {
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.who {
+  color: var(--fui-muted);
+}
+.letter {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 1.5rem 3rem;
+  margin-block-start: var(--room);
+}
+.letter div {
+  max-inline-size: 40rem;
+}
+.letter p:not(.by) + p:not(.by) {
+  text-indent: 1.5em;
+}
+.letter .by {
+  margin-block-start: 1.5rem;
+}
+
+/* ---------- order ---------- */
+.order {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+  gap: 2rem 3rem;
+  margin-block-start: var(--room);
+  scroll-margin-block-start: 2rem;
+}
+.order-text p {
+  max-inline-size: 24em;
+  margin-block-start: 0.75rem;
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+.order-cover {
+  inline-size: 11rem;
+  margin-block-start: 2rem;
+}
+.order form {
+  display: grid;
+  gap: 1.5rem;
+  max-inline-size: 30rem;
+}
+.order-end {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+.total {
+  font-size: 1.625rem;
+  line-height: 2.25rem;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.order-done {
+  max-inline-size: 30rem;
+}
+.order-done:focus {
+  outline: 0;
+}
+
+/* ---------- covers ---------- */
+.cover {
+  container-type: inline-size;
+  display: block;
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 0.1875rem;
+  background: var(--paper, #fff);
+  color: var(--print, #191a1c);
+  /* A magazine lying on a table: a crisp edge, and light from above. */
+  box-shadow:
+    0 0 0 1px rgb(20 24 28 / 6%),
+    0 1px 2px rgb(20 24 28 / 8%),
+    0 12px 24px -10px rgb(20 24 28 / 22%),
+    0 32px 48px -24px rgb(20 24 28 / 18%);
+}
+/* Each season has its paper, so the years stand in columns. */
+[data-season='spring'] {
+  --paper: #e6e9e4;
+}
+[data-season='summer'] {
+  --paper: #3c4a40;
+  --print: #fff;
+}
+[data-season='autumn'] {
+  --paper: #2b3743;
+  --print: #fff;
+}
+/* Without its paper and its shadow, a cover still needs an edge. */
+@media (forced-colors: active) {
+  .cover {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+}
+.cover :is(b, i, em) {
+  position: absolute;
+  inset-inline: 7.5cqi;
+  font-style: normal;
+  font-weight: 400;
+}
+.cover b {
+  inset-block-start: 6cqi;
+  font-size: 13cqi;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.cover i {
+  inset-block-start: 22cqi;
+  font-size: 6cqi;
+  line-height: 1.2;
+}
+.cover em {
+  inset-block-end: 7.5cqi;
+  font-size: 9.4cqi;
+  line-height: 1.16;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+.shelf {
+  margin-block-start: var(--room);
+}
+.shelf ul,
+.covers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4rem clamp(1.25rem, 4vw, 4rem);
+}
+:is(.shelf li, .covers) a {
+  display: block;
+  text-decoration: none;
+}
+:is(.shelf li, .covers) :is(strong, a > span:last-child) {
+  display: block;
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+:is(.shelf li, .covers) strong {
+  margin-block-start: 1.5rem;
+}
+@media (hover: hover) {
+  :is(.shelf li, .covers) a:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+}
+
+/* ---------- a story ---------- */
+.story > header,
+.story > footer,
+.story > .body {
+  inline-size: min(100%, 42.5rem);
+  margin-inline: auto;
+}
+.story {
+  display: flow-root;
+}
+.story > header {
+  padding-block: clamp(2rem, 6vw, 5rem) 3rem;
+}
+.story > header .deck {
+  margin-block-start: 1.5rem;
+}
+.story > header .by {
+  margin-block-start: 1.5rem;
+}
+.actions {
+  margin-block-start: 1.5rem;
+}
+.parts {
+  display: none;
+}
+.body {
+  --fui-text-font-size: var(--read);
+  --fui-text-line-height: var(--read-line);
+  --fui-text-gap: 1.25rem;
+  --fui-text-width: none;
+}
+/* Where a browser cannot set a letter over three lines, the text starts like any other. */
+@supports (initial-letter: 3) or (-webkit-initial-letter: 3) {
+  .opening::first-letter {
+    -webkit-initial-letter: 3;
+    initial-letter: 3;
+    margin-inline-end: 0.12em;
+    font-weight: 400;
+  }
+}
+.body aside {
+  padding-inline-start: 1.5em;
+  color: var(--fui-muted);
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+.body h2 + aside + p {
+  margin-block-start: calc(var(--fui-text-gap) * 0.5);
+}
+.license {
+  white-space: nowrap;
+}
+.body figcaption {
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+/* A line from the story, set large, needs no bar beside it. */
+.body blockquote {
+  margin-block: 3rem;
+  padding: 0;
+  border: 0;
+  font-size: calc(var(--read) * 1.75);
+  line-height: 1.26;
+  letter-spacing: -0.018em;
+  text-wrap: balance;
+}
+@media (width >= 48rem) {
+  .photo {
+    display: grid;
+    grid-template-columns: 28rem minmax(0, 1fr);
+    align-items: end;
+    gap: 1.5rem;
+  }
+  .photo figcaption {
+    margin: 0;
+  }
+}
+.story > footer {
+  margin-block-start: 4rem;
+}
+.next {
+  display: block;
+  margin-block-start: 2.5rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--fui-border);
+  text-decoration: none;
+}
+.next span {
+  display: block;
+  color: var(--fui-muted);
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+.next strong {
+  display: block;
+  margin-block-start: 0.25rem;
+  font-size: var(--title);
+  font-weight: 400;
+  line-height: var(--title-line);
+  letter-spacing: -0.018em;
+}
+@media (hover: hover) {
+  .next:hover strong {
+    text-decoration: underline;
+    text-decoration-thickness: 0.05em;
+    text-underline-offset: 0.12em;
+  }
+}
+/* Wide enough for notes in the margin and the parts of the story on the other side. */
+@media (width >= 75rem) {
+  .story {
+    position: relative;
+  }
+  .body {
+    position: relative;
+  }
+  .body aside {
+    float: inline-end;
+    clear: inline-end;
+    inline-size: 13rem;
+    margin: 0.375rem -16rem 1rem 0;
+    padding: 0;
+  }
+  .body aside:dir(rtl) {
+    margin-inline: 0 -16rem;
+  }
+  .parts {
+    display: block;
+    float: inline-start;
+    position: sticky;
+    inset-block-start: 2rem;
+    inline-size: 11.5rem;
+    font-size: var(--note);
+    line-height: 1.25rem;
+  }
+  .parts li + li {
+    margin-block-start: 0.625rem;
+  }
+  .parts a {
+    color: var(--fui-muted);
+    text-decoration: none;
+  }
+  .parts a[aria-current] {
+    color: var(--fui-text);
+  }
+}
+@media (width >= 75rem) and (hover: hover) {
+  .parts a:hover {
+    color: var(--fui-text);
+  }
+}
+
+/* ---------- every issue ---------- */
+.archive-head {
+  padding-block: clamp(2rem, 5vw, 4rem) 3rem;
+}
+.archive-head .deck {
+  margin-block-start: 1rem;
+}
+.index {
+  margin-block-start: 6rem;
+}
+.index search {
+  display: block;
+  margin-block: 1.5rem 1rem;
+}
+.js .no-js {
+  display: none;
+}
+.count {
+  color: var(--fui-muted);
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+dialog h2:focus {
+  outline: 0;
+}
+.sheet-list {
+  margin-block: 1.5rem;
+}
+.sheet-list li {
+  display: grid;
+  grid-template-columns: 2.5rem minmax(0, 1fr);
+  padding-block: 0.625rem;
+  border-block-start: 1px solid var(--fui-border);
+}
+.sheet-list :is(.page, strong) {
+  font-size: 1.125rem;
+  font-weight: 400;
+  line-height: 1.5rem;
+}
+.sheet-list .who {
+  grid-column: 2;
+}
+
+/* ---------- foot ---------- */
+.foot {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) auto;
+  justify-content: space-between;
+  gap: 2rem 3rem;
+  margin-block-start: var(--room);
+  padding-block: 2.5rem 5rem;
+  font-size: var(--note);
+  line-height: var(--note-line);
+}
+.credits {
+  margin-block-start: 1rem;
+}
+.credits summary {
+  inline-size: max-content;
+  cursor: pointer;
+}
+.credits :is(p, ul) {
+  margin-block-start: 0.5rem;
+}
+
+@media (width < 56rem) {
+  .lead,
+  .pair,
+  .letter,
+  .order,
+  .contents > header,
+  .shelf > header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lead {
+    grid-template-rows: none;
+  }
+  .lead .deck {
+    margin-block-start: 0;
+  }
+  .lead img {
+    grid-area: auto;
+    max-inline-size: 35rem;
+    margin-block-start: 2.5rem;
+  }
+  .contents li {
+    grid-template-columns: 2.75rem minmax(0, 1fr);
+  }
+  .contents li :is(p, .who) {
+    grid-column: 2;
+  }
+  .order-cover {
+    display: none;
+  }
+  .shelf ul,
+  .covers {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .foot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media print {
+  .top,
+  .foot,
+  .actions,
+  .parts,
+  .order,
+  .shelf {
+    display: none;
+  }
+}

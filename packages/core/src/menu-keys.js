@@ -37,7 +37,9 @@ export function createMenuKeys(items) {
       const term = repeated ? query[0] : query;
       const start = repeated ? index + 1 : Math.max(index, 0);
       target = [...options.slice(start), ...options.slice(0, start)].find((option) =>
-        fold(option.textContent).trim().startsWith(term),
+        fold(option.dataset.text ?? option.textContent)
+          .trim()
+          .startsWith(term),
       );
     }
     event.preventDefault();
@@ -53,8 +55,11 @@ export function pressLink(event) {
   event.target.click();
 }
 
-/** The pointer moves focus as the arrows do, so one row is highlighted and never two. */
-export function followPointer(panel, items, signal) {
+/**
+ * The pointer moves focus as the arrows do, so one row is highlighted and never two. `heading` can
+ * say that the pointer is only passing, on its way to a menu beside this one.
+ */
+export function followPointer(panel, items, signal, heading) {
   const focused = () => {
     const active = focusedIn(panel);
     return panel.contains(active) ? active : null;
@@ -63,10 +68,20 @@ export function followPointer(panel, items, signal) {
   const rest = () => {
     if (focused() && panel.matches('[role="menu"]')) panel.focus({ preventScroll: true });
   };
+  // A menu that closes under a pointer at rest is left without a move, and that says nothing.
+  let place;
+  const placeOf = (event) => event.screenX + ' ' + event.screenY;
+  panel.addEventListener('pointerenter', (event) => (place = placeOf(event)), { signal });
   panel.addEventListener(
     'pointermove',
     (event) => {
+      place = placeOf(event);
       if (event.pointerType === 'touch') return;
+      // A menu inside this one follows the pointer by itself.
+      if (heading) {
+        const menu = event.target.closest('[role="menu"]');
+        if (menu && (menu !== panel || heading(event, panel))) return;
+      }
       if (focused()?.matches('input, select, textarea, [contenteditable]')) return;
       const row = items().find((item) => item.contains(event.target));
       if (!row) rest();
@@ -74,7 +89,7 @@ export function followPointer(panel, items, signal) {
     },
     { signal },
   );
-  panel.addEventListener('pointerleave', rest, { signal });
+  panel.addEventListener('pointerleave', (event) => placeOf(event) !== place && rest(), { signal });
 }
 
 /** Tick a checkbox row, or one radio row of its group, before the choice is announced. */
@@ -88,6 +103,7 @@ export function checkRow(row, panel) {
     return panel.contains(group) ? group : panel;
   };
   for (const other of panel.querySelectorAll('[role="menuitemradio"]')) {
+    if (other.closest('[role="menu"]') !== row.closest('[role="menu"]')) continue;
     if (groupOf(other) === groupOf(row)) other.setAttribute('aria-checked', String(other === row));
   }
 }

@@ -1,0 +1,115 @@
+<section data-ui="table-frame">
+  <div data-part="toolbar">
+    <search aria-label="Filter stories">
+      <form
+        method="get"
+        aria-label="Filter stories"
+        id="story-filters"
+        data-layout="toolbar"
+        data-auto-submit=""
+        data-ui="filter-bar"
+      >
+        <input
+          type="search"
+          name="q"
+          aria-label="Title"
+          placeholder="Search titles…"
+          data-ui="input"
+        />
+        <div data-ui="select-menu" data-layout="inline">
+          <label for="story-status">Status</label>
+          <select id="story-status" name="status" data-ui="select">
+            <option value="">All</option>
+            <option value="Draft">Draft</option>
+            <option value="Live">Live</option>
+          </select>
+        </div>
+        <div data-ui="popover" data-part="more">
+          <button
+            popovertarget="story-more"
+            type="button"
+            data-ui="button"
+            data-variant="secondary"
+          >
+            More
+            <span data-part="count" hidden=""></span>
+          </button>
+          <div
+            id="story-more"
+            popover="auto"
+            role="group"
+            aria-label="More filters"
+            data-part="surface"
+          >
+            <div data-ui="stack">
+              <label>
+                <input type="checkbox" name="cover" value="yes" data-ui="checkbox" />
+                On the cover
+              </label>
+              <label>
+                <input type="checkbox" name="photos" value="yes" data-ui="checkbox" />
+                Has photographs
+              </label>
+            </div>
+            <div data-part="footer">
+              <button
+                type="button"
+                data-part="clear"
+                hidden=""
+                data-ui="button"
+                data-variant="ghost"
+              >
+                Clear
+              </button>
+              <button type="submit" data-ui="button">Show stories</button>
+            </div>
+          </div>
+        </div>
+        <button type="button" data-part="clear" hidden="" data-ui="button" data-variant="ghost">
+          Clear filters
+        </button>
+      </form>
+    </search>
+  </div>
+  <div data-ui="table-scroll">
+    <table data-ui="table" aria-label="Stories">
+      <thead>
+        <tr>
+          <th scope="col">Story</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody id="story-rows" aria-live="polite">
+        <tr data-cover="yes" data-photos="yes">
+          <th scope="row">Working the black sand</th>
+          <td>Live</td>
+        </tr>
+        <tr data-photos="yes">
+          <th scope="row">Tide tables from the harbor</th>
+          <td>Live</td>
+        </tr>
+        <tr>
+          <th scope="row">A walking map of Flores</th>
+          <td>Draft</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+<script type="module">
+  const rows = document.querySelectorAll('#story-rows > tr');
+  document.getElementById('story-filters').addEventListener('ui:filter-change', (event) => {
+    // Without this line the browser asks the server for the list.
+    event.preventDefault();
+    const { params } = event.detail;
+    for (const row of rows) {
+      const [title, status] = row.cells;
+      row.hidden = !(
+        title.textContent.toLowerCase().includes((params.get('q') ?? '').toLowerCase()) &&
+        (!params.has('status') || params.get('status') === status.textContent) &&
+        (!params.has('cover') || row.dataset.cover) &&
+        (!params.has('photos') || row.dataset.photos)
+      );
+    }
+  });
+</script>

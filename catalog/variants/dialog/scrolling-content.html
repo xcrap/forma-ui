@@ -1,0 +1,85 @@
+<div data-ui="dialog-group">
+  <button data-dialog-open="photo-credits" type="button" data-ui="button" data-variant="secondary">
+    Check the credits
+  </button>
+  <dialog
+    closedby="any"
+    id="photo-credits"
+    data-ui="dialog"
+    aria-labelledby="photo-credits-title"
+    aria-describedby="photo-credits-description"
+  >
+    <h1 id="photo-credits-title">Photo credits</h1>
+    <p id="photo-credits-description">Twelve pictures in issue 12, in page order.</p>
+    <div data-part="body">
+      <dl data-ui="description-list">
+        <div>
+          <dt>Cover, harbor at dawn</dt>
+          <dd>Ana Freitas</dd>
+        </div>
+        <div>
+          <dt>Pages 4 to 9, vineyards of Pico</dt>
+          <dd>Rui Melo</dd>
+        </div>
+        <div>
+          <dt>Page 12, the ferry in fog</dt>
+          <dd>Marta Rocha</dd>
+        </div>
+        <div>
+          <dt>Pages 14 to 17, bread ovens</dt>
+          <dd>Leonor Melo</dd>
+        </div>
+        <div>
+          <dt>Page 20, tide table</dt>
+          <dd>João Costa</dd>
+        </div>
+        <div>
+          <dt>Pages 22 to 25, the highlands of Flores</dt>
+          <dd>Ana Freitas</dd>
+        </div>
+        <div>
+          <dt>Page 28, hydrangeas</dt>
+          <dd>Rui Melo</dd>
+        </div>
+        <div>
+          <dt>Pages 30 to 33, whaling station</dt>
+          <dd>Marta Rocha</dd>
+        </div>
+        <div>
+          <dt>Page 36, school in Corvo</dt>
+          <dd>Leonor Melo</dd>
+        </div>
+        <div>
+          <dt>Pages 38 to 41, June bands</dt>
+          <dd>João Costa</dd>
+        </div>
+        <div>
+          <dt>Page 44, map of the walls</dt>
+          <dd>Ana Freitas</dd>
+        </div>
+        <div>
+          <dt>Back cover, black sand</dt>
+          <dd>Rui Melo</dd>
+        </div>
+      </dl>
+    </div>
+    <div data-part="footer">
+      <button data-dialog-close="" type="button" data-ui="button" data-variant="secondary">
+        Not yet
+      </button>
+      <button value="approve" data-dialog-close="" type="button" data-ui="button">
+        Approve credits
+      </button>
+    </div>
+    <button
+      data-part="dismiss"
+      aria-label="Close dialog"
+      data-dialog-close=""
+      type="button"
+      data-ui="button"
+      data-variant="ghost"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+  </dialog>
+</div>

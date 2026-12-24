@@ -1,19 +1,22 @@
 :root {
   --shell: 90rem;
   --rail: 15.5rem;
-  --mast: 3.5rem;
+  --mast: 4rem;
+  /* The controls of the site itself. */
+  --tool: 2.25rem;
   /* The bar under the masthead that follows the reader down a component page. */
   --bar: 3.25rem;
   /* One centered frame: masthead, sidebar and page all measure from the same edge. */
   --gutter: max(0px, calc((100% - var(--shell)) / 2));
   /* It gives way slowly, so a narrower window never has more room for the page than a wider one. */
   --page-pad: clamp(1.75rem, 20vw - 12rem, 2.5rem);
-  --page: light-dark(#fff, #0d0d0f);
+  /* The page is one sheet, and samples stand on the canvas of the look that is chosen. */
+  --page: light-dark(#fff, var(--fui-inset));
   --rail-bg: var(--page);
-  --ink: var(--ui-text);
-  --secondary: var(--ui-muted);
-  --line: var(--ui-border);
-  --active: var(--ui-accent-soft);
+  --ink: var(--fui-text);
+  --secondary: var(--fui-muted);
+  --line: var(--fui-border);
+  --active: var(--fui-accent-soft);
   /*
     Blue pencil, the color an editor marks copy with. It is the documentation talking: marks,
     attribute names in code, where you are, what was copied. Components never use it.
@@ -21,21 +24,20 @@
   --pencil: light-dark(#0069a8, #7cc8f2);
   --pencil-soft: light-dark(#e3f3fc, #11293a);
   --pencil-line: light-dark(#a9d3ec, #2b556f);
-  --brand: var(--ui-accent);
-  --quiet: var(--ui-subtle);
+  --quiet: var(--fui-subtle);
 }
-/* The recessed canvas behind live samples. Panels and controls rise from it in both themes. */
+/* The canvas behind live samples. Panels and controls rise from it in both themes. */
 :root,
 [data-theme] {
-  --stage: light-dark(#f4f4f6, #08080a);
+  --stage: var(--fui-bg);
 }
 
 /*
-  An unlayered reset would outrank every rule in ui.components and restyle live previews.
+  An unlayered reset would outrank every rule in fui.components and restyle live previews.
   Joining the token layer keeps it below the library whatever order the files load in.
   React previews also skip the element rules, so they match the native previews' own document.
 */
-@layer ui.tokens {
+@layer fui.tokens {
   :where(:not([data-plain] *)),
   :where(:not([data-plain] *))::before,
   :where(:not([data-plain] *))::after {
@@ -55,8 +57,8 @@
     text-decoration: none;
   }
   :where(:not([data-ui], .copy-slot *)):focus-visible {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
-    outline-offset: var(--ui-ring-offset);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
   }
 }
 
@@ -72,7 +74,7 @@ body {
   margin: 0;
   color: var(--ink);
   background: var(--page);
-  font: 400 var(--ui-type-base) / 1.5 var(--ui-font);
+  font: 400 var(--fui-type-base) / 1.5 var(--fui-font);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -92,18 +94,19 @@ svg.lucide {
 }
 .skip-link {
   position: fixed;
-  z-index: var(--ui-z-toast);
+  z-index: var(--fui-z-toast);
   inset-block-start: 0.5rem;
   inset-inline-start: 0.5rem;
   padding: 0.5rem 0.875rem;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-overlay);
-  box-shadow: var(--ui-shadow);
-  font-weight: var(--ui-weight-medium);
+  border: 1px solid var(--fui-border);
+  border-radius: var(--fui-radius);
+  background: var(--fui-overlay);
+  font-weight: var(--fui-weight-medium);
   transform: translateY(-200%);
 }
 .skip-link:focus {
+  /* Only here: a wide shadow reaches back into the page from above its edge. */
+  box-shadow: var(--fui-shadow);
   transform: none;
 }
 
@@ -111,13 +114,54 @@ svg.lucide {
 .masthead {
   position: sticky;
   inset-block-start: 0;
-  z-index: var(--ui-z-sticky);
+  z-index: var(--fui-z-sticky);
   display: flex;
   align-items: center;
   block-size: var(--mast);
   padding-inline: calc(var(--gutter) + 1.5rem) calc(var(--gutter) + var(--page-pad));
   border-block-end: 1px solid var(--line);
   background: var(--page);
+}
+/*
+  The bar takes some of the color of what lies under it. Even over black in light mode, or white in
+  dark, its links keep a contrast of 4.5, so they are a step stronger than other quiet text. Where a
+  second bar sticks below, or the reader asks for less, the bar is solid.
+*/
+.masthead {
+  --on-bar: color-mix(
+    in srgb,
+    var(--fui-muted) var(--_light, 70%) var(--_dark, 54%),
+    var(--fui-text)
+  );
+}
+@supports (backdrop-filter: blur(1px)) {
+  :root:not(:has(.doc-bar, .category-list)) .masthead {
+    background: color-mix(in srgb, var(--page) 75%, transparent);
+    backdrop-filter: blur(1.25rem);
+  }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root .masthead.masthead {
+    background: var(--page);
+    backdrop-filter: none;
+  }
+}
+/* On the start page the sheet is a surface, so the bar over it is one too. */
+:root:not([data-start='elsewhere']):has(main[data-front]) {
+  --page: light-dark(#fff, var(--fui-surface));
+}
+/* The bar has no line until the page goes under it. */
+@supports (animation-timeline: scroll()) {
+  .masthead {
+    animation: masthead-line linear both;
+    animation-timeline: scroll();
+    animation-range: 0 2rem;
+  }
+}
+@keyframes masthead-line {
+  from {
+    border-color: transparent;
+  }
 }
 .brand-group,
 .brand,
@@ -133,50 +177,46 @@ svg.lucide {
   inline-size: calc(var(--rail) - 1.5rem);
 }
 .brand {
-  gap: 0.5625rem;
-  border-radius: var(--ui-radius-sm);
-  white-space: nowrap;
-  font-size: 1.0625rem;
-  font-weight: var(--ui-weight-semibold);
-  letter-spacing: -0.02em;
+  position: relative;
+  flex: none;
+  border-radius: 2px;
 }
-.brand-ui {
-  color: var(--ui-muted);
-  font-weight: var(--ui-weight-regular);
+/* The link takes the height of the bar. */
+.brand::before {
+  content: '';
+  position: absolute;
+  inset: calc((1.5625rem - var(--mast)) / 2) -0.375rem;
 }
-.forma-mark {
-  display: grid;
-  align-content: center;
-  gap: 0.1875rem;
-  inline-size: 1.5rem;
-  block-size: 1.5rem;
-  padding-inline-start: 0.375rem;
-  border-radius: min(var(--ui-radius-sm), 0.625rem);
-  background: var(--brand);
-  direction: ltr;
+/*
+  A line of 20 px type. The baseline lies two thirds down the box, so in the middle of the bar the
+  word stands on the baseline of the links beside it, with the hat above the line.
+*/
+.wordmark {
+  display: block;
+  flex: none;
+  inline-size: 4.75rem;
+  block-size: 1.5625rem;
+  overflow: visible;
+  fill: currentColor;
 }
-.forma-mark i {
-  inline-size: 0.75rem;
-  block-size: 0.1875rem;
-  border-radius: min(var(--ui-radius), 1px);
-  background: var(--ui-on-accent);
+.wordmark-ui {
+  fill: var(--on-bar, var(--fui-muted));
 }
-.forma-mark i:nth-child(2) {
-  inline-size: 0.5rem;
-}
-.forma-mark i:nth-child(3) {
-  inline-size: 0.1875rem;
+/* The hat takes the accent of the look, which is ink in the default one. */
+.wordmark-hat {
+  fill: var(--fui-accent);
 }
 .version {
-  color: var(--ui-faint);
-  font-size: var(--ui-type-xs);
+  color: var(--on-bar);
+  font-size: var(--fui-type-xs);
   font-variant-numeric: tabular-nums;
 }
 .top-links {
+  --secondary: var(--on-bar);
   display: flex;
   align-items: stretch;
   align-self: stretch;
-  gap: 1.5rem;
+  gap: 1.75rem;
   margin-inline-start: var(--page-pad);
 }
 .top-links a {
@@ -184,18 +224,18 @@ svg.lucide {
   display: grid;
   align-content: center;
   color: var(--secondary);
-  font-weight: var(--ui-weight-medium);
+  font-weight: var(--fui-weight-medium);
 }
 .top-links a[aria-current] {
-  color: var(--pencil);
+  color: var(--ink);
 }
 .top-links a[aria-current]::after {
   content: '';
   position: absolute;
   inset-inline: 0;
-  inset-block-end: -1px;
-  block-size: 2px;
-  background: var(--pencil);
+  inset-block-start: calc(50% + 0.8125rem);
+  block-size: 1.5px;
+  background: currentColor;
 }
 .header-actions {
   gap: 0.5rem;
@@ -204,14 +244,13 @@ svg.lucide {
 .search-trigger {
   gap: 0.5rem;
   inline-size: 13.75rem;
-  block-size: 2.125rem;
-  padding-inline: 0.625rem 0.375rem;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-field);
-  box-shadow: var(--ui-shadow-field);
-  color: var(--ui-faint);
-  font-size: var(--ui-type-sm);
+  block-size: var(--tool);
+  padding-inline: 0.75rem;
+  /* A fill is enough. The border is there for forced colors. */
+  border: 1px solid transparent;
+  border-radius: var(--fui-radius);
+  background: var(--quiet);
+  color: var(--fui-muted);
   text-align: start;
 }
 .search-trigger > span {
@@ -224,29 +263,33 @@ svg.lucide {
 .search-trigger kbd {
   margin-inline-start: auto;
 }
-.masthead kbd {
+:is(.masthead, .search-dialog) kbd {
   display: inline-grid;
   place-items: center;
   min-inline-size: 1.25rem;
   block-size: 1.25rem;
   padding-inline: 0.3125rem;
-  border: 1px solid var(--line);
-  border-radius: 0.25rem;
-  background: var(--ui-inset);
-  color: var(--ui-muted);
-  font: var(--ui-weight-medium) var(--ui-type-2xs) / 1 var(--ui-font);
+  border: 1px solid transparent;
+  border-radius: 0.3125rem;
+  background: var(--quiet);
+  color: var(--fui-muted);
+  font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font);
   white-space: nowrap;
+}
+.search-trigger kbd {
+  padding: 0;
+  background: none;
 }
 .icon-button {
   flex: none;
   justify-content: center;
-  inline-size: 2.125rem;
-  block-size: 2.125rem;
+  inline-size: var(--tool);
+  block-size: var(--tool);
   padding: 0;
   border: 0;
-  border-radius: var(--ui-radius);
+  border-radius: var(--fui-radius);
   background: transparent;
-  color: var(--secondary);
+  color: var(--on-bar, var(--secondary));
 }
 .icon-button svg {
   inline-size: 1.125rem;
@@ -257,70 +300,72 @@ svg.lucide {
 .icon-button,
 .rail-scroll a {
   transition:
-    color var(--ui-duration-fast) var(--ui-ease),
-    border-color var(--ui-duration-fast) var(--ui-ease),
-    background-color var(--ui-duration-fast) var(--ui-ease);
+    color var(--fui-duration-fast) var(--fui-ease),
+    border-color var(--fui-duration-fast) var(--fui-ease),
+    background-color var(--fui-duration-fast) var(--fui-ease);
 }
 @media (hover: hover) {
   .top-links a:hover:not([aria-current]) {
     color: var(--ink);
   }
   .search-trigger:hover {
-    border-color: var(--ui-control-edge);
+    background: var(--fui-hover);
+    color: var(--ink);
   }
   .icon-button:hover {
     color: var(--ink);
-    background: var(--ui-hover);
+    background: var(--fui-hover);
   }
 }
 .icon-button:active {
-  background: var(--ui-pressed);
+  background: var(--fui-pressed);
 }
-
 /* Sidebar, shared with the mobile drawer */
 .sidebar {
   position: fixed;
   z-index: 2;
   inset-block: var(--mast) 0;
   inset-inline-start: var(--gutter);
-  display: flex;
-  flex-direction: column;
   inline-size: var(--rail);
   background: var(--rail-bg);
+}
+.rail {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
 }
 .rail-filter {
   display: flex;
   flex: none;
   align-items: center;
   gap: 0.5rem;
-  margin: 1.25rem 1.5rem 0;
-  padding-inline: 0.625rem;
-  border: 1px solid var(--ui-control-border);
-  border-radius: var(--ui-radius);
-  background: var(--ui-field);
+  margin: 0.75rem 1.5rem 0;
+  padding-inline: 0.75rem;
+  border: 1px solid transparent;
+  border-radius: var(--fui-radius);
+  background: var(--quiet);
 }
 .rail-filter:focus-within {
-  outline: var(--ui-ring-width) solid var(--ui-focus);
+  outline: var(--fui-ring-width) solid var(--fui-focus);
   outline-offset: -1px;
 }
 .rail-filter svg {
-  inline-size: 0.875rem;
-  block-size: 0.875rem;
-  color: var(--ui-faint);
+  inline-size: 0.9375rem;
+  block-size: 0.9375rem;
+  color: var(--fui-muted);
 }
 .rail-filter input {
   inline-size: 100%;
   min-inline-size: 0;
-  block-size: 2rem;
+  block-size: 2.125rem;
   padding: 0;
   border: 0;
   outline: 0;
   background: none;
   color: var(--ink);
-  font-size: var(--ui-type-sm);
 }
 .rail-filter input::placeholder {
-  color: var(--ui-faint);
+  color: var(--fui-muted);
   opacity: 1;
 }
 .rail-filter input::-webkit-search-cancel-button {
@@ -329,18 +374,21 @@ svg.lucide {
 .rail-scroll {
   flex: 1;
   min-block-size: 0;
-  margin-block-start: 0.5rem;
-  padding: 0 0.875rem 2rem;
+  margin-block-start: 0.75rem;
+  padding: 0 0.875rem 3rem;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
 }
+.rail-scroll:focus {
+  outline: 0;
+}
 .rail-scroll:is(:hover, :focus-within) {
-  scrollbar-color: var(--ui-scroll-thumb) transparent;
+  scrollbar-color: var(--fui-scroll-thumb) transparent;
 }
 .rail-scroll section + section {
-  margin-block-start: 0.75rem;
+  margin-block-start: 1.5rem;
 }
 /* The name of a group stays while its list goes by. */
 .rail-scroll h2 {
@@ -350,7 +398,7 @@ svg.lucide {
   margin: 0;
   padding: 0.625rem 0.625rem 0.375rem;
   background: var(--rail-bg);
-  font: var(--ui-weight-semibold) var(--ui-type-sm) / 1.25rem var(--ui-font);
+  font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
 }
 .rail-scroll ul {
   margin: 0;
@@ -360,36 +408,44 @@ svg.lucide {
 .rail-scroll a {
   display: flex;
   align-items: center;
-  min-block-size: 1.75rem;
+  min-block-size: 2rem;
   padding-inline: 0.625rem;
-  border-radius: var(--ui-radius-sm);
+  border-radius: var(--fui-radius-sm);
   color: var(--secondary);
-  font-size: var(--ui-type-sm);
   line-height: 1.4;
   scroll-margin-block: 2.5rem;
 }
 @media (hover: hover) {
   .rail-scroll a:hover {
-    background: var(--ui-hover);
+    background: var(--fui-hover);
     color: var(--ink);
   }
 }
 .rail-scroll a[aria-current='page'] {
-  background: var(--pencil-soft);
-  color: var(--pencil);
-  font-weight: var(--ui-weight-medium);
+  background: var(--quiet);
+  color: var(--ink);
+  font-weight: var(--fui-weight-medium);
 }
 .rail-scroll a:focus-visible {
   outline-offset: -2px;
 }
+.rail-scroll a > span {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+/* What was typed, inside the names that hold it. */
+:is(.rail-scroll, .search-results) b {
+  color: var(--pencil);
+  font-weight: inherit;
+}
 /* What Enter opens while the list is filtered. */
 .rail-scroll:not(:focus-within) a[data-active] {
-  background: var(--pencil-soft);
-  color: var(--pencil);
+  background: var(--quiet);
+  color: var(--ink);
 }
 .rail-scroll p {
   margin: 1.5rem 0.625rem;
-  color: var(--ui-muted);
+  color: var(--fui-muted);
   text-wrap: pretty;
 }
 
@@ -407,74 +463,75 @@ main#main-content:focus {
 .page-width {
   padding: clamp(1.5rem, 0.1rem + 3.5vw, 2.5rem) var(--page-pad) 6rem;
 }
-/* Dialogs */
+/* The menu of a phone: a sheet of the library that holds the sidebar. */
 .mobile-nav {
   display: none;
 }
-.drawer,
-.search-dialog {
-  padding: 0;
-  border: 0;
-  background: var(--ui-overlay);
-  color: var(--ink);
+.phone-menu {
+  --rail-bg: var(--fui-overlay);
+  --fui-dialog-width: 19rem;
+  --fui-dialog-pad: 0px;
 }
-.drawer::backdrop,
-.search-dialog::backdrop {
-  background: var(--ui-scrim);
-}
-.drawer {
-  inline-size: min(18.5rem, 88vw);
-  max-inline-size: none;
-  block-size: 100dvh;
-  max-block-size: 100dvh;
-  margin: 0;
-  border-inline-end: 1px solid var(--line);
-  box-shadow: var(--ui-shadow-lg);
-}
-.drawer-body {
-  display: flex;
-  flex-direction: column;
-  block-size: 100%;
-}
-.drawer-heading {
+.phone-menu > h1 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  box-sizing: border-box;
   block-size: var(--mast);
-  padding-inline: 1.5rem 0.75rem;
-  border-block-end: 1px solid var(--line);
-  font-size: var(--ui-type-base);
+  margin: 0;
+  padding: 0 1.5rem;
 }
-.drawer-heading strong {
-  font-weight: var(--ui-weight-semibold);
+.phone-menu > [data-part='body'] {
+  display: block;
+  flex: 1;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
 }
-.drawer {
-  --rail-bg: var(--ui-overlay);
+.phone-menu > [data-part='dismiss'] {
+  inset-block-start: calc(var(--mast) / 2);
+  inset-inline-end: 0.75rem;
+  translate: 0 -50%;
 }
+
+/* A panel is lighter than the page in dark mode, so what is quiet on it is a step lighter too. */
+:is(.phone-menu, .search-dialog) {
+  --quiet: light-dark(
+    var(--fui-subtle),
+    color-mix(in srgb, var(--fui-raised) 65%, var(--fui-overlay))
+  );
+}
+
+/* Search */
 .search-dialog {
-  inline-size: min(54rem, calc(100vw - 1.5rem));
+  inline-size: min(58rem, calc(100vw - 1.5rem));
   max-inline-size: none;
   margin: min(12vh, 7rem) auto auto;
+  padding: 0;
   overflow: clip;
-  border: 1px solid var(--line);
-  border-radius: var(--ui-radius-lg);
-  box-shadow: var(--ui-shadow-lg);
+  border: 1px solid transparent;
+  border-radius: var(--fui-radius-lg);
+  background: var(--fui-overlay);
+  box-shadow: var(--fui-shadow-lg);
+  color: var(--ink);
+}
+.search-dialog::backdrop {
+  background: var(--fui-scrim);
 }
 .search-body {
   display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  block-size: min(60vh, 27rem);
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  block-size: min(64vh, 31rem);
 }
 .search-input {
   display: flex;
   align-items: center;
-  gap: 0.625rem;
-  block-size: 3.25rem;
-  padding-inline: 1.125rem 0.875rem;
-  border-block-end: 1px solid var(--line);
+  gap: 0.75rem;
+  block-size: 3.75rem;
+  padding-inline: 1.5rem 0.625rem;
 }
 .search-input > svg {
-  color: var(--ui-muted);
+  color: var(--fui-muted);
 }
 .search-input input {
   flex: 1;
@@ -485,10 +542,10 @@ main#main-content:focus {
   outline: 0;
   background: transparent;
   color: var(--ink);
-  font-size: var(--ui-type-md);
+  font-size: var(--fui-type-md);
 }
 .search-input input::placeholder {
-  color: var(--ui-faint);
+  color: var(--fui-muted);
   opacity: 1;
 }
 .search-close {
@@ -499,53 +556,72 @@ main#main-content:focus {
   overflow: auto;
   overscroll-behavior: contain;
   scroll-padding-block: 2.5rem 0.5rem;
-  padding: 0 0.5rem 0.5rem;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fui-scroll-thumb) transparent;
+  padding: 0 0.875rem 1rem;
 }
 .search-group > span {
   position: sticky;
   z-index: 1;
   inset-block-start: 0;
   display: block;
-  padding: 0.75rem 0.625rem 0.375rem;
-  background: var(--ui-overlay);
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
+  padding: 0.5rem 0.625rem 0.375rem;
+  background: var(--fui-overlay);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
+}
+.search-group + .search-group {
+  margin-block-start: 0.75rem;
 }
 .search-results a {
   display: block;
-  padding: 0.4375rem 0.625rem;
-  border-radius: var(--ui-radius-sm);
-  font-weight: var(--ui-weight-medium);
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--fui-radius-sm);
   line-height: 1.25rem;
+}
+.search-results a > span {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  justify-content: space-between;
+}
+/* The component that an example belongs to. */
+.search-results i {
+  flex: none;
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
+  font-style: normal;
+  font-weight: var(--fui-weight-regular);
 }
 .search-results small {
   display: block;
   overflow: hidden;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  font-weight: var(--ui-weight-regular);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
+  font-weight: var(--fui-weight-regular);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 /* One result is marked: the one the keys or the pointer reached last. Enter opens it. */
 .search-results a[data-active] {
-  outline: 0;
-  background: var(--pencil-soft);
-  color: var(--pencil);
+  background: var(--quiet);
+}
+.search-results a:focus-visible {
+  outline-offset: -2px;
 }
 .search-results p {
   margin: 0;
   padding: 1.75rem 0.625rem;
-  color: var(--ui-muted);
+  color: var(--fui-muted);
   text-align: center;
   text-wrap: pretty;
 }
-.search-preview {
+:is(.search-preview, .search-keys) {
   display: none;
 }
 @media (width >= 48rem) {
   .search-body:has(.search-preview) {
-    grid-template-columns: 17rem minmax(0, 1fr);
+    grid-template-columns: 18rem minmax(0, 1fr);
   }
   .search-results small {
     display: none;
@@ -554,65 +630,227 @@ main#main-content:focus {
     display: grid;
     grid-template-rows: minmax(0, 1fr) auto auto;
     min-inline-size: 0;
-    padding: 1.5rem;
-    border-inline-start: 1px solid var(--line);
+    padding-inline: 0.5rem 1.25rem;
   }
   .search-stage {
     display: grid;
-    align-content: center;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: safe center;
     min-block-size: 0;
+    padding: 1.5rem;
+    border-radius: var(--fui-radius);
+    background: var(--stage);
     overflow: clip;
-    overflow-clip-margin: 1rem;
-    /* What is taller than the pane fades out before its text. */
-    mask-image: linear-gradient(#000 calc(100% - 2rem), transparent);
   }
   .search-stage > strong {
-    font: var(--ui-weight-semibold) var(--ui-type-3xl) / 1.1 var(--ui-font);
-    letter-spacing: -0.022em;
+    font: var(--fui-weight-medium) var(--fui-type-3xl) / 1.1 var(--fui-font);
+    letter-spacing: -0.012em;
   }
   .search-stage .specimen-stage {
-    max-block-size: 100%;
-    padding-block: 0.25rem 2rem;
+    padding: 0;
   }
-  .search-stage .specimen-stage [data-ui='chart'] {
-    --ui-chart-height: 12rem;
+  .search-stage [data-ui='chart'] {
+    --fui-chart-height: 10rem;
   }
-  .search-preview > p {
+  .search-example {
+    min-inline-size: 0;
+  }
+  .search-about {
+    display: grid;
+    gap: 0.125rem;
+    padding: 1.25rem 0.25rem 0;
+    > p {
+      margin: 0;
+      font-size: var(--fui-type-md);
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+    > code {
+      color: var(--pencil);
+      font: 0.8125rem/1.5 var(--fui-font-mono);
+    }
+  }
+  /* As high with one line of examples as with two, so the buttons stay where they are. */
+  .search-actions {
+    display: flex;
+    align-items: start;
+    gap: 0.5rem;
+    min-block-size: 5rem;
+    padding: 1rem 0.25rem 0.75rem;
+    > * {
+      flex: none;
+    }
+    > nav {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      gap: 0.125rem 1rem;
+      margin-block-start: 0.125rem;
+      margin-inline-start: 0.75rem;
+      font-size: var(--fui-type-sm);
+      line-height: 1.25rem;
+    }
+    > nav a {
+      padding-block: 0.125rem;
+      color: var(--fui-muted);
+      text-decoration: underline;
+      text-decoration-color: var(--fui-border);
+      text-underline-offset: 0.25em;
+    }
+  }
+  /* Both of its texts share one cell, so the longer one sets the width. */
+  .search-copy {
+    display: inline-grid;
+    text-align: start;
+    &::before {
+      content: attr(data-label);
+      block-size: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+  }
+}
+/* Beside the list there is no room for the examples here. Their names find them, too. */
+@media (48rem <= width < 64rem) {
+  .search-actions {
+    min-block-size: 0;
+    > nav {
+      display: none;
+    }
+  }
+}
+@media (width >= 48rem) and (hover: hover) {
+  .search-actions > nav a:hover {
+    color: var(--ink);
+    text-decoration-color: currentColor;
+  }
+  .search-keys {
+    display: flex;
+    gap: 1.5rem;
     margin: 0;
-    font-size: var(--ui-type-md);
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-  .search-preview > code {
-    margin-block-start: 0.375rem;
-    color: var(--pencil);
-    font: 0.8125rem/1.5 var(--ui-font-mono);
+    padding: 0.75rem 1.5rem 1rem;
+    color: var(--fui-muted);
+    font-size: var(--fui-type-xs);
+    > span {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    kbd:last-of-type {
+      margin-inline-end: 0.125rem;
+    }
   }
 }
 
-/* Foot of every page */
+/* Foot of every page: every way on, and where the name comes from. */
 .site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.5rem 2rem;
+  display: grid;
+  grid-template-columns: minmax(12rem, 20rem) minmax(0, 1fr);
+  gap: 2.5rem clamp(2rem, 8vw, 8rem);
   margin-inline: var(--page-pad);
-  padding-block: 1.5rem 2.5rem;
+  padding-block: 4rem 2.5rem;
   border-block-start: 1px solid var(--line);
-  color: var(--ui-muted);
-}
-.site-footer nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  color: var(--fui-muted);
+  line-height: 1.55;
 }
 .site-footer p {
   margin: 0;
+  text-wrap: pretty;
+}
+.footer-about p + p {
+  margin-block-start: 0.625rem;
+}
+.footer-about .wordmark {
+  margin-block-end: 0.75rem;
+  color: var(--ink);
+}
+.site-footer i {
+  color: var(--ink);
+  font-style: normal;
+}
+.site-footer nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+}
+.site-footer h2 {
+  margin: 0 0 0.625rem;
+  color: var(--ink);
+  font: var(--fui-weight-medium) var(--fui-type-base) / 1.5rem var(--fui-font);
+}
+.site-footer ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-footer li a {
+  display: block;
+  inline-size: fit-content;
+  padding-block: 0.25rem;
+}
+.footer-legal {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding-block-start: 1.5rem;
+  font-size: var(--fui-type-sm);
 }
 @media (hover: hover) {
   .site-footer a:hover {
     color: var(--ink);
     text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+}
+/* A wrong address, corrected the way an editor does it. */
+.not-found .not-found-address {
+  display: grid;
+  justify-items: start;
+  margin-block: 2.5rem 1.75rem;
+  font: 400 clamp(1.75rem, 1rem + 3.4vw, 3rem) / 1.2 var(--fui-font);
+  letter-spacing: -0.012em;
+}
+.not-found-address > * {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}
+.not-found-address a {
+  color: var(--pencil);
+  font-size: 0.75em;
+  font-weight: var(--fui-weight-medium);
+}
+.not-found-address svg {
+  display: block;
+  inline-size: 0.6em;
+  margin: 0.125em auto 0.1em;
+  overflow: visible;
+  fill: currentColor;
+}
+.not-found-address del {
+  color: var(--fui-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--pencil);
+  text-decoration-thickness: 0.075em;
+}
+.not-found .not-found-ways {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.375rem 1.25rem;
+  margin-block-start: 1.25rem;
+}
+.not-found-ways a {
+  text-decoration: underline;
+  text-decoration-color: var(--fui-control-border);
+  text-underline-offset: 0.25em;
+}
+@media (hover: hover) {
+  .not-found :is(.not-found-ways, .not-found-address) a:hover {
+    color: var(--pencil);
+    text-decoration: underline;
+    text-decoration-color: currentColor;
+    text-decoration-thickness: 1px;
     text-underline-offset: 0.2em;
   }
 }
@@ -621,11 +859,20 @@ main#main-content:focus {
 }
 /* A page that takes its time: the open one steps back, but only once the wait can be felt. */
 main .page-width {
-  transition: opacity var(--ui-duration-fast) var(--ui-ease);
+  transition: opacity var(--fui-duration-fast) var(--fui-ease);
 }
 main[data-waiting] .page-width {
   opacity: 0.5;
-  transition: opacity 240ms var(--ui-ease) 350ms;
+  transition: opacity 240ms var(--fui-ease) 350ms;
+}
+
+@media (prefers-contrast: more) {
+  .search-trigger,
+  .rail-filter,
+  .search-dialog,
+  :is(.masthead, .search-dialog) kbd {
+    border-color: var(--fui-control-border);
+  }
 }
 
 @media (max-width: 1100px) {
@@ -636,6 +883,25 @@ main[data-waiting] .page-width {
     inline-size: 10rem;
   }
   .search-trigger kbd {
+    display: none;
+  }
+}
+@media (max-width: 1020px) {
+  /* The trigger becomes a plain icon button beside the theme controls. */
+  .search-trigger {
+    justify-content: center;
+    inline-size: var(--tool);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    color: var(--secondary);
+  }
+  .search-trigger svg {
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+  }
+  .search-trigger > span {
     display: none;
   }
 }
@@ -654,6 +920,13 @@ main[data-waiting] .page-width {
   .masthead {
     padding-inline: 0.625rem var(--page-pad);
   }
+  .site-footer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .footer-about {
+    max-inline-size: 24rem;
+  }
   .brand-group {
     inline-size: auto;
     gap: 0.5rem;
@@ -662,28 +935,23 @@ main[data-waiting] .page-width {
     gap: 1.125rem;
     margin-inline-start: 1.5rem;
   }
-  /* The trigger becomes a plain icon button beside the theme controls. */
-  .search-trigger {
-    justify-content: center;
-    inline-size: 2.125rem;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    box-shadow: none;
-    color: var(--secondary);
-  }
-  .search-trigger svg {
-    inline-size: 1.125rem;
-    block-size: 1.125rem;
-  }
-  .search-trigger > span {
-    display: none;
-  }
   .page-width {
     padding-block-end: 4rem;
   }
 }
-@media (max-width: 700px) {
+@media (max-width: 860px) {
+  .version {
+    display: none;
+  }
+  .top-links {
+    gap: 0.875rem;
+    margin-inline-start: 1.125rem;
+  }
+}
+@media (max-width: 720px) {
+  :root {
+    --mast: 3.5rem;
+  }
   .top-links {
     display: none;
   }
@@ -694,62 +962,41 @@ main[data-waiting] .page-width {
     padding-inline-end: 0.625rem;
   }
 }
-@media (max-width: 420px) {
-  .version {
-    display: none;
+@media (max-width: 460px) {
+  .site-footer nav {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 360px) {
+  .masthead {
+    padding-inline: 0.375rem;
+  }
+  .header-actions {
+    gap: 0;
   }
 }
 @media (pointer: coarse) {
   .rail-scroll a {
-    min-block-size: 2.5rem;
-    font-size: var(--ui-type-base);
+    min-block-size: 2.75rem;
+    font-size: var(--fui-type-md);
   }
   .search-results a {
-    padding-block: 0.5rem;
+    align-content: center;
+    min-block-size: 2.75rem;
   }
   .rail-filter input {
-    block-size: 2.5rem;
+    block-size: 2.625rem;
     /* Smaller text makes iOS zoom the page in. */
     font-size: 1rem;
   }
-  .search-input > kbd {
-    display: none;
-  }
   .search-close {
     display: flex;
-    margin-inline-end: -0.25rem;
   }
-  .masthead :is(.icon-button, .search-trigger) {
-    block-size: 2.5rem;
+  .site-footer li a {
+    padding-block: 0.625rem;
   }
-  .masthead .icon-button {
-    inline-size: 2.5rem;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .drawer[open] {
-    animation: drawer-enter var(--ui-duration-slow) var(--ui-ease-drawer);
-  }
-  .drawer:dir(rtl)[open] {
-    animation-name: drawer-enter-rtl;
-  }
-  @keyframes drawer-enter {
-    from {
-      translate: -100%;
-    }
-  }
-  @keyframes drawer-enter-rtl {
-    from {
-      translate: 100%;
-    }
-  }
-  .drawer[open]::backdrop {
-    animation: scrim-enter var(--ui-duration-slow) var(--ui-ease-drawer);
-  }
-  @keyframes scrim-enter {
-    from {
-      opacity: 0;
-    }
+  :root {
+    --tool: 2.75rem;
   }
 }
 @media (forced-colors: active) {
@@ -759,13 +1006,22 @@ main[data-waiting] .page-width {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
-  /* Backgrounds are dropped here, and these two shapes are nothing but background. */
-  .forma-mark {
-    border: 1px solid;
+  .wordmark :is(path, .wordmark-ui, .wordmark-hat) {
+    fill: currentColor;
   }
-  .forma-mark i,
+  /* Backgrounds are dropped here, and this line is nothing but background. */
   .top-links a[aria-current]::after {
     forced-color-adjust: none;
     background: LinkText;
+  }
+}
+@media print {
+  .masthead,
+  .sidebar,
+  .site-footer nav {
+    display: none;
+  }
+  main#main-content {
+    margin-inline: 0;
   }
 }

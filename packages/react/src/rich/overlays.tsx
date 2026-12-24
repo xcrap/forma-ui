@@ -7,17 +7,23 @@ import {
 } from '@forma-ui/core/behaviors';
 import {
   cloneElement,
+  useEffect,
   useId,
   useImperativeHandle,
   useRef,
   type ComponentPropsWithRef,
+  type ElementType,
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { MenuItems, type ActionItem } from '../menu-items.js';
-import { Button, type ButtonProps } from '../primitives.js';
+import { Icon } from '../essentials.js';
+import { styleOptions } from '../essentials/options.js';
+import { hasRows, MenuItems, type ActionItem, type MenuParts } from '../menu-items.js';
+import { join, type Parts } from '../parts.js';
+import { Button, type ButtonProps, type ComponentSize } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
 import { useOpenState, type OpenStateProps } from '../use-open-state.js';
+import { useWords } from '../words.js';
 
 export type { ActionItem } from '../menu-items.js';
 export type { OpenStateProps } from '../use-open-state.js';
@@ -27,38 +33,84 @@ export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' 
     /** The label of a button that opens it. Leave it out when a shortcut or `open` does. */
     trigger?: ReactNode;
     label: string;
+    /** Rows with `items` of their own open those as the next page. */
     items: readonly ActionItem[];
     shortcut?: string;
     inline?: boolean;
+    /** `frameless` leaves out the border and shadow, for a list inside a menu or a card. */
+    appearance?: 'frameless';
+    size?: ComponentSize;
     onSelect?: (value: string) => void;
+    /** Receives what is typed, to fetch rows from a server. */
+    onQueryChange?: (query: string) => void;
+    /** Set it to false when `items` are the results of a search already. */
+    filter?: boolean;
+    /** Say that rows are on their way. */
+    loading?: boolean;
     placeholder?: string;
     emptyText?: string;
+    backLabel?: string;
     /** What to print under the results. A dialog shows the keys by default; null leaves it out. */
     hints?: ReactNode;
+    /** The link component of your router, for rows with an `href`. */
+    linkAs?: ElementType;
+    parts?: Parts<{
+      dialog: 'dialog';
+      search: 'div';
+      input: 'input';
+      close: 'button';
+      actions: 'div';
+      'group-title': 'strong';
+      row: 'button';
+      shortcut: 'kbd';
+      empty: 'p';
+      hints: 'div';
+    }>;
   };
-const paletteKeys = (
+const paletteKeys = (move: string, choose: string) => (
   <>
     <span>
       <kbd>↑</kbd>
       <kbd>↓</kbd>
-      Move
+      {move}
     </span>
     <span>
       <kbd>↵</kbd>
-      Choose
+      {choose}
     </span>
   </>
 );
+type CommandGroup = { page?: string; title: ReactNode; rows: ActionItem[] };
+/** The rows by page and group. A page without groups takes its title from the row that opens it. */
+function pagesOf(items: readonly ActionItem[], opener?: ActionItem): CommandGroup[] {
+  const groups = Array.from(new Set(items.map((item) => item.group ?? '')));
+  return [
+    ...groups.map((group) => ({
+      page: opener?.value,
+      title: group || opener?.label,
+      rows: items.filter((item) => (item.group ?? '') === group),
+    })),
+    ...items.filter(hasRows).flatMap((item) => pagesOf(item.items!, item)),
+  ];
+}
 export function CommandPalette({
   trigger,
   label,
   items,
   shortcut,
   inline,
+  appearance,
+  size,
   onSelect,
-  placeholder = 'Find a command…',
-  emptyText = 'No matching commands',
-  hints = inline ? null : paletteKeys,
+  onQueryChange,
+  filter = true,
+  loading,
+  placeholder,
+  emptyText,
+  backLabel,
+  hints,
+  linkAs: Link = 'a',
+  parts,
   open,
   defaultOpen,
   onOpenChange,
@@ -66,6 +118,8 @@ export function CommandPalette({
   ...props
 }: CommandPaletteProps) {
   const presentation = inline ? 'inline' : 'dialog';
+  const say = useWords('command');
+  if (hints === undefined && !inline) hints = paletteKeys(say('moveHint'), say('chooseHint'));
   const root = useBehavior<HTMLDivElement>(commandBehaviors, {
     event: 'ui:command',
     onEvent: (event) => onSelect?.(event.detail.value),
@@ -73,66 +127,109 @@ export function CommandPalette({
   });
   const dialog = useRef<HTMLDialogElement>(null);
   useImperativeHandle(ref, () => root.current!, [root, presentation]);
+  useImperativeHandle(parts?.dialog?.ref, () => dialog.current!, [presentation]);
   useOpenState(dialog, { open, defaultOpen, onOpenChange }, presentation);
   const generatedId = useId();
   const id = props.id ? props.id + '-dialog' : generatedId;
-  const groups = Array.from(new Set(items.map((item) => item.group ?? '')));
+  useEffect(() => {
+    const element = root.current;
+    const typed = (event: Event) =>
+      onQueryChange?.((event as CustomEvent<{ query: string }>).detail.query);
+    element?.addEventListener('ui:command-query', typed);
+    return () => element?.removeEventListener('ui:command-query', typed);
+  }, [root, onQueryChange, presentation]);
+  const pages = pagesOf(items);
   const pane = (
     <>
-      <div data-part="search">
-        <input type="search" data-ui="input" aria-label={label} placeholder={placeholder} />
+      <div {...parts?.search} data-part="search">
+        {pages.length > 1 && (
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            hidden
+            data-command-back=""
+            aria-label={backLabel ?? say('backLabel')}
+          >
+            <Icon name="chevron-left" />
+          </Button>
+        )}
+        <input
+          {...parts?.input}
+          type="search"
+          data-ui="input"
+          aria-label={label}
+          placeholder={placeholder ?? say('placeholder')}
+        />
         {!inline && (
-          <Button size="sm" variant="ghost" data-command-close="" aria-label="Esc – Close commands">
+          <Button
+            size="sm"
+            variant="ghost"
+            {...parts?.close}
+            data-command-close=""
+            aria-label={say('closeLabel')}
+          >
             Esc
           </Button>
         )}
       </div>
-      <div data-part="actions">
-        {groups.map((group) => (
-          <div data-command-group="" key={group}>
-            {group && <strong data-part="group-title">{group}</strong>}
-            {items
-              .filter((item) => (item.group ?? '') === group)
-              .map((item) => {
-                const content = (
-                  <>
-                    {item.icon}
-                    {item.label}
-                    {item.shortcut && <kbd data-part="shortcut">{item.shortcut}</kbd>}
-                    {item.description && <small>{item.description}</small>}
-                  </>
-                );
-                return item.href && !item.disabled ? (
-                  <a
-                    key={item.value}
-                    href={item.href}
-                    data-command={item.value}
-                    data-keywords={item.keywords}
-                    data-tone={item.tone}
-                  >
-                    {content}
-                  </a>
-                ) : (
-                  <button
-                    type="button"
-                    key={item.value}
-                    disabled={item.disabled}
-                    data-command={item.value}
-                    data-keywords={item.keywords}
-                    data-tone={item.tone}
-                  >
-                    {content}
-                  </button>
-                );
-              })}
+      <div {...parts?.actions} data-part="actions">
+        {pages.map(({ page, title, rows }) => (
+          <div data-command-group="" data-page={page} key={(page ?? '') + '/' + rows[0].group}>
+            {title && (
+              <strong {...parts?.['group-title']} data-part="group-title">
+                {title}
+              </strong>
+            )}
+            {rows.map((item) => {
+              const opens = hasRows(item) ? item.value : undefined;
+              const content = (
+                <>
+                  {item.icon}
+                  {item.label}
+                  {item.shortcut && (
+                    <kbd {...parts?.shortcut} data-part="shortcut">
+                      {item.shortcut}
+                    </kbd>
+                  )}
+                  {item.description && <small>{item.description}</small>}
+                </>
+              );
+              const own = join(parts?.row, item.props);
+              return item.href && !item.disabled ? (
+                <Link
+                  {...(own as ComponentPropsWithRef<'a'>)}
+                  key={item.value}
+                  href={item.href}
+                  data-command={item.value}
+                  data-keywords={item.keywords}
+                  data-tone={item.tone}
+                >
+                  {content}
+                </Link>
+              ) : (
+                <button
+                  {...own}
+                  type="button"
+                  key={item.value}
+                  disabled={item.disabled}
+                  data-command={item.value}
+                  data-opens={opens}
+                  data-keywords={item.keywords}
+                  data-tone={item.tone}
+                >
+                  {content}
+                </button>
+              );
+            })}
           </div>
         ))}
       </div>
-      <p data-part="empty" hidden>
-        {emptyText}
+      <p {...parts?.empty} data-part="empty" hidden>
+        {emptyText ?? say('emptyLabel')}
       </p>
       {hints != null && (
-        <div data-part="hints" aria-hidden="true">
+        <div {...parts?.hints} data-part="hints" aria-hidden="true">
           {hints}
         </div>
       )}
@@ -144,6 +241,7 @@ export function CommandPalette({
       key={presentation}
       ref={root}
       data-ui="command"
+      {...styleOptions({ appearance, size, loading, filter: filter ? undefined : 'none' })}
       data-inline={inline || undefined}
       data-shortcut={shortcut}
     >
@@ -164,7 +262,14 @@ export function CommandPalette({
               {trigger}
             </Button>
           )}
-          <dialog ref={dialog} id={id} aria-label={label} data-ui="dialog" {...{ closedby: 'any' }}>
+          <dialog
+            {...parts?.dialog}
+            ref={dialog}
+            id={id}
+            aria-label={label}
+            data-ui="dialog"
+            {...{ closedby: 'any' }}
+          >
             {pane}
           </dialog>
         </>
@@ -179,12 +284,22 @@ export type ContextMenuProps = Omit<ComponentPropsWithRef<'div'>, 'onSelect'> &
     label: string;
     items: readonly ActionItem[];
     onSelect?: (value: string) => void;
+    /** The size of the rows and of the button. */
+    size?: ComponentSize;
+    triggerProps?: Omit<ButtonProps, 'children' | 'type'>;
+    /** The link component of your router, for rows with an `href`. */
+    linkAs?: ElementType;
+    parts?: Parts<MenuParts & { surface: 'div' }>;
   };
 export function ContextMenu({
   trigger,
   label,
   items,
   onSelect,
+  size,
+  triggerProps,
+  linkAs,
+  parts,
   children,
   open,
   defaultOpen,
@@ -201,11 +316,13 @@ export function ContextMenu({
   useImperativeHandle(ref, () => root.current!, [root]);
   useOpenState(root, { open, defaultOpen, onOpenChange });
   return (
-    <div {...props} ref={root} data-ui="context">
+    <div {...props} {...styleOptions({ size })} ref={root} data-ui="context">
       {children}
       {trigger != null && (
         <Button
           variant="secondary"
+          size={size}
+          {...triggerProps}
           data-context-trigger=""
           aria-haspopup="menu"
           aria-expanded="false"
@@ -214,31 +331,60 @@ export function ContextMenu({
           {trigger}
         </Button>
       )}
-      <div role="menu" id={id} aria-label={label} popover="manual" data-part="surface">
-        <MenuItems id={id} items={items} />
+      <div
+        {...parts?.surface}
+        role="menu"
+        id={id}
+        aria-label={label}
+        popover="manual"
+        data-part="surface"
+      >
+        <MenuItems id={id} items={items} parts={parts} linkAs={linkAs} />
       </div>
     </div>
   );
 }
 export type OverlayPosition = 'top' | 'bottom' | 'left' | 'right';
+export type OverlayAlign = 'start' | 'center' | 'end';
+export type OverlayPlacement = {
+  /** The side it opens on. It takes the opposite one where there is no room. */
+  position?: OverlayPosition;
+  /** Which edge or middle of the trigger it lines up with. */
+  align?: OverlayAlign;
+  /** Pixels between it and the trigger. */
+  gap?: number;
+  /** Point at the trigger. A panel that has to scroll drops the arrow. */
+  arrow?: boolean;
+};
 export type PopoverProps = ComponentPropsWithRef<'div'> &
-  OpenStateProps & {
+  OpenStateProps &
+  OverlayPlacement & {
     /** The label of the button. Leave it out and use `open` to open the panel from elsewhere. */
     trigger?: ReactNode;
     triggerProps?: Omit<ButtonProps, 'children' | 'type' | 'popoverTarget'>;
     label?: string;
-    position?: OverlayPosition;
+    size?: ComponentSize;
+    /** As wide as the button that opens it. */
+    width?: 'trigger';
+    /** Under 30rem of window, come from the bottom as a sheet. */
+    narrow?: 'sheet';
     hover?: boolean;
-    gap?: number;
+    parts?: Parts<{ surface: 'div' }>;
   };
 export function Popover({
   trigger,
   triggerProps,
   label,
   children,
+  size,
+  width,
+  narrow,
   position,
-  hover,
+  align,
   gap,
+  arrow,
+  hover,
+  parts,
   open,
   defaultOpen,
   onOpenChange,
@@ -253,11 +399,9 @@ export function Popover({
   return (
     <div
       {...props}
+      {...styleOptions({ size, width, narrow, position, align, gap, arrow, hover })}
       ref={root}
       data-ui="popover"
-      data-position={position}
-      data-hover={hover || undefined}
-      data-gap={gap}
     >
       {trigger != null && (
         <Button variant="secondary" {...triggerProps} type="button" popoverTarget={id}>
@@ -265,6 +409,7 @@ export function Popover({
         </Button>
       )}
       <div
+        {...parts?.surface}
         id={id}
         // The browser closes an auto popover on its own, which would overrule `open`.
         popover={open === undefined ? 'auto' : 'manual'}
@@ -277,25 +422,52 @@ export function Popover({
     </div>
   );
 }
-export type TooltipProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 'content'> & {
-  content: ReactNode;
-  position?: OverlayPosition;
-  activatable?: boolean;
-  children: ReactElement<{
-    'aria-describedby'?: string;
-    interestfor?: string;
-    popoverTarget?: string;
-    popoverTargetAction?: 'show';
-    'aria-expanded'?: boolean;
-  }>;
-};
-export function Tooltip({ content, children, position, activatable, ref, ...props }: TooltipProps) {
+export type TooltipProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 'content'> &
+  OverlayPlacement & {
+    content: ReactNode;
+    /** `lg` is for a definition or a sentence. */
+    size?: 'lg';
+    /** `outline` has the colors of a menu. The default is dark on light and light on dark. */
+    appearance?: 'solid' | 'outline';
+    /** Milliseconds before a pointer opens it. The default is 400. */
+    openDelay?: number;
+    activatable?: boolean;
+    /** `surface` is the hint. */
+    parts?: Parts<{ surface: 'span' }>;
+    children: ReactElement<{
+      'aria-describedby'?: string;
+      interestfor?: string;
+      popoverTarget?: string;
+      popoverTargetAction?: 'show';
+      'aria-expanded'?: boolean;
+    }>;
+  };
+export function Tooltip({
+  content,
+  children,
+  size,
+  appearance,
+  position,
+  align,
+  gap,
+  arrow,
+  openDelay,
+  activatable,
+  parts,
+  ref,
+  ...props
+}: TooltipProps) {
   const generatedId = useId();
   const id = props.id ? props.id + '-hint' : generatedId;
   const root = useBehavior<HTMLSpanElement>(tooltipBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
-    <span {...props} ref={root} data-ui="tooltip" data-position={position}>
+    <span
+      {...props}
+      {...styleOptions({ size, appearance, position, align, gap, arrow, 'open-delay': openDelay })}
+      ref={root}
+      data-ui="tooltip"
+    >
       {cloneElement(children, {
         interestfor: id,
         ...(activatable
@@ -303,7 +475,7 @@ export function Tooltip({ content, children, position, activatable, ref, ...prop
           : {}),
         'aria-describedby': [children.props['aria-describedby'], id].filter(Boolean).join(' '),
       })}
-      <span role="tooltip" popover="hint" id={id}>
+      <span {...parts?.surface} role="tooltip" popover="hint" id={id}>
         {content}
       </span>
     </span>

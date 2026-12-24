@@ -1,38 +1,170 @@
-import { formScope } from '../advanced-forms/shared.js';
+import { formScope, updateInput } from '../advanced-forms/shared.js';
 
+/** One native range, or two that share a track and never pass each other. */
 export function enhanceSlider(root) {
-  const range = root.querySelector('input[type="range"]');
-  if (!range) return () => {};
+  const ranges = Array.from(root.querySelectorAll('input[type="range"]')).slice(0, 2);
+  const [low, high] = ranges;
+  if (!low) return () => {};
+  const doc = root.ownerDocument;
   const output = root.querySelector('output');
-  const originalText = range.getAttribute('aria-valuetext');
-  let suppliesText = false;
-  function update() {
-    const min = Number(range.min || 0);
-    const max = Number(range.max || 100);
-    const fraction = max > min ? (range.valueAsNumber - min) / (max - min) : 0;
-    range.style.setProperty('--ui-slider-fill', Math.max(0, Math.min(1, fraction)) * 100 + '%');
+  const originalText = ranges.map((range) => range.getAttribute('aria-valuetext'));
+  const suppliesText = [];
+  // The built-in setter, so a framework that tracks the value sees each change.
+  const { set } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(low), 'value');
+  const put = (range, value) => set.call(range, value);
+  let marks;
+  const portion = (value) => {
+    const min = Number(low.min || 0);
+    const max = Number(low.max || 100);
+    return max > min ? Math.max(0, Math.min(1, (value - min) / (max - min))) : 0;
+  };
+  function describe(range, index) {
     // A page that knows the value as a time or a price puts its own words in `detail.text`.
     const detail = { value: range.valueAsNumber, text: range.value + (root.dataset.unit || '') };
+    if (high) detail.index = index;
     root.dispatchEvent(new CustomEvent('ui:format', { bubbles: true, detail }));
     const text = String(detail.text);
-    if (output && output.value !== text) output.value = text;
     if (root.dataset.unit || text !== range.value) {
       range.setAttribute('aria-valuetext', text);
-      suppliesText = true;
-    } else if (suppliesText) {
-      if (originalText == null) range.removeAttribute('aria-valuetext');
-      else range.setAttribute('aria-valuetext', originalText);
-      suppliesText = false;
+      suppliesText[index] = true;
+    } else if (suppliesText[index]) {
+      if (originalText[index] == null) range.removeAttribute('aria-valuetext');
+      else range.setAttribute('aria-valuetext', originalText[index]);
+      suppliesText[index] = false;
+    }
+    return text;
+  }
+  function update() {
+    // The one that moves stops at the other.
+    if (high && low.valueAsNumber > high.valueAsNumber) {
+      if (doc.activeElement === high) put(high, low.value);
+      else put(low, high.value);
+    }
+    const paint = (name, share) => low.style.setProperty(name, share * 100 + '%');
+    paint('--fui-slider-fill', portion((high ?? low).valueAsNumber));
+    if (high) {
+      paint('--fui-slider-start', portion(low.valueAsNumber));
+      // Where both sit at the far end, the lower one is the one that can still move.
+      low.style.zIndex = portion(low.valueAsNumber) > 0.5 ? 1 : '';
+    }
+    const text = ranges.map(describe).join(' – ');
+    if (output && output.value !== text) output.value = text;
+    for (const mark of marks?.children ?? []) {
+      const at = Number(mark.dataset.value);
+      mark.toggleAttribute(
+        'data-reached',
+        at <= (high ?? low).valueAsNumber && (!high || at >= low.valueAsNumber),
+      );
     }
   }
-  const observer = new MutationObserver(update);
-  observer.observe(range, { attributes: true, attributeFilter: ['min', 'max', 'step', 'value'] });
-  observer.observe(root, { attributes: true, attributeFilter: ['data-unit'] });
-  const scope = formScope(root, range, update);
-  range.addEventListener('input', update, scope.options);
+  function drawMarks() {
+    marks?.remove();
+    marks = undefined;
+    const options = Array.from(low.list?.options ?? []);
+    if (!options.length) return;
+    marks = doc.createElement('div');
+    marks.dataset.part = 'marks';
+    marks.setAttribute('aria-hidden', 'true');
+    for (const option of options) {
+      const mark = doc.createElement('span');
+      mark.dataset.part = 'mark';
+      mark.dataset.value = option.value;
+      mark.style.setProperty('--_at', portion(Number(option.value)));
+      mark.append(
+        option.label === option.value && !option.hasAttribute('label') ? '' : option.label,
+      );
+      marks.append(mark);
+    }
+    (low.closest('[data-part="control"]') ?? low).after(marks);
+  }
+  const free = () => ranges.filter((range) => !range.matches(':disabled'));
+  const nearest = (value) =>
+    free().sort(
+      (a, b) => Math.abs(a.valueAsNumber - value) - Math.abs(b.valueAsNumber - value),
+      // Between two that share a place, the one that can go there.
+    )[value > low.valueAsNumber && low.value === high?.value ? free().length - 1 : 0];
+
+  const observer = new MutationObserver((records) => {
+    if (records.some(({ target }) => target !== root)) drawMarks();
+    update();
+  });
+  for (const range of ranges)
+    observer.observe(range, { attributeFilter: ['min', 'max', 'step', 'value', 'list'] });
+  if (low.list) observer.observe(low.list, { childList: true, subtree: true, attributes: true });
+  observer.observe(root, { attributeFilter: ['data-unit'] });
+  const scope = formScope(root, low, update);
+  for (const range of ranges)
+    range.addEventListener(
+      'input',
+      () => {
+        if (high && low.valueAsNumber > high.valueAsNumber)
+          put(range, (range === low ? high : low).value);
+        update();
+      },
+      scope.options,
+    );
+  drawMarks();
   update();
+
+  root.addEventListener(
+    'click',
+    ({ target }) => {
+      const mark = target.closest('[data-part="marks"] > [data-value]');
+      const range = mark && nearest(Number(mark.dataset.value));
+      if (!range) return;
+      range.focus({ preventScroll: true });
+      if (range.value !== mark.dataset.value) updateInput(range, mark.dataset.value);
+    },
+    scope.options,
+  );
+  const track = high?.closest('[data-part="control"]');
+  track?.addEventListener(
+    'pointerdown',
+    (event) => {
+      // A thumb takes its own press.
+      if (event.button || event.target !== track) return;
+      event.preventDefault();
+      const box = low.getBoundingClientRect();
+      const upright = root.dataset.orientation === 'vertical';
+      const thumb = parseFloat(getComputedStyle(low).getPropertyValue('--_slider-thumb')) || 0;
+      const inset =
+        (thumb * (thumb < 8 ? parseFloat(getComputedStyle(doc.documentElement).fontSize) : 1)) / 2;
+      const valueAt = ({ clientX, clientY }) => {
+        const [from, length] = upright
+          ? [box.bottom - clientY, box.height]
+          : [root.matches(':dir(rtl)') ? box.right - clientX : clientX - box.left, box.width];
+        const share = Math.max(0, Math.min(1, (from - inset) / (length - 2 * inset)));
+        return Number(low.min || 0) + share * (Number(low.max || 100) - Number(low.min || 0));
+      };
+      const range = nearest(valueAt(event));
+      if (!range) return;
+      const before = range.value;
+      const move = (at) => {
+        const last = range.value;
+        put(range, valueAt(at));
+        if (range.value !== last) range.dispatchEvent(new Event('input', { bubbles: true }));
+      };
+      range.focus({ preventScroll: true });
+      move(event);
+      track.setPointerCapture(event.pointerId);
+      const hold = new AbortController();
+      const during = { signal: AbortSignal.any([hold.signal, scope.options.signal]) };
+      track.addEventListener('pointermove', move, during);
+      for (const type of ['pointerup', 'pointercancel'])
+        track.addEventListener(
+          type,
+          () => {
+            hold.abort();
+            if (range.value !== before) range.dispatchEvent(new Event('change', { bubbles: true }));
+          },
+          during,
+        );
+    },
+    scope.options,
+  );
   return () => {
     observer.disconnect();
     scope.dispose();
+    marks?.remove();
   };
 }

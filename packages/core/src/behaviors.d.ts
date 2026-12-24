@@ -8,12 +8,15 @@ export * from './workspace/index.js';
 export * from './inputs/index.js';
 export * from './insights/index.js';
 export * from './surfaces/index.js';
+export * from './admin/index.js';
 
 /** In-page validation for every `data-ui="field"`, and for a radio group on its own. */
 export const fieldBehaviors: BehaviorList;
 /** Hints for the icon buttons of a toolbar with `data-tips`. */
 export const tipsBehaviors: BehaviorList;
 export const tabsBehaviors: BehaviorList;
+/** The initials of an avatar when its picture cannot be shown. */
+export const avatarBehaviors: BehaviorList;
 export const accordionBehaviors: BehaviorList;
 export const dropdownBehaviors: BehaviorList;
 export const filePickerBehaviors: BehaviorList;

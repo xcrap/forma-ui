@@ -1,0 +1,25 @@
+<form method="post" action="/examples/html/" data-ui="stack">
+  <div data-ui="field">
+    <label for="story-title">Title</label>
+    <input id="story-title" name="title" value="Working the black sand" data-ui="input" />
+  </div>
+  <div data-ui="field">
+    <label for="story-section">Section</label>
+    <select id="story-section" name="section" data-ui="select">
+      <option>Field notes</option>
+      <option>Dispatches</option>
+      <option>Culture</option>
+    </select>
+  </div>
+  <label>
+    <input type="checkbox" name="cover" data-ui="checkbox" />
+    Use it on the cover
+  </label>
+  <div role="group" aria-label="Unsaved changes" data-show="changes" data-ui="action-bar">
+    <p data-part="message">Unsaved changes</p>
+    <div data-part="actions">
+      <button type="reset" data-ui="button" data-variant="ghost">Discard</button>
+      <button type="submit" data-ui="button">Save story</button>
+    </div>
+  </div>
+</form>

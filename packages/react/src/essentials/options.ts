@@ -12,3 +12,30 @@ export function styleOptions(options: Record<string, Option>) {
   }
   return attributes;
 }
+
+/** What an option of the same name does for every control. */
+export interface ControlLooks {
+  /** `size` is taken by the native attributes, so the control height has its own name. */
+  controlSize?: 'sm' | 'md' | 'lg';
+  /** What the value means. Leave it out for the neutral look. */
+  tone?: 'accent' | 'info' | 'success' | 'warning' | 'danger';
+}
+/** What an option of the same name does for every control that holds text. */
+export interface FieldLooks extends ControlLooks {
+  /** `ghost` shows only the text until someone comes to edit it. */
+  appearance?: 'outline' | 'soft' | 'underline' | 'ghost';
+  /** As wide as its container, for a control that is only as wide as its value. */
+  fullWidth?: boolean;
+}
+
+/** The data attributes for these options, and the props that are left. */
+export function takeLooks<Props extends FieldLooks>({
+  controlSize,
+  tone,
+  appearance,
+  fullWidth,
+  ...rest
+}: Props) {
+  const looks = { size: controlSize, tone, appearance, 'full-width': fullWidth };
+  return [styleOptions(looks), rest] as const;
+}

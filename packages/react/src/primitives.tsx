@@ -4,91 +4,234 @@ import {
   isValidElement,
   useId,
   type ComponentPropsWithRef,
+  type ElementType,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { Checkbox } from './checkbox.js';
 import { Icon, RadioGroup } from './essentials.js';
-import { styleOptions } from './essentials/options.js';
+import {
+  styleOptions,
+  takeLooks,
+  type ControlLooks,
+  type FieldLooks,
+} from './essentials/options.js';
+import { RemoveButton } from './essentials/remove-button.js';
 import { CheckboxGroup, Field, type FieldProps } from './field.js';
 import { FieldLabel } from './field-label.js';
+import { Progress } from './essentials/progress.js';
+import { InputGroup, type InputGroupProps } from './input-group.js';
+import { CardTable } from './insights/card-table.js';
+import type { Parts } from './parts.js';
 
 export type ComponentSize = 'sm' | 'md' | 'lg';
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 export type BadgeVariant = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 export type StatusTone = 'success' | 'warning' | 'danger' | 'info';
+/** What a color means. Leave it out for the neutral look of a component. */
+export type Tone = 'accent' | 'info' | 'success' | 'warning' | 'danger';
+export type ButtonAppearance = 'solid' | 'soft' | 'outline' | 'ghost' | 'frameless';
 
 export type ButtonProps = ComponentPropsWithRef<'button'> & {
   size?: ComponentSize;
   variant?: ButtonVariant;
+  /** What the action means. It combines with every variant and appearance. */
+  tone?: Tone;
+  /** How much ink it takes. It wins over the look of `variant`. */
+  appearance?: ButtonAppearance;
+  /** As wide as its container. */
+  fullWidth?: boolean;
+  /** A number at the end, such as unread replies. */
+  count?: ReactNode;
   /** Show a spinner and ignore activation. The button keeps its width, name and focus. */
   loading?: boolean;
   /** A square button for one icon. Give it an `aria-label`. */
   iconOnly?: boolean;
 };
 
+const buttonOptions = ({
+  size,
+  variant,
+  tone,
+  appearance,
+  fullWidth,
+  iconOnly,
+}: Pick<ButtonProps, 'size' | 'variant' | 'tone' | 'appearance' | 'fullWidth' | 'iconOnly'>) => ({
+  ...styleOptions({
+    size,
+    variant,
+    tone,
+    appearance,
+    'full-width': fullWidth,
+    'icon-only': iconOnly,
+  }),
+  'data-ui': 'button',
+});
+const withCount = (children: ReactNode, count: ReactNode) =>
+  count == null ? (
+    children
+  ) : (
+    <>
+      {children}
+      <span data-part="count">{count}</span>
+    </>
+  );
+
 export function Button({
   size,
   variant,
+  tone,
+  appearance,
+  fullWidth,
+  count,
   loading,
   iconOnly,
   type = 'button',
   onClick,
+  children,
   ...props
 }: ButtonProps) {
   return (
     <button
       {...props}
-      {...styleOptions({ 'icon-only': iconOnly })}
+      {...buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly })}
       {...(loading && { 'aria-busy': true, 'aria-disabled': true })}
       // A plain button cannot submit the form a second time while the first request runs.
       type={loading ? 'button' : type}
       onClick={loading ? undefined : onClick}
-      data-ui="button"
-      data-size={size}
-      data-variant={variant}
-    />
+    >
+      {withCount(children, count)}
+    </button>
   );
 }
 
 export type ButtonLinkProps = ComponentPropsWithRef<'a'> &
-  Pick<ButtonProps, 'size' | 'variant' | 'iconOnly'>;
+  Pick<
+    ButtonProps,
+    'size' | 'variant' | 'tone' | 'appearance' | 'fullWidth' | 'count' | 'iconOnly'
+  > & {
+    /** The link component of your router. It receives every prop of the link. */
+    linkAs?: ElementType;
+  };
 
 /** A link that looks like a Button, for going to another page. */
-export function ButtonLink({ size, variant, iconOnly, ...props }: ButtonLinkProps) {
+export function ButtonLink({
+  size,
+  variant,
+  tone,
+  appearance,
+  fullWidth,
+  count,
+  iconOnly,
+  linkAs: Link = 'a',
+  children,
+  ...props
+}: ButtonLinkProps) {
   return (
-    <a
-      {...props}
-      {...styleOptions({ 'icon-only': iconOnly })}
-      data-ui="button"
-      data-size={size}
-      data-variant={variant}
-    />
+    <Link {...props} {...buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly })}>
+      {withCount(children, count)}
+    </Link>
   );
 }
 
-export type BadgeProps = ComponentPropsWithRef<'span'> & {
+export type BadgeProps = Omit<ComponentPropsWithRef<'span'>, 'ref'> & {
+  ref?: Ref<HTMLElement>;
+  /** What the color means. */
+  tone?: Tone;
+  /** The older name of `tone`. */
   variant?: BadgeVariant;
-  appearance?: 'soft' | 'solid' | 'outline';
+  /** `frameless` is the dot and the word alone, in line with the text around them. */
+  appearance?: 'soft' | 'solid' | 'outline' | 'frameless';
   size?: ComponentSize;
   dot?: boolean;
+  /** A number in place of words. */
+  count?: number;
+  /** The highest number to show. `99` turns 120 into 99+. */
+  max?: number;
+  /** On the corner of the button or the avatar that it stands in. */
+  placement?: 'corner';
+  /** Makes it a link. With `onClick` alone it is a button. */
+  href?: string;
+  /** An arrow at the end, for a badge that opens a menu. */
+  indicator?: boolean;
+  onRemove?: () => void;
+  /** The name of the button that removes it. */
+  removeLabel?: string;
 };
 
-export function Badge({ variant, appearance, size, dot, ...props }: BadgeProps) {
+export function Badge({
+  tone,
+  variant,
+  appearance,
+  size,
+  dot,
+  count,
+  max = Infinity,
+  placement,
+  href,
+  indicator,
+  onRemove,
+  removeLabel,
+  children,
+  ref,
+  ...props
+}: BadgeProps) {
+  // One element to type. The attributes that only a link or a button has are added to it.
+  const Box = (href != null ? 'a' : props.onClick && !onRemove ? 'button' : 'span') as 'span';
+  const name = typeof children === 'string' ? children : '';
   return (
-    <span
+    <Box
+      {...(href != null && { href })}
+      {...((Box as string) === 'button' && { type: 'button' })}
       {...props}
-      {...styleOptions({ appearance, size, dot })}
+      ref={ref as Ref<HTMLSpanElement>}
+      {...styleOptions({
+        tone,
+        variant,
+        appearance,
+        size,
+        dot,
+        count: count !== undefined,
+        placement,
+        indicator,
+      })}
       data-ui="badge"
-      data-variant={variant}
+    >
+      {count === undefined ? children : count > max ? `${max}+` : count}
+      {onRemove && <RemoveButton name={name} label={removeLabel} onRemove={onRemove} />}
+    </Box>
+  );
+}
+
+export type CardProps = ComponentPropsWithRef<'div'> & {
+  /**
+   * `panel` has a header, a body and a footer that reach the edges. `media` has a picture beside
+   * the text.
+   */
+  layout?: 'panel' | 'media';
+  size?: ComponentSize;
+  appearance?: 'outline' | 'soft' | 'frameless';
+  tone?: Tone;
+  selected?: boolean;
+  /** As wide as its container, for a panel. */
+  fullWidth?: boolean;
+};
+
+export function Card({ layout, size, appearance, tone, selected, fullWidth, ...props }: CardProps) {
+  return (
+    <div
+      {...props}
+      {...styleOptions({ layout, size, appearance, tone, selected, 'full-width': fullWidth })}
+      data-ui="card"
     />
   );
 }
 
-export type CardProps = ComponentPropsWithRef<'div'> & { layout?: 'panel' };
-
-export function Card({ layout, ...props }: CardProps) {
-  return <div {...props} {...styleOptions({ layout })} data-ui="card" />;
+/** The link in the title of a card. It covers the card, so the whole of it can be pressed. */
+export function CardLink(props: ComponentPropsWithRef<'a'>) {
+  return <a {...props} data-part="link" />;
 }
 
 export { Field };
@@ -96,33 +239,62 @@ export type { CheckboxGroupProps, FieldMessages, FieldProps } from './field.js';
 
 /** `size` is taken by the native attributes, so the control height has its own name. */
 export type ControlSizeProps = { controlSize?: ComponentSize };
-export type InputProps = ComponentPropsWithRef<'input'> & ControlSizeProps;
+export type { ControlLooks, FieldLooks };
+export type InputProps = ComponentPropsWithRef<'input'> &
+  FieldLooks & {
+    /** A button at the end that empties it. Then the input stands in an InputGroup. */
+    clearable?: boolean;
+    /** Show that the value is being checked. */
+    loading?: boolean;
+  };
 
-export function Input({ controlSize, ...props }: InputProps) {
-  return <input {...props} {...styleOptions({ size: controlSize })} data-ui="input" />;
-}
-
-export type SelectProps = ComponentPropsWithRef<'select'> & ControlSizeProps;
-
-export function Select({ controlSize, ...props }: SelectProps) {
-  return <select {...props} {...styleOptions({ size: controlSize })} data-ui="select" />;
-}
-
-export type TextareaProps = ComponentPropsWithRef<'textarea'> &
-  ControlSizeProps & { resize?: 'vertical' | 'fixed' };
-
-export function Textarea({ controlSize, resize, ...props }: TextareaProps) {
+export function Input({ clearable, loading, ...props }: InputProps) {
+  const [looks, input] = takeLooks(props);
+  // `loading={false}` keeps the group, so the input and its focus stay when the answer is there.
+  const grouped = clearable || loading !== undefined;
+  const control = <input {...input} {...(!grouped && looks)} data-ui="input" />;
+  if (!grouped) return control;
+  const { controlSize: size, tone, appearance, fullWidth } = props;
   return (
-    <textarea {...props} {...styleOptions({ size: controlSize, resize })} data-ui="textarea" />
+    <InputGroup {...{ size, tone, appearance, fullWidth, clearable, loading }}>
+      {control}
+    </InputGroup>
   );
 }
 
-export type InputGroupProps = ComponentPropsWithRef<'div'> & { size?: ComponentSize };
+export type SelectProps = ComponentPropsWithRef<'select'> & FieldLooks;
 
-/** One field made of an Input and what belongs to it: an icon, a unit, a prefix or a button. */
-export function InputGroup({ size, ...props }: InputGroupProps) {
-  return <div {...props} {...styleOptions({ size })} data-ui="input-group" />;
+export function Select(props: SelectProps) {
+  const [looks, select] = takeLooks(props);
+  return <select {...select} {...looks} data-ui="select" />;
 }
+
+export type TextareaProps = ComponentPropsWithRef<'textarea'> &
+  FieldLooks & {
+    /** `auto` makes it as tall as its text. */
+    resize?: 'vertical' | 'fixed' | 'auto';
+    /** With `resize="auto"`: the most lines it shows before it scrolls. */
+    maxRows?: number;
+  };
+
+export function Textarea({ resize, maxRows, style, ...props }: TextareaProps) {
+  const [looks, textarea] = takeLooks(props);
+  const cap = maxRows && {
+    '--fui-textarea-max-height': `calc(${maxRows}lh + var(--fui-space-4) + 2 * var(--fui-line-width))`,
+  };
+  return (
+    <textarea
+      {...textarea}
+      {...looks}
+      {...styleOptions({ resize })}
+      style={{ ...cap, ...style } as CSSProperties}
+      data-ui="textarea"
+    />
+  );
+}
+
+export { InputGroup };
+export type { InputGroupProps };
 
 export function InputAddon(props: ComponentPropsWithRef<'span'>) {
   return <span {...props} data-part="addon" />;
@@ -196,15 +368,22 @@ export type FormFieldProps = Omit<FieldProps, 'id' | 'children'> & {
    * answer from the server. `messages` has the words for the rules on the control itself.
    */
   error?: ReactNode;
-  /** Marks the label and requires the control. In a RadioGroup, also set it on the radios. */
+  /** Marks the label and requires the control. Radios of your own need it too. */
   required?: boolean;
-  /** Marks the label. Pass the word itself when the page is not in English. */
+  /** Marks the label, with a word of your own if you pass one. */
   optional?: boolean | string;
+  /** Keep the label for assistive technology only, where the place says what the control is. */
+  hideLabel?: boolean;
+  /** Count the characters against the `maxLength` of the control. */
+  showCount?: boolean;
+  /** Count against this number instead. People can type past it, and are told by how much. */
+  characterLimit?: number;
   /**
    * One control or one group of choices, also inside an InputGroup, a Tooltip or a fragment.
    * Your own component has to pass id, required and the aria attributes on.
    */
   children: ReactElement;
+  parts?: Parts<{ label: 'label'; hint: 'small'; count: 'small'; error: 'small' }>;
 };
 
 /** A Field that connects its label, hint and error to the control inside it. */
@@ -215,6 +394,10 @@ export function FormField({
   error,
   required,
   optional,
+  hideLabel,
+  showCount,
+  characterLimit,
+  parts,
   children,
   ...props
 }: FormFieldProps) {
@@ -232,14 +415,24 @@ export function FormField({
     target &&
     cloneElement(target, {
       id: control,
-      required: groups.has(target.type) ? undefined : (required ?? own.required),
+      // The attribute is for radios and controls. No other fieldset can hand it on.
+      required:
+        groups.has(target.type) && target.type !== RadioGroup
+          ? undefined
+          : (required ?? own.required),
       'aria-labelledby': own['aria-labelledby'] ?? labelId,
       'aria-describedby': describedBy || undefined,
       'aria-invalid': error ? true : own['aria-invalid'],
     });
   return (
-    <Field {...props}>
-      <FieldLabel id={labelId} control={control} group={!!target && groups.has(target.type)}>
+    <Field {...props} {...styleOptions({ label: hideLabel && 'hidden' })}>
+      <FieldLabel
+        {...parts?.label}
+        id={labelId}
+        control={control}
+        group={!!target && groups.has(target.type)}
+        optional={optional}
+      >
         {label}
         {(required || optional) && ' '}
         {required && (
@@ -247,16 +440,18 @@ export function FormField({
             *
           </span>
         )}
-        {optional && <span data-part="optional">{optional === true ? 'Optional' : optional}</span>}
       </FieldLabel>
       {connected ? replace(children, target, connected) : children}
       {hint && (
-        <small data-part="hint" id={hintId}>
+        <small {...parts?.hint} data-part="hint" id={hintId}>
           {hint}
         </small>
       )}
+      {(showCount || characterLimit) && (
+        <small {...parts?.count} data-part="count" data-limit={characterLimit} />
+      )}
       {error && (
-        <small data-part="error" id={errorId}>
+        <small {...parts?.error} data-part="error" id={errorId}>
           {error}
         </small>
       )}
@@ -265,13 +460,21 @@ export function FormField({
 }
 
 export type SwitchProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> &
-  ControlSizeProps;
+  ControlLooks & {
+    /** Short words inside the track, one for each state. Give both. */
+    onLabel?: string;
+    offLabel?: string;
+    /** A tick or a cross on the thumb. */
+    mark?: boolean;
+  };
 
-export function Switch({ controlSize, ...props }: SwitchProps) {
+export function Switch({ onLabel, offLabel, mark, ...props }: SwitchProps) {
+  const [looks, input] = takeLooks(props);
   return (
     <input
-      {...props}
-      {...styleOptions({ size: controlSize })}
+      {...input}
+      {...looks}
+      {...styleOptions({ on: onLabel, off: offLabel, mark })}
       {...{ switch: '' }}
       type="checkbox"
       role="switch"
@@ -289,37 +492,44 @@ export function CheckboxOption(props: ComponentPropsWithRef<'label'>) {
   return <label {...props} data-part="option" />;
 }
 
-export type ProgressProps = ComponentPropsWithRef<'progress'> & { tone?: StatusTone };
+export { Progress };
+export type { ProgressProps } from './essentials/progress.js';
 
-export function Progress({ tone, ...props }: ProgressProps) {
-  return <progress {...props} {...styleOptions({ tone })} data-ui="progress" />;
-}
+export { Avatar, AvatarGroup } from './essentials/avatar.js';
+export type { AvatarGroupProps, AvatarProps, Presence } from './essentials/avatar.js';
+export { avatarToneOf, initialsOf, type AvatarTone } from './essentials/person.js';
 
-export type AvatarProps = ComponentPropsWithRef<'span'> & {
-  size?: ComponentSize;
-  shape?: 'circle' | 'rounded' | 'square';
-  tone?: 'neutral' | 'ochre' | 'sage' | 'iris';
-};
-
-export function Avatar({ size, shape, tone, ...props }: AvatarProps) {
-  return <span {...props} {...styleOptions({ shape, tone })} data-ui="avatar" data-size={size} />;
-}
-
-/** Overlapping avatars. Set `--ui-avatar-ring` when the group does not sit on a surface. */
-export function AvatarGroup(props: ComponentPropsWithRef<'div'>) {
-  return <div {...props} data-ui="avatar-group" />;
-}
-
-export type SeparatorProps = ComponentPropsWithRef<'hr'> & {
+export type SeparatorProps = Omit<ComponentPropsWithRef<'hr'>, 'ref'> & {
   stroke?: 'solid' | 'dashed';
   orientation?: 'horizontal' | 'vertical';
+  tone?: Tone;
+  /** Where the words between the lines stand. */
+  align?: 'start' | 'center' | 'end';
+  ref?: Ref<HTMLHRElement & HTMLDivElement>;
+  /** A word or two between the lines, such as “or”. */
+  children?: ReactNode;
 };
 
-export function Separator({ stroke, orientation, ...props }: SeparatorProps) {
+export function Separator({
+  stroke,
+  orientation,
+  tone,
+  align,
+  children,
+  ...props
+}: SeparatorProps) {
+  const look = styleOptions({ stroke, tone, align });
+  // Words inside an element with the role of a separator would not be read out.
+  if (children != null)
+    return (
+      <div {...props} {...look} data-ui="separator">
+        <span>{children}</span>
+      </div>
+    );
   return (
     <hr
       {...props}
-      {...styleOptions({ stroke })}
+      {...look}
       aria-orientation={orientation ?? props['aria-orientation']}
       data-ui="separator"
     />
@@ -327,30 +537,112 @@ export function Separator({ stroke, orientation, ...props }: SeparatorProps) {
 }
 
 /** Lets a wide table scroll inside its own frame. */
-export function TableScroll(props: ComponentPropsWithRef<'div'>) {
-  return <div {...props} data-ui="table-scroll" />;
+export type TableScrollProps = ComponentPropsWithRef<'div'> & {
+  /** What stays in view while the rest scrolls. `--fui-table-height` limits the height. */
+  sticky?: 'head' | 'column' | 'both';
+};
+
+export function TableScroll({ sticky, ...props }: TableScrollProps) {
+  return <div {...props} {...styleOptions({ sticky })} data-ui="table-scroll" />;
 }
 
 export type TableProps = ComponentPropsWithRef<'table'> & {
+  size?: ComponentSize;
   density?: 'comfortable' | 'compact';
-  /** `frameless` puts the table on the page itself, in line with the text around it. */
-  appearance?: 'plain' | 'striped' | 'frameless';
-  /** Rows respond to the pointer by default. Pass `false` for a table that is only read. */
+  /** Lines between rows by default, `grid` between columns as well. */
+  dividers?: 'rows' | 'grid' | 'none';
+  /** On a phone, `cards` turns each row into a block with the names of the columns inside. */
+  narrow?: 'scroll' | 'cards';
+  /** Checkboxes in the first column select rows. Needs a `TableFrame` around the table. */
+  selectable?: boolean;
+  /** Header buttons order the rows on the page. Needs a `TableFrame` around the table. */
+  sortable?: boolean;
+  /** Column widths change by dragging and with the arrow keys. Needs a `TableFrame`. */
+  resizable?: boolean;
+  /** New rows are on their way. The old ones stay and step back. */
+  loading?: boolean;
+  /** By itself a table has no box and lines up with the text around it. `framed` draws one. */
+  appearance?: 'plain' | 'striped' | 'framed' | 'frameless';
+  /** `quiet` fields look like the text around them until the pointer or the keys reach them. */
+  fields?: 'framed' | 'quiet';
+  /** Rows that do something answer the pointer. Pass `true` for others, or `false` for none. */
   hover?: boolean;
 };
 
-export function Table({ density, appearance, hover, ...props }: TableProps) {
+export function Table({
+  size,
+  density,
+  dividers,
+  narrow,
+  selectable,
+  sortable,
+  resizable,
+  loading,
+  appearance,
+  fields,
+  hover,
+  ...props
+}: TableProps) {
+  const Root = narrow === 'cards' ? CardTable : 'table';
   return (
-    <table
+    <Root
+      aria-busy={loading || undefined}
       {...props}
       {...styleOptions({
+        size,
         density,
+        dividers,
+        narrow,
+        selectable,
+        sortable,
+        resizable,
         appearance,
+        fields: fields === 'framed' ? undefined : fields,
         hover: hover === undefined ? undefined : String(hover),
       })}
       data-ui="table"
     />
   );
+}
+
+export type TableRowProps = ComponentPropsWithRef<'tr'> & {
+  tone?: StatusTone;
+  selected?: boolean;
+  /** Steps back, such as an order that was cancelled. */
+  muted?: boolean;
+};
+
+export function TableRow({ tone, selected, muted, ...props }: TableRowProps) {
+  return <tr {...props} {...styleOptions({ tone, selected, muted })} />;
+}
+
+export type TableExpandProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
+  /** The id of the `TableDetail` that it opens. */
+  controls: string;
+  open?: boolean;
+  /** Such as `Details of Tide tables`. */
+  'aria-label': string;
+};
+
+export function TableExpand({ controls, open = false, ...props }: TableExpandProps) {
+  return (
+    <button
+      type="button"
+      {...props}
+      data-part="expand"
+      aria-expanded={open}
+      aria-controls={controls}
+    />
+  );
+}
+
+/** The row that opens under another. It goes right after the row with its button. */
+export function TableDetail({
+  id,
+  open = false,
+  ...props
+}: ComponentPropsWithRef<'tr'> & { id: string; open?: boolean }) {
+  return <tr {...props} id={id} hidden={!open} data-part="detail" />;
 }
 
 export type SortDirection = 'ascending' | 'descending' | 'none';

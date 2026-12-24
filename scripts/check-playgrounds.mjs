@@ -244,7 +244,23 @@ async function probe(root, family, group) {
     await expect(notice).toBeVisible();
     return hash(await root.evaluate(observableState));
   }
+  if (family === 'hover-card') {
+    const trigger = root.locator('[data-ui="hover-card"] a').first();
+    const card = root.locator('[data-ui="hover-card"] [popover]').first();
+    await trigger.hover();
+    await expect(card).toBeVisible();
+    await card.evaluate((el) =>
+      Promise.allSettled(el.getAnimations({ subtree: true }).map((move) => move.finished)),
+    );
+    const state = hash(await root.evaluate(observableState));
+    await trigger.press('Escape');
+    await expect(card).toBeHidden();
+    // The next sample has to see the pointer arrive again.
+    await trigger.page().mouse.move(0, 0);
+    return state;
+  }
   const open = {
+    'alert-dialog': '[data-dialog-open]',
     dialog: '[data-dialog-open]',
     dropdown: '[popovertarget]',
     command: '[data-command-open]',

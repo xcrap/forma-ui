@@ -1,0 +1,69 @@
+<div data-ui="table-scroll">
+  <table aria-label="Prices of the June issue" data-fields="quiet" data-ui="table">
+    <thead>
+      <tr>
+        <th scope="col">Edition</th>
+        <th scope="col">Orders</th>
+        <th scope="col" data-numeric>Price in euros</th>
+        <th scope="col" data-numeric>Copies</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <th scope="row">Print</th>
+        <td>
+          <select aria-label="Orders of Print" data-ui="select">
+            <option value="open" selected>Open</option>
+            <option value="closed">Closed</option>
+          </select>
+        </td>
+        <td data-numeric>
+          <input aria-label="Price of Print" inputmode="decimal" data-ui="input" value="9.50" />
+        </td>
+        <td data-numeric>
+          <input aria-label="Copies of Print" inputmode="numeric" data-ui="input" value="12,000" />
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">Digital</th>
+        <td>
+          <select aria-label="Orders of Digital" data-ui="select">
+            <option value="open" selected>Open</option>
+            <option value="closed">Closed</option>
+          </select>
+        </td>
+        <td data-numeric>
+          <input aria-label="Price of Digital" inputmode="decimal" data-ui="input" value="4.00" />
+        </td>
+        <td data-numeric>
+          <input aria-label="Copies of Digital" inputmode="numeric" data-ui="input" value="3,200" />
+        </td>
+      </tr>
+      <tr>
+        <th scope="row">Large type</th>
+        <td>
+          <select aria-label="Orders of Large type" data-ui="select">
+            <option value="open">Open</option>
+            <option value="closed" selected>Closed</option>
+          </select>
+        </td>
+        <td data-numeric>
+          <input
+            aria-label="Price of Large type"
+            inputmode="decimal"
+            data-ui="input"
+            value="11.00"
+          />
+        </td>
+        <td data-numeric>
+          <input
+            aria-label="Copies of Large type"
+            inputmode="numeric"
+            data-ui="input"
+            value="400"
+          />
+        </td>
+      </tr>
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,74 @@
+/*
+  Mist. Cool and a little rounder, with a deep blue accent.
+  Load it after index.css and set data-look="mist" on the page or on any section.
+*/
+@layer fui.tokens, fui.looks, fui.components;
+
+@layer fui.looks {
+  [data-look='mist'] {
+    --fui-look: mist;
+    --fui-look-radius: 0.75rem;
+    --fui-look-radius-sm: calc(5 / 6);
+    --fui-look-radius-lg: calc(11 / 6);
+
+    /* Light */
+    --fui-look-bg: #f1f4f8;
+    /* The usual one is as pale as this page. */
+    --fui-look-info-soft: #e3eefb;
+    --fui-look-inset: #f8fafc;
+    --fui-look-subtle: #edf1f6;
+    --fui-look-text: #141b26;
+    --fui-look-muted: #566274;
+    --fui-look-faint: #616e81;
+    --fui-look-border: #e8edf3;
+    --fui-look-control-border: #d5dde7;
+    --fui-look-control-edge: #b0bccb;
+    --fui-look-control-strong: #7c899b;
+    --fui-look-accent: #2452b8;
+    --fui-look-accent-soft: #eaf0fd;
+    --fui-look-focus: #2f63d6;
+    --fui-look-track-bg: #e9eef5;
+    --fui-look-rail-bg: #dfe6ef;
+    --fui-look-chart-grid: #ecf1f6;
+    --fui-look-chart-series-1: #2f63d6;
+    --fui-look-chart-series-2: #04979d;
+    --fui-look-chart-series-3: #a78a33;
+    --fui-look-chart-series-4: #a4515a;
+    --fui-look-shadow-sm:
+      0 0 0 1px rgb(22 42 80 / 4%), 0 1px 2px rgb(22 42 80 / 5%),
+      0 28px 56px -28px rgb(22 42 80 / 20%);
+    --fui-look-shadow:
+      0 0 0 1px rgb(22 42 80 / 4%), 0 1px 3px rgb(22 42 80 / 8%),
+      0 20px 40px -12px rgb(22 42 80 / 24%);
+    --fui-look-shadow-lg:
+      0 0 0 1px rgb(22 42 80 / 4%), 0 2px 6px rgb(22 42 80 / 8%),
+      0 40px 80px -24px rgb(22 42 80 / 34%);
+
+    /* Dark */
+    --fui-look-bg-dark: #0c1118;
+    --fui-look-surface-dark: #141b25;
+    --fui-look-field-dark: #18212d;
+    --fui-look-raised-dark: #33425a;
+    --fui-look-overlay-dark: #1a2330;
+    --fui-look-inset-dark: #111821;
+    --fui-look-subtle-dark: #1d2735;
+    --fui-look-text-dark: #eaf0f8;
+    --fui-look-muted-dark: #9aa9bd;
+    --fui-look-faint-dark: #8a99ae;
+    --fui-look-border-dark: #1d2734;
+    --fui-look-control-border-dark: #2c3a4d;
+    --fui-look-control-edge-dark: #46586f;
+    --fui-look-control-strong-dark: #66778e;
+    --fui-look-accent-dark: #9dbcff;
+    --fui-look-on-accent-dark: #0e1a33;
+    --fui-look-accent-soft-dark: #1b2a47;
+    --fui-look-focus-dark: #82abff;
+    --fui-look-track-bg-dark: #1a2431;
+    --fui-look-rail-bg-dark: #273446;
+    --fui-look-chart-grid-dark: #1b2532;
+    --fui-look-chart-series-1-dark: #82abff;
+    --fui-look-chart-series-2-dark: #0a999f;
+    --fui-look-chart-series-3-dark: #c6a853;
+    --fui-look-chart-series-4-dark: #c46668;
+  }
+}

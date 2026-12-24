@@ -1,5 +1,6 @@
 import { checkRow, createMenuKeys, followPointer, pressLink } from './menu-keys.js';
 import { placeBeside, setOverlayOrigin } from './overlay-origin.js';
+import { createSubmenus, menuOf } from './submenu.js';
 import {
   answersEscape,
   askOpen,
@@ -35,6 +36,7 @@ export function enhanceDropdown(root) {
     Array.from(panel()?.querySelectorAll('button:not(:disabled), a[href]') ?? []).filter(
       (action) =>
         action.closest('[data-ui="dropdown"]') === root &&
+        (!isMenu() || menuOf(action) === panel()) &&
         action.getClientRects().length &&
         !inDialog(action),
     );
@@ -43,6 +45,7 @@ export function enhanceDropdown(root) {
   const life = new AbortController();
   const { signal } = life;
   const focus = createFocusReturn(surface ?? root, signal);
+  const submenus = surface && createSubmenus(surface, signal);
   const report = trackOpen(root, { isOpen, show, hide, signal });
   let openListeners;
   // The row that takes focus on opening: 0 for the first, -1 for the last.
@@ -52,10 +55,11 @@ export function enhanceDropdown(root) {
     const surface = panel();
     if (!surface) return;
     const box = anchor().getBoundingClientRect();
-    const rtl = win.getComputedStyle(anchor()).direction === 'rtl';
-    const { x, y } = placeBeside(surface, box, { gap: 6, cap: '--ui-dropdown-height', rtl });
-    surface.style.setProperty('--ui-dropdown-x', x + 'px');
-    surface.style.setProperty('--ui-dropdown-y', y + 'px');
+    const isRtl = win.getComputedStyle(anchor()).direction === 'rtl';
+    const rtl = isRtl !== (root.dataset.align === 'end');
+    const { x, y } = placeBeside(surface, box, { gap: 6, cap: '--fui-dropdown-room', rtl });
+    surface.style.setProperty('--fui-dropdown-x', x + 'px');
+    surface.style.setProperty('--fui-dropdown-y', y + 'px');
     setOverlayOrigin(surface, box, x, y);
   }
 
@@ -77,7 +81,10 @@ export function enhanceDropdown(root) {
       watch(openListeners.signal);
       focus.remember();
       enter();
-    } else focus.forget();
+    } else {
+      submenus?.close();
+      focus.forget();
+    }
     report();
   }
 
@@ -158,8 +165,10 @@ export function enhanceDropdown(root) {
     if (!action || !surface.contains(action) || action.closest('[data-ui="dropdown"]') !== root)
       return;
     if (!isMenu()) return close();
-    checkRow(action, surface);
-    close();
+    if (submenus.click(event)) return;
+    checkRow(action, menuOf(action));
+    // A setting can stay in view, to change the next one too.
+    if (!action.hasAttribute('data-keep-open')) close();
     root.dispatchEvent(
       new CustomEvent('ui:dropdown-select', {
         bubbles: true,
@@ -178,6 +187,7 @@ export function enhanceDropdown(root) {
       if (isOpen()) return enter();
       invoker.click();
     } else if (panel()?.contains(event.target) && !inDialog(event.target)) {
+      if (isMenu() && submenus.key(event)) return;
       // Focus goes back to the trigger, and the browser tabs on from there.
       if (isMenu() && event.key === 'Tab') close();
       else if (!moveFocus(event) && isMenu()) pressLink(event);
@@ -194,12 +204,12 @@ export function enhanceDropdown(root) {
   // A split button asks for an area of its own, which would move what place() has worked out.
   if (!supportsAnchor) surface?.style.setProperty('position-area', 'none');
   if (supportsAnchor && surface) {
-    const name = '--ui-dropdown-' + ++count;
+    const name = '--fui-dropdown-' + ++count;
     anchor().style.setProperty('anchor-name', name);
     surface.style.setProperty('position-anchor', name);
     surface.addEventListener(
       'beforetoggle',
-      () => surface.style.setProperty('--ui-dropdown-trigger', anchor().offsetHeight + 'px'),
+      () => surface.style.setProperty('--fui-dropdown-trigger', anchor().offsetHeight + 'px'),
       { signal },
     );
   }
@@ -208,7 +218,7 @@ export function enhanceDropdown(root) {
     // Safari does not focus a pressed button but what is around it. That has to be the panel,
     // because focus that goes further out closes it before the click arrives.
     if (!surface.hasAttribute('tabindex')) surface.tabIndex = -1;
-    followPointer(surface, actions, signal);
+    followPointer(surface, actions, signal, submenus.heading);
   }
   sync();
   root.addEventListener('click', handleClick, { signal });

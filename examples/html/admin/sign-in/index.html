@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-ui="page" data-look="graphite">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sign in · Tidewheel admin</title>
+    <script>
+      // Restores the reader's theme before the first paint. admin.js takes over from here.
+      try {
+        const saved = localStorage.getItem('forma-theme');
+        if (saved === 'dark' || saved === 'system') document.documentElement.dataset.theme = saved;
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
+      @layer reset, fui.tokens, fui.looks, fui.components;
+    </style>
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../admin.css" />
+    <script type="module" src="./page.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <main id="main" class="door" tabindex="-1">
+      <a data-ui="brand" href="../"
+        ><span data-part="mark" aria-hidden="true"
+          ><span data-ui="icon" data-icon="store" aria-hidden="true"></span></span
+        ><span>Tidewheel</span></a
+      >
+      <section data-ui="card" data-layout="panel" data-full-width aria-labelledby="title">
+        <div data-part="body">
+          <form id="password" data-ui="stack">
+            <div>
+              <h1 data-ui="heading" data-size="md" id="title">Sign in</h1>
+              <p data-ui="text" data-size="sm" data-tone="muted">
+                This is a demo. Any email and password will do.
+              </p>
+            </div>
+            <div data-ui="field">
+              <label for="email">Email</label
+              ><input
+                data-ui="input"
+                type="email"
+                id="email"
+                name="email"
+                autocomplete="username"
+                required
+              />
+            </div>
+            <div data-ui="field">
+              <label for="secret">Password</label>
+              <div data-ui="password-input">
+                <div data-part="control">
+                  <input
+                    data-ui="input"
+                    type="password"
+                    id="secret"
+                    name="password"
+                    autocomplete="current-password"
+                    required
+                    minlength="4"
+                  /><button
+                    type="button"
+                    data-part="reveal"
+                    aria-label="Show password"
+                    aria-pressed="false"
+                    aria-controls="secret"
+                  >
+                    <span data-ui="icon" data-icon="eye" aria-hidden="true"></span
+                    ><span data-ui="icon" data-icon="eye-off" aria-hidden="true"></span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <label
+              ><input type="checkbox" data-ui="checkbox" name="keep" /> Keep me signed in on this
+              device</label
+            >
+            <button type="submit" data-ui="button" data-full-width>Continue</button>
+          </form>
+          <form id="code" data-ui="stack" hidden>
+            <div>
+              <h2 data-ui="heading" data-size="md" tabindex="-1" id="code-title">
+                Check your email
+              </h2>
+              <p data-ui="text" data-size="sm" data-tone="muted">
+                Type the six digits sent to <strong id="where"></strong>. In this demo any six will
+                do.
+              </p>
+            </div>
+            <div data-ui="otp-input">
+              <label for="digits">Six-digit code</label>
+              <div data-part="code">
+                <input
+                  data-ui="input"
+                  id="digits"
+                  type="text"
+                  name="code"
+                  autocomplete="one-time-code"
+                  spellcheck="false"
+                  inputmode="numeric"
+                  maxlength="6"
+                  size="6"
+                  pattern="[0-9]{6}"
+                  placeholder="000000"
+                  required
+                />
+              </div>
+            </div>
+            <button type="submit" data-ui="button" data-full-width>Sign in</button>
+            <button type="button" data-ui="button" data-variant="ghost" data-full-width id="back">
+              Use another email
+            </button>
+          </form>
+        </div>
+      </section>
+    </main>
+
+    <div
+      id="messages"
+      data-ui="toast-region"
+      data-position="bottom"
+      role="status"
+      aria-atomic="true"
+    ></div>
+  </body>
+</html>

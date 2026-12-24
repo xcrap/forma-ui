@@ -1,4 +1,5 @@
 import { around, openLayers } from '../overlay-state.js';
+import { fill, word } from '../words.js';
 
 /**
  * Bind derived views to form reset, React prop updates, a fieldset that is enabled or disabled
@@ -37,19 +38,26 @@ export function formScope(root, control, refresh) {
  * Words that a page can replace, for another language or another tone, with one attribute each on
  * the component or on its control: data-clear-label="Limpar" is `clearLabel` here.
  */
-export function wordOf(root, name, fallback) {
-  for (const holder of [root, root.querySelector('input, select')])
-    if (holder?.dataset[name]) return holder.dataset[name];
-  return fallback;
-}
+export const wordOf = (root, name, fallback, values) =>
+  word(root, name, values) ?? fill(fallback, values);
 
 /**
  * Mark the date and time fields that hold nothing. Their letters stand in for a value, and look
- * like it.
+ * like it. A date without a limit gets the last one of four figures, or Chrome waits for years of
+ * six figures and keeps room for them.
  */
 export function markEmpty(inputs) {
-  for (const input of inputs)
+  for (const input of inputs) {
     input.toggleAttribute('data-empty', !input.value && !input.validity.badInput);
+    if (!input.max && input.type !== 'time')
+      input.max = '9999-12-31' + (input.type === 'date' ? '' : 'T23:59');
+  }
+}
+export function unmarkEmpty(inputs) {
+  for (const input of inputs) {
+    input.removeAttribute('data-empty');
+    if (input.max.startsWith('9999-')) input.removeAttribute('max');
+  }
 }
 
 /**
@@ -160,48 +168,132 @@ export function updateInput(input, value) {
   emitChange(input);
 }
 
+// The keys of a calendar are civil dates, independent of time zones and of daylight saving time.
+export const iso = (date) => date.toISOString().slice(0, 10);
+export const parseDay = (value) => new Date(value + 'T12:00:00Z');
+
+/** The day in the value of a field. A year that is still being typed can have too many digits. */
+export const dayOf = (value) => /^\d{4}-\d\d-\d\d/.exec(value)?.[0] ?? '';
+
+/** Today where the reader is, or a day that many months and days away, as YYYY-MM-DD. */
+export function civilToday(months = 0, days = 0, date = undefined) {
+  const now = new Date();
+  return iso(
+    new Date(Date.UTC(now.getFullYear(), now.getMonth() + months, (date ?? now.getDate()) + days)),
+  );
+}
+
+/**
+ * What the page says about some days, read from its list: a price, a mark, or why a day cannot be
+ * chosen. An item is about a date, about all days until another one, or about days of the week.
+ */
+export const dayNotes = (root) =>
+  Array.from(root.querySelectorAll('[data-part="day-notes"] > li'), (item) => ({
+    ...item.dataset,
+    blocked: item.hasAttribute('data-disabled'),
+    text: item.textContent.trim(),
+  }));
+
+/** The note on one day. One that blocks it goes before the others. */
+export function noteOn(notes, day) {
+  const about = notes.filter(({ date, until = date, weekday }) =>
+    weekday
+      ? weekday.split(' ').includes(String(parseDay(day).getUTCDay()))
+      : date <= day && day <= until,
+  );
+  return about.find(({ blocked }) => blocked) ?? about[0];
+}
+
+/** The first and the last day of a preset: dates, or words that are counted from today. */
+export function daysOf({ preset, end = '' }) {
+  const [, last] = /^last-(\d+)$/.exec(preset) ?? [];
+  if (last) return [civilToday(0, 1 - last), civilToday()];
+  const [, away] = /^today([+-]\d+)$/.exec(preset) ?? [];
+  if (away) return [civilToday(0, Number(away)), end && daysOf({ preset: end })[0]];
+  const month = new Date().getMonth();
+  const day = civilToday();
+  const yesterday = civilToday(0, -1);
+  return (
+    {
+      today: [day, day],
+      yesterday: [yesterday, yesterday],
+      'this-month': [civilToday(0, 0, 1), civilToday(1, 0, 0)],
+      'last-month': [civilToday(-1, 0, 1), civilToday(0, 0, 0)],
+      'this-year': [civilToday(-month, 0, 1), civilToday(12 - month, 0, 0)],
+    }[preset] ?? [preset, end]
+  );
+}
+
+/** The rules of date and time fields, of one or of a range, and the shortcuts beside them. */
+/**
+ * What stands in the way of a range: a day between its ends that cannot be chosen. Of a stay, with
+ * `data-range="nights"`, the last day is free again, because its night is not part of it.
+ */
+export function obstacle(root, notes, from, to) {
+  const last = root.dataset.range === 'nights' ? iso(new Date(parseDay(to) - 864e5)) : to;
+  for (let day = from; day <= last; day = iso(new Date(+parseDay(day) + 864e5))) {
+    const note = noteOn(notes, day);
+    if (note?.blocked) return note;
+  }
+}
+
 export function enhanceRange(root) {
   const [start, end] = root.querySelectorAll('input');
+  if (!start) return () => {};
   const presets = root.querySelector('[data-part="presets"]');
-  if (!start || (!end && !presets)) return () => {};
+  // Leaves the message of an application alone, unless there is something to say.
+  const said = new Set();
+  function say(input, message) {
+    if (!message && !said.has(input)) return;
+    input.setCustomValidity(message);
+    if (message) said.add(input);
+    else said.delete(input);
+  }
   function validate() {
-    if (end) {
-      const reversed = end.valueAsNumber < start.valueAsNumber;
-      end.setCustomValidity(
-        reversed ? wordOf(root, 'errorRange', 'Choose an end on or after the start.') : '',
+    const notes = dayNotes(root);
+    for (const input of [start, end].filter(Boolean)) {
+      const day = dayOf(input.value);
+      const stay = root.dataset.range === 'nights' && input === end;
+      const reversed = input === end && end.valueAsNumber < start.valueAsNumber;
+      const whole = input === end && start.value && day && !reversed;
+      const note = whole
+        ? obstacle(root, notes, dayOf(start.value), day)
+        : day && !stay && noteOn(notes, day);
+      say(
+        input,
+        reversed
+          ? word(root, 'errorRange')
+          : note?.blocked
+            ? note.text || word(root, 'blockedLabel')
+            : '',
       );
     }
-    for (const button of presets?.querySelectorAll('button[data-preset]') || []) {
-      button.setAttribute(
-        'aria-pressed',
-        String(
-          start.value === button.dataset.preset &&
-            (!end || end.value === (button.dataset.end ?? '')),
-        ),
-      );
-      button.disabled =
-        start.matches(':disabled') ||
-        start.readOnly ||
-        Boolean(end && (end.matches(':disabled') || end.readOnly));
+    const off = [start, end].some((input) => input?.matches(':disabled') || input?.readOnly);
+    for (const button of root.querySelectorAll('button[data-preset]')) {
+      const [from, to] = daysOf(button.dataset);
+      const on = start.value === from && (!end || end.value === to);
+      button.setAttribute('aria-pressed', String(on));
+      button.disabled = off;
     }
   }
   const scope = formScope(root, start, validate);
   root.addEventListener('input', validate, scope.options);
   root.addEventListener('change', validate, scope.options);
-  presets?.addEventListener(
+  root.addEventListener(
     'click',
     (event) => {
       const button = event.target.closest('button[data-preset]');
       if (!button || button.disabled) return;
-      updateInput(start, button.dataset.preset);
-      if (end) updateInput(end, button.dataset.end ?? '');
+      const [from, to] = daysOf(button.dataset);
+      updateInput(start, from);
+      if (end) updateInput(end, to);
     },
     scope.options,
   );
   if (presets) presets.dataset.enhanced = '';
   validate();
   return () => {
-    if (end) end.setCustomValidity('');
+    for (const input of said) input.setCustomValidity('');
     if (presets) delete presets.dataset.enhanced;
     scope.dispose();
   };

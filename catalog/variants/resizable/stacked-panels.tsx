@@ -13,7 +13,7 @@ export default function Example() {
       id="proof-and-log"
       variant="framed"
       orientation="vertical"
-      style={{ '--ui-resizable-height': '26rem' } as CSSProperties}
+      style={{ '--fui-resizable-height': '26rem' } as CSSProperties}
       panels={[
         {
           label: 'Proof',

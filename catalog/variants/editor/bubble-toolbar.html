@@ -1,0 +1,47 @@
+<div data-ui="editor" data-toolbar="bubble" data-slash="" data-appearance="frameless">
+  <div role="group" aria-label="Text formatting" data-part="toolbar">
+    <button type="button" data-format="bold" aria-label="Bold" aria-keyshortcuts="Meta+B Control+B">
+      B
+    </button>
+    <button
+      type="button"
+      data-format="italic"
+      aria-label="Italic"
+      aria-keyshortcuts="Meta+I Control+I"
+    >
+      I
+    </button>
+    <button type="button" data-format="link" aria-label="Link" aria-keyshortcuts="Meta+K Control+K">
+      <span data-ui="icon" data-icon="link" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      data-format="heading"
+      aria-label="H2 – Heading level 2"
+      aria-keyshortcuts="Alt+Meta+2 Control+Alt+2"
+    >
+      H2
+    </button>
+    <button type="button" data-format="quote" aria-label="Block quote">❝</button>
+    <button
+      type="button"
+      data-format="list"
+      aria-label="Bullet list"
+      aria-keyshortcuts="Shift+Meta+8 Control+Shift+8"
+    >
+      • List
+    </button>
+  </div>
+  <div
+    data-part="document"
+    aria-label="Story"
+    role="textbox"
+    aria-multiline="true"
+    data-placeholder="Write, or type / for a heading or a list"
+    contenteditable="true"
+  >
+    <h2>The first boat</h2>
+    <p>Select a few words to format them.</p>
+  </div>
+  <textarea name="story" data-part="value" hidden="" readonly=""></textarea>
+</div>

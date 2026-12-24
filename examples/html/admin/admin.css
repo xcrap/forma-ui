@@ -1,0 +1,127 @@
+/*
+  Layout only. How a component looks is set with its own options and variables, never with a rule
+  here, so what is missing in this file is what the library can do.
+*/
+@layer reset {
+  body {
+    margin: 0;
+    background: var(--fui-bg);
+    color: var(--fui-text);
+  }
+  [hidden] {
+    display: none;
+  }
+}
+
+/* The menu and the page share one ground, so the sheets are all that stands out. */
+[data-ui='sidebar'] {
+  --fui-sidebar-bg: var(--fui-bg);
+  --fui-sidebar-content-bg: var(--fui-bg);
+  --fui-sidebar-body-padding: var(--fui-space-6) clamp(var(--fui-space-4), 3cqi, var(--fui-space-8))
+    var(--fui-space-8);
+}
+
+.skip {
+  position: fixed;
+  z-index: 100;
+  inset: 0.5rem auto auto 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--fui-radius);
+  background: var(--fui-accent);
+  color: var(--fui-on-accent);
+  &:not(:focus) {
+    clip-path: inset(50%);
+  }
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fui-space-7);
+  max-inline-size: 84rem;
+  margin-inline: auto;
+}
+.page-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--fui-space-3) var(--fui-space-6);
+  > :first-child {
+    display: grid;
+    gap: var(--fui-space-1);
+  }
+}
+
+/* Parts of one sheet are kept apart by room, not by lines. */
+.sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: calc(var(--fui-space-6) * 2);
+  > section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fui-space-5);
+  }
+}
+
+/* Columns that share a row while there is room for them. */
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--column, 20rem)), 1fr));
+  gap: var(--fui-space-6);
+  align-items: start;
+}
+.main-and-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--fui-space-6);
+  align-items: start;
+  > :not([data-ui]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fui-space-6);
+  }
+  /* Below that the lists of the main column would have to stack like on a phone. */
+  @media (width >= 80rem) {
+    grid-template-columns: minmax(0, 1fr) clamp(18rem, 25vw, 21rem);
+  }
+}
+
+/* Not a gap of a grid: what sticks can only move inside its own row there. */
+.save {
+  margin-block-start: var(--fui-space-6);
+}
+/* Packing slips are only for paper, and nothing else is printed with them. */
+#slips {
+  display: none;
+}
+@media print {
+  body:has(> #slips) > :not(#slips) {
+    display: none;
+  }
+  #slips {
+    display: block;
+    > article {
+      display: grid;
+      gap: var(--fui-space-7);
+      break-after: page;
+    }
+  }
+}
+/* A switch stays near the words that it belongs to. */
+.narrow {
+  max-inline-size: 52rem;
+}
+
+.door {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--fui-space-6);
+  box-sizing: border-box;
+  max-inline-size: 26rem;
+  min-block-size: 100dvh;
+  margin-inline: auto;
+  padding: var(--fui-space-6) var(--fui-space-4);
+}

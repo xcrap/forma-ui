@@ -9,7 +9,29 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-variant',
       detail: 'Choose primary (default), secondary, ghost or danger.',
     },
+    {
+      react: 'appearance',
+      html: 'data-appearance',
+      detail:
+        'How much ink it takes: solid, soft, outline, ghost or frameless, which leaves only the words. It wins over the look of the variant.',
+    },
+    {
+      react: 'tone',
+      html: 'data-tone',
+      detail:
+        'What the action means: accent, info, success, warning or danger. A tone colors every variant and appearance.',
+    },
     { react: 'size', html: 'data-size', detail: 'Choose sm, md (default) or lg.' },
+    {
+      react: 'fullWidth',
+      html: 'data-full-width',
+      detail: 'As wide as its container, for a phone or a narrow panel.',
+    },
+    {
+      react: 'count',
+      html: '<span data-part="count">',
+      detail: 'A number at the end of the label. A Kbd at the end sits in the same place.',
+    },
     {
       react: 'type',
       html: 'type',
@@ -32,36 +54,67 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail: 'Make a square button for a single icon. Give it an aria-label.',
     },
     {
-      react: '<ButtonLink href>',
+      react: '<ButtonLink href linkAs>',
       html: 'a[data-ui="button"]',
-      detail: 'A link that looks like a button, for going to another page.',
+      detail:
+        'A link that looks like a button, for going to another page. linkAs takes the link component of your router.',
     },
   ],
   badge: [
     {
-      react: 'size',
-      html: 'data-size',
-      detail: 'Choose sm, md or lg. A dot or child icon can accompany the label.',
-    },
-    {
       react: 'dot',
       html: 'data-dot',
-      detail: 'Add a small marker that inherits the semantic color.',
+      detail:
+        'A status is a dot and a word, as quiet as the text around it. With an appearance it is a pill again.',
+    },
+    {
+      react: 'tone',
+      html: 'data-tone',
+      detail:
+        'Choose accent, info, success, warning or danger. The older data-variant and variant still work.',
     },
     {
       react: 'appearance',
-      html: 'data-appearance="outline"',
-      detail: 'Choose soft, outline or solid with any semantic badge color.',
+      html: 'data-appearance',
+      detail: 'Choose soft (default), outline, solid or frameless.',
     },
     {
-      react: 'variant',
-      html: 'data-variant',
-      detail: 'Choose neutral (default), success, warning, danger or info.',
+      react: 'size',
+      html: 'data-size',
+      detail: 'Choose sm, md (default) or lg.',
     },
     {
       react: 'children',
       html: 'Text content',
-      detail: 'Include a short visible label that identifies the status, such as “Published”.',
+      detail:
+        'Include a short visible label that says the status, such as “Published”, because color alone does not.',
+    },
+    {
+      react: 'count, max',
+      html: 'data-count',
+      detail:
+        'A number in place of words. One digit makes a circle. In React, max turns 120 into 99+.',
+    },
+    {
+      react: 'placement="corner"',
+      html: 'data-placement="corner"',
+      detail: 'Puts it on the corner of the button or the avatar that it stands in.',
+    },
+    {
+      react: 'href, onClick',
+      html: '<a>, <button>',
+      detail: 'A badge that can be pressed, such as a filter.',
+    },
+    {
+      react: 'indicator',
+      html: 'data-indicator',
+      detail: 'An arrow at the end, for a status that opens a menu to change it.',
+    },
+    {
+      react: 'onRemove, removeLabel',
+      html: 'button[data-part="remove"]',
+      detail:
+        'A button that takes it away. In HTML give it an aria-label with the name of the badge.',
     },
   ],
   switch: [
@@ -110,12 +163,46 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Use a stable preference name, such as “Email updates”. React supplies the checkbox type and switch role.',
     },
+    {
+      react: 'tone',
+      html: 'data-tone',
+      detail: 'What it means while it is on: accent, info, success, warning or danger.',
+    },
+    {
+      react: 'onLabel, offLabel',
+      html: 'data-on, data-off',
+      detail:
+        'Short words inside the track. Give both. The track is as wide as the longer one, and a screen reader hears the state from the control itself.',
+    },
+    {
+      react: 'mark',
+      html: 'data-mark',
+      detail: 'A tick or a cross on the thumb, so the state does not depend on color.',
+    },
+    {
+      react: '<SettingsOptions>',
+      html: '<div data-part="options"> after a row',
+      detail: 'Settings that depend on the row before it. They show while its switch is on.',
+    },
+    {
+      react: '<SettingsGroup layout="cards">',
+      html: 'data-layout="cards"',
+      detail:
+        'Every row and what belongs to it on a sheet of its own. For a page of settings, not for inside a card.',
+    },
   ],
   input: [
     {
+      react: 'appearance',
+      html: 'data-appearance',
+      detail:
+        'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
+    },
+    {
       react: 'controlSize',
       html: 'data-size',
-      detail: 'Choose sm, md or lg. Sizes follow the global control height.',
+      detail:
+        'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size.',
     },
     {
       react: '<FormField label hint error>',
@@ -142,20 +229,63 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: '<InputGroup size>, <InputAddon>',
       html: 'data-ui="input-group", data-part="addon"',
-      detail: 'Join an input with an icon, a prefix, a unit or a small ghost button in one field.',
+      detail:
+        'Join an input with an icon, a prefix, a unit or a small ghost button in one field. With a tone of success, warning or danger the group also shows its sign.',
+    },
+    {
+      react: 'tone',
+      html: 'data-tone',
+      detail:
+        'What the value means: accent, info, success, warning or danger. For a mistake, set aria-invalid.',
+    },
+    {
+      react: 'clearable, clearLabel, loading',
+      html: 'data-ui="input-group" with data-clearable, data-clear-label, data-loading',
+      detail:
+        'A button that empties the field and sends an input event, the word before the label on that button, and a spinner while the value is being checked. React puts the group around the input.',
+    },
+    {
+      react: 'fullWidth',
+      html: 'data-full-width',
+      detail:
+        'As wide as its container, where a number or a width set further out would make it narrower.',
     },
   ],
   tabs: [
     {
-      react: 'data-appearance',
+      react: 'appearance',
       html: 'data-appearance',
       detail:
         'Choose segmented (default), underline or pills. Each style supports horizontal and vertical tab lists.',
     },
     {
-      react: 'data-size',
-      html: 'data-size',
-      detail: 'Choose sm for a compact tab list in toolbars and dense panels.',
+      react: 'size, tone, fullWidth',
+      html: 'data-size, data-tone, data-full-width',
+      detail:
+        'Choose sm, md (default) or lg. tone colors the open tab. At full width the tabs share the row. Tabs that do not fit scroll sideways, and fade out where there are more.',
+    },
+    {
+      react: 'items[].icon, items[].count',
+      html: '[data-ui="icon"], [data-part="count"]',
+      detail: 'An icon before the label and a number after it.',
+    },
+    {
+      react: 'items[].closable, onClose(value)',
+      html: '[data-part="close"], ui:tab-close',
+      detail:
+        'A cross that closes the tab, as Delete does. In React remove the item. In HTML the tab goes with its panel, unless you call preventDefault(). The tab beside it opens.',
+    },
+    {
+      react: 'activation="manual"',
+      html: 'data-activation="manual"',
+      detail:
+        'The arrow keys only move the focus, and Enter opens. For panels that take time to load.',
+    },
+    {
+      react: '<TabLinks items label linkAs />',
+      html: '<nav data-ui="tabs"> with links',
+      detail:
+        'The same look for views with an address of their own. Mark the current one with aria-current="page", or current in React.',
     },
     {
       react: 'orientation',
@@ -195,32 +325,54 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   avatar: [
     {
+      react: 'name',
+      html: 'Initials, aria-label',
+      detail:
+        'In React the name gives the initials, a color that stays the same for a person, and the accessible name.',
+    },
+    {
+      react: 'src, alt',
+      html: '<img>',
+      detail:
+        'A picture fills the shape. The initials show until it has loaded, and when it cannot.',
+    },
+    {
+      react: 'fit="contain"',
+      html: 'data-fit="contain"',
+      detail: 'Shows all of a thing, such as a product, on white. By default a picture is cropped.',
+    },
+    {
+      react: 'presence',
+      html: 'data-presence, [data-part="presence"]',
+      detail:
+        'Online, away, busy or offline. The shape of the mark says it as well as its color, and the name is read out with it.',
+    },
+    {
+      react: 'size',
+      html: 'data-size',
+      detail: 'Choose sm (28px), md (36px, default) or lg (48px), or set --fui-avatar-size.',
+    },
+    {
       react: 'shape',
       html: 'data-shape',
-      detail: 'Choose circle, rounded or square with either initials, an image or an icon.',
+      detail: 'Choose circle (default), rounded or square.',
     },
-    { react: 'size', html: 'data-size', detail: 'Choose sm, md (default) or lg.' },
     {
-      react: 'children',
-      html: 'Initials or <img>',
-      detail: 'Supply initials or a child image. The image fills the circle and crops to fit.',
+      react: 'tone',
+      html: 'data-tone',
+      detail:
+        'Choose neutral, ochre, sage, iris, clay, rose or sky to tell people apart, or accent.',
+    },
+    {
+      react: '<AvatarGroup max total>',
+      html: '[data-ui="avatar-group"][role="group"], [data-part="rest"]',
+      detail: 'Overlaps several. After max of them a number says how many more there are.',
     },
     {
       react: 'aria-hidden',
       html: 'aria-hidden',
       detail:
-        'When the adjacent text already identifies the person, hide the duplicate avatar from assistive technology.',
-    },
-    {
-      react: 'tone',
-      html: 'data-tone',
-      detail: 'Choose neutral, ochre, sage or iris to tell people apart.',
-    },
-    {
-      react: '<AvatarGroup>',
-      html: 'data-ui="avatar-group"',
-      detail:
-        'Overlap several avatars. Set --ui-avatar-ring when the group sits on another background.',
+        'When the text beside it already says who it is, hide the avatar from assistive technology.',
     },
   ],
   dialog: [
@@ -246,7 +398,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'layout="sheet", side',
       html: 'data-layout="sheet", data-side',
       detail:
-        'Anchor the dialog to an edge of the window. Choose start, end (default) or bottom. Its actions stay in view while the content scrolls.',
+        'Anchor the dialog to an edge of the window. Choose start, end (default), top or bottom. Its actions stay in view while the content scrolls.',
     },
     {
       react: 'dismissible',
@@ -269,16 +421,55 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<DialogClose value="…">',
       html: 'data-dialog-close, value',
       detail:
-        'Closes the enclosing dialog. Read the button value from dialog.returnValue in the close event.',
+        'Closes the enclosing dialog. Read the button value from dialog.returnValue in the close event. It takes the props of Button, so variant, size and tone work too.',
     },
     {
-      react: 'closeLabel',
-      html: 'aria-label on close button',
+      react: 'closeLabel, dismissButton',
+      html: 'aria-label on [data-part="dismiss"]',
       detail:
-        'The built-in React dismiss button defaults to “Close dialog”. Escape also dismisses the modal.',
+        'The name of the cross, “Close dialog” by default. Leave the cross out with dismissButton={false} when the dialog has its own button to close it. Escape works either way.',
+    },
+    {
+      html: 'data-size="sm | lg"',
+      react: 'size="sm | lg"',
+      detail:
+        'Smaller for a question, larger for a form or a list. Text, padding and corner change with it. A sheet from the top or bottom changes its height.',
+    },
+    {
+      html: 'data-layout="full"',
+      react: 'layout="full"',
+      detail: 'Takes the whole window, for a task that needs all of it.',
+    },
+    {
+      html: '[data-part="body"], [data-part="footer"]',
+      react: '<DialogBody>, <DialogFooter>',
+      detail:
+        'The body scrolls and the actions stay in view. A line shows on the side where there is more to read.',
+    },
+    {
+      html: 'aria-describedby',
+      react: 'description',
+      detail: 'One line under the title. It is read out with the title when the dialog opens.',
+    },
+    {
+      html: 'Drag on a touch screen',
+      react: 'Drag on a touch screen',
+      detail:
+        'A finger pushes a sheet back over its edge to close it, from anywhere that does not scroll that way. A sheet with closedby="closerequest" stays put.',
+    },
+    {
+      html: 'detail.reason',
+      react: 'event.detail.reason',
+      detail:
+        'Both events say why: trigger, close, escape, outside or swipe. Read it to ask about unsaved input only when it matters.',
     },
   ],
   checkbox: [
+    {
+      react: 'controlSize, tone',
+      html: 'data-size, data-tone',
+      detail: 'Set them on one box, or as size and tone on the group for all of them.',
+    },
     {
       react: '<CheckboxGroup layout>',
       html: 'data-layout',
@@ -320,13 +511,19 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Keeps the displayed state while preventing changes. Disabled options are skipped when tabbing and excluded from form submission.',
     },
+    {
+      react: 'options, name, value, onValueChange',
+      html: '—',
+      detail:
+        'A shorter way to write a CheckboxGroup in React. Each option has a value, a label and maybe a description, an icon or disabled. The function gets the chosen values.',
+    },
   ],
   progress: [
     {
       react: 'tone',
       html: 'data-tone',
       detail:
-        'Choose success, warning, danger or info for the indicator color. The accent color is the default.',
+        'Choose info, success, warning or danger for the color of the bar. The accent color is the default.',
     },
     {
       react: 'value',
@@ -344,6 +541,28 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<label>',
       html: '<label>',
       detail: 'Name the task being measured. Text inside the progress element is fallback content.',
+    },
+    {
+      html: 'data-size="sm | lg"',
+      react: 'size="sm | lg"',
+      detail: 'How thick the bar is, or how large the ring.',
+    },
+    {
+      html: 'data-layout="ring", --fui-progress-value',
+      react: 'layout="ring"',
+      detail:
+        'The same native element as a ring. In HTML set the variable to the share that is done, from 0 to 1. The script keeps it up to date when value changes.',
+    },
+    {
+      html: 'data-steps, --fui-progress-steps',
+      react: 'steps',
+      detail: 'Cuts the bar into as many pieces as the work has parts.',
+    },
+    {
+      html: '[data-ui="progress-group"] with [data-part="label"], [data-part="value"]',
+      react: 'label, showValue, valueText',
+      detail:
+        'Puts a name and the amount over the bar, or beside the ring. The label also names the element. valueText replaces the percentage, for example with “2 of 5 files”.',
     },
   ],
   dropdown: [
@@ -372,6 +591,24 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Add a leading icon or a key hint, mark a destructive action, or draw a line above a row. Bind the keys yourself. Set disabled or href on an item too.',
     },
     {
+      react: 'items[].items',
+      html: '[aria-haspopup="menu"] and [data-part="submenu"]',
+      detail:
+        'A row can open a menu of its own. It waits for the pointer on its way there, and opens below the row on a narrow screen. The right and left arrow go in and out.',
+    },
+    {
+      react: 'items[].description, items[].keepOpen',
+      html: '<small>, data-keep-open',
+      detail:
+        'Add a second line to a row, or leave the menu open after a choice, for settings that people change together.',
+    },
+    {
+      react: 'size, align="end"',
+      html: 'data-size, data-align="end"',
+      detail:
+        'Choose sm, md (default) or lg for the rows, or line the menu up with the end of its button.',
+    },
+    {
       react: 'items[].group, kind, checked',
       html: '[role="group"], [role="menuitemcheckbox"], [role="menuitemradio"]',
       detail:
@@ -389,17 +626,28 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Open the panel from a script with the platform’s own methods. It appears beside the trigger, or where the dropdown sits when it has none. Such a menu takes its name from menuLabel, or aria-label in HTML.',
     },
+    {
+      react: 'linkAs',
+      html: 'a[role="menuitem"]',
+      detail: 'Render the rows with an href through the link component of your router.',
+    },
   ],
   select: [
+    {
+      react: 'appearance',
+      html: 'data-appearance',
+      detail:
+        'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
+    },
     {
       react: 'controlSize',
       html: 'data-size',
       detail:
-        'Choose sm, md or lg. Use --ui-chevron-inset and --ui-chevron-size to adjust the indicator.',
+        'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size. Use --fui-chevron-inset and --fui-chevron-size to adjust the indicator.',
     },
     {
-      react: '<SelectMenu options={…}>',
-      html: 'data-ui="select-menu"',
+      react: '<SelectMenu options={…} onValueChange={…}>',
+      html: 'data-ui="select-menu", change event',
       detail:
         'Wrap a labeled native select to enable a searchable list. Arrow keys highlight a result, Enter selects it and Escape closes the picker.',
     },
@@ -454,6 +702,30 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'On a desktop, browsers that let a page style the list of a native select, such as Chrome and Edge from version 135, draw it in your theme. Others, and touch devices, open the list of the system. Use the select menu where the list has to look the same everywhere.',
     },
+    {
+      react: 'tone, fullWidth',
+      html: 'data-tone, data-full-width',
+      detail:
+        'What the value means, and as wide as its container in a row where it would be as wide as its value.',
+    },
+    {
+      react: 'layout="inline"',
+      html: 'data-layout="inline"',
+      detail:
+        'For SelectMenu: the label stands inside the button, before the value, as in a filter above a list. One that is in use is tinted.',
+    },
+    {
+      react: 'search',
+      html: 'data-search',
+      detail:
+        'For SelectMenu: always (default), auto for a search field over nine options or more, or never. Without one, type the first letters.',
+    },
+    {
+      react: 'filter={false}, onSearchChange',
+      html: 'data-filter="none", ui:search',
+      detail:
+        'For SelectMenu: let the server find the options. Listen to the search and replace the options.',
+    },
   ],
   card: [
     {
@@ -476,12 +748,58 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'className',
       html: 'class',
       detail:
-        'Apply a class to customize the surface. Set --ui-card-padding in your CSS to override the inset derived from the global spacing scale.',
+        'Apply a class to customize the surface. Set --fui-card-padding in your CSS to override the inset derived from the global spacing scale.',
+    },
+    {
+      html: 'data-size="sm | lg"',
+      react: 'size="sm | lg"',
+      detail: 'Changes the padding, the corner and the title.',
+    },
+    {
+      html: 'data-appearance="outline | soft | frameless"',
+      react: 'appearance',
+      detail:
+        'Raised is the default. Outline has no shadow, soft is a filled ground, and frameless leaves only the content.',
+    },
+    {
+      html: 'data-tone',
+      react: 'tone',
+      detail:
+        'Colors the border, and the ground of a soft card. Say in words what the color means.',
+    },
+    {
+      html: 'a[data-part="link"]',
+      react: '<CardLink href>',
+      detail:
+        'A link in the title that covers the card, so all of it can be pressed. Other links and buttons inside keep working.',
+    },
+    {
+      html: 'data-selected, or a radio or checkbox inside a label',
+      react: 'selected',
+      detail:
+        'Marks a chosen card. A <label data-ui="card"> around a radio or a checkbox marks itself.',
+    },
+    {
+      html: '[data-part="actions"] in the header',
+      react: '<CardHeader actions>',
+      detail: 'Buttons at the end of the header. They go under the title where both do not fit.',
+    },
+    {
+      html: 'data-layout="media"',
+      react: 'layout="media"',
+      detail:
+        'A picture with data-part="cover" stands beside the text, and above it in a narrow place.',
+    },
+    {
+      html: 'data-full-width, data-flush',
+      react: 'fullWidth, <CardBody flush>',
+      detail:
+        'As wide as its container, and a body without padding for a table or a list that brings its own.',
     },
   ],
   accordion: [
     {
-      react: 'data-indicator-position',
+      react: 'indicatorPosition',
       html: 'data-indicator-position',
       detail: 'Choose leading or trailing for the disclosure indicator.',
     },
@@ -495,13 +813,50 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'defaultValue',
       html: 'open',
       detail:
-        'Opens the matching item initially. With no initial value the sections start collapsed.',
+        'Opens the matching item at the start. Pass an array to open several. Without it the sections start closed.',
     },
     {
       react: 'exclusive',
       html: 'name on details',
       detail:
         'Defaults to false. To allow one open section, give all items the same name, unique to that group. React derives it from id when you pass one.',
+    },
+    {
+      html: 'data-size="sm | lg"',
+      react: 'size="sm | lg"',
+      detail: 'Changes the height and the text of the titles.',
+    },
+    {
+      html: 'data-appearance="outline | soft"',
+      react: 'appearance',
+      detail:
+        'One frame around all sections, or a filled ground. Lines between the sections are the default.',
+    },
+    {
+      html: 'data-layout="separate"',
+      react: 'layout="separate"',
+      detail: 'With an appearance, gives each section a frame of its own.',
+    },
+    {
+      html: 'data-indicator="plus | none"',
+      react: 'indicator',
+      detail: 'A plus that turns into a minus, or no sign at all. The chevron is the default.',
+    },
+    {
+      html: '[data-part="icon"], [data-part="description"] in summary',
+      react: 'items[].icon, items[].description',
+      detail: 'A sign before the title, and a quieter line under it.',
+    },
+    {
+      html: 'data-disabled, aria-disabled="true" and tabindex="-1" on summary',
+      react: 'items[].disabled',
+      detail: 'Shows the title and keeps the section closed.',
+    },
+    {
+      html: 'ui:accordion-change',
+      react: 'value, onValueChange',
+      detail:
+        'Reports { value, open, values } after a change. In React, pass value to decide yourself what is open. In HTML, call preventDefault() on ui:before-accordion-change to refuse.',
     },
   ],
   field: [
@@ -521,7 +876,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'required, optional',
       html: 'required, data-part="required | optional"',
       detail:
-        'Mark the label, and make the control required. Pass optional a word to replace the English one.',
+        'Mark the label, and make the control required. Pass optional a word of your own if you like.',
     },
     {
       react: 'id',
@@ -532,7 +887,8 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: 'layout',
       html: 'data-layout',
-      detail: 'Use stacked for a label above the control or inline to align them on one row.',
+      detail:
+        'Use stacked for a label above the control or inline to align them on one row. Set --fui-field-label-width on the form to line all controls up. Then a label moves above its control where there is no room for both.',
     },
     {
       react: '<Field>',
@@ -551,13 +907,41 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Import these from the core package to report a problem from a script, such as an answer from the server. A broken rule needs none of them: its message appears when the control is left or the form is sent, focus goes to the first problem, and the message clears once it is fixed. A message of your own, like error in React, gives way to a broken rule and returns once that is fixed. Use reportProblems(form) in place of form.reportValidity().',
     },
+    {
+      react: 'size, tone, appearance',
+      html: 'data-size, data-tone, data-appearance',
+      detail: 'They reach every control inside, so a form is changed in one place.',
+    },
+    {
+      react: 'showCount, characterLimit',
+      html: '<small data-part="count" data-limit>',
+      detail:
+        'Count the characters against maxlength, which stops the typing. A limit lets people go over it, says by how much and holds the form back.',
+    },
+    {
+      react: 'hideLabel',
+      html: 'data-label="hidden"',
+      detail:
+        'Keep the label for assistive technology, where the place already says what the control is.',
+    },
   ],
   textarea: [
+    {
+      react: 'appearance, tone',
+      html: 'data-appearance, data-tone',
+      detail:
+        'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
+    },
+    {
+      react: 'controlSize',
+      html: 'data-size',
+      detail: 'Choose sm, md (default) or lg.',
+    },
     {
       react: 'resize',
       html: 'data-resize',
       detail:
-        'Choose fixed to keep the configured height, or vertical to let the reader resize the field.',
+        'Choose auto to keep it as tall as its text, fixed to keep the configured height, or vertical to let the reader resize the field. A browser that cannot size it by its text keeps the handle.',
     },
     {
       react: 'defaultValue',
@@ -575,12 +959,23 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Applies native length and presence constraints. Include a visible label for the control.',
     },
+    {
+      react: 'maxRows',
+      html: '--fui-textarea-max-height',
+      detail: 'How far it grows with resize set to auto. Then it scrolls.',
+    },
+    {
+      react: 'fullWidth',
+      html: 'data-full-width',
+      detail: 'As wide as its container, where a width set further out would make it narrower.',
+    },
   ],
   toast: [
     {
       react: '<ToastTrigger targetId message>',
       html: 'data-toast-target, data-message',
-      detail: 'Point a button at a mounted toast region and give it the text to announce.',
+      detail:
+        'Point a button at a mounted toast region and give it the text to announce. ToastTrigger takes the props of Button too. Its tone is the tone of the message.',
     },
     {
       react: 'tone',
@@ -608,8 +1003,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: 'notify(ref.current, text, options)',
       html: 'notify(region, text, options)',
-      detail:
-        'Import notify from core. Up to three messages stack, and the returned function dismisses this one.',
+      detail: 'Import notify from core. The function it returns dismisses this message.',
     },
     {
       react: 'const toast = notify(…); toast.update(text, options)',
@@ -629,18 +1023,58 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Options for notify. Add one button with a label and onClick, leave out the close button, or rename it.',
     },
+    {
+      html: 'data-position on the region',
+      react: '<ToastRegion position>',
+      detail:
+        'Choose top, top-start, top-end, bottom, bottom-start or bottom-end (default). Messages come from the nearest edge, and a finger pushes them back over it.',
+    },
+    {
+      html: 'data-stack, data-limit',
+      react: 'stack, limit',
+      detail:
+        'Lay the messages on a pile that opens under the pointer or the focus, and set how many show at once. The default is 3 in a row.',
+    },
+    {
+      html: 'data-appearance="solid"',
+      react: 'appearance="solid"',
+      detail: 'Ink instead of a panel, or the full color of a message with a tone.',
+    },
+    {
+      html: 'data-action, ui:toast-action',
+      react: 'action, onAction',
+      detail:
+        'Adds one button, such as Undo, to a message that a button shows. The event comes from that button. preventDefault() keeps the message.',
+    },
+    {
+      html: 'notify(text, options)',
+      react: 'notify(text, options)',
+      detail:
+        'Without a region it uses the one on the page, or adds one. Pass id to replace an earlier message, progress from 0 to 1 for a bar, and onDismiss to learn why it went.',
+    },
   ],
   table: [
     {
-      react: 'density',
-      html: 'data-density',
-      detail: 'Choose comfortable or compact row padding.',
+      react: 'children',
+      html: '<thead>, <tbody>, <th>, <td>, <caption>',
+      detail:
+        'Use native table elements. Set scope="col" or scope="row" on headers to identify the cells they describe.',
     },
     {
       react: 'appearance',
       html: 'data-appearance',
       detail:
-        'Choose plain, striped or frameless. Frameless has no frame, fill or outer padding, for a table that sits on the page itself.',
+        'By itself a table lies on the page or the card without a box, in line with the text around it. Choose framed for one that stands on a colored page, or striped for wide rows without lines.',
+    },
+    {
+      react: 'size, density',
+      html: 'data-size, data-density="compact"',
+      detail: 'Rows are 49px high, 41 at sm and 57 at lg. Compact makes any of them lower.',
+    },
+    {
+      react: 'dividers',
+      html: 'data-dividers="rows | grid | none"',
+      detail: 'Lines between the rows (default), between the columns as well, or none.',
     },
     {
       react: 'data-numeric on <th>, <td>',
@@ -649,41 +1083,96 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Align a column of numbers to the end, with digits of equal width. Put it on the header of the column too.',
     },
     {
-      react: 'children',
-      html: '<thead>, <tbody>, <th>, <td>',
+      react: '<TableScroll sticky>',
+      html: '[data-ui="table-scroll"], data-sticky="head | column | both"',
       detail:
-        'Use native table elements. Set scope="col" or scope="row" on headers to identify the cells they describe.',
+        'Lets a wide table scroll sideways inside its own container. The head, the first column or both can stay in place. Set --fui-table-height on it for the height at which the rows start to scroll.',
     },
     {
-      react: '<caption>',
-      html: '<caption>',
-      detail: 'A caption inside the table supplies a visible name for the dataset.',
+      react: '<TableFrame toolbar footer>',
+      html: '[data-ui="table-frame"], [data-part="toolbar"], [data-part="footer"]',
+      detail:
+        'One sheet for the tools, the table and the pages. Inside a card, or with appearance="frameless", it has no box of its own.',
     },
     {
-      react: '<TableScroll>',
-      html: 'div[data-ui="table-scroll"]',
-      detail: 'Wrap a wide table to let it scroll sideways inside its own container.',
+      react: 'selectable, selection, selected, onSelectedChange',
+      html: 'data-selectable, [data-part="selection"]',
+      detail:
+        'A checkbox in the first column selects a row, the one in the head selects all, and Shift with a click selects a range. The selection bar takes the place of the tools. In HTML listen for ui:table-select.',
     },
     {
-      react: 'hover',
-      html: 'data-hover="false"',
-      detail: 'Rows respond to the pointer by default. Turn it off for a table that is only read.',
+      react: 'sortable, onSort',
+      html: 'data-sortable, th[aria-sort] > button',
+      detail:
+        'A press on a header sorts the rows on the page, numbers and dates as such. Prevent ui:table-sort, or pass onSort, to order them on your server.',
     },
     {
       react: '<TableSortHeader direction onSort>',
       html: 'th[aria-sort] > button',
+      detail: 'A header that only shows the direction, for a table that your own code sorts.',
+    },
+    {
+      react: 'resizable, onColumnResize',
+      html: 'data-resizable',
       detail:
-        'Show the sort direction in a column header. Reorder the rows yourself when it is pressed.',
+        'Drag the end of a header to set the width of its column, or use the arrow keys on it. Enter goes back to the first width.',
+    },
+    {
+      react: '<TableExpand>, <TableDetail>',
+      html: 'button[data-part="expand"][aria-controls], tr[data-part="detail"]',
+      detail:
+        'A row under a row, for what most people do not need to see. The arrow in the first cell opens it.',
+    },
+    {
+      react: '<TableRow tone muted selected>',
+      html: 'data-tone, data-muted, aria-selected on tr',
+      detail:
+        'Color a row that needs attention, step back from one that is over, or mark the chosen one.',
+    },
+    {
+      react: 'a[data-part="row-link"]',
+      html: 'a[data-part="row-link"]',
+      detail:
+        'A link in the first column that the whole row follows. Other links and buttons in the row still work.',
+    },
+    {
+      react: 'th, td with data-part="actions"',
+      html: 'th, td with data-part="actions"',
+      detail:
+        'The last column, as narrow as its buttons. Its header has words that only a screen reader says.',
+    },
+    {
+      react: 'hover',
+      html: 'data-hover',
+      detail:
+        'A row answers the pointer when it can be selected, opened or followed. Set it for rows that your own code makes pressable, or set it to false.',
+    },
+    {
+      react: 'narrow="cards"',
+      html: 'data-narrow="cards"',
+      detail:
+        'On a phone each row becomes a block, with the names of the columns beside the values. Set --fui-table-label-width for the names beside form fields.',
+    },
+    {
+      react: 'fields="quiet"',
+      html: 'data-fields="quiet"',
+      detail:
+        'Inputs and selects in the cells look like the text around them until the pointer or the keys reach them.',
+    },
+    {
+      react: 'data-hide-below on <th>, <td>',
+      html: 'data-hide-below="sm | md | lg" on <th>, <td>',
+      detail: 'A column that a narrow table can do without. It goes below 34, 48 or 64rem.',
+    },
+    {
+      react: 'loading',
+      html: 'aria-busy="true"',
+      detail: 'New rows are on their way. The old ones stay and step back under a moving line.',
     },
     {
       react: '<TableEmpty columns title>',
       html: 'td[data-part="empty"][colspan]',
       detail: 'Explain an empty table in one row that spans its columns.',
-    },
-    {
-      react: 'aria-selected on tr',
-      html: 'aria-selected="true" on tr',
-      detail: 'Mark a selected row.',
     },
   ],
   separator: [
@@ -708,6 +1197,22 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       detail:
         'Apply a class to adjust spacing or border styling. The default block margin is 1rem.',
     },
+    {
+      html: '<div data-ui="separator"><span>or</span></div>',
+      react: '<Separator>or</Separator>',
+      detail:
+        'A word or two between the lines. It is a div then, because the text inside an hr is not read out.',
+    },
+    {
+      html: 'data-align="start | end"',
+      react: 'align',
+      detail: 'Puts the words at one end of the line.',
+    },
+    {
+      html: 'data-tone',
+      react: 'tone',
+      detail: 'Colors the line and its words, for example over the first unread message.',
+    },
   ],
   'filter-bar': [
     {
@@ -727,6 +1232,50 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'aria-label on search',
       detail:
         'Name the search landmark when a page has several. The React component forwards this name to the form and its search wrapper.',
+    },
+    {
+      react: 'layout="toolbar"',
+      html: 'data-layout="toolbar"',
+      detail:
+        'One row over a list, with every filter as wide as its words. Under 40rem they share the width.',
+    },
+    {
+      react: 'autoSubmit',
+      html: 'data-auto-submit',
+      detail:
+        'Apply a filter as soon as it is chosen, and a search after a short pause or with Enter. Without JavaScript the form needs its own submit button.',
+    },
+    {
+      react: 'onFilterChange',
+      html: 'ui:filter-change',
+      detail:
+        'Comes before the form is sent, with { params, count }. Empty filters are left out of both the params and the address. Prevent it to filter in the page.',
+    },
+    {
+      react: '<Button data-part="clear" hidden>',
+      html: '[data-part="clear"]',
+      detail: 'Empties every filter. The button shows only while one is in use.',
+    },
+    {
+      react: '<MoreFilters>',
+      html: '[data-ui="popover"][data-part="more"]',
+      detail:
+        'A panel for the filters that few people need. Its own submit button applies them together, closing it puts them back, and [data-part="count"] on the button says how many are in use.',
+    },
+    {
+      react: '<MoreFilters trigger applyLabel clearLabel>',
+      html: 'Text of the buttons',
+      detail: 'The words on the button that opens the panel, and on the two at its foot.',
+    },
+    {
+      react: '<MoreFilters defaultOpen onOpenChange>',
+      html: 'ui:open-change',
+      detail: 'Start with the panel open, and hear when it opens or closes.',
+    },
+    {
+      react: 'size',
+      html: 'data-size',
+      detail: 'One size for every field and button in the bar: sm, md (default) or lg.',
     },
   ],
   'file-picker': [
@@ -766,6 +1315,11 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'name',
       detail:
         'Sets the file field’s submission name. Use a POST form with multipart/form-data when sending files to a server.',
+    },
+    {
+      react: 'controlSize, appearance, tone',
+      html: 'data-size, data-appearance, data-tone',
+      detail: 'The same as for an input, so it stands in a row with one.',
     },
   ],
 };

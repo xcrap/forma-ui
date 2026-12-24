@@ -31,16 +31,16 @@ function markLibrary(html: string) {
         /<span class="hljs-name">([A-Z][\w.]*)<\/span>/g,
         '<span class="code-mark">$1</span>',
       )
-      .replace(/(?:<span class="hljs-[\w-]+">)?(--ui-[\w-]+)(?:<\/span>)?/g, (match, name) =>
-        match.startsWith('<') === match.endsWith('</span>')
-          ? `<span class="code-mark">${name}</span>`
-          : match,
-      )
       // A value stays in one piece unless it is longer than a line can hold. A closing tag always does.
       .replace(
         /<span class="hljs-string">([^<]{23,})</g,
         (_, text) =>
           `<span class="hljs-string ${text.length > 44 ? 'code-long' : 'code-wide'}">${text}<`,
+      )
+      .replace(/(?:<span class="hljs-[\w-]+">)?(--fui-[\w-]+)(?:<\/span>)?/g, (match, name) =>
+        match.startsWith('<') === match.endsWith('</span>')
+          ? `<span class="code-mark">${name}</span>`
+          : match,
       )
       .replaceAll('<span class="hljs-tag">&lt;/', '<span class="hljs-tag code-end">&lt;/')
       // Short text goes to the next line with its closing tag rather than coming apart.
@@ -65,7 +65,8 @@ function setInLines(html: string, written: number[]) {
       continue;
     }
     if (part.startsWith('</')) open.pop();
-    else if (part.startsWith('<')) open.push(part);
+    // A <wbr> has no end, so nothing would ever close it.
+    else if (part.startsWith('<') && part !== '<wbr>') open.push(part);
     lines[lines.length - 1] += part;
   }
   return lines

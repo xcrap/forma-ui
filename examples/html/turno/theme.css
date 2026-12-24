@@ -1,0 +1,9 @@
+/*
+  Turno: the mist look with DM Sans in two weights, 400 and 500. Blue is for shifts and for the one
+  button that matters.
+*/
+:root {
+  --fui-font: 'DM Sans Variable', 'DM Sans', system-ui, sans-serif;
+  --fui-type-scale: 1.0715;
+  --fui-weight-semibold: 500;
+}

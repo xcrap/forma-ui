@@ -1,0 +1,153 @@
+/*
+  The screens a theme is judged on: sheets on a canvas. Every distance is a number of the library's
+  own steps, so a look, a density or a slider moves this page as it would move yours.
+*/
+.proof {
+  --u: var(--fui-space-unit);
+  container: proof / inline-size;
+  background: var(--fui-bg);
+  color: var(--fui-text);
+  font: var(--fui-weight-regular) var(--fui-type-base) / var(--fui-leading-snug) var(--fui-font);
+}
+.proof > div {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--u) * 6);
+  padding: calc(var(--u) * 6) calc(var(--u) * 5) calc(var(--u) * 10);
+}
+.proof :is(h3, h4, p) {
+  margin: 0;
+}
+.screen-head,
+.screen-tools,
+.screen-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 3);
+}
+.screen-title {
+  display: grid;
+  gap: var(--u);
+}
+/* The one level of box. */
+.screen-sheet {
+  --fui-card-padding: calc(var(--u) * 6);
+}
+.screen-side,
+.screen-form,
+.screen-list {
+  display: grid;
+  align-content: start;
+}
+.screen-side {
+  gap: calc(var(--u) * 6);
+}
+.screen-form {
+  gap: calc(var(--u) * 5.5);
+}
+.screen-list {
+  gap: calc(var(--u) * 7);
+}
+.screen-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+  gap: calc(var(--u) * 6);
+  margin-block-end: calc(var(--u) * 12);
+}
+.screen-fields {
+  display: grid;
+  gap: calc(var(--u) * 5.5);
+  margin-block-start: calc(var(--u) * 3);
+}
+.screen-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: calc(var(--u) * 2);
+}
+.screen-search {
+  position: relative;
+  flex: 0 1 15rem;
+}
+.screen-search svg {
+  position: absolute;
+  z-index: 1;
+  inset-block: 0;
+  inset-inline-start: calc(var(--u) * 3);
+  margin-block: auto;
+  color: var(--fui-muted);
+  pointer-events: none;
+}
+.screen-search [data-ui='input'] {
+  inline-size: 100%;
+  padding-inline-start: calc(var(--u) * 3 + 1.5rem);
+}
+.screen-writer {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2.5);
+  white-space: nowrap;
+}
+.proof td[data-numeric] {
+  white-space: nowrap;
+}
+/* The open menu stands still, so that its shadow and rows can be looked at. */
+.screen-layer {
+  display: grid;
+  justify-items: start;
+  gap: calc(var(--u) * 1.5);
+}
+.screen-layer [data-part='panel'] {
+  position: static;
+  margin: 0;
+}
+.screen-layer [data-off] {
+  visibility: hidden;
+}
+.screen-notes {
+  display: grid;
+  align-content: start;
+  gap: calc(var(--u) * 4);
+}
+.screen-side > [data-ui='toast'] {
+  position: static;
+  inline-size: auto;
+  max-inline-size: none;
+}
+
+@container proof (inline-size < 40rem) {
+  .proof [data-extra] {
+    display: none;
+  }
+}
+@container proof (inline-size >= 32rem) {
+  .screen-sheet {
+    --fui-card-padding: calc(var(--u) * 8);
+  }
+  .screen-fields {
+    grid-template-columns: 1fr 1fr;
+    align-items: start;
+    column-gap: calc(var(--u) * 6);
+  }
+  .screen-fields > [data-wide] {
+    grid-column: 1 / -1;
+  }
+}
+@container proof (inline-size >= 50rem) {
+  .proof > div {
+    gap: calc(var(--u) * 9) calc(var(--u) * 8);
+    padding: calc(var(--u) * 10) calc(var(--u) * 11) calc(var(--u) * 14);
+  }
+  .screen-pair {
+    grid-template-columns: minmax(0, 1fr) minmax(17rem, 21rem);
+    align-items: start;
+  }
+  .screen-pair > .screen-head {
+    grid-column: 1 / -1;
+  }
+  .screen-pair > .screen-sheet,
+  .screen-list {
+    --fui-card-padding: calc(var(--u) * 10);
+  }
+}

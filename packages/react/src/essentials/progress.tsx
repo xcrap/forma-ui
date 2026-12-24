@@ -1,0 +1,74 @@
+import { useId, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
+import { join, type Parts } from '../parts.js';
+import type { ComponentSize, Tone } from '../primitives.js';
+import { styleOptions } from './options.js';
+
+export type ProgressProps = Omit<ComponentPropsWithRef<'progress'>, 'children'> & {
+  tone?: Tone;
+  size?: ComponentSize;
+  /** The same value as a ring. */
+  layout?: 'bar' | 'ring';
+  /** Cut a bar into as many pieces as the work has parts. */
+  steps?: number;
+  /** What it is about, over the bar or beside the ring. It also names the bar. */
+  label?: ReactNode;
+  /** Print the percentage. */
+  showValue?: boolean;
+  /** Other words for the value, such as “2 of 5 files”. */
+  valueText?: ReactNode;
+  /** With a `label` or a value, `bar` is the bar itself. */
+  parts?: Parts<{ label: 'span'; value: 'span'; bar: 'progress' }>;
+};
+
+/** Leave out `value` while nobody knows how long it takes. */
+export function Progress({
+  tone,
+  size,
+  layout,
+  steps,
+  label,
+  showValue,
+  valueText,
+  parts,
+  className,
+  style,
+  ...props
+}: ProgressProps) {
+  const labelId = useId();
+  const share =
+    props.value == null ? undefined : Math.min(1, Number(props.value) / Number(props.max ?? 1));
+  const ring = layout === 'ring';
+  const grouped = label != null || showValue || valueText != null;
+  const own = {
+    ...(ring && share !== undefined && { '--fui-progress-value': share }),
+    ...(steps && { '--fui-progress-steps': steps }),
+  } as CSSProperties;
+  const bar = (
+    <progress
+      {...(label != null && !props['aria-label'] && { 'aria-labelledby': labelId })}
+      {...join(parts?.bar, {
+        ...props,
+        className: grouped ? undefined : className,
+        style: grouped ? own : { ...own, ...style },
+      })}
+      {...styleOptions({ tone, size, layout: ring ? layout : undefined, steps })}
+      data-ui="progress"
+    />
+  );
+  if (!grouped) return bar;
+  return (
+    <div className={className} style={style} data-ui="progress-group">
+      {label != null && (
+        <span {...parts?.label} id={labelId} data-part="label">
+          {label}
+        </span>
+      )}
+      {(showValue || valueText != null) && share !== undefined && (
+        <span {...parts?.value} data-part="value" aria-hidden={valueText == null || undefined}>
+          {valueText ?? Math.round(share * 100) + '%'}
+        </span>
+      )}
+      {bar}
+    </div>
+  );
+}

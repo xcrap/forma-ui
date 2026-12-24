@@ -1,8 +1,8 @@
 import { bindFiles } from '../src/advanced-forms/files.js';
-import { wordOf } from '../src/advanced-forms/shared.js';
 import { fileSize } from '../src/file-size.js';
 import { localeOf } from '../src/locale.js';
 import { enhanceField } from '../src/validation.js';
+import { word } from '../src/words.js';
 
 const activePickers = new WeakMap();
 
@@ -32,25 +32,22 @@ function mount(root, input, list) {
     list,
     status,
     onRender(files) {
-      const several = input.multiple ? 'files' : 'file';
-      const one = wordOf(root, 'fileLabel', 'file');
-      const many = wordOf(root, 'filesLabel', 'files');
-      browse.textContent = wordOf(root, 'browseLabel', 'Choose ' + several);
+      const { multiple } = input;
+      browse.textContent = word(
+        root,
+        multiple ? ['browseManyLabel', 'browseLabel'] : 'browseLabel',
+      );
       const total = files.reduce((sum, { size }) => sum + size, 0);
       const locale = localeOf(root);
       const chosen =
         new Intl.NumberFormat(locale).format(files.length) +
         ' ' +
-        (files.length === 1 ? one : many) +
+        word(root, files.length === 1 ? 'fileLabel' : 'filesLabel') +
         ', ' +
         fileSize(total, locale);
-      const empty = wordOf(root, 'emptyLabel', 'No ' + several + ' chosen');
+      const empty = word(root, multiple ? ['emptyManyLabel', 'emptyLabel'] : 'emptyLabel');
       summary.textContent =
-        dataset.dragging === undefined
-          ? files.length
-            ? chosen
-            : empty
-          : wordOf(root, 'dropLabel', 'Drop to add');
+        dataset.dragging === undefined ? (files.length ? chosen : empty) : word(root, 'dropLabel');
       summary.toggleAttribute('data-chosen', files.length > 0);
     },
   });

@@ -1,41 +1,10 @@
-import { setOverlayOrigin } from './overlay-origin.js';
+import { placeAround, placementOf } from './overlay-origin.js';
 import { focusedIn } from './overlay-state.js';
 import { followWarmth, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 
-const EDGE = 4;
-const GAP = 6;
-
-/**
- * Center a hint on one side of its anchor, or on the opposite side where there is no room.
- * `side` is top, bottom, left or right.
- */
-export function placeHint(tip, anchor, side) {
-  const { clientWidth, clientHeight } = tip.ownerDocument.documentElement;
-  // Layout sizes, because the entrance scales the painted box.
-  const { offsetWidth: width, offsetHeight: height } = tip;
-  const box = anchor.getBoundingClientRect();
-  let left = box.left + (box.width - width) / 2;
-  let top;
-  if (side === 'left' || side === 'right') {
-    const before = box.left - width - GAP;
-    const after = box.right + GAP;
-    left = side === 'left' ? before : after;
-    top = box.top + (box.height - height) / 2;
-    if (left < EDGE) left = after;
-    else if (left + width > clientWidth - EDGE) left = before;
-  } else {
-    const above = box.top - height - GAP;
-    const below = box.bottom + GAP;
-    top = side === 'bottom' ? below : above;
-    if (top < EDGE) top = below;
-    else if (top + height > clientHeight - EDGE) top = above;
-  }
-  left = Math.max(EDGE, Math.min(left, clientWidth - width - EDGE));
-  top = Math.max(EDGE, Math.min(top, clientHeight - height - EDGE));
-  // Whole pixels keep small text sharp.
-  tip.style.left = Math.round(left) + 'px';
-  tip.style.top = Math.round(top) + 'px';
-  setOverlayOrigin(tip, box, left, top);
+/** Center a hint on one side of its anchor, or on the opposite side where there is no room. */
+export function placeHint(tip, anchor, side, options) {
+  placeAround(tip, anchor.getBoundingClientRect(), { align: 'center', side, ...options });
 }
 
 export function enhanceTooltip(root) {
@@ -51,8 +20,13 @@ export function enhanceTooltip(root) {
   // A key moves focus, and what a key asks for is there at once.
   const byKey = () => focusedIn(anchor) === anchor && anchor.matches(':focus-visible');
 
+  const { openDelay } = root.dataset;
+  if (openDelay) root.style.setProperty('--_wait', openDelay + 'ms');
+
   function place() {
-    if (isOpen()) placeHint(tip, anchor, root.dataset.position || 'top');
+    if (!isOpen()) return;
+    const { side, ...options } = placementOf(root, { side: 'top', gap: 6, align: 'center' });
+    placeHint(tip, anchor, side, options);
   }
   function display(open) {
     if (open === isOpen()) return;
@@ -83,7 +57,7 @@ export function enhanceTooltip(root) {
       (event) => {
         if (event.pointerType === 'touch') return;
         hovered = true;
-        settle(isWarm() || isOpen() ? 0 : 400);
+        settle(isWarm() || isOpen() ? 0 : Number(openDelay ?? 400));
       },
       { signal },
     );

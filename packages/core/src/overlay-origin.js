@@ -2,7 +2,7 @@
 export function setOverlayOrigin(surface, anchor, left, top) {
   const within = (value, size) => Math.round(Math.max(0, Math.min(value, size))) + 'px';
   surface.style.setProperty(
-    '--ui-overlay-origin',
+    '--fui-overlay-origin',
     within(anchor.left + anchor.width / 2 - left, surface.offsetWidth) +
       ' ' +
       within(anchor.top + anchor.height / 2 - top, surface.offsetHeight),
@@ -35,4 +35,89 @@ export function placeBeside(surface, anchor, { gap, cap, rtl, above = false }) {
     x: Math.max(edge, Math.min(x, clientWidth - offsetWidth - edge)),
     y: Math.max(edge, Math.min(y, clientHeight - offsetHeight - edge)),
   };
+}
+
+const facing = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' };
+/** How far an arrow keeps its tip from a corner, and how much room it takes. */
+const ARROW = { corner: 14, size: 6 };
+
+/** What the author wrote on a component that opens beside something. */
+export function placementOf(root, { side, gap, align }) {
+  const { position, gap: distance, align: line } = root.dataset;
+  const arrow = root.hasAttribute('data-arrow');
+  return {
+    side: position in facing ? position : side,
+    align: line || align,
+    gap: Math.max(0, Number(distance ?? gap) || 0) + (arrow ? ARROW.size : 0),
+    arrow,
+    rtl: root.ownerDocument.defaultView.getComputedStyle(root).direction === 'rtl',
+  };
+}
+
+/**
+ * Put a surface on one side of its anchor and along it. The wanted side counts if there is room,
+ * else the other one. With room on neither side it goes below or above, because beside its anchor it
+ * would cover it. `lines` is the whole of an anchor that wraps, of which `anchor` is one line.
+ * A `cap` limits the height to the room. The surface learns its side for its arrow.
+ */
+export function placeAround(
+  surface,
+  anchor,
+  { side = 'bottom', align = 'start', gap = 6, edge = 4, cap, rtl, arrow, lines = anchor },
+) {
+  const { clientWidth, clientHeight } = surface.ownerDocument.documentElement;
+  if (cap) surface.style.removeProperty(cap);
+  // Layout sizes, because the entrance scales the painted box.
+  const width = surface.offsetWidth;
+  const room = {
+    top: lines.top - gap - edge,
+    bottom: clientHeight - lines.bottom - gap - edge,
+    left: anchor.left - gap - edge,
+    right: clientWidth - anchor.right - gap - edge,
+  };
+  let beside = side === 'left' || side === 'right';
+  if (beside && room[side] < width) {
+    if (room[facing[side]] >= width) side = facing[side];
+    else [beside, side] = [false, 'bottom'];
+  }
+  if (!beside && surface.offsetHeight > room[side] && room[facing[side]] > room[side])
+    side = facing[side];
+  const tallest = beside ? clientHeight - edge * 2 : room[side];
+  // With hardly any room it keeps its height and covers the anchor.
+  if (cap && tallest >= 96) surface.style.setProperty(cap, tallest + 'px');
+  const height = surface.offsetHeight;
+
+  const along = (start, end, size, limit, flipped) => {
+    const far = end - size;
+    let at = align === 'center' ? (start + far) / 2 : (align === 'end') !== flipped ? far : start;
+    // The other end of the anchor is better than a surface that lines up with nothing.
+    if (align !== 'center' && (at < edge || at + size > limit - edge)) {
+      const other = at === start ? far : start;
+      if (other >= edge && other + size <= limit - edge) at = other;
+    }
+    return Math.max(edge, Math.min(at, limit - size - edge));
+  };
+  const left = beside
+    ? side === 'left'
+      ? anchor.left - width - gap
+      : anchor.right + gap
+    : along(anchor.left, anchor.right, width, clientWidth, rtl);
+  const above = side === 'top' ? lines.top - height - gap : lines.bottom + gap;
+  const top = beside
+    ? along(anchor.top, anchor.bottom, height, clientHeight, false)
+    : Math.max(edge, Math.min(above, clientHeight - height - edge));
+  // Whole pixels keep small text sharp.
+  surface.style.left = Math.round(left) + 'px';
+  surface.style.top = Math.round(top) + 'px';
+  surface.dataset.side = side;
+  if (arrow) {
+    const [middle, size] = beside
+      ? [anchor.top + anchor.height / 2 - top, height]
+      : [anchor.left + anchor.width / 2 - left, width];
+    const tip = Math.max(ARROW.corner, Math.min(middle, size - ARROW.corner));
+    surface.style.setProperty('--_tip', Math.round(tip) + 'px');
+    // What scrolls would cut its arrow off, so then it has none.
+    surface.toggleAttribute('data-capped', surface.scrollHeight > surface.clientHeight + 1);
+  }
+  setOverlayOrigin(surface, anchor, left, top);
 }

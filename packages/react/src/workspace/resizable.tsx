@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { resizableBehaviors } from '@forma-ui/core/behaviors';
 import { styleOptions } from '../essentials/options.js';
+import { join, type PartProps, type Parts } from '../parts.js';
 import { useBehavior } from '../use-behavior.js';
 
 export interface ResizablePanel {
@@ -31,6 +32,8 @@ export interface ResizablePanel {
   defaultCollapsed?: boolean;
   /** Called before the separator opens or closes this panel. */
   onCollapsedChange?: (collapsed: boolean) => void;
+  /** Attributes for this panel alone, such as `className`. */
+  props?: PartProps<'div'>;
 }
 
 export type ResizableProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
@@ -40,8 +43,14 @@ export type ResizableProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   stack?: 'auto' | 'never';
   /** `framed` draws the panels as one bordered surface. */
   variant?: 'plain' | 'framed';
+  /** One line around the panels, without a ground of its own. */
+  appearance?: 'outline';
+  /** Set it to put back a layout that you saved. Whole numbers that add up to 100. */
+  sizes?: readonly number[];
   /** Called on every step of a drag or key press with whole numbers that follow `panels`. */
   onSizesChange?: (sizes: number[]) => void;
+  /** The `children` of `grip` go inside the mark on each line. */
+  parts?: Parts<{ panel: 'div'; handle: 'div'; grip: 'span' }, 'grip'>;
 };
 
 export function Resizable({
@@ -49,7 +58,10 @@ export function Resizable({
   orientation,
   stack,
   variant,
+  appearance,
+  sizes,
   onSizesChange,
+  parts,
   ref,
   ...props
 }: ResizableProps) {
@@ -75,10 +87,17 @@ export function Resizable({
     element.addEventListener('ui:panel-change', changed);
     return () => element.removeEventListener('ui:panel-change', changed);
   }, [panels, root]);
+  const wanted = sizes?.join();
+  useEffect(() => {
+    if (wanted)
+      root.current?.dispatchEvent(
+        new CustomEvent('ui:set-sizes', { detail: { sizes: wanted.split(',').map(Number) } }),
+      );
+  }, [root, wanted]);
   return (
     <div
       {...props}
-      {...styleOptions({ orientation, stack, variant })}
+      {...styleOptions({ orientation, stack, variant, appearance })}
       data-ui="resizable"
       ref={root}
     >
@@ -90,6 +109,7 @@ export function Resizable({
         return (
           <Fragment key={names[index]}>
             <div
+              {...join(parts?.panel, panel.props)}
               data-part="panel"
               id={id}
               {...styleOptions({
@@ -99,20 +119,25 @@ export function Resizable({
                 collapsed,
               })}
               style={
-                size === undefined ? undefined : ({ '--ui-panel-size': size } as CSSProperties)
+                {
+                  ...parts?.panel?.style,
+                  ...panel.props?.style,
+                  ...(size !== undefined && { '--fui-panel-size': size }),
+                } as CSSProperties
               }
             >
               {panel.content}
             </div>
             {index < panels.length - 1 && (
               <div
+                {...parts?.handle}
                 data-part="handle"
                 role="separator"
                 aria-label={panel.label}
                 aria-controls={id}
                 aria-orientation={orientation === 'vertical' ? 'horizontal' : 'vertical'}
               >
-                <span data-part="grip" />
+                <span {...parts?.grip} data-part="grip" />
               </div>
             )}
           </Fragment>

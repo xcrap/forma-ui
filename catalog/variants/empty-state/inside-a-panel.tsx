@@ -9,7 +9,6 @@ export default function Example() {
       <CardBody>
         <EmptyState
           size="sm"
-          surface="dashed"
           icon={<Icon name="user" />}
           level={4}
           title="Nobody assigned yet"

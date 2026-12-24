@@ -274,7 +274,7 @@ export default {
         return (
           <>
             <button onClick={() => setCurrent('#story-1')}>Go home</button>
-            <Sidebar label="Stories" current={current} style={{ '--ui-sidebar-height': '20rem' }}
+            <Sidebar label="Stories" current={current} style={{ '--fui-sidebar-height': '20rem' }}
               groups={[{ items: [...links(40, 0), { label: 'Archive', items: links(2, 50) }] }]}>
               <button onClick={() => setCurrent('#story-50')}>Open the archive</button>
             </Sidebar>
@@ -600,7 +600,7 @@ export default {
           const copy = list ? element.cloneNode(true) : element;
           const parts = copy.querySelectorAll(':scope > [data-part="panel"]');
           list?.forEach((size, index) => {
-            parts[index].style.setProperty('--ui-panel-size', size);
+            parts[index].style.setProperty('--fui-panel-size', size);
           });
           const next = element.nextSibling;
           element.remove();
@@ -650,7 +650,7 @@ export default {
         .locator(`#${id} > [data-part="panel"]`)
         .evaluateAll((panels) =>
           panels.map((element) =>
-            Math.round(Number(element.style.getPropertyValue('--ui-panel-size'))),
+            Math.round(Number(element.style.getPropertyValue('--fui-panel-size'))),
           ),
         );
     const has = (id, list) => expect.poll(() => sizes(id)).toEqual(list);

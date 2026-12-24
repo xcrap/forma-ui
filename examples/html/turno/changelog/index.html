@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en" data-ui="page" data-look="mist">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>What is new. Turno</title>
+    <meta name="description" content="What changed in Turno, every two weeks." />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <script>
+      // Restores the visitor's mode before the first paint. turno.js takes over from here.
+      document.documentElement.classList.add('js');
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      @layer reset;
+    </style>
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../../../../packages/core/styles/themes/mist.css" />
+    <link rel="stylesheet" href="../theme.css" />
+    <link rel="stylesheet" href="../turno.css" />
+    <script type="module" src="../turno.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <header class="top">
+      <nav
+        data-ui="navbar"
+        data-appearance="frameless"
+        data-breakpoint="md"
+        data-current="text"
+        aria-label="Turno"
+      >
+        <a data-ui="brand" href="../">Turno</a>
+        <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
+          Menu
+        </button>
+        <div data-part="links" id="top-links">
+          <a href="../">The schedule</a>
+          <a href="../pricing/">Pricing</a>
+          <a href="../changelog/" aria-current="page">What is new</a>
+          <a href="../start/">Sign up</a>
+        </div>
+        <div data-part="actions">
+          <button
+            type="button"
+            data-ui="button"
+            data-variant="ghost"
+            data-icon-only
+            data-mode
+            aria-label="Dark mode"
+            aria-pressed="false"
+          >
+            <span data-ui="icon" data-icon="moon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main id="main" class="narrow">
+      <div class="hero">
+        <h1>What is new</h1>
+        <p class="deck">
+          Something changes every second Thursday. This is the list since September.
+        </p>
+      </div>
+      <fieldset data-ui="segmented" id="kinds">
+        <legend class="unseen">Show</legend>
+        <div data-part="track">
+          <label><input type="radio" name="kind" value="" checked /><span>Everything</span></label>
+          <label><input type="radio" name="kind" value="new" /><span>New</span></label>
+          <label><input type="radio" name="kind" value="better" /><span>Better</span></label>
+          <label><input type="radio" name="kind" value="fixed" /><span>Fixed</span></label>
+        </div>
+      </fieldset>
+      <ol class="log" id="log">
+        <li data-kind="new" id="2026-12-17">
+          <p class="note"><time datetime="2026-12-17">December 17</time><span>New</span></p>
+          <div>
+            <h2>Turno proposes a way out</h2>
+            <p>
+              When a shift breaks a rule, the message now comes with a change that solves it and
+              breaks nothing else. One click, and one more to undo it.
+            </p>
+          </div>
+        </li>
+        <li data-kind="better" id="2026-12-03">
+          <p class="note"><time datetime="2026-12-03">December 3</time><span>Better</span></p>
+          <div>
+            <h2>The week fits on a phone</h2>
+            <p>
+              On a small screen you see one day at a time, with everyone who works on it. Pick a
+              letter to change the day.
+            </p>
+          </div>
+        </li>
+        <li data-kind="fixed" id="2026-11-19">
+          <p class="note"><time datetime="2026-11-19">November 19</time><span>Fixed</span></p>
+          <div>
+            <h2>Shifts that end after midnight</h2>
+            <p>
+              A shift from 18:00 to 01:00 was counted on the next day. It now belongs to the day it
+              starts on, and so do its hours. We corrected October and November.
+            </p>
+          </div>
+        </li>
+        <li data-kind="new" id="2026-11-05">
+          <p class="note"><time datetime="2026-11-05">November 5</time><span>New</span></p>
+          <div>
+            <h2>Trades</h2>
+            <p>
+              Two people can agree to trade a shift. You get one question. If the trade breaks a
+              rule, the question says which.
+            </p>
+          </div>
+        </li>
+        <li data-kind="better" id="2026-10-22">
+          <p class="note"><time datetime="2026-10-22">October 22</time><span>Better</span></p>
+          <div>
+            <h2>Fewer messages</h2>
+            <p>
+              Changing a week that is already sent used to write to everybody. Now it writes only to
+              the people whose shift changed, and it waits five minutes in case you are not done.
+            </p>
+          </div>
+        </li>
+        <li data-kind="fixed" id="2026-10-08">
+          <p class="note"><time datetime="2026-10-08">October 8</time><span>Fixed</span></p>
+          <div>
+            <h2>Accents in the wages table</h2>
+            <p>
+              Names such as João and Inês arrived broken in some spreadsheet programs. The file now
+              says which alphabet it uses.
+            </p>
+          </div>
+        </li>
+        <li data-kind="new" id="2026-09-24">
+          <p class="note"><time datetime="2026-09-24">September 24</time><span>New</span></p>
+          <div>
+            <h2>Rules of your own</h2>
+            <p>Rest, hours in a week and people behind the counter can be set for each café.</p>
+          </div>
+        </li>
+        <li data-kind="better" id="2026-09-10">
+          <p class="note"><time datetime="2026-09-10">September 10</time><span>Better</span></p>
+          <div>
+            <h2>Copy last week</h2>
+            <p>
+              It now leaves out people on vacation instead of giving them shifts they cannot work.
+            </p>
+          </div>
+        </li>
+      </ol>
+    </main>
+    <footer class="foot">
+      <p>
+        Turno is an example made with <a href="../../../../">Forma UI</a>. The café and its five
+        people are invented, and no message is sent.
+      </p>
+      <nav aria-label="More">
+        <a href="../pricing/">Pricing</a><a href="../changelog/">What is new</a
+        ><a href="../start/">Sign up</a>
+      </nav>
+    </footer>
+  </body>
+</html>

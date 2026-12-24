@@ -1,0 +1,40 @@
+<div style="inline-size: 28rem; max-inline-size: 100%" data-ui="stack">
+  <form
+    data-ui="composer"
+    data-submit-key="mod-enter"
+    data-size="sm"
+    data-tone="warning"
+    method="post"
+  >
+    <label for="internal-note-1" data-part="sr-label">Note for the team</label>
+    <textarea
+      data-part="message"
+      id="internal-note-1"
+      name="note"
+      rows="2"
+      required=""
+      placeholder="Only the team reads this. Type @ to name someone."
+    ></textarea>
+    <div data-part="actions">
+      <div data-part="trailing">
+        <button data-size="sm" data-ui="button" type="submit">Add note</button>
+      </div>
+    </div>
+    <datalist data-mention="@">
+      <option value="Ana Freitas" label="Editor"></option>
+      <option value="João Costa" label="Photography"></option>
+      <option value="Leonor Melo" label="Copy desk"></option>
+      <option value="Marta Rocha" label="Maps"></option>
+    </datalist>
+  </form>
+  <p role="status"></p>
+</div>
+<script type="module">
+  const form = document.querySelector('[data-ui="composer"]');
+  const result = document.querySelector('[role="status"]');
+  form.addEventListener('ui:compose', (event) => {
+    event.preventDefault();
+    result.textContent = event.detail.text;
+    form.reset();
+  });
+</script>

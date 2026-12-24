@@ -1,7 +1,8 @@
-// Without a target, links navigate normally and the server owns the current page.
+// Without a target, links navigate normally and the server owns the current page, unless a listener
+// of `ui:before-page-change` cancels that and shows the page itself.
 export function enhancePagination(nav) {
-  if (!nav.dataset.pageTarget) return () => {};
   const originalVisibility = new Map();
+  const links = () => Array.from(nav.querySelectorAll('a[data-page]:not([rel])'));
   function region() {
     return nav.getRootNode().getElementById?.(nav.dataset.pageTarget);
   }
@@ -15,14 +16,16 @@ export function enhancePagination(nav) {
       if (!originalVisibility.has(page)) originalVisibility.set(page, page.hidden);
       page.hidden = page.dataset.page !== key;
     }
-    const links = Array.from(nav.querySelectorAll('a[data-page]'));
-    for (const item of links) {
+    const listed = links();
+    for (const item of listed) {
       if (item === link) item.setAttribute('aria-current', 'page');
       else item.removeAttribute('aria-current');
     }
-    const index = links.indexOf(link);
+    const index = listed.indexOf(link);
+    const status = nav.querySelector('[data-part="status"]');
+    if (status) status.textContent = status.textContent.replace(/\p{N}+/u, String(index + 1));
     for (const control of nav.querySelectorAll('a[rel="prev"], a[rel="next"]')) {
-      const to = links[index + (control.rel === 'next' ? 1 : -1)];
+      const to = listed[index + (control.rel === 'next' ? 1 : -1)];
       if (to) {
         control.setAttribute('href', to.getAttribute('href'));
         control.removeAttribute('aria-disabled');
@@ -32,6 +35,12 @@ export function enhancePagination(nav) {
       }
     }
     return true;
+  }
+  /** The page of an arrow that does not say so. */
+  function pageBeside(arrow) {
+    const listed = links();
+    const index = listed.findIndex((link) => link.getAttribute('aria-current') === 'page');
+    return listed[index + (arrow.rel === 'next' ? 1 : -1)]?.dataset.page;
   }
   function click(event) {
     if (
@@ -45,24 +54,32 @@ export function enhancePagination(nav) {
       return;
     const clicked = event.target.closest('a[href]');
     if (!clicked || !nav.contains(clicked)) return;
-    const link = clicked.hasAttribute('data-page')
-      ? clicked
-      : Array.from(nav.querySelectorAll('a[data-page]')).find((item) => item.href === clicked.href);
-    if (!link || !select(link)) return;
+    const link =
+      nav.dataset.pageTarget && clicked.rel
+        ? links().find((item) => item.href === clicked.href)
+        : clicked;
+    const page = link?.dataset.page ?? pageBeside(clicked);
+    if (!page) return;
+    const before = new CustomEvent('ui:before-page-change', {
+      bubbles: true,
+      cancelable: true,
+      detail: { page },
+    });
+    if (!nav.dispatchEvent(before)) return event.preventDefault();
+    if (!nav.dataset.pageTarget || !link || !select(link)) return;
     event.preventDefault();
     nav.dispatchEvent(
       new CustomEvent('ui:page-change', { bubbles: true, detail: { page: link.dataset.page } }),
     );
   }
   function sync(event) {
+    if (!nav.dataset.pageTarget) return;
     const page = event?.detail?.page;
     const current =
       page == null
         ? nav.querySelector('a[aria-current="page"]')
-        : Array.from(nav.querySelectorAll('a[data-page]')).find(
-            (link) => link.dataset.page === String(page),
-          );
-    select(current ?? nav.querySelector('a[data-page]'));
+        : links().find((link) => link.dataset.page === String(page));
+    select(current ?? links()[0]);
   }
   sync();
   nav.addEventListener('ui:refresh', sync);

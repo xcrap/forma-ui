@@ -1,0 +1,100 @@
+'use client';
+import { useImperativeHandle, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { calloutBehaviors } from '@forma-ui/core/behaviors';
+import { Icon } from '../essentials.js';
+import type { Parts } from '../parts.js';
+import type { ComponentSize, Tone } from '../primitives.js';
+import { useBehavior } from '../use-behavior.js';
+import { useWords } from '../words.js';
+import { styleOptions } from './options.js';
+
+export type CalloutProps = ComponentPropsWithRef<'aside'> & {
+  tone?: 'neutral' | Tone;
+  /** How much ink it takes. `ghost` has no box, for a remark in the text around it. */
+  appearance?: 'soft' | 'outline' | 'solid' | 'ghost';
+  size?: ComponentSize;
+  heading?: ReactNode;
+  icon?: ReactNode;
+  /** One or two buttons under the text. */
+  actions?: ReactNode;
+  dismissible?: boolean;
+  dismissLabel?: string;
+  /** Called on dismiss. Remember the choice here, or call `preventDefault()` to keep the callout. */
+  onDismiss?: (event: CustomEvent) => void;
+  /** The `children` of `dismiss` replace the cross. */
+  parts?: Parts<
+    { icon: 'span'; heading: 'strong'; body: 'div'; actions: 'div'; dismiss: 'button' },
+    'dismiss'
+  >;
+};
+
+export function Callout({
+  tone,
+  appearance,
+  size,
+  heading,
+  icon,
+  actions,
+  dismissible,
+  dismissLabel,
+  onDismiss,
+  parts,
+  hidden,
+  children,
+  ref,
+  ...props
+}: CalloutProps) {
+  const say = useWords('callout');
+  const root = useBehavior<HTMLElement>(calloutBehaviors, {
+    event: 'ui:dismiss',
+    onEvent(event) {
+      onDismiss?.(event);
+      if (hidden !== undefined) event.preventDefault();
+    },
+    structure: dismissible,
+  });
+  useImperativeHandle(ref, () => root.current!, [root]);
+  return (
+    <aside
+      {...props}
+      {...styleOptions({ appearance, size })}
+      ref={root}
+      hidden={hidden}
+      data-ui="callout"
+      data-tone={tone}
+    >
+      {icon && (
+        <span {...parts?.icon} data-part="icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+      <div>
+        {heading != null && (
+          <strong {...parts?.heading} data-part="heading">
+            {heading}
+          </strong>
+        )}
+        {children != null && (
+          <div {...parts?.body} data-part="body">
+            {children}
+          </div>
+        )}
+        {actions != null && (
+          <div {...parts?.actions} data-part="actions">
+            {actions}
+          </div>
+        )}
+      </div>
+      {dismissible && (
+        <button
+          {...parts?.dismiss}
+          type="button"
+          data-part="dismiss"
+          aria-label={dismissLabel ?? say('dismissLabel')}
+        >
+          {parts?.dismiss?.children ?? <Icon name="x" />}
+        </button>
+      )}
+    </aside>
+  );
+}

@@ -1,90 +1,55 @@
-import type { ComponentPropsWithRef, ReactNode } from 'react';
-import type { ComponentSize } from './primitives.js';
+import type {
+  ComponentPropsWithRef,
+  CSSProperties,
+  ElementType,
+  MouseEventHandler,
+  ReactNode,
+  Ref,
+} from 'react';
+import { Avatar, type Presence } from './essentials/avatar.js';
+import { join, type Parts } from './parts.js';
+import type { ComponentSize, Tone } from './primitives.js';
 import type { IconName } from './essentials/icon-names.js';
-import { styleOptions } from './essentials/options.js';
+import { styleOptions, takeLooks, type ControlLooks } from './essentials/options.js';
 
 export { iconNames, type IconName } from './essentials/icon-names.js';
+export { Breadcrumbs } from './essentials/breadcrumbs.js';
 export { Navbar, Pagination, RadioGroup, Slider, Toggle } from './essentials/controls.js';
+export type {
+  NavbarProps,
+  PaginationProps,
+  RadioGroupProps,
+  SliderProps,
+  ToggleProps,
+} from './essentials/controls.js';
+export { Callout, type CalloutProps } from './essentials/callout.js';
 
 export function Brand({
   mark,
+  size,
   display,
+  linkAs: Link = 'a',
+  parts,
   children,
   ...props
 }: ComponentPropsWithRef<'a'> & {
   mark?: ReactNode;
+  size?: ComponentSize;
   /** `mark` shows the symbol alone and keeps the name for assistive technology. */
   display?: 'full' | 'mark';
+  /** The link component of your router. */
+  linkAs?: ElementType;
+  parts?: Parts<{ mark: 'span' }>;
 }) {
   return (
-    <a {...props} {...styleOptions({ display })} data-ui="brand">
+    <Link {...props} {...styleOptions({ size, display })} data-ui="brand">
       {mark != null && (
-        <span data-part="mark" aria-hidden="true">
+        <span {...parts?.mark} data-part="mark" aria-hidden="true">
           {mark}
         </span>
       )}
       <span>{children}</span>
-    </a>
-  );
-}
-
-export function Breadcrumbs({
-  items,
-  label = 'Breadcrumb',
-  separator,
-  ...props
-}: ComponentPropsWithRef<'nav'> & {
-  items: readonly { label: ReactNode; href?: string }[];
-  label?: string;
-  separator?: 'chevron' | 'slash';
-}) {
-  return (
-    <nav
-      {...props}
-      {...styleOptions({ separator })}
-      data-ui="breadcrumbs"
-      aria-label={props['aria-label'] ?? label}
-    >
-      <ol>
-        {items.map((item, i) => (
-          <li key={i}>
-            {item.href ? (
-              <a href={item.href} aria-current={i === items.length - 1 ? 'page' : undefined}>
-                {item.label}
-              </a>
-            ) : (
-              <span aria-current={i === items.length - 1 ? 'page' : undefined}>{item.label}</span>
-            )}
-          </li>
-        ))}
-      </ol>
-    </nav>
-  );
-}
-
-export function Callout({
-  tone,
-  heading,
-  icon,
-  children,
-  ...props
-}: ComponentPropsWithRef<'aside'> & {
-  tone?: 'neutral' | 'info' | 'success' | 'warning' | 'danger';
-  heading: ReactNode;
-  icon?: ReactNode;
-}) {
-  return (
-    <aside {...props} data-ui="callout" data-tone={tone}>
-      {icon && (
-        <span data-part="icon" aria-hidden="true">
-          {icon}
-        </span>
-      )}
-      <div>
-        <strong data-part="heading">{heading}</strong>
-        <div data-part="body">{children}</div>
-      </div>
-    </aside>
+    </Link>
   );
 }
 
@@ -97,7 +62,8 @@ export function Flag({
 }: ComponentPropsWithRef<'span'> & {
   country: string;
   label: string;
-  size?: ComponentSize;
+  /** `text` makes it as high as the text around it. */
+  size?: ComponentSize | 'text';
   shape?: 'rectangle' | 'circle';
 }) {
   return (
@@ -115,34 +81,51 @@ export function Flag({
   );
 }
 
+interface CopyOptions {
+  /** What the color means. `muted` steps back. */
+  tone?: 'default' | 'muted' | Tone;
+  align?: 'start' | 'center' | 'end';
+  /** Cut after this many lines, with an ellipsis. The whole text stays readable to assistive technology. */
+  lines?: 1 | 2 | 3 | 4;
+}
+
 export function Heading({
   level = 2,
   size,
+  tone,
+  align,
+  lines,
   ...props
-}: ComponentPropsWithRef<'h2'> & { level?: 1 | 2 | 3 | 4 | 5 | 6; size?: ComponentSize | 'xl' }) {
+}: ComponentPropsWithRef<'h2'> &
+  CopyOptions & {
+    level?: 1 | 2 | 3 | 4 | 5 | 6;
+    size?: ComponentSize | 'xl' | '2xl' | 'display';
+  }) {
   const Head = `h${level}` as const;
-  return <Head {...props} data-ui="heading" data-size={size} />;
+  return <Head {...props} {...styleOptions({ size, tone, align, lines })} data-ui="heading" />;
 }
 
-export function Icon({
-  name,
-  label,
-  size,
-  tone,
-  ...props
-}: ComponentPropsWithRef<'span'> & {
-  name: IconName;
+export type IconProps = ComponentPropsWithRef<'span'> & {
+  /** One of the built-in icons. Leave it out for a drawing of your own. */
+  name?: IconName;
+  /** The address of an SVG file. Its shape takes the color of the text. */
+  src?: string;
+  /** An `<svg>` element, for a drawing with colors of its own. */
+  children?: ReactNode;
   label?: string;
-  size?: ComponentSize;
-  tone?: 'default' | 'muted' | 'accent';
-}) {
+  /** `text` makes it as high as the text around it. */
+  size?: ComponentSize | 'text';
+  tone?: 'default' | 'muted' | Tone;
+};
+
+export function Icon({ name, src, label, size, tone, style, ...props }: IconProps) {
+  const image = src && ({ '--fui-icon-image': `url("${src}")` } as CSSProperties);
   return (
     <span
       {...props}
-      {...styleOptions({ tone })}
+      {...styleOptions({ size, tone, icon: name ?? (src && 'custom') })}
+      style={image ? { ...style, ...image } : style}
       data-ui="icon"
-      data-icon={name}
-      data-size={size}
       role={label ? 'img' : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
@@ -150,45 +133,146 @@ export function Icon({
   );
 }
 
+export type ItemProps = Omit<ComponentPropsWithRef<'a'>, 'ref' | 'onClick'> & {
+  ref?: Ref<HTMLElement>;
+  leading?: ReactNode;
+  trailing?: ReactNode;
+  description?: ReactNode;
+  /** Buttons at the end. They stand beside the link of the row, not in it. */
+  actions?: ReactNode;
+  /** With `href` the item is a link, with this alone a button, and with neither a plain row. */
+  onClick?: MouseEventHandler<HTMLElement>;
+  size?: ComponentSize;
+  tone?: Tone;
+  /** Framed on a surface by default. */
+  appearance?: 'outline' | 'soft' | 'ghost';
+  selected?: boolean;
+  disabled?: boolean;
+  /** The link component of your router. */
+  linkAs?: ElementType;
+  /** With `actions`, `link` is the link or button in the row. */
+  parts?: Parts<{ leading: 'span'; content: 'span'; link: 'a'; trailing: 'span'; actions: 'span' }>;
+};
+
 export function Item({
   leading,
   trailing,
   description,
+  actions,
+  size,
+  tone,
+  appearance,
+  selected,
+  disabled,
+  href,
+  target,
+  rel,
+  onClick,
+  linkAs = 'a',
+  parts,
   children,
+  ref,
   ...props
-}: ComponentPropsWithRef<'a'> & {
-  leading?: ReactNode;
-  trailing?: ReactNode;
-  description?: ReactNode;
-}) {
+}: ItemProps) {
+  const link = { href: disabled ? undefined : href, target, rel, onClick };
+  const kind = href != null ? 'a' : onClick ? 'button' : 'div';
+  const state =
+    kind === 'button'
+      ? { type: 'button', disabled, 'aria-pressed': selected, onClick }
+      : { 'aria-disabled': disabled || undefined, 'aria-current': selected || undefined };
+  // One element to type. What only a link or a button has is added to it.
+  const Kind = kind === 'a' ? linkAs : kind;
+  const Row = (actions == null ? Kind : 'div') as 'div';
+  const inside = actions != null && kind !== 'div';
+  const Title = Kind as 'a';
   return (
-    <a {...props} data-ui="item">
-      {leading != null && <span data-part="leading">{leading}</span>}
-      <span data-part="content">
-        <strong>{children}</strong>
+    <Row
+      {...(actions == null && kind === 'a' && link)}
+      {...(actions == null && (state as object))}
+      {...(props as ComponentPropsWithRef<'div'>)}
+      {...styleOptions({ size, tone, appearance, selected })}
+      ref={ref as Ref<HTMLDivElement>}
+      data-ui="item"
+    >
+      {leading != null && (
+        <span {...parts?.leading} data-part="leading">
+          {leading}
+        </span>
+      )}
+      <span {...parts?.content} data-part="content">
+        <strong>
+          {inside ? (
+            <Title
+              {...join(parts?.link, { ...(kind === 'a' && link), ...(state as object) })}
+              data-part="link"
+            >
+              {children}
+            </Title>
+          ) : (
+            children
+          )}
+        </strong>
         {description != null && <small>{description}</small>}
       </span>
-      {trailing != null && <span data-part="trailing">{trailing}</span>}
-    </a>
+      {trailing != null && (
+        <span {...parts?.trailing} data-part="trailing">
+          {trailing}
+        </span>
+      )}
+      {actions != null && (
+        <span {...parts?.actions} data-part="actions">
+          {actions}
+        </span>
+      )}
+    </Row>
   );
 }
+
+/** Rows of one list, with a hairline between them. Put each `Item` in a `<li>`. */
+export function ItemList({
+  appearance,
+  ...props
+}: ComponentPropsWithRef<'ul'> & {
+  /** One frame around all rows. In a card the list needs none. */
+  appearance?: 'outline';
+}) {
+  return <ul {...props} {...styleOptions({ appearance })} data-ui="item-list" />;
+}
+
+export type ProfileProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
+  name: string;
+  detail?: ReactNode;
+  /** An avatar of your own. By default one is made from the name and `src`. */
+  avatar?: ReactNode;
+  src?: string;
+  presence?: Presence;
+  size?: ComponentSize;
+  orientation?: 'horizontal' | 'vertical';
+  parts?: Parts<{ avatar: 'span'; identity: 'span' }>;
+};
 
 export function Profile({
   name,
   detail,
   avatar,
+  src,
+  presence,
+  size,
+  orientation,
+  parts,
   ...props
-}: Omit<ComponentPropsWithRef<'span'>, 'children'> & {
-  name: string;
-  detail?: ReactNode;
-  avatar: ReactNode;
-}) {
+}: ProfileProps) {
   return (
-    <span {...props} data-ui="profile">
-      <span data-part="avatar" aria-hidden="true">
-        {avatar}
+    <span {...props} {...styleOptions({ size, orientation })} data-ui="profile">
+      {/* The name stands beside it, so the picture only says whether the person is there. */}
+      <span
+        {...parts?.avatar}
+        data-part="avatar"
+        aria-hidden={presence && avatar == null ? undefined : true}
+      >
+        {avatar ?? <Avatar name={name} alt="" src={src} presence={presence} />}
       </span>
-      <span data-part="identity">
+      <span {...parts?.identity} data-part="identity">
         <strong>{name}</strong>
         {detail != null && <small>{detail}</small>}
       </span>
@@ -196,65 +280,148 @@ export function Profile({
   );
 }
 
-export function Radio(props: Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'>) {
-  return <input {...props} data-ui="radio" type="radio" />;
+export type RadioProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> & ControlLooks;
+
+export function Radio(props: RadioProps) {
+  const [looks, input] = takeLooks(props);
+  return <input {...input} {...looks} data-ui="radio" type="radio" />;
 }
 
-export function Skeleton({
-  shape,
-  animation,
-  ...props
-}: ComponentPropsWithRef<'span'> & {
-  shape?: 'line' | 'avatar' | 'block';
-  animation?: 'shimmer' | 'static';
-}) {
+export type SkeletonProps = ComponentPropsWithRef<'span'> & {
+  /** `text` is as tall as the lines around it, so the words that arrive move nothing. */
+  shape?: 'line' | 'text' | 'avatar' | 'button' | 'block';
+  /** The size of the avatar or button it stands for. */
+  size?: ComponentSize;
+  /** How many lines of text. The last of several is shorter. */
+  lines?: number;
+  animation?: 'shimmer' | 'pulse' | 'static';
+  /** The real thing with sample content, for a placeholder of exactly its size. */
+  children?: ReactNode;
+};
+
+export function Skeleton({ shape, size, lines, animation, children, ...props }: SkeletonProps) {
   return (
     <span
       {...props}
-      {...styleOptions({ animation })}
+      {...styleOptions({ animation, size })}
       data-ui="skeleton"
-      data-shape={shape}
+      data-shape={lines ? 'text' : shape}
       aria-hidden="true"
-    />
+    >
+      {lines ? Array.from({ length: lines }, (_, line) => <span key={line} />) : children}
+    </span>
   );
 }
 
 export function Text({
+  layout,
+  paragraphs,
+  as: Copy = layout ? 'div' : 'p',
   size,
   tone,
+  align,
+  lines,
   ...props
-}: ComponentPropsWithRef<'p'> & { size?: ComponentSize; tone?: 'default' | 'muted' | 'accent' }) {
-  return <p {...props} data-ui="text" data-size={size} data-tone={tone} />;
+}: ComponentPropsWithRef<'p'> &
+  CopyOptions & {
+    /** The element, such as `span`, `li` or `blockquote`. */
+    as?: ElementType;
+    /** Sets the plain headings, lists, quotes and pictures that an editor or a CMS puts inside. */
+    layout?: 'article';
+    /** In an article, `indent` marks a new paragraph by its first line and not by a space. */
+    paragraphs?: 'indent';
+    size?: ComponentSize;
+  }) {
+  return (
+    <Copy
+      {...props}
+      {...styleOptions({ size, tone, align, lines, layout, paragraphs })}
+      data-ui="text"
+    />
+  );
 }
 
 export function Timeline({
+  size,
   orientation,
   variant,
+  times,
   ...props
 }: ComponentPropsWithRef<'ol'> & {
+  size?: ComponentSize;
   orientation?: 'vertical' | 'horizontal';
   variant?: 'steps' | 'activity';
+  /** `start` puts the times in a column before the marks, where there is room for one. */
+  times?: 'start';
 }) {
-  return <ol {...props} {...styleOptions({ orientation, variant })} data-ui="timeline" />;
+  return (
+    <ol {...props} {...styleOptions({ size, orientation, variant, times })} data-ui="timeline" />
+  );
 }
 
 export function TimelineItem({
   state,
+  tone,
+  icon,
   heading,
+  time,
+  dateTime,
+  parts,
   children,
   ...props
 }: ComponentPropsWithRef<'li'> & {
   state?: 'complete' | 'current' | 'upcoming';
+  /** What kind of event it was, such as `danger` for one that failed. */
+  tone?: Tone;
+  /** An icon in a larger circle instead of the dot. */
+  icon?: ReactNode;
   heading: ReactNode;
+  /** When it happened, as people read it. */
+  time?: ReactNode;
+  /** The same moment for machines, such as `2027-01-14T09:15`. */
+  dateTime?: string;
+  parts?: Parts<{ icon: 'span'; heading: 'strong'; time: 'time' }>;
 }) {
   return (
     <li
       {...props}
-      data-state={state}
+      {...styleOptions({ state, tone })}
       aria-current={state === 'current' ? 'step' : props['aria-current']}
     >
-      <strong>{heading}</strong>
+      {icon != null && (
+        <span {...parts?.icon} data-part="icon" aria-hidden="true">
+          {icon}
+        </span>
+      )}
+      <strong {...parts?.heading}>{heading}</strong>
+      {time != null && (
+        <time {...parts?.time} dateTime={dateTime}>
+          {time}
+        </time>
+      )}
       {children}
+    </li>
+  );
+}
+
+/** The events of one day under its name. */
+export function TimelineGroup({
+  heading,
+  size,
+  times,
+  children,
+  ...props
+}: ComponentPropsWithRef<'li'> & {
+  heading: ReactNode;
+  size?: ComponentSize;
+  times?: 'start';
+}) {
+  return (
+    <li {...props} data-part="group">
+      <h3>{heading}</h3>
+      <Timeline size={size} times={times}>
+        {children}
+      </Timeline>
     </li>
   );
 }

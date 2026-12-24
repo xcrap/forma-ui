@@ -7,7 +7,7 @@ export function enhanceCompare(root) {
   if (!range || !frame) return () => {};
   const vertical = () => root.dataset.orientation === 'vertical';
   function update() {
-    frame.style.setProperty('--ui-compare-position', range.value + '%');
+    frame.style.setProperty('--fui-compare-position', range.value + '%');
     range.setAttribute('aria-valuetext', Math.round(range.value) + '%');
   }
   // A vertical range counts upwards. Here the first image grows downwards, so keys follow the line.

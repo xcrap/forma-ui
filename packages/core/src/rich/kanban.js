@@ -1,5 +1,6 @@
 import { applyDirectionIcon } from '../direction-icon.js';
 import { focusedIn } from '../overlay-state.js';
+import { word } from '../words.js';
 import { enableCardDrag } from './card-drag.js';
 
 export function enhanceKanban(root) {
@@ -15,7 +16,7 @@ export function enhanceKanban(root) {
     const style = win.getComputedStyle(lanes()[0] ?? root);
     return {
       duration: parseFloat(style.transitionDuration) * 1000 || 0,
-      easing: style.getPropertyValue('--ui-ease').trim() || 'ease-out',
+      easing: style.getPropertyValue('--fui-ease').trim() || 'ease-out',
     };
   };
 
@@ -24,7 +25,10 @@ export function enhanceKanban(root) {
     for (const [index, lane] of columns.entries()) {
       const cards = Array.from(lane.querySelectorAll('[data-card]'));
       const count = lane.querySelector('[data-part="count"]');
-      if (count && count.textContent !== String(cards.length)) count.textContent = cards.length;
+      const limit = Number(lane.dataset.limit);
+      const text = cards.length + (limit ? ' / ' + limit : '');
+      if (count && count.textContent !== text) count.textContent = text;
+      lane.toggleAttribute('data-over', limit > 0 && cards.length > limit);
       for (const [place, card] of cards.entries()) {
         const states = {
           previous: index === 0,
@@ -50,9 +54,14 @@ export function enhanceKanban(root) {
     if (!moved || (moved.nextElementSibling?.dataset.card ?? null) !== before) return;
     pending = null;
     const status = root.querySelector('[data-part="announcement"]');
-    if (status)
-      status.textContent =
-        (moved.querySelector('[data-part="title"]')?.textContent ?? card) + ' → ' + (title || to);
+    const name =
+      moved.getAttribute('aria-label') ??
+      moved.querySelector('[data-part="title"]')?.textContent ??
+      card;
+    refresh();
+    const lane = list.closest('[data-over]');
+    const over = lane ? ', ' + word(root, 'overLabel', { limit: lane.dataset.limit }) : '';
+    if (status) status.textContent = name + ' → ' + (title || to) + over;
   }
 
   const cardNamed = (name) =>
@@ -138,9 +147,14 @@ export function enhanceKanban(root) {
     'click',
     (event) => {
       const button = event.target.closest('[data-move]');
-      if (!button || button.getAttribute('aria-disabled') === 'true') return;
-      const card = button.closest('[data-card]');
-      if (!card) return;
+      const card = event.target.closest('[data-card]');
+      if (!card || button?.getAttribute('aria-disabled') === 'true') return;
+      if (!button) {
+        // The title is what opens a card. The rest of the card is a larger place to press.
+        if (!event.target.closest('a, button, summary, input, select, textarea, label'))
+          card.querySelector(':scope > :is(a, button)[data-part="title"]')?.click();
+        return;
+      }
       const columns = lanes();
       const lane = card.closest('[data-lane]');
       const direction = button.dataset.move;

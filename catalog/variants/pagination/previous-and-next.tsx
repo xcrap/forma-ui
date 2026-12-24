@@ -7,7 +7,7 @@ export default function Example() {
     <div>
       <div id={id} aria-live="polite">
         {['Cover proof', 'Contents proof', 'Credits proof'].map((title, i) => (
-          <Text key={title} data-page={i + 1} id={id + '-' + i}>
+          <Text key={title} data-page={i + 1} id={id + '-' + i} hidden={i > 0}>
             {title}
           </Text>
         ))}

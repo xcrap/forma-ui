@@ -1,7 +1,12 @@
 'use client';
 import { kanbanBehaviors } from '@forma-ui/core/behaviors';
 import { useImperativeHandle, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import { Icon } from '../essentials.js';
+import { styleOptions } from '../essentials/options.js';
+import { join, type PartProps, type Parts } from '../parts.js';
+import type { ComponentSize, Tone } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
+import { useWords } from '../words.js';
 
 export interface KanbanCard {
   id: string;
@@ -10,34 +15,75 @@ export interface KanbanCard {
   meta?: ReactNode;
   details?: ReactNode;
   footer?: ReactNode;
+  /** Makes the title a link, and the whole card a place to press. */
+  href?: string;
+  /** Stays where it is: it cannot be picked up and shows no move buttons. */
+  locked?: boolean;
+  /** Attributes for this card alone, such as `data-testid`. */
+  props?: PartProps<'article'>;
 }
 export interface KanbanLane {
   id: string;
   title: string;
   description?: ReactNode;
   footer?: ReactNode;
+  /** A dot before the title. */
+  tone?: Tone;
+  /** How many cards it should hold. One more is still accepted, and the count says so. */
+  limit?: number;
+  /** Buttons or a menu at the end of the title. */
+  actions?: ReactNode;
 }
+const moves = [
+  ['up', 'upLabel', '↑'],
+  ['down', 'downLabel', '↓'],
+  ['previous', 'previousLabel', '←'],
+  ['next', 'nextLabel', '→'],
+] as const;
+
 export type KanbanProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: string;
   lanes: readonly KanbanLane[];
   cards?: readonly KanbanCard[];
   defaultCards?: readonly KanbanCard[];
+  size?: ComponentSize;
   reorderable?: boolean;
   /** Shown inside a lane that holds no cards. */
   emptyText?: string;
   onCardsChange?: (next: KanbanCard[]) => void;
+  /** Makes the title a button, and the whole card a place to press. */
+  onCardClick?: (card: KanbanCard) => void;
+  /** Puts a button for a new card at the end of every lane. */
+  onAddCard?: (lane: string) => void;
+  /** What stands in a card, in place of its title, `meta`, `details` and `footer`. */
+  renderCard?: (card: KanbanCard) => ReactNode;
+  /** `lane` is every column, and `card` every card. */
+  parts?: Parts<{
+    lanes: 'div';
+    lane: 'section';
+    count: 'span';
+    cards: 'div';
+    card: 'article';
+    moves: 'div';
+  }>;
 };
 export function Kanban({
   label,
   lanes,
   cards,
   defaultCards = [],
+  size,
   reorderable,
   emptyText,
   onCardsChange,
+  onCardClick,
+  onAddCard,
+  renderCard,
+  parts,
   ref,
   ...props
 }: KanbanProps) {
+  const say = useWords('kanban');
   const [local, setLocal] = useState(defaultCards);
   const current = cards ?? local;
   const root = useBehavior<HTMLDivElement>(kanbanBehaviors, {
@@ -55,73 +101,104 @@ export function Kanban({
     },
   });
   useImperativeHandle(ref, () => root.current!, [root]);
+
+  const titleOf = ({ title, ...card }: KanbanCard) => {
+    if (card.href)
+      return (
+        <a href={card.href} data-part="title" onClick={() => onCardClick?.({ title, ...card })}>
+          {title}
+        </a>
+      );
+    if (onCardClick)
+      return (
+        <button type="button" data-part="title" onClick={() => onCardClick({ title, ...card })}>
+          {title}
+        </button>
+      );
+    return <strong data-part="title">{title}</strong>;
+  };
+  const contentOf = (card: KanbanCard) => (
+    <>
+      {card.details ? (
+        <details>
+          <summary data-part="title">{card.title}</summary>
+          <div data-part="brief">{card.details}</div>
+        </details>
+      ) : (
+        titleOf(card)
+      )}
+      {card.meta && <small>{card.meta}</small>}
+      {card.footer && <div data-part="card-footer">{card.footer}</div>}
+    </>
+  );
   return (
-    <div {...props} ref={root} role="region" aria-label={label} data-ui="kanban">
-      <div data-part="lanes">
-        {lanes.map((lane) => (
-          <section key={lane.id} data-lane={lane.id}>
-            <header>
-              <h3>{lane.title}</h3>
-              <span data-part="count">
-                {current.filter((card) => card.lane === lane.id).length}
-              </span>
-            </header>
-            {lane.description && <small data-part="subheading">{lane.description}</small>}
-            <div data-part="cards" data-empty={emptyText}>
-              {current
-                .filter((card) => card.lane === lane.id)
-                .map((card) => (
-                  <article key={card.id} data-card={card.id} draggable>
-                    {card.details ? (
-                      <details>
-                        <summary data-part="title">{card.title}</summary>
-                        <div data-part="brief">{card.details}</div>
-                      </details>
-                    ) : (
-                      <strong data-part="title">{card.title}</strong>
+    <div
+      {...props}
+      ref={root}
+      role="region"
+      aria-label={label}
+      data-ui="kanban"
+      {...styleOptions({ size })}
+    >
+      <div {...parts?.lanes} data-part="lanes">
+        {lanes.map((lane) => {
+          const held = current.filter((card) => card.lane === lane.id);
+          return (
+            <section
+              {...parts?.lane}
+              key={lane.id}
+              data-lane={lane.id}
+              {...styleOptions({
+                tone: lane.tone,
+                limit: lane.limit,
+                over: lane.limit != null && held.length > lane.limit,
+              })}
+            >
+              <header>
+                <h3>{lane.title}</h3>
+                <span {...parts?.count} data-part="count">
+                  {held.length + (lane.limit ? ' / ' + lane.limit : '')}
+                </span>
+                {lane.actions && <div data-part="actions">{lane.actions}</div>}
+              </header>
+              {lane.description && <small data-part="subheading">{lane.description}</small>}
+              <div {...parts?.cards} data-part="cards" data-empty={emptyText}>
+                {held.map((card) => (
+                  <article
+                    aria-label={renderCard ? card.title : undefined}
+                    {...join(parts?.card, card.props)}
+                    key={card.id}
+                    data-card={card.id}
+                    draggable={!card.locked}
+                  >
+                    {renderCard ? renderCard(card) : contentOf(card)}
+                    {!card.locked && (
+                      <div {...parts?.moves} data-part="moves">
+                        {(reorderable ? moves : moves.slice(2)).map(([move, name, sign]) => (
+                          <button
+                            key={move}
+                            type="button"
+                            data-move={move}
+                            aria-label={say(name, { name: card.title })}
+                          >
+                            {sign}
+                          </button>
+                        ))}
+                      </div>
                     )}
-                    {card.meta && <small>{card.meta}</small>}
-                    {card.footer && <div data-part="card-footer">{card.footer}</div>}
-                    <div data-part="moves">
-                      {reorderable && (
-                        <>
-                          <button
-                            type="button"
-                            data-move="up"
-                            aria-label={'Move ' + card.title + ' up'}
-                          >
-                            ↑
-                          </button>
-                          <button
-                            type="button"
-                            data-move="down"
-                            aria-label={'Move ' + card.title + ' down'}
-                          >
-                            ↓
-                          </button>
-                        </>
-                      )}
-                      <button
-                        type="button"
-                        aria-label={'Move ' + card.title + ' to previous stage'}
-                        data-move="previous"
-                      >
-                        ←
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={'Move ' + card.title + ' to next stage'}
-                        data-move="next"
-                      >
-                        →
-                      </button>
-                    </div>
                   </article>
                 ))}
-            </div>
-            {lane.footer && <footer>{lane.footer}</footer>}
-          </section>
-        ))}
+              </div>
+              {onAddCard && (
+                <button type="button" data-part="add" onClick={() => onAddCard(lane.id)}>
+                  <Icon name="plus" />
+                  {say('addLabel')}
+                </button>
+              )}
+              {lane.footer && <footer>{lane.footer}</footer>}
+            </section>
+          );
+        })}
       </div>
       <span role="status" data-part="announcement" />
     </div>

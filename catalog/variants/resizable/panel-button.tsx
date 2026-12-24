@@ -7,7 +7,7 @@ export default function Example() {
     <Resizable
       id="story-notes"
       variant="framed"
-      style={{ '--ui-resizable-height': '15rem' } as CSSProperties}
+      style={{ '--fui-resizable-height': '15rem' } as CSSProperties}
       panels={[
         {
           value: 'story',

@@ -1,4 +1,4 @@
-@layer ui.components {
+@layer fui.components {
   /*
     Sidebar: a shell with a side navigation and a content area. Icons keep their place when the
     panel folds to a rail; only the words leave. Selectors go child by child, because pages, menus
@@ -8,38 +8,78 @@
     go first when it closes, and come last when it opens, once there is room for them.
   */
   [data-ui='sidebar'] {
-    --_item: var(--ui-control-sm);
-    --_head: calc(var(--ui-control-height) * 0.9);
+    --_row: calc(var(--fui-control-md) - var(--fui-space-1));
+    --_item: max(1.5rem, var(--fui-sidebar-item-height, var(--_row)));
+    --_head: var(--_row);
+    --_type: var(--fui-type-base);
+    --_bg: var(--fui-sidebar-bg, var(--fui-bg));
     --_mark: 1.5rem;
-    --_pad: var(--ui-space-2);
+    --_icon: 1rem;
+    --_pad: var(--fui-space-3);
     --_rail: calc(var(--_item) + var(--_pad) * 2);
     --_bar: calc(var(--_head) + var(--_pad) * 2);
-    --_width: var(--ui-sidebar-width, 15.5rem);
-    --_hover: color-mix(in srgb, var(--ui-text) 4%, transparent);
-    --_current: color-mix(in srgb, var(--ui-text) 8%, transparent);
-    --_fold: calc(var(--ui-motion-duration) * 1.3) var(--ui-ease-in-out);
-    --_words: var(--ui-duration-fade) var(--ui-ease);
-    --_late: calc(var(--ui-motion-duration) * 0.6);
-    container: ui-sidebar / inline-size;
+    --_width: var(--fui-sidebar-width, 16rem);
+    --_hover: var(--fui-hover);
+    --_words-ink: var(--fui-sidebar-text, var(--fui-muted));
+    --_current: var(--fui-sidebar-current-bg, var(--fui-hover));
+    --_current-ink: var(--fui-sidebar-current-text, var(--fui-text));
+    --_fold: var(--fui-duration-slow) var(--fui-ease-in-out);
+    --_words: var(--fui-duration-fade) var(--fui-ease);
+    --_late: calc(var(--fui-motion-duration) * 0.6);
+    container: fui-sidebar / inline-size;
     contain-intrinsic-inline-size: 48rem;
     position: relative;
     isolation: isolate;
     display: flex;
     min-inline-size: 0;
     min-block-size: 0;
-    block-size: var(--ui-sidebar-height, 100dvh);
+    block-size: var(--fui-sidebar-height, 100dvh);
     overflow: clip;
-    background: var(--ui-inset);
-    color: var(--ui-text);
-    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    background: var(--_bg);
+    color: var(--fui-text);
+    /*
+      Below a certain width the panel is a sheet. The query counts in em, which are those of the
+      shell, so its font size sets that width: 40em are 40, 48, 64 or 80rem. The parts bring their own.
+    */
+    font: 1rem / 1.25rem var(--fui-font);
+    > * {
+      font-size: var(--_type);
+    }
+  }
+  [data-ui='sidebar'][data-breakpoint='md'] {
+    font-size: 1.2rem;
+  }
+  [data-ui='sidebar'][data-breakpoint='lg'] {
+    font-size: 1.6rem;
+  }
+  [data-ui='sidebar'][data-breakpoint='xl'] {
+    font-size: 2rem;
+  }
+  [data-ui='sidebar'][data-size='sm'] {
+    --_row: var(--fui-control-sm);
+    --_mark: 1.25rem;
+    --_type: var(--fui-type-sm);
+    --_drop: 0;
+  }
+  [data-ui='sidebar'][data-size='lg'] {
+    --_row: calc(var(--fui-control-lg) - var(--fui-space-1));
+    --_mark: 1.75rem;
+    --_icon: 1.25rem;
+    --_type: var(--fui-type-md);
+  }
+  [data-ui='sidebar'][data-appearance='solid'] {
+    --_current: var(--fui-sidebar-current-bg, var(--fui-accent));
+    --_current-ink: var(--fui-sidebar-current-text, var(--fui-on-accent));
+    --_count: var(--_current-ink);
   }
   [data-ui='sidebar'] > [data-part='panel'] {
     box-sizing: border-box;
     flex: none;
     inline-size: calc(var(--_width) + 1px);
-    border-inline-end: 1px solid var(--ui-border);
+    /* The content is a lighter sheet, so no line is needed between the two. */
+    border-inline-end: 1px solid var(--_float-line, transparent);
     outline: 0;
-    background: var(--ui-inset);
+    background: var(--_bg);
   }
   [data-ui='sidebar'] > [data-part='panel'] > nav {
     display: flex;
@@ -49,10 +89,10 @@
       display: none;
     }
     > [data-part='groups'] {
-      --control-icon: 1rem;
+      --_control-icon: var(--_icon);
       flex: 1;
       min-block-size: 0;
-      padding: var(--ui-space-1) var(--_pad) var(--ui-space-3);
+      padding: var(--fui-space-1) var(--_pad) var(--fui-space-3);
       overflow: hidden auto;
       scrollbar-width: thin;
     }
@@ -73,8 +113,8 @@
       );
       /* Without a duration the minified file says 0s, and the fade is over at once. */
       animation:
-        ui-sidebar-fade-start 1ms linear both,
-        ui-sidebar-fade-end 1ms linear both;
+        fui-sidebar-fade-start 1ms linear both,
+        fui-sidebar-fade-end 1ms linear both;
       animation-timeline: scroll(self);
       animation-range:
         0 1.5rem,
@@ -90,12 +130,12 @@
       inherits: false;
       initial-value: 0;
     }
-    @keyframes ui-sidebar-fade-start {
+    @keyframes fui-sidebar-fade-start {
       to {
         --_fade-start: 1.25rem;
       }
     }
-    @keyframes ui-sidebar-fade-end {
+    @keyframes fui-sidebar-fade-end {
       from {
         --_fade-end: 1.25rem;
       }
@@ -104,22 +144,22 @@
   [data-ui='sidebar'] > [data-part='panel'] > nav > [data-part='groups'] > [data-part='group'] {
     position: relative;
     & + [data-part='group'] {
-      margin-block-start: var(--ui-space-3);
+      margin-block-start: var(--fui-space-5);
     }
     > [data-part='group-label'] {
       display: flex;
       align-items: center;
       block-size: 1.75rem;
       margin: 0;
-      padding-inline: calc((var(--_item) - 1rem) / 2);
-      color: var(--ui-muted);
-      font: var(--ui-weight-medium) var(--ui-type-xs) / 1rem var(--ui-font);
+      padding-inline: calc((var(--_item) - var(--_icon)) / 2);
+      color: var(--fui-muted);
+      font: var(--fui-weight-regular) var(--fui-type-xs) / 1rem var(--fui-font);
       white-space: nowrap;
     }
     > ul,
     > ul > li > details > ul {
       display: grid;
-      gap: var(--ui-space-half);
+      gap: var(--fui-space-half);
       margin: 0;
       padding: 0;
       list-style: none;
@@ -127,12 +167,8 @@
         min-inline-size: 0;
       }
     }
-    /* The guide hangs from the middle of the section's icon. */
     > ul > li > details > ul {
-      margin-block-start: var(--ui-space-half);
-      margin-inline-start: calc(var(--_item) / 2);
-      padding-inline-start: var(--ui-space-2);
-      border-inline-start: 1px solid var(--ui-border);
+      margin-block-start: var(--fui-space-half);
     }
     /* The rows */
     > ul > li > a,
@@ -142,14 +178,14 @@
       display: flex;
       align-items: center;
       /* Lines the labels up with the words beside the larger mark: 0.4375rem from its edge. */
-      gap: calc((var(--_mark) - 1rem) / 2 + 0.4375rem);
+      gap: calc((var(--_mark) - var(--_icon)) / 2 + 0.4375rem);
       min-inline-size: 0;
       block-size: var(--_item);
-      padding-inline: calc((var(--_item) - 1rem) / 2);
-      border-radius: var(--ui-radius-sm);
+      padding-inline: calc((var(--_item) - var(--_icon)) / 2);
+      border-radius: var(--fui-sidebar-item-radius, var(--fui-radius-sm));
       overflow: clip;
-      color: var(--ui-muted);
-      font-weight: var(--ui-weight-medium);
+      color: var(--_words-ink);
+      font-weight: var(--fui-weight-regular);
       text-decoration: none;
       white-space: nowrap;
       list-style: none;
@@ -158,22 +194,28 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       transition:
-        color var(--ui-duration-fast) var(--ui-ease),
-        background-color var(--ui-duration-fast) var(--ui-ease);
+        color var(--fui-duration-fast) var(--fui-ease),
+        background-color var(--fui-duration-fast) var(--fui-ease);
       @media (hover: hover) {
         &:hover {
           background: var(--_hover);
-          color: var(--ui-text);
+          color: var(--fui-sidebar-text, var(--fui-text));
         }
       }
-      &[aria-current='page'],
       &:active {
+        background: var(--fui-pressed);
+      }
+      &[aria-current='page'] {
         background: var(--_current);
-        color: var(--ui-text);
+        color: var(--_current-ink);
+        font-weight: var(--fui-weight-medium);
+        > [data-part='count'] {
+          color: var(--fui-sidebar-current-text, var(--_count, var(--fui-muted)));
+        }
       }
       &:focus-visible {
-        outline: var(--ui-ring-width) solid var(--ui-focus);
-        outline-offset: calc(var(--ui-ring-width) * -1);
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+        outline-offset: calc(var(--fui-ring-width) * -1);
       }
       > [data-part='label'] {
         flex: 1;
@@ -182,22 +224,28 @@
         text-overflow: ellipsis;
       }
       > [data-part='count'] {
-        color: var(--ui-muted);
-        font: var(--ui-weight-regular) var(--ui-type-xs) / 1 var(--ui-font-numeric);
+        /* Smaller type sits higher in a centered row. This puts it on the line of the label. */
+        position: relative;
+        inset-block-start: var(--_drop, 0.08em);
+        color: var(--_words-ink);
+        font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font-numeric);
         font-variant-numeric: tabular-nums;
       }
       > [data-part='badge'] {
         display: inline-flex;
-        margin-inline-end: calc(var(--ui-space-1) * -1);
+        margin-inline-end: calc(var(--fui-space-1) * -1);
       }
     }
+    /* Its words stand under those of the section. */
     > ul > li > details > ul > li > a {
-      padding-inline-start: calc((var(--_mark) - 1rem) / 2 + 0.4375rem - 1px);
+      padding-inline-start: calc(
+        (var(--_item) + var(--_icon)) / 2 + (var(--_mark) - var(--_icon)) / 2 + 0.4375rem
+      );
     }
     > ul > li > details {
-      &:not([open]):has([aria-current='page']) > summary {
-        background: var(--_current);
-        color: var(--ui-text);
+      /* The section of the current page is only darker. One row has a ground. */
+      &:has([aria-current='page']) > summary {
+        color: var(--fui-sidebar-text, var(--fui-text));
       }
       > summary::-webkit-details-marker {
         display: none;
@@ -209,12 +257,12 @@
         block-size: 0.875rem;
         margin-inline: auto -1px;
         background-color: currentColor;
-        mask: var(--ui-chevron-mask) center / contain no-repeat;
+        mask: var(--fui-chevron-mask) center / contain no-repeat;
         rotate: -90deg;
         opacity: 0.8;
         forced-color-adjust: none;
         forced-color-adjust: preserve-parent-color;
-        transition: rotate var(--ui-motion-duration) var(--ui-ease);
+        transition: rotate var(--fui-motion-duration) var(--fui-ease);
       }
       > summary:dir(rtl)::after {
         rotate: 90deg;
@@ -231,9 +279,9 @@
           block-size: 0;
           opacity: 0;
           transition:
-            block-size var(--ui-motion-duration) var(--ui-ease),
-            opacity var(--ui-duration-fade) var(--ui-ease),
-            content-visibility max(var(--ui-motion-duration), var(--ui-duration-fade))
+            block-size var(--fui-motion-duration) var(--fui-ease),
+            opacity var(--fui-duration-fade) var(--fui-ease),
+            content-visibility max(var(--fui-motion-duration), var(--fui-duration-fade))
               allow-discrete;
         }
         &[open]::details-content {
@@ -254,7 +302,7 @@
     padding: var(--_pad) calc((var(--_rail) - var(--_head)) / 2);
     > :is([data-ui='brand'], [data-ui='profile']),
     > [data-ui='dropdown'] > [data-ui='button'] {
-      --control-icon: 1rem;
+      --_control-icon: 1rem;
       box-sizing: border-box;
       display: flex;
       justify-content: start;
@@ -264,9 +312,9 @@
       min-block-size: 0;
       padding: 0 calc((var(--_head) - var(--_mark)) / 2);
       border: 0;
-      border-radius: var(--ui-radius-sm);
+      border-radius: var(--fui-radius-sm);
       overflow: hidden;
-      font-weight: var(--ui-weight-medium);
+      font-weight: var(--fui-weight-medium);
       text-align: start;
       white-space: nowrap;
     }
@@ -278,30 +326,31 @@
         block-size: var(--_tall);
         margin-block: calc((var(--_head) - var(--_tall)) / 2);
       }
+      /* As far from the end as the mark in front of it is from the start. */
       > [data-ui='button'] > [data-ui='icon'] {
-        margin-inline-start: auto;
-        color: var(--ui-muted);
+        margin-inline: auto calc((var(--_mark) - var(--_icon)) / 2);
+        color: var(--fui-muted);
       }
     }
     /* A brand or profile at any depth, except in what opens from here. */
     & [data-ui='brand']:not(& :is([popover], dialog) *) {
-      font-weight: var(--ui-weight-semibold);
+      font-weight: var(--fui-weight-medium);
       > [data-part='mark'] {
-        --control-icon: 0.875rem;
+        --_control-icon: 0.875rem;
         flex: none;
         inline-size: var(--_mark);
-        border-radius: var(--ui-radius-xs);
+        border-radius: var(--fui-radius-xs);
       }
     }
     & [data-ui='profile']:not(& :is([popover], dialog) *) {
       flex: 1;
       gap: 0.4375rem;
       [data-ui='avatar'] {
-        --avatar-size: var(--_mark);
+        --_avatar-size: var(--_mark);
         font-size: 0.625rem;
       }
       [data-ui='avatar'][data-shape='rounded'] {
-        border-radius: var(--ui-radius-xs);
+        border-radius: var(--fui-radius-xs);
       }
       > [data-part='identity'] > * {
         overflow: hidden;
@@ -309,16 +358,18 @@
         text-overflow: ellipsis;
       }
       > [data-part='identity'] > strong {
-        font-size: var(--ui-type-sm);
+        font-size: var(--fui-type-sm);
       }
       > [data-part='identity'] > small {
-        font-size: var(--ui-type-xs);
-        font-weight: var(--ui-weight-regular);
+        font-size: var(--fui-type-xs);
+        font-weight: var(--fui-weight-regular);
       }
     }
   }
 
   [data-ui='sidebar'] > [data-part='content'] {
+    /* A timeline in the page uses this name too. */
+    --_icon: initial;
     box-sizing: border-box;
     flex: 1 1 0;
     display: flex;
@@ -326,30 +377,58 @@
     min-inline-size: 0;
     /* A sticky header in the page stays below the sheet and its backdrop. */
     isolation: isolate;
-    background: var(--ui-surface);
+    background: var(--fui-sidebar-content-bg, var(--fui-surface));
     > [data-part='bar'] {
       box-sizing: border-box;
       flex: none;
       display: flex;
       align-items: center;
-      gap: var(--ui-space-2);
+      gap: var(--fui-space-2);
       min-block-size: var(--_bar);
-      padding-inline: var(--ui-space-2) var(--ui-space-4);
-      border-block-end: 1px solid var(--ui-border);
+      /* What the line takes below, so the bar keeps to the middle of the header beside it. */
+      padding-block-start: 1px;
+      /* The icon of the button stands over the start of the text below. */
+      padding-inline: calc(var(--fui-space-6) - (var(--fui-control-sm) - 1rem) / 2)
+        var(--fui-space-6);
+      border-block-end: 1px solid var(--fui-border);
+      background: var(--fui-sidebar-bg, none);
       > strong {
-        font-weight: var(--ui-weight-semibold);
+        font-weight: var(--fui-weight-medium);
       }
     }
     > [data-part='body'] {
       box-sizing: border-box;
       flex: 1;
       min-block-size: 0;
-      padding: var(--ui-sidebar-body-padding, var(--ui-space-5));
+      padding: var(--fui-sidebar-body-padding, var(--fui-space-6));
       overflow: auto;
     }
   }
+  /* The line under the bar comes once something has gone under it. */
+  @supports (animation-timeline: scroll()) and (timeline-scope: --a) {
+    [data-ui='sidebar'] > [data-part='content'] {
+      timeline-scope: --fui-sidebar-body;
+      > [data-part='bar'] {
+        border-color: var(--_float-line, transparent);
+        animation: fui-sidebar-line 1ms linear both;
+        animation-timeline: --fui-sidebar-body;
+        animation-range: 0 1rem;
+      }
+      > [data-part='body'] {
+        scroll-timeline: --fui-sidebar-body;
+      }
+    }
+    [data-ui='sidebar'][data-scroll='page'] > [data-part='content'] > [data-part='bar'] {
+      animation-timeline: scroll(root);
+    }
+    @keyframes fui-sidebar-line {
+      to {
+        border-color: var(--fui-border);
+      }
+    }
+  }
   [data-ui='sidebar'] [data-sidebar-toggle][data-variant='ghost'] {
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
   [data-ui='sidebar'] [data-sidebar-toggle] > [data-icon='panel-left']:dir(rtl) {
     scale: -1 1;
@@ -358,18 +437,54 @@
   [data-ui='sidebar'][data-variant='inset'] {
     > [data-part='panel'] {
       border-color: transparent;
-      /* The margin and border of the content, so the header lines up with the bar. */
+      /* The margin and edge of the content, so the header lines up with the bar. */
       > nav {
-        padding-block: calc(var(--ui-space-2) + 1px);
+        padding-block: calc(var(--fui-space-2) + 1px);
       }
     }
     > [data-part='content'] {
-      margin: var(--ui-space-2);
+      margin: var(--fui-space-2);
       margin-inline-start: 0;
-      border: var(--ui-line-width) solid var(--ui-border);
-      border-radius: var(--ui-radius-lg);
-      box-shadow: var(--ui-shadow-sm);
+      border: var(--fui-line-width) solid var(--_float-line, transparent);
+      border-radius: var(--fui-radius-lg);
+      box-shadow: var(--fui-shadow-sm);
       overflow: clip;
+    }
+  }
+
+  /*
+    The page scrolls instead of the content: the panel and the bar stay, and the address bar of a
+    phone can go. The sheet is as high as the window then, not as the page.
+  */
+  [data-ui='sidebar'][data-scroll='page'] {
+    block-size: auto;
+    min-block-size: var(--fui-sidebar-height, 100dvh);
+    > [data-part='panel'] {
+      position: sticky;
+      inset-block-start: 0;
+      align-self: start;
+      block-size: var(--fui-sidebar-height, 100dvh);
+    }
+    > [data-part='content'] {
+      > [data-part='bar'] {
+        position: sticky;
+        z-index: 1;
+        inset-block-start: 0;
+        background: var(--fui-sidebar-bg, var(--fui-sidebar-content-bg, var(--fui-surface)));
+      }
+      > [data-part='body'] {
+        overflow: visible;
+      }
+    }
+  }
+  @media (scripting: enabled) {
+    @container fui-sidebar (inline-size >= 40em) {
+      [data-ui='sidebar'] > [data-part='content'] > [data-part='bar'][data-show='narrow'] {
+        display: none;
+      }
+    }
+    :root:has([data-ui='sidebar'][data-scroll='page'][data-open]) {
+      overflow: hidden;
     }
   }
 
@@ -383,14 +498,28 @@
       display: none;
     }
     [data-ui='sidebar'] > [data-part='content'] > [data-part='bar'] {
-      padding-inline-start: var(--ui-space-4);
+      padding-inline-start: var(--fui-space-4);
     }
-    @container ui-sidebar (inline-size >= 40rem) {
+    /* A bar for phones has no menu to open here, and no name to say twice. The rest of it stays. */
+    [data-ui='sidebar'] > [data-part='content'] > [data-show='narrow'] {
+      &:not(:has(> :not([data-sidebar-toggle]))) {
+        display: none;
+      }
+    }
+    [data-ui='sidebar']:has(> [data-part='panel'] [data-ui='brand'])
+      > [data-part='content']
+      > [data-show='narrow'] {
+      > [data-ui='brand'],
+      &:not(:has(> :not([data-sidebar-toggle], [data-ui='brand']))) {
+        display: none;
+      }
+    }
+    @container fui-sidebar (inline-size >= 40em) {
       [data-ui='sidebar'] > :is([data-part='panel'], [data-part='content']) {
         max-block-size: 100%;
       }
     }
-    @container ui-sidebar (inline-size < 40rem) {
+    @container fui-sidebar (inline-size < 40em) {
       [data-ui='sidebar'] > :is([data-part='panel'], [data-part='content']) {
         flex: 1 0 100%;
         margin: 0;
@@ -403,7 +532,7 @@
   }
 
   @media (scripting: enabled) {
-    @container ui-sidebar (inline-size >= 40rem) {
+    @container fui-sidebar (inline-size >= 40em) {
       [data-ui='sidebar'] > [data-part='panel'] {
         transition: inline-size var(--_fold);
       }
@@ -416,7 +545,7 @@
         > ul > li > details > summary::after {
           transition:
             opacity var(--_words) var(--_late),
-            rotate var(--ui-motion-duration) var(--ui-ease);
+            rotate var(--fui-motion-duration) var(--fui-ease);
         }
         /* What stands in on the rail: a line for a group's name and a dot for a badge. */
         & + [data-part='group']:has(> [data-part='group-label'])::before,
@@ -428,19 +557,19 @@
         }
         & + [data-part='group']:has(> [data-part='group-label'])::before {
           inset-block-start: 0.875rem;
-          inset-inline-start: calc((var(--_item) - 1rem) / 2);
+          inset-inline-start: calc((var(--_item) - var(--_icon)) / 2);
           inline-size: 1rem;
-          border-block-start: 1px solid var(--ui-control-border);
+          border-block-start: 1px solid var(--fui-control-border);
         }
         > ul > li > a:has(> [data-part='badge'])::after {
-          inset-block-start: calc((var(--_item) - 1rem) / 2 - 0.125rem);
-          inset-inline-start: calc((var(--_item) + 1rem) / 2 - 0.25rem);
+          inset-block-start: calc((var(--_item) - var(--_icon)) / 2 - 0.125rem);
+          inset-inline-start: calc((var(--_item) + var(--_icon)) / 2 - 0.25rem);
           box-sizing: border-box;
           inline-size: 0.5rem;
           block-size: 0.5rem;
-          border: 1.5px solid var(--ui-inset);
+          border: 1.5px solid var(--_bg);
           border-radius: 50%;
-          background: var(--ui-accent);
+          background: var(--fui-accent);
         }
         /* The script marks the sections that fold and unfold with the panel. */
         > ul > li > details[data-folded] {
@@ -513,10 +642,6 @@
               opacity: 0;
               transition-delay: 0s;
             }
-            &:has([aria-current='page']) > summary {
-              background: var(--_current);
-              color: var(--ui-text);
-            }
           }
         }
       }
@@ -529,30 +654,37 @@
       [data-ui='sidebar'][data-collapse-mode='hide'][data-collapsed] > [data-part='panel'] {
         margin-inline-start: calc(-1px - var(--_width));
         visibility: hidden;
-        transition-delay: 0s, calc(var(--ui-motion-duration) * 1.3);
+        transition-delay: 0s, var(--fui-duration-slow);
       }
       [data-ui='sidebar'][data-variant='inset'][data-collapse-mode='hide'][data-collapsed]
         > [data-part='content'] {
-        margin-inline-start: var(--ui-space-2);
+        margin-inline-start: var(--fui-space-2);
       }
     }
 
-    @container ui-sidebar (inline-size < 40rem) {
+    @container fui-sidebar (inline-size < 40em) {
       [data-ui='sidebar'] > [data-part='panel'] {
+        /* The script asks for this one. */
+        --_sheet: 1;
+        --_sheet-width: min(17.5rem, 100cqi - 3rem);
         position: absolute;
         z-index: 2;
         inset-block: 0;
         inset-inline-start: 0;
-        inline-size: min(17.5rem, 100% - 3rem);
-        border-color: var(--ui-border);
-        background: var(--ui-overlay);
-        box-shadow: var(--ui-shadow-lg);
+        inline-size: var(--_sheet-width);
+        background: var(--fui-overlay);
+        box-shadow: var(--fui-shadow-lg);
         visibility: hidden;
         transform: translateX(-102%);
         transition:
-          transform var(--ui-duration-fast) var(--ui-ease),
-          opacity var(--ui-duration-fade) var(--ui-ease),
-          visibility 0s max(var(--ui-duration-fast), var(--ui-duration-fade));
+          transform var(--fui-duration-fast) var(--fui-ease),
+          opacity var(--fui-duration-fade) var(--fui-ease),
+          visibility 0s max(var(--fui-duration-fast), var(--fui-duration-fade));
+      }
+      [data-ui='sidebar'][data-scroll='page'] > [data-part='panel'] {
+        position: sticky;
+        inset-block-end: auto;
+        margin-inline-end: calc(var(--_sheet-width) * -1);
       }
       [data-ui='sidebar'] > [data-part='panel']:dir(rtl) {
         transform: translateX(102%);
@@ -562,8 +694,8 @@
         transform: none;
         opacity: 1;
         transition:
-          transform var(--ui-duration-slow) var(--ui-ease),
-          opacity var(--ui-duration-fade) var(--ui-ease);
+          transform var(--fui-duration-slow) var(--fui-ease),
+          opacity var(--fui-duration-fade) var(--fui-ease);
       }
       /* The sheet slides. With less motion it stays in place and fades. */
       @media (prefers-reduced-motion: reduce) {
@@ -574,12 +706,12 @@
       }
       [data-ui='sidebar'] > [data-part='panel'] > nav {
         > [data-part='header'] {
-          padding-inline-end: calc(var(--ui-control-sm) + var(--ui-space-4));
+          padding-inline-end: calc(var(--fui-control-sm) + var(--fui-space-4));
         }
         > [data-part='close'] {
           position: absolute;
           inset-block-start: calc(var(--_bar) / 2);
-          inset-inline-end: var(--ui-space-2);
+          inset-inline-end: var(--fui-space-2);
           display: inline-flex;
           translate: 0 -50%;
         }
@@ -587,7 +719,7 @@
           position: static;
           translate: none;
           align-self: end;
-          margin: var(--ui-space-2) var(--ui-space-2) 0;
+          margin: var(--fui-space-2) var(--fui-space-2) 0;
         }
       }
       [data-ui='sidebar'][data-variant='inset'] {
@@ -606,10 +738,10 @@
       position: absolute;
       z-index: 1;
       inset: 0;
-      background: var(--ui-scrim);
+      background: var(--fui-scrim);
       opacity: 0;
       pointer-events: none;
-      transition: opacity var(--ui-duration-fade) var(--ui-ease);
+      transition: opacity var(--fui-duration-fade) var(--fui-ease);
     }
     [data-ui='sidebar'][data-open]::after {
       opacity: 1;
@@ -621,21 +753,21 @@
     position: fixed;
     inset: auto;
     margin: 0;
-    padding: var(--ui-space-1) var(--ui-space-2);
+    padding: var(--fui-space-1) var(--fui-space-2);
     border: 0;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--fui-radius-sm);
     overflow: visible;
-    background: var(--ui-text);
-    color: var(--ui-bg);
-    font: var(--ui-weight-medium) var(--ui-type-xs) / 1.125rem var(--ui-font);
+    background: var(--fui-text);
+    color: var(--fui-bg);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1.125rem var(--fui-font);
     white-space: nowrap;
     opacity: 0;
     transform: translateX(-3px);
     transition:
-      opacity var(--ui-duration-fade) var(--ui-ease),
-      transform var(--ui-duration-fast) var(--ui-ease),
-      overlay var(--ui-duration-fade) allow-discrete,
-      display var(--ui-duration-fade) allow-discrete;
+      opacity var(--fui-duration-fade) var(--fui-ease),
+      transform var(--fui-duration-fast) var(--fui-ease),
+      overlay var(--fui-duration-fade) allow-discrete,
+      display var(--fui-duration-fade) allow-discrete;
   }
   [data-ui='sidebar'] > [data-part='rail-tip']:dir(rtl) {
     transform: translateX(3px);
@@ -667,15 +799,15 @@
     inset: 0 -0.5rem;
   }
   [data-ui='sidebar'] > [data-part='rail-tip'] > small {
-    margin-inline-start: var(--ui-space-2);
-    font: var(--ui-weight-regular) var(--ui-type-xs) / 1 var(--ui-font-numeric);
+    margin-inline-start: var(--fui-space-2);
+    font: var(--fui-weight-regular) var(--fui-type-xs) / 1 var(--fui-font-numeric);
     opacity: 0.72;
   }
 
   @media (pointer: coarse) {
-    [data-ui='sidebar'] {
-      --_item: 2.75rem;
-      --_head: 2.75rem;
+    [data-ui='sidebar']:is(*, [data-size]) {
+      --_row: 2.75rem;
+      --_item: max(var(--fui-touch-target), var(--fui-sidebar-item-height, 0rem));
     }
     [data-ui='sidebar'] [data-sidebar-toggle]::after {
       content: '';
@@ -691,12 +823,12 @@
       > [data-part='bar']
       > [data-ui='button']:not([data-icon-only]) {
       position: relative;
-      min-block-size: 2.5rem;
-      font-size: var(--ui-type-base);
+      min-block-size: var(--fui-control-md);
+      font-size: var(--fui-type-base);
       &::after {
         content: '';
         position: absolute;
-        inset: -0.25rem 0;
+        inset: min(0px, (100% - 3rem) / 2) 0;
       }
     }
   }
@@ -753,23 +885,32 @@
   /* Tree */
   [data-ui='tree'] {
     --_indent: 0rem;
-    --_row: 2rem;
-    --_step: 1.125rem;
-    --control-icon: 1rem;
+    --_row: calc(var(--fui-control-md) - var(--fui-space-1));
+    --_item: max(1.5rem, var(--fui-tree-item-height, var(--_row)));
+    --_step: var(--fui-tree-indent-width, 1.125rem);
+    --_control-icon: 1rem;
     display: grid;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--ui-text);
-    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.25rem var(--fui-font);
   }
   [data-ui='tree'][data-size='sm'] {
-    --_row: 1.625rem;
-    --_step: 1rem;
-    --control-icon: 0.875rem;
-    font-size: var(--ui-type-sm);
+    --_drop: 0;
+    --_row: calc(var(--fui-control-sm) - var(--fui-space-1) / 2);
+    --_step: var(--fui-tree-indent-width, 1rem);
+    --_control-icon: 0.875rem;
+    font-size: var(--fui-type-sm);
     line-height: 1.125rem;
+  }
+  [data-ui='tree'][data-size='lg'] {
+    --_row: calc(var(--fui-control-lg) - var(--fui-space-1));
+    --_step: var(--fui-tree-indent-width, 1.375rem);
+    --_control-icon: 1.25rem;
+    font-size: var(--fui-type-md);
+    line-height: 1.5rem;
   }
   /* The list and its items hand the indent down in turns, so any depth works and rows stay full width. */
   [data-ui='tree'] li {
@@ -797,16 +938,16 @@
     position: relative;
     display: flex;
     align-items: center;
-    gap: var(--ui-space-2);
-    min-block-size: var(--_row);
-    padding-block: var(--ui-space-half);
+    gap: var(--fui-space-2);
+    min-block-size: var(--_item);
+    padding-block: var(--fui-space-half);
     /* The chevron column comes first: a leaf leaves it empty. */
-    padding-inline: calc(var(--_start) + 1.75rem) var(--ui-space-2);
-    border-radius: var(--ui-radius-sm);
-    color: inherit;
+    padding-inline: calc(var(--_start) + 1.75rem) var(--fui-space-2);
+    border-radius: var(--fui-tree-item-radius, var(--fui-radius-sm));
+    color: var(--fui-tree-text, inherit);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--ui-duration-fast) var(--ui-ease);
+    transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
   [data-ui='tree'] [data-part='item'][role] {
     cursor: pointer;
@@ -825,11 +966,11 @@
     content: '';
     inline-size: 0.875rem;
     block-size: 0.875rem;
-    background-color: var(--ui-muted);
-    mask: var(--ui-chevron-mask) center / contain no-repeat;
+    background-color: var(--fui-muted);
+    mask: var(--fui-chevron-mask) center / contain no-repeat;
     rotate: -90deg;
     forced-color-adjust: none;
-    transition: rotate var(--ui-duration-fast) var(--ui-ease);
+    transition: rotate var(--fui-duration-fast) var(--fui-ease);
   }
   [data-ui='tree'] [data-part='chevron']:dir(rtl)::before {
     rotate: 90deg;
@@ -843,12 +984,12 @@
     }
   }
   [data-ui='tree'] [data-part='item'] > [data-ui='icon'] {
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
   /* A folder opens with its branch. */
   [data-ui='tree'] li[data-expanded] > [data-part='item'] > [data-icon='folder'] {
-    --glyph-x: 75%;
-    --glyph-y: 88.888889%;
+    --_glyph-x: 75%;
+    --_glyph-y: 72.727273%;
   }
   [data-ui='tree'] [data-part='label'] {
     flex: 1;
@@ -871,9 +1012,11 @@
     text-align: right;
   }
   [data-ui='tree'] [data-part='meta'] {
+    position: relative;
+    inset-block-start: var(--_drop, 0.08em);
     flex: none;
-    color: var(--ui-muted);
-    font: var(--ui-type-xs) / 1rem var(--ui-font);
+    color: var(--fui-muted);
+    font: var(--fui-type-xs) / 1rem var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
   }
   /* A guide drops from the chevron that opened the branch. */
@@ -883,33 +1026,105 @@
     inset-block: 0;
     inset-inline-start: calc(min(var(--_parent), 40%) + 1rem);
     inline-size: 1px;
-    background: var(--ui-border);
+    background: var(--fui-tree-guide-bg, var(--fui-border));
     pointer-events: none;
   }
   @media (hover: hover) {
-    [data-ui='tree'] li:not([data-disabled], [data-selected]) > [data-part='item'][role]:hover {
-      background: color-mix(in srgb, var(--ui-text) 4%, transparent);
+    [data-ui='tree'] li:not([data-disabled]) > [data-part='item'][role]:hover {
+      background: var(--fui-hover);
     }
   }
-  [data-ui='tree'] li[data-selected] > [data-part='item'] {
-    background: color-mix(in srgb, var(--ui-text) 8%, transparent);
+  [data-ui='tree'] li:not([data-disabled]) > [data-part='item'][role]:active {
+    background: var(--fui-pressed);
   }
-  [data-ui='tree'] li[data-selected] > [data-part='item'] > [data-ui='icon'] {
-    color: inherit;
+  [data-ui='tree']:not([data-selection='multiple'])
+    li[data-selected]
+    > [data-part='item']:is(*, :hover) {
+    background: var(--fui-tree-selected-bg, var(--fui-hover));
+    color: var(--fui-tree-selected-text, var(--fui-text));
+    font-weight: var(--fui-weight-medium);
+    > [data-ui='icon'] {
+      color: inherit;
+    }
+  }
+  /*
+    With several rows to choose each one has a box. It reads the state that the script gives to the
+    row, and before that the mark in the page.
+  */
+  [data-ui='tree'] [data-part='check'] {
+    flex: none;
+    position: relative;
+    display: grid;
+    box-sizing: border-box;
+    inline-size: 1rem;
+    block-size: 1rem;
+    border: 1px solid var(--fui-control-strong);
+    border-radius: var(--fui-radius-xs);
+    background: var(--fui-surface);
+    /* The whole height of the row answers, as far as the icon beside it. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: calc((1rem - var(--_item)) / 2) -0.3125rem;
+    }
+    &::before {
+      content: '';
+      margin: 1px;
+      background: currentColor;
+      mask: var(--fui-check-mask) center / contain no-repeat;
+      opacity: 0;
+      forced-color-adjust: none;
+      forced-color-adjust: preserve-parent-color;
+    }
+  }
+  [data-ui='tree']
+    [data-part='item']:is(
+      [aria-checked='true'],
+      [aria-checked='mixed'],
+      li[data-selected] > :not([role])
+    )
+    > [data-part='check'] {
+    border-color: transparent;
+    background: var(--fui-tree-selected-bg, var(--fui-accent));
+    color: var(--fui-tree-selected-text, var(--fui-on-accent));
+    &::before {
+      opacity: 1;
+    }
+  }
+  [data-ui='tree'] [aria-checked='mixed'] > [data-part='check']::before {
+    align-self: center;
+    block-size: 1.5px;
+    margin-inline: 0.1875rem;
+    mask: none;
+  }
+  /* A branch that is on its way turns its chevron into a spinner. */
+  [data-ui='tree'] li[data-loading] > [data-part='item'] > [data-part='chevron']::before {
+    box-sizing: border-box;
+    border: 1.5px solid;
+    border-color: currentColor transparent transparent;
+    border-radius: 50%;
+    background: none;
+    mask: none;
+    color: var(--fui-muted);
+    animation: fui-spin 640ms linear infinite;
+    @media (prefers-reduced-motion: reduce) {
+      animation-duration: 1.8s;
+    }
   }
   [data-ui='tree'] [data-part='item']:focus-visible {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
-    outline-offset: calc(var(--ui-ring-width) * -1);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: calc(var(--fui-ring-width) * -1);
   }
   [data-ui='tree'] li[data-disabled] > [data-part='item'] {
     cursor: not-allowed;
   }
   [data-ui='tree'] li[data-disabled] > [data-part='item'] > * {
-    opacity: var(--ui-disabled-opacity);
+    --fui-muted: var(--fui-text);
+    opacity: var(--fui-disabled-opacity);
   }
   @media (pointer: coarse) {
     [data-ui='tree']:is(*, [data-size]) {
-      --_row: 2.75rem;
+      --_item: max(var(--fui-touch-target), var(--fui-tree-item-height, 0rem));
     }
   }
   @media (forced-colors: active) {
@@ -942,12 +1157,14 @@
 
   /*
     Resizable. The group fills a parent that has a height. In any other place the panels take
-    `--ui-resizable-height`, so without room to stand side by side they can let go of it and stack.
+    `--fui-resizable-height`, so without room to stand side by side they can let go of it and stack.
   */
   [data-ui='resizable'] {
-    --_line: 1px;
-    container: ui-resizable / inline-size;
-    contain-intrinsic-inline-size: 40rem;
+    --_line: var(--fui-resizable-handle-width, 1px);
+    --_rule: var(--fui-resizable-border, var(--fui-border));
+    container: fui-resizable / inline-size;
+    /* What a column that fits its content gets, and never more than the page has. */
+    contain-intrinsic-inline-size: min(40rem, 100cqi - 3rem);
     box-sizing: border-box;
     display: flex;
     flex-wrap: wrap;
@@ -955,25 +1172,30 @@
     inline-size: 100%;
     block-size: 100%;
     overflow: auto;
-    color: var(--ui-text);
-    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.25rem var(--fui-font);
   }
   [data-ui='resizable']:is([data-orientation='vertical'], [data-stack='never']) {
     flex-wrap: nowrap;
-    block-size: var(--ui-resizable-height, 100%);
+    block-size: var(--fui-resizable-height, 100%);
   }
   [data-ui='resizable'][data-orientation='vertical'] {
     flex-direction: column;
   }
-  [data-ui='resizable'][data-variant='framed'] {
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-surface);
-    box-shadow: var(--ui-shadow-sm);
+  [data-ui='resizable']:is([data-variant='framed'], [data-appearance='outline']) {
+    border: var(--fui-line-width) solid var(--fui-resizable-border, transparent);
+    border-radius: var(--fui-resizable-radius, var(--fui-radius-lg));
+    background: var(--fui-resizable-bg, var(--fui-surface));
+    box-shadow: var(--fui-shadow-sm);
+  }
+  [data-ui='resizable'][data-appearance='outline'] {
+    border-color: var(--fui-resizable-border, var(--fui-control-border));
+    background: var(--fui-resizable-bg, transparent);
+    box-shadow: none;
   }
   [data-ui='resizable'] > [data-part='panel'] {
     box-sizing: border-box;
-    flex: var(--ui-panel-size, 50) 1 0;
+    flex: var(--fui-panel-size, 50) 1 0;
     min-inline-size: 0;
     min-block-size: 0;
     overflow: auto;
@@ -982,12 +1204,12 @@
   }
   [data-ui='resizable']:not([data-orientation='vertical'], [data-stack='never'])
     > [data-part='panel'] {
-    block-size: var(--ui-resizable-height, auto);
+    block-size: var(--fui-resizable-height, auto);
     max-block-size: 100%;
   }
   /* A size belongs to one panel and not to a group nested in it. */
   [data-ui='resizable'] > [data-part='panel'] > * {
-    --ui-panel-size: initial;
+    --fui-panel-size: initial;
   }
   [data-ui='resizable'] > [data-part='panel'][data-collapsed] {
     overflow: hidden;
@@ -1000,7 +1222,7 @@
     display: grid;
     place-content: center;
     inline-size: var(--_line);
-    background: var(--ui-border);
+    background: var(--_rule);
   }
   [data-ui='resizable'] > [data-part='handle'][aria-orientation='horizontal'] {
     inline-size: auto;
@@ -1028,28 +1250,25 @@
     content: '';
     position: absolute;
     inset: 0;
-    background: var(--ui-control-strong);
+    background: var(--fui-resizable-handle-bg, var(--fui-control-strong));
     opacity: 0;
-    transition: opacity var(--ui-duration-fade) var(--ui-ease);
+    transition: opacity var(--fui-duration-fade) var(--fui-ease);
     pointer-events: none;
   }
   [data-ui='resizable'] [data-part='grip'] {
     position: relative;
     z-index: 1;
     box-sizing: border-box;
-    inline-size: 0.375rem;
-    block-size: 1.75rem;
-    border: 1px solid var(--ui-control-border);
-    border-radius: var(--ui-radius-full);
-    background: var(--ui-raised);
-    transform: scale(0.8);
-    transition:
-      border-color var(--ui-duration-fade) var(--ui-ease),
-      transform var(--ui-duration-fast) var(--ui-ease);
+    inline-size: 0.3125rem;
+    block-size: 1.375rem;
+    border: 1px solid var(--fui-control-border);
+    border-radius: var(--fui-radius-full);
+    background: var(--fui-raised);
+    transition: border-color var(--fui-duration-fade) var(--fui-ease);
   }
   [data-ui='resizable'] > [aria-orientation='horizontal'] > [data-part='grip'] {
-    inline-size: 1.75rem;
-    block-size: 0.375rem;
+    inline-size: 1.375rem;
+    block-size: 0.3125rem;
   }
   [data-ui='resizable']
     > [data-part='panel'][data-collapsed]
@@ -1059,9 +1278,8 @@
   [data-ui='resizable']
     > [data-part='handle']:is(:focus:not([data-pointer]), :active)
     > [data-part='grip'] {
-    border-color: var(--ui-control-strong);
-    box-shadow: var(--ui-shadow-raised);
-    transform: none;
+    border-color: var(--fui-control-strong);
+    box-shadow: var(--fui-shadow-raised);
   }
   /* At the edge of the frame the grip leans into the room it can open. */
   [data-ui='resizable'] > [data-collapsed]:first-child + [data-part='handle'] {
@@ -1091,8 +1309,8 @@
   }
   [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer])::after,
   [data-ui='resizable'] > [data-part='handle']:focus:not([data-pointer]) > [data-part='grip'] {
-    border-color: var(--ui-focus);
-    background: var(--ui-focus);
+    border-color: var(--fui-focus);
+    background: var(--fui-focus);
   }
   @media (hover: hover) {
     [data-ui='resizable']:not([data-dragging]) > [data-part='handle'][tabindex]:hover::after {
@@ -1101,9 +1319,8 @@
     [data-ui='resizable']:not([data-dragging])
       > [data-part='handle'][tabindex]:hover
       > [data-part='grip'] {
-      border-color: var(--ui-control-strong);
-      box-shadow: var(--ui-shadow-raised);
-      transform: none;
+      border-color: var(--fui-control-strong);
+      box-shadow: var(--fui-shadow-raised);
     }
   }
   [data-ui='resizable'][data-dragging] > [data-part='panel'] {
@@ -1112,7 +1329,7 @@
     user-select: none;
   }
   /* No room to stand side by side: each panel takes a row of its own, at its natural height. */
-  @container ui-resizable (inline-size < 40rem) {
+  @container fui-resizable (inline-size < 40rem) {
     [data-ui='resizable']:not([data-orientation='vertical'], [data-stack='never']) {
       > [data-part='handle'],
       > [data-part='panel'][data-collapsed] {
@@ -1124,7 +1341,7 @@
         max-block-size: none;
       }
       > [data-part='panel']:not([data-collapsed]) ~ [data-part='panel'] {
-        border-block-start: 1px solid var(--ui-border);
+        border-block-start: 1px solid var(--_rule);
       }
     }
   }
@@ -1136,8 +1353,7 @@
       inset: -0.75rem 0;
     }
     [data-ui='resizable'] > [data-part='handle'][tabindex] > [data-part='grip'] {
-      border-color: var(--ui-control-strong);
-      transform: none;
+      border-color: var(--fui-control-strong);
     }
     /* A 44px square around the grip, on a line that only takes 24. */
     [data-ui='resizable'] > [data-part='handle'][tabindex] > [data-part='grip']::before {
@@ -1166,33 +1382,58 @@
 
   /* Stepper */
   [data-ui='stepper'] {
-    --_marker: 1.75rem;
-    --_gap: calc(var(--ui-space-unit) * 2.5);
+    --_box: 1.75rem;
+    --_marker: max(1.25rem, var(--fui-stepper-marker-width, var(--_box)));
+    --_gap: var(--fui-stepper-gap, calc(var(--fui-space-1) * 2.5));
+    --_done: var(--fui-stepper-complete-bg, var(--fui-accent));
+    --_on-done: var(--fui-stepper-complete-text, var(--fui-on-accent));
+    --_type: var(--fui-type-base);
+    --_digit: var(--fui-type-sm);
+    --_line: 1.25rem;
     --_steps: 2;
-    container: ui-stepper / inline-size;
+    container: fui-stepper / inline-size;
     contain-intrinsic-inline-size: 32rem;
-    counter-reset: ui-step;
+    counter-reset: fui-step;
     position: relative;
     display: flex;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
     list-style: none;
-    color: var(--ui-text);
-    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.25rem var(--fui-font);
     font-size: calc(max(4, var(--_steps)) * 0.25rem);
   }
+  [data-ui='stepper'][data-size='sm'] {
+    --_box: 1.375rem;
+    --_gap: var(--fui-stepper-gap, var(--fui-space-2));
+    --_type: var(--fui-type-sm);
+    --_digit: var(--fui-type-xs);
+    --_line: 1.125rem;
+  }
+  [data-ui='stepper'][data-size='lg'] {
+    --_box: 2.25rem;
+    --_gap: var(--fui-stepper-gap, var(--fui-space-3));
+    --_type: var(--fui-type-md);
+    --_digit: var(--fui-type-md);
+    --_line: 1.5rem;
+  }
+  [data-ui='stepper'][data-tone]:where(:not([data-tone='neutral'])) {
+    --_done: var(--fui-stepper-complete-bg, var(--fui-tone-solid));
+    --_on-done: var(--fui-stepper-complete-text, var(--fui-on-tone));
+  }
   [data-ui='stepper'] > li {
-    --_fill: var(--ui-surface);
-    --_ink: var(--ui-muted);
-    --_edge: var(--ui-control-strong);
-    counter-increment: ui-step;
+    --_fill: var(--fui-surface);
+    --_ink: var(--fui-muted);
+    --_edge: var(--fui-control-border);
+    counter-increment: fui-step;
     position: relative;
     box-sizing: border-box;
     flex: 1 1 0;
     min-inline-size: 0;
-    padding-inline-end: var(--ui-space-4);
-    font-size: var(--ui-type-base);
+    padding-inline-end: var(--fui-space-4);
+    font-size: var(--_type);
+    line-height: var(--_line);
   }
   /* Takes the width of its words and no more, so the row ends where they do. */
   [data-ui='stepper']:where(:not([data-orientation='vertical'])) > li:last-child {
@@ -1201,18 +1442,18 @@
     padding-inline-end: 0;
   }
   [data-ui='stepper'] > li[data-state='complete'] {
-    --_fill: var(--ui-accent);
-    --_ink: var(--ui-on-accent);
-    --_edge: var(--ui-accent);
+    --_fill: var(--_done);
+    --_ink: var(--_on-done);
+    --_edge: var(--_done);
   }
   [data-ui='stepper'] > li[data-state='error'] {
-    --_fill: var(--ui-danger-soft);
-    --_ink: var(--ui-danger);
-    --_edge: var(--ui-danger);
+    --_fill: var(--fui-danger-soft);
+    --_ink: var(--fui-danger);
+    --_edge: var(--fui-danger);
   }
   [data-ui='stepper'] > li[data-state='current'] {
-    --_ink: var(--ui-text);
-    --_edge: var(--ui-accent);
+    --_ink: var(--fui-text);
+    --_edge: var(--_done);
   }
   [data-ui='stepper'] [data-part='step'] {
     box-sizing: border-box;
@@ -1224,7 +1465,7 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--fui-radius-sm);
     background: none;
     color: inherit;
     font: inherit;
@@ -1243,32 +1484,31 @@
     inline-size: var(--_marker);
     block-size: var(--_marker);
     border: 1px solid var(--_edge);
-    border-radius: 50%;
+    border-radius: var(--fui-stepper-marker-radius, 50%);
     background: var(--_fill);
     color: var(--_ink);
-    font: var(--ui-weight-medium) min(var(--ui-type-sm), var(--_marker) * 0.55) / 1
-      var(--ui-font-numeric);
+    font: var(--fui-weight-medium) min(var(--_digit), var(--_marker) * 0.55) / 1
+      var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
     transition:
-      background-color var(--ui-duration-fast) var(--ui-ease),
-      border-color var(--ui-duration-fast) var(--ui-ease),
-      box-shadow var(--ui-duration-fast) var(--ui-ease);
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      border-color var(--fui-duration-fast) var(--fui-ease),
+      box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
   [data-ui='stepper'] [data-part='marker']::before {
-    content: counter(ui-step);
+    content: counter(fui-step);
   }
   [data-ui='stepper'] > li[data-state='complete'] [data-part='marker']::before {
     content: '';
-    inline-size: min(0.875rem, var(--_marker) * 0.6);
+    inline-size: min(var(--_marker) * 0.6, max(0.875rem, var(--_marker) * 0.5));
     aspect-ratio: 1;
     background: currentColor;
-    mask: var(--ui-check-mask) center / contain no-repeat;
+    mask: var(--fui-check-mask) center / contain no-repeat;
     forced-color-adjust: none;
     forced-color-adjust: preserve-parent-color;
   }
   [data-ui='stepper'] > li[data-state='error'] [data-part='marker']::before {
     content: '!';
-    font-weight: var(--ui-weight-semibold);
   }
   /* The step on screen wears a halo, whatever its own state is. */
   [data-ui='stepper'] [aria-current='step'] > [data-part='marker'] {
@@ -1278,29 +1518,50 @@
     display: grid;
     min-inline-size: 0;
   }
-  [data-ui='stepper'] [data-part='label'] {
-    font-weight: var(--ui-weight-medium);
+  [data-ui='stepper'] > li > :where(:not([data-part='content'])) [data-part='label'] {
+    font-weight: var(--fui-weight-medium);
   }
   /* A word that is longer than its step ends in an ellipsis. It never breaks. */
-  [data-ui='stepper'] :is([data-part='label'], small) {
+  [data-ui='stepper'] > li > :where(:not([data-part='content'])) :is([data-part='label'], small) {
     overflow: hidden;
     text-overflow: ellipsis;
     /* As in the tree, a name that is cut keeps its beginning and the side of the page. */
     unicode-bidi: plaintext;
     text-align: left;
   }
-  [data-ui='stepper'] :is([data-part='label'], small):dir(rtl) {
+  [data-ui='stepper']
+    > li
+    > :where(:not([data-part='content']))
+    :is([data-part='label'], small):dir(rtl) {
     text-align: right;
   }
-  [data-ui='stepper'] > li[data-state='upcoming'] [data-part='label'] {
-    color: var(--ui-muted);
+  [data-ui='stepper']
+    > li[data-state='upcoming']
+    > :where(:not([data-part='content']))
+    [data-part='label'] {
+    color: var(--fui-muted);
   }
-  [data-ui='stepper'] > li[data-state='error'] :is([data-part='label'], small) {
-    color: var(--ui-danger);
+  [data-ui='stepper']
+    > li[data-state='error']
+    > :where(:not([data-part='content']))
+    :is([data-part='label'], small) {
+    color: var(--fui-danger);
   }
-  [data-ui='stepper'] small {
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
+  /* What belongs to a step, such as its fields. It has room where the steps stand below each other. */
+  [data-ui='stepper'] > li > [data-part='content'] {
+    --_gap: initial;
+    --_box: initial;
+    --_before: initial;
+    display: none;
+  }
+  [data-ui='stepper'][data-orientation='vertical'] > li > [data-part='content'] {
+    display: block;
+    margin-block-start: var(--fui-space-3);
+    margin-inline-start: calc(var(--_marker) + var(--fui-space-3));
+  }
+  [data-ui='stepper'] > li > :where(:not([data-part='content'])) small {
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
     line-height: 1.125rem;
     text-wrap: pretty;
   }
@@ -1317,11 +1578,11 @@
     content: '';
     position: absolute;
     inset-block-start: calc(var(--_marker) / 2 - 0.5px);
-    inset-inline: calc(var(--_marker) + var(--ui-space-2)) var(--ui-space-2);
+    inset-inline: calc(var(--_marker) + var(--fui-space-2)) var(--fui-space-2);
     block-size: 1px;
-    background: linear-gradient(var(--ui-accent) 0 0) 0 0 / 0 100% no-repeat
-      var(--ui-control-border);
-    transition: background-size var(--ui-motion-duration) var(--ui-ease);
+    background: linear-gradient(var(--_done) 0 0) 0 0 / 0 100% no-repeat
+      var(--fui-stepper-line-bg, var(--fui-control-border));
+    transition: background-size var(--fui-motion-duration) var(--fui-ease);
   }
   [data-ui='stepper'] > li:not(:last-child):dir(rtl)::after {
     background-position-x: 100%;
@@ -1334,19 +1595,23 @@
     background-size: 100% 100%;
   }
   /* Around the marker, clear of the line that starts beside it. */
-  [data-ui='stepper'] :is(a, button):focus-visible {
+  [data-ui='stepper'] [data-part='step']:is(a, button):focus-visible {
     outline: 0;
     > [data-part='marker'] {
-      outline: var(--ui-ring-width) solid var(--ui-focus);
-      outline-offset: 2px;
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: var(--fui-ring-offset);
     }
   }
   @media (hover: hover) {
-    [data-ui='stepper'] :is(a, button):hover [data-part='label'] {
+    [data-ui='stepper'] [data-part='step']:is(a, button):hover [data-part='label'] {
       text-decoration: underline;
-      text-decoration-color: var(--ui-control-edge);
+      text-decoration-color: var(--fui-control-edge);
       text-underline-offset: 0.25em;
     }
+  }
+  [data-ui='stepper'] [data-part='step']:is(a, button):active [data-part='label'] {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
   }
 
   [data-ui='stepper'][data-orientation='vertical'] {
@@ -1354,21 +1619,21 @@
   }
   [data-ui='stepper'][data-orientation='vertical'] > li {
     flex: none;
-    padding: 0 0 var(--ui-space-6);
+    padding: 0 0 var(--fui-space-6);
   }
   [data-ui='stepper'][data-orientation='vertical'] > li:last-child {
     padding-block-end: 0;
   }
   [data-ui='stepper'][data-orientation='vertical'] [data-part='step'] {
     grid-template-columns: auto minmax(0, 1fr);
-    column-gap: var(--ui-space-3);
+    column-gap: var(--fui-space-3);
   }
   [data-ui='stepper'][data-orientation='vertical'] [data-part='text'] {
     overflow-wrap: anywhere;
-    padding-block-start: calc((var(--_marker) - 1.25rem) / 2);
+    padding-block-start: calc((var(--_marker) - var(--_line)) / 2);
   }
   [data-ui='stepper'][data-orientation='vertical'] > li:not(:last-child)::after {
-    inset-block: calc(var(--_marker) + var(--ui-space-1)) var(--ui-space-1);
+    inset-block: calc(var(--_marker) + var(--fui-space-1)) var(--fui-space-1);
     inset-inline: calc(var(--_marker) / 2 - 0.5px) auto;
     inline-size: 1px;
     block-size: auto;
@@ -1448,7 +1713,7 @@
     grows with every step: so each one needs 7.5rem. The room for the words is a margin because a
     container cannot restyle itself.
   */
-  @container ui-stepper (inline-size < 30em) {
+  @container fui-stepper (inline-size < 30em) {
     [data-ui='stepper']:not([data-orientation='vertical']) > li {
       /* With many steps the lines get shorter first, down to 0.25rem, and then the markers. */
       --_marker: min(1.5rem, (100cqi - (var(--_steps) - 1) * 0.25rem) / var(--_steps));
@@ -1466,15 +1731,15 @@
       position: static;
       flex: 1;
       margin-inline: min(
-        var(--ui-space-1),
+        var(--fui-space-1),
         (100cqi - var(--_steps) * var(--_marker)) / (var(--_steps) - 1) / 4
       );
     }
     [data-ui='stepper']:not([data-orientation='vertical']) > li:has(> [aria-current]) {
-      margin-block-end: calc(var(--_gap) + 1.25rem);
+      margin-block-end: calc(var(--_gap) + var(--_line));
     }
     [data-ui='stepper']:not([data-orientation='vertical']) > li:has(> [aria-current] small) {
-      margin-block-end: calc(var(--_gap) + 1.25rem + 1.125rem);
+      margin-block-end: calc(var(--_gap) + var(--_line) + 1.125rem);
     }
     [data-ui='stepper']:not([data-orientation='vertical']) [data-part='text'] {
       position: absolute;
@@ -1525,7 +1790,7 @@
     [data-ui='stepper'] :is(a, button)[data-part='step']:not([aria-current])::after {
       content: '';
       position: absolute;
-      inset: -0.5rem;
+      inset: -0.625rem;
     }
   }
   @media (forced-colors: active) {
@@ -1537,9 +1802,9 @@
       outline: 2px solid Highlight;
       outline-offset: 1px;
     }
-    [data-ui='stepper'] :is(a, button):focus-visible {
+    [data-ui='stepper'] [data-part='step']:is(a, button):focus-visible {
       outline: 2px solid Highlight;
-      outline-offset: var(--ui-space-1);
+      outline-offset: var(--fui-space-1);
     }
   }
 }

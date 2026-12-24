@@ -1,0 +1,72 @@
+/*
+  Linen. Warm and a little squarer, with a bottle green accent.
+  Load it after index.css and set data-look="linen" on the page or on any section.
+*/
+@layer fui.tokens, fui.looks, fui.components;
+
+@layer fui.looks {
+  [data-look='linen'] {
+    --fui-look: linen;
+    --fui-look-radius: 0.5rem;
+    --fui-look-radius-sm: 0.875;
+    --fui-look-radius-lg: 1.75;
+
+    /* Light */
+    --fui-look-bg: #f5f4f1;
+    --fui-look-inset: #fafaf8;
+    --fui-look-subtle: #f0efeb;
+    --fui-look-text: #1c1b18;
+    --fui-look-muted: #626059;
+    --fui-look-faint: #6d6b63;
+    --fui-look-border: #ebe9e4;
+    --fui-look-control-border: #dbd8d1;
+    --fui-look-control-edge: #bbb7ad;
+    --fui-look-control-strong: #8a877c;
+    --fui-look-accent: #1f4d3c;
+    --fui-look-accent-soft: #e9f0ec;
+    --fui-look-focus: #2f6f57;
+    --fui-look-track-bg: #edebe6;
+    --fui-look-rail-bg: #e5e2db;
+    --fui-look-chart-grid: #f0eeea;
+    --fui-look-chart-series-1: #2f6f57;
+    --fui-look-chart-series-2: #3f8eb8;
+    --fui-look-chart-series-3: #9a7d22;
+    --fui-look-chart-series-4: #d1717b;
+    --fui-look-shadow-sm:
+      0 0 0 1px rgb(50 44 30 / 5%), 0 1px 2px rgb(50 44 30 / 4%),
+      0 20px 40px -24px rgb(50 44 30 / 12%);
+    --fui-look-shadow:
+      0 0 0 1px rgb(50 44 30 / 5%), 0 2px 4px rgb(50 44 30 / 4%),
+      0 20px 40px -12px rgb(50 44 30 / 16%);
+    --fui-look-shadow-lg:
+      0 0 0 1px rgb(50 44 30 / 5%), 0 4px 8px rgb(50 44 30 / 4%),
+      0 40px 80px -24px rgb(50 44 30 / 28%);
+
+    /* Dark */
+    --fui-look-bg-dark: #11110f;
+    --fui-look-surface-dark: #191917;
+    --fui-look-field-dark: #1e1e1b;
+    --fui-look-raised-dark: #3a3933;
+    --fui-look-overlay-dark: #20201d;
+    --fui-look-inset-dark: #161614;
+    --fui-look-subtle-dark: #252521;
+    --fui-look-text-dark: #f2f1ec;
+    --fui-look-muted-dark: #a8a69c;
+    --fui-look-faint-dark: #98968b;
+    --fui-look-border-dark: #252520;
+    --fui-look-control-border-dark: #37362f;
+    --fui-look-control-edge-dark: #55534a;
+    --fui-look-control-strong-dark: #777468;
+    --fui-look-accent-dark: #a9d3bf;
+    --fui-look-on-accent-dark: #10231b;
+    --fui-look-accent-soft-dark: #20302a;
+    --fui-look-focus-dark: #8fc4ac;
+    --fui-look-track-bg-dark: #21211d;
+    --fui-look-rail-bg-dark: #302f29;
+    --fui-look-chart-grid-dark: #23231f;
+    --fui-look-chart-series-1-dark: #8fc4ac;
+    --fui-look-chart-series-2-dark: #417c9d;
+    --fui-look-chart-series-3-dark: #a68931;
+    --fui-look-chart-series-4-dark: #af535d;
+  }
+}

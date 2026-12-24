@@ -16,19 +16,24 @@ import { choice, defineLab, unless, type Lab } from './model';
 const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
 const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
 
+const fieldLook = choice('Appearance', ['Outline', 'Soft', 'Underline', 'Ghost']);
+type FieldLook = 'soft' | 'underline' | 'ghost';
+
 export const inputsLabs = {
   segmented: defineLab(
     [
-      choice('Content', ['Text', 'Icon and text', 'Icon only']),
+      choice('Content', ['Text', 'Icon and text', 'Icon only', 'Text and count']),
+      choice('Appearance', ['Soft', 'Solid', 'Outline']),
       scale,
       choice('Width', ['Hug', 'Full']),
       choice('State', ['Enabled', 'One disabled', 'Disabled']),
     ],
-    ([content, size, width, state]) => (
+    ([content, look, size, width, state]) => (
       <Segmented
         legend="Proof view"
         name="proof-view-lab"
         defaultValue="spread"
+        appearance={unless('Soft', look)}
         size={sizes(size)}
         iconOnly={content === 'Icon only'}
         fullWidth={width === 'Full'}
@@ -36,10 +41,11 @@ export const inputsLabs = {
         options={(['page', 'spread', 'grid'] as const).map((value) => ({
           value,
           label: { page: 'Page', spread: 'Spread', grid: 'Grid' }[value],
-          icon:
-            content === 'Text' ? undefined : (
-              <Icon name={({ page: 'file', spread: 'columns-2', grid: 'grid' } as const)[value]} />
-            ),
+          icon: content.startsWith('Icon') ? (
+            <Icon name={({ page: 'file', spread: 'columns-2', grid: 'grid' } as const)[value]} />
+          ) : undefined,
+          count:
+            content === 'Text and count' ? { page: 48, spread: 24, grid: 6 }[value] : undefined,
           disabled: (state === 'One disabled' && value === 'grid') || undefined,
         }))}
       />
@@ -49,10 +55,11 @@ export const inputsLabs = {
     [
       choice('Layout', ['Buttons at the end', 'Split']),
       scale,
+      fieldLook,
       choice('Unit', ['None', 'Prefix', 'Suffix']),
       choice('State', ['Enabled', 'At the limit', 'Invalid', 'Read only', 'Disabled']),
     ],
-    ([layout, size, unit, state]) => (
+    ([layout, size, look, unit, state]) => (
       <Field>
         <label htmlFor="print-run">Print run</label>
         <NumberInput
@@ -64,6 +71,7 @@ export const inputsLabs = {
           defaultValue={state === 'At the limit' ? 500 : 240}
           layout={layout === 'Split' ? 'split' : undefined}
           controlSize={sizes(size)}
+          appearance={unless<FieldLook>('Outline', look)}
           prefix={unit === 'Prefix' ? '×' : undefined}
           suffix={unit === 'Suffix' ? 'copies' : undefined}
           aria-invalid={state === 'Invalid' || undefined}
@@ -77,9 +85,10 @@ export const inputsLabs = {
     [
       choice('Requirements', ['Visible', 'Hidden']),
       scale,
+      fieldLook,
       choice('State', ['Enabled', 'Invalid', 'Read only', 'Disabled']),
     ],
-    ([requirements, size, state]) => (
+    ([requirements, size, look, state]) => (
       <Field>
         <label htmlFor="desk-password">Desk password</label>
         <PasswordInput
@@ -88,6 +97,7 @@ export const inputsLabs = {
           autoComplete="off"
           defaultValue="paper-boat"
           controlSize={sizes(size)}
+          appearance={unless<FieldLook>('Outline', look)}
           capsLockLabel="Caps lock is on"
           requirements={
             requirements === 'Visible'
@@ -110,18 +120,20 @@ export const inputsLabs = {
       choice('Type', ['Interactive', 'Read only']),
       choice('Score', ['None', '3', '5'], '3'),
       scale,
+      choice('Stars', ['5', '3', '10']),
       choice('Clear', ['Offered', 'Left out']),
     ],
-    ([type, score, size, clear]) => {
-      const value = score === 'None' ? 0 : Number(score);
+    ([type, score, size, stars, clear]) => {
+      const value = Math.min(score === 'None' ? 0 : Number(score), Number(stars));
       return type === 'Read only' ? (
-        <RatingValue value={value} size={sizes(size)} />
+        <RatingValue value={value} max={Number(stars)} size={sizes(size)} />
       ) : (
         <Rating
           legend="Cover photograph"
           name="cover-rating-lab"
           defaultValue={value || undefined}
           size={sizes(size)}
+          max={Number(stars)}
           clearLabel={clear === 'Offered' ? undefined : false}
         />
       );
@@ -133,14 +145,17 @@ export const inputsLabs = {
       choice('Appearance', ['Primary', 'Secondary', 'Danger'], 'Secondary'),
       scale,
       choice('Orientation', ['Horizontal', 'Vertical']),
+      choice('Width', ['Hug', 'Full']),
     ],
-    ([kind, appearance, size, orientation]) => {
-      const shared = {
-        variant: unless<ButtonVariant>('Primary', appearance),
+    ([kind, appearance, size, orientation, width]) => {
+      const shared = { variant: unless<ButtonVariant>('Primary', appearance) } as const;
+      const group = {
         size: sizes(size),
+        orientation: unless<'vertical'>('Horizontal', orientation),
+        fullWidth: width === 'Full',
       } as const;
       return kind === 'Split button' ? (
-        <ButtonGroup label="Publish story" orientation={unless('Horizontal', orientation)}>
+        <ButtonGroup label="Publish story" {...group}>
           <Button {...shared}>Publish</Button>
           <Dropdown
             label={<Icon name="chevron-down" />}
@@ -151,7 +166,7 @@ export const inputsLabs = {
           </Dropdown>
         </ButtonGroup>
       ) : (
-        <ButtonGroup label="Photograph actions" orientation={unless('Horizontal', orientation)}>
+        <ButtonGroup label="Photograph actions" {...group}>
           <Button {...shared}>Edit</Button>
           <Button {...shared}>Copy</Button>
           <Button {...shared}>Share</Button>

@@ -3,7 +3,9 @@ import {
   Badge,
   Brand,
   Breadcrumbs,
+  Button,
   Callout,
+  Cluster,
   Flag,
   Heading,
   Icon,
@@ -20,6 +22,7 @@ import {
   Timeline,
   TimelineItem,
   Toggle,
+  type Tone,
 } from '@forma-ui/react';
 import { choice, defineLab, unless } from './model';
 
@@ -33,15 +36,19 @@ export const essentialLabs = {
   brand: defineLab(
     [
       choice('Lockup', ['Mark and name', 'Mark only']),
-      choice('Mark', ['Layers', 'Archive', 'Globe']),
+      choice('Mark', ['Layers', 'Archive', 'Globe', 'None']),
+      scale,
     ],
-    ([lockup, mark]) => (
+    ([lockup, mark, size]) => (
       <Brand
         href={desk}
         display={lockup === 'Mark only' ? 'mark' : undefined}
+        size={sizes(size)}
         aria-label={lockup === 'Mark only' ? 'Edition home' : undefined}
         mark={
-          <Icon name={mark === 'Layers' ? 'layers' : mark === 'Archive' ? 'archive' : 'globe'} />
+          mark === 'None' ? undefined : (
+            <Icon name={mark === 'Layers' ? 'layers' : mark === 'Archive' ? 'archive' : 'globe'} />
+          )
         }
       >
         Edition
@@ -52,18 +59,23 @@ export const essentialLabs = {
     [
       choice('Separator', ['Chevron', 'Slash']),
       choice('First item', ['Text', 'Home icon']),
-      choice('Path', ['Full', 'Short']),
+      choice('Path', ['Full', 'Short', 'Long']),
+      scale,
     ],
-    ([separator, first, path]) => {
+    ([separator, first, path, size]) => {
       const home = first === 'Text' ? 'Desk' : <Icon name="house" label="Desk" />;
       const items = [
         { label: home, href: desk },
-        ...(path === 'Full' ? [{ label: 'Published', href: published }] : []),
+        ...(path === 'Long' ? [{ label: 'Archive', href: desk + '?view=archive' }] : []),
+        ...(path === 'Long' ? [{ label: 'Issue 12', href: desk + '?view=issue' }] : []),
+        ...(path === 'Short' ? [] : [{ label: 'Published', href: published }]),
         { label: 'Island guide' },
       ];
       return (
         <Breadcrumbs
-          label="Story location"
+          label="Guide location"
+          maxItems={path === 'Long' ? 3 : undefined}
+          size={sizes(size)}
           items={items}
           separator={unless('Chevron', separator)}
         />
@@ -72,12 +84,17 @@ export const essentialLabs = {
   ),
   callout: defineLab(
     [
-      choice('Tone', ['Info', 'Success', 'Warning', 'Danger']),
+      choice('Tone', ['Neutral', 'Accent', 'Info', 'Success', 'Warning', 'Danger'], 'Info'),
+      choice('Appearance', ['Soft', 'Outline', 'Solid', 'Ghost']),
+      scale,
       choice('Icon', ['Visible', 'Hidden']),
-      choice('Action', ['Link', 'None']),
+      choice('Action', ['Link', 'Button', 'None']),
+      choice('Dismiss button', ['Hidden', 'Visible']),
     ],
-    ([tone, icon, action]) => {
+    ([tone, appearance, size, icon, action, dismiss]) => {
       const states = {
+        Neutral: ['neutral', 'file-text', 'House style', 'Write place names as people there do.'],
+        Accent: ['accent', 'star', 'Editor’s choice', 'This story leads the autumn issue.'],
         Info: ['info', 'info', 'New edition', 'The Atlantic issue is now available.'],
         Success: [
           'success',
@@ -92,8 +109,18 @@ export const essentialLabs = {
       return (
         <Callout
           tone={color}
+          appearance={unless('Soft', appearance)}
+          size={sizes(size)}
           heading={title}
           icon={icon === 'Visible' ? <Icon name={glyph} /> : undefined}
+          actions={
+            action === 'Button' ? (
+              <Button size="sm" variant="secondary">
+                Open the desk
+              </Button>
+            ) : undefined
+          }
+          dismissible={dismiss === 'Visible'}
         >
           {note}
           {action === 'Link' && (
@@ -126,20 +153,26 @@ export const essentialLabs = {
   ),
   heading: defineLab(
     [
-      choice('Size', ['Small', 'Medium', 'Large', 'Display'], 'Large'),
+      choice('Size', ['Small', 'Medium', 'Large', 'XL', '2XL', 'Display'], 'Large'),
       choice('Heading level', ['H2', 'H3', 'H4']),
+      choice('Alignment', ['Start', 'Center', 'End']),
+      choice('Lines', ['All', 'One']),
       choice('Subheading', ['None', 'Below']),
     ],
-    ([size, level, subheading]) => (
+    ([size, level, align, lines, subheading]) => (
       <section>
         <Heading
           level={level === 'H2' ? 2 : level === 'H3' ? 3 : 4}
-          size={size === 'Display' ? 'xl' : sizes(size)}
+          size={/XL|Display/.test(size) ? unless('Medium', size) : sizes(size)}
+          align={unless('Start', align)}
+          lines={lines === 'One' ? 1 : undefined}
         >
-          Letters from the Atlantic
+          Letters from the Atlantic, written on the morning ferry between the islands
         </Heading>
         {subheading === 'Below' && (
-          <Text tone="muted">Dispatches from our island correspondents.</Text>
+          <Text tone="muted" align={unless('Start', align)}>
+            Dispatches from our island correspondents.
+          </Text>
         )}
       </section>
     ),
@@ -148,7 +181,7 @@ export const essentialLabs = {
     [
       choice('Icon', ['Paperclip', 'Send', 'Bell', 'Star', 'Undo', 'Slash']),
       scale,
-      choice('Color', ['Default', 'Accent', 'Muted']),
+      choice('Color', ['Default', 'Muted', 'Accent', 'Info', 'Success', 'Warning', 'Danger']),
     ],
     ([icon, size, tone]) => {
       const glyphs = {
@@ -164,30 +197,39 @@ export const essentialLabs = {
           name={glyphs[icon as keyof typeof glyphs]}
           size={sizes(size)}
           label={icon}
-          tone={unless('Default', tone)}
+          tone={unless<Tone>('Default', tone)}
         />
       );
     },
   ),
   item: defineLab(
     [
-      choice('Leading media', ['Document', 'Archive', 'None']),
+      choice('Leading media', ['Document', 'Person', 'None']),
       choice('Trailing', ['Chevron', 'Status', 'None']),
       choice('Description', ['Visible', 'Hidden']),
+      choice('Appearance', ['Outline', 'Soft', 'Ghost']),
+      choice('State', ['Ready', 'Selected', 'Disabled']),
+      scale,
     ],
-    ([leading, trailing, description]) => (
+    ([leading, trailing, description, appearance, state, size]) => (
       <Item
         href={drafts}
+        appearance={unless('Outline', appearance)}
+        selected={state === 'Selected' || undefined}
+        disabled={state === 'Disabled' || undefined}
+        size={sizes(size)}
         leading={
-          leading === 'None' ? undefined : (
-            <Icon name={leading === 'Document' ? 'file-text' : 'archive'} />
+          leading === 'None' ? undefined : leading === 'Person' ? (
+            <Avatar name="Rui Melo" size="sm" aria-hidden="true" />
+          ) : (
+            <Icon name="file-text" />
           )
         }
         trailing={
           trailing === 'Chevron' ? (
             <Icon name="chevron-right" />
           ) : trailing === 'Status' ? (
-            <Badge dot variant="success">
+            <Badge dot tone="success">
               Ready
             </Badge>
           ) : undefined
@@ -201,13 +243,18 @@ export const essentialLabs = {
   navbar: defineLab(
     [
       choice('Navigation', ['Text', 'With icons']),
-      choice('Active page', ['Desk', 'Drafts', 'Published']),
+      choice('Current page', ['Filled', 'Underline', 'Text']),
       choice('Brand', ['Visible', 'Hidden']),
+      choice('Actions', ['None', 'One button']),
+      scale,
     ],
-    ([style, active, brand]) => (
+    ([style, mark, brand, actions, size]) => (
       <Navbar
         id="edition"
         label="Edition navigation"
+        current={unless('Filled', mark)}
+        size={sizes(size)}
+        actions={actions === 'None' ? undefined : <Button size={sizes(size)}>New story</Button>}
         brand={
           brand === 'Visible' ? (
             <Brand href={desk} mark={<Icon name="layers" />}>
@@ -220,7 +267,7 @@ export const essentialLabs = {
           <a
             key={label}
             href={[desk, drafts, published][i]}
-            aria-current={label === active ? 'page' : undefined}
+            aria-current={label === 'Desk' ? 'page' : undefined}
           >
             {style === 'With icons' && (
               <Icon size="sm" name={(['house', 'file-text', 'archive'] as const)[i]} />
@@ -233,22 +280,32 @@ export const essentialLabs = {
   ),
   pagination: defineLab(
     [
-      choice('Navigation', ['Page numbers', 'Previous and next']),
+      choice('Navigation', ['Page numbers', 'Previous and next', 'Compact']),
       choice('Initial page', ['1', '2', '3']),
+      choice('Appearance', ['Ghost', 'Outline', 'Solid']),
+      scale,
     ],
-    ([nav, selected]) => {
+    ([nav, selected, look, size]) => {
       const stories = ['Into the caldera', 'The harbor at dusk', 'A vineyard on lava'];
       return (
         <Stack>
           <div id="issue-proof-list" aria-live="polite">
             {stories.map((story, i) => (
-              <Text key={story} id={'issue-proof-' + (i + 1)} data-page={i + 1}>
+              <Text
+                key={story}
+                id={'issue-proof-' + (i + 1)}
+                data-page={i + 1}
+                hidden={i + 1 !== Number(selected)}
+              >
                 {story}
               </Text>
             ))}
           </div>
           <Pagination
             label="Issue proofs"
+            layout={nav === 'Compact' ? 'compact' : undefined}
+            appearance={unless('Ghost', look)}
+            size={sizes(size)}
             targetId="issue-proof-list"
             current={Number(selected)}
             pages={stories.map((_, i) => ({ href: '#issue-proof-' + (i + 1) }))}
@@ -263,15 +320,24 @@ export const essentialLabs = {
     [
       choice('Avatar', ['Initials', 'Person icon']),
       choice('Identity', ['Name and role', 'Name only']),
+      choice('Direction', ['Horizontal', 'Vertical']),
+      choice('Presence', ['None', 'Online', 'Away']),
       scale,
     ],
-    ([avatar, detail, size]) => (
+    ([avatar, detail, direction, presence, size]) => (
       <Profile
         avatar={
-          <Avatar size={sizes(size)}>{avatar === 'Initials' ? 'LM' : <Icon name="user" />}</Avatar>
+          avatar === 'Person icon' ? (
+            <Avatar name="Leonor Melo" presence={unless('None', presence)}>
+              <Icon name="user" />
+            </Avatar>
+          ) : undefined
         }
         name="Leonor Melo"
         detail={detail === 'Name and role' ? 'Photo editor' : undefined}
+        presence={unless('None', presence)}
+        orientation={unless('Horizontal', direction)}
+        size={sizes(size)}
       />
     ),
   ),
@@ -279,10 +345,17 @@ export const essentialLabs = {
     [
       choice('Layout', ['Cards', 'Inline', 'Stacked']),
       choice('Descriptions', ['Visible', 'Hidden']),
+      scale,
+      choice('Tone', ['Neutral', 'Info', 'Success', 'Warning', 'Danger']),
       choice('Initial choice', ['Standard', 'Express']),
     ],
-    ([layout, detail, initial]) => (
-      <RadioGroup legend="Print delivery" layout={unless('Stacked', layout)}>
+    ([layout, detail, size, tone, initial]) => (
+      <RadioGroup
+        legend="Print delivery"
+        layout={unless('Stacked', layout)}
+        size={sizes(size)}
+        tone={unless<'info' | 'success' | 'warning' | 'danger'>('Neutral', tone)}
+      >
         {(['Standard', 'Express'] as const).map((option, i) => (
           <label key={option}>
             <Radio
@@ -302,12 +375,17 @@ export const essentialLabs = {
     ),
   ),
   skeleton: defineLab(
-    [choice('Content', ['Profile', 'Text', 'Image']), choice('Animation', ['Shimmer', 'Static'])],
-    ([content, motion]) => {
-      const animation = motion === 'Static' ? 'static' : undefined;
+    [
+      choice('Content', ['Profile', 'Text', 'Image', 'Button']),
+      choice('Animation', ['Shimmer', 'Pulse', 'Static']),
+      scale,
+    ],
+    ([content, motion, sized]) => {
+      const animation = unless<'pulse' | 'static'>('Shimmer', motion);
+      const size = sizes(sized);
       return content === 'Profile' ? (
         <div data-part="skeleton-profile" role="status" aria-label="Loading profile">
-          <Skeleton shape="avatar" animation={animation} />
+          <Skeleton shape="avatar" size={size} animation={animation} />
           <div>
             <Skeleton animation={animation} />
             <Skeleton animation={animation} />
@@ -321,11 +399,10 @@ export const essentialLabs = {
         >
           {content === 'Image' ? (
             <Skeleton shape="block" animation={animation} />
+          ) : content === 'Button' ? (
+            <Skeleton shape="button" size={size} animation={animation} />
           ) : (
-            <>
-              <Skeleton animation={animation} />
-              <Skeleton animation={animation} />
-            </>
+            <Skeleton lines={3} animation={animation} />
           )}
         </Stack>
       );
@@ -335,9 +412,13 @@ export const essentialLabs = {
     [
       choice('Increment', ['1', '5', '10'], '5'),
       choice('Maximum', ['50', '100'], '100'),
+      choice('Thumbs', ['One', 'Two']),
+      choice('Marks', ['Hidden', 'Shown']),
+      choice('Direction', ['Horizontal', 'Vertical']),
+      scale,
       choice('State', ['Enabled', 'Disabled']),
     ],
-    ([step, max, state]) => (
+    ([step, max, thumbs, marks, direction, size, state]) => (
       <Slider
         label="Proof scale"
         id="proof-scale"
@@ -346,16 +427,32 @@ export const essentialLabs = {
         max={Number(max)}
         step={Number(step)}
         unit="%"
-        defaultValue={Number(max) === 50 ? 30 : 60}
+        defaultValue={thumbs === 'Two' ? [10, 40] : Number(max) === 50 ? 30 : 60}
+        marks={marks === 'Shown' ? [0, 25, 50] : undefined}
+        orientation={unless<'vertical'>('Horizontal', direction)}
+        controlSize={sizes(size)}
         disabled={state === 'Disabled'}
       />
     ),
   ),
   text: defineLab(
-    [scale, choice('Color', ['Default', 'Muted', 'Accent']), choice('Link', ['None', 'Inline'])],
-    ([size, tone, link]) => (
-      <Text size={sizes(size)} tone={unless('Default', tone) as 'muted' | 'accent' | undefined}>
-        The print edition is ready.
+    [
+      scale,
+      choice('Color', ['Default', 'Muted', 'Accent', 'Danger']),
+      choice('Alignment', ['Start', 'Center', 'End']),
+      choice('Lines', ['All', 'Two']),
+      choice('Link', ['None', 'Inline']),
+    ],
+    ([size, tone, align, lines, link]) => (
+      <Text
+        size={sizes(size)}
+        tone={unless<Tone | 'muted'>('Default', tone)}
+        align={unless('Start', align)}
+        lines={lines === 'Two' ? 2 : undefined}
+      >
+        The print edition is ready. It has the letters from the harbor, the walking map of Pico and
+        a recipe that takes a whole Sunday, and it leaves for the islands with the first boat on
+        Friday.
         {link === 'Inline' && (
           <>
             {' '}
@@ -368,18 +465,29 @@ export const essentialLabs = {
   timeline: defineLab(
     [
       choice('Direction', ['Vertical', 'Horizontal']),
+      choice('Times', ['Under the title', 'In a column']),
       choice('Current step', ['Submitted', 'In review', 'Published'], 'In review'),
       choice('Details', ['Visible', 'Hidden']),
+      scale,
     ],
-    ([direction, current, details]) => {
+    ([direction, times, current, details, size]) => {
       const steps = ['Submitted', 'In review', 'Published'];
       const index = steps.indexOf(current);
       return (
-        <Timeline aria-label="Publication progress" orientation={unless('Vertical', direction)}>
+        <Timeline
+          aria-label="Publication progress"
+          orientation={unless('Vertical', direction)}
+          times={times === 'In a column' ? 'start' : undefined}
+          size={sizes(size)}
+          style={
+            times === 'In a column' ? { inlineSize: '24rem', maxInlineSize: '100%' } : undefined
+          }
+        >
           {steps.map((step, i) => (
             <TimelineItem
               key={step}
               heading={step}
+              time={['Mon 09:15', 'Tue 14:30', 'Fri 07:00'][i]}
               state={i === index ? 'current' : i < index ? 'complete' : 'upcoming'}
             >
               {details === 'Visible' && (
@@ -393,20 +501,34 @@ export const essentialLabs = {
   ),
   toggle: defineLab(
     [
-      choice('Content', ['Icon and label', 'Icon only', 'Label only']),
+      choice('Content', ['Icon and label', 'Icon only', 'Label only', 'With count']),
+      choice('Appearance', ['Soft', 'Solid', 'Ghost']),
+      choice('Tone', ['Accent', 'Info', 'Success', 'Warning', 'Danger']),
       scale,
-      choice('Initial state', ['Off', 'On', 'Disabled']),
+      choice('Initial state', ['On', 'Off', 'Disabled']),
     ],
-    ([content, size, initial]) => (
-      <Toggle
-        size={sizes(size)}
-        defaultPressed={initial === 'On'}
-        disabled={initial === 'Disabled'}
-        aria-label={content === 'Icon only' ? 'Bookmark story' : undefined}
-      >
-        {content !== 'Label only' && <Icon name="bookmark" size="sm" />}
-        {content !== 'Icon only' && 'Bookmark story'}
-      </Toggle>
+    ([content, look, tone, size, initial]) => (
+      <Cluster>
+        <Toggle
+          appearance={unless('Soft', look)}
+          tone={unless<Tone>('Accent', tone)}
+          size={sizes(size)}
+          count={content === 'With count' ? 24 : undefined}
+          defaultPressed={initial === 'On'}
+          disabled={initial === 'Disabled'}
+          aria-label={content === 'Icon only' ? 'Bookmark story' : undefined}
+        >
+          {content !== 'Label only' && <Icon name="bookmark" size="sm" />}
+          {content !== 'Icon only' && 'Bookmark story'}
+        </Toggle>
+        <Toggle
+          appearance={unless('Soft', look)}
+          tone={unless<Tone>('Accent', tone)}
+          size={sizes(size)}
+        >
+          Follow author
+        </Toggle>
+      </Cluster>
     ),
   ),
 };

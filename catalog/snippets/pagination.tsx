@@ -12,7 +12,7 @@ export default function Example() {
     <div>
       <div id={id} aria-live="polite">
         {stories.map((story, i) => (
-          <Text key={story} data-page={i + 1} id={id + '-' + i}>
+          <Text key={story} data-page={i + 1} id={id + '-' + i} hidden={i > 0}>
             {story}
           </Text>
         ))}

@@ -29,6 +29,7 @@ export default function Example() {
                 type="button"
                 size="sm"
                 variant="ghost"
+                iconOnly
                 aria-label="Remove cover proof"
                 onClick={() => setAttached(false)}
               >

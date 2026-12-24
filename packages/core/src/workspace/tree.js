@@ -4,7 +4,12 @@ import { focusedIn } from '../overlay-state.js';
 const itemSelector = '[data-part="item"]';
 const controls = 'a[href], button, input, select, textarea, label, dialog, [popover]';
 
-/** Turn a nested list into a tree. The list items hold the state; ARIA mirrors it here. */
+/*
+  Turn a nested list into a tree. The list items hold the state; ARIA mirrors it here.
+
+  With data-selection="multiple" the rows without a branch hold the choice, and every branch above
+  follows from them. A branch can be chosen before its rows are there: they come in chosen.
+*/
 export function enhanceTree(root) {
   const win = root.ownerDocument.defaultView;
   const life = new AbortController();
@@ -22,6 +27,11 @@ export function enhanceTree(root) {
     return root.contains(item) ? item : undefined;
   };
   const branchOf = (item) => nodeOf(item).querySelector(':scope > ul');
+  const isLazy = (item) => !branchOf(item) && nodeOf(item).hasAttribute('data-lazy');
+  const canExpand = (item) => branchOf(item) || isLazy(item);
+  const isMultiple = () => root.dataset.selection === 'multiple';
+  // Branches whose rows have taken over the mark that the branch came with.
+  const settled = new WeakSet();
   const isExpanded = (item) => nodeOf(item).hasAttribute('data-expanded');
   const isDisabled = (item) => nodeOf(item).hasAttribute('data-disabled');
   const parentOf = (item) => itemOf(nodeOf(item).parentElement.closest('li'));
@@ -64,6 +74,34 @@ export function enhanceTree(root) {
     active.tabIndex = 0;
   }
 
+  /** The rows below that can be chosen, or the row itself when nothing is below it. */
+  function ends(item) {
+    if (isDisabled(item)) return [];
+    const branch = branchOf(item);
+    if (!branch) return [item];
+    return [...branch.querySelectorAll(':scope > li')].map(itemOf).filter(Boolean).flatMap(ends);
+  }
+  const isChosen = (item) => nodeOf(item).hasAttribute('data-selected');
+
+  function syncChoice(list = root) {
+    for (const node of list.querySelectorAll(':scope > li')) {
+      const item = itemOf(node);
+      if (!item) continue;
+      const branch = branchOf(item);
+      if (branch && !settled.has(node)) {
+        if (node.hasAttribute('data-selected'))
+          for (const end of ends(item)) nodeOf(end).setAttribute('data-selected', '');
+        settled.add(node);
+      }
+      if (branch) syncChoice(branch);
+      const below = ends(item);
+      const chosenBelow = below.filter(isChosen).length;
+      const full = below.length ? chosenBelow === below.length : isChosen(item);
+      if (branch && below.length) node.toggleAttribute('data-selected', full);
+      item.setAttribute('aria-checked', full ? 'true' : chosenBelow ? 'mixed' : 'false');
+    }
+  }
+
   function syncList(list, level) {
     const nodes = list.querySelectorAll(':scope > li');
     nodes.forEach((node, index) => {
@@ -78,9 +116,13 @@ export function enhanceTree(root) {
       item.setAttribute('aria-level', level);
       item.setAttribute('aria-setsize', nodes.length);
       item.setAttribute('aria-posinset', index + 1);
-      item.setAttribute('aria-selected', String(node.hasAttribute('data-selected')));
-      if (branch) item.setAttribute('aria-expanded', String(isExpanded(item)));
+      if (!isMultiple())
+        item.setAttribute('aria-selected', String(node.hasAttribute('data-selected')));
+      if (canExpand(item)) item.setAttribute('aria-expanded', String(isExpanded(item)));
       else item.removeAttribute('aria-expanded');
+      if (branch || !isExpanded(item)) node.removeAttribute('data-loading');
+      if (node.hasAttribute('data-loading')) item.setAttribute('aria-busy', 'true');
+      else item.removeAttribute('aria-busy');
       if (isDisabled(item)) item.setAttribute('aria-disabled', 'true');
       else item.removeAttribute('aria-disabled');
     });
@@ -91,9 +133,14 @@ export function enhanceTree(root) {
     const focused = focusedIn(root)?.closest(itemSelector);
     let lost = root.contains(focused) && !isVisible(focused);
     // An item that was away comes back with its old mark. The latest choice wins.
-    const marked = Array.from(root.querySelectorAll('li[data-selected]'));
-    const kept = marked.includes(chosen) ? chosen : marked[0];
-    for (const node of marked) node.toggleAttribute('data-selected', node === kept);
+    if (isMultiple()) {
+      root.setAttribute('aria-multiselectable', 'true');
+      syncChoice();
+    } else {
+      const marked = Array.from(root.querySelectorAll('li[data-selected]'));
+      const kept = marked.includes(chosen) ? chosen : marked[0];
+      for (const node of marked) node.toggleAttribute('data-selected', node === kept);
+    }
     root.setAttribute('role', 'tree');
     syncList(root, 1);
     // One item answers Tab: the last one used or what it folded into, the selection, or the top.
@@ -120,7 +167,7 @@ export function enhanceTree(root) {
   }
 
   function expand(targets, expanded) {
-    const changing = targets.filter((item) => branchOf(item) && isExpanded(item) !== expanded);
+    const changing = targets.filter((item) => canExpand(item) && isExpanded(item) !== expanded);
     if (!changing.length) return;
     const values = all()
       .filter((item) => (changing.includes(item) ? expanded : isExpanded(item)))
@@ -129,9 +176,41 @@ export function enhanceTree(root) {
     if (!emit('ui:tree-expand', { value, expanded, values })) return;
     for (const item of changing) nodeOf(item).toggleAttribute('data-expanded', expanded);
     sync();
+    if (expanded) for (const item of changing) if (isLazy(item)) load(item);
+  }
+
+  /** Ask the page for the rows of a branch. They count as here as soon as the list is. */
+  function load(item) {
+    const node = nodeOf(item);
+    if (node.hasAttribute('data-loading')) return;
+    node.setAttribute('data-loading', '');
+    item.setAttribute('aria-busy', 'true');
+    root.dispatchEvent(
+      new CustomEvent('ui:tree-load', {
+        bubbles: true,
+        // Without rows the branch folds again, and the next try asks once more.
+        detail: { value: node.dataset.value, fail: () => expand([item], false) },
+      }),
+    );
+  }
+
+  /** Choose a row and everything below it, or let go of all of it. */
+  function check(item) {
+    const targets = ends(item);
+    if (!targets.length) return;
+    const selected = !targets.every(isChosen);
+    const values = all()
+      .filter((end) => !branchOf(end))
+      .filter((end) => (targets.includes(end) ? selected : isChosen(end)))
+      .map((end) => nodeOf(end).dataset.value);
+    const { value } = nodeOf(item).dataset;
+    if (!emit('ui:tree-select', { value, selected, values })) return;
+    for (const target of targets) nodeOf(target).toggleAttribute('data-selected', selected);
+    sync();
   }
 
   function select(item) {
+    if (isMultiple()) return check(item);
     const node = nodeOf(item);
     if (isDisabled(item) || node.hasAttribute('data-selected')) return;
     if (!emit('ui:tree-select', { value: node.dataset.value })) return;
@@ -155,7 +234,11 @@ export function enhanceTree(root) {
       return expand([item], !isExpanded(item));
     }
     if (isDisabled(item)) return event.preventDefault();
+    // Beside its box, a branch with boxes only folds and unfolds.
+    if (isMultiple() && canExpand(item) && !event.target.closest('[data-part="check"]'))
+      return expand([item], !isExpanded(item));
     select(item);
+    if (isMultiple()) return;
     // A link opens its page and shows what is below it. It never folds the branch you chose.
     expand([item], item.matches('a[href]') || !isExpanded(item));
   }
@@ -175,12 +258,12 @@ export function enhanceTree(root) {
         shown[index - 1]?.focus();
         break;
       case rtl ? 'ArrowLeft' : 'ArrowRight':
-        if (!branchOf(item)) break;
-        if (isExpanded(item)) itemOf(branchOf(item).querySelector('li'))?.focus();
+        if (!canExpand(item)) break;
+        if (isExpanded(item)) itemOf(branchOf(item)?.querySelector('li'))?.focus();
         else expand([item], true);
         break;
       case rtl ? 'ArrowRight' : 'ArrowLeft':
-        if (branchOf(item) && isExpanded(item)) expand([item], false);
+        if (canExpand(item) && isExpanded(item)) expand([item], false);
         else parentOf(item)?.focus();
         break;
       case 'Enter':
@@ -233,6 +316,7 @@ export function enhanceTree(root) {
     life.abort();
     observer.disconnect();
     root.removeAttribute('role');
+    root.removeAttribute('aria-multiselectable');
     for (const node of root.querySelectorAll('li, ul')) node.removeAttribute('role');
     for (const item of all())
       for (const name of item.getAttributeNames())

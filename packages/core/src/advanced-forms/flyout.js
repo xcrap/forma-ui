@@ -40,12 +40,13 @@ function viewOf(scroller) {
 // `end` lines it up with the end of it, for a trigger that sits there. `shrinks` is for a list,
 // which can give way to a short viewport by itself, down to a few rows. A field that someone
 // types in is never covered: its list opens in flow when neither side has room for those rows.
+// `mayClose` gets the reason and can refuse.
 export function bindFlyout(
   root,
   anchor,
   panel,
   onClose,
-  { reference = anchor, end = false, shrinks = false } = {},
+  { reference = anchor, end = false, shrinks = false, mayClose = () => true } = {},
 ) {
   const doc = root.ownerDocument;
   const win = doc.defaultView;
@@ -55,23 +56,31 @@ export function bindFlyout(
   // Until the first focus after it opened, a panel in the flow has not been shown.
   let fresh = false;
   panel.hidden = true;
+  /** The fields in `reference`, without the labels above them. */
+  function boxOf() {
+    const { left, top, width, bottom } = reference.getBoundingClientRect();
+    const above = reference.querySelector('input')?.getBoundingClientRect().top ?? top;
+    return new win.DOMRect(left, above, width, bottom - above);
+  }
   // A list gives way to a low window once, when it opens or the window changes. Measured again
   // while it scrolls, it would lose its place.
   function position(measure) {
     if (inline || panel.hidden) return;
     const rtl = win.getComputedStyle(root).direction === 'rtl';
-    if (measure) panel.style.removeProperty('--ui-picker-cap');
-    const { x, y } = placeBeside(panel, reference.getBoundingClientRect(), {
+    if (measure) panel.style.removeProperty('--fui-picker-cap');
+    const { x, y } = placeBeside(panel, boxOf(), {
       gap: 6,
-      cap: measure ? '--ui-picker-cap' : '--_cap',
-      rtl: rtl !== end,
+      cap: measure ? '--fui-picker-cap' : '--_cap',
+      // A panel that is wider than its field starts where the field does.
+      rtl: rtl !== (end && reference.offsetWidth > panel.offsetWidth),
     });
-    panel.style.left = x + 'px';
-    panel.style.top = y + 'px';
+    // Between two pixels the figures would blur.
+    panel.style.left = Math.round(x) + 'px';
+    panel.style.top = Math.round(y) + 'px';
     setOverlayOrigin(panel, anchor.getBoundingClientRect(), x, y);
   }
-  function close(reason = 'dismiss') {
-    if (!listeners) return;
+  function close(reason = 'dismiss', forced = false) {
+    if (!listeners || (!forced && !mayClose(reason))) return;
     listeners.abort();
     listeners = undefined;
     followInput(panel);
@@ -85,9 +94,9 @@ export function bindFlyout(
   }
   function needsFlow() {
     const height = panel.offsetHeight;
-    if (!shrinks) return height + reference.offsetHeight + 32 > win.innerHeight;
+    if (!shrinks) return height + boxOf().height + 32 > win.innerHeight;
     if (!anchor.matches('input')) return false;
-    const { top, bottom } = reference.getBoundingClientRect();
+    const { top, bottom } = boxOf();
     const room = Math.max(top, win.innerHeight - bottom) - 10;
     return height > room && room < 96;
   }
@@ -109,12 +118,12 @@ export function bindFlyout(
    */
   function makeRoom() {
     const covers = () => {
-      const { top, bottom } = reference.getBoundingClientRect();
+      const { top, bottom } = boxOf();
       const y = parseFloat(panel.style.top);
       return y < bottom && y + panel.offsetHeight > top;
     };
     if (inline || shrinks || !covers()) return;
-    const { bottom } = reference.getBoundingClientRect();
+    const { bottom } = boxOf();
     let missing = bottom + 10 + panel.offsetHeight - win.innerHeight;
     const before = scrollers.map((scroller) => scroller.scrollTop);
     for (const [index, scroller] of scrollers.entries()) {
@@ -123,7 +132,7 @@ export function bindFlyout(
       missing -= scroller.scrollTop - before[index];
     }
     position();
-    const { top } = reference.getBoundingClientRect();
+    const { top } = boxOf();
     if (!covers() && scrollers.every((scroller) => top >= viewOf(scroller).top)) return;
     for (const [index, scroller] of scrollers.entries())
       scroller.scrollTo({ top: before[index], behavior: 'instant' });
@@ -158,7 +167,7 @@ export function bindFlyout(
   }
   /** Whether the field has scrolled out of a box around it, or out of the window. */
   function outOfSight() {
-    const box = reference.getBoundingClientRect();
+    const box = boxOf();
     // The keyboard of a phone moves the page while someone searches in the panel.
     const typing = byFinger(root) && panel.querySelector('input:focus');
     return scrollers.some((scroller) => {
@@ -186,7 +195,7 @@ export function bindFlyout(
       panel.setAttribute('popover', 'manual');
       panel.showPopover();
     }
-    panel.style.removeProperty('--ui-picker-cap');
+    panel.style.removeProperty('--fui-picker-cap');
     settle();
     makeRoom();
     // The field keeps the focus while its list is open.
@@ -229,6 +238,11 @@ export function bindFlyout(
       { capture: true, passive: true, signal },
     );
     win.addEventListener('resize', () => position(true), { signal });
+    if (shrinks) return;
+    // A month with one week less would leave a gap over its field.
+    const sized = new win.ResizeObserver(() => position());
+    sized.observe(panel);
+    signal.addEventListener('abort', () => sized.disconnect());
   }
   return {
     open,

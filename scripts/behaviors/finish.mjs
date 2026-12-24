@@ -677,7 +677,7 @@ export default {
     const field = root.getByRole('combobox');
     const matches = () =>
       root.evaluate(() =>
-        [...(CSS.highlights.get('ui-command-match') ?? [])].map((range) => range.toString()),
+        [...(CSS.highlights.get('fui-command-match') ?? [])].map((range) => range.toString()),
       );
     await field.fill('EDI');
     // The start of a word comes before the middle of one.

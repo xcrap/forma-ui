@@ -5,8 +5,10 @@ import {
   useId,
   useImperativeHandle,
   useRef,
+  type ChangeEvent,
   type ComponentProps,
   type CSSProperties,
+  type RefObject,
   type ReactNode,
 } from 'react';
 import {
@@ -22,55 +24,126 @@ import {
   timePickerBehaviors,
   type BehaviorList,
 } from '@forma-ui/core/behaviors';
+import type { IconName } from './essentials/icon-names.js';
+import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
+import { join, type Parts } from './parts.js';
+import type { ComponentSize, Tone } from './primitives.js';
 import { useBehavior } from './use-behavior.js';
+import { useEvents } from './use-events.js';
+import { useOpenState, type OpenStateProps } from './use-open-state.js';
+import { useWords } from './words.js';
 
+/** `className` and `style` go to the outer element, and everything else goes to the input. */
 type InputFieldProps = Omit<ComponentProps<'input'>, 'children' | 'type'> & {
   /** Leave it out only inside a FormField, which brings its own label. */
   label?: ReactNode;
 };
 
-export type AutocompleteSuggestion = string | { value: string; label: string };
-export type AutocompleteProps = InputFieldProps & {
-  suggestions: readonly AutocompleteSuggestion[];
-  minQueryLength?: number;
-  /** Show that suggestions are on their way. */
-  loading?: boolean;
-  /** Shown when nothing matches. Without it the list closes, because any text can be right. */
-  emptyLabel?: string;
-};
+/** Listen to an event of the core without a new subscription on every render. */
+function useEvent<Detail>(
+  root: RefObject<HTMLElement | null>,
+  name: string,
+  handler?: (detail: Detail) => void,
+) {
+  const latest = useRef(handler);
+  useEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => {
+    const element = root.current;
+    const listen = (event: Event) => latest.current?.((event as CustomEvent<Detail>).detail);
+    element?.addEventListener(name, listen);
+    return () => element?.removeEventListener(name, listen);
+  }, [root, name]);
+}
+
+export type AutocompleteSuggestion =
+  | string
+  | {
+      value: string;
+      label: string;
+      description?: string;
+      icon?: IconName;
+      /** Neighbors with the same group stand under its name. */
+      group?: string;
+      /** Other words that find it. */
+      keywords?: string;
+    };
+export type AutocompleteProps = InputFieldProps &
+  Omit<FieldLooks, 'fullWidth'> & {
+    suggestions: readonly AutocompleteSuggestion[];
+    minQueryLength?: number;
+    /** `false` when the server filters: listen to `onChange` and pass new suggestions. */
+    filter?: boolean;
+    /** Called when a suggestion is chosen from the list. */
+    onSelectSuggestion?: (suggestion: { value: string; label: string }) => void;
+    /** Offers to add what was typed when no suggestion has that name. */
+    onCreate?: (value: string) => void;
+    /** Show that suggestions are on their way. */
+    loading?: boolean;
+    /** Shown when nothing matches. Without it the list closes, because any text can be right. */
+    emptyLabel?: string;
+    parts?: Parts<{ root: 'div'; label: 'label'; input: 'input' }>;
+  };
 
 export function Autocomplete({
   label,
   suggestions,
   id,
   minQueryLength,
+  filter = true,
+  onSelectSuggestion,
+  onCreate,
   loading,
   emptyLabel,
+  className,
+  style,
+  parts,
   ...props
 }: AutocompleteProps) {
+  const [looks, input] = takeLooks(props);
   const generated = useId();
   const control = id ?? generated;
   const list = control + '-suggestions';
   const root = useBehavior<HTMLDivElement>(autocompleteBehaviors, {
-    structure: list,
+    structure: [list, Boolean(onCreate)].join(':'),
     refresh: true,
   });
+  useEvent(root, 'ui:autocomplete-select', onSelectSuggestion);
+  useEvent(root, 'ui:create', onCreate && (({ value }: { value: string }) => onCreate(value)));
   return (
     <div
+      {...parts?.root}
+      className={className}
+      style={style}
+      {...looks}
+      {...styleOptions({ create: Boolean(onCreate), filter: filter ? undefined : 'none' })}
       data-ui="autocomplete"
       data-min-query={minQueryLength}
       data-loading={loading ? '' : undefined}
       data-empty-label={emptyLabel}
       ref={root}
     >
-      {label != null && <label htmlFor={control}>{label}</label>}
-      <input {...props} type="text" data-ui="input" id={control} list={list} />
+      {label != null && (
+        <label {...parts?.label} htmlFor={control}>
+          {label}
+        </label>
+      )}
+      <input {...join(parts?.input, input)} type="text" data-ui="input" id={control} list={list} />
       <datalist id={list}>
         {suggestions.map((item) =>
           typeof item === 'string' ? (
             <option key={item} value={item} />
           ) : (
-            <option key={item.value} value={item.value} label={item.label} />
+            <option
+              key={item.value}
+              value={item.value}
+              label={item.label}
+              data-description={item.description}
+              data-icon={item.icon}
+              data-group={item.group}
+              data-keywords={item.keywords}
+            />
           ),
         )}
       </datalist>
@@ -78,17 +151,108 @@ export function Autocomplete({
   );
 }
 
+/** A day or a pair of days. "today", "yesterday", "last-7", "this-month" and such count from today. */
 export type TimePreset = { label: string; value: string; end?: string };
-export type TemporalFieldProps = InputFieldProps & {
-  presets?: readonly TimePreset[];
-  /** The name of the group of presets. */
-  presetsLabel?: string;
-  end?: { label: ReactNode } & Omit<ComponentProps<'input'>, 'children' | 'type'>;
+
+/** Something to say about days: a price, a mark, or why they cannot be chosen. */
+export type DayNote = {
+  /** The day, or the first one of several with `until`. YYYY-MM-DD. */
+  date?: string;
+  until?: string;
+  /** Days of the week instead, from 0 for Sunday to 6. */
+  weekday?: number | readonly number[];
+  /** Read out with the day, and shown while the pointer or the focus is on it. */
+  note: string;
+  /** A few characters under the number, such as a price. Without them the day gets a mark. */
+  short?: string;
+  disabled?: boolean;
+  tone?: Tone;
 };
 
-export type CalendarProps = TemporalFieldProps & {
-  weekStartsOn?: 'monday' | 'sunday';
+/** The size and the look of a field that is only as wide as what it can hold. */
+type FieldLook = {
+  size?: ComponentSize;
+  tone?: Tone;
+  appearance?: 'outline' | 'soft' | 'underline' | 'ghost';
+  /** Take all the width there is. Otherwise the field is as wide as its longest value. */
+  fullWidth?: boolean;
 };
+const fieldLook = ({
+  size,
+  tone,
+  appearance,
+  fullWidth,
+}: Omit<FieldLook, 'appearance'> & { appearance?: string }) =>
+  styleOptions({ size, tone, appearance, 'full-width': fullWidth });
+
+type InputProps = Omit<ComponentProps<'input'>, 'children' | 'type' | 'size'>;
+type TemporalParts = {
+  root: 'div';
+  fields: 'div';
+  label: 'label';
+  input: 'input';
+  presets: 'div';
+  preset: 'button';
+};
+export type TemporalFieldProps = Omit<InputFieldProps, 'size'> &
+  FieldLook & {
+    /** The second field of a range. */
+    end?: { label: ReactNode } & InputProps;
+    /** The new value, once for a whole range. It is empty when nothing is chosen. */
+    onValueChange?: (value: string, end?: string) => void;
+    presets?: readonly TimePreset[];
+    /** The name of the group of presets. */
+    presetsLabel?: string;
+    parts?: Parts<TemporalParts>;
+  };
+
+type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
+type MonthProps = {
+  /** "auto" follows the language of the page. */
+  weekStartsOn?: Weekday | 'auto';
+  weekNumbers?: boolean;
+  /** Two months side by side, where there is room for both. */
+  months?: 1 | 2;
+  /** Begin with the years, for a date of birth. */
+  startView?: 'days' | 'years';
+  days?: readonly DayNote[];
+  /** A range of nights: it may end on a day whose own night is taken, and says how many there are. */
+  nights?: boolean;
+  /** Another month is on show, as YYYY-MM. */
+  onMonthChange?: (month: string) => void;
+};
+type PickerProps = OpenStateProps & {
+  /** A button in the panel that goes to today. */
+  today?: boolean;
+};
+type TimeProps = {
+  /** The clock in the panel. By default the one of the field, which the visitor's system sets. */
+  hourCycle?: 12 | 24;
+};
+
+export type CalendarProps = Omit<TemporalFieldProps, 'appearance' | 'parts'> &
+  MonthProps & {
+    parts?: Parts<TemporalParts & { month: 'div' }>;
+    /** "framed" puts the month on a sheet of its own. The others are looks of the field. */
+    appearance?: FieldLook['appearance'] | 'framed';
+  };
+export type DatePickerProps = TemporalFieldProps &
+  MonthProps &
+  PickerProps & {
+    /** One button for a toolbar, with the days in words, in the place of the fields. */
+    layout?: 'button';
+    /** What stands before the days in that button. */
+    buttonLabel?: string;
+    /** What that button says while nothing is chosen. */
+    emptyLabel?: string;
+    /** Show the presets in the panel. */
+    presetsIn?: 'page' | 'panel';
+  };
+export type DatetimePickerProps = TemporalFieldProps &
+  Omit<MonthProps, 'nights' | 'months'> &
+  PickerProps &
+  TimeProps;
+export type TimePickerProps = TemporalFieldProps & Omit<PickerProps, 'today'> & TimeProps;
 
 type TemporalKind = 'calendar' | 'date-picker' | 'datetime-picker' | 'time-picker';
 
@@ -96,41 +260,140 @@ function TemporalField({
   kind,
   behaviors,
   presets,
-  presetsLabel = 'Presets',
+  presetsLabel,
+  presetsIn,
   weekStartsOn,
+  weekNumbers,
+  months,
+  startView,
+  nights,
+  days,
+  onMonthChange,
+  today,
+  hourCycle,
+  layout,
+  buttonLabel,
+  emptyLabel,
+  size,
+  tone,
+  appearance,
+  fullWidth,
   label,
   id,
   end,
+  onChange,
+  onValueChange,
+  open,
+  defaultOpen,
+  onOpenChange,
+  className,
+  style,
+  parts,
   ...props
-}: CalendarProps & { kind: TemporalKind; behaviors: BehaviorList }) {
+}: Omit<DatePickerProps, 'appearance' | 'parts'> &
+  Pick<CalendarProps, 'appearance' | 'parts'> &
+  TimeProps & { kind: TemporalKind; behaviors: BehaviorList }) {
+  const say = useWords(kind);
+  const structure = JSON.stringify([
+    Boolean(end),
+    weekStartsOn,
+    weekNumbers,
+    months,
+    startView,
+    nights,
+    today,
+    hourCycle,
+    layout,
+    presetsIn,
+    presets,
+  ]);
   const root = useBehavior<HTMLDivElement>(behaviors, {
-    structure: [Boolean(end), weekStartsOn].join(':'),
+    structure,
     refresh: true,
+    event: 'ui:month-change',
+    onEvent: (event: CustomEvent<{ month: string }>) => onMonthChange?.(event.detail.month),
   });
+  useOpenState(root, { open, defaultOpen, onOpenChange }, structure);
+  // A range changes both of its fields in one go, and is told once.
+  const changed = useRef<{ start?: string; end?: string }>(undefined);
+  function note(part: 'start' | 'end', { value }: HTMLInputElement) {
+    if (!onValueChange) return;
+    if (!changed.current)
+      queueMicrotask(() => {
+        const [from, to] = Array.from(root.current?.querySelectorAll('input') ?? []);
+        const { start = from?.value ?? '', end: last = to?.value } = changed.current ?? {};
+        changed.current = undefined;
+        onValueChange(start, last);
+      });
+    changed.current = { ...changed.current, [part]: value };
+  }
   const generated = useId();
   const control = id ?? generated;
   const endId = end?.id ?? control + '-end';
   const type =
     kind === 'time-picker' ? 'time' : kind === 'datetime-picker' ? 'datetime-local' : 'date';
-  const { label: endLabel, ...endProps } = end ?? {};
+  const { label: endLabel, onChange: onEndChange, ...endProps } = end ?? {};
   return (
-    <div ref={root} data-ui={kind} data-week-start={weekStartsOn}>
-      <div data-part="fields">
+    <div
+      className={className}
+      style={style}
+      {...parts?.root}
+      ref={root}
+      data-ui={kind}
+      {...fieldLook({ size, tone, appearance, fullWidth })}
+      {...styleOptions({
+        layout,
+        label: buttonLabel,
+        'empty-label': emptyLabel,
+        presets: presetsIn === 'panel' && presetsIn,
+        'week-start': weekStartsOn,
+        'week-numbers': weekNumbers,
+        months: months === 2 && months,
+        'start-view': startView === 'years' && startView,
+        range: nights && 'nights',
+        today,
+        'hour-cycle': hourCycle,
+      })}
+    >
+      <div {...parts?.fields} data-part="fields">
         <div>
-          {label != null && <label htmlFor={control}>{label}</label>}
-          <input {...props} data-ui="input" id={control} type={type} />
+          {label != null && (
+            <label {...parts?.label} htmlFor={control}>
+              {label}
+            </label>
+          )}
+          <input
+            {...join(parts?.input, {
+              ...props,
+              onChange(event: ChangeEvent<HTMLInputElement>) {
+                onChange?.(event);
+                note('start', event.currentTarget);
+              },
+            })}
+            data-ui="input"
+            id={control}
+            type={type}
+          />
         </div>
         {end && (
           <div>
-            <label htmlFor={endId}>{endLabel}</label>
+            <label {...parts?.label} htmlFor={endId}>
+              {endLabel}
+            </label>
             <input
-              min={props.min}
-              max={props.max}
-              step={props.step}
-              disabled={props.disabled}
-              readOnly={props.readOnly}
-              form={props.form}
-              {...endProps}
+              {...join(parts?.input, {
+                min: props.min,
+                max: props.max,
+                step: props.step,
+                disabled: props.disabled,
+                readOnly: props.readOnly,
+                form: props.form,
+                ...endProps,
+                onChange(event: ChangeEvent<HTMLInputElement>) {
+                  onEndChange?.(event);
+                  note('end', event.currentTarget);
+                },
+              })}
               data-ui="input"
               type={type}
               id={endId}
@@ -139,9 +402,15 @@ function TemporalField({
         )}
       </div>
       {presets && presets.length > 0 && (
-        <div data-part="presets" role="group" aria-label={presetsLabel}>
+        <div
+          {...parts?.presets}
+          data-part="presets"
+          role="group"
+          aria-label={presetsLabel ?? say('presetsLabel')}
+        >
           {presets.map((preset) => (
             <button
+              {...parts?.preset}
               key={preset.label}
               type="button"
               data-preset={preset.value}
@@ -153,7 +422,26 @@ function TemporalField({
           ))}
         </div>
       )}
-      {kind === 'calendar' && <div data-part="month" />}
+      {kind === 'calendar' && <div {...parts?.month} data-part="month" />}
+      {days && days.length > 0 && (
+        <ul data-part="day-notes">
+          {days.map(({ date, until, weekday, note: text, short, disabled, tone: ink }) => (
+            <li
+              key={[date, weekday, text].join()}
+              {...styleOptions({
+                date,
+                until,
+                weekday: weekday === undefined ? undefined : [weekday].flat().join(' '),
+                short,
+                disabled,
+                tone: ink,
+              })}
+            >
+              {text}
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
@@ -161,13 +449,13 @@ function TemporalField({
 export function Calendar(props: CalendarProps) {
   return <TemporalField {...props} kind="calendar" behaviors={calendarBehaviors} />;
 }
-export function DatePicker(props: CalendarProps) {
+export function DatePicker(props: DatePickerProps) {
   return <TemporalField {...props} kind="date-picker" behaviors={datePickerBehaviors} />;
 }
-export function DatetimePicker(props: TemporalFieldProps) {
+export function DatetimePicker(props: DatetimePickerProps) {
   return <TemporalField {...props} kind="datetime-picker" behaviors={datetimePickerBehaviors} />;
 }
-export function TimePicker(props: TemporalFieldProps) {
+export function TimePicker(props: TimePickerProps) {
   return <TemporalField {...props} kind="time-picker" behaviors={timePickerBehaviors} />;
 }
 
@@ -175,41 +463,101 @@ export interface ColorSwatch {
   value: string;
   label: string;
 }
-export type ColorPickerProps = InputFieldProps & {
-  swatches?: readonly ColorSwatch[];
-  hexLabel?: string;
-  showSwatchLabels?: boolean;
-  mixer?: 'collapsed' | 'expanded';
-};
+export type ColorPickerProps = Omit<InputFieldProps, 'size'> &
+  FieldLook & {
+    swatches?: readonly ColorSwatch[];
+    hexLabel?: string;
+    showSwatchLabels?: boolean;
+    /** Where the mixer is: folded under the value, open there, or in a panel over the page. */
+    mixer?: 'collapsed' | 'expanded' | 'popover';
+    /** How the value is written. All of CSS can be typed, whichever it is. */
+    format?: 'hex' | 'rgb' | 'oklch';
+    /** Adds an opacity from 0 to 100, as a field of its own in the form. */
+    alpha?: { name?: string; defaultValue?: number; label?: string } | boolean;
+    /** Says in words how well the color reads on this one. */
+    contrastWith?: string;
+    /** The color in its format, with its opacity. */
+    onValueChange?: (value: string) => void;
+    /** Adds a button after the swatches. Keep the color it hands you in `swatches`. */
+    onSwatchAdd?: (value: string) => void;
+    parts?: Parts<{
+      root: 'div';
+      label: 'label';
+      'color-fields': 'div';
+      input: 'input';
+      hex: 'input';
+      swatches: 'div';
+      swatch: 'button';
+    }>;
+  };
 
 export function ColorPicker({
   label,
   id,
   swatches = [],
-  hexLabel = 'Hex color',
+  hexLabel,
   showSwatchLabels,
   mixer,
+  format,
+  alpha,
+  contrastWith,
+  onValueChange,
+  onSwatchAdd,
+  size,
+  tone,
+  appearance,
+  fullWidth,
+  className,
+  style,
+  parts,
   ...props
 }: ColorPickerProps) {
   const generated = useId();
   const control = id ?? generated;
+  const say = useWords('color-picker');
   const root = useBehavior<HTMLDivElement>(colorPickerBehaviors, {
-    structure: mixer,
+    structure: [mixer, Boolean(alpha), Boolean(onSwatchAdd)].join(),
     refresh: true,
   });
+  useEvents(root, {
+    'ui:color-change': (event) => onValueChange?.(event.detail.value),
+    'ui:swatch-add': (event) => {
+      if (!onSwatchAdd) return;
+      event.preventDefault();
+      onSwatchAdd(event.detail.value);
+    },
+  });
+  const plain = !alpha && (format === undefined || format === 'hex');
+  const opacity = typeof alpha === 'object' ? alpha : {};
   return (
-    <div ref={root} data-ui="color-picker" data-mixer={mixer}>
-      {label != null && <label htmlFor={control}>{label}</label>}
-      <div data-part="color-fields">
-        <input {...props} id={control} type="color" />
+    <div
+      {...parts?.root}
+      className={className}
+      style={style}
+      ref={root}
+      data-ui="color-picker"
+      {...fieldLook({ size, tone, appearance, fullWidth })}
+      data-mixer={mixer}
+      data-format={format}
+      data-contrast={contrastWith}
+      data-swatch-add={onSwatchAdd ? '' : undefined}
+    >
+      {label != null && (
+        <label {...parts?.label} htmlFor={control}>
+          {label}
+        </label>
+      )}
+      <div {...parts?.['color-fields']} data-part="color-fields">
+        <input {...join(parts?.input, props)} id={control} type="color" />
         <input
+          {...parts?.hex}
           data-ui="input"
           data-part="hex"
-          aria-label={hexLabel}
+          aria-label={hexLabel ?? say('hexLabel')}
           type="text"
           spellCheck={false}
-          maxLength={7}
-          pattern="#[0-9a-fA-F]{6}"
+          maxLength={plain ? 7 : undefined}
+          pattern={plain ? '#[0-9a-fA-F]{6}' : undefined}
           required
           disabled={props.disabled}
           readOnly={props.readOnly}
@@ -217,15 +565,31 @@ export function ColorPicker({
           form={props.form}
         />
       </div>
-      {swatches.length > 0 && (
-        <div data-part="swatches" data-labels={showSwatchLabels ? '' : undefined}>
+      {alpha && (
+        <input
+          type="range"
+          data-part="alpha"
+          name={opacity.name}
+          defaultValue={opacity.defaultValue ?? 100}
+          aria-label={opacity.label ?? say('alphaLabel')}
+          disabled={props.disabled || props.readOnly}
+          form={props.form}
+        />
+      )}
+      {(swatches.length > 0 || onSwatchAdd) && (
+        <div
+          {...parts?.swatches}
+          data-part="swatches"
+          data-labels={showSwatchLabels ? '' : undefined}
+        >
           {swatches.map(({ value, label: name }) => (
             <button
+              {...parts?.swatch}
               key={value}
               type="button"
               aria-label={name}
               data-color={value}
-              style={{ '--swatch': value } as CSSProperties}
+              style={{ ...parts?.swatch?.style, '--swatch': value } as CSSProperties}
               disabled={props.disabled || props.readOnly}
             >
               {showSwatchLabels ? name : undefined}
@@ -237,12 +601,18 @@ export function ColorPicker({
   );
 }
 
-export type OtpInputProps = InputFieldProps & {
-  length?: number;
-  format?: 'numeric' | 'alphanumeric';
-  masked?: boolean;
-  appearance?: 'boxed' | 'underline';
-};
+export type OtpInputProps = InputFieldProps &
+  Omit<FieldLooks, 'appearance'> & {
+    length?: number;
+    /** How the characters stand together, such as `[3, 3]`. */
+    groups?: readonly number[];
+    /** Called with the code once every place is filled. */
+    onComplete?: (code: string) => void;
+    format?: 'numeric' | 'alphanumeric';
+    masked?: boolean;
+    appearance?: 'boxed' | 'soft' | 'underline';
+    parts?: Parts<{ root: 'div'; label: 'label'; code: 'div'; input: 'input' }>;
+  };
 
 export function OtpInput({
   id,
@@ -250,27 +620,49 @@ export function OtpInput({
   length = 6,
   format = 'numeric',
   masked,
+  groups,
+  onComplete,
   appearance,
+  className,
+  style,
+  parts,
   ...props
 }: OtpInputProps) {
+  const [looks, input] = takeLooks(props);
   const generated = useId();
   const control = id ?? generated;
   const root = useBehavior<HTMLDivElement>(otpInputBehaviors, {
-    structure: String(length),
+    structure: [length, groups].join(':'),
     refresh: true,
   });
+  useEvent(root, 'ui:complete', onComplete && (({ code }: { code: string }) => onComplete(code)));
   return (
-    <div data-ui="otp-input" data-appearance={appearance} ref={root}>
-      {label != null && <label htmlFor={control}>{label}</label>}
-      <div data-part="code">
+    <div
+      {...parts?.root}
+      className={className}
+      style={style}
+      {...looks}
+      data-ui="otp-input"
+      data-appearance={appearance}
+      data-groups={groups?.join(' ')}
+      ref={root}
+    >
+      {label != null && (
+        <label {...parts?.label} htmlFor={control}>
+          {label}
+        </label>
+      )}
+      <div {...parts?.code} data-part="code">
         <input
-          inputMode={format === 'numeric' ? 'numeric' : 'text'}
-          autoComplete="one-time-code"
-          pattern={(format === 'numeric' ? '[0-9]' : '[A-Za-z0-9]') + '{' + length + '}'}
-          maxLength={length}
-          size={length}
-          spellCheck={false}
-          {...props}
+          {...join(parts?.input, {
+            inputMode: format === 'numeric' ? 'numeric' : 'text',
+            autoComplete: 'one-time-code',
+            pattern: (format === 'numeric' ? '[0-9]' : '[A-Za-z0-9]') + '{' + length + '}',
+            maxLength: length,
+            size: length,
+            spellCheck: false,
+            ...input,
+          })}
           data-ui="input"
           id={control}
           type={masked ? 'password' : 'text'}
@@ -286,12 +678,20 @@ export interface DialingCountry {
   prefix: string;
   nationalPrefix?: string;
 }
-export type PhoneInputProps = InputFieldProps & {
-  countries: readonly DialingCountry[];
-  defaultCountry?: string;
-  layout?: 'separate' | 'joined';
-  countryLabel?: string;
-};
+export type PhoneInputProps = InputFieldProps &
+  Omit<FieldLooks, 'fullWidth'> & {
+    countries: readonly DialingCountry[];
+    defaultCountry?: string;
+    layout?: 'separate' | 'joined';
+    countryLabel?: string;
+    parts?: Parts<{
+      root: 'div';
+      label: 'label';
+      'phone-fields': 'div';
+      select: 'select';
+      input: 'input';
+    }>;
+  };
 
 export function PhoneInput({
   id,
@@ -299,19 +699,37 @@ export function PhoneInput({
   countries,
   defaultCountry,
   layout,
-  countryLabel = 'Calling code',
+  countryLabel,
+  className,
+  style,
+  parts,
   ...props
 }: PhoneInputProps) {
+  const [looks, input] = takeLooks(props);
   const generated = useId();
   const control = id ?? generated;
+  const say = useWords('phone-input');
   const root = useBehavior<HTMLDivElement>(phoneInputBehaviors, { refresh: true });
   return (
-    <div ref={root} data-ui="phone-input" data-layout={layout}>
-      {label != null && <label htmlFor={control}>{label}</label>}
-      <div data-part="phone-fields">
+    <div
+      {...parts?.root}
+      className={className}
+      style={style}
+      {...looks}
+      ref={root}
+      data-ui="phone-input"
+      data-layout={layout}
+    >
+      {label != null && (
+        <label {...parts?.label} htmlFor={control}>
+          {label}
+        </label>
+      )}
+      <div {...parts?.['phone-fields']} data-part="phone-fields">
         <select
+          {...parts?.select}
           data-ui="select"
-          aria-label={countryLabel}
+          aria-label={countryLabel ?? say('countryLabel')}
           defaultValue={defaultCountry}
           disabled={props.disabled || props.readOnly}
           form={props.form}
@@ -328,9 +746,11 @@ export function PhoneInput({
           ))}
         </select>
         <input
-          autoComplete="tel"
-          pattern={'\\+[1-9][0-9]{1,14}'}
-          {...props}
+          {...join(parts?.input, {
+            autoComplete: 'tel',
+            pattern: '\\+[1-9][0-9]{1,14}',
+            ...input,
+          })}
           data-ui="input"
           type="tel"
           id={control}
@@ -349,6 +769,8 @@ export type PillboxProps = Omit<
   ComponentProps<'fieldset'>,
   'children' | 'defaultValue' | 'onChange'
 > & {
+  size?: FieldLooks['controlSize'];
+  tone?: FieldLooks['tone'];
   /** Leave it out only inside a FormField, which brings its own label. */
   label?: ReactNode;
   options: readonly PillboxOption[];
@@ -360,6 +782,15 @@ export type PillboxProps = Omit<
   value?: readonly string[];
   defaultValue?: readonly string[];
   onValueChange?: (values: string[]) => void;
+  parts?: Parts<{
+    legend: 'legend';
+    pills: 'div';
+    details: 'details';
+    summary: 'summary';
+    choices: 'div';
+    option: 'label';
+    input: 'input';
+  }>;
 };
 
 export function Pillbox({
@@ -369,15 +800,19 @@ export function Pillbox({
   value,
   defaultValue = [],
   onValueChange,
-  summary = 'Choose options',
+  summary,
   maxSelections,
   searchLabel,
   emptyLabel,
   appearance,
+  size,
+  tone,
   form,
+  parts,
   ref,
   ...props
 }: PillboxProps) {
+  const say = useWords('pillbox');
   const root = useBehavior<HTMLFieldSetElement>(pillboxBehaviors, {
     structure: options.length > 0,
     refresh: true,
@@ -386,6 +821,7 @@ export function Pillbox({
   return (
     <fieldset
       {...props}
+      {...styleOptions({ size, tone })}
       form={form}
       data-ui="pillbox"
       ref={root}
@@ -394,14 +830,24 @@ export function Pillbox({
       data-search-label={searchLabel}
       data-empty-label={emptyLabel}
     >
-      {label != null && <legend>{label}</legend>}
-      <div data-part="pills" />
-      <details>
-        <summary>{summary}</summary>
-        <div data-part="choices">
+      {label != null && <legend {...parts?.legend}>{label}</legend>}
+      <details {...parts?.details}>
+        <summary {...parts?.summary}>{summary ?? say('summaryLabel')}</summary>
+        <div {...parts?.choices} data-part="choices">
           {options.map((option) => (
-            <label key={option.value}>
+            <label {...parts?.option} key={option.value}>
               <input
+                {...join(parts?.input, {
+                  onChange() {
+                    if (root.current)
+                      onValueChange?.(
+                        Array.from(
+                          root.current.querySelectorAll<HTMLInputElement>('input:checked'),
+                          (input) => input.value,
+                        ),
+                      );
+                  },
+                })}
                 type="checkbox"
                 data-ui="checkbox"
                 name={name}
@@ -410,69 +856,180 @@ export function Pillbox({
                 disabled={option.disabled}
                 checked={value ? value.includes(option.value) : undefined}
                 defaultChecked={value ? undefined : defaultValue.includes(option.value)}
-                onChange={() => {
-                  if (root.current)
-                    onValueChange?.(
-                      Array.from(
-                        root.current.querySelectorAll<HTMLInputElement>('input:checked'),
-                        (input) => input.value,
-                      ),
-                    );
-                }}
               />
               {option.label}
             </label>
           ))}
         </div>
       </details>
+      {/* After the list, which stays where it is while options are chosen. */}
+      <div {...parts?.pills} data-part="pills" />
     </fieldset>
   );
 }
 
-export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue'> & {
+/** A file that the server has already. */
+export type UploadedFile = {
+  value: string;
+  name: string;
+  /** A picture of it. */
+  src?: string;
+  /** Such as its size. */
+  detail?: ReactNode;
+  /** Buttons of its own, before the one that removes it. */
+  actions?: ReactNode;
+};
+/** What one upload gets to say how it is going, and to hear that it was called off. */
+export type UploadProgress = {
+  /** From 0 to 1. */
+  progress: (value: number) => void;
+  signal: AbortSignal;
+};
+export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue' | 'size'> & {
   hint?: ReactNode;
   dropLabel?: ReactNode;
-  layout?: 'dropzone' | 'inline';
+  layout?: 'dropzone' | 'inline' | 'grid';
+  /** In a grid: the whole picture, or as much of it as fills the tile. */
+  fit?: 'contain' | 'cover';
+  size?: ComponentSize;
   previewImages?: boolean;
+  /** The most bytes that one file can have. */
+  maxSize?: number;
+  /** The most files, counting those of `items`. */
+  maxFiles?: number;
+  /** The files that the server has already, before the ones that are added. */
+  items?: readonly UploadedFile[];
+  onItemRemove?: (value: string) => void;
+  /**
+   * Send a file as soon as it is added. Return what the server calls it from then on. A rejection
+   * shows its message with a button to try again.
+   */
+  onUpload?: (file: File, upload: UploadProgress) => Promise<string | void>;
+  /** Or let the component send each file there, as a form would. The answer is its name. */
+  uploadUrl?: string;
+  /** Change the order by dragging, or with the arrow keys on the handle of a file. */
+  sortable?: boolean;
+  /** The names of uploaded files, and the files themselves that are still in the form. */
+  onSort?: (order: (string | File)[]) => void;
+  /** Send the order with the form under this name. */
+  orderName?: string;
+  /** A mark on the first file, such as "Cover". */
+  firstLabel?: string;
+  parts?: Parts<{
+    root: 'div';
+    label: 'label';
+    dropzone: 'div';
+    'upload-icon': 'span';
+    input: 'input';
+    files: 'ul';
+    status: 'div';
+  }>;
 };
 
 export function FileUpload({
   label,
   id,
   hint,
-  dropLabel = 'Drop files here or browse',
+  dropLabel,
   layout,
+  fit,
+  size,
   previewImages,
+  maxSize,
+  maxFiles,
+  items,
+  onItemRemove,
+  onUpload,
+  uploadUrl,
+  sortable,
+  onSort,
+  orderName,
+  firstLabel,
+  className,
+  style,
+  parts,
   'aria-describedby': describedBy,
   ...props
 }: FileUploadProps) {
+  const say = useWords('file-upload');
   const root = useBehavior<HTMLDivElement>(fileUploadBehaviors, { refresh: true });
+  useEvents(root, {
+    'ui:upload': (event) => {
+      if (!onUpload) return;
+      event.preventDefault();
+      const { file, progress, signal, done, fail } = event.detail;
+      onUpload(file, { progress, signal }).then(done, (error) => fail(error?.message));
+    },
+    'ui:sort': (event) => onSort?.(event.detail.order),
+    'ui:file-remove': (event) => {
+      event.preventDefault();
+      onItemRemove?.(event.detail.value);
+    },
+  });
   const generated = useId();
   const control = id ?? generated;
   const hintId = hint ? control + '-hint' : undefined;
   return (
     <div
+      {...parts?.root}
+      className={className}
+      style={style}
       data-ui="file-upload"
       ref={root}
-      data-layout={layout}
-      data-preview-images={previewImages ? '' : undefined}
+      {...styleOptions({
+        layout,
+        fit,
+        size,
+        'preview-images': previewImages,
+        'max-size': maxSize,
+        'max-files': maxFiles,
+        'upload-url': uploadUrl,
+        sortable,
+        'order-name': orderName,
+        'first-label': firstLabel,
+      })}
     >
-      {label != null && <label htmlFor={control}>{label}</label>}
-      <div data-part="dropzone">
-        <span data-part="upload-icon" aria-hidden="true">
+      {label != null && (
+        <label {...parts?.label} htmlFor={control}>
+          {label}
+        </label>
+      )}
+      <div {...parts?.dropzone} data-part="dropzone">
+        <span {...parts?.['upload-icon']} data-part="upload-icon" aria-hidden="true">
           <span data-ui="icon" data-icon="upload" />
         </span>
-        <strong>{dropLabel}</strong>
+        <strong>{dropLabel ?? say('dropLabel')}</strong>
         {hint && <small id={hintId}>{hint}</small>}
         <input
-          {...props}
+          {...join(parts?.input, props)}
           id={control}
           type="file"
           aria-describedby={[describedBy, hintId].filter(Boolean).join(' ') || undefined}
         />
       </div>
-      <ul data-part="files" />
-      <div data-part="status" role="status" />
+      <ul {...parts?.files} data-part="files">
+        {items?.map(({ value, name, src, detail, actions }) => (
+          <li key={value} data-part="file" data-value={value}>
+            {src ? <img src={src} alt="" /> : <span data-ui="icon" data-icon="file" />}
+            <span data-part="name">
+              <span>{name}</span>
+            </span>
+            {detail && <small>{detail}</small>}
+            {actions && <div data-part="actions">{actions}</div>}
+            {onItemRemove && (
+              <button
+                type="button"
+                data-part="remove"
+                aria-label={say('removeLabel', { name })}
+                disabled={props.disabled}
+              >
+                <span data-ui="icon" data-icon="x" aria-hidden="true" />
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div {...parts?.status} data-part="status" role="status" />
     </div>
   );
 }

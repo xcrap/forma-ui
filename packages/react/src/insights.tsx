@@ -2,3 +2,4 @@ export * from './insights/stat.js';
 export * from './insights/meter.js';
 export * from './insights/heatmap.js';
 export * from './insights/description-list.js';
+export * from './insights/table.js';

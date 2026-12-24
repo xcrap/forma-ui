@@ -1,0 +1,94 @@
+<div data-ui="cluster">
+  <div id="story-menu" data-ui="dropdown">
+    <button
+      id="story-menu-panel-trigger"
+      popovertarget="story-menu-panel"
+      aria-haspopup="menu"
+      data-variant="secondary"
+      data-ui="button"
+      type="button"
+    >
+      Story
+    </button>
+    <div
+      id="story-menu-panel"
+      popover="auto"
+      data-part="panel"
+      role="menu"
+      aria-labelledby="story-menu-panel-trigger"
+    >
+      <button type="button" role="menuitem" data-value="edit">
+        <span data-ui="icon" data-icon="pencil" aria-hidden="true"></span>
+        Open the editor
+        <kbd data-part="shortcut">⌘E</kbd>
+      </button>
+      <button type="button" role="menuitem" data-value="copy">
+        <span data-ui="icon" data-icon="copy" aria-hidden="true"></span>
+        <span>
+          Make a copy
+          <small>Without the notes</small>
+        </span>
+      </button>
+      <button
+        type="button"
+        role="menuitem"
+        aria-haspopup="menu"
+        id="story-menu-panel-0-2-row"
+        popovertarget="story-menu-panel-0-2"
+        data-value="move"
+      >
+        <span data-ui="icon" data-icon="folder" aria-hidden="true"></span>
+        Move to
+      </button>
+      <div
+        id="story-menu-panel-0-2"
+        role="menu"
+        popover="auto"
+        data-part="submenu"
+        aria-labelledby="story-menu-panel-0-2-row"
+      >
+        <button type="button" role="menuitemradio" aria-checked="true" data-value="Issue 12">
+          Issue 12
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-value="Issue 13">
+          Issue 13
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" data-value="Issue 14">
+          Issue 14
+        </button>
+      </div>
+      <div role="separator"></div>
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked="true"
+        data-value="notes"
+        data-keep-open=""
+      >
+        Show notes
+      </button>
+      <button
+        type="button"
+        role="menuitemcheckbox"
+        aria-checked="false"
+        data-value="credits"
+        data-keep-open=""
+      >
+        Show credits
+      </button>
+      <div role="separator"></div>
+      <button type="button" role="menuitem" data-value="delete" data-tone="danger">
+        <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+        Delete
+      </button>
+    </div>
+  </div>
+  <p role="status" data-part="description">In Issue 12</p>
+</div>
+<script type="module">
+  const menu = document.querySelector('#story-menu');
+  const status = document.querySelector('[data-part="description"]');
+  menu.addEventListener('ui:dropdown-select', (event) => {
+    if (event.detail.value.startsWith('Issue')) status.textContent = 'In ' + event.detail.value;
+  });
+</script>

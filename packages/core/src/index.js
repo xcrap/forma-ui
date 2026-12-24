@@ -1,5 +1,6 @@
 import * as registry from './behaviors.js';
 export { notify } from './toast.js';
+export { setWords } from './words.js';
 export { clearProblem, reportProblems, showProblem, standFor } from './validation.js';
 
 const { enhanceWith, ...lists } = registry;

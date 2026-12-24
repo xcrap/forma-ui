@@ -1,0 +1,884 @@
+/*
+  The start page. One thing on each screen, large, with much air. The components on it are the
+  library's own, so the rules here place them and hardly ever draw them.
+*/
+main#main-content[data-front] {
+  margin-inline: 0;
+  > .page-width {
+    padding: 0;
+  }
+  > .site-footer {
+    margin-inline: calc(var(--gutter) + var(--page-pad));
+  }
+}
+.front {
+  --front-side: max(var(--page-pad), (100vw - 75rem) / 2);
+  overflow-x: clip;
+  background: var(--fui-surface);
+  color: var(--fui-text);
+  :is(h1, h2, h3, p, ul, ol, dl, dd) {
+    margin: 0;
+    padding: 0;
+  }
+  :is(ul, ol) {
+    list-style: none;
+  }
+  /* DM Sans closes up by itself at large sizes, so it needs very little help. */
+  :where(h1, section > h2, section > header > h2, .front-pin > h2) {
+    font: var(--fui-weight-medium) clamp(2.375rem, 6.2vw, 5.75rem) / 1.04 var(--fui-font);
+    letter-spacing: -0.008em;
+    text-wrap: balance;
+  }
+  :where(h1, section > header > h2) + p {
+    color: var(--fui-muted);
+    font-size: clamp(1.125rem, 1.55vw, 1.4375rem);
+    line-height: 1.45;
+    letter-spacing: -0.006em;
+    text-wrap: pretty;
+  }
+}
+.front-card {
+  --fui-card-radius: 1.5rem;
+  --fui-card-padding: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.25rem;
+  align-content: start;
+  padding: 1.5rem;
+  h2,
+  h3 {
+    font: var(--fui-weight-medium) 1rem/1.4 var(--fui-font);
+    letter-spacing: -0.006em;
+  }
+  :is(p, small) {
+    color: var(--fui-muted);
+    font-size: inherit;
+  }
+  [data-ui='chart'] {
+    --fui-chart-width: 100%;
+  }
+  /* Take a closer look has the same chart with its table. */
+  [data-ui='chart'] details {
+    display: none;
+  }
+}
+.front-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  [data-ui='number-input'] {
+    inline-size: 7.5rem;
+  }
+}
+.front-choice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* The words, and under them five columns in the shape of the hat over the o of the logo. */
+.front-opening {
+  --front-step: 5.25rem;
+  background: linear-gradient(var(--page), var(--fui-bg) 46rem);
+}
+.front-headline {
+  padding: clamp(3.25rem, 9vh, 6.5rem) 1.5rem 0;
+  text-align: center;
+  h1 {
+    font-size: clamp(2.75rem, 7.7vw, 7.75rem);
+    line-height: 1;
+  }
+  p {
+    max-inline-size: 35rem;
+    margin: 1.75rem auto 0;
+  }
+}
+.front-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-block-start: 2.25rem;
+  > * {
+    --fui-button-height: 2.875rem;
+    --fui-button-radius: var(--fui-radius-full);
+    padding-inline: 1.375rem;
+    font-size: 1rem;
+    white-space: nowrap;
+  }
+}
+.front-stage {
+  --front-column: 19.5rem;
+  --front-center: 30rem;
+  display: grid;
+  grid-template-columns:
+    var(--front-column) var(--front-column) var(--front-center) var(--front-column)
+    var(--front-column);
+  justify-content: center;
+  gap: 1.5rem;
+  padding-block: clamp(3rem, 7vh, 5rem) 2rem;
+  font-size: var(--fui-type-sm);
+}
+.front-column {
+  margin-block-start: calc(var(--step) * var(--front-step));
+  > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+  }
+}
+.front-guests {
+  display: grid;
+  gap: 1rem;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  small {
+    margin-inline-start: auto;
+  }
+}
+.front-revenue {
+  gap: 1.75rem;
+  padding: 2rem;
+  > header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 0.25rem 1rem;
+  }
+  h2 {
+    align-self: center;
+    color: var(--fui-muted);
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+  header p {
+    grid-column: 1 / -1;
+    color: var(--fui-text);
+    font-size: 3.5rem;
+    font-weight: var(--fui-weight-medium);
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+  }
+  header small {
+    grid-column: 1 / -1;
+  }
+  figcaption {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+}
+.front-people {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+/* The fields stay for whoever does not see the month. */
+:is(.front-calendar, [data-piece='calendar']) [data-ui='calendar'] {
+  --fui-calendar-bg: transparent;
+  --fui-calendar-border: transparent;
+  --fui-calendar-shadow: none;
+  inline-size: 100%;
+  max-inline-size: none;
+  > [data-part='fields'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  > [data-part='month'] {
+    inline-size: 100%;
+    max-inline-size: none;
+    margin: 0;
+    padding: 0;
+  }
+}
+.front-booked {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  border-radius: 1.5rem;
+  background: #17171b;
+  color: #f1f1f4;
+  p {
+    color: #a9a9b4;
+  }
+}
+:root[data-theme='dark'] .front-booked {
+  background: #ececf1;
+  color: #17171c;
+  p {
+    color: #5c5c67;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-theme='system'] .front-booked {
+    background: #ececf1;
+    color: #17171c;
+    p {
+      color: #5c5c67;
+    }
+  }
+}
+
+/* An element as the browser draws it, and the same one with an attribute. */
+.front-forming {
+  padding-block: clamp(5rem, 14vh, 9rem);
+  background: linear-gradient(var(--fui-bg), var(--fui-surface) 60vh);
+  text-align: center;
+  ol {
+    display: grid;
+    gap: 5rem;
+    margin-block-start: 5rem;
+  }
+}
+.front-pair {
+  display: grid;
+  justify-items: center;
+  gap: 2.5rem;
+}
+/* How an element is drawn and written goes from left to right in every language. */
+.front-thing,
+.front-pair code {
+  direction: ltr;
+}
+.front-thing {
+  --front-zoom: 1.7;
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+  > div {
+    display: grid;
+    place-items: center;
+    zoom: var(--front-zoom);
+  }
+}
+
+.front-plain {
+  accent-color: auto;
+  color: initial;
+  font: initial;
+  /* What the page or the library gives every element is taken back, so this is the browser's own. */
+  :is(button, input) {
+    all: revert;
+    font:
+      400 13.333px Arial,
+      sans-serif;
+    margin: 0;
+  }
+}
+.front-pair:nth-child(2) .front-thing > div,
+.front-pair:nth-child(2) input {
+  inline-size: 9.5rem;
+}
+.front-pair code {
+  color: var(--fui-muted);
+  font: 400 clamp(0.75rem, 2.1vw, 1.875rem) / 1.4 var(--fui-font-mono);
+  letter-spacing: -0.03em;
+  white-space: pre;
+  b {
+    color: var(--fui-text);
+    font-weight: var(--fui-weight-medium);
+  }
+}
+
+.front-night {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: clamp(3rem, 8vh, 5.5rem);
+  box-sizing: border-box;
+  min-block-size: 100svh;
+  padding: calc(var(--mast) + 2rem) 1.5rem 5rem;
+  background: var(--fui-bg);
+  text-align: center;
+  p {
+    margin-block-start: 1.25rem;
+  }
+  [data-ui='switch'] {
+    --fui-switch-height: clamp(8.5rem, min(21vw, 36svh), 19rem);
+    --fui-switch-width: calc(var(--fui-switch-height) * 1.76);
+    &::before {
+      box-shadow:
+        0 0.75rem 2rem -0.25rem rgb(0 0 0 / 22%),
+        0 0.125rem 0.375rem rgb(0 0 0 / 12%);
+      transition-duration: 500ms;
+      transition-timing-function: cubic-bezier(0.3, 0.7, 0.1, 1);
+    }
+  }
+}
+/* The night grows out of the switch. */
+[data-turning]::view-transition-old(root),
+[data-turning]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.front-closer {
+  padding: clamp(6rem, 16vh, 10rem) var(--front-side);
+  background: var(--fui-surface);
+  > [data-ui='segmented'] {
+    margin: 1.75rem auto 0;
+  }
+}
+.front-glass {
+  display: grid;
+  margin-block-start: 3.5rem;
+  border-radius: 2.25rem;
+  background: var(--fui-bg);
+  overflow: clip;
+  > article {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template-columns: minmax(0, 19rem) minmax(0, 1fr);
+    align-items: center;
+    gap: 4rem;
+    padding: 4rem;
+    visibility: hidden;
+    opacity: 0;
+    /* One is gone before the next one comes, so their words never lie over each other. */
+    transition:
+      opacity 120ms ease,
+      visibility 0s 120ms;
+    &[data-shown] {
+      visibility: visible;
+      opacity: 1;
+      transition: opacity 320ms ease 120ms;
+    }
+    > div {
+      justify-self: center;
+      font-size: var(--fui-type-sm);
+      zoom: var(--front-near, 1.6);
+    }
+  }
+  h3 {
+    font: var(--fui-weight-medium) 2rem/1.15 var(--fui-font);
+    letter-spacing: -0.014em;
+    a {
+      text-decoration-color: transparent;
+      text-underline-offset: 0.2em;
+      transition: text-decoration-color 160ms ease;
+      &:hover {
+        text-decoration: underline;
+        text-decoration-color: var(--fui-control-edge);
+      }
+    }
+  }
+  p {
+    margin-block-start: 0.75rem;
+    color: var(--fui-muted);
+    font-size: 1.125rem;
+    line-height: 1.5;
+    text-wrap: pretty;
+  }
+  [data-piece='calendar'] {
+    --front-near: 1.75;
+    > div {
+      inline-size: 16rem;
+    }
+  }
+  [data-piece='chart'] {
+    --fui-chart-width: 100%;
+  }
+  [data-piece='chart'],
+  [data-piece='table'] {
+    --front-near: 1.45;
+    > div {
+      inline-size: 100%;
+    }
+  }
+}
+
+.front-lights {
+  display: grid;
+  justify-items: center;
+  gap: 3.5rem;
+  padding: clamp(6rem, 16vh, 10rem) var(--front-side);
+  background: var(--fui-bg);
+  color: var(--fui-text);
+  text-align: center;
+  transition: background-color 500ms ease;
+  fieldset {
+    display: flex;
+    gap: clamp(0.75rem, 4vw, 2.5rem);
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  fieldset label {
+    display: grid;
+    justify-items: center;
+    gap: 0.75rem;
+    color: var(--fui-muted);
+    font-size: 0.9375rem;
+    cursor: pointer;
+    &:has(:checked) {
+      color: var(--fui-text);
+    }
+  }
+}
+[data-lamp] {
+  appearance: none;
+  inline-size: 3.5rem;
+  block-size: 3.5rem;
+  margin: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--ink) 50%, var(--ground) 50%);
+  box-shadow: 0 0 0 1px light-dark(rgb(0 0 0 / 8%), rgb(255 255 255 / 16%));
+  outline: 2px solid transparent;
+  outline-offset: 4px;
+  cursor: pointer;
+  forced-color-adjust: none;
+  transition: outline-color 160ms ease;
+  &:checked {
+    outline-color: var(--fui-text);
+  }
+  &:focus-visible {
+    outline-color: var(--fui-focus);
+  }
+  &[data-lamp='graphite'] {
+    --ink: #1b1b21;
+    --ground: #e6e6ec;
+  }
+  &[data-lamp='mist'] {
+    --ink: #2452b8;
+    --ground: #dbe6f5;
+  }
+  &[data-lamp='linen'] {
+    --ink: #1f4d3c;
+    --ground: #e6e2d8;
+  }
+  &[data-lamp='dusk'] {
+    --ink: #5a2f63;
+    --ground: #eadff0;
+  }
+}
+.front-board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 21rem;
+  gap: 1.5rem;
+  inline-size: 100%;
+  font-size: var(--fui-type-sm);
+  text-align: start;
+  > .front-card {
+    --fui-card-radius: var(--fui-radius-lg);
+    gap: 1.375rem;
+    padding: 2.25rem;
+    &:first-child {
+      gap: 2.5rem;
+    }
+  }
+  .front-row:has(> [data-ui='button']) {
+    justify-content: start;
+    gap: 0.5rem;
+  }
+}
+.front-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2rem;
+}
+
+.front-made {
+  padding-block: clamp(6rem, 16vh, 10rem) clamp(4rem, 10vh, 7rem);
+  background: var(--fui-surface);
+  > h2 {
+    padding-inline: var(--front-side);
+  }
+  ul {
+    display: flex;
+    gap: 2rem;
+    padding: 3.5rem var(--front-side) 3rem;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: var(--front-side);
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  li {
+    flex: none;
+    inline-size: min(82vw, 60rem);
+    scroll-snap-align: start;
+  }
+  a {
+    display: block;
+    border-radius: 1.5rem;
+    font-size: 1.125rem;
+    outline-offset: 6px;
+  }
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    aspect-ratio: 16 / 10;
+    margin-block-end: 1.5rem;
+    border-radius: 1.5rem;
+    object-fit: cover;
+    object-position: top;
+    box-shadow:
+      0 0 0 1px rgb(23 23 40 / 6%),
+      0 1.5rem 3rem -1.5rem rgb(23 23 40 / 16%);
+  }
+  strong {
+    font-weight: var(--fui-weight-medium);
+  }
+  span {
+    color: var(--fui-muted);
+  }
+}
+
+.front-names {
+  padding: clamp(6rem, 16vh, 10rem) var(--front-side);
+  background: var(--fui-bg);
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.9em;
+    margin-block-start: 3rem;
+    font: var(--fui-weight-medium) clamp(1.5rem, 3.1vw, 2.875rem) / 1.36 var(--fui-font);
+    letter-spacing: -0.014em;
+  }
+  a {
+    color: var(--fui-muted);
+    transition: color 120ms ease;
+    &:is(:hover, :focus-visible) {
+      color: var(--fui-text);
+    }
+  }
+}
+
+.front-begin {
+  display: grid;
+  justify-items: center;
+  gap: 2.5rem;
+  padding: clamp(7rem, 20vh, 13rem) var(--front-side);
+  background: var(--fui-surface);
+  text-align: center;
+}
+.front-paste {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+  padding: 1.125rem 1.125rem 1.125rem 1.75rem;
+  border-radius: 1.25rem;
+  background: var(--fui-bg);
+  code {
+    font: 400 1.0625rem/1.5 var(--fui-font-mono);
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
+  }
+  [data-ui='button'] {
+    min-inline-size: 5.5rem;
+  }
+}
+
+@media (width >= 48rem) {
+  .front-thing {
+    --front-zoom: 2.5;
+  }
+}
+@media (width < 66rem) {
+  .front-glass > article {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 2.5rem;
+    padding: 2rem 1.5rem 2.5rem;
+  }
+  .front-board {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (width < 48rem) {
+  .front-opening {
+    --front-step: 3.5rem;
+  }
+  .front-stage {
+    --front-column: 17rem;
+    --front-center: calc(100vw - 3rem);
+    gap: 1rem;
+  }
+  .front-column > div {
+    gap: 1rem;
+  }
+  .front-links > * {
+    padding-inline: 1.125rem;
+    font-size: 0.9375rem;
+  }
+  .front-glass > article {
+    --front-near: 1.1 !important;
+  }
+  .front-board > .front-card {
+    padding: 1.5rem;
+  }
+  .front-figures {
+    gap: 1rem;
+  }
+  .front-made {
+    li {
+      inline-size: 74vw;
+    }
+    img {
+      aspect-ratio: 13 / 24;
+    }
+  }
+  .front-paste {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 1.25rem;
+    text-align: start;
+    code {
+      font-size: 0.8125rem;
+    }
+  }
+}
+
+@media (width < 23rem) {
+  .front-revenue > header {
+    grid-template-columns: minmax(0, 1fr);
+    > [data-ui='segmented'] {
+      order: 1;
+      margin-block-start: 0.75rem;
+    }
+  }
+}
+
+/* The columns come up once, when the script has drawn them. */
+@media (prefers-reduced-motion: no-preference) {
+  .front-column {
+    animation: front-rise 1.3s cubic-bezier(0.16, 1, 0.3, 1) backwards;
+    animation-delay: calc(var(--step) * 90ms);
+  }
+  @keyframes front-rise {
+    from {
+      opacity: 0;
+      transform: translateY(14rem);
+    }
+  }
+
+  /* From here on the page moves with the scroll, where the browser can do that by itself. */
+  @supports ((animation-timeline: scroll()) and (animation-range: 0% 100%)) {
+    .front-column > div {
+      animation: front-level linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 60rem;
+    }
+    @keyframes front-level {
+      to {
+        transform: translateY(calc(var(--step) * -1 * var(--front-step)));
+      }
+    }
+
+    .front-forming {
+      block-size: 440vh;
+      padding-block: 0;
+      view-timeline: --front-forming block;
+    }
+    .front-pin {
+      position: sticky;
+      inset-block-start: 0;
+      display: grid;
+      grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+      box-sizing: border-box;
+      block-size: 100svh;
+      padding-block: clamp(6rem, 15vh, 9rem) clamp(3rem, 10vh, 6rem);
+      overflow: clip;
+      ol {
+        margin: 0;
+        gap: 0;
+      }
+    }
+    .front-pair {
+      --front-from: calc(var(--step) * 33.333%);
+      --front-to: calc((var(--step) + 1) * 33.333%);
+      grid-area: 1 / 1;
+      grid-template: 1fr auto / minmax(0, 1fr);
+      inline-size: 100%;
+      /* The slider is the widest, and the switch the smallest. */
+      &:nth-child(2) .front-thing {
+        --front-zoom: 1.85;
+      }
+      &:nth-child(3) .front-thing {
+        --front-zoom: 4;
+      }
+      @media (width >= 48rem) {
+        &:nth-child(n) .front-thing {
+          --front-zoom: 3.6;
+        }
+        &:nth-child(3) .front-thing {
+          --front-zoom: 6;
+        }
+      }
+      @media (width >= 80rem) {
+        &:nth-child(n) .front-thing {
+          --front-zoom: 5.25;
+        }
+        &:nth-child(3) .front-thing {
+          --front-zoom: 8.5;
+        }
+      }
+    }
+    .front-pair,
+    .front-pair b,
+    .front-thing > div,
+    .front-thing::after {
+      /* Written out: the build drops "linear both" from a shorthand that has no name. */
+      animation-timing-function: linear;
+      animation-fill-mode: both;
+      animation-timeline: --front-forming;
+      animation-range: contain var(--front-from) contain var(--front-to);
+    }
+    .front-thing {
+      --front-zoom: 2.4;
+      display: grid;
+      align-self: center;
+      gap: 0;
+      > div {
+        grid-area: 1 / 1;
+      }
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -2.5rem 0;
+        border-inline-start: 1px solid var(--fui-control-edge);
+        opacity: 0;
+        animation-name: front-line;
+      }
+    }
+    .front-pair {
+      animation-name: front-beat;
+      &:first-child {
+        animation-name: front-first;
+      }
+      &:last-child {
+        animation-name: front-last;
+      }
+      b {
+        animation-name: front-attribute;
+      }
+    }
+    .front-thing > .front-plain {
+      animation-name: front-plain;
+    }
+    .front-thing > .front-formed {
+      animation-name: front-formed;
+    }
+    /* Only the pair that is in front can be pressed or reached with Tab. */
+    @keyframes front-beat {
+      0% {
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(3rem);
+      }
+      14%,
+      86% {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+      }
+      100% {
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(-3rem);
+      }
+    }
+    @keyframes front-first {
+      0%,
+      86% {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+      }
+      100% {
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(-3rem);
+      }
+    }
+    @keyframes front-last {
+      0% {
+        visibility: hidden;
+        opacity: 0;
+        transform: translateY(3rem);
+      }
+      14%,
+      100% {
+        visibility: visible;
+        opacity: 1;
+        transform: none;
+      }
+    }
+    @keyframes front-formed {
+      0%,
+      30% {
+        clip-path: inset(-20% 100% -20% 0);
+      }
+      66% {
+        clip-path: inset(-20% 0 -20% 0);
+      }
+      66.1%,
+      100% {
+        clip-path: inset(-20%);
+      }
+    }
+    @keyframes front-plain {
+      0%,
+      30% {
+        clip-path: inset(-20% 0 -20% 0);
+      }
+      66%,
+      100% {
+        clip-path: inset(-20% 0 -20% 100%);
+      }
+    }
+    @keyframes front-attribute {
+      0%,
+      26% {
+        opacity: 0;
+      }
+      44%,
+      100% {
+        opacity: 1;
+      }
+    }
+    @keyframes front-line {
+      0%,
+      28% {
+        opacity: 0;
+        transform: none;
+      }
+      30% {
+        opacity: 1;
+        transform: none;
+      }
+      64% {
+        opacity: 1;
+      }
+      66%,
+      100% {
+        opacity: 0;
+        transform: translateX(100%);
+      }
+    }
+
+    .front-night > div {
+      animation: front-near linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    @keyframes front-near {
+      from {
+        transform: scale(0.5);
+      }
+    }
+  }
+}

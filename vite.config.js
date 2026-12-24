@@ -6,10 +6,10 @@ import { defineConfig } from 'vite';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
 
-// Every folder in examples/html/worlds is a showcase page of its own.
-const worlds = Object.fromEntries(
-  globSync('examples/html/worlds/*/index.html', { cwd: local('./') }).map((page) => [
-    page.split(/[\\/]/).at(-2),
+// Every index.html under examples/html is a showcase page of its own, at any depth.
+const showcase = Object.fromEntries(
+  globSync('examples/html/**/index.html', { cwd: local('./') }).map((page) => [
+    page.split(/[\\/]/).slice(1, -1).join('-'),
     local('./' + page),
   ]),
 );
@@ -49,14 +49,15 @@ export default defineConfig({
   resolve: {
     alias: [{ find: /^@forma-ui\/react$/, replacement: local('./packages/react/src/index.ts') }],
   },
+  // The "Vary: Origin" that CORS adds makes Safari fetch a preloaded font a second time.
+  server: { cors: false },
   build: {
     // Older targets rewrite :dir(rtl) as a list of languages, so dir="rtl" alone stops matching.
     cssTarget: ['chrome123', 'edge123', 'firefox121', 'safari17.5'],
     rolldownOptions: {
       input: {
         catalog: local('./index.html'),
-        html: local('./examples/html/index.html'),
-        ...worlds,
+        ...showcase,
       },
     },
   },

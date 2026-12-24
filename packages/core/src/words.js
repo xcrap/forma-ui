@@ -1,0 +1,313 @@
+/*
+  Every word the library says by itself, in one place. An application replaces some or all of them
+  before it calls enhance():
+
+    setWords({ clearLabel: 'Limpar' });         everywhere
+    setWords('pt', { clearLabel: 'Limpar' });   where the closest lang is Portuguese
+
+  A component can have words of its own, under its data-ui name: { dialog: { closeLabel: 'Fechar' } }.
+  Between braces stands what the component knows, as in 'Remove {name}'. A word can have a form for
+  each number: { one: '{count} star', other: '{count} stars' }. One element goes before all of this
+  with an attribute of the same name: data-clear-label="Limpar".
+*/
+export const english = {
+  clearLabel: 'Clear',
+  dismissLabel: 'Dismiss',
+  doneLabel: 'Done',
+  removeLabel: 'Remove {name}',
+  'alert-dialog': { cancelLabel: 'Cancel', phraseLabel: 'Type {phrase} to confirm' },
+  autocomplete: {
+    loadingLabel: 'Loading suggestions…',
+    suggestionsLabel: 'Suggestions',
+    suggestionsForLabel: '{field} suggestions',
+    createLabel: 'Add “{value}”',
+  },
+  banner: { label: 'Announcement' },
+  breadcrumbs: { label: 'Breadcrumb', moreLabel: 'Show {count} more' },
+  // The date and time pickers read these too, after their own.
+  calendar: {
+    previousLabel: 'Previous month',
+    nextLabel: 'Next month',
+    rangeStartLabel: 'Choose the start of a range',
+    rangeEndLabel: 'Choose the end of the range',
+    errorRange: 'Choose an end on or after the start.',
+    timeLabel: 'Time',
+    todayLabel: 'Today',
+    blockedLabel: 'This day cannot be chosen.',
+    nightsLabel: { one: '{count} night', other: '{count} nights' },
+    presetsLabel: 'Presets',
+  },
+  avatar: {
+    onlineLabel: 'online',
+    awayLabel: 'away',
+    busyLabel: 'busy',
+    offlineLabel: 'offline',
+    moreLabel: '{count} more',
+  },
+  carousel: {
+    previousLabel: 'Previous slide',
+    nextLabel: 'Next slide',
+    slidesLabel: 'Slides',
+    slideLabel: 'Slide {index}',
+    positionLabel: '{index} of {count}',
+    chooseLabel: 'Choose slide',
+  },
+  chart: {
+    emptyLabel: 'No data yet',
+    dataLabel: 'View data',
+    labelHeading: 'Period',
+    valueHeading: 'Value',
+    totalLabel: 'Total',
+  },
+  'color-picker': {
+    mixLabel: 'Mix color',
+    hueLabel: 'Hue',
+    saturationLabel: 'Saturation',
+    lightnessLabel: 'Lightness',
+    swatchAddLabel: 'Save this color',
+    alphaLabel: 'Opacity',
+    invalidLabel: 'Write a color such as #1A5FB4.',
+    contrastSample: 'Aa',
+    contrastTextLabel: '{ratio}:1, good for text',
+    contrastLargeLabel: '{ratio}:1, only for large text',
+    contrastWeakLabel: '{ratio}:1, too weak for text',
+    hexLabel: 'Hex color',
+  },
+  command: {
+    resultsLabel: 'Commands',
+    placeholder: 'Find a command…',
+    emptyLabel: 'No matching commands',
+    closeLabel: 'Esc – Close commands',
+    backLabel: 'Back',
+    moveHint: 'Move',
+    chooseHint: 'Choose',
+  },
+  compare: { label: 'Move the divider', beforeLabel: 'Before', afterLabel: 'After' },
+  composer: {
+    emptyMessage: 'Write a message first.',
+    sendLabel: 'Send',
+    clearLabel: 'Clear',
+    removeFilesLabel: 'Remove attachments',
+    mentionsLabel: 'Suggestions',
+    stopLabel: 'Stop',
+  },
+  'date-picker': {
+    chooseLabel: 'Choose date',
+    chooseRangeLabel: 'Choose date range',
+    emptyLabel: 'Any time',
+  },
+  'datetime-picker': { chooseLabel: 'Choose date and time' },
+  dialog: { closeLabel: 'Close dialog' },
+  editor: {
+    documentLabel: 'Rich text',
+    sourceLabel: '{field} · HTML source',
+    toolbarLabel: 'Text formatting',
+    boldLabel: 'Bold',
+    italicLabel: 'Italic',
+    codeLabel: 'Inline code',
+    headingLabel: 'H2 – Heading level 2',
+    paragraphLabel: 'Paragraph',
+    listLabel: 'Bullet list',
+    orderedLabel: '1. List – Numbered list',
+    quoteLabel: 'Block quote',
+    liftLabel: 'Outdent',
+    // What the buttons show, where the others have a letter or a sign.
+    listText: 'List',
+    orderedText: 'List',
+    liftText: 'Outdent',
+    undoLabel: 'Undo',
+    redoLabel: 'Redo',
+    linkLabel: 'Link',
+    addressLabel: 'Web address',
+    linkDoneLabel: 'Apply',
+    linkRemoveLabel: 'Remove link',
+    wordsLabel: { one: '{count} word', other: '{count} words' },
+    blocksLabel: 'Blocks',
+    headingName: 'Heading',
+    subheadingName: 'Smaller heading',
+    listName: 'Bullet list',
+    orderedName: 'Numbered list',
+    quoteName: 'Quote',
+    codeblockName: 'Code',
+    ruleName: 'Divider',
+  },
+  field: {
+    optionalLabel: 'Optional',
+    leftLabel: 'Characters left: {count}',
+    overLabel: 'Characters over the limit: {count}',
+  },
+  'file-picker': {
+    browseLabel: 'Choose file',
+    browseManyLabel: 'Choose files',
+    emptyLabel: 'No file chosen',
+    emptyManyLabel: 'No files chosen',
+    fileLabel: 'file',
+    filesLabel: 'files',
+    dropLabel: 'Drop to add',
+    refusedLabel: {
+      one: '{name} is not in an accepted format.',
+      other: '{count} files are not in an accepted format.',
+    },
+  },
+  'file-upload': {
+    dropLabel: 'Drop files here or browse',
+    tooBigLabel: {
+      one: '{name} is larger than {limit}.',
+      other: '{count} files are larger than {limit}.',
+    },
+    tooManyLabel: {
+      one: '{name} was left out. The limit is {limit} files.',
+      other: '{count} files were left out. The limit is {limit}.',
+    },
+    failedLabel: 'Not uploaded',
+    retryLabel: 'Retry',
+    retryFileLabel: 'Retry {name}',
+    moveLabel: 'Move {name}',
+    movedLabel: '{name} is now {place} of {count}.',
+    refusedLabel: {
+      one: '{name} is not in an accepted format.',
+      other: '{count} files are not in an accepted format.',
+    },
+  },
+  heatmap: { lessLabel: 'Less', moreLabel: 'More' },
+  'filter-bar': { moreLabel: 'More filters', applyLabel: 'Apply' },
+  kanban: {
+    upLabel: 'Move {name} up',
+    downLabel: 'Move {name} down',
+    previousLabel: 'Move {name} to previous stage',
+    nextLabel: 'Move {name} to next stage',
+    addLabel: 'Add a card',
+    overLabel: 'over its limit of {limit}',
+  },
+  kbd: {
+    command: 'Command',
+    control: 'Control',
+    option: 'Option',
+    shift: 'Shift',
+    enter: 'Enter',
+    backspace: 'Backspace',
+    escape: 'Escape',
+    up: 'Up arrow',
+    down: 'Down arrow',
+    left: 'Left arrow',
+    right: 'Right arrow',
+  },
+  navbar: { menuLabel: 'Menu' },
+  'number-input': { incrementLabel: 'Increase', decrementLabel: 'Decrease' },
+  pagination: {
+    label: 'Pagination',
+    pageLabel: 'Page {page}',
+    statusLabel: '{page} of {count}',
+    previousLabel: 'Previous',
+    nextLabel: 'Next',
+    pageSizeLabel: 'Rows per page',
+  },
+  'password-input': {
+    revealLabel: 'Show password',
+    requirementsLabel: 'Password requirements',
+    metLabel: 'Met',
+    unmetLabel: 'Not met',
+  },
+  'phone-input': { countryLabel: 'Calling code' },
+  pillbox: {
+    summaryLabel: 'Choose options',
+    searchLabel: 'Filter options',
+    emptyLabel: 'No matching options',
+    countLabel: '{count} of {limit} selected',
+  },
+  rating: {
+    starLabel: { one: '{count} star', other: '{count} stars' },
+    clearLabel: 'No rating',
+    scoreLabel: '{value} out of {max} stars',
+  },
+  'select-menu': {
+    clearLabel: 'Clear {name}',
+    emptyLabel: 'No matching options',
+    loadingLabel: 'Loading options…',
+    placeholder: 'Choose an option…',
+    searchLabel: 'Search options…',
+    searchFieldLabel: 'Search {field}',
+  },
+  slider: { lowLabel: 'Lowest', highLabel: 'Highest' },
+  sidebar: { toggleLabel: 'Toggle sidebar', closeLabel: 'Close sidebar' },
+  stat: {
+    upLabel: 'Up',
+    downLabel: 'Down',
+    flatLabel: 'No change',
+    trendLabel: 'From {first} to {last}, lowest {lowest}, highest {highest}',
+  },
+  stepper: {
+    completeLabel: 'Completed',
+    currentLabel: 'In progress',
+    upcomingLabel: 'Not started',
+    errorLabel: 'Needs attention',
+  },
+  'time-picker': { chooseLabel: 'Choose time' },
+  'toast-region': { closeLabel: 'Dismiss notification' },
+};
+
+const dates = ['date-picker', 'datetime-picker', 'time-picker'];
+const custom = new Map();
+
+/** Replace words of the library, for all pages or for one language. Later calls add to earlier ones. */
+export function setWords(language, words) {
+  if (typeof language !== 'string') [language, words] = ['', language];
+  const key = language.toLowerCase();
+  const known = custom.get(key) ?? {};
+  for (const [name, value] of Object.entries(words))
+    known[name] = isGroup(value) ? { ...known[name], ...value } : value;
+  custom.set(key, known);
+}
+
+// The words of a component, not the forms of one word, which always have an `other`.
+const isGroup = (value) => typeof value === 'object' && !('other' in value);
+const own = (words, name) => (words && Object.hasOwn(words, name) ? words[name] : undefined);
+
+function find(words, component, names) {
+  const groups = [component, dates.includes(component) && 'calendar'].map((id) => own(words, id));
+  for (const name of names)
+    for (const group of [...groups, words]) {
+      const value = group && isGroup(group) && own(group, name);
+      if (value && !isGroup(value)) return value;
+    }
+}
+
+/**
+ * One word of a component, in a language, with its values filled in. Of several names the first one
+ * that somebody replaced counts, and then the first one in English.
+ */
+export function wordFor(component, name, values, language = '') {
+  const names = [name].flat();
+  const tag = language.toLowerCase().replaceAll('_', '-');
+  for (const key of [tag, tag.split('-')[0], '']) {
+    const found = find(custom.get(key), component, names);
+    if (found) return fill(found, values, key || tag);
+  }
+  return fill(find(english, component, names), values, 'en');
+}
+
+/** The same for an element: its own attribute first, then the language of the page around it. */
+export function word(element, name, values) {
+  for (const holder of [element, element.querySelector('input, select')])
+    for (const key of [name].flat()) {
+      const text = holder?.dataset[key];
+      // Attributes used to hold the word that stands in front of the name.
+      if (text)
+        return fill(text, values) + (values?.name && !/\{\w/.test(text) ? ' ' + values.name : '');
+    }
+  return wordFor(element.dataset.ui, name, values, element.closest('[lang]')?.lang);
+}
+
+/** Put the values into the places that a text has for them. */
+export function fill(text, values, language) {
+  if (typeof text === 'object') text = text[pluralOf(values?.count, language)] ?? text.other;
+  return values ? text?.replace(/\{(\w+)\}/g, (gap, name) => values[name] ?? gap) : text;
+}
+
+function pluralOf(count, language) {
+  try {
+    return new Intl.PluralRules(language || undefined).select(count);
+  } catch {
+    return 'other';
+  }
+}

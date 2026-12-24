@@ -7,6 +7,7 @@ export default function Example() {
           data-ui="button"
           data-size="sm"
           data-variant="secondary"
+          data-icon-only=""
           href="/#/editor"
           aria-label="Open editor"
         >
@@ -18,6 +19,7 @@ export default function Example() {
           data-ui="button"
           data-size="sm"
           data-variant="secondary"
+          data-icon-only=""
           href="/#/kanban"
           aria-label="Open board"
         >

@@ -21,7 +21,7 @@ export default function Example() {
         legend={['None', '15 or more']}
         weekStartsOn="sunday"
         size="lg"
-        style={{ '--ui-heatmap-color': 'var(--ui-chart-series-3)' } as CSSProperties}
+        style={{ '--fui-heatmap-color': 'var(--fui-chart-series-3)' } as CSSProperties}
       />
     </Card>
   );

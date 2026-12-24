@@ -1,10 +1,9 @@
-import { closeOnEscape, wordOf } from './shared.js';
+import { word } from '../words.js';
+import { bindFlyout, partId } from './flyout.js';
+import { closeOnEscape, glyph } from './shared.js';
 
-function channels(hex) {
-  const [r, g, b] = hex
-    .slice(1)
-    .match(/../g)
-    .map((pair) => parseInt(pair, 16) / 255);
+/** Hue, saturation and lightness of three channels from 0 to 1. */
+function hslOf([r, g, b]) {
   const high = Math.max(r, g, b);
   const low = Math.min(r, g, b);
   const delta = high - low;
@@ -19,59 +18,77 @@ function channels(hex) {
   ];
 }
 
-function hexColor([h, s, l]) {
-  const lightness = l / 100;
-  const amplitude = (s / 100) * Math.min(lightness, 1 - lightness);
-  return (
-    '#' +
-    [0, 8, 4]
-      .map((offset) => {
-        const k = (offset + h / 30) % 12;
-        const channel = lightness - amplitude * Math.max(-1, Math.min(k - 3, 9 - k, 1));
-        return Math.round(255 * channel)
-          .toString(16)
-          .padStart(2, '0');
-      })
-      .join('')
-  );
-}
-
-/** A field of every tint and shade of one hue, and a strip of the hues. */
-export function colorMixer(root, input, onColor) {
+/**
+ * A field of every tint and shade of one hue, and a strip of the hues. It folds out under the
+ * value, or opens over the page with `data-mixer="popover"`.
+ */
+export function colorMixer(root, input, { field, onColor }) {
   const doc = root.ownerDocument;
-  const details = doc.createElement('details');
-  details.dataset.part = 'mixer';
-  details.open = root.dataset.mixer === 'expanded';
-  const summary = doc.createElement('summary');
-  summary.textContent = wordOf(root, 'mixLabel', 'Mix color');
+  const { mixer } = root.dataset;
+  const floating = mixer === 'popover';
+  const box = doc.createElement(floating ? 'div' : 'details');
+  box.dataset.part = 'mixer';
+  const name = word(root, 'mixLabel');
+  // The control that shows the mixer: the title of what folds out, or a button in the field.
+  const opener = doc.createElement(floating ? 'button' : 'summary');
+  if (floating) {
+    opener.type = 'button';
+    opener.dataset.part = 'mixer-trigger';
+    opener.setAttribute('aria-label', name);
+    opener.setAttribute('aria-haspopup', 'dialog');
+    opener.setAttribute('aria-expanded', 'false');
+    opener.append(glyph(doc, 'chevron-down'));
+    box.id = partId('mixer');
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-label', name);
+    opener.setAttribute('aria-controls', box.id);
+    field.append(opener);
+  } else {
+    opener.textContent = name;
+    box.open = mixer === 'expanded';
+    box.append(opener);
+  }
   const plane = doc.createElement('div');
   plane.dataset.part = 'plane';
-  const sliders = ['Hue', 'Saturation', 'Lightness'].map((name, index) => {
+  const sliders = ['hue', 'saturation', 'lightness'].map((channel, index) => {
     const slider = doc.createElement('input');
     slider.type = 'range';
     slider.max = index ? '100' : '360';
-    slider.dataset.channel = name.toLowerCase();
-    slider.setAttribute('aria-label', wordOf(root, slider.dataset.channel + 'Label', name));
+    slider.dataset.channel = channel;
+    slider.setAttribute('aria-label', word(root, channel + 'Label'));
     return slider;
   });
   const [hue, saturation, lightness] = sliders;
   plane.append(saturation, lightness);
-  details.append(summary, plane, hue);
-  root.append(details);
+  box.append(plane, hue);
+  root.append(box);
   let editing = false;
-  // What opened the mixer, and what makes Escape close it again. One that is open from the start
-  // is a part of the page, not a layer on it.
-  let opener = summary;
+  // Where the keys go back to.
+  let origin = opener;
+  const flyout =
+    floating &&
+    bindFlyout(
+      root,
+      opener,
+      box,
+      (reason) => {
+        if (reason === 'escape') origin.focus({ preventScroll: true });
+        origin = opener;
+      },
+      { reference: field },
+    );
+  const isOpen = () => (floating ? flyout.isOpen : box.open);
+  // What makes Escape fold it again. One that is open from the start is a part of the page.
   let layer;
   function follow() {
     layer?.abort();
-    if (!details.open) opener = summary;
-    else if (root.dataset.mixer !== 'expanded') {
+    if (!box.open) origin = opener;
+    else if (mixer !== 'expanded') {
       layer = new AbortController();
       closeOnEscape(
         root,
         () => {
-          const back = opener;
+          const back = origin;
           show(false);
           back.focus({ preventScroll: true });
         },
@@ -79,40 +96,49 @@ export function colorMixer(root, input, onColor) {
       );
     }
   }
-  details.addEventListener('toggle', follow);
-  /** The event comes a moment later, and the next key can be faster. */
+  /** The event of a fold comes a moment later, and the next key can be faster. */
   function show(open) {
-    details.open = open;
+    if (floating) return open ? flyout.open() : flyout.close();
+    box.open = open;
     follow();
   }
+  /** Stands in for the color popup of the browser. */
+  function toggle(from) {
+    show(!isOpen());
+    if (!isOpen()) return;
+    origin = from;
+    saturation.focus();
+  }
+  if (floating) opener.addEventListener('click', () => toggle(opener));
+  else box.addEventListener('toggle', follow);
   function paint() {
     const values = sliders.map(({ value }) => Number(value));
+    const off = input.matches(':disabled') || input.readOnly;
     for (const [index, slider] of sliders.entries()) {
       slider.setAttribute('aria-valuetext', values[index] + (index ? '%' : '°'));
-      slider.disabled = input.matches(':disabled') || input.readOnly;
+      slider.disabled = off;
     }
-    plane.toggleAttribute('data-disabled', hue.disabled);
-    ['hue', 'x', 'y'].forEach((name, index) =>
-      details.style.setProperty('--ui-mix-' + name, String(values[index])),
+    if (floating) opener.disabled = off;
+    plane.toggleAttribute('data-disabled', off);
+    ['hue', 'x', 'y'].forEach((axis, index) =>
+      box.style.setProperty('--fui-mix-' + axis, String(values[index])),
     );
-    details.style.setProperty('--ui-mix', hexColor(values));
-    return values;
+    const color = `hsl(${values[0]} ${values[1]}% ${values[2]}%)`;
+    box.style.setProperty('--fui-mix', color);
+    return color;
   }
   function change() {
     editing = true;
-    try {
-      onColor(hexColor(paint()));
-    } finally {
-      editing = false;
-    }
+    onColor(paint());
+    editing = false;
   }
   function drag(event) {
-    const box = plane.getBoundingClientRect();
-    saturation.value = String(((event.clientX - box.left) / box.width) * 100);
-    lightness.value = String(100 - ((event.clientY - box.top) / box.height) * 100);
+    const area = plane.getBoundingClientRect();
+    saturation.value = String(((event.clientX - area.left) / area.width) * 100);
+    lightness.value = String(100 - ((event.clientY - area.top) / area.height) * 100);
     change();
   }
-  details.addEventListener('input', change);
+  box.addEventListener('input', change);
   plane.addEventListener('pointerdown', (event) => {
     if (hue.disabled || event.button || !event.isPrimary) return;
     event.preventDefault();
@@ -135,24 +161,20 @@ export function colorMixer(root, input, onColor) {
     change();
   });
   return {
-    /** Stands in for the color popup of the browser. */
-    toggle() {
-      show(!details.open);
-      if (!details.open) return;
-      opener = input;
-      saturation.focus();
-    },
-    sync() {
+    toggle,
+    /** Follow a color that was chosen somewhere else. */
+    sync(rgb) {
       if (editing) return;
-      const values = channels(input.value);
-      sliders.forEach((slider, index) => {
-        slider.value = String(values[index]);
-      });
+      hslOf(rgb).forEach((value, index) => (sliders[index].value = String(value)));
       paint();
     },
     remove() {
       layer?.abort();
-      details.remove();
+      if (floating) {
+        flyout.close();
+        opener.remove();
+      }
+      box.remove();
     },
   };
 }

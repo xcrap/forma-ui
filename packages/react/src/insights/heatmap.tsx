@@ -1,9 +1,11 @@
 'use client';
 import { heatmapBehaviors } from '@forma-ui/core/behaviors';
 import { useId, useImperativeHandle, type ComponentPropsWithRef, type ReactNode } from 'react';
-import type { ComponentSize } from '../primitives.js';
+import type { Parts } from '../parts.js';
+import type { ComponentSize, Tone } from '../primitives.js';
 import { styleOptions } from '../essentials/options.js';
 import { useBehavior } from '../use-behavior.js';
+import { useWords } from '../words.js';
 
 export type HeatmapProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'title'> & {
   title: ReactNode;
@@ -19,11 +21,25 @@ export type HeatmapProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 't
   legend?: readonly [less: string, more: string];
   weekStartsOn?: 'monday' | 'sunday';
   size?: ComponentSize;
+  /** The color of the steps, when the number is good or bad news. */
+  tone?: Tone;
+  /** Makes the days selectable. It gets the day as `YYYY-MM-DD` and its value. */
+  onDaySelect?: (day: { date: string; value: number }) => void;
+  /** The chosen day, as `YYYY-MM-DD`, when your code decides which one it is. */
+  selected?: string;
   /**
    * The language of the dates. It is not read from the browser, so the server uses the same one.
    * Their exact wording can still differ between the two, and then the server's stays.
    */
   locale?: string;
+  parts?: Parts<{
+    title: 'figcaption';
+    scroll: 'div';
+    table: 'table';
+    footer: 'div';
+    summary: 'p';
+    legend: 'div';
+  }>;
 };
 
 // Every date is midnight UTC, where all days have the same length.
@@ -37,15 +53,28 @@ export function Heatmap({
   measure,
   levels,
   summary,
-  legend = ['Less', 'More'],
+  legend,
   weekStartsOn,
   size,
+  tone,
+  onDaySelect,
+  selected,
   locale = 'en',
+  parts,
   id,
   ref,
   ...props
 }: HeatmapProps) {
-  const root = useBehavior<HTMLElement>(heatmapBehaviors);
+  const say = useWords('heatmap');
+  const root = useBehavior<HTMLElement>(heatmapBehaviors, {
+    event: 'ui:day-select',
+    onEvent:
+      onDaySelect &&
+      ((event) => {
+        if (selected !== undefined) event.preventDefault();
+        onDaySelect({ date: event.detail.date, value: Number(event.detail.value) });
+      }),
+  });
   useImperativeHandle(ref, () => root.current!, [root]);
   const generated = useId();
   const caption = (id ?? generated) + '-title';
@@ -84,14 +113,16 @@ export function Heatmap({
   return (
     <figure
       {...props}
-      {...styleOptions({ size, measure, locale: language })}
+      {...styleOptions({ size, tone, measure, locale: language, selectable: !!onDaySelect })}
       id={id}
       ref={root}
       data-ui="heatmap"
     >
-      <figcaption id={caption}>{title}</figcaption>
-      <div data-part="scroll">
-        <table aria-labelledby={caption}>
+      <figcaption {...parts?.title} id={caption}>
+        {title}
+      </figcaption>
+      <div {...parts?.scroll} data-part="scroll">
+        <table {...parts?.table} aria-labelledby={caption}>
           <colgroup>
             <col />
             <col span={weeks.length} />
@@ -127,7 +158,17 @@ export function Heatmap({
                   return value == null || Number.isNaN(value) ? (
                     <td key={index} />
                   ) : (
-                    <td key={index} data-level={level(value)}>
+                    <td
+                      key={index}
+                      data-level={level(value)}
+                      aria-selected={
+                        (selected &&
+                          day(index + row)
+                            .toISOString()
+                            .startsWith(selected)) ||
+                        undefined
+                      }
+                    >
                       {value}
                     </td>
                   );
@@ -137,14 +178,14 @@ export function Heatmap({
           </tbody>
         </table>
       </div>
-      <div data-part="footer">
-        {summary != null && <p>{summary}</p>}
-        <div data-part="legend" aria-hidden="true">
-          {legend[0]}
+      <div {...parts?.footer} data-part="footer">
+        {summary != null && <p {...parts?.summary}>{summary}</p>}
+        <div {...parts?.legend} data-part="legend" aria-hidden="true">
+          {legend?.[0] ?? say('lessLabel')}
           {[0, 1, 2, 3, 4].map((step) => (
             <span key={step} data-level={step} />
           ))}
-          {legend[1]}
+          {legend?.[1] ?? say('moreLabel')}
         </div>
       </div>
     </figure>

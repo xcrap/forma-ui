@@ -1,6 +1,7 @@
 import {
   Accordion,
   Avatar,
+  AvatarGroup,
   Badge,
   Button,
   Card,
@@ -13,13 +14,16 @@ import {
   Cluster,
   Description,
   Dialog,
+  DialogBody,
   DialogClose,
+  DialogFooter,
   Dropdown,
   FilePicker,
   FilterBar,
   FormField,
   Icon,
   Input,
+  Kbd,
   Progress,
   Select,
   Separator,
@@ -28,17 +32,25 @@ import {
   Stack,
   Switch,
   Table,
+  TableFrame,
   TableScroll,
   Tabs,
   Textarea,
   ToastTrigger,
   ToastRegion,
+  type ButtonAppearance,
+  type Tone,
 } from '@forma-ui/react';
 import { choice, defineLab, unless } from './model';
 
 const scale = choice('Size', ['Small', 'Regular', 'Large'], 'Regular');
 const size = (name: string) => (name === 'Small' ? 'sm' : name === 'Large' ? 'lg' : undefined);
 const states = choice('State', ['Ready', 'Invalid', 'Disabled']);
+const fieldLook = choice('Appearance', ['Outline', 'Soft', 'Underline', 'Ghost']);
+type FieldLook = 'soft' | 'underline' | 'ghost';
+const tones = choice('Tone', ['Neutral', 'Accent', 'Info', 'Success', 'Warning', 'Danger']);
+/** For what is on or chosen. The accent is what it has without a tone. */
+const choiceTones = choice('Tone', ['Neutral', 'Info', 'Success', 'Warning', 'Danger']);
 const sections = ['Field notes', 'Dispatches', 'Culture'];
 const messages = [
   {
@@ -89,64 +101,130 @@ const notices: Record<string, readonly [string, string]> = {
   Info: ['A new edition opens on Monday.', 'Stories filed today go into this issue.'],
 };
 
+const places: Record<string, 'top' | 'top-end' | 'bottom' | undefined> = {
+  Bottom: 'bottom',
+  Top: 'top',
+  'Top end': 'top-end',
+};
+const stories = [
+  'Boats before first light',
+  'A vineyard on lava',
+  'The highlands in a week of fog',
+  'Bread for the whole street',
+  'Letters from the whaling station',
+  'How to read a tide table',
+  'The last ferry on Sunday',
+  'Hydrangeas along the road',
+  'A school with nine pupils',
+  'What the volcano left',
+  'Cheese from the north coast',
+  'The band that plays in June',
+  'Walls of black stone',
+  'A map drawn by hand',
+];
+
+const editions = [
+  {
+    name: 'Atlantic',
+    detail: 'Spring issue',
+    tone: 'success',
+    status: 'In stock',
+    copies: '1,240',
+  },
+  {
+    name: 'Highlands',
+    detail: 'Summer issue',
+    tone: 'warning',
+    status: 'Running low',
+    copies: '185',
+  },
+  { name: 'Harbor', detail: 'Autumn issue', tone: undefined, status: 'At press', copies: '0' },
+] as const;
+
 export const primitiveLabs = {
   button: defineLab(
     [
-      choice('Appearance', ['Primary', 'Secondary', 'Ghost', 'Danger']),
+      choice('Appearance', ['Primary', 'Secondary', 'Soft', 'Outline', 'Ghost', 'Frameless']),
+      choice('Tone', ['Neutral', 'Info', 'Success', 'Warning', 'Danger']),
       scale,
       choice('Icon', ['None', 'Leading', 'Trailing']),
-      choice('State', ['Ready', 'Disabled']),
+      choice('End', ['Nothing', 'Count', 'Shortcut']),
+      choice('Width', ['Label', 'Full']),
+      choice('State', ['Ready', 'Loading', 'Disabled']),
     ],
-    ([tone, s, icon, state]) => (
+    ([look, tone, s, icon, end, width, state]) => (
       <Button
-        variant={unless('Primary', tone) as 'secondary' | 'ghost' | 'danger' | undefined}
+        variant={look === 'Secondary' ? 'secondary' : undefined}
+        appearance={
+          look === 'Primary' || look === 'Secondary'
+            ? undefined
+            : (look.toLowerCase() as ButtonAppearance)
+        }
+        tone={unless<Tone>('Neutral', tone)}
         size={size(s)}
+        fullWidth={width === 'Full'}
+        loading={state === 'Loading'}
         disabled={state === 'Disabled'}
+        count={end === 'Count' ? 12 : undefined}
       >
         {icon === 'Leading' && <Icon name="send" />}
         Publish story
         {icon === 'Trailing' && <Icon name="arrow-right" />}
+        {end === 'Shortcut' && <Kbd keys={['command', 'enter']} />}
       </Button>
     ),
   ),
   badge: defineLab(
     [
-      choice('Color', ['Neutral', 'Success', 'Warning', 'Danger', 'Info'], 'Success'),
-      choice('Appearance', ['Soft', 'Outline', 'Solid']),
-      choice('Marker', ['Dot', 'Icon', 'None']),
+      choice('Tone', ['Neutral', 'Accent', 'Info', 'Success', 'Warning', 'Danger'], 'Success'),
+      choice('Appearance', ['Dot and word', 'Soft', 'Outline', 'Solid']),
+      choice('Content', ['Word', 'Icon', 'Number']),
+      choice('Kind', ['Text', 'Link', 'Link with arrow']),
       scale,
     ],
-    ([tone, appearance, marker, s]) => (
+    ([tone, appearance, content, kind, s]) => (
       <Badge
-        variant={unless('Neutral', tone) as 'success' | 'warning' | 'danger' | 'info' | undefined}
-        appearance={unless('Soft', appearance)}
-        dot={marker === 'Dot'}
+        tone={unless<Tone>('Neutral', tone)}
+        appearance={unless('Dot and word', appearance)}
+        dot={appearance === 'Dot and word' && content === 'Word'}
+        count={content === 'Number' ? 12 : undefined}
+        aria-label={content === 'Number' ? '12 stories' : undefined}
+        role={content === 'Number' && kind === 'Text' ? 'img' : undefined}
+        href={kind === 'Text' ? undefined : '/examples/html/'}
+        indicator={kind === 'Link with arrow' || undefined}
         size={size(s)}
       >
-        {marker === 'Icon' && <Icon name="check" size="sm" />}
-        {
+        {content === 'Icon' && <Icon name="check" />}
+        {content !== 'Number' &&
           (
             {
               Neutral: 'Draft',
+              Accent: 'Featured',
+              Info: 'Scheduled',
               Success: 'Published',
               Warning: 'In review',
               Danger: 'Blocked',
-              Info: 'Scheduled',
             } as Record<string, string>
-          )[tone]
-        }
+          )[tone]}
       </Badge>
     ),
   ),
   checkbox: defineLab(
     [
       choice('Layout', ['List', 'Cards', 'Pills']),
+      scale,
+      choiceTones,
       choice('Description', ['Shown', 'Hidden']),
       choice('State', ['Enabled', 'Disabled']),
       choice('Starting selection', ['Email', 'All', 'None']),
     ],
-    ([layout, description, state, start]) => (
-      <CheckboxGroup layout={unless('List', layout)} disabled={state === 'Disabled'}>
+    ([layout, s, tone, description, state, start]) => (
+      <CheckboxGroup
+        layout={unless('List', layout)}
+        size={size(s)}
+        tone={unless<Tone>('Neutral', tone)}
+        disabled={state === 'Disabled'}
+      >
         <legend>Delivery channels</legend>
         {channels.map((channel) => (
           <CheckboxOption key={channel.value}>
@@ -167,12 +245,14 @@ export const primitiveLabs = {
   switch: defineLab(
     [
       scale,
+      choice('Inside', ['Nothing', 'Marks', 'Words']),
+      choiceTones,
       choice('Alignment', ['Trailing', 'Leading']),
       choice('Description', ['Shown', 'Hidden']),
       choice('State', ['Enabled', 'Disabled']),
       choice('Initial state', ['Mixed', 'On', 'Off']),
     ],
-    ([s, alignment, description, state, start]) => (
+    ([s, inside, tone, alignment, description, state, start]) => (
       <SettingsGroup>
         <legend>Email notifications</legend>
         {notifications.map((item) => (
@@ -184,6 +264,10 @@ export const primitiveLabs = {
             <Switch
               name={item.name}
               controlSize={size(s)}
+              tone={unless<Tone>('Neutral', tone)}
+              mark={inside === 'Marks' || undefined}
+              onLabel={inside === 'Words' ? 'On' : undefined}
+              offLabel={inside === 'Words' ? 'Off' : undefined}
               defaultChecked={start === 'On' || (start === 'Mixed' && item.on)}
               disabled={state === 'Disabled' || undefined}
             />
@@ -193,8 +277,14 @@ export const primitiveLabs = {
     ),
   ),
   input: defineLab(
-    [choice('Type', ['Text', 'Email', 'Search']), scale, states],
-    ([type, s, state]) => (
+    [
+      choice('Type', ['Text', 'Email', 'Search']),
+      fieldLook,
+      scale,
+      states,
+      choice('Clear button', ['Hidden', 'Shown']),
+    ],
+    ([type, look, s, state, clear]) => (
       <FormField
         id="workbench-input"
         label={
@@ -213,7 +303,10 @@ export const primitiveLabs = {
         <Input
           name="entry"
           type={type.toLowerCase()}
+          appearance={unless<FieldLook>('Outline', look)}
           controlSize={size(s)}
+          clearable={clear === 'Shown' || undefined}
+          defaultValue={clear === 'Shown' ? 'Leonor' : undefined}
           disabled={state === 'Disabled'}
           placeholder={
             type === 'Email'
@@ -229,30 +322,27 @@ export const primitiveLabs = {
   tabs: defineLab(
     [
       choice('Appearance', ['Segmented', 'Underline', 'Pills']),
-      choice('Size', ['Regular', 'Small']),
+      scale,
       choice('Orientation', ['Horizontal', 'Vertical']),
-      choice('Icons', ['Hidden', 'Shown']),
+      choice('Extras', ['None', 'Icons', 'Counts', 'Close buttons']),
+      choice('Width', ['Hug', 'Full']),
       choice('Selected tab', ['Audience', 'Access', 'History']),
     ],
-    ([appearance, s, orientation, icons, selected]) => (
+    ([appearance, s, orientation, extras, width, selected]) => (
       <Tabs
         id="article"
         label="Issue settings"
         defaultValue={unless('Audience', selected)}
-        data-appearance={unless('Segmented', appearance)}
-        data-size={s === 'Small' ? 'sm' : undefined}
+        appearance={unless('Segmented', appearance)}
+        size={size(s)}
         orientation={unless('Horizontal', orientation) as 'vertical' | undefined}
-        items={messages.map(({ value, label, icon, content }) => ({
+        fullWidth={width === 'Full'}
+        items={messages.map(({ value, label, icon, content }, index) => ({
           value,
-          label:
-            icons === 'Shown' ? (
-              <>
-                <Icon name={icon} />
-                {label}
-              </>
-            ) : (
-              label
-            ),
+          label,
+          icon: extras === 'Icons' ? <Icon name={icon} /> : undefined,
+          count: extras === 'Counts' ? [12, 3, 128][index] : undefined,
+          closable: extras === 'Close buttons' ? true : undefined,
           content,
         }))}
       />
@@ -260,52 +350,73 @@ export const primitiveLabs = {
   ),
   avatar: defineLab(
     [
-      scale,
-      choice('Shape', ['Circle', 'Rounded', 'Square']),
+      choice('People', ['One', 'A group']),
       choice('Content', ['Initials', 'Photo', 'Icon']),
+      choice('Presence', ['None', 'Online', 'Away', 'Busy', 'Offline']),
+      choice('Shape', ['Circle', 'Rounded', 'Square']),
+      scale,
     ],
-    ([s, shape, content]) => (
-      <Avatar
-        size={size(s)}
-        shape={unless('Circle', shape)}
-        role="img"
-        aria-label={content === 'Photo' ? 'Letterpress studio' : 'Marta Rocha'}
-      >
-        {content === 'Photo' ? (
-          <img src="/examples/html/art/type.webp" alt="" loading="lazy" />
-        ) : content === 'Icon' ? (
-          <Icon name="user" />
-        ) : (
-          'MR'
-        )}
-      </Avatar>
-    ),
+    ([people, content, presence, shape, s]) => {
+      const one = (
+        <Avatar
+          name="Marta Rocha"
+          src={content === 'Photo' ? '/examples/html/art/type.webp' : undefined}
+          presence={unless('None', presence)}
+          shape={unless('Circle', shape)}
+          size={size(s)}
+        >
+          {content === 'Icon' ? <Icon name="user" /> : undefined}
+        </Avatar>
+      );
+      if (people === 'One') return one;
+      return (
+        <AvatarGroup aria-label="Editors of this issue" size={size(s)} max={3}>
+          {one}
+          <Avatar name="Rui Melo" shape={unless('Circle', shape)} />
+          <Avatar name="Ana Freitas" shape={unless('Circle', shape)} />
+          <Avatar name="João Costa" shape={unless('Circle', shape)} />
+          <Avatar name="Leonor Melo" shape={unless('Circle', shape)} />
+        </AvatarGroup>
+      );
+    },
   ),
   dialog: defineLab(
     [
-      choice('Placement', ['Center', 'Side sheet', 'Bottom sheet']),
+      choice('Placement', ['Center', 'Side sheet', 'Bottom sheet', 'Top sheet', 'Full screen']),
+      scale,
+      choice('Content', ['Short', 'Long']),
       choice('Intent', ['Review', 'Destructive']),
     ],
-    ([position, intent]) => (
+    ([position, sized, content, intent]) => (
       <Dialog
         id="issue-dialog"
-        layout={position === 'Center' ? undefined : 'sheet'}
-        side={position === 'Bottom sheet' ? 'bottom' : undefined}
+        layout={position === 'Center' ? undefined : position === 'Full screen' ? 'full' : 'sheet'}
+        side={position === 'Bottom sheet' ? 'bottom' : position === 'Top sheet' ? 'top' : undefined}
+        size={size(sized)}
         title={intent === 'Review' ? 'Review the issue' : 'Archive this issue?'}
         trigger={intent === 'Review' ? 'Review issue' : 'Archive issue'}
         triggerProps={{ variant: intent === 'Review' ? 'secondary' : 'danger' }}
       >
-        <p>
-          {intent === 'Review'
-            ? 'Check the cover and credits before sharing.'
-            : 'Archived issues are removed from the active list.'}
-        </p>
-        <Cluster align="end">
+        <DialogBody>
+          <p>
+            {intent === 'Review'
+              ? 'Check the cover and credits before sharing.'
+              : 'Archived issues are removed from the active list.'}
+          </p>
+          {content === 'Long' && (
+            <ol>
+              {stories.map((story) => (
+                <li key={story}>{story}</li>
+              ))}
+            </ol>
+          )}
+        </DialogBody>
+        <DialogFooter>
           <DialogClose variant="secondary">Cancel</DialogClose>
           <DialogClose value="confirm" variant={intent === 'Review' ? undefined : 'danger'}>
             {intent === 'Review' ? 'Confirm review' : 'Archive'}
           </DialogClose>
-        </Cluster>
+        </DialogFooter>
       </Dialog>
     ),
   ),
@@ -314,10 +425,12 @@ export const primitiveLabs = {
       choice('Trigger', ['Text', 'With icon', 'Icon only']),
       choice('Contents', ['Navigation', 'Statuses', 'Menu items']),
       choice('Button', ['Secondary', 'Primary', 'Ghost']),
+      scale,
     ],
-    ([trigger, items, tone]) => (
+    ([trigger, items, tone, s]) => (
       <Dropdown
         id="issue-menu"
+        size={size(s)}
         label={
           trigger === 'Text' ? (
             'Issue menu'
@@ -342,6 +455,15 @@ export const primitiveLabs = {
             ? [
                 { value: 'edit', label: 'Edit issue', icon: <Icon name="pencil" />, shortcut: 'E' },
                 { value: 'copy', label: 'Duplicate', icon: <Icon name="copy" /> },
+                {
+                  value: 'move',
+                  label: 'Move to',
+                  icon: <Icon name="folder" />,
+                  items: [
+                    { value: 'autumn', label: 'Autumn' },
+                    { value: 'winter', label: 'Winter' },
+                  ],
+                },
                 { value: 'list', label: 'List', group: 'View', kind: 'radio', checked: true },
                 { value: 'grid', label: 'Grid', group: 'View', kind: 'radio' },
                 {
@@ -372,29 +494,34 @@ export const primitiveLabs = {
   progress: defineLab(
     [
       choice('Completion', ['25%', '60%', '100%', 'Indeterminate'], '60%'),
-      choice('Color', ['Accent', 'Success', 'Warning']),
+      choice('Shape', ['Bar', 'Five steps', 'Ring']),
+      scale,
+      choice('Color', ['Accent', 'Info', 'Success', 'Warning', 'Danger']),
+      choice('Label', ['Visible', 'Hidden']),
     ],
-    ([amount, tone]) => (
-      <FormField
-        id="issue-progress"
-        label={'Issue preparation' + (amount !== 'Indeterminate' ? ' · ' + amount : '')}
-      >
-        <Progress
-          max={100}
-          value={amount === 'Indeterminate' ? undefined : parseInt(amount)}
-          tone={unless('Accent', tone)}
-        />
-      </FormField>
+    ([amount, shape, sized, tone, label]) => (
+      <Progress
+        max={100}
+        value={amount === 'Indeterminate' ? undefined : parseInt(amount)}
+        layout={shape === 'Ring' ? 'ring' : undefined}
+        steps={shape === 'Five steps' ? 5 : undefined}
+        size={size(sized)}
+        tone={unless('Accent', tone)}
+        {...(label === 'Visible'
+          ? { label: 'Issue preparation', showValue: true }
+          : { 'aria-label': 'Issue preparation' })}
+      />
     ),
   ),
   select: defineLab(
     [
+      fieldLook,
       scale,
       choice('Grouping', ['Grouped', 'Flat']),
       choice('Initial choice', ['Placeholder', 'Dispatches']),
       states,
     ],
-    ([s, grouped, start, state]) => {
+    ([look, s, grouped, start, state]) => {
       const options = sections.map((section) => (
         <option key={section} value={section}>
           {section}
@@ -408,6 +535,7 @@ export const primitiveLabs = {
         >
           <Select
             name="section"
+            appearance={unless<FieldLook>('Outline', look)}
             controlSize={size(s)}
             defaultValue={start === 'Placeholder' ? '' : start}
             disabled={state === 'Disabled'}
@@ -426,10 +554,21 @@ export const primitiveLabs = {
     },
   ),
   card: defineLab(
-    [choice('Layout', ['Standard', 'With cover']), choice('Footer', ['Action', 'Status', 'None'])],
-    ([layout, footer]) => (
-      <Card layout="panel">
-        {layout === 'With cover' && (
+    [
+      choice('Layout', ['Standard', 'With cover', 'Picture beside']),
+      choice('Appearance', ['Raised', 'Outline', 'Soft', 'Frameless']),
+      scale,
+      tones,
+      choice('Footer', ['Action', 'Status', 'None']),
+    ],
+    ([layout, appearance, sized, tone, footer]) => (
+      <Card
+        layout={layout === 'Picture beside' ? 'media' : 'panel'}
+        appearance={unless('Raised', appearance)}
+        size={size(sized)}
+        tone={unless('Neutral', tone)}
+      >
+        {layout !== 'Standard' && (
           <img
             data-part="cover"
             src="/examples/html/art/harbour.webp"
@@ -459,13 +598,19 @@ export const primitiveLabs = {
     [
       choice('Opening', ['Independent', 'Exclusive']),
       choice('Initial panel', ['Closed', 'First', 'Second']),
-      choice('Indicator', ['Trailing', 'Leading']),
+      choice('Appearance', ['Lines', 'Outline', 'Soft', 'Separate']),
+      choice('Indicator', ['Chevron', 'Chevron first', 'Plus', 'None']),
+      scale,
     ],
-    ([opening, initial, indicator]) => (
+    ([opening, initial, appearance, indicator, sized]) => (
       <Accordion
         id="issue-help"
         exclusive={opening === 'Exclusive'}
-        data-indicator-position={unless('Trailing', indicator)}
+        appearance={appearance === 'Lines' ? undefined : appearance === 'Soft' ? 'soft' : 'outline'}
+        layout={appearance === 'Separate' ? 'separate' : undefined}
+        indicator={indicator === 'Plus' ? 'plus' : indicator === 'None' ? 'none' : undefined}
+        indicatorPosition={indicator === 'Chevron first' ? 'leading' : undefined}
+        size={size(sized)}
         defaultValue={
           initial === 'Closed' ? undefined : initial === 'First' ? 'delivery' : 'returns'
         }
@@ -488,19 +633,23 @@ export const primitiveLabs = {
     [
       choice('Layout', ['Stacked', 'Inline']),
       choice('Message', ['Hint', 'Error', 'None']),
+      scale,
+      choice('Count', ['Hidden', 'Shown']),
       choice('Requirement', ['Not marked', 'Required', 'Optional']),
     ],
-    ([layout, kind, required]) => (
+    ([layout, kind, s, count, required]) => (
       <FormField
         id="credit-field"
         label="Photo credit"
         layout={unless('Stacked', layout)}
+        size={size(s)}
+        showCount={count === 'Shown' || undefined}
         hint={kind === 'Hint' ? 'Shown below the photograph.' : undefined}
         error={kind === 'Error' ? 'Add the photographer’s name.' : undefined}
         required={required === 'Required' || undefined}
         optional={required === 'Optional' || undefined}
       >
-        <Input name="credit" placeholder="Photographer’s name" />
+        <Input name="credit" maxLength={60} placeholder="Photographer’s name" />
       </FormField>
     ),
   ),
@@ -508,17 +657,21 @@ export const primitiveLabs = {
     [
       choice('Height', ['Short', 'Medium', 'Tall']),
       choice('Behavior', ['Editable', 'Read only', 'Disabled']),
-      choice('Resize', ['Vertical', 'Fixed']),
+      choice('Resize', ['Vertical', 'Fixed', 'Auto']),
+      fieldLook,
     ],
-    ([height, state, resize]) => (
+    ([height, state, resize, look]) => (
       <FormField id="fieldnotes" label="Field notes">
         <Textarea
           name="notes"
           rows={height === 'Tall' ? 7 : height === 'Medium' ? 4 : 2}
           resize={unless('Vertical', resize)}
+          appearance={unless<FieldLook>('Outline', look)}
           readOnly={state === 'Read only'}
           disabled={state === 'Disabled'}
-          defaultValue="The afternoon ferry brought the first visitors to the harbor."
+          defaultValue={
+            '07:30 First ferry, on time\n08:10 Two crates of lemons\n09:45 Rain from the west\n11:00 The harbor office closes\n12:15 Second ferry, full'
+          }
         />
       </FormField>
     ),
@@ -527,74 +680,131 @@ export const primitiveLabs = {
     [
       choice('Tone', ['Neutral', 'Success', 'Warning', 'Danger', 'Info']),
       choice('Description', ['Hidden', 'Visible']),
+      choice('Action', ['None', 'Undo']),
+      choice('Appearance', ['Outline', 'Solid']),
+      choice('Position', ['Bottom end', 'Bottom', 'Top', 'Top end']),
     ],
-    ([tone, description]) => (
+    ([tone, description, action, appearance, position]) => (
       <Stack>
         <ToastTrigger
           targetId="issue-feedback"
           tone={unless('Neutral', tone)}
           message={notices[tone][0]}
           description={description === 'Visible' ? notices[tone][1] : undefined}
+          action={action === 'Undo' ? 'Undo' : undefined}
         >
           Show notification
         </ToastTrigger>
-        <ToastRegion id="issue-feedback" />
+        <ToastRegion
+          id="issue-feedback"
+          appearance={unless('Outline', appearance)}
+          position={places[position]}
+        />
       </Stack>
     ),
   ),
   table: defineLab(
     [
+      choice('Rows', ['Names', 'With checkboxes', 'With a second line']),
+      choice('Headers', ['Plain', 'Sort the rows']),
+      choice('Appearance', ['Plain', 'Striped', 'Framed']),
+      choice('Dividers', ['Rows', 'Grid', 'None']),
       choice('Density', ['Comfortable', 'Compact']),
-      choice('Rows', ['Plain', 'Striped']),
-      choice('Caption', ['Visible', 'Hidden']),
+      scale,
     ],
-    ([density, style, caption]) => (
-      <TableScroll>
-        <Table
-          aria-label="Print inventory"
-          density={unless('Comfortable', density)}
-          appearance={unless('Plain', style)}
-        >
-          {caption === 'Visible' && <caption>Print inventory</caption>}
-          <thead>
-            <tr>
-              <th scope="col">Edition</th>
-              <th scope="col" data-numeric="">
-                Copies
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Atlantic</th>
-              <td data-numeric="">240</td>
-            </tr>
-            <tr>
-              <th scope="row">Highlands</th>
-              <td data-numeric="">185</td>
-            </tr>
-            <tr>
-              <th scope="row">Harbor</th>
-              <td data-numeric="">310</td>
-            </tr>
-          </tbody>
-        </Table>
-      </TableScroll>
-    ),
+    ([rows, headers, appearance, dividers, density, s]) => {
+      const checks = rows === 'With checkboxes';
+      return (
+        <TableFrame appearance="frameless">
+          <TableScroll>
+            <Table
+              aria-label="Print inventory"
+              appearance={unless('Plain', appearance)}
+              dividers={unless('Rows', dividers)}
+              density={unless('Comfortable', density)}
+              size={size(s)}
+              selectable={checks || undefined}
+              sortable={headers === 'Sort the rows' || undefined}
+            >
+              <thead>
+                <tr>
+                  {checks && (
+                    <td>
+                      <Checkbox aria-label="All editions" />
+                    </td>
+                  )}
+                  {['Edition', 'Status', 'Copies'].map((name) => (
+                    <th
+                      key={name}
+                      scope="col"
+                      data-numeric={name === 'Copies' ? '' : undefined}
+                      aria-sort={headers === 'Sort the rows' ? 'none' : undefined}
+                    >
+                      {headers === 'Sort the rows' ? <button type="button">{name}</button> : name}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {editions.map(({ name, detail, tone, status, copies }) => (
+                  <tr key={name}>
+                    {checks && (
+                      <td>
+                        <Checkbox
+                          aria-label={name}
+                          name="edition"
+                          value={name}
+                          defaultChecked={name === 'Highlands'}
+                        />
+                      </td>
+                    )}
+                    <th scope="row">
+                      {name}
+                      {rows === 'With a second line' && <small>{detail}</small>}
+                    </th>
+                    <td>
+                      <Badge tone={tone} dot>
+                        {status}
+                      </Badge>
+                    </td>
+                    <td data-numeric="">{copies}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </TableScroll>
+        </TableFrame>
+      );
+    },
   ),
   separator: defineLab(
-    [choice('Direction', ['Horizontal', 'Vertical']), choice('Stroke', ['Solid', 'Dashed'])],
-    ([dir, stroke]) =>
+    [
+      choice('Direction', ['Horizontal', 'Vertical']),
+      choice('Stroke', ['Solid', 'Dashed']),
+      choice('Words', ['None', 'In the middle', 'At the start']),
+      tones,
+    ],
+    ([dir, stroke, words, tone]) =>
       dir === 'Vertical' ? (
         <Cluster>
           <span>Edition</span>
-          <Separator orientation="vertical" stroke={unless('Solid', stroke)} />
+          <Separator
+            orientation="vertical"
+            stroke={unless('Solid', stroke)}
+            tone={unless('Neutral', tone)}
+          />
           <span>Volume 04</span>
         </Cluster>
       ) : (
         <Stack>
           <strong>Edition notes</strong>
-          <Separator stroke={unless('Solid', stroke)} />
+          <Separator
+            stroke={unless('Solid', stroke)}
+            align={words === 'At the start' ? 'start' : undefined}
+            tone={unless('Neutral', tone)}
+          >
+            {words === 'None' ? undefined : 'Autumn'}
+          </Separator>
           <span>Volume 04 · Atlantic</span>
         </Stack>
       ),
@@ -627,8 +837,10 @@ export const primitiveLabs = {
       choice('File type', ['Images', 'Documents', 'Any file']),
       choice('Selection', ['Single', 'Multiple']),
       choice('Requirement', ['Optional', 'Required']),
+      fieldLook,
+      scale,
     ],
-    ([type, count, required]) => (
+    ([type, count, required, look, s]) => (
       <FilePicker
         id="issue-files"
         name="assets"
@@ -645,6 +857,8 @@ export const primitiveLabs = {
         }
         multiple={count === 'Multiple'}
         required={required === 'Required'}
+        appearance={unless<FieldLook>('Outline', look)}
+        controlSize={size(s)}
       />
     ),
   ),

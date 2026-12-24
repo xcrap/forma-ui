@@ -1,18 +1,25 @@
-import { localeOf } from '../locale.js';
 import { applyDirectionIcon } from '../direction-icon.js';
+import { localeOf } from '../locale.js';
+import { word } from '../words.js';
+import { bindColumns, byKey, fieldNames } from './columns.js';
 import {
+  civilToday,
+  dayNotes,
+  dayOf,
   enhanceRange,
   focusLeft,
   formScope,
+  iso,
   markEmpty,
+  noteOn,
+  obstacle,
+  parseDay,
   replacePopup,
+  unmarkEmpty,
   updateInput,
-  wordOf,
 } from './shared.js';
 
-// Calendar keys are civil dates, independent of the host timezone or DST.
-const iso = (date) => date.toISOString().slice(0, 10);
-const parse = (value) => new Date(value + 'T12:00:00Z');
+const WEEK = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
 function daysFrom(date, offset) {
   const next = new Date(date);
@@ -20,6 +27,7 @@ function daysFrom(date, offset) {
   return next;
 }
 
+/** The same day in another month, or the last one of a month that is too short. */
 function monthFrom(date, offset) {
   const next = new Date(date);
   next.setUTCDate(1);
@@ -29,188 +37,322 @@ function monthFrom(date, offset) {
   next.setUTCDate(Math.min(date.getUTCDate(), last.getUTCDate()));
   return next;
 }
+const monthOf = (day) => day.slice(0, 7);
+const shift = (month, offset) => monthOf(iso(monthFrom(parseDay(month + '-01'), offset)));
 
-/** The day in the value of a field. A year that is still being typed can have too many digits. */
-export const dayOf = (value) => /^\d{4}-\d\d-\d\d/.exec(value)?.[0] ?? '';
-
-/** Today where the reader is, as YYYY-MM-DD. */
-export function civilToday() {
-  const now = new Date();
-  return iso(new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate())));
+/** The day that starts the week: a name, or "auto" for the one of the language. Else Monday. */
+function firstDayOf(root, locale) {
+  const { weekStart } = root.dataset;
+  if (weekStart === 'auto') {
+    const about = new Intl.Locale(new Intl.DateTimeFormat(locale).resolvedOptions().locale);
+    return ((about.getWeekInfo?.() ?? about.weekInfo)?.firstDay ?? 1) % 7;
+  }
+  return Math.max(0, WEEK.indexOf(weekStart ?? 'monday'));
 }
 
 /**
- * Draw a month for the date fields in `root`. A field with a time as well passes itself as
- * `control`, all the fields of its range as `inputs`, and its own way to store a day as `store`.
+ * Draw one month or two for date fields. A field with a time as well has its own way to store a
+ * day. `inputs` are all the fields of a range and `control` is the one that sets the limits.
  */
-export function enhanceCalendar(
-  root,
-  {
-    onPick,
-    inputs = Array.from(root.querySelectorAll('input[type="date"]')),
-    control = inputs[0],
-    view = root.querySelector('[data-part="month"]'),
-    store,
-  } = {},
-) {
+export function bindCalendar(root, { inputs, control = inputs[0], view, store, onPick }) {
   const [start, end] = inputs;
-  if (!start || !view) return () => {};
   const doc = root.ownerDocument;
-  const localToday = civilToday();
+  const today = civilToday();
   const locale = localeOf(root);
   const format = (options) =>
     new Intl.DateTimeFormat(locale, { ...options, calendar: 'gregory', timeZone: 'UTC' });
-  const heading = format({ month: 'long', year: 'numeric' });
+  const small = root.dataset.size === 'sm';
+  const heading = format({ month: small ? 'short' : 'long', year: 'numeric' });
   const weekday = format({ weekday: 'narrow' });
   const fullDay = format({ dateStyle: 'full' });
   const shortDay = format({ dateStyle: 'medium' });
+  const monthName = format({ month: 'short' });
   const number = new Intl.NumberFormat(locale);
-  function clamp(value) {
-    if (control.min && value < dayOf(control.min)) return dayOf(control.min);
-    if (control.max && value > dayOf(control.max)) return dayOf(control.max);
-    return value;
-  }
-  const inPage = root.dataset.ui === 'calendar';
+  const firstDay = firstDayOf(root, locale);
+  const lowest = () => dayOf(control.min) || '0001-01-01';
+  const highest = () => dayOf(control.max) || '9999-12-31';
+  const clamp = (value) => (value < lowest() ? lowest() : value > highest() ? highest() : value);
   // The field that someone was in last, which says what the next day is for.
   let aim;
-  let cursor = clamp(dayOf(control.value) || localToday);
-
-  const bar = doc.createElement('div');
-  bar.dataset.part = 'month-header';
-  const title = doc.createElement('strong');
-  title.setAttribute('aria-live', 'polite');
-  function arrow(label, offset) {
-    const button = doc.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-label', label);
-    button.dataset.shift = String(offset);
-    button.textContent = offset < 0 ? '‹' : '›';
-    applyDirectionIcon(button, offset < 0 ? 'previous' : 'next');
-    return button;
-  }
-  const previous = arrow(wordOf(root, 'previousLabel', 'Previous month'), -1);
-  const next = arrow(wordOf(root, 'nextLabel', 'Next month'), 1);
-  bar.append(previous, title, next);
-  const grid = doc.createElement('div');
-  grid.dataset.part = 'days';
-  const firstDay = root.dataset.weekStart === 'sunday' ? 0 : 1;
-  const weekdays = doc.createElement('div');
-  weekdays.dataset.part = 'weekdays';
-  weekdays.setAttribute('aria-hidden', 'true');
-  for (let index = 0; index < 7; index++) {
-    const cell = doc.createElement('span');
-    cell.textContent = weekday.format(daysFrom(parse('2023-12-31'), firstDay + index));
-    weekdays.append(cell);
-  }
-  const status = doc.createElement('small');
-  status.dataset.part = 'range-status';
-  status.setAttribute('aria-live', 'polite');
-  view.replaceChildren(bar, weekdays, grid);
-  if (end && !store) view.append(status);
+  let cursor = clamp(dayOf(control.value) || today);
+  // The month of the first pane.
+  let first = monthOf(cursor);
+  let notes = [];
   let lastState;
+
+  const make = (part, tag = 'div') => {
+    const element = doc.createElement(tag);
+    element.dataset.part = part;
+    if (tag === 'button') element.type = 'button';
+    return element;
+  };
+  const panes = Array.from({ length: root.dataset.months === '2' ? 2 : 1 }, (_, index) => {
+    const box = make('pane');
+    const header = make('month-header');
+    // The name of the first month opens the choice of any other one.
+    const name = make('title', 'strong');
+    name.setAttribute('aria-live', 'polite');
+    const title = index ? name : make('month-title', 'button');
+    if (!index) name.append(title);
+    const arrow = (part, offset) => {
+      const button = make(part, 'button');
+      button.setAttribute('aria-label', word(root, part + 'Label'));
+      button.dataset.shift = String(offset);
+      button.textContent = offset < 0 ? '‹' : '›';
+      applyDirectionIcon(button, part);
+      return button;
+    };
+    const previous = arrow('previous', -1);
+    const next = arrow('next', 1);
+    header.append(name, previous, next);
+    const weekdays = make('weekdays');
+    weekdays.setAttribute('aria-hidden', 'true');
+    for (let day = 0; day < 7; day++) {
+      const cell = doc.createElement('span');
+      cell.textContent = weekday.format(daysFrom(parseDay('2023-12-31'), firstDay + day));
+      weekdays.append(cell);
+    }
+    const grid = make('days');
+    box.append(header, weekdays, grid);
+    const weeks = root.hasAttribute('data-week-numbers') && make('weeks');
+    if (weeks) {
+      weeks.setAttribute('aria-hidden', 'true');
+      grid.before(weeks);
+    }
+    return { box, title, previous, next, grid, weeks };
+  });
+  const { title } = panes[0];
+  const status = make('range-status', 'small');
+  view.replaceChildren(...panes.map(({ box }) => box), status);
+
+  // Any month of any year, in the place of the days.
+  const named = fieldNames(locale);
+  const jump = make('jump');
+  const columns = bindColumns(jump, {
+    onPick(cell, index, event) {
+      const value = cell.dataset.time;
+      move(clamp(index ? value + cursor.slice(4) : value + cursor.slice(7)));
+      // A year is only half of the answer, so the months stay.
+      if (index) {
+        if (byKey(event)) columns.focus(0);
+      } else browse(false, byKey(event));
+    },
+  });
+  panes[0].box.append(jump);
+  function drawJump() {
+    const now = first.slice(0, 4);
+    const [low, high] = [lowest(), highest()];
+    // Without limits: everybody who is alive, and the next twenty years.
+    const year = Number(today.slice(0, 4));
+    const from = Math.min(now, control.min ? low.slice(0, 4) : year - 120);
+    const to = Math.max(now, high < '9999' ? high.slice(0, 4) : year + 20);
+    columns.draw([
+      {
+        name: 'month',
+        label: named('month'),
+        across: 2,
+        cells: Array.from({ length: 12 }, (_, index) => {
+          const month = shift(now + '-01', index);
+          return [
+            monthName.format(parseDay(month + '-01')),
+            month,
+            month >= monthOf(low) && month <= monthOf(high),
+            month === first,
+          ];
+        }),
+      },
+      {
+        name: 'year',
+        label: named('year'),
+        cells: Array.from({ length: to - from + 1 }, (_, index) => {
+          const value = String(Number(from) + index).padStart(4, '0');
+          return [
+            value,
+            value,
+            value >= low.slice(0, 4) && value <= high.slice(0, 4),
+            value === now,
+          ];
+        }),
+      },
+    ]);
+  }
+  /** Show the choice of a month and a year, or go back to the days. */
+  function browse(open, focus) {
+    view.toggleAttribute('data-jump', open);
+    jump.hidden = !open;
+    title.setAttribute('aria-expanded', String(open));
+    if (open) {
+      drawJump();
+      columns.reveal();
+      if (focus) columns.focus(1);
+    } else if (focus) focusDay();
+  }
+  const starts = () => root.dataset.startView === 'years' && !control.value;
+  const focusDay = () =>
+    view.querySelector('[data-part="days"] [tabindex="0"]')?.focus({ preventScroll: true });
+
   const currentState = () =>
-    inputs
-      .map((input) =>
-        [
-          input.value,
-          input.min,
-          input.max,
-          input.step,
-          input.matches(':disabled'),
-          input.readOnly,
-        ].join('/'),
-      )
-      .join('|');
+    JSON.stringify([
+      dayNotes(root),
+      ...inputs.map((input) => [
+        input.value,
+        input.min,
+        input.max,
+        input.matches(':disabled'),
+        input.readOnly,
+      ]),
+    ]);
+  const values = () => inputs.map((input) => dayOf(input.value));
   /** Paint the days between two ends. With one end chosen, the pointer or the focus is the other. */
   function band(from, to, pending) {
-    for (const button of grid.children) {
-      const value = button.dataset.date;
-      const inside = to > from && !button.hasAttribute('data-outside');
-      button.toggleAttribute('data-in-range', inside && value > from && value < to);
-      if (inside && value === from) button.dataset.range = 'start';
-      else if (inside && value === to) button.dataset.range = 'end';
-      else delete button.dataset.range;
+    for (const { grid } of panes) {
+      for (const button of grid.children) {
+        const value = button.dataset.date;
+        const inside = to > from && !button.hasAttribute('data-outside');
+        button.toggleAttribute('data-in-range', inside && value > from && value < to);
+        if (inside && value === from) button.dataset.range = 'start';
+        else if (inside && value === to) button.dataset.range = 'end';
+        else delete button.dataset.range;
+      }
+      grid.toggleAttribute('data-pending', Boolean(pending));
     }
-    grid.toggleAttribute('data-pending', Boolean(pending));
   }
-  function drawBand(hovered) {
-    const [from, to] = inputs.map((input) => dayOf(input.value));
-    if (!end) return;
-    if (from && !to && hovered && !store)
-      band(hovered < from ? hovered : from, hovered < from ? from : hovered, true);
-    else band(from, to);
+  /** Follow the pointer or the focus: with the open end of a range, and with what a day has to say. */
+  function follow(day) {
+    const [from, to] = values();
+    // Away from the days, the chosen one speaks.
+    if (!end) day ||= from;
+    // Once a range is complete, its ends say what it is. The last night of a stay can be taken.
+    else if (to && (day === from || day === to)) day = undefined;
+    if (end) {
+      if (from && !to && day && !store)
+        band(day < from ? day : from, day < from ? from : day, true);
+      else band(from, to);
+    }
+    const note = day && noteOn(notes, day)?.text;
+    let message = '';
+    if (note) message = shortDay.format(parseDay(day)) + ': ' + note;
+    else if (end) {
+      message = word(root, from ? 'rangeEndLabel' : 'rangeStartLabel');
+      if (from && to >= from) {
+        message = shortDay.formatRange(parseDay(from), parseDay(to));
+        const count = (parseDay(to) - parseDay(from)) / 864e5;
+        if (root.dataset.range === 'nights')
+          message += ' · ' + word(root, 'nightsLabel', { count });
+      }
+    }
+    // The name of the day has the note as well.
+    status.setAttribute('aria-live', note ? 'off' : 'polite');
+    if (status.textContent !== message) status.textContent = message;
+  }
+  /** Whether a stay can end on a day that is taken from that night on. */
+  function leaves(day) {
+    const [from, to] = values();
+    const open = root.dataset.range === 'nights' && from && (!to || aim === end) && day > from;
+    return Boolean(open) && !obstacle(root, notes, from, day);
+  }
+  function dayButton(date, month, chosen, off) {
+    const value = iso(date);
+    const outside = monthOf(value) !== month;
+    const note = noteOn(notes, value);
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.dataset.date = value;
+    button.disabled = off || value !== clamp(value);
+    button.tabIndex = value === cursor && !outside ? 0 : -1;
+    button.setAttribute('aria-pressed', String(chosen.includes(value)));
+    if (value === today) button.setAttribute('aria-current', 'date');
+    // The band stays inside the month on show. Days around it are only there for orientation.
+    button.toggleAttribute('data-outside', outside);
+    button.textContent = number.format(date.getUTCDate());
+    if (note) {
+      // A day that cannot be chosen can still be reached, or nobody would learn why.
+      if (note.blocked && !leaves(value)) button.setAttribute('aria-disabled', 'true');
+      else if (!note.short) button.append(make('mark', 'span'));
+      if (note.tone) button.dataset.tone = note.tone;
+      if (note.short) {
+        const short = doc.createElement('small');
+        short.textContent = note.short;
+        // It is in the name of the day, which starts with what the day shows.
+        short.setAttribute('aria-hidden', 'true');
+        button.append(' ', short);
+      }
+    }
+    button.setAttribute(
+      'aria-label',
+      [note?.short && button.textContent, fullDay.format(date), note?.text]
+        .filter(Boolean)
+        .join(', '),
+    );
+    return button;
   }
   function draw() {
     lastState = currentState();
-    if (end) {
-      const [from, to] = inputs.map((input) => dayOf(input.value));
-      let message = wordOf(root, 'rangeStartLabel', 'Choose the start of a range');
-      if (from && !to) message = wordOf(root, 'rangeEndLabel', 'Choose the end of the range');
-      else if (from && to >= from) message = shortDay.formatRange(parse(from), parse(to));
-      if (status.textContent !== message) status.textContent = message;
-    }
-    const date = parse(cursor);
-    const month = cursor.slice(0, 7);
-    date.setUTCDate(1);
-    const caption = heading.format(date);
-    if (caption !== title.textContent) title.textContent = caption;
-    previous.disabled = month <= (control.min || '0001-01').slice(0, 7);
-    next.disabled = month >= (control.max || '9999-12').slice(0, 7);
-    const beginning = daysFrom(date, -((date.getUTCDay() - firstDay + 7) % 7));
-    const days = doc.createDocumentFragment();
-    for (let index = 0; index < 42; index++) {
-      const date = daysFrom(beginning, index);
-      const value = iso(date);
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.dataset.date = value;
-      button.disabled = control.matches(':disabled') || control.readOnly || value !== clamp(value);
-      button.tabIndex = value === cursor ? 0 : -1;
-      button.setAttribute('aria-label', fullDay.format(date));
-      button.setAttribute(
-        'aria-pressed',
-        String(inputs.some((input) => dayOf(input.value) === value)),
+    notes = dayNotes(root);
+    status.hidden = !end && !notes.length;
+    view.toggleAttribute(
+      'data-short-notes',
+      notes.some(({ short }) => short),
+    );
+    const chosen = values();
+    const off = control.matches(':disabled') || control.readOnly;
+    panes.forEach((pane, index) => {
+      const month = shift(first, index);
+      const date = parseDay(month + '-01');
+      const caption = heading.format(date);
+      if (caption !== pane.title.textContent) pane.title.textContent = caption;
+      pane.previous.disabled = first <= monthOf(lowest());
+      pane.next.disabled = month >= monthOf(highest());
+      const beginning = daysFrom(date, -((date.getUTCDay() - firstDay + 7) % 7));
+      pane.grid.replaceChildren(
+        ...Array.from({ length: 42 }, (_, day) =>
+          dayButton(daysFrom(beginning, day), month, chosen, off),
+        ),
       );
-      if (value === localToday) button.setAttribute('aria-current', 'date');
-      // The band stays inside the month on show. Days around it are only there for orientation.
-      button.toggleAttribute('data-outside', value.slice(0, 7) !== month);
-      button.textContent = number.format(date.getUTCDate());
-      days.append(button);
-    }
-    grid.replaceChildren(days);
-    drawBand();
+      pane.weeks?.replaceChildren?.(
+        ...Array.from({ length: 6 }, (_, row) => {
+          // A week belongs to the year that has its Thursday.
+          const thursday = daysFrom(beginning, row * 7 + ((11 - firstDay) % 7));
+          const cell = doc.createElement('span');
+          const week = (thursday - Date.UTC(thursday.getUTCFullYear(), 0, 1)) / 6048e5;
+          cell.textContent = number.format(Math.floor(week) + 1);
+          return cell;
+        }),
+      );
+    });
+    title.disabled = monthOf(lowest()) === monthOf(highest());
+    if (view.hasAttribute('data-jump')) drawJump();
+    follow();
   }
+  /** Draw the month that `value` is in, unless one of the panes has it already. */
+  function move(value, focus) {
+    const before = first;
+    cursor = clamp(value);
+    const month = monthOf(cursor);
+    // The second pane only counts where there is room for it.
+    const shown = panes.at(-1).box.offsetWidth ? panes.length : 1;
+    if (month < first || month > shift(first, shown - 1)) first = month;
+    draw();
+    if (focus) focusDay();
+    if (first !== before) tellMonth();
+  }
+  const tellMonth = () =>
+    root.dispatchEvent(
+      new CustomEvent('ui:month-change', { bubbles: true, detail: { month: first } }),
+    );
   function refresh() {
     if (lastState === currentState()) return;
-    const focused = grid.contains(doc.activeElement);
-    cursor = clamp(dayOf(control.value) || cursor);
-    draw();
-    if (focused) grid.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
+    const focused = view.contains(doc.activeElement) && doc.activeElement.dataset.date;
+    move(dayOf(control.value) || cursor, focused);
   }
-  const scope = formScope(root, start, () => {
-    refresh();
-    if (inPage) markEmpty(inputs);
-  });
-  const disposeRange = store ? () => {} : enhanceRange(root);
+
+  const scope = formScope(root, start, refresh);
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
-  function move(value, focus) {
-    cursor = clamp(value);
-    draw();
-    if (focus) grid.querySelector('[tabindex="0"]')?.focus({ preventScroll: true });
-  }
   listen(root, 'change', (event) => {
     if (!inputs.includes(event.target)) return;
     if (store) refresh();
-    else move(dayOf(event.target.value) || cursor, false);
+    else move(dayOf(event.target.value) || cursor);
   });
-  // The month is already on the page, so the keys that would open a popup go to its day.
-  if (inPage) {
-    for (const input of inputs) {
-      replacePopup(input, listen, () => move(cursor, true));
-      for (const type of ['input', 'change', 'blur']) listen(input, type, () => markEmpty(inputs));
-    }
-    markEmpty(inputs);
-  }
   // Safari sends no focusin when a script puts the focus in a date field, only the event after it.
   for (const type of ['focusin', 'focusout', 'click'])
     listen(root, type, ({ target }) => {
@@ -219,66 +361,128 @@ export function enhanceCalendar(
   listen(root, 'focusout', (event) => {
     if (focusLeft(root, event)) aim = undefined;
   });
-  for (const type of ['pointerover', 'focusin'])
-    listen(grid, type, (event) => drawBand(event.target.dataset.date));
-  listen(grid, 'pointerleave', () => drawBand(doc.activeElement?.dataset.date));
-  listen(view, 'click', (event) => {
-    const button = event.target.closest('button');
-    if (!button || button.disabled) return;
-    if (button.dataset.shift) {
-      move(iso(monthFrom(parse(cursor), Number(button.dataset.shift))), false);
-      return;
-    }
-    const value = button.dataset.date;
-    if (!value) return;
-    let complete = true;
+  for (const { grid } of panes) {
+    for (const type of ['pointerover', 'focusin'])
+      listen(grid, type, ({ target }) => follow(target.closest('button')?.dataset.date));
+    listen(grid, 'pointerleave', () => follow(doc.activeElement?.dataset.date));
+  }
+  /** Put a day where it belongs. Says whether that completes the choice. */
+  function pick(value) {
     if (store) store(value);
     else if (!end) updateInput(start, value);
     else if (aim === end && start.value && end.value) {
       // Only the end was asked for. A day before the start cannot be one, so it moves the start,
       // and the end is still to be chosen.
-      complete = value >= start.value;
-      updateInput(complete ? end : start, value);
-      if (complete) aim = undefined;
+      const fits = value >= start.value && !obstacle(root, notes, start.value, value);
+      updateInput(fits ? end : start, value);
+      if (!fits) return false;
+      aim = undefined;
     } else if (start.value && end.value) {
-      complete = false;
       updateInput(end, '');
       updateInput(start, value);
+      return false;
     } else {
-      const other = start.value || end.value;
-      complete = Boolean(other);
+      let other = start.value || end.value;
+      // Nothing can run across a day that is taken, so the choice begins again behind it.
+      if (other && obstacle(root, notes, ...[other, value].sort())) {
+        updateInput(end, '');
+        other = '';
+      }
       updateInput(start, other && other < value ? other : value);
-      if (other) updateInput(end, other < value ? value : other);
+      if (!other) return false;
+      updateInput(end, other < value ? value : other);
     }
-    move(value, true);
-    onPick?.({ event, value, complete });
+    return true;
+  }
+  listen(view, 'click', (event) => {
+    const button = event.target.closest('button');
+    if (!button || button.disabled) return;
+    const { shift: offset, date: value } = button.dataset;
+    if (button === title) browse(jump.hidden, byKey(event));
+    else if (offset) {
+      first = shift(first, Number(offset));
+      cursor = clamp(iso(monthFrom(parseDay(cursor), Number(offset))));
+      draw();
+      tellMonth();
+    } else if (value) {
+      const blocked = button.hasAttribute('aria-disabled');
+      const complete = !blocked && pick(value);
+      move(value, true);
+      if (!blocked) onPick?.({ event, value, complete });
+    }
   });
-  listen(grid, 'keydown', (event) => {
-    if (!event.target.dataset.date || event.altKey || event.metaKey || event.ctrlKey) return;
-    const date = parse(event.target.dataset.date);
+  listen(view, 'keydown', (event) => {
+    const { target, key, shiftKey } = event;
+    if (event.altKey || event.metaKey || event.ctrlKey) return;
+    // In a panel Escape closes the whole of it first.
+    if (key === 'Escape' && !jump.hidden && !event.defaultPrevented) {
+      event.preventDefault();
+      browse(false);
+      title.focus();
+    }
+    if (!target.dataset.date) return;
+    const date = parseDay(target.dataset.date);
     const weekDay = (date.getUTCDay() - firstDay + 7) % 7;
-    const rtl = getComputedStyle(root).direction === 'rtl';
-    const steps = {
+    const rtl = doc.defaultView.getComputedStyle(root).direction === 'rtl';
+    const step = {
       ArrowLeft: rtl ? 1 : -1,
       ArrowRight: rtl ? -1 : 1,
       ArrowUp: -7,
       ArrowDown: 7,
       Home: -weekDay,
       End: 6 - weekDay,
-    };
-    let target;
-    if (Object.hasOwn(steps, event.key)) target = daysFrom(date, steps[event.key]);
-    else if (event.key === 'PageUp' || event.key === 'PageDown') {
-      target = monthFrom(date, (event.key === 'PageUp' ? -1 : 1) * (event.shiftKey ? 12 : 1));
-    } else return;
+    }[key];
+    const page = { PageUp: -1, PageDown: 1 }[key];
+    if (step === undefined && !page) return;
     event.preventDefault();
-    move(iso(target), true);
+    move(iso(page ? monthFrom(date, page * (shiftKey ? 12 : 1)) : daysFrom(date, step)), true);
   });
   draw();
+  browse(starts());
+  return {
+    status,
+    get noted() {
+      return Boolean(end || notes.length);
+    },
+    /** Go to where the choice begins: the chosen day, or the years for a birth date. */
+    focus() {
+      cursor = clamp(dayOf(control.value) || today);
+      first = monthOf(cursor);
+      draw();
+      browse(starts(), true);
+    },
+    /** Show a day without choosing it. */
+    show(day) {
+      browse(false);
+      move(day, true);
+    },
+    dispose() {
+      scope.dispose();
+      view.replaceChildren();
+    },
+  };
+}
+
+/** A calendar on the page. Its fields say what is chosen, and take the same days when typed. */
+export function enhanceCalendar(root) {
+  const inputs = Array.from(root.querySelectorAll('input[type="date"]'));
+  const view = root.querySelector('[data-part="month"]');
+  if (!inputs.length || !view) return () => {};
+  const calendar = bindCalendar(root, { inputs, view });
+  const stopRange = enhanceRange(root);
+  const mark = () => markEmpty(inputs);
+  const scope = formScope(root, inputs[0], mark);
+  for (const input of inputs) {
+    // The month is already on the page, so the keys that would open a popup go to its day.
+    const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
+    replacePopup(input, listen, calendar.focus);
+    for (const type of ['input', 'change', 'blur']) listen(input, type, mark);
+  }
+  mark();
   return () => {
+    calendar.dispose();
+    stopRange();
     scope.dispose();
-    disposeRange();
-    if (inPage) for (const input of inputs) input.removeAttribute('data-empty');
-    view.replaceChildren();
+    unmarkEmpty(inputs);
   };
 }

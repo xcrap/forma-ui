@@ -2,10 +2,10 @@
 .patterns {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 4rem;
+  gap: 5.5rem;
 }
 .patterns > .doc-heading {
-  margin-block-end: -1.5rem;
+  margin-block-end: -2rem;
 }
 .patterns .doc-heading a {
   color: var(--pencil);
@@ -15,205 +15,69 @@
 }
 .pattern h2 {
   margin: 0;
-  color: var(--ui-text);
-  font: var(--ui-weight-semibold) var(--ui-type-xl) / 1.3 var(--ui-font);
-  letter-spacing: var(--ui-tracking-xl);
-}
-.pattern h2 svg {
-  color: var(--pencil);
-  transition: translate var(--ui-duration-fast) var(--ui-ease);
+  color: var(--fui-text);
+  font: var(--fui-weight-medium) var(--fui-type-xl) / 1.3 var(--fui-font);
+  letter-spacing: var(--fui-tracking-xl);
 }
 .pattern > header {
-  margin-block-end: 1.125rem;
+  margin-block-end: 1.5rem;
 }
 .pattern > header p {
   max-inline-size: 60ch;
   margin: 0.25rem 0 0;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-md);
+  color: var(--fui-muted);
+  font-size: var(--fui-type-md);
   text-wrap: pretty;
 }
-.pattern h2 a {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-}
-.pattern-panel {
+.pattern {
   min-inline-size: 0;
-  border: 1px solid var(--ui-border);
-  border-radius: var(--ui-radius-lg);
-  background: var(--ui-surface);
-  box-shadow: var(--ui-shadow-sm);
-  overflow: clip;
+  scroll-margin-block-start: 1.5rem;
 }
 
-/* Filter bar over its results */
-.pattern-panel [data-ui='filter-bar'] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0.75rem;
-}
-.filter-query {
-  flex: 1 1 14rem;
-  max-inline-size: 22rem;
-}
-.pattern-panel [data-ui='filter-bar'] > [data-ui='select'] {
-  flex: 0 1 9.5rem;
-  inline-size: auto;
-  min-inline-size: 7.5rem;
-}
-.filter-count {
-  margin-inline: auto 0.5rem;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-}
-.filter-results {
-  border-width: 1px 0 0;
-  border-radius: 0;
-  table-layout: fixed;
-}
-.filter-results thead th:first-child {
-  inline-size: 46%;
-}
-.filter-results thead tr > * {
-  border-radius: 0;
-}
-.filter-results tbody th small {
-  display: block;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-xs);
-  font-weight: var(--ui-weight-regular);
-}
-
-/* Photo form */
-.photo-form {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr));
-  align-items: start;
-  gap: 1.5rem 2rem;
-  padding: 1.25rem;
-}
-.photo-details {
-  display: grid;
-  gap: 1rem;
-}
-.photo-form > footer {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
-}
-.photo-form > footer span {
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-}
-
-/* Three short screens */
-.screens {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr));
-  gap: 1rem;
-}
-/* Two columns up to here, so the third screen takes a row of its own. */
-@media (max-width: 79rem) {
-  .screen:last-child {
-    grid-column: 1 / -1;
+/* One canvas with the pattern on it. Its source, and what it is made of, stand below. */
+.recipe-stage {
+  padding: clamp(1rem, 4vw, 3rem);
+  border-radius: var(--fui-radius-lg);
+  background: var(--stage);
+  > div {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    margin-inline: auto;
   }
 }
-.screen {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  padding: 1.25rem;
+.recipe {
+  position: relative;
 }
-.screen h3 {
-  margin: 0;
-  font: var(--ui-weight-semibold) var(--ui-type-md) / 1.4 var(--ui-font);
-  letter-spacing: var(--ui-tracking-md);
-}
-.screen > header p {
-  margin: 0.125rem 0 0;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-}
-.screen > footer {
+/* In the row of the disclosure, until the source opens and needs its end for Copy. */
+.recipe-parts {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-end: 1.25rem;
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-block-start: auto;
-}
-.team-list {
-  display: grid;
+  gap: 0 1.25rem;
   margin: 0;
   padding: 0;
+  color: var(--fui-muted);
+  font-size: var(--fui-type-sm);
+  line-height: 2.75rem;
   list-style: none;
 }
-.team-list li {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-block: 0.625rem;
-}
-.team-list li + li {
-  border-block-start: 1px solid var(--ui-border);
-}
-.team-list [data-ui='select'] {
-  flex: none;
-  inline-size: 8.25rem;
-}
-@media (pointer: coarse) {
-  /* The text of a field is larger here. */
-  .team-list [data-ui='select'] {
-    inline-size: 9.25rem;
-  }
-}
-.setting {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 1rem;
-  font-weight: var(--ui-weight-medium);
-}
-.setting small {
-  display: block;
-  color: var(--ui-muted);
-  font-size: var(--ui-type-sm);
-  font-weight: var(--ui-weight-regular);
+.recipe:has(> .lab-code[open]) .recipe-parts {
+  display: none;
 }
 @media (hover: hover) {
-  .pattern h2 a:hover svg {
-    translate: 2px;
+  .recipe-parts a:hover {
+    color: var(--fui-text);
   }
 }
-@media (max-width: 760px) {
+@media (width < 48rem) {
   .patterns {
-    gap: 3rem;
+    gap: 4rem;
   }
-  .filter-count {
-    flex-basis: 100%;
-    margin-inline: 0.25rem;
-  }
-  .filter-section {
-    display: none;
-  }
-  .filter-results thead th:first-child {
-    inline-size: 58%;
-  }
-}
-@media (max-width: 480px) {
-  .filter-query {
-    flex-basis: 100%;
-    max-inline-size: none;
-  }
-  .pattern-panel [data-ui='filter-bar'] > [data-ui='select'] {
-    flex: 1 1 7rem;
-  }
-  .filter-date {
+  .recipe-parts {
     display: none;
   }
 }

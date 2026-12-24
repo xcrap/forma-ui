@@ -1,0 +1,47 @@
+<div data-ui="cluster">
+  <div data-ui="dropdown">
+    <button
+      popovertarget="filter-a-long-list"
+      data-variant="secondary"
+      data-ui="button"
+      type="button"
+    >
+      Choose an island
+    </button>
+    <div id="filter-a-long-list" popover="auto" data-part="panel">
+      <div data-ui="command" data-appearance="frameless" data-inline="true">
+        <section data-part="palette" aria-label="Find an island">
+          <div data-part="search">
+            <input
+              type="search"
+              data-ui="input"
+              aria-label="Find an island"
+              placeholder="Find an island…"
+            />
+          </div>
+          <div data-part="actions">
+            <div data-command-group="">
+              <button type="button" data-command="Corvo">Corvo</button>
+              <button type="button" data-command="Faial">Faial</button>
+              <button type="button" data-command="Flores">Flores</button>
+              <button type="button" data-command="Graciosa">Graciosa</button>
+              <button type="button" data-command="Pico">Pico</button>
+              <button type="button" data-command="Santa Maria">Santa Maria</button>
+              <button type="button" data-command="São Jorge">São Jorge</button>
+              <button type="button" data-command="São Miguel">São Miguel</button>
+              <button type="button" data-command="Terceira">Terceira</button>
+            </div>
+          </div>
+          <p data-part="empty" hidden="">No island with that name</p>
+        </section>
+      </div>
+    </div>
+  </div>
+  <p role="status" data-part="description">Pico</p>
+</div>
+<script type="module">
+  const status = document.querySelector('[data-part="description"]');
+  document.querySelector('[data-ui="command"]').addEventListener('ui:command', (event) => {
+    status.textContent = event.detail.value;
+  });
+</script>

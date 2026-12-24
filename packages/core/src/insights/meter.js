@@ -12,7 +12,7 @@ export function enhanceMeterRing(root) {
   function update() {
     const { value, min, max } = meter;
     const fill = max > min ? ((value - min) / (max - min)) * 100 : 0;
-    root.style.setProperty('--ui-meter-fill', String(Number(fill.toFixed(2))));
+    root.style.setProperty('--fui-meter-fill', String(Number(fill.toFixed(2))));
     const level = levelOf(meter);
     if (level) root.dataset.level = level;
     else delete root.dataset.level;

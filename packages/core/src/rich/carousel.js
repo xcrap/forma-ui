@@ -4,6 +4,7 @@ import { enableTrackDrag } from './track-drag.js';
 export function enhanceCarousel(root) {
   const track = root.querySelector('[data-part="track"]');
   if (!track) return () => {};
+  const win = root.ownerDocument.defaultView;
   const life = new AbortController();
   const { signal } = life;
   const status = root.querySelector('[data-part="position"]');
@@ -15,36 +16,67 @@ export function enhanceCarousel(root) {
   let shown;
   let timer;
   const slides = () => Array.from(track.children);
+  const several = () => root.hasAttribute('data-per-view');
   function offset(slide) {
     const bounds = track.getBoundingClientRect();
     const box = slide.getBoundingClientRect();
+    // Several in view line up with the edge that reading starts at.
+    if (several())
+      return win.getComputedStyle(track).direction === 'rtl'
+        ? box.right - bounds.right
+        : box.left - bounds.left;
     return box.left + box.width / 2 - bounds.left - bounds.width / 2;
   }
+  /** How many slides fit, so a step is a page of them. */
+  function visible() {
+    const [first, second] = slides();
+    if (!several() || !second) return 1;
+    const step = Math.abs(offset(second) - offset(first));
+    const gap = step - first.getBoundingClientRect().width;
+    return Math.max(1, Math.floor((track.clientWidth + gap + 1) / step));
+  }
+  const lastStop = () => Math.max(0, track.children.length - visible());
   function position() {
     const items = slides();
     if (!items.length) return -1;
-    return items.reduce(
+    const nearest = items.reduce(
       (nearest, slide, i) =>
         Math.abs(offset(slide)) < Math.abs(offset(items[nearest])) ? i : nearest,
       0,
     );
+    return Math.min(nearest, lastStop());
   }
   function paint(index) {
+    const moved = shown !== undefined && shown !== index;
     shown = index;
     const count = track.children.length;
+    const pages = visible();
     if (previous) previous.setAttribute('aria-disabled', String(index <= 0));
-    if (next) next.setAttribute('aria-disabled', String(index >= count - 1));
+    if (next) next.setAttribute('aria-disabled', String(index >= lastStop()));
     root.querySelectorAll('[data-slide-to]').forEach((button) => {
-      button.setAttribute('aria-current', String(Number(button.dataset.slideTo) === index));
+      const current = Number(button.dataset.slideTo) === index;
+      button.setAttribute('aria-current', String(current));
+      if (current && moved) reveal(button);
     });
-    if (status) status.textContent = count ? index + 1 + ' / ' + count : '';
+    const range = pages > 1 ? index + 1 + '–' + Math.min(count, index + pages) : index + 1;
+    if (status) status.textContent = count ? range + ' / ' + count : '';
+    if (moved)
+      root.dispatchEvent(new CustomEvent('ui:slide-change', { bubbles: true, detail: { index } }));
   }
-  function go(index) {
+  /** Bring a thumbnail into its own row, and leave the page where it is. */
+  function reveal(button) {
+    const row = button.parentElement;
+    const [box, frame] = [button.getBoundingClientRect(), row.getBoundingClientRect()];
+    const by = Math.min(0, box.left - frame.left) + Math.max(0, box.right - frame.right);
+    if (by) row.scrollBy({ left: by });
+  }
+  function go(wanted, instant) {
+    const index = Math.max(0, Math.min(wanted, lastStop()));
     const target = slides()[index];
     if (!target) return;
     pending = index;
     paint(index);
-    track.scrollBy({ left: offset(target) });
+    track.scrollBy({ left: offset(target), behavior: instant ? 'instant' : 'auto' });
   }
   function settle() {
     pending = null;
@@ -67,7 +99,8 @@ export function enhanceCarousel(root) {
       const items = slides();
       const ahead = items.map((slide) => Math.abs(offset(slide) - distance));
       const nearest = ahead.indexOf(Math.min(...ahead));
-      const index = Math.max(from - 1, Math.min(nearest, from + 1, items.length - 1));
+      const most = visible();
+      const index = Math.max(from - most, Math.min(nearest, from + most, lastStop()));
       return { index, distance: offset(items[index]) };
     },
     position,
@@ -78,7 +111,7 @@ export function enhanceCarousel(root) {
     (event) => {
       const control = event.target.closest('[data-step], [data-slide-to]');
       if (!control || control.getAttribute('aria-disabled') === 'true') return;
-      const delta = control.dataset.step === 'next' ? 1 : -1;
+      const delta = control.dataset.step === 'next' ? visible() : -visible();
       go(
         control.hasAttribute('data-slide-to')
           ? Number(control.dataset.slideTo)
@@ -97,6 +130,18 @@ export function enhanceCarousel(root) {
       },
       { signal, passive: true },
     );
+  // React and other scripts choose a slide with this.
+  root.addEventListener(
+    'ui:set-slide',
+    (event) => {
+      if (event.target === root && event.detail.index !== (pending ?? shown))
+        go(event.detail.index, event.detail.instant);
+    },
+    { signal },
+  );
+  // Another number of slides may fit now.
+  const resized = new win.ResizeObserver(() => pending ?? paint(position()));
+  if (several()) resized.observe(track);
   const observer = new MutationObserver(settle);
   observer.observe(track, { childList: true });
   paint(position());
@@ -105,6 +150,7 @@ export function enhanceCarousel(root) {
     life.abort();
     root.removeAttribute('data-ready');
     observer.disconnect();
+    resized.disconnect();
     clearTimeout(timer);
   };
 }

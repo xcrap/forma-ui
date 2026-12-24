@@ -6,6 +6,7 @@ import {
   useImperativeHandle,
   useState,
   type ComponentPropsWithRef,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
 import {
@@ -15,36 +16,26 @@ import {
   segmentedBehaviors,
 } from '@forma-ui/core/behaviors';
 import { Icon } from './essentials.js';
-import { styleOptions } from './essentials/options.js';
-import type { ComponentSize, ControlSizeProps } from './primitives.js';
+import { choiceState, useRadioName } from './choice.js';
+import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
+import type { ComponentSize, Tone } from './primitives.js';
+import { join, type Parts } from './parts.js';
 import { useBehavior } from './use-behavior.js';
+import { useWords } from './words.js';
 
 type FieldsetProps = Omit<ComponentPropsWithRef<'fieldset'>, 'children' | 'defaultValue'>;
 type FieldInputProps = Omit<
   ComponentPropsWithRef<'input'>,
   'children' | 'prefix' | 'size' | 'type'
 > &
-  ControlSizeProps;
-
-/**
- * Radios form one group through a shared name. Without one from the application they get a name
- * that means nothing outside the page, so it is left out of the form's data.
- */
-function useRadioName(name?: string) {
-  const generated = useId();
-  useEffect(() => {
-    if (name !== undefined) return;
-    const omit = (event: FormDataEvent) => event.formData.delete(generated);
-    document.addEventListener('formdata', omit, true);
-    return () => document.removeEventListener('formdata', omit, true);
-  }, [name, generated]);
-  return name ?? generated;
-}
+  FieldLooks;
 
 export interface SegmentedOption {
   value: string;
   label: string;
   icon?: ReactNode;
+  /** A number after the label, such as how many there are. */
+  count?: ReactNode;
   disabled?: boolean;
 }
 
@@ -60,10 +51,22 @@ export type SegmentedProps = FieldsetProps & {
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   size?: ComponentSize;
+  /** What the choice means. */
+  tone?: Tone;
+  /** `solid` fills the choice, `outline` draws a frame instead of a well. */
+  appearance?: 'soft' | 'solid' | 'outline';
   /** Show the icons alone. The labels still name the choices. */
   iconOnly?: boolean;
   fullWidth?: boolean;
   required?: boolean;
+  parts?: Parts<{
+    legend: 'legend';
+    track: 'div';
+    option: 'label';
+    input: 'input';
+    label: 'span';
+    count: 'span';
+  }>;
 };
 
 /** One choice among a few, always in view. Native radios, so it submits and resets with its form. */
@@ -76,10 +79,13 @@ export function Segmented({
   defaultValue,
   onValueChange,
   size,
+  tone,
+  appearance,
   iconOnly,
   fullWidth,
   required,
   form,
+  parts,
   ref,
   ...props
 }: SegmentedProps) {
@@ -89,38 +95,45 @@ export function Segmented({
   return (
     <fieldset
       {...props}
-      {...styleOptions({ size, 'icon-only': iconOnly, 'full-width': fullWidth })}
+      {...styleOptions({
+        size,
+        tone,
+        appearance,
+        'icon-only': iconOnly,
+        'full-width': fullWidth,
+      })}
       data-ui="segmented"
       ref={root}
     >
-      <legend data-part={hideLegend ? 'sr-label' : undefined}>{legend}</legend>
-      <div data-part="track">
+      <legend {...parts?.legend} data-part={hideLegend ? 'sr-label' : undefined}>
+        {legend}
+      </legend>
+      <div {...parts?.track} data-part="track">
         {options.map((option) => (
-          <label key={option.value}>
+          <label {...parts?.option} key={option.value}>
             <input
+              {...join(parts?.input, { onChange: () => onValueChange?.(option.value) })}
               type="radio"
               name={radioName}
               form={form}
               value={option.value}
               {...choiceState(option.value, value, defaultValue)}
-              onChange={() => onValueChange?.(option.value)}
               disabled={option.disabled}
               required={required}
               aria-label={iconOnly ? option.label : undefined}
             />
             {option.icon}
-            {!iconOnly && <span>{option.label}</span>}
+            {!iconOnly && <span {...parts?.label}>{option.label}</span>}
+            {option.count != null && (
+              <span {...parts?.count} data-part="count">
+                {option.count}
+              </span>
+            )}
           </label>
         ))}
       </div>
     </fieldset>
   );
-}
-
-function choiceState<T>(own: T, value: T | undefined, defaultValue: T | undefined) {
-  return value === undefined
-    ? { defaultChecked: own === defaultValue || undefined }
-    : { checked: own === value };
 }
 
 export type NumberInputProps = FieldInputProps & {
@@ -130,6 +143,11 @@ export type NumberInputProps = FieldInputProps & {
   suffix?: ReactNode;
   incrementLabel?: string;
   decrementLabel?: string;
+  /** The `children` of the two buttons replace their signs. */
+  parts?: Parts<
+    { addon: 'span'; decrement: 'button'; increment: 'button' },
+    'decrement' | 'increment'
+  >;
 };
 
 /** A native number input with buttons. Everything except `className` and `style` goes to the input. */
@@ -137,30 +155,53 @@ export function NumberInput({
   layout,
   prefix,
   suffix,
-  incrementLabel = 'Increase',
-  decrementLabel = 'Decrease',
-  controlSize,
+  incrementLabel,
+  decrementLabel,
+  parts,
   className,
   style,
   ...props
 }: NumberInputProps) {
+  const say = useWords('number-input');
+  const [looks, input] = takeLooks(props);
   const root = useBehavior<HTMLDivElement>(numberInputBehaviors, { refresh: true });
   return (
     <div
-      {...styleOptions({ size: controlSize, layout })}
+      {...looks}
+      {...styleOptions({ layout })}
       className={className}
       style={style}
       data-ui="number-input"
       ref={root}
     >
-      {prefix != null && <span data-part="addon">{prefix}</span>}
-      <input {...props} type="number" />
-      {suffix != null && <span data-part="addon">{suffix}</span>}
-      <button type="button" data-part="decrement" tabIndex={-1} aria-label={decrementLabel}>
-        <Icon name="minus" />
+      {prefix != null && (
+        <span {...parts?.addon} data-part="addon">
+          {prefix}
+        </span>
+      )}
+      <input {...input} type="number" />
+      {suffix != null && (
+        <span {...parts?.addon} data-part="addon">
+          {suffix}
+        </span>
+      )}
+      <button
+        {...parts?.decrement}
+        type="button"
+        data-part="decrement"
+        tabIndex={-1}
+        aria-label={decrementLabel ?? say('decrementLabel')}
+      >
+        {parts?.decrement?.children ?? <Icon name="minus" />}
       </button>
-      <button type="button" data-part="increment" tabIndex={-1} aria-label={incrementLabel}>
-        <Icon name="plus" />
+      <button
+        {...parts?.increment}
+        type="button"
+        data-part="increment"
+        tabIndex={-1}
+        aria-label={incrementLabel ?? say('incrementLabel')}
+      >
+        {parts?.increment?.children ?? <Icon name="plus" />}
       </button>
     </div>
   );
@@ -172,7 +213,7 @@ export interface PasswordRequirement {
   pattern: string;
 }
 
-export type PasswordInputProps = FieldInputProps & {
+export type PasswordInputProps = Omit<FieldInputProps, 'fullWidth'> & {
   revealLabel?: string;
   /** Shown inside the field while caps lock is on. */
   capsLockLabel?: string;
@@ -183,23 +224,33 @@ export type PasswordInputProps = FieldInputProps & {
   /** Read after each requirement, in place of `Met` and `Not met`. */
   metLabel?: string;
   unmetLabel?: string;
+  /** `requirement` is every line of the checklist, and `meter` the bar over it. */
+  parts?: Parts<{
+    control: 'div';
+    reveal: 'button';
+    meter: 'meter';
+    requirements: 'ul';
+    requirement: 'li';
+  }>;
 };
 
 /** A password field that can show itself. Everything except `className` and `style` goes to the input. */
 export function PasswordInput({
-  revealLabel = 'Show password',
+  revealLabel,
   capsLockLabel,
   requirements,
-  requirementsLabel = 'Password requirements',
+  requirementsLabel,
   metLabel,
   unmetLabel,
-  controlSize,
+  parts,
   className,
   style,
   id,
   'aria-describedby': describedBy,
   ...props
 }: PasswordInputProps) {
+  const say = useWords('password-input');
+  const [looks, input] = takeLooks(props);
   // The input's type belongs to React here, or its next render would hide the password again.
   const [revealed, setRevealed] = useState(false);
   const root = useBehavior<HTMLDivElement>(passwordInputBehaviors, {
@@ -212,19 +263,13 @@ export function PasswordInput({
   const listId = inputId + '-requirements';
   const described = [describedBy, requirements && listId].filter(Boolean).join(' ');
   return (
-    <div
-      {...styleOptions({ size: controlSize })}
-      className={className}
-      style={style}
-      data-ui="password-input"
-      ref={root}
-    >
-      <div data-part="control">
+    <div {...looks} className={className} style={style} data-ui="password-input" ref={root}>
+      <div {...parts?.control} data-part="control">
         <input
           autoCapitalize="none"
           autoCorrect="off"
           spellCheck={false}
-          {...props}
+          {...input}
           id={inputId}
           type={revealed ? 'text' : 'password'}
           aria-describedby={described || undefined}
@@ -235,9 +280,10 @@ export function PasswordInput({
           </span>
         )}
         <button
+          {...parts?.reveal}
           type="button"
           data-part="reveal"
-          aria-label={revealLabel}
+          aria-label={revealLabel ?? say('revealLabel')}
           aria-pressed={revealed}
           aria-controls={inputId}
         >
@@ -247,15 +293,26 @@ export function PasswordInput({
       </div>
       {requirements && (
         <>
-          <meter min={0} max={requirements.length} value={0} aria-label={requirementsLabel} />
+          <meter
+            {...parts?.meter}
+            min={0}
+            max={requirements.length}
+            value={0}
+            aria-label={requirementsLabel ?? say('requirementsLabel')}
+          />
           <ul
+            {...parts?.requirements}
             id={listId}
             data-part="requirements"
             data-met-label={metLabel}
             data-unmet-label={unmetLabel}
           >
             {requirements.map((requirement) => (
-              <li key={requirement.label} data-pattern={requirement.pattern}>
+              <li
+                {...parts?.requirement}
+                key={requirement.label}
+                data-pattern={requirement.pattern}
+              >
                 <span>{requirement.label}</span>
               </li>
             ))}
@@ -265,8 +322,6 @@ export function PasswordInput({
     </div>
   );
 }
-
-const starLabels = ['1 star', '2 stars', '3 stars', '4 stars', '5 stars'] as const;
 
 export type RatingProps = FieldsetProps & {
   legend: ReactNode;
@@ -279,14 +334,21 @@ export type RatingProps = FieldsetProps & {
   defaultValue?: number;
   onValueChange?: (value: number) => void;
   size?: ComponentSize;
-  /** The name of each star, from one to five. */
+  tone?: Tone;
+  /** How many stars there are. */
+  max?: number;
+  /** Shows the rating and submits it, but takes no new one. */
+  readOnly?: boolean;
+  /** The name of each star, from one to the last. */
   labels?: readonly string[];
   /** The name of the empty choice that clears the rating. A required rating has none. */
   clearLabel?: string | false;
   required?: boolean;
+  /** `star` is the label around every radio. */
+  parts?: Parts<{ legend: 'legend'; stars: 'div'; star: 'label'; clear: 'label' }>;
 };
 
-/** Five native radios drawn as stars. */
+/** Native radios drawn as stars. */
 export function Rating({
   legend,
   hideLegend,
@@ -295,40 +357,58 @@ export function Rating({
   defaultValue,
   onValueChange,
   size,
-  labels = starLabels,
+  tone,
+  max = 5,
+  readOnly,
+  labels,
   required,
-  clearLabel = required ? false : 'No rating',
+  clearLabel,
+  parts,
   form,
   ref,
   ...props
 }: RatingProps) {
+  const say = useWords('rating');
+  const names =
+    labels ?? Array.from({ length: max }, (_, index) => say('starLabel', { count: index + 1 }));
+  const empty = clearLabel ?? (!required && say('clearLabel'));
   const root = useBehavior<HTMLFieldSetElement>(ratingBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   const field = { type: 'radio', name: useRadioName(name), form, required } as const;
+  const shown = value ?? defaultValue ?? 0;
   return (
-    <fieldset {...props} {...styleOptions({ size })} data-ui="rating" ref={root}>
-      <legend data-part={hideLegend ? 'sr-label' : undefined}>{legend}</legend>
-      <div data-part="stars">
-        {labels.map((label, index) => (
-          <label key={index}>
+    <fieldset
+      {...props}
+      {...styleOptions({ size, tone, readonly: readOnly })}
+      data-ui="rating"
+      ref={root}
+    >
+      <legend {...parts?.legend} data-part={hideLegend ? 'sr-label' : undefined}>
+        {legend}
+      </legend>
+      <div {...parts?.stars} data-part="stars">
+        {names.map((label, index) => (
+          <label {...parts?.star} key={index}>
             <input
               {...field}
               value={index + 1}
               {...choiceState(index + 1, value, defaultValue)}
+              // Only the one that is chosen can be reached, so there is nothing to change to.
+              disabled={readOnly && index + 1 !== shown}
               onChange={() => onValueChange?.(index + 1)}
             />
             <span>{label}</span>
           </label>
         ))}
-        {clearLabel !== false && (
-          <label data-part="clear">
+        {empty !== false && !readOnly && (
+          <label {...parts?.clear} data-part="clear">
             <input
               {...field}
               value=""
               {...choiceState(0, value, defaultValue)}
               onChange={() => onValueChange?.(0)}
             />
-            <span>{clearLabel}</span>
+            <span>{empty}</span>
           </label>
         )}
       </div>
@@ -337,23 +417,40 @@ export function Rating({
 }
 
 export type RatingValueProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
-  /** From 0 to 5. The stars round to the nearest half. */
+  /** From 0 to `max`. The stars round to the nearest half. */
   value: number;
+  max?: number;
   size?: ComponentSize;
+  tone?: Tone;
   /** By default the score to one decimal, as in `4.6 out of 5 stars`. */
   label?: string;
 };
 
 /** A score to read. The stars are a picture, so the label carries the figure. */
-export function RatingValue({ value, size, label, ...props }: RatingValueProps) {
+export function RatingValue({
+  value,
+  max = 5,
+  size,
+  tone,
+  label,
+  style,
+  ...props
+}: RatingValueProps) {
+  const say = useWords('rating');
   // An average of no ratings is NaN.
-  const score = Math.min(5, Math.max(0, value || 0));
+  const score = Math.min(max, Math.max(0, value || 0));
+  const half = Math.round(score * 2) / 2;
   return (
     <span
       {...props}
-      {...styleOptions({ size, value: Math.round(score * 2) / 2 })}
+      {...styleOptions({ size, tone, value: half })}
+      style={
+        max === 5
+          ? style
+          : ({ '--fui-rating-max': max, '--fui-rating-value': half, ...style } as CSSProperties)
+      }
       role="img"
-      aria-label={label ?? `${Math.round(score * 10) / 10} out of 5 stars`}
+      aria-label={label ?? say('scoreLabel', { value: Math.round(score * 10) / 10, max })}
       data-ui="rating"
     />
   );
@@ -363,14 +460,25 @@ export type ButtonGroupProps = ComponentPropsWithRef<'div'> & {
   /** Names the group for assistive technology. */
   label: string;
   orientation?: 'horizontal' | 'vertical';
+  /** One size for every member that has none of its own. */
+  size?: ComponentSize;
+  /** As wide as its container. Members share the room, and icon buttons stay square. */
+  fullWidth?: boolean;
 };
 
 /** Joins Buttons, Toggles and Dropdowns that act on the same thing. */
-export function ButtonGroup({ label, orientation, role = 'group', ...props }: ButtonGroupProps) {
+export function ButtonGroup({
+  label,
+  orientation,
+  size,
+  fullWidth,
+  role = 'group',
+  ...props
+}: ButtonGroupProps) {
   return (
     <div
       {...props}
-      {...styleOptions({ orientation })}
+      {...styleOptions({ orientation, size, 'full-width': fullWidth })}
       role={role}
       aria-label={label}
       data-ui="button-group"

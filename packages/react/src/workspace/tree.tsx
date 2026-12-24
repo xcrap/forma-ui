@@ -2,12 +2,16 @@
 import {
   useEffect,
   useImperativeHandle,
+  useRef,
   useState,
   type ComponentPropsWithRef,
+  type ElementType,
   type ReactNode,
 } from 'react';
 import { treeBehaviors } from '@forma-ui/core/behaviors';
 import { styleOptions } from '../essentials/options.js';
+import { join, type PartProps, type Parts } from '../parts.js';
+import type { ComponentSize } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
 
 export interface TreeItem {
@@ -21,24 +25,78 @@ export interface TreeItem {
   href?: string;
   disabled?: boolean;
   items?: readonly TreeItem[];
+  /** There are rows below it that are not here yet. `onLoadItems` asks for them. */
+  lazy?: boolean;
+  /** Attributes for this row alone, such as `data-testid`. */
+  props?: PartProps<'div'>;
 }
 
-export type TreeProps = Omit<ComponentPropsWithRef<'ul'>, 'children'> & {
+type TreeParts = Parts<{
+  item: 'div';
+  chevron: 'span';
+  check: 'span';
+  label: 'span';
+  meta: 'span';
+}>;
+
+type SingleChoice = {
+  selection?: 'single';
+  /** Pass `null` for a controlled tree without a selection. */
+  selected?: string | null;
+  defaultSelected?: string;
+  onSelectedChange?: (value: string) => void;
+};
+type MultipleChoice = {
+  /** A box on every row. A branch follows from the rows below it. */
+  selection: 'multiple';
+  /** The rows without a branch. A branch in this list stands for all that is below it. */
+  selected?: readonly string[];
+  defaultSelected?: readonly string[];
+  onSelectedChange?: (values: string[]) => void;
+};
+
+export type TreeProps = TreeBase & (SingleChoice | MultipleChoice);
+type TreeBase = Omit<ComponentPropsWithRef<'ul'>, 'children'> & {
   label: string;
   items: readonly TreeItem[];
   expanded?: readonly string[];
   defaultExpanded?: readonly string[];
   onExpandedChange?: (expanded: string[]) => void;
-  /** Pass `null` for a controlled tree without a selection. */
-  selected?: string | null;
-  defaultSelected?: string;
-  onSelectedChange?: (value: string) => void;
-  size?: 'sm' | 'md';
+  /**
+   * Gets the rows of a `lazy` item when it opens for the first time. Give the item its `items` then.
+   * If the promise fails, the branch folds and can be tried again.
+   */
+  onLoadItems?: (value: string) => void | Promise<unknown>;
+  size?: ComponentSize;
   guides?: 'line' | 'none';
+  /** The link component of your router. */
+  linkAs?: ElementType;
+  /** `item` is every row. */
+  parts?: TreeParts;
 };
 
 const branchesOf = (items: readonly TreeItem[]): string[] =>
-  items.flatMap((item) => (item.items ? [item.value, ...branchesOf(item.items)] : []));
+  items.flatMap((item) =>
+    item.items ? [item.value, ...branchesOf(item.items)] : item.lazy ? [item.value] : [],
+  );
+
+/** The chosen rows with the branches that are full, as the script works them out in the page. */
+function withBranches(items: readonly TreeItem[], chosen: readonly string[]): string[] {
+  const marked: string[] = [];
+  /** Whether all that can be chosen in a list is chosen. Nothing to choose gives undefined. */
+  const visit = (list: readonly TreeItem[], inherited: boolean): boolean | undefined => {
+    let full: boolean | undefined;
+    for (const item of list) {
+      const on = inherited || chosen.includes(item.value);
+      const below = item.items?.length ? visit(item.items, on && !item.disabled) : on;
+      if (below) marked.push(item.value);
+      if (!item.disabled && below !== undefined) full = (full ?? true) && below;
+    }
+    return full;
+  };
+  visit(items, false);
+  return marked;
+}
 
 /** Runs once every listener has seen the event, unless one of them refused it. */
 function whenAllowed(event: Event, change: () => void) {
@@ -51,18 +109,35 @@ function TreeNodes({
   items,
   open,
   chosen,
+  boxes,
+  linkAs: Link,
+  parts,
 }: {
   items: readonly TreeItem[];
   open: readonly string[];
-  chosen?: string | null;
+  chosen: readonly string[];
+  boxes: boolean;
+  linkAs: ElementType;
+  parts?: TreeParts;
 }) {
   return items.map((item) => {
+    const lazy = item.lazy && !item.items;
+    const own = join(parts?.item, item.props);
     const row = (
       <>
-        {item.items && <span data-part="chevron" aria-hidden="true" />}
+        {(item.items || lazy) && (
+          <span {...parts?.chevron} data-part="chevron" aria-hidden="true" />
+        )}
+        {boxes && <span {...parts?.check} data-part="check" aria-hidden="true" />}
         {item.icon}
-        <span data-part="label">{item.label}</span>
-        {item.meta != null && <span data-part="meta">{item.meta}</span>}
+        <span {...parts?.label} data-part="label">
+          {item.label}
+        </span>
+        {item.meta != null && (
+          <span {...parts?.meta} data-part="meta">
+            {item.meta}
+          </span>
+        )}
       </>
     );
     return (
@@ -70,21 +145,31 @@ function TreeNodes({
         key={item.value}
         data-value={item.value}
         {...styleOptions({
-          expanded: item.items && open.includes(item.value),
-          selected: item.value === chosen,
+          expanded: (item.items || lazy) && open.includes(item.value),
+          selected: chosen.includes(item.value),
           disabled: item.disabled,
+          lazy,
         })}
       >
         {item.href && !item.disabled ? (
-          <a data-part="item" href={item.href}>
+          <Link {...own} data-part="item" href={item.href}>
             {row}
-          </a>
+          </Link>
         ) : (
-          <div data-part="item">{row}</div>
+          <div {...own} data-part="item">
+            {row}
+          </div>
         )}
         {item.items && (
           <ul>
-            <TreeNodes items={item.items} open={open} chosen={chosen} />
+            <TreeNodes
+              items={item.items}
+              open={open}
+              chosen={chosen}
+              boxes={boxes}
+              linkAs={Link}
+              parts={parts}
+            />
           </ul>
         )}
       </li>
@@ -98,11 +183,15 @@ export function Tree({
   expanded,
   defaultExpanded = [],
   onExpandedChange,
+  onLoadItems,
+  selection,
   selected,
   defaultSelected,
   onSelectedChange,
   size,
   guides,
+  linkAs = 'a',
+  parts,
   ref,
   ...props
 }: TreeProps) {
@@ -110,7 +199,10 @@ export function Tree({
   const [ownExpanded, setOwnExpanded] = useState(defaultExpanded);
   const [ownSelected, setOwnSelected] = useState(defaultSelected);
   const open = expanded ?? ownExpanded;
-  const chosen = selected === undefined ? ownSelected : selected;
+  const boxes = selection === 'multiple';
+  const picked = [(selected === undefined ? ownSelected : selected) ?? []].flat();
+  const chosen = boxes ? withBranches(items, picked) : picked;
+  const waiting = useRef(new Set<string>());
   const root = useBehavior<HTMLUListElement>(treeBehaviors, {
     event: 'ui:tree-expand',
     onEvent(event) {
@@ -128,18 +220,49 @@ export function Tree({
     const element = root.current;
     if (!element) return;
     function changed(event: Event) {
-      const { value } = (event as CustomEvent<{ value: string }>).detail;
+      const { value, values } = (event as CustomEvent<{ value: string; values?: string[] }>).detail;
+      const next = values ?? value;
       if (selected !== undefined) event.preventDefault();
-      else whenAllowed(event, () => setOwnSelected(value));
-      onSelectedChange?.(value);
+      else whenAllowed(event, () => setOwnSelected(next));
+      (onSelectedChange as ((next: string | string[]) => void) | undefined)?.(next);
     }
     element.addEventListener('ui:tree-select', changed);
     return () => element.removeEventListener('ui:tree-select', changed);
   }, [onSelectedChange, root, selected]);
+  useEffect(() => {
+    const element = root.current;
+    if (!element || !onLoadItems) return;
+    async function load(event: Event) {
+      const { value, fail } = (event as CustomEvent<{ value: string; fail: () => void }>).detail;
+      if (waiting.current.has(value)) return;
+      waiting.current.add(value);
+      try {
+        await onLoadItems!(value);
+      } catch {
+        fail();
+      }
+      waiting.current.delete(value);
+    }
+    element.addEventListener('ui:tree-load', load);
+    return () => element.removeEventListener('ui:tree-load', load);
+  }, [onLoadItems, root]);
 
   return (
-    <ul {...props} {...styleOptions({ size, guides })} data-ui="tree" aria-label={label} ref={root}>
-      <TreeNodes items={items} open={open} chosen={chosen} />
+    <ul
+      {...props}
+      {...styleOptions({ size, guides, selection: boxes && 'multiple' })}
+      data-ui="tree"
+      aria-label={label}
+      ref={root}
+    >
+      <TreeNodes
+        items={items}
+        open={open}
+        chosen={chosen}
+        boxes={boxes}
+        linkAs={linkAs}
+        parts={parts}
+      />
     </ul>
   );
 }

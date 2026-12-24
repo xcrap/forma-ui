@@ -1,56 +1,94 @@
+import { askOpen, trackOpen } from '../overlay-state.js';
+import { word } from '../words.js';
 import { bindFlyout, partId } from './flyout.js';
-import { formScope, glyph, markEmpty, replacePopup, wordOf } from './shared.js';
+import { formScope, glyph, markEmpty, replacePopup, unmarkEmpty } from './shared.js';
+
+// The button that asked for its panel last. A page that decides itself answers later, and a root
+// can have more than one.
+let asked;
 
 /**
  * Give date and time fields a button and a panel of our own. The fields keep their value, their
  * typing and their validation, and lose every way to open the browser's popup.
- * `home` holds the button, on top of the end of its field.
+ * The button lies on top of the end of `field`, unless the root already has one as `trigger`.
+ * `refresh` gets whether the panel is on screen, or about to be.
  */
-export function bindPicker(root, { inputs, home, name, icon, reference, refresh, focus }) {
+export function bindPicker(
+  root,
+  { inputs, field, name, icon, reference, refresh, focus, trigger = undefined },
+) {
   const doc = root.ownerDocument;
   const [first] = inputs;
-  const trigger = doc.createElement('button');
+  if (!trigger) {
+    trigger = doc.createElement('button');
+    trigger.dataset.part = 'calendar-trigger';
+    trigger.setAttribute('aria-label', name);
+    const symbol = glyph(doc, icon);
+    symbol.dataset.part = 'calendar-icon';
+    trigger.append(symbol);
+    const home = field.parentElement;
+    (home.parentElement.matches('[data-part="fields"]') ? home : root).append(trigger);
+  } else root.append(trigger);
   trigger.type = 'button';
-  trigger.dataset.part = 'calendar-trigger';
   trigger.setAttribute('aria-haspopup', 'dialog');
   trigger.setAttribute('aria-expanded', 'false');
-  trigger.setAttribute('aria-label', name);
-  const symbol = glyph(doc, icon);
-  symbol.dataset.part = 'calendar-icon';
-  trigger.append(symbol);
   const panel = doc.createElement('div');
   panel.id = partId('picker');
   panel.dataset.part = 'date-surface';
   panel.setAttribute('role', 'dialog');
   panel.setAttribute('aria-label', name);
   trigger.setAttribute('aria-controls', panel.id);
-  home.append(trigger);
   root.append(panel);
   // Where the keys go back to: the field that asked for the panel, or its button.
   let origin = trigger;
+  let why;
   const flyout = bindFlyout(
     root,
     trigger,
     panel,
     (reason) => {
       if (reason === 'escape' || reason === 'pick') origin.focus({ preventScroll: true });
+      report();
     },
-    { reference, end: true },
+    {
+      reference,
+      end: true,
+      mayClose(reason) {
+        why = reason;
+        return askOpen(root, false, reason);
+      },
+    },
   );
+  function show() {
+    asked = undefined;
+    if (trigger.disabled) return;
+    refresh(true);
+    flyout.open();
+    focus();
+    report();
+  }
   function open(from) {
     if (trigger.disabled) return;
     origin = from;
-    refresh?.();
-    flyout.open();
-    focus();
+    asked = trigger;
+    if (askOpen(root, true, 'trigger')) show();
   }
   function sync() {
     trigger.disabled = first.matches(':disabled') || first.readOnly;
     markEmpty(inputs);
-    if (trigger.disabled) flyout.close();
-    else if (flyout.isOpen) refresh?.();
+    if (trigger.disabled) flyout.close('dismiss', true);
+    else refresh(flyout.isOpen);
   }
   const scope = formScope(root, first, sync);
+  const report = trackOpen(root, {
+    isOpen: () => flyout.isOpen,
+    show() {
+      const own = root.contains(asked) ? asked : root.querySelector('[aria-haspopup="dialog"]');
+      if (own === trigger) show();
+    },
+    hide: () => flyout.close(why, true),
+    signal: scope.options.signal,
+  });
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
   listen(trigger, 'click', () => (flyout.isOpen ? flyout.close() : open(trigger)));
   for (const input of inputs) {
@@ -59,36 +97,37 @@ export function bindPicker(root, { inputs, home, name, icon, reference, refresh,
       if (!flyout.isOpen) open(event.type === 'keydown' ? input : trigger);
     });
   }
-  sync();
   return {
+    trigger,
     panel,
     flyout,
     listen,
+    sync,
     dispose() {
-      flyout.close();
+      flyout.close('dismiss', true);
       scope.dispose();
-      for (const input of inputs) input.removeAttribute('data-empty');
+      unmarkEmpty(inputs);
       trigger.remove();
       panel.remove();
     },
   };
 }
 
-/** The last row of a panel: what is chosen, and the ways to undo it and to finish. */
-export function pickerFooter(root, { onClear, onDone }) {
+/** The last row of a panel: what is chosen, and the ways to go to today, to undo and to finish. */
+export function pickerFooter(root, { onToday, onClear, onDone }) {
   const doc = root.ownerDocument;
   const bar = doc.createElement('div');
   bar.dataset.part = 'picker-footer';
-  const action = (text, run) => {
+  const action = (part, run) => {
+    if (!run) return undefined;
     const button = doc.createElement('button');
     button.type = 'button';
-    button.textContent = text;
+    button.dataset.part = part;
+    button.textContent = word(root, part + 'Label');
     button.addEventListener('click', run);
     bar.append(button);
     return button;
   };
-  const clear = action(wordOf(root, 'clearLabel', 'Clear'), onClear);
-  clear.dataset.part = 'clear';
-  const done = onDone && action(wordOf(root, 'doneLabel', 'Done'), onDone);
-  return { bar, clear, done };
+  const today = action('today', root.hasAttribute('data-today') && onToday);
+  return { bar, today, clear: action('clear', onClear), done: action('done', onDone) };
 }

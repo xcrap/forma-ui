@@ -1,7 +1,8 @@
 'use client';
 import { fieldBehaviors } from '@forma-ui/core/behaviors';
-import { useImperativeHandle, type ComponentPropsWithRef, type Ref } from 'react';
-import { styleOptions } from './essentials/options.js';
+import { useImperativeHandle, type ComponentPropsWithRef, type ReactNode, type Ref } from 'react';
+import type { Choice } from './choice.js';
+import { styleOptions, type FieldLooks } from './essentials/options.js';
 import { useBehavior } from './use-behavior.js';
 
 /** What to say when a rule of the control is broken. The browser has a sentence for the others. */
@@ -23,20 +24,33 @@ export interface FieldMessages {
   any?: string;
 }
 
-export type FieldProps = ComponentPropsWithRef<'div'> & {
-  layout?: 'stacked' | 'inline';
-  messages?: FieldMessages;
-};
+/** They reach every control inside. */
+type Looks = Omit<FieldLooks, 'controlSize' | 'fullWidth'> & { size?: FieldLooks['controlSize'] };
+
+export type FieldProps = ComponentPropsWithRef<'div'> &
+  Looks & {
+    /** `inline` puts the label beside its control. `--fui-field-label-width` lines several up. */
+    layout?: 'stacked' | 'inline';
+    messages?: FieldMessages;
+  };
 
 /** The element of a component that says what is wrong with the controls inside it. */
 function useFieldRoot<T extends HTMLElement>(ref: Ref<T> | undefined) {
-  const root = useBehavior<T>(fieldBehaviors);
+  const root = useBehavior<T>(fieldBehaviors, { refresh: true });
   useImperativeHandle(ref, () => root.current!, [root]);
   return root;
 }
 
 /** Holds a label, a control and what is said about it. A broken rule is reported below the control. */
-export function Field({ layout, messages = {}, ref, ...props }: FieldProps) {
+export function Field({
+  layout,
+  size,
+  tone,
+  appearance,
+  messages = {},
+  ref,
+  ...props
+}: FieldProps) {
   const root = useFieldRoot(ref);
   const words = Object.entries(messages).map(([rule, text]) => [
     rule === 'any' ? 'error' : 'error-' + rule,
@@ -45,40 +59,95 @@ export function Field({ layout, messages = {}, ref, ...props }: FieldProps) {
   return (
     <div
       {...props}
-      {...styleOptions({ layout, ...Object.fromEntries(words) })}
+      {...styleOptions({ layout, size, tone, appearance, ...Object.fromEntries(words) })}
       data-ui="field"
       ref={root}
     />
   );
 }
 
-export type CheckboxGroupProps = ComponentPropsWithRef<'fieldset'> & {
-  layout?: 'list' | 'inline' | 'cards' | 'pills';
-};
+export type CheckboxGroupProps = Omit<ComponentPropsWithRef<'fieldset'>, 'defaultValue'> &
+  Omit<Looks, 'appearance'> & {
+    /** Leave it out only inside a FormField, which brings its own label. */
+    legend?: ReactNode;
+    layout?: 'list' | 'inline' | 'cards' | 'pills';
+    /** The choices. Without them, put CheckboxOptions inside. */
+    options?: readonly Choice[];
+    /** The form field of the `options`. */
+    name?: string;
+    value?: readonly string[];
+    defaultValue?: readonly string[];
+    onValueChange?: (values: string[]) => void;
+  };
 
-export function CheckboxGroup({ layout, ref, ...props }: CheckboxGroupProps) {
-  // The inline list predates the other layouts and is a variant in the stylesheet.
-  const options = layout === 'inline' ? { variant: layout } : { layout };
+export function CheckboxGroup({
+  legend,
+  layout,
+  size,
+  tone,
+  options,
+  name,
+  value,
+  defaultValue,
+  onValueChange,
+  children,
+  ref,
+  ...props
+}: CheckboxGroupProps) {
+  const root = useFieldRoot(ref);
+  const report = () => {
+    const boxes = root.current!.querySelectorAll<HTMLInputElement>(':scope > label > :checked');
+    onValueChange?.(Array.from(boxes, (box) => box.value));
+  };
   return (
     <fieldset
       {...props}
-      {...styleOptions(options)}
+      // The inline list predates the other layouts and is a variant in the stylesheet.
+      {...styleOptions({ size, tone, [layout === 'inline' ? 'variant' : 'layout']: layout })}
       data-ui="checkbox-group"
-      ref={useFieldRoot(ref)}
-    />
+      ref={root}
+    >
+      {legend != null && <legend>{legend}</legend>}
+      {options?.map((option) => (
+        <label key={option.value} data-part="option">
+          <input
+            type="checkbox"
+            data-ui="checkbox"
+            name={name}
+            form={props.form}
+            value={option.value}
+            disabled={option.disabled}
+            {...(value
+              ? { checked: value.includes(option.value) }
+              : { defaultChecked: defaultValue?.includes(option.value) })}
+            onChange={report}
+          />
+          <span data-part="label">
+            {option.icon}
+            {option.label}
+          </span>
+          {option.description != null && <span data-part="description">{option.description}</span>}
+        </label>
+      ))}
+      {children}
+    </fieldset>
   );
 }
 
 /** A label that holds one text block and one switch, checkbox or select. */
 export function SettingsRow({
   controlPosition,
+  size,
   ref,
   ...props
-}: ComponentPropsWithRef<'label'> & { controlPosition?: 'leading' | 'trailing' }) {
+}: ComponentPropsWithRef<'label'> & {
+  controlPosition?: 'leading' | 'trailing';
+  size?: Looks['size'];
+}) {
   return (
     <label
       {...props}
-      {...styleOptions({ position: controlPosition })}
+      {...styleOptions({ position: controlPosition, size })}
       data-ui="settings-row"
       ref={useFieldRoot(ref)}
     />

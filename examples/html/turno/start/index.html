@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-ui="page" data-look="mist">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Sign up. Turno</title>
+    <meta name="description" content="Three questions, and next week’s schedule is open." />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <script>
+      // Restores the visitor's mode before the first paint. turno.js takes over from here.
+      document.documentElement.classList.add('js');
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      @layer reset;
+    </style>
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../../../../packages/core/styles/themes/mist.css" />
+    <link rel="stylesheet" href="../theme.css" />
+    <link rel="stylesheet" href="../turno.css" />
+    <script type="module" src="../turno.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <header class="top">
+      <nav
+        data-ui="navbar"
+        data-appearance="frameless"
+        data-breakpoint="md"
+        data-current="text"
+        aria-label="Turno"
+      >
+        <a data-ui="brand" href="../">Turno</a>
+        <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
+          Menu
+        </button>
+        <div data-part="links" id="top-links">
+          <a href="../">The schedule</a>
+          <a href="../pricing/">Pricing</a>
+          <a href="../changelog/">What is new</a>
+          <a href="../start/" aria-current="page">Sign up</a>
+        </div>
+        <div data-part="actions">
+          <button
+            type="button"
+            data-ui="button"
+            data-variant="ghost"
+            data-icon-only
+            data-mode
+            aria-label="Dark mode"
+            aria-pressed="false"
+          >
+            <span data-ui="icon" data-icon="moon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main id="main" class="start">
+      <div class="hero">
+        <h1 id="start-title" tabindex="-1">Start with next week</h1>
+        <p class="deck" id="start-deck">
+          Three questions. You can have the first schedule before your next coffee break.
+        </p>
+      </div>
+      <div class="sheet">
+        <form id="start">
+          <div data-ui="field">
+            <label for="cafe">Name of the café</label
+            ><input
+              data-ui="input"
+              id="cafe"
+              name="cafe"
+              autocomplete="organization"
+              required
+              data-error-required="What is it called? People see the name in their message."
+            />
+          </div>
+          <div data-ui="field">
+            <label for="email">Your email</label
+            ><input
+              data-ui="input"
+              id="email"
+              name="email"
+              type="email"
+              autocomplete="email"
+              required
+              data-error-required="We need an address to send you the link."
+              data-error-type="This address is not complete. It should look like ana@example.com."
+            />
+            <p data-part="description">We send you a link instead of asking for a password.</p>
+          </div>
+          <div data-ui="field">
+            <label for="team">People with a shift</label>
+            <div data-ui="number-input">
+              <input
+                id="team"
+                name="team"
+                type="number"
+                min="1"
+                max="50"
+                value="5"
+                required
+                data-error-required="Roughly is fine."
+              /><button type="button" data-part="decrement" tabindex="-1" aria-label="Fewer">
+                <span data-ui="icon" data-icon="minus" aria-hidden="true"></span></button
+              ><button type="button" data-part="increment" tabindex="-1" aria-label="More">
+                <span data-ui="icon" data-icon="plus" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+          <p class="note" id="team-price" aria-live="polite">
+            Free, for as long as you are five or fewer.
+          </p>
+          <button type="submit" data-ui="button" data-size="lg">Send me the link</button>
+        </form>
+      </div>
+    </main>
+    <footer class="foot">
+      <p>
+        Turno is an example made with <a href="../../../../">Forma UI</a>. The café and its five
+        people are invented, and no message is sent.
+      </p>
+      <nav aria-label="More">
+        <a href="../pricing/">Pricing</a><a href="../changelog/">What is new</a
+        ><a href="../start/">Sign up</a>
+      </nav>
+    </footer>
+  </body>
+</html>

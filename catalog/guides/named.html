@@ -1,0 +1,32 @@
+<div data-ui="stack">
+  <div data-ui="cluster" data-tips role="toolbar" aria-label="Photo">
+    <button
+      type="button"
+      data-ui="button"
+      data-variant="secondary"
+      data-icon-only
+      aria-label="Crop"
+    >
+      <span data-ui="icon" data-icon="image" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      data-ui="button"
+      data-variant="secondary"
+      data-icon-only
+      aria-label="Remove photo"
+    >
+      <span data-ui="icon" data-icon="trash-2" aria-hidden="true"></span>
+    </button>
+  </div>
+  <div data-ui="field">
+    <label for="alt-text">Description</label>
+    <input
+      data-ui="input"
+      id="alt-text"
+      value="Two boats pulled up on black sand"
+      aria-describedby="alt-text-hint"
+    />
+    <small data-part="hint" id="alt-text-hint">Read aloud in place of the photo.</small>
+  </div>
+</div>

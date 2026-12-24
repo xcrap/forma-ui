@@ -1,0 +1,34 @@
+<nav
+  data-appearance="frameless"
+  data-breakpoint="md"
+  data-current="underline"
+  data-ui="navbar"
+  aria-label="Island Journal"
+>
+  <a href="/examples/html/" data-ui="brand">
+    <span data-part="mark" aria-hidden="true">
+      <span data-icon="layers" data-ui="icon" aria-hidden="true"></span>
+    </span>
+    <span>Island Journal</span>
+  </a>
+  <button data-part="trigger" type="button" aria-expanded="false" aria-controls="page-header-links">
+    Menu
+  </button>
+  <div data-part="links" id="page-header-links">
+    <a href="/examples/html/" aria-current="page">Stories</a>
+    <a href="/examples/html/?view=islands">Islands</a>
+    <a href="/examples/html/?view=issues">Issues</a>
+  </div>
+  <div data-part="actions">
+    <button
+      aria-label="Search"
+      data-variant="ghost"
+      data-icon-only=""
+      data-ui="button"
+      type="button"
+    >
+      <span data-icon="search" data-ui="icon" aria-hidden="true"></span>
+    </button>
+    <button data-ui="button" type="button">Subscribe</button>
+  </div>
+</nav>

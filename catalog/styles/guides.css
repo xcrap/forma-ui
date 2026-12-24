@@ -1,0 +1,179 @@
+/* Guides: text at a reading measure, with examples and tables as wide as they need. */
+.guide .doc-body {
+  max-inline-size: 60rem;
+}
+.guide-section {
+  scroll-margin-block-start: 1.5rem;
+}
+.guide-section + .guide-section {
+  margin-block-start: 5rem;
+}
+.guide .doc-body > section > h2 a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.guide-section h2 svg {
+  color: var(--pencil);
+  opacity: 0;
+  transition: opacity var(--fui-duration-fast) var(--fui-ease);
+}
+.guide-section h2 a:focus-visible svg {
+  opacity: 1;
+}
+.guide-section h3 {
+  margin: 1.75rem 0 0;
+  font: var(--fui-weight-medium) var(--fui-type-md) / 1.5 var(--fui-font);
+}
+.guide-section > :is(p, ul) {
+  max-inline-size: 64ch;
+  margin: 0.5rem 0 0;
+  color: var(--fui-muted);
+  font-size: var(--fui-type-md);
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.guide-section > ul {
+  display: grid;
+  gap: 0.5rem;
+  padding-inline-start: 1.25rem;
+}
+.guide-section > ul ::marker {
+  color: var(--pencil);
+}
+.guide-section > :is(.doc-example-frame, .code-block) {
+  margin-block: 1.5rem 0;
+}
+.guide-section > :is(.doc-example-frame, .code-block, .guide-table) + p {
+  margin-block-start: 1.125rem;
+}
+.guide :is(p, li, td, th) > code {
+  color: var(--pencil);
+  font: 0.875em/1 var(--fui-font-mono);
+  overflow-wrap: break-word;
+}
+.guide :is(p, li) a {
+  color: var(--fui-text);
+  text-decoration: underline 1px;
+  text-decoration-color: var(--pencil-line);
+  text-underline-offset: 0.2em;
+}
+.guide-table {
+  inline-size: 100%;
+  margin-block-start: 1.5rem;
+  border-collapse: collapse;
+  line-height: 1.5;
+}
+.guide-table :is(th, td) {
+  padding: 0.875rem 2rem 0.875rem 0;
+  border-block-end: 1px solid var(--fui-border);
+  font-weight: var(--fui-weight-regular);
+  text-align: start;
+  vertical-align: baseline;
+}
+.guide-table:dir(rtl) :is(th, td) {
+  padding-inline: 0 2rem;
+}
+.guide-table thead th {
+  color: var(--fui-muted);
+  font-weight: var(--fui-weight-medium);
+  font-size: var(--fui-type-sm);
+}
+.guide-table tbody tr:last-child > * {
+  border-block-end: 0;
+}
+.guide-table tbody th {
+  inline-size: 24%;
+}
+.guide-table[data-columns] tbody th {
+  font-weight: var(--fui-weight-medium);
+}
+.guide-table td:not(:last-child) {
+  inline-size: 34%;
+}
+.guide-table[data-columns='4'] td:not(:last-child) {
+  inline-size: 16%;
+}
+
+/* The looks to choose from, as the chips of a playground. */
+.guide-looks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin: 1rem 0 0 -0.625rem;
+  padding: 0;
+  border: 0;
+  > label {
+    position: relative;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  span {
+    display: grid;
+    align-items: center;
+    min-block-size: 1.75rem;
+    padding-inline: 0.625rem;
+    border-radius: var(--fui-radius-sm);
+    color: var(--fui-muted);
+    transition:
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      color var(--fui-duration-fast) var(--fui-ease);
+  }
+  input:checked + span {
+    background: var(--pencil-soft);
+    color: var(--pencil);
+    font-weight: var(--fui-weight-medium);
+  }
+  input:focus-visible + span {
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: 1px;
+  }
+}
+.guide-looks:dir(rtl) {
+  margin-inline: -0.625rem 0;
+}
+.guide-section > .guide-note {
+  min-block-size: 1.6em;
+  font-size: var(--fui-type-base);
+}
+/* A look brings its own paper, edge to edge. */
+.guide [data-preview-content] > [data-ui='theme'] {
+  padding: 1.5rem;
+  border-radius: var(--fui-radius-lg);
+}
+@media (hover: hover) {
+  .guide-section h2 a:hover svg {
+    opacity: 1;
+  }
+  .guide-looks input:not(:checked):hover + span {
+    background: var(--fui-hover);
+    color: var(--fui-text);
+  }
+}
+@media (width < 40rem) {
+  .guide-section + .guide-section {
+    margin-block-start: 3.5rem;
+  }
+  .guide-table :is(th, td) {
+    padding-inline-end: 0.875rem;
+  }
+  .guide-table code {
+    overflow-wrap: anywhere;
+  }
+}
+@media (pointer: coarse) {
+  .guide-looks span {
+    min-block-size: 2.75rem;
+  }
+}
+@media (forced-colors: active) {
+  .guide-looks input:checked + span {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}

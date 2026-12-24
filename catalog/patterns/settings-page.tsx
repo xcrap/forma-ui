@@ -1,0 +1,97 @@
+import { useRef, useState } from 'react';
+import { notify } from '@forma-ui/core';
+import {
+  ActionBar,
+  Button,
+  Card,
+  CardBody,
+  FormField,
+  Input,
+  Select,
+  SettingsGroup,
+  SettingsOptions,
+  SettingsRow,
+  Stack,
+  Switch,
+  Textarea,
+  TimePicker,
+  ToastRegion,
+} from '@forma-ui/react';
+
+const save = () => new Promise((resolve) => setTimeout(resolve, 600));
+
+export default function SettingsPage() {
+  const bar = useRef<HTMLDivElement>(null);
+  const [saving, setSaving] = useState(false);
+  const toasts = useRef<HTMLDivElement>(null);
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        setSaving(true);
+        await save();
+        setSaving(false);
+        if (toasts.current) notify(toasts.current, 'Settings saved.', { tone: 'success' });
+        // What is in the form now is what counts as unchanged from here on.
+        bar.current?.dispatchEvent(new Event('ui:saved'));
+      }}
+    >
+      <Stack>
+        <Card>
+          <CardBody>
+            <Stack style={{ gap: 'var(--fui-space-8)' }}>
+              <Stack>
+                <FormField label="Name of the magazine" required>
+                  <Input name="name" defaultValue="Island Journal" />
+                </FormField>
+                <FormField label="Description" hint="Shown to search engines and in shared links.">
+                  <Textarea
+                    name="description"
+                    rows={2}
+                    defaultValue="Stories from nine islands, four times a year."
+                  />
+                </FormField>
+              </Stack>
+              <SettingsGroup>
+                <legend>Newsletter</legend>
+                <SettingsRow>
+                  <span>
+                    <strong>Send a weekly digest</strong>
+                    <small>The five most read stories of the week.</small>
+                  </span>
+                  <Switch name="digest" defaultChecked />
+                </SettingsRow>
+                <SettingsOptions>
+                  <FormField label="Day">
+                    <Select name="day" defaultValue="Friday">
+                      <option>Monday</option>
+                      <option>Wednesday</option>
+                      <option>Friday</option>
+                    </Select>
+                  </FormField>
+                  <TimePicker label="Time" name="time" defaultValue="07:30" step={900} />
+                </SettingsOptions>
+                <SettingsRow>
+                  <span>
+                    <strong>Tell editors about replies</strong>
+                    <small>One email a day, only when there are any.</small>
+                  </span>
+                  <Switch name="replies" />
+                </SettingsRow>
+              </SettingsGroup>
+            </Stack>
+          </CardBody>
+        </Card>
+        <ActionBar ref={bar} show="changes" message="Unsaved changes">
+          <Button type="reset" variant="secondary" disabled={saving}>
+            Discard
+          </Button>
+          <Button type="submit" loading={saving}>
+            Save changes
+          </Button>
+        </ActionBar>
+      </Stack>
+      <ToastRegion ref={toasts} />
+    </form>
+  );
+}

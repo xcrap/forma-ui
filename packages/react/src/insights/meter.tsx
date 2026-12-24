@@ -1,5 +1,5 @@
 import { useId, type ComponentPropsWithRef, type CSSProperties, type ReactNode } from 'react';
-import type { ComponentSize, StatusTone } from '../primitives.js';
+import type { ComponentSize, Tone } from '../primitives.js';
 import { styleOptions } from '../essentials/options.js';
 
 export interface MeterPart {
@@ -17,7 +17,7 @@ interface MeterRange {
   /** Where a good value lies. It decides which side of `low` and `high` is the bad one. */
   optimum?: number;
   /** A fixed tone, for a range without thresholds. */
-  tone?: StatusTone;
+  tone?: Tone;
   variant?: 'bar' | 'ring';
   parts?: undefined;
 }
@@ -38,6 +38,8 @@ export type MeterProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   valueText?: string;
   help?: ReactNode;
   size?: ComponentSize;
+  /** A line on the bar, where the amount should be. Say in `help` what it stands for. */
+  target?: number;
 } & (MeterRange | MeterParts);
 
 const round = (value: number) => Number(value.toFixed(2));
@@ -57,6 +59,7 @@ export function Meter({
   tone,
   variant,
   parts,
+  target,
   id,
   style,
   ...props
@@ -79,7 +82,7 @@ export function Meter({
       {...styleOptions({ size, tone, variant: parts ? 'segmented' : ring && 'ring' })}
       {...styleOptions({ level: ring && levelOf(amount, low, high, optimum) })}
       id={id}
-      style={ring ? ({ ...style, '--ui-meter-fill': fill } as CSSProperties) : style}
+      style={ring ? ({ ...style, '--fui-meter-fill': fill } as CSSProperties) : style}
       data-ui="meter"
     >
       <label htmlFor={meter}>{label}</label>
@@ -96,6 +99,13 @@ export function Meter({
         aria-valuetext={text}
         aria-describedby={help != null ? meter + '-help' : undefined}
       />
+      {target !== undefined && !ring && (
+        <span
+          data-part="target"
+          style={{ '--fui-meter-target': share(target - min) } as CSSProperties}
+          aria-hidden="true"
+        />
+      )}
       {ring && (
         <svg data-part="ring" viewBox="0 0 36 36" aria-hidden="true">
           <circle cx="18" cy="18" r="16" />

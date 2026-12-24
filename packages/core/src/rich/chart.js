@@ -1,4 +1,5 @@
 import { localeOf } from '../locale.js';
+import { word } from '../words.js';
 
 const svgNs = 'http://www.w3.org/2000/svg';
 let count = 0;
@@ -7,8 +8,7 @@ let count = 0;
  * Round limits and about four steps that people can count in: 1, 2, 2.5 or 5. The axis starts at
  * zero unless it may fit the values.
  */
-function scale(rows, fit) {
-  const values = rows.flatMap((row) => row.values).filter(Number.isFinite);
+function scale(values, fit) {
   const floor = fit ? Math.min(...values) : 0;
   const ceiling = fit ? Math.max(...values) : 0;
   const minimum = Math.min(floor, ...values);
@@ -35,24 +35,65 @@ function scale(rows, fit) {
  * Four colors, and three ways to draw them: whole, then in dashes or stripes, then in dots or as an
  * outline. The legend and the values under the pointer show the same.
  */
-function tell(element, series) {
-  element.setAttribute('data-series', series % 4);
-  const round = Math.floor(series / 4) % 3;
+function tell(element, { slot, color, previous }) {
+  element.setAttribute('data-series', slot % 4);
+  const round = Math.floor(slot / 4) % 3;
   if (round) element.setAttribute('data-round', round);
+  if (previous) element.setAttribute('data-previous', '');
+  if (color) element.style.setProperty('--_ink-of-series', color);
 }
 
-/** A bar that is rounded only at the end that carries the value. */
-function barPath(x, width, zero, value) {
-  const height = Math.max(1, Math.abs(value - zero));
-  const radius = Math.min(4, width / 4, height);
-  const up = value <= zero ? -1 : 1;
-  const end = zero + up * height;
-  const shoulder = end - up * radius;
-  const sweep = up < 0 ? 1 : 0;
-  const arc = (toX, toY) => `A${radius} ${radius} 0 0 ${sweep} ${toX} ${toY}`;
+/** A bar from one value to another, rounded only at the end that carries the value. */
+function barPath({ at, width, from, to, radius, lying, back }) {
+  const way = to === from ? back : Math.sign(to - from);
+  const end = from + way * Math.max(1, Math.abs(to - from));
+  const round = Math.min(radius, width / 2, Math.abs(end - from));
+  const shoulder = end - way * round;
+  const spot = (across, along) => (lying ? along + ' ' + across : across + ' ' + along);
+  const sweep = way < 0 === lying ? 0 : 1;
+  const arc = (across, along) => `A${round} ${round} 0 0 ${sweep} ${spot(across, along)}`;
   return (
-    `M${x} ${zero}V${shoulder}${arc(x + radius, end)}` +
-    `H${x + width - radius}${arc(x + width, shoulder)}V${zero}Z`
+    `M${spot(at, from)}L${spot(at, shoulder)}${arc(at + round, end)}` +
+    `L${spot(at + width - round, end)}${arc(at + width, shoulder)}L${spot(at + width, from)}Z`
+  );
+}
+
+/**
+ * A path through points. As a curve it goes through every point and never above or below its two
+ * neighbors (Fritsch and Carlson), so it does not show a value that nobody measured.
+ */
+function linePath(points, straight) {
+  const [first, ...rest] = points;
+  const start = first.x + ' ' + first.y;
+  if (straight || points.length < 3) return start + rest.map(({ x, y }) => `L${x} ${y}`).join('');
+  const steps = rest.map(({ x, y }, i) => {
+    const width = x - points[i].x;
+    return { width, slope: (y - points[i].y) / width };
+  });
+  const tilts = points.map((_, i) => {
+    const before = steps[i - 1];
+    const after = steps[i];
+    if (!before || !after) return undefined;
+    const mean =
+      (before.slope * after.width + after.slope * before.width) / (before.width + after.width);
+    const least = Math.min(Math.abs(before.slope), Math.abs(after.slope), Math.abs(mean) / 2);
+    return (Math.sign(before.slope) + Math.sign(after.slope)) * least;
+  });
+  const end = tilts.length - 1;
+  tilts[0] = (3 * steps[0].slope - tilts[1]) / 2;
+  tilts[end] = (3 * steps[end - 1].slope - tilts[end - 1]) / 2;
+  const round = (number) => Math.round(number * 100) / 100;
+  return (
+    start +
+    steps
+      .map(({ width }, i) => {
+        const [from, to] = [points[i], points[i + 1]];
+        const third = width / 3;
+        const near = [from.x + third, from.y + third * tilts[i]].map(round).join(' ');
+        const far = [to.x - third, to.y - third * tilts[i + 1]].map(round).join(' ');
+        return `C${near} ${far} ${to.x} ${to.y}`;
+      })
+      .join('')
   );
 }
 
@@ -64,13 +105,16 @@ export function enhanceChart(root) {
   const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
-  const prefix = 'ui-chart-' + ++count;
+  const prefix = 'fui-chart-' + ++count;
   const readout = doc.createElement('div');
   readout.dataset.part = 'readout';
   readout.hidden = true;
   let drawing;
   // Where the pointer rests in the plot, while it reads values.
   let pointer;
+  // The series that the legend has switched off, by name, so new data keeps the choice.
+  const off = new Set();
+  let keys;
 
   function node(name, attrs, text) {
     const element = doc.createElementNS(svgNs, name);
@@ -79,29 +123,97 @@ export function enhanceChart(root) {
     return element;
   }
 
+  /** What a heading says, without the note that stands in it. */
+  function nameOf(cell) {
+    const note = cell?.querySelector('[data-part="note"]');
+    const text = cell?.textContent.trim() ?? '';
+    return note ? text.replace(note.textContent, '').trim() : text;
+  }
+  /** Its number, which a cell can state apart from the text that people read. */
+  const numberOf = (cell) => {
+    const source = cell?.dataset.value ?? cell?.textContent.trim();
+    return source ? Number(source) : NaN;
+  };
+
   function read() {
-    const headers = Array.from(table.tHead?.rows[0]?.cells ?? [])
-      .slice(1)
-      .map((cell) => cell.textContent.trim());
     const rows = Array.from(table.tBodies[0]?.rows ?? [])
-      .map(({ cells }) => {
-        // A cell can state its number apart from the text that people read.
-        const data = Array.from(cells).slice(1);
-        const texts = data.map((cell) => cell.textContent.trim());
+      .map((row) => {
+        const [heading, ...data] = row.cells;
         return {
-          label: cells[0]?.textContent.trim(),
-          texts,
-          stated: data.map((cell) => 'value' in cell.dataset),
-          values: texts.map((text, index) => {
-            const source = data[index].dataset.value ?? text;
-            return source ? Number(source) : NaN;
+          label: nameOf(heading),
+          note: heading?.querySelector('[data-part="note"]')?.textContent.trim(),
+          link: heading?.querySelector('a[href], button'),
+          highlight: 'highlight' in row.dataset,
+          values: data.map(numberOf),
+          // What the author wrote for a number that is stated apart, unless it is the number again.
+          texts: data.map((cell) => {
+            const text = 'value' in cell.dataset ? cell.textContent.trim() : '';
+            return text === inFull(numberOf(cell)) ? '' : text;
           }),
         };
       })
       .filter((row) => row.label);
+    const headings = Array.from(table.tHead?.rows[0]?.cells ?? []).slice(1);
+    const count = headings.length || rows[0]?.values.length || 0;
+    let slots = 0;
+    const series = Array.from({ length: count }, (_, index) => {
+      const { color, previous } = headings[index]?.dataset ?? {};
+      const own = /^[1-4]$/.test(color);
+      return {
+        index,
+        label: nameOf(headings[index]),
+        previous: previous !== undefined,
+        // Its place in the palette follows from its place in the table, whatever else is shown.
+        slot: own ? color - 1 : previous !== undefined ? 0 : slots++,
+        color: own ? undefined : color,
+      };
+    });
+    const targets = Array.from(table.tFoot?.rows ?? [])
+      .filter((row) => 'target' in row.dataset)
+      .map(({ cells: [heading, cell] }) => ({
+        label: nameOf(heading),
+        value: numberOf(cell),
+        text: cell && 'value' in cell.dataset ? cell.textContent.trim() : undefined,
+      }))
+      .filter(({ value }) => Number.isFinite(value));
     // A row without a number keeps its place, as a gap. When there are no numbers there is no plot.
     const known = rows.some((row) => row.values.some(Number.isFinite));
-    return { headers, rows: known ? rows : [] };
+    return { series, targets, rows: known ? rows : [] };
+  }
+
+  /** The names of the series. With `data-legend="filter"` each one is a switch. */
+  function drawLegend(series) {
+    const legend = root.querySelector('[data-part="legend"]');
+    const filter = Boolean(legend) && root.dataset.legend === 'filter' && series.length > 1;
+    const wanted = JSON.stringify([filter, series]);
+    // The switches stay in the page while they say the same, and with them the focus.
+    if (legend && (wanted !== keys || legend.childElementCount !== series.length)) {
+      keys = wanted;
+      legend.replaceChildren(
+        ...series.map((one) => {
+          const item = doc.createElement('li');
+          tell(item, one);
+          const name = filter ? doc.createElement('button') : item;
+          name.textContent = one.label;
+          if (filter) {
+            name.type = 'button';
+            item.append(name);
+          }
+          return item;
+        }),
+      );
+    }
+    if (!filter || series.every(({ label }) => off.has(label))) off.clear();
+    for (const { index, label } of series) {
+      const hidden = off.has(label);
+      if (filter) legend.children[index].firstChild.setAttribute('aria-pressed', String(!hidden));
+      // The table is what a screen reader has of the chart, so the switch works there too.
+      for (const row of table.rows) {
+        const cell = row.cells[index + 1];
+        if (cell && cell.hidden !== hidden && !('target' in row.dataset)) cell.hidden = hidden;
+      }
+    }
+    return series.filter(({ label }) => !off.has(label));
   }
 
   /** Numbers in the reader's language and the format of the chart. */
@@ -115,7 +227,11 @@ export function enhanceChart(root) {
     }
   }
   /** Printed with a true minus sign. */
-  const print = (format, value) => format.format(value).replace('-', '\u2212');
+  const print = (format, value) => {
+    // Without the mark, a page that runs right to left puts the sign after the number.
+    const rtl = value < 0 && win.getComputedStyle(plot).direction === 'rtl';
+    return format.format(value).replace('-', (rtl ? '\u200e' : '') + '\u2212');
+  };
 
   /**
    * One notation for the whole axis, in which every label says exactly where its line is. The
@@ -138,9 +254,13 @@ export function enhanceChart(root) {
     }
     const exact = upTo(20);
     if (same(exact, upTo(0))) return exact;
-    // With decimals, money has the two it always has.
-    const { minimumFractionDigits } = numbers().resolvedOptions();
-    return upTo(20, { minimumFractionDigits });
+    // Every number has as many decimals as the longest, and money the two it always has.
+    const digits = (part) => (part.type === 'fraction' ? part.value.length : 0);
+    const most = Math.max(
+      ...ticks.map((tick) => Math.max(...exact.formatToParts(tick).map(digits))),
+      numbers().resolvedOptions().minimumFractionDigits,
+    );
+    return upTo(20, { minimumFractionDigits: most });
   }
 
   /** A value in full. One that is too small for the usual decimals keeps its first digits. */
@@ -167,140 +287,272 @@ export function enhanceChart(root) {
     const { clientWidth: width, clientHeight: height } = plot;
     const note = doc.createElement('p');
     note.dataset.part = 'empty';
-    note.textContent = root.dataset.empty || 'No data yet';
+    note.textContent = root.dataset.empty || word(root, 'emptyLabel');
     const svg = node('svg', { viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
     if (root.dataset.density !== 'compact')
       for (let line = 0; line < 4; line++) {
         const level = Math.round(8 + ((height - 34) * line) / 3) + 0.5;
-        const mark = line === 3 ? 'baseline' : 'grid';
-        svg.append(node('line', { x1: 0, x2: width, y1: level, y2: level, 'data-mark': mark }));
+        svg.append(node('line', { x1: 0, x2: width, y1: level, y2: level, 'data-mark': 'grid' }));
       }
     plot.replaceChildren(svg, note);
   }
 
+  /** A length that a variable sets, in pixels. */
+  const length = (style, name) => parseFloat(style.getPropertyValue(name)) || 0;
+
   function render() {
-    const { headers, rows } = read();
-    const legend = root.querySelector('[data-part="legend"]');
-    legend?.replaceChildren(
-      ...headers.map((label, index) => {
-        const item = doc.createElement('li');
-        tell(item, index);
-        item.textContent = label;
-        return item;
-      }),
-    );
+    const { series: all, rows, targets } = read();
+    const series = drawLegend(all);
     drawing = undefined;
+    const compact = root.dataset.density === 'compact';
+    const variant = root.dataset.variant;
+    const lines = variant === 'line' || variant === 'area';
+    // Bars that lie down, with a name of any length before each.
+    const lying = !lines && root.dataset.orientation === 'horizontal';
+    const stacked = variant !== 'line' && 'stacked' in root.dataset;
+    const straight = root.dataset.curve === 'straight';
+    // The one place to look at, such as now. Without it that is the latest value.
+    const marked = rows.some(({ highlight }) => highlight);
+    if (lying && rows.length) plot.style.setProperty('--_rows', rows.length);
     // One unit is one CSS pixel, so type and hairlines keep their size at every width.
     const width = plot.clientWidth;
     const height = plot.clientHeight;
     if (!width || !height) return;
     root.toggleAttribute('data-no-data', !rows.length);
+    plot.toggleAttribute(
+      'data-pressable',
+      rows.some(({ link }) => link),
+    );
     if (!rows.length) {
       readout.hidden = true;
       return renderEmpty();
     }
 
-    const compact = root.dataset.density === 'compact';
-    const variant = root.dataset.variant;
-    const lines = variant === 'line' || variant === 'area';
-    const seriesCount = headers.length || rows[0].values.length;
-    const rtl = win.getComputedStyle(plot).direction === 'rtl';
+    const style = win.getComputedStyle(plot);
+    const rtl = style.direction === 'rtl';
     const svg = node('svg', { viewBox: `0 0 ${width} ${height}`, 'aria-hidden': 'true' });
     // The card stays in the page, or it would fade in again with every change of the data.
     const last = plot.querySelector('svg');
     if (last && readout.parentElement === plot) last.replaceWith(svg);
     else plot.replaceChildren(svg, readout);
 
+    // Where each value starts and ends. In a stack it starts where the one before it ended.
+    const spans = rows.map((row) => {
+      const reached = { up: 0, down: 0 };
+      return series.map(({ index }) => {
+        const value = row.values[index];
+        if (!stacked || !Number.isFinite(value)) return [0, value];
+        const way = value < 0 ? 'down' : 'up';
+        const from = reached[way];
+        return [from, (reached[way] += value)];
+      });
+    });
+    // The axis reaches the targets, and the limits that make two charts comparable.
+    const limits = ['min', 'max'].filter((name) => name in root.dataset);
+    const known = [
+      ...spans.flatMap((row) => row.map(([, to]) => to)),
+      ...targets.map(({ value }) => value),
+      ...limits.map((name) => Number(root.dataset[name])),
+    ].filter(Number.isFinite);
     // A line shows its shape without an axis. Bars and areas are lengths, so they start at zero.
     const fit = variant === 'line' && (compact || root.dataset.scale === 'fit');
-    const { ticks, minimum, maximum } = scale(rows, fit);
+    const { ticks, minimum, maximum } = scale(known, fit);
     const low = compact ? (minimum < maximum ? minimum : Math.min(0, minimum)) : ticks[0];
     const high = compact ? (low < maximum ? maximum : low + 1) : ticks.at(-1);
     const valueLabels = [];
     const rowLabels = [];
     if (!compact) {
       const onAxis = axisFormat(ticks);
+      const anchor = lying ? 'middle' : 'end';
       for (const tick of ticks)
         valueLabels.push(
-          node('text', { 'text-anchor': 'end', 'data-axis': 'value' }, print(onAxis, tick)),
+          node('text', { 'text-anchor': anchor, 'data-axis': 'value' }, print(onAxis, tick)),
         );
-      for (const row of rows)
-        rowLabels.push(node('text', { 'text-anchor': 'middle', 'data-axis': 'row' }, row.label));
-      svg.append(...valueLabels, ...rowLabels);
     }
+    if (!compact || lying)
+      for (const { label, highlight } of rows) {
+        const anchor = lying ? 'end' : 'middle';
+        const text = node('text', { 'text-anchor': anchor, 'data-axis': 'row' }, label);
+        if (highlight) text.setAttribute('data-highlight', '');
+        rowLabels.push(text);
+      }
+    svg.append(...valueLabels, ...rowLabels);
     const widest = (labels) =>
       Math.max(0, ...labels.map((label) => Math.ceil(label.getComputedTextLength())));
-    const labelWidth = widest(rowLabels);
-    const left = compact ? 0 : widest(valueLabels) + 12;
-    // The dot of a line needs room at the edge; text needs half its height above the top line.
-    const top = compact ? (lines ? 6 : 0) : 8;
-    const bottom = height - (compact ? (lines ? 6 : 0) : 26);
-    const y = (value) => bottom - ((bottom - top) * (value - low)) / (high - low);
-    const zero = y(Math.max(low, 0));
 
-    // Lines end in their latest value, unless two of them would run into each other.
-    const ends = [];
-    if (lines && !compact)
-      for (let series = 0; series < seriesCount; series++) {
-        const value = rows.at(-1).values[series];
-        if (!Number.isFinite(value)) continue;
-        const short = { notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 };
-        const brief = Math.abs(value) >= 1e6 ? print(numbers(short), value) : inFull(value);
-        const text = rows.at(-1).stated[series] ? rows.at(-1).texts[series] : brief;
-        ends.push({ level: y(value), label: node('text', { 'data-mark': 'end' }, text) });
+    // Values on the bars, or over the points of a single line, when all of them fit.
+    const wanted = compact && !lying ? 'none' : root.dataset.values;
+    const short = { notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 };
+    const brief = (value) =>
+      Math.abs(value) >= 1e6 ? print(numbers(short), value) : inFull(value);
+    const every = [];
+    if (wanted === 'all' && (!lines || series.length === 1))
+      rows.forEach((row, at) => {
+        const totals = stacked
+          ? [spans[at].reduce((sum, [from, to]) => sum + (to - from || 0), 0)]
+          : series.map(({ index }) => row.values[index]);
+        totals.forEach((value, one) => {
+          if (!Number.isFinite(value)) return;
+          const { index } = series[one];
+          const text = (!stacked && row.texts[index]) || brief(value);
+          every.push({ at, one, value, label: node('text', { 'data-mark': 'value' }, text) });
+        });
+      });
+    svg.append(...every.map(({ label }) => label));
+
+    const labelWidth = widest(rowLabels);
+    const names = Math.min(labelWidth, Math.round(width * 0.4));
+    const left = lying ? names + 12 : compact ? 0 : widest(valueLabels) + 12;
+    const noted = !compact && !lying && rows.some(({ note }) => note);
+    // The dot of a line needs room at the edge; text needs half its height above the top line.
+    let top = compact ? (lines ? 6 : 0) : lying ? 0 : 8;
+    if (noted) top += 16;
+    if (every.length && !lying) top += 12;
+    if (lying && targets.length) top += 20;
+    const bottom = height - (compact ? (lines ? 6 : 0) : 26);
+
+    // Lines end in their latest value. Several say their name as well, so that nobody has to tell
+    // them apart by color, and labels that are too close move apart.
+    const level = (value) => bottom - ((bottom - top) * (value - low)) / (high - low);
+    const several = lines && !stacked && series.filter(({ previous }) => !previous).length > 1;
+    let ends = [];
+    if (lines && !compact && !stacked && !marked && !every.length && wanted !== 'none')
+      for (const { index, previous, label: name } of series) {
+        const value = rows.at(-1).values[index];
+        if (!Number.isFinite(value) || previous) continue;
+        const label = node(
+          'text',
+          { 'data-mark': 'end' },
+          rows.at(-1).texts[index] || brief(value),
+        );
+        if (several) label.append(node('tspan', {}, '\u2002' + name));
+        ends.push({ level: level(value), label });
       }
-    const apart = ends.every((one) =>
-      ends.every((other) => one === other || Math.abs(one.level - other.level) >= 16),
-    );
-    if (!apart) ends.length = 0;
+    if (ends.length * 16 > bottom - top) ends = [];
+    ends.sort((one, other) => one.level - other.level);
+    for (let pass = 0; pass < 20; pass++)
+      ends.forEach((one, index) => {
+        const next = ends[index + 1];
+        const close = next ? 16 - (next.level - one.level) : 0;
+        if (close > 0) {
+          one.level = Math.max(top + index * 16, one.level - close / 2);
+          next.level = Math.min(bottom - (ends.length - index - 2) * 16, next.level + close / 2);
+        }
+      });
     svg.append(...ends.map(({ label }) => label));
-    let right = ends.length ? widest(ends.map(({ label }) => label)) + 10 : 0;
-    // In a narrow chart the line needs the room more.
-    if (right > (width - left) * 0.24) {
-      for (const { label } of ends) label.remove();
-      ends.length = 0;
-      right = 0;
+    const margin = () => (ends.length ? widest(ends.map(({ label }) => label)) + 10 : 0);
+    let right = margin();
+    let named = several && ends.length > 0 && right <= (width - left) * 0.36;
+    if (several && !named) {
+      for (const { label } of ends) label.querySelector('tspan').remove();
+      right = margin();
     }
+    // A target says its name there as well, when nothing else is said at that height.
+    const goals = targets.map(({ label, value, text }) => ({
+      value,
+      title: node(
+        'text',
+        { 'data-mark': 'target-label' },
+        [label, text ?? inFull(value)].filter(Boolean).join(' '),
+      ),
+    }));
+    if (!compact) svg.append(...goals.map(({ title }) => title));
+    const beside =
+      goals.length > 0 &&
+      !lying &&
+      !compact &&
+      [...ends, ...goals.map(({ value }) => ({ level: level(value) }))].every((one, index, all) =>
+        all.every((other) => one === other || Math.abs(one.level - other.level) >= 16),
+      );
+    if (beside) {
+      const wide = Math.max(right, widest(goals.map(({ title }) => title)) + 10);
+      if (wide <= (width - left) * 0.24) right = wide;
+      else goals.crowded = true;
+    }
+    // In a narrow chart the line needs the room more.
+    if (right > (width - left) * (named ? 0.36 : 0.24)) {
+      for (const { label } of ends) label.remove();
+      ends = [];
+      right = 0;
+      named = false;
+    }
+    const compared = lines && !stacked && series.some(({ previous }) => previous);
+    root.toggleAttribute('data-dashed', compared || (several && !named));
+    // Half of the last number under the axis, or the values after the bars.
+    if (lying)
+      right = Math.max(
+        widest(valueLabels.slice(-1)) / 2,
+        every.length ? widest(every.map(({ label }) => label)) + 8 : 0,
+      );
 
     const inner = width - left - right;
     const mirror = (x) => (rtl ? width - x : x);
-    const band = inner / rows.length;
-    const pad = Math.min(band / 2, compact ? 6 : Math.max(8, labelWidth / 2));
-    // The last value already has room beside it.
-    const lead = Math.max(right ? 5 : pad, pad - right);
+    /** Where a value lies: up the plot, or along it when the bars lie down. */
+    const along = (value) =>
+      lying ? mirror(left + (inner * (value - low)) / (high - low)) : level(value);
+    const zero = along(Math.max(low, 0));
+    const band = (lying ? bottom - top : inner) / rows.length;
+    // A line runs from edge to edge, as the grid does. A small one leaves room for its dot.
+    const pad = compact ? 6 : 0;
     const center = (index) =>
       lines && rows.length > 1
-        ? left + pad + (index * (inner - pad - lead)) / (rows.length - 1)
-        : left + (index + 0.5) * band;
+        ? left + pad + (index * (inner - pad * 2)) / (rows.length - 1)
+        : (lying ? top : left) + (index + 0.5) * band;
 
-    const grid = ticks.map((tick, index) => {
-      const level = Math.round(y(tick)) + 0.5;
-      valueLabels[index]?.setAttribute('x', mirror(left - 12));
-      valueLabels[index]?.setAttribute('y', level + 4);
+    /** A line across the plot at one value. */
+    const across = (value, mark, over = 0) => {
+      const place = Math.round(along(value)) + 0.5;
       return node('line', {
-        x1: mirror(left),
-        x2: mirror(width - right),
-        y1: level,
-        y2: level,
-        'data-mark': tick === 0 ? 'baseline' : 'grid',
+        ...(lying
+          ? { x1: place, x2: place, y1: top - over, y2: bottom }
+          : { x1: mirror(left), x2: mirror(width - right), y1: place, y2: place }),
+        'data-mark': mark,
       });
+    };
+    const tickRoom = lying ? inner / Math.max(1, ticks.length - 1) : Infinity;
+    const everyOther = widest(valueLabels) + 8 > tickRoom ? 2 : 1;
+    ticks.forEach((tick, index) => {
+      const label = valueLabels[index];
+      if (!label) return;
+      const place = Math.round(along(tick)) + 0.5;
+      label.setAttribute('x', lying ? place : mirror(left - 12));
+      label.setAttribute('y', lying ? height - 4 : place + 4);
+      if (index % everyOther) label.remove();
     });
-    if (!compact) svg.prepend(...grid);
+    if (!compact)
+      svg.prepend(
+        ...ticks.map((tick) => across(tick, tick === 0 && low < 0 ? 'baseline' : 'grid')),
+      );
+
     // Categories are cut before they are left out. Dates and other steps can be counted.
     const room = rows.length > 1 ? Math.abs(center(1) - center(0)) - 8 : width - left;
     const cut = !lines && labelWidth > room && room > 32;
     // A name longer than a date is cut as well, or it would keep all the others away.
     const longest = Math.min(labelWidth, 136);
-    const stride = cut ? 1 : Math.ceil((longest + 8) / (room + 8));
+    // A line starts and ends at its edges. A label with no room for its half stays inside them, and
+    // the next one needs that half more.
+    const edge = lines && rows.length > 1;
+    const starts = edge && longest / 2 > center(0);
+    const stops = edge && longest / 2 > width - center(rows.length - 1);
+    const needed = Math.ceil((longest * (starts || stops ? 1.5 : 1) + 8) / (room + 8));
+    const nth = Math.max(1, Math.round(Number(root.dataset.labelEvery)) || 1);
+    const stride = lying || cut ? 1 : Math.ceil(needed / nth) * nth;
     const share = rows.length > 1 ? stride * (room + 8) - 8 : room;
     rowLabels.forEach((label, index) => {
       const at = center(index);
       // A label is centered on its point, so the nearest edge of the chart limits both its halves.
-      const most = Math.min(share, 2 * at, 2 * (width - at));
+      const first = starts && index === 0;
+      const last = stops && index === rows.length - 1;
+      const most = lying
+        ? names
+        : first || last
+          ? share
+          : Math.min(share, 2 * at, 2 * (width - at));
       if (index % stride) label.remove();
       else if (label.getComputedTextLength() > most) shorten(label, most);
-      label.setAttribute('x', mirror(at));
-      label.setAttribute('y', height - 4);
+      if (first || last) label.setAttribute('text-anchor', first ? 'start' : 'end');
+      label.setAttribute('x', mirror(lying ? left - 12 : at));
+      label.setAttribute('y', lying ? at + 4 : height - 4);
     });
     for (const { label, level } of ends) {
       label.setAttribute('x', mirror(center(rows.length - 1) + 10));
@@ -309,31 +561,44 @@ export function enhanceChart(root) {
 
     const guide = node('line', { y1: top, y2: bottom, 'data-mark': 'guide' });
     if (lines) svg.append(guide);
+    if (lines && !compact)
+      rows.forEach(({ highlight }, index) => {
+        const tops = spans[index].map(([, to]) => along(to)).filter(Number.isFinite);
+        if (!highlight || !tops.length) return;
+        const x = mirror(center(index));
+        const y1 = Math.min(bottom, Math.min(...tops) + 9);
+        svg.append(node('line', { x1: x, x2: x, y1, y2: bottom, 'data-mark': 'now' }));
+      });
 
     const gap = 2;
-    const part = compact ? band - Math.min(6, band * 0.2) : band * 0.72;
-    const thickest = compact ? Infinity : seriesCount > 1 ? 22 : 28;
-    const barWidth = Math.max(
-      1,
-      Math.min((part - gap * (seriesCount - 1)) / seriesCount, thickest),
-    );
-    const groupWidth = barWidth * seriesCount + gap * (seriesCount - 1);
+    const columns = stacked ? 1 : series.length;
+    const part = compact ? band - Math.min(6, band * 0.2) : band * 0.6;
+    const thickest = length(style, '--_bar-width') || (lying ? 20 : columns > 1 ? 18 : 28);
+    const barWidth = Math.max(1, Math.min((part - gap * (columns - 1)) / columns, thickest));
+    const groupWidth = barWidth * columns + gap * (columns - 1);
+    const corner = length(style, '--_bar-radius');
+    // Thin bars stay bars: without a radius of their own they get less of one.
+    const radius = style.getPropertyValue('--fui-chart-bar-radius')
+      ? corner
+      : Math.min(corner, barWidth / 4);
     // Without axes the first and last bars meet the edges of the plot.
     const barStart = (index) =>
-      compact && rows.length > 1
+      compact && !lying && rows.length > 1
         ? (index * (width - groupWidth)) / (rows.length - 1)
         : center(index) - groupWidth / 2;
+    const back = lying ? (rtl ? -1 : 1) : -1;
 
     const marks = rows.map((_, index) =>
       index % stride ? [] : [rowLabels[index]].filter(Boolean),
     );
-    for (let series = 0; series < seriesCount; series++) {
-      const group = node('g', {});
-      tell(group, series);
+    const groups = series.map((one, place) => {
+      const group = node('g', { 'data-index': one.index });
+      tell(group, one);
+      const id = prefix + '-' + one.index;
       const striped = !lines && group.getAttribute('data-round') === '1';
       if (striped) {
         const size = { width: 5, height: 5, patternUnits: 'userSpaceOnUse' };
-        const stripes = node('pattern', { id: `${prefix}-${series}`, ...size });
+        const stripes = node('pattern', { id, ...size });
         stripes.setAttribute('patternTransform', 'rotate(45)');
         stripes.append(
           node('rect', { width: 5, height: 5, 'data-mark': 'tint' }),
@@ -341,119 +606,275 @@ export function enhanceChart(root) {
         );
         group.append(stripes);
       }
+      const washed = variant === 'area' && !one.previous;
       const dots = [];
       let segment = [];
       function drawSegment() {
         if (!segment.length) return;
-        const points = segment.map(({ x, y }) => x + ',' + y).join(' ');
-        if (variant === 'area') {
-          const area = node('polygon', {
-            points: `${segment[0].x},${zero} ${points} ${segment.at(-1).x},${zero}`,
+        const path = 'M' + linePath(segment, straight);
+        if (washed) {
+          const under = segment.map(({ x, base }) => ({ x, y: stacked ? base : zero })).reverse();
+          const area = node('path', {
+            d: path + 'L' + linePath(under, straight || !stacked) + 'Z',
             'data-mark': 'area',
           });
-          area.style.fill = `url(#${prefix}-${series})`;
+          if (!stacked) area.style.fill = `url(#${id})`;
           group.append(area);
         }
-        group.append(node('polyline', { points, 'data-mark': 'line' }));
+        group.append(node('path', { d: path, 'data-mark': 'line' }));
         // A point between two gaps has no line to belong to.
         if (segment.length === 1) segment[0].dot.setAttribute('data-lone', '');
         segment = [];
       }
-      if (variant === 'area') {
-        const wash = node('linearGradient', { id: `${prefix}-${series}`, x2: 0, y2: 1 });
+      if (washed && !stacked) {
+        const wash = node('linearGradient', { id, x2: 0, y2: 1 });
         wash.append(node('stop', { offset: 0 }), node('stop', { offset: 1 }));
         group.append(wash);
       }
       rows.forEach((row, index) => {
-        const value = row.values[series];
+        const value = row.values[one.index];
         if (!Number.isFinite(value)) {
           drawSegment();
           return;
         }
+        const [from, to] = spans[index][place];
         if (lines) {
+          const x = mirror(center(index));
           const dot = node('circle', {
-            cx: mirror(center(index)),
-            cy: y(value),
-            r: compact ? 4 : 5,
+            cx: x,
+            cy: along(to),
+            r: compact ? 3 : 3.5,
             'data-mark': 'dot',
           });
-          segment.push({ x: mirror(center(index)), y: y(value), dot });
+          if (row.highlight) dot.setAttribute('data-highlight', '');
+          segment.push({ x, y: along(to), base: along(from), dot });
           dots.push(dot);
           marks[index].push(dot);
         } else {
-          const start = barStart(index) + series * (barWidth + gap);
+          const start = barStart(index) + (stacked ? 0 : place * (barWidth + gap));
+          // Only the last bar of a stack ends it. The others keep a gap to the next one.
+          const outer =
+            !stacked ||
+            spans[index]
+              .slice(place + 1)
+              .every(([base, next]) => !(value < 0 ? next < base : next > base));
+          const way = Math.sign(along(to) - along(from)) || back;
           const bar = node('path', {
-            d: barPath(rtl ? width - start - barWidth : start, barWidth, zero, y(value)),
+            d: barPath({
+              at: rtl && !lying ? width - start - barWidth : start,
+              width: barWidth,
+              from: from ? along(from) + way * gap : zero,
+              to: along(to),
+              radius: outer ? radius : 0,
+              lying,
+              back,
+            }),
             'data-mark': 'bar',
           });
-          if (striped) bar.style.fill = `url(#${prefix}-${series})`;
+          if (striped) bar.style.fill = `url(#${id})`;
+          if (row.highlight) bar.setAttribute('data-highlight', '');
           group.append(bar);
           marks[index].push(bar);
         }
       });
       drawSegment();
-      dots.at(-1)?.setAttribute('data-last', '');
+      if (!marked) dots.at(-1)?.setAttribute('data-last', '');
       group.append(...dots);
-      svg.append(group);
+      return group;
+    });
+    // What happened before lies under what happens now.
+    svg.append(
+      ...groups.filter((_, index) => series[index].previous),
+      ...groups.filter((_, index) => !series[index].previous),
+    );
+    svg.toggleAttribute('data-highlighted', marked);
+
+    // Values on every bar: all of them, shorter ones, or none. Never some.
+    const spare = lying ? barWidth + 6 : columns > 1 ? barWidth + gap : lines ? room + 4 : band - 4;
+    if (every.length && !lying && widest(every.map(({ label }) => label)) > spare)
+      for (const { label, value } of every) label.textContent = print(numbers(short), value);
+    const fits = lying ? spare >= 12 : widest(every.map(({ label }) => label)) <= spare;
+    const crest = rows.map((_, index) =>
+      Math.min(...spans[index].map(([from, to]) => Math.min(along(from), along(to) || Infinity))),
+    );
+    for (const { at, one, value, label } of every) {
+      if (!fits) {
+        label.remove();
+        continue;
+      }
+      const middle = lines ? center(at) : barStart(at) + one * (barWidth + gap) + barWidth / 2;
+      const end = along(stacked ? Math.max(...spans[at].map(([, to]) => to || 0)) : value);
+      const over = value >= 0 || stacked;
+      // Over the ends of a line the number stays within the plot.
+      const side =
+        lines && rows.length > 1 && (at === 0 ? 'start' : at === rows.length - 1 && 'end');
+      label.setAttribute('text-anchor', lying ? (over ? 'start' : 'end') : side || 'middle');
+      label.setAttribute('x', lying ? end + (over === !rtl ? 6 : -6) : mirror(middle));
+      label.setAttribute('y', lying ? middle + 4 : over ? end - (lines ? 10 : 6) : end + 14);
+      marks[at].push(label);
+      svg.append(label);
     }
+
+    // What should have been reached, over the marks, so that it shows on them as well.
+    for (const { value, title } of goals) {
+      const over = lying ? 4 : 0;
+      // Its dashes are dark between light ones, so they show on the marks too.
+      svg.append(across(value, 'target-gap', over), across(value, 'target', over));
+      if (compact) continue;
+      svg.append(title);
+      const half = title.getComputedTextLength() / 2;
+      const place = along(value);
+      if (lying) {
+        title.setAttribute('text-anchor', 'middle');
+        title.setAttribute('x', Math.min(Math.max(place, half), width - half));
+        title.setAttribute('y', 11);
+      } else if (beside && !goals.crowded) {
+        title.setAttribute('x', mirror(width - right + 10));
+        title.setAttribute('y', place + 4);
+      } else {
+        title.setAttribute('text-anchor', 'end');
+        title.setAttribute('x', mirror(width - right));
+        title.setAttribute('y', place - 6 < 10 ? place + 15 : place - 6);
+      }
+    }
+
+    // A goal that runs through the number of a lying bar, or close to it, leaves it room.
+    for (const { label } of lying && fits ? every : []) {
+      const { x, width: wide } = label.getBBox();
+      const near = (place) => place > x - 7 && place < x + wide + 7;
+      if (!goals.some(({ value }) => near(along(value)))) continue;
+      label.setAttribute('data-crossed', '');
+      svg.append(label);
+    }
+
+    // Notes stand in a row over the plot, each on a thin line up from what it is about.
+    if (noted) {
+      let taken = 0;
+      rows.forEach(({ note }, index) => {
+        if (!note) return;
+        const at = center(index);
+        const peak = Math.min(crest[index], bottom) - (fits && every.length ? 20 : lines ? 9 : 5);
+        const x = mirror(at);
+        svg.append(
+          node('line', { x1: x, x2: x, y1: 0, y2: Math.max(14, peak), 'data-mark': 'note' }),
+        );
+        const text = node('text', { y: 10, 'data-mark': 'note-label' }, note);
+        svg.append(text);
+        const size = text.getComputedTextLength();
+        // After its line, or before it where the plot ends. A long one is cut, and stands in full
+        // beside the pointer.
+        const after = width - at - 6;
+        const before = at - 6 - taken;
+        const follows = size <= after || after >= before;
+        const space = follows ? after : before;
+        if (space < 40 || (follows && at + 6 < taken)) return text.remove();
+        if (size > space) shorten(text, space);
+        taken = follows ? at + 6 + Math.min(size, space) + 12 : at + 8;
+        text.setAttribute('text-anchor', follows ? 'start' : 'end');
+        text.setAttribute('x', mirror(follows ? at + 6 : at - 6));
+      });
+    }
+
     drawing = {
       svg,
-      guide,
+      guide: lines ? guide : undefined,
       marks,
       rows,
-      headers,
+      series,
+      spans,
+      stacked,
+      lying,
       width,
+      height,
       // Clears the marks it describes.
-      reach: lines ? 14 : groupWidth / 2 + 8,
-      x: (index) => mirror(lines ? center(index) : barStart(index) + groupWidth / 2),
+      reach: lines ? 14 : lying ? 12 : groupWidth / 2 + 8,
+      x: (index) =>
+        lying
+          ? along(Math.max(0, ...spans[index].map(([, to]) => to || 0)))
+          : mirror(lines ? center(index) : barStart(index) + groupWidth / 2),
+      /** Where a row is, in the direction in which the rows follow each other. */
+      place: (index) =>
+        lying ? center(index) : mirror(lines ? center(index) : barStart(index) + groupWidth / 2),
     };
     // The data can change under a pointer that rests on it.
-    if (pointer !== undefined) show(nearest());
+    if (pointer) show(nearest());
   }
 
   function nearest() {
+    const { rows, lying, place } = drawing;
+    const at = lying ? pointer.y : pointer.x;
     let best = 0;
-    drawing.rows.forEach((_, index) => {
-      if (Math.abs(drawing.x(index) - pointer) < Math.abs(drawing.x(best) - pointer)) best = index;
+    rows.forEach((_, index) => {
+      if (Math.abs(place(index) - at) < Math.abs(place(best) - at)) best = index;
     });
     return best;
   }
 
   /** Name every series at one position, so the reader never has to hit a thin mark. */
   function show(index) {
-    const { svg, guide, marks, rows, headers, width, reach, x } = drawing;
+    const { svg, guide, marks, rows, series, spans, stacked, lying, width, height, reach } =
+      drawing;
     if (drawing.active === index) return;
     drawing.active = index;
     svg.querySelectorAll('[data-active]').forEach((mark) => mark.removeAttribute('data-active'));
     svg.setAttribute('data-active', '');
-    for (const mark of [guide, ...marks[index]]) mark.setAttribute('data-active', '');
-    const position = x(index);
-    guide.setAttribute('x1', position);
-    guide.setAttribute('x2', position);
-    const { label, texts, values, stated } = rows[index];
+    for (const mark of marks[index]) mark.setAttribute('data-active', '');
+    const position = drawing.x(index);
+    if (guide) {
+      guide.setAttribute('data-active', '');
+      guide.setAttribute('x1', position);
+      guide.setAttribute('x2', position);
+    }
+    const { label, note, texts, values } = rows[index];
     const title = doc.createElement('div');
     title.textContent = label;
-    readout.replaceChildren(
-      title,
-      ...texts.flatMap((text, series) => {
-        if (!text) return [];
-        const line = doc.createElement('span');
-        tell(line, series);
-        const value = doc.createElement('b');
-        value.textContent = stated[series] ? text : inFull(values[series]);
-        const name = doc.createElement('i');
-        name.textContent = headers[series] ?? '';
-        line.append(name, value);
-        return line;
-      }),
-    );
+    const line = (words, text) => {
+      const row = doc.createElement('span');
+      const name = doc.createElement('i');
+      name.textContent = words;
+      const value = doc.createElement('b');
+      value.textContent = text;
+      row.append(name, value);
+      return row;
+    };
+    const lines = series.flatMap((one) => {
+      const value = values[one.index];
+      const text = texts[one.index] || (Number.isFinite(value) && inFull(value));
+      if (!text) return [];
+      const row = line(one.label, text);
+      tell(row, one);
+      return row;
+    });
+    if (stacked && lines.length > 1) {
+      const sum = spans[index].reduce((total, [from, to]) => total + (to - from || 0), 0);
+      const total = line(word(root, 'totalLabel'), inFull(Number(sum.toPrecision(12))));
+      total.dataset.part = 'total';
+      lines.push(total);
+    }
+    if (note) {
+      const words = doc.createElement('p');
+      words.textContent = note;
+      lines.push(words);
+    }
+    readout.replaceChildren(title, ...lines);
     // The card appears beside its first point, and from there it slides to the next.
     readout.toggleAttribute('data-moving', !readout.hidden);
     readout.hidden = false;
-    const size = readout.offsetWidth;
+    const { offsetWidth, offsetHeight } = readout;
+    // Bars that lie down grow the way people read, so the card stays on that side of them.
+    const before = position - reach - offsetWidth;
     const after = position + reach;
-    const left = after + size > width ? Math.max(0, position - reach - size) : after;
-    readout.style.translate = left + 'px';
+    const flip = lying && win.getComputedStyle(plot).direction === 'rtl';
+    const left = flip
+      ? before >= 0
+        ? before
+        : Math.min(after, width - offsetWidth)
+      : after + offsetWidth > width
+        ? before
+        : after;
+    const middle = drawing.place(index) - offsetHeight / 2;
+    const top = lying ? Math.max(0, Math.min(middle, height - offsetHeight)) : 0;
+    readout.style.translate = `${Math.max(0, left)}px ${top}px`;
   }
 
   function hide() {
@@ -468,9 +889,38 @@ export function enhanceChart(root) {
   }
 
   function track(event) {
-    pointer = event.clientX - plot.getBoundingClientRect().left;
+    const { left, top } = plot.getBoundingClientRect();
+    pointer = { x: event.clientX - left, y: event.clientY - top };
+    // A finger first reads the values. When it presses the same place again, it means the row.
+    const { active } = drawing ?? {};
     if (drawing) show(nearest());
+    if (event.type === 'pointerdown')
+      armed = event.pointerType !== 'touch' || (drawing && active === drawing.active);
   }
+  let armed = false;
+  // A row whose name is a link or a button works in the plot as well.
+  plot.addEventListener(
+    'click',
+    ({ metaKey, ctrlKey, shiftKey }) => {
+      const link = armed && drawing?.rows[drawing.active]?.link;
+      const keys = { metaKey, ctrlKey, shiftKey };
+      link?.dispatchEvent(
+        new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win, ...keys }),
+      );
+    },
+    { signal },
+  );
+  root.addEventListener(
+    'click',
+    ({ target }) => {
+      const button = target.closest('[data-part="legend"] button');
+      if (!button) return;
+      const name = button.textContent;
+      if (!off.delete(name)) off.add(name);
+      render();
+    },
+    { signal },
+  );
 
   // Pointing at a name in the legend leaves its series alone in the plot.
   root.addEventListener(
@@ -478,10 +928,12 @@ export function enhanceChart(root) {
     (event) => {
       if (event.pointerType === 'touch') return;
       const item = event.target.closest('[data-part="legend"] > li');
-      const series = item && Array.from(item.parentElement.children).indexOf(item);
-      drawing?.svg.querySelectorAll('g[data-series]').forEach((group, index) => {
-        group.toggleAttribute('data-quiet', Boolean(item) && index !== series);
-      });
+      const index = item && Array.from(item.parentElement.children).indexOf(item);
+      const groups = Array.from(drawing?.svg.querySelectorAll('g[data-series]') ?? []);
+      // One that is switched off has nothing to show among the others.
+      const own = groups.find((group) => Number(group.dataset.index) === index);
+      for (const group of groups)
+        group.toggleAttribute('data-quiet', own !== undefined && group !== own);
     },
     { signal },
   );
@@ -516,28 +968,43 @@ export function enhanceChart(root) {
     subtree: true,
     characterData: true,
     attributes: true,
-    attributeFilter: ['data-value'],
+    attributeFilter: ['data-value', 'data-color', 'data-previous', 'data-highlight', 'data-target'],
   });
   observer.observe(root, {
     attributes: true,
     attributeFilter: [
       'data-variant',
       'data-density',
+      'data-size',
+      'data-orientation',
+      'data-curve',
+      'data-label-every',
+      'data-stacked',
+      'data-values',
+      'data-legend',
       'data-scale',
+      'data-min',
+      'data-max',
       'data-format',
+      'data-locale',
       'data-empty',
+      'style',
       'dir',
       'lang',
     ],
   });
   // Text anchors flip as soon as the page changes direction, so the drawing has to follow.
-  observer.observe(doc.documentElement, { attributes: true, attributeFilter: ['dir'] });
+  // A theme can change the letters and the shape of the bars.
+  const page = ['dir', 'style', 'class', 'data-theme', 'data-look'];
+  observer.observe(doc.documentElement, { attributes: true, attributeFilter: page });
   const resize = new win.ResizeObserver(() => {
     const { width, height } = plot.querySelector('svg')?.viewBox.baseVal ?? {};
     if (plot.clientWidth !== width || plot.clientHeight !== height) render();
   });
   render();
   resize.observe(plot);
+  // Labels are measured, so they are measured again in the letters they end up with.
+  doc.fonts?.ready.then(() => signal.aborted || render());
   return () => {
     life.abort();
     observer.disconnect();

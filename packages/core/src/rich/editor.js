@@ -1,4 +1,7 @@
+import { placeBeside } from '../overlay-origin.js';
 import { attachTips } from '../tips.js';
+import { word } from '../words.js';
+import { bindSuggest, matching } from './suggest.js';
 
 // A page containing only other components never requests the editor engine.
 export function enhanceEditor(root) {
@@ -63,7 +66,9 @@ export function enhanceEditor(root) {
     if (!source.value) source.value = content.innerHTML;
     source.setAttribute(
       'aria-label',
-      (content.getAttribute('aria-label') || 'Rich text') + ' · HTML source',
+      word(root, 'sourceLabel', {
+        field: content.getAttribute('aria-label') || word(root, 'documentLabel'),
+      }),
     );
     source.readOnly = false;
     source.hidden = false;
@@ -79,7 +84,7 @@ export function enhanceEditor(root) {
   import('./editor-engine.js')
     .then(({ mountEditor }) => {
       if (disposed) return;
-      const unmountEngine = mountEditor(root);
+      const unmountEngine = mountEditor(root, { word, placeBeside, bindSuggest, matching });
       const stopWatching = watchBlocks();
       const toolbar = root.querySelector('[data-part="toolbar"]');
       // A name can start with the letters on the button: "H2 – Heading level 2".

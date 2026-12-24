@@ -139,7 +139,7 @@ export default function Example() {
               <td>
                 <Badge dot>Draft</Badge>
               </td>
-              <td style={{ whiteSpace: 'nowrap' }}>12 May</td>
+              <td style={{ whiteSpace: 'nowrap' }}>May 12</td>
             </tr>
           </tbody>
         </Table>

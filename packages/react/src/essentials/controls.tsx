@@ -4,35 +4,56 @@ import {
   useId,
   useImperativeHandle,
   type ComponentPropsWithRef,
+  type ElementType,
   type ReactNode,
 } from 'react';
 import {
+  dropdownBehaviors,
   fieldBehaviors,
   navbarBehaviors,
   paginationBehaviors,
   sliderBehaviors,
   toggleBehaviors,
 } from '@forma-ui/core/behaviors';
-import type { ComponentSize } from '../primitives.js';
+import type { ComponentSize, Tone } from '../primitives.js';
+import { join, type Parts } from '../parts.js';
 import { useBehavior } from '../use-behavior.js';
-import { styleOptions } from './options.js';
+import { useWords } from '../words.js';
+import { choiceState, useRadioName, type Choice } from '../choice.js';
+import { styleOptions, takeLooks, type ControlLooks } from './options.js';
 
-export function Navbar({
-  brand,
-  label,
-  menuLabel = 'Menu',
-  appearance,
-  children,
-  id,
-  ref,
-  ...props
-}: ComponentPropsWithRef<'nav'> & {
+export type NavbarProps = ComponentPropsWithRef<'nav'> & {
   brand?: ReactNode;
   label: string;
   menuLabel?: string;
   /** For a page header that has a frame of its own, or none. */
   appearance?: 'frameless';
-}) {
+  size?: ComponentSize;
+  /** The width of the bar under which the links wait behind a button: 24, 40 or 56rem. */
+  breakpoint?: 'sm' | 'md' | 'lg';
+  /** How the link of the page in view is marked. A fill is the default. */
+  current?: 'fill' | 'underline' | 'text';
+  /** Buttons at the end. They stay in view when the links fold. */
+  actions?: ReactNode;
+  parts?: Parts<{ trigger: 'button'; links: 'div'; actions: 'div' }>;
+};
+
+export function Navbar({
+  brand,
+  label,
+  menuLabel,
+  appearance,
+  size,
+  breakpoint,
+  current,
+  actions,
+  parts,
+  children,
+  id,
+  ref,
+  ...props
+}: NavbarProps) {
+  const word = useWords('navbar');
   const root = useBehavior<HTMLElement>(navbarBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   const generated = useId();
@@ -40,139 +61,383 @@ export function Navbar({
   return (
     <nav
       {...props}
-      {...styleOptions({ appearance })}
+      {...styleOptions({ appearance, size, breakpoint, current })}
       id={id}
       data-ui="navbar"
       aria-label={label}
       ref={root}
     >
       {brand}
-      <button data-part="trigger" type="button" aria-expanded="false" aria-controls={linksId}>
-        {menuLabel}
+      <button
+        {...parts?.trigger}
+        data-part="trigger"
+        type="button"
+        aria-expanded="false"
+        aria-controls={linksId}
+      >
+        {menuLabel ?? word('menuLabel')}
       </button>
-      <div data-part="links" id={linksId}>
+      <div {...parts?.links} data-part="links" id={linksId}>
         {children}
       </div>
+      {actions != null && (
+        <div {...parts?.actions} data-part="actions">
+          {actions}
+        </div>
+      )}
     </nav>
   );
 }
 
-export function Pagination({
-  pages,
-  current = 1,
-  targetId,
-  label = 'Pagination',
-  previousLabel,
-  nextLabel,
-  ref,
-  ...props
-}: ComponentPropsWithRef<'nav'> & {
-  pages: readonly { href: string; label?: ReactNode; accessibleLabel?: string }[];
+/**
+ * The pages to list: the first, the last and those around the current one. A zero is a gap. The
+ * number of places never changes, so the arrows stay where they are.
+ */
+function pagesAround(current: number, count: number, siblings: number) {
+  const places = siblings * 2 + 5;
+  const run = (from: number, length: number) => Array.from({ length }, (_, i) => from + i);
+  if (count <= places) return run(1, count);
+  if (current <= siblings + 3) return [...run(1, places - 2), 0, count];
+  if (current >= count - siblings - 2) return [1, 0, ...run(count - places + 3, places - 2)];
+  return [1, 0, ...run(current - siblings, siblings * 2 + 1), 0, count];
+}
+
+export type PaginationProps = Omit<ComponentPropsWithRef<'nav'>, 'children'> & {
+  /** Every page, for a few of them. For many pages give `count` and `href` instead. */
+  pages?: readonly { href: string; label?: ReactNode; accessibleLabel?: string }[];
+  /** How many pages there are. */
+  count?: number;
+  /** The address of a page. */
+  href?: (page: number) => string;
+  /** How many pages to list on each side of the current one. */
+  siblings?: number;
+  current?: number;
+  /** Receives the page instead of following its link. */
+  onPageChange?: (page: number) => void;
   previousLabel?: ReactNode;
   nextLabel?: ReactNode;
-  current?: number;
+  /** `compact` shows the arrows and "3 of 13" at any width. */
+  layout?: 'compact';
+  size?: ComponentSize;
+  tone?: Tone;
+  appearance?: 'outline' | 'solid';
+  /** What is in view, such as "1–20 of 312". */
+  summary?: ReactNode;
+  /** How many rows a page has, and what else there is to choose. */
+  pageSize?: number;
+  pageSizes?: readonly number[];
+  onPageSizeChange?: (size: number) => void;
   targetId?: string;
   label?: string;
-}) {
+  /** The link component of your router. */
+  linkAs?: ElementType;
+  /** `link` is a page, and `previous` and `next` are the arrows. */
+  parts?: Parts<{
+    list: 'ol';
+    link: 'a';
+    previous: 'a';
+    next: 'a';
+    gap: 'li';
+    status: 'li';
+    summary: 'span';
+    'page-size': 'label';
+  }>;
+};
+
+export function Pagination({
+  pages,
+  count = pages?.length ?? 1,
+  href,
+  siblings,
+  current = 1,
+  onPageChange,
+  previousLabel,
+  nextLabel,
+  layout,
+  size,
+  tone,
+  appearance,
+  summary,
+  pageSize,
+  pageSizes,
+  onPageSizeChange,
+  targetId,
+  label,
+  linkAs = 'a',
+  parts,
+  ref,
+  ...props
+}: PaginationProps) {
+  const word = useWords('pagination');
   const root = useBehavior<HTMLElement>(paginationBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   useEffect(() => {
     root.current?.dispatchEvent(new CustomEvent('ui:refresh', { detail: { page: current } }));
   }, [current, targetId, root]);
+  useEffect(() => {
+    const element = root.current;
+    // With a target the script has turned the page already. Without one the app does.
+    const name = targetId ? 'ui:page-change' : 'ui:before-page-change';
+    const turn = (event: Event) => {
+      if (!onPageChange) return;
+      event.preventDefault();
+      onPageChange(Number((event as CustomEvent<{ page: string }>).detail.page));
+    };
+    element?.addEventListener(name, turn);
+    return () => element?.removeEventListener(name, turn);
+  }, [root, onPageChange, targetId]);
+  const address = (page: number) =>
+    page < 1 || page > count ? undefined : (href?.(page) ?? pages?.[page - 1]?.href);
+  // A place without an address is no link for a router.
+  const linkTo = (page: number) => (address(page) === undefined ? 'a' : linkAs);
+  // A list of pages without a limit has all of them. The script needs them to turn to one.
+  const listed = pages && siblings === undefined ? count : (siblings ?? 1);
+  const arrows = pages === undefined || layout === 'compact';
+  const arrow = (rel: 'prev' | 'next', page: number, text: ReactNode, name: string) => {
+    if (text == null && !arrows) return null;
+    const Link = linkTo(page);
+    return (
+      <li>
+        <Link
+          {...(rel === 'prev' ? parts?.previous : parts?.next)}
+          rel={rel}
+          data-page={page}
+          href={address(page)}
+          aria-label={text == null ? name : undefined}
+          aria-disabled={address(page) === undefined || undefined}
+        >
+          {text}
+        </Link>
+      </li>
+    );
+  };
   return (
-    <nav {...props} data-ui="pagination" data-page-target={targetId} aria-label={label} ref={root}>
-      <ol>
-        {previousLabel != null && (
-          <li>
-            <a rel="prev" href={pages[current - 2]?.href} aria-disabled={current <= 1 || undefined}>
-              {previousLabel}
-            </a>
+    <nav
+      {...props}
+      {...styleOptions({ layout, size, tone, appearance })}
+      data-ui="pagination"
+      data-page-target={targetId}
+      aria-label={label ?? word('label')}
+      ref={root}
+    >
+      {summary != null && (
+        <span {...parts?.summary} data-part="summary" role="status">
+          {summary}
+        </span>
+      )}
+      <ol {...parts?.list}>
+        {arrow('prev', current - 1, previousLabel, word('previousLabel'))}
+        {pagesAround(current, count, listed).map((page, place) => {
+          const Link = linkTo(page);
+          return page ? (
+            <li key={page}>
+              <Link
+                {...parts?.link}
+                data-page={page}
+                href={address(page)}
+                aria-label={pages?.[page - 1]?.accessibleLabel ?? word('pageLabel', { page })}
+                aria-current={current === page ? 'page' : undefined}
+              >
+                {pages?.[page - 1]?.label ?? page}
+              </Link>
+            </li>
+          ) : (
+            <li {...parts?.gap} key={'gap-' + place} data-part="gap" aria-hidden="true">
+              …
+            </li>
+          );
+        })}
+        {arrows && (
+          <li {...parts?.status} data-part="status">
+            {word('statusLabel', { page: current, count })}
           </li>
         )}
-        {pages.map(({ href, label, accessibleLabel }, i) => (
-          <li key={href}>
-            <a
-              data-page={i + 1}
-              href={href}
-              aria-label={accessibleLabel ?? `Page ${i + 1}`}
-              aria-current={current === i + 1 ? 'page' : undefined}
-            >
-              {label ?? i + 1}
-            </a>
-          </li>
-        ))}
-        {nextLabel != null && (
-          <li>
-            <a
-              rel="next"
-              href={pages[current]?.href}
-              aria-disabled={current >= pages.length || undefined}
-            >
-              {nextLabel}
-            </a>
-          </li>
-        )}
+        {arrow('next', current + 1, nextLabel, word('nextLabel'))}
       </ol>
+      {pageSize !== undefined && pageSizes && (
+        <label {...parts?.['page-size']} data-part="page-size">
+          {word('pageSizeLabel')}
+          <select
+            data-ui="select"
+            data-size={size}
+            value={pageSize}
+            onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
+          >
+            {pageSizes.map((size) => (
+              <option key={size}>{size}</option>
+            ))}
+          </select>
+        </label>
+      )}
     </nav>
   );
 }
+
+type SliderInput = Omit<
+  ComponentPropsWithRef<'input'>,
+  'type' | 'children' | 'value' | 'defaultValue'
+>;
+export type SliderProps = SliderInput &
+  ControlLooks & {
+    label: ReactNode;
+    /** Two numbers make a range with two thumbs. */
+    value?: number | string | readonly [number, number];
+    defaultValue?: number | string | readonly [number, number];
+    /** One number for one thumb, two for a range. */
+    onValueChange?: (value: number | [number, number]) => void;
+    /** With two thumbs, the names of the lower and the upper one. */
+    thumbLabels?: readonly [string, string];
+    /** With two thumbs, the form field of the upper one. */
+    endName?: string;
+    unit?: string;
+    /** Says a value in other words, like a time or a price. Shown, and read by a screen reader. */
+    format?: (value: number) => string;
+    /** Values to aim for, under the track. */
+    marks?: readonly (number | { value: number; label?: string })[];
+    /** Leave the value out where something else shows it. */
+    showValue?: boolean;
+    orientation?: 'horizontal' | 'vertical';
+    /** `className` and `style` go to the outer element, and everything else goes to the input. */
+    parts?: Parts<{
+      root: 'div';
+      label: 'label';
+      output: 'output';
+      control: 'div';
+      input: 'input';
+    }>;
+  };
+
+const isPair = (value: unknown): value is readonly [number, number] => Array.isArray(value);
 
 export function Slider({
   label,
   unit,
   format,
   id,
+  name,
+  endName,
   value,
   defaultValue,
+  onValueChange,
+  onChange,
+  thumbLabels,
+  marks,
+  showValue = true,
+  orientation,
+  className,
+  style,
+  parts,
   ...props
-}: Omit<ComponentPropsWithRef<'input'>, 'type' | 'children'> & {
-  label: ReactNode;
-  unit?: string;
-  /** Says a value in other words, like a time or a price. Shown, and read by a screen reader. */
-  format?: (value: number) => string;
-}) {
+}: SliderProps) {
   const speak = ({ detail }: CustomEvent<{ value: number; text: string }>) => {
     if (format) detail.text = format(detail.value);
   };
   const root = useBehavior<HTMLDivElement>(sliderBehaviors, { event: 'ui:format', onEvent: speak });
+  const word = useWords('slider');
+  const [looks, input] = takeLooks(props);
   const shown = value ?? defaultValue;
+  const range = isPair(shown);
   const generated = useId();
   const inputId = id ?? generated;
+  const marksId = marks && inputId + '-marks';
   useEffect(() => {
     root.current?.dispatchEvent(new Event('ui:refresh'));
   }, [root, value, unit, format, props.min, props.max, props.step]);
+  const say = (one: number | string) => (format ? format(Number(one)) : `${one}${unit ?? ''}`);
+  const report: SliderInput['onChange'] = (event) => {
+    onChange?.(event);
+    const inputs = root.current!.querySelectorAll<HTMLInputElement>('input[type="range"]');
+    const [low, high] = Array.from(inputs, (one) => one.valueAsNumber);
+    onValueChange?.(high === undefined ? low! : [low!, high]);
+  };
+  const thumb = (index: 0 | 1) => (
+    <input
+      {...join(parts?.input, { ...input, onChange: report })}
+      {...(range && {
+        'aria-label': thumbLabels?.[index] ?? word(index ? 'highLabel' : 'lowLabel'),
+      })}
+      id={index ? inputId + '-end' : inputId}
+      name={index ? endName : name}
+      type="range"
+      list={index ? undefined : (marksId ?? input.list)}
+      value={isPair(value) ? value[index] : (value as number | string | undefined)}
+      defaultValue={
+        isPair(defaultValue) ? defaultValue[index] : (defaultValue as number | string | undefined)
+      }
+    />
+  );
   return (
-    <div data-ui="slider" data-unit={unit} ref={root}>
-      <label htmlFor={inputId}>{label}</label>
-      <output htmlFor={inputId} aria-live="off">
-        {format && shown !== undefined ? (
-          format(Number(shown))
-        ) : (
-          <>
-            {shown}
-            {unit}
-          </>
-        )}
-      </output>
-      <input {...props} id={inputId} type="range" value={value} defaultValue={defaultValue} />
+    <div
+      {...(range && { role: 'group', 'aria-labelledby': inputId + '-label' })}
+      {...parts?.root}
+      className={className}
+      style={style}
+      {...looks}
+      data-ui="slider"
+      data-orientation={orientation}
+      data-unit={unit}
+      ref={root}
+    >
+      {range ? (
+        <span {...parts?.label} id={inputId + '-label'} data-part="label">
+          {label}
+        </span>
+      ) : (
+        <label {...parts?.label} htmlFor={inputId}>
+          {label}
+        </label>
+      )}
+      {showValue && (
+        <output {...parts?.output} htmlFor={inputId} aria-live="off">
+          {shown !== undefined &&
+            (isPair(shown) ? shown.map(say).join(' – ') : say(shown as number))}
+        </output>
+      )}
+      {range ? (
+        <div {...parts?.control} data-part="control">
+          {thumb(0)}
+          {thumb(1)}
+        </div>
+      ) : (
+        thumb(0)
+      )}
+      {marks && (
+        <datalist id={marksId}>
+          {marks.map((mark) => {
+            const { value: at, label: text } = typeof mark === 'number' ? { value: mark } : mark;
+            return <option key={at} value={at} label={text} />;
+          })}
+        </datalist>
+      )}
     </div>
   );
 }
+
+export type ToggleProps = Omit<ComponentPropsWithRef<'button'>, 'type'> & {
+  pressed?: boolean;
+  defaultPressed?: boolean;
+  onPressedChange?: (pressed: boolean) => void;
+  size?: ComponentSize;
+  /** What it means when it is on. */
+  tone?: Tone;
+  /** `ghost` has no frame, for toolbars. `solid` fills the button while it is on. */
+  appearance?: 'soft' | 'solid' | 'ghost';
+  /** A number at the end, such as how many people liked it. */
+  count?: ReactNode;
+};
 
 export function Toggle({
   pressed,
   defaultPressed = false,
   onPressedChange,
   size,
+  tone,
+  appearance,
+  count,
   ref,
   children,
   ...props
-}: Omit<ComponentPropsWithRef<'button'>, 'type'> & {
-  pressed?: boolean;
-  defaultPressed?: boolean;
-  onPressedChange?: (pressed: boolean) => void;
-  size?: ComponentSize;
-}) {
+}: ToggleProps) {
   const root = useBehavior<HTMLButtonElement>(toggleBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
   useEffect(() => {
@@ -187,33 +452,126 @@ export function Toggle({
       {...props}
       ref={root}
       type="button"
+      {...styleOptions({ size, tone, appearance })}
       data-ui="toggle"
-      data-size={size}
       data-controlled={pressed !== undefined ? '' : undefined}
       aria-pressed={pressed ?? defaultPressed}
     >
       {children}
+      {count != null && <span data-part="count">{count}</span>}
     </button>
   );
 }
 
-export function RadioGroup({
-  legend,
-  layout,
-  children,
-  ref,
-  ...props
-}: ComponentPropsWithRef<'fieldset'> & {
+export type RadioGroupProps = Omit<ComponentPropsWithRef<'fieldset'>, 'defaultValue'> & {
   /** Leave it out only inside a FormField, which brings its own label. */
   legend?: ReactNode;
   layout?: 'list' | 'inline' | 'cards';
-}) {
+  size?: ComponentSize;
+  tone?: Tone;
+  /** The choices. Without them, put labels with a Radio inside. */
+  options?: readonly Choice[];
+  /** The form field of the `options`. Without it the choice stays out of the submitted data. */
+  name?: string;
+  value?: string;
+  defaultValue?: string;
+  onValueChange?: (value: string) => void;
+  /** For the `options`: one has to be chosen. */
+  required?: boolean;
+};
+
+export function RadioGroup({
+  legend,
+  layout,
+  size,
+  tone,
+  options,
+  name,
+  value,
+  defaultValue,
+  onValueChange,
+  required,
+  children,
+  ref,
+  ...props
+}: RadioGroupProps) {
   const root = useBehavior<HTMLFieldSetElement>(fieldBehaviors);
   useImperativeHandle(ref, () => root.current!, [root]);
+  const radioName = useRadioName(name);
   return (
-    <fieldset {...props} {...styleOptions({ variant: layout })} data-ui="radio-group" ref={root}>
+    <fieldset
+      {...props}
+      {...styleOptions({ variant: layout, size, tone })}
+      data-ui="radio-group"
+      ref={root}
+    >
       {legend != null && <legend>{legend}</legend>}
+      {options?.map((option) => (
+        <label key={option.value}>
+          <input
+            type="radio"
+            data-ui="radio"
+            name={radioName}
+            form={props.form}
+            value={option.value}
+            disabled={option.disabled}
+            required={required}
+            {...choiceState(option.value, value, defaultValue)}
+            onChange={() => onValueChange?.(option.value)}
+          />
+          {option.icon}
+          {option.description == null ? (
+            option.label
+          ) : (
+            <span>
+              <strong>{option.label}</strong>
+              <small>{option.description}</small>
+            </span>
+          )}
+        </label>
+      ))}
       {children}
     </fieldset>
+  );
+}
+
+/** The steps in the middle of a long path, behind three dots. */
+export function MoreSteps({
+  steps,
+  linkAs,
+  parts,
+}: {
+  steps: readonly { label: ReactNode; href?: string }[];
+  linkAs: ElementType;
+  parts?: Parts<{ link: 'a'; more: 'button'; panel: 'div' }>;
+}) {
+  const word = useWords('breadcrumbs');
+  const root = useBehavior<HTMLDivElement>(dropdownBehaviors);
+  const id = useId();
+  return (
+    <div data-ui="dropdown" ref={root}>
+      <button
+        {...parts?.more}
+        type="button"
+        data-ui="button"
+        data-size="sm"
+        data-variant="ghost"
+        data-icon-only=""
+        aria-label={word('moreLabel', { count: steps.length })}
+        popoverTarget={id}
+      >
+        <span data-ui="icon" data-icon="ellipsis" aria-hidden="true" />
+      </button>
+      <div {...parts?.panel} id={id} popover="auto" data-part="panel">
+        {steps.map((step, index) => {
+          const Link = step.href ? linkAs : 'a';
+          return (
+            <Link {...parts?.link} key={index} href={step.href}>
+              {step.label}
+            </Link>
+          );
+        })}
+      </div>
+    </div>
   );
 }

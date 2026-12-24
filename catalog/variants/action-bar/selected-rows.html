@@ -1,0 +1,95 @@
+<section data-ui="table-frame">
+  <div data-ui="table-scroll">
+    <table data-selectable="" data-ui="table" aria-label="Stories">
+      <thead>
+        <tr>
+          <th scope="col">
+            <input type="checkbox" data-ui="checkbox" aria-label="Select all stories" />
+          </th>
+          <th scope="col">Story</th>
+          <th scope="col">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <input
+              type="checkbox"
+              value="sand"
+              checked=""
+              data-ui="checkbox"
+              aria-label="Select Working the black sand"
+            />
+          </td>
+          <th scope="row">Working the black sand</th>
+          <td><span data-dot="" data-ui="badge" data-variant="success">Live</span></td>
+        </tr>
+        <tr>
+          <td>
+            <input
+              type="checkbox"
+              value="tides"
+              checked=""
+              data-ui="checkbox"
+              aria-label="Select Tide tables from the harbor"
+            />
+          </td>
+          <th scope="row">Tide tables from the harbor</th>
+          <td><span data-dot="" data-ui="badge" data-variant="warning">Review</span></td>
+        </tr>
+        <tr>
+          <td>
+            <input
+              type="checkbox"
+              value="flores"
+              data-ui="checkbox"
+              aria-label="Select A walking map of Flores"
+            />
+          </td>
+          <th scope="row">A walking map of Flores</th>
+          <td><span data-dot="" data-ui="badge">Draft</span></td>
+        </tr>
+        <tr>
+          <td>
+            <input
+              type="checkbox"
+              value="whales"
+              data-ui="checkbox"
+              aria-label="Select The lookout at Capelinhos"
+            />
+          </td>
+          <th scope="row">The lookout at Capelinhos</th>
+          <td><span data-dot="" data-ui="badge">Draft</span></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div
+    role="group"
+    aria-label="Selected stories"
+    data-layout="floating"
+    data-theme="invert"
+    data-part="selection"
+    data-ui="action-bar"
+  >
+    <p data-part="message">
+      <span data-part="count">2</span>
+      selected
+    </p>
+    <div data-part="actions">
+      <button type="button" data-ui="button" data-variant="ghost">Assign</button>
+      <button type="button" data-ui="button" data-variant="ghost">Archive</button>
+    </div>
+    <button
+      type="button"
+      aria-label="Clear selection"
+      data-part="dismiss"
+      data-select="none"
+      data-icon-only=""
+      data-ui="button"
+      data-variant="ghost"
+    >
+      <span data-ui="icon" data-icon="x" aria-hidden="true"></span>
+    </button>
+  </div>
+</section>

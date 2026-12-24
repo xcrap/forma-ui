@@ -13,7 +13,16 @@ export interface NotifyOptions {
   closeLabel?: string;
   /** Show a spinner in place of the tone's icon. */
   loading?: boolean;
+  /** How far something is, from 0 to 1. Call `update()` with the same words to move the bar. */
+  progress?: number;
+  /** A message with the same id takes the place of the one on screen. */
+  id?: string;
+  /** Called once, when the message starts to leave, with what made it go. */
+  onDismiss?: (reason: NotifyDismissReason) => void;
 }
+
+/** `close` is the button or a swipe, `program` a call from a script or a newer message. */
+export type NotifyDismissReason = 'timeout' | 'close' | 'action' | 'program';
 
 /** Call it to dismiss the message. */
 export interface NotifyHandle {
@@ -42,6 +51,8 @@ export interface NotifyPromiseOptions<Value> extends Omit<
  * Returns a function that dismisses this message and can update it.
  */
 export function notify(region: HTMLElement, message: string, options?: NotifyOptions): NotifyHandle;
+/** In the first region of the page, which is made if there is none. */
+export function notify(message: string, options?: NotifyOptions): NotifyHandle;
 
 export namespace notify {
   /**
@@ -50,6 +61,10 @@ export namespace notify {
    */
   function promise<Value>(
     region: HTMLElement,
+    promise: Promise<Value>,
+    options: NotifyPromiseOptions<Value>,
+  ): Promise<Value>;
+  function promise<Value>(
     promise: Promise<Value>,
     options: NotifyPromiseOptions<Value>,
   ): Promise<Value>;

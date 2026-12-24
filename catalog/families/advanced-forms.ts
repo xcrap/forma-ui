@@ -17,6 +17,27 @@ const bounds = {
   react: 'min / max / step',
   detail: 'Constrain the native input and its validity.',
 };
+/** The options that every control holding text has. */
+const looks = [
+  {
+    react: 'controlSize',
+    html: 'data-size',
+    detail:
+      'Choose sm, md (default) or lg. The type, the padding and the icons go along, and it stays as high as a button of that size.',
+  },
+  {
+    react: 'appearance',
+    html: 'data-appearance',
+    detail:
+      'Choose outline (default), soft for a filled ground, underline, or ghost, which shows only the text until someone comes to edit it.',
+  },
+  {
+    react: 'tone',
+    html: 'data-tone',
+    detail:
+      'What the value means: accent, info, success, warning or danger. For a mistake, set aria-invalid.',
+  },
+];
 /** The words that a component writes itself. React passes the same attributes on. */
 const words = (names: string, detail: string) => ({
   html: names,
@@ -33,6 +54,83 @@ const range = {
   html: 'Second labeled input',
   react: 'end={{ label, name, ... }}',
   detail: 'Submit both ends of a range. An end before the start fails native form validation.',
+};
+
+/** The options of the fields for a date, a time and a color. */
+const fieldLooks = {
+  html: 'data-size / data-appearance / data-tone / data-full-width',
+  react: 'size / appearance / tone / fullWidth',
+  detail:
+    'Size is sm, md (default) or lg. Appearance is outline (default), soft, underline or ghost. The field is as wide as its longest value, or as its container with the full width.',
+};
+const valueChange = {
+  html: 'change',
+  react: 'onValueChange(value, end)',
+  detail: 'Get the value as a string. For a range, React gets both ends in one call.',
+};
+const openState = {
+  html: 'ui:before-open-change / ui:open-change',
+  react: 'open / defaultOpen / onOpenChange',
+  detail:
+    'Follow the panel or decide yourself when it is open. In HTML, preventDefault() on the first event refuses the change.',
+};
+const dayNotes = {
+  html: '[data-part="day-notes"] > li[data-date]',
+  react: 'days={[{ date, until, note, short, disabled, tone }]}',
+  detail:
+    'Say something about days: a price, a mark, or why they are taken. A note is read out with its day and shown under the month. Use weekday in place of date for every Sunday.',
+};
+const stay = {
+  html: 'data-range="nights"',
+  react: 'nights',
+  detail:
+    'A range never runs across a disabled day. For a stay, the last day may be one whose night is taken, and the panel counts the nights.',
+};
+const months = {
+  html: 'data-months="2"',
+  react: 'months={2}',
+  detail:
+    'Show two months side by side. Where there is no room for both, only the first one shows.',
+};
+const startView = {
+  html: 'data-start-view="years"',
+  react: 'startView="years"',
+  detail:
+    'Begin with the months and years, for a date of birth. The name of the month opens the same choice at any time.',
+};
+const week = {
+  html: 'data-week-start / data-week-numbers',
+  react: 'weekStartsOn / weekNumbers',
+  detail:
+    'Start the week on any day, by its English name. Monday is the default, and auto follows the language of the page. Week numbers count as ISO 8601 does.',
+};
+const monthChange = {
+  html: 'ui:month-change',
+  react: 'onMonthChange(month)',
+  detail: 'Sent with YYYY-MM when another month is on show, to load its prices or bookings.',
+};
+const today = {
+  html: 'data-today',
+  react: 'today',
+  detail: 'Add a Today button to the panel. It goes to today and leaves the choice to you.',
+};
+const presets = {
+  html: '[data-part="presets"] > button[data-preset][data-end]',
+  react: 'presets={[{ label, value, end }]} / presetsLabel',
+  detail:
+    'Set named shortcuts, with end for a range. The active one follows the field values. The label is the name of the group for screen readers.',
+};
+const relative = {
+  html: 'button[data-preset="last-7"]',
+  react: 'presets={[{ label, value: "last-7" }]}',
+  detail:
+    'A preset can count from today: today, yesterday, last-7 (any number), this-month, last-month, this-year or today+30.',
+};
+const hourCycle = {
+  html: 'data-hour-cycle="12|24"',
+  react: 'hourCycle={12}',
+  detail:
+    'Set the clock of the panel. By default it is the one of the field, which the system of the visitor decides.',
 };
 
 export const advancedForms = [
@@ -75,6 +173,30 @@ export const advancedForms = [
         'data-loading-label / data-suggestions-label',
         'The loading message and the name of the list.',
       ),
+      {
+        react: 'description, icon, group, keywords',
+        html: 'option[data-description | data-icon | data-group | data-keywords]',
+        detail:
+          'A second line, a sign, the name above a run of options, and other words that find the option.',
+      },
+      {
+        react: 'onSelectSuggestion',
+        html: 'ui:autocomplete-select',
+        detail:
+          'Sent when a suggestion is chosen, with its value and label. In HTML, call preventDefault() to keep the typed text.',
+      },
+      {
+        react: 'onCreate',
+        html: 'data-create, ui:create',
+        detail:
+          'Offer to add what was typed when no suggestion has that name. Add it to the list in your own handler.',
+      },
+      {
+        react: 'filter={false}',
+        html: 'data-filter="none"',
+        detail: 'Show every suggestion as it is, for results that a server has already found.',
+      },
+      ...looks,
     ],
   },
   {
@@ -85,16 +207,29 @@ export const advancedForms = [
     description: 'Browse months and choose dates from an inline calendar.',
     api: [
       {
-        html: 'data-week-start="sunday"',
-        react: 'weekStartsOn',
-        detail: 'Start the grid on Monday or Sunday. Home and End follow the same week boundary.',
+        html: 'data-size="sm|lg"',
+        react: 'size',
+        detail: 'The size of the days: 28, 32 (default) or 40 px, and 44 px on touch.',
       },
       {
-        html: 'button[data-preset][data-end]',
-        react: 'presets={[{ label, value, end }]}',
+        html: 'data-appearance="framed"',
+        react: 'appearance="framed"',
         detail:
-          'Set a named date or time shortcut. Include end for a range. The active shortcut follows the field values.',
+          'Put the month on a sheet of its own, for a page without one. By default it stands on the sheet that is there.',
       },
+      {
+        html: 'data-full-width',
+        react: 'fullWidth',
+        detail: 'Spread the seven days over the width of the place that the calendar is in.',
+      },
+      months,
+      startView,
+      week,
+      dayNotes,
+      stay,
+      monthChange,
+      valueChange,
+      presets,
       {
         html: 'input[type="date"]',
         react: 'defaultValue / value',
@@ -110,8 +245,8 @@ export const advancedForms = [
       rangeDays,
       bounds,
       words(
-        'data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range',
-        'The names of the month arrows, the two hints of a range and its error. Months and days follow the closest lang attribute.',
+        'data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range / data-blocked-label',
+        'The names of the month arrows, the two hints of a range, its error, and what a disabled day without a note says. Months and days follow the closest lang attribute.',
       ),
     ],
   },
@@ -122,17 +257,34 @@ export const advancedForms = [
     icon: CalendarRange,
     description: 'Choose dates in a themed calendar or enter a start and end directly.',
     api: [
-      {
-        html: 'button[data-preset][data-end]',
-        react: 'presets={[{ label, value, end }]}',
-        detail:
-          'Set a named date or time shortcut. Include end for a range. The active shortcut follows the field values.',
-      },
+      presets,
       {
         html: 'input[type="date"]',
         react: 'defaultValue / value',
         detail: 'Read and submit dates as YYYY-MM-DD strings.',
       },
+      {
+        html: 'data-layout="button"',
+        react: 'layout="button" / buttonLabel / emptyLabel',
+        detail:
+          'Show one button with the days in words, for a toolbar. It says emptyLabel while nothing is chosen and has data-active once something is. The fields stay in the panel and in the form.',
+      },
+      {
+        html: 'data-presets="panel"',
+        react: 'presetsIn="panel"',
+        detail: 'Show the presets at the side of the month in place of under the field.',
+      },
+      relative,
+      fieldLooks,
+      months,
+      startView,
+      week,
+      dayNotes,
+      stay,
+      today,
+      openState,
+      valueChange,
+      monthChange,
       range,
       rangeDays,
       bounds,
@@ -149,12 +301,7 @@ export const advancedForms = [
     icon: CalendarClock,
     description: 'Choose a date and a time in one panel, or type both into the field.',
     api: [
-      {
-        html: 'button[data-preset][data-end]',
-        react: 'presets={[{ label, value, end }]}',
-        detail:
-          'Set a named date or time shortcut. Include end for a range. The active shortcut follows the field values.',
-      },
+      presets,
       {
         html: 'input[type="datetime-local"]',
         react: 'defaultValue / value',
@@ -166,6 +313,15 @@ export const advancedForms = [
         detail:
           'Count the step in seconds. From 15 minutes on, the panel lists whole times in place of hours and minutes.',
       },
+      fieldLooks,
+      hourCycle,
+      dayNotes,
+      week,
+      startView,
+      monthChange,
+      today,
+      openState,
+      valueChange,
       range,
       bounds,
       words(
@@ -181,12 +337,7 @@ export const advancedForms = [
     icon: Clock3,
     description: 'Choose a time from a panel or type it into the field.',
     api: [
-      {
-        html: 'button[data-preset][data-end]',
-        react: 'presets={[{ label, value, end }]}',
-        detail:
-          'Set a named date or time shortcut. Include end for a range. The active shortcut follows the field values.',
-      },
+      presets,
       {
         html: 'input[type="time"]',
         react: 'defaultValue / value',
@@ -205,6 +356,10 @@ export const advancedForms = [
         detail:
           'Open the panel from the field. Arrow keys move within a column and between columns, and Enter goes on to the next one.',
       },
+      fieldLooks,
+      hourCycle,
+      openState,
+      valueChange,
       range,
       bounds,
       words(
@@ -218,7 +373,7 @@ export const advancedForms = [
     name: 'Color picker',
     category: 'Forms',
     icon: Palette,
-    description: 'Choose a swatch, edit a hex value or mix a color.',
+    description: 'Choose a swatch, type a color or mix one.',
     api: [
       {
         html: '[data-part="swatches"][data-labels]',
@@ -226,10 +381,40 @@ export const advancedForms = [
         detail: 'Place a visible name beside each color sample.',
       },
       {
-        html: 'data-mixer="expanded"',
-        react: 'mixer="expanded"',
-        detail: 'Show the mixer from the start.',
+        html: 'data-mixer="expanded|popover"',
+        react: 'mixer',
+        detail:
+          'Show the mixer from the start, or open it in a panel over the page. By default it folds out under the value.',
       },
+      {
+        html: 'data-format="hex|rgb|oklch"',
+        react: 'format',
+        detail:
+          'How the value is written. The field takes every color that CSS knows, such as teal or hsl(200 60% 40%), and writes it in this format.',
+      },
+      {
+        html: 'input[type="range"][data-part="alpha"]',
+        react: 'alpha={{ name }}',
+        detail:
+          'Add an opacity from 0 to 100. It is a field of its own in the form, because the color input of the browser has none.',
+      },
+      {
+        html: 'data-contrast="#ffffff"',
+        react: 'contrastWith',
+        detail: 'Say in words how well text in this color reads on another one, after WCAG 2.2.',
+      },
+      {
+        html: 'data-swatch-add / ui:swatch-add',
+        react: 'onSwatchAdd(value)',
+        detail:
+          'Add a button that saves the color as a swatch. Keep the list yourself: the page forgets it.',
+      },
+      {
+        html: 'ui:color-change',
+        react: 'onValueChange(value)',
+        detail: 'Get the color in its format, with its opacity.',
+      },
+      fieldLooks,
       {
         html: 'input[type="color"]',
         react: 'name / defaultValue / onChange',
@@ -240,7 +425,7 @@ export const advancedForms = [
         html: '[data-part="hex"]',
         react: 'hexLabel',
         detail:
-          'Edit a six-digit hex code, or drag in Mix color. Arrow keys change saturation and lightness by 1%, and by 10% with Shift.',
+          'Edit the value, or drag in Mix color. Arrow keys change saturation and lightness by 1%, and by 10% with Shift.',
       },
       {
         html: 'button[data-color]',
@@ -271,9 +456,10 @@ export const advancedForms = [
         detail: 'Mask entered characters in both the input and the visual slots.',
       },
       {
-        html: 'data-appearance="underline"',
-        react: 'appearance="underline"',
-        detail: 'Show a baseline beneath each editable character.',
+        html: 'data-appearance',
+        react: 'appearance',
+        detail:
+          'Choose boxed (default), soft for filled places, or underline for a line under each character.',
       },
       {
         html: 'maxlength / pattern',
@@ -285,6 +471,24 @@ export const advancedForms = [
         react: '<OtpInput />',
         detail:
           'A single editable field powers the visual segments, native code autofill, range selection and paste.',
+      },
+      {
+        react: 'groups={[3, 3]}',
+        html: 'data-groups="3 3"',
+        detail:
+          'Show the characters in groups, as they are printed in the message. A pasted code can have spaces or dashes.',
+      },
+      {
+        react: 'onComplete',
+        html: 'ui:complete',
+        detail:
+          'Sent once every place is filled, with the code. Use it to submit without a button.',
+      },
+      {
+        react: 'controlSize, tone, fullWidth',
+        html: 'data-size, data-tone, data-full-width',
+        detail:
+          'The places are as high as a button of that size, and as wide as the code unless you ask for the full width.',
       },
     ],
   },
@@ -306,11 +510,17 @@ export const advancedForms = [
         detail: 'Supply the supported countries and calling codes.',
       },
       {
+        html: 'aria-label on select',
+        react: 'countryLabel',
+        detail: 'Names the list of countries for a screen reader.',
+      },
+      {
         html: 'input[type="tel"]',
         react: 'name / defaultValue / onChange',
         detail:
           'On blur, remove formatting and prefix national significant digits with the selected code. Check country-specific validity on the server.',
       },
+      ...looks,
     ],
   },
   {
@@ -356,6 +566,11 @@ export const advancedForms = [
         'data-remove-label / data-count-label',
         'The word before the name of a pill that can be removed, and the word after the count, as in 2/3 selected.',
       ),
+      {
+        react: 'size, tone',
+        html: 'data-size, data-tone',
+        detail: 'The height of the field and its pills, and what the chosen options mean.',
+      },
     ],
   },
   {
@@ -366,9 +581,56 @@ export const advancedForms = [
     description: 'Browse or drop files, inspect the selection and remove individual items.',
     api: [
       {
-        html: 'data-layout="inline"',
-        react: 'layout="inline"',
-        detail: 'Align the label, drop instructions and icon in a compact row.',
+        html: 'data-layout="inline|grid"',
+        react: 'layout',
+        detail:
+          'Use a compact row for one file, or square tiles for pictures, with the zone as the last one. By default the files are a list under the zone.',
+      },
+      {
+        html: 'data-fit="contain|cover"',
+        react: 'fit',
+        detail: 'In a grid: show the whole picture (default), or fill the tile with it.',
+      },
+      {
+        html: 'data-size="sm|lg"',
+        react: 'size',
+        detail: 'A lower zone without its icon, or a taller one.',
+      },
+      {
+        html: 'data-max-size / data-max-files',
+        react: 'maxSize / maxFiles',
+        detail:
+          'The most bytes of one file, and the most files. What does not fit is left out with its name and the reason.',
+      },
+      {
+        html: 'ui:upload',
+        react: 'onUpload(file, { progress, signal })',
+        detail:
+          'Send each file as it is added. In HTML, call preventDefault() and then progress(0.4), done(id) or fail(message) from event.detail. In React, return a promise. A failed file has a Retry button, and removing one aborts its signal.',
+      },
+      {
+        html: 'data-upload-url',
+        react: 'uploadUrl',
+        detail:
+          'Or let the component send each file there with POST, under the name of the input. The text of the answer is the value of the file from then on.',
+      },
+      {
+        html: 'li[data-part="file"][data-value]',
+        react: 'items={[{ value, name, src }]} / onItemRemove',
+        detail:
+          'List the files that the server has already. Removing one sends ui:file-remove, which HTML can refuse with preventDefault().',
+      },
+      {
+        html: 'data-sortable / ui:sort',
+        react: 'sortable / onSort(order)',
+        detail:
+          'Drag files into another order. A finger rests on one for a moment first, and the handle takes the arrow keys.',
+      },
+      {
+        html: 'data-order-name / data-first-label',
+        react: 'orderName / firstLabel',
+        detail:
+          'Send the order with the form as one value for each file, and mark the first one, for example as the cover.',
       },
       {
         html: 'data-preview-images',
@@ -386,7 +648,7 @@ export const advancedForms = [
         html: '[data-part="dropzone"]',
         react: 'dropLabel / hint',
         detail:
-          'Dropping appends accepted files in multiple mode; the native chooser replaces the selection.',
+          'Dropped and chosen files are added to the ones that are there. Without multiple, the new file takes the place of the old one.',
       },
       {
         html: '[data-part="files"]',
@@ -394,8 +656,8 @@ export const advancedForms = [
         detail: 'Removing a file updates the native FileList and dispatches a change event.',
       },
       words(
-        'data-remove-label / data-refused-label',
-        'The word before the name of a file that can be removed, and the message before the names of refused files.',
+        'data-remove-label / data-refused-label / data-too-big-label / data-too-many-label / data-failed-label / data-retry-label',
+        'The name of the remove button, the messages for files that are refused, too large or too many, and the words of a failed upload.',
       ),
     ],
   },

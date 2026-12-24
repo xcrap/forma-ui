@@ -118,8 +118,8 @@ async function checkSection(page, id, slug, mode) {
 async function checkHeadline(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1920, height: 900 } });
   await page.goto(origin);
-  const headline = page.locator('.copy h1[data-ui]');
-  await expect(page.locator('.copy-theme')).toBeVisible();
+  const headline = page.getByRole('heading', { level: 1 });
+  await expect(page.locator('.front-stage')).toBeVisible();
   let last = { size: Infinity, lines: 1 };
   for (let width = 1920; width >= 320; width -= 32) {
     await page.setViewportSize({ width, height: 900 });
@@ -156,7 +156,7 @@ async function checkHeadline(browser, origin) {
 /** Back shows the page where it was left, and a link opens the next one at its top. */
 async function checkReturn(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  await page.goto(origin);
+  await page.goto(origin + '/#/components');
   const specimen = page.locator('[data-catalog-entry="dialog"]');
   await specimen.scrollIntoViewIfNeeded();
   await expect(specimen.locator('[data-ui]').first()).toBeAttached();
@@ -176,7 +176,7 @@ async function checkReturn(browser, origin) {
 async function checkSearch(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.goto(origin);
-  await expect(page.locator('.copy-theme')).toBeVisible();
+  await expect(page.locator('.front-stage')).toBeVisible();
   await page.keyboard.press('Control+k');
   const field = page.getByRole('textbox', { name: 'Search components and guides' });
   const first = page.locator('.search-results a').first();
@@ -207,13 +207,13 @@ async function checkMissingFile(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   await page.route('**/assets/Guides-*.js', (route) => route.abort());
   await page.goto(origin);
-  await page.locator('.copy-theme').waitFor();
+  await page.locator('.front-stage').waitFor();
   await page.getByRole('link', { name: 'Get started' }).click();
   await expect(page.getByRole('heading', { name: 'This page did not load' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Reload', exact: true })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Library navigation' })).toBeVisible();
   await page.getByRole('link', { name: 'Forma UI home' }).click();
-  await expect(page.getByRole('heading', { name: 'Component library' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'HTML, in its best form.' })).toBeVisible();
   await page.close();
 }
 
@@ -222,7 +222,7 @@ async function checkFirstPaint(browser, origin) {
   const parts = () =>
     [
       ...document.querySelectorAll(
-        '.masthead :is(a, .search-trigger, .theme-trigger), .copy :is(h1, [data-line="lead"] p, .copy-row a)',
+        '.masthead :is(a, .search-trigger, .theme-trigger), .front-headline :is(h1, p, a)',
       ),
     ]
       .filter((part) => part.checkVisibility())
@@ -238,8 +238,8 @@ async function checkFirstPaint(browser, origin) {
     });
     const still = await plain.newPage();
     await still.goto(origin);
-    await expect(still.getByRole('heading', { name: 'Component library' })).toBeVisible();
-    await expect(still.getByRole('link', { name: 'Editorial desk' })).toBeVisible();
+    await expect(still.getByRole('heading', { name: 'HTML, in its best form.' })).toBeVisible();
+    await expect(still.getByRole('link', { name: 'Island Journal' })).toBeVisible();
     await still.getByRole('link', { name: 'Get started' }).click();
     await expect(still.getByRole('heading', { name: 'Get started' })).toBeInViewport();
     await plain.close();
@@ -254,15 +254,97 @@ async function checkFirstPaint(browser, origin) {
       release ? route.continue() : held.push(route),
     );
     await page.goto(origin);
-    await expect(page.locator('.copy h1')).toBeVisible();
+    await expect(page.locator('.front-headline h1')).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     const before = await page.evaluate(parts);
     release = true;
     await Promise.all(held.map((route) => route.continue()));
-    await expect(page.locator('.copy-theme')).toBeVisible();
+    await expect(page.locator('.front-stage')).toBeVisible();
     assert.deepEqual(await page.evaluate(parts), before, 'First paint and page at ' + width + 'px');
     await page.close();
   }
+}
+
+/** The start page: what it promises about the components has to be true of the ones on it. */
+async function checkStart(browser, origin, components) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(origin);
+  await expect(page.locator('.front-headline p')).toContainText(components + ' components');
+  await expect(page.getByRole('region', { name: 'All of it.' }).getByRole('link')).toHaveCount(
+    components,
+  );
+
+  // The large card shows the period that was chosen.
+  const opening = page.getByRole('region', { name: 'HTML, in its best form.' });
+  await expect(opening).toContainText('€48,210');
+  await opening.getByRole('radio', { name: 'Year' }).check();
+  await expect(opening).toContainText('€512,900');
+
+  // Of the three pairs only the one in front can be reached, and it ends as the finished one.
+  const forming = page.locator('.front-forming');
+  for (const [index, name] of ['button', 'slider', 'switch'].entries()) {
+    await forming.evaluate((section, step) => {
+      const { top, height } = section.getBoundingClientRect();
+      const way = height - innerHeight;
+      scrollTo({ top: scrollY + top + way * ((step + 0.8) / 3), behavior: 'instant' });
+    }, index);
+    const pairs = forming.locator('.front-pair');
+    await expect(pairs.nth(index)).toBeVisible();
+    for (const other of [0, 1, 2].filter((other) => other !== index))
+      await expect(pairs.nth(other)).toBeHidden();
+    await expect(pairs.nth(index).locator('code')).toContainText('data-ui="' + name + '"');
+    const cut = await pairs
+      .nth(index)
+      .locator('.front-plain')
+      .evaluate((element) => getComputedStyle(element).clipPath);
+    assert.match(cut, /100%\)?$/, 'The plain ' + name + ' is still there: ' + cut);
+  }
+
+  // The switch is the real one of the site.
+  const light = page.locator('.front-night').getByRole('switch');
+  await light.click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(page.getByRole('heading', { name: 'Turn on the light.' })).toBeVisible();
+  await light.press('Space');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+
+  // One of the three stands in front, and the others cannot be reached.
+  const closer = page.getByRole('region', { name: 'Take a closer look.' });
+  await closer.getByRole('radio', { name: 'Table' }).check();
+  await expect(closer.locator('[data-piece="table"]')).toBeVisible();
+  await expect(closer.locator('[data-piece="calendar"]')).toBeHidden();
+
+  // A look dresses its section and leaves the site alone.
+  const lights = page.getByRole('region', { name: 'One family, four lights.' });
+  const ground = () => lights.evaluate((section) => getComputedStyle(section).backgroundColor);
+  const before = await ground();
+  await lights.getByRole('radio', { name: 'Linen' }).check();
+  await expect(lights).toHaveAttribute('data-look', 'linen');
+  await expect.poll(ground).not.toBe(before);
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.look ?? null), null);
+
+  // Every finished site is there, with its picture.
+  for (const link of await page
+    .getByRole('region', { name: 'See what it makes.' })
+    .getByRole('link')
+    .all()) {
+    const address = new URL(await link.getAttribute('href'), origin).href;
+    const answer = await page.request.get(address);
+    assert.equal(answer.status(), 200, address);
+    assert.doesNotMatch(
+      await answer.text(),
+      /src="\/catalog\/start/,
+      address + ' is the start page',
+    );
+    await link.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => link.locator('img').evaluate((image) => image.naturalWidth), { message: address })
+      .toBeGreaterThan(300);
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
 }
 
 const entries = await catalogEntries();
@@ -315,7 +397,10 @@ await withCatalog(async (browser, origin) => {
     }
   });
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
-  await page.goto(origin);
+  // The address that the gallery had on the overview leads to its own page.
+  await page.goto(origin + '/#/overview?section=components');
+  await expect(page).toHaveURL(origin + '/#/components');
+  await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible();
   const collection = page.getByRole('region', { name: 'Components' });
   if (!process.argv.slice(2).length)
     await expect(collection.locator('[data-catalog-entry]')).toHaveCount(entries.length - 2);
@@ -332,16 +417,21 @@ await withCatalog(async (browser, origin) => {
   await page.setViewportSize({ width: 320, height: 740 });
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('dialog').getByRole('link', { name: 'Overview', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Component library' })).toBeVisible();
-  await page.goto(origin + '/examples/html/?status=draft');
-  await expect(page.getByRole('heading', { name: 'Editorial desk' })).toBeVisible();
-  await expect(page.locator('[data-record-count]')).toContainText('of');
+  await expect(page.getByRole('heading', { name: 'HTML, in its best form.' })).toBeVisible();
+  // A shared link opens the list as it was filtered.
+  await page.goto(origin + '/examples/html/journal/issues/?author=leonor');
+  await expect(page.getByRole('heading', { name: 'All issues' })).toBeVisible();
+  const stories = page.locator('#stories tbody tr:visible');
+  await expect(stories.first()).toBeVisible();
+  await expect(stories.filter({ hasNotText: 'Leonor Melo' })).toHaveCount(0);
   await page.close();
   await checkHeadline(browser, origin);
   await checkReturn(browser, origin);
   await checkSearch(browser, origin);
   await checkMissingFile(browser, origin);
   await checkFirstPaint(browser, origin);
+  const patterns = 2;
+  if (!process.argv.slice(2).length) await checkStart(browser, origin, entries.length - patterns);
 });
 const count = entries.reduce((sum, entry) => sum + entry.variants.length + 1, 0);
 console.log(

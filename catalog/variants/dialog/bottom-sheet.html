@@ -1,0 +1,43 @@
+<div data-ui="dialog-group">
+  <button data-dialog-open="sort-stories" type="button" data-ui="button" data-variant="secondary">
+    Sort stories
+  </button>
+  <dialog
+    closedby="any"
+    data-layout="sheet"
+    data-side="bottom"
+    data-size="sm"
+    id="sort-stories"
+    data-ui="dialog"
+    aria-labelledby="sort-stories-title"
+  >
+    <h1 id="sort-stories-title">Sort stories</h1>
+    <fieldset data-ui="radio-group" aria-label="Order">
+      <label>
+        <input type="radio" name="order" value="newest" checked data-ui="radio" />
+        <span>Newest first</span>
+      </label>
+      <label>
+        <input type="radio" name="order" value="oldest" data-ui="radio" />
+        <span>Oldest first</span>
+      </label>
+      <label>
+        <input type="radio" name="order" value="title" data-ui="radio" />
+        <span>Title, A to Z</span>
+      </label>
+    </fieldset>
+    <div data-part="footer">
+      <button value="sort" data-dialog-close="" type="button" data-ui="button">Show stories</button>
+    </div>
+    <button
+      data-part="dismiss"
+      aria-label="Close dialog"
+      data-dialog-close=""
+      type="button"
+      data-ui="button"
+      data-variant="ghost"
+    >
+      <span aria-hidden="true">×</span>
+    </button>
+  </dialog>
+</div>

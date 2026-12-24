@@ -4,6 +4,7 @@ import {
   useId,
   useImperativeHandle,
   useState,
+  type ToggleEvent,
   type ComponentPropsWithRef,
   type ElementType,
   type ReactNode,
@@ -11,8 +12,10 @@ import {
 import { sidebarBehaviors } from '@forma-ui/core/behaviors';
 import { styleOptions } from '../essentials/options.js';
 import { Icon } from '../essentials.js';
-import { Button, type ButtonProps } from '../primitives.js';
+import { join, type PartProps, type Parts } from '../parts.js';
+import { Button, type ButtonProps, type ComponentSize } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
+import { useWords } from '../words.js';
 
 export interface SidebarLink {
   label: ReactNode;
@@ -23,6 +26,8 @@ export interface SidebarLink {
   /** Something that asks for attention. The icon rail keeps it as a dot. */
   badge?: ReactNode;
   items?: undefined;
+  /** Attributes for this link alone, such as `target` or `data-testid`. */
+  props?: PartProps<'a'>;
 }
 export interface SidebarSection {
   label: ReactNode;
@@ -38,6 +43,15 @@ export interface SidebarGroup {
   items: readonly SidebarItem[];
 }
 
+/** What a sidebar hands down to its rows. */
+type RowParts = Parts<{
+  link: 'a';
+  section: 'details';
+  label: 'span';
+  count: 'span';
+  badge: 'span';
+}>;
+
 export type SidebarProps = ComponentPropsWithRef<'div'> & {
   /** Names the navigation for assistive technology. */
   label: string;
@@ -52,6 +66,17 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
   bar?: ReactNode;
   /** `inset` lifts the content off the shell as a panel of its own. */
   variant?: 'flush' | 'inset';
+  size?: ComponentSize;
+  /** `solid` fills the link of the page on screen with the accent color. */
+  appearance?: 'solid';
+  /** Under this width of the shell the panel is a sheet: 40, 48, 64 or 80rem. */
+  breakpoint?: 'sm' | 'md' | 'lg' | 'xl';
+  /** `page` lets the whole page scroll. The panel and the bar stay in view. */
+  scroll?: 'content' | 'page';
+  /** `narrow` shows the bar only where the panel is a sheet. */
+  barVisibility?: 'always' | 'narrow';
+  /** A name to keep the folded panel and the open sections under, in this browser. */
+  remember?: string;
   /** What stays when it collapses: a rail of icons, or nothing. Use `hide` without icons. */
   collapseMode?: 'rail' | 'hide';
   collapsed?: boolean;
@@ -63,23 +88,60 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
   closeLabel?: string;
   /** Your router's link component. It receives `href` and `aria-current`. */
   linkAs?: ElementType;
+  /**
+   * `section` holds links one level down. The `children` of `close` and `toggle` replace their icons.
+   */
+  parts?: RowParts &
+    Parts<
+      {
+        panel: 'div';
+        nav: 'nav';
+        header: 'div';
+        close: 'button';
+        groups: 'div';
+        group: 'div';
+        'group-label': 'p';
+        footer: 'div';
+        content: 'div';
+        bar: 'div';
+        toggle: 'button';
+        body: 'div';
+      },
+      'close' | 'toggle'
+    >;
 };
 
 function LinkRow({
   link,
   current,
   as: Link,
+  parts,
 }: {
   link: SidebarLink;
   current?: string;
   as: ElementType;
+  parts?: RowParts;
 }) {
   return (
-    <Link href={link.href} aria-current={link.href === current ? 'page' : undefined}>
+    <Link
+      {...join(parts?.link, link.props)}
+      href={link.href}
+      aria-current={link.href === current ? 'page' : undefined}
+    >
       {link.icon}
-      <span data-part="label">{link.label}</span>
-      {link.count != null && <span data-part="count">{link.count}</span>}
-      {link.badge != null && <span data-part="badge">{link.badge}</span>}
+      <span {...parts?.label} data-part="label">
+        {link.label}
+      </span>
+      {link.count != null && (
+        <span {...parts?.count} data-part="count">
+          {link.count}
+        </span>
+      )}
+      {link.badge != null && (
+        <span {...parts?.badge} data-part="badge">
+          {link.badge}
+        </span>
+      )}
     </Link>
   );
 }
@@ -88,10 +150,12 @@ function Section({
   section,
   current,
   as,
+  parts,
 }: {
   section: SidebarSection;
   current?: string;
   as: ElementType;
+  parts?: RowParts;
 }) {
   const holds = section.items.some((link) => link.href === current);
   const [open, setOpen] = useState(Boolean(section.defaultOpen) || holds);
@@ -102,15 +166,22 @@ function Section({
     if (holds) setOpen(true);
   }
   return (
-    <details open={open} onToggle={(event) => setOpen(event.currentTarget.open)}>
+    <details
+      {...join(parts?.section, {
+        onToggle: (event: ToggleEvent<HTMLDetailsElement>) => setOpen(event.currentTarget.open),
+      })}
+      open={open}
+    >
       <summary>
         {section.icon}
-        <span data-part="label">{section.label}</span>
+        <span {...parts?.label} data-part="label">
+          {section.label}
+        </span>
       </summary>
       <ul>
         {section.items.map((link) => (
           <li key={link.href}>
-            <LinkRow link={link} current={current} as={as} />
+            <LinkRow link={link} current={current} as={as} parts={parts} />
           </li>
         ))}
       </ul>
@@ -126,18 +197,26 @@ export function Sidebar({
   footer,
   bar,
   variant,
+  size,
+  appearance,
+  breakpoint,
+  scroll,
+  barVisibility,
+  remember,
   collapseMode,
   collapsed,
   defaultCollapsed = false,
   onCollapsedChange,
   onSheetChange,
-  toggleLabel = 'Toggle sidebar',
-  closeLabel = 'Close sidebar',
+  toggleLabel,
+  closeLabel,
   linkAs = 'a',
+  parts,
   ref,
   children,
   ...props
 }: SidebarProps) {
+  const word = useWords('sidebar');
   const generated = useId();
   const prefix = props.id ?? generated;
   const panelId = prefix + '-panel';
@@ -165,28 +244,46 @@ export function Sidebar({
   return (
     <div
       {...props}
-      {...styleOptions({ variant, 'collapse-mode': collapseMode, collapsed: isCollapsed })}
+      {...styleOptions({
+        variant,
+        size,
+        appearance,
+        breakpoint,
+        scroll,
+        remember,
+        'collapse-mode': collapseMode,
+        collapsed: isCollapsed,
+      })}
       data-ui="sidebar"
       ref={root}
     >
-      <div data-part="panel" id={panelId}>
-        <nav aria-label={label}>
-          {header != null && <div data-part="header">{header}</div>}
+      <div {...parts?.panel} data-part="panel" id={panelId}>
+        <nav {...parts?.nav} aria-label={label}>
+          {header != null && (
+            <div {...parts?.header} data-part="header">
+              {header}
+            </div>
+          )}
           <Button
+            {...parts?.close}
             variant="ghost"
             size="sm"
             iconOnly
             data-part="close"
             data-sidebar-toggle=""
-            aria-label={closeLabel}
+            aria-label={closeLabel ?? word('closeLabel')}
           >
-            <Icon name="x" />
+            {parts?.close?.children ?? <Icon name="x" />}
           </Button>
-          <div data-part="groups">
+          <div {...parts?.groups} data-part="groups">
             {groups.map((group, index) => (
-              <div data-part="group" key={index}>
+              <div {...parts?.group} data-part="group" key={index}>
                 {group.label != null && (
-                  <p data-part="group-label" id={`${prefix}-group-${index}`}>
+                  <p
+                    {...parts?.['group-label']}
+                    data-part="group-label"
+                    id={`${prefix}-group-${index}`}
+                  >
                     {group.label}
                   </p>
                 )}
@@ -194,9 +291,9 @@ export function Sidebar({
                   {group.items.map((item, at) => (
                     <li key={at}>
                       {item.items ? (
-                        <Section section={item} current={current} as={linkAs} />
+                        <Section section={item} current={current} as={linkAs} parts={parts} />
                       ) : (
-                        <LinkRow link={item} current={current} as={linkAs} />
+                        <LinkRow link={item} current={current} as={linkAs} parts={parts} />
                       )}
                     </li>
                   ))}
@@ -204,21 +301,32 @@ export function Sidebar({
               </div>
             ))}
           </div>
-          {footer != null && <div data-part="footer">{footer}</div>}
+          {footer != null && (
+            <div {...parts?.footer} data-part="footer">
+              {footer}
+            </div>
+          )}
         </nav>
       </div>
-      <div data-part="content">
+      <div {...parts?.content} data-part="content">
         {bar != null && (
-          <div data-part="bar">
+          <div
+            {...parts?.bar}
+            data-part="bar"
+            data-show={barVisibility === 'narrow' ? 'narrow' : undefined}
+          >
             <SidebarTrigger
-              aria-label={toggleLabel}
+              {...parts?.toggle}
+              aria-label={toggleLabel ?? word('toggleLabel')}
               aria-expanded={!isCollapsed}
               aria-controls={panelId}
             />
             {bar}
           </div>
         )}
-        <div data-part="body">{children}</div>
+        <div {...parts?.body} data-part="body">
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -232,17 +340,18 @@ export function SidebarTrigger({
   size = 'sm',
   iconOnly = true,
   // Words on the button are its name already.
-  'aria-label': label = iconOnly ? 'Toggle sidebar' : undefined,
+  'aria-label': label,
   children = <Icon name="panel-left" />,
   ...props
 }: SidebarTriggerProps) {
+  const word = useWords('sidebar');
   return (
     <Button
       {...props}
       variant={variant}
       size={size}
       iconOnly={iconOnly}
-      aria-label={label}
+      aria-label={label ?? (iconOnly ? word('toggleLabel') : undefined)}
       data-sidebar-toggle=""
     >
       {children}

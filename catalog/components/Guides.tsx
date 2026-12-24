@@ -2,6 +2,12 @@ import { useLayoutEffect, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { Button, Dialog, SettingsRow, Switch, Tabs } from '@forma-ui/react';
 import { CodeBlock } from './CodeBlock';
+import { Dark } from './GuidePage';
+import { Accessibility } from './GuidesAccess';
+import { Control } from './GuidesControl';
+import { Validation } from './GuidesForms';
+import { ServerHtml } from './GuidesServer';
+import { Theming } from './GuidesTheming';
 import { saveLanguage, useLanguage, type Language } from './language';
 import '../styles/documentation.css';
 
@@ -24,38 +30,12 @@ function Result({ children }: { children: ReactNode }) {
 }
 
 const layerNote = `<style>
-  @layer reset, ui.tokens, ui.components;
+  @layer reset, fui.tokens, fui.looks, fui.components;
   @layer reset {
     * { margin: 0; padding: 0; }
   }
 </style>
 <link rel="stylesheet" href="/forma/styles/index.css">`;
-
-const partNote = `/* Every component in the panel is tighter. */
-.side-panel {
-  --ui-space-unit: 0.1875rem;
-}
-/* Its cards are rounder. */
-.side-panel [data-ui='card'] {
-  --ui-radius-lg: 1.25rem;
-}`;
-
-const systemNote = `:root,
-[data-theme='light'],
-[data-theme='system'] {
-  --ui-accent: #17674d;
-  --ui-on-accent: #fff;
-}
-[data-theme='dark'] {
-  --ui-accent: #8bcfad;
-  --ui-on-accent: #123524;
-}
-@media (prefers-color-scheme: dark) {
-  [data-theme='system'] {
-    --ui-accent: #8bcfad;
-    --ui-on-accent: #123524;
-  }
-}`;
 
 /** #/installation?section=react opens on React, whatever was chosen before. */
 function languageFromHash(): Language | undefined {
@@ -63,7 +43,26 @@ function languageFromHash(): Language | undefined {
   return section === 'html' || section === 'react' ? section : undefined;
 }
 
-export function Install() {
+const guides = {
+  installation: Install,
+  theming: Theming,
+  control: Control,
+  validation: Validation,
+  'server-html': ServerHtml,
+  accessibility: Accessibility,
+};
+export type GuideId = keyof typeof guides;
+
+export default function Guide({ id, dark }: { id: GuideId; dark: boolean }) {
+  const Page = guides[id];
+  return (
+    <Dark value={dark}>
+      <Page />
+    </Dark>
+  );
+}
+
+function Install() {
   const language = useLanguage();
   useLayoutEffect(() => {
     const follow = () => {
@@ -236,28 +235,6 @@ export function Preferences() {
       />
       <section className="install-notes" aria-labelledby="notes-title">
         <h2 id="notes-title">Good to know</h2>
-        <h3>Dark mode</h3>
-        <p>
-          Set <code>data-theme</code> to <code>dark</code>, <code>light</code> or{' '}
-          <code>system</code> on the <code>html</code> element, or on any part of the page. System
-          follows the reader’s device, and changes with it.
-        </p>
-        <p>
-          System has to know your own colors as well. Name it in your light block, and repeat your
-          dark block for it in a media query. <a href="#/tokens?section=theme">The token guide</a>{' '}
-          writes all three for you.
-        </p>
-        <CodeBlock label="theme.css" collapsible={false} source={systemNote} />
-        <h3>A theme for part of a page</h3>
-        <p>
-          Set <code>--ui-radius</code>, <code>--ui-space-unit</code>, a color or a font on any
-          element, and the components inside follow. The steps in between, such as{' '}
-          <code>--ui-space-4</code> or <code>--ui-radius-lg</code>, are worked out again on every
-          component, so set those on the component itself. If your own CSS inside that element reads
-          them too, add an empty <code>data-theme</code> to it: the steps follow and the colors
-          stay.
-        </p>
-        <CodeBlock label="theme.css" collapsible={false} source={partNote} />
         <h3>The rest of the page</h3>
         <p>
           Forma styles only what has a <code>data-ui</code> attribute. Put{' '}
@@ -278,17 +255,17 @@ export function Preferences() {
         <CodeBlock label="index.html" collapsible={false} source={layerNote} />
       </section>
       <nav className="install-next" aria-label="Next steps">
-        <a href="#/tokens">
+        <a href="#/theming">
           <span>
-            <strong>Design tokens</strong>
-            <small>Set your color, radius and spacing</small>
+            <strong>Theming</strong>
+            <small>Choose a look, your color and dark mode</small>
           </span>
           <ArrowRight aria-hidden="true" />
         </a>
-        <a href="#/showcase">
+        <a href="#/control">
           <span>
-            <strong>Showcase</strong>
-            <small>Four finished pages in plain HTML</small>
+            <strong>Styling components</strong>
+            <small>Options, sizes, variables and parts</small>
           </span>
           <ArrowRight aria-hidden="true" />
         </a>

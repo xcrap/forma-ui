@@ -45,9 +45,44 @@ export const workspace = [
           'Any button with this attribute inside the shell toggles the panel. The bar over the content starts with one. Without a bar, place SidebarTrigger yourself.',
       },
       {
+        html: 'aria-label on the buttons that toggle and close',
+        react: 'toggleLabel, closeLabel',
+        detail: 'Say what the button in the bar and the one in the sheet do. Translate them here.',
+      },
+      {
         html: 'data-variant="inset"',
         react: 'variant',
         detail: 'Choose flush (default), or inset to lift the content off the shell.',
+      },
+      {
+        html: 'data-size, data-appearance="solid"',
+        react: 'size, appearance',
+        detail:
+          'Choose sm, md (default) or lg for the links. solid fills the link of the page on screen with the accent color.',
+      },
+      {
+        html: 'data-breakpoint',
+        react: 'breakpoint',
+        detail:
+          'The width of the shell under which the panel becomes a sheet: sm (default) is 40rem, md 48rem, lg 64rem and xl 80rem.',
+      },
+      {
+        html: 'data-scroll="page"',
+        react: 'scroll="page"',
+        detail:
+          'The window scrolls instead of the content. The panel and the bar stay in view, and the address bar of a phone can go.',
+      },
+      {
+        html: 'data-show="narrow" on the bar',
+        react: 'barVisibility="narrow"',
+        detail:
+          'Show the bar only where the panel is a sheet, for pages with a header of their own.',
+      },
+      {
+        html: 'data-remember',
+        react: 'remember',
+        detail:
+          'A name to keep the folded panel and the open sections under, in this browser. They come back on the next page without moving.',
       },
       {
         html: 'data-collapsed',
@@ -65,13 +100,13 @@ export const workspace = [
         html: 'ui:sidebar-change',
         react: 'onCollapsedChange',
         detail:
-          'Fires with { collapsed } before the panel folds or unfolds. Call preventDefault() to keep it as it is. Save the value yourself if it should last.',
+          'Fires with { collapsed } before the panel folds or unfolds. Call preventDefault() to keep it as it is.',
       },
       {
         html: 'ui:sidebar-sheet',
         react: 'onSheetChange',
         detail:
-          'Below 40rem of shell width the panel becomes a modal sheet. This event reports { open }. Escape, the backdrop, the close button and any link close it.',
+          'In a narrow shell the panel becomes a modal sheet. This event reports { open }. Escape, the backdrop, the close button and any link close it.',
       },
       {
         html: '<a href>',
@@ -79,16 +114,16 @@ export const workspace = [
         detail: 'Pass the link component of your router. It receives href and aria-current.',
       },
       {
-        html: '--ui-sidebar-height',
+        html: '--fui-sidebar-height',
         react: 'style',
         detail:
           'Set the height of the shell. The default is 100dvh. To put a Banner above it, place both in a flex column that is 100dvh high, and give the shell flex: 1.',
       },
       {
-        html: '--ui-sidebar-width, --ui-sidebar-body-padding',
+        html: '--fui-sidebar-width, --fui-sidebar-body-padding',
         react: 'style',
         detail:
-          'Set the width of the open panel and the space around the page. The defaults are 15.5rem and 1.25rem.',
+          'Set the width of the open panel and the space around the page. The defaults are 16rem and 1.5rem.',
       },
     ],
   },
@@ -119,13 +154,30 @@ export const workspace = [
       {
         html: 'data-selected on <li>',
         react: 'selected, defaultSelected',
-        detail: 'The value of the selected item. One item can be selected at a time.',
+        detail: 'The value of the selected item. Several need selection="multiple".',
+      },
+      {
+        html: 'data-selection="multiple", [data-part="check"]',
+        react: 'selection="multiple"',
+        detail:
+          'A box on every row. The value is a list of rows without a branch, and each branch follows from what is below it. A branch in the list chooses all of it.',
+      },
+      {
+        html: 'data-lazy on <li>, ui:tree-load',
+        react: 'items[].lazy, onLoadItems(value)',
+        detail:
+          'For rows that are fetched when their branch opens. Add the <ul>, or give the item its items, and the spinner goes. If it fails, call detail.fail() or let the promise reject, and the branch folds again.',
       },
       {
         html: '<a data-part="item" href>',
         react: 'items[].href',
         detail:
           'Makes the row a link. Its chevron still opens and closes the branch without leaving the page.',
+      },
+      {
+        html: '<a data-part="item">',
+        react: 'linkAs',
+        detail: 'Render the link through the link component of your router.',
       },
       {
         html: '[data-ui="icon"], [data-part="meta"]',
@@ -139,15 +191,15 @@ export const workspace = [
         detail: 'The item stays readable and can take focus, but cannot be selected.',
       },
       {
-        html: 'data-size="sm", data-guides="none"',
+        html: 'data-size, data-guides="none"',
         react: 'size, guides',
-        detail: 'Use compact rows, or remove the lines that mark each level.',
+        detail: 'Choose sm, md (default) or lg, or remove the lines that mark each level.',
       },
       {
         html: 'ui:tree-expand, ui:tree-select',
         react: 'onExpandedChange, onSelectedChange',
         detail:
-          'Fire before the change with { value, expanded, values } and { value }. Call preventDefault() to stop it.',
+          'Fire before the change with { value, expanded, values } and { value }. With several rows to choose the second one has { value, selected, values }. Call preventDefault() to stop it.',
       },
       {
         html: 'Keyboard',
@@ -171,7 +223,7 @@ export const workspace = [
           'Alternate panels with separators. The group is as tall as its container, or as its content when the container has no height.',
       },
       {
-        html: '--ui-resizable-height',
+        html: '--fui-resizable-height',
         react: 'style',
         detail:
           'Height of the group while its panels are side by side or in rows. Longer panels scroll on their own.',
@@ -183,7 +235,7 @@ export const workspace = [
           'Below 40rem of its own width a horizontal group places its panels under each other, at the height of their content and without separators. Use never to keep short panels side by side.',
       },
       {
-        html: '--ui-panel-size',
+        html: '--fui-panel-size',
         react: 'panels[].defaultSize',
         detail:
           'Share of the whole, from 0 to 100. The layout holds without scripts. Panels without a size divide the rest, and a saved size of 0 starts closed.',
@@ -244,6 +296,17 @@ export const workspace = [
         detail:
           'Arrow keys move the separator by 2, with Shift by 10. Home and End go to the limits. Double-click resets, and Escape cancels a drag.',
       },
+      {
+        html: 'data-appearance="outline"',
+        react: 'appearance="outline"',
+        detail: 'One line around the panels, without a ground or a shadow.',
+      },
+      {
+        html: 'ui:set-sizes',
+        react: 'sizes',
+        detail:
+          'Puts back a layout that you saved from the resize event. Send { sizes }, whole numbers that add up to 100.',
+      },
     ],
   },
   {
@@ -280,9 +343,25 @@ export const workspace = [
         detail: 'Hidden words that say the state of each step. Translate them here.',
       },
       {
+        html: 'data-size, data-tone',
+        react: 'size, tone',
+        detail:
+          'Choose sm, md (default) or lg. tone is the color of what is done: accent (default), info, success, warning or danger.',
+      },
+      {
+        html: '[data-part="content"] after the step',
+        react: 'steps[].content',
+        detail: 'What belongs to a step, such as its fields. It shows in the vertical direction.',
+      },
+      {
         html: '<a data-part="step" href>',
         react: 'steps[].href',
         detail: 'Use a link when the step has an address of its own.',
+      },
+      {
+        html: '<a data-part="step">',
+        react: 'linkAs',
+        detail: 'Render the link through the link component of your router.',
       },
       {
         html: '<button data-part="step">',

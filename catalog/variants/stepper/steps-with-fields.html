@@ -1,0 +1,47 @@
+<ol
+  data-orientation="vertical"
+  data-tone="success"
+  data-ui="stepper"
+  aria-label="Send a photograph"
+>
+  <li data-state="complete">
+    <div data-part="step">
+      <span data-part="marker" aria-hidden="true"></span>
+      <span data-part="text">
+        <span data-part="label">Choose the file</span>
+        <span data-part="state">Completed</span>
+        <small>harbor-at-first-light.tif</small>
+      </span>
+    </div>
+  </li>
+  <li data-state="current">
+    <div data-part="step" aria-current="step">
+      <span data-part="marker" aria-hidden="true"></span>
+      <span data-part="text">
+        <span data-part="label">Add the credit</span>
+        <span data-part="state">In progress</span>
+      </span>
+    </div>
+    <div data-part="content">
+      <div data-ui="stack">
+        <div data-ui="field">
+          <label for="photographer">Photographer</label>
+          <input id="photographer" data-ui="input" value="Rui Melo" />
+        </div>
+        <div data-ui="cluster">
+          <button data-size="sm" data-ui="button" type="button">Continue</button>
+          <button data-size="sm" data-variant="ghost" data-ui="button" type="button">Back</button>
+        </div>
+      </div>
+    </div>
+  </li>
+  <li data-state="upcoming">
+    <div data-part="step">
+      <span data-part="marker" aria-hidden="true"></span>
+      <span data-part="text">
+        <span data-part="label">Send it to the desk</span>
+        <span data-part="state">Not started</span>
+      </span>
+    </div>
+  </li>
+</ol>

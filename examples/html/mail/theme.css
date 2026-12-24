@@ -1,0 +1,12 @@
+/*
+  Correio: the dusk look with the typeface of the reader's own computer, in two weights. Mail is read
+  all day, so nothing here asks for attention except what is new.
+*/
+:root {
+  --fui-font: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --fui-font-numeric: var(--fui-font);
+  --fui-type-scale: 1.0715;
+  --fui-weight-semibold: 500;
+  --fui-sidebar-height: 100dvh;
+  --fui-sidebar-width: 15rem;
+}

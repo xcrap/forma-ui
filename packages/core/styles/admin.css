@@ -1,78 +1,134 @@
-@layer ui.components {
+@layer fui.components {
   :where([data-ui='filter-bar']) {
     display: flex;
     align-items: end;
     flex-wrap: wrap;
-    gap: var(--ui-space-3);
-    color: var(--ui-text);
-    font-family: var(--ui-font);
+    gap: var(--fui-filter-bar-gap, var(--fui-space-3));
+    min-inline-size: 0;
+    color: var(--fui-text);
+    font-family: var(--fui-font);
   }
   :where([data-ui='filter-bar']) > :is([data-ui='field'], [data-ui='input'], [data-ui='select']) {
-    flex: 1 1 10rem;
+    flex: 1 1 var(--fui-filter-bar-column-width, 10rem);
     min-inline-size: 0;
+  }
+  /* A list of short words needs no more room than they do. */
+  :where([data-ui='filter-bar']) > :is([data-ui='select'], [data-ui='field']:has(> select)) {
+    flex: 0 1 auto;
+    inline-size: auto;
+    max-inline-size: 100%;
+  }
+  /* A clear button that has nothing to clear, and a count of nothing. */
+  [data-ui='filter-bar'] [hidden]:is([data-part='clear'], [data-part='count']) {
+    display: none;
+  }
+  /* Buttons follow the size of the bar, as its fields do. What one says itself comes first. */
+  :where([data-ui='filter-bar'][data-size='sm']) > :where(*, [data-part='more'] > *) {
+    --fui-button-height: var(--fui-control-sm);
+    --fui-button-font-size: var(--fui-type-sm);
+  }
+  :where([data-ui='filter-bar'][data-size='lg']) > :where(*, [data-part='more'] > *) {
+    --fui-button-height: var(--fui-control-lg);
+    --fui-button-font-size: var(--fui-type-md);
+  }
+
+  /* Over a list: every filter as wide as its words, in one row that breaks when it has to. */
+  [data-ui='filter-bar'][data-layout='toolbar'] {
+    gap: var(--fui-filter-bar-gap, var(--fui-space-2));
+    align-items: center;
+    > * {
+      flex: 0 1 auto;
+      inline-size: auto;
+      max-inline-size: 100%;
+    }
+    /*
+      The bar around it counts this width. The search gives up some of it before the last filter
+      goes to a line of its own.
+    */
+    > :is([data-ui='input-group'], input) {
+      --_search-width: var(--fui-filter-bar-column-width, 14rem);
+      flex: 1 1 min(10rem, var(--_search-width));
+      inline-size: var(--_search-width);
+      max-inline-size: min(100%, var(--_search-width));
+    }
+    > [data-part='more'] > button {
+      max-inline-size: 100%;
+    }
+  }
+  [data-ui='filter-bar'] > [data-part='more'][data-active] > button {
+    border-color: transparent;
+    background-color: var(--fui-accent-soft);
+  }
+  /* The panel of the other filters: its fields, and the buttons that end it. */
+  [data-ui='filter-bar'] > [data-part='more'] [data-part='footer'] {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: var(--fui-space-2);
+    margin-block-start: var(--fui-space-4);
+    > [data-part='clear'] {
+      margin-inline-end: auto;
+    }
+  }
+  @media (width < 40rem) {
+    [data-ui='filter-bar'][data-layout='toolbar'] {
+      flex: 1 1 100%;
+      > * {
+        flex: 1 1 auto;
+      }
+      > :is([data-ui='input-group'], input) {
+        flex-basis: 100%;
+        max-inline-size: 100%;
+      }
+      > [data-part='more'] > button {
+        inline-size: 100%;
+      }
+    }
   }
 
   :where([data-ui='file-picker']) {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ui-space-1-5);
+    gap: var(--fui-field-gap, var(--fui-space-2));
     inline-size: 100%;
     min-inline-size: 0;
-    color: var(--ui-text);
-    font: var(--ui-type-base) / 1.25rem var(--ui-font);
+    color: var(--fui-text);
+    font: var(--_field-size, var(--fui-type-base)) / 1.25rem var(--fui-font);
   }
   :where([data-ui='file-picker']) > label {
-    font-weight: var(--ui-weight-medium);
-    line-height: var(--ui-leading-snug);
+    font-weight: var(--fui-weight-medium);
+    line-height: max(var(--_field-line, 1.25rem), 1.25em);
   }
-  /* The same box as every other field, with the button resting inside it. */
+  /* The button rests inside the box, as far from its edge as from the top. */
+  :where([data-ui='file-picker']) > :is(input[type='file'], [data-part='face']) {
+    padding: calc(var(--_away) - var(--fui-line-width));
+    padding-inline-start: min(var(--_pad), calc(var(--_away) - var(--fui-line-width)));
+  }
   :where([data-ui='file-picker']) > input[type='file'] {
-    box-sizing: border-box;
     inline-size: 100%;
-    min-inline-size: 0;
-    min-block-size: var(--ui-control-height);
-    padding: calc((var(--ui-control-height) - var(--ui-control-xs)) / 2 - var(--ui-line-width));
-    border: var(--ui-line-width) solid var(--ui-control-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-field);
-    box-shadow: var(--ui-shadow-field);
-    color: var(--ui-muted);
-    font: inherit;
+    color: var(--fui-muted);
     cursor: pointer;
-    transition: border-color var(--ui-duration-fast) var(--ui-ease);
   }
   :where([data-ui='file-picker']) ::file-selector-button {
     box-sizing: border-box;
-    margin-inline-end: var(--ui-space-3);
-    padding: 0 var(--ui-space-3);
-    block-size: var(--ui-control-xs);
+    margin-inline-end: var(--fui-space-3);
+    padding: 0 var(--fui-space-3);
+    block-size: var(--_box);
     border: 0;
-    border-radius: var(--ui-radius-xs);
-    background: var(--ui-subtle);
-    color: var(--ui-text);
-    font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
+    border-radius: var(--_nest);
+    background: var(--_field-part, var(--fui-subtle));
+    color: var(--fui-text);
+    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
     cursor: pointer;
-    transition: background-color var(--ui-duration-fast) var(--ui-ease);
+    transition: background-color var(--fui-duration-fast) var(--fui-ease);
   }
   @media (hover: hover) {
-    :where([data-ui='file-picker']) > input:enabled:hover {
-      border-color: var(--ui-control-edge);
-    }
     :where([data-ui='file-picker']) > input:enabled:hover::file-selector-button {
-      background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-subtle));
+      background: color-mix(in srgb, var(--fui-text) 6%, var(--fui-subtle));
     }
-  }
-  :where([data-ui='file-picker']) > input:focus-visible {
-    border-color: var(--ui-focus);
-    outline: var(--ui-line-width) solid var(--ui-focus);
-    outline-offset: calc(-1 * var(--ui-line-width));
-    box-shadow: var(--ui-focus-halo);
-  }
-  :where([data-ui='file-picker']) > input:is([aria-invalid='true'], :user-invalid) {
-    border-color: var(--ui-danger);
   }
   :where([data-ui='file-picker']) > input:disabled {
-    opacity: var(--ui-disabled-opacity);
+    opacity: var(--fui-disabled-opacity);
     cursor: not-allowed;
   }
   :where([data-ui='file-picker']) > input:disabled::file-selector-button {
@@ -92,57 +148,47 @@
       grid-area: var(--_row) / 1;
     }
     > input[type='file'] {
-      z-index: var(--ui-z-raised);
+      z-index: var(--fui-z-raised);
       opacity: 0;
     }
   }
   :where([data-ui='file-picker']) > [data-part='face'] {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-3);
-    box-sizing: border-box;
-    min-inline-size: 0;
-    min-block-size: var(--ui-control-height);
-    padding: calc((var(--ui-control-height) - var(--ui-control-xs)) / 2 - var(--ui-line-width));
-    padding-inline-end: var(--ui-space-3);
-    border: var(--ui-line-width) solid var(--ui-control-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-field);
-    box-shadow: var(--ui-shadow-field);
-    transition:
-      border-color var(--ui-duration-fast) var(--ui-ease),
-      background-color var(--ui-duration-fast) var(--ui-ease),
-      box-shadow var(--ui-duration-fast) var(--ui-ease);
+    gap: var(--fui-space-3);
+    padding-inline-end: var(--fui-space-3);
   }
   :where([data-ui='file-picker']) [data-part='browse'] {
     display: grid;
     place-items: center;
     flex: none;
-    block-size: var(--ui-control-xs);
-    padding-inline: var(--ui-space-3);
-    /* Inside a corner of 8px, 6px from its edge. */
-    border-radius: var(--ui-radius-xs);
-    background: var(--ui-subtle);
-    font: var(--ui-weight-medium) var(--ui-type-sm) / 1.125rem var(--ui-font);
+    block-size: var(--_box);
+    padding-inline: var(--fui-space-3);
+    border-radius: var(--_nest);
+    background: var(--_field-part, var(--fui-subtle));
+    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
     transition:
-      background-color var(--ui-duration-fast) var(--ui-ease),
-      transform var(--ui-duration-fast) var(--ui-ease);
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      transform var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-ui='file-picker']) [data-part='summary'] {
     min-inline-size: 0;
     overflow: hidden;
-    color: var(--ui-faint);
+    color: var(--fui-faint);
     text-overflow: ellipsis;
     white-space: nowrap;
     &[data-chosen] {
-      color: var(--ui-text);
+      color: var(--fui-text);
     }
   }
   @media (hover: hover) {
     :where([data-ui='file-picker']) > input:enabled:hover + [data-part='face'] {
-      border-color: var(--ui-control-edge);
+      --_frame: var(
+        --fui-field-border,
+        var(--_field-tone, var(--_field-edge-hover, var(--fui-control-edge)))
+      );
       > [data-part='browse'] {
-        background: color-mix(in srgb, var(--ui-text) 6%, var(--ui-subtle));
+        background: color-mix(in srgb, var(--fui-text) 6%, var(--fui-subtle));
       }
     }
   }
@@ -150,38 +196,40 @@
     > input:enabled:active
     + [data-part='face']
     > [data-part='browse'] {
-    transform: scale(var(--ui-press-scale));
+    background: color-mix(in srgb, var(--fui-text) 10%, var(--fui-subtle));
+    transform: scale(var(--fui-press-scale));
+  }
+  :where([data-ui='file-picker']) > input:focus-visible + [data-part='face'] {
+    --_frame: var(--fui-focus);
+    outline: var(--fui-line-width) solid var(--_field-ring, var(--_frame));
+    outline-offset: calc(-1 * var(--fui-line-width));
+    box-shadow: var(--_field-halo, var(--fui-focus-halo));
   }
   :where([data-ui='file-picker'])
     > input:is([aria-invalid='true'], :user-invalid)
-    + [data-part='face'] {
-    border-color: var(--ui-danger);
-  }
-  :where([data-ui='file-picker']) > input:focus-visible + [data-part='face'] {
-    border-color: var(--ui-focus);
-    outline: var(--ui-line-width) solid var(--ui-focus);
-    outline-offset: calc(-1 * var(--ui-line-width));
-    box-shadow: var(--ui-focus-halo);
+    + [data-part='face']:is(*, :hover) {
+    --_frame: var(--fui-danger);
   }
   :where([data-ui='file-picker'][data-dragging]) > [data-part='face'] {
-    border-color: var(--ui-accent);
-    outline: var(--ui-line-width) solid var(--ui-accent);
-    outline-offset: calc(-1 * var(--ui-line-width));
-    background: var(--ui-accent-soft);
+    --_frame: var(--fui-accent);
+    outline: var(--fui-line-width) solid var(--fui-accent);
+    outline-offset: calc(-1 * var(--fui-line-width));
+    background: var(--fui-accent-soft);
     > [data-part='browse'] {
-      background: var(--ui-field);
+      background: var(--fui-field);
     }
     > [data-part='summary'] {
-      color: var(--ui-text);
+      color: var(--fui-text);
     }
   }
   :where([data-ui='file-picker']) > input:disabled + [data-part='face'] {
-    opacity: var(--ui-disabled-opacity);
+    opacity: var(--fui-disabled-opacity);
   }
 
   :where([data-ui='file-picker']) small {
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
+    color: var(--fui-muted);
+    font-size: var(--_field-note, var(--fui-type-sm));
+    line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
   }
   :where([data-ui='file-picker']) > [data-part='status'] {
     overflow-wrap: anywhere;
@@ -190,7 +238,7 @@
     }
   }
   :where([data-ui='file-picker'], [data-ui='file-upload']) [data-part='status'][data-invalid] {
-    color: var(--ui-danger);
+    color: var(--fui-danger);
   }
   :where([data-ui='file-picker']) > [data-file-list] {
     margin: 0;
@@ -200,25 +248,25 @@
       display: none;
     }
     > li + li {
-      border-block-start: 1px solid var(--ui-border);
+      border-block-start: 1px solid var(--fui-border);
     }
   }
 
   /* The files of both the picker and the upload. */
   :where([data-ui='file-picker'] > [data-file-list], [data-ui='file-upload'] [data-part='files'])
     > li {
-    --control-icon: 1rem;
+    --_control-icon: 1rem;
     display: flex;
     align-items: center;
-    gap: var(--ui-space-2);
+    gap: var(--fui-space-2);
     min-inline-size: 0;
-    min-block-size: calc(var(--ui-control-xs) + var(--ui-space-2));
-    transition: opacity var(--ui-motion-duration) var(--ui-ease);
+    min-block-size: calc(var(--fui-control-xs) + var(--fui-space-2));
+    transition: opacity var(--fui-motion-duration) var(--fui-ease);
     @starting-style {
       opacity: 0;
     }
     > [data-ui='icon'] {
-      color: var(--ui-muted);
+      color: var(--fui-muted);
     }
     /* A long name gives way before its last letters and its extension. */
     > [data-part='name'] {
@@ -238,38 +286,38 @@
       white-space: nowrap;
     }
     > button {
-      --control-icon: 0.875rem;
+      --_control-icon: 0.875rem;
       position: relative;
       display: grid;
       place-items: center;
       flex: none;
-      inline-size: var(--ui-control-xs);
-      block-size: var(--ui-control-xs);
+      inline-size: var(--fui-control-xs);
+      block-size: var(--fui-control-xs);
       padding: 0;
       border: 0;
-      border-radius: var(--ui-radius-sm);
+      border-radius: var(--fui-radius-sm);
       background: transparent;
-      color: var(--ui-muted);
+      color: var(--fui-muted);
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
       transition:
-        color var(--ui-duration-fast) var(--ui-ease),
-        background-color var(--ui-duration-fast) var(--ui-ease);
+        color var(--fui-duration-fast) var(--fui-ease),
+        background-color var(--fui-duration-fast) var(--fui-ease);
       @media (hover: hover) {
         &:enabled:hover {
-          background: var(--ui-hover);
-          color: var(--ui-text);
+          background: var(--fui-hover);
+          color: var(--fui-text);
         }
       }
       &:enabled:active {
-        background: var(--ui-pressed);
+        background: var(--fui-pressed);
       }
       &:focus-visible {
-        outline: var(--ui-ring-width) solid var(--ui-focus);
+        outline: var(--fui-ring-width) solid var(--fui-focus);
         outline-offset: 0;
       }
       &:disabled {
-        opacity: var(--ui-disabled-opacity);
+        opacity: var(--fui-disabled-opacity);
         cursor: not-allowed;
       }
       /* The mark stays small; an invisible margin around it takes the finger. */
@@ -284,19 +332,12 @@
   }
   /* The icon stands under the start of the field, the button over the end of it. */
   :where([data-ui='file-picker']) > [data-file-list] > li {
-    padding-block: var(--ui-space-1);
-    padding-inline: var(--ui-space-2) var(--ui-space-1-5);
+    padding-block: var(--fui-space-1);
+    padding-inline: var(--fui-space-2) var(--fui-space-1-5);
   }
   @media (pointer: coarse) {
     :where([data-ui='file-picker']) > :is(input[type='file'], [data-part='face']) {
-      min-block-size: max(3rem, var(--ui-control-height));
-      font-size: 1rem;
-    }
-    :where([data-ui='file-picker']) > input[type='file'] {
-      padding: 0.4375rem;
-    }
-    :where([data-ui='file-picker']) :is(::file-selector-button, [data-part='browse']) {
-      block-size: 2rem;
+      --_box: calc(var(--_height) - 1rem);
     }
   }
   @media (forced-colors: active) {

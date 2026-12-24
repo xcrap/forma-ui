@@ -41,7 +41,7 @@ export function enhanceResizable(root) {
 
   function start() {
     let given = panels.map((panel) => {
-      const size = win.getComputedStyle(panel).getPropertyValue('--ui-panel-size').trim();
+      const size = win.getComputedStyle(panel).getPropertyValue('--fui-panel-size').trim();
       return size && Number.isFinite(Number(size)) ? Number(size) : undefined;
     });
     const known = panels.map((panel) => memory.has(panel));
@@ -99,7 +99,7 @@ export function enhanceResizable(root) {
       const collapsed = !sizes[index];
       if (collapsed && panel.contains(focusedIn(root)))
         handles[Math.min(index, handles.length - 1)].focus();
-      panel.style.setProperty('--ui-panel-size', String(Math.round(sizes[index] * 100) / 100));
+      panel.style.setProperty('--fui-panel-size', String(Math.round(sizes[index] * 100) / 100));
       panel.toggleAttribute('data-collapsed', collapsed);
       // Nothing inside a closed panel can take focus.
       panel.inert = collapsed;
@@ -261,6 +261,16 @@ export function enhanceResizable(root) {
       signal,
     });
   });
+  // Puts back what a page has saved. A size of 0 closes its panel.
+  root.addEventListener(
+    'ui:set-sizes',
+    ({ target, detail }) => {
+      if (target !== root || detail.sizes.length !== panels.length) return;
+      const next = settle(divide([...detail.sizes]));
+      if (next.some((size, index) => Math.abs(size - sizes[index]) > 0.5)) commit(next);
+    },
+    { signal },
+  );
   render();
   for (const panel of panels)
     observer.observe(panel, {

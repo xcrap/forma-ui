@@ -4,17 +4,33 @@ import {
   useId,
   useImperativeHandle,
   useState,
+  type ChangeEvent,
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react';
-import { Button } from '../primitives.js';
+import { styleOptions } from '../essentials/options.js';
+import { join, type Parts } from '../parts.js';
+import { Button, type ComponentSize, type Tone } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
+import { useEvents } from '../use-events.js';
+import { useWords } from '../words.js';
 
+/** Someone or something that a message can name. */
+export type Mention = { value: string; detail?: string };
 export type ComposerProps = Omit<ComponentPropsWithRef<'form'>, 'children'> & {
   label: string;
   name?: string;
   placeholder?: string;
   defaultMessage?: string;
+  /** Decide yourself what the message is. Every change arrives in `onMessageChange`. */
+  message?: string;
+  onMessageChange?: (message: string) => void;
+  size?: ComponentSize;
+  /** Tints the box, so an internal note does not look like an answer. */
+  tone?: Tone;
+  appearance?: 'outline' | 'soft';
+  /** What a sign brings up while someone writes, such as `{ '@': people }`. */
+  mentions?: Readonly<Record<string, readonly Mention[]>>;
   maxLength?: number;
   rows?: number;
   maxRows?: number;
@@ -39,13 +55,38 @@ export type ComposerProps = Omit<ComponentPropsWithRef<'form'>, 'children'> & {
   actions?: ReactNode;
   actionsLeading?: ReactNode;
   actionsTrailing?: ReactNode;
-  onSend?: (text: string, formData: FormData, form: HTMLFormElement) => void;
+  /** Return a promise, and the composer is busy until it settles. */
+  onSend?: (text: string, formData: FormData, form: HTMLFormElement) => void | Promise<unknown>;
+  /** The message is on its way. Without it, the promise of `onSend` decides. */
+  busy?: boolean;
+  /** While it is busy, a button to stop takes the place of the one to send. */
+  onStop?: () => void;
+  stopLabel?: string;
+  parts?: Parts<{
+    label: 'label';
+    header: 'div';
+    attachments: 'div';
+    message: 'textarea';
+    actions: 'div';
+    leading: 'div';
+    attach: 'label';
+    trailing: 'div';
+    clear: 'button';
+    send: 'button';
+    footer: 'div';
+  }>;
 };
 export function Composer({
   label,
   name = 'message',
   placeholder,
   defaultMessage,
+  message,
+  onMessageChange,
+  size,
+  tone,
+  appearance,
+  mentions,
   maxLength,
   rows = 2,
   maxRows,
@@ -53,10 +94,10 @@ export function Composer({
   variant,
   submitKey = 'mod-enter',
   hideLabel,
-  sendLabel = 'Send',
+  sendLabel,
   localReceipt,
   sendIcon,
-  clearLabel = 'Clear',
+  clearLabel,
   clearIcon,
   header,
   footer,
@@ -65,19 +106,34 @@ export function Composer({
   actionsLeading,
   actionsTrailing,
   onSend,
+  busy,
+  onStop,
+  stopLabel,
+  parts,
   id,
   ref,
   ...props
 }: ComposerProps) {
+  const say = useWords('composer');
+  const send = sendLabel ?? say('sendLabel');
+  const clear = clearLabel ?? say('clearLabel');
   const generated = useId();
   const messageId = (id ?? generated) + '-message';
-  const root = useBehavior<HTMLFormElement>(composerBehaviors, {
-    event: 'ui:compose',
-    onEvent(event) {
+  const [sending, setSending] = useState(false);
+  const working = busy ?? sending;
+  const root = useBehavior<HTMLFormElement>(composerBehaviors, { refresh: message !== undefined });
+  useEvents(root, {
+    'ui:compose': (event) => {
       if (!onSend) return;
       event.preventDefault();
-      onSend(event.detail.text, event.detail.formData, event.target as HTMLFormElement);
+      const { text, formData } = event.detail;
+      const sent = onSend(text, formData, event.target as HTMLFormElement);
+      if (!(sent instanceof Promise)) return;
+      setSending(true);
+      const settle = () => setSending(false);
+      sent.then(settle, settle);
     },
+    'ui:stop': () => onStop?.(),
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
@@ -90,35 +146,46 @@ export function Composer({
       data-inline={inline || undefined}
       data-variant={variant}
       data-submit-key={submitKey}
+      {...styleOptions({ size, tone, appearance, busy: working })}
       ref={root}
     >
-      <label htmlFor={messageId} data-part={hideLabel ? 'sr-label' : 'label'}>
+      <label {...parts?.label} htmlFor={messageId} data-part={hideLabel ? 'sr-label' : 'label'}>
         {label}
       </label>
-      {header && <div data-part="header">{header}</div>}
+      {header && (
+        <div {...parts?.header} data-part="header">
+          {header}
+        </div>
+      )}
       {attachments && (
-        <div data-part="attachments" hidden>
+        <div {...parts?.attachments} data-part="attachments" hidden>
           <span data-part="attachment-names" aria-live="polite" />
-          <button type="button" data-clear-files="" aria-label="Remove attachments">
+          <button type="button" data-clear-files="" aria-label={say('removeFilesLabel')}>
             ×
           </button>
         </div>
       )}
       <textarea
+        {...join(parts?.message, {
+          onChange: (event: ChangeEvent<HTMLTextAreaElement>) =>
+            onMessageChange?.(event.currentTarget.value),
+        })}
         data-part="message"
         id={messageId}
         name={name}
         rows={inline ? 1 : rows}
         data-max-rows={maxRows}
         required
-        defaultValue={defaultMessage}
+        {...(message === undefined
+          ? { defaultValue: defaultMessage }
+          : { value: message, readOnly: !onMessageChange })}
         placeholder={placeholder}
         maxLength={maxLength}
       />
-      <div data-part="actions">
-        <div data-part="leading">
+      <div {...parts?.actions} data-part="actions">
+        <div {...parts?.leading} data-part="leading">
           {attachments && (
-            <label data-part="attach">
+            <label {...parts?.attach} data-part="attach">
               {attachments.icon ?? <span data-ui="icon" data-icon="paperclip" aria-hidden="true" />}
               <input
                 type="file"
@@ -133,49 +200,80 @@ export function Composer({
           {actionsLeading}
           {actions}
         </div>
-        <div data-part="trailing">
+        <div {...parts?.trailing} data-part="trailing">
           {actionsTrailing}
-          {clearLabel && (
+          {clear && (
             <Button
               size="sm"
               variant="ghost"
+              {...parts?.clear}
               type="reset"
-              aria-label={clearIcon ? clearLabel : undefined}
+              aria-label={clearIcon ? clear : undefined}
               data-part={clearIcon ? 'icon-action' : undefined}
             >
-              {clearIcon ?? clearLabel}
+              {clearIcon ?? clear}
             </Button>
           )}
           <Button
             size="sm"
+            {...parts?.send}
             type="submit"
-            aria-label={sendIcon ? sendLabel : undefined}
+            aria-label={sendIcon ? send : undefined}
             data-part={sendIcon ? 'icon-send' : undefined}
           >
-            {sendIcon ?? sendLabel}
+            {sendIcon ?? send}
           </Button>
+          {onStop && (
+            <Button
+              size="sm"
+              type="button"
+              data-part="stop"
+              aria-label={stopLabel ?? say('stopLabel')}
+              hidden
+            />
+          )}
         </div>
       </div>
-      {footer && <div data-part="footer">{footer}</div>}
+      {footer && (
+        <div {...parts?.footer} data-part="footer">
+          {footer}
+        </div>
+      )}
+      {mentions &&
+        Object.entries(mentions).map(([sign, options]) => (
+          <datalist key={sign} data-mention={sign}>
+            {options.map(({ value, detail }) => (
+              <option key={value} value={value} label={detail} />
+            ))}
+          </datalist>
+        ))}
       {localReceipt && <output data-part="receipt" data-label={localReceipt} aria-live="polite" />}
     </form>
   );
 }
-/** Name, spoken label, letters without an icon, and the keys the engine answers to. */
+/** Name, letters without an icon, and the keys the engine answers to. The words are in words.js. */
 const formats = [
-  ['bold', 'Bold', 'B', 'Meta+B Control+B'],
-  ['italic', 'Italic', 'I', 'Meta+I Control+I'],
-  ['code', 'Inline code', '</>', 'Meta+E Control+E'],
-  ['heading', 'H2 – Heading level 2', 'H2', 'Alt+Meta+2 Control+Alt+2'],
-  ['paragraph', 'Paragraph', '¶', 'Alt+Meta+0 Control+Alt+0'],
-  ['list', 'Bullet list', '• List', 'Shift+Meta+8 Control+Shift+8'],
-  ['ordered', '1. List – Numbered list', '1. List', 'Shift+Meta+7 Control+Shift+7'],
-  ['quote', 'Block quote', '❝'],
-  ['lift', 'Outdent', 'Outdent'],
-  ['undo', 'Undo', '↶', 'Meta+Z Control+Z'],
-  ['redo', 'Redo', '↷', 'Shift+Meta+Z Control+Y'],
+  ['bold', 'B', 'Meta+B Control+B'],
+  ['italic', 'I', 'Meta+I Control+I'],
+  ['code', '</>', 'Meta+E Control+E'],
+  ['link', '', 'Meta+K Control+K'],
+  ['heading', 'H2', 'Alt+Meta+2 Control+Alt+2'],
+  ['paragraph', '¶', 'Alt+Meta+0 Control+Alt+0'],
+  ['list', '•', 'Shift+Meta+8 Control+Shift+8'],
+  ['ordered', '1.', 'Shift+Meta+7 Control+Shift+7'],
+  ['quote', '❝'],
+  ['lift', ''],
+  ['undo', '↶', 'Meta+Z Control+Z'],
+  ['redo', '↷', 'Shift+Meta+Z Control+Y'],
 ] as const;
 export type EditorFormat = (typeof formats)[number][0];
+/** A button of your own in the toolbar. `insert` puts markup where the cursor is. */
+export type EditorTool = {
+  id: string;
+  label: string;
+  icon: ReactNode;
+  run: (insert: (html: string) => void) => void;
+};
 export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: string;
   name?: string;
@@ -183,10 +281,27 @@ export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   defaultHTML?: string;
   markdown?: boolean;
   wordCount?: boolean;
-  tools?: readonly EditorFormat[];
+  tools?: readonly (EditorFormat | EditorTool)[];
+  /** `bubble` shows the tools beside a selection and leaves the text alone otherwise. */
+  toolbar?: 'top' | 'bubble';
+  /** A slash at the start of an empty paragraph lists the blocks that can go there. */
+  slash?: boolean;
+  readOnly?: boolean;
+  /** The most characters, counted under the text. */
+  maxLength?: number;
+  size?: ComponentSize;
+  appearance?: 'outline' | 'soft' | 'frameless';
   /** Shown while the document is empty. */
   placeholder?: string;
   onContentChange?: (html: string) => void;
+  /** `tool` is every button of the toolbar. */
+  parts?: Parts<{
+    toolbar: 'div';
+    tool: 'button';
+    document: 'div';
+    'word-count': 'small';
+    'character-count': 'small';
+  }>;
 };
 export function Editor({
   label,
@@ -196,11 +311,19 @@ export function Editor({
   markdown,
   wordCount,
   tools = ['bold', 'italic', 'heading', 'list', 'undo', 'redo'],
+  toolbar,
+  slash,
+  readOnly,
+  maxLength,
+  size,
+  appearance,
   placeholder,
   onContentChange,
+  parts,
   ref,
   ...props
 }: EditorProps) {
+  const say = useWords('editor');
   const [initial] = useState(() => ({ text: defaultText, html: defaultHTML }));
   const root = useBehavior<HTMLDivElement>(editorBehaviors, {
     event: 'ui:editor-change',
@@ -208,35 +331,84 @@ export function Editor({
   });
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
-    <div {...props} ref={root} data-ui="editor" data-markdown={markdown || undefined}>
-      <div role="group" aria-label="Text formatting" data-part="toolbar">
+    <div
+      {...props}
+      ref={root}
+      data-ui="editor"
+      data-markdown={markdown || undefined}
+      {...styleOptions({
+        toolbar: toolbar === 'bubble' && toolbar,
+        slash,
+        readonly: readOnly,
+        'max-length': maxLength,
+        size,
+        appearance,
+      })}
+    >
+      <div {...parts?.toolbar} role="group" aria-label={say('toolbarLabel')} data-part="toolbar">
         {tools.map((tool) => {
-          const spec = formats.find(([id]) => id === tool)!;
+          if (typeof tool === 'object')
+            return (
+              <button
+                {...join(parts?.tool, {
+                  onClick: () =>
+                    tool.run((html) =>
+                      root.current?.dispatchEvent(
+                        new CustomEvent('ui:editor-insert', { detail: { html } }),
+                      ),
+                    ),
+                })}
+                type="button"
+                key={tool.id}
+                data-format=""
+                aria-label={tool.label}
+              >
+                {tool.icon}
+              </button>
+            );
+          const [, letters, keys] = formats.find(([id]) => id === tool)!;
+          const text = tool === 'list' || tool === 'ordered' || tool === 'lift';
           return (
             <button
+              {...parts?.tool}
               type="button"
               key={tool}
               data-format={tool}
-              aria-label={spec[1]}
-              aria-keyshortcuts={spec[3]}
+              aria-label={say(tool + 'Label')}
+              aria-keyshortcuts={keys}
             >
-              {spec[2]}
+              {tool === 'link' ? (
+                <span data-ui="icon" data-icon="link" aria-hidden="true" />
+              ) : text ? (
+                [letters, say(tool + 'Text')].filter(Boolean).join(' ')
+              ) : (
+                letters
+              )}
             </button>
           );
         })}
       </div>
       <div
+        {...parts?.document}
         data-part="document"
         aria-label={label}
         role="textbox"
         aria-multiline="true"
         data-placeholder={placeholder}
-        contentEditable
+        contentEditable={!readOnly}
         suppressContentEditableWarning
       >
         <p>{initial.text}</p>
       </div>
-      {wordCount && <small data-part="word-count" />}
+      {wordCount && maxLength === undefined && (
+        <small {...parts?.['word-count']} data-part="word-count" />
+      )}
+      {maxLength !== undefined && (
+        <div data-part="footer">
+          {wordCount && <small {...parts?.['word-count']} data-part="word-count" />}
+          <small {...parts?.['character-count']} data-part="character-count" />
+        </div>
+      )}
       {(name || initial.html != null) && (
         <textarea name={name} data-part="value" defaultValue={initial.html} hidden readOnly />
       )}

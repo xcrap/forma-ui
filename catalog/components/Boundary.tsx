@@ -1,5 +1,7 @@
 import { Component, type ReactNode } from 'react';
 import { Button } from '@forma-ui/react';
+import { everything } from '../destinations';
+import { find } from '../search';
 
 /** Keeps a file that did not arrive from taking everything around it along. */
 export class Boundary extends Component<
@@ -36,5 +38,42 @@ export function ExampleNotLoaded() {
         Reload
       </Button>
     </div>
+  );
+}
+
+/** The address as an editor would correct it: struck out, with the page that was meant above it. */
+export function PageNotFound({ route }: { route: string }) {
+  const asked = route.slice(0, 48);
+  const [meant, ...others] = find(everything, route.replace(/[^\w-]+/g, ' '))
+    .slice(0, 4)
+    .map(({ item }) => item);
+  return (
+    <article className="page-intro not-found">
+      <h1>Page not found</h1>
+      <p className="not-found-address">
+        {meant && (
+          <a href={'#/' + meant.id}>
+            {meant.id}
+            <svg viewBox="0 0 36 20" aria-hidden="true">
+              <path d="M0 11.5 18 0l18 11.5-3 4.8L18 6.7 3 16.3z" />
+            </svg>
+          </a>
+        )}
+        <del>{asked}</del>
+      </p>
+      <p>
+        {meant
+          ? 'There is no page with this address. The closest one is ' + meant.name + '.'
+          : 'There is no page with this address, and none with a name close to it.'}
+      </p>
+      <p className="not-found-ways">
+        {others.map(({ id, name }) => (
+          <a key={id} href={'#/' + id}>
+            {name}
+          </a>
+        ))}
+        <a href="#/components">All components</a>
+      </p>
+    </article>
   );
 }

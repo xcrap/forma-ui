@@ -1,0 +1,168 @@
+<div role="region" aria-label="Stories of the June issue" data-ui="kanban" id="june-stories">
+  <div data-part="lanes">
+    <section data-lane="writing" data-tone="info">
+      <header>
+        <h3>Writing</h3>
+        <span data-part="count">1</span>
+      </header>
+      <div data-part="cards">
+        <article data-card="sand" draggable="true">
+          <strong data-part="title">Working the black sand</strong>
+          <small>Ana Freitas</small>
+          <div data-part="moves">
+            <button type="button" data-move="up" aria-label="Move Working the black sand up">
+              ↑
+            </button>
+            <button type="button" data-move="down" aria-label="Move Working the black sand down">
+              ↓
+            </button>
+            <button
+              type="button"
+              data-move="previous"
+              aria-label="Move Working the black sand to previous stage"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              data-move="next"
+              aria-label="Move Working the black sand to next stage"
+            >
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+      <button type="button" data-part="add">
+        <span data-icon="plus" data-ui="icon" aria-hidden="true"></span>
+        Add a card
+      </button>
+    </section>
+    <section data-lane="review" data-tone="warning" data-limit="2" data-over>
+      <header>
+        <h3>In review</h3>
+        <span data-part="count">3 / 2</span>
+        <div data-part="actions">
+          <button
+            aria-label="More for In review"
+            data-size="sm"
+            data-variant="ghost"
+            data-icon-only
+            data-ui="button"
+            type="button"
+          >
+            <span data-icon="ellipsis" data-ui="icon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </header>
+      <div data-part="cards">
+        <article data-card="tides" draggable="true">
+          <strong data-part="title">Tide tables</strong>
+          <small><span data-tone="danger" data-dot data-ui="badge">Due today</span></small>
+          <div data-part="moves">
+            <button type="button" data-move="up" aria-label="Move Tide tables up">↑</button>
+            <button type="button" data-move="down" aria-label="Move Tide tables down">↓</button>
+            <button
+              type="button"
+              data-move="previous"
+              aria-label="Move Tide tables to previous stage"
+            >
+              ←
+            </button>
+            <button type="button" data-move="next" aria-label="Move Tide tables to next stage">
+              →
+            </button>
+          </div>
+        </article>
+        <article data-card="map" draggable="true">
+          <strong data-part="title">A walking map of Pico</strong>
+          <small>João Costa</small>
+          <div data-part="moves">
+            <button type="button" data-move="up" aria-label="Move A walking map of Pico up">
+              ↑
+            </button>
+            <button type="button" data-move="down" aria-label="Move A walking map of Pico down">
+              ↓
+            </button>
+            <button
+              type="button"
+              data-move="previous"
+              aria-label="Move A walking map of Pico to previous stage"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              data-move="next"
+              aria-label="Move A walking map of Pico to next stage"
+            >
+              →
+            </button>
+          </div>
+        </article>
+        <article data-card="bread" draggable="true">
+          <strong data-part="title">Bread for the whole street</strong>
+          <small>Rui Melo</small>
+          <div data-part="moves">
+            <button type="button" data-move="up" aria-label="Move Bread for the whole street up">
+              ↑
+            </button>
+            <button
+              type="button"
+              data-move="down"
+              aria-label="Move Bread for the whole street down"
+            >
+              ↓
+            </button>
+            <button
+              type="button"
+              data-move="previous"
+              aria-label="Move Bread for the whole street to previous stage"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              data-move="next"
+              aria-label="Move Bread for the whole street to next stage"
+            >
+              →
+            </button>
+          </div>
+        </article>
+      </div>
+      <button type="button" data-part="add">
+        <span data-icon="plus" data-ui="icon" aria-hidden="true"></span>
+        Add a card
+      </button>
+    </section>
+    <section data-lane="ready" data-tone="success">
+      <header>
+        <h3>Ready</h3>
+        <span data-part="count">0</span>
+      </header>
+      <div data-part="cards"></div>
+      <button type="button" data-part="add">
+        <span data-icon="plus" data-ui="icon" aria-hidden="true"></span>
+        Add a card
+      </button>
+    </section>
+  </div>
+  <span role="status" data-part="announcement"></span>
+</div>
+<script type="module">
+  const board = document.getElementById('june-stories');
+  let made = 0;
+  board.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-part="add"]');
+    if (!button) return;
+    const card = board.querySelector('[data-card]').cloneNode(true);
+    const name = 'Untitled story ' + ++made;
+    card.dataset.card = 'new-' + made;
+    card.querySelector('small').remove();
+    for (const move of card.querySelectorAll('[data-move]'))
+      move.setAttribute('aria-label', 'Move ' + name + ' ' + move.dataset.move);
+    card.querySelector('[data-part="title"]').textContent = name;
+    button.parentElement.querySelector('[data-part="cards"]').append(card);
+  });
+</script>

@@ -1,0 +1,69 @@
+<div data-ui="stack">
+  <div data-ui="command" data-inline="true">
+    <section data-part="palette" aria-label="Commands for this story">
+      <div data-part="search">
+        <button
+          hidden=""
+          data-command-back=""
+          aria-label="Back"
+          data-size="sm"
+          data-variant="ghost"
+          data-icon-only=""
+          data-ui="button"
+          type="button"
+        >
+          <span data-ui="icon" data-icon="chevron-left" aria-hidden="true"></span>
+        </button>
+        <input
+          type="search"
+          data-ui="input"
+          aria-label="Commands for this story"
+          placeholder="Find a command…"
+        />
+      </div>
+      <div data-part="actions">
+        <div data-command-group="">
+          <strong data-part="group-title">Recent</strong>
+          <button type="button" data-command="Tide tables">
+            <span data-ui="icon" data-icon="clock" aria-hidden="true"></span>
+            Tide tables
+          </button>
+          <button type="button" data-command="Working the black sand">
+            <span data-ui="icon" data-icon="clock" aria-hidden="true"></span>
+            Working the black sand
+          </button>
+        </div>
+        <div data-command-group="">
+          <strong data-part="group-title">Actions</strong>
+          <button type="button" data-command="assign" data-opens="assign">
+            <span data-ui="icon" data-icon="user" aria-hidden="true"></span>
+            Assign to
+          </button>
+          <button type="button" data-command="Sent to print.">
+            <span data-ui="icon" data-icon="send" aria-hidden="true"></span>
+            Send to print
+            <small>Locks the text</small>
+          </button>
+        </div>
+        <div data-command-group="" data-page="assign">
+          <strong data-part="group-title">Assign to</strong>
+          <button type="button" data-command="Ana Freitas">Ana Freitas</button>
+          <button type="button" data-command="Marta Rocha">Marta Rocha</button>
+          <button type="button" data-command="João Costa">João Costa</button>
+          <button type="button" data-command="Rui Melo">Rui Melo</button>
+        </div>
+      </div>
+      <p data-part="empty" hidden="">No matching commands</p>
+    </section>
+  </div>
+  <p role="status" data-part="description">Nothing chosen yet.</p>
+</div>
+<script type="module">
+  const palette = document.querySelector('[data-ui="command"]');
+  const status = document.querySelector('[data-part="description"]');
+  palette.addEventListener('ui:command', ({ detail }) => {
+    const page = palette.querySelector(`[data-command="${CSS.escape(detail.value)}"]`);
+    const person = page.closest('[data-page="assign"]');
+    status.textContent = person ? 'Assigned to ' + detail.value + '.' : detail.value;
+  });
+</script>

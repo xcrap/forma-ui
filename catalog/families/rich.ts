@@ -48,6 +48,28 @@ export const rich = [
         detail:
           'Add numbered buttons. Each button jumps to a slide and exposes the current selection.',
       },
+      {
+        html: 'data-per-view, --fui-carousel-per-view',
+        react: 'perView',
+        detail:
+          'Shows several slides at once, and fewer where each would get too narrow. A step then moves by a page.',
+      },
+      {
+        html: 'data-kind="dots | thumbnails" on the markers',
+        react: 'indicators="dots | thumbnails", slides[].thumbnail',
+        detail: 'Dots, or a small picture for each slide, instead of numbers.',
+      },
+      {
+        html: 'data-controls="over"',
+        react: 'controls="over"',
+        detail: 'Puts the two buttons on the slides.',
+      },
+      {
+        html: 'ui:slide-change, ui:set-slide',
+        react: 'index, defaultIndex, onIndexChange(index)',
+        detail:
+          'Reports { index } however the slides move. Send ui:set-slide with { index } to choose one.',
+      },
     ],
   },
   {
@@ -67,7 +89,7 @@ export const rich = [
       {
         html: 'data-variant="line|bar|area"',
         react: 'variant',
-        detail: 'Use bars for discrete comparisons, or lines and filled areas for trends.',
+        detail: 'Use bars to compare things, and lines or filled areas for what changes over time.',
       },
       {
         html: 'figcaption, th[scope]',
@@ -87,27 +109,97 @@ export const rich = [
           'Display the series names and their plot colors alongside grouped bars, lines or areas. Point at a name to see its series alone.',
       },
       {
-        html: 'data-density="compact", --ui-chart-height',
-        react: 'density="compact"',
+        html: 'data-size, data-density="compact"',
+        react: 'size, density="compact"',
         detail:
-          'Drop the axes for a small trend beside a stated number, or set the plot height with the variable.',
+          'Choose sm, md (default) or lg for the height of the plot. Compact drops the axes, for a small trend beside a stated number.',
       },
       {
-        html: 'data-format, td[data-value]',
-        react: 'format',
+        html: 'data-format, data-locale, td[data-value]',
+        react: 'format, locale',
         detail:
-          'Pass Intl.NumberFormat options as JSON to show currency, percentages or units. A cell with data-value keeps its own text.',
+          'Pass Intl.NumberFormat options as JSON to show currency, percentages or units. Figures follow the lang of the page, or a locale of their own. A cell with data-value keeps its own text.',
       },
       {
-        html: 'data-scale="fit"',
-        react: 'scale="fit"',
+        html: 'data-scale="fit", data-min, data-max',
+        react: 'scale="fit", min, max',
         detail:
-          'Start the axis of a line near its lowest value. Bars and areas always start at zero.',
+          'Start the axis of a line near its lowest value, or say how far the axis reaches at least. Bars and areas always start at zero.',
       },
       {
         html: 'data-empty="No data yet"',
         react: 'emptyText',
         detail: 'Words for the plot while the table has no numbers.',
+      },
+      {
+        html: 'data-stacked',
+        react: 'stacked',
+        detail:
+          'Puts the series of bars or areas on top of each other, for the parts of a whole. The total stands beside the pointer.',
+      },
+      {
+        html: 'data-orientation="horizontal"',
+        react: 'orientation="horizontal"',
+        detail: 'Lays the bars on their side, for long names or many rows.',
+      },
+      {
+        html: '<tfoot><tr data-target>',
+        react: 'target',
+        detail: 'A dashed line at the goal, with its words at the end of the line.',
+      },
+      {
+        html: 'data-highlight on a row',
+        react: 'data[].highlight',
+        detail:
+          'Marks one point, such as now, with a dot and a line down to the axis. In bars the others step back.',
+      },
+      {
+        html: '<small data-part="note"> in the row header',
+        react: 'data[].note',
+        detail: 'A few words over a point that needs an explanation.',
+      },
+      {
+        html: 'data-legend="filter | none"',
+        react: 'legend',
+        detail: 'With filter, a press on a name hides or shows its series, in the table as well.',
+      },
+      {
+        html: 'data-values="all | none"',
+        react: 'values',
+        detail:
+          'Write a number at every point, or at none. By default they show where there is room.',
+      },
+      {
+        html: 'data-curve="straight"',
+        react: 'curve="straight"',
+        detail:
+          'Lines are smooth and never pass above or below the points. Straight goes directly from one to the next.',
+      },
+      {
+        html: 'data-label-every="7"',
+        react: 'labelEvery',
+        detail: 'Names every seventh row on the axis only. By default as many as fit.',
+      },
+      {
+        html: 'data-color, data-previous on a column',
+        react: 'series[].color, series[].previous',
+        detail:
+          'Give a series one of the four colors or your own, or draw it quietly as the period before.',
+      },
+      {
+        html: 'data-tone',
+        react: 'tone',
+        detail: 'The color of a single series, when the numbers are good or bad news.',
+      },
+      {
+        html: '[data-part="actions"] after the caption',
+        react: 'description, actions',
+        detail: 'A line under the title, and controls beside it, such as the choice of a period.',
+      },
+      {
+        html: 'A link or a button in the row header',
+        react: 'onPointSelect',
+        detail: 'Makes the bar or the point pressable as well.',
       },
     ],
   },
@@ -160,10 +252,38 @@ export const rich = [
           'Add a leading icon, show a key hint at the end of the row, or mark a destructive action. Bind the keys yourself.',
       },
       {
+        html: 'data-opens on a command, data-page on the others',
+        react: 'items[].items',
+        detail:
+          'A command can open a list of its own, such as people to assign. Backspace in the empty search field goes back.',
+      },
+      {
+        html: '[data-part="empty"], aria-label on [data-command-back]',
+        react: 'emptyText, backLabel',
+        detail: 'What people read when nothing matches, and the name of the button that goes back.',
+      },
+      {
+        html: 'ui:command-query, data-filter="none", data-loading',
+        react: 'onQueryChange(query), filter={false}, loading',
+        detail:
+          'Search on your server: listen to the query, turn off the built-in filter, and mark the list while results are on their way.',
+      },
+      {
+        html: 'data-size, data-appearance="frameless"',
+        react: 'size, appearance',
+        detail:
+          'Choose sm, md (default) or lg. A frameless palette fills a popover, a dropdown or a card.',
+      },
+      {
         html: '[data-part="hints"]',
         react: 'hints',
         detail:
           'A line of keys under the results, for people with a keyboard and a mouse. In React a dialog has one by default; pass your own or null.',
+      },
+      {
+        html: 'a[data-command]',
+        react: 'linkAs',
+        detail: 'Render the results with an href through the link component of your router.',
       },
     ],
   },
@@ -178,7 +298,12 @@ export const rich = [
         html: '[data-ui="context"]',
         react: '<ContextMenu label trigger items />',
         detail:
-          'The trigger supports touch, Enter, arrow down and Shift+F10. Right-click anywhere in the region.',
+          'The trigger supports touch, Enter, arrow down and Shift+F10. Right-click anywhere in the region, or rest a finger on it.',
+      },
+      {
+        html: '[data-context-trigger]',
+        react: 'triggerProps',
+        detail: 'Props for the button, such as its size. It takes all that Button takes.',
       },
       {
         html: '[role="menuitem"][data-value]',
@@ -213,10 +338,30 @@ export const rich = [
         detail: 'Put neighboring rows under a heading. Radio rows are exclusive within it.',
       },
       {
+        html: '[aria-haspopup="menu"] and [data-part="submenu"]',
+        react: 'items[].items',
+        detail: 'A row can open a menu of its own, as in Dropdown.',
+      },
+      {
+        html: '<small>, data-keep-open',
+        react: 'items[].description, items[].keepOpen',
+        detail: 'Add a second line to a row, or leave the menu open after a choice.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail: 'Choose sm, md (default) or lg.',
+      },
+      {
         html: 'ui:before-open-change, ui:open-change',
         react: 'open, defaultOpen, onOpenChange(open)',
         detail:
           'Control the menu or follow it. In HTML, preventDefault() on the first event refuses the change, and menu.showPopover() opens it from a script. Dropdown accepts the same items.',
+      },
+      {
+        html: 'a[role="menuitem"]',
+        react: 'linkAs',
+        detail: 'Render the rows with an href through the link component of your router.',
       },
     ],
   },
@@ -229,8 +374,9 @@ export const rich = [
     api: [
       {
         html: 'form[data-ui="composer"]',
-        react: '<Composer label name />',
-        detail: 'A named textarea participates in regular form submission and native validation.',
+        react: '<Composer label hideLabel name />',
+        detail:
+          'A named textarea participates in regular form submission and native validation. A hidden label is still read out.',
       },
       {
         html: 'ui:compose',
@@ -240,8 +386,9 @@ export const rich = [
       },
       {
         html: 'button[type="submit|reset"]',
-        react: 'sendLabel, clearLabel, actions',
-        detail: 'Control/Command+Enter submits. Reset brings back the initial message.',
+        react: 'sendLabel, sendIcon, clearLabel, clearIcon, actions',
+        detail:
+          'Control/Command+Enter submits. Reset brings back the initial message. An icon takes the place of the words, which stay as its name.',
       },
       {
         html: 'data-inline, data-variant="input"',
@@ -259,13 +406,37 @@ export const rich = [
         html: 'input[type="file"][data-attachments]',
         react: 'attachments',
         detail:
-          'Choose single or multiple files, restrict accepted types and include them in FormData. Users can remove the selection before sending.',
+          'Choose, paste or drop files. They add up, each one can be removed again, and FormData includes them.',
       },
       {
         html: 'data-submit-key="enter|mod-enter"',
         react: 'submitKey',
         detail:
           'Choose Enter or Control/Command+Enter. Shift+Enter inserts a line break and composing text stays in the field.',
+      },
+      {
+        html: 'data-size / data-appearance / data-tone',
+        react: 'size / appearance / tone',
+        detail:
+          'Size is sm, md (default) or lg. Appearance is outline (default) or soft. A tone tints the box, so an internal note does not look like an answer.',
+      },
+      {
+        html: 'datalist[data-mention="@"]',
+        react: "mentions={{ '@': people }}",
+        detail:
+          'List names while someone writes. The sign can be another one, and there can be several lists.',
+      },
+      {
+        html: 'data-busy / [data-part="stop"] / ui:stop',
+        react: 'busy / onStop / stopLabel',
+        detail:
+          'While the message is on its way, a stop button takes the place of the send button. In React, a promise from onSend does the same until it settles.',
+      },
+      {
+        html: 'textarea',
+        react: 'defaultMessage / message / onMessageChange',
+        detail:
+          'Start with a text, or control it with the other two. Without them the component keeps it.',
       },
       {
         html: '[data-insert], [data-part="character-count"]',
@@ -299,7 +470,42 @@ export const rich = [
         html: '[data-format]',
         react: 'tools',
         detail:
-          'Choose bold, italic, inline code, paragraph, heading, bullet or ordered list, quote, lift, undo and redo.',
+          'Choose bold, italic, inline code, link, paragraph, heading, bullet or ordered list, quote, lift, undo and redo.',
+      },
+      {
+        html: 'data-format="" / ui:editor-insert',
+        react: 'tools={[{ id, label, icon, run }]}',
+        detail:
+          'Add a button of your own. It gets insert(html). In HTML, send ui:editor-insert to the editor with { html } or { text } as its detail.',
+      },
+      {
+        html: 'data-toolbar="bubble"',
+        react: 'toolbar="bubble"',
+        detail: 'Show the tools beside a selection and leave the text alone otherwise.',
+      },
+      {
+        html: 'data-slash',
+        react: 'slash',
+        detail:
+          'List the blocks that can go into an empty paragraph once a slash is typed there: headings, lists, a quote, code or a divider.',
+      },
+      {
+        html: 'data-size / data-appearance',
+        react: 'size / appearance',
+        detail:
+          'Size is sm, md (default) or lg. Appearance is outline (default), soft or frameless, which puts the text straight on the page.',
+      },
+      {
+        html: 'data-readonly',
+        react: 'readOnly',
+        detail:
+          'Show the document without the toolbar. Its links work, and its text can be copied.',
+      },
+      {
+        html: 'data-max-length / [data-part="character-count"]',
+        react: 'maxLength',
+        detail:
+          'Stop at a number of characters and count them under the text. A pasted text is cut to what fits.',
       },
       {
         html: 'textarea[data-part="value"]',
@@ -370,6 +576,49 @@ export const rich = [
         react: 'emptyText',
         detail: 'Show a short message in a lane that holds no cards.',
       },
+      {
+        html: 'data-limit on a lane',
+        react: 'lanes[].limit',
+        detail:
+          'How many cards a lane should hold. The count says “4 / 3” and is colored once there are more. The board still takes the card, so prevent the move where it must not.',
+      },
+      {
+        html: 'header > [data-part="actions"]',
+        react: 'lanes[].actions',
+        detail: 'A button or a menu at the end of the lane’s title.',
+      },
+      {
+        html: 'data-tone on a lane',
+        react: 'lanes[].tone',
+        detail: 'A colored dot before the title of the lane.',
+      },
+      {
+        html: 'button[data-part="add"]',
+        react: 'onAddCard(lane)',
+        detail: 'A button for a new card at the end of a lane.',
+      },
+      {
+        html: 'a or button with data-part="title"',
+        react: 'cards[].href, onCardClick(card)',
+        detail:
+          'Opens the card. A press anywhere on it does the same, and it can still be dragged.',
+      },
+      {
+        html: 'draggable="false"',
+        react: 'cards[].locked',
+        detail: 'A card that stays where it is. Leave out its move buttons.',
+      },
+      {
+        html: 'Your own markup in the card',
+        react: 'renderCard(card)',
+        detail: 'What stands in a card. The move buttons follow it.',
+      },
+      {
+        html: 'data-size, --fui-kanban-lane-width',
+        react: 'size, style',
+        detail:
+          'Choose sm, md (default) or lg, and the least width of a lane. When the lanes no longer fit, the board scrolls sideways.',
+      },
     ],
   },
   {
@@ -381,8 +630,9 @@ export const rich = [
     api: [
       {
         html: '[data-ui="popover"]',
-        react: '<Popover trigger label>',
-        detail: 'Pass arbitrary form controls or content as children.',
+        react: '<Popover trigger label triggerProps>',
+        detail:
+          'Pass form controls or any other content as children. triggerProps gives the button its own variant, size or tone.',
       },
       {
         html: 'popovertarget, popover="auto"',
@@ -407,6 +657,33 @@ export const rich = [
         react: 'open, defaultOpen, onOpenChange(open)',
         detail:
           'Control the panel or follow it. In HTML, preventDefault() on the first event refuses the change and panel.showPopover() opens it from a script. Use popover="manual" to refuse an outside click as well. The trigger is optional.',
+      },
+      {
+        html: 'data-size="sm | lg"',
+        react: 'size="sm | lg"',
+        detail: 'Changes the padding and the largest width.',
+      },
+      {
+        html: 'data-align="start | center | end"',
+        react: 'align',
+        detail:
+          'Lines the panel up with an edge of the trigger. It starts where the trigger starts, and stands at the middle of it when it opens beside it.',
+      },
+      {
+        html: 'data-arrow',
+        react: 'arrow',
+        detail: 'Points at the trigger. Keep it for a panel that explains one thing.',
+      },
+      {
+        html: 'data-width="trigger"',
+        react: 'width="trigger"',
+        detail: 'As wide as the button that opens it.',
+      },
+      {
+        html: 'data-narrow="sheet"',
+        react: 'narrow="sheet"',
+        detail:
+          'Under 30rem of window, which is a phone, it comes from the bottom as a sheet, and a finger can push it back.',
       },
     ],
   },
@@ -445,6 +722,28 @@ export const rich = [
         react: '<Cluster tips>',
         detail:
           'Shows the aria-label of each icon button inside as a hint, with the key from aria-keyshortcuts or data-keys. The buttons need nothing else. Set data-tip-side to top (default), bottom, left or right.',
+      },
+      {
+        html: 'data-appearance="outline"',
+        react: 'appearance="outline"',
+        detail: 'The colors of a menu, for a hint with a definition or a link.',
+      },
+      {
+        html: 'data-size="lg"',
+        react: 'size="lg"',
+        detail: 'More room and larger text, for a sentence.',
+      },
+      {
+        html: 'data-align, data-gap, data-arrow',
+        react: 'align, gap, arrow',
+        detail:
+          'Line the hint up with an edge of the anchor, set the distance in pixels, or point at the anchor.',
+      },
+      {
+        html: 'data-open-delay',
+        react: 'openDelay',
+        detail:
+          'Milliseconds before a pointer opens it, 400 by default. The next hint in a row opens at once.',
       },
     ],
   },

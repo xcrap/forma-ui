@@ -1,5 +1,12 @@
 import { enhanceWith } from './enhance.js';
-import { answersEscape, askOpen, createFocusReturn, trackOpen } from './overlay-state.js';
+import {
+  answersEscape,
+  askOpen,
+  createFocusReturn,
+  openLayers,
+  trackOpen,
+} from './overlay-state.js';
+import { enableSwipe } from './swipe.js';
 
 // The value of the button that asked to close, kept for a close that is confirmed later.
 const answers = new WeakMap();
@@ -9,27 +16,116 @@ const lifecycle = [['dialog[data-ui="dialog"]', enhanceDialog]];
 export const followDialog = (dialog) => enhanceWith(lifecycle, dialog);
 
 export function openDialog(dialog) {
-  if (dialog.open || !askOpen(dialog, true)) return;
+  if (dialog.open || !askOpen(dialog, true, 'trigger')) return;
   dialog.returnValue = '';
   dialog.showModal();
 }
 
-function askToClose(dialog, value) {
+function askToClose(dialog, reason, value) {
   answers.set(dialog, value);
-  return askOpen(dialog, false);
+  return askOpen(dialog, false, reason);
 }
 
-export function closeDialog(dialog, value) {
-  if (dialog.open && askToClose(dialog, value)) dialog.close(value);
+export function closeDialog(dialog, value, reason = 'close') {
+  if (dialog.open && askToClose(dialog, reason, value)) dialog.close(value);
+}
+
+function isOutside(dialog, { target, clientX: x, clientY: y }) {
+  if (target !== dialog) return false;
+  const { top, right, bottom, left } = dialog.getBoundingClientRect();
+  return x < left || x > right || y < top || y > bottom;
+}
+
+const sideOf = ({ dataset }) => dataset.layout === 'sheet' && (dataset.side ?? 'end');
+
+/**
+ * Marks the dialogs that another one covers. The value tells a sheet that the one above came from
+ * the same side, because it only makes room for that.
+ */
+function markCovered(doc) {
+  const open = openLayers(doc).filter((layer) => layer.matches('dialog:modal'));
+  open.forEach((dialog, index) => {
+    const above = open[index + 1];
+    if (!above) return dialog.removeAttribute('data-behind');
+    const same = sideOf(dialog) && sideOf(dialog) === sideOf(above);
+    dialog.dataset.behind = same ? 'sheet' : '';
+  });
+}
+
+/** A finger pushes a sheet back over the edge it came from, if a click outside may close it too. */
+function enableSheetDrag(dialog, signal) {
+  const win = dialog.ownerDocument.defaultView;
+  // Dims with the distance. An animation, because a variable would restyle all that is in the sheet.
+  let dim;
+  function fade(progress) {
+    dim ??= dialog.animate?.([{ opacity: 1 }, { opacity: 0 }], {
+      pseudoElement: '::backdrop',
+      duration: 1000,
+      fill: 'both',
+    });
+    if (!dim) return;
+    dim.pause();
+    dim.currentTime = progress * 1000;
+  }
+  function reset() {
+    dim?.cancel();
+    dim = undefined;
+    dialog.style.translate = dialog.style.transitionDuration = '';
+    delete dialog.dataset.dragging;
+  }
+  const allowed = () => sideOf(dialog) && dialog.getAttribute('closedby') === 'any';
+  enableSwipe(dialog, {
+    signal,
+    edge({ target, changedTouches: [{ clientX, clientY }] }) {
+      if (!dialog.open || !allowed() || dialog.hasAttribute('data-behind')) return;
+      if (target.closest('dialog, [popover]') !== dialog) return;
+      // The backdrop belongs to the dialog too.
+      if (isOutside(dialog, { target, clientX, clientY })) return;
+      const selection = win.getSelection();
+      if (selection.type === 'Range' && dialog.contains(selection.anchorNode)) return;
+      const side = sideOf(dialog);
+      if (side === 'top' || side === 'bottom')
+        return { vertical: true, sign: side === 'top' ? -1 : 1 };
+      const rtl = win.getComputedStyle(dialog).direction === 'rtl';
+      return { vertical: false, sign: (side === 'end') === rtl ? -1 : 1 };
+    },
+    progress: fade,
+    stay() {
+      if (!dim?.currentTime) return reset();
+      dim.playbackRate = dim.currentTime / -280;
+      dim.play();
+      dim.onfinish = reset;
+    },
+    async dismiss(time, release) {
+      closeDialog(dialog, undefined, 'swipe');
+      // React closes it with its next render.
+      for (let frame = 0; dialog.open && frame < 3; frame++)
+        await new Promise((done) => win.requestAnimationFrame(done));
+      if (dialog.open) return false;
+      if (time) dialog.style.transitionDuration = time + 'ms';
+      release(!time);
+      await Promise.allSettled(dialog.getAnimations().map(({ finished }) => finished));
+      if (!dialog.open) reset();
+      return true;
+    },
+  });
+  // Opened again while it was on its way out.
+  dialog.addEventListener(
+    'ui:open-change',
+    ({ target, detail }) => target === dialog && detail.open && reset(),
+    { signal },
+  );
 }
 
 function enhanceDialog(dialog) {
-  const win = dialog.ownerDocument.defaultView;
+  const doc = dialog.ownerDocument;
+  const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
   const focus = createFocusReturn(dialog, signal);
   if (dialog.open) focus.remember();
   let refused = false;
+  let pressedOutside = false;
   const report = trackOpen(dialog, {
     isOpen: () => dialog.open,
     show() {
@@ -48,8 +144,10 @@ function enhanceDialog(dialog) {
       refused = false;
       answers.delete(dialog);
       focus.restoreLost();
+      dialog.removeAttribute('data-behind');
     }
     report();
+    markCovered(doc);
   });
   observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
 
@@ -57,7 +155,8 @@ function enhanceDialog(dialog) {
   dialog.addEventListener(
     'cancel',
     (event) => {
-      if (event.target !== dialog || event.defaultPrevented || askToClose(dialog)) return;
+      if (event.target !== dialog || event.defaultPrevented) return;
+      if (askToClose(dialog, pressedOutside ? 'outside' : 'escape')) return;
       event.preventDefault();
       refused = true;
     },
@@ -70,12 +169,22 @@ function enhanceDialog(dialog) {
       if (event.key !== 'Escape') refused = false;
       if (!refused || !dialog.open || !answersEscape(event, dialog)) return;
       event.preventDefault();
-      closeDialog(dialog);
+      closeDialog(dialog, undefined, 'escape');
     },
     { signal },
   );
-  win.addEventListener('pointerdown', () => (refused = false), { signal });
+  win.addEventListener(
+    'pointerdown',
+    (event) => {
+      refused = false;
+      pressedOutside = isOutside(dialog, event);
+    },
+    { signal },
+  );
+  // The browser has closed what this click was outside of by now.
+  win.addEventListener('click', () => (pressedOutside = false), { signal });
   if (!('closedBy' in win.HTMLDialogElement.prototype)) closeOutside(dialog, signal);
+  enableSheetDrag(dialog, signal);
   // On the root of the tree, so the page's own submit handlers have their say first.
   dialog.getRootNode().addEventListener(
     'submit',
@@ -84,7 +193,7 @@ function enhanceDialog(dialog) {
       const method = submitter?.getAttribute('formmethod') ?? form.getAttribute('method');
       if (event.defaultPrevented || method?.toLowerCase() !== 'dialog') return;
       if (form.closest('dialog') !== dialog || !dialog.open) return;
-      if (!askToClose(dialog, submitter?.getAttribute('value') ?? undefined))
+      if (!askToClose(dialog, 'close', submitter?.getAttribute('value') ?? undefined))
         event.preventDefault();
     },
     { signal },
@@ -92,6 +201,7 @@ function enhanceDialog(dialog) {
   return () => {
     observer.disconnect();
     life.abort();
+    markCovered(doc);
     // The browser does not return focus when a dialog is removed, open or while it closes.
     if (!dialog.isConnected) focus.restoreLost();
   };
@@ -140,18 +250,13 @@ export function enhanceDialogClose(button) {
  */
 function closeOutside(dialog, signal) {
   let pressedOutside = false;
-  function outside(event) {
-    if (event.target !== dialog || dialog.getAttribute('closedby') !== 'any') return false;
-    const { top, right, bottom, left } = dialog.getBoundingClientRect();
-    const { clientX: x, clientY: y } = event;
-    return x < left || x > right || y < top || y > bottom;
-  }
+  const outside = (event) => dialog.getAttribute('closedby') === 'any' && isOutside(dialog, event);
   // Both ends of the click must be outside, so a text selection that ends there does not close it.
   dialog.addEventListener('pointerdown', (event) => (pressedOutside = outside(event)), { signal });
   dialog.addEventListener(
     'click',
     (event) => {
-      if (pressedOutside && outside(event)) closeDialog(dialog);
+      if (pressedOutside && outside(event)) closeDialog(dialog, undefined, 'outside');
       pressedOutside = false;
     },
     { signal },

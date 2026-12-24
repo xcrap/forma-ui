@@ -79,7 +79,7 @@ function wordsFor(control) {
   return { text: validationMessage.trim() };
 }
 
-const prefix = 'ui-problem-';
+const prefix = 'fui-problem-';
 const tokensOf = (value) => new Set(value?.split(/\s+/).filter(Boolean));
 
 // A line of text has no place inside these.
@@ -619,6 +619,15 @@ export function enhanceField(root) {
       },
       { signal },
     );
+  // A second click on a label would mark a word of it. Dragging over the words still does.
+  root.addEventListener(
+    'mousedown',
+    (event) => {
+      if (event.detail < 2 || !event.target.closest('label')) return;
+      if (!event.target.closest('input, select, textarea, button, a')) event.preventDefault();
+    },
+    { signal },
+  );
   return () => {
     life.abort();
     for (const control of problems.keys()) if (homeOf(control) === root) clearProblem(control);

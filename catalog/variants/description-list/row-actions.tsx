@@ -33,7 +33,7 @@ export default function Example() {
           </Button>
         }
       >
-        Friday 12 December, 07:00
+        Friday, December 12, 07:00
       </DescriptionItem>
       <DescriptionItem
         term="Access"

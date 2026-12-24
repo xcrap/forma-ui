@@ -47,7 +47,9 @@ function rank(item: Destination, query: string) {
   if (names.some((name) => name.startsWith(text))) return 2;
   if (names.some((name) => name.includes(text) || name.includes(singular(text)))) return 3;
   const others = (searchWords[item.id as keyof typeof searchWords] ?? '').split(' ');
-  if (others.some((word) => word.startsWith(text) || word === singular(text))) return 4;
+  const at = others.findIndex((word) => word.startsWith(text) || word === singular(text));
+  // The words of an entry are in order too: "modal" is a dialog before it is an alert dialog.
+  if (at >= 0) return 4 + at / 100;
   // Two letters begin a word in nearly every description.
   if (text.length < 3) return Infinity;
   const all = [item.name, item.id, ...others, item.category, item.description].join(' ');
@@ -80,4 +82,21 @@ export function find(items: readonly Destination[], query: string) {
     if (found.length) return found;
   }
   return [];
+}
+
+/** Examples whose own name answers. The name of their component alone is not enough to list them. */
+export function findExamples(items: readonly Destination[], query: string) {
+  const asked = wordsOf(query);
+  if (joined(query).length < 3) return [];
+  return items
+    .map((item) => {
+      const own = wordsOf(item.name);
+      const all = [...own, ...wordsOf(item.category)];
+      const holds = (words: string[]) => (word: string) =>
+        words.some((other) => other.startsWith(word) || other.startsWith(singular(word)));
+      return { item, own: asked.filter(holds(own)).length, all: asked.every(holds(all)) };
+    })
+    .filter(({ own, all }) => own && all)
+    .sort((left, right) => right.own - left.own)
+    .map(({ item }) => item);
 }

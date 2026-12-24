@@ -291,10 +291,12 @@ export default {
     checkReset(tools, part(tools.example(), 'phone-input'), (root) =>
       root.locator('input').fill('+447700900123'),
     ),
-  'color-picker': (tools) =>
-    checkReset(tools, part(tools.example(), 'color-picker'), (root) =>
-      root.locator('button[data-color]').last().click(),
-    ),
+  async 'color-picker'(tools) {
+    const root = part(tools.example(), 'color-picker');
+    // On a busy computer the example shows before its script has run.
+    await tools.expect(root.locator('[data-part="mixer"]')).toBeAttached();
+    await checkReset(tools, root, () => root.locator('button[data-color]').last().click());
+  },
   async pillbox(tools) {
     await checkReset(tools, part(tools.example(), 'pillbox'), pickThird);
     const root = part(tools.example(), 'pillbox');
@@ -339,7 +341,7 @@ export default {
     await checkReset(tools, cover, (root) =>
       root
         .locator('input')
-        .setInputFiles({ name: 'cover.png', mimeType: 'image/png', buffer: Buffer.alloc(1500) }),
+        .setInputFiles({ name: 'cover.jpg', mimeType: 'image/jpeg', buffer: Buffer.alloc(1500) }),
     );
   },
   'file-picker': (tools) => checkFileSize(tools, '[data-file-list] small'),
@@ -472,7 +474,7 @@ export default {
         probe.dataset.theme = theme[0];
         probe.innerHTML = `<div data-theme="${theme[1]}"></div>`;
         element.append(probe);
-        const read = (node) => getComputedStyle(node).getPropertyValue('--ui-surface');
+        const read = (node) => getComputedStyle(node).getPropertyValue('--fui-surface');
         const values = [read(probe), read(probe.firstChild)];
         probe.remove();
         return values;
@@ -581,8 +583,8 @@ export default {
         (element, name) => parseFloat(getComputedStyle(element).getPropertyValue(name)),
         name,
       );
-    await expect.poll(() => seconds('--ui-motion-duration')).toBe(0);
-    await expect.poll(() => seconds('--ui-duration-fade')).toBe(0.1);
+    await expect.poll(() => seconds('--fui-motion-duration')).toBe(0);
+    await expect.poll(() => seconds('--fui-duration-fade')).toBe(0.1);
   },
 
   async chart({ example, expect }) {

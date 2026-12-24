@@ -2,7 +2,7 @@
 
 **Pre-alpha prototype.** This is the first experimental version of Forma UI. Use it to try components and give feedback. The HTML markup, `data-*` attributes, CSS variables and React APIs may all change before the first alpha release.
 
-Forma UI provides **72 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **306 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **73 component families and two admin patterns** for plain HTML with JavaScript and React 19. Both formats share semantic markup, CSS custom properties and browser behaviors. The catalog contains **306 examples**, each with a working HTML example and a typed React equivalent. Each page opens in HTML until you switch to React, and the catalog remembers the choice. The playground on each page lets you configure the component and copy the resulting HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Run the catalog
 
@@ -15,16 +15,16 @@ npm run dev
 
 Open the local URL printed by Vite.
 
-The **Showcase** page in the catalog opens four finished pages made with plain HTML and the core package:
+The **Showcase** page in the catalog opens four finished products made with plain HTML and the core package:
 
-| Page                                                     | What it shows                                                                                    |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| [Editorial desk](examples/html/index.html)               | A magazine planned page by page, with drag and drop, filters, drafts and a photo picker          |
-| [Dois Ilhéus](examples/html/worlds/ferry/index.html)     | A ferry line between three islands, with a departure board and a booking form                    |
-| [Caixa Baixa](examples/html/worlds/press/index.html)     | A letterpress shop, with a live proof of the words, paper and inks you choose                    |
-| [Corvo station](examples/html/worlds/weather/index.html) | A weather station, with instruments that follow the day you drag through and a log you can write |
+| Product                                     | What it shows                                                                     |
+| ------------------------------------------- | --------------------------------------------------------------------------------- |
+| [Tidewheel](examples/html/admin/index.html) | The admin of a pottery shop: orders, products, customers, promotions and settings |
+| [Island Journal](examples/html/index.html)  | A magazine to read, with three long stories, twelve issues and reading settings   |
+| [Turno](examples/html/turno/index.html)     | A shift planner for cafés, with a working week, prices, changes and sign-up       |
+| [Correio](examples/html/mail/index.html)    | Shared mail for a small team, with assignment, notes, saved answers and shortcuts |
 
-The last three change the look of the same components with a `theme.css` of their own.
+Each has a layout of its own. All but Tidewheel also change the look of the components, in a `theme.css`.
 
 ```sh
 npm run build
@@ -161,70 +161,82 @@ The root entry exports all public components and types. These family entry point
 | `@forma-ui/react/insights`       | Stat, StatGroup, Meter, Heatmap, DescriptionList                      |
 | `@forma-ui/react/surfaces`       | AlertDialog, HoverCard, Banner, EmptyState, Compare, Kbd              |
 | `@forma-ui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                      |
-| `@forma-ui/react/admin`          | FilePicker, FilterBar                                                 |
+| `@forma-ui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                         |
 
 ## Catalog
 
 | Area         | Component families                                                                                                                                                                                                                                                                  |
 | ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Actions      | Button, Button group, Command palette, Context menu, Dropdown, Toggle                                                                                                                                                                                                               |
+| Actions      | Action bar, Button, Button group, Command palette, Context menu, Dropdown, Toggle                                                                                                                                                                                                   |
 | Feedback     | Alert dialog, Badge, Banner, Callout, Dialog, Empty state, Progress, Skeleton, Toast, Tooltip                                                                                                                                                                                       |
 | Forms        | Autocomplete, Calendar, Checkbox, Color picker, Composer, Date picker, Datetime picker, Field, File upload, Input, Number input, OTP input, Password input, Phone input, Pillbox, Radio, Rating, Rich text editor, Segmented control, Select, Slider, Switch, Textarea, Time picker |
 | Navigation   | Brand, Breadcrumbs, Carousel, Navbar, Pagination, Sidebar, Stepper, Tabs                                                                                                                                                                                                            |
 | Data display | Avatar, Chart, Description list, Flag, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Stat, Table, Timeline, Tree                                                                                                                            |
 | Layout       | Accordion, Card, Heading, Popover, Resizable, Separator, Text                                                                                                                                                                                                                       |
 
-**Admin patterns.** Filter bar submits named controls as a GET form. File picker presents the selected filenames and sizes before submission. Connect them to your search and upload endpoints. The editorial desk demonstrates both patterns with browser-local data.
+**Admin patterns.** Filter bar submits named controls as a GET form. File picker presents the selected filenames and sizes before submission. Connect them to your search and upload endpoints. The shop admin in [examples/html/admin](examples/html/admin) uses both with data kept in the browser.
 
 ## Customize the theme
 
-Open **Design tokens** in the catalog to edit the global corner radius, spacing unit, control height and accent alongside a live form. The **Theme** button opens those same controls from every page. Changes apply to both example formats and the editorial desk, persist in the browser, and can be exported with **Copy CSS**.
+There are four looks. Graphite is the default and needs nothing. For Mist, Linen or Dusk, load its file after the core stylesheet and name it on the document or on a part of the page:
+
+```html
+<html data-look="linen" data-density="comfortable">
+  <head>
+    <link rel="stylesheet" href="/forma/styles/themes/linen.css" />
+  </head>
+</html>
+```
+
+`data-density` is `compact` for tighter controls or `comfortable` for more room around them. In React, `<Theme look="linen" density="compact">` does the same for what it holds, and `loadLook('linen')` in `@forma-ui/core/theme` loads the file.
+
+Open **Themes** in the catalog to compare the looks and change color, corners, spacing and type on live pages. The **Theme** button has the most used of these on every page. Changes persist in the browser, and **Copy CSS** exports them.
 
 Load application overrides after the core stylesheet. Set `data-theme="light"`, `data-theme="dark"` or `data-theme="system"` on the document or a subtree. `system` follows the visitor's setting while the page is open. `saveAppearance()` and `watchAppearance()` in `@forma-ui/core/theme` remember a visitor's choice. The theme editor exports CSS for all three. In your own CSS, add `[data-theme='system']` to the light block and repeat the dark block for it inside `@media (prefers-color-scheme: dark)`. Shape and spacing tokens cascade into component groups, dialogs, table cells, fields and buttons.
 
 ```css
 :root {
-  --ui-radius: 0.625rem;
-  --ui-space-unit: 0.3125rem;
-  --ui-control-height: 2.75rem;
+  --fui-radius: 0.625rem;
+  --fui-space-unit: 0.3125rem;
+  --fui-control-height: 2.75rem;
 }
 
 :root,
 [data-theme='light'],
 [data-theme='system'] {
-  --ui-accent: #17674d;
-  --ui-on-accent: #fff;
-  --ui-accent-soft: #e3eee6;
-  --ui-focus: #167350;
+  --fui-accent: #17674d;
+  --fui-on-accent: #fff;
+  --fui-accent-soft: #e3eee6;
+  --fui-focus: #167350;
 }
 
 [data-theme='dark'] {
-  --ui-accent: #8bcfad;
-  --ui-on-accent: #123524;
-  --ui-accent-soft: #293f31;
-  --ui-focus: #9cddb9;
+  --fui-accent: #8bcfad;
+  --fui-on-accent: #123524;
+  --fui-accent-soft: #293f31;
+  --fui-focus: #9cddb9;
 }
 
 @media (prefers-color-scheme: dark) {
   [data-theme='system'] {
-    --ui-accent: #8bcfad;
-    --ui-on-accent: #123524;
-    --ui-accent-soft: #293f31;
-    --ui-focus: #9cddb9;
+    --fui-accent: #8bcfad;
+    --fui-on-accent: #123524;
+    --fui-accent-soft: #293f31;
+    --fui-focus: #9cddb9;
   }
 }
 ```
 
-`--ui-radius` drives the small and large corner scales. `--ui-space-unit` sets the spacing scale used by padding and gaps. `--ui-control-height` sets the base height for controls and their compact and large variants. Override `--ui-motion-duration` and `--ui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `ui.tokens` layer and component styles in `ui.components`. [Token definitions](packages/core/styles/tokens.css)
+`--fui-radius` drives the small and large corner scales. `--fui-space-unit` sets the spacing scale used by padding and gaps. `--fui-control-height` sets the base height for controls and their compact and large variants. Override `--fui-motion-duration` and `--fui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `fui.tokens` layer and component styles in `fui.components`. [Token definitions](packages/core/styles/tokens.css)
 
-`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) and `surfaces.css` (Alert dialog, Hover card, Banner, Empty state, Image compare, Keyboard key).
+`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) `surfaces.css` (Alert dialog, Hover card, Banner, Empty state, Image compare, Keyboard key) and `action-bar.css` (Action bar).
 
 ```css
 @import '@forma-ui/core/styles/base.css';
 @import '@forma-ui/core/styles/workspace.css';
 ```
 
-The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--ui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--ui-font-numeric`. Point it at `var(--ui-font)` if your typeface supports them. The example pages load four more open-licensed fonts from npm: Instrument Serif on the editorial desk, Barlow on the ferry page, Besley on the press page and Source Sans 3 on the weather page. They are not part of the packages.
+The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--fui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--fui-font-numeric`. Point it at `var(--fui-font)` if your typeface supports them. The example pages load four more open-licensed fonts from npm: Instrument Serif on the editorial desk, Barlow on the ferry page, Besley on the press page and Source Sans 3 on the weather page. They are not part of the packages.
 
 Right-to-left layouts follow the `dir` attribute through `:dir(rtl)`. Build tools that target older browsers can rewrite that selector as a list of languages, and `dir="rtl"` alone then has no effect. In Vite, set `build.cssTarget` to browsers that support it, as [this workspace does](vite.config.js).
 
@@ -232,7 +244,7 @@ For component-specific changes, target public markup such as `[data-ui='button']
 
 ## Author a component or example
 
-1. Pick semantic elements and a `data-ui` name. Put reusable styles under [core styles](packages/core/styles) in `@layer ui.components`. For an interactive component, export a list with its selector and setup function, as [these behaviors](packages/core/src/workspace/index.js) do, and return a disposer from the setup function.
+1. Pick semantic elements and a `data-ui` name. Put reusable styles under [core styles](packages/core/styles) in `@layer fui.components`. For an interactive component, export a list with its selector and setup function, as [these behaviors](packages/core/src/workspace/index.js) do, and return a disposer from the setup function.
 2. Add a typed wrapper to the matching [React family](packages/react/src). Use the shared styles and behaviors, then export it from the family entry point.
 3. Register the family and its public API. New families use a [ComponentDoc](catalog/families/types.ts) in [the family definitions](catalog/families), which the [catalog registry](catalog/registry.ts) combines. Original entries keep their API rows in [reference.ts](catalog/reference.ts).
 4. Add the default pair as `catalog/snippets/<id>.html` and `catalog/snippets/<id>.tsx`. Each TSX example exports a default component and imports the public package.
@@ -251,10 +263,10 @@ npm run check:playgrounds
 npm run check:advanced-forms
 npm run check:a11y
 npm run check:behaviors
-npm run check:desk
+npm run check:control
 ```
 
-The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The theme check exercises controls, preference persistence and CSS export. The desk check compares the plan saved in [the editorial desk](examples/html/index.html) with the one its script draws; `node scripts/copy-desk-plan.mjs` saves a new copy. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
 ## License
 

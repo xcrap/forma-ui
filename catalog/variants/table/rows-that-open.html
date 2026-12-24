@@ -1,0 +1,61 @@
+<div data-ui="table-scroll">
+  <table aria-label="Print runs" data-ui="table">
+    <thead>
+      <tr>
+        <td></td>
+        <th scope="col">Issue</th>
+        <th scope="col" data-numeric>Copies</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>
+          <button
+            type="button"
+            aria-label="Details of Spring"
+            data-part="expand"
+            aria-expanded="false"
+            aria-controls="run-spring"
+          ></button>
+        </td>
+        <th scope="row">Spring</th>
+        <td data-numeric>12,000</td>
+      </tr>
+      <tr id="run-spring" hidden data-part="detail">
+        <td colspan="3">Printed in Ponta Delgada on uncoated paper.</td>
+      </tr>
+      <tr>
+        <td>
+          <button
+            type="button"
+            aria-label="Details of Summer"
+            data-part="expand"
+            aria-expanded="true"
+            aria-controls="run-summer"
+          ></button>
+        </td>
+        <th scope="row">Summer</th>
+        <td data-numeric>14,500</td>
+      </tr>
+      <tr id="run-summer" data-part="detail">
+        <td colspan="3">With a folded map of the walking trails.</td>
+      </tr>
+      <tr>
+        <td>
+          <button
+            type="button"
+            aria-label="Details of Autumn"
+            data-part="expand"
+            aria-expanded="false"
+            aria-controls="run-autumn"
+          ></button>
+        </td>
+        <th scope="row">Autumn</th>
+        <td data-numeric>11,800</td>
+      </tr>
+      <tr id="run-autumn" hidden data-part="detail">
+        <td colspan="3">The cover is a woodcut from the archive.</td>
+      </tr>
+    </tbody>
+  </table>
+</div>

@@ -1,4 +1,15 @@
-@layer ui.components {
+@property --_bar-radius {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 4px;
+}
+@property --_bar-width {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+@layer fui.components {
   :where(
     [data-ui='carousel'],
     [data-ui='chart'],
@@ -6,23 +17,26 @@
     [data-ui='editor'],
     [data-ui='kanban']
   ) {
-    font: var(--ui-type-base) / 1.5 var(--ui-font);
-    color: var(--ui-text);
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
+    color: var(--fui-text);
     box-sizing: border-box;
     max-inline-size: 100%;
     min-inline-size: 0;
   }
 
   :where([data-ui='carousel']) {
-    inline-size: 30rem;
+    --_apart: var(--fui-carousel-gap, var(--fui-space-3));
+    --_corner: var(--fui-carousel-radius, var(--fui-radius-lg));
+    inline-size: var(--fui-carousel-width, 30rem);
     display: grid;
-    gap: var(--ui-space-3);
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--fui-space-3);
   }
   :where([data-ui='carousel']) [data-part='controls'] {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    gap: var(--ui-space-1);
+    gap: var(--fui-space-1);
   }
   :where([data-ui='carousel']:not([data-ready])) [data-part='controls'] {
     visibility: hidden;
@@ -34,30 +48,31 @@
   }
   /* Two classes of button reset: this has to outrank the small button's own padding. */
   [data-ui='carousel'] [data-part='controls'] > button {
-    inline-size: var(--ui-control-sm);
+    inline-size: var(--fui-control-sm);
     min-inline-size: 0;
     padding: 0;
   }
   :where([data-ui='carousel']) [data-part='position'] {
     min-inline-size: 3.25em;
+    padding-inline: var(--fui-space-1);
     text-align: center;
-    font-family: var(--ui-font-numeric);
-    font-size: var(--ui-type-xs);
+    font-family: var(--fui-font-numeric);
+    font-size: var(--fui-type-xs);
     font-variant-numeric: tabular-nums;
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
   :where([data-ui='carousel']) [aria-disabled='true'] {
-    opacity: var(--ui-disabled-opacity);
-    cursor: default;
+    opacity: var(--fui-disabled-opacity);
+    cursor: not-allowed;
   }
   :where([data-ui='carousel']) [data-part='track'] {
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
     overscroll-behavior-x: contain;
-    gap: var(--ui-space-3);
+    gap: var(--_apart);
     scrollbar-width: thin;
-    border-radius: var(--ui-radius-lg);
+    border-radius: var(--_corner);
     touch-action: manipulation;
   }
   /* The step controls replace the scrollbar once they work. */
@@ -73,7 +88,7 @@
     :where([data-ui='carousel']) [data-part='track'][data-draggable] {
       cursor: grab;
     }
-    :where([data-ui='carousel']) [data-part='track'][data-dragging] {
+    :where([data-ui='carousel']) [data-part='track']:is([data-draggable]:active, [data-dragging]) {
       cursor: grabbing;
       user-select: none;
     }
@@ -93,44 +108,119 @@
     scroll-snap-align: center;
   }
   :where([data-ui='carousel'][data-layout='peek']) [data-part='track'] > * {
-    flex-basis: 76%;
+    flex-basis: var(--fui-carousel-slide-width, 76%);
+  }
+  /*
+    As many in view as `--fui-carousel-per-view` says, and fewer where each would get narrower than
+    `--fui-carousel-slide-width`.
+  */
+  [data-ui='carousel'][data-per-view] {
+    container: fui-carousel / inline-size;
+  }
+  :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+    --_most: 6;
+    --_n: min(var(--fui-carousel-per-view, 3), var(--_most));
+    flex-basis: max(
+      min(100%, var(--fui-carousel-slide-width, 8rem)),
+      calc((100% - var(--_apart) * (var(--_n) - 1)) / var(--_n))
+    );
+    scroll-snap-align: start;
+  }
+  /* What fits at 8rem each, so that no slide is cut a little. */
+  @container fui-carousel (width < 34.25rem) {
+    :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+      --_most: 3;
+    }
+  }
+  @container fui-carousel (width < 25.5rem) {
+    :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+      --_most: 2;
+    }
+  }
+  @container fui-carousel (width < 16.75rem) {
+    :where([data-ui='carousel'][data-per-view]) [data-part='track'] > * {
+      --_most: 1;
+    }
+  }
+  /* The buttons on the pictures, for a row that needs all of its height. */
+  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] {
+    display: contents;
+  }
+  [data-ui='carousel'][data-controls='over'] > [data-part='track'],
+  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] > button {
+    grid-area: 1 / 1;
+  }
+  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] > button {
+    z-index: 1;
+    align-self: center;
+    justify-self: start;
+    inline-size: var(--fui-control-md);
+    min-block-size: var(--fui-control-md);
+    margin-inline: var(--fui-space-3);
+    border-radius: var(--fui-radius-full);
+    box-shadow: var(--fui-shadow);
+    transition: opacity var(--fui-duration-fade) var(--fui-ease);
+  }
+  [data-ui='carousel'][data-controls='over'] > [data-part='controls'] > button[data-step='next'] {
+    justify-self: end;
+  }
+  /* Nothing dim lies on a picture. The focus stays on the button until it goes elsewhere. */
+  [data-ui='carousel'][data-controls='over']
+    > [data-part='controls']
+    > button[aria-disabled='true'] {
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-ui='carousel'][data-controls='over']
+    > [data-part='controls']
+    > button[aria-disabled='true']:focus-visible {
+    opacity: 1;
+  }
+  [data-ui='carousel'][data-controls='over'] [data-part='position'] {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
   }
   :where([data-ui='carousel']) [data-part='caption'] {
     box-sizing: border-box;
     display: grid;
     align-content: end;
-    gap: var(--ui-space-1);
+    gap: var(--fui-space-1);
     min-block-size: 11rem;
     margin: 0;
-    padding: var(--ui-space-5);
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-inset);
-    color: var(--ui-text);
+    padding: var(--fui-space-5);
+    border: var(--fui-line-width) solid transparent;
+    border-radius: var(--_corner, var(--fui-radius-lg));
+    background: var(--fui-subtle);
+    color: var(--fui-text);
   }
   :where([data-ui='carousel']) [data-part='caption'] :where(h3, p) {
     margin: 0;
   }
   :where([data-ui='carousel']) [data-part='caption'] :where(h3) {
-    font: var(--ui-weight-semibold) var(--ui-type-lg) / 1.35 var(--ui-font);
-    letter-spacing: var(--ui-tracking-lg);
+    font: var(--fui-weight-medium) var(--fui-type-lg) / 1.3334 var(--fui-font);
+    letter-spacing: var(--fui-tracking-lg);
   }
   :where([data-ui='carousel']) [data-part='caption'] :where(p) {
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
   :where([data-ui='carousel']) [data-part='caption'] small {
     margin-block-end: auto;
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
-    font-weight: var(--ui-weight-medium);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-xs);
+    font-weight: var(--fui-weight-medium);
   }
   :where([data-ui='carousel']) [data-part='photograph'],
   :where([data-ui='context']) [data-part='photo-proof'] {
     overflow: hidden;
     margin: 0;
-    border-radius: var(--ui-radius-lg);
-    border: var(--ui-line-width) solid var(--ui-border);
-    background: var(--ui-surface);
+    border-radius: var(--_corner, var(--fui-radius-lg));
+    border: var(--fui-line-width) solid var(--fui-border);
+  }
+  :where([data-ui='context']) [data-part='photo-proof'] {
+    background: var(--fui-surface);
   }
   :where([data-ui='carousel']) [data-part='photograph'] img,
   :where([data-ui='context']) [data-part='photo-proof'] img {
@@ -146,68 +236,198 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    gap: var(--ui-space-3);
-    padding: var(--ui-space-3) var(--ui-space-4);
-    color: var(--ui-text);
-    font-size: var(--ui-type-base);
-    font-weight: var(--ui-weight-medium);
+    gap: var(--fui-space-3);
+    padding: var(--fui-space-3) var(--fui-space-4);
+    color: var(--fui-text);
+    font-size: var(--fui-type-base);
+    font-weight: var(--fui-weight-medium);
   }
   :where([data-ui='carousel']) [data-part='photograph'] figcaption small {
     flex: none;
     max-inline-size: 45%;
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
-    font-weight: var(--ui-weight-regular);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
+    font-weight: var(--fui-weight-regular);
   }
   :where([data-ui='context']) [data-part='photo-proof'] figcaption {
-    padding: var(--ui-space-2) var(--ui-space-3);
-    font-size: var(--ui-type-sm);
+    padding: var(--fui-space-2) var(--fui-space-3);
+    font-size: var(--fui-type-sm);
   }
   :where([data-ui='carousel']) figcaption a,
   :where([data-ui='kanban']) footer a,
   :where([data-ui='popover'], [data-ui='tooltip']) a:not([data-ui]) {
-    color: var(--ui-accent);
-    text-decoration-color: var(--ui-control-edge);
+    color: var(--fui-accent);
+    text-decoration-color: var(--fui-control-edge);
     text-underline-offset: 0.2em;
   }
   :where([data-ui='carousel']) [data-part='markers'] {
     display: flex;
-    gap: var(--ui-space-half);
+    gap: var(--fui-space-half);
     justify-content: center;
   }
+  /* A dot is drawn small in the middle of what a finger can hit. The current one is a dash. */
+  :where([data-ui='carousel']) [data-part='markers'][data-kind='dots'] {
+    gap: 0;
+  }
+  [data-ui='carousel'] [data-kind='dots'] > [data-slide-to] {
+    position: relative;
+    background: none;
+    font-size: 0;
+  }
+  [data-ui='carousel'] [data-kind='dots'] > [data-slide-to]::before {
+    content: '';
+    position: absolute;
+    inset: calc(50% - 0.1875rem);
+    border-radius: var(--fui-radius-full);
+    background: var(--fui-control-strong);
+    transition: background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-ui='carousel'] [data-kind='dots'] > [data-slide-to][aria-current='true']::before {
+    inset-inline: calc(50% - 0.5rem);
+    background: var(--fui-text);
+  }
+  :where([data-ui='carousel']) [data-part='markers'][data-kind='thumbnails'] {
+    gap: var(--fui-space-2);
+    justify-content: safe center;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* Room for the frame of the current one and for its focus ring. */
+    margin: -0.25rem;
+    padding: 0.25rem;
+  }
+  [data-ui='carousel'] [data-kind='thumbnails'] > [data-slide-to] {
+    flex: none;
+    inline-size: 4rem;
+    padding: 0;
+    border-radius: var(--fui-radius-sm);
+    background: none;
+    transition: box-shadow var(--fui-duration-fast) var(--fui-ease);
+  }
+  [data-ui='carousel'] [data-kind='thumbnails'] img {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 1.5;
+    object-fit: cover;
+    border-radius: inherit;
+    background: var(--fui-subtle);
+  }
+  @media (hover: hover) {
+    [data-ui='carousel'] [data-kind='thumbnails'] > [data-slide-to]:hover {
+      box-shadow:
+        0 0 0 2px var(--fui-surface),
+        0 0 0 4px var(--fui-control-border);
+    }
+  }
+  [data-ui='carousel'] [data-kind='thumbnails'] > [data-slide-to]:active {
+    box-shadow:
+      0 0 0 2px var(--fui-surface),
+      0 0 0 4px var(--fui-control-edge);
+  }
+  [data-ui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:is(*, :hover, :active) {
+    box-shadow:
+      0 0 0 2px var(--fui-surface),
+      0 0 0 4px var(--fui-text);
+  }
+  /* The focus takes the place of the frame, so a thin one moves in to the picture. */
+  [data-ui='carousel'] [data-kind='thumbnails'] > [aria-current='true']:focus-visible {
+    box-shadow: 0 0 0 1px var(--fui-text);
+  }
   :where([data-ui='carousel']) [data-slide-to] {
-    min-inline-size: var(--ui-control-xs);
-    min-block-size: var(--ui-control-xs);
+    min-inline-size: var(--fui-control-xs);
+    min-block-size: var(--fui-control-xs);
     border: 0;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--fui-radius-sm);
     background: transparent;
-    color: var(--ui-muted);
-    font: var(--ui-weight-medium) var(--ui-type-xs) / 1 var(--ui-font-numeric);
+    color: var(--fui-muted);
+    font: var(--fui-weight-medium) var(--fui-type-xs) / 1 var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
   }
   :where([data-ui='carousel']) [data-slide-to][aria-current='true'] {
-    color: var(--ui-text);
-    background: var(--ui-subtle);
+    color: var(--fui-text);
+    background: var(--fui-subtle);
   }
   @media (hover: hover) {
     :where([data-ui='carousel']) [data-slide-to]:hover {
-      color: var(--ui-text);
+      background: var(--fui-hover);
+      color: var(--fui-text);
     }
+  }
+  :where([data-ui='carousel']) [data-slide-to]:active {
+    background: var(--fui-pressed);
+    color: var(--fui-text);
   }
 
   :where([data-ui='chart']) {
-    --_series-1: var(--ui-chart-series-1);
-    --_series-2: var(--ui-chart-series-2);
-    --_series-3: var(--ui-chart-series-3);
-    --_series-4: var(--ui-chart-series-4);
-    inline-size: 32rem;
+    --_series-1: var(--fui-chart-series-1);
+    --_series-2: var(--fui-chart-series-2);
+    --_series-3: var(--fui-chart-series-3);
+    --_series-4: var(--fui-chart-series-4);
+    /* The script reads both as pixels. A look with square corners has square bars. */
+    --_bar-radius: var(--fui-chart-bar-radius, min(4px, var(--fui-radius-sm)));
+    --_bar-width: var(--fui-chart-bar-width, 0px);
+    --_height: 13.5rem;
+    --_trend: 4rem;
+    --_row: 2.25rem;
+    --_title: var(--fui-type-md);
+    --_text: var(--fui-type-xs);
+    /* What the marks stand on, for the edge around words that lie over them. */
+    --_floor: var(--fui-bg);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    column-gap: var(--fui-space-4);
+    inline-size: var(--fui-chart-width, 32rem);
     margin: 0;
+    > * {
+      flex: 1 1 100%;
+      min-inline-size: 0;
+    }
+  }
+  :where([data-ui='card'], dialog, [popover]) :where([data-ui='chart']) {
+    --_floor: var(--fui-surface);
+  }
+  :where([data-ui='chart'][data-size='sm']) {
+    --_height: 10rem;
+    --_trend: 2.5rem;
+    --_row: 1.75rem;
+    --_title: var(--fui-type-base);
+  }
+  :where([data-ui='chart'][data-size='lg']) {
+    --_height: 18rem;
+    --_trend: 6rem;
+    --_row: 2.75rem;
+    --_title: var(--fui-type-lg);
+    --_text: var(--fui-type-sm);
+  }
+  :where([data-ui='chart'][data-tone]) {
+    --_series-1: var(--fui-tone);
+  }
+  /* A control for the period, beside the title or under it when there is no room. */
+  :where([data-ui='chart']:has(> [data-part='actions'])) {
+    > figcaption {
+      flex: 1 1 10rem;
+    }
+    > [data-part='actions'] {
+      display: flex;
+      flex: 0 1 auto;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: var(--fui-space-2);
+      margin-block-end: var(--fui-space-4);
+    }
   }
   :where([data-ui='chart']) figcaption {
-    font: var(--ui-weight-semibold) var(--ui-type-md) / 1.4 var(--ui-font);
-    letter-spacing: var(--ui-tracking-md);
-    margin-block-end: var(--ui-space-4);
+    font: var(--fui-weight-medium) var(--_title) / var(--fui-leading-title) var(--fui-font);
+    letter-spacing: var(--fui-tracking-md);
+    margin-block-end: var(--fui-space-5);
+  }
+  :where([data-ui='chart']) figcaption > small {
+    display: block;
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
+    font-weight: var(--fui-weight-regular);
+    letter-spacing: normal;
   }
   :where([data-ui='chart']) [data-part='plot'] {
     position: relative;
@@ -221,11 +441,51 @@
   /* Holds the space until the plot is drawn; without scripts the table stands alone. */
   @media (scripting: enabled) {
     :where([data-ui='chart']) [data-part='plot'] {
-      block-size: var(--ui-chart-height, 13.5rem);
+      block-size: var(--fui-chart-height, var(--_height));
     }
     /* No axes, for a trend beside a number that is already stated. */
     :where([data-ui='chart'][data-density='compact']) [data-part='plot'] {
-      block-size: var(--ui-chart-height, 4rem);
+      block-size: var(--fui-chart-height, var(--_trend));
+    }
+    /* Each row keeps its height, so a longer list makes a taller chart. The script counts any. */
+    :where([data-ui='chart'][data-orientation='horizontal']) {
+      &:has(tbody > :nth-child(1):last-child) {
+        --_rows: 1;
+      }
+      &:has(tbody > :nth-child(2):last-child) {
+        --_rows: 2;
+      }
+      &:has(tbody > :nth-child(3):last-child) {
+        --_rows: 3;
+      }
+      &:has(tbody > :nth-child(4):last-child) {
+        --_rows: 4;
+      }
+      &:has(tbody > :nth-child(6):last-child) {
+        --_rows: 6;
+      }
+      &:has(tbody > :nth-child(7):last-child) {
+        --_rows: 7;
+      }
+      &:has(tbody > :nth-child(8):last-child) {
+        --_rows: 8;
+      }
+      &:has(tbody > :nth-child(9):last-child) {
+        --_rows: 9;
+      }
+      &:has(tbody > :nth-child(10):last-child) {
+        --_rows: 10;
+      }
+    }
+    :where([data-ui='chart'][data-orientation='horizontal']:not([data-no-data]))
+      [data-part='plot'] {
+      block-size: var(--fui-chart-height, calc(var(--_rows, 5) * var(--_row) + 1.625rem));
+    }
+    :where(
+        [data-ui='chart'][data-orientation='horizontal'][data-density='compact']:not([data-no-data])
+      )
+      [data-part='plot'] {
+      block-size: var(--fui-chart-height, calc(var(--_rows, 5) * var(--_row)));
     }
   }
   :where([data-ui='chart']) [data-part='plot'] svg {
@@ -235,41 +495,77 @@
     overflow: visible;
   }
   :where([data-ui='chart']) [data-mark='grid'] {
-    stroke: var(--ui-border);
+    stroke: var(--fui-chart-grid);
   }
+  /* Only where values lie on both sides of zero. */
   :where([data-ui='chart']) [data-mark='baseline'] {
-    stroke: var(--ui-control-border);
+    stroke: var(--fui-control-border);
   }
   :where([data-ui='chart']) :is([data-mark='grid'], [data-mark='baseline'], [data-mark='guide']) {
     shape-rendering: crispEdges;
   }
   :where([data-ui='chart']) svg text {
-    fill: var(--ui-muted);
-    font: var(--ui-type-xs) var(--ui-font);
+    fill: var(--fui-chart-text, var(--fui-faint));
+    font: var(--fui-chart-font-size, var(--_text)) var(--fui-font);
   }
   :where([data-ui='chart']) svg [data-axis='value'] {
-    font-family: var(--ui-font-numeric);
+    font-family: var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
   }
   :where([data-ui='chart']) [data-series] {
-    --mark: var(--_series-1);
-    fill: var(--mark);
+    --_ink-of-series: var(--_series-1);
+    fill: var(--_ink-of-series);
   }
   :where([data-ui='chart']) [data-series='1'] {
-    --mark: var(--_series-2);
+    --_ink-of-series: var(--_series-2);
   }
   :where([data-ui='chart']) [data-series='2'] {
-    --mark: var(--_series-3);
+    --_ink-of-series: var(--_series-3);
   }
   :where([data-ui='chart']) [data-series='3'] {
-    --mark: var(--_series-4);
+    --_ink-of-series: var(--_series-4);
+  }
+  /* The period before, to compare with: there, and not one of the colors. */
+  :where([data-ui='chart']) [data-previous] {
+    --_ink-of-series: var(--fui-control-strong);
+  }
+  /* Bars need less ink than a line to be seen. Mixed and not see-through, or the grid would show. */
+  :where([data-ui='chart']:not([data-variant='line'], [data-variant='area'])) [data-previous] {
+    --_ink-of-series: color-mix(in srgb, var(--fui-control-strong) 65%, var(--_floor));
   }
   :where([data-ui='chart']) [data-mark='line'] {
     fill: none;
-    stroke: var(--mark);
+    stroke: var(--_ink-of-series);
     stroke-linecap: round;
     stroke-linejoin: round;
-    stroke-width: 2;
+    stroke-width: var(--fui-chart-line-width, 1.75px);
+  }
+  :where([data-ui='chart']) [data-previous] [data-mark='line'] {
+    stroke-width: min(1.5px, var(--fui-chart-line-width, 1.75px));
+  }
+  /* Lines that cannot say their names, because there is no room, differ in more than their color. */
+  :where([data-ui='chart'][data-dashed]) {
+    [data-series='1']:not([data-previous]) {
+      --_dashes: 6 5;
+      --_key: var(--_ink-of-series) 0 6px, transparent 0 10px;
+    }
+    [data-series='2']:not([data-previous]) {
+      --_dashes: 1 5;
+      --_key: var(--_ink-of-series) 0 2px, transparent 0 5px;
+    }
+    [data-series='3']:not([data-previous]) {
+      --_dashes: 9 5 1 5;
+      --_key:
+        var(--_ink-of-series) 0 7px, transparent 0 10px, var(--_ink-of-series) 0 12px,
+        transparent 0 15px;
+    }
+    [data-previous] {
+      --_dashes: 3 5;
+      --_key: var(--_ink-of-series) 0 4px, transparent 0 7px;
+    }
+    [data-mark='line'] {
+      stroke-dasharray: var(--_dashes, none);
+    }
   }
   /* From the fifth series on the colors come back in dashes, and from the ninth in dots. */
   :where([data-ui='chart']) [data-round='1'] [data-mark='line'] {
@@ -283,64 +579,131 @@
     opacity: 0.3;
   }
   :where([data-ui='chart']) [data-round='2'] [data-mark='bar'] {
-    fill: color-mix(in srgb, var(--mark) 12%, transparent);
-    stroke: var(--mark);
+    fill: color-mix(in srgb, var(--_ink-of-series) 12%, transparent);
+    stroke: var(--_ink-of-series);
     stroke-width: 1.5;
   }
   /* A wash under the line, fading out before it reaches the baseline. */
   :where([data-ui='chart']) stop {
-    stop-color: var(--mark);
-    stop-opacity: 0.02;
+    stop-color: var(--_ink-of-series);
+    stop-opacity: 0;
   }
   :where([data-ui='chart']) stop:first-child {
-    stop-opacity: 0.24;
+    stop-opacity: 0.14;
+  }
+  :where([data-ui='chart'][data-stacked]) [data-mark='area'] {
+    fill-opacity: 0.32;
   }
   :where([data-ui='chart']) :is([data-mark='bar'], g[data-series]) {
-    transition: opacity var(--ui-duration-fade) var(--ui-ease);
+    transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
-  :where([data-ui='chart']) svg[data-active] [data-mark='bar']:not([data-active]) {
+  :where([data-ui='chart'])
+    svg[data-highlighted]:not([data-active])
+    [data-mark='bar']:not([data-highlight], [style]) {
+    fill: color-mix(in srgb, var(--_ink-of-series) 40%, var(--_floor));
+  }
+  :where([data-ui='chart'])
+    :is(
+      svg[data-active] [data-mark='bar']:not([data-active]),
+      svg[data-highlighted]:not([data-active]) [data-mark='bar'][style]:not([data-highlight])
+    ) {
     opacity: 0.4;
   }
   :where([data-ui='chart']) g[data-quiet] {
     opacity: 0.16;
   }
   :where([data-ui='chart']) [data-mark='guide'] {
-    stroke: var(--ui-control-edge);
+    stroke: var(--fui-control-edge);
   }
-  :where([data-ui='chart']) [data-mark='dot'] {
-    stroke: var(--ui-surface);
-    stroke-width: 2;
+  /* The point that is read has a ring of its own color, on whatever ground it stands. */
+  :where([data-ui='chart']) [data-mark='dot'][data-active] {
+    stroke: var(--_ink-of-series);
+    stroke-opacity: 0.2;
+    stroke-width: 6;
+  }
+  :where([data-ui='chart']) [data-mark='now'] {
+    stroke: color-mix(in srgb, var(--_series-1) 40%, transparent);
   }
   :where([data-ui='chart'])
-    :is([data-mark='guide'], [data-mark='dot']):not([data-active], [data-lone], [data-last]) {
+    :is([data-mark='guide'], [data-mark='dot']):not(
+      [data-active],
+      [data-lone],
+      [data-last],
+      [data-highlight]
+    ) {
     visibility: hidden;
   }
   /* What the reader came for: the latest value, at the end of its line. */
   :where([data-ui='chart']) svg [data-mark='end'] {
-    fill: var(--ui-text);
-    font: var(--ui-weight-semibold) var(--ui-type-xs) var(--ui-font-numeric);
-    transition: opacity var(--ui-duration-fade) var(--ui-ease);
+    fill: var(--fui-text);
+    font: var(--fui-weight-medium) var(--fui-chart-font-size, var(--_text)) var(--fui-font-numeric);
+    transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   /* While another point is read, its own label is the one that stands out. */
+  :where([data-ui='chart']) [data-mark='end'] tspan {
+    fill: var(--fui-muted);
+    font-family: var(--fui-font);
+    font-weight: var(--fui-weight-regular);
+  }
   :where([data-ui='chart']) svg[data-active] [data-mark='end'] {
     opacity: 0.4;
   }
-  :where([data-ui='chart']) svg [data-axis='row'][data-active] {
-    fill: var(--ui-text);
+  :where([data-ui='chart']) svg [data-axis='row']:is([data-active], [data-highlight]) {
+    fill: var(--fui-text);
+  }
+  :where([data-ui='chart']) svg [data-axis='row'][data-highlight] {
+    font-weight: var(--fui-weight-medium);
+  }
+  :where([data-ui='chart']) svg [data-mark='value'] {
+    fill: var(--fui-text);
+    font-family: var(--fui-font-numeric);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-ui='chart']) svg [data-mark='target'] {
+    stroke: var(--fui-text);
+    stroke-width: 1.5;
+    stroke-dasharray: 4 4;
+  }
+  :where([data-ui='chart']) svg [data-mark='target-gap'] {
+    stroke: var(--_floor);
+    stroke-width: 1.5;
+  }
+  /* Read over the marks as well as beside them. */
+  :where([data-ui='chart']) svg :is([data-mark='target-label'], [data-mark='note-label']) {
+    fill: var(--fui-text);
+    font-weight: var(--fui-weight-medium);
+    paint-order: stroke;
+    stroke: var(--_floor);
+    stroke-width: 3px;
+    stroke-linejoin: round;
+  }
+  /* The number of a lying bar with the goal close to it: the line stops around it. */
+  :where([data-ui='chart']) svg [data-crossed] {
+    paint-order: stroke;
+    stroke: var(--_floor);
+    stroke-width: 12px;
+    stroke-linejoin: round;
+  }
+  :where([data-ui='chart']) [data-mark='note'] {
+    stroke: var(--fui-control-edge);
+    shape-rendering: crispEdges;
+  }
+  :where([data-ui='chart']) [data-part='plot'][data-pressable] {
+    cursor: pointer;
   }
   :where([data-ui='chart']) [data-part='plot'] > [data-part='empty'] {
     position: absolute;
-    inset: 0 0 var(--ui-space-6);
+    inset: 0 0 var(--fui-space-6);
     display: grid;
     place-items: center;
     margin: 0;
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
     text-align: center;
   }
   :where([data-ui='chart'][data-density='compact']) [data-part='plot'] > [data-part='empty'] {
     inset: 0;
-    border-block-end: 1px solid var(--ui-border);
+    border-block-end: 1px solid var(--fui-border);
   }
   :where([data-ui='chart'][data-no-data]) :is([data-part='legend'], details) {
     display: none;
@@ -349,42 +712,52 @@
     position: absolute;
     inset-block-start: 0;
     left: 0;
-    z-index: var(--ui-z-raised);
+    z-index: var(--fui-z-raised);
     display: grid;
     /* The column may get narrower than a long name, which then ends in dots. */
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--ui-space-1);
+    gap: var(--fui-space-1);
     box-sizing: border-box;
     min-inline-size: min(7.5rem, 100%);
     max-inline-size: min(100%, 15rem);
-    padding: var(--ui-space-2) var(--ui-space-3);
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius);
-    box-shadow: var(--ui-shadow);
-    background: var(--ui-overlay);
-    color: var(--ui-muted);
-    font: var(--ui-type-xs) / 1.35 var(--ui-font);
+    padding: var(--fui-space-2) var(--fui-space-3);
+    border: var(--fui-line-width) solid var(--fui-border);
+    border-radius: var(--fui-radius);
+    box-shadow: var(--fui-shadow);
+    background: var(--fui-overlay);
+    color: var(--fui-muted);
+    font: var(--fui-type-xs) / 1.35 var(--fui-font);
     pointer-events: none;
-    transition: opacity var(--ui-duration-fade) var(--ui-ease);
+    transition: opacity var(--fui-duration-fade) var(--fui-ease);
     @starting-style {
       opacity: 0;
     }
   }
   :where([data-ui='chart']) [data-part='readout'][data-moving] {
-    transition: translate var(--ui-duration-fast) var(--ui-ease);
+    transition: translate var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-ui='chart']) [data-part='readout'][hidden] {
     display: none;
   }
   :where([data-ui='chart']) [data-part='readout'] > div {
-    color: var(--ui-text);
-    font-weight: var(--ui-weight-medium);
+    color: var(--fui-text);
+    font-weight: var(--fui-weight-medium);
     overflow-wrap: anywhere;
+  }
+  :where([data-ui='chart']) [data-part='readout'] > p {
+    margin: var(--fui-space-half) 0 0;
+    padding-block-start: var(--fui-space-1-5);
+    border-block-start: 1px solid var(--fui-border);
+    color: var(--fui-text);
+    overflow-wrap: anywhere;
+  }
+  :where([data-ui='chart']) [data-part='readout'] > [data-part='total']::before {
+    visibility: hidden;
   }
   :where([data-ui='chart']) [data-part='readout'] > span {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-2);
+    gap: var(--fui-space-2);
   }
   :where([data-ui='chart']) [data-part='readout'] > span::before {
     content: '';
@@ -392,7 +765,7 @@
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 2px;
-    background: var(--mark);
+    background: var(--_ink-of-series);
   }
   :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
     [data-part='readout']
@@ -410,28 +783,28 @@
   }
   :where([data-ui='chart']) [data-part='readout'] b {
     margin-inline-start: auto;
-    padding-inline-start: var(--ui-space-3);
-    color: var(--ui-text);
-    font-family: var(--ui-font-numeric);
+    padding-inline-start: var(--fui-space-3);
+    color: var(--fui-text);
+    font-family: var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
-    font-weight: var(--ui-weight-semibold);
+    font-weight: var(--fui-weight-medium);
     white-space: nowrap;
   }
   :where([data-ui='chart']) [data-part='legend'] {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ui-space-1) var(--ui-space-4);
+    gap: var(--fui-space-1) var(--fui-space-4);
     list-style: none;
     padding: 0;
-    margin: var(--ui-space-3) 0 0;
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
+    margin: var(--fui-space-3) 0 0;
+    color: var(--fui-muted);
+    font-size: var(--fui-type-xs);
     line-height: 1.35;
   }
   :where([data-ui='chart']) [data-part='legend'] li {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-1-5);
+    gap: var(--fui-space-1-5);
   }
   :where([data-ui='chart']) [data-part='legend'] li::before {
     content: '';
@@ -439,7 +812,7 @@
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 2px;
-    background: var(--mark);
+    background: var(--_ink-of-series);
   }
   :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
     [data-part='legend']
@@ -448,40 +821,153 @@
     block-size: 2px;
     border-radius: 1px;
   }
+  :where([data-ui='chart'][data-legend='none']) [data-part='legend'] {
+    display: none;
+  }
+  /* Each name switches its series, so a crowded plot can be read one line at a time. */
+  :where([data-ui='chart']) [data-part='legend']:has(> li > button) {
+    gap: var(--fui-space-half);
+    margin-block-start: var(--fui-space-2);
+    margin-inline: calc(var(--fui-space-2) * -1);
+  }
+  :where([data-ui='chart']) [data-part='legend'] li:has(> button) {
+    position: relative;
+    min-block-size: var(--fui-control-xs);
+    padding-inline: var(--fui-space-2);
+    border-radius: var(--fui-radius-xs);
+    color: var(--fui-text);
+    transition: background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+  :where([data-ui='chart']) [data-part='legend'] button {
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+  :where([data-ui='chart']) [data-part='legend'] button::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+  :where([data-ui='chart']) [data-part='legend'] li:has(> [aria-pressed='false']) {
+    --_ink-of-series: var(--fui-control-edge);
+    color: var(--fui-muted);
+    text-decoration: line-through;
+  }
+  :where([data-ui='chart']) [data-part='legend'] li:has(> :focus-visible) {
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: 0;
+  }
+  @media (hover: hover) {
+    :where([data-ui='chart']) [data-part='legend'] li:has(> button):hover {
+      background: var(--fui-hover);
+    }
+  }
+  :where([data-ui='chart']) [data-part='legend'] li:has(> button:active) {
+    background: var(--fui-pressed);
+  }
+  @media (pointer: coarse) {
+    :where([data-ui='chart']) [data-part='legend'] li:has(> button) {
+      min-block-size: 2.75rem;
+      padding-inline: var(--fui-space-3);
+    }
+    :where([data-ui='chart']) [data-part='legend']:has(> li > button) {
+      margin-inline: calc(var(--fui-space-3) * -1);
+    }
+  }
   /* The keys, in the legend and beside the pointer, are drawn like the marks they stand for. */
   :where([data-ui='chart']) :is(li, span)[data-round='1']::before {
     background: repeating-linear-gradient(
       -45deg,
-      var(--mark) 0 1.5px,
-      color-mix(in srgb, var(--mark) 30%, transparent) 0 3px
+      var(--_ink-of-series) 0 1.5px,
+      color-mix(in srgb, var(--_ink-of-series) 30%, transparent) 0 3px
     );
   }
   :where([data-ui='chart']) :is(li, span)[data-round='2']::before {
-    background: color-mix(in srgb, var(--mark) 12%, transparent);
-    box-shadow: inset 0 0 0 1.5px var(--mark);
+    background: color-mix(in srgb, var(--_ink-of-series) 12%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--_ink-of-series);
   }
   :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
     :is(li, span)[data-round]::before {
     inline-size: 1rem;
     border-radius: 0;
-    background: repeating-linear-gradient(90deg, var(--mark) 0 6px, transparent 0 10px);
+    background: repeating-linear-gradient(90deg, var(--_ink-of-series) 0 6px, transparent 0 10px);
     box-shadow: none;
   }
   :where([data-ui='chart']:is([data-variant='line'], [data-variant='area']))
     :is(li, span)[data-round='2']::before {
-    background: repeating-linear-gradient(90deg, var(--mark) 0 2px, transparent 0 4.667px);
+    background: repeating-linear-gradient(
+      90deg,
+      var(--_ink-of-series) 0 2px,
+      transparent 0 4.667px
+    );
+  }
+  :where([data-ui='chart'][data-dashed]:is([data-variant='line'], [data-variant='area']))
+    :is(li, span):is([data-previous], [data-series]:not([data-round], [data-series='0']))::before {
+    inline-size: 1.0625rem;
+    border-radius: 0;
+    background: repeating-linear-gradient(90deg, var(--_key));
   }
   :where([data-ui='chart']) details {
-    margin-block-start: var(--ui-space-3);
+    margin-block-start: var(--fui-space-2);
+  }
+  /* The line that opens the table stands at the end of the legend, and the table under both. */
+  @supports selector(::details-content) {
+    :where([data-ui='chart']) {
+      > [data-part='legend']:has(+ details) {
+        flex: 1 1 8rem;
+      }
+      > [data-part='legend'] + details {
+        display: contents;
+        > summary {
+          flex: none;
+          margin-block-start: var(--fui-space-2);
+          margin-inline: auto calc(var(--fui-space-2) * -1);
+        }
+        &::details-content {
+          flex: 1 1 100%;
+          min-inline-size: 0;
+        }
+      }
+      /* The line is taller for a finger, and the names stay beside its words. */
+      @media (pointer: coarse) {
+        > [data-part='legend']:has(+ details):not(:has(> li > button)) {
+          align-self: center;
+          margin-block-start: var(--fui-space-2);
+        }
+      }
+    }
   }
   :where([data-ui='chart']) table {
-    margin-block-start: var(--ui-space-2);
+    margin-block-start: var(--fui-space-2);
+  }
+  /* A name that opens its row, which a press in the plot does as well. */
+  :where([data-ui='chart']) tbody th > button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+    text-underline-offset: 0.2em;
+    cursor: pointer;
+  }
+  @media (hover: hover) {
+    :where([data-ui='chart']) tbody th > button:hover {
+      text-decoration-color: currentColor;
+    }
   }
   [data-ui='chart'] table :is(thead th:not(:first-child), td) {
     text-align: end;
   }
   [data-ui='chart'] table td {
-    font-family: var(--ui-font-numeric);
+    font-family: var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
   }
   @media (forced-colors: active) {
@@ -502,72 +988,122 @@
   /* Opened many times a day from a shortcut, so the palette fades without moving. */
   [data-ui='command'] > dialog {
     transform: none;
-    inline-size: min(34rem, calc(100vw - 2rem));
-    max-block-size: min(28rem, calc(100dvh - 2rem));
+    inline-size: min(var(--fui-command-width, 34rem), calc(100vw - 2rem));
+    max-block-size: min(var(--fui-command-height, 28rem), calc(100dvh - 2rem));
     margin-block: min(16vh, 9rem) auto;
     padding: 0;
     overflow: hidden;
+    border-color: var(--_float-line, transparent);
+    border-radius: var(--fui-command-radius, var(--fui-radius-lg));
+    background: var(--fui-command-bg, var(--fui-overlay));
+    box-shadow: var(--fui-command-shadow, var(--fui-shadow-lg));
     /* Here and not in the open state, or the parts would run into columns while it fades out. */
     flex-direction: column;
   }
   [data-ui='command'] > dialog[open] {
     display: flex;
   }
+  /* In a track, because a width of its own would hold a column of the page open on a phone. */
+  :where([data-ui='command'][data-inline]) {
+    --_wide: 26rem;
+    display: grid;
+    grid-template-columns: minmax(0, var(--fui-command-width, var(--_wide)));
+  }
   :where([data-ui='command'][data-inline]) [data-part='palette'] {
     box-sizing: border-box;
-    inline-size: 26rem;
-    max-inline-size: 100%;
+    display: flex;
+    flex-direction: column;
+    max-block-size: var(--fui-command-height, none);
     overflow: hidden;
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-overlay);
-    box-shadow: var(--ui-shadow-sm);
-    font-family: var(--ui-font);
+    border: var(--fui-line-width) solid var(--_float-line, transparent);
+    border-radius: var(--fui-command-radius, var(--fui-radius-lg));
+    background: var(--fui-command-bg, var(--fui-overlay));
+    box-shadow: var(--fui-command-shadow, var(--fui-shadow-sm));
+    font-family: var(--fui-font);
+  }
+  :where([data-ui='command'][data-appearance='frameless']) [data-part='palette'] {
+    border-color: transparent;
+    border-width: 0;
+    background: var(--fui-command-bg, none);
+    box-shadow: var(--fui-command-shadow, none);
+  }
+  /* A menu with a filter: the list fills the panel, and its field is the edge. */
+  :where([data-ui='dropdown'], [data-ui='popover'])
+    :where([data-part='panel'], [data-part='surface']):has(> [data-ui='command'][data-inline]) {
+    padding: 0;
+    overflow: hidden;
+  }
+  :where([data-ui='dropdown'], [data-ui='popover'])
+    :where([data-part='panel'], [data-part='surface'])
+    > :where([data-ui='command']) {
+    --_wide: 16rem;
+  }
+  :where(
+      :where([data-ui='dropdown'], [data-ui='popover'])
+        :where([data-part='panel'], [data-part='surface'])
+        > [data-ui='command']
+    )
+    [data-part='palette'] {
+    max-block-size: inherit;
+    --_list-pad: var(--fui-space-1-5);
+    [data-part='search'] > input {
+      min-block-size: calc(var(--_row-size) + var(--fui-space-2));
+    }
   }
   /* The field runs edge to edge, so the caret and the hairline carry focus instead of a ring. */
   :where([data-ui='command']) [data-part='search'] {
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--ui-space-2);
-    padding-inline: var(--ui-space-3);
-    border-block-end: 1px solid var(--ui-border);
+    /* The lens and the words stand over the icons and the words of the rows. */
+    gap: var(--_row-pad);
+    margin-inline: calc(var(--_list-pad, var(--fui-space-2)) + var(--_row-pad));
+    border-block-end: 1px solid
+      var(--_menu-rule, color-mix(in srgb, var(--fui-text) 8%, transparent));
   }
   :where([data-ui='command']) [data-part='search']::before {
-    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 44.444444% / 900% 1000%;
+    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 36.363636% / 900% 1200%;
     content: '';
     flex: none;
     inline-size: 1rem;
     block-size: 1rem;
-    margin-inline-start: var(--ui-space-1);
-    background: var(--ui-muted);
+    background: var(--fui-muted);
     mask: var(--_search);
   }
   [data-ui='command'] [data-part='search'] > input,
   [data-ui='command'] [data-part='search'] > input:focus-visible {
     flex: 1;
     min-inline-size: 0;
-    min-block-size: 3rem;
+    min-block-size: calc(var(--_row-size) + var(--fui-space-5));
     padding: 0;
     border: 0;
     border-radius: 0;
     outline: 0;
     background: transparent;
     box-shadow: none;
-    font-size: var(--ui-type-md);
+    font-size: var(--fui-type-md);
     appearance: none;
+  }
+  /* On a page inside the list the way back takes the place of the lens. */
+  :where([data-ui='command']) [data-part='search'] > [data-command-back] {
+    /* Its arrow stands where the lens stood, so the words beside it stay. */
+    margin-inline: calc((1rem - var(--fui-control-sm)) / 2);
+  }
+  :where([data-ui='command'])
+    [data-part='search']:has(> [data-command-back]:not([hidden]))::before {
+    display: none;
   }
   [data-ui='command'] [data-part='search'] > input::-webkit-search-cancel-button {
     display: none;
   }
   [data-ui='command'] [data-part='search'] > [data-command-close] {
-    min-block-size: 1.375rem;
-    padding: 0 var(--ui-space-1-5);
-    border-color: var(--ui-border);
-    border-radius: var(--ui-radius-xs);
-    background: var(--ui-inset);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-2xs);
+    min-block-size: 1.5rem;
+    padding: 0 var(--fui-space-1-5);
+    border-color: transparent;
+    border-radius: var(--fui-radius-xs);
+    background: var(--fui-subtle);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-2xs);
     line-height: 1;
   }
   :where([data-ui='command']) [data-part='actions'] {
@@ -575,8 +1111,8 @@
     min-block-size: 0;
     max-block-size: 22rem;
     overflow: auto;
-    scroll-padding-block: var(--ui-space-2);
-    padding: var(--ui-space-2);
+    scroll-padding-block: 1.25rem;
+    padding: var(--_list-pad, var(--fui-space-2));
   }
   /* In a page the wheel goes on to the page. Behind the open palette nothing moves. */
   [data-ui='command'] > dialog [data-part='actions'] {
@@ -591,24 +1127,39 @@
     grid-template-columns: minmax(0, 1fr) auto;
     align-items: start;
     align-content: center;
-    min-block-size: 2.25rem;
+    min-block-size: max(1.5rem, var(--_row-height, var(--_row-size)));
     overflow-wrap: anywhere;
   }
-  :where([data-ui='command']) [data-command] > [data-ui='icon'] {
-    margin-block-start: calc((1lh - 1rem) / 2);
+  :where([data-ui='command']) [data-opens]::after {
+    content: '';
+    inline-size: 1em;
+    block-size: 1lh;
+    background: var(--fui-faint);
+    mask: var(--fui-chevron-mask) center / 1em no-repeat;
+    rotate: -90deg;
+    forced-color-adjust: none;
+    forced-color-adjust: preserve-parent-color;
   }
-  :where([data-ui='command']) [data-command] > [data-part='shortcut'] {
-    line-height: calc(var(--ui-type-base) * var(--ui-leading-tight));
+  :where([data-ui='command']) [data-opens]:dir(rtl)::after {
+    rotate: 90deg;
+  }
+  /* Rows from a server are on their way: the ones in view stay, fainter. */
+  :where([data-ui='command'][data-loading]) [data-part='actions'] {
+    opacity: var(--fui-disabled-opacity);
+    transition: opacity var(--fui-duration-fast) 200ms;
+  }
+  :where([data-ui='command']) [data-command] > [data-ui='icon'] {
+    margin-block-start: calc((1lh - var(--_row-icon, 1rem)) / 2);
   }
   :where([data-ui='command']) [data-command]:not([hidden]):has(> [data-ui='icon']:first-child) {
     grid-template-columns: auto minmax(0, 1fr) auto;
   }
   /* While someone types, the letters they typed keep the ink and the rest of the name steps back. */
   :where([data-ui='command']) [data-command][data-matched]:not([data-tone='danger']) {
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
-  ::highlight(ui-command-match) {
-    color: var(--ui-text);
+  ::highlight(fui-command-match) {
+    color: var(--fui-text);
   }
   @media (pointer: coarse) {
     :where([data-ui='command']) [data-command]:not([hidden]) {
@@ -617,7 +1168,7 @@
     [data-ui='command'] [data-part='search'] > [data-command-close] {
       min-inline-size: 2.75rem;
       min-block-size: 2.75rem;
-      margin-inline-end: calc(var(--ui-space-2) * -1);
+      margin-inline-end: calc(var(--fui-space-2) * -1);
       border-color: transparent;
       background: none;
     }
@@ -626,13 +1177,6 @@
       min-block-size: 2.75rem;
     }
   }
-  :where([data-ui='command']) [data-command] small {
-    display: block;
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
-    font-weight: var(--ui-weight-regular);
-    line-height: 1.4;
-  }
   :where([data-ui='command']) [data-command] > small {
     grid-column: 1 / -1;
   }
@@ -640,8 +1184,17 @@
   :where([data-ui='command']) [data-command] > [data-ui='icon']:first-child ~ small {
     grid-column: 2 / -1;
   }
+  [data-ui='command'] [data-part='group-title'] {
+    font-weight: var(--fui-weight-regular);
+  }
   :where([data-ui='command']) [data-command-group]:not([hidden]) ~ [data-command-group] {
-    margin-block-start: var(--ui-space-1);
+    margin-block-start: var(--fui-space-2);
+  }
+  /* The script opens on the first page. Until it has run, the others wait too. */
+  @media (scripting: enabled) {
+    [data-ui='command'] [data-part='actions']:not([role]) > [data-page] {
+      display: none;
+    }
   }
   /* The keys that work here, for those who have them. */
   :where([data-ui='command']) [data-part='hints'] {
@@ -653,17 +1206,16 @@
       flex: none;
       flex-wrap: wrap;
       align-items: center;
-      gap: var(--ui-space-1) var(--ui-space-4);
-      padding: var(--ui-space-2) var(--ui-space-4);
-      border-block-start: 1px solid var(--ui-border);
-      color: var(--ui-muted);
-      font: var(--ui-type-xs) / 1.25rem var(--ui-font);
+      gap: var(--fui-space-1) var(--fui-space-4);
+      padding: var(--fui-space-2) var(--fui-space-5) var(--fui-space-3);
+      color: var(--fui-muted);
+      font: var(--fui-type-xs) / 1.25rem var(--fui-font);
     }
   }
   :where([data-ui='command']) [data-part='hints'] > span {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-half);
+    gap: var(--fui-space-half);
   }
   :where([data-ui='command']) [data-part='hints'] kbd {
     display: grid;
@@ -671,33 +1223,40 @@
     box-sizing: border-box;
     min-inline-size: 1.25rem;
     block-size: 1.25rem;
-    padding-inline: var(--ui-space-1);
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius-xs);
-    background: var(--ui-inset);
-    font: var(--ui-type-2xs) / 1 var(--ui-font-numeric);
+    padding-inline: var(--fui-space-1);
+    border-radius: var(--fui-radius-xs);
+    background: var(--fui-subtle);
+    font: var(--fui-type-2xs) / 1 var(--fui-font);
   }
   :where([data-ui='command']) [data-part='hints'] kbd:last-of-type {
-    margin-inline-end: var(--ui-space-1);
+    margin-inline-end: var(--fui-space-1);
   }
   :where([data-ui='command']) [data-part='empty'] {
     margin: 0;
-    padding: var(--ui-space-8) var(--ui-space-4);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-base);
+    padding: var(--fui-space-8) var(--fui-space-4);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-base);
     text-align: center;
   }
 
   :where([data-ui='context'], [data-ui='popover'], [data-ui='tooltip']) {
-    font-family: var(--ui-font);
-    color: var(--ui-text);
+    font-family: var(--fui-font);
+    color: var(--fui-text);
   }
   :where([data-ui='context']) {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
-    gap: var(--ui-space-3) var(--ui-space-4);
+    gap: var(--fui-space-3) var(--fui-space-4);
+  }
+  /* A resting finger opens the menu, and nothing that the phone would offer there itself. */
+  @media (pointer: coarse) {
+    :where([data-ui='context']) {
+      -webkit-touch-callout: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
   }
   :where([data-ui='context']):has([data-part='photo-proof']) {
     justify-content: flex-start;
@@ -712,33 +1271,114 @@
   :where([data-ui='context'], [data-ui='popover']) [data-part='surface'] {
     inset: auto;
     max-inline-size: calc(100vw - 0.75rem);
-    max-block-size: min(var(--ui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
+    max-block-size: min(var(--fui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
     overflow: auto;
     overscroll-behavior: contain;
   }
-  :where([data-ui='popover']) [data-part='surface'] {
+  :where([data-ui='popover']) {
+    --_line: transparent;
+    --_least: 12rem;
+    --_most: 22rem;
+    --_pad: var(--fui-space-4);
+  }
+  :where([data-ui='popover'][data-size='sm']) {
+    --_least: 8rem;
+    --_most: 16rem;
+    --_pad: var(--fui-space-3);
+  }
+  :where([data-ui='popover'][data-size='lg']) {
+    --_most: 32rem;
+    --_pad: var(--fui-space-5);
+  }
+  :where([data-ui='popover']) > [data-part='surface'] {
     inline-size: max-content;
-    min-inline-size: min(12rem, 90vw);
-    max-inline-size: min(22rem, calc(100vw - 0.75rem));
-    padding: var(--ui-space-4);
-    border-radius: var(--ui-radius-lg);
-    font-size: var(--ui-type-base);
+    min-inline-size: min(var(--fui-popover-width, var(--_least)), 90vw);
+    max-inline-size: min(var(--fui-popover-width, var(--_most)), calc(100vw - 0.75rem));
+    padding: var(--fui-popover-padding, var(--_pad));
+    border-color: var(--fui-popover-border, var(--_line));
+    border-radius: var(--fui-popover-radius, var(--fui-radius-lg));
+    box-shadow: var(--fui-popover-shadow, var(--fui-shadow));
+    background: var(--fui-popover-bg, var(--fui-overlay));
+    font-size: var(--fui-type-base);
     line-height: 1.5;
   }
-  :where([data-ui='popover']) [data-part='surface'] > :where([data-ui='stack']) {
-    gap: var(--ui-stack-gap, var(--ui-space-3));
+  :where([data-ui='popover'][data-size='sm']) > [data-part='surface'] {
+    font-size: var(--fui-type-sm);
+  }
+  :where([data-ui='popover'][data-width='trigger']) > [data-part='surface'] {
+    inline-size: var(--fui-popover-trigger-width);
+    min-inline-size: 0;
+    max-inline-size: calc(100vw - 0.75rem);
+  }
+  /* Beside a button at the edge of a phone there is no room for a form or a list. */
+  @media (width < 30rem) {
+    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface'] {
+      inset: auto 0 0 !important;
+      inline-size: auto;
+      max-inline-size: none;
+      max-block-size: 85dvh;
+      padding-block-end: max(var(--fui-popover-padding, var(--_pad)), env(safe-area-inset-bottom));
+      border-width: var(--fui-line-width) 0 0;
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      box-shadow: var(--fui-popover-shadow, var(--fui-shadow-lg));
+      opacity: 1;
+      transform: none;
+      transition:
+        translate calc(var(--fui-motion-duration) * 1.2) var(--fui-ease-drawer),
+        overlay calc(var(--fui-motion-duration) * 1.2) allow-discrete,
+        display calc(var(--fui-motion-duration) * 1.2) allow-discrete;
+    }
+    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:not(:popover-open) {
+      translate: 0 100%;
+    }
+    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
+      transition-duration: var(--fui-duration-slow);
+    }
+    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface'][data-dragging] {
+      transition: none;
+    }
+    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']::before {
+      content: none;
+    }
+    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']::backdrop {
+      background: transparent;
+      transition:
+        background-color var(--fui-duration-fade),
+        overlay var(--fui-duration-fade) allow-discrete,
+        display var(--fui-duration-fade) allow-discrete;
+    }
+    [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
+      background-color: var(--fui-scrim);
+    }
+    @starting-style {
+      [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open {
+        translate: 0 100%;
+      }
+      [data-ui='popover'][data-narrow='sheet'] > [data-part='surface']:popover-open::backdrop {
+        background-color: transparent;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      [data-ui='popover'][data-narrow='sheet'] > [data-part='surface'] {
+        translate: none !important;
+      }
+    }
+  }
+  :where([data-ui='popover']) > [data-part='surface'] > :where([data-ui='stack']) {
+    gap: var(--fui-stack-gap, var(--fui-space-3));
   }
   /* A floor for native controls placed in a panel without their own component. */
-  :where([data-ui='popover']) label:not([data-ui]) {
+  :where([data-ui='popover'] label:not([data-ui]):has(> input:not([data-ui]))) {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-2);
+    gap: var(--fui-space-2);
     cursor: pointer;
   }
   :where([data-ui='popover']) input:where(:not([data-ui])) {
     flex: none;
     margin: 0;
-    accent-color: var(--ui-accent);
+    accent-color: var(--fui-accent);
   }
   :where([data-ui='popover'])
     input:where(:not([data-ui])):where([type='checkbox'], [type='radio']) {
@@ -748,68 +1388,150 @@
   :where([data-ui='popover']) [data-part='facts'] {
     display: grid;
     grid-template-columns: auto 1fr;
-    column-gap: var(--ui-space-5);
-    row-gap: var(--ui-space-1);
+    column-gap: var(--fui-space-5);
+    row-gap: var(--fui-space-1);
     margin: 0;
-    font-size: var(--ui-type-sm);
+    font-size: var(--fui-type-sm);
   }
   :where([data-ui='popover']) [data-part='facts'] dt {
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
   :where([data-ui='popover']) [data-part='facts'] dd {
     margin: 0;
   }
   /* Every row keeps the column of ticks and icons, so labels line up whether or not it has one. */
   :where([role='menu']) [role^='menuitem'][aria-checked]::before,
-  :where([role='menu']:has([aria-checked], [role^='menuitem'] > [data-ui='icon']))
-    [role^='menuitem']:not(:has(> [data-ui='icon']))::before {
+  :where(
+      [role='menu']:has(
+        > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
+        > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
+      )
+    )
+    > [role^='menuitem']:not(:has(> [data-ui='icon']))::before,
+  :where(
+      [role='menu']:has(
+        > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon'])),
+        > [role='group'] > [role^='menuitem']:is([aria-checked], :has(> [data-ui='icon']))
+      )
+    )
+    > [role='group']
+    > [role^='menuitem']:not(:has(> [data-ui='icon']))::before {
     content: '';
-    inline-size: 1rem;
+    inline-size: var(--_row-icon, 1rem);
     block-size: 1rem;
     flex: none;
   }
   :where([role='menu']) [role^='menuitem'][aria-checked='true']::before {
-    background: var(--ui-accent);
-    mask: var(--ui-check-mask) center / contain no-repeat;
+    background: var(--fui-accent);
+    mask: var(--fui-check-mask) center / 0.875rem no-repeat;
     forced-color-adjust: none;
   }
 
+  :where([data-ui='composer']) {
+    --_bg: var(--fui-composer-bg, var(--fui-field));
+    --_line: var(--fui-composer-border, var(--fui-control-border));
+  }
+  :where([data-ui='editor']) {
+    --_bg: var(--fui-editor-bg, var(--fui-field));
+    --_line: var(--fui-editor-border, var(--fui-control-border));
+  }
   :where([data-ui='composer'], [data-ui='editor']) {
     min-inline-size: 0;
-    border: var(--ui-line-width) solid var(--ui-control-border);
-    background: var(--ui-field);
-    box-shadow: var(--ui-shadow-sm);
+    border: var(--fui-line-width) solid var(--_line);
+    background: var(--_bg);
+    box-shadow: var(--fui-shadow-field);
     transition:
-      border-color var(--ui-duration-fast) var(--ui-ease),
-      box-shadow var(--ui-duration-fast) var(--ui-ease);
+      border-color var(--fui-duration-fast) var(--fui-ease),
+      box-shadow var(--fui-duration-fast) var(--fui-ease);
+  }
+  @media (hover: hover) {
+    :where([data-ui='composer'], [data-ui='editor']):hover {
+      border-color: var(--fui-control-edge);
+    }
   }
   /* Only the writing area lights the frame; toolbar buttons have a ring of their own. */
   :where([data-ui='composer']):has([data-part='message']:focus-visible),
   :where([data-ui='editor']):has(
     :is([data-part='document'], textarea[data-part='value']):focus-visible
   ) {
-    border-color: var(--ui-focus);
-    outline: 1px solid var(--ui-focus);
+    border-color: var(--fui-focus);
+    outline: 1px solid var(--fui-focus);
     outline-offset: -1px;
-    box-shadow: var(--ui-focus-halo);
+    box-shadow: var(--fui-focus-halo);
+  }
+
+  :where([data-ui='composer'], [data-ui='editor'])[data-appearance='soft'] {
+    --_bg: var(--fui-composer-bg, var(--fui-editor-bg, var(--fui-subtle)));
+    --_line: transparent;
+    box-shadow: none;
+  }
+  /* The text sits in the page, without a box of its own. */
+  :where([data-ui='editor'])[data-appearance='frameless'] {
+    border-color: transparent;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    outline: 0;
+    > [data-part='toolbar'] {
+      margin-inline: calc((1rem - var(--_button)) / 2);
+      padding-inline: 0;
+    }
+    > [data-part='document'] {
+      padding-inline: 0;
+    }
+    > [data-part='footer'] {
+      padding-inline: 0;
+    }
+  }
+  /* A note that only the team reads must not look like the answer to a reader. */
+  :where([data-ui='composer'])[data-tone] {
+    --_bg: var(--fui-composer-bg, color-mix(in srgb, var(--fui-tone-soft) 60%, var(--fui-field)));
+    --_line: var(--fui-composer-border, var(--fui-tone-line));
+  }
+  :where([data-ui='composer'])[data-dragging] {
+    --_line: var(--fui-accent);
+    --_bg: var(--fui-accent-soft);
   }
 
   /* The outer corner wraps the buttons it holds: their radius plus the padding between. */
   :where([data-ui='composer']) {
+    --_button: var(--fui-composer-button-height, var(--fui-control-sm));
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    row-gap: var(--ui-space-2);
-    inline-size: min(var(--ui-composer-width, 31rem), 100%);
-    padding: var(--ui-space-2);
-    border-radius: calc(var(--ui-radius) + var(--ui-space-2));
+    row-gap: var(--fui-space-2);
+    inline-size: min(var(--fui-composer-width, 31rem), 100%);
+    --_inset: var(--fui-composer-padding, var(--fui-space-2));
+    padding: var(--_inset);
+    /* Around its button, and square where the corners of a look are. */
+    border-radius: var(
+      --fui-composer-radius,
+      min(var(--fui-radius) + var(--_inset) + var(--fui-line-width), var(--fui-radius) * 99)
+    );
+  }
+  :where([data-ui='composer'][data-size='sm']) {
+    --_button: var(--fui-composer-button-height, var(--fui-control-xs));
+    --_inset: var(--fui-composer-padding, var(--fui-space-1-5));
+  }
+  :where([data-ui='composer'][data-size='lg']) {
+    --_button: var(--fui-composer-button-height, var(--fui-control-md));
+    --_inset: var(--fui-composer-padding, var(--fui-space-3));
   }
   :where([data-ui='composer'][data-variant='input']) {
-    border-radius: var(--ui-radius);
-    box-shadow: var(--ui-shadow-field);
+    border-radius: var(--fui-radius);
+    box-shadow: var(--fui-shadow-field);
+  }
+  /* As any other field that cannot be used. */
+  [data-ui='composer']:has(textarea:disabled) {
+    opacity: var(--fui-disabled-opacity);
+    cursor: not-allowed;
+    :disabled {
+      opacity: 1;
+      cursor: not-allowed;
+    }
   }
   :where([data-ui='composer']) > label {
-    padding: var(--ui-space-1) var(--ui-space-1) 0;
-    font-weight: var(--ui-weight-semibold);
+    padding: var(--fui-space-1) var(--fui-space-2) 0;
+    font-weight: var(--fui-weight-medium);
   }
   :where([data-ui='composer']) [data-part='sr-label'] {
     position: absolute;
@@ -825,23 +1547,29 @@
     inline-size: 100%;
     min-inline-size: 0;
     resize: none;
-    padding: var(--ui-space-1);
+    padding: var(--fui-space-1-5) var(--fui-space-2) var(--fui-space-1);
     border: 0;
     outline: 0;
     background: transparent;
-    color: var(--ui-text);
+    color: var(--fui-text);
     font: inherit;
-    font-size: var(--ui-type-base);
+    font-size: var(--fui-composer-font-size, var(--fui-type-base));
     line-height: 1.5;
   }
+  :where([data-ui='composer'][data-size='sm']) textarea {
+    font-size: var(--fui-composer-font-size, var(--fui-type-sm));
+  }
+  :where([data-ui='composer'][data-size='lg']) textarea {
+    font-size: var(--fui-composer-font-size, var(--fui-type-md));
+  }
   :where([data-ui='composer']) textarea::placeholder {
-    color: var(--ui-faint);
+    color: var(--fui-faint);
     opacity: 1;
   }
   @media (pointer: coarse) {
     /* A 16px field keeps mobile browsers from zooming the page on focus. */
-    :where([data-ui='composer']) textarea {
-      font-size: var(--ui-type-md);
+    [data-ui='composer'] textarea {
+      font-size: max(var(--fui-composer-font-size, var(--fui-type-md)), var(--fui-type-md));
     }
   }
   :where([data-ui='composer']) [data-part='actions'] {
@@ -849,7 +1577,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
-    gap: var(--ui-space-2);
+    gap: var(--fui-space-2);
   }
   /* Buttons placed straight into the bar gather at its end. */
   :where([data-ui='composer']) [data-part='actions'] > :not(button) + button {
@@ -859,16 +1587,16 @@
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: var(--ui-space-1);
+    gap: var(--fui-space-1);
     min-inline-size: 0;
   }
   :where([data-ui='composer']) [data-part='trailing'] {
     margin-inline-start: auto;
   }
   :where([data-ui='composer']) [data-part='actions'] select {
-    min-block-size: var(--ui-control-sm);
+    min-block-size: var(--fui-control-sm);
     padding-block: 0;
-    font-size: var(--ui-type-sm);
+    font-size: var(--fui-type-sm);
     inline-size: auto;
     max-inline-size: 100%;
   }
@@ -878,21 +1606,33 @@
       [data-part='attach'],
       [data-part='icon-action'],
       [data-part='icon-send'],
+      [data-part='stop'],
       [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
       [data-part='leading'] > [data-ui='popover'] > button
-    ) {
-    --ui-icon-size: 1rem;
+    ):not([hidden]) {
+    --fui-icon-size: 1rem;
     display: inline-grid;
     place-items: center;
     position: relative;
     flex: none;
-    inline-size: var(--ui-control-sm);
+    inline-size: var(--_button);
     min-inline-size: 0;
-    block-size: var(--ui-control-sm);
+    block-size: var(--_button);
     min-block-size: 0;
     padding: 0;
-    border-radius: var(--ui-radius);
+    border-radius: var(--fui-radius);
     cursor: pointer;
+  }
+  /* A square means stop, as on every player. */
+  [data-ui='composer'] [data-part='stop']:not(:has(*))::before {
+    content: '';
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 2px;
+    background: currentColor;
+  }
+  [data-ui='composer'] [data-part='stop'] {
+    font-size: 0;
   }
   @media (pointer: coarse) {
     [data-ui='composer']
@@ -900,11 +1640,15 @@
         [data-part='attach'],
         [data-part='icon-action'],
         [data-part='icon-send'],
+        [data-part='stop'],
         [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
         [data-part='leading'] > [data-ui='popover'] > button
-      ) {
-      inline-size: 2.75rem;
-      block-size: 2.75rem;
+      ):not([hidden]) {
+      inline-size: var(--fui-touch-target);
+      block-size: var(--fui-touch-target);
+    }
+    :where([data-ui='composer']) [data-part='actions'] select {
+      min-block-size: 2.75rem;
     }
   }
   [data-ui='composer']
@@ -917,7 +1661,7 @@
     border-color: transparent;
     background-color: transparent;
     box-shadow: none;
-    color: var(--ui-muted);
+    color: var(--fui-muted);
   }
   @media (hover: hover) {
     [data-ui='composer']
@@ -927,17 +1671,27 @@
         [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
         [data-part='leading'] > [data-ui='popover'] > button
       ):hover {
-      background-color: var(--ui-hover);
-      color: var(--ui-text);
+      background-color: var(--fui-hover);
+      color: var(--fui-text);
     }
   }
   [data-ui='composer'] [data-part='leading'] > [data-ui='popover']:has(> :popover-open) > button {
-    background-color: var(--ui-pressed);
-    color: var(--ui-text);
+    background-color: var(--fui-pressed);
+    color: var(--fui-text);
   }
-  :where([data-ui='composer']) [data-part='attach']:focus-within {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
-    outline-offset: var(--ui-ring-offset);
+  [data-ui='composer']
+    :is(
+      [data-part='attach'],
+      [data-part='icon-action'],
+      [data-part='leading'] > [data-ui='button']:has(> [data-ui='icon']:only-child),
+      [data-part='leading'] > [data-ui='popover'] > button
+    ):active {
+    background-color: var(--fui-pressed);
+    color: var(--fui-text);
+  }
+  :where([data-ui='composer']) [data-part='attach']:has(:focus-visible) {
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
   }
   :where([data-ui='composer']) [data-attachments] {
     position: absolute;
@@ -950,24 +1704,114 @@
   :where([data-ui='composer']) [data-part='attachments']:not([hidden]) {
     display: flex;
     align-items: flex-start;
-    gap: var(--ui-space-1);
+    gap: var(--fui-space-1);
     justify-content: space-between;
-    font-size: var(--ui-type-sm);
+    font-size: var(--fui-type-sm);
   }
   :where([data-ui='composer']) [data-part='attachment-names'] {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--ui-space-1);
+    gap: var(--fui-space-1);
     min-inline-size: 0;
     overflow-wrap: anywhere;
   }
   :where([data-ui='composer']) [data-part='file'] {
     box-sizing: border-box;
     max-inline-size: 100%;
-    padding: var(--ui-space-1) var(--ui-space-2);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-subtle);
-    line-height: calc(1.75rem - var(--ui-space-2));
+    padding: var(--fui-space-1) var(--fui-space-2);
+    border-radius: var(--fui-radius-sm);
+    background: var(--fui-subtle);
+    line-height: calc(1.75rem - var(--fui-space-2));
+    > [data-remove] {
+      --_control-icon: 0.75rem;
+      position: relative;
+      display: inline-grid;
+      place-items: center;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      margin-inline: var(--fui-space-1) calc(var(--fui-space-1) * -1);
+      padding: 0;
+      border: 0;
+      border-radius: var(--fui-radius-xs);
+      background: transparent;
+      color: var(--fui-muted);
+      vertical-align: middle;
+      cursor: pointer;
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -0.25rem;
+      }
+      @media (hover: hover) {
+        &:hover {
+          background: var(--fui-hover);
+          color: var(--fui-text);
+        }
+      }
+      &:active {
+        background: var(--fui-pressed);
+        color: var(--fui-text);
+      }
+      &:focus-visible {
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+        outline-offset: 0;
+      }
+      @media (pointer: coarse) {
+        inline-size: 1.75rem;
+        block-size: 1.75rem;
+        &::after {
+          inset: -0.5rem -0.25rem;
+        }
+      }
+    }
+  }
+  /* What the text brings up while it is written: names, blocks. */
+  :where([data-ui='composer'], [data-ui='editor']) > [data-part='suggestions'] {
+    box-sizing: border-box;
+    position: fixed;
+    inset: auto;
+    min-inline-size: 12rem;
+    max-inline-size: min(22rem, calc(100vw - 1rem));
+    max-block-size: min(var(--_cap, 100vh), 17rem);
+    margin: 0;
+    padding: var(--fui-space-1);
+    border: var(--fui-line-width) solid var(--fui-border);
+    border-radius: var(--fui-radius-menu);
+    overflow-y: auto;
+    list-style: none;
+    background: var(--fui-overlay);
+    color: var(--fui-text);
+    font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
+    box-shadow: var(--fui-shadow);
+    > li {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: var(--fui-space-4);
+      min-block-size: calc(var(--fui-control-md) - var(--fui-space-1));
+      padding-inline: var(--fui-space-2);
+      border-radius: var(--fui-radius-sm);
+      cursor: pointer;
+      > small {
+        color: var(--fui-muted);
+        font-size: var(--fui-type-sm);
+      }
+      &[aria-selected='true'] {
+        background: var(--fui-hover);
+      }
+      &:active {
+        background: var(--fui-pressed);
+      }
+      @media (pointer: coarse) {
+        min-block-size: var(--fui-touch-target);
+      }
+      @media (forced-colors: active) {
+        &[aria-selected='true'] {
+          outline: 2px solid Highlight;
+          outline-offset: -2px;
+        }
+      }
+    }
   }
   :where([data-ui='composer']) [data-clear-files] {
     display: grid;
@@ -977,30 +1821,34 @@
     block-size: 1.75rem;
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-sm);
+    border-radius: var(--fui-radius-sm);
     background: transparent;
-    color: var(--ui-muted);
+    color: var(--fui-muted);
     font-size: 0;
     cursor: pointer;
   }
   @media (hover: hover) {
     :where([data-ui='composer']) [data-clear-files]:hover {
-      background: var(--ui-hover);
-      color: var(--ui-text);
+      background: var(--fui-hover);
+      color: var(--fui-text);
     }
+  }
+  :where([data-ui='composer']) [data-clear-files]:active {
+    background: var(--fui-pressed);
+    color: var(--fui-text);
   }
   :where([data-ui='composer'][data-inline]) {
     grid-template-columns: auto minmax(0, 1fr) auto;
     align-items: center;
-    gap: 0 var(--ui-space-1);
+    gap: 0 var(--fui-space-1);
   }
   :where([data-ui='composer'][data-inline])
     > :is([data-part='label'], [data-part='header'], [data-part='attachments']) {
-    margin-block-end: var(--ui-space-2);
+    margin-block-end: var(--fui-space-2);
   }
   :where([data-ui='composer'][data-inline]) > [data-part='footer'] {
     grid-row: 3;
-    margin-block-start: var(--ui-space-2);
+    margin-block-start: var(--fui-space-2);
   }
   :where([data-ui='composer'][data-inline]) [data-part='message'] {
     grid-column: 2;
@@ -1025,66 +1873,66 @@
     grid-column: 1/-1;
   }
   :where([data-ui='composer']) [data-part='footer'] {
-    padding-inline: var(--ui-space-1);
-    font-size: var(--ui-type-xs);
-    color: var(--ui-muted);
+    padding-inline: var(--fui-space-1);
+    font-size: var(--fui-type-xs);
+    color: var(--fui-muted);
   }
   :where([data-ui='composer']) [data-part='character-count'] {
-    padding-inline: var(--ui-space-1);
-    color: var(--ui-muted);
-    font-family: var(--ui-font-numeric);
-    font-size: var(--ui-type-xs);
+    padding-inline: var(--fui-space-1);
+    color: var(--fui-muted);
+    font-family: var(--fui-font-numeric);
+    font-size: var(--fui-type-xs);
     font-variant-numeric: tabular-nums;
   }
   :where([data-ui='composer']) [data-part='footer'] [data-part='character-count'] {
     padding-inline: 0;
   }
   :where([data-ui='composer']) [data-part='character-count'][data-near] {
-    color: var(--ui-danger);
-    font-weight: var(--ui-weight-medium);
+    color: var(--fui-danger);
+    font-weight: var(--fui-weight-medium);
   }
   /* The message shows under the row it is about, and the frame carries its color. */
   [data-ui='composer'] > [data-part='error'] {
     grid-column: 1 / -1;
-    margin: 0 var(--ui-space-1) var(--ui-space-1);
+    margin: 0 var(--fui-space-1) var(--fui-space-1);
     line-height: 1.4;
   }
   [data-ui='composer'][data-inline] > [data-part='error'] {
     grid-row: 4;
-    margin-block-start: var(--ui-space-1-5);
+    margin-block-start: var(--fui-space-1-5);
   }
   :where([data-ui='composer']):has(> [data-part='message'][aria-invalid='true']) {
-    border-color: var(--ui-danger);
+    border-color: var(--fui-danger);
   }
   :where([data-ui='composer']):has(> [data-part='message'][aria-invalid='true']:focus-visible) {
-    outline-color: var(--ui-danger);
-    box-shadow: var(--ui-danger-halo);
+    outline-color: var(--fui-danger);
+    box-shadow: var(--fui-danger-halo);
   }
   :where([data-ui='composer']) [data-part='leading'] label {
-    font-weight: var(--ui-weight-medium);
+    font-weight: var(--fui-weight-medium);
   }
   :where([data-ui='composer']) [data-part='proof'] {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-3);
-    padding: var(--ui-space-2);
-    border-radius: var(--ui-radius-sm);
-    background: var(--ui-subtle);
-    font-size: var(--ui-type-sm);
+    gap: var(--fui-space-3);
+    padding: var(--fui-space-2);
+    border-radius: var(--fui-radius-sm);
+    background: var(--fui-subtle);
+    font-size: var(--fui-type-sm);
   }
   :where([data-ui='composer']) [data-part='proof'] img {
     flex: none;
     inline-size: 4.5rem;
     block-size: 3rem;
     object-fit: cover;
-    border-radius: var(--ui-radius-xs);
+    border-radius: var(--fui-radius-xs);
   }
   :where([data-ui='composer']) [data-part='proof'] :is(strong, small) {
     display: block;
   }
   :where([data-ui='composer']) [data-part='proof'] small {
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-xs);
   }
   :where([data-ui='composer']) [data-part='proof'] button {
     margin-inline-start: auto;
@@ -1095,14 +1943,14 @@
   }
   :where([data-ui='composer']) [data-part='receipt'] {
     grid-column: 1 / -1;
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-sm);
     overflow-wrap: anywhere;
   }
   :where([data-ui='composer']) [data-part='receipt']:not(:empty) {
     display: block;
-    border-block-start: 1px solid var(--ui-border);
-    padding: var(--ui-space-2) var(--ui-space-1) 0;
+    border-block-start: 1px solid var(--fui-border);
+    padding: var(--fui-space-2) var(--fui-space-1) 0;
   }
   [data-part='sent-messages']:empty {
     display: none;
@@ -1110,56 +1958,87 @@
   [data-part='sent-messages'] {
     display: grid;
     list-style: none;
-    gap: var(--ui-space-2);
+    gap: var(--fui-space-2);
     margin: 0;
     padding: 0;
   }
   [data-part='sent-messages'] li {
-    border-inline-start: 2px solid var(--ui-control-border);
-    padding-inline-start: var(--ui-space-3);
+    border-inline-start: 2px solid var(--fui-control-border);
+    padding-inline-start: var(--fui-space-3);
     overflow-wrap: anywhere;
     font: inherit;
   }
 
   :where([data-ui='editor']) {
-    inline-size: 32rem;
+    --_button: var(--fui-editor-button-height, var(--fui-control-sm));
+    --_side: var(--fui-editor-padding, var(--fui-space-5));
+    --_text: var(--fui-type-md);
+    inline-size: min(var(--fui-editor-width, 32rem), 100%);
     overflow: hidden;
-    border-radius: var(--ui-radius-lg);
+    border-radius: var(--fui-editor-radius, var(--fui-radius-lg));
+  }
+  /* In a form it is one of the fields: as wide, with their corners, their inset and their text. */
+  :where([data-ui='field']) > :where([data-ui='editor']) {
+    --_side: var(--fui-editor-padding, var(--fui-space-3));
+    --_text: var(--fui-type-base);
+    inline-size: var(--fui-editor-width, 100%);
+    border-radius: var(--fui-editor-radius, var(--fui-radius));
+  }
+  :where([data-ui='field']) > :where([data-ui='composer']) {
+    inline-size: var(--fui-composer-width, 100%);
+    border-radius: var(--fui-composer-radius, var(--fui-radius));
+  }
+  :where([data-ui='editor'][data-size='sm']) {
+    --_button: var(--fui-editor-button-height, var(--fui-control-xs));
+    --_side: var(--fui-editor-padding, var(--fui-space-3));
+    --_text: var(--fui-type-base);
+    > [data-part='document'] {
+      min-block-size: var(--fui-editor-height, 4.5rem);
+      padding-block: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
+    }
+  }
+  :where([data-ui='editor'][data-size='lg']) {
+    --_text: 1.125rem;
+    --_button: var(--fui-editor-button-height, var(--fui-control-md));
+    --_side: var(--fui-editor-padding, var(--fui-space-6));
+    > [data-part='document'] {
+      min-block-size: var(--fui-editor-height, 12rem);
+      padding-block: var(--fui-space-5) var(--fui-space-6);
+    }
+  }
+  [data-ui='editor'][data-readonly] > [data-part='toolbar'] {
+    display: none;
   }
   :where([data-ui='editor']) [data-part='toolbar'] {
-    --_beside: var(--ui-space-half);
-    --_apart: var(--ui-space-2);
+    --_beside: var(--fui-space-half);
+    --_apart: var(--fui-space-3);
     display: flex;
     align-items: center;
     gap: var(--_beside);
     flex-wrap: wrap;
-    padding: var(--ui-space-1);
-    border-block-end: 1px solid var(--ui-border);
-    background: var(--ui-inset);
+    /* The first icon starts where the text under it does. */
+    padding: var(--fui-space-2) calc(var(--_side) + (1rem - var(--_button)) / 2) 0;
   }
   :where([data-ui='editor']) [data-format] {
-    --ui-icon-size: 1rem;
+    --fui-icon-size: 1rem;
     display: grid;
     place-content: center;
-    inline-size: var(--ui-control-sm);
-    block-size: var(--ui-control-sm);
+    inline-size: var(--_button);
+    block-size: var(--_button);
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius);
+    border-radius: var(--fui-radius);
     background: transparent;
-    color: var(--ui-muted);
+    color: var(--fui-muted);
     /* The atlas icon stands in for the typed label. */
     font-size: 0;
     cursor: pointer;
   }
   :where([data-ui='editor']) [data-format][aria-pressed='true'] {
-    background: var(--ui-pressed);
-    color: var(--ui-text);
+    background: var(--fui-accent-soft);
+    color: var(--fui-text);
   }
-  :where([data-ui='editor']) [data-format]:enabled:active {
-    background: var(--ui-pressed);
-  }
-  /* Marks, blocks and lists are three groups, and a hairline says where one ends. */
+  /* Marks, blocks and lists are three groups, and the space between them says so. */
   :where([data-ui='editor'])
     :is(
       :is([data-format='bold'], [data-format='italic'], [data-format='code'])
@@ -1179,39 +2058,13 @@
           [data-format='ordered']
         )
     ) {
-    position: relative;
-    margin-inline-start: calc(var(--_apart) + 1px);
+    margin-inline-start: var(--_apart);
   }
-  :where([data-ui='editor'])
-    :is(
-      :is([data-format='bold'], [data-format='italic'], [data-format='code'])
-        + :is(
-          [data-format='heading'],
-          [data-format='paragraph'],
-          [data-format='quote'],
-          [data-format='list'],
-          [data-format='ordered']
-        ),
-      :is([data-format='heading'], [data-format='paragraph'], [data-format='quote'])
-        + :is(
-          [data-format='bold'],
-          [data-format='italic'],
-          [data-format='code'],
-          [data-format='list'],
-          [data-format='ordered']
-        )
-    )::after {
-    content: '';
-    position: absolute;
-    inset-block: 25%;
-    inset-inline-start: calc((var(--_apart) + 1px + var(--_beside) + 1px) / -2);
-    inline-size: 1px;
-    background: var(--ui-control-border);
-    pointer-events: none;
-  }
-  :where([data-ui='editor']) [data-format]:disabled:not([aria-pressed='true']) {
-    opacity: var(--ui-disabled-opacity);
-    cursor: default;
+  :where([data-ui='editor']) [data-format]:disabled {
+    cursor: not-allowed;
+    &:not([aria-pressed='true']) {
+      opacity: var(--fui-disabled-opacity);
+    }
   }
   /* History sits apart from formatting when a toolbar has both. */
   :where([data-ui='editor']) [data-format='undo']:not(:first-child) {
@@ -1219,54 +2072,64 @@
   }
   @media (hover: hover) {
     :where([data-ui='editor']) [data-format]:enabled:hover:not([aria-pressed='true']) {
-      background: var(--ui-hover);
-      color: var(--ui-text);
+      background: var(--fui-hover);
+      color: var(--fui-text);
     }
+  }
+  :where([data-ui='editor']) [data-format]:enabled:active:not([aria-pressed='true']) {
+    background: var(--fui-pressed);
+    color: var(--fui-text);
+  }
+  :where([data-ui='editor']) [data-format][aria-pressed='true']:enabled:active {
+    background: color-mix(in srgb, var(--fui-text) 16%, transparent);
   }
   /* The targets are large enough to touch, so two groups and the history fit one row on a phone. */
   @media (pointer: coarse) {
     :where([data-ui='editor']) [data-part='toolbar'] {
       --_beside: 0px;
-      --_apart: var(--ui-space-1);
+      --_apart: var(--fui-space-1);
     }
     :where([data-ui='editor']) [data-format] {
-      inline-size: var(--ui-touch-target);
-      block-size: var(--ui-touch-target);
+      inline-size: var(--fui-touch-target);
+      block-size: var(--fui-touch-target);
     }
   }
   /* Set like the page the text is for: 16 pixels, about 60 characters a line. */
   :where([data-ui='editor']) [data-part='document'] {
     box-sizing: border-box;
-    min-block-size: 7rem;
-    padding: var(--ui-space-4) var(--ui-space-5) var(--ui-space-5);
+    min-block-size: var(--fui-editor-height, 7rem);
+    padding: var(--fui-space-3) var(--_side) var(--fui-space-5);
     outline: none;
-    font-size: var(--ui-type-md);
-    line-height: var(--ui-leading-relaxed);
-    white-space: pre-wrap;
+    font-size: var(--fui-editor-font-size, var(--_text));
+    line-height: var(--fui-leading-relaxed);
     overflow-wrap: anywhere;
     font-variant-ligatures: none;
     tab-size: 4;
   }
+  /* Until the editor runs, the spaces of the markup are only that. */
+  :where([data-ui='editor']) [data-part='document'].ProseMirror {
+    white-space: pre-wrap;
+  }
   :where([data-ui='editor']) [data-part='document'] > :where(*) {
-    margin-block: 0 var(--ui-space-3);
+    margin-block: 0 var(--fui-space-3);
   }
   :where([data-ui='editor']) [data-part='document'] :where(h1, h2, h3, h4, h5, h6) {
     /* A heading belongs to the text under it. */
-    margin-block: var(--ui-space-6) var(--ui-space-1-5);
-    font: var(--ui-weight-semibold) 1.25rem / 1.3 var(--ui-font);
-    letter-spacing: var(--ui-tracking-lg);
+    margin-block: var(--fui-space-6) var(--fui-space-1-5);
+    font: var(--fui-weight-medium) 1.25em / 1.3 var(--fui-font);
+    letter-spacing: var(--fui-tracking-lg);
     text-wrap: balance;
   }
   :where([data-ui='editor']) [data-part='document'] :where(h1) {
-    font-size: 1.5rem;
+    font-size: 1.5em;
     line-height: 1.25;
-    letter-spacing: var(--ui-tracking-xl);
+    letter-spacing: var(--fui-tracking-xl);
   }
   :where([data-ui='editor']) [data-part='document'] :where(h3, h4, h5, h6) {
-    margin-block: var(--ui-space-5) var(--ui-space-1);
-    font-size: var(--ui-type-md);
+    margin-block: var(--fui-space-5) var(--fui-space-1);
+    font-size: 1em;
     line-height: 1.4;
-    letter-spacing: var(--ui-tracking-md);
+    letter-spacing: var(--fui-tracking-md);
   }
   :where([data-ui='editor']) [data-part='document'] > :first-child {
     margin-block-start: 0;
@@ -1278,40 +2141,40 @@
     padding-inline-start: 1.5em;
   }
   :where([data-ui='editor']) [data-part='document'] :where(li + li, li > :is(ul, ol)) {
-    margin-block-start: var(--ui-space-1);
+    margin-block-start: var(--fui-space-1);
   }
   :where([data-ui='editor']) [data-part='document'] :where(li)::marker {
-    color: var(--ui-muted);
+    color: var(--fui-muted);
     font-variant-numeric: tabular-nums;
   }
   :where([data-ui='editor']) [data-part='document'] :where(li > *, blockquote > *) {
     margin-block: 0;
   }
   :where([data-ui='editor']) [data-part='document'] :where(blockquote > * + *) {
-    margin-block-start: var(--ui-space-2);
+    margin-block-start: var(--fui-space-2);
   }
   :where([data-ui='editor']) [data-part='document'] :where(blockquote) {
-    margin-block: var(--ui-space-4);
+    margin-block: var(--fui-space-4);
     margin-inline: 0;
-    padding-inline-start: calc(var(--ui-space-4) - 2px);
-    border-inline-start: 2px solid var(--ui-control-edge);
-    color: var(--ui-muted);
+    padding-inline-start: calc(var(--fui-space-4) - 2px);
+    border-inline-start: 2px solid var(--fui-control-edge);
+    color: var(--fui-muted);
   }
   :where([data-ui='editor']) [data-part='document'] :where(code) {
     padding: 0.15em 0.35em;
-    border-radius: var(--ui-radius-xs);
-    background: var(--ui-subtle);
-    font: 0.875em var(--ui-font-mono);
+    border-radius: var(--fui-radius-xs);
+    background: var(--fui-subtle);
+    font: 0.875em var(--fui-font-mono);
     box-decoration-break: clone;
     -webkit-box-decoration-break: clone;
   }
   :where([data-ui='editor']) [data-part='document'] :where(pre) {
-    margin-block: var(--ui-space-4);
+    margin-block: var(--fui-space-4);
     overflow-x: auto;
-    padding: var(--ui-space-3) var(--ui-space-4);
-    border-radius: var(--ui-radius);
-    background: var(--ui-subtle);
-    font: var(--ui-type-sm) / 1.6 var(--ui-font-mono);
+    padding: var(--fui-space-3) var(--fui-space-4);
+    border-radius: var(--fui-radius);
+    background: var(--fui-subtle);
+    font: var(--fui-type-sm) / 1.6 var(--fui-font-mono);
     white-space: pre-wrap;
   }
   :where([data-ui='editor']) [data-part='document'] :where(pre code) {
@@ -1320,30 +2183,148 @@
     font-size: inherit;
   }
   :where([data-ui='editor']) [data-part='document'] :where(hr) {
-    margin-block: var(--ui-space-6);
+    margin-block: var(--fui-space-6);
     border: 0;
-    border-block-start: 1px solid var(--ui-control-border);
+    border-block-start: 1px solid var(--fui-control-border);
   }
   :where([data-ui='editor']) [data-part='document'] :where(hr).ProseMirror-selectednode {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: 3px;
   }
   :where([data-ui='editor']) [data-part='document'][data-empty][data-placeholder]::before {
     content: attr(data-placeholder);
     float: inline-start;
     block-size: 0;
-    color: var(--ui-faint);
+    color: var(--fui-faint);
     pointer-events: none;
   }
-  :where([data-ui='editor']) [data-part='word-count'] {
+  :where([data-ui='editor']) :is([data-part='word-count'], [data-part='character-count']) {
     display: block;
-    padding: 0 var(--ui-space-5) var(--ui-space-3);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
+    padding: 0 var(--_side) var(--fui-space-3);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-xs);
     font-variant-numeric: tabular-nums;
+    &[data-near] {
+      color: var(--fui-danger);
+      font-weight: var(--fui-weight-medium);
+    }
+  }
+  :where([data-ui='editor']) [data-part='footer'] {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--fui-space-3);
+    padding: 0 var(--_side) var(--fui-space-3);
+    > * {
+      padding: 0;
+    }
+    > :only-child {
+      margin-inline-start: auto;
+    }
+  }
+  :where([data-ui='editor']) [data-part='document'] :where(a) {
+    color: var(--fui-accent);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+  }
+  /* The toolbar as a bubble over the selection, and the form for the address of a link. */
+  :where([data-ui='editor']) > :is([data-part='toolbar'][popover], [data-part='link-form']) {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    border: var(--fui-line-width) solid transparent;
+    border-radius: var(--fui-radius-menu);
+    background: var(--fui-overlay);
+    box-shadow: var(--fui-shadow);
+    @media (prefers-contrast: more) {
+      border-color: var(--fui-border);
+    }
+  }
+  [data-ui='editor'] > [data-part='toolbar'][popover] {
+    padding: var(--fui-space-1);
+    flex-wrap: nowrap;
+    max-inline-size: calc(100vw - 1rem);
+    overflow-x: auto;
+    &:not(:popover-open) {
+      display: none;
+    }
+    > :is([data-format='undo'], [data-format='redo']) {
+      margin-inline: 0;
+    }
+  }
+  :where([data-ui='editor']) > [data-part='link-form'] {
+    display: flex;
+    gap: var(--fui-space-1);
+    max-inline-size: calc(100vw - 1rem);
+    padding: var(--fui-space-1);
+    font: var(--fui-weight-regular) var(--fui-type-base) / 1.25rem var(--fui-font);
+    &:not(:popover-open) {
+      display: none;
+    }
+    > input {
+      box-sizing: border-box;
+      flex: 1 1 14rem;
+      min-inline-size: 0;
+      block-size: var(--fui-control-sm);
+      padding-inline: var(--fui-space-2);
+      border: 0;
+      border-radius: var(--fui-radius);
+      outline: 0;
+      background: transparent;
+      color: var(--fui-text);
+      font: inherit;
+      &::placeholder {
+        color: var(--fui-faint);
+        opacity: 1;
+      }
+      &[aria-invalid='true'] {
+        color: var(--fui-danger);
+      }
+      @media (pointer: coarse) {
+        block-size: var(--fui-touch-target);
+        font-size: var(--fui-type-md);
+      }
+    }
+    > button {
+      flex: none;
+      block-size: var(--fui-control-sm);
+      padding-inline: var(--fui-space-2);
+      border: 0;
+      border-radius: var(--fui-radius);
+      background: transparent;
+      color: var(--fui-text);
+      font: var(--fui-weight-medium) var(--fui-type-sm) / 1 var(--fui-font);
+      cursor: pointer;
+      @media (hover: hover) {
+        &:hover {
+          background: var(--fui-hover);
+        }
+      }
+      &:active {
+        background: var(--fui-pressed);
+      }
+      &:focus-visible {
+        outline: var(--fui-ring-width) solid var(--fui-focus);
+        outline-offset: 0;
+      }
+      @media (pointer: coarse) {
+        block-size: var(--fui-touch-target);
+      }
+    }
+  }
+  ::highlight(forma-link) {
+    background-color: color-mix(in srgb, var(--fui-focus) 24%, transparent);
   }
   :where([data-ui='editor']:not([data-ready])) [data-part='toolbar'] {
     visibility: hidden;
+  }
+  /* The room that the script leaves and takes. */
+  @media (scripting: enabled) {
+    [data-ui='editor'][data-toolbar='bubble']:not([data-ready]) > [data-part='toolbar'] {
+      display: none;
+    }
+    [data-ui='editor'] :is([data-part='word-count'], [data-part='character-count']):empty::before {
+      content: '\200b';
+    }
   }
   :where([data-ui='editor'][data-editor-unavailable])
     :is([data-part='toolbar'], [data-part='document']) {
@@ -1356,25 +2337,60 @@
     min-height: 7rem;
     border: 0;
     outline: 0;
-    padding: var(--ui-space-4);
-    color: var(--ui-text);
+    padding: var(--fui-space-4);
+    color: var(--fui-text);
     background: transparent;
     font: inherit;
     resize: vertical;
   }
 
+  /*
+    A lane has no box of its own, only the room around its cards. That room lies outside the board,
+    so the cards line up with what stands above it. A lane shows itself while a card is over it.
+  */
   :where([data-ui='kanban']) {
-    inline-size: 50rem;
+    --_text: var(--fui-type-base);
+    --_note: var(--fui-type-sm);
+    --_inset: var(--fui-kanban-card-padding, var(--fui-space-4));
+    --_between: var(--fui-kanban-card-gap, var(--fui-space-2));
+    --_corner: var(--fui-kanban-card-radius, var(--fui-radius));
+    --_room: var(--fui-space-2);
+    --_fall: 2.5rem;
+    --_text-line: var(--fui-leading-snug);
+    --_note-line: var(--fui-leading-note);
     container-type: inline-size;
+    /* The width it asks for where the parent shrinks to fit. */
+    contain-intrinsic-inline-size: 50rem;
+  }
+  :where([data-ui='kanban'][data-size='sm']) {
+    --_text: var(--fui-type-sm);
+    --_note: var(--fui-type-xs);
+    --_text-line: var(--fui-leading-note);
+    --_note-line: 1.3334;
+    --_inset: var(--fui-kanban-card-padding, var(--fui-space-3));
+    --_between: var(--fui-kanban-card-gap, var(--fui-space-1-5));
+  }
+  :where([data-ui='kanban'][data-size='lg']) {
+    --_text: var(--fui-type-md);
+    --_note: var(--fui-type-base);
+    --_text-line: 1.5;
+    --_note-line: var(--fui-leading-snug);
+    --_inset: var(--fui-kanban-card-padding, var(--fui-space-5));
+    --_between: var(--fui-kanban-card-gap, var(--fui-space-3));
   }
   :where([data-ui='kanban']) [data-part='lanes'] {
     display: grid;
-    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-columns: minmax(var(--fui-kanban-lane-width, 12rem), 1fr);
     grid-auto-flow: column;
     align-items: stretch;
-    gap: var(--ui-space-3);
+    gap: var(--fui-kanban-gap, var(--fui-space-2));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: thin;
+    margin: calc(var(--_room) * -1);
+    /* What scrolls also cuts, so the shadow of the last card needs its room in here. */
+    padding-block-end: var(--_fall);
   }
-  /* Lanes recess into the page and cards rise out of them, in both themes. */
   :where([data-ui='kanban']) :is([data-lane], [data-card]) {
     box-sizing: border-box;
   }
@@ -1383,103 +2399,121 @@
     flex-direction: column;
     min-inline-size: 0;
     min-block-size: 9rem;
-    padding: var(--ui-space-2);
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius-lg);
-    background: var(--ui-inset);
+    padding: var(--_room);
+    border-radius: calc(var(--_corner) + var(--_room));
+    background: var(--fui-kanban-lane-bg, transparent);
     /* The script reads the first duration for everything that slides on the board. */
-    transition: border-color var(--ui-motion-duration) var(--ui-ease);
+    transition: background-color var(--fui-motion-duration) var(--fui-ease);
   }
   :where([data-ui='kanban']) [data-lane][data-drop-target] {
-    border-color: var(--ui-control-edge);
+    background: var(--fui-hover);
   }
   :where([data-ui='kanban']) header {
     display: flex;
     align-items: center;
-    gap: var(--ui-space-2);
-    padding: var(--ui-space-1) var(--ui-space-1) var(--ui-space-2);
+    gap: var(--fui-space-2);
+    min-block-size: var(--fui-control-sm);
+    margin-block-end: var(--fui-space-2);
   }
   :where([data-ui='kanban']) h3 {
+    min-inline-size: 0;
     margin: 0;
-    font: var(--ui-weight-semibold) var(--ui-type-sm) / 1.4 var(--ui-font);
+    overflow-wrap: anywhere;
+    font: var(--fui-weight-medium) var(--_text) / var(--_text-line) var(--fui-font);
+  }
+  :where([data-ui='kanban']) [data-lane][data-tone] > header::before {
+    content: '';
+    flex: none;
+    inline-size: 0.5rem;
+    block-size: 0.5rem;
+    border-radius: 50%;
+    background: var(--fui-tone-solid, var(--fui-control-strong));
   }
   :where([data-ui='kanban']) [data-part='count'] {
-    min-inline-size: 1.25rem;
-    padding-inline: var(--ui-space-1);
-    border-radius: var(--ui-radius-full);
-    background: var(--ui-track-bg);
-    color: var(--ui-muted);
-    font: var(--ui-weight-medium) var(--ui-type-2xs) / 1.25rem var(--ui-font-numeric);
+    /* On the line of the name beside it. */
+    position: relative;
+    inset-block-start: 0.03em;
+    flex: none;
+    color: var(--fui-muted);
+    font: var(--fui-weight-regular) var(--_note) / 1.25rem var(--fui-font-numeric);
     font-variant-numeric: tabular-nums;
-    text-align: center;
+  }
+  /* More cards than the lane was meant to hold. */
+  :where([data-ui='kanban']) [data-lane][data-over] [data-part='count'] {
+    color: var(--fui-warning);
+    font-weight: var(--fui-weight-medium);
+  }
+  /* The icon ends where the cards do, not the button around it. */
+  :where([data-ui='kanban']) header > [data-part='actions'] {
+    display: flex;
+    margin-inline: auto calc((1rem - var(--fui-control-sm)) / 2);
   }
   :where([data-ui='kanban']) [data-part='subheading'] {
     display: block;
-    margin-block: calc(var(--ui-space-1) * -1) var(--ui-space-2);
-    padding-inline: var(--ui-space-1);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
+    margin-block: calc(var(--fui-space-2) * -1) var(--fui-space-3);
+    color: var(--fui-muted);
+    font-size: var(--_note);
+    line-height: var(--_note-line);
   }
   :where([data-ui='kanban']) [data-part='cards'] {
     flex: 1;
     display: grid;
     align-content: start;
-    gap: var(--ui-space-2);
+    gap: var(--_between);
   }
-  /* An empty lane still shows where a card would land. */
-  :where([data-ui='kanban'])
-    [data-part='cards']:not(:has(> :is([data-card]:not([data-lifted]), [data-part='slot']))) {
-    align-content: center;
-    justify-items: center;
-    min-block-size: 4rem;
-    border: 1px dashed var(--ui-control-border);
-    border-radius: var(--ui-radius);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
+  :where([data-ui='kanban']) [data-part='cards']:has(+ [data-part='add']) {
+    flex: none;
   }
   :where([data-ui='kanban'])
     [data-part='cards'][data-empty]:not(
       :has(> :is([data-card]:not([data-lifted]), [data-part='slot']))
     )::before {
     content: attr(data-empty);
-    padding: var(--ui-space-2);
-    text-align: center;
+    color: var(--fui-muted);
+    font-size: var(--_note);
+    line-height: var(--_note-line);
   }
   :where([data-ui='kanban']) [data-card] {
     position: relative;
-    scroll-margin: var(--ui-space-3);
+    scroll-margin: var(--fui-space-3);
     display: grid;
-    gap: var(--ui-space-1);
+    gap: var(--fui-space-1);
     overflow-wrap: anywhere;
     cursor: grab;
-    padding: var(--ui-space-3);
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-overlay);
-    box-shadow: var(--ui-shadow-sm);
+    padding: var(--_inset);
+    border: var(--fui-line-width) solid var(--fui-kanban-card-border, transparent);
+    border-radius: var(--_corner);
+    background: var(--fui-kanban-card-bg, var(--fui-overlay));
+    box-shadow: var(--fui-shadow-sm);
+    font-size: var(--_text);
     transition:
-      scale var(--ui-duration-fast) var(--ui-ease),
-      box-shadow var(--ui-duration-fast) var(--ui-ease),
-      border-color var(--ui-duration-fast) var(--ui-ease);
+      scale var(--fui-duration-fast) var(--fui-ease),
+      box-shadow var(--fui-duration-fast) var(--fui-ease);
   }
   :where([data-ui='kanban']) [data-card]:not([draggable='true'], [data-lifted]) {
     cursor: default;
   }
+  :where([data-ui='kanban']) [data-card]:has(> :is(a, button)[data-part='title']) {
+    cursor: pointer;
+  }
   @media (hover: hover) {
-    :where([data-ui='kanban']) [data-card]:hover {
-      border-color: var(--ui-control-border);
+    :where([data-ui='kanban'])
+      [data-card]:is([draggable='true'], :has(> :is(a, button)[data-part='title'])):hover {
+      box-shadow: var(--fui-shadow);
     }
+  }
+  :where([data-ui='kanban']) [data-card][draggable='true']:active {
+    cursor: grabbing;
   }
   /* In the air: the card itself, in the top layer, where no lane can cut it off. */
   :where([data-ui='kanban']) [data-card][data-lifted] {
     position: fixed;
-    z-index: var(--ui-z-overlay);
+    z-index: var(--fui-z-overlay);
     inset: auto;
     margin: 0;
     overflow: visible;
-    border-color: var(--ui-control-border);
-    box-shadow: var(--ui-shadow-lg);
-    color: var(--ui-text);
+    box-shadow: var(--fui-shadow-lg);
+    color: var(--fui-text);
     cursor: grabbing;
     -webkit-user-select: none;
     user-select: none;
@@ -1491,38 +2525,87 @@
   }
   /* On its way down it still passes over its neighbors. */
   :where([data-ui='kanban']) [data-card][data-settling] {
-    z-index: var(--ui-z-raised);
+    z-index: var(--fui-z-raised);
   }
   /* The place that waits for it: a well with the outline of the card and nothing else. */
   :where([data-ui='kanban']) [data-part='slot'] {
     box-sizing: border-box;
-    border: var(--ui-line-width) solid var(--ui-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-track-bg);
+    border-radius: var(--_corner);
+    background: var(--fui-track-bg);
   }
   :where([data-ui='kanban']) [data-card] [data-part='title'] {
-    font: var(--ui-weight-medium) var(--ui-type-base) / 1.4 var(--ui-font);
+    font: var(--fui-weight-medium) var(--_text) / var(--_text-line) var(--fui-font);
     letter-spacing: normal;
   }
+  /* A title that opens the card. A press anywhere on the card does the same. */
+  :where([data-ui='kanban']) [data-card] > :is(a, button)[data-part='title'] {
+    justify-self: start;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--fui-radius-xs);
+    background: none;
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+  }
   :where([data-ui='kanban']) [data-card] small {
-    font-size: var(--ui-type-xs);
-    color: var(--ui-muted);
+    font-size: var(--_note);
+    line-height: var(--_note-line);
+    color: var(--fui-muted);
   }
   :where([data-ui='kanban']) [data-card] [data-ui='badge'] {
     justify-self: start;
   }
+  [data-ui='kanban'] [data-card] [data-ui='badge'][data-dot]:not([data-appearance]) {
+    font-size: var(--fui-badge-font-size, var(--_note));
+  }
   :where([data-ui='kanban']) [data-part='card-footer'] {
-    margin-block-start: var(--ui-space-1);
+    margin-block-start: var(--fui-space-1);
   }
   :where([data-ui='kanban']) [data-part='brief'] {
-    padding-block-start: var(--ui-space-1);
-    color: var(--ui-muted);
-    font-size: var(--ui-type-sm);
+    padding-block-start: var(--fui-space-1);
+    color: var(--fui-muted);
+    font-size: var(--_note);
+    line-height: var(--_note-line);
   }
   :where([data-ui='kanban']) [data-lane] > footer {
-    padding: var(--ui-space-3) var(--ui-space-1) var(--ui-space-1);
-    font-size: var(--ui-type-sm);
-    font-weight: var(--ui-weight-medium);
+    margin-block-start: auto;
+    padding-block-start: var(--fui-space-3);
+    font-size: var(--_note);
+    line-height: var(--_note-line);
+  }
+  /* Its sign stands under the edge of the cards, and its fill reaches as far as they do. */
+  :where([data-ui='kanban']) [data-lane] > [data-part='add'] {
+    display: flex;
+    align-items: center;
+    gap: var(--fui-space-2);
+    min-block-size: var(--fui-control-md);
+    /* Its icon starts where the cards do. The room for its fill is the one of the lane. */
+    margin: var(--fui-space-1) calc(var(--fui-space-2) * -1) 0;
+    padding-inline: var(--fui-space-2);
+    border: 0;
+    border-radius: var(--_corner);
+    background: none;
+    color: var(--fui-muted);
+    font: var(--fui-weight-regular) var(--_text) / 1.25rem var(--fui-font);
+    cursor: pointer;
+    transition: background-color var(--fui-duration-fast) var(--fui-ease);
+    @media (hover: hover) {
+      &:hover {
+        background: var(--fui-hover);
+        color: var(--fui-text);
+      }
+    }
+    &:active {
+      background: var(--fui-pressed);
+      color: var(--fui-text);
+    }
+    @media (pointer: coarse) {
+      min-block-size: var(--fui-touch-target);
+    }
   }
   :where([data-ui='kanban']) [data-part='moves'] {
     display: flex;
@@ -1536,33 +2619,31 @@
     block-size: 1.75rem;
     padding: 0;
     border: 0;
-    border-radius: var(--ui-radius-xs);
+    border-radius: var(--fui-radius-xs);
     background: transparent;
-    color: var(--ui-muted);
-    font: var(--ui-weight-medium) var(--ui-type-base) / 1 var(--ui-font);
+    color: var(--fui-muted);
+    font: var(--fui-weight-medium) var(--fui-type-base) / 1 var(--fui-font);
     cursor: pointer;
   }
   :where([data-ui='kanban']) [data-move][aria-disabled='true'] {
-    opacity: var(--ui-disabled-opacity);
-    cursor: default;
+    opacity: var(--fui-disabled-opacity);
+    cursor: not-allowed;
   }
   :where([data-ui='kanban']) [data-move] [data-part='direction-icon'] {
-    --ui-direction-icon-size: 0.875rem;
+    --fui-direction-icon-size: 0.875rem;
   }
   /* With a mouse the move buttons float over the corner of the card in use, away from its title.
      Touch and keyboard users never lose them. */
   @media (hover: hover) and (pointer: fine) {
     :where([data-ui='kanban']) [data-part='moves'] {
       position: absolute;
-      inset-block-end: var(--ui-space-1-5);
-      inset-inline-end: var(--ui-space-1-5);
-      border-radius: var(--ui-radius-sm);
-      background: var(--ui-overlay);
-      box-shadow:
-        0 0 0 1px var(--ui-border),
-        var(--ui-shadow-sm);
+      inset-block-end: var(--fui-space-1-5);
+      inset-inline-end: var(--fui-space-1-5);
+      border-radius: var(--fui-radius-sm);
+      background: var(--fui-overlay);
+      box-shadow: var(--fui-shadow-sm);
       opacity: 0;
-      transition: opacity var(--ui-duration-fast) var(--ui-ease);
+      transition: opacity var(--fui-duration-fast) var(--fui-ease);
     }
     :where([data-ui='kanban']) [data-card]:is(:hover, :focus-within) [data-part='moves'] {
       opacity: 1;
@@ -1577,19 +2658,27 @@
       block-size: 1.5rem;
     }
     :where([data-ui='kanban']) [data-move]:hover:not([aria-disabled='true']) {
-      background: var(--ui-subtle);
-      color: var(--ui-text);
+      background: var(--fui-hover);
+      color: var(--fui-text);
     }
+  }
+  :where([data-ui='kanban']) [data-move]:active:not([aria-disabled='true']) {
+    background: var(--fui-pressed);
+    color: var(--fui-text);
   }
   @media (pointer: coarse) {
     /* The targets reach into the padding of the card, so their icons sit where the text ends. */
     :where([data-ui='kanban']) [data-part='moves'] {
-      margin-block: calc(var(--ui-space-2) * -1) calc(var(--ui-space-3) * -1);
-      margin-inline-end: calc(var(--ui-space-3) * -1);
+      margin-block: calc(var(--fui-space-2) * -1) calc(var(--_inset) * -1);
+      margin-inline-end: calc(var(--_inset) * -1);
     }
     :where([data-ui='kanban']) [data-move] {
-      inline-size: var(--ui-touch-target);
-      block-size: var(--ui-touch-target);
+      inline-size: var(--fui-touch-target);
+      block-size: var(--fui-touch-target);
+    }
+    /* A menu in the head of one lane is larger here, and the other lanes start as low as that one. */
+    :where([data-ui='kanban']:has(header > [data-part='actions'])) header {
+      min-block-size: 2.25rem;
     }
   }
   :where([data-ui='kanban']) [data-part='announcement'] {
@@ -1599,9 +2688,33 @@
     overflow: hidden;
     clip-path: inset(50%);
   }
+  /* Where all lanes fit, that room lies over what follows. Where they scroll, the bar is there. */
+  :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(3))) {
+    margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
+  }
+  @container (min-width: 36.5rem) {
+    :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(4))) {
+      margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
+    }
+  }
+  @container (min-width: 49rem) {
+    :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(5))) {
+      margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
+    }
+  }
+  @container (min-width: 61.5rem) {
+    :where([data-ui='kanban']) [data-part='lanes']:not(:has(> :nth-child(6))) {
+      margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
+    }
+  }
   @container (max-width: 25rem) {
     :where([data-ui='kanban']) [data-part='lanes'] {
+      overflow: visible;
+      margin-block-end: calc(var(--_room) * -1);
+      padding-block-end: 0;
       grid-auto-flow: row;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--fui-kanban-gap, var(--fui-space-4));
     }
     :where([data-ui='kanban']) [data-lane] {
       min-block-size: 4rem;
@@ -1617,13 +2730,13 @@
       [data-ui='tooltip']
     )
     :where(button, a, input:not([data-ui]), summary, [tabindex]):focus-visible {
-    outline: var(--ui-ring-width) solid var(--ui-focus);
-    outline-offset: var(--ui-ring-offset);
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
   }
   /* These sit inside a clipped frame, so their ring turns inward. */
   :where([data-ui='editor']) [data-format]:focus-visible,
-  :where([data-ui='kanban']) [data-move]:focus-visible {
-    outline-offset: -2px;
+  :where([data-ui='kanban']) :is([data-move], [data-part='add']):focus-visible {
+    outline-offset: calc(var(--fui-ring-width) * -1);
   }
   @media (forced-colors: active) {
     /* Theme colors can match the user's background, so the tick takes a system color. */
@@ -1653,15 +2766,15 @@
     display: flex;
     align-items: baseline;
     justify-content: space-between;
-    padding: var(--ui-space-2) 0;
-    gap: var(--ui-space-4);
-    border-block-end: 1px solid var(--ui-border);
+    padding: var(--fui-space-2) 0;
+    gap: var(--fui-space-4);
+    border-block-end: 1px solid var(--fui-border);
   }
   [data-part='edition-list'] li:last-child {
     border-block-end: 0;
   }
   [data-part='edition-list'] li small {
-    color: var(--ui-muted);
-    font-size: var(--ui-type-xs);
+    color: var(--fui-muted);
+    font-size: var(--fui-type-xs);
   }
 }

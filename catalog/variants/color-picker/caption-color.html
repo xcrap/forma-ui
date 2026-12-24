@@ -1,0 +1,31 @@
+<div data-ui="color-picker" data-mixer="popover" data-contrast="#ffffff">
+  <label for="caption-color">Caption color</label>
+  <div data-part="color-fields">
+    <input id="caption-color" type="color" name="caption" value="#1f4d3c" />
+    <input
+      data-ui="input"
+      data-part="hex"
+      aria-label="Hex color"
+      type="text"
+      spellcheck="false"
+      required=""
+      value="#1f4d3c"
+    />
+  </div>
+  <input type="range" data-part="alpha" aria-label="Opacity" name="opacity" value="90" />
+  <div data-part="swatches">
+    <button type="button" aria-label="Fern" data-color="#1f4d3c" style="--swatch: #1f4d3c"></button>
+    <button
+      type="button"
+      aria-label="Harbor"
+      data-color="#2452b8"
+      style="--swatch: #2452b8"
+    ></button>
+    <button
+      type="button"
+      aria-label="Hydrangea"
+      data-color="#8a4a92"
+      style="--swatch: #8a4a92"
+    ></button>
+  </div>
+</div>

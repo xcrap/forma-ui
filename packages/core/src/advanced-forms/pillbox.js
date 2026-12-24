@@ -1,6 +1,7 @@
 import { fold } from '../fold.js';
 import { standFor } from '../validation.js';
-import { closeOnEscape, focusLeft, formScope, glyph, wordOf } from './shared.js';
+import { word } from '../words.js';
+import { closeOnEscape, focusLeft, formScope, glyph } from './shared.js';
 
 export function enhancePillbox(root) {
   const list = root.querySelector('[data-part="pills"]');
@@ -13,11 +14,11 @@ export function enhancePillbox(root) {
   search.type = 'search';
   search.dataset.ui = 'input';
   search.dataset.part = 'option-search';
-  search.placeholder = root.dataset.searchLabel || 'Filter options';
+  search.placeholder = word(root, 'searchLabel');
   search.setAttribute('aria-label', search.placeholder);
   const empty = doc.createElement('span');
   empty.dataset.part = 'empty';
-  empty.textContent = root.dataset.emptyLabel || 'No matching options';
+  empty.textContent = word(root, 'emptyLabel');
   empty.setAttribute('role', 'status');
   empty.hidden = true;
   choices.before(search);
@@ -51,10 +52,9 @@ export function enhancePillbox(root) {
     const limit = Number(root.dataset.limit);
     counter.hidden = !(limit > 0);
     if (limit > 0) {
-      const words = wordOf(root, 'countLabel');
-      const count = words
-        ? checked.length + '/' + limit + ' ' + words
-        : checked.length + ' of ' + limit + ' selected';
+      const words = word(root, 'countLabel', { count: checked.length, limit });
+      // The attribute may also hold just the word after 2/3.
+      const count = /\d/.test(words) ? words : checked.length + '/' + limit + ' ' + words;
       if (counter.textContent !== count) counter.textContent = count;
       if (checked.length >= limit) {
         for (const input of choices.querySelectorAll('input:not(:checked):enabled')) {
@@ -72,7 +72,7 @@ export function enhancePillbox(root) {
       button.disabled = checkbox.matches(':disabled');
       button.setAttribute(
         'aria-label',
-        button.disabled ? label : wordOf(root, 'removeLabel', 'Remove') + ' ' + label,
+        button.disabled ? label : word(root, 'removeLabel', { name: label }),
       );
       button.append(label);
       if (!button.disabled) button.append(glyph(doc, 'x'));

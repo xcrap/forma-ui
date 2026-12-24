@@ -8,6 +8,7 @@ import { workspaceLabs } from './workspace';
 import { inputsLabs } from './inputs';
 import { insightsLabs } from './insights';
 import { surfacesLabs } from './surfaces';
+import { adminLabs } from './admin';
 
 const labs = {
   ...primitiveLabs,
@@ -18,6 +19,7 @@ const labs = {
   ...inputsLabs,
   ...insightsLabs,
   ...surfacesLabs,
+  ...adminLabs,
 } satisfies Record<EntryId, Lab>;
 
 export const getLab = (id: EntryId): Lab => labs[id];

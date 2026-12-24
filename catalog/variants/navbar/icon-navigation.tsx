@@ -11,15 +11,15 @@ export default function Example() {
       }
     >
       <a href="/examples/html/">
-        <Icon size="sm" name="house" />
+        <Icon name="house" />
         Desk
       </a>
       <a href="/examples/html/?status=draft" aria-current="page">
-        <Icon size="sm" name="file-text" />
+        <Icon name="file-text" />
         Drafts
       </a>
       <a href="/examples/html/?status=published">
-        <Icon size="sm" name="archive" />
+        <Icon name="archive" />
         Published
       </a>
     </Navbar>

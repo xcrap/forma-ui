@@ -32,6 +32,10 @@
     "./theme": {
       "types": "./src/theme.d.ts",
       "default": "./src/theme.js"
+    },
+    "./words": {
+      "types": "./src/words.d.ts",
+      "default": "./src/words.js"
     }
   },
   "files": [

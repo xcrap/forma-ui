@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en" data-ui="page" data-look="mist">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Pricing. Turno</title>
+    <meta
+      name="description"
+      content="€2 a month for each person, and nothing for cafés with up to five people."
+    />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <script>
+      // Restores the visitor's mode before the first paint. turno.js takes over from here.
+      document.documentElement.classList.add('js');
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      @layer reset;
+    </style>
+    <link
+      rel="preload"
+      href="../../../../packages/core/styles/fonts/dm-sans-latin-opsz-normal.woff2"
+      as="font"
+      type="font/woff2"
+      crossorigin
+    />
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../../../../packages/core/styles/themes/mist.css" />
+    <link rel="stylesheet" href="../theme.css" />
+    <link rel="stylesheet" href="../turno.css" />
+    <script type="module" src="../turno.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the content</a>
+    <header class="top">
+      <nav
+        data-ui="navbar"
+        data-appearance="frameless"
+        data-breakpoint="md"
+        data-current="text"
+        aria-label="Turno"
+      >
+        <a data-ui="brand" href="../">Turno</a>
+        <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
+          Menu
+        </button>
+        <div data-part="links" id="top-links">
+          <a href="../">The schedule</a>
+          <a href="../pricing/" aria-current="page">Pricing</a>
+          <a href="../changelog/">What is new</a>
+          <a href="../start/">Sign up</a>
+        </div>
+        <div data-part="actions">
+          <button
+            type="button"
+            data-ui="button"
+            data-variant="ghost"
+            data-icon-only
+            data-mode
+            aria-label="Dark mode"
+            aria-pressed="false"
+          >
+            <span data-ui="icon" data-icon="moon" aria-hidden="true"></span>
+          </button>
+        </div>
+      </nav>
+    </header>
+    <main id="main">
+      <div class="hero">
+        <h1>€2 a month for each person</h1>
+        <p class="deck">
+          Cafés with up to five people pay nothing. There is one plan, so there is nothing to
+          compare.
+        </p>
+      </div>
+      <form class="sheet sum-up" id="price">
+        <div class="ask">
+          <div data-ui="slider">
+            <label for="people">People with a shift</label
+            ><output for="people" aria-live="off">12</output
+            ><input id="people" type="range" name="people" min="1" max="50" value="12" />
+          </div>
+          <fieldset data-ui="segmented">
+            <legend>Pay</legend>
+            <div data-part="track">
+              <label
+                ><input type="radio" name="period" value="month" checked /><span
+                  >Every month</span
+                ></label
+              >
+              <label
+                ><input type="radio" name="period" value="year" /><span>Once a year</span></label
+              >
+            </div>
+          </fieldset>
+        </div>
+        <div class="answer" aria-live="polite">
+          <p class="big"><span id="total">€24</span> <small id="per">a month</small></p>
+          <p class="note" id="because">12 people at €2 each.</p>
+          <a data-ui="button" href="../start/">Start with next week</a>
+        </div>
+      </form>
+      <section class="split plain">
+        <h2>What you get for it</h2>
+        <ul class="list">
+          <li>Schedules for as many weeks ahead as you like</li>
+          <li>Your own rules for rest, hours and people behind the counter</li>
+          <li>A message to each person, by text or email</li>
+          <li>Trades between two people, with your yes or no</li>
+          <li>Hours and wages for the month, as a table</li>
+          <li>Someone in Horta who answers the phone, Monday to Friday, 9 to 17</li>
+        </ul>
+      </section>
+      <section class="split plain">
+        <h2>Questions</h2>
+        <div data-ui="accordion">
+          <details name="faq" open>
+            <summary>Who counts as a person?</summary>
+            <div>
+              Anyone who has a shift in the month. Somebody who only helps in August is paid for in
+              August.
+            </div>
+          </details>
+          <details name="faq">
+            <summary>What happens when the sixth person joins?</summary>
+            <div>
+              You pay for six, €12 a month, from the first of the next month. We write to you before
+              that.
+            </div>
+          </details>
+          <details name="faq">
+            <summary>Can I leave?</summary>
+            <div>
+              Yes, at the end of any month. You can download every schedule and all hours, and we
+              delete the rest after 30 days.
+            </div>
+          </details>
+          <details name="faq">
+            <summary>Do I need a card to try it?</summary>
+            <div>
+              No. Up to five people it stays free, and above that the first month is free for
+              everyone.
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+    <footer class="foot">
+      <p>
+        Turno is an example made with <a href="../../../../">Forma UI</a>. The café and its five
+        people are invented, and no message is sent.
+      </p>
+      <nav aria-label="More">
+        <a href="../pricing/">Pricing</a><a href="../changelog/">What is new</a
+        ><a href="../start/">Sign up</a>
+      </nav>
+    </footer>
+  </body>
+</html>

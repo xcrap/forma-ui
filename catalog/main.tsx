@@ -2,33 +2,33 @@
 import { settle } from './place';
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Moon, Sun } from 'lucide-react';
-import { Boundary, PageNotLoaded } from './components/Boundary';
-import { Brand } from './components/Brand';
+import { Boundary, PageNotFound, PageNotLoaded } from './components/Boundary';
 import {
   readTheme,
-  saveAppearance,
   syncTheme,
   themeCss,
   watchTheme,
   type ThemeSettings,
 } from '@forma-ui/core/theme';
 import { useAppearance } from './components/ThemeControls';
-import { ThemeEditor } from './components/ThemeEditor';
 import { Overview } from './components/Overview';
 import { Footer } from './components/Footer';
 import { Showcase } from './components/Showcase';
-import { MobileNav, SearchLibrary, Sidebar } from './components/Navigation';
-import { entries, guides, isPattern } from './registry';
+import { Masthead, Sidebar } from './components/Navigation';
+import { entries, guides } from './registry';
 
 const pages = {
+  components: () => import('./components/Gallery'),
   detail: () => import('./components/Detail'),
   guides: () => import('./components/Guides'),
+  themes: () => import('./components/Themes'),
   tokens: () => import('./components/Tokens'),
   patterns: () => import('./components/Patterns'),
 };
+const Components = lazy(() => pages.components().then((module) => ({ default: module.Gallery })));
 const Detail = lazy(() => pages.detail().then((module) => ({ default: module.Detail })));
-const Install = lazy(() => pages.guides().then((module) => ({ default: module.Install })));
+const Guide = lazy(pages.guides);
+const Themes = lazy(() => pages.themes().then((module) => ({ default: module.Themes })));
 const Tokens = lazy(() => pages.tokens().then((module) => ({ default: module.Tokens })));
 const Patterns = lazy(() => pages.patterns().then((module) => ({ default: module.Patterns })));
 /** Once the first page is up, the others are fetched, so every link after it opens at once. */
@@ -60,12 +60,24 @@ function keepFocusClear(event: KeyboardEvent) {
 }
 
 const currentRoute = () => {
+  // The components were a part of the overview once. Links to them there lead to their page.
+  if (window.location.hash === '#/overview?section=components')
+    history.replaceState(history.state, '', '#/components');
   const route = window.location.hash.split('?')[0].replace(/^#\/?/, '') || 'overview';
   if (route === 'modal') return 'dialog';
   if (route === 'phone') return 'phone-input';
   return route;
 };
 
+const written = [
+  'installation',
+  'theming',
+  'control',
+  'validation',
+  'server-html',
+  'accessibility',
+] as const;
+const guideIn = (route: string) => written.find((id) => id === route);
 const isComponent = (route: string) => entries.some((entry) => entry.id === route);
 
 function App() {
@@ -116,17 +128,9 @@ function App() {
     return () => document.removeEventListener('keydown', keepFocusClear);
   }, []);
   const entry = entries.find((item) => item.id === route);
-  const asked = entries.find((item) => item.id === target);
-  const wide = route === 'overview' || route === 'showcase';
+  const guide = guideIn(route);
+  const wide = ['overview', 'components', 'showcase', 'themes'].includes(route);
   const title = entry?.name ?? guides.find((guide) => guide.id === route)?.name ?? 'Page not found';
-  const tab =
-    target === 'tokens' || target === 'installation'
-      ? 'Guides'
-      : target === 'patterns' || (asked && isPattern(asked))
-        ? 'Patterns'
-        : target === 'showcase'
-          ? 'Showcase'
-          : 'Components';
   useEffect(() => {
     document.title = (route === 'overview' ? 'Component library' : title) + ' · Forma UI';
   }, [title, route]);
@@ -142,43 +146,14 @@ function App() {
       >
         Skip to content
       </a>
-      <header className="masthead">
-        <div className="brand-group">
-          <MobileNav route={target} />
-          <Brand />
-          <span className="version">v0.1</span>
-        </div>
-        <nav className="top-links" aria-label="Sections">
-          {[
-            ['Components', 'overview'],
-            ['Patterns', 'patterns'],
-            ['Guides', 'installation'],
-            ['Showcase', 'showcase'],
-          ].map(([name, id]) => (
-            <a key={id} href={'#/' + id} aria-current={tab === name ? 'true' : undefined}>
-              {name}
-            </a>
-          ))}
-        </nav>
-        <div className="header-actions">
-          <SearchLibrary />
-          <ThemeEditor />
-          <button
-            type="button"
-            className="icon-button"
-            aria-label={dark ? 'Use light theme' : 'Use dark theme'}
-            onClick={() => saveAppearance(dark ? 'light' : 'dark')}
-          >
-            {dark ? <Moon /> : <Sun />}
-          </button>
-        </div>
-      </header>
+      <Masthead route={target} dark={dark} />
       {!wide && <Sidebar route={target} />}
       <main
         id="main-content"
         tabIndex={-1}
         ref={main}
         data-wide={wide || undefined}
+        data-front={route === 'overview' || undefined}
         data-waiting={waiting || undefined}
       >
         <div className="page-width">
@@ -190,19 +165,20 @@ function App() {
                 <Detail entry={entry} dark={dark} />
               ) : route === 'overview' ? (
                 <Overview />
+              ) : route === 'components' ? (
+                <Components />
               ) : route === 'patterns' ? (
                 <Patterns />
+              ) : route === 'themes' ? (
+                <Themes />
               ) : route === 'tokens' ? (
                 <Tokens />
               ) : route === 'showcase' ? (
                 <Showcase />
-              ) : route === 'installation' ? (
-                <Install />
+              ) : guide ? (
+                <Guide id={guide} dark={dark} />
               ) : (
-                <article className="page-intro">
-                  <h1>Page not found</h1>
-                  <a href="#/overview">Browse the component library</a>
-                </article>
+                <PageNotFound route={route} />
               )}
             </Boundary>
           </Suspense>
@@ -219,15 +195,11 @@ syncTheme(document, window, { appearance: false });
 const keepCss = (theme: ThemeSettings) => {
   try {
     const css = [localStorage.getItem('forma-theme-settings-v1'), themeCss(theme)];
-    localStorage.setItem('forma-docs-theme-css', JSON.stringify(css));
+    localStorage.setItem('forma-docs-saved-css', JSON.stringify(css));
   } catch {
     // Then the saved theme arrives with the script.
   }
 };
 keepCss(readTheme());
 watchTheme(keepCss);
-// index.html draws the header and the headline. If they are on screen, the opening leaves them there.
-const still = document.querySelector('.still .copy');
-if (still?.checkVisibility({ visibilityProperty: true }))
-  document.documentElement.dataset.opening = 'seen';
 createRoot(document.getElementById('root')!).render(<App />);

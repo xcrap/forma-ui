@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="en" data-ui="page">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Three days down Flores, Island Journal</title>
+    <meta
+      name="description"
+      content="The old path along the west coast, with the steep parts named and a place to sleep at the end of each day."
+    />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <link rel="icon" href="../../../../catalog/brand.ico" />
+    <script>
+      // Restores the reader's choices before the first paint. journal.js takes over from here.
+      document.documentElement.classList.add('js');
+      try {
+        document.documentElement.dataset.theme = localStorage.getItem('forma-theme') ?? 'light';
+        document.documentElement.dataset.reading =
+          localStorage.getItem('journal-reading') ?? 'medium';
+      } catch {
+        // The page stays light when storage is unavailable.
+      }
+    </script>
+    <style>
+      @layer reset;
+    </style>
+    <link rel="stylesheet" href="../../../../packages/core/styles/index.css" />
+    <link rel="stylesheet" href="../../theme.css" />
+    <link rel="stylesheet" href="../../journal/journal.css" />
+    <script type="module" src="../../journal/journal.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to the text</a>
+    <header class="top">
+      <nav
+        data-ui="navbar"
+        data-appearance="frameless"
+        data-breakpoint="md"
+        data-current="text"
+        aria-label="Island Journal"
+      >
+        <a data-ui="brand" href="../../">Island Journal</a>
+        <button data-part="trigger" type="button" aria-expanded="false" aria-controls="top-links">
+          Menu
+        </button>
+        <div data-part="links" id="top-links">
+          <a href="../../">Winter 2026</a>
+          <a href="../../journal/issues/">All issues</a>
+          <a href="../../#order">Order in print</a>
+        </div>
+        <div data-part="actions">
+          <div data-ui="command" data-shortcut="k">
+            <button
+              aria-haspopup="dialog"
+              aria-controls="find"
+              data-command-open
+              type="button"
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              aria-label="Find a story"
+            >
+              <span data-ui="icon" data-icon="search" aria-hidden="true"></span>
+            </button>
+            <dialog closedby="any" id="find" aria-label="Find a story" data-ui="dialog">
+              <div data-part="search">
+                <input
+                  type="search"
+                  data-ui="input"
+                  aria-label="Find a story"
+                  placeholder="A title, an island, a name"
+                />
+                <button
+                  data-command-close
+                  aria-label="Esc – Close"
+                  type="button"
+                  data-ui="button"
+                  data-size="sm"
+                  data-variant="ghost"
+                >
+                  Esc
+                </button>
+              </div>
+              <div data-part="actions">
+                <div data-command-group>
+                  <strong data-part="group-title">To read here</strong>
+                  <a
+                    data-command="Working the black sand"
+                    data-keywords="vineyard wine walls stone ana"
+                    href="../../journal/black-sand/"
+                    >Working the black sand <small>Pico, pages 24–31</small></a
+                  >
+                  <a
+                    data-command="Three days down Flores"
+                    data-keywords="walk hike trail path map joão"
+                    href="../../journal/flores-walk/"
+                    >Three days down Flores <small>Flores, pages 34–39</small></a
+                  >
+                  <a
+                    data-command="The winter ferry, explained"
+                    data-keywords="boat timetable harbor marta"
+                    href="../../journal/winter-ferry/"
+                    >The winter ferry, explained <small>Faial, page 32</small></a
+                  >
+                </div>
+                <div data-command-group>
+                  <strong data-part="group-title">Issues</strong>
+                  <a
+                    data-command="Winter 2026"
+                    data-keywords="Letter from the desk Faial The whaling boats race again Pico Sweet bread for forty tables Terceira Seven months in the cheese cellar São Jorge Working the black sand Pico The winter ferry, explained Faial Three days down Flores Flores How to read a tide table Faial The last type cabinet Terceira Where the lookouts wait Pico The smallest post office Corvo Windmills with new sails Faial"
+                    href="../../journal/issues/?issue=winter-2026"
+                    >Winter 2026 <small>What the islands do when nobody is visiting</small></a
+                  >
+                  <a
+                    data-command="Autumn 2026"
+                    data-keywords="Forty coats of paint Pico The sailmaker’s table Faial After the regatta Faial Tuna, line by line Pico A harbor in four colors São Miguel"
+                    href="../../journal/issues/?issue=autumn-2026"
+                    >Autumn 2026 <small>Boats, and the people who mend them</small></a
+                  >
+                  <a
+                    data-command="Summer 2026"
+                    data-keywords="Hydrangeas on the ridge road Faial Cut in March, or lose the road by June Flores The hay is late Terceira Swimming in lava São Miguel Notes from a street festival São Jorge"
+                    href="../../journal/issues/?issue=summer-2026"
+                    >Summer 2026 <small>Hedges, hay and long evenings</small></a
+                  >
+                  <a
+                    data-command="Spring 2026"
+                    data-keywords="The path around the rim Faial Cedars that never saw a goat Faial Stone walls, meter by meter Terceira A year at the weather station Corvo"
+                    href="../../journal/issues/?issue=spring-2026"
+                    >Spring 2026 <small>Climbing down into the crater</small></a
+                  >
+                  <a
+                    data-command="Winter 2025"
+                    data-keywords="Letters to a lighthouse Flores The keeper’s inventory São Miguel Night shift at the bakery Terceira Storm glass Corvo"
+                    href="../../journal/issues/?issue=winter-2025"
+                    >Winter 2025 <small>Lights, and who looks after them</small></a
+                  >
+                  <a
+                    data-command="Autumn 2025"
+                    data-keywords="Tea rows on the north coast São Miguel The machines from 1894 São Miguel What rain does to leaves São Miguel Pineapples under glass São Miguel"
+                    href="../../journal/issues/?issue=autumn-2025"
+                    >Autumn 2025 <small>Tea, from the hill to the pot</small></a
+                  >
+                </div>
+              </div>
+              <p data-part="empty" hidden>No story or issue with that name.</p>
+            </dialog>
+          </div>
+          <div data-ui="popover" data-align="end">
+            <button
+              popovertarget="reading"
+              type="button"
+              data-ui="button"
+              data-variant="ghost"
+              data-icon-only
+              aria-label="Reading settings"
+            >
+              <span class="aa" aria-hidden="true">Aa</span>
+            </button>
+            <div
+              id="reading"
+              popover="auto"
+              role="group"
+              aria-label="Reading settings"
+              data-part="surface"
+            >
+              <div data-ui="stack">
+                <fieldset data-ui="segmented" data-full-width>
+                  <legend>Text size</legend>
+                  <div data-part="track">
+                    <label
+                      ><input type="radio" name="reading" value="small" /><span>Small</span></label
+                    >
+                    <label
+                      ><input type="radio" name="reading" value="medium" checked /><span
+                        >Medium</span
+                      ></label
+                    >
+                    <label
+                      ><input type="radio" name="reading" value="large" /><span>Large</span></label
+                    >
+                  </div>
+                </fieldset>
+                <fieldset data-ui="segmented" data-full-width>
+                  <legend>Page</legend>
+                  <div data-part="track">
+                    <label
+                      ><input type="radio" name="appearance" value="light" checked /><span
+                        >Light</span
+                      ></label
+                    >
+                    <label
+                      ><input type="radio" name="appearance" value="dark" /><span>Dark</span></label
+                    >
+                    <label
+                      ><input type="radio" name="appearance" value="system" /><span
+                        >System</span
+                      ></label
+                    >
+                  </div>
+                </fieldset>
+              </div>
+            </div>
+          </div>
+        </div>
+      </nav>
+    </header>
+
+    <main id="main">
+      <article class="story" id="flores-walk">
+        <header>
+          <h1>Three days down Flores</h1>
+          <p class="deck">
+            The old path along the west coast, with the steep parts named and a place to sleep at
+            the end of each day.
+          </p>
+          <p class="by">By João Costa<br />Pages 34–39, 3 minutes to read</p>
+          <div class="actions" data-ui="cluster">
+            <button data-ui="toggle" type="button" aria-pressed="false" data-keep="flores-walk">
+              <span data-ui="icon" data-icon="bookmark" aria-hidden="true"></span
+              ><span>Keep for later</span>
+            </button>
+            <button type="button" data-ui="button" data-variant="ghost" data-copy>
+              <span data-ui="icon" data-icon="link" aria-hidden="true"></span>Copy link
+            </button>
+          </div>
+        </header>
+        <nav class="parts" aria-label="Parts of this story">
+          <ol>
+            <li><a href="#day-one">Day one: the shelf</a></li>
+            <li><a href="#day-two">Day two: up and down</a></li>
+            <li><a href="#day-three">Day three: milk road</a></li>
+            <li><a href="#bring">What to bring</a></li>
+          </ol>
+        </nav>
+        <div class="body" data-ui="text" data-layout="article" data-paragraphs="indent">
+          <p class="opening">
+            Flores is seventeen kilometers long, which sounds like a morning. It is not. The west
+            side of the island is a cliff with a green shelf at the bottom, and the old path between
+            the villages goes up the first and down to the second, again and again, because that is
+            where people lived.
+          </p>
+          <div data-ui="table-scroll">
+            <table data-ui="table" data-appearance="frameless">
+              <thead>
+                <tr>
+                  <th scope="col">Day</th>
+                  <th scope="col">From and to</th>
+                  <th scope="col" data-numeric>Distance</th>
+                  <th scope="col" data-numeric data-hide-below="sm">Climb</th>
+                  <th scope="col" data-numeric>Hours</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>1</td>
+                  <td>Ponta Delgada to Fajã Grande</td>
+                  <td data-numeric>12.9 km</td>
+                  <td data-numeric data-hide-below="sm">640 m</td>
+                  <td data-numeric>4:30</td>
+                </tr>
+                <tr>
+                  <td>2</td>
+                  <td>Fajã Grande to Lajedo</td>
+                  <td data-numeric>13.0 km</td>
+                  <td data-numeric data-hide-below="sm">720 m</td>
+                  <td data-numeric>5:00</td>
+                </tr>
+                <tr>
+                  <td>3</td>
+                  <td>Lajedo to Lajes</td>
+                  <td data-numeric>8.5 km</td>
+                  <td data-numeric data-hide-below="sm">310 m</td>
+                  <td data-numeric>3:00</td>
+                </tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td></td>
+                  <th scope="row">All three</th>
+                  <td data-numeric>34.4 km</td>
+                  <td data-numeric data-hide-below="sm">1,670 m</td>
+                  <td data-numeric>12:30</td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          <h2 id="day-one">Day one: the shelf</h2>
+          <p>
+            Start in Ponta Delgada before nine. The path leaves behind the last house, climbs for an
+            hour and then keeps its height along the cliff, with the sea a long way down on your
+            right. After rain there are more streams than there are names for them. The last part
+            drops 300 meters in 40 minutes. Your knees will want the stick you left at home.
+          </p>
+          <figure class="photo">
+            <img
+              src="../../art/flores.webp"
+              width="560"
+              height="747"
+              alt="A waterfall on a green cliff on Flores"
+            />
+            <figcaption>
+              After two days of rain, above Fajã Grande. Photograph: Fcardigos,
+              <a href="../../#photo-credits">CC BY-SA 3.0</a>
+            </figcaption>
+          </figure>
+          <h2 id="day-two">Day two: up and down</h2>
+          <p>
+            The hardest of the three. From Fajã Grande you go inland to the foot of the waterfalls,
+            then up a mule track with 700 steps, most of them the right height for a mule. At the
+            top there is a bench. Whoever put it there had walked up.
+          </p>
+          <h2 id="day-three">Day three: milk road</h2>
+          <p>
+            Shorter, and mostly on farm roads between hedges of hydrangea, which in winter are brown
+            and handsome. The bakery in Lajes closes at two. We mention it because we did not know.
+          </p>
+          <h2 id="bring">What to bring</h2>
+          <ul>
+            <li>Shoes that have been wet before</li>
+            <li>Two liters of water; the streams are for cows first</li>
+            <li>The number of someone in the next village</li>
+            <li>A headlamp, from November to February</li>
+          </ul>
+        </div>
+        <footer>
+          <p class="by">
+            From the winter issue, pages 34–39. <a href="../../#order">Order it in print</a>
+          </p>
+          <a class="next" href="../winter-ferry/"
+            ><span>Next to read</span><strong>The winter ferry, explained</strong></a
+          >
+        </footer>
+      </article>
+    </main>
+    <footer class="foot">
+      <div>
+        <p>
+          Island Journal is printed four times a year on Faial. It is an example made with
+          <a href="../../../../">Forma UI</a>, so nothing here is sold and nothing is sent.
+        </p>
+      </div>
+      <ul>
+        <li><a href="../../">Winter 2026</a></li>
+        <li><a href="../../journal/issues/">All issues</a></li>
+        <li><a href="../../#order">Order in print</a></li>
+        <li><a href="../../#photo-credits">Photo credits</a></li>
+      </ul>
+    </footer>
+    <div id="notices" data-ui="toast-region" role="status"></div>
+  </body>
+</html>

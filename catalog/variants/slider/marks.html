@@ -1,0 +1,19 @@
+<div data-ui="slider">
+  <label for="paper">Paper weight</label>
+  <output for="paper" aria-live="off">170</output>
+  <input
+    id="paper"
+    type="range"
+    name="paper"
+    min="80"
+    max="300"
+    step="10"
+    value="170"
+    list="paper-marks"
+  />
+  <datalist id="paper-marks">
+    <option value="80" label="Thin"></option>
+    <option value="170" label="Regular"></option>
+    <option value="300" label="Card"></option>
+  </datalist>
+</div>

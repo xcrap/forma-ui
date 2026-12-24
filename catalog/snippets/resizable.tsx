@@ -13,7 +13,7 @@ export default function Example() {
     <Resizable
       id="editorial-desk"
       variant="framed"
-      style={{ '--ui-resizable-height': '27rem' } as CSSProperties}
+      style={{ '--fui-resizable-height': '27rem' } as CSSProperties}
       panels={[
         {
           value: 'stories',

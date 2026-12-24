@@ -10,7 +10,7 @@ import {
   Pillbox,
   TimePicker,
 } from '@forma-ui/react';
-import { choice, defineLab } from './model';
+import { choice, defineLab, unless } from './model';
 
 const airports = [
   { label: 'Ponta Delgada', value: 'PDL' },
@@ -34,17 +34,36 @@ const topics = [
   { label: 'Opinion', value: 'opinion' },
 ];
 
+const prices = [
+  { date: '2027-05-10', until: '2027-05-13', short: '€64', note: 'Midweek' },
+  { date: '2027-05-14', until: '2027-05-16', short: '€92', note: 'Weekend' },
+];
+const closed = [
+  { weekday: 0, note: 'Closed on Sundays', disabled: true },
+  { date: '2027-05-17', until: '2027-05-18', note: 'Press maintenance', disabled: true },
+];
+
+const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');
+const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ? 'lg' : undefined);
+const width = choice('Width', ['As its value', 'Full']);
+const fieldLook = choice('Appearance', ['Outline', 'Soft', 'Underline', 'Ghost']);
+type FieldLook = 'soft' | 'underline' | 'ghost';
+
 export const advancedLabs = {
   autocomplete: defineLab(
     [
       choice('Suggestions', ['Names', 'Airport codes']),
       choice('Show matches', ['On focus', 'After 2 letters']),
+      fieldLook,
+      scale,
     ],
-    ([style, threshold]) => (
+    ([style, threshold, look, size]) => (
       <Autocomplete
         id="lab-airport"
         label="Arrival airport"
         name="airport"
+        appearance={unless<FieldLook>('Outline', look)}
+        controlSize={sizes(size)}
         minQueryLength={threshold === 'On focus' ? 0 : 2}
         placeholder={threshold === 'On focus' ? 'Find an airport' : 'Type at least two letters'}
         suggestions={style === 'Names' ? airports.map((item) => item.label) : airports}
@@ -54,16 +73,24 @@ export const advancedLabs = {
   calendar: defineLab(
     [
       choice('Selection', ['Day', 'Range']),
+      choice('Months', ['One', 'Two']),
+      choice('Notes', ['None', 'Prices', 'Closed days']),
       choice('Week starts', ['Monday', 'Sunday']),
+      choice('Week numbers', ['Hidden', 'Visible']),
       choice('Dates', ['Any date', 'Edition week']),
+      scale,
     ],
-    ([mode, week, dates]) => (
+    ([mode, months, notes, week, numbers, dates, size]) => (
       <Calendar
         id="lab-calendar"
         label={mode === 'Range' ? 'First day' : 'Edition date'}
         name="edition"
         defaultValue="2027-05-12"
         weekStartsOn={week === 'Sunday' ? 'sunday' : 'monday'}
+        weekNumbers={numbers === 'Visible'}
+        months={months === 'Two' ? 2 : undefined}
+        days={notes === 'Prices' ? prices : notes === 'Closed days' ? closed : undefined}
+        size={sizes(size)}
         min={dates === 'Edition week' ? '2027-05-10' : undefined}
         max={dates === 'Edition week' ? '2027-05-16' : undefined}
         end={
@@ -75,8 +102,15 @@ export const advancedLabs = {
     ),
   ),
   'date-picker': defineLab(
-    [choice('Selection', ['Day', 'Range']), choice('Presets', ['Hidden', 'Visible'])],
-    ([mode, presets]) => (
+    [
+      choice('Selection', ['Day', 'Range']),
+      choice('Layout', ['Field', 'Button']),
+      choice('Presets', ['Hidden', 'Visible', 'In the panel']),
+      fieldLook,
+      scale,
+      width,
+    ],
+    ([mode, layout, presets, look, size, wide]) => (
       <DatePicker
         id="lab-date"
         label={mode === 'Range' ? 'Activity from' : 'Activity date'}
@@ -87,8 +121,13 @@ export const advancedLabs = {
             ? { label: 'Through', name: 'until', defaultValue: '2027-04-30' }
             : undefined
         }
+        layout={layout === 'Button' ? 'button' : undefined}
+        appearance={unless<FieldLook>('Outline', look)}
+        size={sizes(size)}
+        fullWidth={wide === 'Full'}
+        presetsIn={presets === 'In the panel' ? 'panel' : undefined}
         presets={
-          presets === 'Visible'
+          presets !== 'Hidden'
             ? [
                 { label: 'April', value: '2027-04-01', end: '2027-04-30' },
                 { label: 'May', value: '2027-05-01', end: '2027-05-31' },
@@ -103,13 +142,19 @@ export const advancedLabs = {
       choice('Selection', ['Date and time', 'Window']),
       choice('Interval', ['1 minute', '15 minutes', '30 minutes']),
       choice('Presets', ['Hidden', 'Visible']),
+      fieldLook,
+      scale,
+      width,
     ],
-    ([mode, interval, presets]) => (
+    ([mode, interval, presets, look, size, wide]) => (
       <DatetimePicker
         id="lab-datetime"
         label="Release at"
         name="release"
         defaultValue="2027-05-12T09:00"
+        appearance={unless<FieldLook>('Outline', look)}
+        size={sizes(size)}
+        fullWidth={wide === 'Full'}
         step={Number.parseInt(interval, 10) * 60}
         end={
           mode === 'Window'
@@ -132,12 +177,18 @@ export const advancedLabs = {
       choice('Precision', ['Minutes', 'Seconds']),
       choice('Selection', ['Time', 'Range']),
       choice('Presets', ['Hidden', 'Visible']),
+      fieldLook,
+      scale,
+      width,
     ],
-    ([precision, mode, presets]) => (
+    ([precision, mode, presets, look, size, wide]) => (
       <TimePicker
         id="lab-time"
         label="Start time"
         name="start"
+        appearance={unless<FieldLook>('Outline', look)}
+        size={sizes(size)}
+        fullWidth={wide === 'Full'}
         step={precision === 'Seconds' ? 1 : 60}
         defaultValue={precision === 'Seconds' ? '09:00:15' : '09:00'}
         end={
@@ -157,9 +208,13 @@ export const advancedLabs = {
   'color-picker': defineLab(
     [
       choice('Swatches', ['Color only', 'Named', 'None']),
-      choice('Mixer', ['Collapsed', 'Expanded']),
+      choice('Mixer', ['Collapsed', 'Expanded', 'Popover']),
+      choice('Format', ['Hex', 'RGB', 'OKLCH']),
+      choice('Opacity', ['Hidden', 'Visible']),
+      choice('Contrast', ['Hidden', 'On white']),
+      scale,
     ],
-    ([swatches, mixer]) => (
+    ([swatches, mixer, format, opacity, contrast, size]) => (
       <ColorPicker
         id="lab-ink"
         label="Print ink"
@@ -167,24 +222,32 @@ export const advancedLabs = {
         defaultValue="#294943"
         swatches={swatches === 'None' ? undefined : ink}
         showSwatchLabels={swatches === 'Named'}
-        mixer={mixer === 'Expanded' ? 'expanded' : 'collapsed'}
+        mixer={unless<'expanded' | 'popover'>('Collapsed', mixer)}
+        format={unless<'rgb' | 'oklch'>('Hex', format)}
+        alpha={opacity === 'Visible' ? { name: 'opacity', defaultValue: 80 } : undefined}
+        contrastWith={contrast === 'On white' ? '#ffffff' : undefined}
+        size={sizes(size)}
       />
     ),
   ),
   'otp-input': defineLab(
     [
       choice('Length', ['4', '6', '8'], '6'),
-      choice('Appearance', ['Boxes', 'Underline']),
+      choice('Appearance', ['Boxes', 'Soft', 'Underline']),
+      choice('Groups', ['None', 'Two halves']),
+      scale,
       choice('Characters', ['Digits', 'Letters and digits']),
       choice('Display', ['Visible', 'Private']),
     ],
-    ([length, appearance, chars, display]) => (
+    ([length, appearance, groups, size, chars, display]) => (
       <OtpInput
         id="lab-code"
         label="Verification code"
         name="code"
         length={Number(length)}
-        appearance={appearance === 'Underline' ? 'underline' : 'boxed'}
+        appearance={unless<'soft' | 'underline'>('Boxes', appearance)}
+        groups={groups === 'None' ? undefined : [Number(length) / 2, Number(length) / 2]}
+        controlSize={sizes(size)}
         format={chars === 'Digits' ? 'numeric' : 'alphanumeric'}
         masked={display === 'Private'}
       />
@@ -195,8 +258,10 @@ export const advancedLabs = {
       choice('Layout', ['Joined', 'Separate']),
       choice('Default country', ['Portugal', 'UK', 'Spain']),
       choice('State', ['Editable', 'Read only']),
+      fieldLook,
+      scale,
     ],
-    ([layout, country, state]) => (
+    ([layout, country, state, look, size]) => (
       <PhoneInput
         id="lab-phone"
         label="Contact number"
@@ -205,6 +270,8 @@ export const advancedLabs = {
         defaultCountry={countries.find((item) => item.label === country)?.code}
         layout={layout === 'Joined' ? 'joined' : 'separate'}
         readOnly={state === 'Read only'}
+        appearance={unless<FieldLook>('Outline', look)}
+        controlSize={sizes(size)}
         defaultValue={country === 'UK' ? '020 7946 0321' : '912 345 678'}
       />
     ),
@@ -214,8 +281,9 @@ export const advancedLabs = {
       choice('Pill style', ['Solid', 'Outline']),
       choice('Selection limit', ['Unlimited', 'Two']),
       choice('Initial selection', ['One', 'Empty']),
+      scale,
     ],
-    ([style, limit, initial]) => (
+    ([style, limit, initial, size]) => (
       <Pillbox
         id="lab-topics"
         label="Edition sections"
@@ -224,23 +292,26 @@ export const advancedLabs = {
         options={topics}
         appearance={style === 'Solid' ? 'solid' : 'outline'}
         maxSelections={limit === 'Two' ? 2 : undefined}
+        size={sizes(size)}
         defaultValue={initial === 'One' ? ['arts'] : []}
       />
     ),
   ),
   'file-upload': defineLab(
     [
-      choice('Layout', ['Dropzone', 'Inline']),
+      choice('Layout', ['Dropzone', 'Inline', 'Grid']),
       choice('Files', ['Multiple', 'Single']),
       choice('Image previews', ['Hidden', 'Visible']),
+      scale,
     ],
-    ([layout, files, previews]) => (
+    ([layout, files, previews, size]) => (
       <FileUpload
         id="lab-files"
         label="Story photographs"
         name="photos"
         multiple={files === 'Multiple'}
-        layout={layout === 'Inline' ? 'inline' : 'dropzone'}
+        layout={unless<'inline' | 'grid'>('Dropzone', layout)}
+        size={sizes(size)}
         previewImages={previews === 'Visible'}
         dropLabel={files === 'Multiple' ? 'Add photographs' : 'Add a photograph'}
         hint="JPEG, PNG or WebP"

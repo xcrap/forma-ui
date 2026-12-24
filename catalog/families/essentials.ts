@@ -34,7 +34,8 @@ export const essentials = [
       {
         html: '[data-part="mark"]',
         react: 'mark',
-        detail: 'The mark is optional. The visible brand name supplies the accessible link name.',
+        detail:
+          'A letter, an icon, an svg or a picture. The mark is optional, because the visible name supplies the accessible one.',
       },
       {
         html: 'Anchor content',
@@ -42,9 +43,19 @@ export const essentials = [
         detail: 'Supply the product or workspace name.',
       },
       {
+        html: 'data-size',
+        react: 'size',
+        detail: 'Choose sm, md (default) or lg. The mark grows with the name.',
+      },
+      {
         html: 'data-display="mark"',
         react: 'display="mark"',
         detail: 'Show the mark alone. The name is hidden, so give the link an aria-label.',
+      },
+      {
+        html: '<a>',
+        react: 'linkAs',
+        detail: 'Render the link through the link component of your router.',
       },
     ],
   },
@@ -75,6 +86,28 @@ export const essentials = [
         react: 'separator',
         detail: 'Choose chevron (default) or slash between the items.',
       },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail: 'Choose sm, md (default) or lg.',
+      },
+      {
+        html: '[data-ui="dropdown"] in a <li>',
+        react: 'maxItems',
+        detail:
+          'When a path has more steps than this, the ones in the middle wait in a menu behind three dots. The first step and the last ones stay.',
+      },
+      {
+        html: 'data-truncate',
+        react: 'truncate',
+        detail:
+          'Keep the path on one line and cut long names. The first step stays whole, and the current page is cut last.',
+      },
+      {
+        html: '<a>',
+        react: 'linkAs',
+        detail: 'Render the link through the link component of your router.',
+      },
     ],
   },
   {
@@ -87,7 +120,7 @@ export const essentials = [
       {
         html: 'data-tone',
         react: 'tone',
-        detail: 'Choose neutral, info, success, warning or danger.',
+        detail: 'Choose neutral, accent, info, success, warning or danger.',
       },
       {
         html: '[data-part="heading"]',
@@ -104,6 +137,28 @@ export const essentials = [
         react: 'children',
         detail:
           'Add supporting text and actionable links. Use role="alert" only for urgent dynamic updates.',
+      },
+      {
+        html: 'data-appearance="outline | solid | ghost"',
+        react: 'appearance',
+        detail:
+          'Soft is the default. Outline has a colored line, solid the full color, and ghost no box at all.',
+      },
+      {
+        html: 'data-size="sm | lg"',
+        react: 'size="sm | lg"',
+        detail: 'Changes the padding and the text.',
+      },
+      {
+        html: '[data-part="actions"]',
+        react: 'actions',
+        detail: 'One or two buttons under the text.',
+      },
+      {
+        html: 'button[data-part="dismiss"], ui:dismiss',
+        react: 'dismissible, dismissLabel, onDismiss',
+        detail:
+          'Adds a close button. It hides the callout, moves the focus to what follows and stores nothing. preventDefault() keeps it.',
       },
     ],
   },
@@ -129,7 +184,7 @@ export const essentials = [
       {
         html: 'data-size',
         react: 'size',
-        detail: 'Choose sm, md or lg, or set --ui-flag-size to a CSS length.',
+        detail: 'Choose sm, md, lg, or text for one as high as the text around it.',
       },
       {
         html: 'data-shape',
@@ -153,7 +208,18 @@ export const essentials = [
       {
         html: 'data-size',
         react: 'size',
-        detail: 'Choose sm, md, lg or xl independently from the heading level.',
+        detail:
+          'Choose sm, md, lg (default), xl, 2xl or display independently from the heading level. The two largest follow the width of the window.',
+      },
+      {
+        html: 'data-tone, data-align',
+        react: 'tone, align',
+        detail: 'Choose muted or one of the tones, and start, center or end.',
+      },
+      {
+        html: 'data-lines="1" to "4"',
+        react: 'lines',
+        detail: 'Cuts the text after that many lines, for a card or a row of fixed height.',
       },
     ],
   },
@@ -168,7 +234,12 @@ export const essentials = [
         html: 'data-icon',
         react: 'name',
         detail:
-          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, pencil, plus, search, settings, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x, zap, bold, italic, code, heading, pilcrow, list-ordered, quote, outdent, undo, redo, circle-alert, paperclip, rotate-ccw, send, slash, eye-off, panel-left, chevrons-up-down, chevron-up, grip-vertical, trending-up, trending-down, maximize-2, megaphone, folder-open, file, columns-2, key-round, credit-card, life-buoy, command, refresh-cw, sliders-vertical, panel-right, circle-x and loader-circle.',
+          'Supported names: activity, archive, arrow-down, arrow-left, arrow-right, arrow-up, bell, bookmark, calendar, chart-column, check, chevron-down, chevron-left, chevron-right, circle-check, clock, copy, download, ellipsis, external-link, eye, file-text, flag, folder, globe, grid, house, image, inbox, info, layers, link, list, lock, mail, menu, message-square, minus, moon, paperclip, pencil, plus, rotate-ccw, search, send, settings, slash, sliders-horizontal, sparkles, star, sun, trash-2, triangle-alert, upload, user, users, x, zap, bold, italic, code, heading, pilcrow, list-ordered, quote, outdent, undo, redo, circle-alert, eye-off, panel-left, chevrons-up-down, chevron-up, grip-vertical, trending-up, trending-down, maximize-2, megaphone, folder-open, file, columns-2, key-round, credit-card, life-buoy, command, refresh-cw, sliders-vertical, panel-right, circle-x, loader-circle, truck, package, shopping-bag, tag, ticket-percent, map-pin, printer, log-out, store, funnel, wallet, receipt, layout-dashboard and history.',
+      },
+      {
+        html: 'style="--fui-icon-image: url(…)"',
+        react: 'src',
+        detail: 'A drawing of your own from an SVG file. Its shape takes the color of the text.',
       },
       {
         html: 'role="img" and aria-label',
@@ -180,12 +251,13 @@ export const essentials = [
         html: 'data-size',
         react: 'size',
         detail:
-          'Choose sm, md or lg. Set --ui-icon-size for a custom dimension. Icons inherit the current text color.',
+          'Choose sm, md or lg, or text for one as high as the text around it. Without a size it follows the control it stands in.',
       },
       {
         html: 'data-tone',
         react: 'tone',
-        detail: 'Choose muted or accent. The default inherits the text color.',
+        detail:
+          'Choose muted, accent, info, success, warning or danger. The default inherits the text color.',
       },
     ],
   },
@@ -197,20 +269,53 @@ export const essentials = [
     description: 'Pair a destination with a description and a trailing action cue.',
     api: [
       {
-        html: 'href',
-        react: 'href',
-        detail: 'Set a genuine destination for a linked row. A static HTML row may use a div.',
+        html: '<a>, <button>, <div>',
+        react: 'href, onClick',
+        detail:
+          'With a destination the row is a link, with an action a button, and with neither a plain row.',
       },
       {
-        html: '[data-part="content"]',
+        html: '[data-part="content"] > strong, small',
         react: 'children, description',
-        detail: 'A primary label and optional second line identify the destination.',
+        detail: 'A primary label and an optional second line identify the destination.',
       },
       {
         html: '[data-part="leading"], [data-part="trailing"]',
         react: 'leading, trailing',
+        detail: 'Supply an icon, an avatar or a badge.',
+      },
+      {
+        html: '[data-part="actions"], a[data-part="link"]',
+        react: 'actions',
         detail:
-          'Supply an icon, avatar or badge. Keep additional interactive controls outside the anchor.',
+          'Buttons at the end. They stand beside the link of the row, not in it, so both can be reached.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail: 'Choose sm, md (default) or lg.',
+      },
+      {
+        html: 'data-appearance, data-tone',
+        react: 'appearance, tone',
+        detail:
+          'Outline has a frame (default), soft has a fill and ghost has neither. A tone colors any of them.',
+      },
+      {
+        html: 'aria-current, data-selected, aria-disabled',
+        react: 'selected, disabled',
+        detail: 'Mark the chosen row, or one that cannot be followed now.',
+      },
+      {
+        html: 'ul[data-ui="item-list"]',
+        react: '<ItemList>',
+        detail:
+          'Rows under each other with a hairline between them. Give it data-appearance="outline" for one frame around all.',
+      },
+      {
+        html: '<a>',
+        react: 'linkAs',
+        detail: 'Render a row with an href through the link component of your router.',
       },
     ],
   },
@@ -230,18 +335,42 @@ export const essentials = [
         html: '[data-part="trigger"]',
         react: 'menuLabel',
         detail:
-          'Enhancement collapses narrow navigation to a menu button. Escape closes it and restores focus.',
+          'Where scripts run, a narrow bar folds its links behind this button. In HTML, start with aria-expanded="false", so it is folded from the first paint. Escape closes it and restores focus.',
       },
       {
         html: '[data-part="links"]',
         react: 'children',
         detail:
-          'Set aria-current="page" on the active link. Links are always available before enhancement.',
+          'Set aria-current="page" on the active link. Without scripts the links are always visible.',
       },
       {
         html: '[data-ui="brand"]',
         react: 'brand',
         detail: 'Optionally place a home link before the menu.',
+      },
+      {
+        html: '[data-part="actions"]',
+        react: 'actions',
+        detail:
+          'Buttons at the end, such as search or sign in. They stay in view when the links fold.',
+      },
+      {
+        html: 'data-breakpoint',
+        react: 'breakpoint',
+        detail:
+          'The width of the bar itself, not of the window, under which the links fold: sm (default) is 24rem, md 40rem and lg 56rem.',
+      },
+      {
+        html: 'data-current',
+        react: 'current',
+        detail:
+          'How the link of the page in view is marked. Without it the link has a ground. Choose underline, or text for its color alone.',
+      },
+      {
+        html: 'data-size, data-appearance="frameless"',
+        react: 'size, appearance',
+        detail:
+          'Choose sm, md (default) or lg. A frameless bar has no ground and no border, for a header that has its own.',
       },
     ],
   },
@@ -264,6 +393,34 @@ export const essentials = [
         detail: 'Provide real URLs. Each page accepts href, optional label and accessibleLabel.',
       },
       {
+        html: '<li data-part="gap" aria-hidden="true">',
+        react: 'count, href(page), siblings',
+        detail:
+          'For many pages give their number and a function that returns an address. The first, the last and the ones around the current page are listed. siblings says how many on each side. The arrows never move.',
+      },
+      {
+        html: '[data-part="status"], data-layout="compact"',
+        react: 'layout="compact"',
+        detail:
+          'Show “3 of 13” between two arrows. A long row of numbers changes to this by itself where it has no room.',
+      },
+      {
+        html: '[data-part="summary"]',
+        react: 'summary',
+        detail: 'What is in view, such as “1–20 of 312”. It stands at the start of the row.',
+      },
+      {
+        html: '[data-part="page-size"] with a <select>',
+        react: 'pageSize, pageSizes, onPageSizeChange',
+        detail: 'Let people choose how many rows a page has. It stands at the end of the row.',
+      },
+      {
+        html: 'data-size, data-appearance, data-tone',
+        react: 'size, appearance, tone',
+        detail:
+          'Choose sm, md (default) or lg. outline draws a frame around every page and solid fills the current one. tone colors the current one.',
+      },
+      {
         html: 'aria-current="page"',
         react: 'current',
         detail: 'Use a one-based current page. Without a target, links navigate normally.',
@@ -272,12 +429,18 @@ export const essentials = [
         html: 'data-page-target',
         react: 'targetId',
         detail:
-          'Optional ID of a sibling result container. Children carry data-page="1", "2" and so on; enhancement switches which page is visible.',
+          'Optional ID of a sibling result container. Children carry data-page="1", "2" and so on, and the links switch between them. Give hidden to all but the current one, so nothing moves when the script starts. Without scripts all of them show.',
       },
       {
-        html: 'ui:page-change',
-        react: 'DOM custom event',
-        detail: 'In-place navigation emits detail.page from the selected link.',
+        html: 'ui:before-page-change, ui:page-change',
+        react: 'onPageChange(page)',
+        detail:
+          'The first event comes before a link is followed. Call preventDefault() to load the page yourself, and read detail.page. The second follows a change in place. React does both for you.',
+      },
+      {
+        html: '<a>',
+        react: 'linkAs',
+        detail: 'Render the link through the link component of your router.',
       },
     ],
   },
@@ -289,14 +452,20 @@ export const essentials = [
     description: 'Show a person’s identity and role together.',
     api: [
       {
-        html: '[data-part="avatar"]',
-        react: 'avatar',
-        detail: 'Compose an Avatar or image. The visible name already identifies the person.',
-      },
-      {
-        html: '[data-part="identity"]',
+        html: '[data-part="identity"] > strong, small',
         react: 'name, detail',
         detail: 'Supply the name and optionally a role, team or account address.',
+      },
+      {
+        html: '[data-part="avatar"]',
+        react: 'avatar, src, presence',
+        detail:
+          'React makes an avatar from the name. Pass a picture, or an avatar of your own. The visible name already identifies the person.',
+      },
+      {
+        html: 'data-size, data-orientation="vertical"',
+        react: 'size, orientation',
+        detail: 'Choose sm, md (default) or lg, and put the picture over the name.',
       },
       {
         html: 'Containing link or button',
@@ -336,6 +505,17 @@ export const essentials = [
         detail:
           'Say what is missing when no choice was made and the radios are required. The words appear below the group once someone tries to submit.',
       },
+      {
+        react: 'controlSize, tone',
+        html: 'data-size, data-tone',
+        detail: 'Set them on one radio, or as size and tone on the group for all of them.',
+      },
+      {
+        react: 'RadioGroup options, name, value, onValueChange',
+        html: '—',
+        detail:
+          'A shorter way to write a group in React. Each option has a value, a label and maybe a description, an icon or disabled.',
+      },
     ],
   },
   {
@@ -349,10 +529,10 @@ export const essentials = [
         html: 'data-shape',
         react: 'shape',
         detail:
-          'Choose line, avatar or block. Decorative placeholders are hidden from assistive technology.',
+          'Choose line, text, avatar, button or block. Decorative placeholders are hidden from assistive technology.',
       },
       {
-        html: '--ui-skeleton-width, --ui-skeleton-height',
+        html: '--fui-skeleton-width, --fui-skeleton-height',
         react: 'style',
         detail: 'Set dimensions that match the incoming content to prevent layout shifts.',
       },
@@ -366,6 +546,28 @@ export const essentials = [
         html: 'data-animation="static"',
         react: 'animation="static"',
         detail: 'Turn off the shimmer for a placeholder that stays on screen.',
+      },
+      {
+        html: 'data-shape="text" with a span for each line',
+        react: 'lines',
+        detail:
+          'Lines as high as the text around them, so the words that arrive move nothing. The last one is shorter.',
+      },
+      {
+        html: 'data-shape="button", data-size="sm | lg"',
+        react: 'shape="button", size',
+        detail: 'The size of the avatar or the button it stands for.',
+      },
+      {
+        html: 'Real content inside',
+        react: 'children',
+        detail:
+          'Put the real thing inside with sample content, for a placeholder of exactly its size.',
+      },
+      {
+        html: 'data-animation="pulse"',
+        react: 'animation="pulse"',
+        detail: 'Fades in place instead of the shimmer, which suits many small shapes.',
       },
     ],
   },
@@ -404,6 +606,44 @@ export const essentials = [
         react: 'label, id',
         detail: 'The React wrapper connects the label, numeric value and range automatically.',
       },
+      {
+        react: 'defaultValue={[20, 80]}',
+        html: 'two inputs in <div data-part="control">',
+        detail:
+          'A range with two thumbs. Each input has its own name, and neither thumb passes the other.',
+      },
+      {
+        react: 'endName, thumbLabels',
+        html: 'name, aria-label on both inputs',
+        detail:
+          'With two thumbs: the field name of the upper one, and what a screen reader calls each of them.',
+      },
+      {
+        react: 'onValueChange',
+        html: 'input event',
+        detail: 'Get the value as a number while the thumb moves, or both numbers of a range.',
+      },
+      {
+        react: 'marks',
+        html: 'list, datalist',
+        detail: 'Values to aim for under the track, with a label where the option has one.',
+      },
+      {
+        react: 'orientation="vertical"',
+        html: 'data-orientation="vertical"',
+        detail:
+          'Stands upright, with the greatest value at the top. Its length is --fui-slider-height.',
+      },
+      {
+        react: 'controlSize, tone',
+        html: 'data-size, data-tone',
+        detail: 'The thickness of the track and the thumb, and what the value means.',
+      },
+      {
+        react: 'showValue={false}',
+        html: 'no output',
+        detail: 'Leave the value out where something else shows it.',
+      },
     ],
   },
   {
@@ -419,10 +659,21 @@ export const essentials = [
         detail: 'Choose sm, md or lg. Text wraps at a readable maximum line length.',
       },
       {
-        html: 'data-tone',
-        react: 'tone',
+        html: 'data-tone, data-align',
+        react: 'tone, align',
         detail:
-          'Choose default, muted or accent. Semantic links and inline emphasis remain ordinary HTML.',
+          'Choose muted or one of the tones, and start, center or end. Links and emphasis remain ordinary HTML.',
+      },
+      {
+        html: 'data-lines="1" to "4"',
+        react: 'lines',
+        detail: 'Cuts the text after that many lines.',
+      },
+      {
+        html: 'data-layout="article"',
+        react: 'layout="article"',
+        detail:
+          'Sets the plain headings, lists, quotes and pictures that an editor or a CMS puts inside. Set --fui-text-gap and --fui-text-line-height for its rhythm, or data-paragraphs="indent" and paragraphs for indented paragraphs without a space between them.',
       },
     ],
   },
@@ -435,19 +686,44 @@ export const essentials = [
     api: [
       {
         html: 'ol[data-ui="timeline"]',
-        react: 'Timeline',
+        react: '<Timeline>',
         detail: 'Keep events in chronological order and give the list an accessible name.',
       },
       {
+        html: 'strong, time, p',
+        react: 'heading, time, dateTime, children',
+        detail: 'Give each event a short label and optionally a time and a description.',
+      },
+      {
         html: 'li[data-state]',
-        react: 'TimelineItem state',
+        react: '<TimelineItem state>',
         detail:
           'Choose complete, current or upcoming. A current item also gets aria-current="step".',
       },
       {
-        html: 'strong, time, p',
-        react: 'heading, children',
-        detail: 'Give each event a short label and optional timestamp or description.',
+        html: 'li[data-tone]',
+        react: 'tone',
+        detail: 'Color one event by what happened, such as danger for a delivery that failed.',
+      },
+      {
+        html: 'li > [data-part="icon"]',
+        react: 'icon',
+        detail: 'An icon in a larger circle in place of the dot.',
+      },
+      {
+        html: 'li[data-part="group"]',
+        react: 'li[data-part="group"]',
+        detail: 'The name of a day over the events that belong to it.',
+      },
+      {
+        html: 'data-times="start"',
+        react: 'times="start"',
+        detail: 'Puts the times in a column before the dots, where there is room for one.',
+      },
+      {
+        html: 'data-size',
+        react: 'size',
+        detail: 'Choose sm, md (default) or lg.',
       },
       {
         html: 'data-orientation, data-variant',
@@ -479,6 +755,17 @@ export const essentials = [
         html: 'data-size, disabled',
         react: 'size, disabled',
         detail: 'Choose sm, md or lg. A disabled button ignores keyboard and pointer activation.',
+      },
+      {
+        html: 'data-tone, data-appearance',
+        react: 'tone, appearance',
+        detail:
+          'The color while it is on: accent, info, success, warning or danger. Choose soft (default), solid to fill it, or ghost for a toolbar, without a frame while it is off.',
+      },
+      {
+        html: '[data-part="count"]',
+        react: 'count',
+        detail: 'A number after the label, such as how many people saved the story.',
       },
     ],
   },

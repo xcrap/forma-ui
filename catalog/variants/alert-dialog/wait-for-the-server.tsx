@@ -13,7 +13,7 @@ export default function Example() {
       id="send-to-print"
       trigger="Send to print"
       title="Send issue 12 to print?"
-      description="The printer starts tonight with 2,400 copies. Changes after that need a new proof."
+      description="The printer starts tonight with 2,400&nbsp;copies. Changes after that need a new proof."
       errorText="The printer did not answer. Your issue is safe, so try again."
       confirmLabel="Send to print"
       cancelLabel="Not yet"

@@ -1,4 +1,5 @@
 import { formScope } from '../advanced-forms/shared.js';
+import { word } from '../words.js';
 
 export function enhancePasswordInput(root) {
   const input = root.querySelector('input');
@@ -37,7 +38,7 @@ export function enhancePasswordInput(root) {
   function check() {
     const list = root.querySelector('[data-part="requirements"]');
     if (!list) return [];
-    const { metLabel = 'Met', unmetLabel = 'Not met' } = list.dataset;
+    const say = (name) => list.dataset[name] ?? word(root, name);
     const changes = [];
     let count = 0;
     let total = 0;
@@ -52,7 +53,7 @@ export function enhancePasswordInput(root) {
         state.dataset.part = 'state';
         item.append(state);
       }
-      const text = ': ' + (met ? metLabel : unmetLabel);
+      const text = ': ' + say(met ? 'metLabel' : 'unmetLabel');
       if (state.textContent === text) continue;
       state.textContent = text;
       item.toggleAttribute('data-met', met);
@@ -64,8 +65,8 @@ export function enhancePasswordInput(root) {
       meter.value = count;
       meter.setAttribute('aria-valuetext', count + ' / ' + total);
       meter.toggleAttribute('data-complete', total > 0 && count === total);
-      meter.style.setProperty('--ui-strength-steps', total);
-      meter.style.setProperty('--ui-strength', total ? count / total : 0);
+      meter.style.setProperty('--fui-strength-steps', total);
+      meter.style.setProperty('--fui-strength', total ? count / total : 0);
     }
     return changes;
   }
