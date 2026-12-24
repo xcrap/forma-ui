@@ -29,16 +29,19 @@ npm run build
 npm run preview
 ```
 
-The build produces a static catalog in `dist/` and a browser-ready HTML distribution in `dist/forma/`.
+The build produces a static catalog in `dist/`, with the ready-made files for HTML pages in `dist/forma/`.
 
 ## Start with plain HTML
 
-Copy the core styles, modules and assets into a public directory. Preserve their relative paths so fonts and optional modules resolve correctly. [Core package](packages/core)
+Build the ready-made files and copy the folder to your site.
 
 ```sh
-mkdir -p /path/to/site/public/forma
-cp -R packages/core/styles packages/core/src packages/core/admin /path/to/site/public/forma/
+npm ci
+npm run build:forma
+cp -R dist/forma /path/to/site/public/
 ```
+
+`forma/src/index.js` and `forma/styles/index.css` hold everything, in one minified file each. Keep the rest of the folder beside them: a page loads fonts, icons and the code of its large components from there. [Core package](packages/core)
 
 Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to attach interactive behaviors. Buttons, fields, checkboxes and other native controls can use the stylesheet alone.
 
@@ -63,13 +66,24 @@ Forma styles only what has a `data-ui` attribute. Add `data-ui="page"` to the `h
 
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `@forma-ui/core` and `@forma-ui/core/styles.css` from their application entry.
 
-`enhance()` loads every behavior. A bundled project can load only what it uses, with one list per component:
+The code of the calendar, date and time pickers, color picker, file upload, chart, heatmap, kanban, carousel, tree and command palette comes with the first of them on a page. If your own script needs them, wait until everything has started:
+
+```js
+import { enhance, whenReady } from '/forma/src/index.js';
+
+enhance();
+await whenReady();
+```
+
+A bundled project can load only what it uses, with one list per component. These start at once:
 
 ```js
 import { enhanceWith, dialogBehaviors, tabsBehaviors } from '@forma-ui/core/behaviors';
 
 enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
 ```
+
+Without a bundler, `forma/src` has the file of each component as well, such as `dialog.js`. Use them in place of `index.js`, not together with it.
 
 Dialogs, dropdowns, popovers, context menus and command palettes dispatch `ui:open-change` when they open or close, and `ui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `ui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
 
@@ -264,7 +278,7 @@ npm run check:behaviors
 npm run check:control
 ```
 
-The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted examples in both formats. The behavior check operates interactive components with pointer and keyboard in both formats, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
 ## License
 

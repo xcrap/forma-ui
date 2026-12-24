@@ -29,9 +29,11 @@ async function optionalModule(name, entry) {
   });
   const names = new Set(
     Object.keys(metafile.inputs)
-      .filter((file) => file.startsWith('node_modules/'))
-      .map((file) => file.split('/')[1]),
+      // A linked package has its real path here, outside this folder.
+      .filter((file) => file.includes('node_modules/'))
+      .map((file) => file.split('node_modules/').at(-1).split('/')[0]),
   );
+  if (!names.size) throw new Error('No licenses found for ' + name);
   const notices = [];
   for (const pkg of [...names].sort()) {
     const file = path.join(root, 'node_modules', pkg, 'LICENSE');

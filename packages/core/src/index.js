@@ -1,14 +1,28 @@
-import * as registry from './behaviors.js';
+import * as common from './common.js';
+import { enhanceWith, onDemand } from './enhance.js';
+export { whenReady } from './enhance.js';
 export { notify } from './toast.js';
 export { setWords } from './words.js';
 export { clearProblem, reportProblems, showProblem, standFor } from './validation.js';
 
-const { enhanceWith, ...lists } = registry;
-const behaviors = Object.values(lists).flat();
+const dates = ['calendar', 'date-picker', 'datetime-picker', 'time-picker'];
+const behaviors = [
+  ...Object.values(common).flat(),
+  onDemand('[data-ui="carousel"]', () => import('./on-demand/carousel.js')),
+  onDemand('[data-ui="chart"]', () => import('./on-demand/chart.js')),
+  onDemand('[data-ui="color-picker"]', () => import('./on-demand/color-picker.js')),
+  onDemand('[data-ui="command"]', () => import('./on-demand/command.js')),
+  onDemand('[data-ui="file-upload"]', () => import('./on-demand/file-upload.js')),
+  onDemand('[data-ui="heatmap"]', () => import('./on-demand/heatmap.js')),
+  onDemand('[data-ui="kanban"]', () => import('./on-demand/kanban.js')),
+  onDemand('[data-ui="tree"]', () => import('./on-demand/tree.js')),
+  onDemand(dates.map((id) => `[data-ui="${id}"]`).join(), () => import('./on-demand/dates.js')),
+];
 
 /**
  * Enhance current and future components under a Document, ShadowRoot or Element.
- * Every caller owns its own cleanup; overlapping roots share mounted behaviors.
+ * Every caller owns its own cleanup; overlapping roots share mounted behaviors. The code of some
+ * components comes a moment later: whenReady() says when all have started.
  */
 export function enhance(root = document) {
   return enhanceWith(behaviors, root);

@@ -453,6 +453,17 @@
     :where([data-ui='chart'][data-density='compact']) [data-part='plot'] {
       block-size: var(--fui-chart-height, var(--_trend));
     }
+    /* One line of names, or of the switches that they can be. */
+    :where([data-ui='chart']) [data-part='legend']:empty {
+      min-block-size: 1lh;
+    }
+    :where([data-ui='chart'][data-legend='filter']) [data-part='legend']:empty {
+      min-block-size: var(--fui-control-xs);
+      margin-block-start: var(--fui-space-2);
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
+    }
     /* Each row keeps its height, so a longer list makes a taller chart. The script counts any. */
     :where([data-ui='chart'][data-orientation='horizontal']) {
       &:has(tbody > :nth-child(1):last-child) {

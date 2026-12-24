@@ -1,8 +1,9 @@
 import { globSync } from 'node:fs';
-import { cp, mkdir } from 'node:fs/promises';
+import { cp } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
+import { browsers, buildForma } from './scripts/build-forma.mjs';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -14,7 +15,10 @@ const showcase = Object.fromEntries(
   ]),
 );
 
-// Serve exactly the same unbundled modules and CSS demonstrated in the HTML installation guide.
+/*
+  Previews and snippets load /forma/, the paths in the HTML installation guide. A build has the
+  ready-made files there. While developing, they are the sources, so a change shows at once.
+*/
 function nativeDistribution() {
   let outDir;
   return {
@@ -30,16 +34,11 @@ function nativeDistribution() {
       });
     },
     async writeBundle() {
-      await mkdir(outDir, { recursive: true });
       // Standalone examples and copyable snippets use this same public media path.
       await cp(local('./examples/html/art'), resolve(outDir, '../examples/html/art'), {
         recursive: true,
       });
-      for (const directory of ['src', 'styles', 'admin']) {
-        await cp(local('./packages/core/' + directory), resolve(outDir, directory), {
-          recursive: true,
-        });
-      }
+      await buildForma(outDir);
     },
   };
 }
@@ -53,7 +52,7 @@ export default defineConfig({
   server: { cors: false },
   build: {
     // Older targets rewrite :dir(rtl) as a list of languages, so dir="rtl" alone stops matching.
-    cssTarget: ['chrome123', 'edge123', 'firefox121', 'safari17.5'],
+    cssTarget: browsers,
     rolldownOptions: {
       input: {
         catalog: local('./index.html'),

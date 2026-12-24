@@ -247,7 +247,8 @@ export const english = {
 };
 
 const dates = ['date-picker', 'datetime-picker', 'time-picker'];
-const custom = new Map();
+// On the window, because a page can have this file twice: alone, and inside the built index.js.
+const custom = (globalThis[Symbol.for('forma-ui.words')] ??= new Map());
 
 /** Replace words of the library, for all pages or for one language. Later calls add to earlier ones. */
 export function setWords(language, words) {

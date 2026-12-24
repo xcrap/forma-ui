@@ -1,17 +1,88 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, expect } from '@playwright/test';
 import { build, preview } from 'vite';
+import { buildForma } from './build-forma.mjs';
 
 const workspace = fileURLToPath(new URL('../', import.meta.url));
 const consumer = await mkdtemp(join(tmpdir(), 'forma-consumer-'));
 const publicDir = join(consumer, 'public');
 const moduleDir = join(workspace, 'node_modules');
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8' });
+
+/** A page loads two files, and one more for each rare component on it. */
+async function checkReady(page, requested) {
+  const loaded = () => requested.filter((path) => /\.(js|css)$/.test(path));
+  const start = ['/ready/styles/index.css', '/ready/src/index.js'];
+  assert.deepEqual(loaded(), start);
+  const parts = await readdir(join(publicDir, 'ready/src/parts'));
+  const started = await page.evaluate(async () => {
+    const { whenReady } = await import('/ready/src/index.js');
+    const add = (html) => document.body.insertAdjacentHTML('beforeend', html);
+    const field = '<div data-part="fields"><div><input type="date" /></div></div>';
+    add(`<div data-ui="date-picker" id="first">${field}</div>`);
+    await whenReady();
+    // The code is there now, and nothing is fetched twice.
+    add(`<div data-ui="date-picker" id="second">${field}</div>`);
+    await whenReady();
+    return ['first', 'second'].map(
+      (id) => document.querySelector(`#${id} [data-part="calendar-trigger"]`) !== null,
+    );
+  });
+  assert.deepEqual(started, [true, true], 'whenReady() waits for code that comes later');
+  assert.equal(loaded().length, 3, 'A date picker is one request: ' + loaded());
+  for (const file of parts) {
+    const code = await readFile(join(publicDir, 'ready/src/parts', file), 'utf8');
+    const imports = Array.from(code.matchAll(/\bfrom\s*"([^"]+)"/g), (match) => match[1]);
+    assert.ok(
+      imports.every((from) => from === '../index.js'),
+      `${file} needs more than the entry: ${imports}`,
+    );
+  }
+}
+
+/** Making a stylesheet smaller must not change one value in it. */
+async function checkValues(page) {
+  const files = (await readdir(join(publicDir, 'ready/styles'))).filter((name) =>
+    name.endsWith('.css'),
+  );
+  const changed = await page.evaluate(async (names) => {
+    const values = async (path) => {
+      const sheet = new CSSStyleSheet();
+      const text = await (await fetch(path)).text();
+      sheet.replaceSync(text.replace(/@import[^;]+;/g, ''));
+      const found = [];
+      const collect = (rules, place) => {
+        for (const rule of rules) {
+          const here = place + (rule.selectorText ?? rule.conditionText ?? rule.name ?? '') + ' ';
+          for (const name of rule.style ?? []) {
+            const value = here + name + ': ' + rule.style.getPropertyValue(name);
+            found.push(
+              value
+                .replace(/\burl\([^)]*\)/g, 'url()')
+                .replace(/\s*([,()*/+]|\s)\s*/g, '$1')
+                .replace(/\b0\./g, '.')
+                .replaceAll("'", '"'),
+            );
+          }
+          if (rule.cssRules) collect(rule.cssRules, here);
+        }
+      };
+      collect(sheet.cssRules, '');
+      return found;
+    };
+    const lists = names.map(async (name) => {
+      const built = new Set(await values('/ready/styles/' + name));
+      return (await values('/forma/styles/' + name)).filter((value) => !built.has(value));
+    });
+    return (await Promise.all(lists)).flat();
+  }, files);
+  assert.deepEqual(changed, []);
+}
 
 let server;
 let browser;
@@ -77,6 +148,39 @@ try {
     'index.css is base.css and the files that can be left out, in that order',
   );
 
+  // Every list is in enhance(): from the start, or with the first element that needs it.
+  const source = join(consumer, 'node_modules/@forma-ui/core/src/');
+  const listsOf = async (file) =>
+    Object.keys(await import(source + file)).filter((name) => name.endsWith('Behaviors'));
+  const later = await readdir(source + 'on-demand');
+  const lists = ['common.js', ...later.map((file) => 'on-demand/' + file)].map(listsOf);
+  assert.deepEqual((await Promise.all(lists)).flat().sort(), await listsOf('behaviors.js'));
+
+  // The same page with the ready-made files, which hold everything in one script and one stylesheet.
+  await buildForma(join(publicDir, 'ready'));
+  const native = await readFile(join(publicDir, 'native.html'), 'utf8');
+  await writeFile(join(publicDir, 'ready.html'), native.replaceAll('/forma/', '/ready/'));
+  // And with the file of one component, beside the one that starts it.
+  const single = `import { enhanceWith } from '/ready/src/enhance.js';
+    import { enhanceDialogClose, enhanceDialogTrigger } from '/ready/src/dialog.js';
+    enhanceWith([
+      ['[data-dialog-open]', enhanceDialogTrigger],
+      ['[data-dialog-close]', enhanceDialogClose],
+    ]);`;
+  await writeFile(
+    join(publicDir, 'single.html'),
+    native.replace(/import[^]*enhance\(\);/, () => single),
+  );
+
+  // Code of others ships with its license, in the packages and in the ready-made files.
+  for (const folder of [join(consumer, 'node_modules/@forma-ui'), join(publicDir, 'ready')]) {
+    const files = await readdir(folder, { recursive: true });
+    const notices = files.filter((file) => /LICENSE|NOTICES/.test(file));
+    assert.ok(notices.some((file) => file.endsWith('editor-engine.LICENSE.txt')));
+    for (const file of notices)
+      assert.ok((await readFile(join(folder, file), 'utf8')).trim(), file + ' is empty');
+  }
+
   const tsconfig = {
     compilerOptions: {
       target: 'ES2022',
@@ -106,7 +210,10 @@ try {
     if (message.type() === 'error') failures.push(message.text());
   });
 
-  for (const path of ['/native.html', '/']) {
+  const requested = [];
+  page.on('request', (request) => requested.push(new URL(request.url()).pathname));
+  for (const path of ['/native.html', '/ready.html', '/single.html', '/']) {
+    requested.length = 0;
     await page.goto(`http://127.0.0.1:${port}${path}`);
     const button = page.getByRole('button', { name: 'Open review' });
     await expect(button).toHaveCSS('display', 'inline-flex');
@@ -114,6 +221,11 @@ try {
     await expect(page.getByRole('dialog', { name: 'Review article' })).toBeVisible();
     await page.getByRole('button', { name: 'Finished' }).click();
     await expect(button).toBeFocused();
+    if (path === '/ready.html') {
+      await checkReady(page, requested);
+      await checkValues(page);
+    }
+    if (path === '/single.html') assert.ok(!requested.includes('/ready/src/index.js'));
   }
   await page.getByRole('tab', { name: 'Draft' }).focus();
   await page.keyboard.press('ArrowRight');

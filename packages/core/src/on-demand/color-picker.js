@@ -1,0 +1,7 @@
+import { enhanceColor } from '../advanced-forms/color.js';
+import { enhanceField } from '../validation.js';
+
+export const colorPickerBehaviors = [
+  ['[data-ui="color-picker"]', enhanceColor],
+  ['[data-ui="color-picker"]', enhanceField],
+];

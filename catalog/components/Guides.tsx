@@ -98,14 +98,15 @@ function Install() {
                 <ol className="steps">
                   <Step title="Add the files">
                     <p>
-                      Run this in the Forma UI folder, with the path to your own site. It copies the
-                      core package into the public folder. There is nothing to build.
+                      Run this in the Forma UI folder, with the path to your own site. It makes one
+                      script and one stylesheet, and copies them with the fonts and icons.
                     </p>
                     <CodeBlock
                       label="Terminal"
                       collapsible={false}
-                      source={`mkdir -p ../my-site/public/forma
-cp -R packages/core/styles packages/core/src packages/core/admin ../my-site/public/forma/`}
+                      source={`npm install
+npm run build:forma
+cp -R dist/forma ../my-site/public/`}
                     />
                   </Step>
                   <Step title="Link the stylesheet">
@@ -141,6 +142,10 @@ cp -R packages/core/styles packages/core/src packages/core/admin ../my-site/publ
                       One call adds behavior to dialogs, menus, tabs and the rest, including markup
                       you add later. Serve the page over HTTP, because browsers do not load modules
                       from <code>file://</code>.
+                    </p>
+                    <p>
+                      Large ones, such as calendars and charts, load with the first of their kind.
+                      If your script needs them, <code>await whenReady()</code> from the same file.
                     </p>
                     <CodeBlock
                       label="index.html"

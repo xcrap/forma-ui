@@ -41,6 +41,9 @@ function release(element, mount) {
   }
 }
 
+const mountsFor = (behaviors, element) =>
+  behaviors.filter(([pattern]) => element.matches(pattern)).map(([, mount]) => mount);
+
 /**
  * Enhance current and future components under a Document, ShadowRoot or Element, using only
  * the behaviors listed. Every caller owns its own cleanup.
@@ -50,7 +53,7 @@ export function enhanceWith(behaviors, root = document) {
   const owned = new Map();
   function attach(element) {
     if (owned.has(element)) return;
-    const mounts = behaviors.filter(([pattern]) => element.matches(pattern)).map(([, run]) => run);
+    const mounts = mountsFor(behaviors, element);
     owned.set(element, mounts);
     for (const mount of mounts) acquire(element, mount);
   }
@@ -82,4 +85,39 @@ export function enhanceWith(behaviors, root = document) {
     observer.disconnect();
     for (const element of owned.keys()) detach(element);
   };
+}
+
+// The components whose code is on its way.
+const pending = new Set();
+
+/**
+ * A behavior whose code comes with the first element that needs it. `load` imports a file with
+ * lists of behaviors.
+ */
+export function onDemand(selector, load) {
+  function mount(element) {
+    let mounts = [];
+    let gone = false;
+    const started = load()
+      .then((lists) => {
+        if (gone) return;
+        mounts = mountsFor(Object.values(lists).flat(), element);
+        for (const run of mounts) acquire(element, run);
+      })
+      .catch(reportError)
+      .then(() => pending.delete(started));
+    pending.add(started);
+    return () => {
+      gone = true;
+      for (const run of mounts) release(element, run);
+    };
+  }
+  return [selector, mount];
+}
+
+/** Resolves when every component on the page has started, also those whose code comes later. */
+export async function whenReady() {
+  // What was added a moment ago is only found once this task is over.
+  do await Promise.all(pending);
+  while (pending.size);
 }

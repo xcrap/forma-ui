@@ -2655,25 +2655,41 @@
     [data-ui] > [data-part='day-notes'] {
       display: none;
     }
-    [data-ui='date-picker'][data-layout='button']:not(:has(> [data-part='trigger']))::before {
-      content: '';
-      inline-size: 10rem;
-      block-size: var(--fui-field-height, var(--_field-height, var(--fui-control-md)));
+    [data-ui='date-picker'][data-layout='button']:not(:has(> [data-part='trigger'])) {
+      --_line: var(--fui-field-height, var(--_field-height, var(--fui-control-md)));
+      font-size: var(--fui-field-font-size, var(--fui-type-base));
+      @media (pointer: coarse) {
+        --_line: max(3rem, var(--fui-field-height, var(--_field-height, var(--fui-control-md))));
+        font-size: max(1rem, var(--fui-field-font-size, 1rem));
+      }
+      &::before {
+        content: '';
+        inline-size: var(--fui-field-width, 10rem);
+        block-size: var(--_line);
+      }
+      /* Without a day the words are known, and there is a mark and an arrow beside them. */
+      &[data-empty-label]:not(:has(input[value]))::before {
+        content: attr(data-label) attr(data-empty-label);
+        visibility: hidden;
+        inline-size: var(--fui-field-width, auto);
+        padding-inline-end: calc(2.625rem + 2.5em);
+        white-space: nowrap;
+      }
     }
     :is([data-ui='date-picker'], [data-ui='datetime-picker'], [data-ui='time-picker']):not(
       :has([data-part='calendar-trigger'])
     ) {
-      /* A native field keeps room for a year of six figures, two more than are left with a limit. */
+      /* A native date keeps room for a year of six figures, more than is left with a limit. */
       input::-webkit-calendar-picker-indicator {
         visibility: hidden;
         inline-size: 0;
         margin-inline: 0;
       }
-      input:not([type='time'], [max])::-webkit-calendar-picker-indicator {
-        margin-inline-start: -1.25ch;
+      input[type='date']:not([max])::-webkit-calendar-picker-indicator {
+        margin-inline-start: -0.3125rem;
       }
-      input:not([type='time'], [max]):dir(rtl)::-webkit-calendar-picker-indicator {
-        margin-inline: 0 -1.25ch;
+      input[type='date']:not([max]):dir(rtl)::-webkit-calendar-picker-indicator {
+        margin-inline: 0 -0.3125rem;
       }
       &[data-ui='date-picker'] > [data-part='fields'] > :last-child > input,
       &:not([data-ui='date-picker']) > [data-part='fields'] > div > input {
@@ -2696,11 +2712,15 @@
       content: '';
       inline-size: var(--fui-field-width, 15rem);
       max-inline-size: 100%;
-      block-size: 1.5rem;
+      block-size: var(--_line);
+      --_line: 1.5rem;
+      @media (pointer: coarse) {
+        --_line: calc(max(3rem, var(--_height, var(--fui-control-md))) - 2px);
+      }
     }
     [data-ui='color-picker'][data-mixer='expanded']:not(:has(> [data-part='mixer']))::after {
       block-size: calc(
-        2rem + 2 * (var(--fui-space-2) + var(--_reach, 0.5rem)) +
+        var(--_line) + 0.5rem + 2 * (var(--fui-space-2) + var(--_reach, 0.5rem)) +
           var(--fui-color-picker-plane-height, 8.75rem)
       );
     }
