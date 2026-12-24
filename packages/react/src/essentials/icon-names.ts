@@ -112,5 +112,6 @@ export const iconNames = [
   'text-align-start',
   'text-align-center',
   'text-align-end',
+  'monitor',
 ] as const;
 export type IconName = (typeof iconNames)[number];

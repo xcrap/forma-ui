@@ -656,13 +656,19 @@ async function checkStart(browser, origin, components) {
     ['Appearance of the button', form.getByRole('button'), 'data-appearance'],
   ]) {
     const word = change.getByRole('button', { name: label });
-    const rows = page.getByRole('menu', { name: label }).getByRole('menuitemradio');
+    const menu = page.getByRole('menu', { name: label });
+    const rows = menu.getByRole('menuitemradio');
     const looks = new Set();
     await word.click();
     const values = await rows.allTextContents();
     await page.keyboard.press('Escape');
     for (const value of values) {
       await word.click();
+      // A click on a row that still moves in can miss it. The next try scrolls the page, which
+      // closes the menu.
+      await menu.evaluate((panel) =>
+        Promise.all(panel.getAnimations({ subtree: true }).map((move) => move.finished)),
+      );
       await rows.filter({ hasText: value }).click();
       await expect(word).toBeFocused();
       await expect(target).toHaveAttribute(attribute, value);

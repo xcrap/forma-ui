@@ -698,16 +698,19 @@ export default {
     const help = await variant(context, 'definition-button');
     const button = help.locator('[data-fui="tooltip"] button');
     const words = help.locator('[role="tooltip"]');
-    const touch = (target, type) =>
-      target.evaluate((element, type) => {
+    // Several in one call come right after each other, however busy the machine is.
+    const touch = (target, ...types) =>
+      target.evaluate((element, types) => {
         const { PointerEvent, Event } = element.ownerDocument.defaultView;
         const options = { bubbles: true, cancelable: true, pointerType: 'touch' };
-        const event =
-          type === 'touchend' ? new Event(type, options) : new PointerEvent(type, options);
-        return !element.dispatchEvent(event);
-      }, type);
-    await touch(button, 'pointerdown');
-    await touch(button, 'pointerup');
+        return types
+          .map((type) =>
+            type === 'touchend' ? new Event(type, options) : new PointerEvent(type, options),
+          )
+          .map((event) => !element.dispatchEvent(event))
+          .at(-1);
+      }, types);
+    await touch(button, 'pointerdown', 'pointerup');
     await page.waitForTimeout(600);
     await expect(words, 'a short touch').toBeHidden();
     await touch(button, 'pointerdown');

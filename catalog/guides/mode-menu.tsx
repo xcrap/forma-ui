@@ -3,7 +3,7 @@ import { Dropdown, Icon, useAppearance, type Appearance } from '@forma-ui/react'
 const modes = [
   { value: 'light', label: 'Light', icon: <Icon name="sun" /> },
   { value: 'dark', label: 'Dark', icon: <Icon name="moon" /> },
-  { value: 'system', label: 'System', icon: <Icon name="settings" /> },
+  { value: 'system', label: 'System', icon: <Icon name="monitor" /> },
 ];
 
 export default function Example() {

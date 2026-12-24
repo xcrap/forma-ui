@@ -344,6 +344,9 @@
     &[data-icon='text-align-end'] {
       --_glyph: 50% 100%;
     }
+    &[data-icon='monitor'] {
+      --_glyph: 62.5% 100%;
+    }
   }
   /* The same glyphs, for buttons that hold a sign of their own. */
   [data-part='dismiss'],

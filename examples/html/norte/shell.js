@@ -2,6 +2,7 @@
   What is the same on every page and needs a script anyway: finding anything by its name, a new
   task, the list of keys, and the keys that work everywhere.
 */
+import { isDark } from '../../../packages/core/src/theme.js';
 import { add, taskOf, personOf } from './data.js';
 import * as data from './data.js';
 import {
@@ -364,7 +365,7 @@ const signs = {
 export const signOf = (name) => icon(signs[name]);
 function fillPalette() {
   const ids = page.about();
-  const light = document.documentElement.dataset.theme === 'light';
+  const light = !isDark();
   setSubject(ids);
   fill(
     find('[data-part="actions"]', palette),
@@ -441,7 +442,7 @@ palette.addEventListener('fui:command', ({ detail: { value } }) => {
     new: () => compose(),
     undo: undoLast,
     keys: showKeys,
-    theme: () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'),
+    theme: () => setTheme(isDark() ? 'light' : 'dark'),
   })[value]?.();
 });
 find('#open-palette').addEventListener('click', openPalette);
