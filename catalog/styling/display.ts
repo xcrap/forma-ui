@@ -498,14 +498,14 @@ export const display = {
       '--fui-avatar-bg',
       'Ground',
       'The fill behind the initials. A color from the name gives way to it.',
-      'var(--fui-subtle)',
+      'var(--fui-accent-soft)',
       '#0f766e',
     ),
     color(
       '--fui-avatar-text',
       'Initials',
       'The color of the initials.',
-      'var(--fui-muted)',
+      'var(--fui-accent)',
       '#b45309',
     ),
     color(

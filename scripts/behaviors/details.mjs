@@ -704,6 +704,34 @@ export default {
     assert.ok(off < 0.25, 'off by ' + off + 'px');
   },
 
+  async avatar({ page, example, expect, assert }) {
+    const root = await reveal(page, example, 'badge-on-the-corner');
+    const people = root.locator('[data-fui="avatar"]');
+    await expect(people).toHaveCount(4);
+    await expect(people.first(), 'the initials stay').toHaveText(/^\s*AF\s*3\s*$/);
+    await expect(root.getByRole('img', { name: 'Ana Freitas, 3 new messages' })).toBeVisible();
+    // In every size the badge sits on the edge of the circle, whole, and is as wide as it is high.
+    const found = await people.evaluateAll((avatars) =>
+      ['1.75rem', '2.25rem', '3rem', '6rem'].flatMap((size) =>
+        avatars.map((avatar) => {
+          avatar.style.setProperty('--fui-avatar-size', size);
+          const [face, badge] = [avatar, avatar.querySelector('[data-fui="badge"]')].map((node) =>
+            node.getBoundingClientRect(),
+          );
+          const across = badge.right - badge.height / 2 - (face.left + face.width / 2);
+          const up = face.top + face.height / 2 - (badge.top + badge.height / 2);
+          const gap = Math.hypot(across, up) - face.width / 2;
+          return {
+            whole: getComputedStyle(avatar).overflow === 'visible',
+            onEdge: avatar.dataset.shape ? badge.top < face.top : Math.abs(gap) < badge.height / 2,
+            round: badge.width >= badge.height - 0.5,
+          };
+        }),
+      ),
+    );
+    for (const one of found) assert.deepEqual(one, { whole: true, onEdge: true, round: true });
+  },
+
   async table({ page, example, assert }) {
     // A row with a button, a badge or a face is as high as a row of words.
     const heights = await (

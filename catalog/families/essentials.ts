@@ -155,6 +155,12 @@ export const essentials = [
         detail: 'One or two buttons under the text.',
       },
       {
+        html: 'data-layout="inline"',
+        react: 'layout="inline"',
+        detail:
+          'Puts the actions at the end of the row. They go under the text when the callout is narrow.',
+      },
+      {
         html: 'button[data-part="dismiss"], fui:dismiss',
         react: 'dismissible, dismissLabel, onDismiss',
         detail:

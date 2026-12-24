@@ -10,6 +10,7 @@ const TIME = 5000;
 const TIME_TO_ACT = 20000;
 /** Goes to the messages, and back to where the focus was. */
 const KEY = 'F6';
+const CONTROLS = 'button, a[href]';
 const toneIcons = {
   success: 'circle-check',
   warning: 'triangle-alert',
@@ -152,7 +153,7 @@ function createStack(region) {
     const held = focusedIn(host);
     const inside = host.contains(held);
     const buttons = Array.from(
-      host.querySelectorAll('[data-fui="toast"]:not([data-state]) button'),
+      host.querySelectorAll('[data-fui="toast"]:not([data-state]) :is(' + CONTROLS + ')'),
     );
     // The last thing that can be undone comes before a message that only says something.
     if (atTop(region)) buttons.reverse();
@@ -237,7 +238,7 @@ function createStack(region) {
     });
     if (hadFocus) {
       const next = entries.findLast(({ closing }) => !closing);
-      const target = next?.element.querySelector('button') ?? returnFocus;
+      const target = next?.element.querySelector(CONTROLS) ?? returnFocus;
       if (target?.isConnected) target.focus({ preventScroll: true });
     }
     if (!entries.length) rest();
@@ -302,16 +303,20 @@ function createStack(region) {
     }
     parts.push(content);
     if (action) {
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.dataset.part = 'action';
-      button.textContent = action.label;
-      button.setAttribute('aria-keyshortcuts', KEY);
-      button.addEventListener('click', (event) => {
+      const { href, target } = action;
+      const control = doc.createElement(href == null ? 'button' : 'a');
+      if (href == null) control.type = 'button';
+      else Object.assign(control, { href, target: target ?? '' });
+      control.dataset.part = 'action';
+      control.textContent = action.label;
+      control.setAttribute('aria-keyshortcuts', KEY);
+      control.addEventListener('click', (event) => {
+        // A router that goes there by itself has prevented the click already. That is no refusal.
+        const routed = event.defaultPrevented;
         action.onClick?.(event);
-        if (!event.defaultPrevented) close(entry, 'action');
+        if (routed || !event.defaultPrevented) close(entry, 'action');
       });
-      parts.push(button);
+      parts.push(control);
     }
     if (dismissible) {
       const button = doc.createElement('button');
@@ -326,7 +331,7 @@ function createStack(region) {
     if (element.isConnected) fit(entry);
     if (focusedPart) {
       const next = element.querySelector(`[data-part="${focusedPart}"]`);
-      (next ?? element.querySelector('button') ?? returnFocus)?.focus({ preventScroll: true });
+      (next ?? element.querySelector(CONTROLS) ?? returnFocus)?.focus({ preventScroll: true });
     }
   }
 
@@ -498,7 +503,8 @@ notify.promise = (region, promise, options) => {
 
 export function enhanceToastTrigger(button) {
   function show() {
-    const { toastTarget, message = '', tone, description, duration, action } = button.dataset;
+    const { toastTarget, message = '', tone, description, duration } = button.dataset;
+    const { action, actionHref: href, actionTarget: target } = button.dataset;
     const region = button.getRootNode().getElementById?.(toastTarget);
     if (!region?.matches('[data-fui="toast-region"]')) return;
     notify(region, message, {
@@ -507,6 +513,8 @@ export function enhanceToastTrigger(button) {
       duration: duration ? Number(duration) : undefined,
       action: action && {
         label: action,
+        href,
+        target,
         // A listener that prevents the default keeps the message.
         onClick(event) {
           const ask = (from) =>

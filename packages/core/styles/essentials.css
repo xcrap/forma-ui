@@ -314,6 +314,46 @@
     gap: var(--fui-space-2);
     margin-block-start: var(--fui-space-3);
   }
+  /* Or at the end of the row, centered on the text, where there is room for both. */
+  [data-fui='callout'][data-layout='inline'] {
+    container-type: inline-size;
+    /* A size container is empty to its parent, so it would collapse in a flex row. */
+    inline-size: 100%;
+  }
+  @container (min-width: 28rem) {
+    [data-fui='callout'][data-layout='inline'] > div {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) fit-content(50%);
+      column-gap: var(--fui-space-4);
+    }
+    [data-fui='callout'][data-layout='inline'] > div > * {
+      grid-column: 1;
+    }
+    [data-fui='callout'][data-layout='inline'] > div > [data-part='actions'] {
+      grid-area: 1 / 2 / span 2;
+      align-self: center;
+      justify-content: end;
+      margin-block-start: 0;
+    }
+    /* A small button takes no more height than one line of text. */
+    [data-fui='callout'][data-layout='inline']:not([data-appearance='ghost'])
+      > div
+      > [data-part='actions'] {
+      margin-block: calc((1lh - var(--fui-control-sm)) / 2);
+    }
+    /* A heading or a text alone can be lower than its button. Then all of it shares one middle. */
+    [data-fui='callout'][data-layout='inline']:not(
+        :has(> div > [data-part='heading'] + [data-part='body'])
+      ) {
+      > *,
+      > div > * {
+        align-self: center;
+      }
+      > div > [data-part='actions'] {
+        grid-row: 1;
+      }
+    }
+  }
   [data-fui='callout'] > [data-part='dismiss'] {
     position: relative;
     display: grid;

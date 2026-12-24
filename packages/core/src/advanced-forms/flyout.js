@@ -87,6 +87,8 @@ export function bindFlyout(
   }
   function close(reason = 'dismiss', forced = false) {
     if (!listeners || (!forced && !mayClose(reason))) return;
+    // Focus must not stay in a panel that is gone. It goes back as it does after Escape.
+    const returning = reason === 'away' && panel.contains(focusedIn(panel));
     listeners.abort();
     listeners = undefined;
     followInput(panel);
@@ -96,7 +98,7 @@ export function bindFlyout(
     else delete panel.dataset.placement;
     panel.hidden = true;
     anchor.setAttribute('aria-expanded', 'false');
-    onClose?.(reason);
+    onClose?.(returning ? 'escape' : reason);
   }
   function needsFlow() {
     const height = panel.offsetHeight;
@@ -235,8 +237,7 @@ export function bindFlyout(
       'scroll',
       (e) => {
         if (inline || panel.contains(e.target)) return;
-        // Focus must not stay in a panel that is gone.
-        if (outOfSight()) close(panel.contains(focusedIn(panel)) ? 'escape' : 'away');
+        if (outOfSight()) close('away');
         else position();
       },
       { capture: true, passive: true, signal },

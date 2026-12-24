@@ -70,7 +70,7 @@ export const surfaces = [
       },
       {
         html: 'showModal(), close(), fui:open-change event',
-        react: 'open, defaultOpen, onOpenChange',
+        react: 'open, defaultOpen, onOpenChange(open, { reason })',
         detail:
           'Control the dialog from your own state, for example without a trigger. In HTML, dialog.returnValue is “confirm” after the action and “cancel” or empty otherwise.',
       },
@@ -131,7 +131,7 @@ export const surfaces = [
       },
       {
         html: 'fui:open-change event',
-        react: 'onOpenChange',
+        react: 'onOpenChange(open, { reason })',
         detail: 'Use it to load the preview the first time the card opens.',
       },
       {

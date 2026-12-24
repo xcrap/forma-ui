@@ -252,9 +252,9 @@ export const rich = [
       },
       {
         html: 'fui:before-open-change, fui:open-change',
-        react: 'open, defaultOpen, onOpenChange(open)',
+        react: 'open, defaultOpen, onOpenChange(open, { reason })',
         detail:
-          'Control the palette or follow it. In HTML the events come from the dialog element, preventDefault() on the first refuses it, and dialog.showModal() opens it from a script. The trigger is optional.',
+          'Control the palette or follow it. In HTML the events come from the dialog element, preventDefault() on the first refuses it, and dialog.showModal() opens it from a script. The reason is trigger, pick, close, escape or outside. The trigger is optional.',
       },
       {
         html: 'data-inline',
@@ -389,9 +389,9 @@ export const rich = [
       },
       {
         html: 'fui:before-open-change, fui:open-change',
-        react: 'open, defaultOpen, onOpenChange(open)',
+        react: 'open, defaultOpen, onOpenChange(open, { reason })',
         detail:
-          'Control the menu or follow it. In HTML, preventDefault() on the first event refuses the change, and menu.showPopover() opens it from a script. Dropdown accepts the same items.',
+          'Control the menu or follow it. In HTML, preventDefault() on the first event refuses the change, and menu.showPopover() opens it from a script. The reason is trigger, pick, escape, outside or blur. Dropdown accepts the same items.',
       },
       {
         html: 'a[role="menuitem"]',
@@ -701,9 +701,9 @@ export const rich = [
       },
       {
         html: 'fui:before-open-change, fui:open-change',
-        react: 'open, defaultOpen, onOpenChange(open)',
+        react: 'open, defaultOpen, onOpenChange(open, { reason })',
         detail:
-          'Control the panel or follow it. In HTML, preventDefault() on the first event refuses the change and panel.showPopover() opens it from a script. Use popover="manual" to refuse an outside click as well. The trigger is optional.',
+          'Control the panel or follow it. In HTML, preventDefault() on the first event refuses the change and panel.showPopover() opens it from a script. Use popover="manual" to refuse an outside click as well. The reason is trigger, close, escape, outside, hover or swipe. The trigger is optional.',
       },
       {
         html: 'data-size="sm | lg"',

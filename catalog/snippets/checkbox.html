@@ -1,18 +1,9 @@
-<fieldset data-fui="checkbox-group" id="editorial-notices">
+<fieldset data-fui="checkbox-group">
   <legend>Email notifications</legend>
 
   <label data-part="option">
-    <input
-      data-fui="checkbox"
-      type="checkbox"
-      data-select-all
-      aria-labelledby="all-label"
-      aria-describedby="all-hint"
-    />
-    <span data-part="label" id="all-label">All optional updates</span>
-    <small data-part="description" id="all-hint">
-      Turn both editorial notifications on or off.
-    </small>
+    <input data-fui="checkbox" type="checkbox" data-select-all />
+    <span data-part="label">All optional updates</span>
   </label>
 
   <label data-part="option">
@@ -57,23 +48,3 @@
     </small>
   </label>
 </fieldset>
-
-<script type="module">
-  const group = document.getElementById('editorial-notices');
-  const all = group.querySelector('[data-select-all]');
-  const options = [...group.querySelectorAll('input[name="updates"]')];
-
-  function syncSelection() {
-    const count = options.filter((option) => option.checked).length;
-    all.checked = count === options.length;
-    all.indeterminate = count > 0 && count < options.length;
-  }
-
-  group.addEventListener('change', (event) => {
-    if (event.target === all) {
-      for (const option of options) option.checked = all.checked;
-    }
-    syncSelection();
-  });
-  syncSelection();
-</script>

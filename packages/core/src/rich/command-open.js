@@ -40,7 +40,11 @@ function enhanceCommandOpen(root) {
     },
     { signal },
   );
-  followShortcut(root, () => (dialog.open ? closeDialog(dialog) : open()), signal);
+  followShortcut(
+    root,
+    () => (dialog.open ? closeDialog(dialog, undefined, 'trigger') : open()),
+    signal,
+  );
   return () => life.abort();
 }
 

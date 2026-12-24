@@ -270,7 +270,9 @@ const applyRules = () => rules.forEach((apply) => apply());
 function requireChoice(root, signal) {
   let speaker;
   function apply() {
-    const boxes = Array.from(root.querySelectorAll('input[type="checkbox"]'));
+    const boxes = Array.from(
+      root.querySelectorAll('input[type="checkbox"]:not([data-select-all])'),
+    );
     const missing = root.hasAttribute('data-required') && !boxes.some(({ checked }) => checked);
     const first = missing ? boxes.find((box) => !box.matches(':disabled')) : undefined;
     if (speaker && speaker !== first) speaker.setCustomValidity('');

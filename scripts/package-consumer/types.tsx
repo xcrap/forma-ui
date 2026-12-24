@@ -67,7 +67,7 @@ export const workspace = (
     />
     <AlertDialog
       open
-      onOpenChange={(open: boolean) => open}
+      onOpenChange={(open: boolean, { reason }) => open || reason === 'escape'}
       title="Delete?"
       description="This cannot be undone."
       confirmLabel="Delete"
@@ -117,5 +117,5 @@ export function Choices() {
 
 export function listen() {
   document.addEventListener('fui:tab-change', (event) => event.detail.value.toUpperCase());
-  window.addEventListener('fui:open-change', (event) => event.detail.open);
+  window.addEventListener('fui:open-change', (event) => event.detail.reason === 'outside');
 }

@@ -321,6 +321,10 @@
     background: none;
     box-shadow: none;
   }
+  :where([data-fui='avatar'])[data-tone='neutral'] {
+    color: var(--fui-avatar-text, var(--fui-muted));
+    background: var(--fui-avatar-bg, var(--fui-subtle));
+  }
   :where([data-fui='avatar'])[data-tone='ochre'] {
     color: var(--fui-avatar-text, light-dark(#704521, #f0cf9f));
     background: var(--fui-avatar-bg, light-dark(#f4ddba, #4a3319));

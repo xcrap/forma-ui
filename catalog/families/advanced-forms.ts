@@ -71,9 +71,9 @@ const valueChange = {
 };
 const openState = {
   html: 'fui:before-open-change / fui:open-change',
-  react: 'open / defaultOpen / onOpenChange',
+  react: 'open / defaultOpen / onOpenChange(open, { reason })',
   detail:
-    'Follow the panel or decide yourself when it is open. In HTML, preventDefault() on the first event refuses the change.',
+    'Follow the panel or decide yourself when it is open. In HTML, preventDefault() on the first event refuses the change. The reason is trigger, pick, escape, outside, blur, or away when the field scrolls out of view.',
 };
 const dayNotes = {
   html: '[data-part="day-notes"] > li[data-date]',

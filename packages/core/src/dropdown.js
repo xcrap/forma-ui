@@ -7,6 +7,7 @@ import {
   createFocusReturn,
   focusedIn,
   followInput,
+  noteOutside,
   trackOpen,
 } from './overlay-state.js';
 
@@ -116,7 +117,7 @@ export function enhanceDropdown(root) {
       doc.addEventListener(
         'pointerdown',
         (event) => {
-          if (!event.composedPath().includes(root)) close();
+          if (!event.composedPath().includes(root)) close('outside');
         },
         { signal },
       );
@@ -125,7 +126,7 @@ export function enhanceDropdown(root) {
       (event) => {
         if (!isOpen() || !answersEscape(event, root, panel())) return;
         event.preventDefault();
-        close();
+        close('escape');
       },
       { signal },
     );
@@ -150,10 +151,10 @@ export function enhanceDropdown(root) {
     sync();
   }
 
-  function close() {
+  function close(reason) {
     // An item that opens a dialog has closed the panel already.
     if (!isOpen()) sync();
-    else if (askOpen(root, false)) hide();
+    else if (askOpen(root, false, reason)) hide();
   }
 
   function handleClick(event) {
@@ -168,7 +169,7 @@ export function enhanceDropdown(root) {
       else if (isMenu()) entry ??= 0;
       const open = !isOpen();
       // Also without rows, because a menu can load them when it opens.
-      const allowed = askOpen(root, open);
+      const allowed = askOpen(root, open, 'trigger');
       if (!allowed || pressed) event.preventDefault();
       if (allowed && pressed) (open ? show : hide)();
       return;
@@ -176,11 +177,11 @@ export function enhanceDropdown(root) {
     const action = event.target.closest?.('button:not(:disabled), a[href]');
     if (!action || !surface.contains(action) || action.closest('[data-fui="dropdown"]') !== root)
       return;
-    if (!isMenu()) return close();
+    if (!isMenu()) return close('pick');
     if (submenus.click(event)) return;
     checkRow(action, menuOf(action));
     // A setting can stay in view, to change the next one too.
-    if (!action.hasAttribute('data-keep-open')) close();
+    if (!action.hasAttribute('data-keep-open')) close('pick');
     root.dispatchEvent(
       new CustomEvent('fui:dropdown-select', {
         bubbles: true,
@@ -201,7 +202,7 @@ export function enhanceDropdown(root) {
     } else if (panel()?.contains(event.target) && !inDialog(event.target)) {
       if (isMenu() && submenus.key(event)) return;
       // Focus goes back to the trigger, and the browser tabs on from there.
-      if (isMenu() && event.key === 'Tab') close();
+      if (isMenu() && event.key === 'Tab') close('blur');
       else if (!moveFocus(event) && isMenu()) pressLink(event);
     }
   }
@@ -209,7 +210,7 @@ export function enhanceDropdown(root) {
   function handleFocusOut({ relatedTarget }) {
     if (!relatedTarget || root.contains(relatedTarget)) return;
     // Focus follows a press outside, which has been dealt with, or will be by the browser.
-    if (!relatedTarget.matches(':active')) close();
+    if (!relatedTarget.matches(':active')) close('blur');
   }
 
   if (surface) {
@@ -219,6 +220,7 @@ export function enhanceDropdown(root) {
       'beforetoggle',
       (event) => {
         followInput(surface);
+        noteOutside(root, event);
         surface.style.setProperty('--fui-dropdown-trigger', anchor().offsetHeight + 'px');
         // Before the first frame, but not before there is something to measure.
         if (measured && event.newState === 'open') win.requestAnimationFrame(measure);

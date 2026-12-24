@@ -94,7 +94,7 @@ export function bindPicker(
     signal: scope.options.signal,
   });
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
-  listen(trigger, 'click', () => (flyout.isOpen ? flyout.close() : open(trigger)));
+  listen(trigger, 'click', () => (flyout.isOpen ? flyout.close('trigger') : open(trigger)));
   for (const input of inputs) {
     for (const type of ['input', 'change', 'blur']) listen(input, type, sync);
     replacePopup(input, listen, (event) => {

@@ -235,7 +235,7 @@ export function enhanceCommand(root) {
         turn([...trail, action]);
         return;
       }
-      if (dialog) closeDialog(dialog);
+      if (dialog) closeDialog(dialog, undefined, 'pick');
       root.dispatchEvent(
         new CustomEvent('fui:command', {
           bubbles: true,
@@ -274,7 +274,7 @@ export function enhanceCommand(root) {
       if (event.key === 'Escape' && dialog) {
         // Chrome would only empty the field, and the button beside it says that Escape closes.
         event.preventDefault();
-        closeDialog(dialog);
+        closeDialog(dialog, undefined, 'escape');
       } else if (event.key === 'Enter') {
         event.preventDefault();
         active?.click();

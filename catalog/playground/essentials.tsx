@@ -88,7 +88,7 @@ export const essentialLabs = {
       choice('Appearance', ['Soft', 'Outline', 'Solid', 'Ghost']),
       scale,
       choice('Icon', ['Visible', 'Hidden']),
-      choice('Action', ['Link', 'Button', 'None']),
+      choice('Action', ['Link', 'Button', 'Button at the end', 'None']),
       choice('Dismiss button', ['Hidden', 'Visible']),
     ],
     ([tone, appearance, size, icon, action, dismiss]) => {
@@ -114,12 +114,13 @@ export const essentialLabs = {
           heading={title}
           icon={icon === 'Visible' ? <Icon name={glyph} /> : undefined}
           actions={
-            action === 'Button' ? (
+            action.startsWith('Button') ? (
               <Button size="sm" variant="secondary">
                 Open the desk
               </Button>
             ) : undefined
           }
+          layout={action === 'Button at the end' ? 'inline' : undefined}
           dismissible={dismiss === 'Visible'}
         >
           {note}

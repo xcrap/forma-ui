@@ -517,6 +517,21 @@
     box-shadow: 0 0 0 2px var(--fui-badge-ring, var(--fui-surface));
     pointer-events: none;
   }
+  /* A dot without words says that there is something new. */
+  [data-fui='badge'][data-dot][data-placement='corner']:empty {
+    inset-block-start: var(--_in, -0.0625rem);
+    inset-inline-end: var(--_in, -0.0625rem);
+    inline-size: var(--_mark, 0.5rem);
+    block-size: var(--_mark, 0.5rem);
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--fui-badge-dot-bg, var(--_badge-full, var(--fui-muted)));
+    forced-color-adjust: none;
+    &::before {
+      content: none;
+    }
+  }
 
   /*
     A status that opens a menu, or a filter that can be pressed. What takes the press is larger
@@ -2028,6 +2043,12 @@
       opacity: 1;
     }
   }
+  /* It turns the others on and off with a script. */
+  @media (scripting: none) {
+    [data-fui='checkbox-group'] label:has(> [data-select-all]) {
+      display: none;
+    }
+  }
 
   /* A borderless track and an inset thumb. The thumb stretches under the pointer. */
   [data-fui='switch'] {
@@ -2468,10 +2489,12 @@
     Whether someone is there: a full dot, a crescent, a dot with a bar or a ring, so the shape says
     it as well as the color. The mark sits on the edge of the circle, at 45 degrees.
   */
-  [data-fui='avatar'][data-presence] {
+  [data-fui='avatar']:is([data-presence], :has(> [data-placement='corner'])) {
     --_mark: max(0.5rem, calc(var(--_avatar-size) * 0.26));
     --_ring: var(--fui-avatar-ring, var(--fui-surface));
     overflow: visible;
+  }
+  [data-fui='avatar'][data-presence] {
     &::after {
       content: '';
       position: absolute;
@@ -2506,10 +2529,55 @@
     inset-block-end: -0.1875rem;
     inset-inline-end: -0.1875rem;
   }
+  /*
+    A badge on the opposite corner grows with the avatar, stays on the edge of the circle and clear
+    of the initials. It has a ground of its own, because a soft one would let the picture through.
+  */
+  [data-fui='avatar'] > [data-fui='badge'][data-placement='corner'] {
+    --_tall: clamp(0.875rem, calc(var(--_avatar-size) * 0.3 + 0.35rem), 1.5rem);
+    --_in: calc(var(--_avatar-size) * 0.146 - var(--_tall) / 2 - 3px);
+    inset-block-start: calc(var(--_in) - var(--_up, 0px));
+    inset-inline-end: var(--_in);
+    justify-content: center;
+    block-size: var(--_tall);
+    min-inline-size: var(--_tall);
+    max-inline-size: none;
+    padding-block: 0;
+    background: linear-gradient(var(--_badge-bg) 0 0), var(--_ring);
+    box-shadow: 0 0 0 2px var(--fui-badge-ring, var(--_ring));
+    font-size: max(0.625rem, calc(var(--_tall) * 0.6));
+    line-height: calc(var(--_tall) - 2px);
+    &[data-count] {
+      --_x: 0.1875rem;
+      --_up: 1px;
+    }
+    &:has(> [data-fui='icon']) {
+      --_x: 0px;
+    }
+    &[data-dot]:empty {
+      --_in: calc(var(--_avatar-size) * 0.146 - var(--_mark) / 2 - 1px);
+      min-inline-size: 0;
+    }
+  }
+  [data-fui='avatar']:is([data-shape='rounded'], [data-shape='square'])
+    > [data-fui='badge'][data-placement='corner'] {
+    --_in: -0.375rem;
+    &[data-dot]:empty {
+      --_in: -0.1875rem;
+    }
+  }
   /* Overlapping avatars are separated by a ring in the color of the surface behind them. */
   [data-fui='avatar-group'] {
     display: inline-flex;
     align-items: center;
+    isolation: isolate;
+  }
+  /* What stands on the corner of one is not covered by the next. */
+  [data-fui='avatar-group'] > [data-fui='avatar'] {
+    &::after,
+    > [data-placement='corner'] {
+      z-index: 1;
+    }
   }
   [data-fui='avatar-group'][data-size='sm'] {
     --_avatar: var(--fui-control-sm);

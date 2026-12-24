@@ -348,6 +348,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Online, away, busy or offline. The shape of the mark says it as well as its color, and the name is read out with it.',
     },
     {
+      react: 'badge={<Badge placement="corner">}',
+      html: '[data-fui="badge"][data-placement="corner"]',
+      detail:
+        'A count, a dot without words or one icon on the corner. It grows with the avatar and comes after the picture. It is not read out, so say what it means in aria-label.',
+    },
+    {
       react: 'size',
       html: 'data-size',
       detail: 'Choose sm (28px), md (36px, default) or lg (48px), or set --fui-avatar-size.',
@@ -361,7 +367,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'tone',
       html: 'data-tone',
       detail:
-        'Choose neutral, ochre, sage, iris, clay, rose or sky to tell people apart, or accent.',
+        'Choose sage, ochre, iris, clay, sea or rose to tell people apart. Neutral and accent are for anything else. In React a name picks one of the six.',
     },
     {
       react: '<AvatarGroup max total>',
@@ -377,13 +383,13 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   ],
   dialog: [
     {
-      react: 'open, onOpenChange(open)',
+      react: 'open, onOpenChange(open, { reason })',
       html: 'fui:before-open-change',
       detail:
         'Set open to decide yourself. Every request to open or close arrives in onOpenChange, and nothing happens until open changes. In HTML, call preventDefault() on the event to refuse. Read detail.open to tell which it is.',
     },
     {
-      react: 'defaultOpen, onOpenChange(open)',
+      react: 'defaultOpen, onOpenChange(open, { reason })',
       html: 'fui:open-change',
       detail:
         'Without open the dialog keeps its own state and reports every change, however it closed. The event bubbles from the dialog element with the same detail.open.',
@@ -459,9 +465,9 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       html: 'detail.reason',
-      react: 'event.detail.reason',
+      react: 'onOpenChange(open, { reason })',
       detail:
-        'Both events say why: trigger, close, escape, outside or swipe. Read it to ask about unsaved input only when it matters.',
+        'Both events say why: trigger, close, escape, outside or swipe. A change made by a script has no reason. Read it to ask about unsaved input only when it matters.',
     },
   ],
   checkbox: [
@@ -499,6 +505,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'What to say when a required choice is missing. The words appear below the group once someone tries to submit.',
     },
     {
+      react: '<CheckboxGroup selectAll>',
+      html: 'data-select-all on one checkbox of the group',
+      detail:
+        'Turns all the others on and off, except the disabled ones, and shows when only some are on. Give it no name, so a form sends only the others. In React, selectAll is its label.',
+    },
+    {
       react: 'defaultChecked / checked',
       html: 'checked',
       detail:
@@ -508,7 +520,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'indeterminate',
       html: 'input.indeterminate',
       detail:
-        'Set this boolean DOM property when some items in a group are selected. Recalculate it after each change to keep the select-all control in sync. In React, a box with checked keeps it until you change it.',
+        'Set this DOM property on a box that is neither on nor off. The box that selects all others in a group does it by itself. In React, a box with checked keeps it until you change it.',
     },
     {
       react: 'disabled',
@@ -626,10 +638,10 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Put neighboring rows under a heading. A checkbox row toggles a setting and a radio row is exclusive within its group.',
     },
     {
-      react: 'open, defaultOpen, onOpenChange(open)',
+      react: 'open, defaultOpen, onOpenChange(open, { reason })',
       html: 'fui:before-open-change, fui:open-change',
       detail:
-        'Control the panel or follow it. In HTML, refuse the first event with preventDefault() and read detail.open. The browser closes popover="auto" on an outside click without asking, so use popover="manual" to refuse that too.',
+        'Control the panel or follow it. In HTML, refuse the first event with preventDefault() and read detail.open. The reason is trigger, pick, escape, outside or blur. The browser closes popover="auto" on an outside click without asking, so use popover="manual" to refuse that too.',
     },
     {
       react: 'menuLabel',
@@ -766,7 +778,8 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: 'layout="panel"',
       html: 'data-layout="panel"',
-      detail: 'Use the panel layout to compose sections with shared insets and dividers.',
+      detail:
+        'Use the panel layout to compose sections on one sheet. They share one inset, and space keeps them apart.',
     },
     {
       react: 'CardHeader, CardBody, CardFooter',
@@ -1062,7 +1075,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '{ action, dismissible, closeLabel }',
       html: '{ action, dismissible, closeLabel }',
       detail:
-        'Options for notify. Add one button with a label and onClick, leave out the close button, or rename it. F6 moves the focus to the messages, first to the newest action, and back.',
+        'Options for notify. Add one button with a label and onClick, or one link with a label, href and target. Leave out the close button, or rename it. F6 moves the focus to the messages, first to the newest action, and back.',
     },
     {
       html: 'data-position on the region',
@@ -1086,6 +1099,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'action, onAction',
       detail:
         'Adds one button, such as Undo, to a message that a button shows. The event comes from that button, or from the region when the button has left the page, with the button as detail.trigger. preventDefault() keeps the message.',
+    },
+    {
+      html: 'data-action-href, data-action-target',
+      react: 'actionHref, actionTarget',
+      detail:
+        'Makes the action a link, such as View, that looks the same. The message closes when it is followed. With preventDefault() on the event it stays, and the link is not followed.',
     },
     {
       html: 'notify(text, options)',

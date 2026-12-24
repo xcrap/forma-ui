@@ -12,9 +12,10 @@ export function whenReady(): Promise<void>;
  */
 export function prepare(root?: Document | DocumentFragment | Element): Promise<void>;
 
-export type { FormaEventMap } from './events.js';
+export type { FormaEventMap, OpenReason } from './events.js';
 export {
   notify,
+  type NotifyAction,
   type NotifyHandle,
   type NotifyOptions,
   type NotifyOutcome,

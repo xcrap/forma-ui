@@ -1,6 +1,7 @@
 import { made } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
+import { showAll } from '../select-all.js';
 import { offerSteps, SLIP } from '../steps.js';
 import { word } from '../words.js';
 
@@ -57,13 +58,9 @@ export function enhanceTable(table) {
   function count(tell) {
     if (!on('selectable')) return;
     const values = chosen();
-    const open = boxes().filter((input) => !input.disabled);
     const all = table.tHead?.querySelector(box);
-    if (all) {
-      all.checked = open.length > 0 && open.every((input) => input.checked);
-      all.indeterminate = !all.checked && values.length > 0;
-      all.disabled = !open.length;
-    }
+    // A row that is chosen for good counts as well.
+    if (all) showAll(all, boxes(), values.length > 0);
     const bar = frame?.querySelector('[data-part="selection"]');
     const number = bar?.querySelector('[data-part="count"]');
     // Safari does not look at :has(:checked) again when checked rows leave the page.

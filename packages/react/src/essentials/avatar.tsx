@@ -18,6 +18,11 @@ export type AvatarProps = ComponentPropsWithRef<'span'> & {
   fit?: 'cover' | 'contain';
   /** Whether the person is there. The shape of the mark says it as well as its color. */
   presence?: Presence;
+  /**
+   * A `<Badge placement="corner">` over the picture or the initials: a count, a `dot` without words
+   * or one icon. It is not read out, so say what it means in `aria-label`.
+   */
+  badge?: ReactNode;
   size?: ComponentSize;
   shape?: 'circle' | 'rounded' | 'square';
   tone?: AvatarTone;
@@ -29,6 +34,7 @@ export function Avatar({
   alt,
   fit,
   presence,
+  badge,
   size,
   shape,
   tone = name ? avatarToneOf(name) : undefined,
@@ -40,7 +46,7 @@ export function Avatar({
   const label = [alt ?? name, presence && say(`${presence}Label`)].filter(Boolean).join(', ');
   return (
     <span
-      role={label && !props['aria-hidden'] ? 'img' : undefined}
+      role={(label || props['aria-label']) && !props['aria-hidden'] ? 'img' : undefined}
       aria-label={label && !props['aria-hidden'] ? label : undefined}
       {...props}
       {...styleOptions({ size, shape, tone, fit, presence })}
@@ -60,6 +66,7 @@ export function Avatar({
           onError={() => setBroken(src)}
         />
       )}
+      {badge}
     </span>
   );
 }

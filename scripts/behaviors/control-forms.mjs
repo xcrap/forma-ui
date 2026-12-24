@@ -130,6 +130,67 @@ export default {
     await expect(button).not.toHaveAttribute('data-active', '');
   },
 
+  checkbox: async ({ page, example, expect, assert }) => {
+    const root = example();
+    const group = root.locator('[data-fui="checkbox-group"]');
+    const all = root.getByRole('checkbox', { name: 'All optional updates' });
+    const [reviews, publication] = ['Review requests', 'Publication updates'].map((name) =>
+      root.getByRole('checkbox', { name }),
+    );
+    const mixed = (yes) => expect(all).toHaveJSProperty('indeterminate', yes);
+    await group.evaluate((element) => {
+      const form = element.ownerDocument.createElement('form');
+      form.id = 'updates-form';
+      element.after(form);
+      for (const box of element.querySelectorAll('input')) box.setAttribute('form', form.id);
+      element.heard = [];
+      element.addEventListener('change', ({ target }) => element.heard.push(target.value));
+    });
+    const form = root.locator('#updates-form');
+    const sent = () => form.evaluate((element) => [...new FormData(element)].map(String));
+
+    // A script that sets a box is followed, and so is a reset. Disabled ones have no say.
+    await publication.evaluate((box) => (box.checked = true));
+    await expect(all).toBeChecked();
+    await reviews.evaluate((box) => (box.checked = false));
+    await mixed(true);
+    await form.evaluate((element) => element.reset());
+    await expect(reviews).toBeChecked();
+    await expect(publication).not.toBeChecked();
+    await mixed(true);
+    for (const off of [true, false]) {
+      await publication.evaluate((box, off) => (box.disabled = off), off);
+      await mixed(!off);
+    }
+
+    // From the keyboard. The form hears of it, and sends the boxes and not the one for all.
+    await all.focus();
+    await page.keyboard.press('Space');
+    await expect(publication).toBeChecked();
+    await expect(all).toBeChecked();
+    assert.deepEqual(await sent(), ['updates,reviews', 'updates,publication']);
+    assert.ok((await group.evaluate((element) => element.heard)).length > 0);
+    await page.keyboard.press('Space');
+    await expect(all).not.toBeChecked();
+    await mixed(false);
+    assert.deepEqual(await sent(), []);
+
+    // Where one is asked for, a choice says that it is missing, and any of them is enough.
+    const wrong = () =>
+      group.evaluate((element) => {
+        element.dataset.required = '';
+        element.dispatchEvent(new Event('fui:refresh'));
+        const boxes = element.querySelectorAll('input');
+        return Array.from(boxes, (box) => box.validity.customError).indexOf(true);
+      });
+    await group.getByRole('checkbox', { name: 'Security notices' }).evaluate((box) => {
+      box.checked = false;
+    });
+    assert.equal(await wrong(), 1, 'the first choice, and not the box for all');
+    await all.check();
+    assert.equal(await wrong(), -1);
+  },
+
   switch: async (tools) => {
     const { expect, assert } = tools;
     const root = await variant(tools, 'settings-that-depend');

@@ -215,17 +215,19 @@ export const primitiveLabs = {
       scale,
       choiceTones,
       choice('Description', ['Shown', 'Hidden']),
+      choice('Select all', ['Hidden', 'Shown']),
       choice('State', ['Enabled', 'Disabled']),
       choice('Starting selection', ['Email', 'All', 'None']),
     ],
-    ([layout, s, tone, description, state, start]) => (
+    ([layout, s, tone, description, all, state, start]) => (
       <CheckboxGroup
         layout={unless('List', layout)}
         size={size(s)}
         tone={unless<Tone>('Neutral', tone)}
         disabled={state === 'Disabled'}
+        selectAll={all === 'Shown' ? 'Every channel' : undefined}
+        legend="Delivery channels"
       >
-        <legend>Delivery channels</legend>
         {channels.map((channel) => (
           <CheckboxOption key={channel.value}>
             <Checkbox
@@ -353,15 +355,26 @@ export const primitiveLabs = {
       choice('People', ['One', 'A group']),
       choice('Content', ['Initials', 'Photo', 'Icon']),
       choice('Presence', ['None', 'Online', 'Away', 'Busy', 'Offline']),
+      choice('Badge', ['None', 'Count', 'Dot', 'Check mark']),
       choice('Shape', ['Circle', 'Rounded', 'Square']),
       scale,
     ],
-    ([people, content, presence, shape, s]) => {
+    ([people, content, presence, badge, shape, s]) => {
+      const corner = {
+        Count: <Badge count={3} tone="danger" appearance="solid" placement="corner" />,
+        Dot: <Badge dot tone="info" placement="corner" />,
+        'Check mark': (
+          <Badge tone="success" appearance="solid" placement="corner">
+            <Icon name="check" />
+          </Badge>
+        ),
+      }[badge as string];
       const one = (
         <Avatar
           name="Marta Rocha"
           src={content === 'Photo' ? '/examples/html/art/violet.webp' : undefined}
           presence={unless('None', presence)}
+          badge={corner}
           shape={unless('Circle', shape)}
           size={size(s)}
         >
@@ -692,7 +705,7 @@ export const primitiveLabs = {
     [
       choice('Tone', ['Neutral', 'Success', 'Warning', 'Danger', 'Info']),
       choice('Description', ['Hidden', 'Visible']),
-      choice('Action', ['None', 'Undo']),
+      choice('Action', ['None', 'Undo', 'Link']),
       choice('Appearance', ['Outline', 'Solid']),
       choice('Position', ['Bottom end', 'Bottom', 'Top', 'Top end']),
     ],
@@ -703,7 +716,8 @@ export const primitiveLabs = {
           tone={unless('Neutral', tone)}
           message={notices[tone][0]}
           description={description === 'Visible' ? notices[tone][1] : undefined}
-          action={action === 'Undo' ? 'Undo' : undefined}
+          action={{ None: undefined, Undo: 'Undo', Link: 'View' }[action]}
+          actionHref={action === 'Link' ? '/examples/html/' : undefined}
         >
           Show notification
         </ToastTrigger>

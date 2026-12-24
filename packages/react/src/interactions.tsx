@@ -30,7 +30,7 @@ import { useOpenState, type OpenStateProps } from './use-open-state.js';
 import { useWords } from './words.js';
 
 export type { ActionItem } from './menu-items.js';
-export type { OpenStateProps } from './use-open-state.js';
+export type { OpenChangeDetails, OpenStateProps } from './use-open-state.js';
 
 export interface TabItem<Value extends string = string> {
   value: Value;
@@ -622,6 +622,8 @@ export function ToastTrigger({
   description,
   duration,
   action,
+  actionHref,
+  actionTarget,
   onAction,
   children,
   ref,
@@ -635,6 +637,10 @@ export function ToastTrigger({
   duration?: number;
   /** The label of a button in the message, such as “Undo”. */
   action?: string;
+  /** Makes it a link, such as “View”. */
+  actionHref?: string;
+  /** `_blank` opens that link in a new tab. */
+  actionTarget?: string;
   /** Called when that button is pressed. Prevent the default to keep the message. */
   onAction?: (event: Event) => void;
 }) {
@@ -659,6 +665,8 @@ export function ToastTrigger({
       data-description={description}
       data-duration={duration}
       data-action={action}
+      data-action-href={actionHref}
+      data-action-target={actionTarget}
     >
       {children}
     </Button>

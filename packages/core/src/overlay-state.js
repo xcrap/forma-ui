@@ -2,15 +2,44 @@ import { composing } from './composing.js';
 
 /*
   One protocol for every overlay. Before its own controls open or close it, a component asks with
-  `fui:before-open-change`, which a listener refuses with preventDefault(). A dialog adds the `reason`:
-  `trigger`, `close`, `escape`, `outside` or `swipe`. `fui:open-change` then
+  `fui:before-open-change`, which a listener refuses with preventDefault(). `fui:open-change` then
   reports what happened, whoever did it. React applies its `open` prop with `fui:set-open`.
+  Both events say why with a `reason`, one of OpenReason in events.d.ts. A change that the page
+  makes from a script has none.
 */
 const stateEvent = (type, detail, cancelable) =>
   new CustomEvent(type, { bubbles: true, cancelable, detail });
 
+const reasons = new WeakMap();
+/** Keep the reason for a change that is about to happen, until it is reported. */
+export function because(element, open, reason) {
+  const kept = { open, reason };
+  reasons.set(element, kept);
+  // Something else can still stop the change, and the next one has a reason of its own.
+  setTimeout(() => reasons.get(element) === kept && reasons.delete(element), 1000);
+}
+
 export function askOpen(element, open, reason) {
-  return element.dispatchEvent(stateEvent('fui:before-open-change', { open, reason }, true));
+  const detail = { open, reason };
+  const allowed = element.dispatchEvent(stateEvent('fui:before-open-change', detail, true));
+  if (allowed) because(element, open, reason);
+  return allowed;
+}
+
+// What the pointer went down on, until the click that follows.
+let pressed = [];
+const notePress = (event) => (pressed = event.type === 'pointerdown' ? event.composedPath() : []);
+if (typeof document !== 'undefined')
+  for (const type of ['pointerdown', 'pointercancel', 'click'])
+    document.addEventListener(type, notePress, true);
+
+/**
+ * The browser closes an auto popover for a press outside it, and asks nobody. Call this with its
+ * `beforetoggle`, so the change still has a reason.
+ */
+export function noteOutside(element, { target: panel, newState }) {
+  if (newState !== 'closed' || !pressed.length || pressed.includes(panel)) return;
+  if (!reasons.has(element)) because(element, false, 'outside');
 }
 
 /*
@@ -69,8 +98,10 @@ export function trackOpen(element, { isOpen, show, hide, signal }) {
   element.addEventListener(
     'fui:set-open',
     (event) => {
-      if (event.target !== element || event.detail.open === isOpen()) return;
-      if (event.detail.open) show();
+      const { open, reason } = event.detail;
+      if (event.target !== element || open === isOpen()) return;
+      because(element, open, reason);
+      if (open) show();
       else hide();
     },
     { signal },
@@ -81,7 +112,10 @@ export function trackOpen(element, { isOpen, show, hide, signal }) {
     known = open;
     if (open) layers.add(layer);
     else layers.delete(layer);
-    element.dispatchEvent(stateEvent('fui:open-change', { open }, false));
+    const kept = reasons.get(element);
+    reasons.delete(element);
+    const reason = kept?.open === open ? kept.reason : undefined;
+    element.dispatchEvent(stateEvent('fui:open-change', { open, reason }, false));
     return true;
   };
 }

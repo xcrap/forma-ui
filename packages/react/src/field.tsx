@@ -1,6 +1,12 @@
 'use client';
 import { fieldBehaviors } from '@forma-ui/core/behaviors';
-import { useImperativeHandle, type ComponentPropsWithRef, type ReactNode, type Ref } from 'react';
+import {
+  useImperativeHandle,
+  type ChangeEvent,
+  type ComponentPropsWithRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import type { Choice } from './choice.js';
 import { styleOptions, type FieldLooks } from './essentials/options.js';
 import { useBehavior } from './use-behavior.js';
@@ -37,8 +43,8 @@ export type FieldProps = ComponentPropsWithRef<'div'> &
   };
 
 /** The element of a component that says what is wrong with the controls inside it. */
-function useFieldRoot<T extends HTMLElement>(ref: Ref<T> | undefined) {
-  const root = useBehavior<T>(fieldBehaviors, { refresh: true });
+function useFieldRoot<T extends HTMLElement>(ref: Ref<T> | undefined, structure?: boolean) {
+  const root = useBehavior<T>(fieldBehaviors, { refresh: true, structure });
   useImperativeHandle(ref, () => root.current!, [root]);
   return root;
 }
@@ -82,6 +88,8 @@ export type CheckboxGroupProps<Value extends string = string> = Omit<
     options?: readonly Choice<Value>[];
     /** The form field of the `options`. */
     name?: string;
+    /** The label of a box at the top that turns all the others on and off. */
+    selectAll?: ReactNode;
     /** At least one has to be chosen. */
     required?: boolean;
     value?: readonly Value[];
@@ -96,6 +104,7 @@ export function CheckboxGroup<Value extends string = string>({
   tone,
   options,
   name,
+  selectAll,
   required,
   value,
   defaultValue,
@@ -104,11 +113,23 @@ export function CheckboxGroup<Value extends string = string>({
   ref,
   ...props
 }: CheckboxGroupProps<Value>) {
-  const root = useFieldRoot(ref);
-  const report = () => {
-    const boxes = root.current!.querySelectorAll<HTMLInputElement>(':scope > label > :checked');
-    onValueChange?.(Array.from(boxes, (box) => box.value as Value));
-  };
+  const root = useFieldRoot(ref, selectAll != null);
+  const boxes = () =>
+    Array.from(
+      root.current!.querySelectorAll<HTMLInputElement>(
+        ':scope > label > input:not([data-select-all])',
+      ),
+    );
+  const report = (chosen: HTMLInputElement[]) =>
+    onValueChange?.(chosen.map((box) => box.value as Value));
+  function changeAll({ currentTarget: { checked } }: ChangeEvent<HTMLInputElement>) {
+    const all = boxes();
+    const chosen = all.filter((box) => (box.disabled ? box.checked : checked));
+    if (!value) for (const box of all) box.checked = chosen.includes(box);
+    report(chosen);
+  }
+  const open = options?.filter((option) => !option.disabled);
+  const isOn = (option: Choice<Value>) => (value ?? defaultValue)?.includes(option.value);
   return (
     <fieldset
       {...props}
@@ -123,6 +144,23 @@ export function CheckboxGroup<Value extends string = string>({
       ref={root}
     >
       {legend != null && <legend>{legend}</legend>}
+      {selectAll != null && (
+        <label data-part="option">
+          <input
+            type="checkbox"
+            data-fui="checkbox"
+            data-select-all=""
+            form={props.form}
+            // The behavior shows its state. Without options it also presses the boxes.
+            {...(open && {
+              'data-controlled': '',
+              defaultChecked: open.length > 0 && open.every(isOn),
+              onChange: changeAll,
+            })}
+          />
+          <span data-part="label">{selectAll}</span>
+        </label>
+      )}
       {options?.map((option) => (
         <label key={option.value} data-part="option">
           <input
@@ -135,7 +173,7 @@ export function CheckboxGroup<Value extends string = string>({
             {...(value
               ? { checked: value.includes(option.value) }
               : { defaultChecked: defaultValue?.includes(option.value) })}
-            onChange={report}
+            onChange={() => report(boxes().filter((box) => box.checked))}
           />
           <span data-part="label">
             {option.icon}

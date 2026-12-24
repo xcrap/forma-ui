@@ -10,10 +10,10 @@ export interface NotifyOptions {
   /** A second, quieter line. */
   description?: string;
   /**
-   * One button. The message closes afterwards unless the click event is default-prevented. The F6
-   * key moves the focus to it, and back.
+   * One button, or a link with `href`. The message closes afterwards unless `onClick` prevents the
+   * default of its event. The F6 key moves the focus to it, and back.
    */
-  action?: { label: string; onClick?: (event: MouseEvent) => void };
+  action?: NotifyAction;
   /** Set to false to leave out the close button. */
   dismissible?: boolean;
   closeLabel?: string;
@@ -26,6 +26,10 @@ export interface NotifyOptions {
   /** Called once, when the message starts to leave, with what made it go. */
   onDismiss?: (reason: NotifyDismissReason) => void;
 }
+
+export type NotifyAction =
+  | { label: string; onClick?: (event: MouseEvent) => void; href?: never; target?: never }
+  | { label: string; href: string; target?: string; onClick?: never };
 
 /** `close` is the button or a swipe, `program` a call from a script or a newer message. */
 export type NotifyDismissReason = 'timeout' | 'close' | 'action' | 'program';

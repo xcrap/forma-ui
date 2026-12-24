@@ -202,6 +202,154 @@ export default {
     await expect(scene.locator('[data-part="files"]')).toContainText('No room left');
   }),
 
+  checkbox: only(async ({ page, expect }) => {
+    const desks = `const desks = [{ value: 'culture', label: 'Culture' }, { value: 'sport', label: 'Sport' },
+      { value: 'archive', label: 'Archive', disabled: true }];`;
+    const group = (more) => `<CheckboxGroup legend="Desks" selectAll="Every desk" options={desks}
+      onValueChange={(values) => { said.push(values.join()); keep(values); }} ${more} />`;
+    const show = async (body) => {
+      const scene = await mount({ page }, body, desks);
+      const [all, culture, sport] = ['Every desk', 'Culture', 'Sport'].map((name) =>
+        scene.getByRole('checkbox', { name }),
+      );
+      await expect(all).toHaveJSProperty('indeterminate', true);
+      return { all, culture, sport };
+    };
+
+    // One press is one report, whoever keeps the values.
+    for (const body of [
+      `const keep = () => {}; return ${group(`defaultValue={['culture', 'archive']}`)};`,
+      `const [kept, keep] = useState(['culture', 'archive']); return ${group('value={kept}')};`,
+    ]) {
+      const { all, culture, sport } = await show(body);
+      await all.check();
+      await expect(sport).toBeChecked();
+      await sport.uncheck();
+      await expect(all).toHaveJSProperty('indeterminate', true);
+      await all.check();
+      await all.uncheck();
+      await expect(culture).not.toBeChecked();
+      const everything = 'culture,sport,archive';
+      const some = 'culture,archive';
+      expect(await said(page)).toEqual([everything, some, everything, 'archive']);
+    }
+
+    // The page refuses, so nothing changes, and the box for all does not say that it did.
+    const refused = await show(`const keep = () => {}; return ${group(`value={['culture']}`)};`);
+    await refused.all.click();
+    await expect(refused.sport).not.toBeChecked();
+    await expect(refused.all).toHaveJSProperty('indeterminate', true);
+
+    // Boxes that the page writes itself hear of it one by one.
+    const own = await show(`
+      const [kept, keep] = useState(['culture']);
+      const box = (name) => <CheckboxOption key={name}><Checkbox checked={kept.includes(name)}
+        onChange={(event) => keep(event.target.checked ? [...kept, name] : kept.filter((one) => one !== name))}
+        /><span>{name}</span></CheckboxOption>;
+      return <CheckboxGroup legend={kept.join()} selectAll="Every desk">{['culture', 'sport'].map(box)}</CheckboxGroup>;`);
+    await own.all.check();
+    await expect(page.locator('legend')).toHaveText('culture,sport');
+    await own.all.uncheck();
+    await expect(page.locator('legend')).toHaveText('');
+    await expect(own.sport).not.toBeChecked();
+  }),
+
+  dialog: only(async ({ page, expect }) => {
+    const show = (more, answer) =>
+      mount(
+        { page },
+        `const [open, setOpen] = useState(false);
+         window.shut = () => change(() => setOpen(false));
+         return <Dialog title="Edit" trigger="Edit" ${more} onOpenChange={(next, { reason }) => {
+           said.push(next + ' ' + reason); ${answer} }}><DialogClose>Done</DialogClose></Dialog>;`,
+      );
+    for (const state of ['open={open}', '']) {
+      const scene = await show(state, 'setOpen(next);');
+      const dialog = scene.locator('dialog');
+      for (const leave of [
+        () => page.keyboard.press('Escape'),
+        () => dialog.getByRole('button', { name: 'Done' }).click(),
+        () => page.mouse.click(4, 4),
+      ]) {
+        await scene.getByRole('button', { name: 'Edit' }).click();
+        await expect(dialog).toBeVisible();
+        await leave();
+        await expect(dialog).toBeHidden();
+      }
+      const all = ['escape', 'close', 'outside'].flatMap((why) => ['true trigger', 'false ' + why]);
+      expect(await said(page), 'one call for each change').toEqual(all);
+    }
+
+    // The reason of a request that was refused is not the one of a later change.
+    const scene = await show('open={open}', "if (reason !== 'escape') setOpen(next);");
+    await scene.evaluate((host) =>
+      host.addEventListener('fui:open-change', ({ detail }) => window.said.push(detail)),
+    );
+    await scene.getByRole('button', { name: 'Edit' }).click();
+    await expect(scene.locator('dialog')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect.poll(() => said(page)).toContain('false escape');
+    await expect(scene.locator('dialog')).toBeVisible();
+    await page.evaluate(() => window.shut());
+    await expect(scene.locator('dialog')).toBeHidden();
+    expect(await said(page)).toEqual([
+      'true trigger',
+      { open: true, reason: 'trigger' },
+      'false escape',
+      { open: false },
+    ]);
+  }),
+
+  dropdown: only(async ({ page, expect }) => {
+    for (const state of ['open={open}', '']) {
+      const scene = await mount(
+        { page },
+        `const [open, setOpen] = useState(false);
+         return <><Dropdown label="Story" items={[{ label: 'Rename', value: 'rename' }]} ${state}
+           onOpenChange={(next, { reason }) => { said.push(next + ' ' + reason); setOpen(next); }} />
+           <button>Next</button></>;`,
+      );
+      const menu = scene.getByRole('menu');
+      for (const leave of [
+        () => menu.getByRole('menuitem').click(),
+        () => page.keyboard.press('Tab'),
+        () => page.mouse.click(600, 500),
+        () => scene.getByRole('button', { name: 'Story' }).click(),
+      ]) {
+        await scene.getByRole('button', { name: 'Story' }).click();
+        await expect(menu).toBeVisible();
+        await leave();
+        await expect(menu).toBeHidden();
+      }
+      const reasons = ['pick', 'blur', 'outside', 'trigger'];
+      expect(await said(page)).toEqual(reasons.flatMap((why) => ['true trigger', 'false ' + why]));
+    }
+  }),
+
+  'date-picker': only(async ({ page, expect }) => {
+    for (const state of ['open={open}', '']) {
+      const scene = await mount(
+        { page },
+        `const [open, setOpen] = useState(false);
+         return <DatePicker label="From" defaultValue="2026-03-10" ${state}
+           onOpenChange={(next, { reason }) => { said.push(next + ' ' + reason); setOpen(next); }} />;`,
+      );
+      const panel = scene.getByRole('dialog');
+      for (const leave of [
+        () => panel.locator('[data-date="2026-03-12"]').first().click(),
+        () => page.keyboard.press('Escape'),
+        () => page.mouse.click(900, 500),
+      ]) {
+        await scene.locator('[data-part="calendar-trigger"]').click();
+        await expect(panel).toBeVisible();
+        await leave();
+        await expect(panel).toBeHidden();
+      }
+      const reasons = ['pick', 'escape', 'outside'];
+      expect(await said(page)).toEqual(reasons.flatMap((why) => ['true trigger', 'false ' + why]));
+    }
+  }),
+
   toast: only(async ({ page, expect }) => {
     const scene = await mount(
       { page },
@@ -216,6 +364,22 @@ export default {
     await expect(trigger).toHaveCount(0);
     await scene.getByRole('button', { name: 'Undo' }).click();
     await expect(trigger, 'Undo works after its button has gone').toBeVisible();
+
+    const other = await mount(
+      { page },
+      `return <div onClick={(event) => { said.push(event.target.tagName); event.preventDefault(); }}>
+         <ToastRegion id="messages" />
+         <ToastTrigger targetId="messages" message="Edition created" action="View"
+           actionHref="#edition" actionTarget="_top" onAction={() => said.push('view')}>Create</ToastTrigger>
+       </div>;`,
+    );
+    await other.getByRole('button', { name: 'Create' }).click();
+    const view = other.getByRole('link', { name: 'View' });
+    await expect(view).toHaveAttribute('href', '#edition');
+    await expect(view).toHaveAttribute('target', '_top');
+    await view.click();
+    await expect(view).toHaveCount(0);
+    expect(await said(page)).toEqual(['BUTTON', 'view', 'A']);
   }),
 
   tooltip: checkLate(

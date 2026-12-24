@@ -6,6 +6,7 @@ import {
   createFocusReturn,
   focusedIn,
   followInput,
+  noteOutside,
   trackOpen,
 } from '../overlay-state.js';
 import { createSubmenus, menuOf } from '../submenu.js';
@@ -76,17 +77,24 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
     if (!isOpen()) panel.showPopover();
     sync();
   }
-  function open(point) {
+  function open(reason, point) {
     origin = point;
-    if (isOpen() || askOpen(root, true)) show();
+    if (isOpen() || askOpen(root, true, reason)) show();
   }
   /** Pass true to bring focus back even when the panel does not hold it. */
-  function close(returnFocus = false) {
+  function close(reason, returnFocus = false) {
     if (!isOpen()) return;
     refocus = returnFocus;
-    if (askOpen(root, false)) hide();
+    if (askOpen(root, false, reason)) hide();
   }
-  panel.addEventListener('beforetoggle', () => followInput(panel), { signal });
+  panel.addEventListener(
+    'beforetoggle',
+    (event) => {
+      followInput(panel);
+      noteOutside(root, event);
+    },
+    { signal },
+  );
   panel.addEventListener('toggle', sync, { signal });
   win.addEventListener('resize', place, { signal });
   doc.addEventListener(
@@ -106,7 +114,7 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
         !event.composedPath().includes(panel) &&
         !(trigger && event.composedPath().includes(trigger))
       )
-        close();
+        close('outside');
     },
     { signal },
   );
@@ -116,7 +124,7 @@ function floating(root, panel, trigger, { onOpen, onEscape } = {}) {
       if (!isOpen() || !answersEscape(event, root, panel)) return;
       event.preventDefault();
       onEscape?.();
-      close();
+      close('escape');
     },
     { signal },
   );
@@ -157,7 +165,7 @@ export function enhancePopover(root) {
       edge: () =>
         doc.defaultView.matchMedia('(width < 30rem)').matches && { vertical: true, sign: 1 },
       dismiss(time, release) {
-        popup.close();
+        popup.close('swipe');
         if (popup.isOpen()) return false;
         release();
         return true;
@@ -170,14 +178,14 @@ export function enhancePopover(root) {
         // A pointer or focus can open the preview before the click default runs.
         event.preventDefault();
         dismissed = false;
-        popup.open();
-      } else if (!askOpen(root, !popup.isOpen())) event.preventDefault();
+        popup.open('trigger');
+      } else if (!askOpen(root, !popup.isOpen(), 'trigger')) event.preventDefault();
     },
     { signal },
   );
   const enter = () => {
     clearTimeout(timer);
-    if (hover() && !dismissed && !popup.isOpen()) popup.open();
+    if (hover() && !dismissed && !popup.isOpen()) popup.open('hover');
   };
   const leave = () => {
     clearTimeout(timer);
@@ -189,7 +197,7 @@ export function enhancePopover(root) {
         !root.contains(focusedIn(root))
       ) {
         dismissed = false;
-        popup.close();
+        popup.close('hover');
       }
     }, 180);
   };
@@ -221,7 +229,7 @@ export function enhancePopover(root) {
     (event) => {
       if (!event.target.closest('[data-popover-close]')) return;
       dismissed = true;
-      popup.close(true);
+      popup.close('close', true);
     },
     { signal },
   );
@@ -260,7 +268,7 @@ export function enhanceContext(root) {
   function open(point, row) {
     const wasOpen = popup.isOpen();
     entry = row;
-    popup.open(point);
+    popup.open('trigger', point);
     if (wasOpen) enter();
   }
   panel.tabIndex = -1;
@@ -325,7 +333,7 @@ export function enhanceContext(root) {
   trigger?.addEventListener(
     'click',
     (event) => {
-      if (popup.isOpen()) popup.close();
+      if (popup.isOpen()) popup.close('trigger');
       // A click from the keyboard has no count, and starts on the first row.
       else open(undefined, event.detail ? undefined : 0);
     },
@@ -351,7 +359,7 @@ export function enhanceContext(root) {
     (event) => {
       if (submenus.key(event)) return;
       // Focus goes back to the trigger, and the browser tabs on from there.
-      if (event.key === 'Tab') popup.close(true);
+      if (event.key === 'Tab') popup.close('blur', true);
       else if (!moveFocus(event)) pressLink(event);
     },
     { signal },
@@ -362,7 +370,7 @@ export function enhanceContext(root) {
       const item = event.target.closest('[role^="menuitem"]');
       if (!item || item.matches(':disabled') || submenus.click(event)) return;
       checkRow(item, menuOf(item));
-      if (!item.hasAttribute('data-keep-open')) popup.close(true);
+      if (!item.hasAttribute('data-keep-open')) popup.close('pick', true);
       root.dispatchEvent(
         new CustomEvent('fui:context-select', {
           bubbles: true,

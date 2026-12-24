@@ -28,7 +28,7 @@ import { useOpenState, type OpenStateProps } from '../use-open-state.js';
 import { useWords } from '../words.js';
 
 export type { ActionItem } from '../menu-items.js';
-export type { OpenStateProps } from '../use-open-state.js';
+export type { OpenChangeDetails, OpenStateProps } from '../use-open-state.js';
 
 export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onSelect'> &
   OpenStateProps & {

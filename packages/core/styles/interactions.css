@@ -1388,7 +1388,7 @@
   }
   [data-fui='toast-region'][data-appearance='solid']
     > [data-fui='toast']
-    :is([data-fui='icon'], [data-part='description'], button) {
+    :is([data-fui='icon'], [data-part='description'], [data-part='action'], button) {
     background-color: transparent;
     color: inherit;
   }
@@ -1396,11 +1396,11 @@
     background-color: color-mix(in srgb, currentColor 16%, transparent);
   }
   @media (hover: hover) {
-    [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] > button:hover {
+    [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] > :is(button, a):hover {
       background-color: color-mix(in srgb, currentColor 22%, transparent);
     }
   }
-  [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] > button:active {
+  [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] > :is(button, a):active {
     background-color: color-mix(in srgb, currentColor 28%, transparent);
   }
   [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] [data-fui='icon'] {
@@ -1428,6 +1428,11 @@
     margin-block: var(--fui-space-2) var(--fui-space-1);
   }
   :where([data-fui='toast']) > [data-part='action'] {
+    /* A link has to look the same as a button. */
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    text-decoration: none;
     flex: none;
     margin-block: calc(var(--fui-space-half) * -1);
     padding: var(--fui-space-half) calc(var(--fui-space-1) * 2.5);
@@ -1561,7 +1566,7 @@
   :where([data-fui='toast']) > [data-part='action']:active {
     background: color-mix(in srgb, currentColor 16%, transparent);
   }
-  :where([data-fui='toast']) > :where(button):focus-visible {
+  :where([data-fui='toast']) > :where(button, a):focus-visible {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);
   }

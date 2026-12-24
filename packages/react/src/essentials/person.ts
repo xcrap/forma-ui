@@ -1,6 +1,6 @@
 const personTones = ['sage', 'ochre', 'iris', 'clay', 'sea', 'rose'] as const;
 
-export type AvatarTone = 'neutral' | (typeof personTones)[number];
+export type AvatarTone = 'neutral' | 'accent' | (typeof personTones)[number];
 
 /** The first letters of the first and the last name. */
 export function initialsOf(name: string) {

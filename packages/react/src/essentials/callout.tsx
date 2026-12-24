@@ -17,6 +17,8 @@ export type CalloutProps = ComponentPropsWithRef<'aside'> & {
   icon?: ReactNode;
   /** One or two buttons under the text. */
   actions?: ReactNode;
+  /** `inline` puts the actions at the end of the row, and under the text where it is narrow. */
+  layout?: 'inline';
   dismissible?: boolean;
   dismissLabel?: string;
   /** Called on dismiss. Remember the choice here, or call `preventDefault()` to keep the callout. */
@@ -35,6 +37,7 @@ export function Callout({
   heading,
   icon,
   actions,
+  layout,
   dismissible,
   dismissLabel,
   onDismiss,
@@ -57,7 +60,7 @@ export function Callout({
   return (
     <aside
       {...props}
-      {...styleOptions({ appearance, size })}
+      {...styleOptions({ appearance, size, layout })}
       ref={root}
       hidden={hidden}
       data-fui="callout"

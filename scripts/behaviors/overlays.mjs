@@ -5,15 +5,16 @@ import { selectLanguage, showExample } from '../catalog-browser.mjs';
   example() is the default example, example('slug') a variant, both as a Playwright locator.
 */
 
-/** Record what an overlay reports, and refuse every request while data-refuse is set on it. */
+/** Record what an overlay reports and why, and refuse every request while data-refuse is set on it. */
 const follow = (target) =>
   target.evaluate((element) => {
-    element.dataset.log = '';
+    element.dataset.log = element.dataset.why = '';
     element.addEventListener('fui:before-open-change', (event) => {
       if ('refuse' in element.dataset) event.preventDefault();
     });
     element.addEventListener('fui:open-change', (event) => {
       element.dataset.log += event.detail.open ? 'open ' : 'close ';
+      element.dataset.why += (event.detail.reason ?? 'script') + ' ';
     });
   });
 const refuse = (target, on) =>
@@ -58,6 +59,8 @@ async function checkOpenState({ page, expect }, { target, trigger, surface, open
   await expect(surface).toBeHidden();
   await expect(trigger).toBeFocused();
   await reported('open close open close open close ');
+  const why = 'trigger escape trigger escape script escape ';
+  await expect(target).toHaveAttribute('data-why', why);
 }
 
 /** The panel opens whole on the side with room for it. When neither has enough it scrolls. */
@@ -410,6 +413,8 @@ export default {
     await overview.getByRole('heading', { name: 'Editorial desk' }).click();
     await expect(panel).toBeHidden();
     await expect(root).toHaveAttribute('data-log', 'open close '.repeat(4));
+    // The browser closes it for a press outside, and does not say so.
+    await expect(root).toHaveAttribute('data-why', /trigger outside $/);
     await checkDialogInside(context, { root, trigger, panel });
 
     const table = await variant(context, 'row-actions');
@@ -756,6 +761,36 @@ export default {
     await expect(toast.getByRole('button', { name: 'Undo' })).toBeFocused();
     await context.page.keyboard.press('Enter');
     await expect(region).toHaveAttribute('data-undone', 'Delete row');
+    await expect(toast).toHaveCount(0);
+
+    // An action that leads somewhere is a link, for the keyboard as well.
+    await region.evaluate((element) => {
+      element.insertAdjacentHTML(
+        'beforebegin',
+        `<button type="button" data-toast-target="${element.id}" data-message="Edition created"
+          data-action="View" data-action-href="#edition">Create</button>`,
+      );
+      element.previousElementSibling.addEventListener(
+        'fui:toast-action',
+        (event) => event.preventDefault(),
+        { once: true },
+      );
+      // The router of the page goes there by itself.
+      element.ownerDocument.addEventListener('click', (event) => {
+        if (!event.target.matches('a[data-part="action"]')) return;
+        element.dataset.followed = event.defaultPrevented ? 'no' : event.target.hash;
+        event.preventDefault();
+      });
+    });
+    await root.getByRole('button', { name: 'Create' }).click();
+    const view = toast.getByRole('link', { name: 'View' });
+    await context.page.keyboard.press('F6');
+    await expect(view).toBeFocused();
+    await context.page.keyboard.press('Enter');
+    await expect(region).toHaveAttribute('data-followed', 'no');
+    await expect(view, 'refused').toBeVisible();
+    await context.page.keyboard.press('Enter');
+    await expect(region).toHaveAttribute('data-followed', '#edition');
     await expect(toast).toHaveCount(0);
 
     // What is to stay is not pushed out by what goes by itself.

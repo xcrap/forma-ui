@@ -11,6 +11,7 @@ import { enhanceTabs } from './tabs.js';
 import { enhanceTips } from './tips.js';
 import { enhanceToastTrigger } from './toast.js';
 import { enhanceCount } from './inputs/text.js';
+import { enhanceSelectAll } from './select-all.js';
 import { enhanceField } from './validation.js';
 
 export * from './advanced-forms/common.js';
@@ -26,6 +27,7 @@ export * from './admin/index.js';
 export const fieldBehaviors = [
   ['[data-fui="field"], [data-fui="settings-row"]', enhanceField],
   ['[data-fui="radio-group"], [data-fui="checkbox-group"]', enhanceField],
+  ['[data-fui="checkbox-group"]:has([data-select-all])', enhanceSelectAll, ['[data-select-all]']],
   ['[data-fui="field"]', enhanceCount, ['[data-part="count"]', 'input, textarea']],
 ];
 export const tipsBehaviors = [['[data-tips]', enhanceTips]];

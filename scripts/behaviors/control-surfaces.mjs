@@ -316,7 +316,33 @@ export default {
   },
 
   callout: async (tools) => {
-    const { expect } = tools;
+    const { expect, assert } = tools;
+    // At the end of the row, on the middle of the text, and under it where there is no room.
+    const rows = (await variant(tools, 'actions-in-the-row')).locator('[data-fui="callout"]');
+    const places = (width) =>
+      rows.evaluateAll((all, width) => {
+        return all.map((element) => {
+          element.style.inlineSize = width;
+          const box = (part) => element.querySelector(part).getBoundingClientRect();
+          const button = box('[data-fui="button"]');
+          const first = box('[data-part="heading"]');
+          const last = element.querySelector('[data-part="body"]')
+            ? box('[data-part="body"]')
+            : first;
+          return {
+            beside: button.left > last.right - 1,
+            under: button.top > last.bottom,
+            off: Math.abs(button.top + button.bottom - first.top - last.bottom) / 2,
+          };
+        });
+      }, width);
+    for (const { beside, off } of await places('36rem'))
+      assert.ok(beside && off < 1, 'beside the text, off its middle by ' + off);
+    assert.ok(
+      (await places('20rem')).every(({ under }) => under),
+      'under the text',
+    );
+
     const note = (await variant(tools, 'dismiss-and-act')).locator('[data-fui="callout"]');
     const dismiss = note.getByRole('button', { name: 'Dismiss' });
     await note.evaluate((element) =>

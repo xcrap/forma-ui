@@ -106,7 +106,7 @@ enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
 
 Without a bundler, `forma/src` has the file of each component as well, such as `dialog.js`. Use them in place of `index.js`, not together with it.
 
-Dialogs, dropdowns, popovers, context menus and command palettes dispatch `fui:open-change` when they open or close, and `fui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `fui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
+Dialogs, dropdowns, popovers, context menus and command palettes dispatch `fui:open-change` when they open or close, and `fui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open` and what caused it in `event.detail.reason`, such as `escape` or `outside`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `fui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
 
 Put a control inside `data-fui="field"` and its problems show under it, in place of the browser's bubble. The rules stay the native ones, such as `required`, `type`, `pattern` and `setCustomValidity()`. Write your own words next to them:
 

@@ -1,5 +1,11 @@
 'use client';
 import { useEffect, useReducer, useRef, type RefObject } from 'react';
+import type { FormaEventMap, OpenReason } from '@forma-ui/core';
+
+export interface OpenChangeDetails {
+  /** What the person did. Missing when a script made the change. */
+  reason?: OpenReason;
+}
 
 export interface OpenStateProps {
   /**
@@ -9,8 +15,8 @@ export interface OpenStateProps {
   open?: boolean;
   /** Start open and let the component keep its own state. */
   defaultOpen?: boolean;
-  /** Called when it opens or closes, or asks to when `open` is set. */
-  onOpenChange?: (open: boolean) => void;
+  /** Called when it opens or closes, or asks to when `open` is set. The second argument says why. */
+  onOpenChange?: (open: boolean, details: OpenChangeDetails) => void;
 }
 
 /**
@@ -23,22 +29,27 @@ export function useOpenState(
   structure?: string,
 ) {
   const expected = useRef(false);
+  const why = useRef<OpenReason>(undefined);
   const [round, recheck] = useReducer((count: number) => count + 1, 0);
   const controlled = open !== undefined;
 
   useEffect(() => {
     const element = target.current;
     if (!element) return;
-    function before(event: Event) {
+    function before(event: FormaEventMap['fui:before-open-change']) {
       if (event.target !== element || !controlled) return;
       event.preventDefault();
-      onOpenChange?.((event as CustomEvent<{ open: boolean }>).detail.open);
+      const { open: next, reason } = event.detail;
+      why.current = reason;
+      onOpenChange?.(next, { reason });
+      // The parent agrees in the render that follows, or the reason is for nothing.
+      recheck();
     }
-    function after(event: Event) {
-      const { open: next } = (event as CustomEvent<{ open: boolean }>).detail;
+    function after(event: FormaEventMap['fui:open-change']) {
+      const { open: next, reason } = event.detail;
       if (event.target !== element || next === expected.current) return;
       if (!controlled) expected.current = next;
-      onOpenChange?.(next);
+      onOpenChange?.(next, { reason });
       // The browser or a script got there first. Put it back unless the parent agrees.
       if (controlled) recheck();
     }
@@ -59,6 +70,8 @@ export function useOpenState(
 
   function apply(next: boolean) {
     expected.current = next;
-    target.current?.dispatchEvent(new CustomEvent('fui:set-open', { detail: { open: next } }));
+    const detail = { open: next, reason: why.current };
+    why.current = undefined;
+    target.current?.dispatchEvent(new CustomEvent('fui:set-open', { detail }));
   }
 }

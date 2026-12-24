@@ -33,7 +33,7 @@ import {
 import { join, type Parts } from './parts.js';
 import type { OverlayPlacement } from './rich/overlays.js';
 import { useBehavior } from './use-behavior.js';
-import { useOpenState, type OpenStateProps } from './use-open-state.js';
+import { useOpenState, type OpenChangeDetails, type OpenStateProps } from './use-open-state.js';
 import { useWords } from './words.js';
 
 const alertBehaviors = [...dialogBehaviors, ...alertDialogBehaviors];
@@ -211,7 +211,7 @@ export type HoverCardProps = Omit<ComponentPropsWithRef<'span'>, 'content'> &
     openDelay?: number;
     /** Milliseconds before it closes, so the pointer can reach it. The default is 200. */
     closeDelay?: number;
-    onOpenChange?: (open: boolean) => void;
+    onOpenChange?: (open: boolean, details: OpenChangeDetails) => void;
     /** One link. */
     children: ReactElement<{ 'aria-describedby'?: string }>;
     parts?: Parts<{ surface: 'span' }>;
@@ -236,7 +236,7 @@ export function HoverCard({
   const cardId = props.id ? props.id + '-card' : generatedId;
   const root = useBehavior<HTMLSpanElement>(hoverCardBehaviors, {
     event: 'fui:open-change',
-    onEvent: (event) => onOpenChange?.(event.detail.open),
+    onEvent: ({ detail: { open, reason } }) => onOpenChange?.(open, { reason }),
   });
   useImperativeHandle(ref, () => root.current!, []);
   const child = awaitedChild(children);

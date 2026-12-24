@@ -573,7 +573,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
   toast: [
     made('content', 'The text'),
     made('description', 'The second line'),
-    made('action', 'The button'),
+    made('action', 'The button or the link'),
     made('dismiss', 'The cross'),
   ],
   tooltip: [native('surface', 'The hint', '[role="tooltip"]')],

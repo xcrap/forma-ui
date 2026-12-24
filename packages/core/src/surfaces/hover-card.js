@@ -1,5 +1,5 @@
 import { placeAround, placementOf } from '../overlay-origin.js';
-import { trackOpen } from '../overlay-state.js';
+import { because, trackOpen } from '../overlay-state.js';
 
 // One card is open at a time. Moving from its link to the next one skips the wait.
 let closeCurrent;
@@ -41,6 +41,10 @@ export function enhanceHoverCard(root) {
     if (closeCurrent === hide) closeCurrent = undefined;
     report();
   }
+  function hideFor(reason) {
+    if (isOpen()) because(root, false, reason);
+    hide();
+  }
   function hide(atOnce) {
     clearTimeout(timer);
     if (isOpen()) {
@@ -67,7 +71,7 @@ export function enhanceHoverCard(root) {
     let arrived = false;
     const seen = new IntersectionObserver((entries) => {
       const inView = entries.at(-1).isIntersecting;
-      if (arrived && !inView) hide();
+      if (arrived && !inView) hideFor('away');
       arrived ||= inView;
     });
     seen.observe(link);
@@ -90,7 +94,7 @@ export function enhanceHoverCard(root) {
           findLink()?.focus();
           restoring = false;
         }
-        hide();
+        hideFor('escape');
       },
       { ...options, capture: true },
     );
@@ -100,7 +104,13 @@ export function enhanceHoverCard(root) {
     clearTimeout(timer);
     if (isOpen()) return;
     const warm = closeCurrent || performance.now() - closedAt < 300;
-    timer = setTimeout(show, warm ? 60 : Number(root.dataset.openDelay ?? 400));
+    timer = setTimeout(
+      () => {
+        because(root, true, 'hover');
+        show();
+      },
+      warm ? 60 : Number(root.dataset.openDelay ?? 400),
+    );
   }
   // The delay is long enough for a pointer to cross the gap between the link and its card.
   function closeSoon() {
@@ -108,7 +118,7 @@ export function enhanceHoverCard(root) {
     timer = setTimeout(
       () => {
         const focused = findLink()?.matches(':focus-visible') || card.contains(tree.activeElement);
-        if (!focused && !root.matches(':hover')) hide();
+        if (!focused && !root.matches(':hover')) hideFor('hover');
       },
       Number(root.dataset.closeDelay ?? 200),
     );
@@ -157,7 +167,7 @@ export function enhanceHoverCard(root) {
   root.addEventListener(
     'click',
     (event) => {
-      if (findLink()?.contains(event.target)) hide();
+      if (findLink()?.contains(event.target)) hideFor('trigger');
     },
     { signal },
   );
