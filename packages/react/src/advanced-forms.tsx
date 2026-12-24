@@ -30,6 +30,7 @@ import {
 import { reportValue, textOf } from './choice.js';
 import type { IconName } from './essentials/icon-names.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
+import { keepOptions, NativeBox } from './native-choice.js';
 import { join, type Parts } from './parts.js';
 import type { ComponentSize, Tone } from './primitives.js';
 import { useBehavior } from './use-behavior.js';
@@ -572,16 +573,18 @@ export function ColorPicker({
     structure: [mixer, Boolean(alpha), Boolean(onSwatchAdd)].join(),
     refresh: true,
   });
-  // The native input only knows #rrggbb, so this has the one behind every color handed out.
-  const [known] = useState(() => new Map<string, string>());
+  // The native input only knows #rrggbb, so this has what is behind every color handed out.
+  const [known] = useState(() => new Map<string, { color: string; opacity?: string }>());
   const written = useRef<string>(undefined);
   const native = () => root.current?.querySelector<HTMLInputElement>('input[type="color"]');
   const nativeOf = (color?: string) =>
-    color && (known.get(color) ?? (/^#[\da-f]{8}$/i.test(color) ? color.slice(0, 7) : color));
+    color &&
+    (known.get(color)?.color ?? (/^#[\da-f]{8}$/i.test(color) ? color.slice(0, 7) : color));
   useEvents(root, {
     'fui:color-change': (event) => {
       written.current = event.detail.value;
-      known.set(event.detail.value, native()!.value);
+      const slider = root.current!.querySelector<HTMLInputElement>('[data-part="alpha"]');
+      known.set(event.detail.value, { color: native()!.value, opacity: slider?.value });
     },
     'fui:swatch-add': (event) => {
       if (!onSwatchAdd) return;
@@ -649,7 +652,8 @@ export function ColorPicker({
           type="range"
           data-part="alpha"
           name={opacity.name}
-          defaultValue={opacity.defaultValue ?? 100}
+          // A color that the page holds keeps its opacity when the form is reset.
+          defaultValue={known.get(value ?? '')?.opacity ?? opacity.defaultValue ?? 100}
           onChange={report}
           aria-label={opacity.label ?? say('alphaLabel')}
           disabled={props.disabled || props.readOnly}
@@ -841,7 +845,11 @@ export function PhoneInput({
   useLayoutEffect(() => {
     if (country === undefined) return;
     if (own) root.current!.dataset.country = country;
-    else root.current!.querySelector('select')!.value = country;
+    else {
+      const select = root.current!.querySelector('select')!;
+      select.value = country;
+      keepOptions(select, country);
+    }
   });
   // The field shows the number in groups, so it is written only when the page has another one.
   useLayoutEffect(() => {
@@ -858,6 +866,8 @@ export function PhoneInput({
       {...looks}
       {...(own && {
         'data-country': country ?? defaultCountry,
+        // Then a form reset leaves the country as it is.
+        'data-controlled': country === undefined ? undefined : '',
         'data-countries': listOf(countries as readonly string[] | undefined),
         'data-country-order': listOf(countryOrder),
         'data-country-label': countryLabel,
@@ -989,7 +999,7 @@ export function Pillbox<Value extends string = string>({
         <div {...parts?.choices} data-part="choices">
           {options.map((option) => (
             <label {...parts?.option} key={option.value}>
-              <input
+              <NativeBox
                 {...join(parts?.input, {
                   onChange() {
                     if (root.current)

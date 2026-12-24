@@ -89,6 +89,13 @@ export function Validation() {
 data.get('email'); // 'ana@example.com'
 data.getAll('topics'); // ['food', 'culture']`}
               />
+              <p>
+                In React, a reset puts back every control that keeps its own value. One that you
+                control, with <code>value</code> or <code>checked</code>, stays as your state says,
+                whether a button resets the form, a script, or React itself after an action. To
+                start over, change the state in <code>onReset</code> of the form, or in the action.
+                A reset does not call <code>onValueChange</code>.
+              </p>
             </>
           ),
         },

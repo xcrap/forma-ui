@@ -7,6 +7,7 @@ import type {
   Ref,
 } from 'react';
 import { Avatar, type Presence } from './essentials/avatar.js';
+import { NativeBox } from './native-choice.js';
 import { join, type Parts } from './parts.js';
 import type { ComponentSize, Tone } from './primitives.js';
 import type { IconName } from './essentials/icon-names.js';
@@ -290,7 +291,7 @@ export type RadioProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' | 
 
 export function Radio(props: RadioProps) {
   const [looks, input] = takeLooks(props);
-  return <input {...input} {...looks} data-fui="radio" type="radio" />;
+  return <NativeBox {...input} {...looks} data-fui="radio" type="radio" />;
 }
 
 export type SkeletonProps = ComponentPropsWithRef<'span'> & {

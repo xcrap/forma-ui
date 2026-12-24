@@ -1,6 +1,5 @@
 'use client';
 import {
-  useEffect,
   useId,
   type ChangeEvent,
   type ComponentPropsWithRef,
@@ -10,6 +9,7 @@ import {
 import { selectMenuBehaviors } from '@forma-ui/core/behaviors';
 import type { IconName } from './essentials/icon-names.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
+import { NativeSelect } from './native-choice.js';
 import { join, type Parts } from './parts.js';
 import { useBehavior } from './use-behavior.js';
 import { useWords } from './words.js';
@@ -149,16 +149,8 @@ export function SelectMenu({
     structure: [layout, search, multiple].join(':'),
     refresh: true,
   });
-  const { value } = props;
   const say = useWords('select-menu');
   const empty = placeholder ?? say('placeholder');
-  // A form reset selects the default option, and React marks none when it controls the value.
-  useEffect(() => {
-    if (value == null) return;
-    const chosen = [value].flat().map(String);
-    for (const option of root.current!.querySelector('select')!.options)
-      option.defaultSelected = chosen.includes(option.value);
-  }, [root, value, options]);
   return (
     <div
       {...parts?.root}
@@ -178,7 +170,7 @@ export function SelectMenu({
           {label}
         </label>
       )}
-      <select
+      <NativeSelect
         {...join(parts?.select, {
           ...select,
           onChange(event: ChangeEvent<HTMLSelectElement>) {
@@ -196,7 +188,7 @@ export function SelectMenu({
           <option value="">{empty}</option>
         )}
         {renderOptions(options)}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

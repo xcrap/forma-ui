@@ -17,6 +17,7 @@ import {
 import { Icon } from './essentials.js';
 import { choiceState, reportValue, textOf, useRadioName } from './choice.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
+import { NativeBox } from './native-choice.js';
 import type { ComponentSize, Tone } from './primitives.js';
 import { join, type Parts } from './parts.js';
 import { useBehavior } from './use-behavior.js';
@@ -116,7 +117,7 @@ export function Segmented<Value extends string = string>({
       <div {...parts?.track} data-part="track">
         {options.map((option) => (
           <label {...parts?.option} key={option.value}>
-            <input
+            <NativeBox
               {...join(parts?.input, { onChange: () => onValueChange?.(option.value) })}
               type="radio"
               name={radioName}
@@ -413,7 +414,7 @@ export function Rating({
       <div {...parts?.stars} data-part="stars">
         {names.map((label, index) => (
           <label {...parts?.star} key={index}>
-            <input
+            <NativeBox
               {...field}
               value={index + 1}
               {...choiceState(index + 1, value, defaultValue)}
@@ -426,7 +427,7 @@ export function Rating({
         ))}
         {empty !== false && !readOnly && (
           <label {...parts?.clear} data-part="clear">
-            <input
+            <NativeBox
               {...field}
               value=""
               {...choiceState(0, value, defaultValue)}

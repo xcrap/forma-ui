@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { enhanceWith, type BehaviorList } from '@forma-ui/core/behaviors';
 
 interface BehaviorOptions {
@@ -19,7 +19,8 @@ export function useBehavior<T extends HTMLElement>(
 ) {
   const root = useRef<T>(null);
   const latest = useRef(onEvent);
-  useEffect(() => {
+  // At once, because a behavior can speak before the other effects have run, as after an action.
+  useLayoutEffect(() => {
     latest.current = onEvent;
   });
   useEffect(() => {

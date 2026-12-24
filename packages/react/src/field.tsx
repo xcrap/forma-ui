@@ -9,6 +9,7 @@ import {
 } from 'react';
 import type { Choice } from './choice.js';
 import { styleOptions, type FieldLooks } from './essentials/options.js';
+import { NativeBox } from './native-choice.js';
 import { useBehavior } from './use-behavior.js';
 
 /** What to say when a rule of the control is broken. The browser has a sentence for the others. */
@@ -163,7 +164,7 @@ export function CheckboxGroup<Value extends string = string>({
       )}
       {options?.map((option) => (
         <label key={option.value} data-part="option">
-          <input
+          <NativeBox
             type="checkbox"
             data-fui="checkbox"
             name={name}

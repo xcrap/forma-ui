@@ -269,7 +269,8 @@ function makeList(root, input) {
     const refused = country !== select.value && country === before;
     const { national, value } = number();
     before = undefined;
-    if (reset === true) choose(start);
+    // A page that decides the country itself keeps it.
+    if (reset === true) choose('controlled' in root.dataset ? country : start);
     else if (refused) {
       choose(country);
       if (national) write(plan() ? spell(plan(), national) : national);

@@ -8,6 +8,7 @@ import {
   type ComponentPropsWithRef,
 } from 'react';
 import { takeLooks, type ControlLooks } from './essentials/options.js';
+import { NativeBox } from './native-choice.js';
 
 export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' | 'children'> &
   ControlLooks & {
@@ -38,7 +39,7 @@ export function Checkbox({ indeterminate, onChange, ref, ...props }: CheckboxPro
 
   const [looks, input] = takeLooks(props);
   return (
-    <input
+    <NativeBox
       {...input}
       {...looks}
       onChange={onChange || indeterminate ? change : undefined}

@@ -112,7 +112,8 @@ export function TableFrame({
     const wanted = new Set(selected);
     const boxes = 'tbody > tr > :first-child > [data-fui="checkbox"]';
     for (const box of table.querySelectorAll<HTMLInputElement>(boxes))
-      box.checked = wanted.has(box.value);
+      // The default as well, so that a form reset leaves the rows to the page.
+      box.defaultChecked = box.checked = wanted.has(box.value);
     table.dispatchEvent(new Event('fui:refresh'));
   });
   return (

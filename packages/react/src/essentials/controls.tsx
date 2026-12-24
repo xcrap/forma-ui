@@ -17,6 +17,7 @@ import {
   toggleBehaviors,
 } from '@forma-ui/core/behaviors';
 import type { ComponentSize, Inset, Tone } from '../primitives.js';
+import { NativeBox, NativeSelect } from '../native-choice.js';
 import { join, type Parts } from '../parts.js';
 import { useBehavior } from '../use-behavior.js';
 import { useWords } from '../words.js';
@@ -273,7 +274,7 @@ export function Pagination({
       {pageSize !== undefined && pageSizes && (
         <label {...parts?.['page-size']} data-part="page-size">
           {word('pageSizeLabel')}
-          <select
+          <NativeSelect
             data-fui="select"
             data-size={size}
             value={pageSize}
@@ -282,7 +283,7 @@ export function Pagination({
             {pageSizes.map((size) => (
               <option key={size}>{size}</option>
             ))}
-          </select>
+          </NativeSelect>
         </label>
       )}
     </nav>
@@ -553,7 +554,7 @@ export function RadioGroup<Value extends string = string>({
   const radioName = useRadioName(name);
   const choice = (option: Choice<Value>) => (
     <label key={option.value}>
-      <input
+      <NativeBox
         type="radio"
         data-fui="radio"
         name={radioName}

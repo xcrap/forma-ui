@@ -28,6 +28,7 @@ import { Segmented } from './inputs.js';
 import { Progress } from './essentials/progress.js';
 import { InputGroup, type InputGroupProps } from './input-group.js';
 import { CardTable } from './insights/card-table.js';
+import { NativeBox, NativeSelect } from './native-choice.js';
 import type { Parts } from './parts.js';
 
 export type ComponentSize = 'sm' | 'md' | 'lg';
@@ -313,7 +314,7 @@ export type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'size'> & FieldL
 
 export function Select(props: SelectProps) {
   const [looks, select] = takeLooks(props);
-  return <select {...select} {...looks} data-fui="select" />;
+  return <NativeSelect {...select} {...looks} data-fui="select" />;
 }
 
 export type TextareaProps = ComponentPropsWithRef<'textarea'> &
@@ -523,7 +524,7 @@ export type SwitchProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' |
 export function Switch({ onLabel, offLabel, mark, ...props }: SwitchProps) {
   const [looks, input] = takeLooks(props);
   return (
-    <input
+    <NativeBox
       {...input}
       {...looks}
       {...styleOptions({ on: onLabel, off: offLabel, mark })}
