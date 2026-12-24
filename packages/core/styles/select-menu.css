@@ -60,24 +60,7 @@
         ) +
         var(--fui-chevron-size) + 0.25rem
     );
-    display: grid;
-    place-items: center;
-    inline-size: 1.5rem;
-    block-size: 1.5rem;
-    margin-block: auto;
-    padding: 0;
-    border: 0;
-    border-radius: var(--fui-radius-xs);
-    background: transparent;
-    color: var(--fui-muted);
-    cursor: pointer;
-    transition:
-      background-color var(--fui-duration-fast) var(--fui-ease),
-      color var(--fui-duration-fast) var(--fui-ease);
-  }
-  [data-ui='select-menu'] [data-part='clear']:focus-visible {
-    outline: var(--fui-ring-width) solid var(--fui-focus);
-    outline-offset: 0;
+    margin: auto 0;
   }
   [data-ui='select-menu'] [data-part='picker'] {
     display: flex;
@@ -164,21 +147,10 @@
       max-inline-size: min(22rem, 100vw - 1rem);
     }
   }
-  @media (hover: hover) {
-    [data-ui='select-menu'] [data-part='clear']:enabled:hover {
-      background: var(--fui-hover);
-      color: var(--fui-text);
-    }
-  }
-  [data-ui='select-menu'] [data-part='clear']:enabled:active {
-    background: var(--fui-pressed);
-    color: var(--fui-text);
-  }
   @media (pointer: coarse) {
+    /* The arrow beside it opens the list. */
     [data-ui='select-menu'] [data-part='clear']::after {
-      content: '';
-      position: absolute;
-      inset: -0.625rem -0.25rem;
+      inset-inline: -0.25rem;
     }
   }
   @media (forced-colors: active) {

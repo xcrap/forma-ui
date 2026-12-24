@@ -47,15 +47,8 @@ export function enhanceOtp(root) {
       cell.toggleAttribute('data-selected', focused && index >= start && index < end);
     }
   }
-  function size() {
-    const [first, second] = cells;
-    if (!first) return;
-    const pitch = second ? Math.abs(second.offsetLeft - first.offsetLeft) : first.offsetWidth;
-    control.style.setProperty('--fui-slot-width', first.offsetWidth + 'px');
-    control.style.setProperty('--fui-slot-pitch', pitch + 'px');
-  }
   const scope = formScope(root, input, render);
-  for (const type of ['input', 'focus', 'blur', 'select', 'keyup', 'pointerup']) {
+  for (const type of ['input', 'focus', 'blur']) {
     input.addEventListener(type, render, scope.options);
   }
   doc.addEventListener(
@@ -106,12 +99,8 @@ export function enhanceOtp(root) {
     scope.options,
   );
   render();
-  size();
-  const observer = new ResizeObserver(size);
-  observer.observe(control);
   return () => {
     scope.dispose();
-    observer.disconnect();
     slots.remove();
     delete control.dataset.enhanced;
   };

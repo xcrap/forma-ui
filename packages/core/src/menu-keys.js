@@ -1,3 +1,4 @@
+import { composing } from './composing.js';
 import { fold } from './fold.js';
 import { focusedIn } from './overlay-state.js';
 
@@ -10,7 +11,7 @@ export function createMenuKeys(items) {
   let lastKey = 0;
 
   return function moveFocus(event) {
-    if (event.defaultPrevented || event.isComposing) return false;
+    if (event.defaultPrevented || composing(event)) return false;
     if (event.altKey || event.ctrlKey || event.metaKey) return false;
     // Fields inside a panel keep their own arrow keys and typing.
     if (event.target.closest?.('input, select, textarea, [contenteditable]')) return false;

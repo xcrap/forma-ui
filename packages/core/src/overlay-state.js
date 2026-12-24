@@ -1,3 +1,5 @@
+import { composing } from './composing.js';
+
 /*
   One protocol for every overlay. Before its own controls open or close it, a component asks with
   `ui:before-open-change`, which a listener refuses with preventDefault(). A dialog adds the `reason`:
@@ -47,8 +49,8 @@ const modal = 'dialog:is(:modal)';
  */
 export function answersEscape(event, element, surface = element) {
   if (event.key !== 'Escape' || event.defaultPrevented) return false;
-  // This one closes the list of an input method. Safari only marks it with the old key code.
-  if (event.isComposing || event.keyCode === 229) return false;
+  // This one closes the list of an input method.
+  if (composing(event)) return false;
   const top = openLayers(element.ownerDocument).findLast(
     (layer) => !layer.matches('dialog') || layer.matches(modal),
   );

@@ -1,8 +1,18 @@
+import { composing } from '../composing.js';
 import { fold } from '../fold.js';
 import { clearProblem, standFor } from '../validation.js';
 import { bindFlyout, partId } from './flyout.js';
 import { word } from '../words.js';
-import { emitChange, followPointer, formScope, glyph, scrollToRow } from './shared.js';
+import {
+  emitChange,
+  fillList,
+  followPointer,
+  formScope,
+  glyph,
+  part,
+  rowOf,
+  scrollToRow,
+} from './shared.js';
 
 // Keep the real select as the form control. The searchable view can be detached
 // without losing its value, required constraint, option list or form owner.
@@ -18,11 +28,7 @@ export function enhanceSelectMenu(root) {
   const wasHidden = select.hidden;
   const initialLabelId = label.id;
   if (!label.id) label.id = prefix + '-label';
-  const make = (tag, part) => {
-    const el = doc.createElement(tag);
-    el.dataset.part = part;
-    return el;
-  };
+  const make = (tag, name) => part(doc, tag, name);
   const actions = make('div', 'actions');
   const trigger = make('button', 'trigger');
   trigger.type = 'button';
@@ -129,43 +135,14 @@ export function enhanceSelectMenu(root) {
         ).includes(query),
     );
     rows = visible.map((option, i) => {
-      const row = make('div', 'option');
-      row.setAttribute('role', 'option');
-      row.setAttribute('aria-selected', String(option.selected));
-      row.id = prefix + '-option-' + i;
-      row.dataset.index = String(i);
-      if (option.dataset.icon) {
-        const icon = glyph(doc, option.dataset.icon);
-        icon.dataset.part = 'symbol';
-        row.append(icon);
-      }
-      const text = make('span', 'option-text');
-      text.textContent = option.label;
-      if (option.dataset.description) {
-        const description = make('small', 'hint');
-        description.textContent = option.dataset.description;
-        text.append(description);
-      }
-      row.append(text);
+      const row = rowOf(doc, prefix + '-option', i, option.selected, option.dataset);
+      row.lastChild.prepend(option.label);
       return row;
     });
-    list.replaceChildren();
-    let set;
-    for (const [i, row] of rows.entries()) {
-      const { parentElement: group } = visible[i];
-      if (!group.matches('optgroup')) set = undefined;
-      else if (set?.source !== group) {
-        set = { source: group, element: make('div', 'group') };
-        set.element.setAttribute('role', 'group');
-        set.element.setAttribute('aria-label', group.label);
-        const name = make('span', 'group-label');
-        name.setAttribute('aria-hidden', 'true');
-        name.textContent = group.label;
-        set.element.append(name);
-        list.append(set.element);
-      }
-      (set?.element ?? list).append(row);
-    }
+    fillList(list, rows, (i) => {
+      const group = visible[i].closest('optgroup');
+      return group && { key: group, name: group.label };
+    });
     const loading = root.hasAttribute('data-loading');
     empty.toggleAttribute('data-busy', loading);
     empty.textContent = loading ? word(root, 'loadingLabel') : word(root, 'emptyLabel');
@@ -294,7 +271,7 @@ export function enhanceSelectMenu(root) {
   }
   listen(panel, 'keydown', (event) => {
     if (event.target !== keys) return;
-    if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (composing(event) || event.altKey || event.ctrlKey || event.metaKey) return;
     if (visible.length && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
       event.preventDefault();
       point(

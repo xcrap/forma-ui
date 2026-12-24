@@ -911,7 +911,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'showProblem, clearProblem, reportProblems',
       html: 'showProblem(control, { message }), clearProblem(control), reportProblems(form)',
       detail:
-        'Import these from the core package to report a problem from a script, such as an answer from the server. A broken rule needs none of them: its message appears when the control is left or the form is sent, focus goes to the first problem, and the message clears once it is fixed. A message of your own, like error in React, gives way to a broken rule and returns once that is fixed. Use reportProblems(form) in place of form.reportValidity().',
+        'Import these from the core package to report a problem from a script, such as an answer from the server. A broken rule needs none of them: its message appears when the control is left or the form is sent, focus goes to the first problem, and the message clears once it is fixed. A message of your own, like error in React, gives way to a broken rule and returns once that is fixed. form.reportValidity() does the same as reportProblems(form). Use showProblem(control) in place of control.reportValidity(), which shows nothing by itself.',
     },
     {
       react: 'size, tone, appearance',

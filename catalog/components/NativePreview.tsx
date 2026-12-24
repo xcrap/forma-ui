@@ -170,7 +170,7 @@ export function NativePreview({
           const box = panel.getBoundingClientRect();
           const up = content.hasAttribute('data-menu-above');
           const spare = (up ? box.top : frame.clientHeight - box.bottom) - 72;
-          const room = parseFloat(content.style.getPropertyValue('--menu-room')) * 16;
+          const room = parseFloat(content.style.getPropertyValue('--menu-room')) * 16 || 0;
           const next = Math.max(0, room - spare);
           content.style.setProperty('--menu-room', next / 16 + 'rem');
           // The top of the frame comes down by as much as the panel goes up in it.
@@ -181,6 +181,14 @@ export function NativePreview({
         // moves up, as far as its first line stays in view.
         const reveal = ({ target, newState }: ToggleEvent) => {
           const opened = target as HTMLElement;
+          // A pillbox folds out by itself, over what is below it.
+          if (opened.matches("[data-ui='pillbox'] > details")) {
+            content.toggleAttribute('data-menu-open', newState === 'open');
+            content.style.setProperty('--menu-room', '0rem');
+            if (newState === 'open') trim(opened);
+            else content.style.removeProperty('--menu-room');
+            return void fit();
+          }
           if (newState !== 'open' || !opened.matches([menus, panels, 'dialog'].join())) return;
           requestAnimationFrame(() => {
             if (opened.matches(panels) && content.style.getPropertyValue('--menu-room'))

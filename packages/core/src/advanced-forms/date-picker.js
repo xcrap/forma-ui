@@ -1,4 +1,5 @@
 import { localeOf } from '../locale.js';
+import { standFor } from '../validation.js';
 import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
 import { bindPicker, pickerFooter } from './picker.js';
@@ -72,6 +73,8 @@ export function enhanceDatePicker(root) {
     focus: () => calendar.focus(),
   });
   const { panel, flyout } = picker;
+  // Problems with a date show on the button that people see.
+  const stands = face ? inputs.map((input) => standFor(input, face.trigger)) : [];
   const month = doc.createElement('div');
   month.dataset.part = 'month';
   const calendar = bindCalendar(root, {
@@ -127,6 +130,7 @@ export function enhanceDatePicker(root) {
   picker.sync();
   return () => {
     stopRange();
+    stands.forEach((stop) => stop());
     calendar.dispose();
     picker.dispose();
   };

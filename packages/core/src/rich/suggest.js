@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { placeBeside, setOverlayOrigin } from '../overlay-origin.js';
 
 let sequence = 0;
@@ -97,7 +98,7 @@ export function bindSuggest(root, input, { label, signal, onPick }) {
     },
     /** Take the keys that belong to the list. Returns whether this was one of them. */
     key(event) {
-      if (!items.length || event.isComposing) return false;
+      if (!items.length || composing(event)) return false;
       const { key } = event;
       if (key === 'ArrowDown' || key === 'ArrowUp')
         mark((index + (key === 'ArrowDown' ? 1 : -1) + items.length) % items.length);

@@ -1,3 +1,4 @@
+import { showProblem } from '../../../../packages/core/src/index.js';
 import { change, daysAgo, phaseOf, promotions } from '../data.js';
 import {
   about,
@@ -182,11 +183,7 @@ form.addEventListener('submit', (event) => {
   const data = Object.fromEntries(new FormData(form));
   if (!editing && promotions.some(({ code }) => code === data.code)) {
     event.preventDefault();
-    elements.code.setCustomValidity('There is a code with this name already.');
-    elements.code.reportValidity();
-    elements.code.addEventListener('input', () => elements.code.setCustomValidity(''), {
-      once: true,
-    });
+    showProblem(elements.code, { message: 'There is a code with this name already.' });
     return;
   }
   const next = {

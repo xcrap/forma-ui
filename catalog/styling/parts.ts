@@ -118,6 +118,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     input,
     made('suggestions', 'The panel'),
     made('list', 'The list in it'),
+    made('option', 'One suggestion'),
     made('option-text', 'The words of a suggestion'),
     made('empty', 'The text without a match'),
     made('hint', 'The second words of a suggestion'),

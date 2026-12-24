@@ -141,7 +141,7 @@ async function answersMeet(tools) {
   await expect(slug).toHaveAttribute('aria-invalid', 'true');
   await slug.fill('mine');
   await expect(errors).toHaveCount(0);
-  await expect(slug, 'nothing of it stays').not.toHaveAttribute('aria-invalid');
+  await expect(slug, 'nothing of it stays').toHaveAttribute('aria-invalid', 'false');
   await expect(slug).toHaveAccessibleDescription('');
 
   if (tools.mode === 'HTML') return;
@@ -156,7 +156,7 @@ async function answersMeet(tools) {
   await expect(errors).toHaveText(['Enter a slug.']);
   await slug.press('m');
   await expect(errors).toHaveCount(0);
-  await expect(slug).not.toHaveAttribute('aria-invalid');
+  await expect(slug).toHaveAttribute('aria-invalid', 'false');
 }
 
 /** A button outside the form, a script after a wait, and a page that only asks. */
@@ -202,7 +202,7 @@ async function problemsEnd(tools) {
   };
   const nothing = async (when) => {
     await expect(errors, when + ', no message').toHaveCount(0);
-    await expect(mail, when + ', no mark').not.toHaveAttribute('aria-invalid');
+    await expect(mail, when + ', no mark').toHaveAttribute('aria-invalid', 'false');
     await expect(mail, when + ', no description').toHaveAccessibleDescription('');
   };
 
@@ -213,7 +213,7 @@ async function problemsEnd(tools) {
   await nothing('sent');
   expect(await sent()).toBe(1);
 
-  // The browser has looked for its message by the time the script goes on.
+  // A script that puts it right after a moment can send it again.
   await page.evaluate(() => window.setMail(''));
   await expect(mail).toHaveValue('');
   await outside.focus();
@@ -226,7 +226,7 @@ async function problemsEnd(tools) {
   expect(await sent(), 'sent again at once').toBe(2);
   await nothing('sent again at once');
 
-  // Without a pause the form is stopped once more. The field must not stay red for that.
+  // And one that does not wait at all.
   await page.evaluate(() => (document.querySelector('#mail').value = ''));
   await outside.focus();
   await page.evaluate(() => {
@@ -234,9 +234,8 @@ async function problemsEnd(tools) {
     document.querySelector('#mail').value = 'ana@example.com';
     window.send();
   });
-  await nothing('stopped by nothing');
-  await page.evaluate(() => window.send());
-  expect(await sent()).toBe(3);
+  expect(await sent(), 'sent again without a pause').toBe(3);
+  await nothing('sent again without a pause');
 
   await page.evaluate(() => (document.querySelector('#mail').value = ''));
   await wrong();
@@ -313,7 +312,7 @@ async function sentFromOutside(tools) {
     await outside.click();
     await expect(page.locator('#headline')).toBeFocused();
     await expect(errors).toHaveText([both[1]]);
-    // The browser found an empty message for a moment. The control has its own again.
+    // The words are the ones of the field, and the control has none that a script gave it.
     await expect
       .poll(() => page.locator('#headline').evaluate((control) => control.validity.customError))
       .toBe(false);
@@ -344,6 +343,60 @@ async function sentFromOutside(tools) {
   expect(await bubble()).toBe('');
 }
 
+/** The browser never gets to draw its bubble: not for a person, not for a script. */
+async function noBubble(tools) {
+  const { page, expect } = tools;
+  const words = ['Enter a slug.', 'Name the desk.'];
+  const scene = {
+    html: `<form>${fieldOf('slug', 'Slug', words[0])}
+      <input id="desk" aria-label="Desk" data-ui="input" required data-error="${words[1]}" />
+      <button>Save</button></form>`,
+    jsx: `return <form onSubmit={(event) => event.preventDefault()}>
+      ${fieldIn('slug', 'Slug', words[0])}
+      <Input id="desk" aria-label="Desk" required data-error="${words[1]}" />
+      <Button type="submit">Save</Button></form>;`,
+  };
+  const all = words;
+  const ways = {
+    'a press': ['#slug', all, ({ save }) => save.click()],
+    Enter: ['#slug', all, () => page.locator('#slug').press('Enter')],
+    'requestSubmit()': ['#slug', all, () => ask((form) => form.requestSubmit())],
+    'form.reportValidity()': ['#slug', all, () => ask((form) => form.reportValidity())],
+    // One control alone has no words here. showProblem() is there for that.
+    'control.reportValidity()': [
+      '#outside',
+      [],
+      () => ask((form) => form.elements.slug.reportValidity()),
+    ],
+    'a control outside a field': [
+      '#outside',
+      [],
+      () => ask((form) => form.elements.desk.reportValidity()),
+    ],
+    'checkValidity()': ['#outside', [], () => ask((form) => form.checkValidity())],
+  };
+  const ask = (run) => page.locator('form').evaluate(run);
+  for (const [way, [place, said, run]] of Object.entries(ways)) {
+    const opened = await openForm(tools, scene, () => {
+      window.asked = [];
+      // Last in line, after everything that could have canceled it.
+      const note = (event) => setTimeout(() => window.asked.push(event.defaultPrevented));
+      window.addEventListener('invalid', note, true);
+    });
+    const slug = page.locator('#slug');
+    // Heard as valid until a person was there, also where the browser says otherwise.
+    await expect(slug).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.locator('form')).toHaveJSProperty('noValidate', true);
+    await opened.outside.focus();
+    await run(opened);
+    await expect.poll(() => page.evaluate(() => window.asked.length), way).toBeGreaterThan(0);
+    expect(await page.evaluate(() => window.asked), way + ' leaves no bubble').not.toContain(false);
+    await expect(opened.errors, way).toHaveText(said);
+    await expect(page.locator(place), way).toBeFocused();
+    await expect(slug).toHaveAttribute('aria-invalid', String(said.length > 0));
+  }
+}
+
 export default {
   async field(tools) {
     const { page, example, expect } = tools;
@@ -353,6 +406,8 @@ export default {
     const errors = root.locator('[data-part="error"]');
     const send = root.getByRole('button', { name: 'Send to the desk' });
 
+    for (const control of [name, email])
+      await expect(control, 'heard as valid at first').toHaveAttribute('aria-invalid', 'false');
     // Passing through is not a mistake, and a page may ask without showing anything.
     await name.focus();
     await email.focus();
@@ -373,7 +428,7 @@ export default {
 
     await page.keyboard.type('Ana Freitas');
     await expect(errors).toHaveCount(1);
-    await expect(name).not.toHaveAttribute('aria-invalid');
+    await expect(name).toHaveAttribute('aria-invalid', 'false');
     await expect(name).toHaveAccessibleDescription('');
 
     // The words follow the rule that is broken now.
@@ -400,6 +455,7 @@ export default {
     await answersMeet(tools);
     await sentFromOutside(tools);
     await problemsEnd(tools);
+    await noBubble(tools);
   },
 
   async tooltip({ page, mode, example, expect, assert }) {

@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { fold } from '../fold.js';
 import { standFor } from '../validation.js';
 import { word } from '../words.js';
@@ -110,6 +111,18 @@ export function enhancePillbox(root) {
     { ...scope.options, capture: true },
   );
   search.addEventListener('input', filter, scope.options);
+  // The open list lies over what is below it, so opening and filtering move nothing on the page.
+  // The change of the attribute is heard before the next frame, the `toggle` event only after it.
+  const settle = () => {
+    const over = details.open && details.clientHeight - summary.offsetHeight;
+    details.style.setProperty('--_over', (over || 0) + 'px');
+  };
+  const { MutationObserver, ResizeObserver } = doc.defaultView;
+  const opened = new MutationObserver(settle);
+  opened.observe(details, { attributeFilter: ['open'] });
+  const sized = new ResizeObserver(settle);
+  sized.observe(details);
+  settle();
   let layer;
   details.addEventListener(
     'toggle',
@@ -142,7 +155,7 @@ export function enhancePillbox(root) {
   root.addEventListener(
     'keydown',
     (event) => {
-      if (event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (composing(event) || event.ctrlKey || event.metaKey || event.altKey) return;
       const chip = event.target.closest('button[data-value]');
       if (chip && ['Backspace', 'Delete'].includes(event.key)) {
         event.preventDefault();
@@ -177,6 +190,9 @@ export function enhancePillbox(root) {
   render();
   return () => {
     scope.dispose();
+    opened.disconnect();
+    sized.disconnect();
+    details.style.removeProperty('--_over');
     release();
     releaseLimit();
     counter.remove();

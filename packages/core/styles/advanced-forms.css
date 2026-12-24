@@ -892,6 +892,12 @@
     border-radius: min(var(--_radius), calc(var(--fui-control-md) / 2));
     &[open] {
       --_frame: var(--fui-focus);
+      position: relative;
+      z-index: var(--fui-z-sticky);
+      /* What the script measured lies over the page. Without it the list pushes the page down. */
+      margin-block-end: calc(-1 * var(--_over, 0px));
+      background-color: var(--fui-overlay);
+      box-shadow: var(--fui-shadow);
     }
   }
   [data-ui='pillbox'] details > summary {
@@ -1885,6 +1891,7 @@
     max-inline-size: 100%;
     min-inline-size: 0;
     direction: ltr;
+    container-type: inline-size;
   }
   :where([data-ui='otp-input']) [data-part='slots'] {
     display: flex;
@@ -1963,8 +1970,13 @@
     &:disabled {
       cursor: not-allowed;
     }
-    padding-inline: calc((var(--fui-slot-width) - 1ch) / 2) 0;
-    letter-spacing: calc(var(--fui-slot-pitch) - 1ch);
+    /* From one slot to the next, also where a narrow place makes them smaller. */
+    --_pitch: calc(
+      (100cqi + var(--_gap) - var(--fui-code-breaks, 0) * (0.5rem + var(--_gap))) /
+        var(--fui-code-length)
+    );
+    padding-inline: calc((var(--_pitch) - var(--_gap) - 1ch) / 2) 0;
+    letter-spacing: calc(var(--_pitch) - 1ch);
     font: var(--fui-weight-medium) var(--fui-type-lg) / 1.5rem var(--fui-font-mono);
   }
 

@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { Search as Glass, X } from 'lucide-react';
 import { Button, Dialog, Input, Kbd } from '@forma-ui/react';
+import { composing } from '../../packages/core/src/composing.js';
 import { handleSearchShortcut } from '../search-shortcut';
 import { find, findExamples, type Destination } from '../search';
 import { components, everything, pages, patterns } from '../destinations';
@@ -186,7 +187,7 @@ export function SearchLibrary() {
                 results.current?.scrollTo({ top: 0 });
               }}
               onKeyDown={(event) => {
-                if (event.nativeEvent.isComposing) return;
+                if (composing(event.nativeEvent)) return;
                 if (event.key === 'ArrowDown') {
                   event.preventDefault();
                   // The marked result is already chosen, so the first press moves past it.

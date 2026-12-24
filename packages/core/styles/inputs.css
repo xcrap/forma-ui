@@ -469,12 +469,6 @@
   [data-ui='password-input'] input::-ms-reveal {
     display: none;
   }
-  /* Safari can miss the masking dot in a web font that is split into subsets, and draws boxes. */
-  @supports (font: -apple-system-body) {
-    [data-ui='password-input'] input[type='password']:not(:placeholder-shown) {
-      font-family: system-ui, sans-serif;
-    }
-  }
   [data-ui='password-input'] input:has(~ button) {
     padding-inline-end: var(--fui-space-2);
   }

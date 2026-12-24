@@ -68,7 +68,9 @@ export function Validation() {
               <p>
                 Some mistakes only a server can know. In React, pass <code>error</code> to the
                 field. In HTML, call <code>showProblem()</code> with the control and the message. It
-                takes the focus there, and goes with the next change.
+                takes the focus there, and goes with the next change. The browser’s own{' '}
+                <code>control.reportValidity()</code> shows nothing here, as its bubble is gone, so
+                use <code>showProblem()</code> for that too.
               </p>
               <Example name="answer" title="Pen name form" />
             </>

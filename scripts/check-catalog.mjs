@@ -716,7 +716,12 @@ await withCatalog(async (browser, origin) => {
     await expect(collection.locator('[data-catalog-entry]')).toHaveCount(entries.length - 2);
   await checkGallery(page, origin, collection);
   await page.keyboard.press('Control+k');
-  await page.getByRole('textbox', { name: 'Search components and guides' }).fill('badge');
+  const words = page.getByRole('textbox', { name: 'Search components and guides' });
+  await words.fill('badge');
+  // The Enter that ends a word opens nothing yet. Safari marks it only with the old key code.
+  for (const mark of [{ isComposing: true }, { keyCode: 229 }])
+    await words.dispatchEvent('keydown', { key: 'Enter', ...mark });
+  await expect(words).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Badge', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Use dark theme' }).click();

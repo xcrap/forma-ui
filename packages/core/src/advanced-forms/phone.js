@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { formScope, updateInput } from './shared.js';
 
 export function enhancePhone(root) {
@@ -32,7 +33,7 @@ export function enhancePhone(root) {
   input.addEventListener(
     'keydown',
     (event) => {
-      if (event.key === 'Enter' && !event.isComposing) normalize();
+      if (event.key === 'Enter' && !composing(event)) normalize();
     },
     scope.options,
   );

@@ -177,6 +177,22 @@ async function staysPut(tools, html, jsx, trigger) {
   }
 }
 
+/**
+ * The key that an input method takes for the word it is writing, first the way of Chrome and
+ * Firefox, then the way of Safari, which has ended the word by then. A picker leaves both alone.
+ */
+async function writeWord({ assert }, control, key = 'Enter') {
+  const taken = await control.evaluate(
+    (node, name) =>
+      [{ isComposing: true }, { keyCode: 229 }].map((mark) => {
+        const event = { key: name, ...mark, bubbles: true, cancelable: true };
+        return !node.dispatchEvent(new KeyboardEvent('keydown', event));
+      }),
+    key,
+  );
+  assert.deepEqual(taken, [false, false], key + ' belongs to the input method');
+}
+
 const isValid = (control) => control.evaluate((node) => node.validity.valid);
 
 /** An example mounts when it comes near the window, and a tall playground can keep it away. */
@@ -483,6 +499,26 @@ export default inSight({
       jsx,
       '[data-part="calendar-trigger"]',
     );
+
+    // One button in the place of the field says itself that the date is missing.
+    await mount(
+      tools,
+      `<form><div data-ui="date-picker" data-layout="button" data-label="Day">
+        <div data-part="fields"><div>
+          <label for="day">Day</label>
+          <input data-ui="input" id="day" type="date" name="day" required>
+        </div></div></div><button>Send</button></form>`,
+      `<form>
+        <Forma.DatePicker label="Day" name="day" layout="button" required />
+        <button>Send</button>
+      </form>`,
+    );
+    const shown = page.locator('form [data-part="trigger"]');
+    await expect(shown).toBeVisible();
+    await page.getByRole('button', { name: 'Send' }).click();
+    await expect(page.locator('form [data-part="error"]')).toBeVisible();
+    await expect(shown).toBeFocused();
+    await expect(shown).toHaveAttribute('aria-invalid', 'true');
   },
 
   async 'color-picker'(tools) {
@@ -555,6 +591,79 @@ export default inSight({
       '<Forma.ColorPicker label="Ink" defaultValue="#5146b7" />',
       '[data-part="mixer-trigger"]',
     );
+  },
+
+  async pillbox(tools) {
+    const { page, mode, example, expect, assert } = tools;
+    const shown = example().locator('[data-ui="pillbox"] > details');
+    await expect(shown.locator('[data-part="option-search"]')).toBeAttached();
+    await shown.locator('summary').click();
+    // The frame of an example makes room for the whole list.
+    if (mode === 'HTML')
+      await expect
+        .poll(() =>
+          shown.evaluate((node) => {
+            const { bottom } = node.getBoundingClientRect();
+            return bottom <= node.ownerDocument.defaultView.innerHeight;
+          }),
+        )
+        .toBe(true);
+
+    const pills = shown.locator('xpath=..').locator('[data-part="pills"] button');
+    const typed = shown.locator('[data-part="option-search"]');
+    await expect(typed).toBeFocused();
+    const count = await pills.count();
+    assert.ok(count > 0);
+    // An input method has letters of its own to take back while the field still looks empty.
+    for (const key of ['Enter', 'Backspace']) await writeWord(tools, typed, key);
+    await expect(pills).toHaveCount(count);
+    await expect(typed).toBeVisible();
+    await typed.press('Backspace');
+    await expect(pills).toHaveCount(count - 1);
+
+    // Opening the list and filtering it move nothing on the page.
+    const rows = ['Culture', 'Nature', 'Travel'];
+    const options = rows.map((label) => ({ value: label.toLowerCase(), label }));
+    await mount(
+      tools,
+      `<main><p>Before</p><fieldset data-ui="pillbox"><legend>Topics</legend><details>
+        <summary>Choose topics</summary><div data-part="choices">${rows
+          .map(
+            (row) =>
+              `<label><input data-ui="checkbox" type="checkbox" value="${row}">${row}</label>`,
+          )
+          .join('')}</div></details><div data-part="pills"></div></fieldset><p>After</p></main>`,
+      `<main><p>Before</p>
+        <Forma.Pillbox name="topics" label="Topics" summary="Choose topics"
+          options={${JSON.stringify(options)}} />
+        <p>After</p></main>`,
+    );
+    const details = page.locator('main details');
+    const search = details.locator('[data-part="option-search"]');
+    await expect(search).toBeAttached();
+    const places = () =>
+      page.evaluate(() =>
+        [...document.querySelectorAll('main > *, main summary')].map((node) => {
+          const { x, y, width, height } = node.getBoundingClientRect();
+          return [x, y, width, height].map(Math.round).join(' ');
+        }),
+      );
+    const before = await places();
+    // In the very next frame, not only once everything has settled.
+    const next = await details.evaluate(async (node) => {
+      node.querySelector('summary').click();
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+      return document.querySelector('main > p:last-child').getBoundingClientRect().y;
+    });
+    assert.equal(Math.round(next), Number(before.at(-1).split(' ')[1]), 'The page jumps');
+    await expect(details.getByText('Travel')).toBeVisible();
+    assert.deepEqual(await places(), before, 'The list moves what is around it');
+    await search.fill('cul');
+    await expect(details.getByText('Travel')).toBeHidden();
+    assert.deepEqual(await places(), before, 'Filtering moves what is around the list');
+    await page.keyboard.press('Escape');
+    await expect(search).toBeHidden();
+    assert.deepEqual(await places(), before, 'The page stays moved');
   },
 
   async 'file-picker'(tools) {
@@ -667,6 +776,18 @@ export default inSight({
     await search.fill('zzz');
     await expect(menu.getByRole('status')).toHaveText('Loading options…');
 
+    // The Enter that ends a word is not a choice yet.
+    await menu.evaluate((node) => node.removeAttribute('data-loading'));
+    await search.fill('');
+    const chosen = await select.inputValue();
+    await search.press('ArrowDown');
+    await writeWord(tools, search);
+    await expect(search).toBeVisible();
+    await expect(select).toHaveValue(chosen);
+    await search.press('Enter');
+    await expect(search).toBeHidden();
+    await expect(select).not.toHaveValue(chosen);
+
     // An app may ask whether the form is complete on every key. That says nothing and moves
     // nothing. Sending it does, from the first field on.
     await mount(
@@ -752,7 +873,8 @@ export default inSight({
     await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(0);
   },
 
-  async autocomplete({ page, example, expect, assert }) {
+  async autocomplete(tools) {
+    const { page, example, expect, assert } = tools;
     const root = example().locator('[data-ui="autocomplete"]');
     const input = root.locator('input');
     const panel = root.locator('[data-part="suggestions"]');
@@ -774,5 +896,25 @@ export default inSight({
       node.removeAttribute('data-loading');
     });
     await expect(panel.getByRole('status')).toHaveText('No island by that name');
+
+    // The Enter that ends a word picks nothing. The next one does.
+    await input.fill('a');
+    await input.press('ArrowDown');
+    await writeWord(tools, input);
+    await expect(input).toHaveValue('a');
+    await expect(panel).toBeVisible();
+    await input.press('Enter');
+    await expect(input).not.toHaveValue('a');
+    await expect(panel).toBeHidden();
+  },
+
+  async 'phone-input'(tools) {
+    const { example, expect } = tools;
+    const input = example().locator('[data-ui="phone-input"] input');
+    await input.fill('912 345 678');
+    await writeWord(tools, input);
+    await expect(input, 'nothing is rewritten under a word').toHaveValue('912 345 678');
+    await input.press('Enter');
+    await expect(input).toHaveValue('+351912345678');
   },
 });

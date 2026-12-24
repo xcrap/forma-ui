@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { closeDialog, followDialog, openDialog } from '../dialog.js';
 import { fold } from '../fold.js';
 import { word } from '../words.js';
@@ -287,7 +288,7 @@ export function enhanceCommand(root) {
   search.addEventListener(
     'keydown',
     (event) => {
-      if (event.isComposing) return;
+      if (composing(event)) return;
       const options = visible();
       const index = options.indexOf(active);
       if (event.key === 'Escape' && dialog) {

@@ -881,13 +881,6 @@
   [data-ui='stack'] > [data-ui='number-input'] + [data-part='error'][data-generated] {
     margin-block-start: calc(var(--fui-space-2) - var(--_apart));
   }
-  /* Open for the browser alone, and never drawn like this. See peek() in validation.js. */
-  [data-peek][data-peek][hidden][hidden] {
-    display: block !important;
-  }
-  details[data-peek]::details-content {
-    content-visibility: visible;
-  }
   /* It drops out of the control that it is about. */
   [data-part='error'][data-generated] {
     flex-basis: 100%;
@@ -1174,7 +1167,9 @@
   }
   /* Safari can miss the masking dot in a web font that is split into subsets, and draws boxes. */
   @supports (font: -apple-system-body) {
-    [data-ui='input'][type='password']:not(:placeholder-shown) {
+    :is([data-ui='input'], [data-ui='password-input'] input)[type='password']:not(
+        :placeholder-shown
+      ) {
       font-family: system-ui, sans-serif;
     }
   }
@@ -1444,7 +1439,8 @@
   [data-ui='input-group'] > [data-ui='button']:first-child {
     margin-inline-start: var(--_pull);
   }
-  [data-ui='input-group'] > [data-part='clear'] {
+  /* The cross that empties a field, here and in the select menu. */
+  :is([data-ui='input-group'], [data-ui='select-menu']) [data-part='clear'] {
     --_control-icon: 1rem;
     position: relative;
     flex: none;
@@ -1457,7 +1453,7 @@
     border: 0;
     border-radius: var(--fui-radius-xs);
     background: none;
-    color: inherit;
+    color: var(--fui-muted);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition:
@@ -1473,13 +1469,14 @@
       opacity: 0;
     }
     @media (hover: hover) {
-      &:hover {
+      &:enabled:hover {
         background: var(--fui-hover);
         color: var(--fui-text);
       }
     }
-    &:active {
+    &:enabled:active {
       background: var(--fui-pressed);
+      color: var(--fui-text);
     }
     @media (pointer: coarse) {
       &::after {
@@ -1741,13 +1738,20 @@
         font: var(--fui-type-base) / 1.25rem var(--fui-font);
         transition:
           opacity var(--fui-duration-fade) var(--fui-ease),
-          scale var(--fui-motion-duration) var(--fui-ease);
+          scale var(--fui-motion-duration) var(--fui-ease),
+          overlay var(--fui-duration-fade) allow-discrete,
+          display var(--fui-duration-fade) allow-discrete;
         transform-origin: top;
         @media (prefers-contrast: more) {
           border-color: var(--fui-control-border);
         }
       }
-      /* Entry only: the resting state stays visible in engines that skip this rule. */
+      /* It leaves like the other lists. A browser that cannot wait for that closes it at once. */
+      select[data-ui='select']:not(:open)::picker(select) {
+        opacity: 0;
+        scale: 0.97;
+        pointer-events: none;
+      }
       @starting-style {
         select[data-ui='select']:open::picker(select) {
           opacity: 0;

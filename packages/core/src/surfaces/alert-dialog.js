@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { closeDialog, followDialog } from '../dialog.js';
 
 // A phrase is often a name someone else typed. Extra spaces and the way an accent is stored do
@@ -105,7 +106,7 @@ export function enhanceAlertDialog(root) {
     'keydown',
     (event) => {
       // Enter must not submit a form around the dialog.
-      if (event.key !== 'Enter' || event.isComposing || event.target !== phrase()) return;
+      if (event.key !== 'Enter' || composing(event) || event.target !== phrase()) return;
       event.preventDefault();
       confirm();
     },

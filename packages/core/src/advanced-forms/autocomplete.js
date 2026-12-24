@@ -1,7 +1,8 @@
+import { composing } from '../composing.js';
 import { fold } from '../fold.js';
 import { bindFlyout, partId } from './flyout.js';
 import { word } from '../words.js';
-import { followPointer, glyph, scrollToRow, updateInput } from './shared.js';
+import { fillList, followPointer, glyph, part, rowOf, scrollToRow, updateInput } from './shared.js';
 
 /** Where a folded query stands in a text, whose accents take no room once it is folded. */
 function findIn(text, query) {
@@ -80,60 +81,28 @@ export function enhanceAutocomplete(root) {
       if (reveal) scrollToRow(list, row);
     } else input.removeAttribute('aria-activedescendant');
   }
-  function rowFor(index, label, query) {
-    const row = doc.createElement('div');
-    row.id = list.id + '-' + index;
-    row.dataset.index = String(index);
-    row.setAttribute('role', 'option');
-    row.setAttribute('aria-selected', 'false');
-    const text = doc.createElement('span');
-    text.dataset.part = 'option-text';
+  function rowFor(index, label, query, details) {
+    const row = rowOf(doc, list.id, index, false, details);
     const [from, to] = findIn(label, query) ?? [0, 0];
     const found = doc.createElement('mark');
     found.textContent = label.slice(from, to);
-    text.append(label.slice(0, from), ...(to ? [found] : []), label.slice(to));
-    row.append(text);
+    row.lastChild.prepend(label.slice(0, from), ...(to ? [found] : []), label.slice(to));
     return row;
-  }
-  function element(tag, part, text) {
-    const made = doc.createElement(tag);
-    made.dataset.part = part;
-    made.textContent = text;
-    return made;
   }
   const misses = (option, query) => !fold(option.label || option.value).includes(query);
   function render(query) {
     rows = matches.map((option, index) => {
       const label = option.label || option.value;
-      const row = rowFor(index, label, query);
-      const { icon, description } = option.dataset;
-      if (icon) {
-        const symbol = glyph(doc, icon);
-        symbol.dataset.part = 'symbol';
-        row.prepend(symbol);
-      }
-      if (description) row.lastChild.append(element('small', 'hint', description));
-      else if (label !== option.value) row.append(element('small', 'hint', option.value));
+      const row = rowFor(index, label, query, option.dataset);
+      if (!option.dataset.description && label !== option.value)
+        row.append(part(doc, 'small', 'hint', option.value));
       if (option.value === input.value) row.dataset.current = '';
       return row;
     });
-    list.replaceChildren();
-    let set;
-    for (const [index, row] of rows.entries()) {
-      const name = matches[index].dataset.group;
-      if (!name) set = undefined;
-      else if (set?.getAttribute('aria-label') !== name) {
-        set = doc.createElement('div');
-        set.dataset.part = 'group';
-        set.setAttribute('role', 'group');
-        set.setAttribute('aria-label', name);
-        const title = element('span', 'group-label', name);
-        title.setAttribute('aria-hidden', 'true');
-        set.append(title);
-        list.append(set);
-      }
-      (set ?? list).append(row);
-    }
+    fillList(list, rows, (index) => {
+      const { group } = matches[index].dataset;
+      return group && { key: group, name: group };
+    });
     if (!created) return;
     const row = rowFor(rows.length, word(root, 'createLabel', { value: created }));
     row.dataset.create = '';
@@ -199,7 +168,7 @@ export function enhanceAutocomplete(root) {
   input.addEventListener(
     'keydown',
     (event) => {
-      if (event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (composing(event) || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         if (!flyout.isOpen) show();
         if (!flyout.isOpen || !rows.length) return;

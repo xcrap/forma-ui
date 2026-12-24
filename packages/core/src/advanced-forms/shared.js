@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { around, openLayers } from '../overlay-state.js';
 import { fill, word } from '../words.js';
 
@@ -79,9 +80,8 @@ export function closeOnEscape(root, close, signal) {
   doc.addEventListener(
     'keydown',
     (event) => {
-      // The second half closes the list of an input method. Safari marks it with the old key code.
-      if (event.key !== 'Escape' || event.defaultPrevented) return;
-      if (event.isComposing || event.keyCode === 229) return;
+      // An input method closes its own list with it.
+      if (event.key !== 'Escape' || event.defaultPrevented || composing(event)) return;
       const path = event.composedPath();
       if (!path.includes(root) && !(pressed && around(root).includes(path[0]))) return;
       if (openLayers(doc).some((layer) => !behind.includes(layer))) return;
@@ -99,6 +99,56 @@ export function glyph(doc, name) {
   icon.dataset.icon = name;
   icon.setAttribute('aria-hidden', 'true');
   return icon;
+}
+
+/** An element that is a part of a component. */
+export function part(doc, tag, name, text = '') {
+  const element = doc.createElement(tag);
+  element.dataset.part = name;
+  element.textContent = text;
+  return element;
+}
+
+/** A row for an option, with its icon and the line under its name. The name itself goes first. */
+export function rowOf(doc, id, index, selected, { icon, description } = {}) {
+  const row = part(doc, 'div', 'option');
+  row.id = id + '-' + index;
+  row.dataset.index = index;
+  row.setAttribute('role', 'option');
+  row.setAttribute('aria-selected', String(selected));
+  if (icon) {
+    const symbol = glyph(doc, icon);
+    symbol.dataset.part = 'symbol';
+    row.append(symbol);
+  }
+  const text = part(doc, 'span', 'option-text');
+  if (description) text.append(part(doc, 'small', 'hint', description));
+  row.append(text);
+  return row;
+}
+
+/** Fill a list with its rows. Neighbors with the same `key` stand under the name they share. */
+export function fillList(list, rows, groupOf) {
+  list.replaceChildren();
+  let last;
+  let box = list;
+  for (const [index, row] of rows.entries()) {
+    const { key, name } = groupOf(index) ?? {};
+    if (key !== last) {
+      last = key;
+      box = list;
+      if (key) {
+        box = part(list.ownerDocument, 'div', 'group');
+        box.setAttribute('role', 'group');
+        box.setAttribute('aria-label', name);
+        const title = part(list.ownerDocument, 'span', 'group-label', name);
+        title.setAttribute('aria-hidden', 'true');
+        box.append(title);
+        list.append(box);
+      }
+    }
+    box.append(row);
+  }
 }
 
 /**

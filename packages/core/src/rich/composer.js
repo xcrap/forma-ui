@@ -1,5 +1,6 @@
 import { accepts } from '../advanced-forms/files.js';
 import { glyph } from '../advanced-forms/shared.js';
+import { composing } from '../composing.js';
 import { attachTips } from '../tips.js';
 import { showProblem } from '../validation.js';
 import { word } from '../words.js';
@@ -175,14 +176,7 @@ export function enhanceComposer(root) {
   });
   listen(input, 'keydown', (event) => {
     if (suggest?.key(event)) return;
-    if (
-      event.key !== 'Enter' ||
-      event.shiftKey ||
-      event.altKey ||
-      event.isComposing ||
-      event.keyCode === 229
-    )
-      return;
+    if (event.key !== 'Enter' || event.shiftKey || event.altKey || composing(event)) return;
     if (root.dataset.submitKey !== 'enter' && !event.ctrlKey && !event.metaKey) return;
     event.preventDefault();
     if (!busy()) root.requestSubmit();

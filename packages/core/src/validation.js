@@ -2,7 +2,8 @@
   Says what is wrong with a control under the control, in place of the browser's bubble. The rules
   stay the native ones: required, type, pattern, min, max and setCustomValidity(). A problem shows
   once a person has left the control or tried to submit, and goes as soon as it is fixed.
-  Without this script the browser reports the same problems its own way.
+  A form with a field in it gets `novalidate` from this script, so without it the browser reports
+  the same problems its own way.
 */
 import { around, focusedIn } from './overlay-state.js';
 
@@ -63,11 +64,13 @@ const homesOf = (control) =>
     .map((selector) => control.closest(selector))
     .filter(Boolean);
 const fieldOf = (control) => homesOf(control)[0];
-const canJudge = (control) => Boolean(control.willValidate) && !control.form?.noValidate;
+const canJudge = ({ willValidate, form }) =>
+  Boolean(willValidate) && (!form || (ours.get(form) ?? !form.noValidate));
 
 /** The words of the author, from the most to the least specific. The browser has the last one. */
 function wordsFor(control) {
-  const { validity, validationMessage } = control;
+  // A custom element can be wrong without saying why.
+  const { validity = {}, validationMessage = '' } = control;
   if (validity.customError && validationMessage.trim())
     return { text: validationMessage, own: true };
   const reason = reasons.find(([key]) => validity[key])?.[1];
@@ -214,7 +217,7 @@ export function clearProblem(control) {
   problems.delete(control);
   if (!problems.size) presence.disconnect();
   for (const element of new Set([control, face]))
-    setAttribute(element, 'aria-invalid', problem.invalid);
+    setAttribute(element, 'aria-invalid', problem.invalid ?? 'false');
   const ids = tokensOf(problem.described);
   ids.delete(note.element.id);
   setAttribute(face, 'aria-describedby', [...ids].join(' ') || null);
@@ -261,10 +264,6 @@ function recheck(target) {
   }
 }
 
-/** The controls of a form that would stop it now, or the one that is in no form. */
-const wrongWith = (control) =>
-  control.form ? Array.from(control.form.elements).filter(isWrong) : [control];
-
 const inReach = (element) =>
   element.checkVisibility({ visibilityProperty: true }) && !element.closest('[inert]');
 function take(face) {
@@ -308,17 +307,32 @@ function lead(controls) {
   return take(face) ? hidden : undefined;
 }
 
+/** The controls that turn out to be wrong while reportProblems() asks, and the event of each. */
+let asked;
 /**
- * In place of form.reportValidity(): shows every problem in a form, a fieldset or any other
- * element, moves focus to the first one and returns whether there was none.
+ * Shows every problem in a form, a fieldset or any other element, moves focus to the first one and
+ * returns whether there was none. A form with a field in it does this in its reportValidity().
  */
 export function reportProblems(scope) {
-  const controls = scope.elements ?? scope.querySelectorAll('input, select, textarea, button');
-  const wrong = Array.from(controls).filter(isWrong);
+  watch(scope.getRootNode());
   recheck();
-  for (const control of wrong) showProblem(control, { focus: false });
-  if (wrong.length) lead(wrong);
-  return !wrong.length;
+  const before = asked;
+  const wrong = (asked = new Map());
+  // The page hears of every problem as it would from the browser.
+  if (scope.matches('form')) scope.checkValidity();
+  else
+    for (const control of scope.elements ??
+      scope.querySelectorAll('input, select, textarea, button'))
+      control.checkValidity?.();
+  asked = before;
+  for (const [control, event] of wrong) {
+    // A page that takes care of a control in no field says itself what is wrong.
+    if (event.defaultPrevented && !homeOf(control)) continue;
+    event.preventDefault();
+    showProblem(control, { focus: false });
+  }
+  lead([...wrong.keys()]);
+  return !wrong.size;
 }
 
 const watched = new WeakSet();
@@ -331,7 +345,38 @@ function watch(tree) {
   // A button that fills a field in for someone.
   tree.addEventListener('click', () => setTimeout(recheck));
   // Before the page hears of it, which may have a new problem to show.
-  tree.addEventListener('submit', () => recheck(), true);
+  tree.addEventListener(
+    'submit',
+    (event) => {
+      const { target: form, submitter, isTrusted } = event;
+      // An event that a script made up is not checked by a browser either.
+      if (!isTrusted || !ours.get(form) || submitter?.formNoValidate) recheck();
+      else if (!reportProblems(form)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        return;
+      }
+      followPeople(form.ownerDocument).edited = new WeakSet();
+    },
+    true,
+  );
+  tree.addEventListener(
+    'invalid',
+    (event) => {
+      const { target } = event;
+      if (asked) return asked.set(target, event);
+      const form = target.form ?? target.closest('form');
+      if (form ? !ours.has(form) && !holdsField(form) : !homeOf(target)) return;
+      // The browser would draw its bubble next.
+      event.preventDefault();
+      if (!form || form.noValidate) return;
+      // It checks the form itself, so a field came to this form after it was mounted. Only a real
+      // attempt has marked the control by now, and a silent checkValidity() stays silent.
+      adopt(form);
+      if (target.matches(':user-invalid')) reportProblems(form);
+    },
+    true,
+  );
   tree.addEventListener(
     'reset',
     (event) =>
@@ -345,106 +390,37 @@ function watch(tree) {
   );
 }
 
-const userInvalid = (control) => {
-  try {
-    return control.matches(':user-invalid');
-  } catch {
-    return false;
-  }
-};
+/** The forms with a field in them, and whether this script stops them. */
+const ours = new WeakMap();
+const holdsField = (form) => Array.from(form.elements).some(homeOf);
+/**
+ * Checks a form in place of the browser, which says with `submit` that it is being sent, whichever
+ * way. An author who wrote `novalidate` decides alone when to ask, and gets our messages then.
+ */
+function adopt(form) {
+  if (!form || (ours.has(form) && form.noValidate)) return;
+  ours.set(form, !form.noValidate);
+  form.noValidate = true;
+  form.reportValidity = () => reportProblems(form);
+}
+/** Gives it back once its last field has gone. */
+function release(form) {
+  if (!ours.has(form) || holdsField(form)) return;
+  form.noValidate = !ours.get(form);
+  delete form.reportValidity;
+  ours.delete(form);
+}
 
-/*
-  One attempt to send a form and one silent checkValidity() fire the same events, and the second
-  may neither show anything nor move focus. A submit button gives the first away. After
-  requestSubmit() and reportValidity() the browser itself goes to the first control whose event
-  was left alone, so for those the answer comes with that move. After a silent check it never does.
-  Two cases look like a silent check to the end and keep the bubble, both without a press:
-  reportValidity() on a control that nobody has touched, and any attempt that finds the focus in
-  the first wrong control already.
-*/
 const followed = new WeakMap();
+/** What a person has changed since the form was last sent, and whether a button is held down. */
 function followPeople(doc) {
   if (followed.has(doc)) return followed.get(doc);
-  // All of this only holds for one task.
-  const fresh = () => ({
-    form: null,
-    run: undefined,
-    asked: [],
-    pressed: undefined,
-    quiet: false,
-    sent: false,
-  });
-  const state = {
-    ...fresh(),
-    holding: false,
-    scripted: false,
-    waiting: new Set(),
-    edited: new WeakSet(),
-  };
-  const forget = () => Object.assign(state, fresh());
-  let timer;
-  const note = (change) => {
-    Object.assign(state, change);
-    clearTimeout(timer);
-    timer = setTimeout(forget);
-  };
-  state.note = note;
+  const state = { holding: false, waiting: new Set(), edited: new WeakSet() };
   followed.set(doc, state);
   const listen = (types, run) => {
     for (const type of types) doc.addEventListener(type, run, { capture: true });
   };
-  // Chrome lets a hand go first, so the next press can come before that timer.
-  listen(['pointerdown', 'pointerup', 'keydown', 'keyup'], forget);
-  // What was there to send when a person pressed something, not a form that the press opens.
-  const press = () =>
-    note({
-      pressed: new Set(
-        Array.from(doc.forms)
-          .filter(inReach)
-          .flatMap(({ elements }) => [...elements]),
-      ),
-    });
-  listen(['click'], (event) => {
-    press();
-    const button = event.composedPath()[0].closest?.('button, input');
-    if (button?.form && /^(submit|image)$/.test(button.type)) note({ form: button.form });
-  });
-  listen(['keydown'], ({ key, ctrlKey, metaKey, altKey }) => {
-    if (key === 'Enter' || ctrlKey || metaKey || altKey) press();
-  });
-  // Enter also sends a form that has no button. This event does not come when a widget took the key.
-  listen(['keypress'], (event) => {
-    const [target] = event.composedPath();
-    if (event.key === 'Enter' && target.matches?.('input')) note({ form: target.form });
-  });
-  // A check while someone fills the form in, or after it was sent, is not about an attempt.
-  listen(['input', 'change'], (event) => {
-    state.edited.add(event.composedPath()[0]);
-    note({ quiet: true, asked: [] });
-  });
-  listen(['submit'], () => {
-    state.edited = new WeakSet();
-    note({ quiet: true, sent: true, asked: [], form: null });
-  });
-  // Safari has no `focusin` for a date field that a script or the browser itself moves to.
-  listen(['focus'], (event) => {
-    const [target] = event.composedPath();
-    const { asked } = state;
-    if (!target || asked.find(inReach) !== target) return;
-    note({ asked: [] });
-    unpeek();
-    for (const control of asked) showProblem(control, { focus: false });
-    hush(target, state.scripted);
-    note({ run: { form: target.form, led: lead(asked) } });
-    // The browser is not done with it, and its panel may only open after the next render.
-    if (!inReach(target)) peek(target);
-  });
-  // A control in no field keeps the browser's bubble, unless another one is dealt with first.
-  listen(['invalid'], ({ target }) => {
-    const led = state.run?.form === target.form && state.run.led;
-    if (led && led !== target && !homeOf(target))
-      target.addEventListener('invalid', (event) => event.preventDefault(), { once: true });
-  });
+  listen(['input', 'change'], (event) => state.edited.add(event.composedPath()[0]));
   // A message that pushes the page down between press and release would move the button away.
   listen(['pointerdown'], () => (state.holding = true));
   listen(['pointerup', 'pointercancel', 'dragend'], () => {
@@ -455,95 +431,6 @@ function followPeople(doc) {
     });
   });
   return state;
-}
-
-const peeked = new Set();
-/** Opens what hides a control for the browser alone. Nothing is drawn before it closes again. */
-function peek(control) {
-  for (const cover of [control, ...coversOf(control)]) {
-    cover.toggleAttribute('data-peek', true);
-    peeked.add(cover);
-  }
-  queueMicrotask(unpeek);
-}
-function unpeek() {
-  for (const cover of peeked) {
-    const active = focusedIn(cover);
-    if (cover.contains(active)) active.blur();
-    cover.removeAttribute('data-peek');
-  }
-  peeked.clear();
-}
-
-/** Deals with a control that stops a form. Returns whether the browser has nothing left to add. */
-function answer(state, control) {
-  hushed.get(control)?.();
-  recheck();
-  // Nothing but the blank message stood in the way.
-  if (!isWrong(control)) return true;
-  const { form } = control;
-  const shown = problems.has(control);
-  // One problem at a time has the focus, and the bubble would take it away.
-  let run = state.run?.form === form ? state.run : undefined;
-  if (!form || state.form !== form) {
-    const known = shown || userInvalid(control);
-    if (run && !known) return true;
-    // Words that the page gives while it sends the form are an answer, not a check.
-    if (state.quiet && !(state.sent && control.validity.customError)) return shown;
-    if (!run) {
-      const others = wrongWith(control).some(inReach);
-      // A page may check a form that nobody has touched and then start in its first field. Without
-      // a press that looks like a problem, unless that field could not have taken the focus.
-      if (!known && others && !state.pressed?.has(control)) return false;
-      const here = focusedIn(control) === faceOf(control);
-      if (here && !state.asked.some(inReach)) {
-        // The browser has nowhere to go, so nothing would tell. Typing alone shows nothing new.
-        if (!shown && !(known && state.pressed)) return false;
-        run = { form, led: control };
-      } else {
-        if (!others) peek(control);
-        state.note({ asked: [...new Set([...state.asked, control])], scripted: true });
-        // Runs before the browser moves focus, unless a script has asked for this and still runs.
-        queueMicrotask(() => (state.scripted = false));
-        // Left alone, one that it cannot reach would only earn an error in the console.
-        return others && !inReach(control);
-      }
-    }
-  }
-  showProblem(control, { focus: false });
-  run ??= { form, led: lead(wrongWith(control)) };
-  state.note({ run });
-  return Boolean(run.led);
-}
-
-const hushed = new WeakMap();
-/*
-  The browser draws its bubble next. While the message is blank it finds nothing to write in it, so
-  the real message comes back as soon as the browser has looked. Chrome looks at once, and a script
-  that asked goes on after that. Safari looks after the next frame, however long that takes.
-  What is left: a form that is put right and sent again before then is stopped once more, by the
-  blank. In Chrome that takes one run of a script without a pause, in Safari one frame. Nothing
-  stays marked, and the next attempt goes through.
-*/
-function hush(control, scripted) {
-  const view = control.ownerDocument.defaultView;
-  const before = control.validity.customError ? control.validationMessage : '';
-  const blank = ' ';
-  control.setCustomValidity(blank);
-  const restore = () => {
-    if (hushed.get(control) !== restore) return;
-    hushed.delete(control);
-    control.removeEventListener('input', restore, true);
-    if (control.validity.customError && control.validationMessage === blank)
-      control.setCustomValidity(before);
-  };
-  hushed.set(control, restore);
-  control.addEventListener('input', restore, true);
-  // Every browser on an iPhone is Safari in this. A page out of sight has no frames, and no bubble.
-  if (view.navigator.vendor.startsWith('Apple') && !view.document.hidden)
-    view.requestAnimationFrame(() => setTimeout(restore));
-  else if (scripted) queueMicrotask(restore);
-  else setTimeout(restore);
 }
 
 /** The enhanced fields, rows and groups. A picker in a field leaves its problems to the field. */
@@ -584,20 +471,41 @@ export function enhanceField(root) {
   sweep(root);
   const owns = (control) => 'validity' in control && homeOf(control) === root;
 
+  const forms = new Set();
+  function join(form) {
+    if (!form) return;
+    forms.add(form);
+    adopt(form);
+  }
+  function prepare(control) {
+    join(control.form);
+    // Firefox and Safari call an empty required control invalid before anybody was there.
+    if (!control.hasAttribute('aria-invalid')) control.setAttribute('aria-invalid', 'false');
+  }
+  const entries = 'input:not([type="hidden"]), select, textarea';
+  function prepareAll() {
+    watch(root.getRootNode());
+    join(root.closest('form'));
+    for (const control of root.querySelectorAll(entries)) if (owns(control)) prepare(control);
+  }
+  // A form is in here also when this field is still on its way into it.
+  watch(doc);
+  prepareAll();
+  root.addEventListener('ui:refresh', prepareAll, { signal });
+  // A control that was added since, or that belongs to another form now.
   root.addEventListener(
-    'invalid',
-    (event) => {
-      const control = event.target;
-      if (owns(control) && !control.form?.noValidate && answer(state, control))
-        event.preventDefault();
+    'focusin',
+    ({ target }) => {
+      if (target.matches(entries) && owns(target)) prepare(target);
     },
-    { signal, capture: true },
+    { signal },
   );
 
   function judge(control) {
     if (signal.aborted || !control.isConnected || problems.has(control)) return;
     // One that the page has emptied, after sending it for example, is nobody's mistake.
-    if (!canJudge(control) || !userInvalid(control) || !state.edited.has(control)) return;
+    if (!canJudge(control) || !control.matches(':user-invalid') || !state.edited.has(control))
+      return;
     // Still in the control: a date is typed part by part.
     if (
       focusedIn(control) === control &&
@@ -632,5 +540,6 @@ export function enhanceField(root) {
     life.abort();
     for (const control of problems.keys()) if (homeOf(control) === root) clearProblem(control);
     homes.delete(root);
+    forms.forEach(release);
   };
 }
