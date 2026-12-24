@@ -151,6 +151,7 @@ export function symbolOf(doc, { icon, flag, image }, name = '') {
 const blanks = new WeakMap();
 function blankIn(doc) {
   const row = part(doc, 'div', 'option');
+  for (const name of ['id', 'data-index']) row.setAttribute(name, '');
   row.setAttribute('role', 'option');
   row.append(part(doc, 'span', 'option-text'));
   blanks.set(doc, row);
