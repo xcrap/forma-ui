@@ -152,8 +152,9 @@ const englishLeft = () => {
     const name = element.dataset.part ?? element.dataset.fui ?? element.localName;
     for (const attribute of names) {
       const said = element.getAttribute(attribute);
-      // A chart puts the words and the numbers of a row one after the other.
-      const words = attribute === 'aria-valuetext' ? said?.split(', ') : [said];
+      // A chart puts the words and the numbers of a row one after the other, and those of its total.
+      const list = attribute === 'aria-valuetext' || element.matches('[data-part="legend"]');
+      const words = list ? said?.split(', ') : [said];
       for (const word of words ?? []) judge(word, name + ' ' + attribute);
     }
     for (const node of element.childNodes) if (node.nodeType === 3) judge(node.data, name);

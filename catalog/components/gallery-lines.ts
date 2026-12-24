@@ -11,7 +11,7 @@ const lines: Partial<Record<EntryId, string>> = {
   calendar: 'Browse months and choose days.',
   callout: 'Bring a change or a warning into view.',
   carousel: 'Browse a few pictures by dragging.',
-  chart: 'Compare values as bars, lines or areas.',
+  chart: 'Compare values as bars, lines, areas or a ring.',
   command: 'Find any action by its name.',
   compare: 'Drag a line between two images.',
   composer: 'Write a message and send it.',

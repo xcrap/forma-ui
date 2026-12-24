@@ -1,25 +1,14 @@
-import { useState } from 'react';
 import { Chart, Stack, Stat } from '@forma-ui/react';
 
-const days = [
-  { label: 'Monday', value: 1980 },
-  { label: 'Tuesday', value: 1912 },
-  { label: 'Wednesday', value: 2140 },
-  { label: 'Thursday', value: 2064 },
-  { label: 'Today', value: 2406, highlight: true },
-];
-const euros = { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 } as const;
-
 export default function Example() {
-  const [read, setRead] = useState(-1);
-  const day = days.at(read)!;
   return (
     <Stack>
       <Stat
+        id="everyday-account"
         label="Everyday account"
         size="lg"
-        value={new Intl.NumberFormat('en', euros).format(day.value)}
-        help={day.label}
+        value={<span data-chart-value="">€2,406</span>}
+        help={<span data-chart-label="">Today</span>}
       />
       <Chart
         title="Balance this week"
@@ -27,13 +16,19 @@ export default function Example() {
         density="compact"
         scale="fit"
         readout="none"
+        readoutTarget="everyday-account"
         table="focus"
         focusable
-        format={euros}
+        format={{ style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }}
         labelHeading="Day"
         valueHeading="Balance"
-        data={days}
-        onPointChange={(_, index) => setRead(index)}
+        data={[
+          { label: 'Monday', value: 1980 },
+          { label: 'Tuesday', value: 1912 },
+          { label: 'Wednesday', value: 2140 },
+          { label: 'Thursday', value: 2064 },
+          { label: 'Today', value: 2406, highlight: true },
+        ]}
       />
     </Stack>
   );

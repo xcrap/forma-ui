@@ -1,8 +1,8 @@
 <div data-fui="stack">
-  <dl data-fui="stat" data-size="lg">
+  <dl id="everyday-account" data-fui="stat" data-size="lg">
     <dt>Everyday account</dt>
-    <dd data-part="value"><bdi>€2,406</bdi></dd>
-    <dd data-part="help">Today</dd>
+    <dd data-part="value"><bdi data-chart-value="">€2,406</bdi></dd>
+    <dd data-part="help" data-chart-label="">Today</dd>
   </dl>
   <figure
     data-fui="chart"
@@ -10,6 +10,7 @@
     data-density="compact"
     data-scale="fit"
     data-readout="none"
+    data-readout-target="everyday-account"
     data-table="focus"
     data-focusable=""
     data-format='{"style":"currency","currency":"EUR","maximumFractionDigits":0}'
@@ -51,14 +52,3 @@
     </details>
   </figure>
 </div>
-<script type="module">
-  const value = document.querySelector('[data-fui="stat"] [data-part="value"] bdi');
-  const day = document.querySelector('[data-fui="stat"] [data-part="help"]');
-  const today = [value.textContent, day.textContent];
-  document
-    .querySelector('[data-fui="chart"]')
-    .addEventListener('fui:point-change', ({ detail }) => {
-      [value.textContent, day.textContent] =
-        detail.index < 0 ? today : [detail.values[0].text, detail.label];
-    });
-</script>

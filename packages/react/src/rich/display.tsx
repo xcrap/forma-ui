@@ -180,6 +180,8 @@ interface ChartRow {
   note?: string;
   /** The one to look at, such as now: a point on the line, or the bar that keeps its color. */
   highlight?: boolean;
+  /** The color of a part of a donut: one of the four of the theme, or a color of your own. */
+  color?: 1 | 2 | 3 | 4 | (string & {});
 }
 export interface ChartPoint extends ChartRow {
   /** `null` leaves a gap. */
@@ -208,7 +210,10 @@ export type ChartProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'tit
   actions?: ReactNode;
   data: readonly (ChartPoint | GroupedChartPoint)[];
   series?: readonly (string | ChartSeries)[];
-  variant?: 'bar' | 'line' | 'area';
+  /** `donut` draws each row as a part of a ring, with the total in the middle. */
+  variant?: 'bar' | 'line' | 'area' | 'donut';
+  /** The word for the total in the middle of a donut, and beside the pointer in a stack. */
+  totalLabel?: string;
   /** Bars or areas on top of each other, for parts of a whole. */
   stacked?: boolean;
   /** Bars that lie down, for names that are longer than a date. */
@@ -238,6 +243,12 @@ export type ChartProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'tit
   onPointChange?: (point: ChartPoint | GroupedChartPoint | undefined, index: number) => void;
   /** The card with the values beside the pointer. `none` leaves it to `onPointChange`. */
   readout?: 'card' | 'none';
+  /**
+   * The id of an element that says the point which is read. Inside it and in the figure itself,
+   * `data-chart-label` takes the name of the point and `data-chart-value` its number, or that of the
+   * series it names. They have their own text back afterwards.
+   */
+  readoutTarget?: string;
   /** The plot takes focus, and the arrow keys read it point by point. */
   focusable?: boolean;
   /** `focus` shows the line that opens the table only to those who come to it with Tab. */
@@ -285,6 +296,8 @@ export function Chart({
   onPointSelect,
   onPointChange,
   readout,
+  readoutTarget,
+  totalLabel,
   focusable,
   table,
   labelHeading,
@@ -346,6 +359,8 @@ export function Chart({
         min,
         max,
         readout: readout === 'card' ? undefined : readout,
+        'readout-target': readoutTarget,
+        'total-label': totalLabel,
         focusable,
         table: table === 'visible' ? undefined : table,
       })}
@@ -356,7 +371,7 @@ export function Chart({
       </figcaption>
       {actions != null && <div data-part="actions">{actions}</div>}
       <div {...parts?.plot} data-part="plot" aria-hidden="true" />
-      {series && <ul role="list" {...parts?.legend} data-part="legend" />}
+      {(series || variant === 'donut') && <ul role="list" {...parts?.legend} data-part="legend" />}
       <details {...parts?.data}>
         <summary {...parts?.summary}>{say('dataLabel')}</summary>
         <table {...parts?.table} data-fui="table">
@@ -374,7 +389,7 @@ export function Chart({
           </thead>
           <tbody>
             {data.map((point, index) => (
-              <tr key={index} {...styleOptions({ highlight: point.highlight })}>
+              <tr key={index} {...styleOptions({ highlight: point.highlight, color: point.color })}>
                 <th scope="row">
                   {onPointSelect ? (
                     <button type="button" onClick={() => onPointSelect(point, index)}>

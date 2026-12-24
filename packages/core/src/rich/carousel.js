@@ -63,7 +63,12 @@ export function enhanceCarousel(root) {
     if (previous) previous.setAttribute('aria-disabled', String(index <= 0));
     if (next) next.setAttribute('aria-disabled', String(index >= lastStop()));
     own(root, '[data-slide-to]').forEach((button) => {
-      const current = Number(button.dataset.slideTo) === index;
+      const slide = Number(button.dataset.slideTo);
+      // A number or a dot stands for a stop, and the last ones have none when several are in view. A
+      // picture or a button elsewhere stands for its slide, and is marked while that is in view.
+      const stop = button.closest('[data-part="markers"]:not([data-kind="thumbnails"])');
+      if (stop) button.hidden = pages > 1 && (slide > lastStop() || !lastStop());
+      const current = slide === index || (!stop && slide > index && slide < index + pages);
       button.setAttribute('aria-current', String(current));
       if (current && moved) reveal(button);
     });
@@ -161,9 +166,10 @@ export function enhanceCarousel(root) {
   );
   // Another number of slides may fit now.
   const resized = new win.ResizeObserver(() => pending ?? paint(position()));
-  if (several()) resized.observe(track);
+  resized.observe(track);
   const observer = new MutationObserver(settle);
   observer.observe(track, { childList: true });
+  observer.observe(root, { attributeFilter: ['data-per-view', 'style'] });
   paint(position());
   root.setAttribute('data-ready', '');
   return () => {

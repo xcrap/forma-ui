@@ -24,7 +24,7 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     callout: 'alert message note notice',
     card: 'panel tile box',
     carousel: 'gallery lightbox slider slideshow',
-    chart: 'bar graph line plot',
+    chart: 'bar donut doughnut graph line pie plot ring',
     checkbox: 'tick multiple choice',
     command: 'cmdk launcher spotlight search',
     compare: 'before after slider',

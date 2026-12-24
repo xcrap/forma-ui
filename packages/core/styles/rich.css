@@ -38,7 +38,10 @@
     justify-content: flex-end;
     gap: var(--fui-space-1);
   }
-  :where([data-fui='carousel']:not([data-ready])) [data-part='controls'] {
+  :where([data-fui='carousel']:not([data-ready])) [data-part='controls'],
+  /* How many there are depends on how many slides fit, which the script counts. */
+  :where([data-fui='carousel'][data-per-view]:not([data-ready]))
+    [data-part='markers']:not([data-kind='thumbnails']) {
     visibility: hidden;
   }
   /* One slide has nowhere to go. */
@@ -255,6 +258,10 @@
     margin: -0.25rem;
     padding: 0.25rem;
   }
+  /* The frames of several slides in view keep apart. */
+  :where([data-fui='carousel'][data-per-view]) [data-part='markers'][data-kind='thumbnails'] {
+    gap: var(--fui-space-3);
+  }
   [data-fui='carousel'] [data-kind='thumbnails'] > [data-slide-to] {
     flex: none;
     inline-size: 4rem;
@@ -425,7 +432,7 @@
       }
     }
     /* Each row keeps its height, so a longer list makes a taller chart. The script counts any. */
-    :where([data-fui='chart'][data-orientation='horizontal']) {
+    :where([data-fui='chart']:is([data-orientation='horizontal'], [data-variant='donut'])) {
       &:has(tbody > :nth-child(1):last-child) {
         --_rows: 1;
       }
@@ -557,7 +564,7 @@
   :where([data-fui='chart']) [data-mark='tint'] {
     opacity: 0.3;
   }
-  :where([data-fui='chart']) [data-round='2'] [data-mark='bar'] {
+  :where([data-fui='chart']) [data-round='2'] :is([data-mark='bar'], [data-mark='part']) {
     fill: color-mix(in srgb, var(--_ink-of-series) 12%, transparent);
     stroke: var(--_ink-of-series);
     stroke-width: 1.5;
@@ -573,18 +580,19 @@
   :where([data-fui='chart'][data-stacked]) [data-mark='area'] {
     fill-opacity: 0.32;
   }
-  :where([data-fui='chart']) :is([data-mark='bar'], g[data-series]) {
+  :where([data-fui='chart']) :is([data-mark='bar'], [data-mark='part'], g[data-series]) {
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   :where([data-fui='chart'])
     svg[data-highlighted]:not([data-active])
-    [data-mark='bar']:not([data-highlight], [style]) {
+    :is([data-mark='bar'], [data-mark='part']):not([data-highlight], [style]) {
     fill: color-mix(in srgb, var(--_ink-of-series) 40%, var(--_floor));
   }
   :where([data-fui='chart'])
     :is(
-      svg[data-active] [data-mark='bar']:not([data-active]),
-      svg[data-highlighted]:not([data-active]) [data-mark='bar'][style]:not([data-highlight])
+      svg[data-active] :is([data-mark='bar'], [data-mark='part']):not([data-active]),
+      svg[data-highlighted]:not([data-active])
+        :is([data-mark='bar'], [data-mark='part'])[style]:not([data-highlight])
     ) {
     opacity: 0.4;
   }
@@ -684,7 +692,7 @@
     inset: 0;
     border-block-end: 1px solid var(--fui-border);
   }
-  :where([data-fui='chart'][data-no-data]) :is([data-part='legend'], details) {
+  [data-fui='chart'][data-no-data] > :is([data-part='legend'], details) {
     display: none;
   }
   :where([data-fui='chart']) [data-part='readout'] {
@@ -918,6 +926,186 @@
           align-self: center;
           margin-block-start: var(--fui-space-2);
         }
+      }
+    }
+  }
+  /*
+    Parts of a whole: a thin ring around their total. The names stand beside it, and under it where
+    there is no room for both.
+  */
+  :where([data-fui='chart'][data-variant='donut']) {
+    --_height: 11rem;
+    --_figure: var(--fui-type-2xl);
+    --_word: var(--fui-type-xs);
+    --_part-row: 1.875rem;
+    /* The script reads these as pixels, too. */
+    --_ring-width: var(--fui-chart-ring-width, 12px);
+    --_ring-gap: var(--fui-chart-ring-gap, 3px);
+    justify-content: center;
+    gap: var(--fui-space-4) var(--fui-space-8);
+    > figcaption {
+      margin-block-end: var(--fui-space-1);
+    }
+    > :is([data-part='plot'], [data-part='legend']) {
+      align-self: center;
+    }
+  }
+  @media (pointer: coarse) {
+    :where([data-fui='chart'][data-variant='donut']) {
+      --_part-row: 2.75rem;
+    }
+  }
+  :where([data-fui='chart'][data-variant='donut'][data-size='sm']) {
+    --_height: 8rem;
+    --_figure: var(--fui-type-lg);
+    --_ring-width: var(--fui-chart-ring-width, 9px);
+  }
+  :where([data-fui='chart'][data-variant='donut'][data-size='lg']) {
+    --_height: 14rem;
+    --_figure: var(--fui-type-3xl);
+    --_word: var(--fui-type-sm);
+    --_ring-width: var(--fui-chart-ring-width, 14px);
+  }
+  :where([data-fui='chart'][data-variant='donut'][data-density='compact']) {
+    --_height: 4rem;
+    --_figure: var(--fui-type-xs);
+    --_ring-width: var(--fui-chart-ring-width, 6px);
+    --_ring-gap: var(--fui-chart-ring-gap, 2px);
+    justify-content: flex-start;
+    column-gap: var(--fui-space-6);
+  }
+  @media (scripting: enabled) {
+    :where([data-fui='chart'][data-variant='donut']) > [data-part='plot'] {
+      flex: 0 1 auto;
+      inline-size: min(100%, var(--fui-chart-height, var(--_height)));
+      block-size: auto;
+      aspect-ratio: 1;
+    }
+  }
+  /* The ring that shows the focus is a circle around it. */
+  :where([data-fui='chart'][data-variant='donut']) > [data-part='plot']:focus-visible {
+    border-radius: 50%;
+  }
+  :where([data-fui='chart']) [data-mark='track'] {
+    fill: none;
+    stroke: var(--fui-chart-grid);
+  }
+  :where([data-fui='chart'][data-variant='donut']) > [data-part='plot'] > [data-part='empty'] {
+    inset: 0;
+    padding: calc(var(--_ring-width) + var(--fui-space-1));
+    border: 0;
+    font-size: var(--_word);
+    line-height: 1.35;
+  }
+  :where([data-fui='chart']) [data-part='middle'] {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    > * {
+      max-inline-size: calc(var(--_hole) * 0.8);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    > [data-part='figure'] {
+      color: var(--fui-text);
+      /* As large as the longest figure of the ring allows, at about 0.6em for each character. */
+      font: var(--fui-weight-medium)
+        min(
+          var(--fui-chart-figure-font-size, var(--_figure)),
+          calc(var(--_hole) * 1.32 / var(--_letters))
+        ) /
+        1.2 var(--fui-font);
+      letter-spacing: var(--fui-tracking-xl);
+    }
+    > [data-part='figure-label'] {
+      color: var(--fui-muted);
+      font-size: var(--_word);
+      line-height: 1.35;
+    }
+  }
+  /* Words of the page that say the point which is read. Digits of one width keep them still. */
+  [data-chart-value] {
+    font-family: var(--fui-font-numeric);
+    font-variant-numeric: tabular-nums;
+  }
+  :where([data-fui='chart'][data-density='compact']) [data-part='figure-label'] {
+    display: none;
+  }
+  [data-fui='chart'][data-variant='donut']:not([data-legend='none'], [data-no-data])
+    > [data-part='legend'] {
+    /* It takes the whole line, so the ring stands at its start or alone in the middle of its own. */
+    flex: 1 1 13rem;
+    display: grid;
+    /* The amounts stay close to the names, however wide the chart is. */
+    grid-template-columns: auto minmax(0, 14rem) auto auto;
+    justify-content: start;
+    gap: 0 var(--fui-space-4);
+    margin: 0;
+    color: var(--fui-text);
+    font-size: var(--fui-type-sm);
+    /* A phone has the ring over the names, which fill the line there. */
+    @media (width < 30rem) {
+      grid-template-columns: auto minmax(0, 1fr) auto auto;
+    }
+    @media (scripting: enabled) {
+      &:empty {
+        min-block-size: calc(var(--_rows, 5) * var(--_part-row));
+      }
+    }
+    > li {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: subgrid;
+      gap: inherit;
+      min-block-size: var(--_part-row);
+      margin-inline: calc(var(--fui-space-2) * -1);
+      padding-inline: var(--fui-space-2);
+      border-radius: var(--fui-radius-xs);
+      transition: background-color var(--fui-duration-fast) var(--fui-ease);
+      &[data-active] {
+        background: var(--fui-hover);
+      }
+      &[data-pressable] {
+        cursor: pointer;
+      }
+    }
+    [data-part='name'] {
+      margin-inline-start: calc(var(--fui-space-2) * -1);
+      overflow-wrap: anywhere;
+    }
+    :is([data-part='value'], [data-part='share']) {
+      font-family: var(--fui-font-numeric);
+      font-size: inherit;
+      font-variant-numeric: tabular-nums;
+      font-weight: var(--fui-weight-medium);
+      /* Digits run to the right in every language, so this keeps ones under ones. */
+      text-align: right;
+      white-space: nowrap;
+    }
+    [data-part='value']:last-child {
+      grid-column: span 2;
+    }
+    [data-part='share'] {
+      color: var(--fui-muted);
+      font-weight: var(--fui-weight-regular);
+      @media (forced-colors: active) {
+        color: CanvasText;
+      }
+    }
+  }
+  /* The line that opens the table stands under both. */
+  @supports selector(::details-content) {
+    [data-fui='chart'][data-variant='donut']:not([data-no-data]) > [data-part='legend'] + details {
+      display: block;
+      flex: 1 1 100%;
+      margin: 0;
+      > summary {
+        inline-size: fit-content;
+        margin-block-start: 0;
       }
     }
   }

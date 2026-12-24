@@ -1,6 +1,8 @@
 import { made } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
+import { donutOf } from './donut.js';
+import { figuresOf } from './figures.js';
 
 const svgNs = 'http://www.w3.org/2000/svg';
 let count = 0;
@@ -153,6 +155,17 @@ export function enhanceChart(root) {
     return element;
   }
 
+  /** What fills a bar or a part in the second round of colors, in the color of its group. */
+  function stripes(id) {
+    const size = { width: 5, height: 5, patternUnits: 'userSpaceOnUse' };
+    const pattern = node('pattern', { id, ...size, patternTransform: 'rotate(45)' });
+    pattern.append(
+      node('rect', { width: 5, height: 5, 'data-mark': 'tint' }),
+      node('rect', { width: 2.5, height: 5 }),
+    );
+    return pattern;
+  }
+
   /** What a heading says, without the note that stands in it. */
   function nameOf(cell) {
     const note = cell?.querySelector('[data-part="note"]');
@@ -174,6 +187,7 @@ export function enhanceChart(root) {
           note: heading?.querySelector('[data-part="note"]')?.textContent.trim(),
           link: heading?.querySelector('a[href], button'),
           highlight: 'highlight' in row.dataset,
+          color: row.dataset.color,
           values: data.map(numberOf),
           // What the author wrote for a number that is stated apart, unless it is the number again.
           texts: data.map((cell) => {
@@ -330,6 +344,46 @@ export function enhanceChart(root) {
   /** A length that a variable sets, in pixels. */
   const length = (style, name) => parseFloat(style.getPropertyValue(name)) || 0;
 
+  const donut = donutOf({
+    root,
+    plot,
+    prefix,
+    signal,
+    node,
+    tell,
+    stripes,
+    numbers,
+    inFull,
+    // While the plot is out of sight there is nothing drawn, and the legend can still be pressed.
+    show: (index) => drawing && show(index),
+    hide,
+    press,
+  });
+  /** In the same steps as the others: it measures once, and everything after that is a change. */
+  function* drawDonut() {
+    const data = read();
+    yield;
+    const sizes = donut.measure();
+    yield;
+    const held = drawing?.rows[drawing.active]?.place;
+    const reading = drawing?.active !== undefined;
+    readout.hidden = true;
+    // The legend of another variant can have switched a column off.
+    if (off.size) for (const cell of table.querySelectorAll('th, td')) cell.hidden = false;
+    off.clear();
+    keys = undefined;
+    drawing = donut.draw(data, sizes);
+    drawFocus();
+    // The part that is read stays the same one, unless the pointer rests on another now.
+    const next = !drawing
+      ? -1
+      : pointer
+        ? nearest()
+        : drawing.rows.findIndex(({ place }) => place === held);
+    if (reading && next >= 0) show(next);
+    else if (reading) tellPoint(-1);
+  }
+
   function render() {
     for (const _ of draw());
   }
@@ -337,6 +391,8 @@ export function enhanceChart(root) {
   /** Stops before each place where something is measured. */
   function* draw() {
     if (signal.aborted) return;
+    if (root.dataset.variant === 'donut') return yield* drawDonut();
+    donut.leave();
     const { series: all, rows, targets } = read();
     const series = drawLegend(all);
     const reading = drawing?.active !== undefined;
@@ -652,16 +708,7 @@ export function enhanceChart(root) {
       tell(group, one);
       const id = prefix + '-' + one.index;
       const striped = !lines && group.getAttribute('data-round') === '1';
-      if (striped) {
-        const size = { width: 5, height: 5, patternUnits: 'userSpaceOnUse' };
-        const stripes = node('pattern', { id, ...size });
-        stripes.setAttribute('patternTransform', 'rotate(45)');
-        stripes.append(
-          node('rect', { width: 5, height: 5, 'data-mark': 'tint' }),
-          node('rect', { width: 2.5, height: 5 }),
-        );
-        group.append(stripes);
-      }
+      if (striped) group.append(stripes(id));
       const washed = variant === 'area' && !one.previous;
       const dots = [];
       let segment = [];
@@ -862,6 +909,7 @@ export function enhanceChart(root) {
   }
 
   function nearest() {
+    if (drawing.nearest) return drawing.nearest(pointer);
     const { rows, lying, place } = drawing;
     const at = lying ? pointer.y : pointer.x;
     let best = 0;
@@ -882,13 +930,23 @@ export function enhanceChart(root) {
     });
   }
 
+  const figures = figuresOf(root);
   /** Tell the page which point is read, and with -1 that none is any more. */
   function tellPoint(index) {
+    if (index < 0) figures.restore();
+    else
+      figures.fill(drawing.rows[index].label, (name) => {
+        const [first] = drawing.series;
+        const wanted = ({ series, label }) =>
+          name ? label === name || String(series.index + 1) === name : series === first;
+        return valuesAt(index).find(wanted)?.text;
+      });
     const detail =
       index < 0
         ? { index, label: '', values: [] }
         : {
-            index,
+            // A donut leaves out rows, so a part knows which one it is.
+            index: drawing.rows[index].place ?? index,
             label: drawing.rows[index].label,
             values: valuesAt(index).map(({ label, value, text }) => ({ label, value, text })),
           };
@@ -904,6 +962,7 @@ export function enhanceChart(root) {
     svg.querySelectorAll('[data-active]').forEach((mark) => mark.removeAttribute('data-active'));
     svg.setAttribute('data-active', '');
     for (const mark of marks[index]) mark.setAttribute('data-active', '');
+    if (drawing.say) return drawing.say(index);
     const position = drawing.x(index);
     if (guide) {
       guide.setAttribute('data-active', '');
@@ -974,6 +1033,7 @@ export function enhanceChart(root) {
     pointer = undefined;
     if (!drawing || drawing.active === undefined) return;
     drawing.active = undefined;
+    drawing.say?.(-1);
     readout.hidden = true;
     tellPoint(-1);
     drawing.svg.removeAttribute('data-active');
@@ -984,10 +1044,12 @@ export function enhanceChart(root) {
 
   function track(event) {
     const { left, top } = plot.getBoundingClientRect();
-    pointer = { x: event.clientX - left, y: event.clientY - top };
+    pointer = { x: event.clientX - left, y: event.clientY - top, type: event.pointerType };
     // A finger first reads the values. When it presses the same place again, it means the row.
     const { active } = drawing ?? {};
-    if (drawing) show(nearest());
+    const index = drawing ? nearest() : -1;
+    if (index < 0) hide();
+    else show(index);
     if (event.type === 'pointerdown')
       armed = event.pointerType !== 'touch' || (drawing && active === drawing.active);
   }
@@ -1034,14 +1096,16 @@ export function enhanceChart(root) {
   function latest() {
     const marked = drawing.rows.findIndex(({ highlight }) => highlight);
     if (marked >= 0) return marked;
+    // A donut begins at the top.
+    if (drawing.say) return 0;
     return drawing.rows.findLastIndex(({ values }) => values.some(Number.isFinite));
   }
   function sayPoint(index) {
-    const { label, note } = drawing.rows[index];
+    const { label, share, note } = drawing.rows[index];
     const several = drawing.series.length > 1;
     const values = valuesAt(index).map((one) => (several ? one.label + ' ' : '') + one.text);
     plot.setAttribute('aria-valuenow', index + 1);
-    plot.setAttribute('aria-valuetext', [label, ...values, note].filter(Boolean).join(', '));
+    plot.setAttribute('aria-valuetext', [label, ...values, share, note].filter(Boolean).join(', '));
   }
   function readBy(event) {
     if (event.target !== plot || !drawing) return;
@@ -1054,7 +1118,8 @@ export function enhanceChart(root) {
     const last = drawing.rows.length - 1;
     const { link } = drawing.rows[drawing.active] ?? {};
     if (event.key === 'Enter' && link) return link.click();
-    const rtl = win.getComputedStyle(plot).direction === 'rtl';
+    // A donut goes clockwise in every language.
+    const rtl = !drawing.say && win.getComputedStyle(plot).direction === 'rtl';
     // In a chart that lies down the next row is the one below.
     const down = drawing.lying ? 1 : -1;
     const steps = {
@@ -1090,14 +1155,17 @@ export function enhanceChart(root) {
   plot.addEventListener('blur', hide, { signal });
 
   // A row whose name is a link or a button works in the plot as well.
+  function press(link, { metaKey, ctrlKey, shiftKey }) {
+    const keys = { metaKey, ctrlKey, shiftKey };
+    link.dispatchEvent(
+      new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win, ...keys }),
+    );
+  }
   plot.addEventListener(
     'click',
-    ({ metaKey, ctrlKey, shiftKey }) => {
+    (event) => {
       const link = armed && drawing?.rows[drawing.active]?.link;
-      const keys = { metaKey, ctrlKey, shiftKey };
-      link?.dispatchEvent(
-        new win.MouseEvent('click', { bubbles: true, cancelable: true, view: win, ...keys }),
-      );
+      if (link) press(link, event);
     },
     { signal },
   );
@@ -1150,7 +1218,7 @@ export function enhanceChart(root) {
   doc.addEventListener(
     'pointerdown',
     (event) => {
-      if (!event.composedPath().includes(plot)) hide();
+      if (!event.composedPath().includes(plot) && !donut.owns(event)) hide();
     },
     { signal },
   );
@@ -1187,6 +1255,7 @@ export function enhanceChart(root) {
       'data-format',
       'data-locale',
       'data-empty',
+      'data-total-label',
       'data-readout',
       'data-focusable',
       'style',
@@ -1222,6 +1291,7 @@ export function enhanceChart(root) {
     life.abort();
     observer.disconnect();
     resize.disconnect();
+    figures.restore();
     dropFocus();
   };
 }

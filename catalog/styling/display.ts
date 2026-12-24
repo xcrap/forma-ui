@@ -111,10 +111,32 @@ export const display = {
     length(
       '--fui-chart-bar-radius',
       'Bar corners',
-      'How round the end of a bar is.',
+      'How round the end of a bar or of a part of a ring is.',
       '4px',
       '12px',
       { max: 24, part: 'plot', when: { 'data-variant': 'bar' } },
+    ),
+    length('--fui-chart-ring-width', 'Ring width', 'How thick a donut is.', '12px', '24px', {
+      min: 4,
+      max: 32,
+      part: 'plot',
+      when: { 'data-variant': 'donut' },
+    }),
+    length(
+      '--fui-chart-ring-gap',
+      'Ring gap',
+      'The space between the parts of a donut.',
+      '3px',
+      '10px',
+      { max: 12, part: 'plot', when: { 'data-variant': 'donut' } },
+    ),
+    length(
+      '--fui-chart-figure-font-size',
+      'Figure size',
+      'The size of the number in the middle of a donut. A long one gets smaller, so that it fits.',
+      'var(--fui-type-2xl)',
+      '18px',
+      { min: 12, max: 48, part: 'middle', when: { 'data-variant': 'donut' } },
     ),
     color(
       '--fui-chart-grid',

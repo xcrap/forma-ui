@@ -6,6 +6,12 @@ declare module 'react' {
     // Our variables in a style prop: style={{ '--fui-button-radius': '1rem' }}
     [variable: `--fui-${string}`]: string | number | undefined;
   }
+  interface HTMLAttributes<T> {
+    /** Says the number that a Chart reads, or that of the series with this name or place. */
+    'data-chart-value'?: string | number | true;
+    /** Says the name of the point that a Chart reads. */
+    'data-chart-label'?: '' | true;
+  }
 }
 
 /**

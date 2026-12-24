@@ -57,7 +57,8 @@ export const rich = [
       {
         html: 'data-kind="dots | thumbnails" on the markers',
         react: 'indicators="dots | thumbnails", slides[].thumbnail',
-        detail: 'Dots, or a small picture for each slide, instead of numbers.',
+        detail:
+          'Dots, or a small picture for each slide, instead of numbers. With several slides in view, numbers and dots stop at the last full page, and the pictures of all slides in view are marked.',
       },
       {
         html: 'data-controls="over"',
@@ -78,7 +79,7 @@ export const rich = [
     category: 'Data display',
     icon: ChartNoAxesCombined,
     description:
-      'Compare series with bars, lines or filled areas and explore their values in a table.',
+      'Compare series with bars, lines or filled areas, or show the parts of a whole as a ring, and explore the values in a table.',
     api: [
       {
         html: 'figure[data-fui="chart"]',
@@ -87,9 +88,22 @@ export const rich = [
           'Each table row supplies a text label and a numeric value. Negative values share a zero baseline.',
       },
       {
-        html: 'data-variant="line|bar|area"',
+        html: 'data-variant="line|bar|area|donut"',
         react: 'variant',
-        detail: 'Use bars to compare things, and lines or filled areas for what changes over time.',
+        detail:
+          'Use bars to compare things, lines or filled areas for what changes over time, and a donut for the parts of a whole.',
+      },
+      {
+        html: 'data-variant="donut", data-total-label',
+        react: 'variant="donut", totalLabel',
+        detail:
+          'Each row is a part of a thin ring, by its first column of numbers. The middle says the total, or the part that is read, and the legend has names, amounts and shares. Rows that are empty, zero or negative take no part. A ring is easy to read with up to six parts, so put the rest into one row, such as Everything else.',
+      },
+      {
+        html: 'data-color on a row',
+        react: 'data[].color',
+        detail:
+          'Gives a part of a donut one of the four colors, or your own, such as a gray for the rest.',
       },
       {
         html: 'figcaption, th[scope]',
@@ -210,7 +224,19 @@ export const rich = [
       {
         html: 'data-readout="none"',
         react: 'readout="none"',
-        detail: 'Leaves out the card beside the pointer, when the page shows the values itself.',
+        detail:
+          'Leaves out the card beside the pointer, when the page shows the values itself. The middle of a donut then keeps the total.',
+      },
+      {
+        html: '[data-chart-value], [data-chart-label]',
+        react: 'data-chart-value, data-chart-label',
+        detail:
+          'Elements in the figure that say the point while it is read, and have their own text back afterwards. A value without a name is that of the first series. Name another one, as in data-chart-value="Digital", or give its number.',
+      },
+      {
+        html: 'data-readout-target="balance"',
+        react: 'readoutTarget',
+        detail: 'The id of an element elsewhere, such as a stat, with values and labels to fill.',
       },
       {
         html: 'data-focusable',

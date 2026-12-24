@@ -548,7 +548,9 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
   chart: {
     title: 'ReactNode',
     data: '(ChartPoint | GroupedChartPoint)[]',
-    variant: "'area' | 'bar' | 'line'",
+    variant: "'area' | 'bar' | 'donut' | 'line'",
+    totalLabel: 'string',
+    'data[].color': '1 | 2 | 3 | 4',
     labelHeading: 'string',
     valueHeading: 'string',
     series: '(string | ChartSeries)[]',
@@ -578,6 +580,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     onPointSelect: '(point: ChartPoint | GroupedChartPoint, index: number) => void',
     onPointChange: '(point: ChartPoint | GroupedChartPoint | undefined, index: number) => void',
     readout: "'card' | 'none'",
+    readoutTarget: 'string',
     focusable: 'boolean',
     table: "'focus' | 'visible'",
   },
