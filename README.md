@@ -83,7 +83,7 @@ Forma works with the Content-Security-Policy `default-src 'self'`, if your own s
 
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `@forma-ui/core` and `@forma-ui/core/styles.css` from their application entry.
 
-The code of the calendar, date and time pickers, color picker, file upload, chart, heatmap, kanban, carousel, tree and command palette comes with the first of them on a page. If your own script needs them, wait until everything has started:
+The code of the calendar, date and time pickers, color picker, file upload, chart, heatmap, kanban, carousel, tree and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
 
 ```js
 import { enhance, whenReady } from '/forma/src/index.js';

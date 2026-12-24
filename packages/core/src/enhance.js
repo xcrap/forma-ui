@@ -172,6 +172,9 @@ export function enhanceWith(behaviors, root = document) {
 
 // The components whose code is on its way.
 const pending = new Set();
+// What asks for the code of those that nobody sees yet, while the page is still loading, and where
+// they are.
+const held = new Map();
 
 /** `whenReady` waits for this too: the start of a component that fetches a part by itself. */
 export function starting(promise) {
@@ -180,9 +183,18 @@ export function starting(promise) {
 }
 
 /**
+ * The closed part of the page that an element is in. A palette is one by itself: its button and its
+ * key work without the rest.
+ */
+const closedPart = (element) =>
+  element.closest('[hidden], dialog:not([open]), [popover]') ??
+  (element.querySelector(':scope > dialog:not([open])') && element);
+
+/**
  * A behavior whose code comes with the first element that needs it. `load` imports a file with
  * lists of behaviors. When that fails, it tries again once the network is back or someone uses the
- * component.
+ * component. The first picture of a page does not wait for what is closed: its code comes right
+ * after the page, or when someone opens or uses it before that.
  */
 export function onDemand(selector, load) {
   // The code, once it has arrived. The next component of its kind then starts with the others, and
@@ -199,6 +211,8 @@ export function onDemand(selector, load) {
       },
     ));
   function mount(element) {
+    const doc = element.ownerDocument;
+    const win = doc.defaultView;
     const life = new AbortController();
     let wanted = [];
     function begin(lists) {
@@ -213,18 +227,33 @@ export function onDemand(selector, load) {
       };
       starting(fetch().then(begin, failed));
     }
-    function wait() {
+    // `place` is the closed part of a page that still loads.
+    function wait(place) {
       const once = new AbortController();
       const signal = AbortSignal.any([once.signal, life.signal]);
       const again = () => {
+        if (signal.aborted) return;
         once.abort();
         request();
       };
-      element.ownerDocument.defaultView?.addEventListener('online', again, { signal });
+      win?.addEventListener('online', again, { signal });
       for (const type of ['pointerdown', 'keydown', 'focusin'])
         element.addEventListener(type, again, { signal });
+      if (!place) return;
+      held.set(again, { element, place });
+      win.addEventListener('load', () => win.setTimeout(again, 300), { signal });
+      const seen = new win.IntersectionObserver((all) => {
+        if (all.some((entry) => entry.isIntersecting)) again();
+      });
+      seen.observe(element.querySelector(':scope > dialog') ?? element);
+      signal.addEventListener('abort', () => {
+        seen.disconnect();
+        held.delete(again);
+      });
     }
+    const place = win && doc.readyState !== 'complete' && closedPart(element);
     if (here) begin(here);
+    else if (place) wait(place);
     else request();
     return () => {
       life.abort();
@@ -243,9 +272,15 @@ export async function prepareWith(behaviors, root) {
   await Promise.all(needed.map(([, { load }]) => load()));
 }
 
-/** Resolves when every component on the page has started, also those whose code comes later. */
-export async function whenReady() {
+/**
+ * Resolves when every component on the page has started, also those whose code comes later. With a
+ * root, what is still closed or hidden in it is not waited for.
+ */
+export async function whenReady(root) {
   // What was added a moment ago is only found once this task is over.
-  do await Promise.all(pending);
-  while (pending.size);
+  do {
+    for (const [ask, { element, place }] of held)
+      if (!root || (root.contains(element) && place.contains(root))) ask();
+    await Promise.all(pending);
+  } while (pending.size);
 }

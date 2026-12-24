@@ -477,6 +477,63 @@ async function checkRestyling(browser, origin) {
   await page.close();
 }
 
+/**
+ * The first picture of a page does not wait for the code of what is closed. That comes when it is
+ * opened, or after the page.
+ */
+async function checkClosed(browser, origin) {
+  const context = await browser.newContext();
+  await context.route('**/closed.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en" data-fui="page"><link rel="stylesheet" href="/forma/styles/index.css">
+        <header><div data-fui="command" id="find" data-label="Find"><button type="button" data-fui="button" data-command-open>Find</button>
+          <dialog aria-label="Find"><input type="search" aria-label="Find"><div data-part="results"><button type="button" data-command>Orders</button></div></dialog></div></header>
+        <main><div data-fui="calendar" id="seen"></div><div hidden><div data-fui="kanban" aria-label="Work" role="region"><div data-part="lanes"></div></div></div></main>
+        <dialog data-fui="dialog" id="pick" aria-label="Color"><div data-fui="color-picker" id="color"><input type="color" value="#336699" aria-label="Color"></div></dialog>
+        <img src="/slow.png" alt=""><script type="module" src="/closed.js"></script>`,
+    }),
+  );
+  await context.route('**/closed.js', (route) =>
+    route.fulfill({
+      contentType: 'text/javascript',
+      body: `import { enhance, whenReady } from '/forma/src/index.js';
+        enhance(); window.ready = whenReady; whenReady(document.querySelector('main')).then(() => { window.shown = true; });`,
+    }),
+  );
+  const open = async () => {
+    const page = await context.newPage();
+    const loaded = Promise.withResolvers();
+    const asked = new Set();
+    page.on('request', (request) => {
+      const name = request.url().match(/\/(command|dates|color-picker|kanban)-[^/]+$/)?.[1];
+      if (name) asked.add(name);
+    });
+    await page.route('**/slow.png', async (route) => {
+      await loaded.promise;
+      await route.fulfill({ status: 404 });
+    });
+    await page.goto(origin + '/closed.html', { waitUntil: 'commit' });
+    await page.waitForFunction(() => window.shown);
+    return { page, load: loaded.resolve, asked: () => Array.from(asked).sort().join() };
+  };
+  const all = 'color-picker,command,dates,kanban';
+  const early = await open();
+  assert.equal(early.asked(), 'dates', 'Only the code of what is seen comes with the page');
+  await early.page.locator('#pick').evaluate((dialog) => dialog.showModal());
+  await expect.poll(early.asked, 'So does that of a dialog that opens').toBe('color-picker,dates');
+  await early.page.locator('#pick').evaluate((dialog) => dialog.close());
+  await early.page.locator('[data-command-open]').click();
+  await expect.poll(early.asked, 'And of a palette').toBe('color-picker,command,dates');
+  await early.page.evaluate(() => window.ready());
+  assert.equal(early.asked(), all, 'whenReady() waits for everything on the page');
+  early.load();
+  const later = await open();
+  later.load();
+  await expect.poll(later.asked, 'The rest comes after the page').toBe(all);
+  await context.close();
+}
+
 /** Cuts a selector where `ends` says so, but never inside brackets. */
 function cut(selector, ends) {
   const found = [''];
@@ -532,6 +589,7 @@ const parts = {
     await checkRestyling(browser, origin);
     await checkSelectors(browser, origin);
     await checkCharts(browser, origin);
+    await checkClosed(browser, origin);
   },
   async pages(browser, origin) {
     await Promise.all([

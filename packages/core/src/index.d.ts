@@ -4,9 +4,11 @@ import type { ContextAbout } from './events.js';
 export function enhance(root?: Document | Element | ShadowRoot): () => void;
 /**
  * Resolves when every component on the page has started. The large ones, such as charts and
- * calendars, load with the first of their kind, so they start a moment after `enhance()`.
+ * calendars, load with the first of their kind, so they start a moment after `enhance()`. While the
+ * page loads, those in a closed dialog or a hidden part come last. With a root, such as the main
+ * part of the page, what is still closed or hidden in it is not waited for.
  */
-export function whenReady(): Promise<void>;
+export function whenReady(root?: Node): Promise<void>;
 /**
  * Fetches the code of the components in a piece of HTML that is not on the page yet, such as the
  * content of a template or an answer from a server. Added after that, they start before the page

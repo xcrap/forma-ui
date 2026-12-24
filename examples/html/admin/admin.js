@@ -464,7 +464,7 @@ queueMicrotask(() => {
   enhance();
   // A chart comes with a file of its own. On a slow line the page is shown without waiting for it.
   const patience = new Promise((resolve) => setTimeout(resolve, 200));
-  void Promise.race([whenReady(), patience]).then(() => {
+  void Promise.race([whenReady(find('#main')), patience]).then(() => {
     document.documentElement.dataset.filled = '';
   });
 });
