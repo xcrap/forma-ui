@@ -17,7 +17,7 @@ bun run pack:release
 
 The `dist/release/` directory contains three package archives, a standalone ZIP and checksums. For static HTML, extract the ZIP at the site root and keep the `forma/` directory together.
 
-For Tailwind or React, keep the required archives next to your app’s `package.json` for future installs. Run this once in that directory so Bun resolves the shared core dependency from the local archive.
+For Tailwind, React or the optional HTML scanner, keep the required archives next to your app’s `package.json` for future installs. Run this once in that directory so Bun resolves the shared core dependency from the local archive.
 
 ```sh
 bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-0.1.0.tgz
@@ -33,23 +33,51 @@ Then run the command for your project. When switching to registry versions, remo
 
 ### Tailwind
 
-In a project using the Tailwind Vite plugin, start your main stylesheet with the layer order, Tailwind and Forma. This replaces the standalone stylesheet.
+If your PHP project already uses the Tailwind CLI, add one line to your existing stylesheet. Put the Forma import immediately after Tailwind, before your `@source` and `@plugin` rules. Keep your own paths. This example uses `src/site.css`.
 
 ```css
-@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
-@import 'tailwindcss';
-@import '@forma-ui/tailwind';
+@import 'tailwindcss' source(none);
+@import '@forma-ui/tailwind/auto.css';
+
+@source '../templates/**/*.php';
+@source './**/*.{html,js,tsx}';
 ```
+
+Keep using `bun run dev` and `bun run build`. Watch mode includes every component so new templates work immediately. A regular build reads the same `@source` paths as Tailwind and keeps the styles for the components it finds. Forma copies fonts and icons to `forma-assets/` beside the output CSS. Deploy them together.
+
+If PHP or a CMS fills in a component name at runtime, the build tells you the file and the line. Keep those styles by adding `@source inline("fui-dialog fui-toast");` to the same stylesheet. Replace the example names with your own.
+
+A Save button inside a form needs no JavaScript.
 
 ```html
-<div class="flex flex-wrap gap-fui-2 bg-fui-surface p-fui-4">
-  <button type="button" data-fui="button" class="w-full rounded-fui-full sm:w-auto">Save</button>
-</div>
+<button type="submit" data-fui="button" class="rounded-fui-full">Save</button>
 ```
 
-Use the same utilities in React through `className`. For interactive HTML import `enhance` from `@forma-ui/core` and call it once. Tailwind detects the utilities in your source files. The full import keeps all the components, including ones created at runtime.
+For an interactive dialog, put the trigger and dialog in your template.
 
-For a smaller stylesheet, run `bun run fui --out src/forma.css src` before Tailwind builds, then use `@import './forma.css';` in place of the Forma package import in `src/site.css`. Add directories containing templates and use `--include dialog,toast` for component names supplied at runtime. For the Tailwind CLI without a bundler, add `--public-dir public` so icons and fonts load from the web root. See the [Tailwind package](packages/tailwind) for details.
+```html
+<button type="button" data-fui="button" class="rounded-fui-full" data-dialog-open="review">
+  Review article
+</button>
+
+<dialog data-fui="dialog" id="review" aria-labelledby="review-title">
+  <h2 id="review-title">Article review</h2>
+  <p class="text-fui-muted">Check the byline and photo credit before publishing.</p>
+  <button type="button" data-fui="button" data-dialog-close>Done</button>
+</dialog>
+```
+
+In the JavaScript entry that Bun builds, such as `src/site.js`, import only the dialog behavior.
+
+```js
+import { enhanceWith, dialogBehaviors } from '@forma-ui/core/behaviors';
+
+enhanceWith(dialogBehaviors);
+```
+
+For multiple components, import each behavior list and combine them in one call. For example, add `dropdownBehaviors` to the same import and use `enhanceWith([...dialogBehaviors, ...dropdownBehaviors]);`. React components attach their own behavior and accept `className`.
+
+For bundlers that handle CSS assets, the [full CSS import](packages/tailwind#full-css-import) keeps every component. The standalone ZIP also works without a build step.
 
 ### How the styles are built
 
@@ -92,7 +120,7 @@ SITE_URL=https://example.com bun run build
 
 ## Start with plain HTML
 
-Build the ready-made files and copy the folder to your site.
+For a site without a build step, extract the standalone ZIP into your public directory. To build the files yourself, run these commands from the Forma UI workspace.
 
 ```sh
 bun install
@@ -126,6 +154,12 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
   import { enhance } from '/forma/src/index.js';
   enhance();
 </script>
+```
+
+**Optional smaller CSS for HTML or PHP.** Install the core and Tailwind archives with [the Bun commands above](#use-forma-in-a-project). Run `bun run fui` in your project to scan templates and write `public/forma.css` and `public/forma-assets/` without compiling Tailwind. Use `bun run fui --watch` to rebuild on edits. Replace the stylesheet link with the one below and keep the same `enhance()` script.
+
+```html
+<link rel="stylesheet" href="/forma.css" />
 ```
 
 Forma styles only what has a `data-fui` attribute. Add `data-fui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
@@ -249,7 +283,7 @@ Forma works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones.
 
 In Next.js, import the stylesheet in `app/layout.tsx`. What needs the browser is marked with `'use client'`, so a server component can use it. The package check renders the components on a server and hydrates them, but does not run Next.js.
 
-The catalog uses Tailwind without Preflight to keep native defaults on unstyled descendants. To match it, use this entry in an app with the Tailwind Vite plugin.
+The catalog uses Tailwind without Preflight to keep native defaults on unstyled descendants. To match it with a bundler and the full CSS import, use this entry.
 
 ```css
 @layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;

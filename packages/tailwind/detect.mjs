@@ -120,6 +120,22 @@ function include(found, owner, name) {
   }
 }
 
+/*
+  A name that the page fills in: data-fui="<?= $kind ?>", "{{ kind }}", "<%= kind %>" or {kind}.
+  The names it can choose from are often spelled out right there.
+*/
+const filled =
+  /\bdata-fui\s*=\s*["'`]?\s*(<\?[^]*?\?>|\{\{[^]*?\}\}|\{%[^]*?%\}|<%[^]*?%>|\$?\{[^{}]*\})/g;
+const spelled = (code) =>
+  Array.from(code.matchAll(/(['"`])([a-z][a-z0-9-]*)\1/g), ([, , name]) => name);
+
+/** The lines where a component gets its name when the page runs, and none is spelled out. */
+export function unnamedLines(source) {
+  return Array.from(source.matchAll(filled))
+    .filter(([, code]) => !spelled(code).length)
+    .map(({ index }) => source.slice(0, index).split('\n').length);
+}
+
 /** Scan text only. Templates are never evaluated and package imports are never followed. */
 export function detect(source) {
   const found = new Set();
@@ -135,6 +151,7 @@ export function detect(source) {
       for (const [, choice] of expression.matchAll(/['"`]([a-z][a-z0-9-]*)['"`]/g))
         found.add(choice);
   }
+  for (const [, code] of text.matchAll(filled)) for (const name of spelled(code)) found.add(name);
   if (/\bdata-toast-target\b/.test(text)) found.add('toast');
   if (/\bdata-(?:tips|copy|copy-from)\b/.test(text)) found.add('tooltip');
 

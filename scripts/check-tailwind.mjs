@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { execFile, execFileSync } from 'node:child_process';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { expect } from '@playwright/test';
 import tailwind from '@tailwindcss/vite';
@@ -124,6 +125,8 @@ export async function checkTailwind(root, browser) {
               style.borderRadius,
               getComputedStyle(document.querySelector('p')).color,
               getComputedStyle(document.querySelector('main')).backgroundColor,
+              style.fontFamily,
+              style.borderTopColor,
             ];
           }),
         );
@@ -148,7 +151,149 @@ export async function checkTailwind(root, browser) {
       await server.close();
     }
   }
+
+  // Two PHP entry points share a public directory. Only each sheet's @source
+  // globs should drive component selection, even with other templates nearby.
+  await mkdir(join(root, 'sources'));
+  await mkdir(join(root, 'public/admin/articles'), { recursive: true });
+  const automatic = (glob) => `@import 'tailwindcss' source(none);
+@import '@forma-ui/tailwind/auto.css';
+@source '../public/${glob}';`;
+  await write('sources/styles.css', automatic('*.php'));
+  await write('sources/admin.css', automatic('admin/**/*.php') + "\n@source './';");
+  await write('sources/notice.php', '<div data-fui="toast"></div>');
+  const front = markup
+    .replace('/app.css', '/css/styles.min.css')
+    .replace('@forma-ui/core', '/forma/src/index.js');
+  await write('public/index.php', front);
+  await write('public/admin/articles/edit.php', '<div data-fui="date-picker" class="p-12"></div>');
+  await write('public/admin/articles/unused.html', '<div data-fui="editor"></div>');
+  const compilePHP = async (name) => {
+    const output = `public/css/${name}.min.css`;
+    run(cli, '-i', `sources/${name}.css`, '-o', output, '--minify');
+    const css = await read(output);
+    const selectors = css.replaceAll(/:not\([^()]*\)/g, '');
+    assert.doesNotMatch(selectors, /data-fui=.?(kanban|editor)\b/);
+    return selectors;
+  };
+  const site = await compilePHP('styles');
+  const admin = await compilePHP('admin');
+  assert.match(site, /data-fui=.?dialog\b/);
+  assert.match(site, /\.px-8\b/);
+  assert.doesNotMatch(site, /data-fui=.?(date-picker|toast)\b|\.p-12\b/);
+  assert.match(admin, /data-fui=.?date-picker\b/);
+  assert.match(admin, /data-fui=.?calendar\b/);
+  assert.match(admin, /data-fui=.?toast\b/);
+  assert.match(admin, /\.p-12\b/);
+  assert.doesNotMatch(admin, /data-fui=.?dialog\b|\.px-8\b/);
+
+  const assets = Array.from(site.matchAll(/url\(["']?([^"')]+)["']?\)/g), (m) => m[1]);
+  assert.ok(assets.some((path) => path.endsWith('.woff2')));
+  assert.ok(assets.some((path) => path.endsWith('.svg')));
+  for (const path of assets) {
+    assert.match(path, /^(?:\.\/)?forma-assets\//);
+    assert.ok((await readFile(join(root, 'public/css', path))).length > 0, path);
+  }
+  // Serve the CLI output directly, with no bundler to resolve imports or fix URLs.
+  await page.route('http://forma.test/**', (route) => {
+    const { pathname } = new URL(route.request().url());
+    return route.fulfill({
+      path: join(root, 'public', pathname),
+      contentType: pathname.endsWith('.php') ? 'text/html' : undefined,
+    });
+  });
+  assert.deepEqual(await capture('http://forma.test/index.php'), reference);
+
+  await write('public/index.php', '<div data-fui="date-picker" class="p-4"></div>');
+  const changed = await compilePHP('styles');
+  assert.match(changed, /data-fui=.?date-picker\b/);
+  assert.match(changed, /\.p-4\b/);
+  assert.doesNotMatch(changed, /data-fui=.?dialog\b|\.px-8\b/);
   await page.close();
+
+  // Tailwind takes these styles only in the layer of its reset. Every component still has to look
+  // as it does with the full import. The two are built at the same moment, as a site and its admin.
+  const snippets = join(import.meta.dirname, '../catalog/snippets');
+  const examples = await Promise.all(
+    (await readdir(snippets)).map((file) => readFile(join(snippets, file), 'utf8')),
+  );
+  await write(
+    'public/all.php',
+    '<!doctype html><html data-fui="page"><link rel="stylesheet" href="/css/sheet.css">' +
+      examples.join('\n'),
+  );
+  run(fui, '--out', 'every.css', '--public-dir', 'public', '--all');
+  await write(
+    'sources/full.css',
+    entry('../every.css').replace('./templates', '../public/all.php'),
+  );
+  await write('sources/all.css', automatic('all.php'));
+  await write('sources/again.css', automatic('all.php'));
+  await Promise.all(
+    ['full', 'all', 'again'].map((name) =>
+      promisify(execFile)(cli, ['-i', `sources/${name}.css`, '-o', `public/css/${name}.css`], {
+        cwd: root,
+      }),
+    ),
+  );
+  const looks = async (name, colorScheme) => {
+    const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme });
+    await page.route('http://forma.test/**', async (route) => {
+      const { pathname } = new URL(route.request().url());
+      const path = join(root, 'public', pathname.replace('sheet.css', name + '.css'));
+      const body = await readFile(path).catch(() => undefined);
+      const contentType = pathname.endsWith('.php') ? 'text/html' : undefined;
+      return body ? route.fulfill({ path, contentType }) : route.abort();
+    });
+    await page.goto('http://forma.test/all.php');
+    await page.evaluate(() => document.fonts.ready);
+    const result = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('body *')).flatMap((element) =>
+        ['', '::before', '::after'].map((part) => {
+          const style = getComputedStyle(element, part || undefined);
+          const name = (element.dataset.fui ?? element.localName) + part;
+          // The two keep their pictures in different places, and list their variables in another order.
+          return Array.from(
+            style,
+            (property) =>
+              name +
+              ' ' +
+              property +
+              ': ' +
+              style.getPropertyValue(property).replace(/url\([^)]*\)/g, ''),
+          ).sort();
+        }),
+      ),
+    );
+    await page.close();
+    return result;
+  };
+  for (const scheme of ['light', 'dark']) {
+    const [whole, own] = await Promise.all([looks('full', scheme), looks('all', scheme)]);
+    assert.ok(whole.length > 3000, 'Every example is there');
+    const other = whole.flatMap((styles, index) =>
+      styles.flatMap((style, at) =>
+        style === own[index][at] ? [] : [style + ' became ' + own[index][at]],
+      ),
+    );
+    assert.deepEqual(other.slice(0, 5), [], 'Styles that the automatic import changes');
+  }
+
+  // A name that is filled in later cannot be found. The build says where, unless the names are listed.
+  const says = async (rest = '') => {
+    await write('public/kind.php', '<p>\n<div data-fui="<?= $kind ?>"></div>');
+    await write('sources/kind.css', automatic('kind.php') + rest);
+    const { stderr } = await promisify(execFile)(
+      cli,
+      ['-i', 'sources/kind.css', '-o', 'kind.css'],
+      {
+        cwd: root,
+      },
+    );
+    return stderr;
+  };
+  assert.match(await says(), /public\/kind\.php:2/);
+  assert.doesNotMatch(await says('\n@source inline("fui-toast");'), /kind\.php/);
   assert.deepEqual(errors, []);
   console.log(
     'Packed Tailwind styles passed CLI, assets, Vite, theme, utility and interaction checks.',

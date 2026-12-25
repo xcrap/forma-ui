@@ -4,7 +4,9 @@ Made by [Cesar Couto](https://www.cesarcouto.com). [MIT license](LICENSE).
 
 This pre-alpha package uses Tailwind CSS 4.3.5 or later in the 4.x series. Forma supports Chrome and Edge 123, Firefox 125, Safari 17.5 and newer. Use Node.js 22.18 or newer for the optional scanner.
 
-## Start in a Tailwind app
+For plain HTML or PHP without a build step, extract the [standalone ZIP](https://github.com/xcrap/forma-ui/releases) into your public directory and link `/forma/styles/index.css`. Install the packages below for Tailwind or the optional [HTML and PHP scanner](#plain-html-and-php).
+
+## Install the packages
 
 Before the first public release, run `bun install` and `bun run pack:release` in the Forma UI workspace. Copy the core and Tailwind archives from `dist/release` into your app. For React 19, add the matching React archive to the `bun add` line.
 
@@ -17,18 +19,87 @@ bun add ./forma-ui-core-0.1.0.tgz ./forma-ui-tailwind-0.1.0.tgz
 
 When switching to registry versions, remove the local override with `bun pm pkg delete overrides.@forma-ui/core`.
 
-With a bundler such as Vite and the Tailwind plugin, start the application stylesheet with these lines. Use a single Forma entry. The layer order lets Tailwind utilities override the component defaults.
+## Tailwind CLI with Bun and PHP
+
+Add one import to your existing stylesheet, immediately after Tailwind and before any `@source` or `@plugin` rules. Keep your own source paths. This example uses `src/site.css` to scan PHP templates and files in `src/`.
+
+```css
+@import 'tailwindcss' source(none);
+@import '@forma-ui/tailwind/auto.css';
+
+@source '../templates/**/*.php';
+@source './**/*.{html,js,tsx}';
+```
+
+Keep your existing `bun run dev` and `bun run build` scripts. The import handles selection during the Tailwind build. There is no separate stylesheet to generate.
+
+1. With `--watch`, Forma includes every component so you can add new markup while the server is running.
+2. A normal build scans the stylesheet’s `@source` paths for literal `data-fui` attributes and Forma imports. It keeps matching components, their dependencies and shared styles. Write complete component names in your templates so the scanner can see them. Where PHP fills a name in, the build tells you the file and the line.
+3. Forma copies fonts and icons into `forma-assets/` beside the output CSS. For example, deploy `public/css/site.css` together with `public/css/forma-assets/`.
+
+If PHP or a CMS supplies component names at runtime, add a safelist in the same stylesheet. For example, this keeps the styles for dialogs and toasts.
+
+```css
+@source inline("fui-dialog fui-toast");
+```
+
+A Save button inside a form needs no JavaScript.
+
+```html
+<button type="submit" data-fui="button" class="rounded-fui-full">Save</button>
+```
+
+For an interactive dialog, put the trigger and dialog in your template.
+
+```html
+<button type="button" data-fui="button" class="rounded-fui-full" data-dialog-open="review">
+  Review article
+</button>
+
+<dialog data-fui="dialog" id="review" aria-labelledby="review-title">
+  <h2 id="review-title">Article review</h2>
+  <p class="text-fui-muted">Check the byline and photo credit before publishing.</p>
+  <button type="button" data-fui="button" data-dialog-close>Done</button>
+</dialog>
+```
+
+In the JavaScript entry that Bun builds, such as `src/site.js`, import only the dialog behavior.
+
+```js
+import { enhanceWith, dialogBehaviors } from '@forma-ui/core/behaviors';
+
+enhanceWith(dialogBehaviors);
+```
+
+For multiple components, import each behavior list and combine them in one call. For example, add `dropdownBehaviors` to the same import and use `enhanceWith([...dialogBehaviors, ...dropdownBehaviors]);`. React components attach their own behavior and accept `className`.
+
+## Plain HTML and PHP
+
+For a smaller stylesheet, install the same core and Tailwind archives with Bun. Run `bun run fui` in your project to scan templates and write ready CSS to `public/forma.css` with assets in `public/forma-assets/`. Use `bun run fui --watch` to rebuild on edits. Neither command compiles Tailwind.
+
+Replace the original stylesheet link with this one.
+
+```html
+<link rel="stylesheet" href="/forma.css" />
+```
+
+For interactive HTML without a JavaScript bundler, keep the standalone ZIP’s `forma/` directory in your public folder and call `enhance()` once.
+
+```html
+<script type="module">
+  import { enhance } from '/forma/src/index.js';
+  enhance();
+</script>
+```
+
+## Full CSS import
+
+For bundlers that resolve CSS assets, use this entry in place of the automatic import to include every component. The layer order lets Tailwind utilities override the component defaults.
 
 ```css
 @layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
 @import 'tailwindcss';
 @import '@forma-ui/tailwind';
-```
-
-```html
-<section class="flex flex-wrap gap-fui-2 bg-fui-surface p-fui-4">
-  <button type="button" data-fui="button" class="w-full rounded-fui-full sm:w-auto">Save</button>
-</section>
 ```
 
 If your Tailwind import uses `prefix(tw)`, write utilities as `tw:bg-fui-surface` and `tw:rounded-fui-full`. Keep `data-fui` unchanged. Apply any global theme resets before importing Forma to keep its utility names available.
@@ -40,13 +111,11 @@ Tailwind Preflight resets some unstyled descendants. To keep the browser default
 @import 'tailwindcss/utilities.css' layer(utilities);
 ```
 
-Call `enhance()` from `@forma-ui/core` once for interactive HTML. React components attach their own behavior and accept `className`.
-
 For only the theme, fonts and utilities, import `@forma-ui/tailwind/theme.css` instead. For utility definitions alone, use `@forma-ui/tailwind/tokens.css` with existing Forma variables. The [theme definitions](tokens.css) point at the nearest Forma look, density and color mode. The `fui-busy:`, `fui-expanded:` and `fui-disabled:` variants follow accessible component states.
 
-## Ship only the components you use
+## Advanced manual setup
 
-Tailwind detects utility classes. The full import keeps every Forma component, including markup created at runtime. To select components too, run this before each build and whenever component usage changes.
+To generate a separate Tailwind input from specific directories, use the manual scanner. Start with the full CSS entry above and run this before each build and whenever component usage changes.
 
 ```sh
 bun run fui --out src/forma.css src
@@ -60,9 +129,9 @@ Pass files or directories as additional arguments. The scanner reads literal `da
 bun run fui --out src/forma.css --include dialog,toast src templates
 ```
 
-## Tailwind CLI without a bundler
+### Manual asset directory for the Tailwind CLI
 
-The CLI leaves font and icon URLs in CSS. To put the assets under `/forma-assets/` on a site served from `public/`, use the generated import above and run both commands from your project. Keep the copied licenses with the assets. Add `--all` for the whole library.
+To put the assets under `/forma-assets/` on a site served from `public/`, use the generated import above and run both commands from your project. Keep the copied licenses with the assets. Add `--all` for the whole library.
 
 ```sh
 bun run fui --out src/forma.css --public-dir public src

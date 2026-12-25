@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium, expect } from '@playwright/test';
-import { addressOf } from '../catalog/addresses.ts';
+import { addressOf, guideIds } from '../catalog/addresses.ts';
 import { browsers } from './build-forma.mjs';
 import { fitsViewport, selectLanguage, showExample, withCatalog } from './catalog-browser.mjs';
 import { catalogData } from './catalog-data.mjs';
@@ -87,6 +87,22 @@ async function checkInstallation(page, origin) {
   await page.context().close();
 }
 
+/** No guide is wider than the narrowest phone, whatever is chosen in it. */
+async function checkGuideWidths(page, origin) {
+  const guides = guideIds.map((id) => addressOf(id));
+  const ways = ['html', 'tailwind', 'react'].map((id) => addressOf('installation') + '#' + id);
+  for (const path of [...guides, ...ways]) {
+    await page.goto('about:blank');
+    await page.goto(origin + path, { waitUntil: 'networkidle' });
+    const over = await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement;
+      return scrollWidth - clientWidth;
+    });
+    assert.ok(over <= 0, `${path} is ${over} px wider than a phone`);
+  }
+  await page.context().close();
+}
+
 /** The Tailwind guide and the examples share a choice, but ordinary HTML stays class free. */
 async function checkTailwind(page, origin) {
   await expect(page.getByRole('tab', { name: 'Tailwind' })).toHaveAttribute(
@@ -94,13 +110,17 @@ async function checkTailwind(page, origin) {
     'true',
   );
   const terminal = await codeOf(page, 'Terminal');
-  assert.ok(terminal.includes('bun run fui --out src/forma.css src'));
-  assert.ok(terminal.some((cmd) => cmd.includes('bunx @tailwindcss/cli@4 -i src/site.css')));
+  assert.ok(terminal.some((command) => /^bun add .*forma-ui-tailwind/m.test(command)));
   const [target] = await codeOf(page, 'vite.config.js');
   assert.ok(target.includes("import { defineConfig } from 'vite';"));
-  const [setup] = await codeOf(page, 'src/site.css');
+  // One line for the Tailwind CLI, and further down the whole library for a bundler.
+  const sheets = await codeOf(page, 'src/site.css');
   assert.match(
-    setup,
+    sheets[0],
+    /^@import 'tailwindcss' source\(none\);\s*@import '@forma-ui\/tailwind\/auto\.css';/,
+  );
+  assert.match(
+    sheets.at(-1),
     /@layer theme, base,.*utilities;\s*@import 'tailwindcss';\s*@import '@forma-ui\/tailwind';/,
   );
   const trigger = page.getByRole('button', { name: 'Review article' });
@@ -607,8 +627,9 @@ await withCatalog(async (browser, origin) => {
   );
 
   // Copying says what happened, also when the browser did not allow it.
+  // Without motion, because a click on a row of a menu that still grows can miss it.
   for (const allowed of [true, false]) {
-    const page = await open('examples/html/admin/promotions/', {}, [
+    const page = await open('examples/html/admin/promotions/', { reducedMotion: 'reduce' }, [
       (allowed) =>
         Object.defineProperty(navigator, 'clipboard', {
           value: {
@@ -692,6 +713,7 @@ await withCatalog(async (browser, origin) => {
     ),
     origin,
   );
+  await checkGuideWidths(await open('', { viewport: { width: 320, height: 700 } }), origin);
   await checkCopiedStyles(await open('components/carousel/', {}, [keepCopies]), origin);
   await checkSectionLinks(await open('components/button/'));
   await checkModes(await open('guides/theming/#modes', { colorScheme: 'light' }));

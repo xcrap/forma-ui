@@ -133,42 +133,66 @@ function TailwindSteps() {
             <code>./forma-ui-react-{version}.tgz</code> to the <code>bun add</code> line.
           </p>
         </Step>
-        <Step title="Use one stylesheet">
+        <Step title="Add one import">
           <p>
-            Start your Tailwind stylesheet with these lines. The layer order lets your utilities
-            override Forma’s defaults. This replaces the standalone Forma stylesheet.
+            If you use the Tailwind CLI, add the Forma import immediately after Tailwind, before
+            your <code>@source</code> and <code>@plugin</code> rules. Keep your own paths. This
+            example scans PHP templates and files in <code>src/</code>.
           </p>
           <CodeBlock
             label="src/site.css"
             collapsible={false}
-            source={`${tailwindLine}
-@import 'tailwindcss';
-@import '@forma-ui/tailwind';`}
+            source={`@import 'tailwindcss' source(none);
+@import '@forma-ui/tailwind/auto.css';
+
+@source '../templates/**/*.php';
+@source './**/*.{html,js,tsx}';`}
           />
           <p>
-            Utilities like <code>bg-fui-surface</code> and <code>text-fui-muted</code> follow the
-            nearest Forma theme. Use them on any element.
+            Keep using <code>bun run dev</code> and <code>bun run build</code>. With{' '}
+            <code>--watch</code>, every component is available as you add templates. A regular build
+            reads the same <code>@source</code> paths and keeps the styles for the components it
+            finds.
+          </p>
+          <p>
+            If PHP or a CMS fills in a component name at runtime, the build tells you the file and
+            the line. Keep those styles with a safelist in this stylesheet. For dialogs and toasts,
+            add <code>@source inline("fui-dialog fui-toast");</code>
+          </p>
+          <p>
+            Forma copies fonts and icons to <code>forma-assets/</code> beside your output CSS.
+            Deploy them together.
           </p>
         </Step>
-        <Step title="Open a dialog">
+        <Step title="Use a button">
           <p>
-            In HTML, keep the same <code>data-fui</code> attributes and add classes where you need
-            them. Here <code>rounded-fui-full</code> rounds the ends of the button.
-          </p>
-          <CodeBlock label="src/index.html" collapsible={false} source={tailwindDialog} />
-          <p>
-            Call <code>enhance()</code> once in your app’s entry module.
+            This Save button submits a form without JavaScript. The <code>rounded-fui-full</code>{' '}
+            utility rounds its ends.
           </p>
           <CodeBlock
-            label="src/main.js"
+            label="templates/form.php"
             collapsible={false}
-            source={`import { enhance } from '@forma-ui/core';
+            source={`<button type="submit" data-fui="button" class="rounded-fui-full">Save</button>`}
+          />
+        </Step>
+        <Step title="Open a dialog">
+          <p>For an interactive dialog, put the trigger and dialog in your template.</p>
+          <CodeBlock label="src/index.html" collapsible={false} source={tailwindDialog} />
+          <p>In the JavaScript entry that Bun builds, import only the dialog behavior.</p>
+          <CodeBlock
+            label="src/site.js"
+            collapsible={false}
+            source={`import { enhanceWith, dialogBehaviors } from '@forma-ui/core/behaviors';
 
-enhance();`}
+enhanceWith(dialogBehaviors);`}
           />
           <p>
-            In React, use <code>className</code>. The component starts its own behavior, so skip the
-            call to <code>enhance()</code>.
+            For multiple components, combine their behavior lists in one call. For example, add{' '}
+            <code>dropdownBehaviors</code> to the same import and use{' '}
+            <code>enhanceWith([...dialogBehaviors, ...dropdownBehaviors]);</code>
+          </p>
+          <p>
+            React components attach their own behavior. Use <code>className</code> for utilities.
           </p>
           <CodeBlock
             label="src/Review.tsx"
@@ -188,34 +212,6 @@ export function Review() {
     </Dialog>
   );
 }`}
-          />
-        </Step>
-        <Step title="Trim the stylesheet if needed">
-          <p>
-            The full import includes every component. To trim it, scan the folders that contain your
-            templates and React code before each Tailwind build.
-          </p>
-          <CodeBlock
-            label="Terminal"
-            collapsible={false}
-            source="bun run fui --out src/forma.css src"
-          />
-          <p>
-            In <code>src/site.css</code>, replace the last import with the line below. If a
-            component name comes from a server or a variable, add it to the command with{' '}
-            <code>--include</code>, as in <code>--include dialog,toast</code>.
-          </p>
-          <CodeBlock label="src/site.css" collapsible={false} source="@import './forma.css';" />
-          <p>
-            Using the Tailwind CLI without a bundler? Add <code>--public-dir public</code> to the
-            scan so the fonts and icons load from <code>/forma-assets/</code>. Add{' '}
-            <code>--all</code> to keep every component.
-          </p>
-          <CodeBlock
-            label="Terminal"
-            collapsible={false}
-            source={`bun run fui --out src/forma.css --public-dir public src
-bunx @tailwindcss/cli@4 -i src/site.css -o public/site.css --minify`}
           />
         </Step>
       </ol>
@@ -367,6 +363,25 @@ ${bodyRule.replace(/^/gm, '  ')}
                 <Result framed>
                   <NativePreview title="Result" source={firstDialog} dark={dark} />
                 </Result>
+                <div className="install-notes">
+                  <h3>Optional smaller CSS for HTML or PHP</h3>
+                  <p>
+                    Install the core and Tailwind archives using the{' '}
+                    <a href="/guides/installation/#tailwind">same Bun commands</a>. Run this in your
+                    project to scan templates without compiling Tailwind.
+                  </p>
+                  <CodeBlock label="Terminal" collapsible={false} source="bun run fui" />
+                  <p>
+                    This writes <code>public/forma.css</code> and <code>public/forma-assets/</code>.
+                    Use <code>bun run fui --watch</code> to rebuild on edits. Replace the original
+                    stylesheet link and keep the <code>enhance()</code> script.
+                  </p>
+                  <CodeBlock
+                    label="index.html"
+                    collapsible={false}
+                    source={`<link rel="stylesheet" href="/forma.css">`}
+                  />
+                </div>
               </>
             ),
           },
@@ -472,16 +487,23 @@ export function Preferences() {
           reset in an earlier layer.
         </p>
         <CodeBlock label="index.html" collapsible={false} source={layerNote} />
-        <p>
-          Put the reset before Forma and utilities after it. Tailwind Preflight can still change
-          elements without styles inside a component. See the{' '}
-          <a href="/guides/installation/#tailwind">Tailwind installation steps</a> for the full
-          setup.
-        </p>
+        <p>When combining stylesheets, put the reset before Forma and utilities after it.</p>
         <CodeBlock label="site.css" collapsible={false} source={tailwindLine} />
         <p>
-          To match the catalog’s browser defaults, use the theme and utility layers without
-          Preflight.
+          With a bundler that handles CSS assets, you can include every component by using the full
+          CSS import below in place of the{' '}
+          <a href="/guides/installation/#tailwind">automatic import</a>.
+        </p>
+        <CodeBlock
+          label="src/site.css"
+          collapsible={false}
+          source={`${tailwindLine}
+@import 'tailwindcss';
+@import '@forma-ui/tailwind';`}
+        />
+        <p>
+          Tailwind Preflight can change unstyled elements inside a component. To match the catalog’s
+          browser defaults with the full import, use the theme and utility layers without Preflight.
         </p>
         <CodeBlock
           label="site.css"
