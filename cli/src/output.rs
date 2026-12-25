@@ -2,7 +2,7 @@
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-
+use std::time::{Duration, SystemTime};
 use tempfile::NamedTempFile;
 
 const ASSETS: &[(&str, &[u8])] = include!("../generated/assets.rs");
@@ -35,8 +35,11 @@ fn directory(path: &Path) -> Result<(), String> {
     }
 }
 
-fn stage(path: &Path, bytes: &[u8]) -> std::io::Result<NamedTempFile> {
-    let mut file = NamedTempFile::new_in(path.parent().unwrap())?;
+pub fn stage(path: &Path, bytes: &[u8]) -> std::io::Result<NamedTempFile> {
+    let mut file = tempfile::Builder::new()
+        .prefix(".fui-")
+        .suffix(".tmp")
+        .tempfile_in(path.parent().unwrap())?;
     file.write_all(bytes)?;
     file.flush()?;
     #[cfg(unix)]
@@ -48,35 +51,126 @@ fn stage(path: &Path, bytes: &[u8]) -> std::io::Result<NamedTempFile> {
     Ok(file)
 }
 
-pub fn contents(body: &str) -> String {
-    format!("{MARKER}\n{body}\n")
+/// FNV-1a. It only tells texts apart that we wrote ourselves.
+pub fn hash(text: &str) -> u64 {
+    text.bytes().fold(0xcbf2_9ce4_8422_2325, |hash, byte| {
+        (hash ^ u64::from(byte)).wrapping_mul(0x100_0000_01b3)
+    })
 }
 
-pub fn publish(out: &Path, css: &str, js: &str) -> Result<[usize; 2], String> {
+/// The files as they are written. The stylesheet says which inputs it was made from.
+pub fn contents(css: &str, js: &str, inputs: u64) -> [String; 2] {
+    let id = inputs as u32;
+    [
+        format!("{MARKER}\n/* build {id:08x} */\n{css}\n"),
+        format!("{MARKER}\n{js}\n"),
+    ]
+}
+
+/// The same number for the same inputs on every computer: their paths count from the output.
+fn identity(inputs: &[PathBuf], out: &Path) -> Result<u64, String> {
+    let out = out
+        .canonicalize()
+        .map_err(|e| format!("{}: {e}", out.display()))?;
+    let mut paths = Vec::new();
+    for input in inputs {
+        let path = crate::sources::plain(input)?;
+        let shared = path
+            .components()
+            .zip(out.components())
+            .take_while(|(a, b)| a == b)
+            .count();
+        let up = "../".repeat(out.components().count() - shared);
+        let down = path.components().skip(shared).collect::<PathBuf>();
+        paths.push(up + &down.to_string_lossy().replace('\\', "/"));
+    }
+    paths.sort();
+    Ok(hash(&paths.join("\n")))
+}
+
+/// A build that was stopped halfway can leave a file behind.
+fn clean(folder: &Path, deep: bool) {
+    let old = |entry: &fs::DirEntry| {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        name.starts_with(".fui-")
+            && name.ends_with(".tmp")
+            && entry
+                .metadata()
+                .and_then(|meta| meta.modified())
+                .is_ok_and(|time| {
+                    SystemTime::now()
+                        .duration_since(time)
+                        .is_ok_and(|age| age > Duration::from_secs(60))
+                })
+    };
+    for entry in fs::read_dir(folder).into_iter().flatten().flatten() {
+        if old(&entry) {
+            let _ = fs::remove_file(entry.path());
+        } else if deep && entry.file_type().is_ok_and(|kind| kind.is_dir()) {
+            clean(&entry.path(), true);
+        }
+    }
+}
+
+/// Whether the Tailwind import wrote these assets. It keeps a list of them.
+fn listed(assets: &Path) -> bool {
+    let list = |entry: fs::DirEntry| {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        name.starts_with(".fui-")
+            && name.ends_with(".json")
+            && fs::read(entry.path())
+                .is_ok_and(|text| text.starts_with(br#"{"generator":"formafui""#))
+    };
+    fs::read_dir(assets)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .any(list)
+}
+
+pub struct Published {
+    pub sizes: [usize; 2],
+    /// Another build uses the same folder.
+    pub shared: bool,
+}
+
+pub fn publish(out: &Path, inputs: &[PathBuf], css: &str, js: &str) -> Result<Published, String> {
     fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
+    clean(out, false);
     let mut pending: Vec<(PathBuf, NamedTempFile)> = Vec::new();
-    let mut sizes = [0; 2];
-    for (index, (name, body)) in [(CSS, css), (JS, js)].into_iter().enumerate() {
-        let path = out.join(name);
-        let bytes = contents(body);
-        sizes[index] = bytes.len();
-        if let Some(old) = existing(&path)? {
-            if old == bytes.as_bytes() {
-                continue;
-            }
+    let texts = contents(css, js, identity(inputs, out)?);
+    let paths = [out.join(CSS), out.join(JS)];
+    // The assets beside a build of ours are ours, too. They change with a new version.
+    let (mut ours, mut shared) = (false, false);
+    for (path, text) in paths.iter().zip(&texts) {
+        if let Some(old) = existing(path)? {
             if !old.starts_with(MARKER.as_bytes()) {
                 return Err(format!(
                     "Refusing to overwrite {}. Choose another output directory.",
                     path.display()
                 ));
             }
+            ours = true;
+            if old == text.as_bytes() {
+                continue;
+            }
+            let build = |text: &[u8]| {
+                let line = text.split(|&byte| byte == b'\n').nth(1)?;
+                line.starts_with(b"/* build ").then(|| line.to_vec())
+            };
+            shared |= build(&old).is_some_and(|old| build(text.as_bytes()) != Some(old));
         }
-        let temp =
-            stage(&path, bytes.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
-        pending.push((path, temp));
+        let temp = stage(path, text.as_bytes()).map_err(|e| format!("{}: {e}", path.display()))?;
+        pending.push((path.clone(), temp));
     }
 
     let assets = out.join("forma-assets");
+    if fs::symlink_metadata(&assets).is_ok_and(|info| info.is_dir()) {
+        clean(&assets, true);
+        ours |= listed(&assets);
+    }
     for &(relative, bytes) in ASSETS {
         let license = !relative.ends_with(".woff2") && !relative.ends_with(".svg");
         if !license && !css.contains(relative) {
@@ -98,10 +192,19 @@ pub fn publish(out: &Path, css: &str, js: &str) -> Result<[usize; 2], String> {
             if old == bytes {
                 continue;
             }
-            return Err(format!(
-                "Conflicting asset {}. Move the old forma-assets directory before rebuilding.",
-                path.display()
-            ));
+            // Git on Windows can give a text other line ends.
+            let same = || {
+                String::from_utf8_lossy(&old)
+                    .replace("\r\n", "\n")
+                    .as_bytes()
+                    == bytes
+            };
+            if !ours && !same() {
+                return Err(format!(
+                    "Conflicting asset {}. It is not from a build of fui. Move the old forma-assets directory before rebuilding.",
+                    path.display()
+                ));
+            }
         }
         let temp = stage(&path, bytes).map_err(|e| format!("{}: {e}", path.display()))?;
         pending.insert(0, (path, temp));
@@ -110,5 +213,12 @@ pub fn publish(out: &Path, css: &str, js: &str) -> Result<[usize; 2], String> {
         temp.persist(&path)
             .map_err(|e| format!("{}: {e}", path.display()))?;
     }
-    Ok(sizes)
+    // Two builds at the same time can leave the stylesheet of one with the script of the other.
+    for (path, text) in paths.iter().zip(&texts) {
+        shared |= existing(path)?.is_none_or(|now| now != text.as_bytes());
+    }
+    Ok(Published {
+        sizes: texts.map(|text| text.len()),
+        shared,
+    })
 }

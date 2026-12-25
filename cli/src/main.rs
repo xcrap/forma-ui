@@ -1,5 +1,7 @@
+mod branches;
 mod catalog;
 mod check;
+mod ignore;
 mod javascript;
 mod output;
 mod scan;
@@ -12,7 +14,8 @@ use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::ffi::OsString;
-use std::io::ErrorKind;
+use std::fmt::Display;
+use std::io::{self, ErrorKind, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -22,7 +25,7 @@ const HELP: &str = r#"Forma UI
   fui build -i <source> -o <directory> [--watch] [--include dialog,toast]
   fui check -i <source> [--include dialog,toast] [--json]
   fui search <query> [--json]
-  fui docs <component|guide> [--format html|tailwind|react] [--example name] [--code | --json]
+  fui docs <component|pattern|guide> [--format html|tailwind|react] [--example name] [--code | --json]
   fui info [--json]
   fui skill [install [--claude]] [--json]
 
@@ -42,14 +45,30 @@ const HELP: &str = r#"Forma UI
 
 Check reads the build inputs without writing files. Exit 0 means no errors, 1 means
 invalid markup and 2 means invalid arguments or unreadable inputs. Warnings are advisory.
+An id that a file has twice only counts when no condition, loop or function is in between.
 Use fui skill to read the optional agent instructions or install them for this project.
 Tailwind inputs tell Forma where to look. Keep your normal Tailwind build for utilities."#;
 
+/// Writes for a reader that can stop early, as `head` does. That is the end and no fault,
+/// and gives false.
+fn print(text: impl Display) -> Result<bool, String> {
+    let mut out = io::stdout().lock();
+    match write!(out, "{text}").and_then(|()| out.flush()) {
+        Ok(()) => Ok(true),
+        Err(error) if error.kind() == ErrorKind::BrokenPipe => Ok(false),
+        Err(error) => Err(error.to_string()),
+    }
+}
+
+fn warn(text: impl Display) {
+    let _ = writeln!(io::stderr(), "{text}");
+}
+
 fn help_text(message: &str, structured: bool) -> String {
     if structured {
-        json!({"schemaVersion": 1, "help": message}).to_string()
+        json!({"schemaVersion": 1, "help": message}).to_string() + "\n"
     } else {
-        message.to_string()
+        message.to_string() + "\n"
     }
 }
 
@@ -68,10 +87,7 @@ struct Options {
 impl Options {
     fn parse(args: &[OsString], check: bool) -> Result<Option<Self>, String> {
         if args.iter().any(|arg| arg == "--help" || arg == "-h") {
-            println!(
-                "{}",
-                help_text(HELP, args.iter().any(|arg| arg == "--json"))
-            );
+            print(help_text(HELP, args.iter().any(|arg| arg == "--json")))?;
             return Ok(None);
         }
         let mut args = args.iter();
@@ -113,6 +129,24 @@ impl Options {
         }
         if inputs.is_empty() {
             return Err("Specify a stylesheet or templates with -i.".into());
+        }
+        // Without this, "-o public/site.css" makes a folder with that name.
+        if let Some(path) = &output
+            && !path.is_dir()
+            && path.extension().is_some_and(|ext| {
+                ext.eq_ignore_ascii_case("css") || ext.eq_ignore_ascii_case("js")
+            })
+        {
+            let folder = path
+                .parent()
+                .filter(|dir| *dir != Path::new(""))
+                .unwrap_or(Path::new("."));
+            return Err(format!(
+                "-o takes a directory, such as {}. The files in it are always {} and {}.",
+                folder.display(),
+                output::CSS,
+                output::JS
+            ));
         }
         let mode = if check {
             Mode::Check { json }
@@ -171,6 +205,7 @@ fn compile(
     let mut plan = sources::WatchPlan::default();
     let discovered = sources::discover(&opts.inputs, &mut plan);
     let templated = plan.has_sources();
+    let absent = std::mem::take(&mut plan.absent);
     if let Some(watch) = &mut changes {
         if discovered.is_err() {
             // Some sources may be out of scope until discovery succeeds again.
@@ -206,22 +241,48 @@ fn compile(
         } else if let Some(report) = &mut report {
             report.unknown_inline(&file, line, &name);
         } else {
-            eprintln!("fui: skipped unknown component 'fui-{name}' in @source inline.");
+            warn(format!(
+                "fui: skipped unknown component 'fui-{name}' in @source inline."
+            ));
         }
     }
+    // A watcher can start before the first template, but a site that has styles keeps them.
+    let first = match &opts.mode {
+        Mode::Build(output) => opts.watch && !output.join(output::CSS).exists(),
+        Mode::Check { .. } => false,
+    };
     if files.is_empty()
         && explicit.is_empty()
-        && !opts.watch
+        && !first
+        && changes.as_ref().is_none_or(|watch| !watch.emptied())
         && report.as_ref().is_none_or(|r| r.is_empty())
     {
+        if let Some(watch) = changes {
+            watch.idle = true;
+        }
         return Err(
             "No templates matched. Check the -i path or @source rules in your stylesheet.".into(),
         );
+    }
+    let told = changes.as_ref().is_some_and(|watch| watch.absent == absent);
+    for path in &absent {
+        if let Some(report) = &mut report {
+            report.absent(path);
+        } else if !told {
+            warn(format!(
+                "fui: Not found: {}. Its components are not in this build.",
+                path.display()
+            ));
+        }
     }
     if let Some(watch) = &mut changes {
         watch
             .cached
             .retain(|file, _| files.binary_search(file).is_ok());
+        watch.absent = absent;
+        if !files.is_empty() {
+            watch.matched = files.clone();
+        }
     }
     let mut names = explicit.clone();
     if explicit.contains("tips") || explicit.contains("copy") {
@@ -262,10 +323,10 @@ fn compile(
                     report.add(issues);
                 } else if explicit.is_empty() {
                     for line in &template.unnamed {
-                        eprintln!(
+                        warn(format!(
                             "{}:{line}: dynamic component name. Keep the possible names with --include.",
                             file.display()
-                        );
+                        ));
                     }
                 }
                 templates.insert(file, template);
@@ -279,10 +340,10 @@ fn compile(
                 if let Some(report) = &mut report {
                     report.unreadable(&file, &error.to_string());
                 } else {
-                    eprintln!(
+                    warn(format!(
                         "fui: Cannot read {}: {error}. Its components are not in this build.",
                         file.display()
-                    );
+                    ));
                 }
                 unreadable.get_or_insert(format!("{}: {error}", file.display()));
             }
@@ -304,48 +365,64 @@ fn compile(
     let css = styles::generate(library, &names);
     let js = javascript::bundle(&library["scripts"], &behaviors)?;
     if let Some(report) = report {
-        return Ok(report.finish(count, &names, &behaviors, &css, &js));
+        return report.finish(count, &names, &behaviors, &css, &js);
     }
     let Mode::Build(output) = &opts.mode else {
         unreachable!()
     };
     if !names.iter().any(known) {
-        eprintln!(
-            "fui: No components found. Check the -i path or @source rules in your stylesheet."
-        );
+        warn("fui: No components found. Check the -i path or @source rules in your stylesheet.");
     } else if count == 0 && templated {
-        eprintln!("fui: No templates matched. This build only has the components that you named.");
+        warn("fui: No templates matched. This build only has the components that you named.");
     }
-    let [css_bytes, js_bytes] = output::publish(output, &css, &js)?;
+    let published = output::publish(output, &opts.inputs, &css, &js)?;
+    let [css_bytes, js_bytes] = published.sizes;
+    if published.shared {
+        warn(format!(
+            "fui: {} also had a build from other -i paths. Give each build a directory of its own, because they replace each other.",
+            output.display()
+        ));
+    }
     let files_label = if count == 1 { "file" } else { "files" };
     let static_note = if js.is_empty() {
         " No JavaScript required."
     } else {
         ""
     };
-    println!(
-        "Built {} in {} ms from {count} {files_label}. CSS {css_bytes} bytes, JS {js_bytes} bytes.{static_note}",
+    let read = print(format!(
+        "Built {} in {} ms from {count} {files_label}. CSS {css_bytes} bytes, JS {js_bytes} bytes.{static_note}\n",
         output.display(),
         started.elapsed().as_millis()
-    );
+    ))?;
+    if !read && opts.watch {
+        // The program that started this one is gone.
+        std::process::exit(0);
+    }
     Ok(ExitCode::SUCCESS)
 }
 
 fn run(command: &str, args: &[OsString]) -> Result<ExitCode, String> {
+    // "fui info" has this in its answer.
+    if ["build", "check", "docs", "search", "skill"].contains(&command)
+        && !args
+            .iter()
+            .any(|arg| ["--json", "--help", "-h"].iter().any(|name| arg == name))
+        && let Ok(folder) = env::current_dir()
+        && let Some(note) = catalog::other_version(&folder)
+    {
+        warn(note);
+    }
     match command {
         "--json" if args.len() == 1 && (args[0] == "--help" || args[0] == "-h") => {
-            println!("{}", help_text(HELP, true));
+            print(help_text(HELP, true))?;
             return Ok(ExitCode::SUCCESS);
         }
         "-v" | "--version" => {
-            println!("fui {}", env!("CARGO_PKG_VERSION"));
+            print(concat!("fui ", env!("CARGO_PKG_VERSION"), "\n"))?;
             return Ok(ExitCode::SUCCESS);
         }
         "-h" | "--help" | "help" => {
-            println!(
-                "{}",
-                help_text(HELP, args.iter().any(|arg| arg == "--json"))
-            );
+            print(help_text(HELP, args.iter().any(|arg| arg == "--json")))?;
             return Ok(ExitCode::SUCCESS);
         }
         "search" | "docs" | "info" | "skill" => {
@@ -371,18 +448,23 @@ fn run(command: &str, args: &[OsString]) -> Result<ExitCode, String> {
     if !opts.watch {
         return compile(&opts, &library, None);
     }
+    // A shell turns Ctrl+C off for what it starts with "&", as in "fui build … --watch & vite".
+    #[cfg(unix)]
+    unsafe {
+        libc::signal(libc::SIGINT, libc::SIG_DFL);
+    }
     let mut watcher = watch::Changes::new()?;
     match compile(&opts, &library, Some(&mut watcher)) {
-        Err(error) if watcher.waiting_for_source() => eprintln!("fui: {error}"),
+        Err(error) if watcher.waiting_for_source() => warn(format!("fui: {error}")),
         Err(error) => return Err(error),
         Ok(code) if code != ExitCode::SUCCESS => return Ok(code),
         Ok(_) => {}
     }
-    println!("Watching for changes. Press Ctrl+C to stop.");
+    print("Watching for changes. Press Ctrl+C to stop.\n")?;
     loop {
         watcher.wait()?;
         if let Err(error) = compile(&opts, &library, Some(&mut watcher)) {
-            eprintln!("fui: {error}");
+            warn(format!("fui: {error}"));
         }
     }
 }
@@ -396,9 +478,10 @@ fn main() -> ExitCode {
         Ok(code) => code,
         Err(error) => {
             if args.iter().any(|arg| arg == "--json") {
-                println!("{}", json!({"schemaVersion":1,"ok":false,"error":error}));
+                let answer = json!({"schemaVersion":1,"ok":false,"error":error});
+                let _ = print(format!("{answer}\n"));
             } else {
-                eprintln!("fui: {error}");
+                warn(format!("fui: {error}"));
             }
             if command == "build" {
                 ExitCode::FAILURE

@@ -1,14 +1,16 @@
 //! Offline lookups. The compiler never opens the documentation archive.
 use flate2::read::GzDecoder;
 use serde_json::{Value, json};
-use std::io::{self, Read, Write};
+use std::io::Read;
 use std::path::Path;
 
 const SEARCH: &str = r#"fui search <query> [--json]
-  Find components, guide references and named examples by task, HTML name or React export.
+  Find components, patterns, guide references and named examples by task, HTML name or
+  React export.
   fui search "confirm delete""#;
-const DOCS: &str = r#"fui docs <component|guide> [--format html|tailwind|react] [--example name] [--json | --code]
-  Show one example and its reference. Defaults to the first HTML example.
+const DOCS: &str = r#"fui docs <component|pattern|guide> [--format html|tailwind|react] [--example name] [--json | --code]
+  Show one example and its reference. Defaults to the first HTML example. Patterns such as
+  sign-in are whole parts of a page, and only written in React.
   --json includes metadata and any separate layout CSS.
   --code prints just the selected source for copying into a template or TSX file.
   fui docs dialog --example closes-after-saving --format react"#;
@@ -24,6 +26,7 @@ fn references(data: &Value) -> impl Iterator<Item = &Value> {
     rows(&data["components"])
         .iter()
         .chain(rows(&data["guides"]))
+        .chain(rows(&data["patterns"]))
 }
 
 fn text(value: &Value) -> &str {
@@ -70,13 +73,25 @@ fn guide_example<'a>(item: &'a Value, key: &str) -> Option<&'a Value> {
     let examples = rows(&item["examples"]);
     examples
         .iter()
-        .find(|ex| compact(text(&ex["name"])) == key)
+        .find(|ex| {
+            compact(text(&ex["name"])) == key || strings(&ex["keywords"]).any(|word| word == key)
+        })
         .or_else(|| examples.first())
 }
 
-fn matches_word(word: &str, haystack: &str) -> bool {
+/// "form" is not "formatting" and "stat" is not "status", but "tab" is "tabs". `loose` also
+/// takes the beginning of a word, such as "nav", for a query that finds nothing without it.
+fn begins(word: &str, whole: &str, loose: bool) -> bool {
+    whole.strip_prefix(word).is_some_and(|rest| {
+        loose
+            || word.len() > 4
+            || matches!(rest, "" | "s" | "es" | "d" | "ed" | "er" | "ing" | "able")
+    })
+}
+
+fn matches_word(word: &str, haystack: &str, loose: bool) -> bool {
     words(haystack).any(|s| {
-        s.starts_with(word)
+        begins(word, s, loose)
             || (word.len() > 3 && word.strip_suffix('s') == Some(s))
             // Match "save" to "saving" and "deleting" to "delete".
             || word.strip_suffix('e').is_some_and(|stem| s.strip_suffix("ing") == Some(stem))
@@ -116,6 +131,51 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
         }
         terms => terms,
     };
+    let mut results = matching(data, &key, terms, false);
+    if results.is_empty() {
+        results = matching(data, &key, terms, true);
+    }
+    if json {
+        return Ok(response(data, json!({"query": query, "results": results})));
+    }
+    if results.is_empty() {
+        return Ok(format!(
+            "No matches for {query}. Try a shorter component name or task.\n"
+        ));
+    }
+    let mut out = String::new();
+    if results[0]["nameOnly"] == true {
+        out.push_str("No matching example. Related components by name:\n");
+    }
+    for item in &results {
+        out.push_str(&format!(
+            "{}  {}\n",
+            text(&item["id"]),
+            text(&item["description"])
+        ));
+        for ex in rows(&item["examples"])
+            .iter()
+            .filter(|ex| ex["id"] != "default")
+        {
+            out.push_str(&format!("  --example {}\n", text(&ex["id"])));
+        }
+    }
+    let first = &results[0];
+    out.push_str(&format!("\nTry fui docs {}", text(&first["id"])));
+    if let Some(example) = rows(&first["examples"])
+        .first()
+        .filter(|ex| ex["id"] != "default")
+    {
+        out.push_str(&format!(" --example {}", text(&example["id"])));
+    }
+    out.push('\n');
+    Ok(out)
+}
+
+fn matching(data: &Value, key: &str, terms: &[&str], loose: bool) -> Vec<Value> {
+    let matches_word = |word: &str, haystack: &str| matches_word(word, haystack, loose);
+    // "Disabled range" is no answer to "range slider".
+    let off = |title: &str| words(title).any(|word| word == "disabled");
     let mut found = Vec::new();
     let mut by_name = Vec::new();
     for item in references(data) {
@@ -128,12 +188,12 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
         )
         .to_ascii_lowercase();
         let aliases = strings(&item["aliases"]).collect::<Vec<_>>();
-        let exact = identity(item, &key);
+        let exact = identity(item, key);
         // Guide helpers have their own examples, but don't compete with task searches.
-        if item["category"] == "Guide" && exact == 0 {
+        let alias = aliases.iter().position(|v| compact(v) == key);
+        if item["category"] == "Guide" && exact == 0 && alias.is_none() {
             continue;
         }
-        let alias = aliases.iter().position(|v| compact(v) == key);
         let primary =
             |word: &str| matches_word(word, &name) || aliases.iter().any(|a| matches_word(word, a));
         let extra = terms
@@ -153,6 +213,7 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
             if !missing
                 .iter()
                 .all(|w| matches_word(w, &title) || matches_word(w, &keywords))
+                || (missing.is_empty() && off(&title) && !terms.iter().any(|w| off(w)))
             {
                 continue;
             }
@@ -194,7 +255,7 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
             examples.push(((0, 0), default));
         }
         let mut result = summary(item);
-        if let Some(example) = guide_example(item, &key) {
+        if let Some(example) = guide_example(item, key) {
             result["url"] = example["url"].clone();
             result["examples"] = json!([example_ref(example)]);
         } else {
@@ -215,41 +276,20 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
         by_name.sort_by_key(|(words, _)| std::cmp::Reverse(*words));
         results.extend(by_name.into_iter().map(|(_, result)| result));
     }
-    if json {
-        return Ok(response(data, json!({"query": query, "results": results})));
-    }
-    if results.is_empty() {
-        return Ok(format!(
-            "No matches for {query}. Try a shorter component name or task.\n"
-        ));
-    }
-    let mut out = String::new();
-    if results[0]["nameOnly"] == true {
-        out.push_str("No matching example. Related components by name:\n");
-    }
-    for item in &results {
-        out.push_str(&format!(
-            "{}  {}\n",
-            text(&item["id"]),
-            text(&item["description"])
-        ));
-        for ex in rows(&item["examples"])
-            .iter()
-            .filter(|ex| ex["id"] != "default")
-        {
-            out.push_str(&format!("  --example {}\n", text(&ex["id"])));
-        }
-    }
-    let first = &results[0];
-    out.push_str(&format!("\nTry fui docs {}", text(&first["id"])));
-    if let Some(example) = rows(&first["examples"])
-        .first()
-        .filter(|ex| ex["id"] != "default")
-    {
-        out.push_str(&format!(" --example {}", text(&example["id"])));
-    }
-    out.push('\n');
-    Ok(out)
+    results
+}
+
+/// What someone means with another name for a component ("modal") or a slip ("dilog").
+fn suggestion<'a>(data: &'a Value, key: &str) -> Option<&'a str> {
+    let alias = |item: &Value| strings(&item["aliases"]).position(|name| compact(name) == key);
+    references(data)
+        .filter_map(|item| Some((alias(item)?, text(&item["id"]))))
+        .min_by_key(|(at, _)| *at)
+        .map(|(_, id)| id)
+        .or_else(|| {
+            let ids = references(data).map(|item| text(&item["id"])).collect();
+            crate::check::closest(key, &ids)
+        })
 }
 
 fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
@@ -288,8 +328,7 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
     if raw && json {
         return Err("Choose either --code or --json.".into());
     }
-    let format = format.unwrap_or("html");
-    if !matches!(format, "html" | "tailwind" | "react") {
+    if !matches!(format, None | Some("html" | "tailwind" | "react")) {
         return Err("Choose --format html, tailwind or react.".into());
     }
     let id = id.ok_or("Choose a component, such as fui docs dialog.")?;
@@ -299,7 +338,10 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
         .filter(|(rank, _)| *rank > 0 && !key.is_empty())
         .max_by_key(|(rank, _)| *rank)
         .map(|(_, item)| item)
-        .ok_or_else(|| format!("Unknown component '{id}'. Run fui search to find a component."))?;
+        .ok_or_else(|| match suggestion(data, &key) {
+            Some(near) => format!("Unknown component '{id}'. Did you mean fui docs {near}?"),
+            None => format!("Unknown component '{id}'. Run fui search to find a component."),
+        })?;
     let examples = rows(&item["examples"]);
     let example_id = example_id
         .unwrap_or_else(|| guide_example(item, &key).map_or("default", |ex| text(&ex["id"])));
@@ -314,9 +356,13 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
                 .join(", ");
             format!("Unknown example '{example_id}' for {id}. Choose from {choices}.")
         })?;
-    let code = example[format]
-        .as_str()
-        .ok_or("Example source missing from the installed catalog.")?;
+    let only_react = example["html"].is_null() && example["react"].is_string();
+    let format = format.unwrap_or(if only_react { "react" } else { "html" });
+    let code = example[format].as_str().ok_or(if only_react {
+        "This one is only written in React. Use --format react."
+    } else {
+        "Example source missing from the installed catalog."
+    })?;
     if raw {
         return Ok(code.into());
     }
@@ -386,12 +432,40 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
             .join(", ");
         lines.push(format!("\nExamples (--example)  {ids}"));
     }
-    lines.push(text(&example["url"]).to_owned());
+    lines.push(env!("CARGO_PKG_HOMEPAGE").to_owned() + text(&example["url"]));
     Ok(lines.join("\n") + "\n")
 }
 
 // Look up package metadata without loading any application code. A workspace member
 // may have its own installation that takes precedence over a hoisted dependency.
+fn installed(cwd: &Path) -> Result<Option<String>, String> {
+    let Some(path) = cwd
+        .ancestors()
+        .map(|dir| dir.join("node_modules/formafui/package.json"))
+        .find(|path| path.is_file())
+    else {
+        return Ok(None);
+    };
+    let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let package: Value =
+        serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
+    package["version"]
+        .as_str()
+        .map(|version| Some(version.to_owned()))
+        .ok_or_else(|| format!("No version in {}", path.display()))
+}
+
+/// What to say when the project has another version than this program.
+pub fn other_version(cwd: &Path) -> Option<String> {
+    let own = env!("CARGO_PKG_VERSION");
+    let version = installed(cwd).ok()??;
+    (version != own).then(|| {
+        format!(
+            "fui: This is fui {own}, and the project has formafui {version}. Use bunx fui here, or run bunx formafui install to replace this one."
+        )
+    })
+}
+
 fn info(data: &Value, cwd: &Path, json: bool) -> Result<String, String> {
     let mut packages = json!({});
     let mut mismatches = Vec::new();
@@ -411,17 +485,7 @@ fn info(data: &Value, cwd: &Path, json: bool) -> Result<String, String> {
         data["schemaVersion"]
     ));
     let name = "formafui";
-    if let Some(path) = cwd
-        .ancestors()
-        .map(|dir| dir.join("node_modules").join(name).join("package.json"))
-        .find(|path| path.is_file())
-    {
-        let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
-        let package: Value =
-            serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
-        let version = package["version"]
-            .as_str()
-            .ok_or_else(|| format!("No version in {}", path.display()))?;
+    if let Some(version) = installed(cwd)? {
         packages[name] = json!(version);
         let warning = if version != data["version"] {
             mismatches.push(name);
@@ -470,7 +534,7 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
         _ => return Err(format!("Unknown command {command}")),
     };
     let output = if args.iter().any(|s| matches!(*s, "--help" | "-h")) {
-        crate::help_text(help, json) + "\n"
+        crate::help_text(help, json)
     } else {
         let mut bytes = Vec::new();
         GzDecoder::new(&include_bytes!("../generated/catalog.json.gz")[..])
@@ -494,10 +558,7 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
             _ => return Err(format!("Invalid arguments. Run fui {command} --help.")),
         }
     };
-    match io::stdout().lock().write_all(output.as_bytes()) {
-        Err(e) if e.kind() != io::ErrorKind::BrokenPipe => Err(e.to_string()),
-        _ => Ok(()),
-    }
+    crate::print(output).map(|_| ())
 }
 
 #[cfg(test)]
@@ -560,6 +621,32 @@ mod tests {
         assert_eq!(hits("saving side sheet"), json!([]));
         assert_eq!(hits("zzxyz"), json!([]));
         assert!(search(&data, "   ", true).is_err());
+    }
+
+    #[test]
+    fn patterns_are_found_and_shown_in_react() {
+        let mut data = fixture();
+        assert!(docs(&data, &["sign-in"], false).is_err());
+        data["patterns"] = json!([{
+            "id":"sign-in", "name":"Sign-in with errors", "category":"Pattern", "pattern":true,
+            "description":"Each time it says what to do next.", "aliases":["login"],
+            "examples":[{"id":"default","name":"Sign-in with errors","url":"/patterns/#sign-in",
+                "react":"TSX source","guidance":{"react":["Use React 19."]}}]
+        }]);
+        for query in ["sign-in", "sign in", "SignIn", "login"] {
+            let hits = parse(search(&data, query, true));
+            assert_eq!(hits["results"][0]["id"], "sign-in", "{query}");
+        }
+        let shown = parse(docs(&data, &["sign-in"], true));
+        assert_eq!(shown["format"], "react");
+        assert_eq!(shown["code"], "TSX source");
+        assert_eq!(shown["notes"], json!(["Use React 19."]));
+        assert_eq!(
+            docs(&data, &["sign-in", "--code"], false).unwrap(),
+            "TSX source"
+        );
+        let error = docs(&data, &["sign-in", "--format", "html"], true).unwrap_err();
+        assert!(error.contains("--format react"), "{error}");
     }
 
     #[test]

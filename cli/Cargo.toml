@@ -1,5 +1,6 @@
 [package]
 name = "fui"
+homepage = "https://xcrap.github.io/forma-ui"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
@@ -16,9 +17,11 @@ globset = "0.4"
 notify = "8"
 regex = "1"
 serde_json = "1"
-walkdir = "2"
 tempfile = "3"
 flate2 = { version = "1.1.11", default-features = false, features = ["rust_backend"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
 
 [profile.release]
 strip = true

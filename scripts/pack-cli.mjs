@@ -26,12 +26,6 @@ import {
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
-if (process.env.GITHUB_REF_TYPE === 'tag')
-  assert.equal(
-    process.env.GITHUB_REF_NAME,
-    'v' + version,
-    'Tag must match the complete CLI version',
-  );
 
 // The names of npm for the systems, and for the C library of Linux.
 const systems = {

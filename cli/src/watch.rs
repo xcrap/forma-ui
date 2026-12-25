@@ -16,6 +16,11 @@ pub struct Changes {
     plan: WatchPlan,
     // Retain names only. Template contents never need to stay in memory.
     pub cached: BTreeMap<PathBuf, Template>,
+    // The templates of the last build that had any.
+    pub matched: Vec<PathBuf>,
+    pub absent: Vec<PathBuf>,
+    // Nothing matched yet.
+    pub idle: bool,
 }
 
 impl Changes {
@@ -34,6 +39,9 @@ impl Changes {
             roots: BTreeMap::new(),
             plan: WatchPlan::default(),
             cached: BTreeMap::new(),
+            matched: Vec::new(),
+            absent: Vec::new(),
+            idle: false,
         })
     }
 
@@ -88,7 +96,13 @@ impl Changes {
     }
 
     pub fn waiting_for_source(&self) -> bool {
-        self.plan.missing
+        self.plan.missing || self.idle
+    }
+
+    /// Whether the templates are gone. If they are still there, a path has a typing mistake,
+    /// and an empty build would take the styles away from the site.
+    pub fn emptied(&self) -> bool {
+        !self.matched.is_empty() && !self.matched.iter().any(|file| file.exists())
     }
 
     fn relevant(&self, event: &Event) -> bool {

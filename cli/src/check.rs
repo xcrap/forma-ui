@@ -1,5 +1,6 @@
 //! Static diagnostics for authored markup. Check one file at a time: ids can repeat
 //! across routes, and a partial may rely on another template for the target.
+use crate::branches::Branches;
 use crate::{javascript, output};
 use regex::Regex;
 use serde_json::{Value, json};
@@ -20,7 +21,7 @@ pub struct Report<'a> {
 
 // Names are short ASCII identifiers. Count a pair of adjacent swapped letters
 // as a single edit so that e.g. 'crad' suggests 'card' rather than 'brand'.
-fn closest<'a>(name: &str, choices: &BTreeSet<&'a str>) -> Option<&'a str> {
+pub fn closest<'a>(name: &str, choices: &BTreeSet<&'a str>) -> Option<&'a str> {
     if name.is_empty() || name.len() > 64 || !name.is_ascii() {
         return None;
     }
@@ -77,7 +78,7 @@ fn literal(raw: &str) -> Option<&str> {
     }
     // Also names that a script joins or fills in: '<p data-fui="' + (open ? 'card' : 'table'),
     // '<p data-fui="%s">' and data-fui="@kind".
-    let filled = |c: char| r#"{}<>$&%@"'\(+"#.contains(c);
+    let filled = |c: char| r#"{}<>$&%@"'\(+[*^"#.contains(c);
     if raw.contains(filled) {
         return None;
     }
@@ -101,54 +102,193 @@ const ATTRIBUTES: &[&str] = &[
     "data-copy-from",
 ];
 
-fn tags(text: &str) -> impl Iterator<Item = (&str, Attributes<'_>)> {
-    // Skip comments, scripts and style bodies. Quote-aware boundaries keep
-    // markup in ordinary strings, PHP values and JSX expressions together.
-    static TAG: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r#"(?isx)
-                <!--.*?--> | <\?.*?\?> | <%.*?%>
-              | <script\b[^>]*>.*?</script\s*> | <style\b[^>]*>.*?</style\s*>
-              | <([a-z][\w.:-]*)
-                (\s+(?: "[^"]*" | '[^']*' | \{(?:[^{}]|\{[^{}]*\})*\}
-                      | <\?.*?\?> | <%.*?%> | [^<>"'{}] )*)? /?>"#,
-        )
-        .unwrap()
-    });
-    static ATTR: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r#"(?isx)
-                ([a-z_:][\w:.-]*)
-                (?: \s*=\s* (?: "([^"]*)" | '([^']*)'
-                    | (\{(?:[^{}]|\{[^{}]*\})*\} | <\?.*?\?> | <%.*?%> | [^\s"'=<>]+)
-                ))?"#,
-        )
-        .unwrap()
-    });
-    let (mut offset, mut line) = (0, 1);
-    TAG.captures_iter(text).filter_map(move |tag| {
-        let (tag_name, list) = (tag.get(1)?, tag.get(2)?);
-        let element = tag_name.as_str();
-        let mut attrs = BTreeMap::new();
-        for attr in ATTR.captures_iter(list.as_str().trim_end_matches('/')) {
-            let Some(name) = ATTRIBUTES
-                .iter()
-                .copied()
-                .find(|name| name.eq_ignore_ascii_case(&attr[1]))
-            else {
+/// Where each brace closes. An expression in JSX can hold objects and functions.
+fn braces(text: &str) -> BTreeMap<usize, usize> {
+    let (mut open, mut pairs) = (Vec::new(), BTreeMap::new());
+    for (at, byte) in text.bytes().enumerate() {
+        match byte {
+            b'{' => open.push(at),
+            b'}' => {
+                if let Some(start) = open.pop() {
+                    pairs.insert(start, at + 1);
+                }
+            }
+            _ => {}
+        }
+    }
+    pairs
+}
+
+struct Tags<'a> {
+    text: &'a str,
+    closes: BTreeMap<usize, usize>,
+    breaks: Vec<usize>,
+    found: Vec<(&'a str, Attributes<'a>)>,
+}
+
+/// Every tag with the attributes that we check. Quotes and braces keep the markup in
+/// strings, PHP values and JSX expressions together.
+fn tags(text: &str, code: bool) -> Vec<(&str, Attributes<'_>)> {
+    let mut tags = Tags {
+        text,
+        closes: braces(text),
+        breaks: text.match_indices('\n').map(|(at, _)| at).collect(),
+        found: Vec::new(),
+    };
+    tags.read(0, text.len(), code);
+    tags.found
+}
+
+impl<'a> Tags<'a> {
+    /// Skips comments, scripts and style bodies. `code` is JavaScript, or PHP between
+    /// `<?php` and `?>`: its comments are others, and a string can hold "<!--".
+    fn read(&mut self, mut at: usize, end: usize, code: bool) {
+        static MARKUP: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(
+                r#"(?isx)
+                    <!--.*?--> | \{\{!?--.*?--\}\} | \{\#.*?\#\} | \{\s*/\*.*?\*/\s*\}
+                  | <%.*?%> | <\?(?P<php>.*?)(?:\?>|$)
+                  | <script\b[^>]*>.*?</script\s*> | <style\b[^>]*>.*?</style\s*>
+                  | <(?P<tag>[a-z][\w.:-]*)"#,
+            )
+            .unwrap()
+        });
+        static CODE: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(
+                r#"(?isx)
+                    (?:^|[\s;,(){}\[\]]) (?: //[^\n]* | /\*.*?\*/ ) | (?m:^)[\ \t]*\#\s[^\n]*
+                  | <!--[^"'`].*?-->
+                  | <script\b[^>]*>.*?</script\s*> | <style\b[^>]*>.*?</style\s*>
+                  | <(?P<tag>[a-z][\w.:-]*)"#,
+            )
+            .unwrap()
+        });
+        let text = self.text;
+        let tokens: &Regex = if code { &CODE } else { &MARKUP };
+        while let Some(token) = tokens.captures_at(&text[..end], at) {
+            at = token.get(0).unwrap().end();
+            if let Some(php) = token.name("php") {
+                self.read(php.start(), php.end(), true);
+            }
+            let Some(name) = token.name("tag") else {
                 continue;
             };
-            let at = list.start() + attr.get(1).unwrap().start();
-            line += text[offset..at].matches('\n').count();
-            offset = at;
-            let raw = (2..=4).find_map(|i| attr.get(i)).map_or("", |m| m.as_str());
-            attrs.entry(name).or_insert(Attribute {
-                line,
-                value: literal(raw),
-            });
+            let mut expressions = Vec::new();
+            let Some((attributes, after)) = self.attributes(at, end, &mut expressions) else {
+                continue;
+            };
+            at = after;
+            let element = name.as_str();
+            self.found.push((element, attributes));
+            for (start, end) in expressions {
+                self.read(start, end, code);
+            }
+            // What stands in these is text.
+            static TEXT: LazyLock<Regex> =
+                LazyLock::new(|| Regex::new(r"(?i)</(?:textarea|title)\b").unwrap());
+            if ["textarea", "title"]
+                .iter()
+                .any(|name| name.eq_ignore_ascii_case(element))
+                && !text[..at].ends_with("/>")
+                && let Some(close) = TEXT.find(&text[at..end])
+            {
+                at += close.start();
+            }
         }
-        Some((element, attrs))
-    })
+    }
+
+    fn close(&self, at: usize, end: usize) -> Option<usize> {
+        self.closes.get(&at).copied().filter(|&close| close <= end)
+    }
+
+    /// The attributes of a tag and where it ends. Collects its expressions, because
+    /// they can hold tags, too.
+    fn attributes(
+        &self,
+        mut at: usize,
+        end: usize,
+        expressions: &mut Vec<(usize, usize)>,
+    ) -> Option<(Attributes<'a>, usize)> {
+        static NAME: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"^(?i)([a-z_:][\w:.-]*)(?:\s*(=)\s*)?").unwrap());
+        let text = self.text;
+        let past = |at: usize, mark: &str| {
+            let found = text[at..end].find(mark)?;
+            Some(at + found + mark.len())
+        };
+        let mut attributes = BTreeMap::new();
+        if !text[at..end].starts_with(|c: char| c.is_whitespace() || matches!(c, '/' | '>')) {
+            return None;
+        }
+        loop {
+            let rest = &text[at..end];
+            let first = rest.chars().next()?;
+            match first {
+                '>' => return Some((attributes, at + 1)),
+                '"' | '\'' => at = past(at + 1, &rest[..1])?,
+                '<' if rest.starts_with("<?") => at = past(at, "?>")?,
+                '<' if rest.starts_with("<%") => at = past(at, "%>")?,
+                '<' | '}' => return None,
+                _ => {
+                    if let Some(close) = self.close(at, end) {
+                        expressions.push((at + 1, close - 1));
+                        at = close;
+                        continue;
+                    }
+                    let Some(name) = NAME.captures(rest) else {
+                        at += first.len_utf8();
+                        continue;
+                    };
+                    let place = at;
+                    at += name[0].len();
+                    let mut raw = "";
+                    if name.get(2).is_some() {
+                        let value = &text[at..end];
+                        let quote = ["\"", "'", "\\\"", "\\'"]
+                            .into_iter()
+                            .find(|quote| value.starts_with(quote));
+                        let from = at + quote.map_or(0, str::len);
+                        at = if let Some(quote) = quote {
+                            past(from, quote)?
+                        } else if let Some(close) = self.close(at, end) {
+                            expressions.push((at + 1, close - 1));
+                            close
+                        } else if value.starts_with("<?") {
+                            past(at, "?>")?
+                        } else if value.starts_with("<%") {
+                            past(at, "%>")?
+                        } else {
+                            self.unquoted(at, end)
+                        };
+                        raw = &text[from..at - quote.map_or(0, str::len)];
+                    }
+                    if let Some(known) = ATTRIBUTES
+                        .iter()
+                        .copied()
+                        .find(|known| known.eq_ignore_ascii_case(&name[1]))
+                    {
+                        attributes.entry(known).or_insert(Attribute {
+                            line: self.breaks.partition_point(|&line| line < place) + 1,
+                            value: literal(raw),
+                        });
+                    }
+                }
+            }
+        }
+    }
+
+    fn unquoted(&self, mut at: usize, end: usize) -> usize {
+        while let Some(next) = self.text[at..end].chars().next() {
+            if next.is_whitespace()
+                || "\"'=<>".contains(next)
+                || self.text[at..end].starts_with("/>")
+            {
+                break;
+            }
+            at = self.close(at, end).unwrap_or(at + next.len_utf8());
+        }
+        at
+    }
 }
 
 struct Target<'a> {
@@ -164,6 +304,48 @@ impl Target<'_> {
     fn can_be(&self, name: &str) -> bool {
         self.component
             .is_some_and(|attr| attr.value.is_none_or(|value| value == name))
+    }
+}
+
+/// What the scripts of a page can add to it.
+struct Scripts<'a> {
+    any: bool,
+    // One that this file does not show, and that is not ours.
+    other: bool,
+    inline: Vec<&'a str>,
+}
+
+impl<'a> Scripts<'a> {
+    fn read(text: &'a str) -> Self {
+        static SCRIPT: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r#"(?is)<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>(.*?)(?:</script|$)"#)
+                .unwrap()
+        });
+        static FILE: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r#"(?i)\bsrc\s*=\s*["']?([^\s"'>]+)|\b(?:from|import)\s*\(?\s*["']([^"']+)"#)
+                .unwrap()
+        });
+        static OWN: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"(?i)formafui|forma/src/|forma\.min\.js").unwrap());
+        let mut scripts = Self {
+            any: false,
+            other: false,
+            inline: Vec::new(),
+        };
+        for script in SCRIPT.captures_iter(text) {
+            scripts.any = true;
+            let body = script.get(2).unwrap().as_str();
+            scripts.other |= [&script[1], body]
+                .into_iter()
+                .flat_map(|part| FILE.captures_iter(part))
+                .any(|file| !OWN.is_match(&file[0]));
+            scripts.inline.push(body);
+        }
+        scripts
+    }
+
+    fn can_add(&self, id: &str) -> bool {
+        !id.is_empty() && (self.other || self.inline.iter().any(|body| body.contains(id)))
     }
 }
 
@@ -233,6 +415,17 @@ impl<'a> Report<'a> {
                 || "Use a known fui- name in @source inline().".to_string(),
                 |item| format!("Use fui-{item}."),
             ),
+        );
+    }
+
+    pub fn absent(&mut self, path: &Path) {
+        self.issue(
+            path,
+            1,
+            "missing-source",
+            false,
+            "Nothing is at this path.",
+            "Correct the -i path or @source rule, or remove it.",
         );
     }
 
@@ -344,7 +537,8 @@ impl<'a> Report<'a> {
         });
         static DOCUMENT: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"(?i-u)<!doctype\s+html\b|<html\b").unwrap());
-        static SCRIPT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i-u)<script\b").unwrap());
+        static SOURCE: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"(?i)^[cm]?[jt]sx?$").unwrap());
         if !RELEVANT.is_match(text) {
             return;
         }
@@ -355,9 +549,14 @@ impl<'a> Report<'a> {
             && !["<?", "<%", "{{", "{%", "${", "<!--#", "<template"]
                 .iter()
                 .any(|marker| text.contains(marker));
-        let mut targets: BTreeMap<&str, Target> = BTreeMap::new();
+        // An id can be there once for each branch of a condition.
+        let mut targets: BTreeMap<&str, Vec<Target>> = BTreeMap::new();
         let mut references = Vec::new();
-        for (element, attrs) in tags(text) {
+        let code = file
+            .extension()
+            .is_some_and(|ext| SOURCE.is_match(&ext.to_string_lossy()));
+        let mut branches = None;
+        for (element, attrs) in tags(text, code) {
             let component = attrs.get("data-fui").and_then(|a| a.value);
             self.validate_names(file, element, &attrs, complete);
             if let Some(copy) = attrs
@@ -382,13 +581,14 @@ impl<'a> Report<'a> {
             }) = attrs.get("id")
                 && !id.is_empty()
             {
-                let target = Target {
-                    element,
-                    component: attrs.get("data-fui").copied(),
-                    popover: attrs.contains_key("popover"),
-                    line,
-                };
-                if let Some(first) = targets.get(id) {
+                let known = targets.entry(id).or_default();
+                let same = known.iter().find(|first| {
+                    let branches = branches.get_or_insert_with(|| Branches::read(text, code));
+                    let place = |element: &str| element.as_ptr() as usize - text.as_ptr() as usize;
+                    let branch = branches.at(place(first.element));
+                    branch.is_some() && branch == branches.at(place(element))
+                });
+                if let Some(first) = same {
                     self.issue(
                         file,
                         line,
@@ -398,7 +598,12 @@ impl<'a> Report<'a> {
                         "Give each target its own id and update the matching references.",
                     );
                 } else {
-                    targets.insert(id, target);
+                    known.push(Target {
+                        element,
+                        component: attrs.get("data-fui").copied(),
+                        popover: attrs.contains_key("popover"),
+                        line,
+                    });
                 }
             }
             for (&key, attr) in &attrs {
@@ -435,25 +640,25 @@ impl<'a> Report<'a> {
                 }
             }
         }
-        let scripted = SCRIPT.is_match(text);
+        let scripts = Scripts::read(text);
         for (line, key, id) in references {
-            let target = targets.get(id);
+            let named = targets.get(id).map_or(&[][..], Vec::as_slice);
             let (kind, compatible) = match key {
                 "data-dialog-open" => (
                     "dialog[data-fui=\"dialog\"]",
-                    target.is_some_and(|t| {
-                        t.element.eq_ignore_ascii_case("dialog") && t.can_be("dialog")
-                    }),
+                    named
+                        .iter()
+                        .any(|t| t.element.eq_ignore_ascii_case("dialog") && t.can_be("dialog")),
                 ),
                 "data-toast-target" => (
                     "[data-fui=\"toast-region\"]",
-                    target.is_some_and(|t| t.can_be("toast-region")),
+                    named.iter().any(|t| t.can_be("toast-region")),
                 ),
-                "popovertarget" => ("element with popover", target.is_some_and(|t| t.popover)),
-                _ => ("element", target.is_some()),
+                "popovertarget" => ("element with popover", named.iter().any(|t| t.popover)),
+                _ => ("element", !named.is_empty()),
             };
             if !compatible {
-                let (code, message) = if target.is_some() {
+                let (code, message) = if !named.is_empty() {
                     (
                         "incompatible-target",
                         format!("{key} points to an incompatible target '{id}'."),
@@ -470,8 +675,13 @@ impl<'a> Report<'a> {
                     format!("Expected {kind} with id=\"{id}\". Add the target or correct {key}.")
                 };
                 // Dialog labels and descriptions may be rendered only when
-                // opened, e.g. the payment details in the Saldo showcase.
-                let deferred = key.starts_with("aria-") && scripted;
+                // opened, e.g. the payment details in the Saldo showcase. A trigger
+                // looks for its target at the click, so a script can add that, too.
+                let deferred = if key.starts_with("aria-") {
+                    scripts.any
+                } else {
+                    named.is_empty() && scripts.can_add(id)
+                };
                 self.issue(file, line, code, complete && !deferred, message, suggestion);
             }
         }
@@ -484,7 +694,7 @@ impl<'a> Report<'a> {
         selected: &BTreeSet<String>,
         css: &str,
         js: &str,
-    ) -> ExitCode {
+    ) -> Result<ExitCode, String> {
         let components = names
             .iter()
             .filter(|n| self.components.contains(n.as_str()))
@@ -497,35 +707,34 @@ impl<'a> Report<'a> {
             .into_iter()
             .map(|path| path.trim_start_matches("./").trim_end_matches(".js"))
             .collect::<Vec<_>>();
-        let [css_bytes, js_bytes] = [css, js].map(|s| output::contents(s).len());
+        let [css_bytes, js_bytes] = output::contents(css, js, 0).map(|text| text.len());
         let errors = self
             .diagnostics
             .iter()
             .filter(|d| d["severity"] == "error")
             .count();
         let warnings = self.diagnostics.len() - errors;
+        let mut text = String::new();
         if self.json {
-            println!(
-                "{}",
-                json!({
-                    "schemaVersion": 1,
-                    "ok": errors == 0,
-                    "files": files,
-                    "errors": errors,
-                    "warnings": warnings,
-                    "components": components,
-                    "behaviors": behaviors,
-                    "modules": modules,
-                    "cssBytes": css_bytes,
-                    "jsBytes": js_bytes,
-                    "diagnostics": self.diagnostics,
-                })
-            );
+            let answer = json!({
+                "schemaVersion": 1,
+                "ok": errors == 0,
+                "files": files,
+                "errors": errors,
+                "warnings": warnings,
+                "components": components,
+                "behaviors": behaviors,
+                "modules": modules,
+                "cssBytes": css_bytes,
+                "jsBytes": js_bytes,
+                "diagnostics": self.diagnostics,
+            });
+            text = format!("{answer}\n");
         } else {
             for item in self.diagnostics {
                 let get = |key: &str| item[key].as_str().unwrap();
-                println!(
-                    "{}:{} {} [{}] {} {}",
+                text += &format!(
+                    "{}:{} {} [{}] {} {}\n",
                     get("file"),
                     item["line"],
                     get("severity"),
@@ -535,26 +744,27 @@ impl<'a> Report<'a> {
                 );
             }
             let suffix = |n| if n == 1 { "" } else { "s" };
-            println!(
-                "Checked {files} file{}. {errors} error{}, {warnings} warning{}.",
+            text += &format!(
+                "Checked {files} file{}. {errors} error{}, {warnings} warning{}.\n",
                 suffix(files),
                 suffix(errors),
                 suffix(warnings)
             );
             if components.is_empty() {
-                println!("No components found. Check the -i path or @source rules.");
+                text += "No components found. Check the -i path or @source rules.\n";
             }
-            println!("CSS {css_bytes} bytes, JS {js_bytes} bytes. No files written.");
+            text += &format!("CSS {css_bytes} bytes, JS {js_bytes} bytes. No files written.\n");
             if modules.is_empty() {
-                println!("No JavaScript required.");
+                text += "No JavaScript required.\n";
             } else {
-                println!("Behaviors: {}", modules.join(", "));
+                text += &format!("Behaviors: {}\n", modules.join(", "));
             }
         }
-        if errors == 0 {
+        crate::print(text)?;
+        Ok(if errors == 0 {
             ExitCode::SUCCESS
         } else {
             ExitCode::FAILURE
-        }
+        })
     }
 }

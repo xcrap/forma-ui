@@ -59,7 +59,7 @@ In a project that has `formafui`, `bunx fui` works without this step. To build t
 
 ### Build the files for a page
 
-**With Tailwind**, when you want the styles and scripts of Forma in files of their own. Point it at your existing stylesheet. Explicit `@source` paths define the scope of this bundle. With just `@import 'tailwindcss';`, Forma scans the directory where you run the command, without its `dist`, `build`, `coverage`, `vendor` and `target` folders. A folder that you name with `@source` or `-i` is read in full, apart from hidden folders and `node_modules`. All text files count as templates, in any language. Keep your usual Tailwind command for the rest of your CSS.
+**With Tailwind**, when you want the styles and scripts of Forma in files of their own. Point it at your existing stylesheet. Explicit `@source` paths define the scope of this bundle. With just `@import 'tailwindcss';`, Forma scans the directory where you run the command, without what `.gitignore` leaves out and without the `dist`, `build`, `coverage`, `vendor` and `target` folders at its top. A folder that you name with `@source` or `-i` is read in full, apart from hidden folders and `node_modules`. All text files count as templates, in any language. Keep your usual Tailwind command for the rest of your CSS.
 
 ```sh
 fui build -i ./sources/styles.css -o ./public/
@@ -141,7 +141,7 @@ fui check -i "./templates/**/*.html"
 
 Pass the same `-i` and `--include` arguments you use for `fui build`. The report lists the selected components, JavaScript behaviors, generated file sizes, the warnings of the build and other diagnostics with file names, line numbers and suggestions. It reads source text without running templates. No output directory is needed.
 
-An unknown literal such as `data-fui="dailog"` is an error. A missing target in a complete static page is an error too. A fragment might get its dialog from another template, so the same missing target there is a warning. A dynamic CMS name needs the real possibilities in `--include`. Use the project's TypeScript checks for React props and test runtime behavior in the browser.
+An unknown literal such as `data-fui="dailog"` is an error. A missing target in a complete static page is an error too. A fragment might get its dialog from another template, and a script of yours can add it, so the same missing target there is a warning. An id that a file has twice only counts when no condition, loop or function stands in between. A dynamic CMS name needs the real possibilities in `--include`. Use the project's TypeScript checks for React props and test runtime behavior in the browser.
 
 For scripts, `check` returns `0` for success including warnings, `1` for validation errors and `2` for an invalid invocation or unreadable input. Use `--json` to receive one JSON object on standard output. Check `schemaVersion` before using its fields.
 

@@ -7,7 +7,8 @@
   the changelog. Commit the result, then see RELEASE.md for the way to npm.
 */
 import assert from 'node:assert/strict';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 
 const { version } = JSON.parse(readFileSync('package.json', 'utf8'));
 const [major, minor, patch] = version.split('.').map(Number);
@@ -54,3 +55,11 @@ const written = Object.entries(changes).map(([file, places]) => {
 });
 for (const [file, text] of written) writeFileSync(file, text);
 console.log(`${version} → ${next}`);
+// The site and the data in the command say the number, too. Without this they keep the old one
+// until the next build. What was published stays: dist/release has the number in its names.
+const built = existsSync('dist') ? readdirSync('dist').filter((name) => name !== 'release') : [];
+for (const path of [...built.map((name) => join('dist', name)), 'cli/generated'])
+  rmSync(path, { recursive: true, force: true });
+console.log(
+  'Removed the site in dist and cli/generated, which had the old number. Build them again.',
+);

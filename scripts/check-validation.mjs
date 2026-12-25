@@ -44,6 +44,76 @@ function check(args, status = 0, cwd = project) {
   return data;
 }
 
+/** What is a tag and what is not, in each kind of file, and which target can still arrive. */
+function checkTemplates() {
+  const wrong = '<div data-fui="dailog"></div>';
+  const open = '<button data-fui="button" data-dialog-open="review">Open</button>';
+  const unknown = (line) => [line, 'unknown-component', 'error'];
+  const missing = (severity) => [2, 'missing-target', severity];
+  // Two forms for one page, of which it only ever has one.
+  const form = '<form id="edit"><input data-fui="input"></form>';
+  const twice = (line) => [line, 'duplicate-id', 'warning'];
+  const target =
+    '<dialog data-fui="dialog" id="review" aria-label="Review"></dialog>\n<?php } ?>\n' + open;
+  const templates = [
+    ['comment.blade.php', `{{-- ${wrong} --}}\n<p data-fui="text"></p>`],
+    ['comment.twig', `{# ${wrong} #}\n<p data-fui="text"></p>`],
+    ['comment.tsx', `// ${wrong}\nconst x = 1; /* ${wrong} */\nconst y = <p>{/* ${wrong} */}</p>;`],
+    ['text.html', `<textarea data-fui="textarea">${wrong}</textarea>\n<title>${wrong}</title>`],
+    ['after.html', `<textarea data-fui="textarea">${wrong}</textarea>\n${wrong}`, unknown(2)],
+    ['string.php', `<?php\nfunction card() { return '${wrong}'; }\n?>`, unknown(2)],
+    [
+      'attribute.php',
+      '<div <?php if ($a > 1) { ?>id="a"<?php } ?>\n data-fui="dailog"></div>',
+      unknown(2),
+    ],
+    [
+      'deep.tsx',
+      'const x = <p\n style={{ a: { b: { c: 1 } } }}\n data-fui="dailog" />;',
+      unknown(3),
+    ],
+    ['inner.tsx', `const x = <Foo render={() => { return { a: ${wrong} }; }} />;`, unknown(1)],
+    ['if.php', `<?php if ($new) { ?>\n${form}\n<?php } else { ?>\n${form}\n<?php } ?>`],
+    ['colon.php', `<?php if ($new): ?>\n${form}\n<?php else: ?>\n${form}\n<?php endif; ?>`],
+    ['switch.php', `<?php switch ($a) { case 1: ?>${form}<?php break; case 2: ?>${form}<?php } ?>`],
+    ['match.php', `<?= match ($a) { 1 => '${form}', default => '${form}' } ?>`],
+    ['return.php', `<?php if ($new) { ?>\n${form}\n<?php return; } ?>\n${form}`],
+    ['if.blade.php', `@if ($new)\n${form}\n@else\n${form}\n@endif`],
+    ['if.twig', `{% if new %}\n${form}\n{% else %}\n${form}\n{% endif %}`],
+    ['if.html.erb', `<% if @new %>\n${form}\n<% else %>\n${form}\n<% end %>`],
+    ['if.tsx', `const A = ({ a }) => a ? ${form} : ${form};`],
+    ['if.vue', `<template><p v-if="a">${form}</p><p v-else>${form}</p></template>`],
+    ['both.php', `${form}\n<?php if ($a) { ?><p></p><?php } ?>\n${form}`, twice(3)],
+    ['both.blade.php', `@if ($a)\n${form}\n@csrf\n${form}\n@endif`, twice(4)],
+    ['both.tsx', `const A = ({ a }) => <p>\n${form}{a}\n${form}</p>;`, twice(3)],
+    ['target.php', `<?php if ($a) { ?>\n<p id="review"></p>\n<?php } else { ?>\n${target}`],
+    ['static.html', `<!doctype html>\n${open}`, missing('error')],
+    [
+      'ours.html',
+      `<!doctype html>\n${open}<script src="/forma.min.js"></script>`,
+      missing('error'),
+    ],
+    ['script.html', `<!doctype html>\n${open}<script src="/app.js"></script>`, missing('warning')],
+    [
+      'inline.html',
+      `<!doctype html>\n${open}<script>dialog.id = 'review';</script>`,
+      missing('warning'),
+    ],
+    [
+      'other.html',
+      `<!doctype html>\n${open}<script>const theme = 'dark';</script>`,
+      missing('error'),
+    ],
+  ];
+  for (const [name, text, ...expected] of templates) {
+    write('templates/' + name, text);
+    const failed = expected.some(([, , severity]) => severity === 'error');
+    const { diagnostics } = check(['-i', 'templates/' + name], failed ? 1 : 0);
+    const found = diagnostics.map(({ line, code, severity }) => [line, code, severity]);
+    assert.deepEqual(found, expected, name);
+  }
+}
+
 try {
   const fixtures = 'catalog/{snippets/*,variants/*/*}.{html,tsx}';
   const catalog = check(['-i', fixtures], 0, root);
@@ -193,6 +263,8 @@ try {
     );
     assert.deepEqual(warned, lines, name);
   }
+
+  checkTemplates();
 
   for (const attr of ['data-copy="inline"', 'data-copy-from="key"']) {
     const trigger = (marker) =>

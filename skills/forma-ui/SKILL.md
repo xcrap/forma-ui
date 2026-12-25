@@ -26,3 +26,5 @@ Inspect nearby templates, imports and build scripts. Preserve the existing setup
 Use the same inputs as the affected build, for example `fui check -i ./sources/styles.css --json`. Review warnings in the context of the rendered template. Keep component names literal where practical. For runtime values, identify the actual possibilities before suggesting `--include`. Use the project's type checker for React props.
 
 Run the relevant existing builds and tests. Verify the interaction and focus behavior in a browser when available. Check the reported behavior list for unnecessary modules and confirm that unrelated bundles stay unchanged.
+
+<!-- fui 2666e12a83f13279 -->

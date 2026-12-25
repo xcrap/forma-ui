@@ -6,6 +6,7 @@ import {
   readFileSync,
   readdirSync,
   rmSync,
+  statSync,
   symlinkSync,
   writeFileSync,
 } from 'node:fs';
@@ -76,12 +77,45 @@ try {
     ['save dialog', 'dialog', 'closes-after-saving'],
     ['react save form dialog', 'dialog', 'closes-after-saving'],
     ['form dialog', 'dialog', 'closes-after-saving'],
+    // A short word is only the whole word: "stat" is not "status".
+    ['tab bar', 'tabs'],
+    ['stat card', 'stat'],
+    ['tag input', 'pillbox'],
+    ['one time code', 'otp-input'],
+    ['collapsible', 'accordion'],
+    ['sign in', 'sign-in'],
+    ['login form', 'sign-in'],
+    ['photo form', 'photo-form'],
+    ['dark mode', 'theming', 'modes'],
+    ['nav', 'navbar'],
+    ['range slider', 'slider', 'price-range'],
+    ['disabled slider', 'slider', 'disabled-range'],
   ]) {
     const first = json(['search', query]).results[0];
     assert.equal(first?.id, id, query);
     if (example) assert.equal(first.examples[0]?.id, example, query);
   }
   assert.equal(json(['search', 'aabsnook']).results.length, 0);
+  // The patterns are whole parts of a page. They are only written in React.
+  assert.ok(catalog.patterns.length > 0);
+  for (const { id, examples } of catalog.patterns) {
+    assert.equal(json(['search', id]).results[0].id, id);
+    const [{ react, notes, guidance }] = examples;
+    const pattern = json(['docs', id]);
+    assert.equal(pattern.format, 'react');
+    assert.equal(pattern.code, react);
+    assert.deepEqual(pattern.notes, [...notes, ...guidance.react]);
+    assert.equal(run(['docs', id, '--code']), react);
+    assert.match(json(['docs', id, '--format', 'html'], { status: 2 }).error, /--format react/);
+  }
+  const forms = json(['search', 'form']).results.map(({ id }) => id);
+  assert.ok(forms.includes('field') && !forms.includes('toggle'), 'form is not formatting');
+  for (const [asked, meant] of [
+    ['modal', 'dialog'],
+    ['dilog', 'dialog'],
+    ['stak', 'stack'],
+  ])
+    assert.match(json(['docs', asked], { status: 2 }).error, new RegExp(`fui docs ${meant}\\?`));
   for (const [name, id, section, example] of [
     ['Stack', 'stack', 'stack', 'default'],
     ['Cluster', 'stack', 'cluster', 'cluster'],
@@ -157,11 +191,34 @@ try {
   );
   const mismatch = json(['info']);
   assert.deepEqual(mismatch.mismatches, ['formafui']);
+  // An older fui on the PATH must not work for a newer project without a word.
+  const inside = join(dir, 'views/deep');
+  mkdirSync(inside, { recursive: true });
+  for (const [args, told] of [
+    [['build', '-i', dir + '/post.php', '-o', dir + '/public'], true],
+    [['check', '-i', dir + '/post.php'], true],
+    [['docs', 'card'], true],
+    [['check', '-i', dir + '/post.php', '--json'], false],
+    [['docs', '--help'], false],
+  ]) {
+    const { stdout, stderr } = spawnSync(bin, args, { cwd: inside, encoding: 'utf8' });
+    const name = args.join(' ');
+    assert.ok(!stdout.includes('bunx fui here'), name);
+    assert.equal(stderr.trim().split('\n').length, 1, name);
+    assert.equal(stderr.includes('Use bunx fui here'), told, name);
+    if (told)
+      for (const version of [info.version, mismatch.packages.formafui])
+        assert.ok(
+          stderr.includes('formafui ' + version) || stderr.includes('fui ' + version),
+          name,
+        );
+  }
   writeFileSync(
     join(moduleDir, 'package.json'),
     JSON.stringify({ name: 'formafui', version: info.version }),
   );
   assert.deepEqual(json(['info']).mismatches, []);
+  assert.equal(spawnSync(bin, ['docs', 'card'], { cwd: inside, encoding: 'utf8' }).stderr, '');
   for (const args of [
     ['docs', 'alert-dialog'],
     ['search', 'confirm delete'],
@@ -182,6 +239,20 @@ try {
     assert.equal(installed.created, true);
     assert.equal(readFileSync(join(dir, path), 'utf8'), skill);
     assert.equal(json(args).created, false);
+    if (process.platform !== 'win32') assert.equal(statSync(join(dir, path)).mode & 0o777, 0o644);
+    // A skill that nobody has edited goes along with a new version. Its last line is the
+    // FNV-1a hash of the text before it.
+    const text = '# Forma UI\n\nThe text of an older version.\n';
+    let hash = 0xcbf29ce484222325n;
+    for (const byte of Buffer.from(text))
+      hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+    const older = `${text}\n<!-- fui ${hash.toString(16).padStart(16, '0')} -->\n`;
+    writeFileSync(join(dir, path), older.replaceAll('\n', '\r\n'));
+    const { created, updated } = json(args);
+    assert.deepEqual([created, updated], [false, true]);
+    assert.equal(readFileSync(join(dir, path), 'utf8'), skill);
+    writeFileSync(join(dir, path), skill.replace('Forma', 'My'));
+    assert.equal(json(args, { status: 2 }).ok, false);
     writeFileSync(join(dir, path), 'My custom skill');
     assert.equal(json(args, { status: 2 }).ok, false);
     assert.equal(readFileSync(join(dir, path), 'utf8'), 'My custom skill');
@@ -190,7 +261,9 @@ try {
   const nested = join(dir, 'nested');
   mkdirSync(nested);
   symlinkSync(moduleDir, join(nested, '.agents'), 'junction');
-  assert.equal(json(['skill', 'install'], { cwd: nested, status: 2 }).ok, false);
+  const linked = json(['skill', 'install'], { cwd: nested, status: 2 });
+  assert.equal(linked.ok, false);
+  assert.match(linked.error, /\.agents is a link/);
   assert.deepEqual(readdirSync(moduleDir), ['package.json']);
   console.log(
     'Verified offline discovery, exact examples, package forwarding and opt-in skill installation.',

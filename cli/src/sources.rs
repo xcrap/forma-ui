@@ -2,12 +2,14 @@
 //! sheet can point into the same tree without inheriting each other's scopes.
 use globset::{GlobBuilder, GlobMatcher};
 use regex::Regex;
+use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs::File;
-use std::io::{self, Read};
-use std::path::{Path, PathBuf};
+use std::fs::{self, File};
+use std::io::{self, ErrorKind, Read};
+use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
-use walkdir::WalkDir;
+
+use crate::ignore::Ignore;
 
 /// Preserve the location of each component requested by a stylesheet.
 type Includes = BTreeMap<String, (PathBuf, usize)>;
@@ -47,22 +49,56 @@ pub fn text(path: &Path) -> io::Result<String> {
         .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
 }
 
-/// Dependencies, hidden files and our own copied assets are never read. A scan of the
-/// whole project also leaves out the folders that other tools write.
-fn ignored(path: &Path, project: bool) -> bool {
+/// Our own scripts name every component. A site can keep them in its public folder.
+fn own(folder: &Path) -> bool {
+    let (Some(name), Some(parent)) = (folder.file_name(), folder.parent()) else {
+        return false;
+    };
+    if name == "src" || name == "admin" {
+        return parent.join("styles/Tailwind-LICENSE.txt").is_file();
+    }
+    name == "formafui" && parent.ends_with("node_modules")
+}
+
+/// Dependencies, hidden files and our own copied assets are never read. `top` is a
+/// folder of the project itself: a scan of all of it leaves out what other tools write.
+fn ignored(path: &Path, top: bool) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     name.starts_with('.')
         || matches!(name.as_ref(), "node_modules" | "forma-assets")
-        || (project
+        || (top
             && matches!(
                 name.as_ref(),
                 "dist" | "build" | "coverage" | "vendor" | "target"
             ))
+        || own(path)
 }
 
 fn canonical(path: &Path) -> Result<PathBuf, String> {
     path.canonicalize()
         .map_err(|error| format!("{}: {error}", path.display()))
+}
+
+/// The path without "." and "..". Links stay in it, because "@source not" names what a
+/// scan finds through them.
+pub fn plain(path: &Path) -> Result<PathBuf, String> {
+    let mut result = canonical(Path::new("."))?;
+    for part in path.components() {
+        match part {
+            Component::CurDir => {}
+            Component::ParentDir => {
+                result.pop();
+            }
+            part => result.push(part),
+        }
+    }
+    Ok(result)
+}
+
+/// The path as in a message: from the working directory, when it is in there.
+fn shown(path: &Path) -> Result<PathBuf, String> {
+    let project = canonical(Path::new("."))?;
+    Ok(path.strip_prefix(project).unwrap_or(path).to_owned())
 }
 
 // Split off only an existing prefix. Brackets in a project directory must
@@ -88,31 +124,34 @@ struct Source {
     base: PathBuf,
     pattern: Option<GlobMatcher>,
     explicit_type: bool,
+    // A folder with all that is in it.
+    whole: bool,
     // The working directory itself, not a folder or pattern below it.
     project: bool,
+    // From "@source not".
+    negative: bool,
     depth: usize,
 }
 
 impl Source {
-    fn new(path: &Path) -> Result<Self, String> {
+    fn new(path: &Path, negative: bool) -> Result<Self, String> {
         // Keep the literal prefix out of the glob. This also handles projects
         // inside directories containing spaces or square brackets.
         if path.exists() {
-            // Workspaces and pnpm link their packages. Follow a link that is named,
-            // but none that a scan finds.
-            let base = canonical(path)?;
             return Ok(Self {
-                project: base == canonical(Path::new("."))?,
-                base,
+                project: canonical(path)? == canonical(Path::new("."))?,
+                base: path.to_owned(),
                 pattern: None,
                 explicit_type: false,
+                whole: true,
+                negative,
                 depth: usize::MAX,
             });
         }
         let (base, rest) = prefix(path);
-        let suffix = rest.to_string_lossy().replace('\\', "/");
+        let suffix = ranges(&rest.to_string_lossy().replace('\\', "/"));
         if !suffix.contains(WILDCARD) {
-            return Err(format!("Source not found: {}", path.display()));
+            return Err(format!("Source not found: {}", shown(path)?.display()));
         }
         let glob = GlobBuilder::new(&suffix)
             .literal_separator(true)
@@ -132,10 +171,12 @@ impl Source {
         static EXTENSION: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"\.(?:[\w-]+|\{[\w,-]+\})$").unwrap());
         Ok(Self {
-            base: canonical(base)?,
+            base: base.to_owned(),
             pattern: Some(glob.compile_matcher()),
             explicit_type: EXTENSION.is_match(&suffix),
+            whole: suffix.ends_with("**/*") || suffix.ends_with("**"),
             project: false,
+            negative,
             depth,
         })
     }
@@ -148,33 +189,140 @@ impl Source {
         })
     }
 
-    fn collect(
-        &self,
-        exclude: &[Source],
-        files: &mut BTreeSet<PathBuf>,
-        roots: &mut BTreeSet<PathBuf>,
-    ) -> Result<(), String> {
-        let entries = WalkDir::new(&self.base)
-            .follow_root_links(false)
-            .max_depth(self.depth)
-            .into_iter()
-            .filter_entry(|entry| {
-                (entry.depth() == 0 || !ignored(entry.path(), self.project))
-                    && !exclude.iter().any(|source| source.matches(entry.path()))
-            });
+    /// Whether this names the path or a folder that it is in.
+    fn covers(&self, path: &Path) -> bool {
+        path.ancestors().any(|path| self.matches(path))
+    }
+
+    /// Whether a folder can hold files of this source that are deeper.
+    fn descends(&self, depth: usize) -> bool {
+        depth < self.depth
+    }
+}
+
+/// What "@source not" leaves out of a source. The last rule wins: a later source can name
+/// something inside a folder that was left out before, and a later pattern brings back files,
+/// but not folders, that a pattern left out.
+struct Exclusions<'a>(Vec<(&'a Source, bool)>);
+
+impl Exclusions<'_> {
+    fn cover(&self, path: &Path, folder: bool) -> bool {
+        self.0
+            .iter()
+            .any(|(source, only_folders)| (folder || !only_folders) && source.matches(path))
+    }
+}
+
+/// Collects the files of one source.
+struct Walk<'a> {
+    source: &'a Source,
+    exclude: Exclusions<'a>,
+    files: &'a mut BTreeSet<PathBuf>,
+    plan: &'a mut WatchPlan,
+    ignore: Ignore,
+    // The real folders that we are in now, and those that a link led to.
+    within: Vec<PathBuf>,
+    linked: BTreeSet<PathBuf>,
+}
+
+impl Walk<'_> {
+    fn run(mut self) -> Result<(), String> {
+        let base = &self.source.base;
+        let file = base.is_file();
+        let real = canonical(base)?;
+        // A pattern is for what a scan finds, not for the folder that it starts in.
+        let mut exclude = self.exclude.0.iter();
+        if exclude.any(|(source, _)| (file || source.pattern.is_none()) && source.matches(base))
+            || [base, &real].iter().any(|path| path.ancestors().any(own))
+        {
+            return Ok(());
+        }
+        if file {
+            self.files.insert(real);
+            return Ok(());
+        }
+        if real != *base {
+            self.plan.links.push((real.clone(), base.clone()));
+        }
+        if self.source.project {
+            self.ignore.parents(base);
+        }
+        if self.source.descends(0) {
+            self.folder(base, real, 0)?;
+        }
+        self.plan.ignore.keep(self.ignore);
+        Ok(())
+    }
+
+    /// `path` can go through a link. `real` is where the folder is.
+    fn folder(&mut self, path: &Path, real: PathBuf, depth: usize) -> Result<(), String> {
+        let failed = |error: io::Error| format!("{}: {error}", path.display());
+        let entries = match fs::read_dir(path) {
+            Ok(entries) => entries.collect::<io::Result<Vec<_>>>().map_err(failed)?,
+            // It was there a moment ago.
+            Err(error) if depth > 0 && error.kind() == ErrorKind::NotFound => return Ok(()),
+            Err(error) => return Err(failed(error)),
+        };
+        if !RECURSIVE_WATCH {
+            // Include empty directories too so the first new template is noticed.
+            self.plan.roots.insert(real.clone());
+        }
+        let outside = self.ignore.enter(path, self.source.project);
+        self.within.push(real);
         for entry in entries {
-            let entry = entry.map_err(|error| error.to_string())?;
-            if !RECURSIVE_WATCH && entry.file_type().is_dir() && entry.depth() < self.depth {
-                // Include empty directories too so the first new template is noticed.
-                roots.insert(entry.into_path());
-                continue;
+            self.entry(&entry, path, depth + 1)?;
+        }
+        self.within.pop();
+        self.plan.ignore.keep(self.ignore.leave(outside));
+        Ok(())
+    }
+
+    fn entry(&mut self, entry: &fs::DirEntry, dir: &Path, depth: usize) -> Result<(), String> {
+        let path = dir.join(entry.file_name());
+        let parent = self.within.last().unwrap();
+        let mut real = parent.join(entry.file_name());
+        let Ok(mut kind) = entry.file_type() else {
+            return Ok(());
+        };
+        let link = kind.is_symlink();
+        if link {
+            // One that leads nowhere is no file.
+            let (Ok(target), Ok(meta)) = (path.canonicalize(), path.metadata()) else {
+                return Ok(());
+            };
+            (real, kind) = (target, meta.file_type());
+        }
+        if ignored(&path, self.source.project && depth == 1 && kind.is_dir())
+            || self.exclude.cover(&path, kind.is_dir())
+            || self.ignore.covers(&path, kind.is_dir())
+        {
+            return Ok(());
+        }
+        if kind.is_dir() {
+            if !self.source.descends(depth) {
+                return Ok(());
             }
-            if entry.file_type().is_file()
-                && (entry.depth() == 0 || template(entry.path(), self.explicit_type))
-                && self.matches(entry.path())
-            {
-                files.insert(entry.into_path());
+            if link {
+                // Never go round, and read what several links share once.
+                if self.within.iter().any(|dir| dir.starts_with(&real))
+                    || (self.source.pattern.is_none() && !self.linked.insert(real.clone()))
+                {
+                    return Ok(());
+                }
+                self.plan.roots.insert(real.clone());
+                self.plan.links.push((real.clone(), path.clone()));
             }
+            return self.folder(&path, real, depth);
+        }
+        if kind.is_file()
+            && template(&path, self.source.explicit_type)
+            && self.source.matches(&path)
+        {
+            if link {
+                self.plan.exact.insert(real.clone());
+                self.plan.roots.insert(real.parent().unwrap().to_owned());
+            }
+            self.files.insert(real);
         }
         Ok(())
     }
@@ -182,11 +330,42 @@ impl Source {
 
 #[derive(Default)]
 struct Sheet {
+    // In the order of the stylesheet, with those from "@source not".
     sources: Vec<Source>,
-    excludes: Vec<Source>,
     include: Includes,
     sheets: BTreeSet<PathBuf>,
-    implicit: bool,
+    // What the Tailwind import scans: the project, unless source() says otherwise.
+    automatic: Option<Automatic>,
+}
+
+#[derive(Clone)]
+enum Automatic {
+    Project,
+    Nothing,
+    Path(PathBuf),
+}
+
+impl Sheet {
+    fn exclusions(&self, index: usize) -> Exclusions<'_> {
+        let own = &self.sources[index];
+        let excluded = self
+            .sources
+            .iter()
+            .enumerate()
+            .filter(|(at, source)| source.negative && (*at > index || !source.covers(&own.base)))
+            .map(|(at, source)| {
+                let both = !own.whole && (source.pattern.is_some() || source.base.is_file());
+                (source, at < index && both)
+            });
+        Exclusions(excluded.collect())
+    }
+
+    fn positive(&self) -> impl Iterator<Item = (usize, &Source)> {
+        self.sources
+            .iter()
+            .enumerate()
+            .filter(|(_, source)| !source.negative)
+    }
 }
 
 // Build the watch plan as we resolve paths. Even an unsuccessful discovery
@@ -196,7 +375,12 @@ pub struct WatchPlan {
     pub roots: BTreeSet<PathBuf>,
     exact: BTreeSet<PathBuf>,
     scopes: Vec<Sheet>,
+    // Folders that a link leads to, with the path through the link.
+    links: Vec<(PathBuf, PathBuf)>,
+    ignore: Ignore,
     pub missing: bool,
+    /// Patterns in a folder that does not exist, most often a typing mistake.
+    pub absent: Vec<PathBuf>,
 }
 
 impl WatchPlan {
@@ -211,8 +395,38 @@ impl WatchPlan {
         Ok(())
     }
 
-    fn source(&mut self, path: &Path) -> Result<Source, String> {
-        let source = match Source::new(path) {
+    fn source(&mut self, path: &Path) -> Result<Vec<Source>, String> {
+        let path = &plain(path)?;
+        let (base, tail) = prefix(path);
+        let tail = tail.to_string_lossy().replace('\\', "/");
+        if tail.contains('{') {
+            // "../{app,lib}" names two folders, and one of them can still be missing. A list
+            // at the end of a pattern, as in "*.{html,php}", stays one source.
+            let (folder, name) = tail.rsplit_once('/').unwrap_or(("", &tail));
+            let names = if tail.contains(['*', '?', '[']) {
+                vec![name.to_owned()]
+            } else {
+                braces(name)
+            };
+            let mut sources = Vec::new();
+            for folder in braces(folder) {
+                for name in &names {
+                    let path = base.join(&folder).join(name);
+                    if path.exists() || name.contains(WILDCARD) || folder.contains(WILDCARD) {
+                        sources.push(self.single(&path)?);
+                    } else {
+                        self.pending(&path)?;
+                        self.absent.push(shown(&path)?);
+                    }
+                }
+            }
+            return Ok(sources);
+        }
+        Ok(vec![self.single(path)?])
+    }
+
+    fn single(&mut self, path: &Path) -> Result<Source, String> {
+        let source = match Source::new(path, false) {
             Ok(source) => source,
             Err(error) => {
                 if !path.exists() && !prefix(path).1.to_string_lossy().contains(WILDCARD) {
@@ -222,51 +436,111 @@ impl WatchPlan {
                 return Err(error);
             }
         };
+        let real = canonical(&source.base)?;
         if source.depth == 0 {
             self.pending(path)?;
-        } else if source.base.is_file() {
-            self.exact.insert(source.base.clone());
-            self.roots.insert(source.base.parent().unwrap().to_owned());
+            self.absent.push(shown(path)?);
+        } else if real.is_file() {
+            self.roots.insert(real.parent().unwrap().to_owned());
+            self.exact.insert(real);
         } else {
-            self.roots.insert(source.base.clone());
+            self.roots.insert(real);
         }
         Ok(source)
     }
 
     /// False for a stylesheet that only names components with @source inline().
     pub fn has_sources(&self) -> bool {
-        self.scopes.iter().any(|sheet| !sheet.sources.is_empty())
+        self.scopes
+            .iter()
+            .any(|sheet| sheet.positive().next().is_some())
     }
 
     pub fn relevant(&self, path: &Path) -> bool {
         if self.exact.contains(path) || self.roots.contains(path) {
             return true;
         }
+        // Other rules can change what is read below the folder.
+        let rules = path.file_name().is_some_and(|name| name == ".gitignore");
+        let path = path.parent().filter(|_| rules).unwrap_or(path);
+        self.selects(path)
+            || self.links.iter().any(|(real, link)| {
+                path.strip_prefix(real)
+                    .is_ok_and(|tail| self.selects(&link.join(tail)))
+            })
+    }
+
+    fn selects(&self, path: &Path) -> bool {
         self.scopes.iter().any(|sheet| {
-            sheet.sources.iter().any(|source| {
+            sheet.positive().any(|(index, source)| {
                 let Ok(tail) = path.strip_prefix(&source.base) else {
                     return false;
                 };
-                if tail.components().count() > source.depth
-                    || path.ancestors().take_while(|p| *p != source.base).any(|p| {
-                        ignored(p, source.project) || sheet.excludes.iter().any(|s| s.matches(p))
+                let depth = tail.components().count();
+                if depth > source.depth {
+                    return false;
+                }
+                let folder = path.is_dir();
+                let exclude = sheet.exclusions(index);
+                if path
+                    .ancestors()
+                    .take_while(|part| *part != source.base)
+                    .enumerate()
+                    .any(|(up, part)| {
+                        let folder = up > 0 || folder;
+                        ignored(part, source.project && up + 1 == depth && folder)
+                            || exclude.cover(part, folder)
+                            || (source.project && self.ignore.covers(part, folder))
                     })
                 {
                     return false;
                 }
                 // A new directory may arrive fully populated via rename.
                 (source.matches(path) && template(path, source.explicit_type))
-                    || (tail.components().count() < source.depth && path.is_dir())
+                    || (source.descends(depth) && folder)
             })
         })
     }
+}
+
+/// {1..3} is short for {1,2,3}, and {01..10..3} for {01,04,07,10}.
+fn ranges(text: &str) -> String {
+    static RANGE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"\{(-?\d+)\.\.(-?\d+)(?:\.\.-?(\d+))?\}").unwrap());
+    RANGE
+        .replace_all(text, |found: &regex::Captures| {
+            let number = |index: usize| {
+                let text = found.get(index).map_or("1", |part| part.as_str());
+                text.parse::<i32>().unwrap_or(1)
+            };
+            let (from, to, step) = (number(1), number(2), number(3).max(1) as usize);
+            let padded = [1, 2].iter().any(|index| {
+                let digits = found[*index].trim_start_matches('-');
+                digits.len() > 1 && digits.starts_with('0')
+            });
+            let width = if padded {
+                found[1].len().max(found[2].len())
+            } else {
+                0
+            };
+            let mut all = (from.min(to)..=from.max(to)).collect::<Vec<_>>();
+            if from > to {
+                all.reverse();
+            }
+            let all = all
+                .into_iter()
+                .step_by(step)
+                .map(|value| format!("{value:0width$}"));
+            format!("{{{}}}", all.collect::<Vec<_>>().join(","))
+        })
+        .into_owned()
 }
 
 /// "fui-{dialog,toast}" is short for both, as in any @source inline().
 fn braces(text: &str) -> Vec<String> {
     static CHOICES: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^(.*?)\{([^{}]*)\}(.*)$").unwrap());
-    match CHOICES.captures(text) {
+    match CHOICES.captures(&ranges(text)) {
         Some(found) => found[2]
             .split(',')
             .flat_map(|choice| braces(&format!("{}{choice}{}", &found[1], &found[3])))
@@ -275,48 +549,131 @@ fn braces(text: &str) -> Vec<String> {
     }
 }
 
-/// The sheet that an import names, with or without .css: './shared', or a file of a
-/// package such as '@acme/styles/app.css'. Our own sheets have no sources.
-fn stylesheet(dir: &Path, import: &str) -> Option<PathBuf> {
-    let file = import.strip_suffix(".css").unwrap_or(import).to_owned() + ".css";
-    if import.starts_with('.') {
-        let packaged = Path::new(import).iter().any(|part| part == "node_modules");
-        return (!packaged).then(|| dir.join(file));
+/// The file that a package has for an import: "exports" first, where a sheet has the
+/// condition "style", or else the "style" of the whole package.
+fn exported(package: &Path, part: &str) -> Option<PathBuf> {
+    fn target(value: &Value) -> Option<&str> {
+        match value {
+            Value::String(path) => Some(path),
+            Value::Array(list) => list.iter().find_map(target),
+            _ => ["style", "default"]
+                .into_iter()
+                .find_map(|condition| target(value.get(condition)?)),
+        }
     }
-    if import == "formafui" || import.starts_with("formafui/") {
+    let data = fs::read(package.join("package.json")).unwrap_or_default();
+    let data: Value = serde_json::from_slice(&data).unwrap_or_default();
+    let exports = &data["exports"];
+    let key = format!(".{part}");
+    let path = match exports.as_object() {
+        Some(map) if map.keys().any(|key| key.starts_with('.')) => {
+            map.get(&key)
+                .and_then(target)
+                .map(str::to_owned)
+                .or_else(|| {
+                    // The longest pattern wins, such as "./styles/*" before "./*".
+                    map.iter()
+                        .filter_map(|(pattern, value)| {
+                            let (start, end) = pattern.split_once('*')?;
+                            let middle = key.strip_prefix(start)?.strip_suffix(end)?;
+                            Some((start.len(), target(value)?.replace('*', middle)))
+                        })
+                        .max()
+                        .map(|(_, path)| path)
+                })
+        }
+        _ if part.is_empty() => target(exports).map(str::to_owned),
+        _ => None,
+    };
+    let own = || part.is_empty().then(|| data["style"].as_str()).flatten();
+    let path = path.or_else(|| own().map(str::to_owned));
+    let path = path.as_deref().unwrap_or(match part {
+        "" => "index.css",
+        _ => &part[1..],
+    });
+    Some(css(package.join(path))).filter(|file| file.is_file())
+}
+
+/// A sheet can be named without .css.
+fn css(path: PathBuf) -> PathBuf {
+    match path.extension() {
+        Some(kind) if kind.eq_ignore_ascii_case("css") => path,
+        _ => {
+            let mut path = path.into_os_string();
+            path.push(".css");
+            path.into()
+        }
+    }
+}
+
+/// The sheet that an import names: './shared', or a file of a package such as
+/// '@acme/styles/app.css'. Our own sheets have no sources.
+fn stylesheet(dir: &Path, import: &str) -> Option<PathBuf> {
+    static OWN: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(?:.*/node_modules/)?formafui(?:/|$)").unwrap());
+    if OWN.is_match(import) {
         return None;
     }
+    if import.starts_with('.') {
+        return Some(css(dir.join(import)));
+    }
+    // '@acme/styles/app.css' is app.css in the package '@acme/styles'.
+    let names = if import.starts_with('@') { 2 } else { 1 };
+    let end = import
+        .match_indices('/')
+        .nth(names - 1)
+        .map_or(import.len(), |(at, _)| at);
     dir.ancestors()
-        .map(|parent| parent.join("node_modules").join(&file))
-        .find(|path| path.is_file())
-        .and_then(|path| path.canonicalize().ok())
+        .map(|parent| parent.join("node_modules").join(&import[..end]))
+        .find(|package| package.is_dir())
+        .and_then(|package| exported(&package, &import[end..]))
 }
 
 impl Sheet {
-    fn read(&mut self, input: &Path, plan: &mut WatchPlan) -> Result<(), String> {
-        let file = canonical(input)?;
+    /// `outer` is the source() of the import that led here.
+    fn read(
+        &mut self,
+        file: PathBuf,
+        dir: &Path,
+        outer: Option<Automatic>,
+        plan: &mut WatchPlan,
+    ) -> Result<(), String> {
         if !self.sheets.insert(file.clone()) {
             return Ok(());
         }
-        let dir = file.parent().unwrap();
-        plan.roots.insert(dir.to_owned());
+        plan.roots.insert(file.parent().unwrap().to_owned());
         plan.exact.insert(file.clone());
         let css = text(&file).map_err(|error| format!("{}: {error}", file.display()))?;
         // Skip comments and strings as whole tokens so commented @source rules
         // and example text in CSS content do not opt files into the build.
         static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(
-            r#"(?is)/\*.*?\*/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|@source\s+(not\s+)?(inline\s*\(\s*)?["']([^"']+)["']|@import\s+["']([^"']+)["']([^;]*)"#
-        ).unwrap()
+                r#"(?isx) /\*.*?\*/ | "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*'
+                | @source\s+(?P<not>not\s+)?(?P<inline>inline\s*\(\s*)?(?:"(?P<source>[^"]+)"|'(?P<source2>[^']+)')
+                | @import\s+(?:"(?P<import>[^"]+)"|'(?P<import2>[^']+)')(?P<rest>[^;]*)
+                | @tailwind\s+utilities\b(?P<utilities>[^;]*)"#,
+            )
+            .unwrap()
         });
-        static BASE: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r#"\bsource\(\s*(?:["']([^"']+)["']|none)\s*\)"#).unwrap());
+        static BASE: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r#"\bsource\(\s*(?:"([^"]+)"|'([^']+)'|none)\s*\)"#).unwrap()
+        });
+        // The source() of an import, else of the one around it.
+        let scope = |rest: &str| {
+            let own = BASE
+                .captures(rest)
+                .map(|found| match found.get(1).or(found.get(2)) {
+                    Some(path) => Automatic::Path(dir.join(path.as_str())),
+                    None => Automatic::Nothing,
+                });
+            outer.clone().or(own)
+        };
 
         let (mut offset, mut line) = (0, 1);
         for token in TOKEN.captures_iter(&css) {
-            if let Some(value) = token.get(3) {
-                let negative = token.get(1).is_some();
-                if token.get(2).is_some() {
+            if let Some(value) = token.name("source").or(token.name("source2")) {
+                let negative = token.name("not").is_some();
+                if token.name("inline").is_some() {
                     if !negative {
                         line += css[offset..value.start()].matches('\n').count();
                         offset = value.start();
@@ -334,36 +691,30 @@ impl Sheet {
                         }
                     }
                 } else {
-                    let path = dir.join(value.as_str());
-                    if negative {
-                        if path.exists() || value.as_str().contains(WILDCARD) {
-                            self.excludes.push(Source::new(&path)?);
-                        }
-                    } else {
-                        self.sources.push(plan.source(&path)?)
+                    let path = plain(&dir.join(value.as_str()))?;
+                    if !negative {
+                        self.sources.extend(plan.source(&path)?);
+                    } else if path.exists() || value.as_str().contains(WILDCARD) {
+                        self.sources.push(Source::new(&path, true)?);
                     }
                 }
-            } else if let Some(import) = token.get(4) {
-                let import = import.as_str();
-                if matches!(
-                    import,
-                    "tailwindcss" | "tailwindcss/utilities" | "tailwindcss/utilities.css"
-                ) {
-                    match BASE.captures(&token[5]) {
-                        Some(source) => {
-                            if let Some(base) = source.get(1) {
-                                self.sources.push(plan.source(&dir.join(base.as_str()))?);
-                            }
-                        }
-                        None => self.implicit = true,
-                    }
-                } else if let Some(other) = stylesheet(dir, import) {
-                    if other.is_file() && !other.is_symlink() {
-                        self.read(&other, plan)?;
-                    } else if !other.exists() {
+            } else if let Some(import) = token.name("import").or(token.name("import2")) {
+                static TAILWIND: LazyLock<Regex> = LazyLock::new(|| {
+                    Regex::new(r"^tailwindcss(?:/(?:index|utilities)(?:\.css)?)?$").unwrap()
+                });
+                if TAILWIND.is_match(import.as_str()) {
+                    self.automatic = scope(&token["rest"]).or(Some(Automatic::Project));
+                } else if let Some(other) = stylesheet(dir, import.as_str()) {
+                    // A link to a sheet stands for the sheet, with the paths in it.
+                    if let Ok(real) = other.canonicalize() {
+                        let parent = real.parent().unwrap().to_owned();
+                        self.read(real, &parent, scope(&token["rest"]), plan)?;
+                    } else {
                         plan.pending(&other)?;
                     }
                 }
+            } else if let Some(rest) = token.name("utilities") {
+                self.automatic = scope(rest.as_str()).or(Some(Automatic::Project));
             }
         }
         Ok(())
@@ -383,18 +734,37 @@ pub fn discover(
                 .extension()
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("css"))
         {
-            sheet.read(input, plan)?;
+            // The paths in this one count from where it is named, also when it is a link.
+            let dir = canonical(prefix(input).0)?;
+            let entry = dir.join(input.file_name().unwrap());
+            plan.roots.insert(dir.clone());
+            plan.exact.insert(entry);
+            sheet.read(canonical(input)?, &dir, None, plan)?;
             // Explicit paths define this entry's scope. Without any, use the
             // invocation directory for a normal Tailwind import.
-            if sheet.sources.is_empty() && sheet.implicit {
-                sheet.sources.push(plan.source(Path::new("."))?);
-            }
+            let automatic = match sheet.automatic.take() {
+                Some(Automatic::Path(path)) => plan.source(&path)?,
+                Some(Automatic::Project) if sheet.positive().next().is_none() => {
+                    plan.source(Path::new("."))?
+                }
+                _ => Vec::new(),
+            };
+            sheet.sources.splice(0..0, automatic);
             include.append(&mut sheet.include);
         } else {
-            sheet.sources.push(plan.source(input)?);
+            sheet.sources.extend(plan.source(input)?);
         }
-        for source in &sheet.sources {
-            source.collect(&sheet.excludes, &mut files, &mut plan.roots)?;
+        for (index, source) in sheet.positive() {
+            Walk {
+                source,
+                exclude: sheet.exclusions(index),
+                files: &mut files,
+                plan,
+                ignore: Ignore::default(),
+                within: Vec::new(),
+                linked: BTreeSet::new(),
+            }
+            .run()?;
         }
         plan.scopes.push(sheet);
     }
@@ -625,6 +995,89 @@ mod tests {
         let card = write(root, "node_modules/@acme/cards/dist/card.js", "");
         let page = write(root, "site/pages/index.php", "");
         assert_eq!(discover(&[site]).unwrap().0, [card, page]);
+    }
+
+    #[test]
+    fn a_watcher_follows_ignore_rules_of_the_project() {
+        let dir = tempdir().unwrap();
+        let root = canonical(dir.path()).unwrap();
+        write(&root, ".gitignore", "_site\n*.old.php\n");
+        write(&root, "views/.gitignore", "!kept.old.php\n");
+        for name in ["_site/a.php", "vendor/a.php", "views/b.old.php"] {
+            write(&root, name, "");
+        }
+        let wanted = ["a.php", "views/kept.old.php", "views/vendor/a.php"]
+            .map(|name| write(&root, name, ""));
+        let mut source = Source::new(&root, false).unwrap();
+        source.project = true;
+        let mut sheet = Sheet::default();
+        sheet.sources.push(source);
+        let mut plan = WatchPlan::default();
+        let mut files = BTreeSet::new();
+        Walk {
+            source: &sheet.sources[0],
+            exclude: Exclusions(Vec::new()),
+            files: &mut files,
+            plan: &mut plan,
+            ignore: Ignore::default(),
+            within: Vec::new(),
+            linked: BTreeSet::new(),
+        }
+        .run()
+        .unwrap();
+        plan.scopes.push(sheet);
+        assert!(files.iter().eq(&wanted));
+        for (name, relevant) in [
+            ("new.php", true),
+            ("views/vendor/new.php", true),
+            ("views/kept.old.php", true),
+            ("views/new.old.php", false),
+            ("_site/new.php", false),
+            ("views/_site/new.php", false),
+            ("vendor/new.php", false),
+            // Its rules change what is read.
+            (".gitignore", true),
+            ("views/.gitignore", true),
+            ("_site/.gitignore", false),
+        ] {
+            assert_eq!(plan.relevant(&root.join(name)), relevant, "{name}");
+        }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_watcher_sees_changes_behind_a_link() {
+        use std::os::unix::fs::symlink;
+        let dir = tempdir().unwrap();
+        let root = canonical(dir.path()).unwrap();
+        let page = write(&root, "real/deep/a.php", "");
+        write(&root, "real/off/a.php", "");
+        let single = write(&root, "single/b.php", "");
+        fs::create_dir_all(root.join("views")).unwrap();
+        symlink("../real", root.join("views/shared")).unwrap();
+        symlink("../views", root.join("real/round")).unwrap();
+        symlink("../single/b.php", root.join("views/b.php")).unwrap();
+        // The paths of an entry count from the link, those of an import from the real sheet.
+        write(&root, "sheets/deep/site.css", "@import './parts';");
+        let parts = write(
+            &root,
+            "sheets/parts.css",
+            "@source '../views'; @source not '../views/shared/off';",
+        );
+        fs::create_dir_all(root.join("src")).unwrap();
+        symlink("../sheets/deep/site.css", root.join("src/site.css")).unwrap();
+        symlink("../sheets/parts.css", root.join("src/parts.css")).unwrap();
+        let mut plan = WatchPlan::default();
+        let (files, _) = super::discover(&[root.join("src/site.css")], &mut plan).unwrap();
+        assert_eq!(files, [page.clone(), single.clone()]);
+        for path in [page, single, parts, root.join("real/new.php")] {
+            assert!(plan.relevant(&path), "{path:?}");
+        }
+        for name in ["real/off/a.php", "single/c.php", "real/a.png"] {
+            assert!(!plan.relevant(&root.join(name)), "{name}");
+        }
+        assert!(plan.roots.contains(&root.join("real")));
+        assert!(plan.roots.contains(&root.join("single")));
     }
 
     #[test]

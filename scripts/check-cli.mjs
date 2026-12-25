@@ -11,6 +11,7 @@ import {
   rmSync,
   statSync,
   symlinkSync,
+  utimesSync,
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -18,6 +19,7 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { releaseBinary } from './cli-environment.mjs';
+import { patience } from './patience.mjs';
 import { Script } from 'node:vm';
 import postcss from 'postcss';
 import { sources } from '../packages/tailwind/auto.mjs';
@@ -59,7 +61,8 @@ function css(out) {
 }
 
 // The native tool and the Tailwind import must read the same files. Each one that is read holds
-// a component of its own, and all others hold an editor.
+// a component of its own, and all others hold an editor. `alone` is for the native tool only,
+// where Tailwind itself decides otherwise for its import.
 const kinds = 'badge rating stepper tree timeline heatmap tabs carousel card meter'.split(' ');
 const scans = {
   // Laravel publishes views to vendor/, and packages keep their code in dist/.
@@ -118,15 +121,161 @@ const scans = {
     read: ['pages/index.php', 'node_modules/@acme/cards/dist/card.js'],
     skip: ['other/a.php'],
   },
+  // Only at the top: Laravel publishes views to resources/views/vendor/.
+  nested: {
+    sheet: '@import "tailwindcss";',
+    read: ['resources/views/vendor/mail/page.php', 'lib/build/a.php', 'lib/dist/target/a.php'],
+    skip: ['vendor/a.php', 'dist/a.php'],
+  },
+  // A pattern without a slash counts at every level, and the last one that fits decides.
+  gitignore: {
+    sheet: '@import "tailwindcss";',
+    '.gitignore': '# Built\n_site\n*.old.php\n!keep.old.php\n/gen/*\n!/gen/keep\nlogs/\n',
+    'views/.gitignore': 'drafts/\n!b.old.php\n',
+    read: [
+      'a.php',
+      'keep.old.php',
+      'gen/keep/a.php',
+      'views/gen/a.php',
+      'views/b.old.php',
+      'x/logs',
+    ],
+    skip: ['_site/a.php', 'views/_site/a.php', 'a.old.php', 'gen/a.php', 'views/drafts/a.php'],
+  },
+  // What the stylesheet names is read, also when Git leaves it out.
+  gitignored: {
+    alone: true,
+    sheet: '@source "../_site"; @source "../views/*.php";',
+    '.gitignore': '_site\ngen\n*.old.php\n',
+    read: ['_site/a.php', '_site/gen/b.php', 'views/a.old.php'],
+    skip: ['gen/a.php'],
+  },
+  order: {
+    sheet: `@source not "../pages/old"; @source "../pages"; @source not "../pages/admin";
+      @source "../pages/admin/ok.php"; @source "../lib/*.php"; @source not "../lib/a.php";`,
+    read: ['pages/a.php', 'pages/admin/ok.php', 'lib/b.php'],
+    skip: ['pages/old/a.php', 'pages/admin/a.php', 'lib/a.php'],
+  },
+  links: {
+    sheet: '@source "../views"; @source not "../views/off"; @source "../more/**/*.php";',
+    links: {
+      'views/shared': '../real',
+      'views/again': '../real',
+      'views/one.php': '../single/one.php',
+      'views/off': '../off',
+      'views/gone': '../nothing',
+      'more/deep/linked': '../../far',
+    },
+    read: ['views/a.php', 'real/b.php', 'real/deep/c.php', 'single/one.php', 'far/d.php'],
+    skip: ['off/a.php', 'single/two.php', 'far/e.html'],
+  },
+  // A link back to the project would bring in all of it.
+  linkedBack: {
+    alone: true,
+    sheet: '@source "../views";',
+    links: { 'views/round': '..', 'views/deep/up': '..' },
+    read: ['views/a.php', 'views/deep/b.php'],
+    skip: ['other/a.php'],
+  },
+  linkedSheet: {
+    sheet: '@import "./shared.css";',
+    'real/deep/shared.css': '@source "../pages";',
+    links: { 'src/shared.css': '../real/deep/shared.css' },
+    read: ['real/pages/a.php'],
+    skip: ['pages/a.php'],
+  },
+  packages: {
+    sheet: `@import "@acme/one"; @import "@acme/two"; @import "three/themes/app.css";
+      @import "four"; @import "../node_modules/five/app.css";`,
+    'node_modules/@acme/one/package.json':
+      '{"exports":{".":{"import":"./x.js","style":{"default":"./css/a.css"},"default":"./x.js"}}}',
+    'node_modules/@acme/one/css/a.css': '@source "../ui";',
+    'node_modules/@acme/two/package.json': '{"style":"css/b.css"}',
+    'node_modules/@acme/two/css/b.css': '@source "../ui";',
+    'node_modules/three/package.json':
+      '{"exports":{"./*":"./wrong/*","./themes/*":{"default":"./css/*"}}}',
+    'node_modules/three/css/app.css': '@source "../ui";',
+    'node_modules/four/index.css': '@source "./ui";',
+    'node_modules/five/app.css': '@source "./ui";',
+    read: ['@acme/one', '@acme/two', 'three', 'four', 'five'].map(
+      (name) => 'node_modules/' + name + '/ui/a.js',
+    ),
+    skip: ['src/ui/a.js'],
+  },
+  // Our own scripts name every component, so they are not read, and neither when they are named.
+  own: {
+    sheet: '@import "tailwindcss";',
+    read: [
+      'public/forma/styles/Tailwind-LICENSE.txt',
+      'public/forma/mine.html',
+      'public/src/a.html',
+      'public/admin/a.html',
+    ],
+    skip: ['public/forma/src/index.js', 'public/forma/admin/a.js'],
+  },
+  ownNamed: {
+    alone: true,
+    sheet: `@source "../public/forma"; @source "../public/forma/src";
+      @source "../node_modules/formafui"; @source "../node_modules/*/core/*.js";`,
+    read: [
+      'public/forma/styles/Tailwind-LICENSE.txt',
+      'public/forma/mine.html',
+      'node_modules/other/core/a.js',
+    ],
+    skip: ['public/forma/src/index.js', 'node_modules/formafui/core/a.js'],
+  },
+  names: {
+    sheet: `@source "../it's"; @source '../a "b"'; @source "../pages/{1..2}/*.php";
+      @source "../{app,lib,later}"; @source "../step{1..5..2}";`,
+    read: [
+      "it's/a.php",
+      ...(windows ? [] : ['a "b"/a.php']),
+      'pages/1/a.php',
+      'pages/2/a.php',
+      'app/deep/a.php',
+      'lib/a.php',
+      'step1/a.php',
+      'step5/a.php',
+    ],
+    skip: ['pages/3/a.php', 'step2/a.php', 'other/a.php'],
+  },
 };
-function checkScans() {
-  for (const [name, { sheet, read, skip, ...sheets }] of Object.entries(scans)) {
+// Every way to write source().
+for (const [index, sheet] of [
+  '@import "tailwindcss/index.css" source("../pages");',
+  '@import "tailwindcss/index" source(none); @source "../pages";',
+  '@import "tailwindcss/theme.css"; @tailwind utilities source("../pages");',
+  '@import "tailwindcss/theme.css"; @tailwind utilities source(none); @source "../pages";',
+  '@import "./base.css" source("../pages");',
+  '@import "./base.css" layer(x) source(none); @source "../pages";',
+].entries())
+  scans['source' + index] = {
+    sheet,
+    'src/base.css': '@import "tailwindcss";',
+    read: ['pages/a.php'],
+    skip: ['other/a.php'],
+  };
+async function checkScans() {
+  // Tailwind itself has to find its stylesheet.
+  mkdirSync(file('scan/node_modules'), { recursive: true });
+  symlinkSync(
+    resolve('node_modules/tailwindcss'),
+    file('scan/node_modules/tailwindcss'),
+    'junction',
+  );
+  for (const [name, { sheet, read, skip, links = {}, alone, ...sheets }] of Object.entries(scans)) {
+    // Windows asks for a special right to make a link.
+    if (windows && Object.keys(links).length) continue;
     const at = (path) => join('scan', name, path);
     write(at('src/site.css'), sheet);
     for (const [path, text] of Object.entries(sheets)) write(at(path), text);
     for (const [index, path] of read.entries())
       write(at(path), `<div data-fui="${kinds[index]}"></div>`);
     for (const path of skip) write(at(path), '<div data-fui="editor"></div>');
+    for (const [path, target] of Object.entries(links)) {
+      mkdirSync(dirname(file(at(path))), { recursive: true });
+      symlinkSync(target, file(at(path)));
+    }
     const wanted = [read.length, [...expand(kinds.slice(0, read.length))].sort()];
     const root = realpathSync(file(at('.')));
     const native = spawnSync(bin, ['check', '-i', 'src/site.css', '--json'], {
@@ -135,13 +284,17 @@ function checkScans() {
     });
     const report = JSON.parse(native.stdout);
     assert.deepEqual([report.files, report.components], wanted, 'fui: ' + name);
+    if (alone) continue;
     // Tailwind scans the project next to the folders that are named, unless told otherwise.
     write(
       at('src/site.css'),
-      sheet.replace(/^(?!@import "tail)/, '@import "tailwindcss" source(none); '),
+      sheet.replace(
+        /^(?!@import "(?:tailwindcss|\.\/base))/,
+        '@import "tailwindcss" source(none); ',
+      ),
     );
     const auto = buildStyles({
-      ...sources(join(root, 'src/site.css'), root),
+      ...(await sources(join(root, 'src/site.css'), root)),
       root,
       standalone: true,
       output: join(root, 'a.css'),
@@ -153,7 +306,7 @@ function checkScans() {
   const root = realpathSync(file('scan/project'));
   write('scan/project/src/site.css', '@import "tailwindcss"; @source "../vendor";');
   const { files } = buildStyles({
-    ...sources(join(root, 'src/site.css'), root),
+    ...(await sources(join(root, 'src/site.css'), root)),
     root,
     standalone: true,
     output: join(root, 'a.css'),
@@ -189,6 +342,121 @@ function checkScans() {
   write('empty/site.css', '@source "./*.html"; @source inline("fui-{dialog,toast}");');
   assert.match(run(command('empty/site.css', 'empty-out')), /No templates matched/);
   assert.match(css('empty-out'), /\[data-fui=dialog\][^]*\[data-fui=toast\]/);
+}
+
+/** What a build does with the files that it finds in the folder of its output. */
+function checkOutput() {
+  write('output/page.html', dialog);
+  const build = (input = 'output/page.html') => run(command(input, 'output/out'));
+  const notices = 'output/out/forma-assets/THIRD-PARTY-NOTICES.md';
+  build();
+  const text = read(notices);
+  // A new version brings new icons, fonts and notices.
+  write(notices, 'The notices of an older version');
+  build();
+  assert.equal(read(notices), text);
+  const forget = () => {
+    for (const name of ['forma.min.css', 'forma.min.js']) rmSync(file('output/out/' + name));
+  };
+  // Git on Windows can change the line ends of a text.
+  forget();
+  write(notices, text.replaceAll('\n', '\r\n'));
+  build();
+  assert.equal(read(notices), text);
+  forget();
+  write(notices, 'My own notices');
+  assert.match(run(command('output/page.html', 'output/out'), false), /Conflicting asset/);
+  assert.equal(read(notices), 'My own notices');
+  // The Tailwind import keeps a list of the assets that it wrote.
+  const list = 'output/out/forma-assets/.fui-site.css.json';
+  write(list, '{"generator":"formafui","assets":{}}');
+  build();
+  assert.equal(read(notices), text);
+
+  // A build that was killed leaves a file. One that is still at work has a new one.
+  for (const [name, age] of [
+    ['.fui-old.tmp', 3600],
+    ['forma-assets/src/.fui-old.tmp', 3600],
+    ['.fui-new.tmp', 0],
+  ]) {
+    const time = Date.now() / 1000 - age;
+    write('output/out/' + name, '');
+    utimesSync(file('output/out/' + name), time, time);
+  }
+  build();
+  assert.ok(!existsSync(file('output/out/.fui-old.tmp')));
+  assert.ok(!existsSync(file('output/out/forma-assets/src/.fui-old.tmp')));
+  assert.ok(existsSync(file('output/out/.fui-new.tmp')));
+
+  // The last build wins, so two of them need a folder each.
+  assert.doesNotMatch(build('./output/../output/page.html'), /other -i paths/);
+  write('output/other.html', tabs);
+  assert.match(build('output/other.html'), /output.out also had a build from other -i paths/);
+  assert.doesNotMatch(build('output/other.html'), /other -i paths/);
+
+  for (const name of ['site.css', 'site.JS']) {
+    const wrong = run(command('output/page.html', 'output/' + name), false);
+    assert.match(wrong, /-o takes a directory, such as output\. /);
+    assert.ok(!existsSync(file('output/' + name)));
+  }
+
+  // One wrong path among several.
+  const paths = ['-i', 'output/page.html', '-i', 'output/partails/**/*.html'];
+  assert.match(run(['build', ...paths, '-o', 'output/some']), /Not found: output.partails/);
+  const [absent] = JSON.parse(run(['check', '--json', ...paths])).diagnostics;
+  assert.equal(absent.code, 'missing-source');
+  assert.equal(absent.severity, 'warning');
+}
+
+/** `fui … | head` closes its end early. That is no fault, and keeps the exit code. */
+async function checkPipes() {
+  write('pipes/wrong.html', '<div data-fui="dailog"></div>\n'.repeat(5000));
+  for (const [args, status] of [
+    [['--help'], 0],
+    [['skill'], 0],
+    [['skill', '--json'], 0],
+    [['check', '-i', 'pipes'], 1],
+    [['check', '-i', 'pipes', '--json'], 1],
+    [['build', '-i', 'pipes', '-o', 'pipes/out'], 0],
+  ]) {
+    const child = spawn(bin, args, options);
+    let errors = '';
+    child.stderr.on('data', (data) => (errors += data));
+    child.stdout.destroy();
+    const [code] = await once(child, 'close');
+    assert.doesNotMatch(errors, /panicked/, args.join(' '));
+    assert.equal(code, status, args.join(' '));
+  }
+}
+
+/** A shell turns Ctrl+C off for what it starts with "&", as in "fui build … --watch & vite". */
+async function checkInterrupt() {
+  if (windows) return;
+  write('interrupt/page.html', tabs);
+  const args = [bin, ...command('interrupt', 'interrupt/out'), '--watch'];
+  const shell = spawn('/bin/sh', ['-c', '"$0" "$@" & wait', ...args], {
+    ...options,
+    detached: true,
+  });
+  // The pipe closes when the last process that writes to it is gone.
+  let closed = false;
+  shell.once('close', () => (closed = true));
+  try {
+    let log = '';
+    shell.stdout.on('data', (data) => (log += data));
+    const until = async (test, message) => {
+      const limit = Date.now() + patience;
+      while (!test()) {
+        assert.ok(Date.now() < limit, message + log);
+        await sleep(50);
+      }
+    };
+    await until(() => log.includes('Watching'), 'The watcher did not start. ');
+    process.kill(-shell.pid, 'SIGINT');
+    await until(() => closed, 'Ctrl+C left a watcher behind. ');
+  } finally {
+    if (!closed) process.kill(-shell.pid, 'SIGKILL');
+  }
 }
 
 async function watch(input, verify) {
@@ -266,6 +534,23 @@ async function watchSources() {
     await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
     write('watched/home.html', plain);
     await until(() => staticOnly.test(read('live/public/forma.min.js')));
+  });
+
+  // A typing mistake must not take the styles away from a site that has them.
+  const before = read('live/public/forma.min.css');
+  await watch('typos/*.html', async (until, log) => {
+    assert.match(log(), /No templates matched/);
+    assert.equal(read('live/public/forma.min.css'), before);
+    write('typos/page.html', dialog);
+    await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
+  });
+  write('live/styles.css', '@source "./views/*.html";');
+  write('live/views/home.html', tabs);
+  await watch('live/styles.css', async (until, log) => {
+    await until(() => read('live/public/forma.min.js').includes('tabsBehaviors'));
+    write('live/styles.css', '@source "./veiws/*.html";');
+    await until(() => log().includes('No templates matched'));
+    assert.match(read('live/public/forma.min.js'), /tabsBehaviors/);
   });
 
   await watch('future/nested', async (until, log) => {
@@ -394,7 +679,10 @@ try {
   run(command('rails', 'out'));
   for (const name of ['dialog', 'copy', 'tips', 'toast', 'busy'])
     assert.match(read('out/forma.min.js'), new RegExp(name + 'Behaviors'), name);
-  checkScans();
+  await checkScans();
+  checkOutput();
+  await checkPipes();
+  await checkInterrupt();
   await watchSources();
   console.log(
     'Verified native builds, isolated scopes, assets, safe writes, command forwarding and live updates.',
