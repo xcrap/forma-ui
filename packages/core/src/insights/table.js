@@ -1,4 +1,5 @@
 import { made } from '../enhance.js';
+import { isLate } from '../late.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
 import { showAll } from '../select-all.js';
@@ -64,10 +65,10 @@ export function enhanceTable(table) {
     if (!on('selectable')) return;
     const all = table.tHead?.querySelector(box);
     // A row that is chosen for good counts as well.
-    if (all) showAll(all, boxes(), values.length > 0);
+    if (all && !isLate(all)) showAll(all, boxes(), values.length > 0);
     const number = bar?.querySelector('[data-part="count"]');
     // While the bar fades out it keeps the last number.
-    if (number && values.length && number.textContent !== String(values.length))
+    if (number && values.length && !isLate(number) && number.textContent !== String(values.length))
       number.textContent = values.length;
     const now = JSON.stringify(values);
     if (now === known) return;
@@ -132,6 +133,8 @@ export function enhanceTable(table) {
         else if (!row.querySelector('[scope="rowgroup"], [data-part="empty"]'))
           groups.push({ rows: [row], value: read(row) });
       }
+      // They find their places once all of them are there.
+      if (rowsOf(body).some(isLate)) continue;
       const before = [...groups];
       groups.sort(({ value: a }, { value: b }) => {
         if (a === '' || b === '') return (a === '') - (b === '');
@@ -208,7 +211,8 @@ export function enhanceTable(table) {
   }
   function addGrips() {
     for (const head of heads().slice(0, -1)) {
-      if (head.querySelector(':scope > [data-part="grip"], :scope > ' + box)) continue;
+      if (head.querySelector(':scope > [data-part="grip"], :scope > ' + box) || isLate(head))
+        continue;
       const name = textOf(head);
       // The handle has the name of its column, which must not be read twice with every cell.
       if (name && !head.hasAttribute('aria-label')) head.setAttribute('aria-label', name);
@@ -328,8 +332,9 @@ export function enhanceTable(table) {
     const names = heads().map((head) => head.getAttribute('aria-label') ?? textOf(head));
     const roles = { TABLE: 'table', THEAD: 'rowgroup', TBODY: 'rowgroup', TFOOT: 'rowgroup' };
     for (const part of [table, table.tHead, ...table.tBodies, table.tFoot])
-      part?.setAttribute('role', roles[part.tagName]);
+      if (part && !isLate(part)) part.setAttribute('role', roles[part.tagName]);
     for (const row of table.rows) {
+      if (isLate(row)) continue;
       row.setAttribute('role', 'row');
       const head = row.parentElement === table.tHead;
       for (const cell of row.cells) {
@@ -346,9 +351,9 @@ export function enhanceTable(table) {
     if (table.dataset.narrow === 'cards') label();
     if (on('resizable')) addGrips();
     for (const button of table.tHead?.querySelectorAll('th > button:not([data-fui])') ?? [])
-      button.setAttribute('aria-description', word(table, 'sortLabel'));
+      if (!isLate(button)) button.setAttribute('aria-description', word(table, 'sortLabel'));
     for (const button of table.querySelectorAll('button[data-part="expand"]')) {
-      if (!isMine({ target: button })) continue;
+      if (!isMine({ target: button }) || isLate(button)) continue;
       const open = String(!detailOf(button)?.hidden);
       if (button.getAttribute('aria-expanded') !== open) button.setAttribute('aria-expanded', open);
     }

@@ -7,7 +7,8 @@ import {
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react';
-import { enhanceWith, tableBehaviors } from '@forma-ui/core/behaviors';
+import { enhanceWith, tableBehaviors, type BehaviorList } from '@forma-ui/core/behaviors';
+import { enhanceHydrated, isLate } from '@forma-ui/core/hydrated';
 import { styleOptions } from '../essentials/options.js';
 import type { Parts } from '../parts.js';
 import type { SortDirection } from '../primitives.js';
@@ -48,6 +49,19 @@ export type TableFrameProps = Omit<ComponentPropsWithRef<'section'>, 'onResize'>
   parts?: Parts<{ toolbar: 'div'; selection: 'div'; footer: 'div' }>;
 };
 
+const tableIn = (frame: Element) => frame.querySelector<HTMLElement>('[data-fui="table"]');
+/** The table may come later, after its rows have loaded, or be replaced by another. */
+const frameBehaviors: BehaviorList = [
+  [
+    '[data-fui="table-frame"]',
+    (frame: Element) => {
+      const table = tableIn(frame);
+      return table ? enhanceWith(tableBehaviors, table) : () => {};
+    },
+    (frame: Element) => [tableIn(frame)],
+  ],
+];
+
 /** One frame around a table, its tools and its pages. It also makes the table respond. */
 export function TableFrame({
   toolbar,
@@ -73,16 +87,6 @@ export function TableFrame({
   useEffect(() => {
     const frame = root.current;
     if (!frame) return;
-    // The table may come later, after its rows have loaded, or be replaced by another.
-    let table: Element | null = null;
-    let stop: (() => void) | undefined;
-    const mount = () => {
-      const next = frame.querySelector<HTMLElement>('[data-fui="table"]');
-      if (next === table) return;
-      stop?.();
-      table = next;
-      stop = next ? enhanceWith(tableBehaviors, next) : undefined;
-    };
     const life = new AbortController();
     const on = (name: string, run: (event: CustomEvent) => void) =>
       frame.addEventListener('fui:table-' + name, run as EventListener, { signal: life.signal });
@@ -97,23 +101,22 @@ export function TableFrame({
       event.preventDefault();
       handlers.current.onSort(event.detail);
     });
-    mount();
-    const observer = new MutationObserver(mount);
-    observer.observe(frame, { childList: true, subtree: true });
+    // Rows that React has only now taken over.
+    frame.addEventListener('fui:refresh', recheck, { signal: life.signal });
+    const stop = enhanceHydrated(frameBehaviors, frame);
     return () => {
-      observer.disconnect();
       life.abort();
-      stop?.();
+      stop();
     };
   }, []);
   useEffect(() => {
-    const table = root.current?.querySelector('[data-fui="table"]');
+    const table = root.current && tableIn(root.current);
     if (!table || !selected) return;
     const wanted = new Set(selected);
     const boxes = 'tbody > tr > :first-child > [data-fui="checkbox"]';
     for (const box of table.querySelectorAll<HTMLInputElement>(boxes))
       // The default as well, so that a form reset leaves the rows to the page.
-      box.defaultChecked = box.checked = wanted.has(box.value);
+      if (!isLate(box)) box.defaultChecked = box.checked = wanted.has(box.value);
     table.dispatchEvent(new Event('fui:refresh'));
   });
   return (

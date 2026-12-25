@@ -34,6 +34,10 @@
       "types": "./src/behaviors.d.ts",
       "default": "./src/behaviors.js"
     },
+    "./hydrated": {
+      "types": "./src/hydrated.d.ts",
+      "default": "./src/hydrated.js"
+    },
     "./toast": {
       "types": "./src/toast.d.ts",
       "default": "./src/toast.js"

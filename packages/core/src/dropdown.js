@@ -292,5 +292,11 @@ export function enhanceDropdown(root) {
     life.abort();
     if (isUnfolded()) fold();
     if (!root.isConnected) focus.restoreLost();
+    else if (isOpen() && !root.checkVisibility()) {
+      // Its page was hidden, as React does with <Activity>, and will not come back with it open.
+      surface.hidePopover();
+      trigger()?.setAttribute('aria-expanded', 'false');
+      focus.forget();
+    }
   };
 }

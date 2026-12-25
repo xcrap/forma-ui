@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useReducer, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, type RefObject } from 'react';
 import type { FormaEventMap, OpenReason } from '@forma-ui/core';
 
 export interface OpenChangeDetails {
@@ -64,14 +64,30 @@ export function useOpenState(
   useEffect(() => {
     if (open !== undefined) apply(open);
   }, [open, round, structure]);
+  // These run again when a page comes back that React has hidden with <Activity>, and twice in
+  // StrictMode. By then the behavior has closed what was open, so this is what it was before that.
+  const left = useRef(defaultOpen);
+  useLayoutEffect(
+    () => () => {
+      left.current = expected.current;
+    },
+    [],
+  );
   useEffect(() => {
-    if (!controlled && defaultOpen) apply(true);
+    if (controlled) return;
+    // A dialog waits for its page. A menu or a panel is over, unless the page starts with it open.
+    if (left.current && (defaultOpen || target.current?.matches('dialog'))) apply(true);
+    else expected.current = false;
   }, []);
 
   function apply(next: boolean) {
     expected.current = next;
     const detail = { open: next, reason: why.current };
     why.current = undefined;
-    target.current?.dispatchEvent(new CustomEvent('fui:set-open', { detail }));
+    const element = target.current;
+    const ask = () => element?.dispatchEvent(new CustomEvent('fui:set-open', { detail }));
+    // The one that opens last is on top, and the effects of a dialog around this one come later.
+    if (next && element?.parentElement?.closest('dialog:not([open])')) queueMicrotask(ask);
+    else ask();
   }
 }

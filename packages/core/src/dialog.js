@@ -201,10 +201,23 @@ function enhanceDialog(dialog) {
   return () => {
     observer.disconnect();
     life.abort();
+    if (dialog.isConnected && dialog.open && !dialog.checkVisibility()) putAway(dialog);
     markCovered(doc);
     // The browser does not return focus when a dialog is removed, open or while it closes.
     if (!dialog.isConnected) focus.restoreLost();
   };
+}
+
+/**
+ * React keeps a page that it hides with <Activity>. A dialog that is open in it cannot be seen any
+ * more, and would still stop every press on the next page. It opens again with its page, so nobody
+ * is told that it has closed.
+ */
+function putAway(dialog) {
+  const silence = (event) => event.stopImmediatePropagation();
+  dialog.addEventListener('close', silence, { capture: true, once: true });
+  dialog.close();
+  dialog.removeAttribute('data-behind');
 }
 
 export function enhanceDialogTrigger(button) {

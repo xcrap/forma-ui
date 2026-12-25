@@ -1,4 +1,5 @@
 import { focusedIn } from '../focus.js';
+import { isLate } from '../late.js';
 import { attachTips } from '../tips.js';
 
 const focusable =
@@ -156,7 +157,7 @@ export function enhanceSidebar(root) {
     const open = isOpen();
     const expanded = isSheet() ? open : !isCollapsed();
     for (const toggle of toggles()) {
-      if (toggle.dataset.part === 'close') continue;
+      if (toggle.dataset.part === 'close' || isLate(toggle)) continue;
       toggle.setAttribute('aria-expanded', String(expanded));
       if (panel.id) toggle.setAttribute('aria-controls', panel.id);
     }

@@ -1,5 +1,6 @@
 import { made } from '../enhance.js';
 import { formScope, onInput } from '../form-scope.js';
+import { isLate } from '../late.js';
 import { wordOf } from '../words.js';
 
 /**
@@ -10,7 +11,7 @@ import { wordOf } from '../words.js';
 export function enhanceCount(root) {
   const count = root.querySelector('[data-part="count"]');
   const input = root.querySelector('input, textarea');
-  if (!count || !input) return () => {};
+  if (!count || !input || isLate(count)) return () => {};
   const doc = root.ownerDocument;
   const shown = doc.createElement('span');
   shown.setAttribute('aria-hidden', 'true');

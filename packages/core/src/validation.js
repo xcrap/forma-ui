@@ -7,6 +7,7 @@
 */
 import { made } from './enhance.js';
 import { around, focusedIn } from './focus.js';
+import { isLate } from './late.js';
 import { word } from './words.js';
 
 const fieldSelector = '[data-fui="field"]';
@@ -175,6 +176,8 @@ function setAttribute(element, name, value) {
  * words there is no problem, and one that was shown goes.
  */
 export function showProblem(control, { message, within, focus = true } = {}) {
+  // It can say so after the next attempt. Until React has taken it over, it only gets the focus.
+  if (isLate(control)) return '';
   if (!message && !wordsFor(control).text) {
     clearProblem(control);
     return '';
@@ -633,7 +636,8 @@ export function enhanceField(root) {
   function prepareAll() {
     watch(root.getRootNode());
     join(root.closest('form'));
-    for (const control of root.querySelectorAll(entries)) if (owns(control)) prepare(control);
+    for (const control of root.querySelectorAll(entries))
+      if (owns(control) && !isLate(control)) prepare(control);
   }
   // A form is in here also when this field is still on its way into it.
   watch(doc);

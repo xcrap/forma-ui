@@ -11,6 +11,8 @@
 7. They also find component names in bound attributes, conditions, joined strings, lazy React imports, Rails `data:` hashes and `dataset` properties. When a name cannot be read, a warning gives the file and the line.
 8. `auto.css` prints how many components and files it found, and every build warns when it finds none. `fui check` reports the same warnings as the build.
 9. `fui build` reads templates on several threads, which makes large projects about four times as fast.
+10. React: a dialog, sheet, palette or menu that is open when `<Activity>` hides its page no longer stays behind and blocks the next one. Dialogs open again with their page.
+11. React: components leave a part in `<Suspense>` alone until React has hydrated it. What somebody typed or ticked there in the meantime is kept.
 
 ## 0.1.0-preview.5
 

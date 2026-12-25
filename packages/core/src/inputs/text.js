@@ -2,6 +2,7 @@ import { formScope, onInput } from '../form-scope.js';
 import { glyph, updateInput, wordOf } from '../advanced-forms/shared.js';
 import { copyText } from '../copy.js';
 import { made } from '../enhance.js';
+import { isLate } from '../late.js';
 
 /** A small button that a group adds to its input. It leaves the focus where it is. */
 function addButton(root, name, icon, press, options) {
@@ -22,7 +23,7 @@ function addButton(root, name, icon, press, options) {
 export function enhanceInputGroup(root) {
   const input = root.querySelector('input');
   const has = (option) => root.hasAttribute('data-' + option);
-  if (!input || !(has('clearable') || has('copyable'))) return () => {};
+  if (!input || isLate(input) || !(has('clearable') || has('copyable'))) return () => {};
   const scope = formScope(root, input, render);
   const empty = () => {
     updateInput(input, '');

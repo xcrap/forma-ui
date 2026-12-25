@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import { enhanceWith, type BehaviorList } from '@forma-ui/core/behaviors';
+import type { BehaviorList } from '@forma-ui/core/behaviors';
+import { enhanceHydrated } from '@forma-ui/core/hydrated';
 
 interface BehaviorOptions {
   /** A `fui:*` event dispatched by the root element, with its handler. */
@@ -31,7 +32,7 @@ export function useBehavior<T extends HTMLElement>(
     };
     // Before the behavior mounts, because one that remembers its state says so while it does.
     if (event) element.addEventListener(event, listener);
-    const stop = enhanceWith(behaviors, element);
+    const stop = enhanceHydrated(behaviors, element);
     return () => {
       stop();
       if (event) element.removeEventListener(event, listener);

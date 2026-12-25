@@ -1,4 +1,5 @@
 import { formScope } from './form-scope.js';
+import { isLate } from './late.js';
 
 const group = '[data-fui="checkbox-group"]';
 
@@ -46,7 +47,7 @@ export function enhanceSelectAll(root) {
   const all = Array.from(root.querySelectorAll('[data-select-all]')).find(
     (box) => box.closest(group) === root,
   );
-  if (!all) return () => {};
+  if (!all || isLate(all)) return () => {};
   const boxes = () =>
     Array.from(root.querySelectorAll('input[type="checkbox"]:not([data-select-all])'));
   const { options, dispose } = formScope(root, all, sync);
@@ -54,7 +55,7 @@ export function enhanceSelectAll(root) {
   let waiting = false;
   function sync() {
     const now = boxes();
-    for (const box of now) watch(box, later);
+    for (const box of now) if (!isLate(box)) watch(box, later);
     showAll(all, now);
   }
   function later() {

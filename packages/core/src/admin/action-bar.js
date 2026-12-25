@@ -1,4 +1,5 @@
 import { made } from '../enhance.js';
+import { isLate } from '../late.js';
 
 /** What the form would send now. A file counts by its name and size. */
 function valuesOf(form) {
@@ -61,7 +62,7 @@ export function enhanceActionBar(bar) {
       const names = new Set([...kept.keys(), ...now.keys()]);
       const count = [...names].filter((name) => kept.get(name) !== now.get(name)).length;
       const number = bar.querySelector('[data-part="count"]');
-      if (number) number.textContent = String(count);
+      if (number && !isLate(number)) number.textContent = String(count);
       if (count === known) return;
       known = count;
       bar.toggleAttribute('data-open', count > 0);

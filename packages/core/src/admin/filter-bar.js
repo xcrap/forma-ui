@@ -1,3 +1,5 @@
+import { isLate } from '../late.js';
+
 const wait = 300;
 const typed =
   'input:is([type="search"], [type="text"], [type="number"], [type="email"], [type="tel"], :not([type]))';
@@ -47,7 +49,7 @@ export function enhanceFilterBar(form) {
   function mark(scope, count) {
     scope.toggleAttribute('data-active', count > 0);
     for (const number of scope.querySelectorAll('[data-part="count"]')) {
-      if (scope === form && more?.contains(number)) continue;
+      if ((scope === form && more?.contains(number)) || isLate(number)) continue;
       number.textContent = String(count);
       number.hidden = !count;
     }
@@ -55,9 +57,9 @@ export function enhanceFilterBar(form) {
   function sync() {
     const count = used();
     mark(form, count);
-    if (more) mark(more, used(isIn));
+    if (more && !isLate(more)) mark(more, used(isIn));
     for (const clear of form.querySelectorAll('[data-part="clear"]'))
-      if (!clear.closest('[data-fui="select-menu"], [data-fui="date-picker"]'))
+      if (!clear.closest('[data-fui="select-menu"], [data-fui="date-picker"]') && !isLate(clear))
         clear.hidden = panel?.contains(clear) ? !used(isIn) : !count;
   }
   /** The components around the native controls draw what a script wrote into them. */

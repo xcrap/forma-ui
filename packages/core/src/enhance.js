@@ -1,3 +1,5 @@
+import { isArrival, isLate } from './late.js';
+
 // Shared by every caller, so overlapping roots and behavior lists mount each behavior once.
 const mounted = new WeakMap();
 // The copy of this file that started an element. Another copy, such as the ready-made files beside a
@@ -48,8 +50,12 @@ function sweep(node) {
 }
 
 function partsOf(element, [, , parts = []]) {
-  if (typeof parts === 'function') return Array.from(parts(element));
-  return parts.map((selector) => element.querySelector(selector));
+  const found =
+    typeof parts === 'function'
+      ? Array.from(parts(element))
+      : parts.map((selector) => element.querySelector(selector));
+  // One that is late counts as another part when it has come.
+  return found.map((part) => (part && isLate(part) ? null : part));
 }
 
 // One component that cannot start is reported and stays plain HTML. The others still mount.
@@ -129,7 +135,7 @@ export function enhanceWith(behaviors, root = document) {
   const selector = selectorFor(behaviors);
   const owned = new Map();
   function attach(element) {
-    if (owned.has(element)) return;
+    if (owned.has(element) || isLate(element)) return;
     const wanted = matching(behaviors, element);
     owned.set(element, wanted);
     for (const behavior of wanted) acquire(element, behavior);
@@ -150,6 +156,7 @@ export function enhanceWith(behaviors, root = document) {
   visit(root);
   const observer = new MutationObserver((changes) => {
     let removed = false;
+    const arrivals = changes.filter(isArrival).map(({ target }) => target);
     // What has changed inside, and all that is around it.
     const touched = new Set();
     for (const { type, target, addedNodes, removedNodes } of changes) {
@@ -169,10 +176,16 @@ export function enhanceWith(behaviors, root = document) {
         for (const node of addedNodes)
           if (node.nodeType === Node.ELEMENT_NODE && root.contains(node)) visit(node);
     }
+    arrivals.forEach(visit);
     if (removed) {
       for (const element of owned.keys()) if (!root.contains(element)) detach(element);
     }
-    for (const node of touched) if (owned.has(node)) renew(node);
+    for (const node of touched) {
+      if (!owned.has(node)) continue;
+      renew(node);
+      if (arrivals.some((place) => node.contains(place)))
+        node.dispatchEvent(new Event('fui:refresh'));
+    }
   });
   observer.observe(root, { childList: true, subtree: true, attributeFilter: [mark] });
   return () => {
