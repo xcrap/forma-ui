@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
-import { expect, patience } from './patience.mjs';
+import { expect, patience, quietOf } from './patience.mjs';
 import { addressOf, guideIds } from '../catalog/addresses.ts';
 import { browsers } from './build-forma.mjs';
 import { fitsViewport, selectLanguage, showExample, withCatalog } from './catalog-browser.mjs';
@@ -93,9 +93,10 @@ async function checkInstallation(page, origin) {
     @layer base { *, ::before { margin: 0; padding: 0; border: 0 solid }
       button { background-color: transparent; border-radius: 0; font: inherit } }
     @layer utilities { .px-8 { padding-inline: 32px } }</style>`;
+  const quiet = quietOf(page);
   const looks = async (sheets) => {
     await page.setContent(sheets + '<button data-fui="button">A</button>'.repeat(2));
-    await page.waitForLoadState('networkidle');
+    await quiet();
     const [plain, changed] = await page.locator('button').evaluateAll((buttons) => {
       buttons[1].className = 'px-8';
       return buttons.map((button) => {
@@ -207,9 +208,11 @@ async function checkCopiedScripts(browser, origin) {
 async function checkGuideWidths(page, origin) {
   const guides = guideIds.map((id) => addressOf(id));
   const ways = ['html', 'tailwind', 'react'].map((id) => addressOf('installation') + '#' + id);
+  const quiet = quietOf(page);
   for (const path of [...guides, ...ways]) {
     await page.goto('about:blank');
-    await page.goto(origin + path, { waitUntil: 'networkidle' });
+    await page.goto(origin + path);
+    await quiet();
     const over = await page.evaluate(() => {
       const { scrollWidth, clientWidth } = document.documentElement;
       return scrollWidth - clientWidth;

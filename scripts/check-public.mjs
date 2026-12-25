@@ -8,7 +8,7 @@ import { extname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { selectLanguage, share, workers } from './catalog-browser.mjs';
-import { expect, leave, patience, watch } from './patience.mjs';
+import { expect, leave, patience, quietOf, watch } from './patience.mjs';
 
 /*
   GitHub Pages puts the site below its own name, at /forma-ui/, and has nothing above that. This
@@ -115,6 +115,7 @@ try {
     page.setDefaultTimeout(patience);
     page.on('pageerror', ({ message }) => faults.add(page.url() + ' ' + message));
     const watched = await watch(page);
+    const quiet = quietOf(page);
     try {
       for (let path; (path = left.shift());) {
         await page.goto(origin + path);
@@ -122,7 +123,7 @@ try {
         const languages = await page.getByRole('group', { name: 'Example language' }).count();
         for (const language of languages ? ['HTML', 'React'] : ['']) {
           if (language) await selectLanguage(page, language);
-          await page.waitForLoadState('networkidle');
+          await quiet();
           const seen = await look(page);
           links += seen.links.length;
           for (const link of seen.links) {

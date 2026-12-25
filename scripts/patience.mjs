@@ -42,3 +42,28 @@ export async function watch(page) {
 
 /** Closes a page, also one that does not answer any more. */
 export const leave = (page) => inTime(page.close(), 10_000);
+
+/**
+ * Follows what a page asks for, from before it opens. The function that comes back waits until all of
+ * it has arrived and nothing was asked for in half a second. The `networkidle` of Playwright stands
+ * for the same, but on a page with frames it now and then never comes.
+ */
+export function quietOf(page) {
+  const open = new Set();
+  let last = 0;
+  page.on('request', (request) => {
+    open.add(request);
+    last = Date.now();
+  });
+  for (const end of ['requestfinished', 'requestfailed'])
+    page.on(end, (request) => {
+      open.delete(request);
+      last = Date.now();
+    });
+  return async () => {
+    last = Date.now();
+    await expect
+      .poll(() => !open.size && Date.now() - last > 500, 'All files of ' + page.url())
+      .toBe(true);
+  };
+}

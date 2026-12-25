@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { glob, readFile } from 'node:fs/promises';
-import { expect } from './patience.mjs';
+import { expect, quietOf } from './patience.mjs';
 import { addressOf } from '../catalog/addresses.ts';
 import { componentIds, openComponent, share, withCatalog, workers } from './catalog-browser.mjs';
 import { catalogData } from './catalog-data.mjs';
@@ -347,6 +347,7 @@ async function checkShowcase(browser, origin, size) {
       const path = left.shift();
       const context = await browser.newContext({ viewport: size, isMobile, hasTouch: isMobile });
       const page = await context.newPage();
+      const quiet = quietOf(page);
       const client = await context.newCDPSession(page);
       await client.send('Network.enable');
       await client.send('Network.emulateNetworkConditions', {
@@ -384,7 +385,7 @@ async function checkShowcase(browser, origin, size) {
       await page.goto(origin + path, { waitUntil: 'load' });
       await expect(page.locator('h1').first(), path + ' shows its content').toBeVisible();
       // What comes later than the page itself: a chart, and letters that nobody asked for early.
-      await page.waitForLoadState('networkidle');
+      await quiet();
       await page.evaluate(() => document.fonts.ready);
       await page.waitForTimeout(500);
       const { moved, faded, described } = await page.evaluate(() => ({
@@ -727,10 +728,11 @@ async function checkClosed(browser, origin) {
 async function checkList(browser, origin) {
   const context = await browser.newContext({ viewport: phone, isMobile: true, hasTouch: true });
   const page = await context.newPage();
+  const quiet = quietOf(page);
   const { styled, forced } = await traced(page, async () => {
     await page.goto(origin + '/examples/html/norte/');
     await page.waitForSelector('html[data-filled]');
-    await page.waitForLoadState('networkidle');
+    await quiet();
   });
   const all = await page.evaluate(() => document.getElementsByTagName('*').length);
   assert.ok(all > 1000 && styled < all, `${styled} styles for the ${all} elements of a long list`);
