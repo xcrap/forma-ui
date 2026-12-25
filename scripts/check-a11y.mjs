@@ -8,6 +8,7 @@ import {
   previewRoot,
   revealPreview,
   selectLanguage,
+  share,
   visitEntries,
   withCatalog,
 } from './catalog-browser.mjs';
@@ -108,8 +109,9 @@ async function checkOverlay(page, section, mode, id, theme, rules) {
   await expect(root.locator(opened)).toHaveCount(0);
 }
 
-const entries = await catalogEntries();
+const entries = share(await catalogEntries());
 const named = process.argv.length > 2;
+const includeSite = !named && (process.env.CHECK_PART || '1/1').startsWith('1/');
 await withCatalog(async (browser, origin) => {
   await visitEntries(browser, origin, entries, async (page, { id, variants }) => {
     const sections = page.locator('[data-playground], [data-doc-example]');
@@ -153,14 +155,28 @@ await withCatalog(async (browser, origin) => {
         const overview = page.locator('[data-doc-example="overview"]');
         await checkOverlay(page, overview, mode, id, theme, rules);
         const next = theme === 'light' ? 'dark' : 'light';
-        await page.getByRole('button', { name: `Use ${next} theme` }).click();
-        await expect(page.locator('html')).toHaveAttribute('data-theme', next);
+        // The last scan can hold up the two animation frames Playwright needs
+        // for a real pointer click. Give it the same deadline as a lazy preview.
+        const toggle = page.getByRole('button', { name: `Use ${next} theme` });
+        try {
+          await toggle.click({ timeout: 20_000 });
+          await expect(page.locator('html')).toHaveAttribute('data-theme', next);
+        } catch (cause) {
+          const current = await page
+            .locator('html')
+            .getAttribute('data-theme')
+            .catch(() => null);
+          throw new Error(
+            `Theme switch failed for ${id}/${mode} at ${page.url()} (expected ${next}, saw ${current}). ${cause.message}`,
+            { cause },
+          );
+        }
       }
     }
   });
 
-  // With names of components, only those are asked for.
-  if (named) return;
+  // Only the first partition checks the shared site and showcase pages.
+  if (!includeSite) return;
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   const routes = 'overview components patterns installation themes tokens showcase'.split(' ');
   for (const theme of ['light', 'dark']) {
@@ -220,5 +236,5 @@ console.log(
     ' accessibility scans across ' +
     entries.length +
     ' component and pattern pages in light and dark' +
-    (named ? '.' : ', guides, catalog navigation and showcase pages.'),
+    (includeSite ? ', guides, catalog navigation and showcase pages.' : '.'),
 );

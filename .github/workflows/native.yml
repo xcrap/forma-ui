@@ -1,8 +1,7 @@
 name: Native CLI archives
 
 on:
-  push:
-    tags: ['v*']
+  # Only start this matrix when native archives for all platforms are needed.
   workflow_dispatch:
 
 permissions:

@@ -11,6 +11,7 @@
     "node": ">=22.18"
   },
   "scripts": {
+    "check": "node scripts/check-local.mjs",
     "dev": "vite --host 127.0.0.1",
     "build:forma": "npm run build:styles && npm run build:editor && node scripts/build-forma.mjs",
     "build:library": "npm run build:styles && npm run build:editor && node scripts/empty-dist.mjs && tsc -p packages/react/tsconfig.json",

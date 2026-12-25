@@ -24,4 +24,11 @@ This is the first rule, and it has no exceptions.
 - Everything public carries our own name, so nothing mixes with another library: the attribute is `data-fui`, events are `fui:…`, variables `--fui-…`. Private variables start with `--_`.
 - Before a control is written, check what the browser already does (Modern Web Guidance), and build on the native element.
 - Look at every change in light and dark, on a wide screen and on a phone, before it is called done.
-- Run the checks (`npm run check:catalog`, `check:playgrounds`, `check:a11y`, `check:behaviors`, `check:control`, `check:theme`, `check:advanced-forms`, `check:packages`) before a commit. Commit on `main`.
+- Commit on `main` after the local checks pass.
+
+## Local checks and releases
+
+1. **Run everything locally by default.** From the repository root, use `bun run check` before committing. It runs formatting, all eight library suites, Rust tests, CLI checks and archive verification for this machine. See [RELEASE.md](RELEASE.md) for prerequisites. Run one full check at a time per checkout because builds replace `dist/`.
+2. The eight suites are `check:catalog`, `check:playgrounds`, `check:a11y`, `check:behaviors`, `check:control`, `check:theme`, `check:advanced-forms` and `check:packages`. Use a focused command such as `bun run check:a11y` while fixing a failure.
+3. **Keep both GitHub Actions workflows manual only.** The only trigger in [ci.yml](.github/workflows/ci.yml) and [native.yml](.github/workflows/native.yml) is `workflow_dispatch`. Pushes, pull requests, tags and releases must stay free of automatic hosted jobs. Hosted jobs consume the owner's shared Actions allowance. Start or rerun one only when the user explicitly asks for GitHub Actions. A request to ship means use local checks by default.
+4. For a release, build the library archives locally and verify `dist/release/SHA256SUMS`. The local CLI archive in `cli/target/artifacts/` covers the current platform only. For other platforms, use verified builds of the same commit from those machines, existing matching artifacts, or an explicitly requested manual native workflow. Check each checksum and report exactly which platforms passed. Never reuse an archive from an older commit.

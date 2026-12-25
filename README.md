@@ -508,19 +508,16 @@ For component-specific changes, target public markup such as `[data-fui='button'
 
 ## Verify
 
+Run the complete suite locally from the Forma UI workspace. Install the browsers once. The native CLI checks need stable Rust with Clippy and rustfmt. See the [release checklist](RELEASE.md) for the other prerequisites.
+
 ```sh
 bunx playwright install chromium webkit
-bun run check:packages
-bun run check:catalog
-bun run check:theme
-bun run check:playgrounds
-bun run check:advanced-forms
-bun run check:a11y
-bun run check:behaviors
-bun run check:control
+bun run check
 ```
 
-To check the native CLI with Rust installed, run `bun run build:cli` followed by `bun run check:cli`. The [release checklist](RELEASE.md#verify-the-native-cli) covers the Rust tests and the extracted archives.
+This checks the library, website and native CLI, then verifies the release files for this machine. It uses no GitHub Actions minutes and publishes nothing. Pushes, pull requests and tags leave both hosted workflows idle. Start one manually only if you need it.
+
+For a focused check, use `bun run check:catalog`, `check:playgrounds`, `check:a11y`, `check:behaviors`, `check:control`, `check:theme`, `check:advanced-forms` or `check:packages`. To test the CLI alone, run `bun run build:cli` followed by `bun run check:cli`.
 
 The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted HTML and React examples. The behavior check operates interactive components with pointer and keyboard in HTML and React, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
