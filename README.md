@@ -515,7 +515,7 @@ bunx playwright install chromium webkit
 bun run check
 ```
 
-This checks the library, website and native CLI, then verifies the release files for this machine. It uses no GitHub Actions minutes and publishes nothing. Pushes, pull requests and tags leave both hosted workflows idle. Start one manually only if you need it.
+This checks the library, website and native CLI, then verifies the release files for this machine. It publishes nothing. GitHub runs the same checks for every push to `main` and every pull request.
 
 For a focused check, use `bun run check:catalog`, `check:playgrounds`, `check:a11y`, `check:behaviors`, `check:control`, `check:theme`, `check:advanced-forms` or `check:packages`. To test the CLI alone, run `bun run build:cli` followed by `bun run check:cli`.
 

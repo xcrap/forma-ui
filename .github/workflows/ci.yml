@@ -1,7 +1,11 @@
 name: Forma UI
 
 on:
-  # Use bun run check locally. Hosted runners are opt-in.
+  # The repository is public, so GitHub's standard machines cost nothing.
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -9,7 +13,7 @@ permissions:
 
 concurrency:
   group: forma-ui-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   native:

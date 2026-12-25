@@ -1,11 +1,25 @@
 name: Native CLI archives
 
 on:
-  # Only start this matrix when native archives for all platforms are needed.
+  # Only when something changes that ends up in the fui program.
+  push:
+    branches: [main]
+    paths:
+      - cli/**
+      - packages/**
+      - catalog/**
+      - skills/**
+      - scripts/*cli*
+      - scripts/agent-catalog.mjs
+      - .github/workflows/native.yml
   workflow_dispatch:
 
 permissions:
   contents: read
+
+concurrency:
+  group: forma-ui-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   native:

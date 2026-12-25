@@ -29,7 +29,7 @@ Inspect the file lists, licenses, entry points and dependency versions. The ZIP 
 
 Use the full version in the Git tag, archive names, CLI and all packages. For instance, version `0.1.0-preview.5` requires tag `v0.1.0-preview.5`. Give each preview a new version so `fui info` can detect mixed installs. Attach only files from the tested commit.
 
-Both GitHub Actions workflows are manual. Pushes, tags and pull requests do not start hosted tests. Build on each target machine locally, or explicitly start the [native workflow](.github/workflows/native.yml) for the release tag if you need GitHub to build all four platforms. The [full suite](.github/workflows/ci.yml) is also available on request. Hosted runs consume the repository owner's Actions allowance.
+The [native workflow](.github/workflows/native.yml) builds and tests all four platforms on GitHub when something changes that ends up in `fui`. You can also start it by hand. The [full suite](.github/workflows/ci.yml) runs for every push to `main` and every pull request.
 
 Each runner builds from the same commit, runs the Rust tests and checks the extracted executable on a sample dialog. Linux also runs Clippy and the browser integration suite. The workflow saves build artifacts for review and has no publishing step.
 
