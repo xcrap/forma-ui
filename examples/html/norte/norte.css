@@ -95,6 +95,11 @@
   }
 }
 
+/* They get the focus from the script, and nothing happens when they are pressed. */
+#message h2:focus,
+#risk-note:focus {
+  outline: 0;
+}
 #main {
   @apply scrollbar-thin;
   &:focus {
@@ -319,7 +324,7 @@ tr:is(:hover, :focus-within) .add,
   opacity: 0;
 }
 tr:is(:hover, :focus-within) > .check > input,
-table:has(.check > input:checked) .check > input {
+table[data-any] .check > input {
   opacity: 1;
 }
 
@@ -1317,11 +1322,11 @@ tr[data-id] > .title > a::highlight(norte-found) {
 @media (width < 60rem) {
   #inbox[data-open] > ul,
   #inbox:not([data-open]) > #message,
-  .head:has(+ #inbox[data-open]) > :not(h1) {
+  .head[data-open] > :not(h1) {
     @apply hidden;
   }
   /* The way back says where one is. The heading is only read out. */
-  .head:has(+ #inbox[data-open]) {
+  .head[data-open] {
     padding: 0;
     > h1 {
       @apply absolute overflow-hidden inline-px block-px;
@@ -1522,7 +1527,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
 /* On a phone the roadmap is a list. Every bar is the whole time of its project, with today on it,
    so there is no scale to move or to change. */
 @media (width < 44rem) {
-  .head:has(+ #roadmap) > .do {
+  .head > .do.dates {
     @apply hidden;
   }
   #roadmap {
@@ -1594,8 +1599,12 @@ tr[data-id] > .title > a::highlight(norte-found) {
   #tasks table {
     --row: 2.75rem;
   }
-  tr[data-id] > td [data-fui='button'] {
+  tr[data-id] > td :is([data-fui='button'], [data-fui='dropdown']) {
     @apply pointer-events-none;
+  }
+  /* A keyboard can still open the list of a mark, and then a finger chooses in it. */
+  tr[data-id] > td [popover] {
+    @apply pointer-events-auto;
   }
   /* Nobody presses a letter here. */
   #find > kbd,

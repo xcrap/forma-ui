@@ -24,7 +24,8 @@ const { styling } = await import(
 
 /**
  * What has to happen before a variable can show, for components that have such: how to get there, the
- * way back where it matters, and the element that carries the variables if it is another one.
+ * way back where it matters, what to photograph if the sample alone is not enough, and the element
+ * that carries the variables if it is another one.
  */
 const scenes = {
   // Only an open one has something behind it.
@@ -36,6 +37,9 @@ const scenes = {
         .first()
         .evaluate((dialog) => dialog.showModal()),
     hide: (root) => root.locator('dialog[open]').evaluate((dialog) => dialog.close()),
+    // It covers the button that opened it. What is behind it shows around it, on the stage.
+    area: (root) =>
+      root.locator('xpath=ancestor::*[self::body or contains(@class, "detail-stage")][1]'),
   },
   table: {
     show: (root) =>
@@ -156,12 +160,12 @@ async function differ(page, a, b) {
 }
 
 /** Parts only the browser can reach, such as a slider's thumb, show up in the picture alone. */
-async function painted({ page, root, bench }, setting) {
+async function painted({ page, root, area, bench }, setting) {
   const picture = async () => {
     await bench.evaluate((bench) => bench.frames());
     // A badge on a corner takes no room, and alone it leaves nothing to photograph.
     if (await root.evaluate((node) => !node.offsetWidth || !node.offsetHeight)) return '';
-    return (await root.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64');
+    return (await area.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64');
   };
   const dressed = await bench.evaluate((bench, setting) => bench.dress(setting), setting);
   const before = await picture();
@@ -185,7 +189,8 @@ async function* examples(page, { id, variants }, language) {
     await scenes[id]?.show(root);
     if (!(await root.locator(`[data-fui='${id}']`).count())) continue;
     try {
-      yield { page, root, bench: await root.evaluateHandle(workbench, [id, carrierOf(id)]) };
+      const bench = await root.evaluateHandle(workbench, [id, carrierOf(id)]);
+      yield { page, root, area: scenes[id]?.area?.(root) ?? root, bench };
     } finally {
       await scenes[id]?.hide?.(root);
     }

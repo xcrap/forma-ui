@@ -1,17 +1,23 @@
 <div data-fui="field">
   <label for="select-variant">Sections to export</label>
-  <select
-    id="select-variant"
-    multiple=""
-    size="4"
-    name="sections"
-    aria-describedby="select-variant-hint"
-    data-fui="select"
+  <div
+    data-fui="select-menu"
+    data-search="never"
+    data-placeholder="Choose sections…"
+    data-count-label="{count} sections"
   >
-    <option value="culture" selected="">Culture</option>
-    <option value="travel" selected="">Travel</option>
-    <option value="nature">Nature</option>
-    <option value="food">Food</option>
-  </select>
-  <small id="select-variant-hint" data-part="hint">Choose one or more sections.</small>
+    <select
+      data-fui="select"
+      id="select-variant"
+      name="sections"
+      multiple
+      aria-describedby="select-variant-hint"
+    >
+      <option value="culture" selected>Culture</option>
+      <option value="travel" selected>Travel</option>
+      <option value="nature">Nature</option>
+      <option value="food">Food</option>
+    </select>
+  </div>
+  <small id="select-variant-hint" data-part="hint">Each section becomes a file of its own.</small>
 </div>

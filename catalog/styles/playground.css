@@ -233,6 +233,10 @@
 .lab-row > label {
   font-weight: var(--fui-weight-regular);
 }
+/* It changes nothing beside what else is chosen. */
+.lab-row[data-idle] {
+  @apply text-fui-muted;
+}
 /* All of the row is the button, or the label of its switch. */
 .lab-row > label::after,
 .lab-value > button::before {
@@ -493,6 +497,12 @@
   /* The page has no margin wide enough for what takes a value back, so the rows leave some. */
   .lab-style {
     padding-inline-end: 1.75rem;
+  }
+}
+@media (width < 62rem) {
+  /* The dialog opens inside its frame, buttons and all. */
+  .component-doc .lab-stage[data-example='dialog'] {
+    --stage-height: 22rem;
   }
 }
 @media (width < 40rem) {

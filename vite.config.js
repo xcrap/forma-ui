@@ -59,7 +59,8 @@ function nativeDistribution() {
 /*
   The examples of the docs, by component: `virtual:examples` lists them, and has one file each for
   their HTML, their React source and their React components. So the page of a component asks for a
-  single file and is drawn in one piece.
+  single file and is drawn in one piece. What else there is to say of it is a file too, taken from
+  the lists that hold all components.
 */
 function exampleFiles() {
   const name = 'virtual:examples';
@@ -67,6 +68,20 @@ function exampleFiles() {
   const endings = { html: '.html?raw', tsx: '.tsx?raw', react: '.tsx' };
   // The index and every component module share the same list of example files.
   let examples;
+  // And the same data, until one of its files changes.
+  let data;
+  async function factsOf(id) {
+    const { reference, styling, parts, selectorOf, propTypes, partProps, keyboard } =
+      await (data ??= catalogData({ agent: true }));
+    return {
+      reference: reference[id],
+      knobs: styling[id] ?? [],
+      parts: (parts[id] ?? []).map((part) => ({ ...part, selector: selectorOf(id, part) })),
+      types: propTypes[id] ?? {},
+      partProps: partProps[id] ?? [],
+      keyboard: keyboard[id],
+    };
+  }
   function list() {
     const found = {};
     for (const file of globSync('{snippets/*,variants/*/*}.html', { cwd: catalog }).sort()) {
@@ -78,22 +93,23 @@ function exampleFiles() {
   return {
     name: 'forma-example-files',
     buildStart() {
-      examples = undefined;
+      examples = data = undefined;
     },
     resolveId: (id) => (id === name || id.startsWith(name + '/') ? '\0' + id : undefined),
-    load(id) {
+    async load(id) {
       if (!id.startsWith('\0' + name)) return;
       const all = (examples ??= list());
-      const [, component, kind] = id.match(/\/(.+)-(html|tsx|react)$/) ?? [];
+      const [, component, kind] = id.match(/\/(.+)-(html|tsx|react|facts)$/) ?? [];
       if (!component) {
         const parts = Object.entries(all).map(([id, names]) => {
-          const loads = Object.keys(endings).map(
+          const loads = [...Object.keys(endings), 'facts'].map(
             (kind) => `${kind}: () => import('${name}/${id}-${kind}').then((file) => file.default)`,
           );
           return `'${id}': { names: ${JSON.stringify(names)}, ${loads.join(', ')} }`;
         });
         return `export default { ${parts.join(',\n')} };`;
       }
+      if (kind === 'facts') return 'export default ' + JSON.stringify(await factsOf(component));
       const lines = all[component].map((slug, index) => {
         const file = slug ? `variants/${component}/${slug}` : `snippets/${component}`;
         return `import part${index} from ${JSON.stringify(`${catalog}/${file}${endings[kind]}`)};`;
@@ -111,6 +127,13 @@ function exampleFiles() {
         ws.send({ type: 'full-reload' });
       };
       watcher.on('add', renew).on('unlink', renew);
+      watcher.on('change', (file) => {
+        if (!/catalog[\\/](?!snippets|variants|styles).+\.tsx?$/.test(file)) return;
+        data = undefined;
+        for (const [id, module] of moduleGraph.idToModuleMap)
+          if (id.startsWith('\0' + name) && id.endsWith('-facts'))
+            moduleGraph.invalidateModule(module);
+      });
     },
   };
 }
@@ -141,11 +164,16 @@ export default defineConfig(({ command, isPreview }) => ({
     {
       name: 'forma-search-variables',
       async load(id) {
-        if (!id.endsWith('/catalog/variable-owners.ts')) return;
+        const [, wanted] =
+          id.match(/\/catalog\/(variable-owners|documented-attributes)\.ts$/) ?? [];
+        if (!wanted) return;
         // Keep the styling controls and descriptions out of the initial page.
-        for (const file of globSync('catalog/styling/*.ts')) this.addWatchFile(resolve(file));
-        const { variableOwners } = await catalogData();
-        return 'export const variableOwners = ' + JSON.stringify(variableOwners);
+        for (const file of globSync('catalog/{styling/*,reference,families/*}.ts'))
+          this.addWatchFile(resolve(file));
+        const { variableOwners, documentedAttributes } = await catalogData();
+        return wanted === 'variable-owners'
+          ? 'export const variableOwners = ' + JSON.stringify(variableOwners)
+          : 'export const documentedAttributes = ' + JSON.stringify(documentedAttributes);
       },
     },
     nativeDistribution(),
@@ -154,7 +182,22 @@ export default defineConfig(({ command, isPreview }) => ({
     docsPages({ alias }),
     unknownPage(),
   ],
-  resolve: { alias },
+  resolve: {
+    alias:
+      command === 'build'
+        ? [
+            ...alias,
+            // The playground writes its HTML with one function of this. The usual entry brings all
+            // that a server needs to stream a page too, which is as much again.
+            {
+              find: /^react-dom\/server$/,
+              replacement: local(
+                './node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.js',
+              ),
+            },
+          ]
+        : alias,
+  },
   // The "Vary: Origin" that CORS adds makes Safari fetch a preloaded font a second time.
   server: { cors: false },
   build: {

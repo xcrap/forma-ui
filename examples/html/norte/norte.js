@@ -325,13 +325,14 @@ const dayPanel = (id, value) =>
 export function menu(
   name,
   id,
-  { face, words, size = 'sm', variant = 'ghost', tab, seen, reads, draft },
+  { face, words, size = 'sm', variant = 'ghost', tab, end, seen, reads, draft },
 ) {
   const { label, keys } = fields[name];
   const day = name === 'due';
   return html`<div
     data-fui="${day ? 'popover' : 'dropdown'}"
     ${day && 'data-narrow=sheet'}
+    ${end && 'data-align=end'}
     ${draft ? html`data-draft="${name}"` : html`data-field="${name}"`}
   >
     <button

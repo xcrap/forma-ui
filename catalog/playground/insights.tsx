@@ -60,8 +60,8 @@ export const insightsLabs = {
     [
       choice('Shape', ['Bar', 'Parts', 'Ring', 'Upright']),
       choice('Amount', ['Comfortable', 'High', 'Too high']),
-      choice('Tone', ['By threshold', 'Success', 'Info']),
-      choice('Target', ['None', '80%']),
+      choice('Tone', ['By threshold', 'Success', 'Info'], 'By threshold', ['Shape', 'Parts']),
+      choice('Target', ['None', '80%'], 'None', ['Shape', 'Parts', 'Ring', 'Upright']),
       scale,
     ],
     ([shape, amount, tone, target, size]) => {

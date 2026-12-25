@@ -13,6 +13,12 @@ import { handleSearchShortcut } from '../search-shortcut';
 export type Carrier = { path: readonly number[]; values: KnobValues };
 type SampleWindow = Window & { carrier?: HTMLElement; drawn?: Promise<unknown> };
 
+/** The library as this page has it. A frame that asks for the same file has it, and its fonts, at once. */
+const library =
+  Array.from(document.styleSheets, ({ href }) => href ?? '').find((href) =>
+    /\/forma(-[\w-]+)?\.css$/.test(href),
+  ) ?? '/forma/styles/index.css';
+
 function htmlDocument(
   markup: string,
   title: string,
@@ -21,10 +27,10 @@ function htmlDocument(
   carrier?: Carrier,
   frameClasses?: string,
 ) {
-  // Only checked-in examples are rendered here. The module and stylesheet are the public native entry points.
+  // Only checked-in examples are rendered here. The module is the public native entry point.
   return `<!doctype html><html lang="en" data-fui="page" data-theme="${dark ? 'dark' : 'light'}"${direction ? ` dir="${direction}"` : ''}><head><meta charset="utf-8"><title>${title}</title>
     <meta name="color-scheme" content="${dark ? 'dark' : 'light'}"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_parent">
-    <link rel="stylesheet" href="/forma/styles/index.css">${look ? `<link rel="stylesheet" href="/forma/styles/themes/${look}.css">` : ''}
+    <link rel="stylesheet" href="${library}">${look ? `<link rel="stylesheet" href="/forma/styles/themes/${look}.css">` : ''}
     <style>
       /* Shares the token layer, like the catalog's own reset, so component rules always win. */
       @layer fui.tokens{*,*::before,*::after{box-sizing:border-box}
@@ -119,10 +125,32 @@ function filesOf(document: Document) {
  * What opens below its trigger and takes the next click. An autocomplete is left out: its list stays
  * open while typing, and the frame would cover the controls below.
  */
-const menus = `[data-fui='dropdown'] > [popover], [data-fui='select-menu'] [data-placement='floating']`;
+const menus = `[data-fui='dropdown'] > [popover], [data-fui='popover'] > [popover], [data-fui='select-menu'] [data-placement='floating']`;
 /** Taller than a menu, each by its own measure: the panel of a date, a time or a color. */
 const panels = `[data-part='date-surface'], [data-part='mixer'][popover]`;
 const plain: Stage = {};
+
+/**
+ * How high a window is in which nothing of this closed dialog is cut off. A long one scrolls in any
+ * window, so it gets no more than that of a small phone.
+ */
+function windowFor(dialog: HTMLDialogElement) {
+  const own = dialog.getAttribute('style');
+  dialog.style.cssText +=
+    ';transition:none;display:flex;visibility:hidden;height:fit-content;max-height:none';
+  const { offsetHeight } = dialog;
+  // Hidden again before it gets its transition back, or it would now fade out.
+  dialog.style.display = 'none';
+  void dialog.offsetHeight;
+  if (own === null) dialog.removeAttribute('style');
+  else dialog.setAttribute('style', own);
+  const { layout, side, size } = dialog.dataset;
+  const across = layout === 'sheet' && (side === 'top' || side === 'bottom');
+  // A sheet from above or below takes a part of its window, by its size. Others leave an edge.
+  const part = !across || size === 'lg' ? 1 : size === 'sm' ? 0.5 : 0.85;
+  const edge = !layout ? 32 : across && size === 'lg' ? 40 : 0;
+  return Math.min(480, Math.ceil(offsetHeight / part) + edge);
+}
 
 export function NativePreview({
   title,
@@ -177,6 +205,8 @@ export function NativePreview({
   const { look, density, direction } = stage;
   const wanted = useRef({ theme, look, density, direction, carrier });
   wanted.current = { theme, look, density, direction, carrier };
+  /** Gives the frame the height of its content, once it stands on the page itself. */
+  const fitted = useRef<() => void>(() => {});
   /** Brings the open document up to date with what the page asks for. */
   const dress = useRef(() => {
     const doc = frameRef.current?.contentDocument;
@@ -201,10 +231,10 @@ export function NativePreview({
       element.style.setProperty(name, value);
       set.current.add(name);
     }
+    // A dialog that is closed can be higher now, and nothing else tells.
+    fitted.current();
   });
   useLayoutEffect(() => dress.current(), [theme, look, density, direction, carrier]);
-  /** Gives the frame the height of its content, once it stands on the page itself. */
-  const fitted = useRef<() => void>(() => {});
   useLayoutEffect(() => {
     if (drawn) return fitted.current();
     const picture = box.current!.firstElementChild!.firstElementChild as HTMLElement;
@@ -240,8 +270,8 @@ export function NativePreview({
     observer.observe(box.current!);
     measure();
     return () => {
-      cancelAnimationFrame(next);
       observer.disconnect();
+      cancelAnimationFrame(next);
       stop?.();
     };
     // A drawing such as a chart is made for one direction, so it starts again for the other.
@@ -257,6 +287,9 @@ export function NativePreview({
     dress.current();
     const view = document.defaultView as SampleWindow;
     document.addEventListener('keydown', handleSearchShortcut);
+    // The options of the playground can make any dialog. An example has its room from the styles.
+    const dialogs = stage === plain ? [] : [...content.querySelectorAll('dialog')];
+    let dialogRoom = 0;
     const fit = () => {
       // Measure the content, whose height is independent of the centered viewport.
       const style = getComputedStyle(content);
@@ -265,7 +298,8 @@ export function NativePreview({
       const room = above + below;
       const height = Math.ceil(content.getBoundingClientRect().height - room) + 64;
       const least = room && parseFloat(getComputedStyle(frame).getPropertyValue('min-height'));
-      frame.style.height = Math.max(136, least, height) + room + 'px';
+      if (!dialogs.some(({ open }) => open)) dialogRoom = Math.max(0, ...dialogs.map(windowFor));
+      frame.style.height = Math.max(136, least, height, dialogRoom) + room + 'px';
       // The extra room hangs over the page around the stage, so nothing on it moves.
       frame.style.marginBlock = `${-above}px ${-below}px`;
       // What hangs over the page is above the samples that come next.
@@ -309,8 +343,9 @@ export function NativePreview({
       const opened = target as HTMLElement;
       const tall = opened.matches(panels);
       if (!tall && !opened.matches(menus)) return;
-      // The sidebar fills its frame like a window, so its menus stay inside.
-      if (opened.closest("[data-fui='sidebar']")) return;
+      // The sidebar fills its frame like a window, so its menus stay inside. A sheet at the lower
+      // edge of a narrow window needs no room below its trigger either.
+      if (opened.closest("[data-fui='sidebar'], [data-narrow='sheet']")) return;
       const opening = newState === 'open';
       const up = opening && tall && opensUp(opened);
       content.toggleAttribute('data-menu-open', opening && !up);
@@ -340,6 +375,7 @@ export function NativePreview({
     // moves up, as far as its first line stays in view.
     const reveal = ({ target, newState }: ToggleEvent) => {
       const opened = target as HTMLElement;
+      if (opened.localName === 'dialog') frame.toggleAttribute('data-modal', newState === 'open');
       // A pillbox folds out by itself, over what is below it.
       if (opened.matches("[data-fui='pillbox'] > details")) {
         content.toggleAttribute('data-menu-open', newState === 'open');
@@ -350,13 +386,18 @@ export function NativePreview({
         return void fit();
       }
       if (newState !== 'open' || !opened.matches([menus, panels, 'dialog'].join())) return;
+      // Nothing moves under a pointer that only passes by.
+      if (opened.closest('[data-hover]') && matchMedia('(hover: hover)').matches) return;
       requestAnimationFrame(() => {
         if (opened.matches(panels) && content.style.getPropertyValue('--menu-room')) trim(opened);
         const { top } = frame.getBoundingClientRect();
         const box = opened.getBoundingClientRect();
-        const below = Math.min(top + box.bottom + 16 - window.innerHeight, top + box.top - 80);
+        // Below the bars of the page, where what opens upward can end too.
+        const above = top + box.top - parseFloat(getComputedStyle(frame).scrollMarginBlockStart);
+        const below = top + box.bottom + 16 - window.innerHeight;
+        const far = above < 0 ? above : Math.max(0, Math.min(below, above));
         const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-        if (below > 0) window.scrollBy({ top: below, behavior: calm ? 'instant' : 'smooth' });
+        if (far) window.scrollBy({ top: far, behavior: calm ? 'instant' : 'smooth' });
       });
     };
     document.addEventListener('toggle', reveal, true);

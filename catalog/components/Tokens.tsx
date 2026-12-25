@@ -4,10 +4,12 @@ import {
   use,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type CSSProperties,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { ArrowRight, ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { Button, Field, Input, InputGroup, Select } from 'formafui/react';
 import { defaultTheme, loadLook, themeCss, type ThemeSettings } from 'formafui/theme';
@@ -631,6 +633,12 @@ function All() {
   );
   const folded = !open && !text.trim() && found.length > 12;
   const shown = folded ? found.slice(0, 10) : found;
+  const list = useRef<HTMLUListElement>(null);
+  function unfold() {
+    flushSync(() => setOpen(true));
+    // The button is gone, so the keys go on at the first name that is new.
+    list.current!.children[10].querySelector('button')!.focus({ preventScroll: true });
+  }
   return (
     <Section
       id="all"
@@ -645,7 +653,7 @@ function All() {
         <Input
           type="search"
           aria-label="Filter variables"
-          placeholder="Filter by name or use, such as shadow or focus"
+          placeholder="Filter by name or use"
           autoComplete="off"
           spellCheck={false}
           value={text}
@@ -659,7 +667,7 @@ function All() {
           <span>Dark</span>
         </p>
       )}
-      <ul role="list" className="token-list" data-folded={folded || undefined}>
+      <ul ref={list} role="list" className="token-list" data-folded={folded || undefined}>
         {shown.map((name) => {
           const light = values.light.get(name) ?? '';
           const dark = values.dark.get(name) ?? '';
@@ -692,7 +700,7 @@ function All() {
       </ul>
       {!found.length && <p className="token-none">No variable matches “{text.trim()}”.</p>}
       {folded && (
-        <Button variant="ghost" className="token-more" onClick={() => setOpen(true)}>
+        <Button variant="ghost" className="token-more" onClick={unfold}>
           Show all {found.length} variables <ChevronDown aria-hidden="true" />
         </Button>
       )}

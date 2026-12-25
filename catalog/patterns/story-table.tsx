@@ -178,7 +178,7 @@ export default function StoryTable() {
         }
       >
         <TableScroll>
-          <Table selectable aria-label="Stories">
+          <Table selectable narrow="cards" aria-label="Stories">
             <thead>
               <tr>
                 <th scope="col">

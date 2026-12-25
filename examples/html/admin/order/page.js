@@ -223,6 +223,9 @@ else show();
 function update(patch, message, line = message) {
   const undo = record([id], patch, line);
   show();
+  // What was pressed is drawn again or gone, so the keys go on at the next step or at the state.
+  if (document.activeElement === document.body)
+    (find('#actions [data-do="ship"]') ?? find('#states button'))?.focus({ preventScroll: true });
   say(message, {
     undo() {
       undo();

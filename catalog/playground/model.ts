@@ -1,14 +1,31 @@
 import type { ReactElement } from 'react';
 
-export type Choice = { label: string; values: readonly string[]; initial: string };
+export type Choice = {
+  label: string;
+  values: readonly string[];
+  initial: string;
+  /** Another choice, and those of its values that leave this one nothing to change. */
+  idle?: readonly [label: string, ...values: string[]];
+};
 export type Lab = {
   choices: readonly Choice[];
   render: (values: readonly string[]) => ReactElement;
   nativeScript?: string;
 };
 
-export function choice(label: string, values: readonly string[], initial = values[0]): Choice {
-  return { label, values, initial };
+export function choice(
+  label: string,
+  values: readonly string[],
+  initial = values[0],
+  idle?: Choice['idle'],
+): Choice {
+  return { label, values, initial, idle };
+}
+/** Whether a choice changes nothing beside what else is chosen. */
+export function isIdle({ idle }: Choice, choices: readonly Choice[], options: readonly string[]) {
+  if (!idle) return false;
+  const [label, ...values] = idle;
+  return values.includes(options[choices.findIndex((other) => other.label === label)]);
 }
 /** An option's attribute value. The component's own default stays out of the source. */
 export function unless<Option extends string>(standard: string, value: string) {

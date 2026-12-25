@@ -14,6 +14,7 @@ export async function catalogData({ agent = false } = {}) {
       export { keyboard } from './catalog/components/keyboard';
       export { styling } from './catalog/styling';
       export { parts, selectorOf } from './catalog/styling/parts';
+      export { partProps, propTypes } from './catalog/prop-types';
       export { packageImports, tailwindCode, tailwindFrameFor } from './catalog/tailwind';
       export { measureFrame, sampleSelector, withStyles } from './catalog/example-styles';`
     : '';
@@ -25,6 +26,7 @@ export async function catalogData({ agent = false } = {}) {
         export { everything, sections } from './catalog/destinations';
         export { find } from './catalog/search';
         export { variableOwners } from './catalog/variable-owners';
+        export { documentedAttributes } from './catalog/documented-attributes';
         export { intros } from './catalog/intros';
         ${agentExports}`,
       resolveDir: fileURLToPath(new URL('..', import.meta.url)),

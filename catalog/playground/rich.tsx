@@ -282,7 +282,6 @@ export const richLabs = {
                 variant="ghost"
                 data-insert="For review: "
                 aria-label="Insert review prompt"
-                title="Insert review prompt"
               >
                 <Icon name="slash" />
               </Button>

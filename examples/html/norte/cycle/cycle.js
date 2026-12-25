@@ -212,8 +212,13 @@ find('#chart').addEventListener('fui:point-change', ({ detail }) => tell(detail.
 
 setAbout({ of: (field) => [field.closest('[data-id]').dataset.id] });
 document.addEventListener('click', ({ target }) => {
-  const id = target.closest('[data-later]')?.dataset.later;
-  if (id) choose([id], 'cycle:false');
+  const later = target.closest('[data-later]');
+  if (!later) return;
+  const buttons = () => [...document.querySelectorAll('[data-later]')];
+  const at = buttons().indexOf(later);
+  choose([later.dataset.later], 'cycle:false');
+  // The next task has moved up to its place. After the last one the note says that all is well.
+  (buttons()[at] ?? buttons().at(-1) ?? find('#risk-note')).focus();
 });
 setPage({
   about: () => {

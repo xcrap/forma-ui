@@ -399,7 +399,7 @@ export const essentialLabs = {
     [
       choice('Content', ['Profile', 'Text', 'Image', 'Button']),
       choice('Animation', ['Shimmer', 'Pulse', 'Static']),
-      scale,
+      { ...scale, idle: ['Content', 'Text', 'Image'] },
     ],
     ([content, motion, sized]) => {
       const animation = unless<'pulse' | 'static'>('Shimmer', motion);

@@ -39,6 +39,7 @@ const when = ({ day, at }) => (day === today ? at + ' AM' : dayWords(day));
 const open = () =>
   messages.find(({ id }) => id === asked()) ?? (small.matches ? undefined : waiting()[0]);
 
+let opened = asked();
 function draw() {
   const now = open();
   const left = waiting().length;
@@ -46,7 +47,8 @@ function draw() {
   find('#summary').textContent = left
     ? `${count(left, 'question')} ${left === 1 ? 'waits' : 'wait'} for you. One ${finger.matches ? 'tap' : 'key'} answers.`
     : 'Nothing waits for you.';
-  find('#inbox').toggleAttribute('data-open', !!asked() && !!now);
+  for (const part of ['#inbox', '.head'])
+    find(part).toggleAttribute('data-open', !!asked() && !!now);
   const held = document.activeElement?.closest?.('#messages-list a')?.dataset.id;
   fill(
     list,
@@ -83,6 +85,11 @@ function draw() {
   );
   if (held) find(`a[data-id="${held}"]`, list)?.focus({ preventScroll: true });
   show(now);
+  // On a small screen the message takes the place of the list, and the focus goes along.
+  const before = opened;
+  opened = asked();
+  if (!small.matches || opened === before) return;
+  (opened ? find('h2', pane) : find(`a[data-id="${before}"]`, list))?.focus();
 }
 
 let shown;
@@ -126,7 +133,7 @@ function show(message) {
         <p><strong>${who.name}</strong><small>${who.role}</small></p>
         <time>${when(message)}</time>
       </header>
-      <h2>${message.line}</h2>
+      <h2 tabindex="-1">${message.line}</h2>
       <p class="said">${message.text}</p>
       ${
         task &&

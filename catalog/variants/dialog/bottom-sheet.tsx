@@ -6,7 +6,6 @@ export default function Example() {
       id="sort-stories"
       layout="sheet"
       side="bottom"
-      size="sm"
       title="Sort stories"
       trigger="Sort stories"
       triggerProps={{ variant: 'secondary' }}

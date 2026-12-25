@@ -80,6 +80,12 @@
 .tile-screen > .proof {
   zoom: 0.6;
 }
+/* On a wide tablet a screen has a whole row, so it is drawn larger to fill it. */
+@media (54rem <= width < 66rem) {
+  .tile-screen > .proof {
+    zoom: 0.8;
+  }
+}
 .workshop-stage:not([data-ready]) .tile-screen > .proof {
   @apply invisible;
 }

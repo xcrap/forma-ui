@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Avatar,
   Badge,
@@ -27,6 +27,7 @@ const start: readonly Task[] = [
 export default function CommandList() {
   const [tasks, setTasks] = useState(start);
   const [said, setSaid] = useState('');
+  const list = useRef<HTMLUListElement>(null);
   const open = tasks.filter((task) => !task.done);
 
   function run(command: string) {
@@ -41,6 +42,14 @@ export default function CommandList() {
         ? `${task.title}: ${people[next.who]} has it now.`
         : `${task.title}: ${next.done ? 'done' : 'open again'}.`,
     );
+  }
+
+  function finish(id: string, button: HTMLButtonElement) {
+    // The button goes away, so the focus moves to the one of the next task first.
+    const buttons = [...list.current!.querySelectorAll('button')];
+    const at = buttons.indexOf(button);
+    (buttons[at + 1] ?? buttons[at - 1] ?? list.current).focus();
+    run('done:' + id);
   }
 
   return (
@@ -80,6 +89,8 @@ export default function CommandList() {
         />
       </Cluster>
       <ItemList
+        ref={list}
+        tabIndex={-1}
         aria-label="Tasks for the winter issue"
         style={{ marginBlock: 'var(--fui-space-2)' }}
       >
@@ -96,7 +107,11 @@ export default function CommandList() {
                 task.done ? (
                   <Badge variant="success">Done</Badge>
                 ) : (
-                  <Button size="sm" variant="secondary" onClick={() => run('done:' + task.id)}>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={(event) => finish(task.id, event.currentTarget)}
+                  >
                     Finish
                   </Button>
                 )

@@ -1,14 +1,22 @@
-import { FormField, Select } from 'formafui/react';
+import { FormField, SelectMenu } from 'formafui/react';
 
 export default function Example() {
   return (
-    <FormField label="Sections to export" hint="Choose one or more sections.">
-      <Select multiple size={4} name="sections" defaultValue={['culture', 'travel']}>
-        <option value="culture">Culture</option>
-        <option value="travel">Travel</option>
-        <option value="nature">Nature</option>
-        <option value="food">Food</option>
-      </Select>
+    <FormField label="Sections to export" hint="Each section becomes a file of its own.">
+      <SelectMenu
+        multiple
+        name="sections"
+        search="never"
+        placeholder="Choose sections…"
+        data-count-label="{count} sections"
+        defaultValue={['culture', 'travel']}
+        options={[
+          { value: 'culture', label: 'Culture' },
+          { value: 'travel', label: 'Travel' },
+          { value: 'nature', label: 'Nature' },
+          { value: 'food', label: 'Food' },
+        ]}
+      />
     </FormField>
   );
 }

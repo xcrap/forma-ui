@@ -49,7 +49,7 @@ function row(product) {
     </th>
     <td data-hide-below="md">${category}</td>
     <td data-numeric data-value="${stock}">
-      <div data-fui="popover">
+      <div data-fui="popover" data-align="end" data-narrow="sheet">
         <button
           type="button"
           ${
@@ -67,8 +67,6 @@ function row(product) {
           id="stock-${id}"
           popover="auto"
           data-part="surface"
-          data-align="end"
-          data-narrow="sheet"
           role="group"
           aria-label="Stock of ${name}"
         ></div>

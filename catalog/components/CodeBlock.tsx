@@ -1,22 +1,13 @@
 import { highlight } from '../code-syntax';
 import { withStyles } from '../example-styles';
-import { reference } from '../reference';
-import { entries } from '../registry';
+import { documentedAttributes } from '../documented-attributes';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
 import { Button } from 'formafui/react';
 import { CopyStatus, useCopy } from './copying';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */
-const attributes = new Set(
-  ['data-fui', 'data-part'].concat(
-    entries.flatMap((entry) =>
-      ('api' in entry ? entry.api : reference[entry.id]).flatMap(
-        ({ html }) => html.match(/data-[\w-]+/g) ?? [],
-      ),
-    ),
-  ),
-);
+const attributes = new Set(['data-fui', 'data-part', ...documentedAttributes]);
 
 /*
   Marks what comes from the library in blue pencil: its attributes and variables, and in React its

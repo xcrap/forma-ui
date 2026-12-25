@@ -254,7 +254,7 @@ export function enhanceSelectMenu(root) {
   function wordsOf() {
     if (told === 'aria-label') return (select.getAttribute(told) ?? '').trim();
     if (told) {
-      const nodes = namedBy.split(/\s+/).map((id) => root.getRootNode().getElementById(id));
+      const nodes = namedBy.split(/\s+/).map((id) => root.getRootNode().getElementById?.(id));
       return nodes.map((node) => node?.textContent.trim() ?? '').join(' ');
     }
     const text = label.cloneNode(true);

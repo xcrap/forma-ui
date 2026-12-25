@@ -71,7 +71,7 @@ fill(
 /* One row. */
 function items(order) {
   const id = 'items-' + order.id;
-  return html`<div data-fui="popover">
+  return html`<div data-fui="popover" data-narrow="sheet">
     <button
       type="button"
       data-fui="button"
@@ -85,7 +85,6 @@ function items(order) {
       id="${id}"
       popover="auto"
       data-part="surface"
-      data-narrow="sheet"
       role="group"
       aria-label="Products of ${order.id}"
     >
@@ -110,7 +109,7 @@ function items(order) {
 function address(order) {
   const id = 'address-' + order.id;
   const { name, street, city, country, phone } = customerOf(order);
-  return html`<div data-fui="popover">
+  return html`<div data-fui="popover" data-narrow="sheet" class="roomier">
     <button
       type="button"
       data-fui="button"
@@ -122,14 +121,7 @@ function address(order) {
     >
       ${icon('map-pin')}
     </button>
-    <div
-      id="${id}"
-      popover="auto"
-      data-part="surface"
-      data-narrow="sheet"
-      role="group"
-      aria-label="Address of ${name}"
-    >
+    <div id="${id}" popover="auto" data-part="surface" role="group" aria-label="Address of ${name}">
       <address data-fui="text">
         <strong>${name}</strong
         ><br />${street}<br />${city}<br />${names.get(country) ?? country}${phone && html`<br /><bdi>${phone}</bdi>`}
@@ -201,7 +193,9 @@ function row(order) {
       <a data-part="row-link" href="../order/?id=${order.id}">${order.id}</a>
       <small>${dayAndTime(order.created)}</small>
     </th>
-    <td>${name}<small>${city}, ${names.get(country) ?? country}</small></td>
+    <td class="who">
+      ${name}<small>${city}<span class="roomier">, ${names.get(country) ?? country}</span></small>
+    </td>
     <td>
       ${choice({
         id: 'payment-' + order.id,

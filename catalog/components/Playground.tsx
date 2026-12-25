@@ -1,13 +1,12 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { loadLook } from 'formafui/theme';
-import { getLab } from '../playground';
+import type { Lab } from '../playground/model';
 import { readSetup, shareSetup, writeSetup, type Setup, type Stage } from '../playground/address';
 import { targetIn } from '../playground/knobs';
 import { addressOf } from '../addresses';
 import { currentRoute, onAddress, rewriteAddress } from '../navigate';
 import { htmlCode, reactCode } from '../playground/source';
-import type { EntryId } from '../registry';
-import { styling, type Knob } from '../styling';
+import type { Knob } from '../styling';
 import { SourceFold } from './SourceFold';
 import { LabControls } from './LabControls';
 import type { Language } from './language';
@@ -18,21 +17,21 @@ import { StageBar, StageEdge } from './StageControls';
 import { StageMarks } from './StageMarks';
 import '../styles/playground.css';
 
-const noKnobs: readonly Knob[] = [];
-
 export default function Playground({
   id,
+  lab,
+  knobs,
   name,
   dark,
   mode,
 }: {
-  id: EntryId;
+  id: string;
+  lab: Lab;
+  knobs: readonly Knob[];
   name: string;
   dark: boolean;
   mode: Language;
 }) {
-  const lab = getLab(id);
-  const knobs = styling[id] ?? noKnobs;
   const defaults = useMemo<Setup>(
     () => ({ options: lab.choices.map((choice) => choice.initial), knobs: {}, stage: {} }),
     [lab],

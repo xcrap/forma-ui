@@ -523,12 +523,16 @@ export default {
     await search.press('Enter');
     await tools.expect(root.locator('select')).toHaveValue('culture');
 
-    // The last of the rows that `size` asks for is whole.
-    const list = (await variant(tools, 'multiple-sections')).locator('select');
-    const { height, needed } = await list.evaluate((select) => ({
-      height: select.clientHeight,
-      needed: select.scrollHeight,
-    }));
+    // A list box, which no example shows: the last of the rows that `size` asks for is whole.
+    const { height, needed } = await tools.example().evaluate((root) => {
+      const list = root.appendChild(root.ownerDocument.createElement('select'));
+      list.innerHTML = '<option>Culture<option>Travel<option>Nature<option>Food';
+      Object.assign(list, { multiple: true, size: 4 }).dataset.fui = 'select';
+      const { clientHeight: height, scrollHeight: needed } = list;
+      list.remove();
+      return { height, needed };
+    });
+    tools.assert.ok(height > 0);
     tools.assert.equal(height, needed);
 
     const menu = part(await variant(tools, 'with-icons-and-descriptions'), 'select-menu').first();

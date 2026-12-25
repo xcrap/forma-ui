@@ -214,7 +214,7 @@ export const primitiveLabs = {
       choice('Layout', ['List', 'Cards', 'Pills']),
       scale,
       choiceTones,
-      choice('Description', ['Shown', 'Hidden']),
+      choice('Description', ['Shown', 'Hidden'], 'Shown', ['Layout', 'Pills']),
       choice('Select all', ['Hidden', 'Shown']),
       choice('State', ['Enabled', 'Disabled']),
       choice('Starting selection', ['Email', 'All', 'None']),
@@ -804,7 +804,7 @@ export const primitiveLabs = {
     [
       choice('Direction', ['Horizontal', 'Vertical']),
       choice('Stroke', ['Solid', 'Dashed']),
-      choice('Words', ['None', 'In the middle', 'At the start']),
+      choice('Words', ['None', 'In the middle', 'At the start'], 'None', ['Direction', 'Vertical']),
       tones,
     ],
     ([dir, stroke, words, tone]) =>

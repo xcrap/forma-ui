@@ -266,7 +266,11 @@ main.addEventListener('click', (event) => {
   if (target.closest('[data-everything]')) {
     everything = true;
     drawHistory(goalOf(shown));
-    find('#history').querySelectorAll('li')[few].scrollIntoView({ block: 'nearest' });
+    // The button is gone, so the reader goes on at the first line that is new.
+    const next = find('#history').querySelectorAll('li')[few];
+    next.tabIndex = -1;
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: 'nearest' });
   }
   if (event.metaKey || event.ctrlKey || event.shiftKey) return;
   const link = target.closest('[data-goal], .goal-back');

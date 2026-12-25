@@ -1,25 +1,33 @@
 import type { EntryId } from '../registry';
 import type { Lab } from './model';
-import { advancedLabs } from './advanced';
-import { essentialLabs } from './essentials';
-import { primitiveLabs } from './primitives';
-import { richLabs } from './rich';
-import { workspaceLabs } from './workspace';
-import { inputsLabs } from './inputs';
-import { insightsLabs } from './insights';
-import { surfacesLabs } from './surfaces';
-import { adminLabs } from './admin';
+import { originalEntries } from '../registry';
+import { admin } from '../families/admin';
+import { advancedForms } from '../families/advanced-forms';
+import { essentials } from '../families/essentials';
+import { inputs } from '../families/inputs';
+import { insights } from '../families/insights';
+import { rich } from '../families/rich';
+import { surfaces } from '../families/surfaces';
+import { workspace } from '../families/workspace';
 
-const labs = {
-  ...primitiveLabs,
-  ...essentialLabs,
-  ...advancedLabs,
-  ...richLabs,
-  ...workspaceLabs,
-  ...inputsLabs,
-  ...insightsLabs,
-  ...surfacesLabs,
-  ...adminLabs,
-} satisfies Record<EntryId, Lab>;
+type Load = () => Promise<Lab>;
 
-export const getLab = (id: EntryId): Lab => labs[id];
+/** Every member of a family has a playground, and they share one file. */
+const family = <Id extends EntryId>(
+  members: readonly { id: Id }[],
+  load: () => Promise<Record<Id, Lab>>,
+) => members.map(({ id }): [string, Load] => [id, async () => (await load())[id]]);
+
+const labs = new Map<string, Load>([
+  ...family(originalEntries, async () => (await import('./primitives')).primitiveLabs),
+  ...family(essentials, async () => (await import('./essentials')).essentialLabs),
+  ...family(advancedForms, async () => (await import('./advanced')).advancedLabs),
+  ...family(rich, async () => (await import('./rich')).richLabs),
+  ...family(workspace, async () => (await import('./workspace')).workspaceLabs),
+  ...family(inputs, async () => (await import('./inputs')).inputsLabs),
+  ...family(insights, async () => (await import('./insights')).insightsLabs),
+  ...family(surfaces, async () => (await import('./surfaces')).surfacesLabs),
+  ...family(admin, async () => (await import('./admin')).adminLabs),
+]);
+
+export const getLab = (id: string): Promise<Lab> => labs.get(id)!();

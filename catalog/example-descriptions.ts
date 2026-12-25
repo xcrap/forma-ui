@@ -98,7 +98,7 @@ export const notes: Record<string, string> = {
   'select/choosing-a-person':
     'A picture helps to find a person. Someone who cannot be chosen now stays in the list, with the reason.',
   'select/clearable-choice': 'A clear action appears once an optional choice has been made.',
-  'select/multiple-sections': 'A list box keeps several selections visible at once.',
+  'select/multiple-sections': 'In a form the button counts what is chosen, in words of your own.',
   'select/required-selection':
     'A required select marks a missing choice and links its error message.',
   'select/searchable-list': 'Type to filter long lists. Arrow keys move through the matches.',

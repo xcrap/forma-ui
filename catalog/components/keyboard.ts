@@ -1,6 +1,6 @@
 import type { EntryId } from '../registry';
 
-type Row = readonly [keys: string, action: string];
+export type Row = readonly [keys: string, action: string];
 /** Keys inside one row are separated by spaces. A plus joins keys that are pressed together. */
 const menu: readonly Row[] = [
   [

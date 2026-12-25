@@ -17,6 +17,7 @@ import { addressOf } from '../addresses';
 import { onAddress, sectionInAddress } from '../navigate';
 import { useSharedSetup } from '../playground/address';
 import { attributeOf, entries, isPattern, type Entry } from '../registry';
+import { useAbout } from '../about';
 import { useExamples, variantsFor, type Examples } from '../examples';
 import { isReturning } from '../place';
 import { Boundary, ExampleNotLoaded } from './Boundary';
@@ -27,7 +28,6 @@ import { LayoutStyles, useStylesFor } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
 import Playground from './Playground';
 import { ApiReference, Keyboard } from './ApiReference';
-import { keyboard } from './keyboard';
 import { saveLanguage, useLanguage, type Language } from './language';
 
 /** Too wide to share a row with their source. */
@@ -186,6 +186,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
   // The buttons answer at once. The examples stay in place until their other version has loaded.
   const mode = useDeferredValue(chosen);
   const examples = useExamples(entry.id, mode);
+  const about = useAbout(entry.id);
   // What shows first is on screen first. The rest follows right after it, below the window, unless
   // the reader is on the way to a place further down.
   const [whole, setWhole] = useState(() => Boolean(sectionInAddress()) || isReturning());
@@ -202,7 +203,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
     ...variants.map((id) => ({ id, name: titleFor(id) })),
     { id: 'reference', name: 'API reference' },
   ];
-  const links = keyboard[entry.id]
+  const links = about.keyboard
     ? [...sections.slice(0, -1), { id: 'keyboard', name: 'Keyboard' }, ...sections.slice(-1)]
     : sections;
   // React and HTML differ in length. The section being read stays where it is.
@@ -351,7 +352,14 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
             Playground
           </h2>
           <Boundary fallback={<ExampleNotLoaded />}>
-            <Playground id={entry.id} name={entry.name} dark={dark} mode={mode} />
+            <Playground
+              id={entry.id}
+              lab={about.lab}
+              knobs={about.knobs}
+              name={entry.name}
+              dark={dark}
+              mode={mode}
+            />
           </Boundary>
         </section>
         {sections.slice(1, -1).map((section) => (
@@ -365,8 +373,8 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
             dark={dark}
           />
         ))}
-        <Keyboard entry={entry} />
-        <ApiReference entry={entry} mode={mode === 'react' ? 'react' : 'html'} />
+        <Keyboard rows={about.keyboard} />
+        <ApiReference entry={entry} facts={about} mode={mode === 'react' ? 'react' : 'html'} />
         <Pager entry={entry} />
       </div>
     </article>

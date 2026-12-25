@@ -392,6 +392,11 @@ export function list({
     event.preventDefault();
     const turned = foot.contains(link);
     go(link.href);
+    // The tabs above the list and the way out of an empty one are drawn again.
+    if (!turned && !link.isConnected)
+      (find('#views [aria-current]') ?? find('thead button', table))?.focus({
+        preventScroll: true,
+      });
     if (turned) table.closest('[data-fui="table-frame"]').scrollIntoView({ block: 'start' });
   });
   perPage.addEventListener('change', () => go(address({ size: perPage.value, page: undefined })));

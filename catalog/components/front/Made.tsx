@@ -46,6 +46,15 @@ export function Made() {
             </div>
             <picture>
               <source media="(width < 48rem)" srcSet={picture(site.id + '-phone')} />
+              {/* On a tablet it has a whole row, which a phone does not fill. */}
+              {site.phone && (
+                <source
+                  media="(width < 66rem)"
+                  srcSet={picture(site.id)}
+                  width={2560}
+                  height={1600}
+                />
+              )}
               <img
                 src={picture(site.id + (site.phone ? '-phone' : ''))}
                 width={site.phone ? 780 : 2560}

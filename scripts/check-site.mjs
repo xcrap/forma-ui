@@ -624,6 +624,7 @@ async function checkNarrow(page) {
   assert.deepEqual([...reached].sort(), rows.sort(), 'the controls were reached');
   assert.deepEqual(covered, [], 'These are behind the example');
 
+  await page.goto(new URL(addressOf('dialog'), page.url()).href);
   for (const slug of ['overview', 'confirm-discard']) {
     await showExample(page, slug);
     const cut = await page.locator('.code-block:visible').evaluateAll((blocks) =>
@@ -654,11 +655,13 @@ async function checkSearchSays(page) {
   await expect(says).toHaveText(/^\d+ results for “date”$/);
   await field.fill('zzzz');
   await expect(says).toHaveText('No results for “zzzz”');
+  await page.keyboard.press('Escape');
   for (const [query, id] of [
     ['--fui-button-group-radius', 'button-group'],
     ['--fui-panel-width', 'card'],
   ]) {
-    if (!(await field.isVisible())) await trigger.click();
+    await expect(field).toBeHidden();
+    await trigger.click();
     await field.fill(query);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new URL(addressOf(id), page.url()).href);
@@ -974,6 +977,116 @@ async function checkMoving(browser, origin) {
     else assert.ok(loaded.length > 2, 'Without the Navigation API every page is loaded');
     await context.close();
   }
+}
+
+/** A picture of a finished site has two pixels for each one that it is shown at. */
+async function checkTiles(open) {
+  for (const width of [390, 768, 1024, 1055, 1056, 1440]) {
+    const page = await open('', { viewport: { width, height: 900 } });
+    const pictures = page.locator('.front-site picture img');
+    await expect(pictures).toHaveCount(4);
+    const shown = await pictures.evaluateAll((all) =>
+      Promise.all(
+        all.map(async (image) => {
+          image.loading = 'eager';
+          await image.decode();
+          return [image.currentSrc.split('/').at(-1), image.clientWidth, image.naturalWidth];
+        }),
+      ),
+    );
+    for (const [file, has, own] of shown)
+      assert.ok(has * 2 <= own, `${width} px: ${file} is ${own} px wide and shown at ${has}`);
+    await page.context().close();
+  }
+}
+
+/** The chart in the small screen of each look is as wide as its card. */
+async function checkThemeTiles(open) {
+  for (const width of [768, 1024, 1440]) {
+    const page = await open('themes/', { viewport: { width, height: 1100 } });
+    const charts = page.locator('.tile-screen .screen-sheet [data-fui="chart"]');
+    await expect(charts.locator('svg').first()).toBeVisible();
+    const left = await charts.evaluateAll((all) =>
+      all.map((chart) => {
+        const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(chart.parentElement);
+        const room = chart.parentElement.clientWidth;
+        return (
+          room - parseFloat(paddingInlineStart) - parseFloat(paddingInlineEnd) - chart.offsetWidth
+        );
+      }),
+    );
+    assert.ok(left.length > 0);
+    assert.ok(Math.max(...left) < 2, `${width} px: ${left.join(', ')} px beside the charts`);
+    await page.context().close();
+  }
+}
+
+/** On a phone no pattern is cut off, and a slider on the start page is as wide as its card. */
+async function checkSamples(open) {
+  const patterns = await open('patterns/', { viewport: { width: 390, height: 844 } });
+  await expect(patterns.locator('.recipe-stage table').first()).toBeVisible();
+  const cut = await patterns.locator('.recipe-stage, .recipe-stage *').evaluateAll((all) =>
+    all
+      .filter((node) => /auto|scroll/.test(getComputedStyle(node).overflowX))
+      .filter((node) => node.scrollWidth > node.clientWidth + 1)
+      .map(
+        (node) => `${node.dataset.fui ?? node.localName} ${node.scrollWidth}/${node.clientWidth}`,
+      ),
+  );
+  assert.deepEqual(cut, [], 'Patterns on a phone: cut off');
+  await patterns.context().close();
+  const tablet = await open('', { viewport: { width: 768, height: 1024 } });
+  const [slider, field] = await tablet
+    .locator('.front-lights .front-card :is([data-fui="slider"], [data-fui="field"])')
+    .evaluateAll((all) => all.map((node) => node.offsetWidth).reverse());
+  assert.equal(slider, field, 'Start page: the slider is as wide as the field above it');
+  await tablet.context().close();
+}
+
+/** Enter in the search opens the page and closes the search, which the same key can open again. */
+async function checkSearchLeaves(open) {
+  const page = await open('components/button/');
+  const trigger = page.getByRole('button', { name: /^Search library/ });
+  const field = page.getByRole('textbox', { name: 'Search components and guides' });
+  // The keys are written on it once the page works.
+  await expect(trigger).toHaveText(/K$/);
+  for (const [query, id] of [
+    ['kanban', 'kanban'],
+    ['tooltip', 'tooltip'],
+  ]) {
+    await trigger.click();
+    await field.fill(query);
+    await page
+      .locator('.search-results a[data-active]', { hasText: new RegExp(query, 'i') })
+      .waitFor();
+    await field.press('Enter');
+    await expect(page).toHaveURL(new URL(addressOf(id), page.url()).href);
+    await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached();
+    await expect(field).toBeHidden();
+    await expect(page.locator('main')).toBeFocused();
+  }
+  await page.context().close();
+}
+
+/** A button that goes away when it is pressed hands the focus on. */
+async function checkHandedOn(open) {
+  const tokens = await open('tokens/');
+  const names = tokens.locator('.token-list li');
+  await expect(names.first()).toBeVisible();
+  const before = await names.count();
+  await tokens.getByRole('button', { name: /^Show all \d+ variables/ }).press('Enter');
+  await expect(names.nth(before).getByRole('button').first()).toBeFocused();
+  await tokens.context().close();
+  const patterns = await open('patterns/');
+  const list = patterns.getByRole('list', { name: 'Tasks for the winter issue' });
+  const finish = list.getByRole('button', { name: 'Finish' });
+  await expect(finish.first()).toBeVisible();
+  for (let left = await finish.count(); left > 0; left--) {
+    await finish.last().press('Enter');
+    await expect(finish).toHaveCount(left - 1);
+    await expect(left > 1 ? finish.last() : list).toBeFocused();
+  }
+  await patterns.context().close();
 }
 
 /** With larger type set in the browser the header still fits its window. */
@@ -1336,7 +1449,7 @@ await withCatalog(async (browser, origin) => {
   await checkCopiedStyles(await open('components/carousel/', {}, [keepCopies]), origin);
   await checkSectionLinks(await open('components/button/'));
   await checkModes(await open('guides/theming/#modes', { colorScheme: 'light' }));
-  await checkNarrow(await open('components/dialog/', { viewport: { width: 390, height: 740 } }));
+  await checkNarrow(await open('components/button/', { viewport: { width: 390, height: 740 } }));
   await checkSearchSays(await open(''));
   await checkMenu(browser, origin);
   await checkUnknownAddress(await open('components/nothing-here/'), origin);
@@ -1350,6 +1463,11 @@ await withCatalog(async (browser, origin) => {
   await checkLargeType(origin);
 
   await checkShowcase(open);
+  await checkTiles(open);
+  await checkThemeTiles(open);
+  await checkSamples(open);
+  await checkHandedOn(open);
+  await checkSearchLeaves(open);
 
   // Where a board does not fit, the lane that is cut off still shows where it begins.
   // With a finger every card has two arrows, so two lanes and a large piece of the third are enough.

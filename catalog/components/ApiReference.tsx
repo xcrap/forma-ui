@@ -1,11 +1,8 @@
 import { Fragment, type ReactNode } from 'react';
 import type { Entry } from '../registry';
-import { partProps, propTypes } from '../prop-types';
-import { reference } from '../reference';
-import { styling } from '../styling';
-import { parts, selectorOf, type Part } from '../styling/parts';
+import type { Facts } from '../about';
+import type { Part } from '../styling/parts';
 import { CopyCode } from './CopyCode';
-import { keyboard } from './keyboard';
 import {
   choicesIn,
   groupOf,
@@ -51,10 +48,10 @@ function Values({ names, initial }: { names: readonly string[]; initial?: string
 }
 
 /** What a row can be set to: the names to choose from, or the type of its props. */
-function typesOf(id: string, row: ReferenceRow): { cell: ReactNode; detail: string } {
+function typesOf(types: Facts['types'], row: ReferenceRow): { cell: ReactNode; detail: string } {
   const choices = choicesIn(row.detail);
   const props = propsIn(row.react)
-    .map(({ name }) => ({ name, type: propTypes[id]?.[name] }))
+    .map(({ name }) => ({ name, type: types[name] }))
     .filter((prop) => prop.type);
   const alike = props.every(({ type }) => type === props[0].type);
   const shown = alike ? props.slice(0, 1) : props;
@@ -102,8 +99,7 @@ const keyNames: Record<string, [mac: string, other: string, spoken: string]> = {
 };
 const mac = /Mac|iPhone|iPad/.test(navigator.platform);
 
-export function Keyboard({ entry }: { entry: Entry }) {
-  const rows = keyboard[entry.id];
+export function Keyboard({ rows }: { rows: Facts['keyboard'] }) {
   if (!rows) return null;
   return (
     <section id="doc-keyboard" className="doc-keyboard" aria-labelledby="keyboard-title">
@@ -142,16 +138,23 @@ const groups: readonly { key: Group; name: string }[] = [
 ];
 
 /** What reaches it in React. Nothing does when the script makes it, or when you write it yourself. */
-function reactPart(id: string, { name, element }: Part) {
+function reactPart(partProps: Facts['partProps'], { name, element }: Part) {
   if (element === '') return 'className, style';
-  if (!partProps[id]?.includes(name)) return '';
+  if (!partProps.includes(name)) return '';
   return /^\w+$/.test(name) ? 'parts.' + name : `parts['${name}']`;
 }
 
-export function ApiReference({ entry, mode }: { entry: Entry; mode: 'html' | 'react' }) {
-  const rows: readonly ReferenceRow[] = 'api' in entry ? entry.api : reference[entry.id];
-  const knobs = styling[entry.id] ?? [];
-  const inside = parts[entry.id] ?? [];
+export function ApiReference({
+  entry,
+  facts,
+  mode,
+}: {
+  entry: Entry;
+  facts: Facts;
+  mode: 'html' | 'react';
+}) {
+  const rows = 'api' in entry ? entry.api : facts.reference!;
+  const { knobs, parts: inside } = facts;
   const known = new Set<string>(knobs.map((knob) => knob.name));
   // Variables that a row explains and the list of style variables does not have.
   const loose = rows.filter(
@@ -184,7 +187,7 @@ export function ApiReference({ entry, mode }: { entry: Entry; mode: 'html' | 're
             </thead>
             <tbody role="rowgroup">
               {rows.map((row) => {
-                const { cell, detail } = typesOf(entry.id, row);
+                const { cell, detail } = typesOf(facts.types, row);
                 return (
                   <tr key={row.react + row.html} role="row">
                     <th role="rowheader" scope="row" data-label="HTML">
@@ -228,11 +231,11 @@ export function ApiReference({ entry, mode }: { entry: Entry; mode: 'html' | 're
             </thead>
             <tbody role="rowgroup">
               {inside.map((part) => {
-                const react = reactPart(entry.id, part);
+                const react = reactPart(facts.partProps, part);
                 return (
                   <tr key={part.name} role="row">
                     <th role="rowheader" scope="row" data-label="HTML">
-                      <CopyCode className="api-copy" text={selectorOf(entry.id, part)} />
+                      <CopyCode className="api-copy" text={part.selector} />
                     </th>
                     <td role="cell" data-label="React" data-empty={react ? undefined : ''}>
                       {react && <Code>{react}</Code>}

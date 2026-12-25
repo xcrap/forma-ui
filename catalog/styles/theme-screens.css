@@ -49,6 +49,9 @@
 .screen-list {
   gap: calc(var(--u) * 7);
 }
+.screen-sheet [data-fui='chart'] {
+  --fui-chart-width: 100%;
+}
 .screen-stats {
   @apply grid;
   grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));

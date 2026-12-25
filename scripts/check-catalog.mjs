@@ -15,6 +15,7 @@ import {
   visitEntries,
   share,
   withCatalog,
+  workers,
 } from './catalog-browser.mjs';
 
 async function checkPreferences(root) {
@@ -887,6 +888,187 @@ async function checkOwnControls(browser, origin) {
   assert.deepEqual([...new Set(found)], [], 'The site uses its own components');
 }
 
+/** Opens all that a click opens in an example, one after another, and tells what of it is covered. */
+async function openAll(section) {
+  const frame = section.querySelector('iframe');
+  const root = (frame?.contentDocument ?? section).querySelector('[data-preview-content]');
+  const page = document;
+  const inside = root.ownerDocument;
+  const wait = (time) => new Promise((resolve) => setTimeout(resolve, time));
+  const opened = () => [...inside.querySelectorAll(':popover-open, dialog[open]')];
+  /** Its corners and its middle: what is there on the page, and what is there in the example. */
+  function hidden(surface) {
+    const { left, top, right, bottom } = surface.getBoundingClientRect();
+    const { x = 0, y = 0 } = frame?.getBoundingClientRect() ?? {};
+    const inset = 10;
+    return [
+      [left + inset, top + inset],
+      [right - inset, top + inset],
+      [(left + right) / 2, (top + bottom) / 2],
+      [left + inset, bottom - inset],
+      [right - inset, bottom - inset],
+    ]
+      .map(([across, down]) => {
+        const above = page.elementFromPoint(x + across, y + down);
+        if (!above) return 'outside the window';
+        if (frame && above !== frame) return 'below ' + (above.className || above.localName);
+        const own = inside.elementFromPoint(across, down);
+        if (own && (surface.contains(own) || own.contains(surface))) return '';
+        return own ? 'below ' + (own.dataset.fui ?? own.dataset.part ?? own.localName) : 'cut off';
+      })
+      .filter(Boolean);
+  }
+  const faults = [];
+  let count = 0;
+  const triggers = [
+    ...root.querySelectorAll(
+      ':is([popovertarget], [commandfor], [data-dialog-open], [aria-haspopup], [aria-expanded]):not(:disabled)',
+    ),
+  ].filter(
+    (trigger) =>
+      trigger.checkVisibility({ visibilityProperty: true }) &&
+      !trigger.closest('[popover], dialog, a'),
+  );
+  for (const trigger of triggers) {
+    trigger.scrollIntoView({ block: 'center', behavior: 'instant' });
+    trigger.focus({ preventScroll: true });
+    const before = opened();
+    trigger.click();
+    await wait(60);
+    const surface = opened().find((one) => !before.includes(one));
+    if (!surface) continue;
+    count++;
+    // A frame grows, moves or scrolls when something opens in it.
+    let left = hidden(surface);
+    for (let turn = 0; left.length && turn < 60; turn++) {
+      await wait(50);
+      // A long list can need more room than there is beside its button. A reader scrolls then.
+      if (turn === 20) surface.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+      left = hidden(surface);
+    }
+    const name = (trigger.getAttribute('aria-label') ?? trigger.textContent).trim();
+    if (left.length) faults.push(`“${name}” opens ${[...new Set(left)].join(', ')}`);
+    for (const one of opened().reverse())
+      if (one.localName === 'dialog') one.close();
+      else one.hidePopover();
+    await wait(60);
+  }
+  return { count, faults };
+}
+
+/** What opens in an example lies above the examples after it, and all of it can be seen. */
+async function checkOpens(browser, origin, ids) {
+  const left = ids.flatMap((id) =>
+    ['HTML', 'React'].flatMap((mode) => [1440, 390].map((width) => ({ id, mode, width }))),
+  );
+  const faults = [];
+  let all = 0;
+  async function worker() {
+    for (let next; (next = left.shift());) {
+      const { id, mode, width } = next;
+      const touch = width < 500;
+      const context = await browser.newContext({
+        viewport: { width, height: touch ? 844 : 900 },
+        hasTouch: touch,
+        isMobile: touch,
+        reducedMotion: 'reduce',
+      });
+      const page = await context.newPage();
+      await openComponent(page, origin, id);
+      await selectLanguage(page, mode);
+      const slugs = await page
+        .locator('[data-doc-example]')
+        .evaluateAll((sections) => sections.map((section) => section.dataset.docExample));
+      for (const slug of slugs) {
+        await showExample(page, slug);
+        const section = page.locator(`[data-doc-example="${slug}"]`);
+        const root = previewRoot(section, mode);
+        await expect(root).toBeVisible();
+        const own = await root.evaluate((element) =>
+          [...element.querySelectorAll('[title], select:is([multiple], [size])')]
+            .filter((node) => node.checkVisibility({ visibilityProperty: true }))
+            .map((node) => `the browser draws the hint or the list of a ${node.localName}`),
+        );
+        const { count, faults: found } = await section.evaluate(openAll);
+        all += count;
+        faults.push(
+          ...[...own, ...found].map((fault) => `${id}/${slug} ${mode} at ${width}px: ${fault}`),
+        );
+      }
+      await context.close();
+    }
+  }
+  await Promise.all(Array.from({ length: workers }, worker));
+  assert.deepEqual(faults, [], 'What opens in an example cannot be seen');
+  return all;
+}
+
+/** Two examples whose dialog is a sheet, and one whose stage would lose its round corners. */
+async function checkStages(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  const whole = async (stage, name) => {
+    await stage.scrollIntoViewIfNeeded();
+    const root = stage.locator('iframe').contentFrame().locator('body');
+    await root.locator('[data-dialog-open], [commandfor]').first().click();
+    await expect(root.locator('dialog[open]')).toBeVisible();
+    const cut = () =>
+      root.evaluate(({ ownerDocument: { scrollingElement } }) => {
+        const dialog = scrollingElement.ownerDocument.querySelector('dialog[open]');
+        const parts = [dialog, ...dialog.querySelectorAll('[data-part="body"], form')];
+        const { top, bottom } = dialog.getBoundingClientRect();
+        return Math.max(
+          -top,
+          bottom - dialog.ownerDocument.defaultView.innerHeight,
+          ...parts.map((part) => part.scrollHeight - part.clientHeight),
+        );
+      });
+    await expect.poll(cut, name + ' shows all of its dialog').toBeLessThan(2);
+    const corners = await stage.evaluate((element) => {
+      const { left, top } = element.getBoundingClientRect();
+      const corner = document.elementFromPoint(left + 1, top + 1);
+      return corner?.localName !== 'iframe';
+    });
+    assert.ok(corners, name + ' keeps its round corners');
+    await page.keyboard.press('Escape');
+  };
+  for (const address of [
+    'dialog',
+    'dialog?placement=bottom-sheet',
+    'dialog?placement=side-sheet',
+    'alert-dialog?confirm=type-the-name&icon=visible',
+  ]) {
+    await page.goto(origin + addressOf(address));
+    await selectLanguage(page, 'HTML');
+    await expect(page.locator('.lab-stage [data-drawn]')).toBeVisible();
+    await whole(page.locator('.lab-stage'), address);
+  }
+  await page.close();
+}
+
+/** Fields under one another are as wide as one alone, so a phone number is never cut. */
+async function checkFieldWidths(browser, origin) {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  for (const mode of ['HTML', 'React'])
+    for (const [id, slug] of [
+      ['phone-input', 'office-extension'],
+      ['field', 'checked-before-sending'],
+    ]) {
+      await openComponent(page, origin, id);
+      await selectLanguage(page, mode);
+      await showExample(page, slug);
+      const root = previewRoot(page.locator(`[data-doc-example="${slug}"]`), mode);
+      await expect(root).toBeVisible();
+      for (const input of await root.locator('input[data-fui="input"]:visible').all()) {
+        const [has, needs] = await input.evaluate((field) => [
+          field.clientWidth,
+          field.scrollWidth,
+        ]);
+        assert.ok(has >= needs && has > 160, `${id}/${slug} ${mode}: ${has} of ${needs} px`);
+      }
+    }
+  await page.close();
+}
+
 const all = await catalogEntries();
 const entries = share(all);
 const lastLanguage = new WeakMap();
@@ -946,6 +1128,12 @@ await withCatalog(async (browser, origin) => {
       );
     }
   });
+  const opened = await checkOpens(
+    browser,
+    origin,
+    entries.map(({ id }) => id),
+  );
+  console.log(opened + ' menus, dialogs and panels of the examples were opened');
   // What is not about one component is checked once, by the first part.
   if (!share([true]).length) return;
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
@@ -1000,6 +1188,8 @@ await withCatalog(async (browser, origin) => {
   await checkOwnControls(browser, origin);
   await checkLowDialog(browser, origin);
   await checkPanels(browser, origin);
+  await checkStages(browser, origin);
+  await checkFieldWidths(browser, origin);
   if (all.some(({ id }) => id === 'dropdown')) await checkLongMenu(browser, origin);
   const patterns = 2;
   if (!process.argv.slice(2).length) await checkStart(browser, origin, all.length - patterns);

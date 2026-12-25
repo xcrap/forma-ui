@@ -275,7 +275,10 @@
   block-size: var(--stage-height);
   min-block-size: var(--stage-height);
   border: 0;
-  @apply rounded-none;
+  /* The shade behind a dialog fills the frame, so it has the corners of the stage. */
+  @apply rounded-fui-lg;
+  /* Below the bars at the top of the page. */
+  scroll-margin-block-start: calc(var(--mast) + var(--bar) + 0.5rem);
 }
 /*
   A sample is drawn twice in one place: by the page itself, at once and in its final size, and then
@@ -320,11 +323,22 @@
 .detail-stage:has(iframe[data-open]) {
   z-index: 2;
 }
+/* It hangs over the page then, and a corner would cut the menu. */
+.component-doc .detail-stage iframe[data-open] {
+  @apply rounded-none;
+}
+/* The handle at the edge of the stage does not lie on a dialog. */
+.component-doc .detail-stage iframe[data-modal] {
+  z-index: 3;
+}
 /* A panel that opens upward covers the bar with the sections, as it would in a page of its own. */
 .component-doc .detail-stage iframe[data-over],
 .component-doc .detail-stage:has(iframe[data-over]),
 .lab-side:has(iframe[data-over]) {
   z-index: calc(var(--fui-z-sticky) - 1);
+}
+.component-doc .detail-stage iframe[data-over] {
+  scroll-margin-block-start: calc(var(--mast) + 0.5rem);
 }
 .component-doc .detail-stage .react-example {
   @apply grid content-center inline-full;
@@ -346,8 +360,12 @@
   --stage-height: 25rem;
 }
 /* The whole sheet, so its footer does not cover the notes. */
-.component-doc [data-doc-example='side-sheet'] .detail-stage {
-  --stage-height: 28rem;
+.component-doc [data-doc-example='side-sheet'] .detail-stage.detail-stage {
+  --stage-height: 29rem;
+}
+/* A sheet at the lower edge takes a part of its window. */
+.component-doc [data-doc-example='bottom-sheet'] .detail-stage.detail-stage {
+  --stage-height: 24rem;
 }
 
 /* Source */

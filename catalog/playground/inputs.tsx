@@ -121,7 +121,7 @@ export const inputsLabs = {
       choice('Score', ['None', '3', '5'], '3'),
       scale,
       choice('Stars', ['5', '3', '10']),
-      choice('Clear', ['Offered', 'Left out']),
+      choice('Clear', ['Offered', 'Left out'], 'Offered', ['Type', 'Read only']),
     ],
     ([type, score, size, stars, clear]) => {
       const value = Math.min(score === 'None' ? 0 : Number(score), Number(stars));

@@ -20,6 +20,17 @@
 ) {
   inline-size: min(100%, 25rem);
 }
+/* The same width for several of them, or the browser would give each its shortest one. */
+[data-preview-content]:has(
+  > :where([data-fui='stack'], form) > :where([data-fui='phone-input']),
+  > :where([data-fui='stack'], form) > :where([data-fui='field']) > :where([data-fui='input']),
+  > :where(form)
+    > :where([data-fui='stack'])
+    > :where([data-fui='field'])
+    > :where([data-fui='input'])
+) {
+  inline-size: min(100%, 25rem);
+}
 [data-preview-content]:has(
   > :is(
       [data-fui='date-picker'],

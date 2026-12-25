@@ -742,6 +742,18 @@ async function checkList(browser, origin) {
   await context.close();
 }
 
+/** A menu in a row of that list is no reason to style the page again. */
+async function checkRowMenu(browser, origin) {
+  const page = await browser.newPage({ viewport: wide });
+  await page.goto(origin + '/examples/html/norte/');
+  await page.waitForSelector('html[data-filled]');
+  await page.waitForLoadState('networkidle');
+  const menu = page.locator('#tasks [popover]').nth(12);
+  const { styled } = await traced(page, () => menu.evaluate((element) => element.showPopover()));
+  assert.ok(styled > 0 && styled < 600, `A menu in a row styles ${styled} elements`);
+  await page.close();
+}
+
 /** Cuts a selector where `ends` says so, but never inside brackets. */
 function cut(selector, ends) {
   const found = [''];
@@ -788,6 +800,31 @@ async function checkSelectors(browser, origin) {
   await page.close();
 }
 
+/** A component page asks for the library once, and for nothing that only another page shows. */
+async function checkWeight(browser, origin) {
+  const page = await browser.newPage();
+  const files = new Map();
+  page.on('response', (response) => {
+    // The second answer for a file, to a frame, only says that it is here.
+    if (response.status() === 200) files.set(response.url(), response);
+  });
+  await page.goto(origin + addressOf('button'));
+  await expect(page.locator('.lab-stage .native-preview')).toHaveAttribute('data-drawn', 'true');
+  const texts = new Map();
+  for (const [url, response] of files)
+    if (/\.(js|css)$/.test(url)) texts.set(url.slice(origin.length), await response.text());
+  const having = (words) =>
+    [...texts].filter(([, text]) => text.includes(words)).map(([url]) => url);
+  assert.equal(having('[data-fui=button][data-icon-only]').length, 1, 'The library, once');
+  const { keyboard, styling } = await catalogData({ agent: true });
+  const words = (id) => [styling[id][0].detail, keyboard[id][0][1]];
+  assert.ok(words('button').every((text) => having(text).length === 1));
+  for (const id of ['calendar', 'chart', 'tabs'])
+    for (const text of words(id))
+      assert.deepEqual(having(text), [], `The page of the button loads “${text}” of ${id}`);
+  await page.close();
+}
+
 const wide = { width: 1440, height: 900 };
 const phone = { width: 390, height: 844 };
 /** Each part can also run alone: `node scripts/check-loading.mjs titles-phone`. */
@@ -812,12 +849,14 @@ const parts = {
     ]);
     await checkLeaving(browser, origin);
     await checkBusy(browser, origin);
+    await checkWeight(browser, origin);
   },
   'examples-wide': (browser, origin) => checkExamples(browser, origin, wide),
   'examples-phone': (browser, origin) => checkExamples(browser, origin, phone),
   'showcase-wide': (browser, origin) => checkShowcase(browser, origin, wide),
   async 'showcase-phone'(browser, origin) {
     await checkList(browser, origin);
+    await checkRowMenu(browser, origin);
     await checkShowcase(browser, origin, phone);
   },
   'titles-wide': (browser, origin) => checkTitles(browser, origin, wide),

@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import { guideIds, routeIn } from './addresses';
+import { aboutHere, fetchAbout } from './about';
 import { arriving } from './arriving';
 import { examplesHere, fetchExamples, hasExamples } from './examples';
 import { currentLanguage } from './components/language';
@@ -55,10 +56,12 @@ export async function fetchPage(route: string) {
   const name = pageFor(route);
   await Promise.all([
     name && fetchFile(name),
+    name === 'detail' && fetchAbout(route),
     name === 'detail' && fetchExamples(route, currentLanguage()),
   ]);
 }
 export function isHere(route: string) {
   const name = pageFor(route);
-  return !name || (here.has(name) && (name !== 'detail' || examplesHere(route, currentLanguage())));
+  if (name && !here.has(name)) return false;
+  return name !== 'detail' || (aboutHere(route) && examplesHere(route, currentLanguage()));
 }

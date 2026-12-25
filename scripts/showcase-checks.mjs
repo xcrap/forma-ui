@@ -235,10 +235,213 @@ async function checkWeek(open) {
   await start.context().close();
 }
 
+/** What a class or an attribute shows and hides in Norte, where :has() would cost too much. */
+async function checkMarks(open) {
+  const page = await open('examples/html/norte/', { now });
+  const boxes = page.locator('#tasks .check input');
+  await page.locator('h1').first().hover();
+  await expect(boxes.nth(4)).toHaveCSS('opacity', '0');
+  await boxes.first().check({ force: true });
+  await expect(boxes.nth(4), 'every row shows its box').toHaveCSS('opacity', '1');
+  await boxes.first().uncheck({ force: true });
+  await page.locator('h1').first().hover();
+  await page.evaluate(() => document.activeElement.blur());
+  await expect(boxes.nth(4)).toHaveCSS('opacity', '0');
+  await page.context().close();
+
+  const small = await open('examples/html/norte/inbox/', { now, ...phone });
+  const heading = small.locator('.head h1');
+  const height = () => heading.evaluate((element) => element.getBoundingClientRect().height);
+  expect(await height()).toBeGreaterThan(10);
+  await small.locator('#messages-list a').first().click();
+  await expect(small.locator('#message')).toBeVisible();
+  await expect(small.locator('.head > .do')).toBeHidden();
+  expect(await height(), 'the heading is only read out').toBeLessThan(2);
+  await small.goto(small.url().replace(/inbox\/.*/, 'roadmap/'));
+  await expect(small.locator('#roadmap')).toBeVisible();
+  await expect(small.locator('.head > .do')).toBeHidden();
+  await small.context().close();
+}
+
+/** The names of the days keep apart on every width, and are read out in full. */
+async function checkDays(open) {
+  for (const width of [768, 992, 1024, 1100, 1151, 1152, 1280, 1440]) {
+    const page = await open('examples/html/turno/', { now, viewport: { width, height: 900 } });
+    await expect(page.getByRole('columnheader', { name: /Wednesday/ })).toBeAttached();
+    const gaps = await page.locator('.week thead').evaluate((head) => {
+      const words = [...head.querySelectorAll('[data-long], [data-short]')]
+        .map((word) => {
+          const range = document.createRange();
+          range.selectNodeContents(word);
+          return { word, box: range.getBoundingClientRect() };
+        })
+        .filter(({ word }) => word.checkVisibility() && word.getBoundingClientRect().width > 2)
+        .map(({ box }) => box);
+      return words.slice(1).map((box, index) => box.left - words[index].right);
+    });
+    assert.equal(gaps.length, 6, width + ' px: seven days');
+    assert.ok(Math.min(...gaps) >= 6, `${width} px: ${Math.min(...gaps)} px between two days`);
+    await page.context().close();
+  }
+}
+
+/** On a tablet every table of the shop fits into its card, in rows of at most two lines. */
+async function checkTables(open) {
+  for (const width of [768, 1024])
+    for (const name of ['', 'orders/', 'products/', 'customers/', 'promotions/']) {
+      const page = await open('examples/html/admin/' + name, {
+        now,
+        viewport: { width, height: 1024 },
+      });
+      const table = page.locator('main [data-fui="table"]:visible');
+      await expect(table).toHaveCount(1);
+      await expect(table.locator('> tbody > tr').first()).toBeVisible();
+      const [over, tallest] = await table.evaluate(({ parentElement: frame, tBodies: [body] }) => [
+        frame.scrollWidth - frame.clientWidth,
+        Math.max(...[...body.rows].map((row) => row.offsetHeight)),
+      ]);
+      const where = `Shop, ${name || 'dashboard'} at ${width} px`;
+      assert.ok(over <= 1, `${where}: ${over} px are cut off`);
+      assert.ok(tallest <= 70, `${where}: a row is ${tallest} px high`);
+      await page.context().close();
+    }
+}
+
+/** The board says that nothing was found as the list does, and a menu keeps off the window. */
+async function checkBoard(open) {
+  for (const address of ['', '?show=board']) {
+    const page = await open('examples/html/norte/' + address, { now });
+    await page.getByRole('searchbox', { name: 'Search the tasks' }).fill('zzzz');
+    await expect(page.getByRole('heading', { name: 'Nothing for “zzzz”' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: /^No tasks$/ })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Show all work' }).press('Enter');
+    await expect(page.getByRole('heading', { name: /^Nothing for/ })).toBeHidden();
+    await expect(page.getByRole('searchbox', { name: 'Search the tasks' })).toBeFocused();
+    await page.context().close();
+  }
+  const list = await open('examples/html/norte/', { now });
+  await list.locator('tr[data-id] [data-field="person"] > button').first().click();
+  const { right } = await list
+    .locator('[role="menu"]:popover-open')
+    .evaluate((menu) => menu.getBoundingClientRect().toJSON());
+  assert.ok(right <= 1440 - 16, `Norte: the menu ends ${1440 - right} px before the window`);
+  await list.context().close();
+}
+
+/** On a phone what a button of the shop opens is a sheet, with all of it in the window. */
+async function checkSheets(open) {
+  const phone = { now, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  for (const [name, button] of [
+    ['orders', 'More'],
+    ['orders', '3 pieces'],
+    ['orders', 'Address of Nuno Vilaverde'],
+    ['products', /^Stock of Breakfast bowl/],
+  ]) {
+    const page = await open(`examples/html/admin/${name}/`, phone);
+    await page.getByRole('button', { name: button }).first().tap();
+    const sheet = page.locator('[data-part="surface"]:popover-open');
+    const box = () =>
+      sheet.evaluate((node) => {
+        const { left, right, bottom } = node.getBoundingClientRect();
+        return [left, right, bottom, node.scrollHeight - node.clientHeight].map(Math.round);
+      });
+    await expect.poll(box, `Shop, ${button}: a sheet`).toEqual([0, 390, 844, 0]);
+    await expect(sheet).toHaveCSS('text-align', 'start');
+    await page.context().close();
+  }
+}
+
+/** The fields of a variant and its bin are on one line, also where a finger needs more room. */
+async function checkVariants(open) {
+  for (const hasTouch of [false, true]) {
+    const viewport = { width: 768, height: 1024 };
+    const page = await open('examples/html/admin/product/?id=BO105', { now, hasTouch, viewport });
+    const row = page.locator('#variants tbody tr').first();
+    await expect(row.locator('select')).toHaveValue('Oat');
+    const middles = await row
+      .locator('input:visible, button[aria-label^="Remove"]')
+      .evaluateAll((all) =>
+        all.map((node) => {
+          const { top, height } = node.getBoundingClientRect();
+          return top + height / 2;
+        }),
+      );
+    const apart = Math.max(...middles) - Math.min(...middles);
+    assert.ok(apart <= 2, `Shop, variants${hasTouch ? ' with touch' : ''}: ${apart} px apart`);
+    await page.context().close();
+  }
+}
+
+/** What is pressed and then drawn again, or gone, hands the focus on. */
+async function checkFocus(open) {
+  for (const [name, view] of [
+    ['orders', 'Unpaid'],
+    ['products', 'Low stock'],
+  ]) {
+    const shop = await open(`examples/html/admin/${name}/`, { now });
+    const tab = shop.locator('#views').getByRole('link', { name: view });
+    await tab.press('Enter');
+    await expect(tab).toHaveAttribute('aria-current', 'page');
+    await expect(tab).toBeFocused();
+    await shop.context().close();
+  }
+  const order = await open('examples/html/admin/order/?id=4656', { now });
+  await order.getByRole('button', { name: 'Mark as paid' }).press('Enter');
+  const ship = order.getByRole('button', { name: 'Mark as shipped' });
+  await expect(ship).toBeFocused();
+  await ship.press('Enter');
+  const state = order.locator('#states button').first();
+  await expect(state).toBeFocused();
+  await state.press('Enter');
+  await order.getByRole('menuitemradio', { name: 'Refunded' }).press('Enter');
+  await expect(state).toContainText('Refunded');
+  await expect(state).toBeFocused();
+  await order.context().close();
+  const cycle = await open('examples/html/norte/cycle/', { now });
+  const later = cycle.getByRole('button', { name: /^Later: leave/ });
+  for (let left = await later.count(); left > 0; left--) {
+    await later.first().press('Enter');
+    await expect(later).toHaveCount(left - 1);
+    await expect(left > 1 ? later.first() : cycle.locator('#risk-note')).toBeFocused();
+  }
+  await cycle.context().close();
+  const task = await open('examples/html/norte/work/?id=298', { now });
+  await task.getByRole('button', { name: 'Delete', exact: true }).press('Enter');
+  await expect(task.getByRole('link', { name: 'Show all work' })).toBeFocused();
+  await task.context().close();
+  const phone = { now, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };
+  const inbox = await open('examples/html/norte/inbox/', phone);
+  const message = inbox.getByRole('link', { name: /Faial sends its cancellations/ });
+  await message.tap();
+  await expect(inbox.getByRole('heading', { name: /Faial sends its/ })).toBeFocused();
+  await inbox.getByRole('link', { name: 'Inbox', exact: true }).tap();
+  await expect(message).toBeFocused();
+  await inbox.context().close();
+  // For a finger the marks in a row are part of the row.
+  const list = await open('examples/html/norte/', phone);
+  const mark = await list.locator('tr[data-id] [data-field="state"]').first().boundingBox();
+  await list.touchscreen.tap(mark.x + mark.width / 2, mark.y + mark.height / 2);
+  await expect(list).toHaveURL(/norte\/work\/\?id=/);
+  await list.context().close();
+  const goals = await open('examples/html/saldo/goals/', { now });
+  const lines = goals.locator('#history li');
+  const before = await lines.count();
+  await goals.getByRole('button', { name: /^Show all \d/ }).press('Enter');
+  await expect(lines.nth(before)).toBeFocused();
+  await goals.context().close();
+}
+
 export async function checkShowcase(open) {
   await checkProducts(open);
   await checkOrders(open);
   await checkTasks(open);
   await checkMoney(open);
   await checkWeek(open);
+  await checkMarks(open);
+  await checkDays(open);
+  await checkTables(open);
+  await checkSheets(open);
+  await checkVariants(open);
+  await checkBoard(open);
+  await checkFocus(open);
 }

@@ -42,6 +42,7 @@ main#main-content[data-front] {
 .front-card {
   --fui-card-radius: 1.5rem;
   --fui-card-padding: 0;
+  --fui-slider-width: 100%;
   @apply grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;

@@ -216,6 +216,7 @@ function row(task) {
         words: person?.name ?? 'Nobody',
         seen: !!person,
         tab: false,
+        end: true,
       })}
     </td>
     <td role="cell" class="end"></td>
@@ -349,6 +350,7 @@ function draw() {
 
   selected = new Set([...selected].filter((id) => shown.some((task) => task.id === id)));
   for (const box of table.querySelectorAll('.check input')) box.checked = selected.has(box.value);
+  markAny();
   table.hidden = !shown.length;
   table.dispatchEvent(new Event('fui:refresh'));
   mark(words);
@@ -669,7 +671,12 @@ const current = () => itemOf(document.activeElement) ?? rowOf(hovered);
 /* Selection. The table counts, and this remembers. */
 table.addEventListener('fui:table-select', ({ detail }) => {
   selected = new Set(detail.values);
+  markAny();
 });
+/** Shows the boxes of all rows. A rule with :has() would style the whole page again for each menu. */
+function markAny() {
+  table.toggleAttribute('data-any', selected.size > 0);
+}
 function select(ids, on) {
   for (const id of ids) {
     if (on) selected.add(id);

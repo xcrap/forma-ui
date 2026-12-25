@@ -1,7 +1,7 @@
 import { useId, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { Button, Switch, Tabs } from 'formafui/react';
-import type { Choice } from '../playground/model';
+import { isIdle, type Choice } from '../playground/model';
 import { StyleKnobs, type StyleKnobsProps } from './StyleKnobs';
 import { ValueMenu } from './ValueMenu';
 
@@ -46,6 +46,7 @@ export function LabControls({
           className="lab-row"
           data-control={choice.label}
           data-set={options[i] === choice.initial ? undefined : ''}
+          data-idle={isIdle(choice, choices, options) || undefined}
         >
           {isSwitch(choice) ? (
             <>
@@ -53,6 +54,7 @@ export function LabControls({
               <Switch
                 id={id + i}
                 size="sm"
+                disabled={isIdle(choice, choices, options)}
                 checked={isOn(options[i])}
                 onChange={({ currentTarget: { checked } }) =>
                   onOption(
@@ -69,6 +71,7 @@ export function LabControls({
                 name={choice.label}
                 values={choice.values.map((value) => ({ value, label: value }))}
                 value={options[i]}
+                disabled={isIdle(choice, choices, options)}
                 onChange={(value) => onOption(i, value)}
               />
             </>

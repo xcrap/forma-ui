@@ -7,6 +7,7 @@ import { transform } from 'esbuild';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createServer } from 'vite';
+import { addressOf } from '../catalog/addresses.ts';
 import {
   catalogEntries,
   fitsViewport,
@@ -440,6 +441,50 @@ async function checkStyle(page, lab, id, knobs) {
   await lab.getByRole('tab', { name: 'Options', exact: true }).click();
 }
 
+/** An option that changes nothing beside a certain other one says so, and only then. */
+function checkIdle({ choices, render: draw }, id) {
+  const defaults = choices.map(({ initial }) => initial);
+  const faults = [];
+  for (const [i, { label, values, idle: [besides, ...without] = [] }] of choices.entries())
+    for (const [j, other] of choices.entries())
+      for (const value of i === j ? [] : other.values) {
+        const results = values.map((own) =>
+          render(draw(defaults.with(j, value).with(i, own), 'sample')),
+        );
+        const isIdle = new Set(results).size === 1;
+        if (isIdle !== (other.label === besides && without.includes(value)))
+          faults.push(`${id}: ${label} with ${other.label} ${value}`);
+      }
+  assert.deepEqual(faults, [], 'These options do nothing, or are off and would do something');
+}
+
+/** A hint is a tooltip of the library. The browser draws the one of a `title`. */
+function checkHints({ choices, render: draw }, id) {
+  const defaults = choices.map(({ initial }) => initial);
+  for (const [i, { label, values }] of choices.entries())
+    for (const value of values)
+      assert.doesNotMatch(
+        render(draw(defaults.with(i, value), 'sample')),
+        /<(?!iframe)\w[^>]* title=/,
+        `${id}: ${label} ${value} has a title`,
+      );
+}
+
+/** Its control cannot be used then, keeps its value, and comes back with the other option. */
+async function checkIdleControl(browser, origin) {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(origin + addressOf('checkbox?layout=pills'));
+  const description = page.getByRole('switch', { name: 'Description', exact: true });
+  await expect(description).toBeDisabled();
+  await expect(description).toBeChecked();
+  await page.getByRole('button', { name: 'Layout: Pills', exact: true }).click();
+  await page.getByRole('menuitemradio', { name: 'Cards', exact: true }).click();
+  await expect(description).toBeEnabled();
+  await page.goto(origin + addressOf('separator?direction=vertical'));
+  await expect(page.getByRole('button', { name: 'Words: None', exact: true })).toBeDisabled();
+  await page.close();
+}
+
 const entries = share(await catalogEntries());
 const models = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
@@ -449,9 +494,14 @@ let options = 0;
 try {
   const { getLab } = await models.ssrLoadModule('/catalog/playground/index.ts');
   const { styling } = await models.ssrLoadModule('/catalog/styling/index.ts');
+  for (const { id } of entries) {
+    checkIdle(await getLab(id), id);
+    checkHints(await getLab(id), id);
+  }
   await withCatalog(async (browser, origin) => {
+    if (entries.some(({ id }) => id === 'checkbox')) await checkIdleControl(browser, origin);
     await visitEntries(browser, origin, entries, async (page, { id }) => {
-      const model = getLab(id);
+      const model = await getLab(id);
       // Capture the API call from the real Copy button without using the system clipboard.
       await page.evaluate(() => {
         Object.defineProperty(navigator, 'clipboard', {

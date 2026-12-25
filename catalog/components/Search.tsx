@@ -201,6 +201,8 @@ export function SearchLibrary() {
                   (list[at + 1] ?? list[at])?.focus();
                 }
                 if (event.key === 'Enter' && active) {
+                  // Closing moves the focus to the search button, which the same key would press.
+                  event.preventDefault();
                   location.assign(addressOf(active.item.id));
                   close();
                 }

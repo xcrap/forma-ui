@@ -59,8 +59,10 @@ function draw() {
 }
 document.addEventListener('click', ({ target }) => {
   if (target.closest('[data-copy]')) copyLink(id);
-  if (target.closest('[data-delete]'))
+  if (target.closest('[data-delete]')) {
     did(`“${taskOf(id).title}” deleted`, change([id], { gone: true }));
+    find('[data-part="actions"] a', root)?.focus();
+  }
 });
 const letters = Object.entries(fields).filter(([, { keys }]) => keys);
 setPage({

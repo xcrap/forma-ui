@@ -536,6 +536,17 @@ a:where(:not([data-fui])) {
   margin-block-start: 1.75rem;
 }
 
+/* From here on the long names of the days would run into each other. */
+@media (width < 72rem) {
+  /* Still read out, which the short ones are not. */
+  .week [data-long] {
+    @apply absolute inline-px block-px overflow-hidden;
+    clip-path: inset(50%);
+  }
+  .week [data-short] {
+    @apply inline;
+  }
+}
 @media (width < 62rem) {
   .split,
   .flip,
@@ -553,12 +564,6 @@ a:where(:not([data-fui])) {
   }
   .week th:first-child {
     inline-size: 6.5rem;
-  }
-  .week [data-long] {
-    @apply hidden;
-  }
-  .week [data-short] {
-    @apply inline;
   }
   .shift {
     font-size: 0.8125rem;

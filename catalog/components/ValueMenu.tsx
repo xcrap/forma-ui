@@ -6,6 +6,7 @@ export function ValueMenu({
   values,
   value,
   describedBy,
+  disabled,
   onChange,
 }: {
   name: string;
@@ -13,6 +14,7 @@ export function ValueMenu({
   /** Nothing when the value is none of these. */
   value?: string;
   describedBy?: string;
+  disabled?: boolean;
   onChange: (value: string) => void;
 }) {
   const label = values.find((one) => one.value === value)?.label ?? 'Default';
@@ -24,6 +26,7 @@ export function ValueMenu({
       label={label}
       triggerProps={{
         variant: 'ghost',
+        disabled,
         'aria-label': name + ': ' + label,
         'aria-describedby': describedBy,
       }}
