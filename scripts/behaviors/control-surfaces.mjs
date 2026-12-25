@@ -152,12 +152,14 @@ export default {
     await still(panel);
     const room = await panel.evaluate((element) => {
       const { bottom, width } = element.getBoundingClientRect();
-      const { clientHeight, clientWidth } = element.ownerDocument.documentElement;
-      return { below: clientHeight - bottom, width, clientWidth };
+      const page = element.ownerDocument.documentElement;
+      // The page keeps room for a scrollbar, also where the browser of this check hides it.
+      const { width: whole } = page.getBoundingClientRect();
+      return { below: page.clientHeight - bottom, width, whole };
     });
     assert.ok(Math.abs(room.below) < 1.5, 'at the bottom: ' + room.below);
-    const { width, clientWidth } = room;
-    assert.ok(Math.abs(clientWidth - width) < 1.5, `from side to side: ${width} of ${clientWidth}`);
+    const { width, whole } = room;
+    assert.ok(Math.abs(whole - width) < 1.5, `from side to side: ${width} of ${whole}`);
   },
 
   toast: async (tools) => {

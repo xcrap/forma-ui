@@ -237,8 +237,8 @@ export const surfacesLabs = {
           <img
             src="/examples/html/art/horizon.webp"
             alt="The sea at first light in black and white"
-            width={560}
-            height={420}
+            width={1120}
+            height={747}
             style={{ filter: 'grayscale(1)' }}
           />
         }
@@ -246,8 +246,8 @@ export const surfacesLabs = {
           <img
             src="/examples/html/art/horizon.webp"
             alt="The sea at first light in color"
-            width={560}
-            height={420}
+            width={1120}
+            height={747}
           />
         }
         beforeLabel={labels === 'Named' ? 'First proof' : undefined}

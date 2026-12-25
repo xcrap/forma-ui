@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { glob, readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import { addressOf } from '../catalog/addresses.ts';
-import { componentIds, openComponent, withCatalog } from './catalog-browser.mjs';
+import { componentIds, openComponent, share, withCatalog, workers } from './catalog-browser.mjs';
 import { catalogData } from './catalog-data.mjs';
 
 /*
@@ -77,7 +77,7 @@ async function checkTitles(browser, origin, size) {
         );
     }
   }
-  await Promise.all([worker(), worker(), worker()]);
+  await Promise.all(Array.from({ length: workers }, worker));
   assert.deepEqual(faults, [], 'A title moves or changes when its page is drawn');
   await context.close();
 }
@@ -183,8 +183,11 @@ async function checkLeaving(browser, origin) {
 /** Compares the last frame of the picture of each example with the first of the live one. */
 function compare() {
   if (window !== top) {
-    // On a fast machine an example is ready before its picture has been seen, so it waits a little.
-    const wait = new Promise((resolve) => setTimeout(resolve, 60));
+    // An example can be ready before its picture has been seen, so it waits for that.
+    const wait = new Promise((resolve) => {
+      const ask = () => (top.pictured.has(frameElement) ? resolve() : setTimeout(ask, 10));
+      ask();
+    });
     let ready;
     Object.defineProperty(window, 'drawn', {
       get: () => ready,
@@ -194,6 +197,7 @@ function compare() {
   }
   const found = (window.swaps = { faults: [], done: 0 });
   const pictures = new Map();
+  const pictured = (window.pictured = new WeakSet());
   /** Every component in the example: where it is, how large it is, and all of the words. */
   const shape = (content, { left, top }) => ({
     words: content.innerText.replace(/\s+/g, ' ').trim(),
@@ -215,8 +219,11 @@ function compare() {
       const still = preview.querySelector('.native-still > *');
       if (still) {
         // The components in the picture start when the frame is made.
-        if (preview.querySelector('iframe'))
+        const frame = preview.querySelector('iframe');
+        if (frame) {
           pictures.set(preview, { ...shape(still, edge), height: box.height });
+          pictured.add(frame);
+        }
         continue;
       }
       const before = pictures.get(preview);
@@ -283,7 +290,7 @@ async function checkExamples(browser, origin, size) {
       faults.push(...swaps.faults);
     }
   }
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await Promise.all(Array.from({ length: workers }, worker));
   assert.deepEqual(faults, [], `Examples that change when they start, at ${size.width}px`);
   assert.ok(all > 400, all + ' examples were compared');
   await context.close();
@@ -357,7 +364,7 @@ async function checkShowcase(browser, origin, size) {
       await context.close();
     }
   }
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await Promise.all(Array.from({ length: workers }, worker));
   assert.deepEqual(faults, [], `Showcase pages that move while they load, at ${size.width}px`);
 }
 
@@ -633,7 +640,7 @@ const parts = {
   'titles-phone': (browser, origin) => checkTitles(browser, origin, phone),
 };
 const asked = process.argv.slice(2);
-const names = asked.length ? asked : Object.keys(parts);
+const names = asked.length ? asked : share(Object.keys(parts));
 assert.ok(
   names.every((name) => name in parts),
   'The parts are ' + Object.keys(parts).join(', '),

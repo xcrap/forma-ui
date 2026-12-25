@@ -1412,7 +1412,7 @@
       --_least: 8ch;
     }
     &[type='datetime-local'] {
-      --_least: 16.7ch;
+      --_least: 17.2ch;
     }
     /* Without a last day it keeps room for the year 275760, and this much more than for 9999.
        Safari does not. */
@@ -1420,6 +1420,10 @@
     @supports not (-webkit-nbsp-mode: space) {
       &:not([type='time'], [max]) {
         --_years: 1.41ch;
+      }
+      /* Linux rounds each letter to a whole pixel, and here are more of them. */
+      &[type='datetime-local']:not([max]) {
+        --_years: 1.7ch;
       }
     }
     &::-webkit-calendar-picker-indicator {

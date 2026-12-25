@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
+import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium, expect } from '@playwright/test';
 import { preview } from 'vite';
@@ -84,6 +84,9 @@ export async function openComponent(page, origin, id) {
   });
 }
 
+/** How many pages are open at once. The machines of GitHub have two processors. */
+export const workers = Math.min(4, availableParallelism());
+
 /** All of a list, or the part that CHECK_PART=2/3 names. GitHub checks the parts side by side. */
 export function share(list) {
   const [part, of] = (process.env.CHECK_PART || '1/1').split('/').map(Number);
@@ -118,7 +121,7 @@ export async function visitEntries(browser, origin, entries, visit) {
       await page.close();
     }
   }
-  await Promise.all(Array.from({ length: Math.min(4, entries.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(workers, entries.length) }, worker));
   assert.deepEqual(faults, [], 'Catalog failures');
 }
 

@@ -107,7 +107,10 @@ function filesOf(document: Document) {
   });
   const letters = '0 ' + document.querySelector('main')!.textContent;
   for (const font of fonts) loads.push(document.fonts.load(font, letters).then(noop, noop));
-  return Promise.all(loads);
+  // What measures its letters, such as a chart, draws itself once more when they have come.
+  return Promise.all(loads)
+    .then(() => document.fonts.ready)
+    .then(() => new Promise((resolve) => setTimeout(resolve)));
 }
 
 /**

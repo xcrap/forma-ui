@@ -8,8 +8,8 @@ export default function Example() {
         <img
           src="/examples/html/art/horizon.webp"
           alt="The sea at first light in black and white, before the color pass"
-          width={560}
-          height={420}
+          width={1120}
+          height={747}
           style={{ filter: 'grayscale(1) contrast(0.92)' }}
         />
       }
@@ -17,8 +17,8 @@ export default function Example() {
         <img
           src="/examples/html/art/horizon.webp"
           alt="The same sky in full color, blue over a line of orange"
-          width={560}
-          height={420}
+          width={1120}
+          height={747}
         />
       }
       beforeLabel="First proof"

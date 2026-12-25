@@ -18,6 +18,22 @@ const rows: readonly (readonly [string, string, string])[] = [
   ['--fui-cluster-gap', 'style', 'The space in a cluster, between the lines too.'],
 ];
 
+/** On a phone a long name goes on in the next line, after its equals sign. */
+function Code({ text }: { text: string }) {
+  const [name, value] = text.split('=');
+  return (
+    <code>
+      {name}
+      {value && (
+        <>
+          =<wbr />
+          {value}
+        </>
+      )}
+    </code>
+  );
+}
+
 export function StackAndCluster() {
   return (
     <GuidePage
@@ -83,10 +99,10 @@ export function StackAndCluster() {
                   {rows.map(([html, react, text]) => (
                     <tr key={html}>
                       <th scope="row">
-                        <code>{html}</code>
+                        <Code text={html} />
                       </th>
                       <td>
-                        <code>{react}</code>
+                        <Code text={react} />
                       </td>
                       <td>{text}</td>
                     </tr>

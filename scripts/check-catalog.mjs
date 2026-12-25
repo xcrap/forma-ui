@@ -13,6 +13,7 @@ import {
   snippets,
   variants,
   visitEntries,
+  share,
   withCatalog,
 } from './catalog-browser.mjs';
 
@@ -563,7 +564,7 @@ async function checkPanels(browser, origin) {
     await page.close();
   };
   const pickers = ['color-picker', 'date-picker', 'datetime-picker', 'time-picker'];
-  for (const { id } of entries)
+  for (const { id } of all)
     if (pickers.includes(id)) await Promise.all([checkOne(id, 1440), checkOne(id, 390)]);
 }
 
@@ -872,7 +873,8 @@ async function checkOwnControls(browser, origin) {
   assert.deepEqual([...new Set(found)], [], 'The site uses its own components');
 }
 
-const entries = await catalogEntries();
+const all = await catalogEntries();
+const entries = share(all);
 const lastLanguage = new WeakMap();
 await withCatalog(async (browser, origin) => {
   await visitEntries(browser, origin, entries, async (page, { id, variants: slugs }) => {
@@ -930,6 +932,8 @@ await withCatalog(async (browser, origin) => {
       );
     }
   });
+  // What is not about one component is checked once, by the first part.
+  if (!share([true]).length) return;
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   // The address that the gallery had on the overview leads to its own page.
   await page.goto(origin + '/#/overview?section=components');
@@ -937,7 +941,7 @@ await withCatalog(async (browser, origin) => {
   await expect(page.getByRole('heading', { level: 1, name: 'Components' })).toBeVisible();
   const collection = page.getByRole('region', { name: 'Components' });
   if (!process.argv.slice(2).length)
-    await expect(collection.locator('[data-catalog-entry]')).toHaveCount(entries.length - 2);
+    await expect(collection.locator('[data-catalog-entry]')).toHaveCount(all.length - 2);
   await checkGallery(page, origin, collection);
   await page.keyboard.press('Control+k');
   const words = page.getByRole('textbox', { name: 'Search components and guides' });
@@ -982,9 +986,9 @@ await withCatalog(async (browser, origin) => {
   await checkOwnControls(browser, origin);
   await checkLowDialog(browser, origin);
   await checkPanels(browser, origin);
-  if (entries.some(({ id }) => id === 'dropdown')) await checkLongMenu(browser, origin);
+  if (all.some(({ id }) => id === 'dropdown')) await checkLongMenu(browser, origin);
   const patterns = 2;
-  if (!process.argv.slice(2).length) await checkStart(browser, origin, entries.length - patterns);
+  if (!process.argv.slice(2).length) await checkStart(browser, origin, all.length - patterns);
 });
 const count = entries.reduce((sum, entry) => sum + entry.variants.length + 1, 0);
 console.log(

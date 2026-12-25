@@ -23,10 +23,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [catalog, a11y, theme, advanced-forms, packages]
+        suite: [site, a11y, theme, advanced-forms, packages]
         part: ['']
         # The long ones run in parts, each on its own machine.
         include:
+          - { suite: catalog, part: 1/3 }
+          - { suite: catalog, part: 2/3 }
+          - { suite: catalog, part: 3/3 }
+          - { suite: loading, part: 1/2 }
+          - { suite: loading, part: 2/2 }
           - { suite: playgrounds, part: 1/3 }
           - { suite: playgrounds, part: 2/3 }
           - { suite: playgrounds, part: 3/3 }
@@ -49,7 +54,13 @@ jobs:
       # These two suites start Vite directly. The others run their own build.
       - if: matrix.suite == 'theme' || matrix.suite == 'advanced-forms'
         run: npm run build:library
-      - run: npm run check:${{ matrix.suite }}
+      # On your own machine check:catalog runs these three, one after the other.
+      - if: contains(fromJSON('["catalog", "site", "loading"]'), matrix.suite)
+        run: npm run build && node scripts/check-${{ matrix.suite }}.mjs
+        env:
+          CHECK_PART: ${{ matrix.part }}
+      - if: ${{ !contains(fromJSON('["catalog", "site", "loading"]'), matrix.suite) }}
+        run: npm run check:${{ matrix.suite }}
         env:
           CHECK_PART: ${{ matrix.part }}
 

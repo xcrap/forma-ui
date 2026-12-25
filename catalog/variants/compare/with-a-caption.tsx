@@ -9,8 +9,8 @@ export default function Example() {
         <img
           src="/examples/html/art/sunset.webp"
           alt="A sunset at Pico as it prints on newsprint, warm and soft"
-          width={560}
-          height={327}
+          width={1120}
+          height={747}
           style={{ filter: 'sepia(0.55) contrast(0.82) brightness(1.08)' }}
         />
       }
@@ -18,8 +18,8 @@ export default function Example() {
         <img
           src="/examples/html/art/sunset.webp"
           alt="The same sky on coated paper, deep and clear"
-          width={560}
-          height={327}
+          width={1120}
+          height={747}
         />
       }
       beforeLabel="Newsprint"

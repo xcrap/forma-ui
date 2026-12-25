@@ -6,6 +6,7 @@ import {
   previewRoot,
   selectLanguage,
   share,
+  workers,
   showExample,
   withCatalog,
 } from './catalog-browser.mjs';
@@ -61,7 +62,7 @@ await withCatalog(async (browser, origin) => {
       }
     }
   }
-  await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, worker));
+  await Promise.all(Array.from({ length: Math.min(workers, jobs.length) }, worker));
 });
 assert.deepEqual(faults, [], 'Behavior failures');
 console.log(`Passed ${total} behavior checks in HTML and React, ${single} of them in one alone.`);

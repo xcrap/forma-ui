@@ -123,7 +123,4 @@
   .guide-table :is(th, td) {
     padding-inline-end: 0.875rem;
   }
-  .guide-table code {
-    @apply wrap-anywhere;
-  }
 }
