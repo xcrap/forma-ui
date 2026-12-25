@@ -28,4 +28,4 @@ Use the same inputs as the affected build, for example `fui check -i ./sources/s
 
 Run the relevant existing builds and tests. Verify the interaction and focus behavior in a browser when available. Check the reported behavior list for unnecessary modules and confirm that unrelated bundles stay unchanged.
 
-<!-- fui 2666e12a83f13279 -->
+<!-- fui 93b3389bbdffb040 -->
