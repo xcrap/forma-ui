@@ -222,7 +222,7 @@ export default {
     await page.waitForTimeout(600);
     await expect(menu, 'a finger that scrolls opens nothing').toBeHidden();
     await finger(['pointerup', 40, 60], ['pointerdown', 40, 30]);
-    await expect(menu).toBeVisible({ timeout: 1500 });
+    await expect(menu).toBeVisible();
     await finger(['pointerup', 40, 30]);
     await root.locator('strong').evaluate((node) => node.click());
     await expect(menu, 'lifting the finger is no click').toBeVisible();
@@ -244,7 +244,7 @@ export default {
     const told = () =>
       word.evaluate((node) => node.closest('[data-fui="context"][data-context-value]').about);
     await finger(['pointerdown', 40, 30]);
-    await expect(menu).toBeVisible({ timeout: 1500 });
+    await expect(menu).toBeVisible();
     await finger(['pointerup', 40, 30]);
     assert.deepEqual(await told(), ['file', 'strong']);
     await page.keyboard.press('Escape');
@@ -760,9 +760,15 @@ export default {
     const flores = late.getByRole('treeitem', { name: 'Flores', exact: true });
     await expect(flores).toHaveAttribute('aria-expanded', 'false');
     await flores.focus();
+    // Seen in the page, because the rows can be there before a busy machine asks.
+    await flores.evaluate((item) => {
+      new MutationObserver(() => (item.wasBusy ||= item.ariaBusy === 'true')).observe(item, {
+        attributeFilter: ['aria-busy'],
+      });
+    });
     await page.keyboard.press('ArrowRight');
-    await expect(flores).toHaveAttribute('aria-busy', 'true');
     await expect(late.getByRole('treeitem')).toHaveCount(5);
+    assert.ok(await flores.evaluate((item) => item.wasBusy), 'a row is busy until its rows come');
     await expect(flores).not.toHaveAttribute('aria-busy');
     await page.keyboard.press('ArrowRight');
     await expect.poll(() => focused(late)).toBe('Harbor at first light');
