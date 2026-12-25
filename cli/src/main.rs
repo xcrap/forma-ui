@@ -271,7 +271,10 @@ fn run(command: &str, args: &[OsString]) -> Result<ExitCode, String> {
         return compile(&opts, &library, None);
     }
     let mut watcher = watch::Changes::new()?;
-    compile(&opts, &library, Some(&mut watcher))?;
+    let initial = compile(&opts, &library, Some(&mut watcher))?;
+    if initial != ExitCode::SUCCESS {
+        return Ok(initial);
+    }
     println!("Watching for changes. Press Ctrl+C to stop.");
     loop {
         watcher.wait()?;
