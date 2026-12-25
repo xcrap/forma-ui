@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { mkdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { chromium, expect } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import { expect } from './patience.mjs';
 import { createServer } from 'vite';
 import { openComponent, selectLanguage } from './catalog-browser.mjs';
 

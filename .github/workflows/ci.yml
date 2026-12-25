@@ -30,14 +30,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
-      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
-      - run: rustup default stable
+      # One version by name. A newer Rust can bring new rules, which would fail without a change here.
+      - run: rustup toolchain install 1.98.1 --profile minimal --component clippy,rustfmt
+      - run: rustup default 1.98.1
       - run: cargo fmt --manifest-path cli/Cargo.toml --check
       - run: npm ci
       - run: npm run build:cli
       - run: cargo test --locked --manifest-path cli/Cargo.toml
       - run: cargo clippy --locked --manifest-path cli/Cargo.toml --all-targets -- -D warnings
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/browsers
       - run: npm run check:cli
 
   checks:
@@ -75,8 +76,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - name: Install browsers
-        run: npx playwright install --with-deps chromium ${{ matrix.suite == 'behaviors' && 'webkit' || '' }}
+      - uses: ./.github/actions/browsers
+        with:
+          browsers: chromium ${{ matrix.suite == 'behaviors' && 'webkit' || '' }}
       # These two suites start Vite directly. The others run their own build.
       - if: matrix.suite == 'theme' || matrix.suite == 'advanced-forms'
         run: npm run build:library
@@ -106,7 +108,7 @@ jobs:
       - run: npm ci
       - run: sudo apt-get update && sudo apt-get install -y zip unzip
       - run: npm run pack:release
-      - run: npx playwright install --with-deps chromium
+      - uses: ./.github/actions/browsers
       - run: npm run check:release
       - name: Check archives and hashes
         working-directory: dist/release

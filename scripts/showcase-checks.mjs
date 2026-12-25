@@ -3,7 +3,7 @@
   typed or saved goes away or moves to another thing. `check-site` runs these.
 */
 import assert from 'node:assert/strict';
-import { expect } from '@playwright/test';
+import { expect } from './patience.mjs';
 
 const now = '2026-12-24T13:37:00';
 const phone = { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true };

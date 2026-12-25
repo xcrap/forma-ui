@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { chromium, expect } from '@playwright/test';
+import { chromium } from '@playwright/test';
 import { preview } from 'vite';
 import { addressOf } from '../catalog/addresses.ts';
 import { unknownPage } from './build-pages.mjs';
+import { expect, leave, patience, watch } from './patience.mjs';
 
 export const snippets = new URL('../catalog/snippets/', import.meta.url);
 export const variants = new URL('../catalog/variants/', import.meta.url);
@@ -97,16 +98,20 @@ export function share(list) {
 export async function visitEntries(browser, origin, entries, visit) {
   const pending = [...entries];
   const faults = [];
-  async function worker() {
+  async function open() {
     const page = await browser.newPage({
       viewport: { width: 1366, height: 900 },
       reducedMotion: 'reduce',
     });
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(patience);
     page.on('pageerror', (error) => faults.push(page.url() + ' ' + error.message));
     page.on('response', (response) => {
       if (response.status() >= 400) faults.push(response.status() + ' ' + response.url());
     });
+    return { page, watched: await watch(page) };
+  }
+  async function worker() {
+    let { page, watched } = await open();
     try {
       while (pending.length) {
         const entry = pending.shift();
@@ -115,10 +120,16 @@ export async function visitEntries(browser, origin, entries, visit) {
           await visit(page, entry);
         } catch (error) {
           faults.push(entry.id + ': ' + error.message);
+          const frozen = await watched.frozen();
+          if (!frozen) continue;
+          faults.push(entry.id + ': the page ' + frozen);
+          // The others are not to blame, so they get a page that answers.
+          await leave(page);
+          ({ page, watched } = await open());
         }
       }
     } finally {
-      await page.close();
+      await leave(page);
     }
   }
   await Promise.all(Array.from({ length: Math.min(workers, entries.length) }, worker));

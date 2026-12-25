@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { addressOf } from '../catalog/addresses.ts';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { expect } from '@playwright/test';
+import { expect } from './patience.mjs';
 import {
   catalogEntries,
   previewRoot,

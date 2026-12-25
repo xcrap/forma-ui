@@ -2,7 +2,7 @@
 // in HTML and in React. One that changes nothing on screen is a promise the stylesheet does not keep.
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
-import { expect } from '@playwright/test';
+import { expect } from './patience.mjs';
 import {
   catalogEntries,
   previewRoot,

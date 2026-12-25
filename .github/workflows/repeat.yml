@@ -1,0 +1,63 @@
+name: Repeat a check
+
+# To find out whether a check that failed once fails now and then. Each machine repeats it for some
+# minutes. Started by hand.
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: The check
+        type: choice
+        options: [catalog, a11y, behaviors, control, playgrounds, site, loading]
+        default: catalog
+      names:
+        description: Components, with a space between them. Empty is all of them
+        default: ''
+      part:
+        description: A part of all, such as 1/3
+        default: 1/1
+      minutes:
+        description: How long each machine repeats it
+        default: '10'
+
+permissions:
+  contents: read
+
+jobs:
+  repeat:
+    name: Machine ${{ matrix.machine }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: ./.github/actions/browsers
+        with:
+          browsers: chromium ${{ inputs.suite == 'behaviors' && 'webkit' || '' }}
+      - run: npm run build
+      - name: Repeat
+        env:
+          SUITE: ${{ inputs.suite }}
+          NAMES: ${{ inputs.names }}
+          CHECK_PART: ${{ inputs.part }}
+          MINUTES: ${{ inputs.minutes }}
+        run: |
+          failed=0
+          runs=0
+          end=$((SECONDS + MINUTES * 60))
+          while [ $SECONDS -lt $end ]; do
+            runs=$((runs + 1))
+            node "scripts/check-$SUITE.mjs" $NAMES || failed=$((failed + 1))
+          done
+          echo "$failed of $runs runs failed." | tee -a "$GITHUB_STEP_SUMMARY"
+          [ $failed -eq 0 ]

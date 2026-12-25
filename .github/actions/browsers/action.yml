@@ -1,0 +1,32 @@
+name: Browsers
+description: Installs the browsers that Playwright drives, and keeps them for the next run.
+
+inputs:
+  browsers:
+    description: Which ones, with a space between them
+    default: chromium
+
+runs:
+  using: composite
+  steps:
+    - id: version
+      shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        version=$(node -p "require('@playwright/test/package.json').version")
+        echo "key=playwright-$RUNNER_OS-$ImageOS-$version-$(echo $BROWSERS | tr ' ' '-')" >> "$GITHUB_OUTPUT"
+    - uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: ${{ steps.version.outputs.key }}
+    # The download has hung for half an hour before. It gets five minutes, three times.
+    - shell: bash
+      env:
+        BROWSERS: ${{ inputs.browsers }}
+      run: |
+        for try in 1 2 3; do
+          timeout 300 npx playwright install --with-deps $BROWSERS && exit 0
+          echo "::notice::Try $try to install the browsers did not work."
+        done
+        exit 1

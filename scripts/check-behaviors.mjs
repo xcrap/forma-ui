@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readdir } from 'node:fs/promises';
-import { expect } from '@playwright/test';
+import { expect, leave, patience, watch } from './patience.mjs';
 import {
   openComponent,
   previewRoot,
@@ -40,7 +40,8 @@ await withCatalog(async (browser, origin) => {
         viewport: { width: 1366, height: 900 },
         reducedMotion: 'reduce',
       });
-      page.setDefaultTimeout(6000);
+      page.setDefaultTimeout(patience);
+      const watched = await watch(page);
       const report = (message) => faults.push(id + '/' + mode + ': ' + message);
       page.on('pageerror', (error) => report(error.message));
       page.on('console', (message) => {
@@ -57,8 +58,10 @@ await withCatalog(async (browser, origin) => {
         await run({ page, mode, example, expect, assert });
       } catch (error) {
         report(error.message);
+        const frozen = await watched.frozen();
+        if (frozen) report('the page ' + frozen);
       } finally {
-        await page.close();
+        await leave(page);
       }
     }
   }

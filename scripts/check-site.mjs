@@ -5,7 +5,8 @@
 import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { chromium, expect } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import { expect, patience } from './patience.mjs';
 import { addressOf, guideIds } from '../catalog/addresses.ts';
 import { browsers } from './build-forma.mjs';
 import { fitsViewport, selectLanguage, showExample, withCatalog } from './catalog-browser.mjs';
@@ -127,7 +128,7 @@ async function checkCopiedScripts(browser, origin) {
   });
   for (const format of ['html', 'tailwind']) {
     const page = await browser.newPage({ reducedMotion: 'reduce' });
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(patience);
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/copied.html', (route) =>
@@ -761,7 +762,7 @@ await withCatalog(async (browser, origin) => {
     if (prepare) await context.addInitScript(...prepare);
     if (now) await context.clock.setFixedTime(now);
     const page = await context.newPage();
-    page.setDefaultTimeout(6000);
+    page.setDefaultTimeout(patience);
     await page.goto(origin + '/' + path);
     return page;
   };

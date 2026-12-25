@@ -5,7 +5,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releaseBinary } from './cli-environment.mjs';
-import { chromium, expect } from '@playwright/test';
+import { chromium } from '@playwright/test';
+import { expect, patience } from './patience.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const binary = releaseBinary();
@@ -77,7 +78,7 @@ async function inspect(browser, viewport, colorScheme, reference) {
   });
   const errors = [];
   const scripts = [];
-  page.setDefaultTimeout(6000);
+  page.setDefaultTimeout(patience);
   page.on('pageerror', (error) => errors.push(error.message));
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());

@@ -1,3 +1,4 @@
+import { patience } from '../patience.mjs';
 import { only, previewRoot, selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /** The height of an example and of the names under a chart, and the width of the fields. */
@@ -65,7 +66,7 @@ async function comesLate({ page, mode, expect, assert }) {
       isMobile: true,
     });
   try {
-    phone.setDefaultTimeout(6000);
+    phone.setDefaultTimeout(patience);
     await phone.goto(page.url());
     await selectLanguage(phone, mode);
     await keepsItsSize(phone, expect, assert);

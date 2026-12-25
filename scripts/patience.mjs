@@ -1,0 +1,44 @@
+import { expect as plain } from '@playwright/test';
+
+/**
+ * How long a check waits for a page, in milliseconds. Several pages work at the same time here, on
+ * machines that can be busy, so this only says that something will never happen. How fast a page is
+ * belongs to check-loading.
+ */
+export const patience = 30_000;
+
+export const expect = plain.configure({ timeout: patience });
+
+const inTime = (promise, time) =>
+  Promise.race([promise, new Promise((resolve) => setTimeout(resolve, time))]).catch(() => {});
+
+/** Follows a page, to tell what it was doing in case it stops to answer. */
+export async function watch(page) {
+  const session = await page.context().newCDPSession(page);
+  // Only a page that had this before it froze can be stopped in the middle of its work.
+  await session.send('Debugger.enable');
+  return {
+    /** Nothing, or which code a frozen page is running. */
+    async frozen() {
+      if (
+        await inTime(
+          page.evaluate(() => true).catch(() => true),
+          10_000,
+        )
+      )
+        return;
+      const paused = new Promise((resolve) => session.once('Debugger.paused', resolve));
+      session.send('Debugger.pause').catch(() => {});
+      const place = await inTime(paused, 5_000);
+      if (!place) return 'froze, and no script was running';
+      const steps = place.callFrames.slice(0, 12).map(({ functionName, url, location }) => {
+        const file = url.split('/').pop() || 'inline';
+        return `${functionName || '(anonymous)'} ${file}:${location.lineNumber + 1}:${location.columnNumber + 1}`;
+      });
+      return 'froze in\n  ' + steps.join('\n  ');
+    },
+  };
+}
+
+/** Closes a page, also one that does not answer any more. */
+export const leave = (page) => inTime(page.close(), 10_000);

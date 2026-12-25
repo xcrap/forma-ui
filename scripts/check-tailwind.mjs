@@ -4,7 +4,7 @@ import { mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
-import { expect } from '@playwright/test';
+import { expect } from './patience.mjs';
 import tailwind from '@tailwindcss/vite';
 import { build, preview } from 'vite';
 import { browsers } from './build-forma.mjs';
