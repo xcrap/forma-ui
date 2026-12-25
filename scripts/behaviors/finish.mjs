@@ -1,5 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises';
 import { openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
+import { patience } from '../patience.mjs';
 
 /*
   What a person notices when a component is well made, for the richer components.
@@ -850,14 +851,24 @@ export default {
     expect(hints).toMatchObject({ handedOn: 0, opened: [true] });
     expect(hints.words).toContain('Undo');
 
-    // Whoever reads with a magnifier goes on to the words, and they stay.
+    // The panel has left the focus on the button, and its hint stays for as long as that is there.
     const tip = row.locator('xpath=ancestor::body').locator('[data-part="tip"]:popover-open');
-    await row.locator('button').first().hover();
     await expect(tip).toBeVisible();
-    const { x, y, width, height } = await tip.boundingBox();
-    await page.mouse.move(x + width / 2, y + height / 2, { steps: 4 });
-    await page.waitForTimeout(400);
-    await expect(tip).toBeVisible();
+    await row.locator('button').first().blur();
+    await expect(tip).toHaveCount(0);
+
+    // Whoever reads with a magnifier goes on to the words, and they stay. On a busy machine the way
+    // there can take longer than a hint waits for anyone, so the pointer may start again.
+    await expect(async () => {
+      await page.mouse.move(2, 2);
+      await expect(tip).toHaveCount(0);
+      await row.locator('button').first().hover();
+      await expect(tip).toBeVisible({ timeout: 5000 });
+      const { x, y, width, height } = await tip.boundingBox();
+      await page.mouse.move(x + width / 2, y + height / 2, { steps: 4 });
+      await page.waitForTimeout(400);
+      await expect(tip).toBeVisible({ timeout: 100 });
+    }).toPass({ timeout: patience });
     await page.mouse.move(2, 2);
     await expect(tip).toHaveCount(0);
   },

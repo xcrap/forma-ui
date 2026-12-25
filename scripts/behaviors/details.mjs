@@ -469,9 +469,20 @@ export default {
     const tip = (mode === 'HTML' ? section.frameLocator('iframe') : page).locator(
       '[data-part="tip"]',
     );
+    // Measured in the page. A busy machine can take longer to ask than the hint waits.
+    await button('Undo').evaluate((element) => {
+      const doc = element.ownerDocument;
+      const { performance } = doc.defaultView;
+      element.addEventListener('pointerover', () => (element.since = performance.now()));
+      const opens = ({ target }) => {
+        if (target.dataset.part === 'tip') element.waited ??= performance.now() - element.since;
+      };
+      doc.addEventListener('beforetoggle', opens, { capture: true });
+    });
     await button('Undo').hover();
-    await expect(tip, 'the first one waits').toHaveCount(0);
     await expect(tip).toBeVisible();
+    const waited = await button('Undo').evaluate((element) => element.waited);
+    assert.ok(waited > 350, `the first one waits, and not for ${waited} ms`);
     await expect(tip).toHaveText(/^Undo/);
     await expect(tip.locator('kbd')).toHaveText(/Z$/);
     await expect(tip).not.toHaveAttribute('data-instant');

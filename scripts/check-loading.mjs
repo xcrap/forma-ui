@@ -473,7 +473,9 @@ async function traced(page, act) {
   return {
     styled: events
       .filter(({ name }) => name === 'UpdateLayoutTree')
-      .reduce((sum, { args }) => sum + args.elementCount, 0),
+      // One that was still going on when the recording ended has no number. It belongs to a later
+      // frame, because the change itself has been measured by then.
+      .reduce((sum, { args }) => sum + (args.elementCount ?? 0), 0),
     forced: events
       .filter(({ name, args }) => name === 'Layout' && args.beginData?.stackTrace)
       .map(({ args }) => args.beginData.stackTrace[0]),
