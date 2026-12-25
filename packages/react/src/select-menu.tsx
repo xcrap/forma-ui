@@ -141,7 +141,7 @@ export function SelectMenu({
   parts,
   ...props
 }: SelectMenuProps | SelectMenuMultipleProps) {
-  const [looks, select] = takeLooks(props);
+  const [looks, select] = takeLooks(props, true);
   const uid = useId();
   const controlId = id || uid;
   const root = useBehavior<HTMLDivElement>(selectMenuBehaviors, {

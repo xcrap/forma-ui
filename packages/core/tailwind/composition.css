@@ -66,11 +66,19 @@
   [data-fui='card'] > [data-part='body'][data-flush] {
     padding: 0;
   }
-  /* In a panel the lines of a table then reach the edges, and its words start under the title. */
-  [data-fui='card'][data-layout='panel'] > [data-part='body'][data-flush] {
+  /* In a panel the lines of a table then reach the edges, and its words start under the title. So
+     they do for a table that stands in the panel itself. */
+  [data-fui='card'][data-layout='panel']
+    > :is(
+      [data-part='body'][data-flush],
+      [data-fui='table'],
+      [data-fui='table-scroll'],
+      [data-fui='table-frame']
+    ) {
     --_frame-edge: var(--_pad);
     --_frame-bleed: 0px;
     --_frame-corner: 0px;
+    &[data-fui='table-scroll'],
     [data-fui='table-scroll'] {
       --_reach: 0px;
     }
@@ -163,8 +171,14 @@
     @apply cursor-pointer;
   }
   :where([data-fui='settings-row']) > :where(span, div):first-child {
+    flex: var(--_setting-flex, 0 1 auto);
     min-inline-size: 0;
     @apply wrap-anywhere;
+  }
+  /* A number field is wide. With less room than for a short word it goes to a line of its own. */
+  :where([data-fui='settings-row']):has(> [data-fui='number-input']) {
+    --_setting-flex: 1 1 5em;
+    @apply flex-wrap gap-y-fui-2;
   }
   :where([data-fui='settings-row']) small {
     @apply block mbs-fui-half text-fui-muted;
@@ -242,7 +256,11 @@
   }
   /* No line above the first one, so nothing to keep away from. */
   :where([data-fui='settings-group'])
-    > :is([data-fui='settings-row']:first-child, :is(legend, p, [data-part='description']) + *) {
+    > :is(
+      [data-fui='settings-row']:first-child,
+      :is(legend, p, [data-part='description'])
+        + :is([data-fui='settings-row'], [data-part='options'])
+    ) {
     padding-block-start: 0;
   }
   :where([data-fui='settings-group']) > [data-fui='settings-row']:last-child {

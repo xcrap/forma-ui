@@ -54,8 +54,12 @@
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
     background: currentColor;
-    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph, -9999px -9999px) / 900%
-      1300%;
+    /* In parts, because Safari reads a line with a variable again for each element, and asks the
+       server for its picture each time. Until the answer comes, the icon is missing. */
+    mask-image: url('../src/essentials/assets/icons.svg');
+    mask-repeat: no-repeat;
+    mask-position: var(--_glyph, -9999px -9999px);
+    mask-size: 900% 1300%;
   }
   [data-fui='icon'][data-size='sm'] {
     --_glyph-size: var(--fui-icon-size, 0.875rem);
@@ -99,8 +103,11 @@
     @apply absolute;
     inset: 0;
     @apply forced-color-adjust-none;
-    background: url('../src/essentials/assets/flags.svg') no-repeat var(--_flag, -9999px -9999px) /
-      1700% 1600%;
+    /* In parts, as the icons are, for Safari. */
+    background-image: url('../src/essentials/assets/flags.svg');
+    background-repeat: no-repeat;
+    background-position: var(--_flag, -9999px -9999px);
+    background-size: 1700% 1600%;
   }
   [data-fui='flag'][data-size='sm'] {
     inline-size: var(--fui-flag-size, 1.3125rem);
@@ -226,6 +233,8 @@
     --_on: var(--fui-surface);
     --_pad: var(--fui-space-4);
     --_control-icon: 1rem;
+    --_callout-align: auto;
+    --_callout-rows: span 2;
     @apply relative flex;
     align-items: start;
     gap: var(--fui-callout-gap, var(--fui-space-3));
@@ -240,10 +249,10 @@
     @apply hidden;
   }
   [data-fui='callout']:where([data-tone]:not([data-tone='neutral'])) {
-    --_ink: var(--fui-tone);
-    --_fill: var(--fui-tone-soft);
-    --_full: var(--fui-tone-solid);
-    --_on: var(--fui-on-tone);
+    --_ink: var(--_tint);
+    --_fill: var(--_tint-soft);
+    --_full: var(--_tint-solid);
+    --_on: var(--_on-tint);
   }
   [data-fui='callout'][data-size='sm'] {
     --_pad: calc(var(--fui-space-1) * 2.5) var(--fui-space-3);
@@ -288,10 +297,26 @@
   /* Or at the end of the row, centered on the text, where there is room for both. */
   [data-fui='callout'][data-layout='inline'] {
     container-type: inline-size;
-    /* A size container is empty to its parent, so it would collapse in a flex row. */
+    /*
+      A size container is empty to its parent, so it would collapse in a flex row, and to one letter
+      a line in a parent as wide as its content. This is what it asks for there, and never more than
+      the page has.
+    */
+    contain-intrinsic-inline-size: min(28rem, 100cqi - 3rem);
+    min-inline-size: 0;
     @apply inline-full;
   }
+  /* A heading or a text alone can be lower than its button. Then all of it shares one middle. */
+  [data-fui='callout'][data-layout='inline']:not(
+      :has(> div > [data-part='heading'] + [data-part='body'])
+    ) {
+    --_callout-align: center;
+    --_callout-rows: auto;
+  }
   @container (min-width: 28rem) {
+    [data-fui='callout'][data-layout='inline'] > * {
+      align-self: var(--_callout-align);
+    }
     [data-fui='callout'][data-layout='inline'] > div {
       @apply grid;
       grid-template-columns: minmax(0, 1fr) fit-content(50%);
@@ -299,9 +324,10 @@
     }
     [data-fui='callout'][data-layout='inline'] > div > * {
       grid-column: 1;
+      align-self: var(--_callout-align);
     }
     [data-fui='callout'][data-layout='inline'] > div > [data-part='actions'] {
-      grid-area: 1 / 2 / span 2;
+      grid-area: 1 / 2 / var(--_callout-rows);
       @apply self-center;
       justify-content: end;
       margin-block-start: 0;
@@ -311,18 +337,6 @@
       > div
       > [data-part='actions'] {
       margin-block: calc((1lh - var(--fui-control-sm)) / 2);
-    }
-    /* A heading or a text alone can be lower than its button. Then all of it shares one middle. */
-    [data-fui='callout'][data-layout='inline']:not(
-        :has(> div > [data-part='heading'] + [data-part='body'])
-      ) {
-      > *,
-      > div > * {
-        @apply self-center;
-      }
-      > div > [data-part='actions'] {
-        grid-row: 1;
-      }
     }
   }
   [data-fui='callout'] > [data-part='dismiss'] {
@@ -447,7 +461,7 @@
   :is([data-fui='heading'], [data-fui='text'], [data-fui='icon'])[data-tone]:where(
       :not([data-tone='default'])
     ) {
-    color: var(--fui-tone);
+    color: var(--_tint);
   }
   :is([data-fui='heading'], [data-fui='text'], [data-fui='icon'])[data-tone='muted'] {
     @apply text-fui-muted;
@@ -511,8 +525,8 @@
   [data-fui='text'][data-layout='article'] > :where(figure, blockquote) > :where(:not([data-fui])) {
     margin: 0;
   }
-  [data-fui='text'][data-layout='article'] > :where(* + *),
-  [data-fui='text'][data-layout='article'] > :where(blockquote) > :where(* + *) {
+  [data-fui='text'][data-layout='article'] > :where(:not(:first-child)),
+  [data-fui='text'][data-layout='article'] > :where(blockquote) > :where(:not(:first-child)) {
     margin-block-start: var(--_gap);
   }
   [data-fui='text'][data-layout='article'][data-paragraphs='indent'] > :where(p + p) {
@@ -539,20 +553,23 @@
     letter-spacing: var(--fui-tracking-md);
   }
   /* A title belongs to what follows it, so the space above is wide and the one below is small. */
-  [data-fui='text'][data-layout='article'] > :where(* + h2) {
+  [data-fui='text'][data-layout='article'] > :where(h2:not(:first-child)) {
     margin-block-start: calc(var(--_gap) * 2.75);
   }
-  [data-fui='text'][data-layout='article'] > :where(* + h3, * + h4) {
+  [data-fui='text'][data-layout='article'] > :where(:is(h3, h4):not(:first-child)) {
     margin-block-start: calc(var(--_gap) * 2);
   }
-  [data-fui='text'][data-layout='article'] > :where(:is(h1, h2, h3, h4) + *) {
+  /*
+    The parent is asked for first. With the brother first, the browser takes every parent on the page
+    for one with such a rule, and styles all rows of a table again when one comes in above them.
+  */
+  :is([data-fui='text'][data-layout='article'] > *):where(:is(h1, h2, h3, h4) + *) {
     margin-block-start: calc(var(--_gap) * 0.5);
   }
-  [data-fui='text'][data-layout='article']
-    > :where(
-      * + :is(figure, blockquote, table, pre, hr, [data-fui]),
-      :is(figure, blockquote, table, pre, hr, [data-fui]) + :not(h2)
-    ) {
+  :is([data-fui='text'][data-layout='article'] > *):where(
+    :is(figure, blockquote, table, pre, hr, [data-fui]):not(:first-child),
+    :is(figure, blockquote, table, pre, hr, [data-fui]) + :not(h2)
+  ) {
     margin-block-start: calc(var(--_gap) * 1.75);
   }
   [data-fui='text'][data-layout='article'] > :where(ul, ol),
@@ -641,7 +658,7 @@
   [data-fui='item'] {
     --_ground: var(--fui-item-bg, var(--fui-surface));
     --_control-icon: 1rem;
-    @apply relative box-border flex justify-between;
+    @apply relative box-border flex flex-wrap justify-between;
     gap: var(--fui-item-gap, var(--fui-space-3));
     @apply inline-full;
     min-block-size: var(--fui-item-height, var(--fui-control-lg));
@@ -678,8 +695,8 @@
     border-color: var(--fui-item-border, transparent);
   }
   [data-fui='item'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_ground: var(--fui-item-bg, var(--fui-tone-soft));
-    border-color: var(--fui-item-border, var(--fui-tone-line));
+    --_ground: var(--fui-item-bg, var(--_tint-soft));
+    border-color: var(--fui-item-border, var(--_tint-line));
   }
   [data-fui='item']:is(
     [aria-current]:not([aria-current='false']),
@@ -751,8 +768,8 @@
     @apply min-block-fui-control-md;
   }
   [data-fui='item'][data-tone]:where(:not([data-tone='neutral'])) > [data-part='leading'] {
-    background: var(--fui-item-leading-bg, color-mix(in srgb, var(--fui-tone) 12%, transparent));
-    color: var(--fui-item-leading-text, var(--fui-tone));
+    background: var(--fui-item-leading-bg, color-mix(in srgb, var(--_tint) 12%, transparent));
+    color: var(--fui-item-leading-text, var(--_tint));
   }
   /* A picture has a shape of its own and needs no tile behind it. */
   [data-fui='item']
@@ -768,6 +785,10 @@
     min-inline-size: 0;
     @apply flex-1 wrap-anywhere;
   }
+  /* With less room than for a short word, what follows goes to a line of its own. */
+  [data-fui='item'] > [data-part='content'] {
+    flex-basis: 3.5em;
+  }
   [data-fui='item'] strong {
     font-weight: var(--fui-weight-medium);
   }
@@ -781,7 +802,7 @@
     line-height: var(--fui-leading-note);
   }
   [data-fui='item'] > [data-part='trailing'] {
-    @apply inline-flex items-center flex-none gap-fui-2 text-fui-muted;
+    @apply inline-flex items-center flex-none max-inline-full ms-auto gap-fui-2 text-fui-muted;
     font-variant-numeric: tabular-nums;
   }
   /* What leads on points the way of the text. */
@@ -989,7 +1010,7 @@
     [data-part='links']
     :is(
       a[aria-current='page'],
-      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > button)
     ):where(:not([data-part='links'] [popover] *)) {
     --_button-hover: var(--fui-navbar-current-bg, var(--fui-subtle));
     background: var(--fui-navbar-current-bg, var(--fui-subtle));
@@ -999,7 +1020,7 @@
     [data-part='links']
     :is(
       a[aria-current='page'],
-      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > button)
     ):where(:not([data-part='links'] [popover] *)) {
     --_button-hover: var(--fui-navbar-current-bg, transparent);
     background: var(--fui-navbar-current-bg, none);
@@ -1009,7 +1030,7 @@
     [data-part='links']
     :is(
       a[aria-current='page'],
-      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > button)
     ):where(:not([data-part='links'] [popover] *)) {
     --_words: 100%;
     background: linear-gradient(currentColor, currentColor) content-box 0 calc(50% + 0.85em) /
@@ -1176,7 +1197,7 @@
     [data-part='links']
     :is(
       a[aria-current='page'],
-      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+      button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > button)
     ):where(:not([data-part='links'] [popover] *)) {
     background: var(--fui-navbar-current-bg, var(--_mark));
     color: var(--fui-navbar-current-text, var(--fui-accent));
@@ -1205,7 +1226,7 @@
       [data-part='links']
       :is(
         a[aria-current='page'],
-        button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+        button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > button)
       ):where(:not([data-part='links'] [popover] *)) {
       background: Highlight;
       color: HighlightText;
@@ -1249,8 +1270,8 @@
     --_box: var(--fui-control-lg);
   }
   [data-fui='pagination'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_tone: var(--fui-tone);
-    --_current: var(--fui-pagination-current-bg, var(--fui-tone-soft));
+    --_tone: var(--_tint);
+    --_current: var(--fui-pagination-current-bg, var(--_tint-soft));
   }
   [data-fui='pagination'][data-appearance='outline'] {
     --_edge: var(--fui-control-border);
@@ -1262,8 +1283,8 @@
     --_current: var(--fui-pagination-current-bg, var(--fui-accent));
     --_current-ink: var(--fui-pagination-current-text, var(--fui-on-accent));
     &[data-tone]:where(:not([data-tone='neutral'])) {
-      --_current: var(--fui-pagination-current-bg, var(--fui-tone-solid));
-      --_current-ink: var(--fui-pagination-current-text, var(--fui-on-tone));
+      --_current: var(--fui-pagination-current-bg, var(--_tint-solid));
+      --_current-ink: var(--fui-pagination-current-text, var(--_on-tint));
     }
   }
   [data-fui='pagination'] ol {
@@ -1348,7 +1369,7 @@
     min-inline-size: 0;
     @apply max-inline-full;
     font-size: calc(var(--_room) / 20 * 1rem);
-    > * {
+    > :is(ol, ul, div, p, [data-part], [data-fui]) {
       font-size: var(--_type);
     }
   }
@@ -1994,11 +2015,11 @@
       color-mix(in srgb, var(--fui-timeline-marker-bg, var(--fui-accent)) 18%, transparent);
   }
   [data-fui='timeline'] > li[data-tone]:where(:not([data-tone='neutral']))::before {
-    background: var(--fui-tone-solid);
+    background: var(--_tint-solid);
   }
   [data-fui='timeline'] > li[data-tone]:where(:not([data-tone='neutral'])) > [data-part='icon'] {
-    background: var(--fui-tone-soft);
-    color: var(--fui-tone);
+    background: var(--_tint-soft);
+    color: var(--_tint);
   }
   [data-fui='timeline'] > li > :where(p, time, small) {
     @apply block;
@@ -2076,10 +2097,10 @@
       transform var(--fui-duration-fast) var(--fui-ease);
   }
   [data-fui='toggle'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_toggle-ink: var(--fui-tone);
-    --_toggle-soft: var(--fui-tone-soft);
-    --_toggle-solid: var(--fui-tone-solid);
-    --_toggle-on-solid: var(--fui-on-tone);
+    --_toggle-ink: var(--_tint);
+    --_toggle-soft: var(--_tint-soft);
+    --_toggle-solid: var(--_tint-solid);
+    --_toggle-on-solid: var(--_on-tint);
   }
   /* In a group the frame goes all the way round. */
   :where([data-fui='button-group']) > [data-fui='toggle'] {
@@ -2106,7 +2127,11 @@
   }
   [data-fui='toggle']:is(
     [data-size='sm'],
-    :where([data-fui='button-group'][data-size='sm'] :not([data-size], [popover] *, dialog *))
+    :where([data-fui='button-group'][data-size='sm'] :not([data-size], [popover] *, dialog *)),
+    :where(
+      [data-fui='filter-bar'][data-size='sm']
+        :not([data-size], [data-fui='button-group'][data-size] *)
+    )
   ) {
     --_toggle-box: var(--fui-toggle-height, var(--fui-control-sm));
     --_toggle-pad: var(--fui-toggle-padding, calc(var(--fui-space-1) * 2.5));
@@ -2117,7 +2142,11 @@
   }
   [data-fui='toggle']:is(
     [data-size='lg'],
-    :where([data-fui='button-group'][data-size='lg'] :not([data-size], [popover] *, dialog *))
+    :where([data-fui='button-group'][data-size='lg'] :not([data-size], [popover] *, dialog *)),
+    :where(
+      [data-fui='filter-bar'][data-size='lg']
+        :not([data-size], [data-fui='button-group'][data-size] *)
+    )
   ) {
     --_toggle-box: var(--fui-toggle-height, var(--fui-control-lg));
     --_toggle-pad: var(--fui-toggle-padding, var(--fui-space-4));
@@ -2172,6 +2201,10 @@
       --_control-icon: 1.125rem;
       font-size: 1rem;
       line-height: 1.5rem;
+    }
+    [data-fui='filter-bar']
+      [data-fui='toggle']:not([data-size], [data-fui='button-group'][data-size] *) {
+      --_toggle-box: max(3rem, var(--fui-toggle-height, var(--fui-control-md)));
     }
     [data-fui='toggle']:is(
       [data-size='lg'],
@@ -2464,7 +2497,7 @@
       [data-part='links']
       :is(
         a[aria-current='page'],
-        button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > *)
+        button:where([data-fui='dropdown']:has(> [popover] [aria-current='page']) > button)
       ):where(:not([data-part='links'] [popover] *)) {
       @apply forced-color-adjust-none;
       border-color: Highlight;

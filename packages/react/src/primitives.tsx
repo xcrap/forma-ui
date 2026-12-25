@@ -312,7 +312,7 @@ export function Input({ clearable, copyable, loading, ...props }: InputProps) {
 export type SelectProps = Omit<ComponentPropsWithRef<'select'>, 'size'> & FieldLooks;
 
 export function Select(props: SelectProps) {
-  const [looks, select] = takeLooks(props);
+  const [looks, select] = takeLooks(props, true);
   return <NativeSelect {...select} {...looks} data-fui="select" />;
 }
 

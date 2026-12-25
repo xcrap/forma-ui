@@ -79,7 +79,7 @@
     background: var(--_bg);
   }
   [data-fui='sidebar'] > [data-part='panel'] > nav {
-    @apply flex flex-col block-full;
+    @apply box-border flex flex-col block-full;
     > [data-part='close'] {
       @apply hidden;
     }
@@ -653,7 +653,7 @@
         }
       }
       [data-fui='sidebar'] > [data-part='panel'] > nav > [data-part='header'] {
-        &:has(> :not([data-fui='button']) + [data-fui='button']) > * {
+        &:has(> :not([data-fui='button']) + [data-fui='button']) > [data-fui] {
           transition:
             inline-size var(--_fold),
             padding-inline var(--_fold),
@@ -1040,7 +1040,8 @@
       do: a tree that is as wide as its content measures that with 0 for a share of its own width.
     */
     --_start: min(var(--_indent), max(40%, 4rem));
-    @apply box-border relative flex items-center gap-fui-2;
+    /* A note goes under a name that has no room beside it. */
+    @apply box-border relative flex flex-wrap items-center gap-x-fui-2;
     min-block-size: var(--_item);
     @apply py-fui-half;
     /* The chevron column comes first: a leaf leaves it empty. */
@@ -1092,7 +1093,7 @@
     --_glyph: 75% 66.666667%;
   }
   [data-fui='tree'] [data-part='label'] {
-    @apply flex-1;
+    flex: 1 1 min(4em, 40%);
     min-inline-size: 0;
     @apply overflow-hidden text-ellipsis whitespace-nowrap;
   }
@@ -1112,7 +1113,7 @@
   [data-fui='tree'] [data-part='meta'] {
     @apply relative;
     inset-block-start: var(--_drop, 0.08em);
-    @apply flex-none text-fui-muted;
+    @apply flex-none ms-auto text-fui-muted;
     font: var(--fui-type-xs) / 1rem var(--fui-font);
   }
   /* A guide drops from the chevron that opened the branch. */
@@ -1505,8 +1506,8 @@
     --_line: 1.5rem;
   }
   [data-fui='stepper'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_done: var(--fui-stepper-complete-bg, var(--fui-tone-solid));
-    --_on-done: var(--fui-stepper-complete-text, var(--fui-on-tone));
+    --_done: var(--fui-stepper-complete-bg, var(--_tint-solid));
+    --_on-done: var(--fui-stepper-complete-text, var(--_on-tint));
   }
   [data-fui='stepper'] > li {
     --_fill: var(--fui-surface);

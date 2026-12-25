@@ -43,7 +43,10 @@ export interface ControlLooks {
 export interface FieldLooks extends ControlLooks {
   /** `ghost` shows only the text until someone comes to edit it. */
   appearance?: 'outline' | 'soft' | 'underline' | 'ghost' | undefined;
-  /** As wide as its container, for a control that is only as wide as its value. */
+  /**
+   * As wide as its container, for a control that is only as wide as its value. `false` makes a
+   * select or a select menu as wide as its value, where it would fill its container.
+   */
   fullWidth?: boolean | undefined;
 }
 
@@ -51,17 +54,17 @@ export interface FieldLooks extends ControlLooks {
 export const heightOf = ({ size, controlSize }: ControlLooks) =>
   size === 'sm' || size === 'md' || size === 'lg' ? size : controlSize;
 
-/** The data attributes for these options, and the props that are left. */
-export function takeLooks<Props extends FieldLooks>({
-  size,
-  controlSize,
-  tone,
-  appearance,
-  fullWidth,
-  ...rest
-}: Props) {
+/**
+ * The data attributes for these options, and the props that are left. For a control that `fills` its
+ * container, a `fullWidth` of `false` says something too.
+ */
+export function takeLooks<Props extends FieldLooks>(
+  { size, controlSize, tone, appearance, fullWidth, ...rest }: Props,
+  fills = false,
+) {
   const height = heightOf({ size, controlSize });
-  const looks = { size: height, tone, appearance, 'full-width': fullWidth };
+  const width = fills && fullWidth === false ? 'false' : fullWidth;
+  const looks = { size: height, tone, appearance, 'full-width': width };
   const native = size === undefined || size === height ? {} : { size: size as number };
   return [styleOptions(looks), { ...rest, ...native }] as const;
 }

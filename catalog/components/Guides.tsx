@@ -470,7 +470,8 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
         <CodeBlock
           label="site.css"
           collapsible={false}
-          source={`@import 'tailwindcss/theme.css' layer(theme);
+          source={`@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'formafui';`}
         />

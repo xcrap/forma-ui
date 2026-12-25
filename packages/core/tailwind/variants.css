@@ -284,7 +284,10 @@
     @apply justify-start gap-fui-2;
   }
   [data-fui='accordion'][data-indicator-position='leading'] > details > div {
-    padding-inline-start: calc(var(--_side) + var(--fui-chevron-size) + var(--fui-space-2));
+    padding-inline-start: var(
+      --_panel-start,
+      calc(var(--_side) + var(--fui-chevron-size) + var(--fui-space-2))
+    );
   }
   /*
     The label beside its control. With --fui-field-label-width, set on the field or on anything
@@ -295,9 +298,10 @@
     grid-template-columns: var(--fui-field-label-width, auto) minmax(0, 1fr);
     align-items: start;
     gap: var(--fui-space-2) var(--fui-space-3);
-    > * {
-      grid-column: 2;
-    }
+    --_field-column: 2;
+    --_field-hint: 2;
+    /* Where the hint goes once the label is above. */
+    --_field-below: 1 / -1;
     > :is(label, legend, [data-part='label']) {
       grid-column: 1;
       /* On the first line of the control, also beside a tall one. */
@@ -322,13 +326,9 @@
       }
     }
     &:has(> [data-part='count']) {
+      --_field-column: 2 / -1;
+      --_field-below: 1 / 3;
       grid-template-columns: var(--fui-field-label-width, auto) minmax(0, 1fr) auto;
-      > :not(label, legend, [data-part]) {
-        grid-column: 2 / -1;
-      }
-      > :is([data-part='hint'], [data-part='error']) {
-        grid-column: 2;
-      }
       > [data-part='count'] {
         grid-column: 3;
       }
@@ -336,17 +336,33 @@
   }
   @media (width < 30rem) {
     @container style(--fui-field-label-width) {
-      [data-fui='field'][data-layout='inline'] > * {
-        @apply col-span-full;
-        padding-block-start: 0;
+      [data-fui='field'][data-layout='inline'] {
+        > * {
+          @apply col-span-full;
+        }
+        > :is([data-part='hint'], [data-part='error']) {
+          grid-column: var(--_field-below);
+        }
+        > :is(label, legend, [data-part='label']) {
+          @apply col-span-full;
+          padding-block-start: 0;
+        }
       }
     }
   }
   @container (width < 30rem) {
     @container style(--fui-field-label-width) {
-      [data-fui='field'][data-layout='inline'] > * {
-        @apply col-span-full;
-        padding-block-start: 0;
+      [data-fui='field'][data-layout='inline'] {
+        > * {
+          @apply col-span-full;
+        }
+        > :is([data-part='hint'], [data-part='error']) {
+          grid-column: var(--_field-below);
+        }
+        > :is(label, legend, [data-part='label']) {
+          @apply col-span-full;
+          padding-block-start: 0;
+        }
       }
     }
   }
@@ -364,8 +380,8 @@
   [data-fui='table'][data-dividers='grid'] tr > :not(:last-child) {
     border-inline-end: 1px solid var(--_line);
   }
-  [data-fui='table'][data-dividers='none'] tbody > tr > * {
-    @apply border-be-transparent;
+  [data-fui='table'][data-dividers='none'] tbody {
+    --_row-line: transparent;
   }
   [data-fui='navbar'][data-appearance='frameless'] {
     padding: var(--fui-navbar-padding, 0);

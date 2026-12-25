@@ -277,6 +277,7 @@
   :where([data-fui='carousel']) [data-slide-to] {
     @apply min-inline-fui-control-xs;
     @apply min-block-fui-control-xs;
+    padding: 0;
     border: 0;
     @apply rounded-fui-sm;
     background: transparent;
@@ -342,7 +343,7 @@
     --_text: var(--fui-type-sm);
   }
   :where([data-fui='chart'][data-tone]) {
-    --_series-1: var(--fui-tone);
+    --_series-1: var(--_tint);
   }
   /* A control for the period, beside the title or under it when there is no room. */
   :where([data-fui='chart']:has(> [data-part='actions'])) {
@@ -1175,13 +1176,12 @@
       var(--_menu-rule, color-mix(in srgb, var(--fui-text) 8%, transparent));
   }
   :where([data-fui='command']) [data-part='search']::before {
-    --_search: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 33.333333% / 900% 1300%;
     content: '';
     @apply flex-none;
     inline-size: 1rem;
     block-size: 1rem;
     background: var(--fui-muted);
-    mask: var(--_search);
+    mask: url('../src/essentials/assets/icons.svg') no-repeat 62.5% 33.333333% / 900% 1300%;
   }
   [data-fui='command'] [data-part='search'] > input,
   [data-fui='command'] [data-part='search'] > input:focus-visible {
@@ -1606,8 +1606,8 @@
   }
   /* A note that only the team reads must not look like the answer to a reader. */
   :where([data-fui='composer'])[data-tone] {
-    --_bg: var(--fui-composer-bg, color-mix(in srgb, var(--fui-tone-soft) 60%, var(--fui-field)));
-    --_line: var(--fui-composer-border, var(--fui-tone-line));
+    --_bg: var(--fui-composer-bg, color-mix(in srgb, var(--_tint-soft) 60%, var(--fui-field)));
+    --_line: var(--fui-composer-border, var(--_tint-line));
   }
   :where([data-fui='composer'])[data-dragging] {
     --_line: var(--fui-accent);
@@ -1644,7 +1644,7 @@
   /* As any other field that cannot be used. */
   [data-fui='composer']:has(textarea:disabled) {
     @apply opacity-fui-disabled cursor-not-allowed;
-    :disabled {
+    :where(button, input, select, textarea):disabled {
       opacity: 1;
       @apply cursor-not-allowed;
     }
@@ -1688,6 +1688,10 @@
     /* A 16px field keeps mobile browsers from zooming the page on focus. */
     [data-fui='composer'] textarea {
       font-size: max(var(--fui-composer-font-size, var(--fui-type-md)), var(--fui-type-md));
+    }
+    /* On one line with its buttons it is as high as they are, so a finger finds it. */
+    [data-fui='composer'][data-inline] textarea {
+      padding-block: calc((var(--fui-touch-target) - 1lh) / 2);
     }
   }
   :where([data-fui='composer']) [data-part='actions'] {
@@ -2043,7 +2047,7 @@
   [data-fui='editor']:is(fieldset:disabled *, :has(> [data-part='value']:disabled)) {
     border-color: var(--_line);
     @apply opacity-fui-disabled cursor-not-allowed;
-    :disabled {
+    :where(button, input, select, textarea):disabled {
       opacity: 1;
       @apply cursor-not-allowed;
     }
@@ -2089,6 +2093,7 @@
     background: transparent;
     @apply text-fui-muted;
     /* The atlas icon stands in for the typed label. */
+    font: inherit;
     font-size: 0;
     @apply cursor-pointer;
   }
@@ -2228,7 +2233,7 @@
   :where([data-fui='editor']) [data-part='document'] :where(li > *, blockquote > *) {
     margin-block: 0;
   }
-  :where([data-fui='editor']) [data-part='document'] :where(blockquote > * + *) {
+  :where([data-fui='editor']) [data-part='document'] :where(blockquote > :not(:first-child)) {
     @apply mbs-fui-2;
   }
   :where([data-fui='editor']) [data-part='document'] :where(blockquote) {
@@ -2493,7 +2498,7 @@
     inline-size: 0.5rem;
     block-size: 0.5rem;
     border-radius: 50%;
-    background: var(--fui-tone-solid, var(--fui-control-strong));
+    background: var(--_tint-solid, var(--fui-control-strong));
   }
   :where([data-fui='kanban']) [data-part='count'] {
     /* On the line of the name beside it. */
@@ -2658,7 +2663,7 @@
     }
   }
   :where([data-fui='kanban']) [data-part='moves'] {
-    @apply flex;
+    @apply flex flex-wrap;
     justify-content: end;
     @apply gap-px;
   }
@@ -2721,6 +2726,15 @@
     :where([data-fui='kanban']) [data-move] {
       @apply inline-fui-touch-target block-fui-touch-target;
     }
+    /* A title that opens its card answers in the room around it too. */
+    :where([data-fui='kanban']) [data-card] > details > summary {
+      @apply relative;
+      &::before {
+        content: '';
+        @apply absolute;
+        inset: -0.75rem;
+      }
+    }
     /* A menu in the head of one lane is larger here, and the other lanes start as low as that one. */
     :where([data-fui='kanban']:has(header > [data-part='actions'])) header {
       min-block-size: 2.25rem;
@@ -2730,9 +2744,14 @@
     @apply absolute inline-px block-px overflow-hidden;
     clip-path: inset(50%);
   }
-  /* Where all lanes fit, that room lies over what follows. Where they scroll, the bar is there. */
-  :where([data-fui='kanban']) [data-part='lanes']:not(:has(> :nth-child(3))) {
-    margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
+  /*
+    Where all lanes fit, that room lies over what follows. Where they scroll, the bar is there. On a
+    phone they stand under each other, without that room.
+  */
+  @container (width > 25rem) {
+    :where([data-fui='kanban']) [data-part='lanes']:not(:has(> :nth-child(3))) {
+      margin-block-end: calc((var(--_room) + var(--_fall)) * -1);
+    }
   }
   @container (min-width: 36.5rem) {
     :where([data-fui='kanban']) [data-part='lanes']:not(:has(> :nth-child(4))) {

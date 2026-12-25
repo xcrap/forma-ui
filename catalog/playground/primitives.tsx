@@ -547,8 +547,9 @@ export const primitiveLabs = {
       choice('Grouping', ['Grouped', 'Flat']),
       choice('Initial choice', ['Placeholder', 'Dispatches']),
       states,
+      choice('Width', ['Full', 'As its value']),
     ],
-    ([look, s, grouped, start, state]) => {
+    ([look, s, grouped, start, state, width]) => {
       const options = sections.map((section) => (
         <option key={section} value={section}>
           {section}
@@ -564,6 +565,7 @@ export const primitiveLabs = {
             name="section"
             appearance={unless<FieldLook>('Outline', look)}
             size={size(s)}
+            fullWidth={width === 'Full' ? undefined : false}
             defaultValue={start === 'Placeholder' ? '' : start}
             disabled={state === 'Disabled'}
           >

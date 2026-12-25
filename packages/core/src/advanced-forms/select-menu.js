@@ -128,7 +128,7 @@ export function enhanceSelectMenu(root) {
   let rows = [];
   let active = -1;
   const wordsIn = folder();
-  const long = longList(list, '[role="option"]', { fits: inline });
+  const long = longList(list, '[role="option"]', { fits: frame === actions });
   // What the list shows and what was chosen then, and whether someone is on their way through it.
   let drawn;
   let chosen;
@@ -352,7 +352,9 @@ export function enhanceSelectMenu(root) {
     flyout.open(() => renderOptions(true));
     long.measure();
     // As wide as its longest option, also while a search leaves only short ones.
-    if (inline) panel.style.inlineSize = panel.offsetWidth + 'px';
+    // Rounded down, that option would not fit in its line.
+    if (frame === actions)
+      panel.style.inlineSize = Math.ceil(parseFloat(getComputedStyle(panel).width)) + 'px';
     // The list can only scroll to the chosen option once it is on the page.
     point(active, true);
     // The panel keeps its size while a search shortens the list.
@@ -369,8 +371,8 @@ export function enhanceSelectMenu(root) {
       option.selected = !option.selected;
       emitChange(select);
       sync();
-      // In a toolbar the button grows with its words, and can go to another line with its list.
-      if (inline && flyout.isOpen) flyout.open();
+      // Such a button grows with its words, and can go to another line with its list.
+      if (flyout.isOpen && (inline || root.closest('[data-full-width="false"]'))) flyout.open();
       return;
     }
     // As in a native select, the choice that is there already is no change.

@@ -162,20 +162,23 @@
     gets its height from padding: in a row, a link in the text would become a column of its own.
   */
   :where(
-      label:not(
-        [data-fui],
-        [data-part],
-        [class],
-        [style],
-        [data-fui='checkbox-group'] > *,
-        [data-fui='checkbox-group'][data-variant='inline'] *,
-        [data-fui='checkbox-group'][data-variant='inline'] *,
-        [data-fui='radio-group'] *,
-        [data-fui='pillbox'] *
-      )
+    label:not(
+      [data-fui],
+      [data-part],
+      [class],
+      [style],
+      [data-fui='checkbox-group'] > *,
+      [data-fui='checkbox-group'][data-variant='inline'] *,
+      [data-fui='radio-group'] *,
+      [data-fui='pillbox'] *
     )
-    > :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):first-child {
-    @apply me-fui-2;
+  ) {
+    --_box-gap: var(--fui-space-2);
+  }
+  /* The label says it to its box. Asked for a parent without a class, the browser styled every box
+     on the page again when a class came or went on any element around them, such as the body. */
+  :where(label) > :is([data-fui='checkbox'], [data-fui='radio'], [data-fui='switch']):first-child {
+    margin-inline-end: var(--_box-gap, 0px);
   }
   @media (pointer: coarse) {
     :where(
@@ -185,7 +188,6 @@
           [class],
           [style],
           [data-fui='checkbox-group'] > *,
-          [data-fui='checkbox-group'][data-variant='inline'] *,
           [data-fui='checkbox-group'][data-variant='inline'] *,
           [data-fui='radio-group'] *,
           [data-fui='pillbox'] *
@@ -207,10 +209,8 @@
   }
   /* The glyph ends inside its box. This puts the stroke on the end of the hairline. */
   /* What a section says lines up with its title, not with the sign before it. */
-  [data-fui='accordion']
-    > details:has(> summary > :is([data-fui='icon'], [data-part='icon']))
-    > div {
-    padding-inline-start: calc(var(--_side) + var(--_before) + 1rem + var(--fui-space-3));
+  [data-fui='accordion'] > details:has(> summary > :is([data-fui='icon'], [data-part='icon'])) {
+    --_panel-start: calc(var(--_side) + var(--_before) + 1rem + var(--fui-space-3));
   }
   [data-fui='accordion'][data-indicator-position='leading'] {
     --_before: calc(var(--fui-chevron-size) + var(--fui-space-3));
@@ -473,7 +473,10 @@
     block-size: 1rem;
     font-size: 0;
     background-color: currentColor;
-    mask: url('../src/essentials/assets/icons.svg') no-repeat var(--_glyph) / 900% 1300%;
+    mask-image: url('../src/essentials/assets/icons.svg');
+    mask-repeat: no-repeat;
+    mask-position: var(--_glyph);
+    mask-size: 900% 1300%;
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
   }

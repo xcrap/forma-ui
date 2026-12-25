@@ -46,9 +46,9 @@
   }
   /* The figure and its trend in the color of what they mean, for a stat that is an alarm. */
   [data-fui='stat'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_ink: var(--fui-stat-trend-text, var(--fui-tone-solid));
+    --_ink: var(--fui-stat-trend-text, var(--_tint-solid));
     > [data-part='value'] {
-      color: var(--fui-stat-value-text, var(--fui-tone));
+      color: var(--fui-stat-value-text, var(--_tint));
     }
   }
   /* A surface of its own, for a stat that stands alone. */
@@ -77,8 +77,8 @@
     background: var(--fui-subtle);
     @apply text-fui-text;
     &[data-tone]:where(:not([data-tone='neutral'])) {
-      background: var(--fui-tone-soft);
-      color: var(--fui-tone);
+      background: var(--_tint-soft);
+      color: var(--_tint);
     }
   }
   /* The label is the link, and the whole figure follows it. */
@@ -166,7 +166,7 @@
     line-height: var(--fui-leading-note);
   }
   [data-fui='stat'] > [data-part='change'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_tone: var(--fui-tone);
+    --_tone: var(--_tint);
   }
   [data-fui='stat'] [data-part='delta'] {
     @apply flex items-baseline gap-fui-half;
@@ -353,7 +353,8 @@
     --_thickness: var(--fui-meter-height, 0.5rem);
     --_round: var(--fui-meter-radius, var(--fui-radius-full));
     @apply grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* A long value breaks before the label has no room for a word. */
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
     @apply items-baseline;
     /* In a row with something taller the bar would grow with the row. */
     align-content: start;
@@ -433,7 +434,7 @@
   }
   /* A tone chosen by the author wins over the thresholds. */
   [data-fui='meter'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_fill: var(--fui-tone-solid);
+    --_fill: var(--_tint-solid);
     --_warning: var(--_fill);
     --_danger: var(--_fill);
   }
@@ -678,7 +679,7 @@
     );
   }
   [data-fui='heatmap'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_ink: var(--fui-heatmap-color, var(--fui-tone-solid));
+    --_ink: var(--fui-heatmap-color, var(--_tint-solid));
   }
   [data-fui='heatmap'][data-size='sm'] {
     --_cell: var(--fui-heatmap-cell, 0.625rem);
@@ -728,7 +729,8 @@
   }
   /* With a fixed layout the columns set the width, and the numbers inside cannot stretch them. */
   [data-fui='heatmap'] table {
-    @apply table-fixed inline-px;
+    /* A page reset often joins the borders of all tables, and the days would touch each other. */
+    @apply table-fixed inline-px border-separate;
     margin-inline: 0 auto;
     border-spacing: var(--_gap);
     @apply text-fui-muted text-fui-2xs;
@@ -768,6 +770,8 @@
     clip-path: inset(50%);
   }
   [data-fui='heatmap'] tbody th {
+    overflow: var(--_name-shows, visible);
+    text-indent: var(--_name-indent, 0);
     line-height: 0;
   }
   /* The weeks pass under the weekdays, which need a ground of their own to stay readable. */
@@ -791,10 +795,13 @@
   }
   /* Text that has no room moves out of its box. Screen readers still find it. */
   [data-fui='heatmap'] tbody td,
-  [data-fui='heatmap'] thead th:is(:not([colspan]), [colspan='1'], [colspan='2']),
-  [data-fui='heatmap']:not([data-size='lg']) tbody tr:nth-child(even) > th {
+  [data-fui='heatmap'] thead th:is(:not([colspan]), [colspan='1'], [colspan='2']) {
     @apply overflow-hidden;
     text-indent: 200%;
+  }
+  [data-fui='heatmap']:not([data-size='lg']) tbody tr:nth-child(even) {
+    --_name-shows: hidden;
+    --_name-indent: 200%;
   }
   /* The only month has no neighbor to run into. */
   [data-fui='heatmap'] thead th[colspan]:only-of-type {
@@ -822,9 +829,13 @@
     block-size: var(--_cell);
   }
   /* Nothing measured yet: the days are outlined, and there is nothing to scroll to. */
-  [data-fui='heatmap']:not(:has(tbody [data-level])) tbody td {
-    border-radius: var(--fui-heatmap-radius, min(var(--fui-radius-xs), 3px));
-    box-shadow: inset 0 0 0 1px var(--fui-chart-grid, var(--fui-border));
+  [data-fui='heatmap']:not(:has(tbody [data-level])) {
+    --_day-radius: var(--fui-heatmap-radius, min(var(--fui-radius-xs), 3px));
+    --_day-line: inset 0 0 0 1px var(--fui-chart-grid, var(--fui-border));
+  }
+  [data-fui='heatmap'] tbody td {
+    border-radius: var(--_day-radius, 0);
+    box-shadow: var(--_day-line, none);
   }
   [data-fui='heatmap']:not(:has(tbody [data-level])) > [data-part='scroll'] {
     @apply overflow-hidden;

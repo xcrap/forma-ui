@@ -5,6 +5,8 @@ import { expect } from './patience.mjs';
 import { createServer } from 'vite';
 import * as api from '../packages/core/src/theme.js';
 import { selectLanguage } from './catalog-browser.mjs';
+import { checkRestyles } from './cost-cases.mjs';
+import { checkFit } from './fit-cases.mjs';
 import { checkFinish } from './look-cases.mjs';
 import { checkStyles } from './style-cases.mjs';
 
@@ -77,6 +79,8 @@ try {
   await checkAppearance(browser, url);
   await checkStyles(browser, url);
   await checkFinish(browser, url);
+  await checkRestyles(browser, url);
+  await checkFit(browser, url);
   console.log(
     'Theme controls, CSS export, dark mode, persistence, reset, iframe/demo sync and mobile geometry passed.',
   );

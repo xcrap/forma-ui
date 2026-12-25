@@ -68,8 +68,8 @@ export function enhancePasswordInput(root) {
       meter.value = count;
       meter.setAttribute('aria-valuetext', count + ' / ' + total);
       meter.toggleAttribute('data-complete', total > 0 && count === total);
-      meter.style.setProperty('--fui-strength-steps', total);
-      meter.style.setProperty('--fui-strength', total ? count / total : 0);
+      meter.style.setProperty('--_strength-steps', total);
+      meter.style.setProperty('--_strength', total ? count / total : 0);
     }
     return changes;
   }

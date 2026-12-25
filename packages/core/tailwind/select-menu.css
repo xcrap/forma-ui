@@ -19,6 +19,11 @@
     @apply relative;
     min-inline-size: 0;
   }
+  [data-fui='select-menu'][data-full-width='false']:not([data-layout='inline'])
+    > :is([data-part='actions'], [data-fui='select']),
+  [data-fui='field'][data-full-width='false'] > [data-fui='select-menu'] > [data-part='actions'] {
+    @apply inline-fit max-inline-full;
+  }
   [data-fui='select-menu'] [data-part='trigger'] {
     @apply flex items-center gap-fui-2 inline-full;
     min-inline-size: 0;
@@ -59,7 +64,13 @@
   }
   [data-fui='select-menu'] [data-part='picker'] {
     @apply flex flex-col;
-    inline-size: min(var(--fui-picker-width, 18rem), 100%);
+    /* As wide as its button, and wider for longer options, up to the window. */
+    @apply inline-max;
+    min-inline-size: min(var(--fui-picker-width, 18rem), 100%);
+    max-inline-size: min(max(22rem, var(--fui-picker-width, 0px)), 100%);
+    &[data-placement='floating'] {
+      max-inline-size: min(max(22rem, var(--fui-picker-width, 0px)), 100vw - 1rem);
+    }
     max-block-size: var(--fui-picker-cap, none);
     padding: 0;
     @apply overflow-hidden;
@@ -141,6 +152,14 @@
       @apply inline-max;
       min-inline-size: 12rem;
       max-inline-size: min(22rem, 100vw - 1rem);
+    }
+  }
+  /* On a phone the filters fill their rows, so all rows end at one edge. */
+  @media (width < 40rem) {
+    [data-fui='filter-bar'][data-layout='toolbar']
+      > [data-fui='select-menu'][data-layout='inline']
+      [data-part='trigger'] {
+      max-inline-size: var(--fui-field-width, none);
     }
   }
   /* A list of several is as high as its rows, and becomes a button. It takes the place of one from

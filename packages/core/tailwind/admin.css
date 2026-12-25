@@ -21,16 +21,6 @@
   [data-fui='filter-bar'] [hidden]:is([data-part='clear'], [data-part='count']) {
     @apply hidden;
   }
-  /* Buttons follow the size of the bar, as its fields do. What one says itself comes first. */
-  :where([data-fui='filter-bar'][data-size='sm']) > :where(*, [data-part='more'] > *) {
-    --fui-button-height: var(--fui-control-sm);
-    --fui-button-font-size: var(--fui-type-sm);
-  }
-  :where([data-fui='filter-bar'][data-size='lg']) > :where(*, [data-part='more'] > *) {
-    --fui-button-height: var(--fui-control-lg);
-    --fui-button-font-size: var(--fui-type-md);
-  }
-
   /* Over a list: every filter as wide as its words, in one row that breaks when it has to. */
   [data-fui='filter-bar'][data-layout='toolbar'] {
     gap: var(--fui-filter-bar-gap, var(--fui-space-2));

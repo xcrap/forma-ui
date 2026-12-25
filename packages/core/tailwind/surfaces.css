@@ -25,8 +25,8 @@
     @apply text-fui-muted;
   }
   [data-fui='alert-dialog'] > [data-tone]:not([data-tone='neutral']) > [data-part='icon'] {
-    background: var(--fui-tone-soft);
-    color: var(--fui-tone);
+    background: var(--_tint-soft);
+    color: var(--_tint);
   }
   /* A sign stands between the start of the dialog and its title. */
   [data-fui='alert-dialog'] > dialog > h1 {
@@ -62,6 +62,8 @@
   @media (max-width: 30rem) {
     [data-fui='alert-dialog'] > dialog > [data-part='footer'] > [data-fui='button'] {
       flex: 1 1 8rem;
+      /* Never narrower than its words: they stay in one line, or the buttons stand in two rows. */
+      min-inline-size: fit-content;
     }
   }
 
@@ -187,10 +189,10 @@
     }
   }
   [data-fui='banner']:where([data-tone]:not([data-tone='neutral'])) {
-    --_ink: var(--fui-tone);
-    --_fill: var(--fui-tone-soft);
-    --_full: var(--fui-tone-solid);
-    --_on: var(--fui-on-tone);
+    --_ink: var(--_tint);
+    --_fill: var(--_tint-soft);
+    --_full: var(--_tint-solid);
+    --_on: var(--_on-tint);
   }
   [data-fui='banner'][data-size='sm'] {
     --_pad: var(--fui-space-1-5);
@@ -400,6 +402,7 @@
     --_sign: var(--fui-muted);
     --_icon: 1.5rem;
     @apply grid justify-items-center;
+    grid-template-columns: minmax(0, 1fr);
     padding: var(--fui-empty-state-padding, var(--_pad));
     border-radius: var(--fui-empty-state-radius, var(--fui-radius-lg));
     background: var(--fui-empty-state-bg, none);
@@ -489,7 +492,7 @@
     --_sign: var(--fui-danger);
   }
   [data-fui='empty-state'][data-tone]:not([data-tone='neutral']) {
-    --_sign: var(--fui-tone);
+    --_sign: var(--_tint);
   }
 
   /*
@@ -826,7 +829,11 @@
     @apply forced-color-adjust-none;
     forced-color-adjust: preserve-parent-color;
     background: currentColor;
-    mask: url('../styles/icons/keys.svg') var(--_key, 0%) 0 / 900% 100% no-repeat;
+    /* In parts, as the icons are, for Safari. */
+    mask-image: url('../styles/icons/keys.svg');
+    mask-repeat: no-repeat;
+    mask-position: var(--_key, 0%) 0;
+    mask-size: 900% 100%;
   }
   [data-fui='kbd'] [data-key='option'],
   [data-fui='kbd'][data-key='option'] {

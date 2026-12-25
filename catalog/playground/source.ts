@@ -60,8 +60,12 @@ function jsx(child: ReactNode, imports: Set<string>, depth: number): string {
   if (!fragment && typeof child.type !== 'string') imports.add(name);
   const { children, ...props } = child.props as { children?: ReactNode } & Record<string, unknown>;
   const attributes = Object.entries(props)
-    // Boolean props are off by default, except the composer's clear action.
-    .filter(([key, value]) => value != null && (value !== false || key === 'clearLabel'))
+    // Boolean props are off by default, except the composer's clear action and the width of a select.
+    .filter(
+      ([key, value]) =>
+        value != null &&
+        (value !== false || key === 'clearLabel' || (key === 'fullWidth' && name === 'Select')),
+    )
     .map(([key, value]) =>
       value === true
         ? key

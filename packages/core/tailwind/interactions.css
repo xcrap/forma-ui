@@ -25,9 +25,9 @@
     @apply text-fui-text;
     font: var(--fui-type-base) / 1.5 var(--fui-font);
     &[data-tone]:not([data-tone='neutral']) {
-      --_tone: var(--fui-tone);
-      --_tone-soft: var(--fui-tone-soft);
-      --_ink: var(--fui-tabs-current-text, var(--fui-tone));
+      --_tone: var(--_tint);
+      --_tone-soft: var(--_tint-soft);
+      --_ink: var(--fui-tabs-current-text, var(--_tint));
     }
     &[data-size='sm'] {
       --_type: var(--fui-type-sm);
@@ -267,7 +267,9 @@
     @apply flex flex-wrap;
     align-items: start;
     gap: var(--fui-space-5) var(--fui-space-8);
-    > [role='tablist'] {
+  }
+  [data-fui='tabs'] {
+    > [role='tablist'][aria-orientation='vertical'] {
       @apply flex-none;
       @apply flex-col overflow-visible;
       > [role='tab'] {
@@ -280,7 +282,7 @@
       }
     }
     /* Below the list where a line of text would have no room beside it. */
-    > [role='tabpanel'] {
+    > [role='tablist'][aria-orientation='vertical'] ~ [role='tabpanel'] {
       flex: 1 1 min(14rem, 100%);
       min-inline-size: 0;
       @apply pbs-fui-2;
@@ -402,13 +404,14 @@
     --_text: var(--fui-type-md);
   }
   :where([data-fui='accordion']) > details {
+    --_panel-start: initial;
     border-block-end: 1px solid var(--_line);
   }
   :where([data-fui='accordion']) > details:last-child {
     border-block-end: 0;
   }
   :where([data-fui='accordion']) > details > div {
-    padding-inline: var(--_side);
+    padding-inline: var(--_panel-start, var(--_side)) var(--_side);
     @apply pbe-fui-4 text-fui-muted;
     line-height: var(--fui-leading-relaxed);
     @apply text-pretty;
@@ -836,9 +839,9 @@
     :where(button, a[href])[data-tone]:where(:not([data-fui='button'], [data-tone='neutral'])),
   [data-fui='context'] [role^='menuitem'][data-tone]:where(:not([data-tone='neutral'])),
   [data-fui='command'] [data-command][data-tone]:where(:not([data-tone='neutral'])) {
-    --_row-bg: var(--fui-tone-soft);
-    --_row-pressed: color-mix(in srgb, var(--fui-tone-soft), var(--fui-tone) 8%);
-    color: var(--fui-tone);
+    --_row-bg: var(--_tint-soft);
+    --_row-pressed: color-mix(in srgb, var(--_tint-soft), var(--_tint) 8%);
+    color: var(--_tint);
   }
   :where([data-fui='dropdown'], [data-fui='context'], [data-fui='command'])
     :where([data-tone]:not([data-tone='neutral']))
@@ -1106,7 +1109,7 @@
     > :where([data-fui='cluster'][data-align='end']) {
     @apply mbs-fui-7;
   }
-  :where([data-fui='dialog']):has(> [data-part='dismiss']) > :where(h1, h2, h3):first-child {
+  :where([data-fui='dialog']) > :where(h1, h2, h3):first-child:has(~ [data-part='dismiss']) {
     @apply pe-fui-8;
   }
   /* The button primitive sets its own size and padding, so this rule has to outrank it. */
@@ -1317,7 +1320,7 @@
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
   :where([data-fui='toast'][data-tone]:not([data-tone='neutral'])) > :where([data-fui='icon']) {
-    color: var(--fui-tone);
+    color: var(--_tint);
   }
   /* A strong message in ink, or in the full color of its tone. */
   [data-fui='toast-region'][data-appearance='solid'] > [data-fui='toast'] {
@@ -1327,8 +1330,8 @@
   }
   [data-fui='toast-region'][data-appearance='solid']
     > [data-fui='toast'][data-tone]:not([data-tone='neutral']) {
-    background: var(--fui-toast-bg, var(--fui-tone-solid));
-    color: var(--fui-on-tone);
+    background: var(--fui-toast-bg, var(--_tint-solid));
+    color: var(--_on-tint);
   }
   [data-fui='toast-region'][data-appearance='solid']
     > [data-fui='toast']
@@ -1525,6 +1528,11 @@
     :where([data-fui='tabs']) :is([role='tab'][aria-selected='true'], a[aria-current]) {
       outline: 1px solid Highlight;
       outline-offset: -1px;
+      /* The same line three times as wide. It stays inside, where a list that scrolls cuts nothing. */
+      &:focus-visible {
+        outline-width: 3px;
+        outline-offset: -3px;
+      }
     }
     :where(
       [data-fui='dropdown'] > [data-part='panel'] :where(button, a[href]),

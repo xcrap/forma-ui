@@ -49,13 +49,19 @@
     color: var(--fui-segmented-text, var(--fui-muted));
     font: var(--fui-weight-medium) var(--fui-type-base) / 1.25rem var(--fui-font);
   }
-  [data-fui='segmented'][data-size='sm'] {
+  [data-fui='segmented']:is(
+    [data-size='sm'],
+    :where([data-fui='filter-bar'][data-size='sm'] :not([data-size]))
+  ) {
     --_height: var(--fui-segmented-height, var(--fui-control-sm));
     --_inset: var(--fui-space-half);
     @apply text-fui-sm;
     line-height: 1.125rem;
   }
-  [data-fui='segmented'][data-size='lg'] {
+  [data-fui='segmented']:is(
+    [data-size='lg'],
+    :where([data-fui='filter-bar'][data-size='lg'] :not([data-size]))
+  ) {
     --_control-icon: 1.25rem;
     --_height: var(--fui-segmented-height, var(--fui-control-lg));
     --_inset: var(--fui-space-1);
@@ -67,15 +73,15 @@
   }
   /* A tone colors the words of the choice, or the thumb itself when that is solid. */
   [data-fui='segmented'][data-tone]:where(:not([data-tone='neutral'])) {
-    --_ink: var(--fui-segmented-thumb-text, var(--fui-tone));
+    --_ink: var(--fui-segmented-thumb-text, var(--_tint));
   }
   [data-fui='segmented'][data-appearance='solid'] {
     --_thumb: var(--fui-segmented-thumb-bg, var(--fui-accent));
     --_thumb-shadow: var(--fui-segmented-thumb-shadow, var(--fui-shadow-control));
     --_ink: var(--fui-segmented-thumb-text, var(--fui-on-accent));
     &[data-tone]:where(:not([data-tone='neutral'])) {
-      --_thumb: var(--fui-segmented-thumb-bg, var(--fui-tone-solid));
-      --_ink: var(--fui-segmented-thumb-text, var(--fui-on-tone));
+      --_thumb: var(--fui-segmented-thumb-bg, var(--_tint-solid));
+      --_ink: var(--fui-segmented-thumb-text, var(--_on-tint));
     }
   }
   /* A frame instead of a well. The thumb is flat, so the frame is the only line. */
@@ -155,11 +161,19 @@
       color var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
   }
-  [data-fui='segmented'][data-size='sm'] label {
+  [data-fui='segmented']:is(
+      [data-size='sm'],
+      :where([data-fui='filter-bar'][data-size='sm'] :not([data-size]))
+    )
+    label {
     @apply gap-fui-1-5;
     padding-inline: var(--fui-segmented-padding, calc(var(--fui-space-1) * 2.5));
   }
-  [data-fui='segmented'][data-size='lg'] label {
+  [data-fui='segmented']:is(
+      [data-size='lg'],
+      :where([data-fui='filter-bar'][data-size='lg'] :not([data-size]))
+    )
+    label {
     padding-inline: var(--fui-segmented-padding, var(--fui-space-4));
   }
   [data-fui='segmented'][data-icon-only] label {
@@ -190,7 +204,7 @@
     cursor: inherit;
   }
   /* An icon alone lies over its radio, which has the name to show. */
-  [data-fui='segmented'] input[aria-label] ~ * {
+  [data-fui='segmented'] input[aria-label] ~ :is(span, svg, img, [data-fui]) {
     @apply pointer-events-none;
   }
   [data-fui='segmented'] label:first-child > input {
@@ -424,7 +438,7 @@
     background: var(--fui-pressed);
     @apply text-fui-text;
   }
-  [data-fui='number-input'] > input:enabled ~ button:disabled > * {
+  [data-fui='number-input'] > input:enabled ~ button:disabled > :is(span, svg, img, [data-fui]) {
     @apply opacity-fui-disabled;
   }
   /* A value that cannot change needs no buttons. Their space stays, so the text does not move. */
@@ -509,11 +523,11 @@
     border: 0;
     @apply rounded-fui-full;
     background: linear-gradient(currentColor, currentColor) no-repeat left /
-      calc(var(--fui-strength, 0) * 100%) 100%
+      calc(var(--_strength, 0) * 100%) 100%
       color-mix(in srgb, var(--fui-text) 6%, var(--fui-track-bg));
     mask: linear-gradient(#000, #000) 0 0 /
-      calc((100% - (var(--fui-strength-steps, 1) - 1) * var(--_gap)) / var(--fui-strength-steps, 1))
-      100% space no-repeat;
+      calc((100% - (var(--_strength-steps, 1) - 1) * var(--_gap)) / var(--_strength-steps, 1)) 100%
+      space no-repeat;
     @apply text-fui-muted;
     transition:
       background-size var(--fui-motion-duration) var(--fui-ease),
@@ -806,7 +820,9 @@
     > * {
       @apply flex-none;
     }
-    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
+    :is(& > :where([data-fui], form, div, span)):nth-child(
+      n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])
+    ) {
       margin-inline-start: calc(var(--fui-line-width) * -1);
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
@@ -819,7 +835,9 @@
         border-inline-start-color: var(--fui-button-group-divider-bg, var(--_button-joint));
       }
     }
-    :is(& > *):nth-last-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
+    :is(& > :where([data-fui], form, div, span)):nth-last-child(
+      n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])
+    ) {
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
         @apply rounded-se-none;
@@ -834,7 +852,9 @@
   }
   [data-fui='button-group'][data-orientation='vertical'] {
     @apply flex-col;
-    :is(& > *):nth-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
+    :is(& > :where([data-fui], form, div, span)):nth-child(
+      n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])
+    ) {
       margin-block-start: calc(var(--fui-line-width) * -1);
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
@@ -846,7 +866,9 @@
         border-block-start-color: var(--fui-button-group-divider-bg, var(--_button-joint));
       }
     }
-    :is(& > *):nth-last-child(n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])) {
+    :is(& > :where([data-fui], form, div, span)):nth-last-child(
+      n + 2 of :not(dialog, [popover], [hidden], [data-trigger='none'])
+    ) {
       &,
       > :is([popovertarget], [interestfor], [data-dialog-open]) {
         @apply rounded-es-none;

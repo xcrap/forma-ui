@@ -29,7 +29,7 @@ export function enhanceOtp(root) {
   let drawn;
   function render() {
     const count = input.maxLength;
-    control.style.setProperty('--fui-code-length', count);
+    control.style.setProperty('--_code-length', count);
     // "3 3" sets the slots apart after the third one, as people read a code out.
     const groups = root.dataset.groups ?? '';
     if (cells.length !== count || drawn !== groups) {
@@ -46,7 +46,7 @@ export function enhanceOtp(root) {
         cells[at].before(space);
         breaks++;
       }
-      control.style.setProperty('--fui-code-breaks', breaks);
+      control.style.setProperty('--_code-breaks', breaks);
     }
     const focused = input.matches(':focus');
     const start = input.selectionStart ?? 0;

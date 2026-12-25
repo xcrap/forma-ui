@@ -777,7 +777,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'tone, fullWidth',
       html: 'data-tone, data-full-width',
       detail:
-        'What the value means, and as wide as its container in a row where it would be as wide as its value.',
+        'What the value means, and as wide as its container in a row where it would be as wide as its value. In a form it is the other way round: fullWidth={false}, or data-full-width="false", makes it as wide as its value.',
     },
     {
       react: 'layout="inline"',

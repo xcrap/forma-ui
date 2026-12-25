@@ -104,42 +104,42 @@
     because they inherit like every other variable.
   */
   :where([data-tone='accent']) {
-    --fui-tone: var(--fui-accent);
-    --fui-tone-soft: var(--fui-accent-soft);
-    --fui-tone-line: var(--fui-accent-line);
-    --fui-tone-solid: var(--fui-accent);
-    --fui-on-tone: var(--fui-on-accent);
+    --_tint: var(--fui-accent);
+    --_tint-soft: var(--fui-accent-soft);
+    --_tint-line: var(--fui-accent-line);
+    --_tint-solid: var(--fui-accent);
+    --_on-tint: var(--fui-on-accent);
   }
   :where([data-tone='info'], [data-fui='badge'][data-variant='info']) {
-    --fui-tone: var(--fui-info);
-    --fui-tone-soft: var(--fui-info-soft);
-    --fui-tone-line: var(--fui-info-line);
-    --fui-tone-solid: var(--fui-info-solid);
-    --fui-on-tone: var(--fui-on-info-solid, #fff);
+    --_tint: var(--fui-info);
+    --_tint-soft: var(--fui-info-soft);
+    --_tint-line: var(--fui-info-line);
+    --_tint-solid: var(--fui-info-solid);
+    --_on-tint: var(--fui-on-info-solid, #fff);
   }
   :where([data-tone='success'], [data-fui='badge'][data-variant='success']) {
-    --fui-tone: var(--fui-success);
-    --fui-tone-soft: var(--fui-success-soft);
-    --fui-tone-line: var(--fui-success-line);
-    --fui-tone-solid: var(--fui-success-solid);
-    --fui-on-tone: var(--fui-on-success-solid, #fff);
+    --_tint: var(--fui-success);
+    --_tint-soft: var(--fui-success-soft);
+    --_tint-line: var(--fui-success-line);
+    --_tint-solid: var(--fui-success-solid);
+    --_on-tint: var(--fui-on-success-solid, #fff);
   }
   :where([data-tone='warning'], [data-fui='badge'][data-variant='warning']) {
-    --fui-tone: var(--fui-warning);
-    --fui-tone-soft: var(--fui-warning-soft);
-    --fui-tone-line: var(--fui-warning-line);
-    --fui-tone-solid: var(--fui-warning-solid);
-    --fui-on-tone: var(--fui-on-warning-solid, #241804);
+    --_tint: var(--fui-warning);
+    --_tint-soft: var(--fui-warning-soft);
+    --_tint-line: var(--fui-warning-line);
+    --_tint-solid: var(--fui-warning-solid);
+    --_on-tint: var(--fui-on-warning-solid, #241804);
   }
   :where(
     [data-tone='danger'],
     :is([data-fui='button'], [data-fui='badge'])[data-variant='danger']
   ) {
-    --fui-tone: var(--fui-danger);
-    --fui-tone-soft: var(--fui-danger-soft);
-    --fui-tone-line: var(--fui-danger-line);
-    --fui-tone-solid: var(--fui-danger-solid);
-    --fui-on-tone: var(--fui-on-danger-solid);
+    --_tint: var(--fui-danger);
+    --_tint-soft: var(--fui-danger-soft);
+    --_tint-line: var(--fui-danger-line);
+    --_tint-solid: var(--fui-danger-solid);
+    --_on-tint: var(--fui-on-danger-solid);
   }
 
   /*
@@ -215,11 +215,11 @@
     [data-variant='danger'],
     [data-tone]:where(:not([data-tone='neutral'], [data-toast-target]))
   ) {
-    --_button-solid: var(--fui-tone-solid);
-    --_button-on-solid: var(--fui-on-tone);
-    --_button-ink: var(--fui-tone);
-    --_button-soft: var(--fui-tone-soft);
-    --_button-line: color-mix(in srgb, var(--fui-tone) 45%, transparent);
+    --_button-solid: var(--_tint-solid);
+    --_button-on-solid: var(--_on-tint);
+    --_button-ink: var(--_tint);
+    --_button-soft: var(--_tint-soft);
+    --_button-line: color-mix(in srgb, var(--_tint) 45%, transparent);
     --_button-toward: #000;
   }
   [data-fui='button']:is([data-tone='accent']) {
@@ -262,10 +262,14 @@
     --_button-press-mix: 10%;
     --_button-shadow: var(--fui-button-shadow, var(--fui-shadow-button));
   }
-  /* A group can give its members one size. What a member says itself comes first. */
+  /* A group and a filter bar can give their buttons one size. What a button says itself comes first. */
   [data-fui='button']:is(
     [data-size='sm'],
-    :where([data-fui='button-group'][data-size='sm'] :not([data-size], [popover] *, dialog *))
+    :where([data-fui='button-group'][data-size='sm'] :not([data-size], [popover] *, dialog *)),
+    :where(
+      [data-fui='filter-bar'][data-size='sm']
+        :not([data-size], [data-fui='button-group'][data-size] *)
+    )
   ) {
     --_button-box: var(--fui-button-height, var(--fui-control-sm));
     --_button-pad: var(--fui-button-padding, calc(var(--fui-space-1) * 2.5));
@@ -276,7 +280,11 @@
   }
   [data-fui='button']:is(
     [data-size='lg'],
-    :where([data-fui='button-group'][data-size='lg'] :not([data-size], [popover] *, dialog *))
+    :where([data-fui='button-group'][data-size='lg'] :not([data-size], [popover] *, dialog *)),
+    :where(
+      [data-fui='filter-bar'][data-size='lg']
+        :not([data-size], [data-fui='button-group'][data-size] *)
+    )
   ) {
     --_control-icon: 1.25rem;
     --_button-box: var(--fui-button-height, var(--fui-control-lg));
@@ -475,7 +483,7 @@
         opacity var(--fui-duration-fade) var(--fui-ease),
         scale var(--fui-motion-duration) var(--fui-ease);
     }
-    &[data-tick='on'] > :nth-child(1 of [data-fui='icon'], svg),
+    &[data-tick='on'] > :where([data-fui], svg):nth-child(1 of [data-fui='icon'], svg),
     &:not([data-tick='on'])::after {
       opacity: 0;
       scale: 0.6;
@@ -537,12 +545,24 @@
   [data-fui='badge']:is([data-tone], [data-variant]):where(
       :not([data-tone='neutral'], [data-variant='neutral'])
     ) {
-    --_badge-bg: var(--fui-badge-bg, var(--fui-tone-soft));
-    --_badge-fg: var(--fui-badge-text, var(--fui-tone));
+    /* A little of the ink lifts it off a card or a menu in dark, which is as light as the fill. */
+    --_badge-bg: var(
+      --fui-badge-bg,
+      color-mix(
+        in srgb,
+        var(--_tint-soft),
+        var(--_tint) var(--_light, 0%) var(--_dark, var(--_badge-lift, 6%))
+      )
+    );
+    --_badge-fg: var(--fui-badge-text, var(--_tint));
     --_badge-line: var(--fui-badge-border, transparent);
-    --_badge-dot: var(--fui-badge-dot-bg, var(--fui-tone-solid, currentColor));
-    --_badge-full: var(--fui-tone-solid);
-    --_badge-on: var(--fui-on-tone);
+    --_badge-dot: var(--fui-badge-dot-bg, var(--_tint-solid, currentColor));
+    --_badge-full: var(--_tint-solid);
+    --_badge-on: var(--_on-tint);
+  }
+  /* The ink of the accent can be almost white, and its fill has less to make up for. */
+  [data-fui='badge'][data-tone='accent'] {
+    --_badge-lift: 3%;
   }
   /* The full color of a tone, as in a solid button, toast or banner, and not its ink. */
   [data-fui='badge'][data-appearance='solid'] {
@@ -608,6 +628,28 @@
     inset-inline-end: -0.375rem;
     box-shadow: 0 0 0 2px var(--fui-badge-ring, var(--fui-surface));
     @apply pointer-events-none;
+  }
+  /*
+    What the button says stays in sight: a longer count grows away from it, past the edge of the
+    button, and goes up as far as it has to. A share of a translation is one of the badge itself.
+  */
+  [data-fui='button'] > [data-fui='badge'][data-placement='corner']:not(:empty) {
+    --_free: calc(var(--_button-pad) + 0.5rem);
+    @apply max-inline-none;
+    translate: max(0px, 100% - var(--_free)) min(0px, var(--_free) - 100%);
+    &:dir(rtl) {
+      translate: min(0px, var(--_free) - 100%) min(0px, var(--_free) - 100%);
+    }
+  }
+  [data-fui='button'][data-icon-only] > [data-fui='badge'][data-placement='corner']:not(:empty) {
+    --_free: calc((var(--_button-box) - var(--_control-icon)) / 2 + 0.5rem);
+  }
+  [data-fui='button'][data-size='sm'] > [data-fui='badge'][data-count][data-placement='corner'] {
+    --_x: 0.1875rem;
+    min-inline-size: 1rem;
+    padding-block: 0;
+    font-size: 0.625rem;
+    line-height: 0.875rem;
   }
   /* A dot without words says that there is something new. */
   [data-fui='badge'][data-dot][data-placement='corner']:empty {
@@ -683,6 +725,7 @@
   }
   [data-fui='badge'] > [data-part='remove'] {
     --_control-icon: 0.875rem;
+    font: inherit;
     @apply relative grid place-items-center flex-none;
     inline-size: 1rem;
     block-size: 1rem;
@@ -738,7 +781,7 @@
     --_room: var(--fui-space-8);
   }
   [data-fui='card'][data-tone]:not([data-tone='neutral']) {
-    --_line: var(--fui-tone-line);
+    --_line: var(--_tint-line);
   }
   [data-fui='card'][data-appearance='outline'] {
     --_fill: transparent;
@@ -746,14 +789,14 @@
     --_lift: none;
   }
   [data-fui='card'][data-appearance='outline'][data-tone]:not([data-tone='neutral']) {
-    --_line: var(--fui-tone-line);
+    --_line: var(--_tint-line);
   }
   [data-fui='card'][data-appearance='soft'] {
     --_fill: var(--fui-subtle);
     --_lift: none;
   }
   [data-fui='card'][data-appearance='soft'][data-tone]:not([data-tone='neutral']) {
-    --_fill: var(--fui-tone-soft);
+    --_fill: var(--_tint-soft);
     --_line: transparent;
   }
   /* The order of a card without its box, for a place that has one already. */
@@ -849,6 +892,8 @@
     box-shadow: none;
   }
   [data-fui='field'] {
+    --_field-column: auto;
+    --_field-hint: auto;
     @apply grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
@@ -948,15 +993,17 @@
     color: var(--_field-tone);
   }
   /* The number of characters stands across from the hint, or alone at the end of its row. */
+  [data-fui='field'] > * {
+    grid-column: var(--_field-column);
+  }
+  [data-fui='field'] > :is([data-part='hint'], [data-part='error']) {
+    grid-column: var(--_field-hint);
+  }
   [data-fui='field']:has(> [data-part='count']) {
+    --_field-column: 1 / -1;
+    --_field-hint: 1;
     grid-template-columns: minmax(0, 1fr) auto;
     @apply grid-flow-dense;
-    > * {
-      @apply col-span-full;
-    }
-    > :is([data-part='hint'], [data-part='error']) {
-      grid-column: 1;
-    }
     > [data-part='count'] {
       grid-column: 2;
       @apply min-block-lh font-fui-numeric;
@@ -1162,10 +1209,10 @@
       --_field-danger-halo: inset 0 -1px var(--fui-danger);
     }
     &[data-tone] {
-      --_field-tone: var(--fui-tone);
-      --_choice-bg: var(--fui-tone-solid);
-      --_choice-mark: var(--fui-on-tone);
-      --_choice-soft: var(--fui-tone-soft);
+      --_field-tone: var(--_tint);
+      --_choice-bg: var(--_tint-solid);
+      --_choice-mark: var(--_on-tint);
+      --_choice-soft: var(--_tint-soft);
     }
   }
 
@@ -1292,6 +1339,14 @@
       [data-fui='select-menu']
     )[data-full-width]:not([data-full-width='false']) {
     --fui-field-width: 100%;
+  }
+  /* The same for one that fills its container: as wide as its value, when somebody says no to it. */
+  :is(
+    [data-fui='field'],
+    [data-fui='select'],
+    [data-fui='select-menu']:not([data-layout='inline'])
+  )[data-full-width='false'] {
+    --fui-field-width: fit-content;
   }
   :where([data-fui='input'][type='number']) {
     inline-size: var(--fui-field-width, 8rem);
@@ -1680,7 +1735,8 @@
   [data-fui='input-group']:has(> [data-fui='input']:disabled) {
     @apply opacity-fui-disabled cursor-not-allowed;
   }
-  [data-fui='input-group']:has(> [data-fui='input']:disabled) > :disabled {
+  [data-fui='input-group']:has(> [data-fui='input']:disabled)
+    > :where(input, button, select):disabled {
     opacity: 1;
   }
 
@@ -2111,7 +2167,7 @@
   [data-fui='checkbox-group'] > :is(label, [data-part='option']):has(:disabled) {
     --fui-muted: var(--fui-text);
     @apply opacity-fui-disabled cursor-not-allowed;
-    > :disabled {
+    > :where(input):disabled {
       opacity: 1;
     }
   }
@@ -2326,7 +2382,7 @@
     --_tall: 0.5rem;
   }
   [data-fui='progress'][data-tone]:not([data-tone='neutral']) {
-    --_ink: var(--fui-tone-solid);
+    --_ink: var(--_tint-solid);
   }
   [data-fui='progress']::-webkit-progress-bar {
     background: none;
@@ -2424,7 +2480,8 @@
   /* What it is about and how far it is, over the bar or around the ring. */
   [data-fui='progress-group'] {
     @apply grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    /* A long value breaks before the label has no room for a word. */
+    grid-template-columns: minmax(0, 1fr) fit-content(50%);
     @apply items-baseline;
     gap: var(--fui-space-2) var(--fui-space-3);
     @apply text-fui-text;
@@ -2663,7 +2720,7 @@
     border-block-start-width: var(--_thick);
   }
   [data-fui='separator'][data-tone]:not([data-tone='neutral']) {
-    --_rule: var(--fui-tone-line);
+    --_rule: var(--_tint-line);
   }
   /* Words between two lines. An `hr` cannot hold any, so this one is a `div`. */
   [data-fui='separator']:not(hr, :empty) {
@@ -2701,6 +2758,7 @@
   }
   [data-fui='table'] {
     --_line: var(--fui-table-border, var(--fui-border));
+    --_row-line: initial;
     --_y: calc(var(--fui-space-1) * 3.5);
     --_two: var(--fui-space-2);
     --_x: var(--fui-space-4);
@@ -2746,11 +2804,18 @@
     @apply text-start;
   }
   [data-fui='table'] :where(th, td) {
-    border-block-end: 1px solid var(--_row-line, var(--_line));
+    border-block-end: var(--_row-width, 1px) solid var(--_row-line, var(--_line));
   }
-  /* The last one that is seen: rows that a filter took away do not count. */
-  [data-fui='table'] tr:where(:last-child, :nth-last-child(1 of :not([hidden]))) > :where(th, td) {
-    border-block-end: 0;
+  [data-fui='table'] tr {
+    --_row-width: 1px;
+  }
+  /*
+    No line under the last row that is seen: those that a filter took away do not count. The row
+    says so to its cells. A rule for the cells of "the last row" is asked of every cell again, each
+    time a row comes or goes.
+  */
+  [data-fui='table'] tr:not(:has(~ :not([hidden]))) {
+    --_row-width: 0px;
   }
   /* A row shares its first line, whoever has a second one. With a picture it shares the middle. */
   [data-fui='table'] > :where(tbody, tfoot) > tr > :where(th, td) {
@@ -2827,11 +2892,9 @@
     @apply text-fui-muted;
     font-size: calc(1em * 13 / 14);
   }
-  [data-fui='table']
-    > tbody:not(:last-child)
-    > tr:nth-last-child(1 of :not([hidden]))
-    > :where(th, td) {
-    border-block-end: 1px solid var(--_line);
+  [data-fui='table'] > tbody:not(:last-child) > tr:not(:has(~ :not([hidden]))) {
+    --_row-width: 1px;
+    --_row-line: var(--_line);
   }
   [data-fui='table'] > tfoot > tr > :where(th, td) {
     font-weight: var(--fui-weight-medium);
@@ -2863,9 +2926,7 @@
     background: linear-gradient(var(--_wash, transparent) 0 0) var(--_ground, transparent);
     @apply pointer-events-none;
   }
-  [data-fui='table'][data-appearance='framed']
-    > :last-child
-    > tr:is(:last-child, :nth-last-child(1 of :not([hidden]))) {
+  [data-fui='table'][data-appearance='framed'] > :last-child > tr:not(:has(~ :not([hidden]))) {
     --_foot: var(--_round);
     --_end: var(--_round);
   }
@@ -2878,8 +2939,8 @@
     }
   }
   [data-fui='table'] tbody tr[data-tone]:where(:not([data-tone='neutral'])) {
-    --_line: var(--fui-tone-line);
-    --_ground: var(--fui-tone-soft);
+    --_line: var(--_tint-line);
+    --_ground: var(--_tint-soft);
   }
   [data-fui='table']
     tbody
@@ -3328,7 +3389,8 @@
     At the start or the end of a card the first and the last words are as far from its edge as the
     columns are, so the padding of those rows does not come on top of the one of the card.
   */
-  [data-fui='card'] > :is([data-fui='table'], [data-fui='table-scroll'], [data-fui='table-frame']) {
+  [data-fui='card']:where(:not([data-layout='panel']))
+    > :is([data-fui='table'], [data-fui='table-scroll'], [data-fui='table-frame']) {
     --_over: calc(var(--fui-space-1) * 2.5);
     --_under: calc(var(--fui-space-1) * 3.5);
     &:is([data-size='sm'], :has([data-fui='table'][data-size='sm'])) {
@@ -3414,6 +3476,7 @@
     --_frame-tools: inherit;
   }
   [data-fui='table-frame'] > [data-part='toolbar'] > :not([data-part='heading']) {
+    @apply max-inline-full;
     visibility: var(--_frame-tools, inherit);
     transition: visibility var(--fui-duration-fade);
   }
@@ -3503,9 +3566,12 @@
     border-block-start: 1px solid var(--_line);
     background: var(--fui-table-bg, var(--fui-surface));
   }
-  [data-sticky='head'] > [data-fui='table'] > :has(+ tfoot) > tr:last-child > *,
-  [data-sticky='both'] > [data-fui='table'] > :has(+ tfoot) > tr:last-child > * {
-    @apply border-be-transparent;
+  /* The last rows before it, which leave the line to it. */
+  :is([data-sticky='head'], [data-sticky='both'])
+    > [data-fui='table']
+    > tbody:where(:last-of-type:not(:last-child))
+    > tr:last-child {
+    --_row-line: transparent;
   }
   /*
     The first column stays, or the first two when one of them only has a checkbox or an arrow. The
@@ -3628,6 +3694,9 @@
   */
   [data-fui='table-scroll']:has(> [data-narrow='cards'], [data-hide-below]) {
     container: fui-table / inline-size;
+    /* Or it would be gone in a parent as wide as its content. */
+    contain-intrinsic-inline-size: min(20rem, 100cqi - 3rem);
+    min-inline-size: 0;
   }
   /* A table that stays one lets go of the columns it can do without. */
   @container fui-table (max-width: 64rem) {
@@ -3652,11 +3721,15 @@
     }
     /* What sorts and selects stays, in one line above the rows. */
     [data-fui='table'][data-narrow='cards'] > thead > tr {
-      @apply flex flex-wrap;
+      @apply flex flex-wrap items-center;
       gap: 0 var(--fui-space-4);
-      padding-inline: var(--_edge);
+      padding-inline: var(--_head-edge, 0px);
       background: var(--fui-table-head-bg, none);
-      border-block-end: 1px solid var(--_line);
+      border-block-end: var(--_head-line, 0px) solid var(--_line);
+    }
+    [data-fui='table'][data-narrow='cards'] > thead:has(button, input) {
+      --_head-edge: var(--_edge);
+      --_head-line: 1px;
     }
     [data-fui='table'][data-narrow='cards'] > thead > tr > * {
       @apply inline-auto;
@@ -3665,24 +3738,18 @@
       background: none;
     }
     [data-fui='table'][data-narrow='cards'] > thead > tr > :not(:has(button, input)) {
-      @apply absolute inline-px block-px overflow-hidden;
+      @apply absolute box-border inline-px block-px overflow-hidden;
+      padding: 0;
       clip-path: inset(50%);
     }
-    [data-fui='table'][data-narrow='cards'] > thead:not(:has(button, input)) > tr {
-      padding: 0;
-      border: 0;
-    }
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr:not([hidden]) {
+      --_name-start: 1;
+      --_name-end: 0px;
       @apply grid;
       grid-template-columns: auto minmax(0, 1fr) auto;
       gap: var(--fui-space-3) 0;
       padding: var(--fui-table-row-padding, var(--fui-space-4)) var(--_edge);
-      border-block-end: 1px solid var(--_line);
-    }
-    [data-fui='table'][data-narrow='cards']
-      > :last-child
-      > tr:is(:last-child, :nth-last-child(1 of :not([hidden]))) {
-      border-block-end: 0;
+      border-block-end: var(--_row-width) solid var(--_line);
     }
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr > :is(th, td) {
       @apply flex col-span-full items-baseline justify-between gap-fui-4 inline-auto;
@@ -3729,9 +3796,14 @@
       }
     }
     [data-fui='table'][data-narrow='cards'] > :is(tbody, tfoot) > tr > th {
-      grid-column: 1 / 3;
+      grid-column: var(--_name-start) / 3;
       grid-row: 1;
       @apply text-start;
+    }
+    [data-fui='table'][data-narrow='cards']
+      > tbody
+      > tr:has(> * > :is([data-fui='checkbox'], [data-part='expand'])) {
+      --_name-start: 2;
     }
     [data-fui='table'][data-narrow='cards']
       > tbody
@@ -3740,13 +3812,6 @@
       grid-area: 1 / 1;
       @apply items-center block-lh pe-fui-4;
     }
-    [data-fui='table'][data-narrow='cards']
-      > tbody
-      > tr
-      > :has(> :is([data-fui='checkbox'], [data-part='expand']))
-      ~ th {
-      grid-column: 2 / 3;
-    }
     [data-fui='table'][data-narrow='cards'] > tbody > tr > [data-part='actions'] {
       grid-area: 1 / 3;
       &::before {
@@ -3754,11 +3819,14 @@
       }
     }
     /* The box of a field in the name stands out, so it ends well before the actions beside it. */
+    [data-fui='table'][data-narrow='cards'] > tbody > tr:has(> [data-part='actions']) {
+      --_name-end: var(--fui-space-6);
+    }
     [data-fui='table'][data-narrow='cards']
       > tbody
-      > tr:has(> [data-part='actions'])
+      > tr
       > th:has(> :is([data-fui='input'], [data-fui='select'], [data-fui='input-group'])) {
-      @apply pe-fui-6;
+      padding-inline-end: var(--_name-end);
       ~ [data-part='actions'] {
         @apply self-center;
       }
@@ -3778,6 +3846,12 @@
       --_control-icon: 1.125rem;
       font-size: var(--fui-button-font-size, 1rem);
       line-height: max(1.5rem, 1.25em);
+    }
+    /* In a filter bar they are as high as its fields, whatever the size of the bar. */
+    [data-fui][data-fui='button']:where(
+        [data-fui='filter-bar'] :not([data-size], [data-fui='button-group'][data-size] *)
+      ) {
+      --_button-box: max(3rem, var(--fui-button-height, var(--fui-control-md)));
     }
     [data-fui='button']:is(
       [data-size='lg'],
@@ -3803,6 +3877,11 @@
     }
     [data-fui='button'][data-appearance='frameless'] {
       --_button-box: max(1.5rem, var(--fui-button-height, 1.5rem));
+    }
+    /* In a cell it is one of the words of the row, and as large as they are. */
+    [data-fui='table'] :is(th, td) [data-fui='button'][data-appearance='frameless'] {
+      font-size: var(--fui-button-font-size, inherit);
+      line-height: max(1.25rem, 1.25em);
     }
     :where(
       [data-fui='button']:is(
@@ -3836,7 +3915,7 @@
       inset-inline: min(0px, calc((100% - var(--fui-touch-target)) / 2));
     }
     :where(label:has([data-fui='switch'], [data-fui='checkbox'])) {
-      @apply inline-flex;
+      @apply box-border inline-flex;
       min-block-size: 3rem;
       @apply items-center;
       /* Not between the rows: a description stays close to its label. */
@@ -4079,7 +4158,7 @@
   }
   [data-fui='checkbox-group'][data-variant='inline'] label:has(:disabled) {
     @apply opacity-fui-disabled cursor-not-allowed;
-    > :disabled {
+    > :where(input):disabled {
       opacity: 1;
     }
   }
