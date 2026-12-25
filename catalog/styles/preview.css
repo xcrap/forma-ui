@@ -20,26 +20,6 @@
 ) {
   inline-size: min(100%, 25rem);
 }
-/*
-  A control for a value of known length is as wide as that value, and so is its preview. The words
-  around it wrap at the measure of a form, and stretching it stays the choice of the sample.
-*/
-[data-preview-content]:has(
-  > [data-fui='field']:has(
-      > :is(
-          [data-fui='date-picker'],
-          [data-fui='datetime-picker'],
-          [data-fui='time-picker'],
-          [data-fui='number-input'],
-          [data-fui='otp-input'],
-          [data-fui='color-picker'],
-          input:is([type='date'], [type='time'], [type='datetime-local'], [type='number'])
-        ):not([data-full-width])
-    )
-) {
-  inline-size: fit-content;
-  max-inline-size: min(100%, 25rem);
-}
 [data-preview-content]:has(
   > :is(
       [data-fui='date-picker'],

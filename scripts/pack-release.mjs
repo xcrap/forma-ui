@@ -65,7 +65,28 @@ try {
 
   const zip = 'forma-ui-standalone-' + version + '.zip';
   execFileSync('zip', ['-q', '-X', '-r', join(staging, zip), 'forma'], { cwd: dist });
-  const artifacts = [...names.map((name) => `forma-ui-${name}-${version}.tgz`), zip].sort();
+  // Keep the downloadable reference complete and separate from the browser runtime.
+  const docs = 'forma-ui-docs-' + version + '.zip';
+  const catalog = JSON.parse(await readFile(join(dist, 'forma-ui-catalog.json'), 'utf8'));
+  assert.equal(catalog.version, version);
+  const pages = catalog.components.flatMap(({ id, examples }) =>
+    examples.map(
+      ({ id: example }) =>
+        'components/' + id + (example === 'default' ? '' : '/' + example) + '.md',
+    ),
+  );
+  const reference = [
+    'llms.txt',
+    'forma-ui-catalog.json',
+    'skills/forma-ui/SKILL.md',
+    'forma/LICENSE',
+    ...pages,
+  ];
+  execFileSync('zip', ['-q', '-X', '-MM', join(staging, docs), '-@'], {
+    cwd: dist,
+    input: reference.join('\n') + '\n',
+  });
+  const artifacts = [...names.map((name) => `forma-ui-${name}-${version}.tgz`), zip, docs].sort();
   assert.deepEqual((await readdir(staging)).sort(), artifacts);
   let sums = '';
   for (const name of artifacts) {

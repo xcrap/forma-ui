@@ -4,6 +4,10 @@ Made by [Cesar Couto](https://www.cesarcouto.com). [MIT license](LICENSE).
 
 This pre-alpha package uses Tailwind CSS 4.3.5 or later in the 4.x series. Forma supports Chrome and Edge 123, Firefox 125, Safari 17.5 and newer. Use Node.js 22.18 or newer for the optional JavaScript scanner.
 
+## Offline reference
+
+Run `fui docs tabs --format tailwind` with the [native CLI](https://github.com/xcrap/forma-ui#install-the-cli-once). Use `fui search "confirm delete"` to find an example or `fui check -i ./src` to inspect a source directory. See the [coding agent guide](https://github.com/xcrap/forma-ui#offline-examples-and-coding-agents) for JSON output and the optional skill. The [release downloads](https://github.com/xcrap/forma-ui/releases) include the complete Markdown reference in the docs ZIP.
+
 ## Native CLI
 
 For a separate `forma.min.css` and `forma.min.js` with only the components your templates use, [install the native CLI once](https://github.com/xcrap/forma-ui#install-the-cli-once) and run this in your project.

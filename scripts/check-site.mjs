@@ -464,6 +464,24 @@ async function checkMoving(browser, origin) {
     await expect(title('Themes')).toBeVisible();
     await page.goBack();
     await expect(title('Badge')).toBeVisible();
+    if (native) {
+      // Go back as soon as the new heading is drawn, before React's passive
+      // effects necessarily run. Wait for the history traversal, so the
+      // heading on the starting page cannot satisfy the assertion.
+      await page.evaluate(() => {
+        const main = document.querySelector('main');
+        const observer = new MutationObserver(() => {
+          if (main.querySelector('h1')?.textContent.trim() !== 'Themes') return;
+          observer.disconnect();
+          window.addEventListener('popstate', () => (window.wentBack = true), { once: true });
+          history.back();
+        });
+        observer.observe(main, { childList: true, subtree: true });
+      });
+      await page.getByRole('link', { name: 'Themes', exact: true }).first().click();
+      await page.waitForFunction(() => window.wentBack, undefined, { timeout: 5000 });
+      await expect(title('Badge')).toBeVisible();
+    }
     await page.goBack();
     await expect(title('Button')).toBeVisible();
     await expect(page).toHaveTitle('Button · Forma UI');
@@ -595,6 +613,8 @@ for (const [query, id] of Object.entries({
   tailwind: 'installation?section=tailwind',
   cli: 'installation',
   'fui build': 'installation',
+  'coding agents': 'installation?section=agents',
+  codex: 'installation?section=agents',
   'confirm delete': 'alert-dialog',
   'searchable select': 'select',
   'css reset': 'installation?section=reset',

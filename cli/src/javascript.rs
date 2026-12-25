@@ -20,12 +20,17 @@ fn visit<'a>(
     Ok(())
 }
 
-/// Link the behavior lists chosen by the scanner into one classic browser script.
-pub fn bundle(data: &Value, names: &BTreeSet<String>) -> Result<String, String> {
-    let entries: BTreeSet<_> = names
+/// Several names can share a single behavior module.
+pub fn entries<'a>(data: &'a Value, names: &BTreeSet<String>) -> BTreeSet<&'a str> {
+    names
         .iter()
         .filter_map(|name| data["entries"][name].as_str())
-        .collect();
+        .collect()
+}
+
+/// Link the behavior lists chosen by the scanner into one classic browser script.
+pub fn bundle(data: &Value, names: &BTreeSet<String>) -> Result<String, String> {
+    let entries = entries(data, names);
     if entries.is_empty() {
         return Ok(String::new());
     }

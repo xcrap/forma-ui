@@ -1,4 +1,5 @@
 import { Title } from '../intros';
+import { notes, overviewNames, titleFor } from '../example-descriptions';
 import {
   startTransition,
   useDeferredValue,
@@ -29,63 +30,6 @@ import { ApiReference, Keyboard } from './ApiReference';
 import { keyboard } from './keyboard';
 import { saveLanguage, useLanguage, type Language } from './language';
 
-const overviewNames: Record<string, string> = {
-  button: 'Button actions',
-  tabs: 'Article views',
-  checkbox: 'Select all',
-  composer: 'Message composer',
-  select: 'Option groups',
-  input: 'With a prefix',
-  badge: 'Status colors',
-  avatar: 'Team members',
-  accordion: 'Content sections',
-  switch: 'Notification settings',
-  card: 'Cover story',
-  textarea: 'Character count',
-  dialog: 'Review dialog',
-  radio: 'Choice cards',
-  chart: 'Line chart',
-  table: 'Editorial queue',
-  'file-upload': 'Drop zone',
-  kanban: 'Editorial board',
-  progress: 'Issue checklist',
-  slider: 'Percentage slider',
-  'date-picker': 'Date range',
-  calendar: 'Single date',
-  tooltip: 'Button tooltip',
-  popover: 'Reading settings',
-  editor: 'Formatting toolbar',
-  command: 'Search commands',
-  carousel: 'Collection slides',
-  'filter-bar': 'Filter stories',
-  'file-picker': 'Photo attachments',
-  toast: 'Draft notification',
-  separator: 'Section divider',
-  field: 'Label and hint',
-  autocomplete: 'Island suggestions',
-  brand: 'Logo and wordmark',
-  breadcrumbs: 'Page hierarchy',
-  callout: 'Review reminder',
-  'color-picker': 'Swatch palette',
-  context: 'Article actions',
-  'datetime-picker': 'Publishing date',
-  dropdown: 'Navigation menu',
-  flag: 'Edition locations',
-  heading: 'Page heading',
-  icon: 'Interface icons',
-  item: 'Linked item',
-  navbar: 'Workspace navigation',
-  'otp-input': 'Verification code',
-  pagination: 'Page numbers',
-  'phone-input': 'Contact number',
-  pillbox: 'Topic selection',
-  profile: 'Author profile',
-  skeleton: 'Profile placeholder',
-  text: 'Supporting text',
-  'time-picker': 'Opening time',
-  timeline: 'Publication history',
-  toggle: 'Bookmark',
-};
 /** Too wide to share a row with their source. */
 const wide = new Set<string>([
   'action-bar',
@@ -103,81 +47,6 @@ const wide = new Set<string>([
   'stepper',
   'table',
 ]);
-const titleFor = (id: string) =>
-  (id[0].toUpperCase() + id.slice(1).replaceAll('-', ' '))
-    .replace(/^Uk\b/, 'UK')
-    .replace(/\bpin\b/, 'PIN');
-
-// One line on when to reach for an example. Keys are the family and variant slug.
-const notes: Record<string, string> = {
-  'switch/': 'Inside a card, rows separated by a rule make a self-contained preferences panel.',
-  'switch/initially-off':
-    'With a title and no description, the switch sits beside its label as one inline field.',
-  'switch/leading-switch':
-    'Place the switch first when a list of settings should read like a checklist.',
-  'switch/mixed-settings':
-    'A settings row accepts any small control. Switches and checkboxes align with the title; a select centers against the text.',
-  'switch/read-only-preference':
-    'A disabled switch keeps showing its state when a policy has made the decision.',
-  'checkbox/':
-    'A select-all checkbox shows a dash while only some of the options below it are checked.',
-  'checkbox/checkbox-cards': 'Cards give each option a larger target and room for a description.',
-  'checkbox/checkbox-pills':
-    'Pills suit short labels. The whole pill is the target and a tick marks each selection.',
-  'checkbox/inline-options': 'Short, related choices can share a single wrapping row.',
-  'button/busy-while-saving':
-    'Each button is busy by itself while its request runs. It keeps its width and the focus.',
-  'button/lined-up-with-the-edge':
-    'What is seen of a quiet button lines up with the text around it. The button keeps its size.',
-  'input/copy-a-key': 'The button copies the value, and selects it where copying is not allowed.',
-  'tabs/': 'The default tabs share one track, so they sit comfortably inside a card.',
-  'tabs/pill-tabs': 'Pills carry the accent tint and suit filters above a list.',
-  'tabs/underline-tabs':
-    'Underline tabs span their container and mark the selected view on a shared rule.',
-  'tabs/vertical-navigation':
-    'A vertical list places the panel beside it. Up and Down move between tabs.',
-  'radio/picture-tiles':
-    'For a choice that is easier to see than to read. The whole tile is the target, and arrow keys move between them.',
-  'segmented/many-choices':
-    'Without a track the words can go on in the next line, so a dense panel shows every choice.',
-  'select/': 'Option groups label related choices.',
-  'select/compact-select': 'The small size matches small buttons in toolbars and filter rows.',
-  'select/choosing-a-person':
-    'A picture helps to find a person. Someone who cannot be chosen now stays in the list, with the reason.',
-  'select/clearable-choice': 'A clear action appears once an optional choice has been made.',
-  'select/multiple-sections': 'A list box keeps several selections visible at once.',
-  'select/required-selection':
-    'A required select marks a missing choice and links its error message.',
-  'select/searchable-list': 'Type to filter long lists. Arrow keys move through the matches.',
-  'select/several-choices':
-    'The list stays open while you tick its rows, and the button says how many there are.',
-  'select/with-icons-and-descriptions': 'Icons and descriptions help tell similar options apart.',
-  'phone-input/': 'Paste a number from another country, and the list follows its calling code.',
-  'phone-input/a-few-countries': 'Up to eight countries need no search.',
-  'phone-input/joined-fields':
-    'A list that you write yourself also works before the script is there. The number then stands in its international form.',
-  'phone-input/short-list-first': 'Put the countries of most visitors on top, and keep the others.',
-  'field/checked-before-sending':
-    'Each message appears once its control is left with a mistake, or when the form is sent. It clears as soon as the mistake is fixed.',
-  'editor/in-a-form-field':
-    'The label, the hint and the message belong to the text, as in every other field. An empty paragraph does not count as an answer.',
-  'editor/more-formats':
-    'Underline, strikethrough, highlight and alignment come one by one, each with its name in the toolbar.',
-  'date-picker/guesthouse-stay':
-    'For a stay with a shortest and a longest length. Once one day is chosen, the days out of reach are off.',
-  'tooltip/names-of-icon-buttons':
-    'One attribute on the toolbar shows the name of each icon button. The first hint waits, the next ones do not.',
-  'dialog/closes-after-saving':
-    'The dialog opens and closes from your own state, and stays open while the request is running.',
-  'dialog/opened-from-a-menu':
-    'A dialog needs no button of its own. Here a menu item opens it, and focus returns to the menu button.',
-  'dialog/confirm-discard':
-    'For a question that must be answered, use an alert dialog. It cannot be closed by a click outside.',
-  'dropdown/row-actions':
-    'Build the menu from a list of items. Each can be an action, a link, a checkbox or a radio choice.',
-  'toast/progress-and-result':
-    'One message follows a request from start to finish, so results never pile up.',
-};
 function Pager({ entry }: { entry: Entry }) {
   const siblings = entries
     .filter((item) => isPattern(item) === isPattern(entry))

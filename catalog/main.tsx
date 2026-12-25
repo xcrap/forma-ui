@@ -50,11 +50,13 @@ function App() {
   const [waiting, startTransition] = useTransition();
   const { dark } = useAppearance();
   const main = useRef<HTMLElement>(null);
-  useEffect(() => {
+  const arrived = useRef('');
+  useLayoutEffect(() => {
     function navigate() {
       const next = currentRoute();
       setTarget(next);
-      if (next === route && !settle() && !location.hash)
+      // Back can arrive just after the new page is drawn, before its effects have run.
+      if (next === arrived.current && !settle() && !location.hash)
         window.scrollTo({ top: 0, behavior: 'instant' });
       // The page that is open stays until the next one can be drawn whole. With everything here
       // already that is at once.
@@ -67,8 +69,7 @@ function App() {
       });
     }
     return onAddress(navigate);
-  }, [route]);
-  const arrived = useRef('');
+  }, []);
   useLayoutEffect(() => {
     const first = !arrived.current;
     if (arrived.current === route) return;

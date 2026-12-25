@@ -1,0 +1,237 @@
+import { createHash } from 'node:crypto';
+import { globSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { parseHTML } from 'linkedom';
+import postcss from 'postcss';
+import { catalogData } from './catalog-data.mjs';
+
+const root = new URL('../', import.meta.url);
+const read = async (name) => (await readFile(new URL(name, root), 'utf8')).replaceAll('\r\n', '\n');
+const unique = (values) => [...new Set(values)];
+
+// Search for a feature even when the example uses the name of a task.
+const features = {
+  form: 'form submit',
+  '[data-clearable]': 'clearable clear button',
+  '[data-copyable], [data-copy], [data-copy-from]': 'copyable copy button clipboard',
+  '[data-busy], [data-loading], [aria-busy="true"]': 'busy loading spinner',
+  '[data-search], input[type="search"]': 'search searchable',
+  '[data-sortable]': 'sortable sort',
+  '[data-full-width]': 'full width',
+  '[data-icon-only]': 'icon only',
+  '[required], [data-required]': 'required validation',
+  '[aria-invalid="true"], [data-part="error"]': 'error invalid validation',
+  '[disabled], [data-disabled], [aria-disabled="true"]': 'disabled',
+  '[readonly], [data-readonly]': 'readonly read only',
+  '[multiple]': 'multiple',
+};
+function keywords(frame) {
+  const words = [];
+  for (const [selector, names] of Object.entries(features)) {
+    if (frame.querySelector(selector)) words.push(...names.split(' '));
+  }
+  for (const key of ['appearance', 'tone', 'variant', 'orientation', 'layout']) {
+    for (const node of frame.querySelectorAll('[data-' + key + ']'))
+      words.push(node.getAttribute('data-' + key));
+  }
+  return unique(words.filter(Boolean)).sort();
+}
+
+// Native release runners build the executable before a browser or React dist exists.
+// A detached document handles selectors. It never loads an image or runs sample scripts.
+function layoutFor(preview, { sampleSelector, measureFrame }) {
+  const { document } = parseHTML('<html></html>');
+  const sheet = postcss.parse(preview);
+  const widths = [];
+  for (const rule of sheet.nodes) {
+    if (rule.type !== 'rule' || !rule.selector.startsWith('[data-preview-content]')) continue;
+    const style = {};
+    for (const node of rule.nodes) {
+      if (node.prop === 'inline-size') style.inlineSize = node.value;
+      if (node.prop === 'max-inline-size') style.maxInlineSize = node.value;
+    }
+    if (Object.keys(style).length) widths.push({ selectorText: rule.selector, style });
+  }
+
+  function matching(nodes, sample) {
+    const styles = [];
+    for (const node of nodes) {
+      if (node.type === 'rule') {
+        const selector = sampleSelector(node.selector);
+        if (selector && sample.querySelector(selector)) styles.push(node.toString());
+      } else if (node.type === 'atrule' && node.nodes) {
+        const body = matching(node.nodes, sample);
+        if (body) styles.push(`@${node.name} ${node.params} {\n${body}\n}`);
+      }
+    }
+    return styles.join('\n');
+  }
+  return (html) => {
+    const frame = document.createElement('main');
+    frame.setAttribute('data-preview-content', '');
+    frame.innerHTML = html;
+    return {
+      css: matching(sheet.nodes, frame),
+      width: measureFrame(frame, widths),
+      keywords: keywords(frame),
+    };
+  };
+}
+
+const native =
+  'Link forma.min.css from fui build and keep forma-assets beside it. If fui check lists behaviors, load forma.min.js with defer. Otherwise omit the script.';
+const standalone =
+  'This example imports the standalone ZIP. Serve /forma/ at the site root, load /forma/styles/index.css and call enhance() from /forma/src/index.js once.';
+const utilities =
+  "Compile the wrapper classes with Tailwind CSS 4. Add @import '@forma-ui/tailwind/tokens.css' after the Tailwind import.";
+const bundled =
+  "Bundle this script with @forma-ui/core. Import '@forma-ui/core/styles.css' once and call enhance() once.";
+const reactSetup =
+  "Use React 19 and @forma-ui/react. Import '@forma-ui/core/styles.css' once. React attaches its own behavior.";
+
+function guidance(html, react, styles) {
+  const module = html.includes("from '/forma/src/");
+  // A local .map() or a useId() call does not turn a server example into a client one.
+  const client =
+    /\buse(?:Effect|Ref|State)\b|\bon[A-Z]\w*\s*[:=]|=\{\s*(?:\w+|\([^)]*\))\s*=>/.test(react) &&
+    !/^['"]use client['"]/.test(react);
+  return {
+    html: [module ? standalone : native],
+    tailwind: [module ? bundled : native, utilities],
+    react: [
+      reactSetup,
+      ...(client
+        ? [
+            "In a Server Components app, add 'use client' before these imports or place this example within a client boundary.",
+          ]
+        : []),
+      ...(styles ? ['Include the accompanying CSS in your page stylesheet.'] : []),
+    ],
+  };
+}
+
+async function example(data, layout, entry, slug, path) {
+  const [html, react] = await Promise.all(
+    ['html', 'tsx'].map(async (ext) => (await read(path + '.' + ext)).trim() + '\n'),
+  );
+  if (!html.trim() || !react.trim()) throw new Error('Empty example in ' + path);
+  const { css, width, keywords } = layout(html);
+  const key = entry.id + '/' + slug;
+  const notes = [];
+  if (data.notes[key]) notes.push(data.notes[key]);
+  const sources = html + react;
+  const assets = unique(
+    Array.from(sources.matchAll(/\/examples\/html\/art\/[\w.-]+/g), (match) => match[0]),
+  );
+  if (assets.length) notes.push('Replace the sample images with your own files.');
+  if (/\/(?:components|examples\/html)\/(?!art\/)/.test(sources))
+    notes.push('Replace demonstration URLs with routes in your project.');
+  if (/\bsetTimeout\(/.test(sources))
+    notes.push(
+      'This example simulates a request. Handle failed requests and restore controls in a finally block.',
+    );
+  if (key === 'dialog/closes-after-saving')
+    notes.push(
+      'Close only after a successful save. Keep the dialog open and show the error if saving fails.',
+    );
+  if (key === 'alert-dialog/')
+    notes.push('Connect the confirmation to your own action. The example does not delete data.');
+
+  return {
+    id: slug || 'default',
+    name: slug ? data.titleFor(slug) : (data.overviewNames[entry.id] ?? entry.name),
+    url: data.addressOf(entry.id + '?section=' + (slug || 'introduction')),
+    keywords,
+    notes,
+    guidance: guidance(html, react, css),
+    assets,
+    css,
+    html: data.withStyles(html, css),
+    tailwind: data.withStyles(data.tailwindCode(html, data.tailwindFrameFor(width)), css),
+    react: (css && '// Include the accompanying CSS in your page stylesheet.\n') + react,
+  };
+}
+
+// Read both sets of sources, so a deleted or misspelled counterpart cannot silently disappear.
+function pathsByComponent(entries) {
+  const files = globSync('catalog/{snippets/*,variants/*/*}.{html,tsx}', {
+    cwd: fileURLToPath(root),
+  })
+    .map((file) => file.replaceAll('\\', '/'))
+    .sort();
+  const paths = new Map(entries.map(({ id }) => [id, new Map()]));
+  if (paths.size !== entries.length) throw new Error('Duplicate component id in the catalog');
+  for (const path of unique(files.map((file) => file.replace(/\.(?:html|tsx)$/, '')))) {
+    const [, , id, slug = ''] = path.split('/');
+    const examples = paths.get(id);
+    if (!examples || slug === 'default') throw new Error('Unexpected catalog example ' + path);
+    examples.set(slug, path);
+  }
+  return paths;
+}
+
+/** The native CLI and published Markdown read the same versioned snapshot. */
+export async function agentCatalog() {
+  const [data, preview, manifest] = await Promise.all([
+    catalogData({ agent: true }),
+    read('catalog/styles/preview.css'),
+    read('package.json'),
+  ]);
+  const layout = layoutFor(preview, data);
+  const paths = pathsByComponent(data.entries);
+  for (const section of ['overviewNames', 'reference', 'styling', 'parts', 'keyboard']) {
+    for (const id of Object.keys(data[section])) {
+      if (!paths.has(id)) throw new Error('Stale ' + section + ' entry for ' + id);
+    }
+  }
+  for (const key of Object.keys(data.notes)) {
+    const [id, slug] = key.split('/');
+    if (!paths.get(id)?.has(slug)) throw new Error('Stale example note for ' + key);
+  }
+  const components = [];
+  for (const entry of data.entries) {
+    const { id, name, category, description } = entry;
+    const api = entry.api ?? data.reference[id];
+    if (!api?.length || !paths.get(id).has(''))
+      throw new Error('Missing API or default example for ' + id);
+    const examples = await Promise.all(
+      Array.from(paths.get(id), ([slug, file]) => example(data, layout, entry, slug, file)),
+    );
+    const attribute = data.attributeOf(entry);
+    if (!examples[0].html.includes(attribute))
+      throw new Error('Default example missing ' + attribute);
+    components.push({
+      id,
+      name,
+      category,
+      description,
+      attribute,
+      pattern: data.isPattern(entry),
+      aliases: unique((data.searchWords[id] ?? '').split(/\s+/).filter(Boolean)),
+      exports: unique([...data.exportsFor(id), ...data.allExportsFor(id)]),
+      url: data.addressOf(id),
+      api,
+      keyboard: (data.keyboard[id] ?? []).map(([keys, action]) => keys + '. ' + action),
+      parts: (data.parts[id] ?? []).map((part) => ({
+        name: part.name,
+        detail: part.detail,
+        selector: data.selectorOf(id, part),
+        ...(part.script && { generated: true }),
+      })),
+      tokens: (data.styling[id] ?? []).map(({ name, detail, initial }) => ({
+        name,
+        detail,
+        initial,
+      })),
+      examples,
+    });
+  }
+  const { version } = JSON.parse(manifest);
+  const schemaVersion = 1;
+  const buildId = createHash('sha256')
+    .update(JSON.stringify({ schemaVersion, version, components }))
+    .digest('hex')
+    .slice(0, 16);
+  return { schemaVersion, version, buildId, components };
+}

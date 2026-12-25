@@ -7,6 +7,7 @@ export const guideSections = {
     tailwind: 'Install with Tailwind',
     html: 'Install with HTML',
     react: 'Install with React',
+    agents: 'Working with coding agents',
     page: 'The rest of the page',
     reset: 'If your site has a CSS reset',
     browsers: 'Browsers and frameworks',

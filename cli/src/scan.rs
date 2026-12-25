@@ -201,24 +201,15 @@ pub struct Template {
 }
 
 impl Template {
-    pub fn read(file: &std::path::Path, aliases: &Value, warn: bool) -> Result<Self, String> {
-        let text = std::fs::read_to_string(file).map_err(|e| format!("{}: {e}", file.display()))?;
-        if warn {
-            for line in unnamed_lines(&text) {
-                eprintln!(
-                    "{}:{line}: dynamic component name. Keep the possible names with --include.",
-                    file.display()
-                );
-            }
-        }
+    pub fn parse(text: &str, aliases: &Value) -> Self {
         let mut styles = BTreeSet::new();
-        let behaviors = detect(&text, &mut styles, aliases);
-        let hints = Hints::read(&text, &behaviors);
-        Ok(Self {
+        let behaviors = detect(text, &mut styles, aliases);
+        let hints = Hints::read(text, &behaviors);
+        Self {
             styles,
             behaviors,
             hints,
-        })
+        }
     }
 }
 

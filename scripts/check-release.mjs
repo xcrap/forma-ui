@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { expect } from '@playwright/test';
 import { withCatalog } from './catalog-browser.mjs';
 
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
 const packages = ['core', 'tailwind', 'react'];
-const archive = (name) => `forma-ui-${name}-${version}.${name === 'standalone' ? 'zip' : 'tgz'}`;
+const archive = (name) => `forma-ui-${name}-${version}.${packages.includes(name) ? 'tgz' : 'zip'}`;
 
 const install = (name) =>
   `bun pm pkg set overrides.@forma-ui/core=./${archive('core')}\nbun add ./${archive('core')} ./${archive(name)}`;
@@ -23,7 +24,11 @@ await withCatalog(async (browser, origin) => {
     'https://www.cesarcouto.com',
   );
   await page.getByRole('link', { name: 'Tailwind setup' }).click();
-  const guides = { Tailwind: packages, HTML: ['standalone'], React: ['core', 'react'] };
+  const guides = {
+    Tailwind: [...packages, 'docs'],
+    HTML: ['standalone', 'docs'],
+    React: ['core', 'react', 'docs'],
+  };
   for (const [tab, names] of Object.entries(guides)) {
     const option = page.getByRole('tab', { name: tab, exact: true });
     if (tab !== 'Tailwind') await option.click();
@@ -35,6 +40,9 @@ await withCatalog(async (browser, origin) => {
       tab + ' installation steps and downloads fit beside the preview',
     );
     const steps = page.locator('.install pre code:visible');
+    await expect(steps.filter({ hasText: 'fui search' })).toContainText(
+      'fui docs alert-dialog --format ' + tab.toLowerCase(),
+    );
     if (tab !== 'React') {
       await expect(steps.first()).toHaveText('bun install\nbun run install:cli');
       await expect(steps.nth(1)).toHaveText(
@@ -72,7 +80,7 @@ await withCatalog(async (browser, origin) => {
   });
   await plain.goto(origin + '/guides/installation/#react');
   await expect(plain.locator('.without-script #react')).toBeInViewport();
-  for (const name of ['standalone', ...packages]) {
+  for (const name of ['standalone', ...packages, 'docs']) {
     await expect(
       plain.locator(`.without-script a[download][href="/release/${archive(name)}"]`),
     ).toBeVisible();
@@ -84,6 +92,39 @@ await withCatalog(async (browser, origin) => {
   await expect(snippets.filter({ hasText: "from '@forma-ui/react'" })).toContainText(
     "import '@forma-ui/core/styles.css'",
   );
+  const docs = 'dist/release/' + archive('docs');
+  const listed = new Set(
+    execFileSync('unzip', ['-Z1', docs], { encoding: 'utf8' }).trim().split('\n'),
+  );
+  for (const name of [
+    'llms.txt',
+    'components/dialog.md',
+    'components/dialog/closes-after-saving.md',
+    'forma-ui-catalog.json',
+    'skills/forma-ui/SKILL.md',
+  ]) {
+    const response = await plain.request.get(origin + '/' + name);
+    assert.equal(response.status(), 200, name);
+    const content = await response.body();
+    assert.ok(
+      content.equals(execFileSync('unzip', ['-p', docs, name], { maxBuffer: 8 * 1024 * 1024 })),
+      name,
+    );
+    if (name === 'llms.txt') assert.match(content.toString(), /\.\/components\/alert-dialog\.md/);
+    if (name === 'forma-ui-catalog.json') {
+      const catalog = JSON.parse(content);
+      assert.equal(catalog.version, version);
+      for (const entry of catalog.components)
+        for (const example of entry.examples) {
+          const path =
+            'components/' + entry.id + (example.id === 'default' ? '' : '/' + example.id) + '.md';
+          assert.ok(listed.has(path), path);
+          const page = await readFile('dist/' + path, 'utf8');
+          for (const format of ['html', 'react', 'tailwind'])
+            assert.ok(page.includes(example[format].trimEnd()), path + ' ' + format);
+        }
+    }
+  }
   await plain.close();
 });
 console.log(

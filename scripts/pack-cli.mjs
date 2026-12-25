@@ -119,6 +119,10 @@ try {
       '',
       'Place ' + executable + ' on your PATH, then run fui --help.',
       'fui build -i ./sources/styles.css -o ./public/',
+      'fui search "confirm delete"',
+      'fui docs alert-dialog --format html',
+      'fui check -i ./sources/styles.css --json',
+      'fui skill install',
       '',
       'https://github.com/xcrap/forma-ui',
       '',
@@ -143,6 +147,16 @@ try {
     join(staging, 'page.html'),
     '<button data-fui="button" data-dialog-open="review">Review</button><dialog data-fui="dialog" id="review"></dialog>',
   );
+  const query = (...args) =>
+    JSON.parse(execFileSync(extracted, [...args, '--json'], { cwd: staging, encoding: 'utf8' }));
+  const info = query('info');
+  assert.equal(info.version, version);
+  assert.ok(info.exampleCount > 400);
+  const found = query('search', 'confirm delete').results[0];
+  assert.equal(found.id, 'alert-dialog');
+  assert.match(query('docs', found.id, '--format', 'html').code, /data-fui="alert-dialog"/);
+  assert.ok(query('check', '-i', 'page.html').behaviors.includes('dialog'));
+  assert.match(query('skill').content, /name: forma-ui/);
   execFileSync(extracted, ['build', '-i', 'page.html', '-o', 'public'], { cwd: staging });
   // Empty output still carries a copyright comment. Check actual component code.
   const readOutput = (name) => readFile(join(staging, 'public', name), 'utf8');

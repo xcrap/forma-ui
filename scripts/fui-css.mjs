@@ -62,5 +62,8 @@ export async function stylesheet() {
     legalComments: 'none',
   });
   const names = Array.from(code.matchAll(/\[data-fui=["']?([\w-]+)/g), ([, name]) => name);
-  return { rules: rules(postcss.parse(code)), assets, names };
+  const knownParts = new Set(
+    Array.from(code.matchAll(/\[data-part=["']?([\w-]+)/g), ([, name]) => name),
+  );
+  return { rules: rules(postcss.parse(code)), assets, names, knownParts };
 }

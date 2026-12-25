@@ -498,6 +498,38 @@ export function Preferences() {
       />
       <section className="install-notes" aria-labelledby="notes-title">
         <h2 id="notes-title">Good to know</h2>
+        <NoteTitle id="agents" />
+        <p>
+          Find a working example without leaving your project. The native CLI includes the reference
+          for its release. Search and lookup work offline.
+        </p>
+        <CodeBlock
+          label="Terminal"
+          collapsible={false}
+          source={`fui search "confirm delete"
+fui docs alert-dialog --format ${language}
+fui check -i ${language === 'tailwind' ? './sources/styles.css' : language === 'react' ? './src' : '"./templates/**/*.html"'} --json`}
+        />
+        <p>
+          Use the same input as your build. The check reports problems and lists the behaviors the
+          build would include. It writes no files. For React props, use your TypeScript checks too.
+        </p>
+        <p>
+          To share these steps with a coding agent, run <code>fui skill install</code> in your
+          project. Add <code>--claude</code> for Claude Code. You can also read the{' '}
+          <a href="/skills/forma-ui/SKILL.md">skill</a> and the{' '}
+          <a href="/llms.txt">Markdown index</a> without installing anything.
+        </p>
+        {hasArchives && (
+          <ButtonLink
+            href={`/release/forma-ui-docs-${version}.zip`}
+            download
+            variant="secondary"
+            size="sm"
+          >
+            Download offline docs
+          </ButtonLink>
+        )}
         <NoteTitle id="page" />
         <p>
           Forma styles only what has a <code>data-fui</code> attribute. Put{' '}

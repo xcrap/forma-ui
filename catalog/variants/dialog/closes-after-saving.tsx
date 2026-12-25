@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Button, Cluster, Dialog, DialogClose, Field, Input } from '@forma-ui/react';
 
 // Stands in for a request to your server.
@@ -8,21 +8,40 @@ export default function Example() {
   const [credit, setCredit] = useState('Rui Melo');
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const form = useRef<HTMLFormElement>(null);
+
+  function changeOpen(next: boolean) {
+    if (saving) return;
+    if (next) {
+      form.current?.reset();
+      setFailed(false);
+    }
+    setOpen(next);
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (saving) return;
     const next = String(new FormData(event.currentTarget).get('photo-credit'));
+    setFailed(false);
     setSaving(true);
-    await saveCredit();
-    setCredit(next);
-    setSaving(false);
-    setOpen(false);
+    try {
+      await saveCredit();
+      setCredit(next);
+      setOpen(false);
+    } catch {
+      setFailed(true);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <Cluster>
-      <span role="status">Photograph by {credit}</span>
+      <span id="saved-credit" role="status">
+        Photograph by {credit}
+      </span>
       <Dialog
         id="edit-credit"
         title="Edit photo credit"
@@ -30,13 +49,21 @@ export default function Example() {
         triggerProps={{ variant: 'secondary' }}
         dismissible={false}
         open={open}
-        // Nothing closes it while the request is running.
-        onOpenChange={(next) => !saving && setOpen(next)}
+        onOpenChange={changeOpen}
       >
-        <form onSubmit={save}>
+        <form ref={form} onSubmit={save}>
           <Field>
             <label htmlFor="photo-credit">Photographer</label>
-            <Input id="photo-credit" name="photo-credit" defaultValue={credit} required />
+            <Input
+              id="photo-credit"
+              name="photo-credit"
+              defaultValue={credit}
+              required
+              readOnly={saving}
+            />
+            <small role="alert" hidden={!failed}>
+              Could not save the photo credit. Try again.
+            </small>
           </Field>
           <Cluster align="end">
             <DialogClose variant="secondary" disabled={saving}>

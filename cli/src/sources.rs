@@ -2,14 +2,15 @@
 //! sheet can point into the same tree without inheriting each other's scopes.
 use globset::{GlobBuilder, GlobMatcher};
 use regex::Regex;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use walkdir::WalkDir;
 
-/// Templates, names explicitly marked for inclusion, and directories to watch.
-pub type Discovery = (Vec<PathBuf>, Vec<String>, Vec<PathBuf>);
+/// Preserve the location of each component requested by a stylesheet.
+type Includes = BTreeMap<String, (PathBuf, usize)>;
+pub type Discovery = (Vec<PathBuf>, Includes, Vec<PathBuf>);
 
 // FSEvents and ReadDirectoryChangesW handle whole trees natively. On Linux
 // notify emulates that with a separate walk into every ignored dependency.
@@ -151,7 +152,7 @@ impl Source {
 struct Sheet {
     sources: Vec<Source>,
     excludes: Vec<Source>,
-    include: BTreeSet<String>,
+    include: Includes,
     sheets: BTreeSet<PathBuf>,
     implicit: bool,
 }
@@ -175,19 +176,26 @@ impl Sheet {
         static BASE: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r#"\bsource\(\s*(?:["']([^"']+)["']|none)\s*\)"#).unwrap());
 
+        let (mut offset, mut line) = (0, 1);
         for token in TOKEN.captures_iter(&css) {
             if let Some(value) = token.get(3) {
                 let negative = token.get(1).is_some();
                 if token.get(2).is_some() {
                     if !negative {
-                        self.include.extend(
-                            value
-                                .as_str()
+                        line += css[offset..value.start()].matches('\n').count();
+                        offset = value.start();
+                        for (index, row) in value.as_str().lines().enumerate() {
+                            for name in row
                                 .split_whitespace()
                                 .filter_map(|s| s.strip_prefix("fui-"))
-                                .filter(|name| !name.is_empty())
-                                .map(str::to_owned),
-                        );
+                            {
+                                if !name.is_empty() {
+                                    self.include
+                                        .entry(name.into())
+                                        .or_insert_with(|| (file.clone(), line + index));
+                                }
+                            }
+                        }
                     }
                 } else {
                     let path = dir.join(value.as_str());
@@ -230,7 +238,7 @@ impl Sheet {
 
 pub fn discover(inputs: &[PathBuf]) -> Result<Discovery, String> {
     let mut files = BTreeSet::new();
-    let mut include = BTreeSet::new();
+    let mut include = Includes::new();
     let mut roots = BTreeSet::new();
     for input in inputs {
         let mut sheet = Sheet::default();
@@ -264,7 +272,7 @@ pub fn discover(inputs: &[PathBuf]) -> Result<Discovery, String> {
     }
     Ok((
         files.into_iter().collect(),
-        include.into_iter().collect(),
+        include,
         roots.into_iter().collect(),
     ))
 }
@@ -321,7 +329,7 @@ mod tests {
         let js = write(root, "sources/main.js", "");
         let (files, names, roots) = discover(&[site]).unwrap();
         assert_eq!(files, vec![index, lang, js]);
-        assert_eq!(names, ["dialog", "toast"]);
+        assert_eq!(names.into_keys().collect::<Vec<_>>(), ["dialog", "toast"]);
         assert_eq!(
             roots,
             [

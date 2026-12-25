@@ -16,10 +16,10 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-// Package scripts put node_modules/.bin first. Forward native builds even when
+// Package scripts put node_modules/.bin first. Forward native commands even when
 // the optional Tailwind package has installed this older, CSS-only command.
 const command = process.argv[2];
-if (['build', '--version', '-v'].includes(command)) {
+if (['build', 'search', 'docs', 'info', 'check', 'skill', '--version', '-v'].includes(command)) {
   const self = realpathSync(fileURLToPath(import.meta.url));
   const filename = process.platform === 'win32' ? 'fui.exe' : 'fui';
   const directories = [...(process.env.PATH || '').split(delimiter), join(homedir(), '.local/bin')];
@@ -44,13 +44,17 @@ if (['build', '--version', '-v'].includes(command)) {
     const status = await new Promise((done) => child.once('close', done));
     process.exit(status ?? 1);
   }
-  if (command !== 'build') {
+  if (command === '--version' || command === '-v') {
     const { name, version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url)));
     console.log(name + ' ' + version + ' (CSS only)');
     process.exit(0);
   }
-  console.error('Install the native Forma UI CLI and put fui on your PATH to use fui build.');
-  process.exit(1);
+  const error =
+    'Install the native Forma UI CLI and put fui on your PATH to use fui ' + command + '.';
+  if (process.argv.includes('--json'))
+    console.log(JSON.stringify({ schemaVersion: 1, ok: false, error }));
+  else console.error(error);
+  process.exit(command === 'build' ? 1 : 2);
 }
 
 const { values, positionals } = parseArgs({
@@ -75,6 +79,11 @@ if (
   console.log(`Native CLI (install once and put fui on your PATH)
        fui build -i ./sources/styles.css -o ./public/ [--watch]
        fui build -i "./templates/**/*.html" -o ./public/ [--include dialog,toast]
+       fui search "confirm delete" [--json]
+       fui docs alert-dialog --format html|tailwind|react [--example name] [--code|--json]
+       fui check -i ./sources/styles.css [--json]
+       fui info [--json]
+       fui skill [install [--claude]]
 
 CSS only with @forma-ui/tailwind
        fui [--watch]

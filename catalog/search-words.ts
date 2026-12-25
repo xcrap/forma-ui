@@ -47,6 +47,8 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     input: 'text box field textfield textbox',
     installation:
       'cli fui build get started setup start bun bunx npm rust scanner purge watch minify import cdn enhance tailwindcss utilities standalone',
+    'installation?section=agents':
+      'ai agent agents codex claude copilot cursor skill skills markdown llms offline docs check',
     'installation?section=browsers':
       'support supported chrome edge firefox safari typescript types nextjs vite ssr rtl',
     'installation?section=files': 'cdn cors host origin',
@@ -85,7 +87,7 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     text: 'paragraph typography prose',
     textarea: 'multiline text box field textfield',
     timeline: 'activity events history',
-    toast: 'message notification snackbar',
+    toast: 'message notification notify snackbar',
     toggle: 'pressed button',
     theming: 'accent brand color dark mode customize',
     themes:

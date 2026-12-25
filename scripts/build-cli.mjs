@@ -13,11 +13,13 @@ import {
 import { homedir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { dependencies, parts } from '../packages/tailwind/detect.mjs';
 import { groups } from '../packages/tailwind/select.mjs';
 import { cliTarget, rustEnv, rustHost, notices, releaseBinary } from './cli-environment.mjs';
 import { stylesheet } from './fui-css.mjs';
 import { javascript } from './fui-javascript.mjs';
+import { agentCatalog } from './agent-catalog.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -29,7 +31,18 @@ await mkdir(folder, { recursive: true });
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const manifest = await readFile('cli/Cargo.toml', 'utf8');
 if (!manifest.includes('\nversion = "' + version + '"')) throw new Error('Update the CLI version');
-const [{ rules, assets, names }, scripts] = await Promise.all([stylesheet(), javascript()]);
+const [{ rules, assets, names, knownParts }, scripts, catalog] = await Promise.all([
+  stylesheet(),
+  javascript(),
+  agentCatalog(),
+]);
+// Keep the docs separate from the build graph. A normal build never decodes examples.
+await writeFile(join(folder, 'catalog.json.gz'), gzipSync(JSON.stringify(catalog), { level: 9 }));
+for (const component of catalog.components) {
+  for (const { html } of component.examples) {
+    for (const [, name] of html.matchAll(/\bdata-part=["']([\w-]+)["']/g)) knownParts.add(name);
+  }
+}
 const components = [
   ...new Set([
     ...names,
@@ -39,7 +52,15 @@ const components = [
     ...Object.values(parts),
   ]),
 ].sort();
-const data = { components, dependencies, parts, groups, rules, scripts };
+const data = {
+  components,
+  dependencies,
+  parts,
+  groups,
+  rules,
+  scripts,
+  knownParts: [...knownParts].sort(),
+};
 await writeFile(join(folder, 'library.json'), JSON.stringify(data));
 const included = [...assets, ...notices];
 const definitions = included.map(

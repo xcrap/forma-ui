@@ -2,6 +2,10 @@
 
 Forma UI adds styles and behavior to native HTML elements marked with `data-fui`. The markup, attributes and variables may change before the first alpha release.
 
+## Offline reference
+
+Run `fui docs alert-dialog --format html` with the [native CLI](https://github.com/xcrap/forma-ui#install-the-cli-once). Use `fui search "confirm delete"` to find an example or `fui check -i ./src` to inspect a source directory. See the [coding agent guide](https://github.com/xcrap/forma-ui#offline-examples-and-coding-agents) for JSON output and the optional skill. The [release downloads](https://github.com/xcrap/forma-ui/releases) include the complete Markdown reference in the docs ZIP.
+
 ## Install from a local build
 
 Run `bun install` and `bun run pack:release` in the Forma UI workspace. Copy the core archive from `dist/release/` into your application directory and install it there.

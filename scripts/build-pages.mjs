@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { runnerImport } from 'vite';
 import { addressOf, routeIn } from '../catalog/addresses.ts';
+import { agentPages } from './agent-pages.mjs';
 
 /*
   A file for every page of the docs, made from index.html: with its own title and description, and
@@ -139,7 +140,37 @@ export function docsPages(resolveOptions) {
       release = config.mode === 'release';
       outDir = resolve(config.root, config.build.outDir);
     },
-    configureServer({ watcher }) {
+    configureServer({ watcher, middlewares }) {
+      let docs;
+      watcher.on('all', (_, path) => {
+        if (/[\\/](catalog|skills)[\\/]/.test(path)) docs = undefined;
+      });
+      middlewares.use(async (request, response, next) => {
+        const path = request.url.split('?')[0].slice(1);
+        if (
+          !/^(?:llms\.txt|forma-ui-catalog\.json|skills\/forma-ui\/SKILL\.md|components\/[\w-]+(?:\/[\w-]+)?\.md)$/.test(
+            path,
+          )
+        )
+          return next();
+        try {
+          const text = (await (docs ??= agentPages())).get(path);
+          if (!text) {
+            response.writeHead(404);
+            return response.end();
+          }
+          const type = path.endsWith('.json')
+            ? 'application/json'
+            : path.endsWith('.md')
+              ? 'text/markdown'
+              : 'text/plain';
+          response.setHeader('Content-Type', type + '; charset=utf-8');
+          response.end(text);
+        } catch (error) {
+          docs = undefined;
+          next(error);
+        }
+      });
       watcher.on('change', (file) => {
         if (/catalog[\\/](intros|registry|families|addresses)/.test(file)) intros = undefined;
       });
@@ -154,12 +185,13 @@ export function docsPages(resolveOptions) {
     async writeBundle() {
       const site = process.env.SITE_URL;
       const start = await readFile(join(outDir, 'index.html'), 'utf8');
-      const all = await read();
+      const [all, docs] = await Promise.all([read(), agentPages()]);
       const write = async (file, page) => {
         await mkdir(dirname(join(outDir, file)), { recursive: true });
         await writeFile(join(outDir, file), page);
       };
       await Promise.all([
+        ...Array.from(docs, ([path, text]) => write(path, text)),
         write('index.html', withSite(start, 'overview', site)),
         // Most hosts answer an unknown address with this file.
         write('404.html', await pageFrom(start, '', all)),

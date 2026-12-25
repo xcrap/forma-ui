@@ -58,7 +58,8 @@ export const isReturning = () => Boolean(returning);
 export function settle() {
   drawn = true;
   if (!returning) return false;
-  letGo?.();
+  // Only enter() changes the entry. A second call for this one keeps its observer.
+  if (letGo) return true;
   const { y, landmark, top } = returning;
   const leaveIt = new AbortController();
   let timer: ReturnType<typeof setTimeout>;

@@ -2,6 +2,10 @@
 
 Typed React 19 components with the styles and behaviors of `@forma-ui/core`. Component names and props may change before the first alpha release.
 
+## Offline reference
+
+Run `fui docs dialog --format react` with the [native CLI](https://github.com/xcrap/forma-ui#install-the-cli-once). Use `fui search "confirm delete"` to find an example or `fui check -i ./src` to inspect a source directory. See the [coding agent guide](https://github.com/xcrap/forma-ui#offline-examples-and-coding-agents) for JSON output and the optional skill. The [release downloads](https://github.com/xcrap/forma-ui/releases) include the complete Markdown reference in the docs ZIP.
+
 ## Install from a local build
 
 Run `bun install` and `bun run pack:release` in the Forma UI workspace. Copy the core and React archives from `dist/release/` into your React 19 application directory and install both together.

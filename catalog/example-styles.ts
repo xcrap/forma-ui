@@ -5,8 +5,15 @@ import previewStyles from './styles/preview.css?raw';
   are not in the library, so the page prints the ones that a sample matches next to its code, and
   they are copied with it.
 */
-const sheet = new CSSStyleSheet();
-sheet.replaceSync(previewStyles);
+// The release generator imports the formatters too, without a browser.
+let sheet: CSSStyleSheet;
+function rules() {
+  if (!sheet) {
+    sheet = new CSSStyleSheet();
+    sheet.replaceSync(previewStyles);
+  }
+  return sheet.cssRules;
+}
 
 /** Rules about the stage around a sample, which a copied sample does not need. */
 const stage = /\[data-preview-content\]|\[data-example|\.detail-stage|\[data-doc-example/;
@@ -17,6 +24,10 @@ const unmatched =
 /** Without those parts. What is left empty, like `:has()`, would not parse. */
 const plain = (selector: string) =>
   selector.replaceAll(unmatched, '').replaceAll(/:(has|is|where|not)\(\s*\)/g, '');
+
+/** Keep the offline catalog and the browser's copy button on the same rules. */
+export const sampleSelector = (selector: string) =>
+  stage.test(selector) ? null : plain(selector) || '*';
 
 const indent = (text: string) => text.replace(/^(?=.)/gm, '  ');
 
@@ -33,8 +44,8 @@ function print(rules: CSSRuleList, sample: Document, nested = false): string {
     if (rule instanceof CSSStyleRule) {
       const inner = print(rule.cssRules, sample, true);
       if (!nested) {
-        if (stage.test(rule.selectorText)) return '';
-        if (!sample.querySelector(plain(rule.selectorText) || '*')) return '';
+        const selector = sampleSelector(rule.selectorText);
+        if (!selector || !sample.querySelector(selector)) return '';
       }
       const body = declarations(rule.style) + inner;
       return body && rule.selectorText + ' {\n' + indent(body) + '}\n';
@@ -51,7 +62,7 @@ function print(rules: CSSRuleList, sample: Document, nested = false): string {
 }
 
 export function stylesFor(html: string) {
-  return print(sheet.cssRules, new DOMParser().parseFromString(html, 'text/html')).trim();
+  return print(rules(), new DOMParser().parseFromString(html, 'text/html')).trim();
 }
 
 /** The example as it works in a page of its own: its rules, if it has any, then its markup. */
@@ -59,20 +70,29 @@ export const withStyles = (html: string, styles: string) =>
   (styles && `<style>\n${indent(styles)}\n</style>\n\n`) + html;
 
 /** Find the column the sample occupies without adding it to the live page or running scripts. */
+let frameRules: CSSStyleRule[] | undefined;
 export function exampleWidth(html: string) {
   const template = document.createElement('template');
   template.innerHTML = html;
   const frame = template.content.ownerDocument.createElement('main');
   frame.setAttribute('data-preview-content', '');
   frame.append(template.content);
+  frameRules ??= Array.from(rules()).filter((rule) => rule instanceof CSSStyleRule);
+  return measureFrame(frame, frameRules);
+}
+
+type FrameRule = {
+  selectorText: string;
+  style: { inlineSize: string; maxInlineSize: string };
+};
+export function measureFrame(frame: Element, sheet: Iterable<FrameRule>) {
   // The phone navbar and single stat size the component itself. Only let a sole child
   // set the column width, so a narrow item cannot also constrain its siblings.
   const child = frame.childElementCount === 1 ? frame.firstElementChild : null;
   let width = 'fit-content';
   let max = '100%';
-  for (const rule of sheet.cssRules) {
-    if (!(rule instanceof CSSStyleRule) || !rule.selectorText.startsWith('[data-preview-content]'))
-      continue;
+  for (const rule of sheet) {
+    if (!rule.selectorText.startsWith('[data-preview-content]')) continue;
     if (frame.matches(rule.selectorText) || child?.matches(rule.selectorText)) {
       width = rule.style.inlineSize || width;
       max = rule.style.maxInlineSize || max;

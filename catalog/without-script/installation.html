@@ -70,6 +70,14 @@ bun run install:cli</code></pre>
     href="/release/forma-ui-react-{{version}}.tgz"
     >@forma-ui/react</a
   >
+  <a
+    data-fui="button"
+    data-size="sm"
+    data-variant="secondary"
+    download
+    href="/release/forma-ui-docs-{{version}}.zip"
+    >Download offline docs</a
+  >
 </div>
 <!-- end downloads -->
 <h2 data-fui="heading">Standalone HTML</h2>
@@ -191,3 +199,16 @@ enhanceWith(dialogBehaviors);</code></pre>
 ><code>@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
 @import 'tailwindcss';
 @import '@forma-ui/tailwind';</code></pre>
+<h2 data-fui="heading" id="agents">Working with coding agents</h2>
+<p data-fui="text">
+  The native CLI includes offline examples. Use the same input as your build to check templates
+  without writing files. You can also browse the <a href="/llms.txt">Markdown index</a> and
+  <a href="/skills/forma-ui/SKILL.md">agent skill</a>.
+</p>
+<pre tabindex="0"><code>fui search "confirm delete"
+fui docs alert-dialog --format html
+fui check -i ./sources/styles.css --json</code></pre>
+<p data-fui="text">
+  Run <code>fui skill install</code> to add the optional skill to this project. Add
+  <code>--claude</code> for Claude Code.
+</p>

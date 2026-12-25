@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -9,8 +9,9 @@ import { chromium, expect } from '@playwright/test';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const binary = releaseBinary();
-const examples = await Promise.all(
-  ['dialog', 'tabs', 'toast'].map((name) => readFile('catalog/snippets/' + name + '.html', 'utf8')),
+// Use exactly the output a developer or coding agent would paste into a template.
+const examples = ['dialog', 'tabs', 'toast', 'alert-dialog'].map((name) =>
+  execFileSync(binary, ['docs', name, '--format', 'html', '--code'], { encoding: 'utf8' }),
 );
 const contents = examples.join('\n');
 const html = `<!doctype html>
@@ -143,6 +144,13 @@ async function inspect(browser, viewport, colorScheme, reference) {
       }
       await expect(dialog).toBeHidden();
       await expect(trigger).toBeFocused();
+      const remove = page.getByRole('button', { name: 'Delete', exact: true });
+      await remove.click();
+      const confirm = page.getByRole('alertdialog');
+      await expect(confirm).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(confirm).toBeHidden();
+      await expect(remove).toBeFocused();
       await page.getByRole('button', { name: 'Preview notice' }).click();
       await expect(page.locator('#notices')).toContainText('Your draft is ready for review.');
     }
@@ -158,6 +166,15 @@ let browser;
 try {
   if (screenshots) await mkdir(screenshots, { recursive: true });
   await writeFile(join(directory, 'index.html'), html);
+  const report = JSON.parse(
+    execFileSync(binary, ['check', '-i', 'index.html', '--json'], {
+      cwd: directory,
+      encoding: 'utf8',
+    }),
+  );
+  assert.deepEqual(report.diagnostics, []);
+  assert.ok(report.behaviors.includes('dialog') && report.behaviors.includes('toast'));
+  assert.ok(!report.behaviors.includes('editor'));
   execFileSync(binary, ['build', '-i', 'index.html', '-o', '.'], {
     cwd: directory,
     stdio: 'inherit',

@@ -110,7 +110,9 @@ jobs:
         working-directory: dist/release
         run: |
           sha256sum --check SHA256SUMS
-          unzip -t forma-ui-standalone-*.zip
+          for archive in ./*.zip; do
+            unzip -t "$archive"
+          done
           for package in ./*.tgz; do
             tar -tzf "$package"
           done

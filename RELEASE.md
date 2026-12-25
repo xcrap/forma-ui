@@ -21,17 +21,18 @@ bun run check:release
 cd dist/release
 shasum -a 256 -c SHA256SUMS
 unzip -t forma-ui-standalone-*.zip
+unzip -t forma-ui-docs-*.zip
 for package in ./*.tgz
 do
   npm publish "$package" --dry-run --access public --tag next
 done
 ```
 
-Inspect the file lists, licenses, entry points and dependency versions. The ZIP extracts to `forma/` with its scripts, styles, assets and notices. Serve the extracted folder over HTTP and verify a dialog in a fresh page. Save the four archives and `SHA256SUMS` together as CI artifacts.
+Inspect the file lists, licenses, entry points and dependency versions. The ZIP extracts to `forma/` with its scripts, styles, assets and notices. Serve the extracted folder over HTTP and verify a dialog in a fresh page. Keep the Markdown, JSON and optional skill together in the separate docs ZIP. Compare the build ID in its `forma-ui-catalog.json` with `fui info --json` from the extracted binary. Save the five archives and `SHA256SUMS` together as CI artifacts.
 
 ## Verify the native CLI
 
-The [native workflow](.github/workflows/native.yml) runs manually or on a `v<version>` tag that matches the workspace. A numbered preview such as `v0.1.0-preview.2` also works with workspace version `0.1.0`. Keep the same base version in the archive names and executable. Use a new preview number for each build and attach only the files from the tagged commit.
+The [native workflow](.github/workflows/native.yml) runs manually or on a `v<version>` tag that matches the workspace. A numbered preview such as `v0.1.0-preview.3` also works with workspace version `0.1.0`. Keep the same base version in the archive names and executable. Use a new preview number for each build and attach only the files from the tagged commit.
 
 Each runner builds from the same commit, runs the Rust tests and checks the extracted executable on a sample dialog. Linux also runs Clippy and the browser integration suite. The workflow saves build artifacts for review and has no publishing step.
 

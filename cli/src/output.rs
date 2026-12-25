@@ -48,13 +48,17 @@ fn stage(path: &Path, bytes: &[u8]) -> std::io::Result<NamedTempFile> {
     Ok(file)
 }
 
+pub fn contents(body: &str) -> String {
+    format!("{MARKER}\n{body}\n")
+}
+
 pub fn publish(out: &Path, css: &str, js: &str) -> Result<[usize; 2], String> {
     fs::create_dir_all(out).map_err(|e| format!("{}: {e}", out.display()))?;
     let mut pending: Vec<(PathBuf, NamedTempFile)> = Vec::new();
     let mut sizes = [0; 2];
     for (index, (name, body)) in [(CSS, css), (JS, js)].into_iter().enumerate() {
         let path = out.join(name);
-        let bytes = format!("{MARKER}\n{body}\n");
+        let bytes = contents(body);
         sizes[index] = bytes.len();
         if let Some(old) = existing(&path)? {
             if old == bytes.as_bytes() {

@@ -34,7 +34,7 @@
     "build:cli": "npm run build:styles && npm run build:editor && node scripts/build-cli.mjs",
     "pack:cli": "node scripts/pack-cli.mjs",
     "install:cli": "bun run build:cli --install",
-    "check:cli": "node scripts/check-scan.mjs && node scripts/check-cli.mjs && node scripts/check-cli-browser.mjs"
+    "check:cli": "node scripts/check-scan.mjs && node scripts/check-cli.mjs && node scripts/check-agent-layout.mjs && node scripts/check-agents.mjs && node scripts/check-validation.mjs && node scripts/check-cli-browser.mjs"
   },
   "dependencies": {
     "@forma-ui/core": "0.1.0",
@@ -53,6 +53,7 @@
     "@types/react-dom": "^19.3.0",
     "axe-core": "4.14.1",
     "esbuild": "0.28.2",
+    "linkedom": "^0.18.15",
     "postcss": "^8.5.35",
     "prettier": "^3.10.1",
     "prosemirror-commands": "1.7.2",

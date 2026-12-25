@@ -369,9 +369,31 @@ export default {
         delay === 900 ? (win.answer = run) : later.call(win, run, delay, ...rest);
     });
     const credit = saving.getByRole('dialog', { name: 'Edit photo credit' });
-    await saving.getByRole('button', { name: 'Edit credit' }).click();
-    await credit.getByLabel('Photographer').fill('Rui Bettencourt');
-    await credit.getByRole('button', { name: 'Save credit' }).click();
+    const editCredit = saving.getByRole('button', { name: 'Edit credit' });
+    const photographer = credit.getByLabel('Photographer');
+    const submitCredit = credit.getByRole('button', { name: 'Save credit' });
+    const cancelCredit = credit.getByRole('button', { name: 'Cancel' });
+    await editCredit.click();
+    await photographer.fill('Discard this');
+    await cancelCredit.click();
+    await expect(credit).toBeHidden();
+    await editCredit.click();
+    await expect(photographer).toHaveValue('Rui Melo');
+    await photographer.fill('Rui Bettencourt');
+    await submitCredit.click();
+    await expect(photographer).not.toBeEditable();
+    // Reject the simulated request, then retry with the same draft.
+    await saving.evaluate(({ ownerDocument }) => {
+      const win = ownerDocument.defaultView;
+      win.answer(Promise.reject(new Error('Offline')));
+    });
+    await expect(credit.getByRole('alert')).toBeVisible();
+    await expect(photographer).toBeEditable();
+    await expect(photographer).toHaveValue('Rui Bettencourt');
+    await expect(saving.getByRole('status')).toHaveText('Photograph by Rui Melo');
+    await submitCredit.click();
+    await expect(credit.getByRole('alert')).toBeHidden();
+    await expect(photographer).not.toBeEditable();
     await expect(credit.getByRole('button', { name: 'Cancel' })).toBeDisabled();
     for (let press = 0; press < 3; press++) await page.keyboard.press('Escape');
     await credit.getByRole('button', { name: 'Close dialog' }).click();
@@ -380,7 +402,11 @@ export default {
     await saving.evaluate(({ ownerDocument }) => ownerDocument.defaultView.answer());
     await expect(credit).toBeHidden();
     await expect(saving.getByRole('status')).toHaveText('Photograph by Rui Bettencourt');
-    await expect(saving.getByRole('button', { name: 'Edit credit' })).toBeFocused();
+    await expect(editCredit).toBeFocused();
+    await editCredit.click();
+    await expect(photographer).toHaveValue('Rui Bettencourt');
+    await cancelCredit.click();
+    await expect(credit).toBeHidden();
 
     // A browser without `closedby` gets it from the script, which reads it at the click. These
     // clicks are made by the page, so that a browser with it does not act on them.

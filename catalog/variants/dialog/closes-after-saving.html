@@ -1,5 +1,5 @@
 <div data-fui="cluster">
-  <span role="status">Photograph by Rui Melo</span>
+  <span id="saved-credit" role="status">Photograph by Rui Melo</span>
   <div data-fui="dialog-group">
     <button data-dialog-open="edit-credit" type="button" data-fui="button" data-variant="secondary">
       Edit credit
@@ -21,6 +21,7 @@
             data-fui="input"
             value="Rui Melo"
           />
+          <small role="alert" hidden="">Could not save the photo credit. Try again.</small>
         </div>
         <div data-fui="cluster" data-align="end">
           <button data-dialog-close="" type="button" data-fui="button" data-variant="secondary">
@@ -48,22 +49,35 @@
 
   const dialog = document.getElementById('edit-credit');
   const form = dialog.querySelector('form');
+  const input = form.querySelector('input');
+  const error = form.querySelector('[role="alert"]');
   const cancel = form.querySelector('[data-dialog-close]');
   let saving = false;
 
   // Nothing closes it while the request is running.
   dialog.addEventListener('fui:before-open-change', (event) => {
     if (saving && !event.detail.open) event.preventDefault();
+    if (event.detail.open) {
+      form.reset();
+      error.hidden = true;
+    }
   });
   // The save button is busy until this is over.
   form.addEventListener('fui:action', (event) => event.detail.waitUntil(save()));
 
   async function save() {
-    const credit = new FormData(form).get('photo-credit');
-    saving = cancel.disabled = true;
-    await saveCredit();
-    document.querySelector('[role="status"]').textContent = 'Photograph by ' + credit;
-    saving = cancel.disabled = false;
-    dialog.close();
+    const credit = input.value;
+    error.hidden = true;
+    saving = input.readOnly = cancel.disabled = true;
+    try {
+      await saveCredit();
+      input.defaultValue = credit;
+      document.getElementById('saved-credit').textContent = 'Photograph by ' + credit;
+      dialog.close();
+    } catch {
+      error.hidden = false;
+    } finally {
+      saving = input.readOnly = cancel.disabled = false;
+    }
   }
 </script>

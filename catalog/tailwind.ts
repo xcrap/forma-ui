@@ -30,7 +30,10 @@ const measures: Record<string, string> = {
 
 /** The component keeps its public markup. The app supplies its column and type. */
 export function tailwindFrame(html: string) {
-  const { width, max } = exampleWidth(html);
+  return tailwindFrameFor(exampleWidth(html));
+}
+
+export function tailwindFrameFor({ width, max }: { width: string; max: string }) {
   const measure = (width === 'fit-content' ? max : width).match(/^min\(100%, (.*)\)$/)?.[1];
   const limit = (measure && measures[measure]) || 'max-w-full';
   const size = width === 'fit-content' ? 'w-fit' : 'w-full';

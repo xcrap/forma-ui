@@ -1,0 +1,28 @@
+---
+name: forma-ui
+description: Build, adapt and debug Forma UI components in HTML, server templates, Tailwind or React projects using data-fui, @forma-ui packages or the fui CLI. Find examples matching the installed release and validate the affected templates.
+---
+
+# Forma UI
+
+## Find the project's approach
+
+Inspect nearby templates, imports and build scripts. Preserve the existing setup and keep separate bundles separate. Check `fui info --json` for the CLI build and installed package versions. If versions differ, verify the API against the project's own declarations. If the CLI is absent, use the matching release's Markdown reference or the package READMEs.
+
+## Start with a working example
+
+1. Use `fui search "confirm delete" --json` with the user's intent. Read the closest result and its example names.
+2. Run `fui docs alert-dialog --format html --json` with the chosen component and format. The formats are `html`, `tailwind` and `react`. For a particular pattern use `--example`, for example `fui docs dialog --example closes-after-saving --format react --json`.
+3. Adapt the returned code and any accompanying layout CSS. Keep required parts, labels, trigger relationships, unique IDs, keyboard behavior and focus return. Replace sample data, URLs and simulated requests. Handle failure before closing a real save dialog. Use the existing theme and `--fui-*` tokens.
+
+## Use one setup per surface
+
+1. With `fui build`, link the scoped `forma.min.css` and the generated `forma.min.js` when needed. The script starts automatically. Leave `forma-assets/` next to the CSS. Standalone module imports such as `/forma/src/index.js` need the standalone files.
+2. Tailwind still builds the app's utilities. Match the project's existing theme imports and literal class names. Keep the project's original `@source` scope.
+3. React components own their behavior. Use public exports from `@forma-ui/react`. Put interactive examples inside a client boundary when the framework requires one. Avoid running a second initializer on the same components.
+
+## Verify the change
+
+Use the same inputs as the affected build, for example `fui check -i ./sources/styles.css --json`. Review warnings in the context of the rendered template. Keep component names literal where practical. For runtime values, identify the actual possibilities before suggesting `--include`. Use the project's type checker for React props.
+
+Run the relevant existing builds and tests. Verify the interaction and focus behavior in a browser when available. Check the reported behavior list for unnecessary modules and confirm that unrelated bundles stay unchanged.
