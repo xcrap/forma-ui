@@ -1,6 +1,7 @@
 'use client';
 import { composerBehaviors, editorBehaviors } from '@forma-ui/core/behaviors';
 import {
+  useEffect,
   useId,
   useImperativeHandle,
   useState,
@@ -357,14 +358,18 @@ export function Editor({
   ...props
 }: EditorProps) {
   const say = useWords('editor');
-  const [initial] = useState(() => ({
-    content: children ?? <p>{defaultText}</p>,
-    html: defaultHTML,
-  }));
+  const [content] = useState(() => children ?? <p>{defaultText}</p>);
   const root = useBehavior<HTMLDivElement>(editorBehaviors, {
     event: 'fui:editor-change',
     onEvent: (event) => onContentChange?.(event.detail.html),
   });
+  // Text that came as children is written into the field by the behavior. React has to know it too,
+  // or it empties what the field goes back to at the next render.
+  const [saved, setSaved] = useState(defaultHTML);
+  useEffect(() => {
+    const field = root.current?.querySelector<HTMLTextAreaElement>('[data-part="value"]');
+    setSaved((html) => html ?? field?.defaultValue);
+  }, [root]);
   useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <div
@@ -435,7 +440,7 @@ export function Editor({
         contentEditable={!readOnly && !disabled}
         suppressContentEditableWarning
       >
-        {initial.content}
+        {content}
       </div>
       {wordCount && maxLength === undefined && (
         <small {...parts?.['word-count']} data-part="word-count" />
@@ -454,7 +459,7 @@ export function Editor({
         aria-describedby={describedBy}
         aria-invalid={invalid}
         data-part="value"
-        defaultValue={initial.html}
+        defaultValue={saved}
         hidden
         readOnly
       />

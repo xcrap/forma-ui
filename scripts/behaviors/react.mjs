@@ -235,6 +235,10 @@ export default {
     await page.keyboard.type(' you');
     await page.evaluate(() => window.again());
     await expect(text, 'a render leaves the text alone').toHaveText('Title 0Hello you');
+    await expect(scene.locator('textarea'), 'and what a reset goes back to').toHaveJSProperty(
+      'defaultValue',
+      '<h2>Title 0</h2><p>Hello</p>',
+    );
   }),
 
   'file-upload': only(async ({ page, expect }) => {
