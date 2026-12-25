@@ -10,6 +10,7 @@ import { createServer } from 'vite';
 import {
   catalogEntries,
   fitsViewport,
+  languageOption,
   previewRoot,
   selectLanguage,
   visitEntries,
@@ -360,6 +361,84 @@ async function readSample(page, lab, mode, definition, values, family, group, la
   return { source, controls, output: hash([state, behavior]) };
 }
 
+/**
+ * What a row of the playground offers: the words in its menu, or a switch for something that is
+ * there or not, whose two words are only in the documented choice.
+ */
+const offered = (rows) =>
+  rows.map((row) => {
+    const toggle = row.querySelector('[role="switch"]');
+    if (toggle)
+      return { label: toggle.labels[0].textContent, values: 'on or off', initial: toggle.checked };
+    const items = [...row.querySelectorAll('[role="menuitemradio"]')];
+    return {
+      label: row.querySelector('[role="menu"]').getAttribute('aria-label'),
+      values: items.map((item) => item.textContent.trim()),
+      initial: items.find((item) => item.ariaChecked === 'true')?.textContent.trim(),
+    };
+  });
+const isShown = (value) => value === 'Visible' || value === 'Shown';
+
+/** The control of one option: whether it stands on a value, and how the keyboard gets it there. */
+function optionControl(lab, { label, values }) {
+  const toggle = lab.getByRole('switch', { name: label, exact: true });
+  const menu = lab.locator('.lab-row[data-control=' + JSON.stringify(label) + ']');
+  const trigger = (value) => menu.getByRole('button', { name: label + ': ' + value, exact: true });
+  const switched = values.length === 2 && values.includes('Hidden') && values.some(isShown);
+  return {
+    async expectValue(value) {
+      if (switched) await expect(toggle).toBeChecked({ checked: isShown(value) });
+      else await expect(trigger(value)).toBeVisible();
+    },
+    async choose(from, value) {
+      if (switched) {
+        await toggle.focus();
+        return toggle.press('Space');
+      }
+      await trigger(from).focus();
+      await trigger(from).press('Enter');
+      const item = menu.getByRole('menuitemradio', { name: value, exact: true });
+      await item.focus();
+      await item.press('Enter');
+      await expect(item).toBeHidden();
+    },
+  };
+}
+
+/** Behind the second tab is every style variable. One of them goes into the source and out again. */
+async function checkStyle(page, lab, id, knobs) {
+  const open = lab.getByRole('tab', { name: 'Style', exact: true });
+  await open.click();
+  const rows = lab.locator('.lab-style .lab-row');
+  const names = await rows.evaluateAll((all) =>
+    all.map((row) => row.querySelector('.knob-name > span, :scope > span').textContent),
+  );
+  assert.deepEqual(names.sort(), knobs.map(({ label }) => label).sort(), id + ' style variables');
+  const more = lab.locator('.lab-more > details');
+  if ((await more.count()) && !(await more.evaluate((element) => element.open)))
+    await more.locator('> summary').click();
+  const code = lab.locator('.lab-code pre code').first();
+  const before = await code.textContent();
+  const knob = knobs.find(({ kind }) => kind === 'length' || kind === 'number');
+  const reset = lab.getByRole('button', { name: 'Reset', exact: true });
+  if (knob) {
+    const slider = lab.getByRole('slider', { name: knob.label, exact: true });
+    await slider.focus();
+    await slider.press((await slider.evaluate((el) => el.value === el.max)) ? 'Home' : 'End');
+    await expect(code).toContainText(knob.name);
+    await lab.getByRole('button', { name: 'Reset ' + knob.label, exact: true }).click();
+    await expect(code).toHaveText(before, { useInnerText: false });
+    await expect(slider, id + ' keeps the focus on what was reset').toBeFocused();
+    await slider.press('End');
+    await expect(reset).toBeEnabled();
+    await reset.click();
+    await expect(open, id + ' keeps the focus after a reset').toBeFocused();
+  }
+  await expect(code).toHaveText(before, { useInnerText: false });
+  await expect(reset).toBeDisabled();
+  await lab.getByRole('tab', { name: 'Options', exact: true }).click();
+}
+
 const entries = await catalogEntries();
 const models = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
@@ -368,6 +447,7 @@ const models = await createServer({
 let options = 0;
 try {
   const { getLab } = await models.ssrLoadModule('/catalog/playground/index.ts');
+  const { styling } = await models.ssrLoadModule('/catalog/styling/index.ts');
   await withCatalog(async (browser, origin) => {
     await visitEntries(browser, origin, entries, async (page, { id }) => {
       const model = getLab(id);
@@ -393,22 +473,23 @@ try {
       const lab = page.locator('[data-playground="' + id + '"]');
       const reset = lab.getByRole('button', { name: 'Reset', exact: true });
       await expect(reset).toBeDisabled();
-      const fields = await lab.locator('.lab-fields fieldset').evaluateAll((groups) =>
-        groups.map((group) => ({
-          label: document.getElementById(group.getAttribute('aria-labelledby')).textContent,
-          values: [...group.querySelectorAll('input[type=radio]')].map((input) => input.value),
-          initial: group.querySelector('input:checked')?.value,
-        })),
+      const fields = expectedFields;
+      assert.deepEqual(
+        await lab.locator('.lab-fields > .lab-row').evaluateAll(offered),
+        fields.map((field) =>
+          field.values.length === 2 && field.values.includes('Hidden') && field.values.some(isShown)
+            ? { ...field, values: 'on or off', initial: isShown(field.initial) }
+            : field,
+        ),
+        id + ' must expose every documented choice',
       );
-      assert.deepEqual(fields, expectedFields, id + ' must expose every documented choice');
       // Native radio navigation reverses in a right-to-left document.
-      const first = lab.locator('.lab-fields fieldset').first().getByRole('radio');
-      const initialIndex = fields[0].values.indexOf(fields[0].initial);
+      const languages = languageOption(page, 'HTML').locator('xpath=ancestor::fieldset[1]');
+      const modes = languages.getByRole('radio');
       await page.locator('html').evaluate((el) => (el.dir = 'rtl'));
-      await first.nth(initialIndex).focus();
-      await first.nth(initialIndex).press('ArrowLeft');
-      await expect(first.nth((initialIndex + 1) % fields[0].values.length)).toBeChecked();
-      await reset.click();
+      await modes.first().click();
+      await modes.first().press('ArrowLeft');
+      await expect(modes.nth(1)).toBeChecked();
       await page.locator('html').evaluate((el) => el.removeAttribute('dir'));
       const nativeControls = new Map();
       for (const mode of ['HTML', 'React']) {
@@ -416,8 +497,10 @@ try {
         await page.setViewportSize({ width: 320, height: 840 });
         await fitsViewport(page, previewRoot(lab, mode));
         await page.setViewportSize({ width: 1366, height: 900 });
+        await checkStyle(page, lab, id, styling[id]);
         for (const [i, field] of fields.entries()) {
-          const fieldset = lab.getByRole('group', { name: field.label, exact: true });
+          const control = optionControl(lab, field);
+          let current = field.initial;
           const sources = new Set(),
             outputs = new Set();
           let baseline;
@@ -430,21 +513,20 @@ try {
             'Empty or duplicated options for ' + id + '/' + field.label,
           );
           for (const value of values) {
-            const selected = fieldset.getByRole('radio', { name: value, exact: true });
             const expected = [...defaults];
             expected[i] = value;
             const label = id + '/' + mode + '/' + field.label + '/' + value;
-            if (!(await selected.isChecked())) {
+            if (value !== current) {
               if (mode === 'HTML')
                 await lab
                   .locator('iframe')
                   .evaluate((frame) =>
                     frame.contentDocument.documentElement.setAttribute('data-qa-stale', ''),
                   );
-              await selected.focus();
-              await selected.press('Space');
+              await control.choose(current, value);
+              current = value;
             }
-            await expect(selected).toBeChecked();
+            await control.expectValue(value);
             const sample = await readSample(
               page,
               lab,
@@ -486,9 +568,7 @@ try {
               message: id + '/' + mode + '/' + field.label + ' reset must restore real controls',
             })
             .toEqual(baseline.controls);
-          await expect(
-            fieldset.getByRole('radio', { name: field.initial, exact: true }),
-          ).toBeChecked();
+          await control.expectValue(field.initial);
         }
       }
     });

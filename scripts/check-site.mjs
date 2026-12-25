@@ -238,8 +238,8 @@ async function checkNarrow(page) {
   await expect(page.locator('.lab-stage[data-pinned]')).toBeVisible();
   await page.locator('#doc-introduction h2 a').focus();
   const covered = [];
-  let steps = 0;
-  for (; steps < 60; steps++) {
+  const reached = new Set();
+  for (let steps = 0; steps < 60; steps++) {
     await page.keyboard.press('Shift+Tab');
     const place = await page.evaluate(() => {
       const control = document.activeElement;
@@ -248,14 +248,22 @@ async function checkNarrow(page) {
       const box = control.getBoundingClientRect();
       return {
         name: control.getAttribute('aria-label') ?? control.name,
+        row: control.closest('.lab-row')?.dataset.control,
         hidden: box.bottom < bottom,
       };
     });
     if (!place) {
       if (steps > 5) break;
-    } else if (place.hidden) covered.push(place.name);
+      continue;
+    }
+    if (place.row) reached.add(place.row);
+    if (place.hidden) covered.push(place.name);
   }
-  assert.ok(steps > 10, 'the controls were reached');
+  const rows = await page
+    .locator('.lab-fields > .lab-row')
+    .evaluateAll((all) => all.map((row) => row.dataset.control));
+  assert.ok(rows.length > 2, 'there are options to reach');
+  assert.deepEqual([...reached].sort(), rows.sort(), 'the controls were reached');
   assert.deepEqual(covered, [], 'These are behind the example');
 
   for (const slug of ['overview', 'confirm-discard']) {
@@ -646,7 +654,14 @@ await withCatalog(async (browser, origin) => {
       'Not copied. The text is selected.',
       'Copied',
     );
-    await says('button', page.getByRole('button', { name: 'Copy link' }).first());
+    // In the menu of the playground, which has to be open to be read.
+    await says('button', {
+      click: async () => {
+        await page.getByRole('button', { name: 'More preview settings' }).click();
+        await page.getByRole('menuitem', { name: 'Copy link' }).click();
+      },
+      toString: () => 'the menu of the playground',
+    });
     await says('button', page.locator('.doc-import').first());
     await says(
       'button',

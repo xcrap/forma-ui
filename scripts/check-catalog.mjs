@@ -826,11 +826,16 @@ async function checkOwnControls(browser, origin) {
       ['theming', '.guide-looks'],
       ['tokens', '.token-more'],
       ['themes', '.tile-screen'],
-      ['button', '.lab-style .knob'],
-      ['filter-bar', '.lab-fields'],
+      ['button', '.lab-fields .lab-row'],
+      ['filter-bar', '.lab-fields .lab-row'],
     ]) {
       await visit(page, address, sign);
       await scan(page, address || 'the start page');
+      if (address === 'button') {
+        await page.getByRole('tab', { name: 'Style', exact: true }).click();
+        await expect(page.locator('.lab-style .knob').first()).toBeVisible();
+        await scan(page, 'the style of a button');
+      }
       if (address === 'installation') {
         for (const name of ['HTML', 'React', 'Tailwind']) {
           const tab = page.getByRole('tab', { name, exact: true });

@@ -1,6 +1,4 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { RotateCcw } from 'lucide-react';
-import { Button, FormField, Segmented } from '@forma-ui/react';
 import { loadLook } from '@forma-ui/core/theme';
 import { getLab } from '../playground';
 import { readSetup, shareSetup, writeSetup, type Setup, type Stage } from '../playground/address';
@@ -11,13 +9,13 @@ import { htmlCode, reactCode } from '../playground/source';
 import type { EntryId } from '../registry';
 import { styling, type Knob } from '../styling';
 import { SourceFold } from './SourceFold';
+import { LabControls } from './LabControls';
 import type { Language } from './language';
 import { languageNames, tailwindCode, tailwindFrame } from '../tailwind';
 import { LayoutStyles, useStylesFor } from './LayoutStyles';
 import { NativePreview } from './NativePreview';
-import { CopyLink, StageBar, StageEdge } from './StageControls';
+import { StageBar, StageEdge } from './StageControls';
 import { StageMarks } from './StageMarks';
-import { StyleKnobs } from './StyleKnobs';
 import '../styles/playground.css';
 
 const noKnobs: readonly Knob[] = [];
@@ -43,7 +41,6 @@ export default function Playground({
   const [setup, setSetup] = useState(() => read() ?? defaults);
   const { options, knobs: values, stage } = setup;
   const query = useMemo(() => writeSetup(setup, lab.choices, knobs), [setup, lab, knobs]);
-  const change = (part: Partial<Setup>) => setSetup((current) => ({ ...current, ...part }));
   const changeStage = (part: Partial<Stage>) =>
     setSetup((current) => ({ ...current, stage: { ...current.stage, ...part } }));
 
@@ -164,6 +161,7 @@ export default function Playground({
               dark={onStageDark}
               onChange={changeStage}
               note={shown && shown.name + ': ' + (values[shown.name] ?? shown.initial)}
+              address={addressOf(id + '?' + query)}
             />
             <div className="stage-sheet" style={width} data-narrow={stage.width ? '' : undefined}>
               {mode !== 'react' ? (
@@ -197,59 +195,37 @@ export default function Playground({
             live
           />
         </div>
-        <div className="lab-controls">
-          <div className="lab-head">
-            <h3>Options</h3>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="lab-reset"
-              disabled={!query}
-              onClick={() => setSetup(defaults)}
-            >
-              <RotateCcw aria-hidden="true" />
-              Reset
-            </Button>
-            <CopyLink address={addressOf(id + '?' + query)} />
-          </div>
-          <div className="lab-fields">
-            {lab.choices.map((field, i) => (
-              <FormField key={field.label} label={field.label}>
-                <Segmented
-                  size="sm"
-                  appearance="ghost"
-                  options={field.values.map((value) => ({ value, label: value }))}
-                  value={options[i]}
-                  onValueChange={(value) =>
-                    change({ options: options.map((old, at) => (at === i ? value : old)) })
-                  }
-                  data-control={field.label}
-                  data-set={options[i] === field.initial ? undefined : ''}
-                />
-              </FormField>
-            ))}
-          </div>
-          {knobs.length > 0 && (
-            <StyleKnobs
-              id={id}
-              knobs={knobs}
-              values={values}
-              element={drawn}
-              // A default can follow the mode, the look and the options.
-              scene={[mode, onStageDark, stage.look, stage.density, ...options].join()}
-              onChange={(knob, value) =>
-                setSetup((current) => {
-                  const { [knob.name]: _, ...others } = current.knobs;
-                  return {
-                    ...current,
-                    knobs: value === undefined ? others : { ...others, [knob.name]: value },
-                  };
-                })
-              }
-              onShow={setShown}
-            />
-          )}
-        </div>
+        <LabControls
+          choices={lab.choices}
+          options={options}
+          onOption={(index, value) =>
+            setSetup((current) => ({
+              ...current,
+              options: current.options.map((old, at) => (at === index ? value : old)),
+            }))
+          }
+          changed={!!query}
+          onReset={() => setSetup(defaults)}
+          style={{
+            id,
+            knobs,
+            values,
+            markup: bare,
+            path: target?.path,
+            element: drawn,
+            // A default can follow the mode, the look and the options.
+            scene: [mode, onStageDark, stage.look, stage.density, ...options].join(),
+            onChange: (knob, value) =>
+              setSetup((current) => {
+                const { [knob.name]: _, ...others } = current.knobs;
+                return {
+                  ...current,
+                  knobs: value === undefined ? others : { ...others, [knob.name]: value },
+                };
+              }),
+            onShow: setShown,
+          }}
+        />
       </div>
       <LayoutStyles styles={styles} name={id} copied={mode !== 'react'} />
     </div>

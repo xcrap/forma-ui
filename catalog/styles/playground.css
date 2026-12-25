@@ -18,11 +18,11 @@
   background: var(--fui-bg);
 }
 
-/* Settings of the stage: quiet words along its top edge. */
+/* Settings of the stage: three quiet signs in its corner. */
 .stage-bar {
   @apply relative;
   z-index: 3;
-  @apply flex items-center;
+  @apply flex items-center justify-end;
   gap: 0.125rem;
   @apply box-border inline-full;
   min-inline-size: 0;
@@ -32,19 +32,22 @@
 /* Small and quiet: gray at rest, and in pencil once somebody has set them. */
 .stage-bar {
   --fui-button-height: 1.75rem;
-  --fui-button-padding: 0.4375rem;
-  --fui-button-gap: 0.25rem;
+  --fui-button-padding: 0;
   --fui-button-text: var(--fui-muted);
   --fui-button-radius: var(--fui-radius-sm);
-  --fui-button-weight: var(--fui-weight-regular);
-  --fui-chevron-size: 0.75rem;
   --fui-toggle-height: 1.75rem;
-  --fui-toggle-padding: 0.4375rem;
+  --fui-toggle-padding: 0;
+  --fui-toggle-text: var(--fui-muted);
   --fui-toggle-radius: var(--fui-radius-sm);
-  --fui-toggle-weight: var(--fui-weight-regular);
   --fui-toggle-pressed-bg: var(--fui-subtle);
   --fui-toggle-pressed-text: var(--fui-text);
-  @apply whitespace-nowrap;
+}
+.stage-bar :is([data-fui='toggle'], [data-fui='button']) {
+  inline-size: 1.875rem;
+}
+.stage-bar :is([data-fui='toggle'], [data-fui='button']) > svg {
+  inline-size: 1rem;
+  block-size: 1rem;
 }
 .stage-bar [data-set] {
   --fui-button-text: var(--pencil);
@@ -164,96 +167,121 @@
   paint-order: stroke;
   font: var(--fui-type-xs) / 1 var(--fui-font-mono);
 }
-/* The name of the variable, at the end of the settings. */
+/* The name of the variable, or what became of a copy, at the other end of the settings. */
+.stage-said {
+  @apply me-auto text-fui-sm;
+  padding-inline-start: 0.5rem;
+  color: var(--pencil);
+}
 .stage-name {
   min-inline-size: 0;
-  @apply ms-auto overflow-hidden;
+  @apply me-auto overflow-hidden;
+  padding-inline-start: 0.5rem;
   direction: ltr;
   color: var(--pencil);
   font: var(--fui-type-xs) / 1.25rem var(--fui-font-mono);
   @apply text-ellipsis whitespace-nowrap;
 }
 
-/* The panel lies on the page. Names in one column, what they can be in the other. */
+/*
+  The panel lies on the page. Every row is a name and a value, whatever it changes, and all values
+  end on one line. The value is the button that opens the others.
+*/
 .lab-controls {
-  --names: 6.5rem;
-  --knob-row: 2rem;
+  --names: 7rem;
+  --lab-row: 2.5rem;
+  @apply relative;
   min-inline-size: 0;
-  margin-block-start: 1.25rem;
-  /* The end has room for what takes a value back. */
-  padding-inline-end: 1.5rem;
+  margin-block-start: 1rem;
 }
-.lab-head {
-  @apply flex items-center;
-  gap: 0.125rem;
-  min-block-size: 3.25rem;
-  margin-inline-end: -1rem;
+.lab-controls > [data-fui='tabs'] {
+  --fui-tabs-gap: 1.25rem;
 }
-:is(.lab-head, .lab-style) h3 {
-  margin: 0;
-  font: var(--fui-weight-medium) var(--fui-type-base) / 1.5rem var(--fui-font);
+/* The rows need no line over them, only the mark under the open tab. */
+.lab-controls > [data-fui='tabs'] > [role='tablist'] {
+  background: none;
 }
-.lab-head h3 {
-  @apply me-auto;
+.lab-controls > [data-fui='tabs'] > [role='tabpanel'] {
+  padding-block-start: 0.75rem;
 }
-/* As small as the settings of the stage beside them. */
-.lab-head [data-fui='button'] {
+/* It stays in the page while there is nothing to reset, so the layout never moves. */
+.lab-reset {
   --fui-button-height: 1.75rem;
   --fui-button-padding: 0.5rem;
   --fui-button-text: var(--fui-muted);
   --fui-button-radius: var(--fui-radius-sm);
+  --fui-button-weight: var(--fui-weight-regular);
+  @apply absolute;
+  inset-block-start: 0;
+  inset-inline-end: -0.5rem;
 }
-.lab-head [data-copied] {
-  --fui-button-text: var(--pencil);
+.lab-reset:disabled {
+  opacity: 0;
 }
-:is(.lab-head, .code-header) [data-fui='button'] svg {
+:is(.lab-reset, .code-header [data-fui='button']) svg {
   inline-size: 0.875rem;
   block-size: 0.875rem;
 }
-/* It stays in the page while there is nothing to reset, so the layout never moves. */
-.lab-head .lab-reset:disabled {
-  opacity: 0;
-}
-.lab-fields {
-  @apply grid;
-  gap: 0.625rem;
-}
-/*
-  The name of an option stands before its choices, on their first line. What is chosen from the
-  start is gray. Color means that somebody changed it.
-*/
-.knob[data-set] > .knob-shadows,
-.lab-fields [data-set] {
-  --fui-segmented-thumb-bg: var(--pencil-soft);
-  --fui-segmented-thumb-text: var(--pencil);
-}
-.lab-fields > [data-fui='field'] {
-  --fui-field-gap: 0;
-  --fui-field-label-weight: var(--fui-weight-regular);
-  grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr);
-}
-.lab-fields > [data-fui='field'] > label:first-child {
-  padding: 0.3125rem 0.5rem 0.3125rem 0;
+.lab-row {
+  @apply relative grid items-center;
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  column-gap: 0.75rem;
+  min-block-size: var(--lab-row);
   @apply text-fui-sm;
   line-height: 1.125rem;
+}
+.lab-row > label {
+  font-weight: var(--fui-weight-regular);
+}
+/* All of the row is the button, or the label of its switch. */
+.lab-row > label::after,
+.lab-value > button::before {
+  content: '';
+  @apply absolute;
+  inset: 0;
+}
+.lab-row > [data-fui='switch'] {
+  justify-self: end;
+}
+.lab-value {
+  position: static;
+  min-inline-size: 0;
+  justify-self: end;
+}
+.lab-value > button {
+  --fui-button-height: 1.75rem;
+  --fui-button-padding: 0;
+  --fui-button-gap: 0.375rem;
+  --fui-button-text: var(--fui-muted);
+  --fui-button-bg-hover: transparent;
+  --fui-button-radius: var(--fui-radius-sm);
+  --fui-button-weight: var(--fui-weight-regular);
+  --fui-chevron-size: 0.75rem;
+  position: static;
+  background: none;
+  @apply whitespace-nowrap;
+}
+@media (hover: hover) {
+  .lab-row:hover .lab-value > button {
+    --fui-button-text: var(--fui-text);
+  }
+}
+/* What is there from the start is gray. Color means that somebody changed it. */
+.lab-row[data-set] .lab-value > button {
+  --fui-button-text: var(--pencil);
+}
+.lab-row[data-set] > [data-fui='switch'] {
+  --fui-accent: var(--pencil);
 }
 
 /* Style variables. The controls keep their own size, or a slider would move under the pointer. */
 .lab-style {
   --fui-space-unit: 0.25rem;
   --fui-control-height: 2.25rem;
-  margin-block-start: 2.25rem;
 }
-.lab-style h3 {
-  margin-block-end: 0.5rem;
-}
-.knob {
-  @apply relative grid;
+.knob:not([data-kind='color'], [data-kind='shadow']) {
   grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr) 3.375rem;
-  @apply items-center;
   column-gap: 0.5rem;
-  min-block-size: var(--knob-row);
-  @apply text-fui-sm;
 }
 .knob-name {
   font-weight: var(--fui-weight-regular);
@@ -263,12 +291,31 @@
 .knob[data-set] .knob-name > span:first-child {
   color: var(--pencil);
 }
-/* It does something only with other options. Its words stay readable, since it can still be set. */
-.knob[data-idle]:not([data-set]) .knob-name > span:first-child {
+/* The ones that wait for another option, under the attribute that brings them to life. */
+.lab-more {
+  margin-block-start: 0.5rem;
+}
+.lab-more > details {
+  border: 0;
+}
+/* The reset buttons stand in the margin beside their rows. */
+.lab-more > details::details-content {
+  overflow-x: visible;
+  overflow-y: clip;
+}
+.lab-more > details > summary {
+  @apply text-fui-sm text-fui-muted;
+  font-weight: var(--fui-weight-regular);
+}
+.lab-more .knob-name {
   @apply text-fui-muted;
 }
-.knob[data-idle] .knob-color > button > i {
-  opacity: 0.55;
+.lab-more p {
+  margin: 0.75rem 0 0.25rem;
+  @apply text-fui-xs text-fui-muted;
+}
+.lab-more .knob ~ p {
+  margin-block-start: 1.25rem;
 }
 /* Its name and its track take the first two columns of the row, and the field has the third. */
 .knob-track {
@@ -296,9 +343,6 @@
     opacity: 0;
     transition: opacity 160ms var(--fui-ease);
   }
-  .lab-style:hover .knob-track > input {
-    opacity: 0.4;
-  }
   .knob:is(:hover, :focus-within, [data-set]) .knob-track > input {
     opacity: 1;
   }
@@ -320,6 +364,7 @@
   --fui-field-radius: var(--fui-radius-sm);
   --fui-field-text: var(--fui-muted);
   gap: 0.1875rem;
+  margin-inline-end: -0.25rem;
   font-variant-numeric: tabular-nums;
 }
 .knob[data-set] .knob-value:not(:focus-within) {
@@ -355,26 +400,8 @@
   inline-size: 0.75rem;
   block-size: 0.75rem;
 }
-.knob > .knob-color {
-  grid-column: 2 / -1;
-  justify-self: end;
-  min-inline-size: 0;
-}
-.knob-color > button {
-  --fui-button-height: 1.625rem;
-  --fui-button-padding: 0.375rem;
-  --fui-button-gap: 0.5rem;
-  --fui-button-text: var(--fui-muted);
-  --fui-button-weight: var(--fui-weight-regular);
-  margin-inline-end: -0.25rem;
-  @apply whitespace-nowrap;
-}
-.knob[data-set] .knob-color > button {
-  --fui-button-text: var(--pencil);
-}
 .knob-color > button > i {
   @apply flex-none;
-  order: 1;
   inline-size: 1rem;
   block-size: 1rem;
   border-radius: 50%;
@@ -389,7 +416,7 @@
     transparent calc(50% + 1px)
   ) !important;
 }
-/* One column: the colors of the theme, then any other. The mixer needs no lid of its own here. */
+/* One column: what it is, the colors of the theme, then any other. The mixer needs no lid of its own here. */
 .knob-color [data-part='surface'] {
   @apply inline-auto;
   min-inline-size: 0;
@@ -407,6 +434,11 @@
   @apply inline-full;
   margin-inline: 0;
 }
+.knob-color [data-part='surface'] > p {
+  max-inline-size: 15rem;
+  margin: 0 0 0.875rem;
+  @apply text-fui-xs text-fui-muted;
+}
 .knob-tokens {
   --swatch: 1.5rem;
   --fui-segmented-gap: 0.25rem;
@@ -416,15 +448,6 @@
 .knob-tokens > [data-part='track'] {
   @apply justify-between;
 }
-.knob-shadows label > span {
-  padding-inline: 0.5rem;
-}
-.knob > .knob-shadows {
-  grid-column: 2 / -1;
-  justify-self: end;
-  margin-inline-end: -0.25rem;
-}
-
 /*
   Room for the controls beside the stage and the source that they write. Space keeps them apart. The
   sample and its source stay in the window while the reader goes down a long list of controls.
@@ -444,8 +467,9 @@
   .component-doc .lab-stage {
     --stage-height: clamp(22rem, 100svh - var(--mast) - var(--bar) - 20rem, 30rem);
   }
+  /* The tabs stand on the line of the settings of the stage. */
   .lab-controls {
-    margin-block-start: 0;
+    margin-block-start: 0.5rem;
   }
 }
 @media (width < 62rem) {
@@ -462,9 +486,12 @@
   :is(.lab-code, .lab-controls) :is(button, input, summary) {
     scroll-margin-block-start: var(--pinned-stage, 0px);
   }
-  .lab-fields,
-  .lab-style {
+  .lab-controls {
     max-inline-size: 34rem;
+  }
+  /* The page has no margin wide enough for what takes a value back, so the rows leave some. */
+  .lab-style {
+    padding-inline-end: 1.75rem;
   }
 }
 @media (width < 40rem) {
@@ -488,15 +515,21 @@
 }
 @media (pointer: coarse) {
   .lab-controls {
-    --knob-row: 2.75rem;
+    --lab-row: 2.75rem;
   }
-  .lab-fields > [data-fui='field'] {
-    grid-template-columns: calc(var(--names) - 0.75rem) minmax(0, 1fr);
+  .lab-controls [role='tab'],
+  .lab-row,
+  .knob-name,
+  .lab-more > details > summary {
+    font-size: 0.875rem;
   }
-  .lab-fields > [data-fui='field'] > label:first-child {
-    padding-block: 0.8125rem;
+  .lab-value > button {
+    --fui-button-height: 2.75rem;
   }
-  .knob {
+  .lab-reset {
+    --fui-button-height: 2.75rem;
+  }
+  .knob:not([data-kind='color'], [data-kind='shadow']) {
     grid-template-columns: calc(var(--names) - 0.5rem) minmax(0, 1fr) 4rem;
   }
   .knob-track {
@@ -509,24 +542,19 @@
     inset-block: 0.625rem;
     inset-inline-start: calc(0.625rem + var(--standard) * (100% - 1.25rem));
   }
-  .lab-controls {
-    padding-inline-end: 2.75rem;
-  }
-  .lab-head {
-    margin-inline-end: -2.25rem;
+  .lab-style {
+    padding-inline-end: 2rem;
   }
   .knob-reset {
     inset-inline-end: -2.5rem;
   }
 }
-/* Four sizes that do not fit in one line stand two by two. */
-@media (pointer: coarse) and (width < 22rem) {
-  .knob > .knob-shadows {
-    max-inline-size: 6.5rem;
-  }
-}
 @media (forced-colors: active) {
   .stage-edge::before {
     background: ButtonText;
+  }
+  /* The row is the button. A border around the value alone would touch its letters. */
+  .lab-value > button {
+    border: 0;
   }
 }

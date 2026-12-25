@@ -1,65 +1,59 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
-import { Check, Link as LinkIcon } from 'lucide-react';
-import { Button, Dropdown, Toggle, Tooltip } from '@forma-ui/react';
+import { Ellipsis, Moon, Smartphone } from 'lucide-react';
+import { Dropdown, Toggle, Tooltip } from '@forma-ui/react';
 import { looks, readTheme, type Look } from '@forma-ui/core/theme';
 import { narrowest, type Stage } from '../playground/address';
 import { CopyStatus, useCopy } from './copying';
 
 const densities = { compact: 'Compact', comfortable: 'Comfortable' } as const;
 
-/** One setting out of a list. Until it is set, the button only says what it is about. */
-function StageMenu<Value extends string>({
-  name,
-  options,
-  value,
-  onChange,
-}: {
-  name: string;
-  options: readonly (readonly [value: Value, label: string])[];
-  value?: Value;
-  onChange: (value: Value | undefined) => void;
-}) {
-  const chosen = options.find(([id]) => id === value)?.[1];
-  return (
-    <Dropdown
-      size="sm"
-      label={
-        <>
-          <span className="visually-hidden">Preview {chosen && name.toLowerCase() + ': '}</span>
-          {chosen ?? name}
-        </>
-      }
-      triggerProps={{ variant: 'ghost' }}
-      data-set={chosen && ''}
-      items={[
-        { value: 'site', label: 'Same as the site', kind: 'radio', checked: !chosen },
-        ...options.map(([id, label], index) => ({
-          value: id,
-          label,
-          kind: 'radio' as const,
-          checked: id === value,
-          separator: !index,
-        })),
-      ]}
-      onSelect={(next) => onChange(next === 'site' ? undefined : (next as Value))}
-    />
-  );
+/** A setting out of a list, as a menu inside the menu. */
+function setting(name: string, options: readonly (readonly [string, string])[], value = '') {
+  const all = [['', 'Same as the site'] as const, ...options];
+  return {
+    value: name,
+    label: name,
+    trailing: all.find(([id]) => id === value && id)?.[1],
+    items: all.map(([id, label], index) => ({
+      value: name + ':' + id,
+      label,
+      kind: 'radio' as const,
+      checked: id === value,
+      separator: index === 1,
+    })),
+  };
 }
 
-/** Another setting for the sample alone. The site around it stays as it is. */
+/**
+ * Other settings for the sample alone. The site around it stays as it is. What is changed most is
+ * a click away, and the rest is in the menu.
+ */
 export function StageBar({
   stage,
   dark,
   onChange,
   note,
+  address,
 }: {
   stage: Stage;
   dark: boolean;
   onChange: (part: Partial<Stage>) => void;
   /** The variable under the reader's hand, as CSS. */
   note?: string;
+  /** It holds every setting, so a copy of it opens the same thing somewhere else. */
+  address: string;
 }) {
+  const { copied, failed, copy } = useCopy();
   const toggle = { size: 'sm', appearance: 'ghost' } as const;
+  function select(value: string) {
+    const [name, id] = value.split(':');
+    if (name === 'Look') onChange({ look: (id || undefined) as Look | undefined });
+    if (name === 'Density') onChange({ density: (id || undefined) as Stage['density'] });
+    if (name === 'rtl') onChange({ direction: stage.direction ? undefined : 'rtl' });
+    // The address bar follows a change after a moment, so the link is put together here.
+    if (name === 'link') copy(location.origin + address);
+  }
+  const said = copied ? 'Link copied' : failed && 'Not copied';
   return (
     <div
       className="stage-bar"
@@ -68,50 +62,61 @@ export function StageBar({
       // It belongs to the site, whatever the stage around it looks like.
       data-look={stage.look && readTheme().look}
     >
-      <StageMenu
-        name="Look"
-        options={Object.entries(looks).map(([id, { label }]) => [id as Look, label] as const)}
-        value={stage.look}
-        onChange={(look) => onChange({ look })}
-      />
-      <StageMenu
-        name="Density"
-        options={Object.entries(densities) as [keyof typeof densities, string][]}
-        value={stage.density}
-        onChange={(density) => onChange({ density })}
-      />
-      <Toggle
-        {...toggle}
-        pressed={dark}
-        data-set={stage.mode && ''}
-        onPressedChange={(on) => onChange({ mode: on ? 'dark' : 'light' })}
-      >
-        Dark
-      </Toggle>
-      <Tooltip content="Right to left">
-        <Toggle
-          {...toggle}
-          pressed={stage.direction === 'rtl'}
-          data-set={stage.direction}
-          onPressedChange={(on) => onChange({ direction: on ? 'rtl' : undefined })}
-        >
-          RTL
-        </Toggle>
-      </Tooltip>
-      <Toggle
-        {...toggle}
-        className="stage-phone"
-        pressed={Boolean(stage.width)}
-        data-set={stage.width && ''}
-        onPressedChange={(on) => onChange({ width: on ? 390 : undefined })}
-      >
-        Phone
-      </Toggle>
-      {note && (
+      {note && !said && (
         <code className="stage-name" aria-hidden="true">
           {note}
         </code>
       )}
+      {said && (
+        <span className="stage-said" aria-hidden="true">
+          {said}
+        </span>
+      )}
+      <Tooltip content="Dark">
+        <Toggle
+          {...toggle}
+          aria-label="Dark"
+          pressed={dark}
+          data-set={stage.mode && ''}
+          onPressedChange={(on) => onChange({ mode: on ? 'dark' : 'light' })}
+        >
+          <Moon aria-hidden="true" />
+        </Toggle>
+      </Tooltip>
+      <Tooltip content="Phone width" className="stage-phone">
+        <Toggle
+          {...toggle}
+          aria-label="Phone width"
+          pressed={Boolean(stage.width)}
+          data-set={stage.width && ''}
+          onPressedChange={(on) => onChange({ width: on ? 390 : undefined })}
+        >
+          <Smartphone aria-hidden="true" />
+        </Toggle>
+      </Tooltip>
+      <Dropdown
+        size="sm"
+        align="end"
+        label={<Ellipsis aria-hidden="true" />}
+        triggerProps={{
+          variant: 'ghost',
+          'aria-label': 'More preview settings',
+          'data-indicator': 'none',
+        }}
+        data-set={stage.look || stage.density || stage.direction ? '' : undefined}
+        items={[
+          setting(
+            'Look',
+            Object.entries(looks).map(([id, { label }]) => [id, label] as const),
+            stage.look,
+          ),
+          setting('Density', Object.entries(densities), stage.density),
+          { value: 'rtl', label: 'Right to left', kind: 'checkbox', checked: !!stage.direction },
+          { value: 'link', label: 'Copy link', separator: true },
+        ]}
+        onSelect={select}
+      />
+      <CopyStatus copied={copied} failed={failed} />
     </div>
   );
 }
@@ -192,25 +197,5 @@ export function StageEdge({
     >
       <output aria-hidden="true">{now} px</output>
     </div>
-  );
-}
-
-/** An address can hold every setting, so a copy of it opens the same thing somewhere else. */
-export function CopyLink({ address }: { address: string }) {
-  const { copied, failed, copy } = useCopy();
-  return (
-    <>
-      <Button
-        variant="ghost"
-        size="sm"
-        data-copied={!!copied || undefined}
-        // The address bar follows a change after a moment, so the link is put together here.
-        onClick={() => copy(location.origin + address)}
-      >
-        {copied ? <Check aria-hidden="true" /> : <LinkIcon aria-hidden="true" />}
-        <span>{copied ? 'Link copied' : failed ? 'Not copied' : 'Copy link'}</span>
-      </Button>
-      <CopyStatus copied={copied} failed={failed} />
-    </>
   );
 }

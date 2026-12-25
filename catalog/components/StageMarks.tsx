@@ -12,12 +12,12 @@ type Marks = {
 };
 
 /** The part that a variable changes: the one it names, or the component itself. */
-export function shownPart(carrier: HTMLElement, id: string, knob: Knob): HTMLElement {
+export function shownPart(carrier: HTMLElement, id: string, knob?: Knob): HTMLElement {
   const own = `[data-fui="${CSS.escape(id)}"]`;
   const component = carrier.matches(own)
     ? carrier
     : (carrier.querySelector<HTMLElement>(own) ?? carrier);
-  if (!knob.part) return component;
+  if (!knob?.part) return component;
   try {
     const named = /^[\w-]+$/.test(knob.part) ? `[data-part="${knob.part}"]` : knob.part;
     const parts = [...component.querySelectorAll<HTMLElement>(named)];

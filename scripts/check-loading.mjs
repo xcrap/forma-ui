@@ -168,7 +168,7 @@ async function checkLeaving(browser, origin) {
     await route.continue();
   });
   await page.evaluate(() => {
-    document.querySelector('.lab-fields input[type="radio"]:not(:checked)').click();
+    document.querySelector('.lab-fields [role="menuitemradio"][aria-checked="false"]').click();
     location.assign('/components/tooltip/');
   });
   await expect(page.locator('.detail-stage').first()).toHaveAttribute('data-example', 'tooltip');
