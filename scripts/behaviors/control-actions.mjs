@@ -99,15 +99,31 @@ export default {
     await expect(trigger).toBeFocused();
 
     // By pointer. The straight way to a row of the inner menu crosses other rows.
-    await trigger.click();
-    await move.hover();
-    await expect.poll(() => openMenus(root)).toBe(2);
-    const from = await move.boundingBox();
     const last = root.getByRole('menuitemradio', { name: 'Issue 14' });
-    const to = await last.boundingBox();
-    const start = { x: from.x + 90, y: from.y + from.height / 2 };
-    await page.mouse.move(start.x, start.y);
-    await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 14 });
+    await trigger.click();
+    let to;
+    for (let trip = 1; ; trip++) {
+      await move.hover();
+      await expect.poll(() => openMenus(root)).toBe(2);
+      const from = await move.boundingBox();
+      to = await last.boundingBox();
+      await page.mouse.move(from.x + 90, from.y + from.height / 2);
+      await root.evaluate((node) => {
+        const moves = [performance.now()];
+        node.longestRest = () => Math.max(...moves.slice(1).map((time, at) => time - moves[at]));
+        node.addEventListener('pointermove', () => moves.push(performance.now()));
+      });
+      await page.mouse.move(to.x + 40, to.y + to.height / 2, { steps: 14 });
+      if ((await focused(root)) === 'Issue 14') break;
+      // A pointer that rests for 250 ms means the row it stands on. On a busy machine this one does.
+      const rest = await root.evaluate((node) => node.longestRest());
+      assert.ok(
+        rest > 200 && trip < 10,
+        `Lost the way on trip ${trip}, after a rest of ${rest} ms`,
+      );
+      await root.getByRole('menuitem', { name: 'Open the editor' }).hover();
+      await expect.poll(() => openMenus(root)).toBe(1);
+    }
     await now('Issue 14');
     assert.equal(await openMenus(root), 2, 'The inner menu waits for the pointer');
     await root.getByRole('menuitem', { name: 'Open the editor' }).hover();
