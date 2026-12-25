@@ -120,6 +120,16 @@ const scenes = {
       </Late>
     </F.FormField>
   ),
+  sent: () => (
+    <form>
+      <F.FormField label="Email" required>
+        <Late>
+          <F.Input type="email" />
+        </Late>
+      </F.FormField>
+      <button>Send</button>
+    </form>
+  ),
   choices: () => (
     <F.Field>
       <Late>

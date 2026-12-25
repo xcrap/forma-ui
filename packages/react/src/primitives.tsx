@@ -44,32 +44,32 @@ export type Inset =
   'start' | 'end' | 'block' | 'start end' | 'start block' | 'end block' | 'start end block';
 
 export type ButtonProps = ComponentPropsWithRef<'button'> & {
-  size?: ComponentSize;
-  variant?: ButtonVariant;
+  size?: ComponentSize | undefined;
+  variant?: ButtonVariant | undefined;
   /** What the action means. It combines with every variant and appearance. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** How much ink it takes. It wins over the look of `variant`. */
-  appearance?: ButtonAppearance;
+  appearance?: ButtonAppearance | undefined;
   /** As wide as its container. */
-  fullWidth?: boolean;
+  fullWidth?: boolean | undefined;
   /** A number at the end, such as unread replies. */
   count?: ReactNode;
   /**
    * Show a spinner and ignore activation. The button keeps its width, name and focus. Without this
    * prop it does so by itself while a promise runs that `onClick` returns.
    */
-  loading?: boolean;
+  loading?: boolean | undefined;
   /** A square button for one icon. Give it an `aria-label`. */
-  iconOnly?: boolean;
+  iconOnly?: boolean | undefined;
   /**
    * Line up the words or the glyph of a quiet button with the edge around it, in place of the box
    * that nobody sees.
    */
-  inset?: Inset;
+  inset?: Inset | undefined;
   /** A text to copy, or a function that returns one or the promise of one. */
-  copy?: string | (() => string | Promise<string>);
+  copy?: string | (() => string | Promise<string>) | undefined;
   /** The id of the element to copy from. It is selected where the browser does not allow copying. */
-  copyFrom?: string;
+  copyFrom?: string | undefined;
 };
 
 const buttonOptions = ({
@@ -115,18 +115,17 @@ export function Button({
   loading,
   iconOnly,
   inset,
-  copy,
-  copyFrom,
   type = 'button',
   children,
   ...props
 }: ButtonProps) {
   const looks = buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly, inset });
   const content = withCount(children, count);
-  // Only a button that a script answers needs one. Any other stays plain, also from a server.
-  if ('onClick' in props || copy !== undefined || copyFrom !== undefined)
+  // Only a button that a script answers needs one. Any other stays plain, also from a server. One
+  // that is still undefined counts, or the button would lose the focus when it comes.
+  if ('onClick' in props || 'copy' in props || 'copyFrom' in props)
     return (
-      <ButtonRoot {...props} {...looks} {...{ type, loading, copy, copyFrom }}>
+      <ButtonRoot {...props} {...looks} {...{ type, loading }}>
         {content}
       </ButtonRoot>
     );
@@ -149,7 +148,7 @@ export type ButtonLinkProps = ComponentPropsWithRef<'a'> &
     'size' | 'variant' | 'tone' | 'appearance' | 'fullWidth' | 'count' | 'iconOnly' | 'inset'
   > & {
     /** The link component of your router. It receives every prop of the link. */
-    linkAs?: ElementType;
+    linkAs?: ElementType | undefined;
   };
 
 /** A link that looks like a Button, for going to another page. */
@@ -177,28 +176,28 @@ export function ButtonLink({
 }
 
 export type BadgeProps = Omit<ComponentPropsWithRef<'span'>, 'ref'> & {
-  ref?: Ref<HTMLElement>;
+  ref?: Ref<HTMLElement> | undefined;
   /** What the color means. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** The older name of `tone`. */
-  variant?: BadgeVariant;
+  variant?: BadgeVariant | undefined;
   /** `frameless` is the dot and the word alone, in line with the text around them. */
-  appearance?: 'soft' | 'solid' | 'outline' | 'frameless';
-  size?: ComponentSize;
-  dot?: boolean;
+  appearance?: 'soft' | 'solid' | 'outline' | 'frameless' | undefined;
+  size?: ComponentSize | undefined;
+  dot?: boolean | undefined;
   /** A number in place of words. */
-  count?: number;
+  count?: number | undefined;
   /** The highest number to show. `99` turns 120 into 99+. */
-  max?: number;
+  max?: number | undefined;
   /** On the corner of the button or the avatar that it stands in. */
-  placement?: 'corner';
+  placement?: 'corner' | undefined;
   /** Makes it a link. With `onClick` alone it is a button. */
-  href?: string;
+  href?: string | undefined;
   /** An arrow at the end, for a badge that opens a menu. */
-  indicator?: boolean;
-  onRemove?: () => void;
+  indicator?: boolean | undefined;
+  onRemove?: (() => void) | undefined;
   /** The name of the button that removes it. */
-  removeLabel?: string;
+  removeLabel?: string | undefined;
 };
 
 export function Badge({
@@ -250,13 +249,13 @@ export type CardProps = ComponentPropsWithRef<'div'> & {
    * `panel` has a header, a body and a footer that reach the edges. `media` has a picture beside
    * the text.
    */
-  layout?: 'panel' | 'media';
-  size?: ComponentSize;
-  appearance?: 'outline' | 'soft' | 'frameless';
-  tone?: Tone;
-  selected?: boolean;
+  layout?: 'panel' | 'media' | undefined;
+  size?: ComponentSize | undefined;
+  appearance?: 'outline' | 'soft' | 'frameless' | undefined;
+  tone?: Tone | undefined;
+  selected?: boolean | undefined;
   /** As wide as its container, for a panel. */
-  fullWidth?: boolean;
+  fullWidth?: boolean | undefined;
 };
 
 export function Card({ layout, size, appearance, tone, selected, fullWidth, ...props }: CardProps) {
@@ -278,7 +277,7 @@ export { Field };
 export type { CheckboxGroupProps, FieldMessages, FieldProps } from './field.js';
 
 /** The older name of `size`. Every control still takes it. */
-export type ControlSizeProps = { controlSize?: ComponentSize };
+export type ControlSizeProps = { controlSize?: ComponentSize | undefined };
 export type { ControlLooks, FieldLooks };
 export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size'> &
   FieldLooks & {
@@ -287,11 +286,11 @@ export type InputProps = Omit<ComponentPropsWithRef<'input'>, 'size'> &
      * `className` and the `style`. `false` keeps the group, so that an input which gets its button
      * later does not lose the focus.
      */
-    clearable?: boolean;
+    clearable?: boolean | undefined;
     /** A button at the end that copies what is in it, also with `readOnly`. In a group as well. */
-    copyable?: boolean;
+    copyable?: boolean | undefined;
     /** Show that the value is being checked. `false` keeps the group as well. */
-    loading?: boolean;
+    loading?: boolean | undefined;
   };
 
 export function Input({ clearable, copyable, loading, ...props }: InputProps) {
@@ -320,9 +319,9 @@ export function Select(props: SelectProps) {
 export type TextareaProps = ComponentPropsWithRef<'textarea'> &
   FieldLooks & {
     /** `auto` makes it as tall as its text. */
-    resize?: 'vertical' | 'fixed' | 'auto';
+    resize?: 'vertical' | 'fixed' | 'auto' | undefined;
     /** With `resize="auto"`: the most lines it shows before it scrolls. */
-    maxRows?: number;
+    maxRows?: number | undefined;
   };
 
 export function Textarea({ resize, maxRows, style, ...props }: TextareaProps) {
@@ -349,13 +348,13 @@ export function InputAddon(props: ComponentPropsWithRef<'span'>) {
 }
 
 type ControlProps = {
-  id?: string;
-  required?: boolean;
-  role?: string;
+  id?: string | undefined;
+  required?: boolean | undefined;
+  role?: string | undefined;
   children?: ReactNode;
-  'aria-labelledby'?: string;
-  'aria-describedby'?: string;
-  'aria-invalid'?: ComponentPropsWithRef<'input'>['aria-invalid'];
+  'aria-labelledby'?: string | undefined;
+  'aria-describedby'?: string | undefined;
+  'aria-invalid'?: ComponentPropsWithRef<'input'>['aria-invalid'] | undefined;
 };
 type FieldPart = ReactElement<ControlProps>;
 
@@ -413,7 +412,7 @@ function replace(node: ReactNode, target: FieldPart, next: FieldPart): ReactNode
 export type FormFieldProps = Omit<FieldProps, 'id' | 'children'> & {
   label: ReactNode;
   /** The id of the control, unless that has its own. The ids of the hint and the error start with it. */
-  id?: string;
+  id?: string | undefined;
   hint?: ReactNode;
   /**
    * Shown below the control, which is then marked as invalid. For what only you can know, like an
@@ -421,21 +420,21 @@ export type FormFieldProps = Omit<FieldProps, 'id' | 'children'> & {
    */
   error?: ReactNode;
   /** Marks the label and requires the control. Radios of your own need it too. */
-  required?: boolean;
+  required?: boolean | undefined;
   /** Marks the label, with a word of your own if you pass one. */
-  optional?: boolean | string;
+  optional?: boolean | string | undefined;
   /** Keep the label for assistive technology only, where the place says what the control is. */
-  hideLabel?: boolean;
+  hideLabel?: boolean | undefined;
   /** Count the characters against the `maxLength` of the control. */
-  showCount?: boolean;
+  showCount?: boolean | undefined;
   /** Count against this number instead. People can type past it, and are told by how much. */
-  characterLimit?: number;
+  characterLimit?: number | undefined;
   /**
    * One control or one group of choices, also inside an InputGroup, a Tooltip or a fragment.
    * Your own component has to pass id, required and the aria attributes on.
    */
   children: ReactElement;
-  parts?: Parts<{ label: 'label'; hint: 'small'; count: 'small'; error: 'small' }>;
+  parts?: Parts<{ label: 'label'; hint: 'small'; count: 'small'; error: 'small' }> | undefined;
 };
 
 /** A Field that connects its label, hint and error to the control inside it. */
@@ -515,10 +514,10 @@ export function FormField({
 export type SwitchProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' | 'children'> &
   ControlLooks & {
     /** Short words inside the track, one for each state. Give both. */
-    onLabel?: string;
-    offLabel?: string;
+    onLabel?: string | undefined;
+    offLabel?: string | undefined;
     /** A tick or a cross on the thumb. */
-    mark?: boolean;
+    mark?: boolean | undefined;
   };
 
 export function Switch({ onLabel, offLabel, mark, ...props }: SwitchProps) {
@@ -553,12 +552,12 @@ export type { AvatarGroupProps, AvatarProps, Presence } from './essentials/avata
 export { avatarToneOf, initialsOf, type AvatarTone } from './essentials/person.js';
 
 export type SeparatorProps = Omit<ComponentPropsWithRef<'hr'>, 'ref'> & {
-  stroke?: 'solid' | 'dashed';
-  orientation?: 'horizontal' | 'vertical';
-  tone?: Tone;
+  stroke?: 'solid' | 'dashed' | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
+  tone?: Tone | undefined;
   /** Where the words between the lines stand. */
-  align?: 'start' | 'center' | 'end';
-  ref?: Ref<HTMLHRElement & HTMLDivElement>;
+  align?: 'start' | 'center' | 'end' | undefined;
+  ref?: Ref<HTMLHRElement & HTMLDivElement> | undefined;
   /** A word or two between the lines, such as “or”. */
   children?: ReactNode;
 };
@@ -592,26 +591,26 @@ export function Separator({
 export { TableScroll, type TableScrollProps } from './insights/table-scroll.js';
 
 export type TableProps = ComponentPropsWithRef<'table'> & {
-  size?: ComponentSize;
-  density?: 'comfortable' | 'compact';
+  size?: ComponentSize | undefined;
+  density?: 'comfortable' | 'compact' | undefined;
   /** Lines between rows by default, `grid` between columns as well. */
-  dividers?: 'rows' | 'grid' | 'none';
+  dividers?: 'rows' | 'grid' | 'none' | undefined;
   /** On a phone, `cards` turns each row into a block with the names of the columns inside. */
-  narrow?: 'scroll' | 'cards';
+  narrow?: 'scroll' | 'cards' | undefined;
   /** Checkboxes in the first column select rows. Needs a `TableFrame` around the table. */
-  selectable?: boolean;
+  selectable?: boolean | undefined;
   /** Header buttons order the rows on the page. Needs a `TableFrame` around the table. */
-  sortable?: boolean;
+  sortable?: boolean | undefined;
   /** Column widths change by dragging and with the arrow keys. Needs a `TableFrame`. */
-  resizable?: boolean;
+  resizable?: boolean | undefined;
   /** New rows are on their way. The old ones stay and step back. */
-  loading?: boolean;
+  loading?: boolean | undefined;
   /** By itself a table has no box and lines up with the text around it. `framed` draws one. */
-  appearance?: 'plain' | 'striped' | 'framed' | 'frameless';
+  appearance?: 'plain' | 'striped' | 'framed' | 'frameless' | undefined;
   /** `quiet` fields look like the text around them until the pointer or the keys reach them. */
-  fields?: 'framed' | 'quiet';
+  fields?: 'framed' | 'quiet' | undefined;
   /** Rows that do something answer the pointer. Pass `true` for others, or `false` for none. */
-  hover?: boolean;
+  hover?: boolean | undefined;
 };
 
 export function Table({
@@ -651,10 +650,10 @@ export function Table({
 }
 
 export type TableRowProps = ComponentPropsWithRef<'tr'> & {
-  tone?: StatusTone;
-  selected?: boolean;
+  tone?: StatusTone | undefined;
+  selected?: boolean | undefined;
   /** Steps back, such as an order that was cancelled. */
-  muted?: boolean;
+  muted?: boolean | undefined;
 };
 
 export function TableRow({ tone, selected, muted, ...props }: TableRowProps) {
@@ -664,7 +663,7 @@ export function TableRow({ tone, selected, muted, ...props }: TableRowProps) {
 export type TableExpandProps = Omit<ComponentPropsWithRef<'button'>, 'children'> & {
   /** The id of the `TableDetail` that it opens. */
   controls: string;
-  open?: boolean;
+  open?: boolean | undefined;
   /** Such as `Details of Tide tables`. */
   'aria-label': string;
 };
@@ -683,9 +682,9 @@ export function TableExpand({ controls, open = false, ...props }: TableExpandPro
 
 export type TableDetailProps = ComponentPropsWithRef<'tr'> & {
   id: string;
-  open?: boolean;
+  open?: boolean | undefined;
   /** From edge to edge, such as for a table, and not under the name of the row. */
-  fullWidth?: boolean;
+  fullWidth?: boolean | undefined;
 };
 
 /** The row that opens under another. It goes right after the row with its button. */
@@ -703,9 +702,9 @@ export function TableDetail({ id, open = false, fullWidth, ...props }: TableDeta
 
 export type SortDirection = 'ascending' | 'descending' | 'none';
 export type TableSortHeaderProps = ComponentPropsWithRef<'th'> & {
-  direction?: SortDirection;
+  direction?: SortDirection | undefined;
   /** Called when the reader asks for another order. The rows stay under your control. */
-  onSort?: () => void;
+  onSort?: (() => void) | undefined;
 };
 
 export function TableSortHeader({

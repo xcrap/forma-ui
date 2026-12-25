@@ -11,11 +11,11 @@ export interface StatChange {
   value: ReactNode;
   direction: 'up' | 'down' | 'flat';
   /** Whether the change is welcome. Up is not always good, so nothing is assumed. */
-  tone?: StatusTone;
+  tone?: StatusTone | undefined;
   /** What the figure is compared with, such as `from last week`. */
   period?: ReactNode;
   /** The spoken name of the arrow. Set it when the page is not in English. */
-  directionLabel?: string;
+  directionLabel?: string | undefined;
 }
 
 export interface StatTarget {
@@ -23,49 +23,51 @@ export interface StatTarget {
   max: number;
   /** The goal in words, such as `62% of 20,000`. */
   label: ReactNode;
-  tone?: Tone;
+  tone?: Tone | undefined;
 }
 
 export type StatProps = Omit<ComponentPropsWithRef<'dl'>, 'children'> & {
   label: ReactNode;
   value: ReactNode;
   unit?: ReactNode;
-  change?: StatChange;
+  change?: StatChange | undefined;
   help?: ReactNode;
   /** What it counts, on a quiet ground before the label. */
   icon?: ReactNode;
-  iconTone?: Tone;
+  iconTone?: Tone | undefined;
   /** Makes the whole stat a link. */
-  href?: string;
+  href?: string | undefined;
   /** How far the figure is from its goal, as a thin bar over the words. */
-  target?: StatTarget;
+  target?: StatTarget | undefined;
   /** Colors the figure and its trend, for one that needs attention. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** `outline` gives a stat that stands alone a surface of its own. */
-  appearance?: 'plain' | 'outline';
+  appearance?: 'plain' | 'outline' | undefined;
   /** Oldest value first. The last point is the current period. */
-  trend?: readonly number[];
-  trendVariant?: 'line' | 'bars';
+  trend?: readonly number[] | undefined;
+  trendVariant?: 'line' | 'bars' | undefined;
   /** Describe the trend in words. Without it, the range and the ends are read out. */
-  trendLabel?: string;
-  size?: ComponentSize;
+  trendLabel?: string | undefined;
+  size?: ComponentSize | undefined;
   /** `split` places the trend beside the figure instead of below it. */
-  layout?: 'stacked' | 'split';
+  layout?: 'stacked' | 'split' | undefined;
   /** The link component of your router. */
-  linkAs?: ElementType;
-  parts?: Parts<{
-    label: 'dt';
-    icon: 'span';
-    link: 'a';
-    value: 'dd';
-    unit: 'span';
-    change: 'dd';
-    delta: 'span';
-    period: 'span';
-    help: 'dd';
-    target: 'dd';
-    trend: 'dd';
-  }>;
+  linkAs?: ElementType | undefined;
+  parts?:
+    | Parts<{
+        label: 'dt';
+        icon: 'span';
+        link: 'a';
+        value: 'dd';
+        unit: 'span';
+        change: 'dd';
+        delta: 'span';
+        period: 'span';
+        help: 'dd';
+        target: 'dd';
+        trend: 'dd';
+      }>
+    | undefined;
 };
 
 const arrows = { up: 'arrow-up', down: 'arrow-down', flat: 'minus' } as const;
@@ -169,7 +171,7 @@ function Trend({
 }: {
   values: readonly number[];
   bars: boolean;
-  label?: string;
+  label?: string | undefined;
 }) {
   // Data from elsewhere can hold a null. That period stays empty and the line runs over it.
   const points = [...values.entries()].filter(([, value]) => Number.isFinite(value));
@@ -230,9 +232,9 @@ function Trend({
 export type StatGroupProps = ComponentPropsWithRef<'div'> & {
   label: string;
   /** The most columns in a row. Narrow groups use fewer. Stats need not fill the last row. */
-  columns?: 2 | 3 | 4;
+  columns?: 2 | 3 | 4 | undefined;
   /** `framed` puts one frame around the group, with lines between the stats. */
-  appearance?: 'plain' | 'framed';
+  appearance?: 'plain' | 'framed' | undefined;
 };
 
 /** Several stats on one surface. Labels, figures and trends line up across each row. */

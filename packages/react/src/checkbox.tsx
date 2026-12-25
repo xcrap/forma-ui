@@ -13,7 +13,7 @@ import { NativeBox } from './native-choice.js';
 export type CheckboxProps = Omit<ComponentPropsWithRef<'input'>, 'type' | 'size' | 'children'> &
   ControlLooks & {
     /** Neither on nor off. A press clears it, unless `checked` leaves the state to you. */
-    indeterminate?: boolean;
+    indeterminate?: boolean | undefined;
   };
 
 export function Checkbox({ indeterminate, onChange, ref, ...props }: CheckboxProps) {

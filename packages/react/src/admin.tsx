@@ -17,7 +17,7 @@ import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.j
 import { join, type Parts } from './parts.js';
 import { Button, type ComponentSize } from './primitives.js';
 import { Popover, type PopoverProps } from './rich.js';
-import { useBehavior } from './use-behavior.js';
+import { useBehavior, useSpoken } from './use-behavior.js';
 import { useWords } from './words.js';
 
 export type FilterChange = {
@@ -29,15 +29,15 @@ export type FilterChange = {
 
 export type FilterBarProps = ComponentProps<'form'> & {
   /** `toolbar` keeps every filter as wide as its words, in one row over a list. */
-  layout?: 'toolbar';
+  layout?: 'toolbar' | undefined;
   /**
    * Apply each filter as it is chosen, and a search after a short pause. With `choices` a text waits
    * for Enter, for a list that comes with a new page.
    */
-  autoSubmit?: boolean | 'choices';
-  size?: ComponentSize;
+  autoSubmit?: boolean | 'choices' | undefined;
+  size?: ComponentSize | undefined;
   /** Called before the form is sent. Call `preventDefault()` to filter in the page. */
-  onFilterChange?: (event: CustomEvent<FilterChange>) => void;
+  onFilterChange?: ((event: CustomEvent<FilterChange>) => void) | undefined;
 };
 
 export function FilterBar({
@@ -118,23 +118,23 @@ export type ActionBarProps = ComponentPropsWithRef<'div'> & {
   /** One line under the message. */
   detail?: ReactNode;
   /** `floating` is as wide as its content and stands in the middle. */
-  layout?: 'floating';
-  size?: ComponentSize;
+  layout?: 'floating' | undefined;
+  size?: ComponentSize | undefined;
   /** `invert` turns light into dark and back, so the bar stands out from the page. */
-  theme?: 'invert' | 'light' | 'dark';
+  theme?: 'invert' | 'light' | 'dark' | undefined;
   /** Show it while the form around it has unsaved changes. */
-  show?: 'changes';
+  show?: 'changes' | undefined;
   /** With `show`: ask before the reader leaves the page with unsaved changes. */
-  confirmLeave?: boolean;
+  confirmLeave?: boolean | undefined;
   /** For the rows of a `TableFrame`: shown while some are checked. */
-  selection?: boolean;
+  selection?: boolean | undefined;
   /** Decide yourself whether it shows. */
-  hidden?: boolean;
+  hidden?: boolean | undefined;
   /** The name of a button at the end that closes the bar. With `selection` it unchecks the rows. */
-  dismissLabel?: string;
-  onDismiss?: (event: MouseEvent<HTMLButtonElement>) => void;
-  onChanges?: (event: CustomEvent<{ count: number; changed: boolean }>) => void;
-  parts?: Parts<{ message: 'p'; actions: 'div'; dismiss: 'button' }>;
+  dismissLabel?: string | undefined;
+  onDismiss?: ((event: MouseEvent<HTMLButtonElement>) => void) | undefined;
+  onChanges?: ((event: CustomEvent<{ count: number; changed: boolean }>) => void) | undefined;
+  parts?: Parts<{ message: 'p'; actions: 'div'; dismiss: 'button' }> | undefined;
 };
 
 /** Its children are the buttons, the main one last. */
@@ -210,10 +210,12 @@ export type FilePickerProps = Omit<
     label: ReactNode;
     hint?: ReactNode;
     /** The words on the button. They follow `multiple` by default. */
-    browseLabel?: string;
+    browseLabel?: string | undefined;
     /** Stands beside the button until a file is chosen. */
-    emptyLabel?: string;
-    parts?: Parts<{ root: 'div'; label: 'label'; input: 'input'; hint: 'small'; files: 'ul' }>;
+    emptyLabel?: string | undefined;
+    parts?:
+      | Parts<{ root: 'div'; label: 'label'; input: 'input'; hint: 'small'; files: 'ul' }>
+      | undefined;
   };
 
 export function FilePicker({
@@ -240,7 +242,8 @@ export function FilePicker({
   useEffect(() => {
     if (root.current) return enhanceFilePicker(root.current);
   }, [form]);
-  // The field is drawn from the props of the input, which can change.
+  // The field is drawn from the props of the input, which can change, and in the language of the page.
+  useSpoken();
   useEffect(() => {
     root.current?.dispatchEvent(new Event('fui:refresh'));
   });

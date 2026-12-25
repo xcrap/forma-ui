@@ -12,18 +12,19 @@ import { enhanceHydrated, isLate } from 'formafui/hydrated';
 import { styleOptions } from '../essentials/options.js';
 import type { Parts } from '../parts.js';
 import type { SortDirection } from '../primitives.js';
+import { useSpoken } from '../use-behavior.js';
 
 export interface TableSort {
   /** Where the column stands, counted from zero. */
   column: number;
   /** The `data-key` of its header. */
-  key?: string;
+  key?: string | undefined;
   direction: Exclude<SortDirection, 'none'>;
 }
 
 export interface TableResize {
   column: number;
-  key?: string;
+  key?: string | undefined;
   /** In pixels. */
   width: number;
 }
@@ -39,14 +40,14 @@ export type TableFrameProps = Omit<ComponentPropsWithRef<'section'>, 'onResize'>
   /** Below the table, such as the range and the pages. */
   footer?: ReactNode;
   /** The values of the checked rows, for a table that is `selectable`. */
-  selected?: readonly string[];
-  onSelectedChange?: (values: string[]) => void;
+  selected?: readonly string[] | undefined;
+  onSelectedChange?: ((values: string[]) => void) | undefined;
   /** A press on a header of a `sortable` table. Without it the rows on the page are sorted. */
-  onSort?: (sort: TableSort) => void;
-  onColumnResize?: (column: TableResize) => void;
+  onSort?: ((sort: TableSort) => void) | undefined;
+  onColumnResize?: ((column: TableResize) => void) | undefined;
   /** By itself it is a sheet. `frameless` leaves the table on the page or the card around it. */
-  appearance?: 'plain' | 'frameless';
-  parts?: Parts<{ toolbar: 'div'; selection: 'div'; footer: 'div' }>;
+  appearance?: 'plain' | 'frameless' | undefined;
+  parts?: Parts<{ toolbar: 'div'; selection: 'div'; footer: 'div' }> | undefined;
 };
 
 const tableIn = (frame: Element) => frame.querySelector<HTMLElement>('[data-fui="table"]');
@@ -80,7 +81,8 @@ export function TableFrame({
   const root = useRef<HTMLElement>(null);
   const handlers = useRef({ onSelectedChange, onSort, onColumnResize });
   const [, recheck] = useReducer((count: number) => count + 1, 0);
-  useImperativeHandle(ref, () => root.current!);
+  const spoken = useSpoken();
+  useImperativeHandle(ref, () => root.current!, []);
   useEffect(() => {
     handlers.current = { onSelectedChange, onSort, onColumnResize };
   });
@@ -89,7 +91,12 @@ export function TableFrame({
     if (!frame) return;
     const life = new AbortController();
     const on = (name: string, run: (event: CustomEvent) => void) =>
-      frame.addEventListener('fui:table-' + name, run as EventListener, { signal: life.signal });
+      frame.addEventListener(
+        'fui:table-' + name,
+        // Not for a table of its own that stands in the details of a row.
+        (event) => event.target === tableIn(frame) && run(event as CustomEvent),
+        { signal: life.signal },
+      );
     on('select', (event) => {
       handlers.current.onSelectedChange?.(event.detail.values);
       // The boxes have changed already. Put them back unless the parent agrees.
@@ -108,12 +115,12 @@ export function TableFrame({
       life.abort();
       stop();
     };
-  }, []);
+  }, [spoken]);
   useEffect(() => {
     const table = root.current && tableIn(root.current);
     if (!table || !selected) return;
     const wanted = new Set(selected);
-    const boxes = 'tbody > tr > :first-child > [data-fui="checkbox"]';
+    const boxes = ':scope > tbody > tr > :first-child > [data-fui="checkbox"]';
     for (const box of table.querySelectorAll<HTMLInputElement>(boxes))
       // The default as well, so that a form reset leaves the rows to the page.
       if (!isLate(box)) box.defaultChecked = box.checked = wanted.has(box.value);

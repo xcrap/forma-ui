@@ -222,7 +222,8 @@ export function bindCalendar(
       ...inputs.map((input) => [
         input.value,
         input.min,
-        input.max,
+        // markEmpty() puts this one there, when the days have been drawn already.
+        input.max.startsWith('9999-') ? '' : input.max,
         input.step,
         input.matches(':disabled'),
         input.readOnly,
@@ -381,7 +382,7 @@ export function bindCalendar(
     cursor = clamp(value);
     const month = monthOf(cursor);
     // The second pane only counts where there is room for it.
-    const shown = panes.at(-1).box.offsetWidth ? panes.length : 1;
+    const shown = panes[1]?.box.offsetWidth ? 2 : 1;
     if (month < first || month > shift(first, shown - 1)) first = month;
     draw();
     if (focus) focusDay();

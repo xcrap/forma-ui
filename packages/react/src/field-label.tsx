@@ -8,7 +8,7 @@ import {
 } from 'react';
 import { useWords } from './words.js';
 
-declare const process: { env: { NODE_ENV?: string } };
+declare const process: { env: { NODE_ENV?: string | undefined } };
 
 /** The label of a FormField. Only the page shows what the element with the control's id is. */
 export function FieldLabel({
@@ -19,7 +19,7 @@ export function FieldLabel({
   ref,
   ...props
 }: ComponentPropsWithRef<'label'> & {
-  optional?: boolean | string;
+  optional?: boolean | string | undefined;
   control: string;
   /** Known before the page is there, as for a RadioGroup. */
   group: boolean;

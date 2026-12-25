@@ -14,33 +14,33 @@ import { useBehavior } from './use-behavior.js';
 
 /** What to say when a rule of the control is broken. The browser has a sentence for the others. */
 export interface FieldMessages {
-  required?: string;
+  required?: string | undefined;
   /** Not an address, for `type="email"` and `type="url"`. */
-  type?: string;
-  pattern?: string;
+  type?: string | undefined;
+  pattern?: string | undefined;
   /** Shorter than `minLength`. */
-  short?: string;
+  short?: string | undefined;
   /** Longer than `maxLength`. */
-  long?: string;
-  min?: string;
-  max?: string;
-  step?: string;
+  long?: string | undefined;
+  min?: string | undefined;
+  max?: string | undefined;
+  step?: string | undefined;
   /** Something that the control cannot read, like half a date. */
-  bad?: string;
+  bad?: string | undefined;
   /** For every rule without words of its own. */
-  any?: string;
+  any?: string | undefined;
 }
 
 /** They reach every control inside. */
 type Looks = Omit<FieldLooks, 'size' | 'controlSize' | 'fullWidth'> & {
-  size?: FieldLooks['controlSize'];
+  size?: FieldLooks['controlSize'] | undefined;
 };
 
 export type FieldProps = ComponentPropsWithRef<'div'> &
   Looks & {
     /** `inline` puts the label beside its control. `--fui-field-label-width` lines several up. */
-    layout?: 'stacked' | 'inline';
-    messages?: FieldMessages;
+    layout?: 'stacked' | 'inline' | undefined;
+    messages?: FieldMessages | undefined;
   };
 
 /** The element of a component that says what is wrong with the controls inside it. */
@@ -84,18 +84,18 @@ export type CheckboxGroupProps<Value extends string = string> = Omit<
   Omit<Looks, 'appearance'> & {
     /** Leave it out only inside a FormField, which brings its own label. */
     legend?: ReactNode;
-    layout?: 'list' | 'inline' | 'cards' | 'pills';
+    layout?: 'list' | 'inline' | 'cards' | 'pills' | undefined;
     /** The choices. Without them, put CheckboxOptions inside. */
-    options?: readonly Choice<Value>[];
+    options?: readonly Choice<Value>[] | undefined;
     /** The form field of the `options`. */
-    name?: string;
+    name?: string | undefined;
     /** The label of a box at the top that turns all the others on and off. */
     selectAll?: ReactNode;
     /** At least one has to be chosen. */
-    required?: boolean;
-    value?: readonly Value[];
-    defaultValue?: readonly Value[];
-    onValueChange?: (values: Value[]) => void;
+    required?: boolean | undefined;
+    value?: readonly Value[] | undefined;
+    defaultValue?: readonly Value[] | undefined;
+    onValueChange?: ((values: Value[]) => void) | undefined;
   };
 
 export function CheckboxGroup<Value extends string = string>({
@@ -195,8 +195,8 @@ export function SettingsRow({
   ref,
   ...props
 }: ComponentPropsWithRef<'label'> & {
-  controlPosition?: 'leading' | 'trailing';
-  size?: Looks['size'];
+  controlPosition?: 'leading' | 'trailing' | undefined;
+  size?: Looks['size'] | undefined;
 }) {
   return (
     <label

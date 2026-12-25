@@ -16,30 +16,32 @@ export type HeatmapProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 't
   /** What is counted, named beside the number, such as `Stories filed`. */
   measure: string;
   /** The smallest value of each of the four colored steps. Defaults to quarters of the highest. */
-  levels?: readonly [number, number, number, number];
+  levels?: readonly [number, number, number, number] | undefined;
   summary?: ReactNode;
-  legend?: readonly [less: string, more: string];
-  weekStartsOn?: 'monday' | 'sunday';
-  size?: ComponentSize;
+  legend?: readonly [less: string, more: string] | undefined;
+  weekStartsOn?: 'monday' | 'sunday' | undefined;
+  size?: ComponentSize | undefined;
   /** The color of the steps, when the number is good or bad news. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** Makes the days selectable. It gets the day as `YYYY-MM-DD` and its value. */
-  onDaySelect?: (day: { date: string; value: number }) => void;
+  onDaySelect?: ((day: { date: string; value: number }) => void) | undefined;
   /** The chosen day, as `YYYY-MM-DD`, when your code decides which one it is. */
-  selected?: string;
+  selected?: string | undefined;
   /**
    * The language of the dates. It is not read from the browser, so the server uses the same one.
    * Their exact wording can still differ between the two, and then the server's stays.
    */
-  locale?: string;
-  parts?: Parts<{
-    title: 'figcaption';
-    scroll: 'div';
-    table: 'table';
-    footer: 'div';
-    summary: 'p';
-    legend: 'div';
-  }>;
+  locale?: string | undefined;
+  parts?:
+    | Parts<{
+        title: 'figcaption';
+        scroll: 'div';
+        table: 'table';
+        footer: 'div';
+        summary: 'p';
+        legend: 'div';
+      }>
+    | undefined;
 };
 
 // Every date is midnight UTC, where all days have the same length.

@@ -4,20 +4,20 @@ import type { ComponentSize, Tone } from '../primitives.js';
 import { styleOptions } from './options.js';
 
 export type ProgressProps = Omit<ComponentPropsWithRef<'progress'>, 'children'> & {
-  tone?: Tone;
-  size?: ComponentSize;
+  tone?: Tone | undefined;
+  size?: ComponentSize | undefined;
   /** The same value as a ring. */
-  layout?: 'bar' | 'ring';
+  layout?: 'bar' | 'ring' | undefined;
   /** Cut a bar into as many pieces as the work has parts. */
-  steps?: number;
+  steps?: number | undefined;
   /** What it is about, over the bar or beside the ring. It also names the bar. */
   label?: ReactNode;
   /** Print the percentage. */
-  showValue?: boolean;
+  showValue?: boolean | undefined;
   /** Other words for the value, such as “2 of 5 files”. */
   valueText?: ReactNode;
   /** With a `label` or a value, `bar` is the bar itself. */
-  parts?: Parts<{ label: 'span'; value: 'span'; bar: 'progress' }>;
+  parts?: Parts<{ label: 'span'; value: 'span'; bar: 'progress' }> | undefined;
 };
 
 /** Leave out `value` while nobody knows how long it takes. */

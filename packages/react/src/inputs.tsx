@@ -36,41 +36,43 @@ export interface SegmentedOption<Value extends string = string> {
   icon?: ReactNode;
   /** A number after the label, such as how many there are. */
   count?: ReactNode;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 export type SegmentedProps<Value extends string = string> = FieldsetProps & {
   /** Leave it out only inside a FormField, which brings its own label. */
   legend?: ReactNode;
   /** Keep the legend for assistive technology only. */
-  hideLegend?: boolean;
+  hideLegend?: boolean | undefined;
   /** Two to five short choices, or more of them with the `ghost` appearance. */
   options: readonly SegmentedOption<Value>[];
   /** The form field. Without it the choice stays out of the submitted data. */
-  name?: string;
-  value?: Value;
-  defaultValue?: Value;
-  onValueChange?: (value: Value) => void;
-  size?: ComponentSize;
+  name?: string | undefined;
+  value?: Value | undefined;
+  defaultValue?: Value | undefined;
+  onValueChange?: ((value: Value) => void) | undefined;
+  size?: ComponentSize | undefined;
   /** What the choice means. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /**
    * `solid` fills the choice, `outline` draws a frame instead of a well. `ghost` has neither, and
    * goes on in the next line where the options do not fit.
    */
-  appearance?: 'soft' | 'solid' | 'outline' | 'ghost';
+  appearance?: 'soft' | 'solid' | 'outline' | 'ghost' | undefined;
   /** Show the icons alone. The labels still name the choices. */
-  iconOnly?: boolean;
-  fullWidth?: boolean;
-  required?: boolean;
-  parts?: Parts<{
-    legend: 'legend';
-    track: 'div';
-    option: 'label';
-    input: 'input';
-    label: 'span';
-    count: 'span';
-  }>;
+  iconOnly?: boolean | undefined;
+  fullWidth?: boolean | undefined;
+  required?: boolean | undefined;
+  parts?:
+    | Parts<{
+        legend: 'legend';
+        track: 'div';
+        option: 'label';
+        input: 'input';
+        label: 'span';
+        count: 'span';
+      }>
+    | undefined;
 };
 
 /** One choice among a few, always in view. Native radios, so it submits and resets with its form. */
@@ -144,20 +146,19 @@ export function Segmented<Value extends string = string>({
 
 export type NumberInputProps = Omit<FieldInputProps, 'value'> & {
   /** `null` is an empty field. */
-  value?: FieldInputProps['value'] | null;
+  value?: FieldInputProps['value'] | null | undefined;
   /** The number, or `null` while the field holds none. */
-  onValueChange?: (value: number | null) => void;
+  onValueChange?: ((value: number | null) => void) | undefined;
   /** `split` puts a button on either side of a centered value. */
-  layout?: 'end' | 'split';
+  layout?: 'end' | 'split' | undefined;
   prefix?: ReactNode;
   suffix?: ReactNode;
-  incrementLabel?: string;
-  decrementLabel?: string;
+  incrementLabel?: string | undefined;
+  decrementLabel?: string | undefined;
   /** The `children` of the two buttons replace their signs. */
-  parts?: Parts<
-    { addon: 'span'; decrement: 'button'; increment: 'button' },
-    'decrement' | 'increment'
-  >;
+  parts?:
+    | Parts<{ addon: 'span'; decrement: 'button'; increment: 'button' }, 'decrement' | 'increment'>
+    | undefined;
 };
 
 /** A native number input with buttons. Everything except `className` and `style` goes to the input. */
@@ -234,25 +235,27 @@ export interface PasswordRequirement {
 }
 
 export type PasswordInputProps = Omit<FieldInputProps, 'fullWidth'> & {
-  onValueChange?: (value: string) => void;
-  revealLabel?: string;
+  onValueChange?: ((value: string) => void) | undefined;
+  revealLabel?: string | undefined;
   /** Shown inside the field while caps lock is on. */
-  capsLockLabel?: string;
+  capsLockLabel?: string | undefined;
   /** A checklist that ticks itself off, with a bar that fills along. */
-  requirements?: readonly PasswordRequirement[];
+  requirements?: readonly PasswordRequirement[] | undefined;
   /** Names the bar. */
-  requirementsLabel?: string;
+  requirementsLabel?: string | undefined;
   /** Read after each requirement, in place of `Met` and `Not met`. */
-  metLabel?: string;
-  unmetLabel?: string;
+  metLabel?: string | undefined;
+  unmetLabel?: string | undefined;
   /** `requirement` is every line of the checklist, and `meter` the bar over it. */
-  parts?: Parts<{
-    control: 'div';
-    reveal: 'button';
-    meter: 'meter';
-    requirements: 'ul';
-    requirement: 'li';
-  }>;
+  parts?:
+    | Parts<{
+        control: 'div';
+        reveal: 'button';
+        meter: 'meter';
+        requirements: 'ul';
+        requirement: 'li';
+      }>
+    | undefined;
 };
 
 /** A password field that can show itself. Everything except `className` and `style` goes to the input. */
@@ -351,26 +354,26 @@ export function PasswordInput({
 export type RatingProps = FieldsetProps & {
   legend: ReactNode;
   /** Keep the legend for assistive technology only. */
-  hideLegend?: boolean;
+  hideLegend?: boolean | undefined;
   /** The form field. Without it the choice stays out of the submitted data. */
-  name?: string;
+  name?: string | undefined;
   /** Whole stars from 1 to 5. Zero is an empty rating. */
-  value?: number;
-  defaultValue?: number;
-  onValueChange?: (value: number) => void;
-  size?: ComponentSize;
-  tone?: Tone;
+  value?: number | undefined;
+  defaultValue?: number | undefined;
+  onValueChange?: ((value: number) => void) | undefined;
+  size?: ComponentSize | undefined;
+  tone?: Tone | undefined;
   /** How many stars there are. */
-  max?: number;
+  max?: number | undefined;
   /** Shows the rating and submits it, but takes no new one. */
-  readOnly?: boolean;
+  readOnly?: boolean | undefined;
   /** The name of each star, from one to the last. */
-  labels?: readonly string[];
+  labels?: readonly string[] | undefined;
   /** The name of the empty choice that clears the rating. A required rating has none. */
-  clearLabel?: string | false;
-  required?: boolean;
+  clearLabel?: string | false | undefined;
+  required?: boolean | undefined;
   /** `star` is the label around every radio. */
-  parts?: Parts<{ legend: 'legend'; stars: 'div'; star: 'label'; clear: 'label' }>;
+  parts?: Parts<{ legend: 'legend'; stars: 'div'; star: 'label'; clear: 'label' }> | undefined;
 };
 
 /** Native radios drawn as stars. */
@@ -444,11 +447,11 @@ export function Rating({
 export type RatingValueProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
   /** From 0 to `max`. The stars round to the nearest half. */
   value: number;
-  max?: number;
-  size?: ComponentSize;
-  tone?: Tone;
+  max?: number | undefined;
+  size?: ComponentSize | undefined;
+  tone?: Tone | undefined;
   /** By default the score to one decimal, as in `4.6 out of 5 stars`. */
-  label?: string;
+  label?: string | undefined;
 };
 
 /** A score to read. The stars are a picture, so the label carries the figure. */
@@ -484,11 +487,11 @@ export function RatingValue({
 export type ButtonGroupProps = ComponentPropsWithRef<'div'> & {
   /** Names the group for assistive technology. */
   label: string;
-  orientation?: 'horizontal' | 'vertical';
+  orientation?: 'horizontal' | 'vertical' | undefined;
   /** One size for every member that has none of its own. */
-  size?: ComponentSize;
+  size?: ComponentSize | undefined;
   /** As wide as its container. Members share the room, and icon buttons stay square. */
-  fullWidth?: boolean;
+  fullWidth?: boolean | undefined;
 };
 
 /** Joins Buttons, Toggles and Dropdowns that act on the same thing. */

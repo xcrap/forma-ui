@@ -45,7 +45,8 @@ export function enhanceCount(root) {
     const limit = soft || Math.max(0, input.maxLength);
     const used = input.value.length;
     const left = limit - used;
-    shown.textContent = limit ? used + '/' + limit : String(used);
+    const now = limit ? used + '/' + limit : String(used);
+    if (shown.textContent !== now) shown.textContent = now;
     const most = wordOf(root, 'limitLabel', 'At most {count} characters', { count: limit });
     if (rule.textContent !== most) rule.textContent = most;
     describe(limit > 0);
@@ -63,7 +64,7 @@ export function enhanceCount(root) {
     clearTimeout(timer);
     if (typed && limit && left <= limit / 10)
       timer = setTimeout(() => (spoken.textContent = words), 900);
-    else spoken.textContent = '';
+    else if (spoken.textContent) spoken.textContent = '';
   }
   const scope = formScope(root, input, render);
   const type = () => {

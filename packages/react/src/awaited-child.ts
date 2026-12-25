@@ -6,8 +6,8 @@ import { use, type ReactElement } from 'react';
  */
 export function awaitedChild<Child extends ReactElement>(child: Child): Child {
   const { $$typeof: kind, _payload: later } = Object(child) as {
-    $$typeof?: symbol;
-    _payload?: Promise<Child>;
+    $$typeof?: symbol | undefined;
+    _payload?: Promise<Child> | undefined;
   };
   const waits = kind === Symbol.for('react.lazy') && typeof later?.then === 'function';
   return waits ? use(later) : child;

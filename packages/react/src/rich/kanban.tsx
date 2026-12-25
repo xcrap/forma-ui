@@ -16,11 +16,11 @@ export interface KanbanCard {
   details?: ReactNode;
   footer?: ReactNode;
   /** Makes the title a link, and the whole card a place to press. */
-  href?: string;
+  href?: string | undefined;
   /** Stays where it is: it cannot be picked up and shows no move buttons. */
-  locked?: boolean;
+  locked?: boolean | undefined;
   /** Attributes for this card alone, such as `data-testid`. */
-  props?: PartProps<'article'>;
+  props?: PartProps<'article'> | undefined;
 }
 export interface KanbanLane {
   id: string;
@@ -28,9 +28,9 @@ export interface KanbanLane {
   description?: ReactNode;
   footer?: ReactNode;
   /** A dot before the title. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** How many cards it should hold. One more is still accepted, and the count says so. */
-  limit?: number;
+  limit?: number | undefined;
   /** Buttons or a menu at the end of the title. */
   actions?: ReactNode;
 }
@@ -44,28 +44,30 @@ const moves = [
 export type KanbanProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: string;
   lanes: readonly KanbanLane[];
-  cards?: readonly KanbanCard[];
-  defaultCards?: readonly KanbanCard[];
-  size?: ComponentSize;
-  reorderable?: boolean;
+  cards?: readonly KanbanCard[] | undefined;
+  defaultCards?: readonly KanbanCard[] | undefined;
+  size?: ComponentSize | undefined;
+  reorderable?: boolean | undefined;
   /** Shown inside a lane that holds no cards. */
-  emptyText?: string;
-  onCardsChange?: (next: KanbanCard[]) => void;
+  emptyText?: string | undefined;
+  onCardsChange?: ((next: KanbanCard[]) => void) | undefined;
   /** Makes the title a button, and the whole card a place to press. */
-  onCardClick?: (card: KanbanCard) => void;
+  onCardClick?: ((card: KanbanCard) => void) | undefined;
   /** Puts a button for a new card at the end of every lane. */
-  onAddCard?: (lane: string) => void;
+  onAddCard?: ((lane: string) => void) | undefined;
   /** What stands in a card, in place of its title, `meta`, `details` and `footer`. */
-  renderCard?: (card: KanbanCard) => ReactNode;
+  renderCard?: ((card: KanbanCard) => ReactNode) | undefined;
   /** `lane` is every column, and `card` every card. */
-  parts?: Parts<{
-    lanes: 'div';
-    lane: 'section';
-    count: 'span';
-    cards: 'div';
-    card: 'article';
-    moves: 'div';
-  }>;
+  parts?:
+    | Parts<{
+        lanes: 'div';
+        lane: 'section';
+        count: 'span';
+        cards: 'div';
+        card: 'article';
+        moves: 'div';
+      }>
+    | undefined;
 };
 export function Kanban({
   label,

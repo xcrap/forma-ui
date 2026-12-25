@@ -1,16 +1,28 @@
 'use client';
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { BehaviorList } from 'formafui/behaviors';
 import { enhanceHydrated } from 'formafui/hydrated';
+import { useLanguage } from './language.js';
 
 interface BehaviorOptions {
   /** A `fui:*` event dispatched by the root element, with its handler. */
-  event?: string;
-  onEvent?: (event: CustomEvent) => void;
+  event?: string | undefined;
+  onEvent?: ((event: CustomEvent) => void) | undefined;
   /** Mount again when this changes, for markup that changes its shape. */
-  structure?: string | boolean;
+  structure?: string | boolean | undefined;
   /** Tell the behavior after every render, for views derived from controlled props. */
-  refresh?: boolean;
+  refresh?: boolean | undefined;
+}
+
+/**
+ * What the parts that a script makes are written in. It follows `<Words>` one render later: a page
+ * can set its `lang`, which dates go by, in an effect of its own, and that runs after ours.
+ */
+export function useSpoken() {
+  const language = useLanguage();
+  const [spoken, speak] = useState(language);
+  useEffect(() => speak(language), [language]);
+  return spoken;
 }
 
 /** Attach a component's own behaviors to its root. Pass a list from `formafui/behaviors`. */
@@ -20,6 +32,7 @@ export function useBehavior<T extends HTMLElement>(
 ) {
   const root = useRef<T>(null);
   const latest = useRef(onEvent);
+  const spoken = useSpoken();
   // At once, because a behavior can speak before the other effects have run, as after an action.
   useLayoutEffect(() => {
     latest.current = onEvent;
@@ -37,7 +50,7 @@ export function useBehavior<T extends HTMLElement>(
       stop();
       if (event) element.removeEventListener(event, listener);
     };
-  }, [behaviors, event, structure]);
+  }, [behaviors, event, structure, spoken]);
   useEffect(() => {
     if (refresh) root.current?.dispatchEvent(new Event('fui:refresh'));
   });

@@ -9,23 +9,23 @@ export type Presence = 'online' | 'away' | 'busy' | 'offline';
 
 export type AvatarProps = ComponentPropsWithRef<'span'> & {
   /** The person. It gives the initials, a color that stays the same, and the accessible name. */
-  name?: string;
+  name?: string | undefined;
   /** A picture. The initials show until it has loaded, and when it cannot. */
-  src?: string;
+  src?: string | undefined;
   /** What the picture shows, when there is no `name`. An empty text leaves the name out. */
-  alt?: string;
+  alt?: string | undefined;
   /** `contain` shows all of a thing, such as a product, on white. */
-  fit?: 'cover' | 'contain';
+  fit?: 'cover' | 'contain' | undefined;
   /** Whether the person is there. The shape of the mark says it as well as its color. */
-  presence?: Presence;
+  presence?: Presence | undefined;
   /**
    * A `<Badge placement="corner">` over the picture or the initials: a count, a `dot` without words
    * or one icon. It is not read out, so say what it means in `aria-label`.
    */
   badge?: ReactNode;
-  size?: ComponentSize;
-  shape?: 'circle' | 'rounded' | 'square';
-  tone?: AvatarTone;
+  size?: ComponentSize | undefined;
+  shape?: 'circle' | 'rounded' | 'square' | undefined;
+  tone?: AvatarTone | undefined;
 };
 
 export function Avatar({
@@ -73,10 +73,10 @@ export function Avatar({
 
 export type AvatarGroupProps = ComponentPropsWithRef<'div'> & {
   /** How many are shown. The others become one number at the end. */
-  max?: number;
+  max?: number | undefined;
   /** How many there are, when the rest is not on the page. */
-  total?: number;
-  size?: ComponentSize;
+  total?: number | undefined;
+  size?: ComponentSize | undefined;
 };
 
 /** Overlapping avatars. Set `--fui-avatar-ring` when the group does not sit on a surface. */

@@ -18,11 +18,8 @@ export function enhancePillbox(root) {
   search.type = 'search';
   search.dataset.fui = 'input';
   search.dataset.part = 'option-search';
-  search.placeholder = word(root, 'searchLabel');
-  search.setAttribute('aria-label', search.placeholder);
   const empty = doc.createElement('span');
   empty.dataset.part = 'empty';
-  empty.textContent = word(root, 'emptyLabel');
   empty.setAttribute('role', 'status');
   empty.hidden = true;
   choices.before(made(search));
@@ -63,7 +60,15 @@ export function enhancePillbox(root) {
     long.arrange();
     settle();
   }
+  /** The page can have other words later. */
+  function rename() {
+    const [asks, none] = ['searchLabel', 'emptyLabel'].map((name) => word(root, name));
+    if (search.placeholder !== asks) search.placeholder = asks;
+    if (search.ariaLabel !== asks) search.ariaLabel = asks;
+    if (empty.textContent !== none) empty.textContent = none;
+  }
   function render() {
+    rename();
     releaseLimit();
     release();
     stands = Array.from(choices.querySelectorAll('input'), (input) => standFor(input, summary));

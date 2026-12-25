@@ -10,9 +10,9 @@ export function Cluster({
   tips,
   ...props
 }: ComponentProps<'div'> & {
-  align?: 'between' | 'end';
+  align?: 'between' | 'end' | undefined;
   /** Show the `aria-label` of the icon buttons inside as a hint. */
-  tips?: boolean;
+  tips?: boolean | undefined;
 }) {
   if (tips) return <TipCluster {...props} data-align={align} />;
   return <div {...props} data-fui="cluster" data-align={align} />;
@@ -43,7 +43,7 @@ export function CardBody({
   ...props
 }: ComponentProps<'div'> & {
   /** Without padding, for a table or a list that brings its own. */
-  flush?: boolean;
+  flush?: boolean | undefined;
 }) {
   return <div {...props} {...styleOptions({ flush })} data-part="body" />;
 }
@@ -62,7 +62,7 @@ export function SettingsGroup({
   ...props
 }: ComponentProps<'fieldset'> & {
   /** `cards` frames every row, with the options that belong to it. */
-  layout?: 'list' | 'cards';
+  layout?: 'list' | 'cards' | undefined;
 }) {
   return <fieldset {...props} data-fui="settings-group" data-layout={layout} />;
 }

@@ -12,44 +12,46 @@ export interface StepperStep {
   label: ReactNode;
   description?: ReactNode;
   /** Overrides the state that follows from the position of `current`. */
-  state?: StepState;
+  state?: StepState | undefined;
   /** Makes the step a link. */
-  href?: string;
+  href?: string | undefined;
   /** Whether `onStepSelect` can pick this step. By default all but the upcoming ones. */
-  selectable?: boolean;
+  selectable?: boolean | undefined;
   /** What belongs to the step, such as its fields. It shows in the vertical orientation. */
   content?: ReactNode;
   /** Attributes for this step alone, such as `data-testid`. */
-  props?: PartProps<'button'>;
+  props?: PartProps<'button'> | undefined;
 }
 
 export type StepperProps = Omit<ComponentPropsWithRef<'ol'>, 'children'> & {
   label: string;
   steps: readonly StepperStep[];
   /** The `value` of the step on screen. Steps before it count as complete. */
-  current?: string;
+  current?: string | undefined;
   /** Marks every step as complete, once the task is done. */
-  complete?: boolean;
-  orientation?: 'horizontal' | 'vertical';
-  size?: ComponentSize;
+  complete?: boolean | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
+  size?: ComponentSize | undefined;
   /** The color of what is done. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** Turns every step that has been reached into a button. */
-  onStepSelect?: (value: string) => void;
+  onStepSelect?: ((value: string) => void) | undefined;
   /** Hidden words that give assistive technology the state of a step. */
-  stateLabels?: Partial<Record<StepState, string>>;
+  stateLabels?: Partial<Record<StepState, string>> | undefined;
   /** The link component of your router. */
-  linkAs?: ElementType;
+  linkAs?: ElementType | undefined;
   /** `step` is the link, the button or the plain row of every step. */
-  parts?: Parts<{
-    step: 'button';
-    marker: 'span';
-    text: 'span';
-    label: 'span';
-    state: 'span';
-    description: 'small';
-    content: 'div';
-  }>;
+  parts?:
+    | Parts<{
+        step: 'button';
+        marker: 'span';
+        text: 'span';
+        label: 'span';
+        state: 'span';
+        description: 'small';
+        content: 'div';
+      }>
+    | undefined;
 };
 
 export function Stepper({

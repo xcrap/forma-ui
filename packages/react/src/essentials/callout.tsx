@@ -9,25 +9,27 @@ import { useWords } from '../words.js';
 import { styleOptions } from './options.js';
 
 export type CalloutProps = ComponentPropsWithRef<'aside'> & {
-  tone?: 'neutral' | Tone;
+  tone?: 'neutral' | Tone | undefined;
   /** How much ink it takes. `ghost` has no box, for a remark in the text around it. */
-  appearance?: 'soft' | 'outline' | 'solid' | 'ghost';
-  size?: ComponentSize;
+  appearance?: 'soft' | 'outline' | 'solid' | 'ghost' | undefined;
+  size?: ComponentSize | undefined;
   heading?: ReactNode;
   icon?: ReactNode;
   /** One or two buttons under the text. */
   actions?: ReactNode;
   /** `inline` puts the actions at the end of the row, and under the text where it is narrow. */
-  layout?: 'inline';
-  dismissible?: boolean;
-  dismissLabel?: string;
+  layout?: 'inline' | undefined;
+  dismissible?: boolean | undefined;
+  dismissLabel?: string | undefined;
   /** Called on dismiss. Remember the choice here, or call `preventDefault()` to keep the callout. */
-  onDismiss?: (event: CustomEvent) => void;
+  onDismiss?: ((event: CustomEvent) => void) | undefined;
   /** The `children` of `dismiss` replace the cross. */
-  parts?: Parts<
-    { icon: 'span'; heading: 'strong'; body: 'div'; actions: 'div'; dismiss: 'button' },
-    'dismiss'
-  >;
+  parts?:
+    | Parts<
+        { icon: 'span'; heading: 'strong'; body: 'div'; actions: 'div'; dismiss: 'button' },
+        'dismiss'
+      >
+    | undefined;
 };
 
 export function Callout({

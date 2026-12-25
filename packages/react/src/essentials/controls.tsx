@@ -30,17 +30,17 @@ export type NavbarProps = ComponentPropsWithRef<'nav'> & {
   /** An icon needs a name too: `parts={{ trigger: { 'aria-label': 'Menu' } }}`. */
   menuLabel?: ReactNode;
   /** For a page header that has a frame of its own, or none. */
-  appearance?: 'frameless';
+  appearance?: 'frameless' | undefined;
   /** `bottom` is the bar of a phone, with an icon over each name. Put it last in the page. */
-  placement?: 'top' | 'bottom';
-  size?: ComponentSize;
+  placement?: 'top' | 'bottom' | undefined;
+  size?: ComponentSize | undefined;
   /** The width of the bar under which the links wait behind a button: 24, 40 or 56rem. */
-  breakpoint?: 'sm' | 'md' | 'lg';
+  breakpoint?: 'sm' | 'md' | 'lg' | undefined;
   /** How the link of the page in view is marked. A fill is the default. */
-  current?: 'fill' | 'underline' | 'text';
+  current?: 'fill' | 'underline' | 'text' | undefined;
   /** Buttons at the end. They stay in view when the links fold. */
   actions?: ReactNode;
-  parts?: Parts<{ trigger: 'button'; links: 'div'; actions: 'div' }>;
+  parts?: Parts<{ trigger: 'button'; links: 'div'; actions: 'div' }> | undefined;
 };
 
 export function Navbar({
@@ -119,44 +119,48 @@ function pagesAround(current: number, count: number, siblings: number) {
 
 export type PaginationProps = Omit<ComponentPropsWithRef<'nav'>, 'children'> & {
   /** Every page, for a few of them. For many pages give `count` and `href` instead. */
-  pages?: readonly { href: string; label?: ReactNode; accessibleLabel?: string }[];
+  pages?:
+    | readonly { href: string; label?: ReactNode; accessibleLabel?: string | undefined }[]
+    | undefined;
   /** How many pages there are. */
-  count?: number;
+  count?: number | undefined;
   /** The address of a page. */
-  href?: (page: number) => string;
+  href?: ((page: number) => string) | undefined;
   /** How many pages to list on each side of the current one. */
-  siblings?: number;
-  current?: number;
+  siblings?: number | undefined;
+  current?: number | undefined;
   /** Receives the page instead of following its link. */
-  onPageChange?: (page: number) => void;
+  onPageChange?: ((page: number) => void) | undefined;
   previousLabel?: ReactNode;
   nextLabel?: ReactNode;
   /** `compact` shows the arrows and "3 of 13" at any width. */
-  layout?: 'compact';
-  size?: ComponentSize;
-  tone?: Tone;
-  appearance?: 'outline' | 'solid';
+  layout?: 'compact' | undefined;
+  size?: ComponentSize | undefined;
+  tone?: Tone | undefined;
+  appearance?: 'outline' | 'solid' | undefined;
   /** What is in view, such as "1–20 of 312". */
   summary?: ReactNode;
   /** How many rows a page has, and what else there is to choose. */
-  pageSize?: number;
-  pageSizes?: readonly number[];
-  onPageSizeChange?: (size: number) => void;
-  targetId?: string;
-  label?: string;
+  pageSize?: number | undefined;
+  pageSizes?: readonly number[] | undefined;
+  onPageSizeChange?: ((size: number) => void) | undefined;
+  targetId?: string | undefined;
+  label?: string | undefined;
   /** The link component of your router. */
-  linkAs?: ElementType;
+  linkAs?: ElementType | undefined;
   /** `link` is a page, and `previous` and `next` are the arrows. */
-  parts?: Parts<{
-    list: 'ol';
-    link: 'a';
-    previous: 'a';
-    next: 'a';
-    gap: 'li';
-    status: 'li';
-    summary: 'span';
-    'page-size': 'label';
-  }>;
+  parts?:
+    | Parts<{
+        list: 'ol';
+        link: 'a';
+        previous: 'a';
+        next: 'a';
+        gap: 'li';
+        status: 'li';
+        summary: 'span';
+        'page-size': 'label';
+      }>
+    | undefined;
 };
 
 export function Pagination({
@@ -298,30 +302,32 @@ export type SliderProps = SliderInput &
   ControlLooks & {
     label: ReactNode;
     /** Two numbers make a range with two thumbs. */
-    value?: number | string | readonly [number, number];
-    defaultValue?: number | string | readonly [number, number];
+    value?: number | string | readonly [number, number] | undefined;
+    defaultValue?: number | string | readonly [number, number] | undefined;
     /** One number for one thumb, two for a range. */
-    onValueChange?: (value: number | [number, number]) => void;
+    onValueChange?: ((value: number | [number, number]) => void) | undefined;
     /** With two thumbs, the names of the lower and the upper one. */
-    thumbLabels?: readonly [string, string];
+    thumbLabels?: readonly [string, string] | undefined;
     /** With two thumbs, the form field of the upper one. */
-    endName?: string;
-    unit?: string;
+    endName?: string | undefined;
+    unit?: string | undefined;
     /** Says a value in other words, like a time or a price. Shown, and read by a screen reader. */
-    format?: (value: number) => string;
+    format?: ((value: number) => string) | undefined;
     /** Values to aim for, under the track. */
-    marks?: readonly (number | { value: number; label?: string })[];
+    marks?: readonly (number | { value: number; label?: string | undefined })[] | undefined;
     /** Leave the value out where something else shows it. */
-    showValue?: boolean;
-    orientation?: 'horizontal' | 'vertical';
+    showValue?: boolean | undefined;
+    orientation?: 'horizontal' | 'vertical' | undefined;
     /** `className` and `style` go to the outer element, and everything else goes to the input. */
-    parts?: Parts<{
-      root: 'div';
-      label: 'label';
-      output: 'output';
-      control: 'div';
-      input: 'input';
-    }>;
+    parts?:
+      | Parts<{
+          root: 'div';
+          label: 'label';
+          output: 'output';
+          control: 'div';
+          input: 'input';
+        }>
+      | undefined;
   };
 
 /** The props of a slider that holds one number, or of one that holds a pair. */
@@ -329,9 +335,9 @@ type SliderOf<Value, Given = Value> = Omit<
   SliderProps,
   'value' | 'defaultValue' | 'onValueChange'
 > & {
-  value?: Given;
-  defaultValue?: Given;
-  onValueChange?: (value: Value) => void;
+  value?: Given | undefined;
+  defaultValue?: Given | undefined;
+  onValueChange?: ((value: Value) => void) | undefined;
 };
 
 const isPair = (value: unknown): value is readonly [number, number] => Array.isArray(value);
@@ -453,18 +459,18 @@ export function Slider({
 }
 
 export type ToggleProps = Omit<ComponentPropsWithRef<'button'>, 'type'> & {
-  pressed?: boolean;
-  defaultPressed?: boolean;
-  onPressedChange?: (pressed: boolean) => void;
-  size?: ComponentSize;
+  pressed?: boolean | undefined;
+  defaultPressed?: boolean | undefined;
+  onPressedChange?: ((pressed: boolean) => void) | undefined;
+  size?: ComponentSize | undefined;
   /** What it means when it is on. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** `ghost` has no frame, for toolbars. `solid` fills the button while it is on. */
-  appearance?: 'soft' | 'solid' | 'ghost';
+  appearance?: 'soft' | 'solid' | 'ghost' | undefined;
   /** A number at the end, such as how many people liked it. */
   count?: ReactNode;
   /** Line up the words or the glyph with the edge around it, as `inset` on a Button does. */
-  inset?: Inset;
+  inset?: Inset | undefined;
 };
 
 export function Toggle({
@@ -517,20 +523,20 @@ export type RadioGroupProps<Value extends string = string> = Omit<
   /** Leave it out only inside a FormField, which brings its own label. */
   legend?: ReactNode;
   /** Keep the legend for assistive technology only. */
-  hideLegend?: boolean;
+  hideLegend?: boolean | undefined;
   /** `tiles` puts the `picture` of each option above its name. */
-  layout?: 'list' | 'inline' | 'cards' | 'tiles';
-  size?: ComponentSize;
-  tone?: Tone;
+  layout?: 'list' | 'inline' | 'cards' | 'tiles' | undefined;
+  size?: ComponentSize | undefined;
+  tone?: Tone | undefined;
   /** The choices. Without them, put labels with a Radio inside. */
-  options?: readonly RadioChoice<Value>[];
+  options?: readonly RadioChoice<Value>[] | undefined;
   /** The form field of the `options`. Without it the choice stays out of the submitted data. */
-  name?: string;
-  value?: Value;
-  defaultValue?: Value;
-  onValueChange?: (value: Value) => void;
+  name?: string | undefined;
+  value?: Value | undefined;
+  defaultValue?: Value | undefined;
+  onValueChange?: ((value: Value) => void) | undefined;
   /** For the `options`: one has to be chosen. */
-  required?: boolean;
+  required?: boolean | undefined;
 };
 
 export function RadioGroup<Value extends string = string>({
@@ -609,9 +615,9 @@ export function MoreSteps({
   linkAs,
   parts,
 }: {
-  steps: readonly { label: ReactNode; href?: string }[];
+  steps: readonly { label: ReactNode; href?: string | undefined }[];
   linkAs: ElementType;
-  parts?: Parts<{ link: 'a'; more: 'button'; panel: 'div' }>;
+  parts?: Parts<{ link: 'a'; more: 'button'; panel: 'div' }> | undefined;
 }) {
   const word = useWords('breadcrumbs');
   const root = useBehavior<HTMLDivElement>(dropdownBehaviors);

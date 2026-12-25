@@ -10,7 +10,7 @@ export function RemoveButton({
   onRemove,
 }: {
   name: string;
-  label?: string;
+  label?: string | undefined;
   onRemove: () => void;
 }) {
   const say = useWords('badge');

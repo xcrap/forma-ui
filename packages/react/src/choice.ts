@@ -7,7 +7,7 @@ export interface Choice<Value extends string = string> {
   label: ReactNode;
   description?: ReactNode;
   icon?: ReactNode;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 
 /**

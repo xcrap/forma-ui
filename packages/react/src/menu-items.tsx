@@ -7,34 +7,34 @@ export interface ActionItem {
   value: string;
   label: ReactNode;
   /** What to type to reach the row, when `label` is more than text. */
-  textValue?: string;
+  textValue?: string | undefined;
   /** Make the row a link. */
-  href?: string;
+  href?: string | undefined;
   /** Extra words that find the row in a command palette. */
-  keywords?: string;
+  keywords?: string | undefined;
   /** Neighbors with the same group share a heading. */
-  group?: string;
+  group?: string | undefined;
   /** A second line under the label. */
   description?: ReactNode;
   /** Make a menu row a setting. Radio rows are exclusive within their group. */
-  kind?: 'checkbox' | 'radio';
-  checked?: boolean;
+  kind?: 'checkbox' | 'radio' | undefined;
+  checked?: boolean | undefined;
   /** Leave the menu open after a choice, to change several settings in one go. */
-  keepOpen?: boolean;
-  disabled?: boolean;
+  keepOpen?: boolean | undefined;
+  disabled?: boolean | undefined;
   /** Shown before the label, for example `<Icon name="copy" />`. */
   icon?: ReactNode;
   /** A value at the end of the row, such as a balance or a count. It is part of the row's name. */
   trailing?: ReactNode;
   /** Shown at the end of the row, as text or a `<Kbd>`. It is a hint: bind the keys yourself. */
   shortcut?: ReactNode;
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** Draw a line above this row in a menu. */
-  separator?: boolean;
+  separator?: boolean | undefined;
   /** The rows of a menu inside this one, or of the next page in a command palette. */
-  items?: readonly ActionItem[];
+  items?: readonly ActionItem[] | undefined;
   /** Attributes for this row alone, such as `data-testid`. */
-  props?: PartProps<'button'>;
+  props?: PartProps<'button'> | undefined;
 }
 
 /** The elements of a menu that can take props: `row` is every row, and `label` heads a group. */
@@ -47,7 +47,7 @@ export type MenuParts = {
 };
 
 /** What a menu hands down to its rows. */
-type RowOptions = { parts?: Parts<MenuParts>; linkAs?: ElementType };
+type RowOptions = { parts?: Parts<MenuParts> | undefined; linkAs?: ElementType | undefined };
 
 /** Marks a row that has rows of its own. */
 export const hasRows = (item: ActionItem) => Boolean(item.items?.length);

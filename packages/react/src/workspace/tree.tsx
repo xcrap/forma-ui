@@ -22,13 +22,13 @@ export interface TreeItem {
   /** A short note at the end of the row, such as a size or a count. */
   meta?: ReactNode;
   /** Makes the row a link. */
-  href?: string;
-  disabled?: boolean;
-  items?: readonly TreeItem[];
+  href?: string | undefined;
+  disabled?: boolean | undefined;
+  items?: readonly TreeItem[] | undefined;
   /** There are rows below it that are not here yet. `onLoadItems` asks for them. */
-  lazy?: boolean;
+  lazy?: boolean | undefined;
   /** Attributes for this row alone, such as `data-testid`. */
-  props?: PartProps<'div'>;
+  props?: PartProps<'div'> | undefined;
 }
 
 type TreeParts = Parts<{
@@ -40,39 +40,39 @@ type TreeParts = Parts<{
 }>;
 
 type SingleChoice = {
-  selection?: 'single';
+  selection?: 'single' | undefined;
   /** Pass `null` for a controlled tree without a selection. */
-  selected?: string | null;
-  defaultSelected?: string;
-  onSelectedChange?: (value: string) => void;
+  selected?: string | null | undefined;
+  defaultSelected?: string | undefined;
+  onSelectedChange?: ((value: string) => void) | undefined;
 };
 type MultipleChoice = {
   /** A box on every row. A branch follows from the rows below it. */
   selection: 'multiple';
   /** The rows without a branch. A branch in this list stands for all that is below it. */
-  selected?: readonly string[];
-  defaultSelected?: readonly string[];
-  onSelectedChange?: (values: string[]) => void;
+  selected?: readonly string[] | undefined;
+  defaultSelected?: readonly string[] | undefined;
+  onSelectedChange?: ((values: string[]) => void) | undefined;
 };
 
 export type TreeProps = TreeBase & (SingleChoice | MultipleChoice);
 type TreeBase = Omit<ComponentPropsWithRef<'ul'>, 'children'> & {
   label: string;
   items: readonly TreeItem[];
-  expanded?: readonly string[];
-  defaultExpanded?: readonly string[];
-  onExpandedChange?: (expanded: string[]) => void;
+  expanded?: readonly string[] | undefined;
+  defaultExpanded?: readonly string[] | undefined;
+  onExpandedChange?: ((expanded: string[]) => void) | undefined;
   /**
    * Gets the rows of a `lazy` item when it opens for the first time. Give the item its `items` then.
    * If the promise fails, the branch folds and can be tried again.
    */
-  onLoadItems?: (value: string) => void | Promise<unknown>;
-  size?: ComponentSize;
-  guides?: 'line' | 'none';
+  onLoadItems?: ((value: string) => void | Promise<unknown>) | undefined;
+  size?: ComponentSize | undefined;
+  guides?: 'line' | 'none' | undefined;
   /** The link component of your router. */
-  linkAs?: ElementType;
+  linkAs?: ElementType | undefined;
   /** `item` is every row. */
-  parts?: TreeParts;
+  parts?: TreeParts | undefined;
 };
 
 const branchesOf = (items: readonly TreeItem[]): string[] =>
@@ -118,7 +118,7 @@ function TreeNodes({
   chosen: readonly string[];
   boxes: boolean;
   linkAs: ElementType;
-  parts?: TreeParts;
+  parts?: TreeParts | undefined;
 }) {
   return items.map((item) => {
     const lazy = item.lazy && !item.items;
@@ -220,7 +220,9 @@ export function Tree({
     const element = root.current;
     if (!element) return;
     function changed(event: Event) {
-      const { value, values } = (event as CustomEvent<{ value: string; values?: string[] }>).detail;
+      const { value, values } = (
+        event as CustomEvent<{ value: string; values?: string[] | undefined }>
+      ).detail;
       const next = values ?? value;
       if (selected !== undefined) event.preventDefault();
       else whenAllowed(event, () => setOwnSelected(next));

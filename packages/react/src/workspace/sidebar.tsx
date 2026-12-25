@@ -27,7 +27,7 @@ export interface SidebarLink {
   badge?: ReactNode;
   items?: undefined;
   /** Attributes for this link alone, such as `target` or `data-testid`. */
-  props?: PartProps<'a'>;
+  props?: PartProps<'a'> | undefined;
 }
 export interface SidebarSection {
   /** A section is known by these words: it stays as the person left it for as long as they do. */
@@ -36,7 +36,7 @@ export interface SidebarSection {
   /** Links one level down, behind a native disclosure. */
   items: readonly SidebarLink[];
   /** Starts open. A section also opens when the current page moves into it. */
-  defaultOpen?: boolean;
+  defaultOpen?: boolean | undefined;
 }
 export type SidebarItem = SidebarLink | SidebarSection;
 export interface SidebarGroup {
@@ -58,12 +58,12 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
   label: string;
   groups: readonly SidebarGroup[];
   /** The `href` of the current page. */
-  current?: string;
+  current?: string | undefined;
   /**
    * Links that stay in view at the end of the panel, such as settings and help. The other groups
    * scroll.
    */
-  endGroups?: readonly SidebarGroup[];
+  endGroups?: readonly SidebarGroup[] | undefined;
   /**
    * Above the groups: a brand, or a menu that switches workspace. Icon buttons after it stand at the
    * end of its row. One of them can be a `SidebarTrigger`.
@@ -80,51 +80,53 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
   /** The bar over the content. It starts with the button that toggles the sidebar. */
   bar?: ReactNode;
   /** `inset` lifts the content off the shell as a panel of its own. */
-  variant?: 'flush' | 'inset';
-  size?: ComponentSize;
+  variant?: 'flush' | 'inset' | undefined;
+  size?: ComponentSize | undefined;
   /** `solid` fills the link of the page on screen with the accent color. */
-  appearance?: 'solid';
+  appearance?: 'solid' | undefined;
   /** Under this width of the shell the panel is a sheet: 40, 48, 64 or 80rem. */
-  breakpoint?: 'sm' | 'md' | 'lg' | 'xl';
+  breakpoint?: 'sm' | 'md' | 'lg' | 'xl' | undefined;
   /** `page` lets the whole page scroll. The panel and the bar stay in view. */
-  scroll?: 'content' | 'page';
+  scroll?: 'content' | 'page' | undefined;
   /** `narrow` shows the bar only where the panel is a sheet. */
-  barVisibility?: 'always' | 'narrow';
+  barVisibility?: 'always' | 'narrow' | undefined;
   /** A name to keep the folded panel and the open sections under, in this browser. */
-  remember?: string;
+  remember?: string | undefined;
   /** What stays when it collapses: a rail of icons, or nothing. Use `hide` without icons. */
-  collapseMode?: 'rail' | 'hide';
-  collapsed?: boolean;
-  defaultCollapsed?: boolean;
-  onCollapsedChange?: (collapsed: boolean) => void;
+  collapseMode?: 'rail' | 'hide' | undefined;
+  collapsed?: boolean | undefined;
+  defaultCollapsed?: boolean | undefined;
+  onCollapsedChange?: ((collapsed: boolean) => void) | undefined;
   /** Reports the modal sheet that replaces the panel in a narrow shell. */
-  onSheetChange?: (open: boolean) => void;
-  toggleLabel?: string;
-  closeLabel?: string;
+  onSheetChange?: ((open: boolean) => void) | undefined;
+  toggleLabel?: string | undefined;
+  closeLabel?: string | undefined;
   /** Your router's link component. It receives `href` and `aria-current`. */
-  linkAs?: ElementType;
+  linkAs?: ElementType | undefined;
   /**
    * `section` holds links one level down. The `children` of `close` and `toggle` replace their icons.
    */
-  parts?: RowParts &
-    Parts<
-      {
-        panel: 'div';
-        nav: 'nav';
-        header: 'div';
-        search: 'div';
-        close: 'button';
-        groups: 'div';
-        group: 'div';
-        'group-label': 'p';
-        footer: 'div';
-        content: 'div';
-        bar: 'div';
-        toggle: 'button';
-        body: 'div';
-      },
-      'close' | 'toggle'
-    >;
+  parts?:
+    | (RowParts &
+        Parts<
+          {
+            panel: 'div';
+            nav: 'nav';
+            header: 'div';
+            search: 'div';
+            close: 'button';
+            groups: 'div';
+            group: 'div';
+            'group-label': 'p';
+            footer: 'div';
+            content: 'div';
+            bar: 'div';
+            toggle: 'button';
+            body: 'div';
+          },
+          'close' | 'toggle'
+        >)
+    | undefined;
 };
 
 /**
@@ -150,9 +152,9 @@ function LinkRow({
   parts,
 }: {
   link: SidebarLink;
-  current?: string;
+  current?: string | undefined;
   as: ElementType;
-  parts?: RowParts;
+  parts?: RowParts | undefined;
 }) {
   return (
     <Link
@@ -185,9 +187,9 @@ function Section({
   parts,
 }: {
   section: SidebarSection;
-  current?: string;
+  current?: string | undefined;
   as: ElementType;
-  parts?: RowParts;
+  parts?: RowParts | undefined;
 }) {
   const holds = section.items.some((link) => link.href === current);
   const [open, setOpen] = useState(Boolean(section.defaultOpen) || holds);
@@ -230,12 +232,12 @@ function Groups({
   parts,
 }: {
   groups: readonly SidebarGroup[];
-  pin?: 'end';
+  pin?: 'end' | undefined;
   /** Of the ids that name the lists. */
   prefix: string;
-  current?: string;
+  current?: string | undefined;
   as: ElementType;
-  parts?: SidebarProps['parts'];
+  parts?: SidebarProps['parts'] | undefined;
 }) {
   return (
     <div {...parts?.groups} data-part="groups" data-pin={pin}>

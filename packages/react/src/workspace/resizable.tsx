@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useImperativeHandle,
+  useState,
   type ComponentPropsWithRef,
   type CSSProperties,
   type ReactNode,
@@ -18,40 +19,59 @@ export interface ResizablePanel {
    * Identifies the panel, and becomes part of its id. Give every panel one when panels come and go,
    * so the others keep their content.
    */
-  value?: string;
+  value?: string | undefined;
   /** Names the separator after this panel, so use the name of the panel. */
   label: string;
   content: ReactNode;
   /** Share of the whole, from 0 to 100. Panels without one divide what is left, and 0 is closed. */
-  defaultSize?: number;
-  min?: number;
-  max?: number;
+  defaultSize?: number | undefined;
+  min?: number | undefined;
+  max?: number | undefined;
   /** Lets Enter, or a drag past half of `min`, close the panel. */
-  collapsible?: boolean;
-  collapsed?: boolean;
-  defaultCollapsed?: boolean;
+  collapsible?: boolean | undefined;
+  collapsed?: boolean | undefined;
+  defaultCollapsed?: boolean | undefined;
   /** Called before the separator opens or closes this panel. */
-  onCollapsedChange?: (collapsed: boolean) => void;
+  onCollapsedChange?: ((collapsed: boolean) => void) | undefined;
   /** Attributes for this panel alone, such as `className`. */
-  props?: PartProps<'div'>;
+  props?: PartProps<'div'> | undefined;
 }
 
 export type ResizableProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   panels: readonly ResizablePanel[];
-  orientation?: 'horizontal' | 'vertical';
+  orientation?: 'horizontal' | 'vertical' | undefined;
   /** Below 40rem of its own width a horizontal group stacks its panels. `never` keeps them side by side. */
-  stack?: 'auto' | 'never';
+  stack?: 'auto' | 'never' | undefined;
   /** `framed` draws the panels as one bordered surface. */
-  variant?: 'plain' | 'framed';
+  variant?: 'plain' | 'framed' | undefined;
   /** One line around the panels, without a ground of its own. */
-  appearance?: 'outline';
+  appearance?: 'outline' | undefined;
   /** Set it to put back a layout that you saved. Whole numbers that add up to 100. */
-  sizes?: readonly number[];
+  sizes?: readonly number[] | undefined;
   /** Called on every step of a drag or key press with whole numbers that follow `panels`. */
-  onSizesChange?: (sizes: number[]) => void;
+  onSizesChange?: ((sizes: number[]) => void) | undefined;
   /** The `children` of `grip` go inside the mark on each line. */
-  parts?: Parts<{ panel: 'div'; handle: 'div'; grip: 'span' }, 'grip'>;
+  parts?: Parts<{ panel: 'div'; handle: 'div'; grip: 'span' }, 'grip'> | undefined;
 };
+
+function Panel({
+  defaultSize,
+  collapsed,
+  style,
+  ...props
+}: ComponentPropsWithRef<'div'> & { defaultSize: number | undefined; collapsed: boolean }) {
+  // Only the first one counts. The script writes the size after that, and a new one from here would
+  // move this panel without the others and the line.
+  const [start] = useState(defaultSize);
+  // A saved 0 says nothing about the size of a panel that is open now.
+  const size = collapsed ? start : start || undefined;
+  return (
+    <div
+      {...props}
+      style={{ ...style, ...(size !== undefined && { '--fui-panel-size': size }) } as CSSProperties}
+    />
+  );
+}
 
 export function Resizable({
   panels,
@@ -103,12 +123,10 @@ export function Resizable({
     >
       {panels.map((panel, index) => {
         const collapsed = panel.collapsed ?? (panel.defaultCollapsed || panel.defaultSize === 0);
-        // A saved 0 says nothing about the size of a panel that is open now.
-        const size = collapsed ? panel.defaultSize : panel.defaultSize || undefined;
         const id = `${prefix}-panel-${names[index]}`;
         return (
           <Fragment key={names[index]}>
-            <div
+            <Panel
               {...join(parts?.panel, panel.props)}
               data-part="panel"
               id={id}
@@ -118,16 +136,12 @@ export function Resizable({
                 collapsible: panel.collapsible,
                 collapsed,
               })}
-              style={
-                {
-                  ...parts?.panel?.style,
-                  ...panel.props?.style,
-                  ...(size !== undefined && { '--fui-panel-size': size }),
-                } as CSSProperties
-              }
+              defaultSize={panel.defaultSize}
+              collapsed={collapsed}
+              style={{ ...parts?.panel?.style, ...panel.props?.style }}
             >
               {panel.content}
-            </div>
+            </Panel>
             {index < panels.length - 1 && (
               <div
                 {...parts?.handle}

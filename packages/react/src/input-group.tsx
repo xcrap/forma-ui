@@ -6,17 +6,17 @@ import { useBehavior } from './use-behavior.js';
 
 export type InputGroupProps = ComponentPropsWithRef<'div'> &
   Omit<FieldLooks, 'size' | 'controlSize'> & {
-    size?: FieldLooks['controlSize'];
+    size?: FieldLooks['controlSize'] | undefined;
     /** A button after the input that empties it. */
-    clearable?: boolean;
+    clearable?: boolean | undefined;
     /** Its name, in front of the name of the input. */
-    clearLabel?: string;
+    clearLabel?: string | undefined;
     /** A button at the end that copies what is in the input, also in one that is only to be read. */
-    copyable?: boolean;
+    copyable?: boolean | undefined;
     /** Its name, in front of the name of the input. */
-    copyLabel?: string;
+    copyLabel?: string | undefined;
     /** Show that the value is being checked. */
-    loading?: boolean;
+    loading?: boolean | undefined;
   };
 
 /**

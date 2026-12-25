@@ -36,7 +36,8 @@ import { useBehavior } from './use-behavior.js';
 import { useOpenState, type OpenChangeDetails, type OpenStateProps } from './use-open-state.js';
 import { useWords } from './words.js';
 
-const alertBehaviors = [...dialogBehaviors, ...alertDialogBehaviors];
+// Marked, or a bundler keeps both for a page that only takes something else from this file.
+const alertBehaviors = /* @__PURE__ */ dialogBehaviors.concat(alertDialogBehaviors);
 
 export type AlertDialogProps = Omit<ComponentPropsWithRef<'dialog'>, 'open' | 'title' | 'role'> &
   OpenStateProps & {
@@ -46,32 +47,34 @@ export type AlertDialogProps = Omit<ComponentPropsWithRef<'dialog'>, 'open' | 't
     description: ReactNode;
     /** The label of a button that opens the dialog. Leave it out and use `open` instead. */
     trigger?: ReactNode;
-    triggerProps?: Omit<ButtonProps, 'children' | 'type'>;
-    size?: ComponentSize;
+    triggerProps?: Omit<ButtonProps, 'children' | 'type'> | undefined;
+    size?: ComponentSize | undefined;
     /** The color of the icon. `danger` also colors the button that confirms. */
-    tone?: 'neutral' | Tone;
+    tone?: 'neutral' | Tone | undefined;
     icon?: ReactNode;
     /** Repeat the verb of the question, for example “Delete story”. */
     confirmLabel: ReactNode;
     cancelLabel?: ReactNode;
     /** Text the reader has to type before confirming. Keep it for what cannot be undone. */
-    phrase?: string;
+    phrase?: string | undefined;
     phraseLabel?: ReactNode;
     /** Shown when the promise from `onConfirm` rejects. Always pass it along with a promise. */
     errorText?: ReactNode;
     /** Return a promise to keep the dialog open and busy until it settles. */
-    onConfirm?: () => void | Promise<unknown>;
+    onConfirm?: (() => void | Promise<unknown>) | undefined;
     /** `group` is around the dialog and its trigger. */
-    parts?: Parts<{
-      group: 'div';
-      icon: 'span';
-      title: 'h1';
-      description: 'p';
-      error: 'p';
-      footer: 'div';
-      cancel: 'button';
-      confirm: 'button';
-    }>;
+    parts?:
+      | Parts<{
+          group: 'div';
+          icon: 'span';
+          title: 'h1';
+          description: 'p';
+          error: 'p';
+          footer: 'div';
+          cancel: 'button';
+          confirm: 'button';
+        }>
+      | undefined;
   };
 
 export function AlertDialog({
@@ -206,15 +209,15 @@ export type HoverCardProps = Omit<ComponentPropsWithRef<'span'>, 'content'> &
   OverlayPlacement & {
     /** What the card shows. A shortened version of the page behind the link, never the only copy. */
     content: ReactNode;
-    size?: ComponentSize;
+    size?: ComponentSize | undefined;
     /** Milliseconds before the card opens. The default is 400. */
-    openDelay?: number;
+    openDelay?: number | undefined;
     /** Milliseconds before it closes, so the pointer can reach it. The default is 200. */
-    closeDelay?: number;
-    onOpenChange?: (open: boolean, details: OpenChangeDetails) => void;
+    closeDelay?: number | undefined;
+    onOpenChange?: ((open: boolean, details: OpenChangeDetails) => void) | undefined;
     /** One link. */
-    children: ReactElement<{ 'aria-describedby'?: string }>;
-    parts?: Parts<{ surface: 'span' }>;
+    children: ReactElement<{ 'aria-describedby'?: string | undefined }>;
+    parts?: Parts<{ surface: 'span' }> | undefined;
   };
 
 export function HoverCard({
@@ -266,32 +269,34 @@ export function HoverCard({
 }
 
 export type BannerProps = ComponentPropsWithRef<'div'> & {
-  tone?: 'neutral' | Tone;
-  appearance?: 'soft' | 'outline' | 'solid';
-  size?: ComponentSize;
+  tone?: 'neutral' | Tone | undefined;
+  appearance?: 'soft' | 'outline' | 'solid' | undefined;
+  size?: ComponentSize | undefined;
   /** `start` begins at the edge instead of in the middle of a wide page. */
-  align?: 'start' | 'center';
+  align?: 'start' | 'center' | undefined;
   icon?: ReactNode;
   /** A few words in front of the message. */
   heading?: ReactNode;
   /** One link or one small button. */
   action?: ReactNode;
   /** Names the strip for people who move between regions. */
-  label?: string;
-  dismissible?: boolean;
-  dismissLabel?: string;
+  label?: string | undefined;
+  dismissible?: boolean | undefined;
+  dismissLabel?: string | undefined;
   /**
    * Decide yourself whether it shows. Without it the strip hides itself and stays hidden, so give
    * the banner a `key` that changes with its message.
    */
-  hidden?: boolean;
+  hidden?: boolean | undefined;
   /** Called on dismiss. Remember the choice here, or call `preventDefault()` to keep the strip. */
-  onDismiss?: (event: CustomEvent) => void;
+  onDismiss?: ((event: CustomEvent) => void) | undefined;
   /** The `children` of `dismiss` replace the cross. */
-  parts?: Parts<
-    { strip: 'div'; icon: 'span'; message: 'p'; action: 'div'; dismiss: 'button' },
-    'dismiss'
-  >;
+  parts?:
+    | Parts<
+        { strip: 'div'; icon: 'span'; message: 'p'; action: 'div'; dismiss: 'button' },
+        'dismiss'
+      >
+    | undefined;
 };
 
 export function Banner({
@@ -368,10 +373,10 @@ const emptyIcons = {
 } as const;
 
 export type EmptyStateProps = Omit<ComponentPropsWithRef<'div'>, 'title'> & {
-  kind?: 'first-use' | 'no-results' | 'error';
+  kind?: 'first-use' | 'no-results' | 'error' | undefined;
   title: ReactNode;
   /** The heading level that fits the page around it. */
-  level?: 2 | 3 | 4 | 5 | 6;
+  level?: 2 | 3 | 4 | 5 | 6 | undefined;
   /** One line that says what to do next. */
   description?: ReactNode;
   /** One or two buttons or links, the main one first. */
@@ -380,12 +385,12 @@ export type EmptyStateProps = Omit<ComponentPropsWithRef<'div'>, 'title'> & {
   icon?: ReactNode;
   /** Your own picture in place of the icon. Pass `null` for text alone. */
   illustration?: ReactNode;
-  size?: ComponentSize;
+  size?: ComponentSize | undefined;
   /** The color of the icon. An error is red without it. */
-  tone?: Tone;
-  align?: 'start' | 'center';
-  surface?: 'plain' | 'dashed' | 'soft';
-  parts?: Parts<{ illustration: 'div'; title: 'h2'; description: 'p'; actions: 'div' }>;
+  tone?: Tone | undefined;
+  align?: 'start' | 'center' | undefined;
+  surface?: 'plain' | 'dashed' | 'soft' | undefined;
+  parts?: Parts<{ illustration: 'div'; title: 'h2'; description: 'p'; actions: 'div' }> | undefined;
 };
 
 export function EmptyState({
@@ -442,25 +447,27 @@ export type CompareProps = Omit<ComponentPropsWithRef<'figure'>, 'children'> & {
   beforeLabel?: ReactNode;
   afterLabel?: ReactNode;
   /** Names the divider. */
-  label?: string;
-  orientation?: 'horizontal' | 'vertical';
+  label?: string | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
   /** How much of the first image shows, from 0 to 100. */
-  position?: number;
-  defaultPosition?: number;
-  onPositionChange?: (position: number) => void;
+  position?: number | undefined;
+  defaultPosition?: number | undefined;
+  onPositionChange?: ((position: number) => void) | undefined;
   caption?: ReactNode;
   /** `input` is the slider under the line. The `children` of `divider` replace its arrows. */
-  parts?: Parts<
-    {
-      frame: 'div';
-      before: 'div';
-      after: 'div';
-      label: 'span';
-      input: 'input';
-      divider: 'span';
-    },
-    'divider'
-  >;
+  parts?:
+    | Parts<
+        {
+          frame: 'div';
+          before: 'div';
+          after: 'div';
+          label: 'span';
+          input: 'input';
+          divider: 'span';
+        },
+        'divider'
+      >
+    | undefined;
 };
 
 export function Compare({
@@ -479,7 +486,7 @@ export function Compare({
   ...props
 }: CompareProps) {
   const say = useWords('compare');
-  const root = useBehavior<HTMLElement>(compareBehaviors, { refresh: position !== undefined });
+  const root = useBehavior<HTMLElement>(compareBehaviors, { refresh: true });
   useImperativeHandle(ref, () => root.current!, []);
   const start = position ?? defaultPosition;
   function move(next: number) {
@@ -555,10 +562,10 @@ export type KeyName =
 
 export type KbdProps = ComponentPropsWithRef<'kbd'> & {
   /** One key, or the keys held down together. */
-  keys?: KeyName | readonly KeyName[];
-  size?: ComponentSize;
+  keys?: KeyName | readonly KeyName[] | undefined;
+  size?: ComponentSize | undefined;
   /** A raised cap by default. `soft` is flat, and `ghost` has no cap at all. */
-  appearance?: 'soft' | 'ghost';
+  appearance?: 'soft' | 'ghost' | undefined;
 };
 
 export function Kbd({ keys, size, appearance, children, ...props }: KbdProps) {
@@ -594,7 +601,7 @@ export function KbdList(props: ComponentPropsWithRef<'dl'>) {
 export type KbdItemProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   /** What the keys do. */
   label: ReactNode;
-  keys?: KbdProps['keys'];
+  keys?: KbdProps['keys'] | undefined;
   /** In place of `keys`, for a choice of keys or for keys that are pressed in turn. */
   children?: ReactNode;
 };

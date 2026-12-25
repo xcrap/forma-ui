@@ -18,19 +18,19 @@ import { useWords } from './words.js';
 export interface SelectMenuOption<Value extends string = string> {
   value: Value;
   label: string;
-  description?: string;
-  icon?: IconName;
+  description?: string | undefined;
+  icon?: IconName | undefined;
   /** The two letters of a country, for its flag. */
-  flag?: string;
+  flag?: string | undefined;
   /** The address of a small round picture, such as a photo. An empty one shows the first letter. */
-  image?: string;
+  image?: string | undefined;
   /** What the closed button says in place of the label. */
-  shortLabel?: string;
-  keywords?: string;
+  shortLabel?: string | undefined;
+  keywords?: string | undefined;
   /** It stays in the list, faint, and cannot be chosen. Say why in `description`. */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Neighbors with the same group stand under its name. */
-  group?: string;
+  group?: string | undefined;
 }
 /** `className` and `style` go to the outer element, and everything else goes to the select. */
 export type SelectMenuProps<Value extends string = string> = Omit<
@@ -42,23 +42,23 @@ export type SelectMenuProps<Value extends string = string> = Omit<
     label?: ReactNode;
     options: readonly SelectMenuOption<Value>[];
     /** Several choices. Then `value` and `defaultValue` are arrays, and so is what is reported. */
-    multiple?: false;
+    multiple?: false | undefined;
     /** `inline` puts the label inside the button, for a filter above a list. */
-    layout?: 'stacked' | 'inline';
-    placeholder?: string;
-    clearable?: boolean;
+    layout?: 'stacked' | 'inline' | undefined;
+    placeholder?: string | undefined;
+    clearable?: boolean | undefined;
     /** The search field: always, never, or only over a long list. */
-    search?: 'always' | 'auto' | 'never';
+    search?: 'always' | 'auto' | 'never' | undefined;
     /** `false` when the server filters: listen to `onSearchChange` and pass new options. */
-    filter?: boolean;
-    onSearchChange?: (query: string) => void;
+    filter?: boolean | undefined;
+    onSearchChange?: ((query: string) => void) | undefined;
     /** An empty string means that nothing is chosen, where that can be: `clearable` or `inline`. */
-    onValueChange?: (value: Value | '') => void;
+    onValueChange?: ((value: Value | '') => void) | undefined;
     /** Show that options are on their way. */
-    loading?: boolean;
+    loading?: boolean | undefined;
     /** Shown when no option matches the search. */
-    emptyLabel?: string;
-    parts?: Parts<{ root: 'div'; label: 'label'; select: 'select' }>;
+    emptyLabel?: string | undefined;
+    parts?: Parts<{ root: 'div'; label: 'label'; select: 'select' }> | undefined;
   };
 /** With `multiple` the list stays open while rows are ticked, and the button counts them. */
 export type SelectMenuMultipleProps<Value extends string = string> = Omit<
@@ -66,9 +66,9 @@ export type SelectMenuMultipleProps<Value extends string = string> = Omit<
   'multiple' | 'value' | 'defaultValue' | 'onValueChange'
 > & {
   multiple: true;
-  value?: readonly Value[];
-  defaultValue?: readonly Value[];
-  onValueChange?: (value: Value[]) => void;
+  value?: readonly Value[] | undefined;
+  defaultValue?: readonly Value[] | undefined;
+  onValueChange?: ((value: Value[]) => void) | undefined;
 };
 
 function renderOption(option: SelectMenuOption) {
@@ -110,9 +110,9 @@ function renderOptions(options: readonly SelectMenuOption[]) {
 export function SelectMenu<Value extends string = string>(
   // Without a way to choose nothing, what is chosen is always one of the options.
   props: Omit<SelectMenuProps<Value>, 'layout' | 'clearable' | 'onValueChange'> & {
-    layout?: 'stacked';
-    clearable?: false;
-    onValueChange?: (value: Value) => void;
+    layout?: 'stacked' | undefined;
+    clearable?: false | undefined;
+    onValueChange?: ((value: Value) => void) | undefined;
   },
 ): ReactElement;
 export function SelectMenu<Value extends string = string>(
@@ -147,7 +147,7 @@ export function SelectMenu({
   const root = useBehavior<HTMLDivElement>(selectMenuBehaviors, {
     event: 'fui:search',
     onEvent: (event: CustomEvent<{ query: string }>) => onSearchChange?.(event.detail.query),
-    structure: [layout, search, multiple].join(':'),
+    structure: [layout, search, multiple, controlId].join(':'),
     refresh: true,
   });
   const say = useWords('select-menu');

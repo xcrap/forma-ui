@@ -111,6 +111,19 @@ export default {
       await scene.locator('input').blur();
       await expect(scene.locator('[data-part="error"]')).toHaveCount(1);
     }),
+    sent: {
+      // Nothing can be written beside the field yet, only the focus says where it is.
+      async before({ scene, expect }) {
+        await scene.getByRole('button', { name: 'Send' }).click();
+        await expect(scene.locator('input')).toBeFocused();
+      },
+      async after({ scene, expect }) {
+        await expect(scene.locator('[data-part="error"]'), 'it says why now').toHaveCount(1);
+        await expect(scene.locator('input')).toHaveAttribute('aria-invalid', 'true');
+        await scene.locator('input').fill('a@b.pt');
+        await expect(scene.locator('[data-part="error"]')).toHaveCount(0);
+      },
+    },
     choices: {
       before: ({ scene }) => scene.getByLabel('X').check(),
       async after({ scene, expect }) {

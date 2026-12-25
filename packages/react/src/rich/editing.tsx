@@ -17,65 +17,71 @@ import { useEvents } from '../use-events.js';
 import { useWords } from '../words.js';
 
 /** Someone or something that a message can name. */
-export type Mention = { value: string; detail?: string };
+export type Mention = { value: string; detail?: string | undefined };
 export type ComposerProps = Omit<ComponentPropsWithRef<'form'>, 'children'> & {
   label: string;
-  name?: string;
-  placeholder?: string;
-  defaultMessage?: string;
+  name?: string | undefined;
+  placeholder?: string | undefined;
+  defaultMessage?: string | undefined;
   /** Decide yourself what the message is. Every change arrives in `onMessageChange`. */
-  message?: string;
-  onMessageChange?: (message: string) => void;
-  size?: ComponentSize;
+  message?: string | undefined;
+  onMessageChange?: ((message: string) => void) | undefined;
+  size?: ComponentSize | undefined;
   /** Tints the box, so an internal note does not look like an answer. */
-  tone?: Tone;
-  appearance?: 'outline' | 'soft';
+  tone?: Tone | undefined;
+  appearance?: 'outline' | 'soft' | undefined;
   /** What a sign brings up while someone writes, such as `{ '@': people }`. */
-  mentions?: Readonly<Record<string, readonly Mention[]>>;
-  maxLength?: number;
-  rows?: number;
-  maxRows?: number;
-  inline?: boolean;
-  variant?: 'default' | 'input';
-  submitKey?: 'enter' | 'mod-enter';
-  hideLabel?: boolean;
-  sendLabel?: string;
-  localReceipt?: string;
+  mentions?: Readonly<Record<string, readonly Mention[]>> | undefined;
+  maxLength?: number | undefined;
+  rows?: number | undefined;
+  maxRows?: number | undefined;
+  inline?: boolean | undefined;
+  variant?: 'default' | 'input' | undefined;
+  submitKey?: 'enter' | 'mod-enter' | undefined;
+  hideLabel?: boolean | undefined;
+  sendLabel?: string | undefined;
+  localReceipt?: string | undefined;
   sendIcon?: ReactNode;
-  clearLabel?: string | false;
+  clearLabel?: string | false | undefined;
   clearIcon?: ReactNode;
   header?: ReactNode;
   footer?: ReactNode;
-  attachments?: {
-    name: string;
-    label: string;
-    accept?: string;
-    multiple?: boolean;
-    icon?: ReactNode;
-  };
+  attachments?:
+    | {
+        name: string;
+        label: string;
+        accept?: string | undefined;
+        multiple?: boolean | undefined;
+        icon?: ReactNode;
+      }
+    | undefined;
   actions?: ReactNode;
   actionsLeading?: ReactNode;
   actionsTrailing?: ReactNode;
   /** Return a promise, and the composer is busy until it settles. */
-  onSend?: (text: string, formData: FormData, form: HTMLFormElement) => void | Promise<unknown>;
+  onSend?:
+    | ((text: string, formData: FormData, form: HTMLFormElement) => void | Promise<unknown>)
+    | undefined;
   /** The message is on its way. Without it, the promise of `onSend` decides. */
-  busy?: boolean;
+  busy?: boolean | undefined;
   /** While it is busy, a button to stop takes the place of the one to send. */
-  onStop?: () => void;
-  stopLabel?: string;
-  parts?: Parts<{
-    label: 'label';
-    header: 'div';
-    attachments: 'div';
-    message: 'textarea';
-    actions: 'div';
-    leading: 'div';
-    attach: 'label';
-    trailing: 'div';
-    clear: 'button';
-    send: 'button';
-    footer: 'div';
-  }>;
+  onStop?: (() => void) | undefined;
+  stopLabel?: string | undefined;
+  parts?:
+    | Parts<{
+        label: 'label';
+        header: 'div';
+        attachments: 'div';
+        message: 'textarea';
+        actions: 'div';
+        leading: 'div';
+        attach: 'label';
+        trailing: 'div';
+        clear: 'button';
+        send: 'button';
+        footer: 'div';
+      }>
+    | undefined;
 };
 export function Composer({
   label,
@@ -292,43 +298,45 @@ export type EditorTool = {
  */
 export type EditorProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   /** Leave it out only inside a FormField, which brings its own label. */
-  label?: string;
-  name?: string;
+  label?: string | undefined;
+  name?: string | undefined;
   /** There has to be a word in it before the form is sent. */
-  required?: boolean;
+  required?: boolean | undefined;
   /** Not to be used now, and not sent. A fieldset that is disabled does the same. */
-  disabled?: boolean;
-  defaultText?: string;
+  disabled?: boolean | undefined;
+  defaultText?: string | undefined;
   /** The first text as saved markup. A form sends it from the start. */
-  defaultHTML?: string;
+  defaultHTML?: string | undefined;
   /**
    * The first text as elements. A server writes them into the page, so there is something to read
    * before the editor has loaded. Later changes are left to the editor.
    */
   children?: ReactNode;
-  markdown?: boolean;
-  wordCount?: boolean;
-  tools?: readonly (EditorFormat | EditorTool)[];
+  markdown?: boolean | undefined;
+  wordCount?: boolean | undefined;
+  tools?: readonly (EditorFormat | EditorTool)[] | undefined;
   /** `bubble` shows the tools beside a selection and leaves the text alone otherwise. */
-  toolbar?: 'top' | 'bubble';
+  toolbar?: 'top' | 'bubble' | undefined;
   /** A slash at the start of an empty paragraph lists the blocks that can go there. */
-  slash?: boolean;
-  readOnly?: boolean;
+  slash?: boolean | undefined;
+  readOnly?: boolean | undefined;
   /** The most characters, counted under the text. */
-  maxLength?: number;
-  size?: ComponentSize;
-  appearance?: 'outline' | 'soft' | 'frameless';
+  maxLength?: number | undefined;
+  size?: ComponentSize | undefined;
+  appearance?: 'outline' | 'soft' | 'frameless' | undefined;
   /** Shown while the document is empty. */
-  placeholder?: string;
-  onContentChange?: (html: string) => void;
+  placeholder?: string | undefined;
+  onContentChange?: ((html: string) => void) | undefined;
   /** `tool` is every button of the toolbar. */
-  parts?: Parts<{
-    toolbar: 'div';
-    tool: 'button';
-    document: 'div';
-    'word-count': 'small';
-    'character-count': 'small';
-  }>;
+  parts?:
+    | Parts<{
+        toolbar: 'div';
+        tool: 'button';
+        document: 'div';
+        'word-count': 'small';
+        'character-count': 'small';
+      }>
+    | undefined;
 };
 export function Editor({
   label,

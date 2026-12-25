@@ -102,7 +102,6 @@ export function enhanceSelectMenu(root) {
   search.autocomplete = 'off';
   search.spellcheck = false;
   search.dataset.fui = 'input';
-  search.placeholder = word(root, 'searchLabel');
   search.setAttribute('role', 'combobox');
   search.setAttribute('aria-autocomplete', 'list');
   const list = make('div', 'list');
@@ -112,7 +111,6 @@ export function enhanceSelectMenu(root) {
   if (several) list.setAttribute('aria-multiselectable', 'true');
   search.setAttribute('aria-controls', list.id);
   const empty = make('p', 'empty');
-  empty.textContent = word(root, 'emptyLabel');
   empty.setAttribute('role', 'status');
   panel.append(search, list, empty);
   root.append(made(actions), made(panel));
@@ -242,7 +240,6 @@ export function enhanceSelectMenu(root) {
     }
     chosen = selectedIndex;
     empty.toggleAttribute('data-busy', loading);
-    empty.textContent = loading ? word(root, 'loadingLabel') : word(root, 'emptyLabel');
     empty.hidden = !!rows.length;
     const kept = held ? visible.findIndex((option) => option.value === held.value) : -1;
     if (kept >= 0 && !isOff(visible[kept])) {
@@ -264,22 +261,30 @@ export function enhanceSelectMenu(root) {
     for (const part of text.querySelectorAll('[data-fui="select-menu"], select')) part.remove();
     return text.textContent.trim();
   }
-  /** The text of a label can change. */
+  // Only a change is written. A page can ask for this after every render, and the browser would
+  // work out the look of each button again. validation.js follows some of the attributes as well.
+  function say(node, text) {
+    if (node.textContent !== text) node.textContent = text;
+  }
+  function describe(node, name, text) {
+    if ((node.getAttribute(name) ?? '') === text) return;
+    if (text) node.setAttribute(name, text);
+    else node.removeAttribute(name);
+  }
+  /** The text of a label can change, and so can the words that the page has for this one. */
   function rename() {
     const words = wordsOf();
-    name.textContent = words;
-    if (namedBy === trigger.id) trigger.setAttribute('aria-label', words);
-    clear.setAttribute('aria-label', word(root, 'clearLabel', { name: words }));
-    search.setAttribute(
+    say(name, words);
+    if (namedBy === trigger.id) describe(trigger, 'aria-label', words);
+    describe(clear, 'aria-label', word(root, 'clearLabel', { name: words }));
+    describe(
+      search,
       'aria-label',
       word(root, ['searchFieldLabel', 'searchLabel'], { field: words }),
     );
-  }
-  /** Only a change is written, because validation.js follows these attributes as well. */
-  function copy(name, text) {
-    if ((trigger.getAttribute(name) ?? '') === text) return;
-    if (text) trigger.setAttribute(name, text);
-    else trigger.removeAttribute(name);
+    describe(search, 'placeholder', word(root, 'searchLabel'));
+    const loading = root.hasAttribute('data-loading');
+    say(empty, word(root, loading ? 'loadingLabel' : 'emptyLabel'));
   }
   let symbol;
   let shown;
@@ -299,12 +304,14 @@ export function enhanceSelectMenu(root) {
     // More than one have no name together, only a number.
     const [chosen] = count > 1 ? [] : all;
     const { shortLabel } = chosen?.dataset ?? {};
-    value.textContent =
-      shortLabel || chosen?.label || word(root, count ? 'countLabel' : 'placeholder', { count });
+    say(
+      value,
+      shortLabel || chosen?.label || word(root, count ? 'countLabel' : 'placeholder', { count }),
+    );
     // The words on the button are a part of its name, or nobody could press it by saying them.
     const isSaid = !shortLabel || chosen.label.includes(shortLabel);
-    whole.textContent = shortLabel ? chosen.label + (isSaid ? '' : ' ' + shortLabel) : '';
-    copy('aria-labelledby', namedBy + ' ' + (shortLabel ? whole : value).id);
+    say(whole, shortLabel ? chosen.label + (isSaid ? '' : ' ' + shortLabel) : '');
+    describe(trigger, 'aria-labelledby', namedBy + ' ' + (shortLabel ? whole : value).id);
     // In a toolbar, "All" is an answer like the others.
     const isEmpty = several ? !count && !inline : !select.value && !(chosen && chooses(chosen));
     value.toggleAttribute('data-placeholder', isEmpty);
@@ -316,16 +323,16 @@ export function enhanceSelectMenu(root) {
     );
     trigger.disabled = select.matches(':disabled');
     clear.disabled = trigger.disabled;
-    clear.hidden = !root.hasAttribute('data-clearable') || !isUsed;
+    clear.toggleAttribute('hidden', !root.hasAttribute('data-clearable') || !isUsed);
     // A control that is switched off has nothing to fix.
     if (trigger.disabled) clearProblem(select);
-    copy('aria-invalid', String(select.getAttribute('aria-invalid') === 'true'));
+    describe(trigger, 'aria-invalid', String(select.getAttribute('aria-invalid') === 'true'));
     // Leaves alone the message of a problem, which adds itself.
     const others = (trigger.getAttribute('aria-describedby') ?? '')
       .split(' ')
       .filter((id) => id && !described.includes(id));
     described = (select.getAttribute('aria-describedby') ?? '').split(' ').filter(Boolean);
-    copy('aria-describedby', [...new Set([...described, ...others])].join(' '));
+    describe(trigger, 'aria-describedby', [...new Set([...described, ...others])].join(' '));
     if (trigger.disabled) flyout.close();
     else if (flyout.isOpen) renderOptions();
   }
@@ -466,7 +473,9 @@ export function enhanceSelectMenu(root) {
     characterData: true,
     attributes: true,
   });
-  observer.observe(root, { attributeFilter: ['data-loading', 'data-placeholder'] });
+  observer.observe(root, {
+    attributeFilter: ['data-loading', 'data-placeholder', 'data-empty-label', 'data-search-label'],
+  });
   sync();
   return () => {
     clearTimeout(typing);
@@ -478,8 +487,11 @@ export function enhanceSelectMenu(root) {
     panel.remove();
     select.hidden = wasHidden;
     delete label?.dataset.selectId;
-    if (oldFor === null) label.removeAttribute('for');
-    else if (label) label.htmlFor = oldFor;
+    // Unless the page has meanwhile given the select another id, and the label with it.
+    if (label?.htmlFor === trigger.id) {
+      if (oldFor === null) label.removeAttribute('for');
+      else label.htmlFor = oldFor;
+    }
     if (label && !initialLabelId) label.removeAttribute('id');
     delete root.dataset.enhanced;
   };

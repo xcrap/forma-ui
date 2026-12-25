@@ -5,10 +5,10 @@ export type { Appearance, Density, Look };
 
 export interface ThemeProps extends ComponentPropsWithRef<'div'> {
   /** Load `formafui/styles/themes/<look>.css` for every look but graphite. */
-  look?: Look | (string & {});
+  look?: Look | (string & {}) | undefined;
   /** `invert` is the opposite of what is around the section. */
-  appearance?: Appearance | 'invert';
-  density?: Density;
+  appearance?: Appearance | 'invert' | undefined;
+  density?: Density | undefined;
 }
 
 /**

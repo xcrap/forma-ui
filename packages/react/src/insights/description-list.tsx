@@ -5,13 +5,13 @@ import { styleOptions } from '../essentials/options.js';
 
 export type DescriptionListProps = ComponentPropsWithRef<'dl'> & {
   /** `inline` puts terms beside their details and stacks them when space runs out. */
-  layout?: 'inline' | 'stacked' | 'grid';
-  dividers?: boolean;
-  size?: ComponentSize;
+  layout?: 'inline' | 'stacked' | 'grid' | undefined;
+  dividers?: boolean | undefined;
+  size?: ComponentSize | undefined;
   /** `end` puts the details under each other at the end, for amounts. */
-  align?: 'start' | 'end';
+  align?: 'start' | 'end' | undefined;
   /** The most columns of a `grid`. A narrow list has fewer. */
-  columns?: 2 | 3 | 4;
+  columns?: 2 | 3 | 4 | undefined;
 };
 
 export function DescriptionList({
@@ -36,8 +36,8 @@ export type DescriptionItemProps = ComponentPropsWithRef<'div'> & {
   /** A small button or link at the end of the row. */
   action?: ReactNode;
   /** The sum of the rows above it. */
-  total?: boolean;
-  parts?: Parts<{ term: 'dt'; details: 'dd'; action: 'dd' }>;
+  total?: boolean | undefined;
+  parts?: Parts<{ term: 'dt'; details: 'dd'; action: 'dd' }> | undefined;
 };
 
 export function DescriptionItem({

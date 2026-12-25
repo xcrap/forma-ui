@@ -291,14 +291,24 @@ export const english = {
   'toast-region': { closeLabel: 'Dismiss notification' },
 };
 
+const tagOf = (language) => language.toLowerCase().replaceAll('_', '-');
 const dates = ['date-picker', 'datetime-picker', 'time-picker'];
 // On the window, because a page can have this file twice: alone, and inside the built index.js.
 const custom = (globalThis[Symbol.for('forma-ui.words')] ??= new Map());
+// Words that count for as long as a part of the page is there, as a language and a list each.
+const lent = (globalThis[Symbol.for('forma-ui.lent-words')] ??= new Set());
+
+/** Words for the parts that scripts make, until the page takes them back. */
+export function lendWords(language, words) {
+  const list = [language, words];
+  lent.add(list);
+  return () => void lent.delete(list);
+}
 
 /** Replace words of the library, for all pages or for one language. Later calls add to earlier ones. */
 export function setWords(language, words) {
   if (typeof language !== 'string') [language, words] = ['', language];
-  const key = language.toLowerCase();
+  const key = tagOf(language);
   const known = custom.get(key) ?? {};
   for (const [name, value] of Object.entries(words))
     known[name] = isGroup(value) ? { ...known[name], ...value } : value;
@@ -322,12 +332,15 @@ function find(words, component, names) {
  * One word of a component, in a language, with its values filled in. Of several names the first one
  * that somebody replaced counts, and then the first one in English.
  */
-export function wordFor(component, name, values, language = '') {
+export function wordFor(component, name, values, language = '', lists = lent) {
   const names = [name].flat();
-  const tag = language.toLowerCase().replaceAll('_', '-');
+  const tag = tagOf(language);
   for (const key of [tag, tag.split('-')[0], '']) {
-    const found = find(custom.get(key), component, names);
-    if (found) return fill(found, values, key || tag);
+    const own = Array.from(lists).filter(([language]) => tagOf(language) === key);
+    for (const words of [...own.map(([, words]) => words), custom.get(key)]) {
+      const found = find(words, component, names);
+      if (found) return fill(found, values, key || tag);
+    }
   }
   return fill(find(english, component, names), values, 'en');
 }

@@ -191,6 +191,20 @@ async function checkSize() {
   assert.ok(size < 2000, `A Button alone is ${size} bytes, without React`);
 }
 
+/** A plain element brings nothing of its neighbors in the same file, also where all is one file. */
+async function checkPlain() {
+  const { outputFiles } = await bundle({
+    stdin: { contents: "export { KbdList } from 'formafui/react';", resolveDir: consumer },
+    external: ['react', 'react/*'],
+    bundle: true,
+    minify: true,
+    format: 'esm',
+    write: false,
+  });
+  const size = outputFiles[0].contents.length;
+  assert.ok(size < 1000, `A KbdList alone is ${size} bytes, without React`);
+}
+
 /** All in one file, together with what loads the large components later: no list may be left out. */
 async function checkOneFile() {
   const contents = `import { notify } from 'formafui';
@@ -357,7 +371,17 @@ try {
     run(join(moduleDir, '.bin/tsc'), ['-p', 'tsconfig.json'], consumer);
   }
 
+  // A new project gets stricter rules from `tsc --init`. Every example can be pasted into one.
+  const examples = join(consumer, 'examples');
+  for await (const file of glob('catalog/{variants,snippets,patterns,guides}/**/*.tsx'))
+    await cp(join(workspace, file), join(examples, file));
+  await cp(join(consumer, 'optional.ts'), join(examples, 'optional.ts'));
+  run(join(moduleDir, '.bin/tsc'), ['--init'], examples);
+  run(join(moduleDir, '.bin/tsc'), ['--noEmit'], examples);
+  await rm(examples, { recursive: true });
+
   await checkSize();
+  await checkPlain();
   await checkOneFile();
 
   const ssr = run(process.execPath, ['server.mjs'], consumer);

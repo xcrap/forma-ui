@@ -17,25 +17,27 @@ export function Breadcrumbs({
   parts,
   ...props
 }: ComponentPropsWithRef<'nav'> & {
-  items: readonly { label: ReactNode; href?: string }[];
-  label?: string;
-  separator?: 'chevron' | 'slash';
-  size?: ComponentSize;
+  items: readonly { label: ReactNode; href?: string | undefined }[];
+  label?: string | undefined;
+  separator?: 'chevron' | 'slash' | undefined;
+  size?: ComponentSize | undefined;
   /** More steps than this wait in a menu after the first one. */
-  maxItems?: number;
+  maxItems?: number | undefined;
   /** Stay on one line, and cut long names. */
-  truncate?: boolean;
+  truncate?: boolean | undefined;
   /** The link component of your router. */
-  linkAs?: ElementType;
+  linkAs?: ElementType | undefined;
   /** `current` is a last step without an `href`, and `more` the button with the dots. */
-  parts?: Parts<{
-    list: 'ol';
-    item: 'li';
-    link: 'a';
-    current: 'span';
-    more: 'button';
-    panel: 'div';
-  }>;
+  parts?:
+    | Parts<{
+        list: 'ol';
+        item: 'li';
+        link: 'a';
+        current: 'span';
+        more: 'button';
+        panel: 'div';
+      }>
+    | undefined;
 }) {
   const word = useWords('breadcrumbs');
   const folds = maxItems !== undefined && items.length > Math.max(2, maxItems);

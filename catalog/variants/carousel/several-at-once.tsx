@@ -7,7 +7,7 @@ const issues = [
   ['Issue 9', 'São Jorge'],
   ['Issue 8', 'Terceira'],
   ['Issue 7', 'Corvo'],
-];
+] as const;
 
 export default function Example() {
   return (

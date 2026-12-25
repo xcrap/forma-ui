@@ -19,10 +19,15 @@ export const english: WordList;
 export function setWords(words: WordList): void;
 /** Replace words where the page is in one language, by the closest `lang`. */
 export function setWords(language: string, words: WordList): void;
-/** One word of a component, by its `data-fui` name. */
+/** Words for one part of a page, the closest first: a language and its list. */
+export type WordLists = Iterable<readonly [language: string, words: WordList]>;
+/** One word of a component, by its `data-fui` name. Your own `lists` come before those of the page. */
 export function wordFor(
   component: string,
   name: string,
   values?: WordValues,
   language?: string,
+  lists?: WordLists,
 ): string | undefined;
+/** Replace words for the parts that scripts make, until the returned function is called. */
+export function lendWords(language: string, words: WordList): () => void;

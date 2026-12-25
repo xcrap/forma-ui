@@ -35,12 +35,12 @@ export function Brand({
   ...props
 }: ComponentPropsWithRef<'a'> & {
   mark?: ReactNode;
-  size?: ComponentSize;
+  size?: ComponentSize | undefined;
   /** `mark` shows the symbol alone and keeps the name for assistive technology. */
-  display?: 'full' | 'mark';
+  display?: 'full' | 'mark' | undefined;
   /** The link component of your router. */
-  linkAs?: ElementType;
-  parts?: Parts<{ mark: 'span' }>;
+  linkAs?: ElementType | undefined;
+  parts?: Parts<{ mark: 'span' }> | undefined;
 }) {
   return (
     <Link {...props} {...styleOptions({ size, display })} data-fui="brand">
@@ -64,8 +64,8 @@ export function Flag({
   country: string;
   label: string;
   /** `text` makes it as high as the text around it. */
-  size?: ComponentSize | 'text';
-  shape?: 'rectangle' | 'circle';
+  size?: ComponentSize | 'text' | undefined;
+  shape?: 'rectangle' | 'circle' | undefined;
 }) {
   return (
     <span
@@ -84,10 +84,10 @@ export function Flag({
 
 interface CopyOptions {
   /** What the color means. `muted` steps back. */
-  tone?: 'default' | 'muted' | Tone;
-  align?: 'start' | 'center' | 'end';
+  tone?: 'default' | 'muted' | Tone | undefined;
+  align?: 'start' | 'center' | 'end' | undefined;
   /** Cut after this many lines, with an ellipsis. The whole text stays readable to assistive technology. */
-  lines?: 1 | 2 | 3 | 4;
+  lines?: 1 | 2 | 3 | 4 | undefined;
 }
 
 export function Heading({
@@ -99,8 +99,8 @@ export function Heading({
   ...props
 }: ComponentPropsWithRef<'h2'> &
   CopyOptions & {
-    level?: 1 | 2 | 3 | 4 | 5 | 6;
-    size?: ComponentSize | 'xl' | '2xl' | 'display';
+    level?: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+    size?: ComponentSize | 'xl' | '2xl' | 'display' | undefined;
   }) {
   const Head = `h${level}` as const;
   return <Head {...props} {...styleOptions({ size, tone, align, lines })} data-fui="heading" />;
@@ -108,15 +108,15 @@ export function Heading({
 
 export type IconProps = ComponentPropsWithRef<'span'> & {
   /** One of the built-in icons. Leave it out for a drawing of your own. */
-  name?: IconName;
+  name?: IconName | undefined;
   /** The address of an SVG file. Its shape takes the color of the text. */
-  src?: string;
+  src?: string | undefined;
   /** An `<svg>` element, for a drawing with colors of its own. */
   children?: ReactNode;
-  label?: string;
+  label?: string | undefined;
   /** `text` makes it as high as the text around it. */
-  size?: ComponentSize | 'text';
-  tone?: 'default' | 'muted' | Tone;
+  size?: ComponentSize | 'text' | undefined;
+  tone?: 'default' | 'muted' | Tone | undefined;
 };
 
 export function Icon({ name, src, label, size, tone, style, ...props }: IconProps) {
@@ -135,24 +135,26 @@ export function Icon({ name, src, label, size, tone, style, ...props }: IconProp
 }
 
 export type ItemProps = Omit<ComponentPropsWithRef<'a'>, 'ref' | 'onClick'> & {
-  ref?: Ref<HTMLElement>;
+  ref?: Ref<HTMLElement> | undefined;
   leading?: ReactNode;
   trailing?: ReactNode;
   description?: ReactNode;
   /** Buttons at the end. They stand beside the link of the row, not in it. */
   actions?: ReactNode;
   /** With `href` the item is a link, with this alone a button, and with neither a plain row. */
-  onClick?: MouseEventHandler<HTMLElement>;
-  size?: ComponentSize;
-  tone?: Tone;
+  onClick?: MouseEventHandler<HTMLElement> | undefined;
+  size?: ComponentSize | undefined;
+  tone?: Tone | undefined;
   /** Framed on a surface by default. */
-  appearance?: 'outline' | 'soft' | 'ghost';
-  selected?: boolean;
-  disabled?: boolean;
+  appearance?: 'outline' | 'soft' | 'ghost' | undefined;
+  selected?: boolean | undefined;
+  disabled?: boolean | undefined;
   /** The link component of your router. */
-  linkAs?: ElementType;
+  linkAs?: ElementType | undefined;
   /** With `actions`, `link` is the link or button in the row. */
-  parts?: Parts<{ leading: 'span'; content: 'span'; link: 'a'; trailing: 'span'; actions: 'span' }>;
+  parts?:
+    | Parts<{ leading: 'span'; content: 'span'; link: 'a'; trailing: 'span'; actions: 'span' }>
+    | undefined;
 };
 
 export function Item({
@@ -240,7 +242,7 @@ export function ItemList({
   ...props
 }: ComponentPropsWithRef<'ul'> & {
   /** One frame around all rows. In a card the list needs none. */
-  appearance?: 'outline';
+  appearance?: 'outline' | undefined;
 }) {
   return <ul role="list" {...props} {...styleOptions({ appearance })} data-fui="item-list" />;
 }
@@ -250,11 +252,11 @@ export type ProfileProps = Omit<ComponentPropsWithRef<'span'>, 'children'> & {
   detail?: ReactNode;
   /** An avatar of your own. By default one is made from the name and `src`. */
   avatar?: ReactNode;
-  src?: string;
-  presence?: Presence;
-  size?: ComponentSize;
-  orientation?: 'horizontal' | 'vertical';
-  parts?: Parts<{ avatar: 'span'; identity: 'span' }>;
+  src?: string | undefined;
+  presence?: Presence | undefined;
+  size?: ComponentSize | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
+  parts?: Parts<{ avatar: 'span'; identity: 'span' }> | undefined;
 };
 
 export function Profile({
@@ -296,12 +298,12 @@ export function Radio(props: RadioProps) {
 
 export type SkeletonProps = ComponentPropsWithRef<'span'> & {
   /** `text` is as tall as the lines around it, so the words that arrive move nothing. */
-  shape?: 'line' | 'text' | 'avatar' | 'button' | 'block';
+  shape?: 'line' | 'text' | 'avatar' | 'button' | 'block' | undefined;
   /** The size of the avatar or button it stands for. */
-  size?: ComponentSize;
+  size?: ComponentSize | undefined;
   /** How many lines of text. The last of several is shorter. */
-  lines?: number;
-  animation?: 'shimmer' | 'pulse' | 'static';
+  lines?: number | undefined;
+  animation?: 'shimmer' | 'pulse' | 'static' | undefined;
   /** The real thing with sample content, for a placeholder of exactly its size. */
   children?: ReactNode;
 };
@@ -332,12 +334,12 @@ export function Text({
 }: ComponentPropsWithRef<'p'> &
   CopyOptions & {
     /** The element, such as `span`, `li` or `blockquote`. */
-    as?: ElementType;
+    as?: ElementType | undefined;
     /** Sets the plain headings, lists, quotes and pictures that an editor or a CMS puts inside. */
-    layout?: 'article';
+    layout?: 'article' | undefined;
     /** In an article, `indent` marks a new paragraph by its first line and not by a space. */
-    paragraphs?: 'indent';
-    size?: ComponentSize;
+    paragraphs?: 'indent' | undefined;
+    size?: ComponentSize | undefined;
   }) {
   return (
     <Copy
@@ -355,11 +357,11 @@ export function Timeline({
   times,
   ...props
 }: ComponentPropsWithRef<'ol'> & {
-  size?: ComponentSize;
-  orientation?: 'vertical' | 'horizontal';
-  variant?: 'steps' | 'activity';
+  size?: ComponentSize | undefined;
+  orientation?: 'vertical' | 'horizontal' | undefined;
+  variant?: 'steps' | 'activity' | undefined;
   /** `start` puts the times in a column before the marks, where there is room for one. */
-  times?: 'start';
+  times?: 'start' | undefined;
 }) {
   return (
     <ol
@@ -382,17 +384,17 @@ export function TimelineItem({
   children,
   ...props
 }: ComponentPropsWithRef<'li'> & {
-  state?: 'complete' | 'current' | 'upcoming';
+  state?: 'complete' | 'current' | 'upcoming' | undefined;
   /** What kind of event it was, such as `danger` for one that failed. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** An icon in a larger circle instead of the dot. */
   icon?: ReactNode;
   heading: ReactNode;
   /** When it happened, as people read it. */
   time?: ReactNode;
   /** The same moment for machines, such as `2027-01-14T09:15`. */
-  dateTime?: string;
-  parts?: Parts<{ icon: 'span'; heading: 'strong'; time: 'time' }>;
+  dateTime?: string | undefined;
+  parts?: Parts<{ icon: 'span'; heading: 'strong'; time: 'time' }> | undefined;
 }) {
   return (
     <li
@@ -425,8 +427,8 @@ export function TimelineGroup({
   ...props
 }: ComponentPropsWithRef<'li'> & {
   heading: ReactNode;
-  size?: ComponentSize;
-  times?: 'start';
+  size?: ComponentSize | undefined;
+  times?: 'start' | undefined;
 }) {
   return (
     <li {...props} data-part="group">

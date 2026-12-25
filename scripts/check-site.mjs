@@ -1065,7 +1065,7 @@ for (const file of ['README.md', 'packages/README.md'])
     );
 assert.ok(installation.includes(':dir(rtl)') && installation.includes('dir="rtl"'));
 
-// Every event has a row. The three left out are how our own React components talk to the scripts.
+// Every event has a row. The ones left out are how our own React components talk to the scripts.
 const rows = entries.flatMap((entry) => entry.api ?? reference[entry.id]);
 const told = rows.flatMap(({ html, react, detail }) => [html, react, detail]).join('\n');
 const sources = files('packages/core/src/**/*.js').filter((file) => !/editor-engine/.test(file));
@@ -1074,7 +1074,7 @@ const events = new Set(
 );
 assert.ok(events.size > 40, 'the events were found');
 for (const name of events)
-  if (!['fui:refresh', 'fui:set-open', 'fui:hydrated'].includes(name))
+  if (!['fui:refresh', 'fui:set-open', 'fui:put-away', 'fui:hydrated'].includes(name))
     assert.match(told, new RegExp(name + '(?![\\w-])'), name + ' is not in the reference');
 
 // The line to copy on the page of a component is in its first example.

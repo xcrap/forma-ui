@@ -68,36 +68,36 @@ export type AutocompleteSuggestion =
   | {
       value: string;
       label: string;
-      description?: string;
-      icon?: IconName;
+      description?: string | undefined;
+      icon?: IconName | undefined;
       /** The two letters of a country, for its flag. */
-      flag?: string;
+      flag?: string | undefined;
       /** The address of a small round picture. An empty one shows the first letter. */
-      image?: string;
+      image?: string | undefined;
       /** Neighbors with the same group stand under its name. */
-      group?: string;
+      group?: string | undefined;
       /** Other words that find it. */
-      keywords?: string;
+      keywords?: string | undefined;
       /** It stays in the list, faint, and cannot be chosen. */
-      disabled?: boolean;
+      disabled?: boolean | undefined;
     };
 export type AutocompleteProps = InputFieldProps &
   Omit<FieldLooks, 'fullWidth'> & {
     suggestions: readonly AutocompleteSuggestion[];
-    minQueryLength?: number;
+    minQueryLength?: number | undefined;
     /** `false` when the server filters: listen to `onChange` and pass new suggestions. */
-    filter?: boolean;
+    filter?: boolean | undefined;
     /** What is in the field, typed or chosen. */
-    onValueChange?: (value: string) => void;
+    onValueChange?: ((value: string) => void) | undefined;
     /** Called when a suggestion is chosen from the list. */
-    onSelectSuggestion?: (suggestion: { value: string; label: string }) => void;
+    onSelectSuggestion?: ((suggestion: { value: string; label: string }) => void) | undefined;
     /** Offers to add what was typed when no suggestion has that name. */
-    onCreate?: (value: string) => void;
+    onCreate?: ((value: string) => void) | undefined;
     /** Show that suggestions are on their way. */
-    loading?: boolean;
+    loading?: boolean | undefined;
     /** Shown when nothing matches. Without it the list closes, because any text can be right. */
-    emptyLabel?: string;
-    parts?: Parts<{ root: 'div'; label: 'label'; input: 'input' }>;
+    emptyLabel?: string | undefined;
+    parts?: Parts<{ root: 'div'; label: 'label'; input: 'input' }> | undefined;
   };
 
 export function Autocomplete({
@@ -187,37 +187,37 @@ export function Autocomplete({
  * A day or a pair of days. "today", "last-7", "this-quarter", "year-to-date" and such count from
  * today, and so can `end`. In a field with a time, a day alone keeps the time that is there.
  */
-export type TimePreset = { label: string; value: string; end?: string };
+export type TimePreset = { label: string; value: string; end?: string | undefined };
 
 /** Something to say about days: a price, a mark, or why they cannot be chosen. */
 export type DayNote = {
   /** The day, or the first one of several with `until`. YYYY-MM-DD. */
-  date?: string;
-  until?: string;
+  date?: string | undefined;
+  until?: string | undefined;
   /** Days of the week instead, from 0 for Sunday to 6. */
-  weekday?: number | readonly number[];
+  weekday?: number | readonly number[] | undefined;
   /** Read out with the day, and shown while the pointer or the focus is on it. */
   note: string;
   /** A few characters under the number, such as a price. Without them the day gets a mark. */
-  short?: string;
-  disabled?: boolean;
-  tone?: Tone;
+  short?: string | undefined;
+  disabled?: boolean | undefined;
+  tone?: Tone | undefined;
 };
 
 /** The size and the look of a field that is only as wide as what it can hold. */
 type FieldLook = {
-  size?: ComponentSize;
-  tone?: Tone;
-  appearance?: 'outline' | 'soft' | 'underline' | 'ghost';
+  size?: ComponentSize | undefined;
+  tone?: Tone | undefined;
+  appearance?: 'outline' | 'soft' | 'underline' | 'ghost' | undefined;
   /** Take all the width there is. Otherwise the field is as wide as its longest value. */
-  fullWidth?: boolean;
+  fullWidth?: boolean | undefined;
 };
 const fieldLook = ({
   size,
   tone,
   appearance,
   fullWidth,
-}: Omit<FieldLook, 'appearance'> & { appearance?: string }) =>
+}: Omit<FieldLook, 'appearance'> & { appearance?: string | undefined }) =>
   styleOptions({ size, tone, appearance, 'full-width': fullWidth });
 
 type InputProps = Omit<ComponentProps<'input'>, 'children' | 'type' | 'size'>;
@@ -232,60 +232,60 @@ type TemporalParts = {
 export type TemporalFieldProps = InputFieldProps &
   FieldLook & {
     /** The second field of a range. */
-    end?: { label: ReactNode } & InputProps;
+    end?: ({ label: ReactNode } & InputProps) | undefined;
     /** The new value, once for a whole range. It is empty when nothing is chosen. */
-    onValueChange?: (value: string, end?: string) => void;
-    presets?: readonly TimePreset[];
+    onValueChange?: ((value: string, end?: string) => void) | undefined;
+    presets?: readonly TimePreset[] | undefined;
     /** The name of the group of presets. */
-    presetsLabel?: string;
-    parts?: Parts<TemporalParts>;
+    presetsLabel?: string | undefined;
+    parts?: Parts<TemporalParts> | undefined;
   };
 
 type Weekday = 'monday' | 'tuesday' | 'wednesday' | 'thursday' | 'friday' | 'saturday' | 'sunday';
 type MonthProps = {
   /** "auto" follows the language of the page. */
-  weekStartsOn?: Weekday | 'auto';
-  weekNumbers?: boolean;
+  weekStartsOn?: Weekday | 'auto' | undefined;
+  weekNumbers?: boolean | undefined;
   /** Two months side by side, where there is room for both. */
-  months?: 1 | 2;
+  months?: 1 | 2 | undefined;
   /** Begin with the years, for a date of birth. */
-  startView?: 'days' | 'years';
-  days?: readonly DayNote[];
+  startView?: 'days' | 'years' | undefined;
+  days?: readonly DayNote[] | undefined;
   /** A range of nights: it may end on a day whose own night is taken, and says how many there are. */
-  nights?: boolean;
+  nights?: boolean | undefined;
   /** The shortest range, with both of its end days counted. With `nights`, the fewest nights. */
-  minDays?: number;
+  minDays?: number | undefined;
   /** The longest range, counted in the same way. */
-  maxDays?: number;
+  maxDays?: number | undefined;
   /** Another month is on show, as YYYY-MM. */
-  onMonthChange?: (month: string) => void;
+  onMonthChange?: ((month: string) => void) | undefined;
 };
 type PickerProps = OpenStateProps & {
   /** A button in the panel for today. In a range of dates it only goes there. */
-  today?: boolean;
+  today?: boolean | undefined;
 };
 type TimeProps = {
   /** The clock in the panel. By default the one of the field, which the visitor's system sets. */
-  hourCycle?: 12 | 24;
+  hourCycle?: 12 | 24 | undefined;
 };
 
 export type CalendarProps = Omit<TemporalFieldProps, 'appearance' | 'parts'> &
   MonthProps & {
-    parts?: Parts<TemporalParts & { month: 'div' }>;
+    parts?: Parts<TemporalParts & { month: 'div' }> | undefined;
     /** "framed" puts the month on a sheet of its own. The others are looks of the field. */
-    appearance?: FieldLook['appearance'] | 'framed';
+    appearance?: FieldLook['appearance'] | 'framed' | undefined;
   };
 export type DatePickerProps = TemporalFieldProps &
   MonthProps &
   PickerProps & {
     /** One button for a toolbar, with the days in words, in the place of the fields. */
-    layout?: 'button';
+    layout?: 'button' | undefined;
     /** What stands before the days in that button. */
-    buttonLabel?: string;
+    buttonLabel?: string | undefined;
     /** What that button says while nothing is chosen. */
-    emptyLabel?: string;
+    emptyLabel?: string | undefined;
     /** Show the presets in the panel. */
-    presetsIn?: 'page' | 'panel';
+    presetsIn?: 'page' | 'panel' | undefined;
   };
 export type DatetimePickerProps = TemporalFieldProps &
   Omit<MonthProps, 'nights' | 'months'> &
@@ -295,7 +295,7 @@ export type TimePickerProps = TemporalFieldProps &
   Omit<PickerProps, 'today'> &
   TimeProps & {
     /** The end of a range can be on the next day, as in opening hours from 18:00 to 02:00. */
-    overnight?: boolean;
+    overnight?: boolean | undefined;
   };
 
 type TemporalKind = 'calendar' | 'date-picker' | 'datetime-picker' | 'time-picker';
@@ -363,7 +363,7 @@ function TemporalField({
   });
   useOpenState(root, { open, defaultOpen, onOpenChange }, structure);
   // A range changes both of its fields in one go, and is told once.
-  const changed = useRef<{ start?: string; end?: string }>(undefined);
+  const changed = useRef<{ start?: string | undefined; end?: string | undefined }>(undefined);
   function note(part: 'start' | 'end', { value }: HTMLInputElement) {
     if (!onValueChange) return;
     if (!changed.current)
@@ -515,36 +515,41 @@ export interface ColorSwatch {
 }
 export type ColorPickerProps = Omit<InputFieldProps, 'value' | 'defaultValue'> &
   FieldLook & {
-    swatches?: readonly ColorSwatch[];
-    hexLabel?: string;
-    showSwatchLabels?: boolean;
+    swatches?: readonly ColorSwatch[] | undefined;
+    hexLabel?: string | undefined;
+    showSwatchLabels?: boolean | undefined;
     /** Where the mixer is: in a panel over the page, folded under the value, or open there. */
-    mixer?: 'collapsed' | 'expanded' | 'popover';
+    mixer?: 'collapsed' | 'expanded' | 'popover' | undefined;
     /** How the value is written. All of CSS can be typed, whichever it is. */
-    format?: 'hex' | 'rgb' | 'oklch';
+    format?: 'hex' | 'rgb' | 'oklch' | undefined;
     /**
      * Adds an opacity from 0 to 100, as a field of its own in the form. It starts at `defaultValue`
      * and not at an opacity in `value`.
      */
-    alpha?: { name?: string; defaultValue?: number; label?: string } | boolean;
+    alpha?:
+      | { name?: string | undefined; defaultValue?: number | undefined; label?: string | undefined }
+      | boolean
+      | undefined;
     /** Says in words how well the color reads on this one. */
-    contrastWith?: string;
+    contrastWith?: string | undefined;
     /** The color in its format, with its opacity. It can go back into `value` as it is. */
-    onValueChange?: (value: string) => void;
+    onValueChange?: ((value: string) => void) | undefined;
     /** `#rrggbb`, or what `onValueChange` has handed out. */
-    value?: string;
-    defaultValue?: string;
+    value?: string | undefined;
+    defaultValue?: string | undefined;
     /** Adds a button after the swatches. Keep the color it hands you in `swatches`. */
-    onSwatchAdd?: (value: string) => void;
-    parts?: Parts<{
-      root: 'div';
-      label: 'label';
-      'color-fields': 'div';
-      input: 'input';
-      hex: 'input';
-      swatches: 'div';
-      swatch: 'button';
-    }>;
+    onSwatchAdd?: ((value: string) => void) | undefined;
+    parts?:
+      | Parts<{
+          root: 'div';
+          label: 'label';
+          'color-fields': 'div';
+          input: 'input';
+          hex: 'input';
+          swatches: 'div';
+          swatch: 'button';
+        }>
+      | undefined;
   };
 
 export function ColorPicker({
@@ -579,7 +584,9 @@ export function ColorPicker({
     refresh: true,
   });
   // The native input only knows #rrggbb, so this has what is behind every color handed out.
-  const [known] = useState(() => new Map<string, { color: string; opacity?: string }>());
+  const [known] = useState(
+    () => new Map<string, { color: string; opacity?: string | undefined }>(),
+  );
   const written = useRef<string>(undefined);
   const native = () => root.current?.querySelector<HTMLInputElement>('input[type="color"]');
   const nativeOf = (color?: string) =>
@@ -692,16 +699,16 @@ export function ColorPicker({
 
 export type OtpInputProps = InputFieldProps &
   Omit<FieldLooks, 'appearance'> & {
-    length?: number;
+    length?: number | undefined;
     /** How the characters stand together, such as `[3, 3]`. */
-    groups?: readonly number[];
-    onValueChange?: (value: string) => void;
+    groups?: readonly number[] | undefined;
+    onValueChange?: ((value: string) => void) | undefined;
     /** Called with the code once every place is filled. */
-    onComplete?: (code: string) => void;
-    format?: 'numeric' | 'alphanumeric';
-    masked?: boolean;
-    appearance?: 'boxed' | 'soft' | 'underline';
-    parts?: Parts<{ root: 'div'; label: 'label'; code: 'div'; input: 'input' }>;
+    onComplete?: ((code: string) => void) | undefined;
+    format?: 'numeric' | 'alphanumeric' | undefined;
+    masked?: boolean | undefined;
+    appearance?: 'boxed' | 'soft' | 'underline' | undefined;
+    parts?: Parts<{ root: 'div'; label: 'label'; code: 'div'; input: 'input' }> | undefined;
   };
 
 export function OtpInput({
@@ -770,7 +777,7 @@ export interface DialingCountry {
   code: string;
   label: string;
   prefix: string;
-  nationalPrefix?: string;
+  nationalPrefix?: string | undefined;
 }
 export type PhoneInputProps = InputFieldProps &
   Omit<FieldLooks, 'fullWidth'> & {
@@ -778,25 +785,27 @@ export type PhoneInputProps = InputFieldProps &
      * The countries to choose from, as ISO codes: `['PT', 'ES']`. Without it, all of them. With
      * objects you write the list yourself, and the field shows the number in E.164.
      */
-    countries?: readonly string[] | readonly DialingCountry[];
+    countries?: readonly string[] | readonly DialingCountry[] | undefined;
     /** These countries come first in the list. */
-    countryOrder?: readonly string[];
+    countryOrder?: readonly string[] | undefined;
     /** The number in E.164, `+351912345678`, or what was typed as long as it is no whole number. */
-    onValueChange?: (value: string) => void;
+    onValueChange?: ((value: string) => void) | undefined;
     /** The `code` of the country. The calling code of a number that is typed wins over it. */
-    country?: string;
-    defaultCountry?: string;
+    country?: string | undefined;
+    defaultCountry?: string | undefined;
     /** Another country was chosen, or came with the calling code of the number. */
-    onCountryChange?: (country: string) => void;
-    layout?: 'separate' | 'joined';
-    countryLabel?: string;
-    parts?: Parts<{
-      root: 'div';
-      label: 'label';
-      'phone-fields': 'div';
-      select: 'select';
-      input: 'input';
-    }>;
+    onCountryChange?: ((country: string) => void) | undefined;
+    layout?: 'separate' | 'joined' | undefined;
+    countryLabel?: string | undefined;
+    parts?:
+      | Parts<{
+          root: 'div';
+          label: 'label';
+          'phone-fields': 'div';
+          select: 'select';
+          input: 'input';
+        }>
+      | undefined;
   };
 
 const listOf = (codes?: readonly string[]) => codes?.join(' ');
@@ -928,36 +937,38 @@ export function PhoneInput({
 export interface PillboxOption<Value extends string = string> {
   value: Value;
   label: string;
-  disabled?: boolean;
+  disabled?: boolean | undefined;
 }
 export type PillboxProps<Value extends string = string> = Omit<
   ComponentProps<'fieldset'>,
   'children' | 'defaultValue' | 'onChange'
 > & {
-  size?: FieldLooks['controlSize'];
-  tone?: FieldLooks['tone'];
+  size?: FieldLooks['controlSize'] | undefined;
+  tone?: FieldLooks['tone'] | undefined;
   /** Leave it out only inside a FormField, which brings its own label. */
   label?: ReactNode;
   options: readonly PillboxOption<Value>[];
-  summary?: string;
-  searchLabel?: string;
-  emptyLabel?: string;
-  appearance?: 'solid' | 'outline';
-  maxSelections?: number;
+  summary?: string | undefined;
+  searchLabel?: string | undefined;
+  emptyLabel?: string | undefined;
+  appearance?: 'solid' | 'outline' | undefined;
+  maxSelections?: number | undefined;
   /** At least one has to be chosen. */
-  required?: boolean;
-  value?: readonly Value[];
-  defaultValue?: readonly Value[];
-  onValueChange?: (values: Value[]) => void;
-  parts?: Parts<{
-    legend: 'legend';
-    pills: 'div';
-    details: 'details';
-    summary: 'summary';
-    choices: 'div';
-    option: 'label';
-    input: 'input';
-  }>;
+  required?: boolean | undefined;
+  value?: readonly Value[] | undefined;
+  defaultValue?: readonly Value[] | undefined;
+  onValueChange?: ((values: Value[]) => void) | undefined;
+  parts?:
+    | Parts<{
+        legend: 'legend';
+        pills: 'div';
+        details: 'details';
+        summary: 'summary';
+        choices: 'div';
+        option: 'label';
+        input: 'input';
+      }>
+    | undefined;
 };
 
 export function Pillbox<Value extends string = string>({
@@ -1041,7 +1052,7 @@ export type UploadedFile = {
   value: string;
   name: string;
   /** A picture of it. */
-  src?: string;
+  src?: string | undefined;
   /** Such as its size. */
   detail?: ReactNode;
   /** Buttons of its own, before the one that removes it. */
@@ -1056,47 +1067,49 @@ export type UploadProgress = {
 export type FileUploadProps = Omit<InputFieldProps, 'value' | 'defaultValue'> & {
   hint?: ReactNode;
   dropLabel?: ReactNode;
-  layout?: 'dropzone' | 'inline' | 'grid';
+  layout?: 'dropzone' | 'inline' | 'grid' | undefined;
   /** In a grid: the whole picture, or as much of it as fills the tile. */
-  fit?: 'contain' | 'cover';
-  size?: ComponentSize;
-  previewImages?: boolean;
+  fit?: 'contain' | 'cover' | undefined;
+  size?: ComponentSize | undefined;
+  previewImages?: boolean | undefined;
   /** The most bytes that one file can have. */
-  maxSize?: number;
+  maxSize?: number | undefined;
   /** The most files, counting those of `items`. */
-  maxFiles?: number;
+  maxFiles?: number | undefined;
   /** The files that the server has already, before the ones that are added. */
-  items?: readonly UploadedFile[];
-  onItemRemove?: (value: string) => void;
+  items?: readonly UploadedFile[] | undefined;
+  onItemRemove?: ((value: string) => void) | undefined;
   /**
    * Send a file as soon as it is added. Return what the server calls it from then on. A rejection
    * shows its message with a button to try again.
    */
-  onUpload?: (file: File, upload: UploadProgress) => Promise<string | void>;
+  onUpload?: ((file: File, upload: UploadProgress) => Promise<string | void>) | undefined;
   /** Or let the component send each file there, as a form would. The answer is its name. */
-  uploadUrl?: string;
+  uploadUrl?: string | undefined;
   /**
    * The form field of the files. Those that the server has already are sent by their names, as
    * `uploaded-` and this name, or as `orderName` if you set that.
    */
-  name?: string;
+  name?: string | undefined;
   /** Change the order by dragging, or with the arrow keys on the handle of a file. */
-  sortable?: boolean;
+  sortable?: boolean | undefined;
   /** The names of uploaded files, and the files themselves that are still in the form. */
-  onSort?: (order: (string | File)[]) => void;
+  onSort?: ((order: (string | File)[]) => void) | undefined;
   /** Send the order with the form under this name, with one value for each file. */
-  orderName?: string;
+  orderName?: string | undefined;
   /** A mark on the first file, such as "Cover". */
-  firstLabel?: string;
-  parts?: Parts<{
-    root: 'div';
-    label: 'label';
-    dropzone: 'div';
-    'upload-icon': 'span';
-    input: 'input';
-    files: 'ul';
-    status: 'div';
-  }>;
+  firstLabel?: string | undefined;
+  parts?:
+    | Parts<{
+        root: 'div';
+        label: 'label';
+        dropzone: 'div';
+        'upload-icon': 'span';
+        input: 'input';
+        files: 'ul';
+        status: 'div';
+      }>
+    | undefined;
 };
 
 export function FileUpload({

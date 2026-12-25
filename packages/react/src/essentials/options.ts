@@ -8,9 +8,9 @@ declare module 'react' {
   }
   interface HTMLAttributes<T> {
     /** Says the number that a Chart reads, or that of the series with this name or place. */
-    'data-chart-value'?: string | number | true;
+    'data-chart-value'?: string | number | true | undefined;
     /** Says the name of the point that a Chart reads. */
-    'data-chart-label'?: '' | true;
+    'data-chart-label'?: '' | true | undefined;
   }
 }
 
@@ -33,18 +33,18 @@ export interface ControlLooks {
    * How large it is, at the same heights as every other control. A number is the attribute of the
    * browser: the characters that an input is wide, or the rows that a select shows.
    */
-  size?: 'sm' | 'md' | 'lg' | number;
+  size?: 'sm' | 'md' | 'lg' | number | undefined;
   /** The older name of `size`. */
-  controlSize?: 'sm' | 'md' | 'lg';
+  controlSize?: 'sm' | 'md' | 'lg' | undefined;
   /** What the value means. Leave it out for the neutral look. */
-  tone?: 'accent' | 'info' | 'success' | 'warning' | 'danger';
+  tone?: 'accent' | 'info' | 'success' | 'warning' | 'danger' | undefined;
 }
 /** What an option of the same name does for every control that holds text. */
 export interface FieldLooks extends ControlLooks {
   /** `ghost` shows only the text until someone comes to edit it. */
-  appearance?: 'outline' | 'soft' | 'underline' | 'ghost';
+  appearance?: 'outline' | 'soft' | 'underline' | 'ghost' | undefined;
   /** As wide as its container, for a control that is only as wide as its value. */
-  fullWidth?: boolean;
+  fullWidth?: boolean | undefined;
 }
 
 /** The height that was asked for, under either name. */

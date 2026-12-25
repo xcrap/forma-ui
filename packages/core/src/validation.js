@@ -169,6 +169,8 @@ function setAttribute(element, name, value) {
   else element.setAttribute(name, value);
 }
 
+// Wrong when the form was sent, in a part of the page that React had yet to take over.
+const untold = new WeakSet();
 /**
  * Show what is wrong with a control. The message is the one given, else the words the page wrote
  * for this problem, else the browser's. `within` holds the message, by default the field around
@@ -176,8 +178,11 @@ function setAttribute(element, name, value) {
  * words there is no problem, and one that was shown goes.
  */
 export function showProblem(control, { message, within, focus = true } = {}) {
-  // It can say so after the next attempt. Until React has taken it over, it only gets the focus.
-  if (isLate(control)) return '';
+  // Until React has taken it over, it only gets the focus. The words come after that.
+  if (isLate(control)) {
+    untold.add(control);
+    return '';
+  }
   if (!message && !wordsFor(control).text) {
     clearProblem(control);
     return '';
@@ -615,6 +620,8 @@ export function enhanceField(root) {
     join(control.form);
     // Firefox and Safari call an empty required control invalid before anybody was there.
     if (!control.hasAttribute('aria-invalid')) control.setAttribute('aria-invalid', 'false');
+    if (untold.delete(control) && isWrong(control))
+      announce(control, showProblem(control, { focus: false }));
   }
   const entries = 'input:not([type="hidden"]), select, textarea';
   function prepareAll() {

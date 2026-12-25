@@ -40,19 +40,19 @@ export interface TabItem<Value extends string = string> {
   /** A number after the label. */
   count?: ReactNode;
   /** Show a cross, and let Delete close the tab. The app removes the item in `onClose`. */
-  closable?: boolean;
-  disabled?: boolean;
+  closable?: boolean | undefined;
+  disabled?: boolean | undefined;
   /** Attributes for this tab alone, such as `data-testid`. */
-  props?: PartProps<'button'>;
+  props?: PartProps<'button'> | undefined;
 }
 
 type TabsLook = {
   /** The track is the default. */
-  appearance?: 'underline' | 'pills';
-  size?: ComponentSize;
-  tone?: Tone;
+  appearance?: 'underline' | 'pills' | undefined;
+  size?: ComponentSize | undefined;
+  tone?: Tone | undefined;
   /** Tabs share the width of the container. */
-  fullWidth?: boolean;
+  fullWidth?: boolean | undefined;
 };
 const tabsLook = ({ appearance, size, tone, fullWidth }: TabsLook) =>
   styleOptions({ appearance, size, tone, 'full-width': fullWidth });
@@ -70,17 +70,17 @@ export type TabsProps<Value extends string = string> = Omit<
   'children' | 'defaultValue'
 > & {
   items: readonly TabItem<Value>[];
-  value?: Value;
-  orientation?: 'horizontal' | 'vertical';
+  value?: Value | undefined;
+  orientation?: 'horizontal' | 'vertical' | undefined;
   label: string;
-  defaultValue?: Value;
-  onValueChange?: (value: Value) => void;
+  defaultValue?: Value | undefined;
+  onValueChange?: ((value: Value) => void) | undefined;
   /** Receives the value of the tab to close. Remove its item, and the one beside it opens. */
-  onClose?: (value: Value) => void;
+  onClose?: ((value: Value) => void) | undefined;
   /** `manual` waits for Enter or Space after the arrow keys, for panels that load. */
-  activation?: 'automatic' | 'manual';
+  activation?: 'automatic' | 'manual' | undefined;
   /** `list` holds the tabs. */
-  parts?: Parts<{ list: 'div'; tab: 'button'; panel: 'div' }>;
+  parts?: Parts<{ list: 'div'; tab: 'button'; panel: 'div' }> | undefined;
 } & TabsLook;
 
 export function Tabs<Value extends string = string>({
@@ -203,10 +203,10 @@ export type TabLinksProps = Omit<ComponentPropsWithRef<'nav'>, 'children'> & {
   items: readonly (Pick<TabItem, 'icon' | 'label' | 'count'> & {
     href: string;
     /** This is the page in view. */
-    current?: boolean;
+    current?: boolean | undefined;
   })[];
   /** The link component of your router. */
-  linkAs?: ElementType;
+  linkAs?: ElementType | undefined;
 } & TabsLook;
 
 /** Links that look like Tabs, for views with an address of their own. */
@@ -249,9 +249,9 @@ export interface AccordionItem {
   /** A second, quieter line under the title. */
   description?: ReactNode;
   /** Shows the title and cannot be opened. */
-  disabled?: boolean;
+  disabled?: boolean | undefined;
   /** Attributes for this section alone, such as `data-testid`. */
-  props?: PartProps<'details'>;
+  props?: PartProps<'details'> | undefined;
 }
 
 export type AccordionProps = Omit<
@@ -260,22 +260,22 @@ export type AccordionProps = Omit<
 > & {
   items: readonly AccordionItem[];
   /** What is open now. With it, nothing opens until this value changes. */
-  value?: string | readonly string[];
+  value?: string | readonly string[] | undefined;
   /** What is open at the start. */
-  defaultValue?: string | readonly string[];
+  defaultValue?: string | readonly string[] | undefined;
   /** Receives the values of all open sections. */
-  onValueChange?: (values: string[]) => void;
+  onValueChange?: ((values: string[]) => void) | undefined;
   /** Opening one section closes the others. */
-  exclusive?: boolean;
-  size?: ComponentSize;
+  exclusive?: boolean | undefined;
+  size?: ComponentSize | undefined;
   /** One frame around all sections, or a filled ground. */
-  appearance?: 'outline' | 'soft';
+  appearance?: 'outline' | 'soft' | undefined;
   /** With an appearance, each section gets a frame of its own. */
-  layout?: 'joined' | 'separate';
-  indicator?: 'chevron' | 'plus' | 'none';
-  indicatorPosition?: 'leading' | 'trailing';
+  layout?: 'joined' | 'separate' | undefined;
+  indicator?: 'chevron' | 'plus' | 'none' | undefined;
+  indicatorPosition?: 'leading' | 'trailing' | undefined;
   /** `item` is every section, and `content` what it shows. */
-  parts?: Parts<{ item: 'details'; summary: 'summary'; content: 'div' }>;
+  parts?: Parts<{ item: 'details'; summary: 'summary'; content: 'div' }> | undefined;
 };
 
 const openIn = (value: AccordionProps['value']) =>
@@ -398,25 +398,27 @@ export type DialogProps = Omit<ComponentPropsWithRef<'dialog'>, 'open' | 'title'
     description?: ReactNode;
     /** The label of a button that opens it. Leave it out and use `open` to open it from elsewhere. */
     trigger?: ReactNode;
-    triggerProps?: Omit<ButtonProps, 'children' | 'type'>;
-    closeLabel?: string;
+    triggerProps?: Omit<ButtonProps, 'children' | 'type'> | undefined;
+    closeLabel?: string | undefined;
     /** The close button in the corner. Leave it out only if another control closes the dialog. */
-    dismissButton?: boolean;
+    dismissButton?: boolean | undefined;
     /** The width, or the height of a sheet that comes from the top or the bottom. */
-    size?: ComponentSize;
+    size?: ComponentSize | undefined;
     /** A sheet slides in from one side and keeps its actions in view. `full` takes the window. */
-    layout?: 'center' | 'sheet' | 'full';
+    layout?: 'center' | 'sheet' | 'full' | undefined;
     /** The edge a sheet belongs to. The default is the end of the reading direction. */
-    side?: 'start' | 'end' | 'top' | 'bottom';
+    side?: 'start' | 'end' | 'top' | 'bottom' | undefined;
     /**
      * Close on a click outside, and when a finger pushes a sheet back over its edge. Turn it off
      * when the dialog holds unsaved input.
      */
-    dismissible?: boolean;
+    dismissible?: boolean | undefined;
     /**
      * `group` is around the dialog and its trigger. The `children` of `dismiss` replace the cross.
      */
-    parts?: Parts<{ group: 'div'; title: 'h1'; description: 'p'; dismiss: 'button' }, 'dismiss'>;
+    parts?:
+      | Parts<{ group: 'div'; title: 'h1'; description: 'p'; dismiss: 'button' }, 'dismiss'>
+      | undefined;
   };
 
 export function Dialog({
@@ -517,22 +519,24 @@ export type DropdownProps = Omit<ComponentPropsWithRef<'div'>, 'title' | 'onSele
     /** The label of the button. Leave it out and use `open` to open the panel from elsewhere. */
     label?: ReactNode;
     /** Set `data-indicator` to `none` for a button without the chevron. */
-    triggerProps?: Omit<ButtonProps, 'children' | 'type' | 'popoverTarget'> & {
-      'data-indicator'?: 'none';
-    };
+    triggerProps?:
+      | (Omit<ButtonProps, 'children' | 'type' | 'popoverTarget'> & {
+          'data-indicator'?: 'none' | undefined;
+        })
+      | undefined;
     /** Render a menu with arrow keys and typeahead instead of `children`. */
-    items?: readonly ActionItem[];
+    items?: readonly ActionItem[] | undefined;
     /** Receives the value of the chosen item, after the menu has closed. */
-    onSelect?: (value: string) => void;
+    onSelect?: ((value: string) => void) | undefined;
     /** Names a menu that has no trigger to take its name from. */
-    menuLabel?: string;
+    menuLabel?: string | undefined;
     /** The size of the rows, and of the button unless `triggerProps` says otherwise. */
-    size?: ComponentSize;
+    size?: ComponentSize | undefined;
     /** `end` lines the panel up with the end of the button. */
-    align?: 'start' | 'end';
+    align?: 'start' | 'end' | undefined;
     /** The link component of your router, for rows with an `href`. */
-    linkAs?: ElementType;
-    parts?: Parts<MenuParts & { panel: 'div' }>;
+    linkAs?: ElementType | undefined;
+    parts?: Parts<MenuParts & { panel: 'div' }> | undefined;
   };
 
 export function Dropdown({
@@ -594,13 +598,13 @@ export function Dropdown({
 }
 
 export type ToastRegionProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
-  position?: 'top' | 'top-start' | 'top-end' | 'bottom' | 'bottom-start' | 'bottom-end';
+  position?: 'top' | 'top-start' | 'top-end' | 'bottom' | 'bottom-start' | 'bottom-end' | undefined;
   /** Lay the messages on a pile that opens while a pointer or the focus is on it. */
-  stack?: boolean;
+  stack?: boolean | undefined;
   /** How many messages show at once. The default is 3. */
-  limit?: number;
+  limit?: number | undefined;
   /** `solid` is ink, or the full color of a message with a tone. */
-  appearance?: 'outline' | 'solid';
+  appearance?: 'outline' | 'solid' | undefined;
 };
 
 export function ToastRegion({ position, stack, limit, appearance, ...props }: ToastRegionProps) {
@@ -631,18 +635,18 @@ export function ToastTrigger({
 }: Omit<ButtonProps, 'tone'> & {
   targetId: string;
   message: string;
-  tone?: NotifyTone;
-  description?: string;
+  tone?: NotifyTone | undefined;
+  description?: string | undefined;
   /** Milliseconds on screen: 5000, or 20000 with an action. Zero keeps it until it is dismissed. */
-  duration?: number;
+  duration?: number | undefined;
   /** The label of a button in the message, such as “Undo”. */
-  action?: string;
+  action?: string | undefined;
   /** Makes it a link, such as “View”. */
-  actionHref?: string;
+  actionHref?: string | undefined;
   /** `_blank` opens that link in a new tab. */
-  actionTarget?: string;
+  actionTarget?: string | undefined;
   /** Called when that button is pressed. Prevent the default to keep the message. */
-  onAction?: (event: Event) => void;
+  onAction?: ((event: Event) => void) | undefined;
 }) {
   const button = useBehavior<HTMLButtonElement>(toastBehaviors);
   useImperativeHandle(ref, () => button.current!, [button]);

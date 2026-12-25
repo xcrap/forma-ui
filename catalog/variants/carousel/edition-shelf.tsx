@@ -4,7 +4,7 @@ const issues = [
   ['horizon', 'Faial · Tide tables'],
   ['night', 'São Miguel · Archives'],
   ['dusk', 'Flores · Walking map'],
-];
+] as const;
 export default function Example() {
   return (
     <Carousel

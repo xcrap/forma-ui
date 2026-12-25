@@ -48,9 +48,6 @@ export function enhanceAutocomplete(root) {
   list.dataset.part = 'list';
   list.id = partId('suggestions');
   list.setAttribute('role', 'listbox');
-  const label = input.labels[0]?.textContent.trim();
-  const names = label ? ['suggestionsForLabel', 'suggestionsLabel'] : 'suggestionsLabel';
-  list.setAttribute('aria-label', word(root, names, { field: label }));
   const note = doc.createElement('p');
   note.dataset.part = 'empty';
   note.setAttribute('role', 'status');
@@ -142,6 +139,9 @@ export function enhanceAutocomplete(root) {
       flyout.close();
       return;
     }
+    const label = input.labels[0]?.textContent.trim();
+    const names = label ? ['suggestionsForLabel', 'suggestionsLabel'] : 'suggestionsLabel';
+    list.setAttribute('aria-label', word(root, names, { field: label }));
     // Suggestions that come from a server take a moment.
     const loading = root.hasAttribute('data-loading');
     matches = all.filter((option) => {
@@ -240,6 +240,8 @@ export function enhanceAutocomplete(root) {
     observer.disconnect();
     panel.remove();
     for (const [attr, value] of original) {
+      // The page has given its list another id by now.
+      if (attr === 'list' && input.hasAttribute(attr)) continue;
       if (value === null) input.removeAttribute(attr);
       else input.setAttribute(attr, value);
     }

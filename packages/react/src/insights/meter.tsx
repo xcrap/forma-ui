@@ -10,16 +10,16 @@ export interface MeterPart {
 }
 
 interface MeterRange {
-  value?: number;
+  value?: number | undefined;
   /** Below `low` and above `high` the amount leaves its comfortable range. */
-  low?: number;
-  high?: number;
+  low?: number | undefined;
+  high?: number | undefined;
   /** Where a good value lies. It decides which side of `low` and `high` is the bad one. */
-  optimum?: number;
+  optimum?: number | undefined;
   /** A fixed tone, for a range without thresholds. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** `upright` is as small as an icon. Its label and its value are read out and not shown. */
-  variant?: 'bar' | 'ring' | 'upright';
+  variant?: 'bar' | 'ring' | 'upright' | undefined;
   parts?: undefined;
 }
 
@@ -28,19 +28,19 @@ type MeterParts = { [Key in Exclude<keyof MeterRange, 'value' | 'parts'>]?: unde
   /** What the amount is made of. Four parts have a color each; group the rest in a fifth. */
   parts: readonly MeterPart[];
   /** The whole amount. Defaults to the sum of the parts. */
-  value?: number;
+  value?: number | undefined;
 };
 
 export type MeterProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   label: ReactNode;
-  min?: number;
-  max?: number;
+  min?: number | undefined;
+  max?: number | undefined;
   /** The amount in words. Defaults to a percentage, which stands in a ring when this is long. */
-  valueText?: string;
+  valueText?: string | undefined;
   help?: ReactNode;
-  size?: ComponentSize;
+  size?: ComponentSize | undefined;
   /** A line on the bar, where the amount should be. Say in `help` what it stands for. */
-  target?: number;
+  target?: number | undefined;
 } & (MeterRange | MeterParts);
 
 const round = (value: number) => Number(value.toFixed(2));

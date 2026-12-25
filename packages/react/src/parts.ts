@@ -17,7 +17,9 @@ export type PartProps<Element extends Tag> = Omit<ComponentPropsWithRef<Element>
 export type Parts<Elements extends Record<string, Tag>, Signs extends keyof Elements = never> = {
   readonly [Name in keyof Elements]?: Name extends 'root'
     ? Omit<PartProps<Elements[Name]>, 'className' | 'style' | 'ref'>
-    : PartProps<Elements[Name]> & (Name extends Signs ? { children?: ReactElement } : unknown);
+    : | (PartProps<Elements[Name]> &
+          (Name extends Signs ? { children?: ReactElement | undefined } : unknown))
+      | undefined;
 };
 
 /** Gives an element to a ref, and returns how to take it back. */

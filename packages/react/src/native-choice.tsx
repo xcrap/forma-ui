@@ -1,6 +1,7 @@
 'use client';
 import {
   useImperativeHandle,
+  useInsertionEffect,
   useLayoutEffect,
   useRef,
   type ComponentPropsWithRef,
@@ -50,9 +51,21 @@ export function keepOptions(select: HTMLSelectElement, value: unknown) {
 
 /** The select inside a component. */
 export function NativeSelect({ ref, ...props }: ComponentPropsWithRef<'select'>) {
-  const { value } = props;
+  const { value, defaultValue } = props;
   const own = useDefault(ref, (select) => {
     if (value != null) keepOptions(select, value);
   });
+  // React gives a text field its new default, but not a list. It has to be there before React takes
+  // the form back after an action, and the other effects are too late for that.
+  useInsertionEffect(() => {
+    const select = own.current;
+    if (!select || value != null || defaultValue == null) return;
+    const chosen = Array.from(select.options, (option) => option.selected);
+    keepOptions(select, defaultValue);
+    // Only the reset goes there. Until then what is chosen stays.
+    Array.from(select.options).forEach((option, index) => {
+      if (option.selected !== chosen[index]) option.selected = chosen[index]!;
+    });
+  }, [JSON.stringify(defaultValue)]);
   return <select {...props} ref={own} />;
 }

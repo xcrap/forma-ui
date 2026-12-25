@@ -3,6 +3,7 @@ import {
   answersEscape,
   askOpen,
   createFocusReturn,
+  focusedIn,
   openLayers,
   trackOpen,
 } from './overlay-state.js';
@@ -10,6 +11,8 @@ import { onSwipe } from './on-swipe.js';
 
 // The value of the button that asked to close, kept for a close that is confirmed later.
 const answers = new WeakMap();
+// Dialogs that wait for their page, with what had the focus in them.
+const waiting = new WeakMap();
 export const dialogBehavior = ['dialog[data-fui="dialog"]', enhanceDialog];
 
 /** Follow a dialog. Each of its controls calls this, and it is mounted only once. */
@@ -133,6 +136,8 @@ function enhanceDialog(dialog) {
       focus.remember();
       dialog.returnValue = '';
       dialog.showModal();
+      waiting.get(dialog)?.focus({ preventScroll: true });
+      waiting.delete(dialog);
     },
     hide: () => dialog.close(answers.get(dialog)),
     signal,
@@ -143,13 +148,19 @@ function enhanceDialog(dialog) {
     else {
       refused = false;
       answers.delete(dialog);
-      focus.restoreLost();
+      if (!waiting.has(dialog)) focus.restoreLost();
       dialog.removeAttribute('data-behind');
     }
     report();
     markCovered(doc);
   });
   observer.observe(dialog, { attributes: true, attributeFilter: ['open'] });
+
+  dialog.addEventListener(
+    'fui:put-away',
+    ({ target }) => target === dialog && dialog.open && putAway(dialog),
+    { signal },
+  );
 
   // Escape, the back gesture and a click outside arrive here.
   dialog.addEventListener(
@@ -209,11 +220,16 @@ function enhanceDialog(dialog) {
 }
 
 /**
- * React keeps a page that it hides with <Activity>. A dialog that is open in it cannot be seen any
- * more, and would still stop every press on the next page. It opens again with its page, so nobody
- * is told that it has closed.
+ * React keeps a page that it hides, with <Activity> or while a part of it is loading. A dialog that
+ * is open in it cannot be seen any more, and would still stop every press on what is there instead.
+ * It opens again with its page, so nobody is told that it has closed.
  */
 function putAway(dialog) {
+  // The focus can be in a dialog inside this one, which goes away after it.
+  const held = focusedIn(dialog);
+  const home = held?.closest('dialog');
+  if (home && dialog.contains(home)) waiting.set(home, held);
+  if (!waiting.has(dialog)) waiting.set(dialog, undefined);
   const silence = (event) => event.stopImmediatePropagation();
   dialog.addEventListener('close', silence, { capture: true, once: true });
   dialog.close();

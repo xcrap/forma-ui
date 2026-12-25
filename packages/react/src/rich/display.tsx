@@ -21,39 +21,41 @@ export interface CarouselSlide {
   thumbnail?: ReactNode;
   id: string;
   content: ReactNode;
-  label?: string;
+  label?: string | undefined;
   /** Attributes for this slide alone, such as `data-testid`. */
-  props?: PartProps<'div'>;
+  props?: PartProps<'div'> | undefined;
 }
 export type CarouselProps = Omit<ComponentPropsWithRef<'section'>, 'children'> & {
   label: string;
   slides: readonly CarouselSlide[];
   /** Buttons for each slide. `true` numbers them, and `thumbnails` shows the `thumbnail` of each. */
-  indicators?: boolean | 'dots' | 'thumbnails';
-  layout?: 'single' | 'peek';
+  indicators?: boolean | 'dots' | 'thumbnails' | undefined;
+  layout?: 'single' | 'peek' | undefined;
   /** How many slides show at once. A narrow carousel shows fewer. */
-  perView?: number;
+  perView?: number | undefined;
   /** Put the two buttons on the slides instead of over them. */
-  controls?: 'above' | 'over';
+  controls?: 'above' | 'over' | undefined;
   /** The slide to show. Change it together with `onIndexChange`. */
-  index?: number;
-  defaultIndex?: number;
+  index?: number | undefined;
+  defaultIndex?: number | undefined;
   /** Called while the slides move, however they do. */
-  onIndexChange?: (index: number) => void;
+  onIndexChange?: ((index: number) => void) | undefined;
   /** The `children` of `previous` and `next` replace the arrows. `marker` is every dot. */
-  parts?: Parts<
-    {
-      controls: 'div';
-      previous: 'button';
-      position: 'span';
-      next: 'button';
-      track: 'div';
-      slide: 'div';
-      markers: 'div';
-      marker: 'button';
-    },
-    'previous' | 'next'
-  >;
+  parts?:
+    | Parts<
+        {
+          controls: 'div';
+          previous: 'button';
+          position: 'span';
+          next: 'button';
+          track: 'div';
+          slide: 'div';
+          markers: 'div';
+          marker: 'button';
+        },
+        'previous' | 'next'
+      >
+    | undefined;
 };
 export function Carousel({
   slides,
@@ -177,11 +179,11 @@ export function Carousel({
 interface ChartRow {
   label: string;
   /** What happened here, such as `New issue`. It stands over the plot and beside the values. */
-  note?: string;
+  note?: string | undefined;
   /** The one to look at, such as now: a point on the line, or the bar that keeps its color. */
-  highlight?: boolean;
+  highlight?: boolean | undefined;
   /** The color of a part of a donut: one of the four of the theme, or a color of your own. */
-  color?: 1 | 2 | 3 | 4 | (string & {});
+  color?: 1 | 2 | 3 | 4 | (string & {}) | undefined;
 }
 export interface ChartPoint extends ChartRow {
   /** `null` leaves a gap. */
@@ -193,9 +195,9 @@ export interface GroupedChartPoint extends ChartRow {
 export interface ChartSeries {
   name: string;
   /** One of the four colors of the theme, or a color of your own. By default the next free one. */
-  color?: 1 | 2 | 3 | 4 | (string & {});
+  color?: 1 | 2 | 3 | 4 | (string & {}) | undefined;
   /** The period before, drawn in gray. */
-  previous?: boolean;
+  previous?: boolean | undefined;
 }
 export interface ChartTarget {
   value: number;
@@ -209,71 +211,74 @@ export type ChartProps = Omit<ComponentPropsWithRef<'figure'>, 'children' | 'tit
   /** Controls beside the title, such as one for the period. */
   actions?: ReactNode;
   data: readonly (ChartPoint | GroupedChartPoint)[];
-  series?: readonly (string | ChartSeries)[];
+  series?: readonly (string | ChartSeries)[] | undefined;
   /** `donut` draws each row as a part of a ring, with the total in the middle. */
-  variant?: 'bar' | 'line' | 'area' | 'donut';
+  variant?: 'bar' | 'line' | 'area' | 'donut' | undefined;
   /** The word for the total in the middle of a donut, and beside the pointer in a stack. */
-  totalLabel?: string;
+  totalLabel?: string | undefined;
   /** Bars or areas on top of each other, for parts of a whole. */
-  stacked?: boolean;
+  stacked?: boolean | undefined;
   /** Bars that lie down, for names that are longer than a date. */
-  orientation?: 'vertical' | 'horizontal';
+  orientation?: 'vertical' | 'horizontal' | undefined;
   /** Lines are curves that never leave their values. `straight` goes from point to point. */
-  curve?: 'smooth' | 'straight';
+  curve?: 'smooth' | 'straight' | undefined;
   /** Only every so many labels under the axis, such as 4 for quarters of an hour. */
-  labelEvery?: number;
+  labelEvery?: number | undefined;
   /** A dashed line at the value that should be reached. */
-  target?: ChartTarget | readonly ChartTarget[];
+  target?: ChartTarget | readonly ChartTarget[] | undefined;
   /** The values in the plot: on every mark, only at the end of a line, or none. */
-  values?: 'auto' | 'all' | 'none';
+  values?: 'auto' | 'all' | 'none' | undefined;
   /** `filter` makes a switch of each name in the legend. */
-  legend?: 'plain' | 'filter' | 'none';
-  size?: ComponentSize;
+  legend?: 'plain' | 'filter' | 'none' | undefined;
+  size?: ComponentSize | undefined;
   /** The color of a chart with one series, when it is good or bad news. */
-  tone?: Tone;
+  tone?: Tone | undefined;
   /** The axis reaches at least this far, so two charts can share a scale. */
-  min?: number;
-  max?: number;
+  min?: number | undefined;
+  max?: number | undefined;
   /** Called for the row that is pressed in the plot, or by its name in the table. */
-  onPointSelect?: (point: ChartPoint | GroupedChartPoint, index: number) => void;
+  onPointSelect?: ((point: ChartPoint | GroupedChartPoint, index: number) => void) | undefined;
   /**
    * Called for the point under the pointer or the arrow keys, so that the page can show it. When
    * nobody reads any more it is called without a point, and the index is -1.
    */
-  onPointChange?: (point: ChartPoint | GroupedChartPoint | undefined, index: number) => void;
+  onPointChange?:
+    ((point: ChartPoint | GroupedChartPoint | undefined, index: number) => void) | undefined;
   /** The card with the values beside the pointer. `none` leaves it to `onPointChange`. */
-  readout?: 'card' | 'none';
+  readout?: 'card' | 'none' | undefined;
   /**
    * The id of an element that says the point which is read. Inside it and in the figure itself,
    * `data-chart-label` takes the name of the point and `data-chart-value` its number, or that of the
    * series it names. They have their own text back afterwards.
    */
-  readoutTarget?: string;
+  readoutTarget?: string | undefined;
   /** The plot takes focus, and the arrow keys read it point by point. */
-  focusable?: boolean;
+  focusable?: boolean | undefined;
   /** `focus` shows the line that opens the table only to those who come to it with Tab. */
-  table?: 'visible' | 'focus';
-  labelHeading?: string;
-  valueHeading?: string;
+  table?: 'visible' | 'focus' | undefined;
+  labelHeading?: string | undefined;
+  valueHeading?: string | undefined;
   /** Compact drops the axes, for a small trend beside a stated number. */
-  density?: 'default' | 'compact';
+  density?: 'default' | 'compact' | undefined;
   /** `Intl.NumberFormat` options for the axis, the end of a line and the values under the pointer. */
-  format?: Intl.NumberFormatOptions;
+  format?: Intl.NumberFormatOptions | undefined;
   /** The language of the numbers. Without one it is the `lang` of the page. */
-  locale?: string;
+  locale?: string | undefined;
   /** Start the axis of a line near its lowest value instead of at zero. */
-  scale?: 'zero' | 'fit';
+  scale?: 'zero' | 'fit' | undefined;
   /** Shown in the plot while there is no data. */
-  emptyText?: string;
+  emptyText?: string | undefined;
   /** `data` is the table and the line that opens it. */
-  parts?: Parts<{
-    title: 'figcaption';
-    plot: 'div';
-    legend: 'ul';
-    data: 'details';
-    summary: 'summary';
-    table: 'table';
-  }>;
+  parts?:
+    | Parts<{
+        title: 'figcaption';
+        plot: 'div';
+        legend: 'ul';
+        data: 'details';
+        summary: 'summary';
+        table: 'table';
+      }>
+    | undefined;
 };
 export function Chart({
   title,

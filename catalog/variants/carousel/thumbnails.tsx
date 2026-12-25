@@ -4,7 +4,7 @@ const pictures = [
   ['sunset', 'Sunset on Pico'],
   ['horizon', 'The sea at first light'],
   ['dusk', 'Dusk over Flores'],
-];
+] as const;
 
 export default function Example() {
   return (

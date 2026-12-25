@@ -43,39 +43,41 @@ export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' 
      * `<Avatar>`, a `<Progress layout="ring">`, or a `<Badge dot>` without words.
      */
     items: readonly ActionItem[];
-    shortcut?: string;
-    inline?: boolean;
+    shortcut?: string | undefined;
+    inline?: boolean | undefined;
     /** `frameless` leaves out the border and shadow, for a list inside a menu or a card. */
-    appearance?: 'frameless';
-    size?: ComponentSize;
-    onSelect?: (value: string) => void;
+    appearance?: 'frameless' | undefined;
+    size?: ComponentSize | undefined;
+    onSelect?: ((value: string) => void) | undefined;
     /** Receives what is typed, to fetch rows from a server. */
-    onQueryChange?: (query: string) => void;
+    onQueryChange?: ((query: string) => void) | undefined;
     /** Set it to false when `items` are the results of a search already. */
-    filter?: boolean;
+    filter?: boolean | undefined;
     /** Say that rows are on their way. */
-    loading?: boolean;
-    placeholder?: string;
-    emptyText?: string;
-    backLabel?: string;
+    loading?: boolean | undefined;
+    placeholder?: string | undefined;
+    emptyText?: string | undefined;
+    backLabel?: string | undefined;
     /** What to print under the results. A dialog shows the keys by default; null leaves it out. */
     hints?: ReactNode;
     /** The link component of your router, for rows with an `href`. */
-    linkAs?: ElementType;
-    parts?: Parts<{
-      dialog: 'dialog';
-      search: 'div';
-      input: 'input';
-      close: 'button';
-      actions: 'div';
-      'group-title': 'strong';
-      row: 'button';
-      leading: 'span';
-      trailing: 'span';
-      shortcut: 'kbd';
-      empty: 'p';
-      hints: 'div';
-    }>;
+    linkAs?: ElementType | undefined;
+    parts?:
+      | Parts<{
+          dialog: 'dialog';
+          search: 'div';
+          input: 'input';
+          close: 'button';
+          actions: 'div';
+          'group-title': 'strong';
+          row: 'button';
+          leading: 'span';
+          trailing: 'span';
+          shortcut: 'kbd';
+          empty: 'p';
+          hints: 'div';
+        }>
+      | undefined;
   };
 const paletteKeys = (move: string, choose: string) => (
   <>
@@ -90,7 +92,7 @@ const paletteKeys = (move: string, choose: string) => (
     </span>
   </>
 );
-type CommandGroup = { page?: string; title: ReactNode; rows: ActionItem[] };
+type CommandGroup = { page?: string | undefined; title: ReactNode; rows: ActionItem[] };
 /** The rows by page and group. A page without groups takes its title from the row that opens it. */
 function pagesOf(items: readonly ActionItem[], opener?: ActionItem): CommandGroup[] {
   const groups = Array.from(new Set(items.map((item) => item.group ?? '')));
@@ -315,22 +317,22 @@ export type ContextMenuProps = Omit<ComponentPropsWithRef<'div'>, 'onSelect'> &
      * Receives the value of the chosen item, and what the menu was opened on: the element that was
      * pressed, and the value of the nearest `data-context-value` around it.
      */
-    onSelect?: (value: string, about: ContextAbout) => void;
+    onSelect?: ((value: string, about: ContextAbout) => void) | undefined;
     /**
      * Called when it opens or closes, or asks to when `open` is set. The second argument says why,
      * and what the menu is about. Change `items` here.
      */
-    onOpenChange?: (open: boolean, details: OpenChangeDetails & ContextAbout) => void;
+    onOpenChange?: ((open: boolean, details: OpenChangeDetails & ContextAbout) => void) | undefined;
     /** Open only on what has a `data-context-value`. The rest keeps the browser's own menu. */
-    valuesOnly?: boolean;
+    valuesOnly?: boolean | undefined;
     /** Leave the browser's own menu alone. The menu button is disabled too. */
-    disabled?: boolean;
+    disabled?: boolean | undefined;
     /** The size of the rows and of the button. */
-    size?: ComponentSize;
-    triggerProps?: Omit<ButtonProps, 'children' | 'type'>;
+    size?: ComponentSize | undefined;
+    triggerProps?: Omit<ButtonProps, 'children' | 'type'> | undefined;
     /** The link component of your router, for rows with an `href`. */
-    linkAs?: ElementType;
-    parts?: Parts<MenuParts & { surface: 'div' }>;
+    linkAs?: ElementType | undefined;
+    parts?: Parts<MenuParts & { surface: 'div' }> | undefined;
   };
 export function ContextMenu({
   trigger,
@@ -410,28 +412,28 @@ export type OverlayPosition = 'top' | 'bottom' | 'left' | 'right';
 export type OverlayAlign = 'start' | 'center' | 'end';
 export type OverlayPlacement = {
   /** The side it opens on. It takes the opposite one where there is no room. */
-  position?: OverlayPosition;
+  position?: OverlayPosition | undefined;
   /** Which edge or middle of the trigger it lines up with. */
-  align?: OverlayAlign;
+  align?: OverlayAlign | undefined;
   /** Pixels between it and the trigger. */
-  gap?: number;
+  gap?: number | undefined;
   /** Point at the trigger. A panel that has to scroll drops the arrow. */
-  arrow?: boolean;
+  arrow?: boolean | undefined;
 };
 export type PopoverProps = ComponentPropsWithRef<'div'> &
   OpenStateProps &
   OverlayPlacement & {
     /** The label of the button. Leave it out and use `open` to open the panel from elsewhere. */
     trigger?: ReactNode;
-    triggerProps?: Omit<ButtonProps, 'children' | 'type' | 'popoverTarget'>;
-    label?: string;
-    size?: ComponentSize;
+    triggerProps?: Omit<ButtonProps, 'children' | 'type' | 'popoverTarget'> | undefined;
+    label?: string | undefined;
+    size?: ComponentSize | undefined;
     /** As wide as the button that opens it. */
-    width?: 'trigger';
+    width?: 'trigger' | undefined;
     /** Under 30rem of window, come from the bottom as a sheet. */
-    narrow?: 'sheet';
-    hover?: boolean;
-    parts?: Parts<{ surface: 'div' }>;
+    narrow?: 'sheet' | undefined;
+    hover?: boolean | undefined;
+    parts?: Parts<{ surface: 'div' }> | undefined;
   };
 export function Popover({
   trigger,
@@ -488,20 +490,20 @@ export type TooltipProps = Omit<ComponentPropsWithRef<'span'>, 'children' | 'con
   OverlayPlacement & {
     content: ReactNode;
     /** `lg` is for a definition or a sentence. */
-    size?: 'lg';
+    size?: 'lg' | undefined;
     /** `outline` has the colors of a menu. The default is dark on light and light on dark. */
-    appearance?: 'solid' | 'outline';
+    appearance?: 'solid' | 'outline' | undefined;
     /** Milliseconds before a pointer opens it. The default is 400. */
-    openDelay?: number;
-    activatable?: boolean;
+    openDelay?: number | undefined;
+    activatable?: boolean | undefined;
     /** `surface` is the hint. */
-    parts?: Parts<{ surface: 'span' }>;
+    parts?: Parts<{ surface: 'span' }> | undefined;
     children: ReactElement<{
-      'aria-describedby'?: string;
-      interestfor?: string;
-      popoverTarget?: string;
-      popoverTargetAction?: 'show';
-      'aria-expanded'?: boolean;
+      'aria-describedby'?: string | undefined;
+      interestfor?: string | undefined;
+      popoverTarget?: string | undefined;
+      popoverTargetAction?: 'show' | undefined;
+      'aria-expanded'?: boolean | undefined;
     }>;
   };
 export function Tooltip({

@@ -6,7 +6,7 @@ import { useBehavior } from '../use-behavior.js';
 
 export type TableScrollProps = ComponentPropsWithRef<'div'> & {
   /** What stays in view while the rest scrolls. `--fui-table-height` limits the height. */
-  sticky?: 'head' | 'column' | 'both';
+  sticky?: 'head' | 'column' | 'both' | undefined;
 };
 
 /** Lets a wide table scroll inside its own frame. While it does, Tab stops there. */
