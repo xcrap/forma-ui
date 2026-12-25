@@ -163,7 +163,7 @@ The files of the head above are also in the package, for your own server. Copy `
 
 ### Tailwind
 
-`@import 'formafui';` is the same line for the Tailwind CLI and for Vite. It brings the components, the theme and utilities such as `text-fui-muted`. Forma comes after the reset of Tailwind and before your utilities, so a class on a component wins. Where Tailwind runs through PostCSS, as in Next.js, import `formafui/full.css` in its place. You need Tailwind CSS 4.3.5 or later in the 4.x series.
+`@import 'formafui';` is the same line for the Tailwind CLI and for Vite. It brings the components, the theme and utilities such as `text-fui-muted`. Forma comes after the reset of Tailwind and before your utilities, so a class on a component wins. Where Tailwind runs through PostCSS, as in Next.js, import `formafui/full.css` in its place. You need Tailwind CSS 4.3.0 or later in the 4.x series.
 
 If the page links the files of `fui build`, import only the utilities, with `formafui/tokens.css`.
 

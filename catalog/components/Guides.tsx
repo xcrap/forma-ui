@@ -174,7 +174,7 @@ enhanceWith(dialogBehaviors);`}
         />
         <p>
           Where Tailwind runs through PostCSS, as in Next.js, import <code>formafui/full.css</code>{' '}
-          in place of <code>formafui</code>. You need Tailwind CSS 4.3.5 or later.
+          in place of <code>formafui</code>. You need Tailwind CSS 4.3.0 or later.
         </p>
       </div>
     </>

@@ -17,17 +17,22 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
 const command = process.argv[2];
-if (command === 'install' || command === 'init') {
+const help = ['help', '-h', '--help'].some((arg) => process.argv.slice(2).includes(arg));
+if (!help && (command === 'install' || command === 'init')) {
   const setup = await import('./setup.mjs');
-  setup[command](process.argv.slice(3));
+  try {
+    setup[command](process.argv.slice(3));
+  } catch (error) {
+    // Such as a folder that nobody may write to.
+    console.error('Forma UI: ' + error.message);
+    process.exit(1);
+  }
   process.exit();
 }
 
 // Hand over to the native program. It comes with this package, and an installed one
 // serves where that has no copy for this computer.
-const jsonHelp =
-  process.argv.includes('--json') &&
-  ['help', '-h', '--help'].some((arg) => process.argv.slice(2).includes(arg));
+const jsonHelp = help && process.argv.includes('--json');
 if (
   jsonHelp ||
   !command ||
@@ -123,7 +128,7 @@ after Tailwind. For the Tailwind CLI, set --public-dir to the site root to
 serve fonts and icons under /forma-assets/.`);
   process.exit(values.help || command === 'help' ? 0 : 1);
 }
-const { buildStyles, isSource, signature, unnamedNote, unreadableNote } =
+const { buildStyles, isSource, signature, unknownNote, unnamedNote, unreadableNote } =
   await import('./build.mjs');
 if (standalone && publicDir)
   throw new Error('--standalone writes assets next to the CSS. Omit --public-dir.');
@@ -166,7 +171,7 @@ function updateWatchers(dirs) {
       if (path === output || excludeDirs.includes(path)) return;
       if (
         watchers.has(path) ||
-        isSource(name, statSync(path, { throwIfNoEntry: false })?.isDirectory(), false, automatic)
+        isSource(path, statSync(path, { throwIfNoEntry: false })?.isDirectory())
       )
         schedule();
     });
@@ -186,7 +191,7 @@ function build() {
   // A new public/ directory can itself contain templates on the next save.
   mkdirSync(dirname(output), { recursive: true });
   const dirs = new Set();
-  const { css, names, found, files, unnamed, unreadable } = buildStyles({
+  const { css, names, found, files, unknown, unnamed, unreadable } = buildStyles({
     paths,
     include: values.include,
     all: values.all,
@@ -204,6 +209,7 @@ function build() {
     console.warn(`Forma UI: no components found in ${files} ${files === 1 ? 'file' : 'files'}.`);
   if (unreadable.length) console.warn(unreadableNote(unreadable, resolve('.')));
   if (unnamed.length) console.warn(unnamedNote(unnamed, resolve('.'), '--include dialog,toast'));
+  if (unknown.length) console.warn(unknownNote(unknown, '--include'));
   console.log(
     'Forma UI: ' +
       (values.all ? 'all components' : [...names].sort().join(', ') || 'shared styles only') +

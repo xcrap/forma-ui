@@ -1,28 +1,17 @@
-import { existsSync, globSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { existsSync, readFileSync, realpathSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, extname, resolve, sep } from 'node:path';
 import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
-import { buildStyles, isSource, unnamedNote, unreadableNote } from './build.mjs';
+import { buildStyles, isWanted, unknownNote, unnamedNote, unreadableNote } from './build.mjs';
+import { least, outdated } from './setup.mjs';
 
 /** The value of an option that the Tailwind CLI was started with. */
 function argument(short, long) {
   const args = process.argv.slice(2);
-  const at = args.findIndex((arg) => arg === short || arg === long || arg.startsWith(long + '='));
-  return at < 0 ? undefined : (args[at].split('=')[1] ?? args[at + 1]);
-}
-
-/** The sheet that an import names, with or without .css: './shared', or a file of a package. */
-function stylesheet(base, name) {
-  const file = name.endsWith('.css') ? name : name + '.css';
-  if (name.startsWith('.'))
-    return name.split('/').includes('node_modules') ? undefined : resolve(base, file);
-  // Our own sheets have no sources.
-  if (/^formafui(?:\/|$)/.test(name)) return;
-  for (let dir = base; ; dir = dirname(dir)) {
-    const path = join(dir, 'node_modules', file);
-    if (statSync(path, { throwIfNoEntry: false })?.isFile()) return realpathSync(path);
-    if (dir === dirname(dir)) return;
-  }
+  const at = args.findIndex((arg) => [short, long].includes(arg.split('=')[0]));
+  if (at < 0) return;
+  return args[at].includes('=') ? args[at].slice(args[at].indexOf('=') + 1) : args[at + 1];
 }
 
 /** "fui-{dialog,toast}" is short for both, as in any @source inline(). */
@@ -32,62 +21,57 @@ function braces(text) {
   return choices.split(',').flatMap((choice) => braces(before + choice + after));
 }
 
-/** What the stylesheet tells Tailwind to scan. A site and its admin can each have their own. */
-export function sources(input, root) {
-  const sheets = new Set();
-  const [files, excludeDirs, include] = [[], [], []];
-  let automatic = root;
+/**
+ * The files that Tailwind reads for this stylesheet, and the components that it names. Tailwind
+ * itself answers, so imports, @source, @config, links and .gitignore mean the same to both. Its CLI
+ * brings the two packages for that. The standalone CLI has them inside, where nobody can ask.
+ */
+export async function sources(input, root) {
+  const require = createRequire(realpathSync(process.argv[1]));
+  const { compile } = require('@tailwindcss/node');
+  const { Scanner } = require('@tailwindcss/oxide');
+  const sheets = [input];
+  const { root: automatic, sources } = await compile(readFileSync(input, 'utf8'), {
+    base: dirname(input),
+    onDependency: (path) => sheets.push(path),
+  });
 
-  function find(base, pattern, exclude) {
-    const path = resolve(base, pattern);
-    if (existsSync(path)) return [path];
-    // An explicit extension opts in a custom template language. Broad globs still
-    // skip binary files, and a matching directory must not widen a file glob.
-    const explicit = /\.(?:[\w-]+|\{[\w,-]+\})$/.test(pattern);
-    // Start at the folder that exists. Brackets in its name are no pattern, and it
-    // can be inside node_modules, which is skipped below it.
-    let cwd = dirname(path);
-    while (!existsSync(cwd)) cwd = dirname(cwd);
-    return globSync(relative(cwd, path).split(sep).join('/'), {
-      cwd,
-      withFileTypes: true,
-      exclude: (entry) => entry.isDirectory() && !isSource(entry.name, true),
-    })
-      .filter((entry) => exclude || (entry.isFile() && isSource(entry.name, false, explicit)))
-      .map((entry) => resolve(entry.parentPath, entry.name));
-  }
-
-  function visit(file) {
-    const id = realpathSync(file);
-    if (sheets.has(id)) return;
-    sheets.add(id);
-    const base = dirname(file);
-    const sheet = postcss.parse(readFileSync(file, 'utf8'), { from: file });
-    sheet.walkAtRules('import', ({ params }) => {
-      const name = params.match(/^['"]([^'"]+)['"]/)?.[1];
-      if (!name) return;
-      if (/^tailwindcss(?:\/utilities(?:\.css)?)?$/.test(name)) {
-        const source = params.match(/\bsource\(\s*(?:['"](.+?)['"]|(none))\s*\)/);
-        if (source) automatic = source[2] ? undefined : resolve(base, source[1]);
-        return;
-      }
-      const imported = stylesheet(base, name);
-      if (imported && lstatSync(imported, { throwIfNoEntry: false })?.isFile()) visit(imported);
-    });
-    sheet.walkAtRules('source', ({ params }) => {
-      const path = params.match(/^(not\s+)?['"](.+?)['"]$/);
-      if (path) {
-        const paths = path[1] ? excludeDirs : files;
-        for (const match of find(base, path[2], !!path[1])) paths.push(match);
-      }
-      const inline = params.match(/^inline\(\s*['"](.+)['"]\s*\)$/);
+  const include = [];
+  for (const sheet of new Set(sheets)) {
+    if (!sheet.endsWith('.css')) continue;
+    postcss.parse(readFileSync(sheet, 'utf8')).walkAtRules('source', ({ params }) => {
+      const inline = params.match(/^inline\(\s*['"]([^]+)['"]\s*\)$/);
       for (const name of inline?.[1].split(/\s+/).flatMap(braces) ?? [])
         if (name.startsWith('fui-')) include.push(name.slice(4));
     });
   }
 
-  visit(input);
-  return { paths: automatic ? [automatic, ...files] : files, include, excludeDirs };
+  const project = { base: root, pattern: '**/*' };
+  if (automatic === undefined) throw new Error('It does not name the folder that it scans.');
+  if (automatic !== 'none') sources.unshift(automatic ?? project);
+  const patterns = sources.filter(({ negated }) => !negated);
+  // A type that is left out otherwise is wanted when a pattern names it.
+  const types = new Set(patterns.flatMap(({ pattern }) => pattern.split(/[.{},]/).slice(1)));
+  // Where each one starts. Brackets in the name of a folder that exists are no pattern.
+  const starts = patterns.map((source) => {
+    let start = resolve(source.base, source.pattern);
+    while (!existsSync(start)) start = dirname(start);
+    return { start: realpathSync(start), project: source === project };
+  });
+  const { files } = new Scanner({
+    sources: sources.map((source) => ({ ...source, negated: !!source.negated })),
+  });
+  const gone = files.find((file) => !existsSync(file));
+  if (gone) throw new Error(`There is no ${gone}.`);
+  const paths = files.filter((file) => {
+    const explicit = types.has(extname(file).slice(1));
+    const from = starts.filter(({ start }) => file === start || file.startsWith(start + sep));
+    // Through a link to a folder above, a file can be outside of all of them.
+    if (!from.length) from.push({ start: dirname(file) });
+    return from.some((source) => isWanted({ ...source, file, explicit }));
+  });
+  // No page has no template. Rather all components than none, until the path is right.
+  return { paths, include, all: patterns.length > 0 && !paths.length };
 }
 
 /*
@@ -148,37 +132,71 @@ function rules(node, weight = 0) {
   return result;
 }
 
-export default function forma({ addBase }) {
-  const root = resolve(argument(undefined, '--cwd') ?? '.');
-  const from = argument('-i', '--input');
-  const to = argument('-o', '--output');
-  const output = to && to !== '-' ? resolve(root, to) : undefined;
-  const watch = process.argv.some((arg) => /^(?:-w|--watch(?:=.*)?)$/.test(arg));
-  // PostCSS has no such options, and has to move the fonts and icons itself. Vite never comes
-  // here: package.json gives it the full stylesheet.
-  if (!from && !to)
-    throw new Error(
-      "Forma UI: Tailwind runs through PostCSS here. Import 'formafui/full.css' in place of 'formafui'.",
+const root = resolve(argument(undefined, '--cwd') ?? '.');
+const from = argument('-i', '--input');
+const to = argument('-o', '--output');
+const output = to && to !== '-' ? resolve(root, to) : undefined;
+const watch = process.argv.some((arg) => /^(?:-w|--watch(?:=.*)?)$/.test(arg));
+// To answer, Tailwind reads the stylesheet once more, and with it this file. That copy does nothing.
+const asking = Symbol.for('formafui.asking');
+const copy = globalThis[asking];
+// Tailwind does not wait for a plugin, but it does wait for its file. Watch mode has every component.
+let templates = { all: true };
+const cli = from || to;
+const old = !copy && ((!cli && outdated('package.json')) || outdated(process.argv[1]));
+if (cli && old) console.warn('Forma UI: ' + old);
+let scanned = !copy && from && from !== '-' && !watch;
+if (scanned)
+  try {
+    globalThis[asking] = true;
+    // Node has nothing left to do when an answer never comes.
+    const silence = new Promise((_, reject) =>
+      process.once('beforeExit', () => reject(new Error('It does not answer.'))),
     );
-  const all = watch || !from || from === '-';
-  const { css, found, files, unnamed, unreadable } = buildStyles({
-    ...(all ? { all } : sources(resolve(root, from), root)),
+    templates = await Promise.race([sources(resolve(root, from), root), silence]);
+  } catch (error) {
+    scanned = false;
+    const [reason] = String(error?.message ?? error).split('\n');
+    console.warn(
+      'Forma UI: this Tailwind does not say which files it reads, so the stylesheet has every ' +
+        `component.${old ? '' : ' ' + reason}`,
+    );
+  } finally {
+    delete globalThis[asking];
+  }
+
+export default function forma({ addBase }) {
+  if (copy) return;
+  // PostCSS has no such options, and has to move the fonts and icons itself. Vite only comes here
+  // when its plugin is too old: package.json gives the others the full stylesheet.
+  if (!cli)
+    throw new Error(
+      `Forma UI: ${old ? old + '\n' : ''}Tailwind runs through PostCSS here, or through a Vite plugin ` +
+        `of Tailwind before ${least}. Import 'formafui/full.css' in place of 'formafui'.`,
+    );
+  const { css, found, files, unknown, unnamed, unreadable } = buildStyles({
+    ...templates,
     root,
     standalone: true,
     output: output ?? resolve(root, 'styles.css'),
     assetsDir: output && dirname(output),
   });
-  // One line for a build, so a template that was left out does not go unnoticed. Watch
-  // mode has every component and says nothing at each save.
-  if (!all) {
+  if (!output)
+    console.warn(
+      'Forma UI: icons and fonts are only copied beside a file. Name it with -o, or they are missing.',
+    );
+  // One line for a build, so a template that was left out does not go unnoticed.
+  if (scanned) {
     const read = files + (files === 1 ? ' file' : ' files');
     const names = found.length + (found.length === 1 ? ' component' : ' components');
     console.warn(
-      found.length
-        ? `Forma UI: ${names} from ${read}.`
-        : `Forma UI: no components found in ${read}. Check the @source paths in ${from}.`,
+      templates.all || !found.length
+        ? `Forma UI: no components found in ${read}. Check the @source paths in ${from}.` +
+            (templates.all ? ' Until then the stylesheet has every component.' : '')
+        : `Forma UI: ${names} from ${read}.`,
     );
   }
+  if (unknown.length) console.warn(unknownNote(unknown, '@source inline()'));
   if (unreadable.length) console.warn(unreadableNote(unreadable, root));
   if (unnamed.length)
     console.warn(unnamedNote(unnamed, root, '@source inline("fui-dialog fui-toast");'));

@@ -10,7 +10,7 @@ import { expect } from './patience.mjs';
 import { build as bundle } from 'esbuild';
 import { build, createServer, preview } from 'vite';
 import { checkSetup } from './check-setup.mjs';
-import { checkTailwind } from './check-tailwind.mjs';
+import { checkSources, checkTailwind } from './check-tailwind.mjs';
 import { buildForma } from './build-forma.mjs';
 
 const workspace = fileURLToPath(new URL('../', import.meta.url));
@@ -428,6 +428,7 @@ try {
   await expect(page.getByRole('group', { name: 'Light now' })).toBeVisible();
   await checkDevelopment(page, config);
   await checkTailwind(consumer, browser);
+  await checkSources(consumer);
   await checkSetup(join(consumer, packed.filename));
   assert.deepEqual(failures, []);
   console.log(

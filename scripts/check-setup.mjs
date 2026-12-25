@@ -127,6 +127,103 @@ export async function checkSetup(archive) {
     assert.equal(result.status, 0);
     assert.match(result.text, /fui build -i/);
 
+    // Only what a browser reads counts, wherever it is in the file. Every other byte stays.
+    for (const [index, [before, after]] of [
+      ["@import 'tailwindcss';\n/* @import 'formafui'; */", "\n@import 'formafui';\n/*"],
+      [
+        "/* @import 'tailwindcss'; */\n@import 'tailwindcss' prefix(tw)\n",
+        "(tw);\n@import 'formafui';",
+      ],
+      ["@layer a; @import 'tailwindcss'; @import './b.css';", "\n@import 'formafui'; @import './b"],
+      ["@import 'tailwindcss';\n/* caf\xe9 */", "'formafui';\n/* caf\xe9 */"],
+      ["@import 'tailwindcss';\n@source '../a/**/*.php';\n@import url('formafui');", undefined],
+      ["/* @import 'tailwindcss'; */", undefined],
+    ].entries()) {
+      const folder = 'text ' + index;
+      write(folder + '/package.json', has);
+      writeFileSync(join(root, folder, 'app.css'), before, 'latin1');
+      result = formafui(['init'], { cwd: folder });
+      assert.equal(result.status, 0, result.text);
+      const css = readFileSync(join(root, folder, 'app.css'), 'latin1');
+      if (after) assert.ok(css.includes(after), css);
+      else assert.equal(css, before);
+    }
+
+    // What it cannot do is one line that helps, and the project stays as it was.
+    const css = "@import 'tailwindcss';\n";
+    const odd = (name, args, message, options) => {
+      const { status, text } = formafui(args, { cwd: name, ...options });
+      assert.match(text, message, name);
+      assert.doesNotMatch(text, /\n +at /, name + ' has no stack: ' + text);
+      return status;
+    };
+    // With the mark that some editors on Windows put first.
+    write('three/package.json', '\ufeff' + has);
+    write('three/app.css', '@tailwind base;\n@tailwind utilities;\n');
+    assert.equal(odd('three', ['init'], /uses Tailwind 3.* needs Tailwind 4[^]*fui build -i/), 0);
+    assert.equal(odd('three', ['init', 'app.css'], /app\.css uses Tailwind 3/), 1);
+    // An older Tailwind: both versions and the command that updates it, before anything is added.
+    const needs = JSON.parse(read('node_modules/formafui/package.json')).peerDependencies;
+    const [least] = needs.tailwindcss.match(/[\d.]+/);
+    write(
+      'older/package.json',
+      '{"devDependencies":{"tailwindcss":"^4.0.0","@tailwindcss/vite":"^4.0.0"}}',
+    );
+    write('older/bun.lock', '');
+    write('older/app.css', css);
+    const version = (text) =>
+      write('older/node_modules/tailwindcss/package.json', JSON.stringify({ version: text }));
+    version('4.0.17');
+    const { text: old } = formafui(['init'], { cwd: 'older', path: bun });
+    assert.ok(old.includes(`has Tailwind CSS 4.0.17, and formafui needs ${least} or later`), old);
+    assert.match(old, /\n {2}bun add -D tailwindcss@4 @tailwindcss\/vite@4\n/);
+    assert.doesNotMatch(old, /bun got/);
+    assert.equal(read('older/app.css'), css);
+    // What a server installs has to stay there: -D would move it.
+    write(
+      'older/package.json',
+      '{"dependencies":{"tailwindcss":"^4.0.0"},"devDependencies":{"@tailwindcss/cli":"^4.0.0"}}',
+    );
+    odd('older', ['init'], /\n {2}bun add tailwindcss@4 @tailwindcss\/cli@4\n/);
+    version('3.4.17');
+    assert.equal(
+      odd('older', ['init'], /has Tailwind CSS 3\.4\.17.*[^]*npx @tailwindcss\/upgrade/),
+      1,
+    );
+    // Exactly the oldest one, a later one with a longer number, and a build of the day.
+    for (const text of [least, '4.10.0', '0.0.0-insiders.1a2b3c']) {
+      version(text);
+      write('older/app.css', css);
+      assert.equal(formafui(['init'], { cwd: 'older', path: bun }).status, 0, text);
+    }
+
+    write('broken/package.json', '{ "name": "x", }');
+    write('broken/app.css', css);
+    assert.equal(odd('broken', ['init'], /package\.json cannot be read/), 1);
+    assert.equal(odd('broken', ['init', '.'], /\. is not a stylesheet/), 1);
+    write('tool/package.json', '{}');
+    write('tool/pnpm-lock.yaml', '');
+    write('tool/app.css', css);
+    assert.equal(odd('tool', ['init'], /uses pnpm, which is not on your PATH/), 1);
+    assert.equal(read('tool/app.css'), css);
+    write('more/package.json', has);
+    for (const name of ['my site', 'b']) write(`more/${name}.css`, css);
+    assert.equal(odd('more', ['init'], /init "my site\.css"/), 1);
+    assert.equal(formafui(['init', 'my site.css'], { cwd: 'more' }).status, 0);
+    assert.doesNotMatch(formafui(['init'], { cwd: 'more' }).text, /init "my site\.css"/);
+    assert.equal(odd('more', ['init', '--help'], /For the project in this folder/), 0);
+    // An administrator may write everywhere.
+    if (process.getuid()) {
+      write('locked/package.json', has);
+      write('locked/app.css', css, 0o444);
+      write('locked/other.css', css);
+      chmodSync(join(root, 'locked/other.css'), 0);
+      assert.equal(odd('locked', ['init'], /permission denied.*app\.css/), 1);
+      mkdirSync(join(root, 'closed'));
+      chmodSync(join(root, 'closed'), 0o555);
+      assert.equal(odd('more', ['install'], /permission denied/, { home: 'closed' }), 1);
+    }
+
     // Everything else goes to the program, and says so where there is none.
     assert.equal(formafui(['docs', 'button', '--code']).text, 'fui got: docs button --code\n');
     assert.equal(formafui([]).text, 'fui got: \n');

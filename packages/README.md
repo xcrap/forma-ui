@@ -19,7 +19,7 @@ This adds the package and writes one line into the stylesheet that imports Tailw
 @import 'formafui';
 ```
 
-It is the same line for the Tailwind CLI and for Vite. A regular build with the CLI keeps only the components that your templates use. Watch mode and Vite include all of them. Where Tailwind runs through PostCSS, as in Next.js, import `formafui/full.css` instead. You need Tailwind CSS 4.3.5 or later.
+It is the same line for the Tailwind CLI and for Vite. A regular build with the CLI keeps only the components that your templates use. Watch mode and Vite include all of them. Where Tailwind runs through PostCSS, as in Next.js, import `formafui/full.css` instead. You need Tailwind CSS 4.3.0 or later.
 
 Write native HTML and say what it is with `data-fui`. Your utilities win over the styles of a component.
 
@@ -52,6 +52,8 @@ enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
 ```
 
 The Tailwind CLI copies fonts and icons to `forma-assets/` beside your stylesheet. Deploy them together. If PHP or a CMS fills in a component name, the build shows you the file and the line. Name the ones it can be with `@source inline("fui-dialog fui-toast");`.
+
+Tailwind itself says which files it reads, so `@source`, `@config`, links and `.gitignore` mean the same for the components as for your utilities. This was tried with every version from 4.3.0 to 4.3.5. Where Tailwind cannot say so, as in its standalone program, the stylesheet has every component and the build tells you why.
 
 ## React 19
 

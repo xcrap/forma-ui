@@ -4,7 +4,9 @@
 */
 import { spawnSync } from 'node:child_process';
 import {
+  accessSync,
   chmodSync,
+  constants,
   copyFileSync,
   existsSync,
   globSync,
@@ -12,8 +14,10 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -99,8 +103,18 @@ function manager() {
 }
 
 // An import of Tailwind itself, or of one of its parts.
-const tailwind = /^[ \t]*@import\s+(?:url\(\s*)?(["'])tailwindcss(?:\/[\w./-]+)?\1[^;]*;[ \t]*$/gm;
-const forma = /@import\s+["']formafui(?:\/[\w./-]+)?["']/;
+const tailwind = /@import\s+(?:url\(\s*)?(["'])tailwindcss(?:\/[\w./-]+)?\1[^;]*?(?:;|\s*$)/g;
+const forma = /@import\s+(?:url\(\s*)?["']formafui(?:\/[\w./-]+)?["']/;
+const older = /@tailwind\s+(?:base|components)\b/;
+
+/** The text of a stylesheet, byte for byte in any encoding, and the same without its comments. */
+function stylesheet(file) {
+  const css = readFileSync(file, 'latin1');
+  const plain = css.replace(/"[^"\n]*"|'[^'\n]*'|\/\*[^]*?\*\//g, (text) =>
+    text.startsWith('/*') ? ' '.repeat(text.length) : text,
+  );
+  return { file, css, imports: [...plain.matchAll(tailwind)], done: forma.test(plain), plain };
+}
 
 function stylesheets() {
   // Neither the code of others nor what a build has written.
@@ -108,55 +122,124 @@ function stylesheets() {
   return globSync('**/*.css', { withFileTypes: true, exclude: ({ name }) => skipped.test(name) })
     .filter((entry) => entry.isFile())
     .map((entry) => join(entry.parentPath, entry.name))
-    .filter((file) => readFileSync(file, 'utf8').search(tailwind) >= 0)
-    .sort();
+    .filter((file) => {
+      try {
+        accessSync(file, constants.R_OK);
+        return true;
+      } catch {
+        return false;
+      }
+    })
+    .sort()
+    .map(stylesheet);
+}
+
+/** The package.json of this project. */
+function packageFile() {
+  if (!existsSync('package.json')) return {};
+  const text = readFileSync('package.json', 'utf8').replace(/^\ufeff/, '');
+  try {
+    return JSON.parse(text);
+  } catch (error) {
+    throw new Error(`package.json cannot be read: ${error.message}`);
+  }
+}
+
+/** The oldest Tailwind that works in every way. Before it, the Vite plugin finds the wrong file. */
+const own = readFileSync(new URL('../package.json', import.meta.url), 'utf8');
+export const [least] = JSON.parse(own).peerDependencies.tailwindcss.match(/[\d.]+/);
+
+/** Says that the Tailwind which this file finds is too old, and which command updates it. */
+export function outdated(file) {
+  let version;
+  try {
+    ({ version } = createRequire(realpathSync(file))('tailwindcss/package.json'));
+  } catch {
+    // The standalone program has no package.
+    return;
+  }
+  // The builds of every day are 0.0.0-insiders.
+  if (/^0\./.test(version) || version.localeCompare(least, undefined, { numeric: true }) >= 0)
+    return;
+  const { dependencies, devDependencies } = packageFile();
+  const names = Object.keys({ tailwindcss: '', ...dependencies, ...devDependencies }).filter(
+    (name) => /^(?:@tailwindcss\/|tailwindcss$)/.test(name),
+  );
+  const tool = manager();
+  const add = tool === 'npm' ? 'install' : 'add';
+  // With -D, what a server needs would move to what only a developer needs.
+  const dev = names.some((name) => dependencies?.[name]) ? '' : ' -D';
+  const update = version.startsWith('3.')
+    ? 'npx @tailwindcss/upgrade'
+    : `${tool} ${add}${dev} ${names.map((name) => name + '@4').join(' ')}`;
+  return `this project has Tailwind CSS ${version}, and formafui needs ${least} or later. Update it with:\n\n  ${update}\n`;
 }
 
 export function init(named) {
   const show = (file) => relative('.', resolve(file)).split(sep).join('/');
-  for (const file of named) if (!existsSync(file)) stop(`${file} does not exist.`);
-  const files = named.length ? named : stylesheets();
+  const quote = (file) => (/[^\w./@-]/.test(file) ? `"${file}"` : file);
+  const build = `${again}fui build -i "./**/*.html" -o ./public/`;
+  const upgrade =
+    "uses Tailwind 3, and @import 'formafui' needs Tailwind 4. Upgrade it with npx " +
+    `@tailwindcss/upgrade, or build the files from your pages:\n\n  ${build}`;
+  for (const file of named) {
+    if (!existsSync(file)) stop(`${file} does not exist.`);
+    if (!statSync(file).isFile()) stop(`${file} is not a stylesheet.`);
+  }
   // Say what is needed before anything is written.
-  if (files.length > 1 && !named.length)
+  const all = named.length ? named.map(stylesheet) : stylesheets();
+  const files = all.filter(({ imports }) => imports.length);
+  const open = files.filter(({ done }) => !done);
+  if (files.length > 1 && open.length && !named.length)
     stop(
       'more than one stylesheet imports Tailwind. Name the ones that you want:\n\n' +
-        files.map((file) => `  ${again}formafui init ${show(file)}`).join('\n'),
+        open.map(({ file }) => `  ${again}formafui init ${quote(show(file))}`).join('\n'),
     );
-  for (const file of named)
-    if (readFileSync(file, 'utf8').search(tailwind) < 0)
-      stop(`${show(file)} does not import 'tailwindcss'.`);
+  if (named.length)
+    for (const { file, imports, plain } of all)
+      if (!imports.length)
+        stop(`${show(file)} ${older.test(plain) ? upgrade : "does not import 'tailwindcss'."}`);
+  for (const { file } of open) accessSync(file, constants.W_OK);
 
-  const project = existsSync('package.json')
-    ? JSON.parse(readFileSync('package.json', 'utf8'))
-    : {};
+  const old = files.length && outdated(files[0].file);
+  if (old) stop(old);
+
+  const project = packageFile();
   const uses = { ...project.dependencies, ...project.devDependencies };
   if (!uses.formafui) {
     const tool = manager();
     const args = [tool === 'npm' ? 'install' : 'add', 'formafui'];
     console.log(`> ${tool} ${args.join(' ')}`);
     const { status, error } = spawnSync(tool, args, { stdio: 'inherit', shell: windows });
+    if (error?.code === 'ENOENT')
+      stop(
+        `this project uses ${tool}, which is not on your PATH. Install it, then run this again.`,
+      );
     if (error || status) stop(error?.message ?? `${tool} could not add formafui.`);
   }
 
   // PostCSS moves fonts and icons only for the full stylesheet.
   const name = uses['@tailwindcss/postcss'] ? 'formafui/full.css' : 'formafui';
-  for (const file of files) {
-    const css = readFileSync(file, 'utf8');
-    if (forma.test(css)) {
+  for (const { file, css, imports, done } of files) {
+    if (done) {
       console.log(`${show(file)} already imports Forma UI.`);
       continue;
     }
-    const last = [...css.matchAll(tailwind)].at(-1);
-    const end = last.index + last[0].length;
+    const last = imports.at(-1);
+    const own = last[0].trimEnd();
+    const end = last.index + own.length;
     const line = `${css.includes('\r\n') ? '\r\n' : '\n'}@import ${last[1]}${name}${last[1]};`;
-    writeFileSync(file, css.slice(0, end) + line + css.slice(end));
+    const text = css.slice(0, end) + (own.endsWith(';') ? '' : ';') + line + css.slice(end);
+    writeFileSync(file, text, 'latin1');
     console.log(`Added @import '${name}' to ${show(file)}`);
   }
 
   if (!files.length)
-    console.log(`No stylesheet here imports Tailwind. Without Tailwind, build the files from your pages:
-
-  ${again}fui build -i "./**/*.html" -o ./public/`);
+    console.log(
+      all.some(({ plain }) => older.test(plain))
+        ? `This project ${upgrade}`
+        : `No stylesheet here imports Tailwind. Without Tailwind, build the files from your pages:\n\n  ${build}`,
+    );
   console.log(
     uses.react
       ? `\nTry it:\n\n  import { Button } from 'formafui/react';\n\n  <Button>Save</Button>`

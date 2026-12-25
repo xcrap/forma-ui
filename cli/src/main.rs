@@ -303,7 +303,7 @@ fn compile(
     let scanned = parallel(&files, |file| {
         let text = sources::text(file)?;
         let text = scan::active(&text, file);
-        let template = scan::Template::parse(&text, parts);
+        let template = scan::Template::parse(&text, file, parts);
         let unnamed: &[usize] = if explicit.is_empty() {
             &template.unnamed
         } else {

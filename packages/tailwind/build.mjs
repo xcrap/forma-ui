@@ -1,6 +1,8 @@
 import { hash } from 'node:crypto';
 import {
   closeSync,
+  existsSync,
+  globSync,
   linkSync,
   lstatSync,
   mkdirSync,
@@ -9,6 +11,7 @@ import {
   readFileSync,
   readSync,
   readdirSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -27,14 +30,41 @@ const core = fileURLToPath(new URL('../core/styles', import.meta.url));
 // The native tool has the same list.
 const skipped =
   /(?:~|^(?:package-lock\.json|pnpm-lock\.yaml)|\.(?:css|less|s[ac]ss|styl|stylus|pcss|postcss|lockb?|log|map|bak|orig|sw[op]|tmp|avif|bmp|gif|hei[cf]|icns|ico|jpe?g|jxl|png|psd|tiff?|webp|eot|otf|tt[cf]|woff2?|3gp|aac|aiff?|avi|flac|flv|m4[asv]|mk[av]|mov|mp[34g]|mpe?g|og[agv]|opus|wav|web[am]|wm[av]|7z|br|bz2|dmg|gz|iso|jar|rar|tar|tgz|war|whl|xz|zip|zst|docx?|epub|key|numbers|od[pst]|pages|pdf|pem|pptx?|sketch|xlsx?|bin|class|dll|dylib|exe|node|py[co]|so|wasm|(?:db3?|sqlite3?)(?:-\w+)?))$/i;
-// A scan of the whole project also leaves out the folders that other tools write.
+// A scan of the whole project also leaves out the folders in it that other tools write.
 const written = new Set(['dist', 'build', 'coverage', 'vendor', 'target']);
 
-/** `explicit` is a type that a glob names. `project` is a scan of the whole working directory. */
-export function isSource(name, directory, explicit = false, project = false) {
-  if (name.startsWith('.') || name === 'node_modules' || name === 'forma-assets') return false;
-  if (directory) return !(project && written.has(name));
-  return (explicit || !skipped.test(name)) && !/\.min\.m?js$/.test(name);
+const own = new Map();
+/** Our own scripts name every component. A site can keep them in its public folder. */
+function isOwn(path) {
+  if (/[\\/]node_modules[\\/]formafui[\\/]/.test(path)) return true;
+  for (let dir = path; dir !== dirname(dir); dir = dirname(dir)) {
+    if (basename(dir) !== 'src' && basename(dir) !== 'admin') continue;
+    const file = join(dirname(dir), 'styles/Tailwind-LICENSE.txt');
+    if (!own.has(file)) own.set(file, existsSync(file));
+    if (own.get(file)) return true;
+  }
+  return false;
+}
+
+/** `explicit` is a type that a glob names. */
+export function isSource(path, directory, explicit = false) {
+  const name = basename(path);
+  if (directory) return !/^(?:\..*|node_modules|forma-assets)$/.test(name) && !isOwn(path);
+  return !name.startsWith('.') && (explicit || !skipped.test(name)) && !/\.min\.m?js$/.test(name);
+}
+
+/** Whether a scan reads a file below its start. `project` is one of the whole working directory. */
+export function isWanted({ start, file, explicit, project }) {
+  if (isOwn(file)) return false;
+  if (file === start) return true;
+  const [first, ...rest] = relative(start, file).split(sep);
+  if (project && rest.length && written.has(first)) return false;
+  let path = join(start, first);
+  for (const name of rest) {
+    if (!isSource(path, true)) return false;
+    path = join(path, name);
+  }
+  return isSource(path, false, explicit);
 }
 
 /** Read a template. Old pages are not always UTF-8, and all names are plain ASCII. */
@@ -60,15 +90,19 @@ function scanSources({ paths, root, requested, onFile, onDirectory, excludeDirs 
   const [unnamed, unreadable] = [[], []];
   let files = 0;
   function scan(path, project) {
-    if (seen.has(path) || excludeDirs.some((dir) => path === dir || path.startsWith(dir + sep)))
+    // A link can lead back to a folder that is being read.
+    const id = realpathSync(path);
+    if (seen.has(id) || excludeDirs.some((dir) => path === dir || path.startsWith(dir + sep)))
       return;
-    seen.add(path);
+    seen.add(id);
     if (statSync(path).isDirectory()) {
       onDirectory?.(path);
-      for (const item of readdirSync(path, { withFileTypes: true })) {
-        const directory = item.isDirectory();
-        if ((directory || item.isFile()) && isSource(item.name, directory, false, project))
-          scan(join(path, item.name), project);
+      for (const entry of readdirSync(path, { withFileTypes: true })) {
+        const item = join(path, entry.name);
+        const kind = entry.isSymbolicLink() ? statSync(item, { throwIfNoEntry: false }) : entry;
+        const directory = kind?.isDirectory();
+        if (project && directory && written.has(entry.name)) continue;
+        if ((directory || kind?.isFile()) && isSource(item, directory)) scan(item, false);
       }
     } else {
       onFile?.(path);
@@ -85,10 +119,7 @@ function scanSources({ paths, root, requested, onFile, onDirectory, excludeDirs 
       for (const line of found.lines) unnamed.push({ path, line });
     }
   }
-  // The project last: a folder inside it that is also named on its own is read in full.
-  const resolved = paths.map((path) => resolve(path));
-  for (const path of resolved) if (path !== root) scan(path, false);
-  if (resolved.includes(root)) scan(root, true);
+  for (const path of paths) scan(resolve(path), resolve(path) === root);
   return { unnamed, unreadable, files };
 }
 
@@ -102,6 +133,10 @@ export function unnamedNote(unnamed, root, remedy) {
   ].join('\n');
 }
 
+/** Says which names in a list of components do not exist. */
+export const unknownNote = (unknown, place) =>
+  `Forma UI: there is no component with the name ${unknown.join(', ')} in ${place}.`;
+
 /** Says which files could not be read. */
 export function unreadableNote(unreadable, root) {
   const files = unreadable.map(({ path, reason }) => '  ' + relative(root, path) + ': ' + reason);
@@ -109,6 +144,13 @@ export function unreadableNote(unreadable, root) {
     '\n',
   );
 }
+
+const sum = (bytes) => hash('sha256', bytes);
+/** Text with plain line ends. */
+const lines = (bytes) =>
+  bytes.includes(0)
+    ? bytes
+    : Buffer.from(bytes.toString('latin1').replaceAll('\r\n', '\n'), 'latin1');
 
 // Each output keeps its own checksums. Parallel site and admin builds can share
 // files without losing each other's record of which assets are safe to upgrade.
@@ -118,9 +160,8 @@ function publish(destination, output, assets) {
   const pending = [];
   function conflict(path) {
     throw new Error(
-      'Refusing to overwrite ' +
-        path +
-        '. Move the conflicting file or choose another output directory.',
+      `Refusing to overwrite ${path}, because Forma UI did not write it like this. The folder ` +
+        `${root} is generated: delete it and build again, or choose another output directory.`,
     );
   }
   function existing(path) {
@@ -148,15 +189,24 @@ function publish(destination, output, assets) {
   const marker = '{"generator":"formafui","assets":';
   if (previous && !previous.toString().startsWith(marker)) conflict(manifest);
   const checksums = previous ? JSON.parse(previous).assets : {};
+  // An older output of this folder can have another name. What it wrote is ours too.
+  const written = new Set(
+    globSync('.fui-*.json', { cwd: root })
+      .map((name) => readFileSync(join(root, name), 'utf8'))
+      .filter((text) => text.startsWith(marker))
+      .flatMap((text) => Object.entries(JSON.parse(text).assets).map(String)),
+  );
   for (const asset of assets) {
     const path = join(root, asset);
     const bytes = readFileSync(resolve(dirname(core), asset));
     const old = existing(path);
-    if (!old?.equals(bytes)) {
-      if (old && checksums[asset] !== hash('sha256', old)) conflict(path);
+    // Git on Windows can write other line ends into a public folder that is committed.
+    if (!old || !lines(old).equals(lines(bytes))) {
+      if (old && ![old, lines(old)].some((text) => written.has(String([asset, sum(text)]))))
+        conflict(path);
       pending.push({ path, bytes, old });
     }
-    checksums[asset] = hash('sha256', bytes);
+    checksums[asset] = sum(lines(bytes));
   }
   const bytes = Buffer.from(JSON.stringify({ generator: 'formafui', assets: checksums }));
   if (!previous?.equals(bytes)) pending.push({ path: manifest, bytes, old: previous });
@@ -178,9 +228,10 @@ function publish(destination, output, assets) {
       } else {
         try {
           linkSync(temp, path);
-        } catch (error) {
-          if (error.code !== 'EEXIST') throw error;
-          if (!existing(path)?.equals(bytes)) conflict(path);
+        } catch {
+          // The file is there now, or this disk has no hard links, as exFAT and shared folders.
+          if (!existing(path)) renameSync(temp, path);
+          else if (!existing(path).equals(bytes)) conflict(path);
         }
       }
     }
@@ -206,7 +257,11 @@ export function buildStyles({
   excludeDirs = [],
   root = process.cwd(),
 }) {
-  const requested = new Set(include.flatMap((list) => list.split(',').map((name) => name.trim())));
+  const listed = include.flatMap((list) => list.split(',').map((name) => name.trim()));
+  const requested = new Set(listed);
+  // These two are attributes, not components. Their tips need styles of their own.
+  if (requested.has('copy')) requested.add('button');
+  if (requested.has('copy') || requested.has('tips')) requested.add('tooltip');
   const { unnamed, unreadable, files } = all
     ? { unnamed: [], unreadable: [], files: 0 }
     : scanSources({
@@ -284,6 +339,15 @@ export function buildStyles({
       'src/essentials/assets/LICENSE-country-flag-icons.txt',
     ]);
   }
-  // Who names some already knows about it.
-  return { css, names, found, files, unreadable, unnamed: include.length ? [] : unnamed };
+  const named = (name) => known(name) || ['copy', 'tips', 'busy'].includes(name);
+  return {
+    css,
+    names,
+    found,
+    files,
+    unreadable,
+    // Who names some already knows about the lines without a name.
+    unnamed: listed.some(named) ? [] : unnamed,
+    unknown: listed.filter((name) => name && !named(name)),
+  };
 }

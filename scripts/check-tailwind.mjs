@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
 import { mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
 import { compile as compileWithNode } from '@tailwindcss/node';
@@ -397,4 +397,208 @@ export async function checkTailwind(root, browser) {
   console.log(
     'Packed Tailwind styles passed CLI, assets, Vite, theme, utility and interaction checks.',
   );
+}
+
+/** The import reads the files that Tailwind reads, and never makes a page smaller by mistake. */
+export async function checkSources(root) {
+  const cli = join(import.meta.dirname, '../node_modules/.bin/tailwindcss');
+  const kinds = ['card', 'tabs', 'tree', 'badge'];
+  let cases = 0;
+  /** A project of its own. Each file in `read` has another component, all others have an editor. */
+  async function project({
+    sheet = "@import 'tailwindcss';",
+    read = [],
+    skip = [],
+    links = {},
+    ...files
+  }) {
+    const folder = join(root, 'sources-' + ++cases);
+    const add = async (path, text) => {
+      await mkdir(dirname(join(folder, path)), { recursive: true });
+      await writeFile(join(folder, path), text);
+    };
+    await add('src/site.css', sheet + "\n@import 'formafui';");
+    for (const [path, text] of Object.entries(files)) await add(path, text);
+    for (const [index, path] of read.entries()) await add(path, `<p data-fui="${kinds[index]}">`);
+    for (const path of skip) await add(path, '<p data-fui="editor">');
+    for (const [path, target] of Object.entries(links)) await symlink(target, join(folder, path));
+    return folder;
+  }
+  async function compile(cwd, { args = ['-i', 'src/site.css', '-o', 'site.css'], env } = {}) {
+    const options = { cwd, env: { ...process.env, ...env }, maxBuffer: 1e8 };
+    const { stdout, stderr } = await promisify(execFile)(cli, args, options);
+    const css = await readFile(join(cwd, 'site.css'), 'utf8').catch(() => stdout);
+    const selectors = css.replaceAll(/:not\([^()]*\)/g, '');
+    const has = (name) => new RegExp(`data-fui=.?${name}\\b`).test(selectors);
+    return { stderr, stdout, has, whole: has('date-picker') };
+  }
+
+  const none = "@import 'tailwindcss' source(none);\n";
+  const projects = {
+    // Only the folders at the top are the work of other tools.
+    project: { read: ['a.html', 'lib/build/b.php', 'lib/vendor/c.php'], skip: ['vendor/d.php'] },
+    ignored: { '.gitignore': '_site\n', read: ['a.html'], skip: ['_site/b.html'] },
+    // The last word counts.
+    order: {
+      sheet: none + '@source not "../views"; @source "../views/keep/*.html";',
+      read: ['views/keep/a.html'],
+      skip: ['views/b.html'],
+    },
+    config: {
+      sheet: none + '@config "./tailwind.config.js";',
+      'src/tailwind.config.js': "export default { content: ['../views/**/*.php'] };",
+      read: ['views/a.php'],
+      skip: ['other/b.php'],
+    },
+    package: {
+      sheet: none + '@import "shared";',
+      'node_modules/shared/package.json': '{"exports":{".":{"style":"./css/theme.css"}}}',
+      'node_modules/shared/css/theme.css': '@source "../views";',
+      read: ['node_modules/shared/views/a.html'],
+      skip: ['b.html'],
+    },
+    // Our own scripts name every component.
+    own: {
+      sheet: none + '@source "../public/**/*.{html,js}";',
+      'public/forma/styles/Tailwind-LICENSE.txt': 'MIT',
+      read: ['public/a.html', 'public/src/b.html'],
+      skip: ['public/forma/src/index.js', 'public/forma/admin/index.js'],
+    },
+  };
+  if (process.platform !== 'win32')
+    projects.links = {
+      sheet: none + '@source "../views";',
+      read: ['views/a.html', 'real/b.html'],
+      links: { 'views/linked': '../real', 'views/round': '..' },
+      '.gitignore': 'round\n',
+    };
+  for (const [name, files] of Object.entries(projects)) {
+    const { has, stderr } = await compile(await project(files));
+    const missing = files.read.filter((path, index) => !has(kinds[index]));
+    assert.deepEqual(missing, [], name + ' is read in full');
+    const count = files.read.length;
+    assert.match(stderr, new RegExp(`${count} components? from ${count} file`), name);
+  }
+
+  // Tailwind can change how it answers. Then the stylesheet is larger, but never broken or empty.
+  const fake = join(root, 'fake.cjs');
+  await writeFile(
+    fake,
+    `const Module = require('module');
+    const load = Module._load;
+    const files = { shape: undefined, objects: [{ path: 'a.html' }], gone: ['a.html'], none: [] };
+    Module._load = function (id, ...rest) {
+      const how = process.env.FAKE;
+      if (id === '@tailwindcss/oxide') {
+        if (how === 'missing') throw new Error('There is no ' + id);
+        if (how === 'export') return {};
+        if (how === 'throws') return { Scanner: class { constructor() { throw 'No'; } } };
+        if (how in files) return { Scanner: class { files = files[how]; } };
+      }
+      if (how === 'old' && id === 'tailwindcss/package.json') return { version: '4.0.17' };
+      const real = load.call(this, id, ...rest);
+      if (id !== '@tailwindcss/node') return real;
+      if (how === 'root') return { ...real, compile: async () => ({ sources: [] }) };
+      if (how === 'sources') return { ...real, compile: async () => ({ root: null, sources: [{}] }) };
+      if (how === 'silent') return { ...real, compile: () => new Promise(() => {}) };
+      return real;
+    };`,
+  );
+  const page = await project({ read: ['views/a.html'] });
+  const env = { NODE_OPTIONS: `--require=${JSON.stringify(fake)}` };
+  assert.ok(!(await compile(page, { env })).whole);
+  for (const FAKE of [
+    ...['missing', 'export', 'throws', 'shape', 'objects', 'gone', 'none'],
+    ...['root', 'sources', 'silent'],
+  ]) {
+    const { whole, stderr } = await compile(page, { env: { ...env, FAKE } });
+    assert.ok(whole, 'Every component when Tailwind answers with ' + FAKE);
+    assert.match(stderr, /stylesheet has every component/, FAKE);
+  }
+
+  // An older one gets one sentence with both versions, and the command that updates it.
+  const { peerDependencies } = JSON.parse(
+    await readFile(join(root, 'node_modules/formafui/package.json'), 'utf8'),
+  );
+  const [least] = peerDependencies.tailwindcss.match(/[\d.]+/);
+  const both = `has Tailwind CSS 4.0.17, and formafui needs ${least} or later`;
+  const old = await compile(page, { env: { ...env, FAKE: 'old' } });
+  assert.ok(old.stderr.includes(both), old.stderr);
+  assert.match(old.stderr, /tailwindcss@4/);
+  // What works all the same goes on.
+  assert.ok(!old.whole && old.has('card'));
+  // Before 4.3.0 the Vite plugin of Tailwind takes the file that is meant for the CLI.
+  const vite = await project({
+    'package.json': '{}',
+    'index.html': '<link rel="stylesheet" href="/src/old.css">',
+    'src/old.css':
+      "@import 'tailwindcss';\n@import '../../node_modules/formafui/tailwind/auto.css';",
+    'vite.config.mjs': `import tailwind from ${JSON.stringify(import.meta.resolve('@tailwindcss/vite'))};
+      export default { plugins: [tailwind()] };`,
+  });
+  const bundle = (more) =>
+    promisify(execFile)(join(import.meta.dirname, '../node_modules/.bin/vite'), ['build'], {
+      cwd: vite,
+      env: { ...process.env, ...more },
+    });
+  await assert.rejects(bundle({ ...env, FAKE: 'old' }), ({ stderr }) => stderr.includes(both));
+  // The plugin can be older than Tailwind itself.
+  await assert.rejects(bundle(), ({ stderr }) =>
+    stderr.includes(`a Vite plugin of Tailwind before ${least}. Import 'formafui/full.css'`),
+  );
+  // The guides name the same version as the package.
+  for (const file of [
+    ...['README.md', 'packages/README.md', 'catalog/components/Guides.tsx'],
+    'catalog/without-script/installation.html',
+  ]) {
+    const text = await readFile(join(import.meta.dirname, '..', file), 'utf8');
+    assert.ok(text.includes(`You need Tailwind CSS ${least} or later`), file);
+  }
+
+  // What the build says.
+  const typo = await compile(await project({ sheet: none + '@source inline("fui-dialgo");' }));
+  assert.match(typo.stderr, /no component with the name dialgo/);
+  const program = join(root, 'node_modules/formafui/tailwind/cli.mjs');
+  const { stderr } = await promisify(execFile)(
+    process.execPath,
+    [program, '--standalone', '--include', 'dialgo,toast', 'src'],
+    { cwd: page },
+  );
+  assert.match(stderr, /no component with the name dialgo in --include/);
+  const inline = await project({ read: ['a.html'], 'b.php': '<p data-fui="<?= $kind ?>">' });
+  const short = await compile(inline, { args: ['--input=src/site.css', '-o=site.css'] });
+  assert.match(short.stderr, /1 component from 2 files/);
+  assert.match(short.stderr, /b\.php:1/);
+  const printed = await compile(await project({ read: ['a.html'] }), {
+    args: ['-i', 'src/site.css'],
+  });
+  assert.ok(printed.has('card') && !printed.whole);
+  assert.match(printed.stderr, /icons and fonts are only copied beside a file/);
+
+  // The assets are ours when Git wrote other line ends, or the stylesheet had another name.
+  const license = join(page, 'forma-assets/LICENSE');
+  const plain = await readFile(license, 'utf8');
+  await writeFile(license, plain.replaceAll('\n', '\r\n'));
+  await compile(page);
+  const asset = 'node_modules/formafui/core/LICENSE';
+  const original = await readFile(join(root, asset), 'utf8');
+  try {
+    await writeFile(join(root, asset), original + '\nUpdated license\n');
+    await compile(page, { args: ['-i', 'src/site.css', '-o', 'other.css'] });
+    assert.match(await readFile(license, 'utf8'), /Updated license/);
+  } finally {
+    await writeFile(join(root, asset), original);
+  }
+  // Some disks have no hard links.
+  const disk = join(root, 'disk.cjs');
+  await writeFile(
+    disk,
+    `const fs = require('fs');
+    fs.linkSync = () => { throw Object.assign(new Error('ENOTSUP'), { code: 'ENOTSUP' }); };
+    require('module').syncBuiltinESMExports();`,
+  );
+  await rm(join(page, 'forma-assets'), { recursive: true });
+  await compile(page, { env: { NODE_OPTIONS: `--require=${JSON.stringify(disk)}` } });
+  assert.equal(await readFile(license, 'utf8'), original);
+  console.log('The import reads what Tailwind reads, and has every component when it cannot ask.');
 }
