@@ -215,7 +215,7 @@ export const essentials = [
         html: 'data-size',
         react: 'size',
         detail:
-          'Choose sm, md, lg (default), xl, 2xl or display independently from the heading level. The two largest follow the width of the window.',
+          'Choose sm, md (default), lg, xl, 2xl or display independently from the heading level. The two largest follow the width of the window.',
       },
       {
         html: 'data-tone, data-align',

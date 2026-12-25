@@ -13,6 +13,7 @@ import { countOf, ResultStatus } from './ResultStatus';
 import { SearchLibrary } from './Search';
 import { ThemeEditor } from './ThemeEditor';
 import { addressOf } from '../addresses';
+import { shortVersion } from './setup';
 
 type Group = { title: string; items: readonly Destination[] };
 
@@ -194,7 +195,7 @@ export function Masthead({ route, dark }: { route: string; dark: boolean }) {
       <div className="brand-group">
         <PhoneMenu route={route} />
         <Brand />
-        <span className="version">v0.1</span>
+        <span className="version">v{shortVersion}</span>
       </div>
       <nav className="top-links" aria-label="Sections">
         {menu.map(([name, id]) => (

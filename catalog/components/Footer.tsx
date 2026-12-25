@@ -3,6 +3,7 @@ import { guides } from '../registry';
 import { Wordmark } from './Brand';
 import { siteAddress, sites } from './sites';
 import { addressOf } from '../addresses';
+import { shortVersion } from './setup';
 
 const library = [
   ['Components', '/components/'],
@@ -56,7 +57,7 @@ export function Footer() {
         <Links title="Finished pages" items={finished} />
       </nav>
       <p className="footer-legal">
-        <span>Version 0.1. Free to use under the MIT license.</span>
+        <span>Version {shortVersion}. Free to use under the MIT license.</span>
         <ButtonLink href="https://www.cesarcouto.com" rel="author" appearance="frameless" size="sm">
           Made by Cesar Couto
         </ButtonLink>

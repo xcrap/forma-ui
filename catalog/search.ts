@@ -45,7 +45,8 @@ const nearly = (typed: string, meant: string) =>
 
 /**
  * How close an entry is to what was typed, 0 the closest. An exact name always comes first, then
- * its id, then names that begin with the text, names that hold it, and other words for the thing.
+ * its id, names that begin with the text, the other word that most people use, names with a word
+ * that begins with the text, and other words for the thing.
  */
 function rank(item: Destination, query: string) {
   const text = joined(query);
@@ -55,8 +56,14 @@ function rank(item: Destination, query: string) {
   if (names[0] === text) return 0;
   if (names.some((name) => name === text || singular(name) === singular(text))) return 1;
   if (names.some((name) => name.startsWith(text))) return 2;
-  if (names.some((name) => name.includes(text) || name.includes(singular(text)))) return 3;
   const others = othersOf(item.id);
+  // A menu is a dropdown here, before it is the menu of something else.
+  if (others[0] === text || others[0] === singular(text)) return 2.5;
+  const parts = [item.name, section ?? page].map(wordsOf);
+  // "picker" and "date pick" begin at a word. In "css reset" there is no "ssr".
+  const begins = (asked: string) =>
+    parts.some((words) => words.some((_, at) => words.slice(at).join('').startsWith(asked)));
+  if (begins(text) || begins(singular(text))) return 3;
   const at = others.findIndex((word) => word.startsWith(text) || word === singular(text));
   // The words of an entry are in order too: "modal" is a dialog before it is an alert dialog.
   if (at >= 0) return 4 + at / 100;
@@ -68,16 +75,17 @@ function rank(item: Destination, query: string) {
   const every = wordsOf(query).every((asked) =>
     words.some((word) => word.startsWith(asked) || word.startsWith(singular(asked))),
   );
-  return every ? 5 : Infinity;
+  if (every) return 5;
+  return parts.flat().some((word) => word.includes(text)) ? 6 : Infinity;
 }
 /** Only for a text that nothing answers to, so a slip never hides or outranks a real match. */
 function guess(item: Destination, query: string) {
   const text = joined(query);
   // Too short a word is close to many others: "font" to "context", "vite" to "item".
   if (text.length < 5) return Infinity;
-  if ([item.name, item.id].some((name) => nearly(text, joined(name)))) return 6;
+  if ([item.name, item.id].some((name) => nearly(text, joined(name)))) return 7;
   const words = [...wordsOf(item.name), ...othersOf(item.id)];
-  return words.some((word) => word.length > 4 && nearly(text, word)) ? 7 : Infinity;
+  return words.some((word) => word.length > 4 && nearly(text, word)) ? 8 : Infinity;
 }
 
 /** Shared and irregular names come from the style reference. Otherwise prefer the longest

@@ -11,8 +11,8 @@ import {
 import { ArrowRight, ChevronDown, RotateCcw, Search } from 'lucide-react';
 import { Button, Field, Input, InputGroup, Select } from 'formafui/react';
 import { defaultTheme, loadLook, themeCss, type ThemeSettings } from 'formafui/theme';
-import stylesheet from '../../packages/core/styles/tokens.css?raw';
 import { isReturning } from '../place';
+import { behind, names } from './token-names';
 import { uses } from './token-uses';
 import { CopyStatus, useCopy } from './copying';
 import { SourceFold } from './SourceFold';
@@ -23,40 +23,7 @@ import { changeTheme, isFactory, setTheme, useThemeState, wearLook } from './the
 import '../styles/tokens.css';
 import { sectionInAddress } from '../navigate';
 
-/*
-  Names come from the stylesheet itself, and values from the browser, so this page cannot fall behind
-  either: what it shows is what a component gets in the theme that is set.
-*/
-// These have a value and no component reads them, so setting one would change nothing.
-const unread = ['accent-hover', 'danger-solid-hover', 'on-danger', 'shadow-inset', 'weight-bold'];
-const names = [
-  ...new Set(
-    Array.from(stylesheet.matchAll(/^\s*--fui-(?!look-)([\w-]+):/gm), ([, name]) => name).concat(
-      // The one general variable that the stylesheet reads and leaves to you.
-      'select-indicator',
-    ),
-  ),
-]
-  .filter((name) => !unread.includes(name))
-  .sort();
-/*
-  Every component works these out again, so that they follow what is set on any part of the page. A
-  value on :root never arrives there: it is the variable behind them that has to be set.
-*/
-const derived = new Map(
-  Array.from(
-    (/\[data-fui\]\)[^{]*\{([^}]*--fui-space-half:[^}]*)\}/.exec(stylesheet)?.[1] ?? '').matchAll(
-      /^\s*--([\w-]+):([^;]*);/gm,
-    ),
-    ([, name, value]) => [name, value] as const,
-  ),
-);
-function source(name: string): string | undefined {
-  for (const [, next] of (derived.get(name) ?? '').matchAll(/var\(--((?!fui-look-)[\w-]+)/g)) {
-    const found = derived.has(next) ? source(next) : next.startsWith('fui-') && next.slice(4);
-    if (found) return found;
-  }
-}
+/* Values come from the browser: what this page shows is what a component gets in the theme that is set. */
 type Side = 'light' | 'dark';
 type Values = Record<Side, Map<string, string>> & {
   /** In pixels. */
@@ -696,15 +663,15 @@ function All() {
         {shown.map((name) => {
           const light = values.light.get(name) ?? '';
           const dark = values.dark.get(name) ?? '';
-          const behind = source('fui-' + name);
+          const follows = behind('fui-' + name);
           return (
             <li key={name}>
               <Token name={name} />
               <span>
                 {uses[name]}
-                {behind && (
+                {follows && (
                   <small>
-                    Follows <code>--fui-{behind}</code>
+                    Follows <code>--fui-{follows}</code>
                   </small>
                 )}
               </span>

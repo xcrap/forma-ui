@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { agentCatalog } from './agent-catalog.mjs';
+import { between, markdown } from './markdown.mjs';
 
 const formats = { html: 'HTML', tailwind: 'Tailwind', react: 'React' };
 const code = (language, text) => '~~~' + language + '\n' + text.trimEnd() + '\n~~~';
@@ -46,10 +46,7 @@ function examplePage(catalog, entry, example) {
   const command = 'fui docs ' + entry.id + (overview ? '' : ' --example ' + example.id);
   const page = [
     '# ' + title,
-    'Forma UI ' +
-      catalog.version +
-      ' · ' +
-      inline(catalog.buildId) +
+    release(catalog) +
       ' · ' +
       (overview
         ? '[Index](../llms.txt)'
@@ -89,10 +86,33 @@ function examplePage(catalog, entry, example) {
   return page.filter(Boolean).join('\n\n') + '\n';
 }
 
-// Shared by the static docs, development server and downloadable offline reference.
-// The web app never needs to import this index or its examples into a browser bundle.
-export async function agentPages() {
-  const catalog = await agentCatalog();
+const release = (catalog) => 'Forma UI ' + catalog.version + ' · ' + inline(catalog.buildId);
+
+/** A pattern is written in React alone. What it is made of has its own pages. */
+function patternPage(catalog, pattern) {
+  const [{ notes, guidance, react }] = pattern.examples;
+  const names = new Map(catalog.components.map(({ id, name }) => [id, name]));
+  const uses = pattern.uses.map((id) => `[${names.get(id)}](../components/${id}.md)`);
+  return (
+    [
+      '# ' + pattern.name,
+      release(catalog) + ' · [Index](../llms.txt)',
+      pattern.description,
+      'Made of ' + uses.join(', ') + '. Use ' + inline('fui docs ' + pattern.id) + ' to get it.',
+      ...notes,
+      '## React',
+      ...guidance.react,
+      code('tsx', react),
+    ].join('\n\n') + '\n'
+  );
+}
+
+/**
+ * Shared by the static docs, development server and downloadable offline reference. The web app
+ * never needs to import this index or its examples into a browser bundle. `guides` are the pages
+ * that explain something, as they are drawn without a script.
+ */
+export async function agentPages(catalog, guides) {
   const files = new Map();
   const index = [
     '# Forma UI ' + catalog.version,
@@ -105,7 +125,11 @@ export async function agentPages() {
     'Use `fui search "confirm delete"` to find a component and `fui docs alert-dialog --format html` to get one example.',
     'Validate the templates using `fui check -i ./sources/styles.css --json` with the build’s own inputs.',
     '',
-    '## Components and patterns',
+    '## Guides',
+    '',
+    ...guides.map(({ file, name, description }) => `- [${name}](./${file}) ${description}`),
+    '',
+    '## Components',
     '',
   ];
   for (const entry of catalog.components) {
@@ -115,6 +139,12 @@ export async function agentPages() {
       const file = path + (example.id === 'default' ? '' : '/' + example.id) + '.md';
       files.set(file, examplePage(catalog, entry, example));
     }
+  }
+  index.push('', '## Patterns', '', 'Finished pieces of a page, written in React.', '');
+  for (const pattern of catalog.patterns) {
+    const file = 'patterns/' + pattern.id + '.md';
+    index.push('- [' + pattern.name + '](./' + file + ') ' + pattern.description);
+    files.set(file, patternPage(catalog, pattern));
   }
   index.push(
     '',
@@ -132,5 +162,11 @@ export async function agentPages() {
     'skills/forma-ui/SKILL.md',
     await readFile(new URL('../skills/forma-ui/SKILL.md', import.meta.url), 'utf8'),
   );
+  const known = new Set([...files.keys(), ...guides.map(({ file }) => file)]);
+  for (const { file, name, description, html } of guides) {
+    const linkTo = between(file, known);
+    const start = `${release(catalog)} · [Index](${linkTo('/llms.txt')})`;
+    files.set(file, ['# ' + name, start, description, markdown(html, linkTo)].join('\n\n'));
+  }
   return files;
 }

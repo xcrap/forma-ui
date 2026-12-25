@@ -12,7 +12,7 @@ export const guideIds = [
   'server-html',
   'accessibility',
 ] as const;
-const alone = ['components', 'patterns', 'themes', 'tokens', 'showcase'];
+const alone = ['components', 'guides', 'patterns', 'themes', 'tokens', 'showcase'];
 
 /**
  * Where the site stands on its host: / at the top of a domain, or /forma-ui/ on GitHub Pages. A
@@ -21,8 +21,8 @@ const alone = ['components', 'patterns', 'themes', 'tokens', 'showcase'];
 export const base: string = import.meta.env?.BASE_URL ?? '/';
 /** Finds the start of the addresses in a piece of code that lead to one of these folders. */
 const startOf = (...folders: string[]) =>
-  new RegExp(`(?<=["'\`(,\\s])/(?=(?:${folders.join('|')})/|llms\\.txt)`, 'g');
-const pages = startOf(...alone, 'guides', 'examples', 'release', 'skills');
+  new RegExp(`(?<=["'\`(,\\s])/(?=(?:${folders.join('|')})(?:/|\\.md)|llms\\.txt)`, 'g');
+const pages = startOf(...alone, 'examples', 'release', 'skills');
 const library = startOf('forma');
 
 /** The links in a piece of code, from the place where this site starts. */

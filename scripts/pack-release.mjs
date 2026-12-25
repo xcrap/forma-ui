@@ -115,19 +115,17 @@ try {
   execFileSync('zip', ['-q', '-X', '-r', join(staging, zip), 'forma'], { cwd: dist });
   // Keep the downloadable reference complete and separate from the browser runtime.
   const docs = 'forma-ui-docs-' + version + '.zip';
-  const pages = catalog.components.flatMap(({ id, examples }) =>
-    examples.map(
-      ({ id: example }) =>
-        'components/' + id + (example === 'default' ? '' : '/' + example) + '.md',
-    ),
+  const examples = catalog.components.flatMap(({ id, examples }) =>
+    examples
+      .filter((example) => example.id !== 'default')
+      .map((example) => 'components/' + id + '/' + example.id + '.md'),
   );
-  const reference = [
-    'llms.txt',
-    'forma-ui-catalog.json',
-    'skills/forma-ui/SKILL.md',
-    'forma/LICENSE',
-    ...pages,
-  ];
+  // Whatever the index leads to: the guides, the components and the patterns.
+  const index = await readFile(join(dist, 'llms.txt'), 'utf8');
+  const pages = Array.from(index.matchAll(/\]\(\.\/([\w/-]+\.md)\)/g), ([, name]) => name);
+  const reference = ['llms.txt', 'forma-ui-catalog.json', 'forma/LICENSE', ...pages, ...examples];
+  for (const name of ['guides/installation.md', 'components/button.md', 'patterns/sign-in.md'])
+    assert.ok(reference.includes(name), 'The docs ZIP has ' + name);
   execFileSync('zip', ['-q', '-X', '-MM', join(staging, docs), '-@'], {
     cwd: dist,
     input: reference.join('\n') + '\n',

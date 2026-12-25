@@ -44,7 +44,7 @@ export function tailwindFrameFor({ width, max }: { width: string; max: string })
 export function packageImports(source: string) {
   return source
     .replaceAll(
-      'This import needs the forma folder at the root of the site.',
+      'Use the address that your page loads Forma from.',
       'Bundle this script with formafui installed.',
     )
     .replaceAll("from '/forma/src/index.js'", "from 'formafui'")

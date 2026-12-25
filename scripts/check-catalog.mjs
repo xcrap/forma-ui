@@ -628,8 +628,9 @@ async function checkFirstPaint(browser, origin) {
     await expect(still).toHaveURL(origin + '/guides/installation/');
     await expect(still.getByRole('heading', { level: 1 })).toBeInViewport();
     const snippets = still.locator('.without-script pre');
-    await expect(snippets.first()).toHaveText('bunx formafui init');
+    await expect(snippets.first()).toContainText('/forma/styles/index.css');
     for (const command of [
+      'bunx formafui init',
       'bunx formafui install',
       'bun add formafui',
       'fui build -i "./templates/**/*.html" -o ./public/',

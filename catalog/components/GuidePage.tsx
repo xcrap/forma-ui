@@ -205,3 +205,13 @@ export function Snippet({
     />
   );
 }
+
+/** What the steps of the installation lead to. */
+export function Result({ framed, children }: { framed?: boolean; children: ReactNode }) {
+  return (
+    <div className="install-result">
+      <h2>Result</h2>
+      <div data-framed={framed || undefined}>{children}</div>
+    </div>
+  );
+}

@@ -76,7 +76,7 @@ const openState = {
     'Follow the panel or decide yourself when it is open. In HTML, preventDefault() on the first event refuses the change. The reason is trigger, pick, escape, outside, blur, or away when the field scrolls out of view.',
 };
 const dayNotes = {
-  html: '[data-part="day-notes"] > li[data-date]',
+  html: '[data-part="day-notes"] > li[data-date | data-until | data-short | data-tone | data-disabled]',
   react: 'days={[{ date, until, note, short, disabled, tone }]}',
   detail:
     'Say something about days: a price, a mark, or why they are taken. A note is read out with its day and shown under the month. Use weekday in place of date for every Sunday.',
@@ -218,7 +218,7 @@ export const advancedForms = [
         react: 'onCreate',
         html: 'data-create, fui:create',
         detail:
-          'Offer to add what was typed when no suggestion has that name. Add it to the list in your own handler, which gets the text, in HTML as { value }.',
+          'Offer to add what was typed when no suggestion has that name. Add it to the list in your own handler, which gets the text, in HTML as { value }. There, preventDefault() leaves the input as it is.',
       },
       {
         react: 'filter={false}',
@@ -449,7 +449,7 @@ export const advancedForms = [
         html: 'data-swatch-add / fui:swatch-add',
         react: 'onSwatchAdd(value)',
         detail:
-          'Add a button that saves the color as a swatch. Keep the list yourself: the page forgets it.',
+          'Add a button that saves the color as a swatch. Keep the list yourself: the page forgets it. In HTML, call preventDefault() to add the swatch yourself.',
       },
       {
         html: 'fui:color-change',
@@ -720,7 +720,7 @@ export const advancedForms = [
       },
       {
         html: 'li[data-part="file"][data-value]',
-        react: 'items={[{ value, name, src }]} / onItemRemove',
+        react: 'items={[{ value, name, src, detail, actions }]} / onItemRemove',
         detail:
           'List the files that the server has already. Removing one sends fui:file-remove, which HTML can refuse with preventDefault().',
       },

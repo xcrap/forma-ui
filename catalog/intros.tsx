@@ -17,6 +17,7 @@ const texts: Record<string, ReactNode> = {
       Tailwind and React.
     </>
   ),
+  guides: 'How to add Forma to a page, make it yours and send it from a server.',
   installation:
     'One package for Tailwind, plain HTML and React. Choose yours and start with the first line.',
   theming: (
@@ -49,6 +50,7 @@ const texts: Record<string, ReactNode> = {
 /** The elements around a title, by page. They give it its place and its size. */
 const frames: Record<string, string[]> = {
   components: ['section.gallery', 'header.doc-heading'],
+  guides: ['section.gallery', 'header.doc-heading'],
   installation: ['article.install', 'header.doc-heading'],
   themes: ['article.component-doc workshop-page', 'header.workshop-heading', 'div.doc-heading'],
   tokens: ['article.component-doc tokens', 'header.doc-heading'],

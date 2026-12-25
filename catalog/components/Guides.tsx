@@ -7,7 +7,8 @@ import { guideSections } from '../guide-sections';
 import { isReturning } from '../place';
 import { currentRoute, onAddress, sectionInAddress } from '../navigate';
 import { CodeBlock } from './CodeBlock';
-import { Dark } from './GuidePage';
+import { GuideList } from './GuideList';
+import { Dark, Result } from './GuidePage';
 import { Accessibility } from './GuidesAccess';
 import { Control } from './GuidesControl';
 import { Validation } from './GuidesForms';
@@ -15,6 +16,7 @@ import { ServerHtml } from './GuidesServer';
 import { StackAndCluster } from './GuidesStack';
 import { Theming } from './GuidesTheming';
 import { NativePreview } from './NativePreview';
+import { ready, twoLines } from './setup';
 import { saveLanguage, useLanguage, type Language } from './language';
 
 function Step({ title, children }: { title: string; children: ReactNode }) {
@@ -26,21 +28,15 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Result({ framed, children }: { framed?: boolean; children: ReactNode }) {
-  return (
-    <div className="install-result">
-      <h2>Result</h2>
-      <div data-framed={framed || undefined}>{children}</div>
-    </div>
-  );
-}
-
 /** The type and the colors of the theme for the page itself, which Forma leaves alone. */
 const bodyRule = `body {
   background: var(--fui-bg);
   color: var(--fui-text);
   font: var(--fui-type-base) / 1.5 var(--fui-font);
 }`;
+const bodyStyle = `<style>
+${bodyRule.replace(/^/gm, '  ')}
+</style>`;
 const firstDialog = `<button type="button" data-fui="button" data-dialog-open="review">
   Review article
 </button>
@@ -58,23 +54,19 @@ const layerNote = `<style>
 </style>
 <link rel="stylesheet" href="/forma/styles/index.css">`;
 
-const twoLines = `@import 'tailwindcss';
-@import 'formafui';`;
 const tailwindDialog = firstDialog.replace(
   'data-dialog-open',
   'class="rounded-full" data-dialog-open',
 );
 const fromTemplates = 'fui build -i "./templates/**/*.html" -o ./public/';
-const ready = `https://cdn.jsdelivr.net/npm/formafui@${version}/forma`;
 const readyHead = `<link rel="stylesheet" href="${ready}/styles/index.css">
-<style>
-${bodyRule.replace(/^/gm, '  ')}
-</style>
+${bodyStyle}
 <script type="module">
   import { enhance } from '${ready}/src/index.js';
   enhance();
 </script>`;
 const nativeHead = `<link rel="stylesheet" href="/forma.min.css">
+${bodyStyle}
 <script defer src="/forma.min.js"></script>`;
 
 /** /guides/installation/#react opens on React, whatever was chosen before. */
@@ -121,6 +113,15 @@ function TailwindSteps() {
             the styles of a component.
           </p>
           <CodeBlock label="templates/article.html" collapsible={false} source={tailwindDialog} />
+          <p>
+            Forma leaves the page itself alone. These classes give it the type and the colors of the
+            theme.
+          </p>
+          <CodeBlock
+            label="templates/layout.html"
+            collapsible={false}
+            source={`<body class="bg-fui-bg font-fui text-fui-base text-fui-text leading-normal">`}
+          />
         </Step>
         <Step title="Start the behavior">
           <p>
@@ -133,6 +134,16 @@ function TailwindSteps() {
             source={`import { enhance } from 'formafui';
 
 enhance();`}
+          />
+          <p>
+            Without a bundler, Bun makes it ready for the page. Load the result with{' '}
+            <code>type="module"</code>. Larger parts, such as the editor, get files of their own and
+            load only where they are used.
+          </p>
+          <CodeBlock
+            label="Terminal"
+            collapsible={false}
+            source="bun build src/site.js --outdir public --minify --splitting"
           />
         </Step>
       </ol>
@@ -217,9 +228,8 @@ function HtmlSteps() {
         </p>
         <CodeBlock label="Terminal" collapsible={false} source={fromTemplates} />
         <p>
-          Link these two files in place of the lines above. Deploy <code>forma-assets/</code> beside
-          the CSS. The script starts by itself. Without interactive components, you can leave it
-          out.
+          These lines take the place of the ones above. Deploy <code>forma-assets/</code> beside the
+          CSS. The script starts by itself. Without interactive components, you can leave it out.
         </p>
         <CodeBlock label="Page head" collapsible={false} source={nativeHead} />
         <p>
@@ -251,6 +261,10 @@ function HtmlSteps() {
           source={`bun add formafui
 cp -R node_modules/formafui/forma public/`}
         />
+        <p>
+          In the lines for the head, both addresses then start with <code>/forma/</code> in place of{' '}
+          <code>{ready}/</code>.
+        </p>
         <Download name="standalone">Download as ZIP</Download>
       </div>
     </>
@@ -273,7 +287,16 @@ const guides = {
 };
 export type GuideId = keyof typeof guides;
 
-export default function Guide({ id, dark }: { id: GuideId; dark: boolean }) {
+export default function Guide({ id, dark }: { id?: GuideId; dark: boolean }) {
+  if (!id)
+    return (
+      <section className="gallery" aria-labelledby="guides-title">
+        <header className="doc-heading">
+          <Title of="guides" id="guides-title" />
+        </header>
+        <GuideList />
+      </section>
+    );
   const Page = guides[id];
   return (
     <Dark value={dark}>
@@ -345,16 +368,17 @@ function Install() {
                   <Step title="Import the styles">
                     <p>With Tailwind, in the stylesheet that imports it.</p>
                     <CodeBlock label="site.css" collapsible={false} source={twoLines} />
-                    <p>
-                      Without Tailwind, once where your app starts. The page itself stays as it is,
-                      so give its body the type and the colors in a stylesheet of your own.
-                    </p>
+                    <p>Without Tailwind, once where your app starts.</p>
                     <CodeBlock
                       label="main.tsx"
                       collapsible={false}
                       source={`import 'formafui/styles.css';
 import './site.css';`}
                     />
+                    <p>
+                      Forma leaves the page itself alone. With and without Tailwind, this rule gives
+                      it the type and the colors of the theme.
+                    </p>
                     <CodeBlock label="site.css" collapsible={false} source={bodyRule} />
                   </Step>
                   <Step title="Use a component">
@@ -469,6 +493,13 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
         </p>
         <NoteTitle id="files" />
         <p>
+          A few examples import a function, such as <code>notify</code> or <code>showProblem</code>.
+          Their address starts with <code>/forma/</code>, the folder on your own server. With the
+          lines from the CDN, write <code>{ready}/</code> in its place. With a bundler, import from{' '}
+          <code>formafui</code> or <code>formafui/theme</code>. The script of <code>fui build</code>{' '}
+          has nothing to import, so copy the <code>forma</code> folder beside it.
+        </p>
+        <p>
           When copying examples, replace links under <code>/examples/html/</code> with your own
           destinations. The demo photos live in <code>examples/html/art/</code> in the repository.
           Use your own images or copy that folder to the same path under your public directory.
@@ -478,6 +509,11 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
           <code>Access-Control-Allow-Origin</code> with the files. Without it the script does not
           start, and ticks, arrows and icons are missing. A page opened from <code>file://</code>{' '}
           has the same problem.
+        </p>
+        <p>
+          Let browsers keep the fonts and icons of Forma for a day or longer, for example with{' '}
+          <code>Cache-Control: max-age=86400</code>. With <code>no-cache</code>, Safari asks for
+          them again on every page, and icons can be missing for a moment.
         </p>
         <NoteTitle id="policy" />
         <p>

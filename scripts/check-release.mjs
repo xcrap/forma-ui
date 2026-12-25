@@ -140,9 +140,10 @@ await withCatalog(async (browser, origin) => {
   const snippets = plain.locator('.without-script pre code');
   for (const command of Object.values(commands).flat())
     await expect(snippets.filter({ hasText: command }).first()).toBeVisible();
-  await expect(snippets.filter({ hasText: "from 'formafui/react'" })).toContainText(
-    "import 'formafui/styles.css'",
-  );
+  // The stylesheet once where the app starts, and then the component.
+  const steps = plain.locator('.without-script #react pre code');
+  for (const line of ["import 'formafui/styles.css'", "from 'formafui/react'"])
+    await expect(steps.filter({ hasText: line })).toBeVisible();
   const docs = 'dist/release/' + archive('docs');
   const listed = new Set(
     execFileSync('unzip', ['-Z1', docs], { encoding: 'utf8' }).trim().split('\n'),
@@ -151,6 +152,9 @@ await withCatalog(async (browser, origin) => {
     'llms.txt',
     'components/dialog.md',
     'components/dialog/closes-after-saving.md',
+    'guides/installation.md',
+    'patterns/sign-in.md',
+    'tokens.md',
     'forma-ui-catalog.json',
     'skills/forma-ui/SKILL.md',
   ]) {
@@ -161,7 +165,11 @@ await withCatalog(async (browser, origin) => {
       content.equals(execFileSync('unzip', ['-p', docs, name], { maxBuffer: 8 * 1024 * 1024 })),
       name,
     );
-    if (name === 'llms.txt') assert.match(content.toString(), /\.\/components\/alert-dialog\.md/);
+    if (name === 'llms.txt') {
+      assert.match(content.toString(), /\.\/components\/alert-dialog\.md/);
+      for (const [, page] of content.toString().matchAll(/\]\(\.\/([^)]+)\)/g))
+        assert.ok(listed.has(page), 'The docs ZIP has ' + page);
+    }
     if (name === 'forma-ui-catalog.json') {
       const catalog = JSON.parse(content);
       assert.equal(catalog.version, version);

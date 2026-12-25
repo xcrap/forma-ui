@@ -35,6 +35,12 @@ Write native HTML and say what it is with `data-fui`. Your utilities win over th
 </dialog>
 ```
 
+Forma leaves the page itself alone. These classes give it the type and the colors of the theme:
+
+```html
+<body class="bg-fui-bg font-fui text-fui-base text-fui-text leading-normal"></body>
+```
+
 For dialogs, menus and other parts that react, start the behavior once in your script:
 
 ```js
@@ -78,10 +84,17 @@ export function Review() {
 
 ## Plain HTML
 
-Nothing to install. Paste this into the head of the page:
+Nothing to install. Paste this into the head of the page. The rule for the body gives the page itself the type and the colors of the theme:
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.1/forma/styles/index.css" />
+<style>
+  body {
+    background: var(--fui-bg);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
+  }
+</style>
 <script type="module">
   import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.1/forma/src/index.js';
   enhance();

@@ -79,16 +79,20 @@ function layoutFor(preview, { sampleSelector, measureFrame }) {
   };
 }
 
+const page =
+  'Give the body the theme with background: var(--fui-bg), color: var(--fui-text) and font: var(--fui-type-base) / 1.5 var(--fui-font).';
 const native =
-  'Link forma.min.css from fui build and keep forma-assets beside it. If fui check lists behaviors, load forma.min.js with defer. Otherwise omit the script.';
+  'Link forma.min.css from fui build and keep forma-assets beside it. If fui check lists behaviors, load forma.min.js with defer. Otherwise omit the script. ' +
+  page;
 const standalone =
-  'This example imports the ready-made files. Copy node_modules/formafui/forma to the site root as /forma/, load /forma/styles/index.css and call enhance() from /forma/src/index.js once.';
+  'This example imports the ready-made files. Copy node_modules/formafui/forma to the site root as /forma/, load /forma/styles/index.css and call enhance() from /forma/src/index.js once. ' +
+  page;
 const utilities =
   "Compile the wrapper classes with Tailwind CSS 4. Write @import 'formafui' after the Tailwind import. If the page links forma.min.css from fui build, write @import 'formafui/tokens.css' instead.";
-const bundled =
-  "Bundle this script with formafui. Import 'formafui/styles.css' once and call enhance() once.";
+const bundled = 'Bundle this script with formafui and call enhance() once.';
 const reactSetup =
-  "Use React 19 and formafui/react. Import 'formafui/styles.css' once. React attaches its own behavior.";
+  "Use React 19 and formafui/react. Without Tailwind, import 'formafui/styles.css' once. With Tailwind, write @import 'formafui' after the Tailwind import instead. React attaches its own behavior. " +
+  page;
 
 function guidance(html, react, styles) {
   const module = html.includes("from '/forma/src/");
@@ -111,6 +115,13 @@ function guidance(html, react, styles) {
   };
 }
 
+const notesFor = (sources) =>
+  /\bsetTimeout\(/.test(sources)
+    ? [
+        'This example simulates a request. Handle failed requests and restore controls in a finally block.',
+      ]
+    : [];
+
 async function example(data, layout, entry, slug, path) {
   const [html, react] = await Promise.all(
     ['html', 'tsx'].map(async (ext) => (await read(path + '.' + ext)).trim() + '\n'),
@@ -127,10 +138,7 @@ async function example(data, layout, entry, slug, path) {
   if (assets.length) notes.push('Replace the sample images with your own files.');
   if (/\/(?:components|examples\/html)\/(?!art\/)/.test(sources))
     notes.push('Replace demonstration URLs with routes in your project.');
-  if (/\bsetTimeout\(/.test(sources))
-    notes.push(
-      'This example simulates a request. Handle failed requests and restore controls in a finally block.',
-    );
+  notes.push(...notesFor(sources));
   if (key === 'dialog/closes-after-saving')
     notes.push(
       'Close only after a successful save. Keep the dialog open and show the error if saving fails.',
@@ -201,6 +209,7 @@ async function guideReferences(data) {
         'mode',
         'useAppearance',
         'useAppearance() returns appearance, dark and setAppearance. The choices are light, dark and system.',
+        ['darkmode', 'lightmode'],
       ],
     ],
     control: [
@@ -217,7 +226,7 @@ async function guideReferences(data) {
     const exports = data.allExportsFor(id);
     if (!exports.length) continue;
     const examples = [];
-    for (const [section, file, title] of sections[id]) {
+    for (const [section, file, title, , keywords = []] of sections[id]) {
       const source = 'catalog/guides/' + file;
       const react = await read(source + '.tsx');
       const html =
@@ -233,6 +242,7 @@ async function guideReferences(data) {
         id: examples.length ? section : 'default',
         name: title,
         url: data.addressOf(id + '?section=' + section),
+        keywords,
         notes: [],
         guidance: guidanceFor,
         assets: [],
@@ -250,7 +260,7 @@ async function guideReferences(data) {
       exports,
       url: data.addressOf(id),
       description: sections[id].map((section) => section[3]).join(' '),
-      aliases: [],
+      aliases: examples.flatMap((example) => example.keywords),
       api: [],
       parts: [],
       tokens: [],
@@ -261,6 +271,45 @@ async function guideReferences(data) {
   }
   return guides;
 }
+
+/** Finished pieces of a page, made of several components. They are written in React alone. */
+const patternReferences = (data) =>
+  Promise.all(
+    data.recipes.map(async ({ id, name, text, uses }) => {
+      const place = 'patterns?section=' + id;
+      const url = data.addressOf(place);
+      const react = (await read(`catalog/patterns/${id}.tsx`)).trim() + '\n';
+      return {
+        id,
+        name,
+        category: 'Pattern',
+        pattern: true,
+        description: text,
+        url,
+        aliases: (data.searchWords[place] ?? '').split(' ').filter(Boolean),
+        exports: [],
+        attribute: '',
+        uses,
+        api: [],
+        parts: [],
+        tokens: [],
+        keyboard: [],
+        examples: [
+          {
+            id: 'default',
+            name,
+            url,
+            keywords: [],
+            notes: notesFor(react),
+            assets: [],
+            css: '',
+            react,
+            guidance: { react: guidance('', react, '').react },
+          },
+        ],
+      };
+    }),
+  );
 
 /** The native CLI and published Markdown read the same versioned snapshot. */
 export async function agentCatalog() {
@@ -318,12 +367,12 @@ export async function agentCatalog() {
       examples,
     });
   }
-  const guides = await guideReferences(data);
+  const [guides, patterns] = await Promise.all([guideReferences(data), patternReferences(data)]);
   const { version } = JSON.parse(manifest);
   const schemaVersion = 1;
   const buildId = createHash('sha256')
-    .update(JSON.stringify({ schemaVersion, version, components, guides }))
+    .update(JSON.stringify({ schemaVersion, version, components, guides, patterns }))
     .digest('hex')
     .slice(0, 16);
-  return { schemaVersion, version, buildId, components, guides };
+  return { schemaVersion, version, buildId, components, guides, patterns };
 }

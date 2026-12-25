@@ -547,10 +547,7 @@ export async function checkSources(root) {
     stderr.includes(`a Vite plugin of Tailwind before ${least}. Import 'formafui/full.css'`),
   );
   // The guides name the same version as the package.
-  for (const file of [
-    ...['README.md', 'packages/README.md', 'catalog/components/Guides.tsx'],
-    'catalog/without-script/installation.html',
-  ]) {
+  for (const file of ['README.md', 'packages/README.md', 'catalog/components/Guides.tsx']) {
     const text = await readFile(join(import.meta.dirname, '..', file), 'utf8');
     assert.ok(text.includes(`You need Tailwind CSS ${least} or later`), file);
   }

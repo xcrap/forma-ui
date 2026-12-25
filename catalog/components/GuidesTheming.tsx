@@ -4,6 +4,7 @@ import { Segmented, Theme } from 'formafui/react';
 import { Issue } from '../guides/look';
 import { CodeBlock } from './CodeBlock';
 import { Example, GuidePage, Snippet } from './GuidePage';
+import { ready, twoLines } from './setup';
 
 const accent = `:root {
   --fui-look-accent: #17674d;
@@ -101,11 +102,27 @@ export function Theming() {
             <>
               <p>
                 A look sets the light, the temperature, the corners and the accent. Type, space and
-                sizes are the same in all of them. Each is one file on top of <code>index.css</code>
-                . Set <code>data-look</code> on the <code>html</code> element for the whole page, or
-                on any element for one part of it. Graphite is what you get without one.
+                sizes are the same in all of them. Set <code>data-look</code> on the{' '}
+                <code>html</code> element for the whole page, or on any element for one part of it.
+                Graphite is what you get without one.
               </p>
               <Looks />
+              <p>
+                Each of the others is one more file, after the main stylesheet. It comes from the
+                same place. <code>fui build</code> does not add it, so link it from the CDN or from
+                your own <code>forma</code> folder as well.
+              </p>
+              <Snippet
+                html={[
+                  'Page head',
+                  `<link rel="stylesheet" href="${ready}/styles/themes/mist.css">`,
+                ]}
+                tailwind={['site.css', `${twoLines}\n@import 'formafui/styles/themes/mist.css';`]}
+                react={[
+                  'main.tsx',
+                  `import 'formafui/styles.css';\nimport 'formafui/styles/themes/mist.css';`,
+                ]}
+              />
             </>
           ),
         },

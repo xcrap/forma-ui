@@ -7,6 +7,7 @@ export async function catalogData({ agent = false } = {}) {
     ? `
       export { addressOf } from './catalog/addresses';
       export { guides } from './catalog/registry';
+      export { recipes } from './catalog/recipes';
       export { exportsFor, allExportsFor } from './catalog/exports';
       export { searchWords } from './catalog/search-words';
       export { notes, overviewNames, titleFor } from './catalog/example-descriptions';

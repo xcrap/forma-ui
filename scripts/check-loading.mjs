@@ -65,6 +65,8 @@ async function checkTitles(browser, origin, size) {
       await page.waitForFunction(() => performance.getEntriesByName('first-paint').length);
       await page.evaluate(() => document.fonts.ready);
       const early = await title(page);
+      // What is there for a browser without JavaScript never shows in one that has it.
+      await expect(page.locator('[class^="without-script"]'), route).toHaveCount(0);
       held.resolve();
       await expect(
         page.locator('#main-content:not(.still) h1').first(),

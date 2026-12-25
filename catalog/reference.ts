@@ -46,7 +46,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'onClick, returning a promise',
       html: 'data-busy="auto", fui:action',
       detail:
-        'The button is busy by itself while the work runs, and a second press does nothing. In HTML the attribute goes on a form or a button. A form that is sent keeps its button busy until the next page is here, so leave it off a form that is answered with a download. A page that sends it itself hands its promise to event.detail.waitUntil().',
+        'The button is busy by itself while the work runs, and a second press does nothing. In HTML the attribute goes on a form or a button. A form that is sent keeps its button busy until the next page is here, so leave it off a form that is answered with a download. A page that sends it itself hands its promise to event.detail.waitUntil(), or calls preventDefault() when there is nothing to wait for.',
     },
     {
       react: 'loading',
@@ -626,6 +626,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Render a menu from data instead. Arrow keys, Home, End and typing move between rows. The event arrives after the menu has closed and carries detail.value.',
     },
     {
+      react: 'items[].textValue, items[].props',
+      html: 'data-text on a row',
+      detail:
+        'What to type to reach a row whose label is more than its name. In React, props adds attributes to one row, such as data-testid.',
+    },
+    {
       react: 'items[].icon, shortcut, tone, separator',
       html: '[data-fui="icon"], kbd[data-part="shortcut"], data-tone="danger", [role="separator"]',
       detail:
@@ -1153,7 +1159,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: 'size, density',
       html: 'data-size, data-density="compact"',
-      detail: 'Rows are 49px high, 41 at sm and 57 at lg. Compact makes any of them lower.',
+      detail: 'Rows are 49px high, 41 at sm and 59 at lg. Compact makes any of them lower.',
     },
     {
       react: 'dividers',
@@ -1388,9 +1394,9 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
   'file-picker': [
     {
       react: 'label, hint',
-      html: '<label>, aria-describedby',
+      html: '<label>, aria-describedby, <ul data-file-list>',
       detail:
-        'The label names the input. React links the optional hint to the control and adds an asterisk when required.',
+        'The label names the input. React links the optional hint to the control and adds an asterisk when required. In HTML, the empty list takes the chosen files, each with a button that removes it.',
     },
     {
       react: 'accept, multiple',

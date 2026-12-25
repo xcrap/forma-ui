@@ -20,15 +20,18 @@
   tree.addEventListener('fui:tree-load', async (event) => {
     await new Promise((done) => setTimeout(done, 600));
     const { value } = event.detail;
-    const rows = photographs.map(
-      (label, index) => `<li data-value="${value}-${index}">
-        <div data-part="item">
-          <span data-fui="icon" data-icon="image" aria-hidden="true"></span>
-          <span data-part="label">${label}</span>
-        </div>
-      </li>`,
-    );
-    const branch = tree.querySelector(`[data-value="${value}"]`);
-    branch.insertAdjacentHTML('beforeend', `<ul>${rows.join('')}</ul>`);
+    const list = document.createElement('ul');
+    photographs.forEach((name, index) => {
+      const row = document.createElement('li');
+      row.dataset.value = `${value}-${index}`;
+      row.innerHTML = `<div data-part="item">
+        <span data-fui="icon" data-icon="image" aria-hidden="true"></span>
+        <span data-part="label"></span>
+      </div>`;
+      // As text, so a name from your server is never read as HTML.
+      row.querySelector('[data-part="label"]').textContent = name;
+      list.append(row);
+    });
+    tree.querySelector(`[data-value="${value}"]`).append(list);
   });
 </script>

@@ -105,7 +105,7 @@
   color: var(--pencil);
   font: var(--fui-weight-semibold) var(--fui-type-sm) / 1 var(--fui-font);
 }
-.steps h2 {
+.steps :is(h2, h3) {
   @apply text-fui-md;
   line-height: 1.75rem;
 }
@@ -228,7 +228,7 @@
   .steps > li {
     padding-inline-start: 0;
   }
-  .steps h2 {
+  .steps :is(h2, h3) {
     padding-inline-start: 2.5rem;
   }
   .install-result {

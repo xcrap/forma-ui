@@ -5,6 +5,7 @@ import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { runnerImport } from 'vite';
 import { addressOf, linked, routeIn } from '../catalog/addresses.ts';
+import { agentCatalog } from './agent-catalog.mjs';
 import { agentPages } from './agent-pages.mjs';
 
 /*
@@ -24,17 +25,31 @@ function put(html, pattern, text) {
   return html.replace(pattern, (_, before) => before + text);
 }
 
+/** A guide or a list, from the parts in catalog/without-script. */
+const drawPlain = (page) =>
+  renderToStaticMarkup(createElement(page))
+    // The heading of the page is there already, and so is an address for each part of it.
+    .replace(/<header class="doc-heading">[^]*?<\/header>/, '')
+    // What a choice is answered with. Nothing can be chosen here.
+    .replace(/<p[^>]* aria-live=[^>]*>[^]*?<\/p>/g, '')
+    .replaceAll(' id="doc-', ' id="');
+
+/** The Markdown version of a page, for a reader that asks for text. Not every page has one. */
+const markdownOf = (route, { pages }) =>
+  isComponent(route) || (route !== 'guides' && Object.hasOwn(pages, route))
+    ? addressOf(route).slice(1, -1) + '.md'
+    : undefined;
+
+/** The example of a component, at work. It stands alone, so no rule for the text reaches it. */
+const exampleOf = async (route) =>
+  isComponent(route)
+    ? `<div class="without-script-example">${await readSource(`catalog/snippets/${route}.html`)}</div>`
+    : '';
+
 /** What follows the heading while there is no JavaScript. */
-async function withoutScript(route, intros, release) {
+async function withoutScript(route, { intros, pages, catalog }) {
   const list = '<a href="/components/">All components</a>';
-  const note = (text) => `<p data-fui="text">${text} ${list}</p>`;
-  if (route === 'installation') {
-    const { version } = JSON.parse(await readSource('package.json'));
-    const template = await readSource('catalog/without-script/installation.html');
-    return template
-      .replaceAll('{{version}}', version)
-      .replace(/<!-- downloads -->([^]*?)<!-- end downloads -->/, release ? '$1' : '');
-  }
+  if (Object.hasOwn(pages, route)) return drawPlain(pages[route]);
   if (route === 'showcase') return readSource('catalog/without-script/showcase.html');
   if (route === 'components') {
     const links = Object.keys(intros)
@@ -43,14 +58,28 @@ async function withoutScript(route, intros, release) {
       .map((id) => `<li><a href="${addressOf(id)}">${escape(intros[id].name)}</a></li>`);
     return `<ul>${links.join('')}</ul>`;
   }
-  if (!isComponent(route))
-    return note('The rest of this page is drawn with JavaScript, which is off here.');
+  const { examples, api, keyboard } = catalog.components.find(({ id }) => id === route);
   const html = (await readSource(`catalog/snippets/${route}.html`)).trim();
-  return (
-    `<div class="without-script-example">${html}</div>` +
-    `<pre tabindex="0"><code>${escape(html)}</code></pre>` +
-    note('The options and the other examples are drawn with JavaScript, which is off here.')
+  const code = (text) => text && `<code>${escape(text)}</code>`;
+  const rows = api.map(
+    (row) =>
+      `<tr><th scope="row">${code(row.html)}</th><td>${code(row.react)}</td><td>${escape(row.detail)}</td></tr>`,
   );
+  const others = examples
+    .filter(({ id }) => id !== 'default')
+    .map(({ id, name }) => `<li><a href="/components/${route}/${id}.md">${escape(name)}</a></li>`);
+  return [
+    `<pre tabindex="0"><code>${escape(html)}</code></pre>`,
+    `<p>The same in Tailwind and React, and every part and variable, is in the <a href="/components/${route}.md">text version of this page</a>.</p>`,
+    others.length && `<h2 id="examples">More examples, as text</h2><ul>${others.join('')}</ul>`,
+    '<h2 id="reference">API reference</h2>',
+    `<table><thead><tr><th scope="col">HTML</th><th scope="col">React</th><th scope="col">What it does</th></tr></thead><tbody>${rows.join('')}</tbody></table>`,
+    keyboard.length &&
+      `<h2 id="keyboard">Keyboard</h2><ul>${keyboard.map((text) => `<li>${escape(text)}</li>`).join('')}</ul>`,
+    `<p>${list}</p>`,
+  ]
+    .filter(Boolean)
+    .join('');
 }
 
 const notFound = {
@@ -59,10 +88,11 @@ const notFound = {
 };
 
 /** The file of one page. A route without an intro gets the page for unknown addresses. */
-async function pageFrom(html, route, intros, release = false) {
+async function pageFrom(html, route, docs) {
+  const { intros } = docs;
   const known = Object.hasOwn(intros, route);
-  const { name, text, frame, wide, section } = known ? intros[route] : notFound;
-  const words = text ? renderToStaticMarkup(createElement('p', null, text)) : '';
+  const { name, text: about, frame, wide, section } = known ? intros[route] : notFound;
+  const words = about ? renderToStaticMarkup(createElement('p', null, about)) : '';
   const heading = frame.reduceRight(
     (inside, part) => {
       const [tag, names] = part.split('.');
@@ -71,7 +101,7 @@ async function pageFrom(html, route, intros, release = false) {
     `<h1>${escape(name)}</h1>${words}`,
   );
   const plain = known
-    ? `<noscript><div class="without-script">${await withoutScript(route, intros, release)}</div></noscript>`
+    ? `<noscript>${await exampleOf(route)}<div class="without-script">${await withoutScript(route, docs)}</div></noscript>`
     : '';
   let page = put(html, /()<!-- page -->[^]*<!-- \/page -->/, heading + plain);
   page = put(page, /(<main id="main-content" class="still")[^>]*/, wide ? ' data-wide="true"' : '');
@@ -81,13 +111,19 @@ async function pageFrom(html, route, intros, release = false) {
     const more = isComponent(route)
       ? ' With options and examples for Tailwind, HTML and React.'
       : '';
-    const about = (words + more)
+    const line = (words + more)
       .replace(/<[^>]+>/g, '')
       .replace(/\s+/g, ' ')
       .replaceAll('"', '&quot;');
-    page = put(page, /(<meta\s+name="description"\s+content=")[^"]*/, about);
-    page = put(page, /(<meta\s+property="og:description"\s+content=")[^"]*/, about);
+    page = put(page, /(<meta\s+name="description"\s+content=")[^"]*/, line);
+    page = put(page, /(<meta\s+property="og:description"\s+content=")[^"]*/, line);
   }
+  const text = known && markdownOf(route, docs);
+  if (text)
+    page = page.replace(
+      '</head>',
+      `<link rel="alternate" type="text/markdown" href="/${text}"></head>`,
+    );
   if (section)
     page = put(
       page,
@@ -143,38 +179,70 @@ export const unknownPage = () => ({
   },
 });
 
+const plain = (name) =>
+  fileURLToPath(new URL('../catalog/without-script/' + name, import.meta.url));
+/** The guides are drawn with the parts that need no script, where they ask for the usual ones. */
+const parts = [
+  /^\.\/(?:CodeBlock|GuidePage|NativePreview|language)$/,
+  /^\.\.\/(?:navigate|place)$/,
+  // formafui/react, which has its real address by now.
+  /[\\/]packages[\\/]react[\\/]src[\\/]index\.ts$/,
+];
+const plainParts = {
+  name: 'forma-plain-parts',
+  enforce: 'pre',
+  resolveId(id, from = '') {
+    // The page has its styles already.
+    if (id.endsWith('.css')) return '\0no-styles';
+    if (/[\\/]catalog[\\/]components[\\/]Guides\w*\.tsx$/.test(from))
+      return parts.some((part) => part.test(id)) ? plain('parts.tsx') : undefined;
+  },
+  load: (id) => (id === '\0no-styles' ? '' : undefined),
+};
+
 export function docsPages(resolveOptions) {
-  let intros;
-  let release;
+  let drawn;
+  let mode;
   let outDir;
+  /** All that the pages are written from, and the files for agents. */
   const read = async () => {
-    const { module } = await runnerImport(
-      fileURLToPath(new URL('../catalog/intros.tsx', import.meta.url)),
-      { configFile: false, resolve: resolveOptions },
-    );
-    return module.intros;
+    const [{ module }, catalog] = await Promise.all([
+      runnerImport(plain('pages.tsx'), {
+        configFile: false,
+        mode,
+        resolve: resolveOptions,
+        plugins: [plainParts],
+      }),
+      agentCatalog(),
+    ]);
+    const { intros, pages, guides } = module;
+    const docs = { intros, pages, catalog };
+    const plainGuides = guides.flatMap(({ id, name, description }) => {
+      const file = markdownOf(id, docs);
+      return file ? [{ file, name, description, html: drawPlain(pages[id]) }] : [];
+    });
+    return { ...docs, files: await agentPages(catalog, plainGuides) };
   };
   return {
     name: 'forma-docs-pages',
     configResolved(config) {
-      release = config.mode === 'release';
+      mode = config.mode;
       outDir = resolve(config.root, config.build.outDir);
     },
     configureServer({ watcher, middlewares }) {
-      let docs;
       watcher.on('all', (_, path) => {
-        if (/[\\/](catalog|skills)[\\/]/.test(path)) docs = undefined;
+        if (/[\\/](catalog|skills)[\\/]/.test(path)) drawn = undefined;
       });
       middlewares.use(async (request, response, next) => {
         const path = request.url.split('?')[0].slice(1);
         if (
-          !/^(?:llms\.txt|forma-ui-catalog\.json|skills\/forma-ui\/SKILL\.md|components\/[\w-]+(?:\/[\w-]+)?\.md)$/.test(
+          !/^(?:llms\.txt|forma-ui-catalog\.json|skills\/forma-ui\/SKILL\.md|(?:components|guides|patterns)\/[\w-]+(?:\/[\w-]+)?\.md|(?:tokens|themes|patterns)\.md)$/.test(
             path,
           )
         )
           return next();
         try {
-          const text = (await (docs ??= agentPages())).get(path);
+          const text = (await (drawn ??= read())).files.get(path);
           if (!text) {
             response.writeHead(404);
             return response.end();
@@ -187,43 +255,43 @@ export function docsPages(resolveOptions) {
           response.setHeader('Content-Type', type + '; charset=utf-8');
           response.end(text);
         } catch (error) {
-          docs = undefined;
+          drawn = undefined;
           next(error);
         }
-      });
-      watcher.on('change', (file) => {
-        if (/catalog[\\/](intros|registry|families|addresses)/.test(file)) intros = undefined;
       });
     },
     // While developing, the server answers every unknown address with index.html.
     async transformIndexHtml(html, { path, originalUrl, server }) {
-      if (!server || path !== '/index.html') return;
+      if (path !== '/index.html') return;
+      const { version } = JSON.parse(await readSource('package.json'));
+      html = html.replaceAll('{{version}}', version.split('.').slice(0, 2).join('.'));
+      if (!server) return html;
       const route = routeIn((originalUrl ?? '/').split(/[?#]/)[0].replace(/index\.html$/, ''));
-      if (route === 'overview') return;
-      return pageFrom(html, route, (intros ??= await read()));
+      if (route === 'overview') return html;
+      return pageFrom(html, route, (drawn ??= await read()));
     },
     async writeBundle() {
       const site = siteOf(process.env.SITE_URL);
       const start = await readFile(join(outDir, 'index.html'), 'utf8');
-      const [all, docs] = await Promise.all([read(), agentPages()]);
+      const all = await read();
       const write = async (file, page) => {
         await mkdir(dirname(join(outDir, file)), { recursive: true });
         await writeFile(join(outDir, file), page);
       };
       await Promise.all([
-        ...Array.from(docs, ([path, text]) => write(path, text)),
+        ...Array.from(all.files, ([path, text]) => write(path, text)),
         write('index.html', withSite(start, 'overview', site)),
         // Most hosts answer an unknown address with this file.
         write('404.html', startingAt(site.top, await pageFrom(start, '', all))),
-        ...Object.keys(all).map(async (route) =>
+        ...Object.keys(all.intros).map(async (route) =>
           write(
             addressOf(route).slice(1) + 'index.html',
-            withSite(await pageFrom(start, route, all, release), route, site),
+            withSite(await pageFrom(start, route, all), route, site),
           ),
         ),
       ]);
       if (!site.full) return;
-      const places = ['overview', ...Object.keys(all)]
+      const places = ['overview', ...Object.keys(all.intros)]
         .map((route) => `<url><loc>${escape(site.full(addressOf(route)))}</loc></url>`)
         .join('\n');
       await write(

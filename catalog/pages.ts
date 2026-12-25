@@ -31,9 +31,7 @@ const requests: Partial<Record<PageName, Promise<Page>>> = {};
 export function pageFor(route: string): PageName | undefined {
   if (hasExamples(route)) return 'detail';
   if (guideIds.some((id) => id === route)) return 'guides';
-  return Object.hasOwn(files, route) && route !== 'detail' && route !== 'guides'
-    ? (route as PageName)
-    : undefined;
+  return Object.hasOwn(files, route) && route !== 'detail' ? (route as PageName) : undefined;
 }
 
 export function fetchFile(name: PageName) {

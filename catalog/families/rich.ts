@@ -260,13 +260,14 @@ export const rich = [
     description: 'Find an action by name or keyword in a dialog or an inline search panel.',
     api: [
       {
-        html: '[data-fui="command"]',
+        html: '[data-fui="command"], [data-command-open], [data-command-close]',
         react: '<CommandPalette label trigger items />',
-        detail: 'The button opens a native dialog and focuses its search field.',
+        detail:
+          'The button with data-command-open opens a native dialog and focuses its search field. One with data-command-close, beside the field, closes it.',
       },
       {
         html: '[data-command], data-keywords',
-        react: 'items[], onSelect(value)',
+        react: 'items[], items[].keywords, onSelect(value)',
         detail:
           'Use buttons for callbacks or links for navigation. Arrow keys move among matches and Enter activates a result. It stays quick with several thousand items.',
       },
@@ -427,6 +428,12 @@ export const rich = [
         detail: 'Add a second line to a row, or leave the menu open after a choice.',
       },
       {
+        html: 'data-text on a row',
+        react: 'items[].textValue, items[].props',
+        detail:
+          'What to type to reach a row whose label is more than its name, and attributes for one row, as in Dropdown.',
+      },
+      {
         html: 'data-size',
         react: 'size',
         detail: 'Choose sm, md (default) or lg.',
@@ -470,10 +477,10 @@ export const rich = [
           'Control/Command+Enter submits. Reset brings back the initial message. An icon takes the place of the words, which stay as its name.',
       },
       {
-        html: 'data-inline, data-variant="input"',
+        html: 'data-inline, data-variant="input", rows and data-max-rows on the textarea',
         react: 'inline, variant, rows, maxRows',
         detail:
-          'Put actions alongside a growing one-line reply, or use the input style for a feedback field.',
+          'Put actions alongside a growing one-line reply, or use the input style for a feedback field. The box grows with the message from the first number of lines to the second.',
       },
       {
         html: '[data-part="header|footer|leading|trailing"]',
@@ -482,10 +489,10 @@ export const rich = [
           'Place an attachment preview above the draft, supporting text below, or independent tools beside the submit action.',
       },
       {
-        html: 'input[type="file"][data-attachments]',
+        html: 'input[type="file"][data-attachments], [data-clear-files]',
         react: 'attachments',
         detail:
-          'Choose, paste or drop files. They add up, each one can be removed again, and FormData includes them.',
+          'Choose, paste or drop files. They add up, each one can be removed again, and FormData includes them. The button with data-clear-files removes all of them.',
       },
       {
         html: 'data-submit-key="enter|mod-enter"',
@@ -549,7 +556,7 @@ export const rich = [
         html: 'What it keeps',
         react: 'The same',
         detail:
-          'It keeps p, h1 to h6, ul, ol with its start, li, blockquote, pre, hr, br, strong, em, code, s, u, mark and a with its address, and text-align in the style of a paragraph or a heading, whether the toolbar has a button for them or not. It writes b as strong, i as em, and del and strike as s. Everything else goes when it loads: the text of another element stays, and its classes, colors and other attributes do not. Images and tables are not kept: a picture is left out, and the words of a table run together. So do not open a text with those in it and save it again.',
+          'It keeps p, h1 to h6, ul, ol with its start, li, blockquote, pre, hr, br, strong, em, code, s, u, mark and a with its address, and text-align in the style of a paragraph or a heading, whether the toolbar has a button for them or not. It writes b as strong, i as em, and del and strike as s. Everything else goes when it loads: the text of another element stays, and its classes, colors and other attributes do not. Images and tables are not kept: a picture is left out, and the words of a table run together. So do not open a text with those in it and save it again. A form can be sent without the editor, so clean the HTML on your server before you show it elsewhere.',
       },
       {
         html: 'The text inside [data-part="document"]',
@@ -700,7 +707,7 @@ export const rich = [
         html: 'data-limit on a lane',
         react: 'lanes[].limit',
         detail:
-          'How many cards a lane should hold. The count says “4 / 3” and is colored once there are more. The board still takes the card, so prevent the move where it must not.',
+          'How many cards a lane should hold. The count says “4 / 3” and is colored once there are more, and the lane gets data-over. The board still takes the card, so prevent the move where it must not.',
       },
       {
         html: 'header > [data-part="actions"]',

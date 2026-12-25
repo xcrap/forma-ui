@@ -217,6 +217,11 @@ export const guides = [
     description: 'Every component at a glance, in groups by what it is for.',
   },
   {
+    id: 'guides',
+    name: 'All guides',
+    description: 'One page for each subject, from the first line to your own server.',
+  },
+  {
     id: 'installation',
     name: 'Installation',
     description: 'Add the stylesheet to a page, or the package to a React app.',
@@ -277,7 +282,7 @@ export const guides = [
 export const menu = [
   ['Components', 'components'],
   ['Install', 'installation'],
-  ['Guides', 'theming'],
+  ['Guides', 'guides'],
   ['Themes', 'themes'],
   ['Showcase', 'showcase'],
 ] as const;
@@ -288,6 +293,6 @@ export function menuOf(route: string): string | undefined {
   if (menu.some(([, id]) => id === route)) return route;
   const entry = entries.find(({ id }) => id === route);
   // The patterns stand among the guides, as they do in the list at the side.
-  if (entry) return isPattern(entry) ? 'theming' : 'components';
-  return guides.some(({ id }) => id === route) ? 'theming' : undefined;
+  if (entry) return isPattern(entry) ? 'guides' : 'components';
+  return guides.some(({ id }) => id === route) ? 'guides' : undefined;
 }

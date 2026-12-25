@@ -118,7 +118,7 @@ export const workspace = [
         html: 'fui:sidebar-sheet',
         react: 'onSheetChange',
         detail:
-          'In a narrow shell the panel becomes a modal sheet. This event reports { open }. Escape, the backdrop, the close button and any link close it.',
+          'In a narrow shell the panel becomes a modal sheet. Escape, the backdrop, the close button and any link close it. This event comes first, with { open }. Call preventDefault() to keep the panel as it is.',
       },
       {
         html: '<a href>',

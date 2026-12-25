@@ -31,10 +31,19 @@ import { Button } from 'formafui/react';
 <Button>Save</Button>;
 ```
 
-**Plain HTML.** Paste this into the head of the page. There is nothing to install.
+With Tailwind the page itself gets the type and the colors of the theme from classes on the body: `bg-fui-bg font-fui text-fui-base text-fui-text leading-normal`. Without it, use the rule for the body below.
+
+**Plain HTML.** Paste this into the head of the page. There is nothing to install. Forma leaves the page itself alone, and the rule for the body gives it the type and the colors of the theme.
 
 ```html
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.1/forma/styles/index.css" />
+<style>
+  body {
+    background: var(--fui-bg);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
+  }
+</style>
 <script type="module">
   import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.1/forma/src/index.js';
   enhance();
@@ -82,6 +91,13 @@ Link the generated files in the page head, before your compiled Tailwind stylesh
 
 ```html
 <link rel="stylesheet" href="/forma.min.css" />
+<style>
+  body {
+    background: var(--fui-bg);
+    color: var(--fui-text);
+    font: var(--fui-type-base) / 1.5 var(--fui-font);
+  }
+</style>
 <script defer src="/forma.min.js"></script>
 ```
 
@@ -435,7 +451,7 @@ Any other reset goes in a layer before Forma's, because CSS outside a layer over
 
 ## Customize the theme
 
-There are four looks. Graphite is the default and needs nothing. For Mist, Linen or Dusk, load its file after the core stylesheet and name it on the document or on a part of the page:
+There are four looks. Graphite is the default and needs nothing. For Mist, Linen or Dusk, load its file after the main stylesheet and name it on the document or on a part of the page. The file is `styles/themes/linen.css` in the `forma` folder and on the CDN, and `formafui/styles/themes/linen.css` in a stylesheet with Tailwind or in a script with a bundler. `fui build` does not add it, so link it as well:
 
 ```html
 <html data-look="linen" data-density="comfortable">

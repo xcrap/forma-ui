@@ -434,3 +434,46 @@
   grid-template-columns: repeat(5, auto);
   gap: 1.25rem 1.75rem;
 }
+
+/* The page of all guides: the same groups, with a name and a sentence in place of a tile. */
+.guide-list {
+  container: guides / inline-size;
+}
+.guide-list .group > ul {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem 2.5rem;
+}
+@container guides (inline-size >= 40rem) {
+  .guide-list .group > ul {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+.guide-list li {
+  @apply relative;
+}
+.guide-list h3 {
+  margin: 0;
+  font: var(--fui-weight-medium) var(--fui-type-md) / 1.5rem var(--fui-font);
+}
+.guide-list p {
+  margin: 0.25rem 0 0;
+  @apply text-pretty text-fui-muted;
+}
+/* The link is the name and the sentence. */
+.guide-list a::after {
+  content: '';
+  @apply absolute;
+  inset: -0.5rem;
+  border-radius: var(--fui-radius);
+}
+.guide-list a:focus-visible {
+  outline: 0;
+}
+.guide-list a:focus-visible::after {
+  outline: var(--fui-ring-width) solid var(--fui-focus);
+}
+@media (hover: hover) {
+  .guide-list li:hover a {
+    color: var(--pencil);
+  }
+}

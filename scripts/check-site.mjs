@@ -5,7 +5,10 @@
 import assert from 'node:assert/strict';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
+import { compile } from '@tailwindcss/node';
 import { expect, patience, quietOf } from './patience.mjs';
 import { addressOf, guideIds } from '../catalog/addresses.ts';
 import { browsers } from './build-forma.mjs';
@@ -40,15 +43,32 @@ async function checkNativeSetup(page, command) {
     'Installation steps fit beside the preview',
   );
   const [head] = await codeOf(page, 'Page head');
-  assert.equal(
-    head,
-    '<link rel="stylesheet" href="/forma.min.css">\n<script defer src="/forma.min.js"></script>',
-  );
+  for (const line of [
+    '<link rel="stylesheet" href="/forma.min.css">',
+    '<script defer src="/forma.min.js"></script>',
+  ])
+    assert.ok(head.split('\n').includes(line), 'The head has ' + line);
+  return head;
+}
+
+/** The page itself has the type and the ground of the theme, not those of the browser. */
+async function wearsTheme(page, made) {
+  const { font, size, ground, wanted } = await page.evaluate(() => {
+    const { fontFamily, fontSize, backgroundColor } = getComputedStyle(document.body);
+    const probe = document.body.appendChild(document.createElement('i'));
+    probe.style.background = 'var(--fui-bg)';
+    const wanted = getComputedStyle(probe).backgroundColor;
+    probe.remove();
+    return { font: fontFamily, size: fontSize, ground: backgroundColor, wanted };
+  });
+  assert.match(font, /DM Sans/, made);
+  assert.equal(size, '14px', made);
+  assert.equal(ground, wanted, made);
 }
 
 /** A page made from the code of the installation steps works, and wears the theme. */
 async function checkInstallation(page, origin) {
-  await checkNativeSetup(page, 'fui build -i "./templates/**/*.html" -o ./public/');
+  const built = await checkNativeSetup(page, 'fui build -i "./templates/**/*.html" -o ./public/');
   const [body] = await codeOf(page, 'Page body');
   // The address is that of the published package. The same files are on this site.
   const [paste] = await codeOf(page, 'index.html');
@@ -74,17 +94,15 @@ async function checkInstallation(page, origin) {
   await expect(page.getByRole('dialog', { name: 'Article review' })).toBeVisible();
   await page.getByRole('button', { name: 'Done' }).click();
   await expect(page.getByRole('dialog')).toBeHidden();
-  const { font, size, ground, wanted } = await page.evaluate(() => {
-    const { fontFamily, fontSize, backgroundColor } = getComputedStyle(document.body);
-    const probe = document.body.appendChild(document.createElement('i'));
-    probe.style.background = 'var(--fui-bg)';
-    const wanted = getComputedStyle(probe).backgroundColor;
-    return { font: fontFamily, size: fontSize, ground: backgroundColor, wanted };
-  });
-  assert.match(font, /DM Sans/);
-  assert.equal(size, '14px');
-  assert.equal(ground, wanted);
+  await wearsTheme(page, 'A page with the first lines');
   assert.deepEqual(errors, [], 'The code of the guides runs in a plain page');
+  // The files of fui build have the same rules as the whole stylesheet, under another name.
+  await page.setContent(
+    built
+      .replace('/forma.min.css', origin + '/forma/styles/index.css')
+      .replace(/<script defer.*/, '') + body,
+  );
+  await wearsTheme(page, 'A page with the files of fui build');
 
   // Separate files beside Tailwind: with this order its reset stays below ours and its classes
   // above, whichever stylesheet comes first.
@@ -112,6 +130,196 @@ async function checkInstallation(page, origin) {
   for (const sheets of [line + forma + other, line + other + forma])
     assert.deepEqual(await looks(sheets), { plain, wide: '32px' }, 'Tailwind beside Forma');
   await page.context().close();
+}
+
+/** What the guides say about looks and imports works in a page made with the first lines. */
+async function checkLooksAndImports(page, origin) {
+  const [paste] = await codeOf(page, 'index.html');
+  const address = paste.match(/https:\/\/cdn\.jsdelivr\.net\/npm\/formafui@[\d.]+/)[0];
+  const here = (code) => code.replaceAll(address, origin);
+  await expect(page.locator('#doc-files ~ p').filter({ hasText: '/forma/' }).first()).toContainText(
+    address + '/forma/',
+  );
+  await page.evaluate(() => location.assign('/guides/theming/'));
+  const [look] = await codeOf(page, 'Page head');
+  assert.ok(look.includes(address + '/forma/styles/themes/'), 'The look comes from the same place');
+  for (const language of ['Tailwind', 'React']) {
+    await selectLanguage(page, language);
+    const [sheet] = await codeOf(page, language === 'React' ? 'main.tsx' : 'site.css');
+    const [, file] = sheet.match(/import '(formafui\/styles\/themes\/[\w-]+\.css)'/);
+    await readFile(fileURLToPath(import.meta.resolve(file)));
+  }
+  // An example that imports something says where from. With that address it works in the page.
+  await page.evaluate(() => location.assign('/guides/validation/'));
+  await selectLanguage(page, 'HTML');
+  const [answer] = await codeOf(page, 'answer.html');
+  assert.match(answer, /address[^\n]*\n\s*import .* from '\/forma\//);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.route('**/made.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: here(
+        `<!doctype html><html lang="en"><head>${paste}${look}</head><body data-look="mist">` +
+          answer.replace("'/forma/", `'${address}/forma/`),
+      ),
+    }),
+  );
+  await page.goto(origin + '/made.html');
+  const accent = (selector) =>
+    page
+      .locator(selector)
+      .evaluate((node) => getComputedStyle(node).getPropertyValue('--fui-accent'));
+  assert.notEqual(await accent('body'), await accent('html'), 'The look is there');
+  await page.getByRole('button', { name: 'Reserve' }).click();
+  await expect(page.getByText('Someone already writes as leonor.')).toBeVisible();
+  assert.deepEqual(errors, [], 'The example runs');
+  await page.context().close();
+}
+
+/** The reference says of each event that asks first whether a page can stop it. */
+async function checkEvents() {
+  const { entries, reference } = await catalogData();
+  const rows = entries.flatMap(({ id, api = reference[id] }) => api);
+  const types = await read('packages/core/src/events.d.ts');
+  const [asks] = types.match(/Some ask first[^]*?\*\//);
+  const silent = asks.match(/fui:[\w-]+/g).filter(
+    (name) =>
+      !rows.some(({ html, detail }) => {
+        const text = html + ' ' + detail;
+        return text.split(/[^\w:-]+/).includes(name) && /prevent/i.test(detail);
+      }),
+  );
+  assert.deepEqual(silent, [], 'Events that a page can stop, and the reference does not say so');
+}
+
+/** An attribute that an example writes and the library reads is explained in the reference. */
+async function checkAttributes() {
+  const { entries, reference } = await catalogData();
+  const told = entries
+    .flatMap(({ id, api = reference[id] }) => api)
+    .map(({ html, detail }) => html + ' ' + detail)
+    .join('\n');
+  const text = async (pattern) => (await Promise.all(files(pattern).map(read))).join('\n');
+  const sources = files('packages/core/src/**/*.js').filter((file) => !/editor-engine/.test(file));
+  const library =
+    (await Promise.all(sources.map(read))).join('\n') +
+    (await text('packages/core/admin/*.js')) +
+    (await text('packages/core/styles/**/*.css'));
+  const examples = await text('catalog/{snippets,variants/*}/*.html');
+  const uses = (all, name) => new RegExp(name + '(?![\\w-])').test(all);
+  const unexplained = [...new Set(examples.match(/(?<=\s)data-[\w-]+/g))].filter((name) => {
+    const key = name.slice(5).replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
+    return (uses(library, name) || uses(library, 'dataset\\.' + key)) && !uses(told, name);
+  });
+  assert.deepEqual(unexplained, [], 'Attributes of the examples that the reference leaves out');
+}
+
+/** What the reference calls the default looks like no value at all. */
+async function checkDefaults(browser, origin) {
+  const { propTypes } = await import('../catalog/prop-types.ts');
+  const { entries, reference } = await catalogData();
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  await page.goto(origin + '/forma/LICENSE');
+  const wrong = [];
+  let compared = 0;
+  for (const { id, api = reference[id] } of entries) {
+    const claims = api.flatMap(({ html, detail }) => {
+      const names = html.match(/(?<![\w-])data-[\w-]+/g) ?? [];
+      return [...detail.matchAll(/([\w-]+) \(default\)/g)].map(([, value]) => {
+        // A row can name several attributes. The types say which of them takes the value.
+        const takes = (name) => {
+          const prop = name.slice(5).replace(/-(\w)/g, (_, letter) => letter.toUpperCase());
+          return propTypes[id]?.[prop]?.includes(`'${value}'`);
+        };
+        return [names.find(takes), value];
+      });
+    });
+    if (!claims.some(([name]) => name)) continue;
+    await page.setContent(
+      `<!doctype html><html lang="en"><link rel="stylesheet" href="${origin}/forma/styles/index.css"><style>*, ::before, ::after { transition: none !important; animation: none !important }</style>${await read(`catalog/snippets/${id}.html`)}`,
+    );
+    const answers = await page.evaluate(
+      ([id, claims]) => {
+        // A badge with a dot starts without a frame, so the first one is made plain.
+        const root = document.querySelector(`[data-fui="${id}"]`);
+        root?.removeAttribute('data-dot');
+        const look = () =>
+          JSON.stringify(
+            [root, ...root.querySelectorAll('*')].map((element) => {
+              const style = getComputedStyle(element);
+              return [...style]
+                .filter((name) => !name.startsWith('--'))
+                .map((name) => name + ':' + style.getPropertyValue(name));
+            }),
+          );
+        return claims.map(([name, value]) => {
+          if (!root || !name) return;
+          const before = root.getAttribute(name);
+          root.removeAttribute(name);
+          const without = look();
+          root.setAttribute(name, value);
+          const same = without === look();
+          if (before == null) root.removeAttribute(name);
+          else root.setAttribute(name, before);
+          return same;
+        });
+      },
+      [id, claims],
+    );
+    for (const [index, same] of answers.entries()) {
+      if (same != null) compared++;
+      if (same === false) wrong.push([id, ...claims[index]].join(' '));
+    }
+  }
+  // The sizes that a row gives in pixels are those on the page.
+  for (const [id, part, words, sizes] of [
+    ['avatar', '', /sm \((\d+)px\), md \((\d+)px, default\) or lg \((\d+)px\)/, ['sm', 'md', 'lg']],
+    ['table', ' tbody tr', /(\d+)px high, (\d+) at sm and (\d+) at lg/, ['md', 'sm', 'lg']],
+  ]) {
+    const [, ...told] = reference[id].map(({ detail }) => detail.match(words)).find(Boolean);
+    await page.setContent(
+      `<!doctype html><html lang="en"><link rel="stylesheet" href="${origin}/forma/styles/index.css">${await read(`catalog/snippets/${id}.html`)}`,
+    );
+    const heights = await page.evaluate(
+      ([id, part, sizes]) =>
+        sizes.map((size) => {
+          const root = document.querySelector(`[data-fui="${id}"]`);
+          root.dataset.size = size;
+          return Math.round(document.querySelector(`[data-fui="${id}"]${part}`).offsetHeight);
+        }),
+      [id, part, sizes],
+    );
+    assert.deepEqual(told.map(Number), heights, id + ': the heights in the reference');
+  }
+  assert.ok(compared > 60, 'the defaults were compared: ' + compared);
+  assert.deepEqual(wrong, [], 'Defaults in the reference that are not the default');
+  await page.close();
+}
+
+/** Names from a server are text. The tree example does not run code that is hidden in one. */
+async function checkNamesAsText(browser, origin) {
+  const { components } = await (await fetch(origin + '/forma-ui-catalog.json')).json();
+  const { examples } = components.find(({ id }) => id === 'tree');
+  const { html } = examples.find(({ id }) => id === 'load-on-open');
+  const name = '<img src=x onerror="window.ran = true">.jpg';
+  const page = await browser.newPage();
+  await page.route('**/copied.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body:
+        '<!doctype html><html lang="en"><meta charset="utf-8">' +
+        '<link rel="stylesheet" href="/forma/styles/index.css">' +
+        `<script type="module">import { enhance } from '/forma/src/index.js'; enhance();</script>` +
+        html.replace('photographs = [', `photographs = ['${name}', `),
+    }),
+  );
+  await page.goto(origin + '/copied.html');
+  assert.ok((await page.content()).includes('window.ran = true'), 'The name is in the list');
+  await page.locator('[data-value="pico"] > [data-part="item"]').click();
+  await expect(page.locator('[data-fui="tree"]')).toContainText(name);
+  assert.equal(await page.evaluate(() => window.ran), undefined, 'A name is not run as code');
+  await page.close();
 }
 
 /** Run copied examples together in one document, outside the preview's isolated frame. */
@@ -235,6 +443,18 @@ async function checkTailwind(page, origin) {
   assert.equal(sheet, "@import 'tailwindcss';\n@import 'formafui';");
   const [exampleMarkup] = await codeOf(page, 'templates/article.html');
   assert.match(exampleMarkup, /class="rounded-full" data-dialog-open="review"/);
+  // Compiled as an app would, the classes for the body give the page the type of the theme.
+  const [bodyClasses] = await codeOf(page, 'templates/layout.html');
+  const { build } = await compile("@import 'tailwindcss';\n@import 'formafui/full.css';", {
+    base: fileURLToPath(new URL('..', import.meta.url)),
+    onDependency() {},
+  });
+  const made = await page.context().newPage();
+  await made.setContent(
+    `<style>${build(bodyClasses.match(/class="([^"]*)"/)[1].split(' '))}</style>${bodyClasses}</body>`,
+  );
+  await wearsTheme(made, 'A page with the classes of the Tailwind guide');
+  await made.close();
   const [script] = await codeOf(page, 'src/site.js');
   assert.equal(script, "import { enhance } from 'formafui';\n\nenhance();");
   const trigger = page.getByRole('button', { name: 'Review article' });
@@ -456,6 +676,7 @@ async function checkMenu(browser, origin) {
     ['/guides/installation/', 'Install'],
     ['/components/button/', 'Components'],
     ['/guides/validation/', 'Guides'],
+    ['/guides/', 'Guides'],
     ['/patterns/', 'Guides'],
     ['/themes/', 'Themes'],
   ]) {
@@ -543,6 +764,143 @@ async function checkFiles(browser, origin) {
     assert.equal((await page.request.get(origin + link)).status(), 200, 'A link leads to ' + link);
   assert.equal((await page.request.get(origin + '/nothing-here/')).status(), 404);
   await context.close();
+}
+
+/** Every page says all it has to say without JavaScript, and once more as Markdown. */
+async function checkPlainPages(browser, origin) {
+  const { guides, recipes, reference, entries } = await catalogData({ agent: true });
+  const { guideSections } = await import('../catalog/guide-sections.ts');
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  const text = async (path) => {
+    const answer = await page.request.get(origin + path);
+    assert.equal(answer.status(), 200, path);
+    return answer.text();
+  };
+  const texts = new Map([['/llms.txt', await text('/llms.txt')]]);
+  /** Opens a page and reads its text version, which has the same headings. */
+  const open = async (route) => {
+    const answer = await page.goto(origin + addressOf(route));
+    // A server sends about 14 KB before it waits for an answer, so the text costs no second trip.
+    const size = gzipSync(await answer.body()).length;
+    assert.ok(size < 14_000, `${route} has ${size} bytes`);
+    const file = await page.evaluate(() =>
+      document.querySelector('link[rel="alternate"][type="text/markdown"]')?.getAttribute('href'),
+    );
+    assert.equal(file, addressOf(route).slice(0, -1) + '.md', route + ' has a text version');
+    texts.set(file, await text(file));
+    const known = texts.get('/llms.txt').includes(`](.${file})`);
+    assert.ok(known, 'llms.txt has ' + file);
+    return texts.get(file);
+  };
+  const plain = page.locator('.without-script');
+  const alone = ['tokens', 'themes', 'patterns'];
+  for (const { id } of guides) {
+    if (!guideIds.includes(id) && !alone.includes(id)) continue;
+    const markdown = await open(id);
+    for (const [section, name] of Object.entries(guideSections[id] ?? {})) {
+      const place = plain.locator('#' + section);
+      await expect(place, `/guides/${id}/#${section}`).toBeAttached();
+      if (id !== 'installation') await expect(place.locator('h2')).toHaveText(name);
+    }
+    const titles = await plain.locator('h2, h3, h4').allTextContents();
+    assert.ok(titles.length > 1 || id === 'tokens', id + ' has its parts');
+    for (const title of titles) assert.ok(markdown.includes('# ' + title), `${id}.md: ${title}`);
+    for (const code of await plain.locator('pre').allTextContents())
+      assert.ok(
+        // A step of a list stands further in.
+        markdown.replace(/^ +/gm, '').includes(code.trim().replace(/^ +/gm, '')),
+        `${id}.md: ${code.slice(0, 80)}`,
+      );
+    assert.ok(!/--_/.test(markdown), id + ' names no private variable');
+  }
+  // Both versions of every example of the guides are in the pages.
+  const all = [...texts.values()].join('\n');
+  for (const file of files('catalog/guides/*.{html,tsx}'))
+    assert.ok(all.includes((await read(file)).trim().split('\n').at(-1)), file + ' is in a guide');
+  for (const name of (await read('packages/core/styles/tokens.css')).match(
+    /--fui-(?:space|type)-\w+/g,
+  ))
+    assert.ok(texts.get('/tokens.md').includes(name), 'The tokens have ' + name);
+  for (const { id, name } of recipes) {
+    const source = (await read(`catalog/patterns/${id}.tsx`)).trim();
+    assert.ok(texts.get('/patterns.md').includes(source), 'The patterns have ' + id);
+    assert.ok(texts.get('/llms.txt').includes(`[${name}](./patterns/${id}.md)`), id);
+    texts.set(`/patterns/${id}.md`, await text(`/patterns/${id}.md`));
+    assert.ok(texts.get(`/patterns/${id}.md`).includes(source), id + '.md');
+  }
+  for (const entry of entries) {
+    await open(entry.id);
+    const rows = entry.api ?? reference[entry.id];
+    await expect(plain.locator('table tbody tr'), entry.id).toHaveCount(rows.length);
+    // The rules for the text of the page do not reach the example.
+    await expect(plain.locator('.without-script-example')).toHaveCount(0);
+  }
+  // On a phone the title of a step stands beside its number, not under it.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(origin + '/guides/installation/');
+  const covered = await plain.locator('.steps > li').evaluateAll((steps) =>
+    steps.flatMap((step) => {
+      const title = step.querySelector('h2, h3');
+      const words = new Range();
+      words.selectNodeContents(title);
+      const number = parseFloat(getComputedStyle(step, '::before').inlineSize);
+      const start = words.getBoundingClientRect().left - step.getBoundingClientRect().left;
+      return start < number ? title.textContent : [];
+    }),
+  );
+  assert.deepEqual(covered, [], 'Titles of steps under their number');
+  // Whatever one text leads to is there.
+  const asked = new Set();
+  for (const [file, content] of texts)
+    for (const [, link] of content
+      .replace(/^( *)~~~[^]*?^\1~~~/gm, '')
+      .matchAll(/\]\(([./][^)#]*)/g))
+      asked.add(new URL(link, origin + file).pathname);
+  assert.ok(asked.size > 400 || asked.size > entries.length, asked.size + ' links in the texts');
+  for (const path of asked) await text(path);
+  await page.close();
+}
+
+/** No page keeps the number of an older version. */
+async function checkVersions() {
+  const { version } = JSON.parse(await read('package.json'));
+  const short = version.split('.').slice(0, 2).join('.');
+  const written =
+    /(?:formafui@|Forma UI |Version |class="version">v|forma-ui-\w+-)(\d+(?:\.\d+)+)/g;
+  let found = 0;
+  for (const file of files('dist/**/*.{html,md,txt}').filter(
+    (file) => !/dist.(?:forma|release)/.test(file),
+  ))
+    for (const [text, number] of (await read(file)).matchAll(written)) {
+      found += 1;
+      assert.ok(number === version || number === short, `${file}: ${text}`);
+    }
+  assert.ok(found > 500, found + ' numbers were found');
+  for (const file of ['index.html', ...files('catalog/components/*.tsx')])
+    assert.ok(
+      !/>[^<{]*\bv(?:ersion )?\d+\.\d/i.test(await read(file)),
+      file + ' has a number of its own',
+    );
+}
+
+/** An address cut down to /guides/ shows every guide, with and without JavaScript. */
+async function checkGuideList(browser, origin) {
+  const wanted = [...guideIds, 'tokens', 'patterns'].map(addressOf).sort();
+  for (const javaScriptEnabled of [true, false]) {
+    const page = await browser.newPage({ javaScriptEnabled });
+    assert.equal((await page.goto(origin + '/guides/')).status(), 200);
+    await expect(page.getByRole('heading', { level: 1, name: 'All guides' })).toBeVisible();
+    const list = page.locator('main nav[aria-label="All guides"] a');
+    await expect(list.first()).toBeVisible();
+    const places = await list.evaluateAll((links) => links.map((link) => link.pathname));
+    assert.equal(places[0], addressOf('installation'), 'The first step comes first');
+    assert.deepEqual(places.sort(), wanted);
+    if (javaScriptEnabled) {
+      await list.filter({ hasText: 'Theming' }).click();
+      await expect(page).toHaveURL(origin + '/guides/theming/');
+    }
+    await page.close();
+  }
 }
 
 /** Addresses that somebody saved or sent before every page had its own still lead to the page. */
@@ -695,9 +1053,16 @@ const [chrome, edge, firefox, safari] = browsers.map((name) => name.replace(/^[a
 assert.equal(edge, chrome);
 const supported = `Chrome and Edge ${chrome}, Firefox ${firefox}, Safari ${safari}`;
 const installation = await read('catalog/components/Guides.tsx');
-const packed = await Promise.all(files('packages/*/README.md').map(read));
-for (const text of [readme, installation, ...packed])
+for (const text of [readme, installation, await read('packages/README.md')])
   assert.ok(text.replace(/\s+/g, ' ').includes(supported), 'The browsers are ' + supported);
+// A head to copy gives the page the type and the colors of the theme too.
+for (const file of ['README.md', 'packages/README.md'])
+  for (const [head] of (await read(file)).matchAll(/```html\n<link rel="stylesheet"[^]*?```/g))
+    assert.match(
+      head,
+      /body \{\s+background: var\(--fui-bg\)/,
+      file + ' leaves out the page itself',
+    );
 assert.ok(installation.includes(':dir(rtl)') && installation.includes('dir="rtl"'));
 
 // Every event has a row. The three left out are how our own React components talk to the scripts.
@@ -757,6 +1122,42 @@ for (const [query, id] of Object.entries({
   '--fui-panel-width': 'card',
   '--fui-field-width': 'input',
   '--fui-term-text': 'description-list',
+  // What somebody types first who does not know our names yet.
+  modal: 'dialog',
+  drawer: 'dialog',
+  sheet: 'dialog',
+  'bottom sheet': 'dialog',
+  popup: 'popover',
+  menu: 'dropdown',
+  'user menu': 'profile',
+  combobox: 'autocomplete',
+  multiselect: 'pillbox',
+  datepicker: 'date-picker',
+  'date range': 'date-picker',
+  loader: 'progress',
+  spinner: 'progress',
+  loading: 'skeleton',
+  chip: 'badge',
+  tag: 'pillbox',
+  login: 'patterns?section=sign-in',
+  'sign in': 'patterns?section=sign-in',
+  settings: 'patterns?section=settings-page',
+  treeview: 'tree',
+  snackbar: 'toast',
+  search: 'command',
+  grid: 'stack',
+  container: 'card',
+  colors: 'tokens',
+  animation: 'tokens',
+  css: 'control',
+  'dark mode': 'theming?section=modes',
+  install: 'installation',
+  download: 'installation',
+  zip: 'installation',
+  bundle: 'installation',
+  cdn: 'installation?section=html',
+  docs: 'guides',
+  ssr: 'server-html',
 }))
   assert.equal(answers(query)[0], id, 'The search for ' + query);
 const owners = new Map();
@@ -769,6 +1170,10 @@ for (const [id, variables] of Object.entries(styling)) {
 for (const [name, ids] of owners) assert.deepEqual(answers(name), ids, name);
 // A short word that nothing answers to is not taken for a slip of another one.
 assert.deepEqual(answers('zone'), []);
+// Two words that meet are not a third one: "css reset" has no "ssr" in it.
+assert.ok(!answers('ssr').includes('installation?section=reset'));
+// The part of a word still finds it, after everything that answers better.
+for (const id of ['navbar', 'sidebar']) assert.ok(answers('bar').includes(id), id);
 
 await withCatalog(async (browser, origin) => {
   await checkCopiedScripts(browser, origin);
@@ -923,6 +1328,10 @@ await withCatalog(async (browser, origin) => {
     ),
     origin,
   );
+  await checkLooksAndImports(await open('guides/installation/#html'), origin);
+  await checkEvents();
+  await checkAttributes();
+  await checkNamesAsText(browser, origin);
   await checkGuideWidths(await open('', { viewport: { width: 320, height: 700 } }), origin);
   await checkCopiedStyles(await open('components/carousel/', {}, [keepCopies]), origin);
   await checkSectionLinks(await open('components/button/'));
@@ -932,6 +1341,10 @@ await withCatalog(async (browser, origin) => {
   await checkMenu(browser, origin);
   await checkUnknownAddress(await open('components/nothing-here/'), origin);
   await checkFiles(browser, origin);
+  await checkGuideList(browser, origin);
+  await checkPlainPages(browser, origin);
+  await checkVersions();
+  await checkDefaults(browser, origin);
   await checkOldAddresses(await open(''), origin);
   await checkMoving(browser, origin);
   await checkLargeType(origin);

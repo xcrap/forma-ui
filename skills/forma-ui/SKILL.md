@@ -17,9 +17,10 @@ Inspect nearby templates, imports and build scripts. Preserve the existing setup
 
 ## Use one setup per surface
 
-1. With `fui build`, link the scoped `forma.min.css` and the generated `forma.min.js` when needed. The script starts automatically. Leave `forma-assets/` next to the CSS. Standalone module imports such as `/forma/src/index.js` need the standalone files.
+1. With `fui build`, link the scoped `forma.min.css` and the generated `forma.min.js` when needed. The script starts automatically. Leave `forma-assets/` next to the CSS. Module imports such as `/forma/src/index.js` need the `forma` folder of the package, and so does the file of a look such as `/forma/styles/themes/mist.css`.
 2. Tailwind still builds the app's utilities. Match the project's existing theme imports and literal class names. Keep the project's original `@source` scope.
 3. React components own their behavior. Use public exports from `formafui/react`. Put interactive examples inside a client boundary when the framework requires one. Avoid running a second initializer on the same components.
+4. Forma leaves the page itself alone. Give the body `background: var(--fui-bg)`, `color: var(--fui-text)` and `font: var(--fui-type-base) / 1.5 var(--fui-font)`, or the matching utilities, unless the project has its own.
 
 ## Verify the change
 
