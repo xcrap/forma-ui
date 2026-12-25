@@ -10,7 +10,7 @@ import {
   Toggle,
   Tooltip,
   useAppearance,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import {
   decodeTheme,
   defaultTheme,
@@ -20,7 +20,7 @@ import {
   themeCss,
   type Look,
   type ThemeSettings,
-} from '@forma-ui/core/theme';
+} from 'formafui/theme';
 import { screens, type ScreenId } from './ThemeScreens';
 import { redoTheme, sameTheme, setTheme, undoTheme, useThemeState, wearLook } from './theme-store';
 import { loadAllLooks, lookIds, useAllLooks } from './LookPicker';

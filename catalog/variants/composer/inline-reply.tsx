@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Composer, Icon, Stack } from '@forma-ui/react';
+import { Composer, Icon, Stack } from 'formafui/react';
 export default function Example() {
   const [sent, setSent] = useState('');
   return (

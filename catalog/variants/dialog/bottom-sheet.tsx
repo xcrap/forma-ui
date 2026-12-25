@@ -1,4 +1,4 @@
-import { Dialog, DialogClose, DialogFooter, RadioGroup } from '@forma-ui/react';
+import { Dialog, DialogClose, DialogFooter, RadioGroup } from 'formafui/react';
 
 export default function Example() {
   return (

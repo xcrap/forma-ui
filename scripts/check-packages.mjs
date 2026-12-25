@@ -9,6 +9,7 @@ import { chromium } from '@playwright/test';
 import { expect } from './patience.mjs';
 import { build as bundle } from 'esbuild';
 import { build, createServer, preview } from 'vite';
+import { checkSetup } from './check-setup.mjs';
 import { checkTailwind } from './check-tailwind.mjs';
 import { buildForma } from './build-forma.mjs';
 
@@ -18,7 +19,6 @@ const publicDir = join(consumer, 'public');
 const moduleDir = join(workspace, 'node_modules');
 const run = (command, args, cwd) => execFileSync(command, args, { cwd, encoding: 'utf8' });
 
-/** A page loads two files and what they share, and one more for each rare component on it. */
 /** Other libraries use the short names too, so nothing of ours carries them. */
 async function checkNames() {
   const short = /\bdata-\(?(?=ui\b)|\bdataset\??\.(?=ui\b)|(?<![\w-])(?=ui: ?['"a-z])/;
@@ -31,6 +31,7 @@ async function checkNames() {
   for await (const file of glob([
     `{catalog,examples,scripts}/**/*.${kinds}`,
     `packages/*/{src,styles,tailwind}/**/*.${kinds}`,
+    `packages/*.${kinds}`,
     `packages/*/*.${kinds}`,
     '*.{md,html}',
   ])) {
@@ -41,6 +42,7 @@ async function checkNames() {
   assert.deepEqual(found, [], 'The names are data-fui and fui:…');
 }
 
+/** A page loads two files and what they share, and one more for each rare component on it. */
 async function checkReady(page, requested) {
   const loaded = () => requested.filter((path) => /\.(js|css)$/.test(path));
   const parts = await readdir(join(publicDir, 'ready/src/parts'));
@@ -146,8 +148,8 @@ async function checkDevelopment(page, config) {
   await writeFile(
     join(consumer, 'look.html'),
     `<!doctype html><title>Look</title><link rel="icon" href="data:," /><script type="module">
-      import '@forma-ui/core/styles.css';
-      import { defaultTheme, loadLook, looks } from '@forma-ui/core/theme';
+      import 'formafui/styles.css';
+      import { defaultTheme, loadLook, looks } from 'formafui/theme';
       // The default one has no file to load.
       const others = Object.keys(looks).filter((look) => look !== defaultTheme.look);
       window.looks = Promise.all(others.map((look) => loadLook(look))).then(() =>
@@ -171,7 +173,7 @@ async function checkDevelopment(page, config) {
 /** One component brings its own code and not that of the others, nor what it loads when needed. */
 async function checkSize() {
   const { metafile } = await bundle({
-    stdin: { contents: "export { Button } from '@forma-ui/react';", resolveDir: consumer },
+    stdin: { contents: "export { Button } from 'formafui/react';", resolveDir: consumer },
     external: ['react', 'react/*'],
     bundle: true,
     minify: true,
@@ -191,8 +193,8 @@ async function checkSize() {
 
 /** All in one file, together with what loads the large components later: no list may be left out. */
 async function checkOneFile() {
-  const contents = `import { notify } from '@forma-ui/core';
-    import * as lists from '@forma-ui/core/behaviors';
+  const contents = `import { notify } from 'formafui';
+    import * as lists from 'formafui/behaviors';
     found(notify, Object.entries(lists));`;
   const { outputFiles } = await bundle({
     stdin: { contents, resolveDir: consumer },
@@ -262,43 +264,26 @@ try {
     join(consumer, 'package.json'),
     JSON.stringify({ private: true, type: 'module', dependencies }),
   );
-  const packages = JSON.parse(
+  const [packed] = JSON.parse(
     run(
       'npm',
-      [
-        'pack',
-        '--json',
-        '--pack-destination',
-        consumer,
-        '--workspace',
-        '@forma-ui/core',
-        '--workspace',
-        '@forma-ui/react',
-        '--workspace',
-        '@forma-ui/tailwind',
-      ],
+      ['pack', '--json', '--pack-destination', consumer, '--workspace', 'formafui'],
       workspace,
     ),
   );
-  for (const { name, files } of packages) {
-    const paths = files.map(({ path }) => path);
-    assert.ok(paths.includes('README.md'), name + ' says what it is');
-    // It imports packages that only this repository has. Its bundle is beside it.
-    const source = paths.filter((path) => path.includes('editor-engine-source'));
-    assert.deepEqual(source, [], name);
-  }
+  const paths = packed.files.map(({ path }) => path);
+  assert.ok(paths.includes('README.md') && paths.includes('LICENSE'), 'It says what it is');
+  // It imports packages that only this repository has. Its bundle is beside it.
+  assert.deepEqual(
+    paths.filter((path) => path.includes('editor-engine-source')),
+    [],
+  );
   run(
     'npm',
-    [
-      'install',
-      '--no-audit',
-      '--no-fund',
-      '--prefer-offline',
-      ...packages.map(({ filename }) => './' + filename),
-    ],
+    ['install', '--no-audit', '--no-fund', '--prefer-offline', './' + packed.filename],
     consumer,
   );
-  await cp(join(consumer, 'node_modules/@forma-ui/core'), join(publicDir, 'forma'), {
+  await cp(join(consumer, 'node_modules/formafui/core'), join(publicDir, 'forma'), {
     recursive: true,
   });
 
@@ -320,7 +305,7 @@ try {
   );
 
   // Every list is in enhance(): from the start, or with the first element that needs it.
-  const source = join(consumer, 'node_modules/@forma-ui/core/src/');
+  const source = join(consumer, 'node_modules/formafui/core/src/');
   const listsOf = async (file) =>
     Object.keys(await import(source + file)).filter((name) => name.endsWith('Behaviors'));
   const later = await readdir(source + 'on-demand');
@@ -343,8 +328,8 @@ try {
     native.replace(/import[^]*enhance\(\);/, () => single),
   );
 
-  // Code of others ships with its license, in the packages and in the ready-made files.
-  for (const folder of [join(consumer, 'node_modules/@forma-ui'), join(publicDir, 'ready')]) {
+  // Code of others ships with its license, in the package and in the ready-made files.
+  for (const folder of [join(consumer, 'node_modules/formafui'), join(publicDir, 'ready')]) {
     const files = await readdir(folder, { recursive: true });
     const notices = files.filter((file) => /LICENSE|NOTICES/.test(file));
     assert.ok(notices.some((file) => file.endsWith('editor-engine.LICENSE.txt')));
@@ -443,9 +428,10 @@ try {
   await expect(page.getByRole('group', { name: 'Light now' })).toBeVisible();
   await checkDevelopment(page, config);
   await checkTailwind(consumer, browser);
+  await checkSetup(join(consumer, packed.filename));
   assert.deepEqual(failures, []);
   console.log(
-    'Packed HTML and React packages passed native, SSR, hydration, type and interaction checks.',
+    'The packed formafui passed native, SSR, hydration, type, interaction and setup checks.',
   );
 } finally {
   await browser?.close();

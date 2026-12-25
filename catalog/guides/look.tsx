@@ -1,4 +1,4 @@
-import '@forma-ui/core/styles/themes/mist.css';
+import 'formafui/styles/themes/mist.css';
 import {
   Button,
   Card,
@@ -14,7 +14,7 @@ import {
   Stack,
   Switch,
   Theme,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 export default function Example() {
   return (

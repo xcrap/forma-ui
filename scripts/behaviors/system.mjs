@@ -22,8 +22,8 @@ async function mount(page, { scene, html }) {
       contents: `
         import { StrictMode } from 'react';
         import { createRoot } from 'react-dom/client';
-        import { enhance } from '@forma-ui/core';
-        import * as Forma from '@forma-ui/react';
+        import { enhance } from 'formafui';
+        import * as Forma from 'formafui/react';
         const { ${[...new Set((scene ?? '').match(/(?<=<)[A-Z]\w+/g))].join(', ')} } = Forma;
         const host = document.createElement('div');
         host.id = 'scene';

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Popover, Radio, Stack } from '@forma-ui/react';
+import { Button, Popover, Radio, Stack } from 'formafui/react';
 const editions = [
   { title: 'Grass on the lava coast', state: 'Published' },
   { title: 'The island printmakers', state: 'Draft' },

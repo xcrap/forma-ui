@@ -1,4 +1,4 @@
-import { Callout } from '@forma-ui/react';
+import { Callout } from 'formafui/react';
 
 export default function Example() {
   return (

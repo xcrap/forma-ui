@@ -1,6 +1,6 @@
 import type { ContextAbout } from './events.js';
 
-/** Enhance every component under a root. To load only some of them, see `@forma-ui/core/behaviors`. */
+/** Enhance every component under a root. To load only some of them, see `formafui/behaviors`. */
 export function enhance(root?: Document | Element | ShadowRoot): () => void;
 /**
  * Resolves when every component on the page has started. The large ones, such as charts and

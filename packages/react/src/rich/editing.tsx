@@ -1,5 +1,5 @@
 'use client';
-import { composerBehaviors, editorBehaviors } from '@forma-ui/core/behaviors';
+import { composerBehaviors, editorBehaviors } from 'formafui/behaviors';
 import {
   useEffect,
   useId,

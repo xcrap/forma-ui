@@ -1,4 +1,4 @@
-import { ColorPicker } from '@forma-ui/react';
+import { ColorPicker } from 'formafui/react';
 
 export default function Example() {
   return (

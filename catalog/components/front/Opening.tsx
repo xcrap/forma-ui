@@ -18,7 +18,7 @@ import {
   Slider,
   Switch,
   Textarea,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import { periods, type Period } from './revenue';
 
 /** True while the window is at least this wide. */

@@ -1,4 +1,4 @@
-import { Button, EmptyState, Icon } from '@forma-ui/react';
+import { Button, EmptyState, Icon } from 'formafui/react';
 
 export default function Example() {
   return (

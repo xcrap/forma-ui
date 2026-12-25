@@ -1,4 +1,4 @@
-import { Avatar, HoverCard, Profile, Stack } from '@forma-ui/react';
+import { Avatar, HoverCard, Profile, Stack } from 'formafui/react';
 
 const credits = [
   { id: 'marta', name: 'Marta Rocha', role: 'Words', note: 'Writes from Flores and Corvo.' },

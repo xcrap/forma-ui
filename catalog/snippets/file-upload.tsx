@@ -1,4 +1,4 @@
-import { FileUpload } from '@forma-ui/react';
+import { FileUpload } from 'formafui/react';
 
 export default function Example() {
   return (

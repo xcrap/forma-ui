@@ -1,4 +1,4 @@
-import { Badge, Popover, Stack } from '@forma-ui/react';
+import { Badge, Popover, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

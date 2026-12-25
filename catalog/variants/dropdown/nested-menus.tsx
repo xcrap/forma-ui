@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cluster, Description, Dropdown, Icon } from '@forma-ui/react';
+import { Cluster, Description, Dropdown, Icon } from 'formafui/react';
 
 const issues = ['Issue 12', 'Issue 13', 'Issue 14'];
 

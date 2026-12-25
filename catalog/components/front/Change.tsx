@@ -1,4 +1,4 @@
-import { Dropdown, Icon } from '@forma-ui/react';
+import { Dropdown, Icon } from 'formafui/react';
 import { Fragment, useLayoutEffect, useRef, useState } from 'react';
 
 /** The words that can be changed: what each one is, on which element, and what else it can be. */

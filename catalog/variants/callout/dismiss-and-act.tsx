@@ -1,4 +1,4 @@
-import { ButtonLink, Callout, Icon } from '@forma-ui/react';
+import { ButtonLink, Callout, Icon } from 'formafui/react';
 
 export default function Example() {
   return (

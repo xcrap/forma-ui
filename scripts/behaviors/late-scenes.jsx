@@ -4,7 +4,7 @@ import { StrictMode, Suspense, use, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server.browser';
-import * as F from '@forma-ui/react';
+import * as F from 'formafui/react';
 
 let gate;
 const Wait = ({ children }) => {

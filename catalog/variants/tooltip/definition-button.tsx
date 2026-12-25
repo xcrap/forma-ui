@@ -1,4 +1,4 @@
-import { Field, Input, Tooltip, Button, Icon, Cluster } from '@forma-ui/react';
+import { Field, Input, Tooltip, Button, Icon, Cluster } from 'formafui/react';
 export default function Example() {
   return (
     <Field>

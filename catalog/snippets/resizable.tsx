@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Avatar, Heading, Profile, Resizable, Stack, Text, Tree } from '@forma-ui/react';
+import { Avatar, Heading, Profile, Resizable, Stack, Text, Tree } from 'formafui/react';
 
 const story = '/examples/html/?story=';
 const notes = [

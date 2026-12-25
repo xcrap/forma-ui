@@ -1,4 +1,4 @@
-import { Cluster, Meter, Table, TableScroll } from '@forma-ui/react';
+import { Cluster, Meter, Table, TableScroll } from 'formafui/react';
 
 const stories = [
   { title: 'Working the black sand', urgency: 'Urgent', value: 100 },

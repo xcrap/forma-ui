@@ -15,7 +15,7 @@ import {
   Separator,
   Stack,
   Text,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import sunset from '../../../examples/html/art/sunset.webp';
 
 export const layout = {

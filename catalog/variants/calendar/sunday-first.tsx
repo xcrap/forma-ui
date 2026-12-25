@@ -1,4 +1,4 @@
-import { Calendar } from '@forma-ui/react';
+import { Calendar } from 'formafui/react';
 
 export default function Example() {
   return (

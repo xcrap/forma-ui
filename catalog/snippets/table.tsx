@@ -1,4 +1,4 @@
-import { Badge, Table, TableScroll } from '@forma-ui/react';
+import { Badge, Table, TableScroll } from 'formafui/react';
 
 export default function Example() {
   return (

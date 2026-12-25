@@ -1,4 +1,4 @@
-import { TimePicker } from '@forma-ui/react';
+import { TimePicker } from 'formafui/react';
 
 export default function Example() {
   return (

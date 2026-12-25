@@ -283,7 +283,7 @@ fn stylesheet(dir: &Path, import: &str) -> Option<PathBuf> {
         let packaged = Path::new(import).iter().any(|part| part == "node_modules");
         return (!packaged).then(|| dir.join(file));
     }
-    if import.starts_with("@forma-ui/") {
+    if import == "formafui" || import.starts_with("formafui/") {
         return None;
     }
     dir.ancestors()
@@ -612,7 +612,7 @@ mod tests {
         let site = write(
             root,
             "site/src/site.css",
-            "@import './parts/more'; @import '@acme/styles/app.css'; @import '@forma-ui/tailwind/auto.css';",
+            "@import './parts/more'; @import '@acme/styles/app.css'; @import 'formafui/auto.css';",
         );
         write(root, "site/src/parts/more.css", "@source '../../pages';");
         write(
@@ -620,12 +620,8 @@ mod tests {
             "node_modules/@acme/styles/app.css",
             "@import 'tailwindcss' source(none); @source '../cards/dist';",
         );
-        write(
-            root,
-            "node_modules/@forma-ui/tailwind/auto.css",
-            "@source './own';",
-        );
-        write(root, "node_modules/@forma-ui/tailwind/own/a.html", "");
+        write(root, "node_modules/formafui/auto.css", "@source './own';");
+        write(root, "node_modules/formafui/own/a.html", "");
         let card = write(root, "node_modules/@acme/cards/dist/card.js", "");
         let page = write(root, "site/pages/index.php", "");
         assert_eq!(discover(&[site]).unwrap().0, [card, page]);

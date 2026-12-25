@@ -1,4 +1,4 @@
-import { Pillbox } from '@forma-ui/react';
+import { Pillbox } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, Editor, FormField, Stack, Text } from '@forma-ui/react';
+import { Button, Cluster, Editor, FormField, Stack, Text } from 'formafui/react';
 
 export default function Example() {
   const [published, setPublished] = useState(false);

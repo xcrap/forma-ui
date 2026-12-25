@@ -1,4 +1,4 @@
-import { RatingValue } from '@forma-ui/react';
+import { RatingValue } from 'formafui/react';
 
 const stories = [
   { title: 'Into the caldera', score: 4.6, readers: 212 },

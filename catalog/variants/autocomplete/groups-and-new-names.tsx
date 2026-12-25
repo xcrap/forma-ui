@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Autocomplete } from '@forma-ui/react';
+import { Autocomplete } from 'formafui/react';
 
 const harbors = [
   { name: 'Ponta Delgada', group: 'São Miguel', description: 'Ferries and freight' },

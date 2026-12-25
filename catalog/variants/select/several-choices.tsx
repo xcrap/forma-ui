@@ -1,4 +1,4 @@
-import { Cluster, SelectMenu } from '@forma-ui/react';
+import { Cluster, SelectMenu } from 'formafui/react';
 
 export default function Example() {
   return (

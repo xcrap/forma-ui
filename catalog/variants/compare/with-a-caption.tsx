@@ -1,4 +1,4 @@
-import { Compare } from '@forma-ui/react';
+import { Compare } from 'formafui/react';
 
 export default function Example() {
   return (

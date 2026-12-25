@@ -1,4 +1,4 @@
-import { PhoneInput } from '@forma-ui/react';
+import { PhoneInput } from 'formafui/react';
 
 export default function Example() {
   return (

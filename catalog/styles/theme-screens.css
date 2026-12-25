@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /*
   The screens a theme is judged on: sheets on a canvas. Every distance is a number of the library's

@@ -1,5 +1,5 @@
 import { createElement, type ReactNode } from 'react';
-import { looks } from '@forma-ui/core/theme';
+import { looks } from 'formafui/theme';
 import { sites } from './components/sites';
 import { components } from './destinations';
 import { entries, guides } from './registry';
@@ -18,7 +18,7 @@ const texts: Record<string, ReactNode> = {
     </>
   ),
   installation:
-    'Build just the CSS and JavaScript your templates use, download the standalone files or install the React components.',
+    'One package for Tailwind, plain HTML and React. Choose yours and start with the first line.',
   theming: (
     <>
       Start from one of {Object.keys(looks).length} looks, then change what you need. To do it by

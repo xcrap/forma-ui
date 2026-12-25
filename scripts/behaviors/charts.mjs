@@ -16,7 +16,7 @@ async function put({ page, mode, example }, html, react) {
         import { StrictMode, useState } from 'react';
         import { flushSync } from 'react-dom';
         import { createRoot } from 'react-dom/client';
-        import { Carousel, Chart } from '@forma-ui/react';
+        import { Carousel, Chart } from 'formafui/react';
         const change = (run) => flushSync(run);
         function Scene() { ${react} }
         const host = document.createElement('div');

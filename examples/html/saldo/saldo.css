@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /*
   Layout, and the payment card. How a component looks is set with its own options and variables,

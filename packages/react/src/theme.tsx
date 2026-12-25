@@ -1,10 +1,10 @@
 import type { ComponentPropsWithRef } from 'react';
-import type { Appearance, Density, Look } from '@forma-ui/core/theme';
+import type { Appearance, Density, Look } from 'formafui/theme';
 
 export type { Appearance, Density, Look };
 
 export interface ThemeProps extends ComponentPropsWithRef<'div'> {
-  /** Load `@forma-ui/core/styles/themes/<look>.css` for every look but graphite. */
+  /** Load `formafui/styles/themes/<look>.css` for every look but graphite. */
   look?: Look | (string & {});
   /** `invert` is the opposite of what is around the section. */
   appearance?: Appearance | 'invert';

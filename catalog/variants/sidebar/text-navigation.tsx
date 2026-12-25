@@ -1,4 +1,4 @@
-import { Breadcrumbs, Heading, Sidebar, Text } from '@forma-ui/react';
+import { Breadcrumbs, Heading, Sidebar, Text } from 'formafui/react';
 
 const guide = '/examples/html/?guide=';
 

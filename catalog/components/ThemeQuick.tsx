@@ -1,7 +1,7 @@
 import { useId, useState, type CSSProperties } from 'react';
 import { ArrowRight, Check, Plus } from 'lucide-react';
-import { Button } from '@forma-ui/react';
-import type { ThemeSettings } from '@forma-ui/core/theme';
+import { Button } from 'formafui/react';
+import type { ThemeSettings } from 'formafui/theme';
 import { AnyColor } from './AnyColor';
 import { LookPicker } from './LookPicker';
 import {

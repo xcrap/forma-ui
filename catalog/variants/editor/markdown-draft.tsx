@@ -1,4 +1,4 @@
-import { Editor, Stack, Description } from '@forma-ui/react';
+import { Editor, Stack, Description } from 'formafui/react';
 export default function Example() {
   return (
     <Stack style={{ inlineSize: '28rem', maxInlineSize: '100%' }}>

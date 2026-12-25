@@ -1,4 +1,4 @@
-import { Rating, Stack } from '@forma-ui/react';
+import { Rating, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

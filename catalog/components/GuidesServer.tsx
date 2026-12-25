@@ -68,7 +68,7 @@ export function ServerHtml() {
               <CodeBlock
                 label="site.js"
                 collapsible={false}
-                source={`import { enhanceWith, dialogBehaviors, tabsBehaviors } from '@forma-ui/core/behaviors';
+                source={`import { enhanceWith, dialogBehaviors, tabsBehaviors } from 'formafui/behaviors';
 
 const stop = enhanceWith(
   [...dialogBehaviors, ...tabsBehaviors],

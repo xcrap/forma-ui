@@ -1,4 +1,4 @@
-import { Card, Stat } from '@forma-ui/react';
+import { Card, Stat } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,4 +1,4 @@
-import { Heading, Icon, Sidebar, Text, type SidebarGroup } from '@forma-ui/react';
+import { Heading, Icon, Sidebar, Text, type SidebarGroup } from 'formafui/react';
 
 const desk = '/examples/html/';
 const groups: SidebarGroup[] = [

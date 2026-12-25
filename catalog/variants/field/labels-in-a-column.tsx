@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { FormField, Input, Stack, Textarea } from '@forma-ui/react';
+import { FormField, Input, Stack, Textarea } from 'formafui/react';
 
 export default function Example() {
   return (

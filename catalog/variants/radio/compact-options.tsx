@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Radio, RadioGroup } from '@forma-ui/react';
+import { Radio, RadioGroup } from 'formafui/react';
 
 export default function Example() {
   const groupName = useId();

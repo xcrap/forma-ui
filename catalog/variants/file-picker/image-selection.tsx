@@ -1,4 +1,4 @@
-import { FilePicker } from '@forma-ui/react';
+import { FilePicker } from 'formafui/react';
 
 export default function Example() {
   return (

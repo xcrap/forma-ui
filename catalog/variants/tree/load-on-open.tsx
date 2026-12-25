@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Tree, type TreeItem } from '@forma-ui/react';
+import { Icon, Tree, type TreeItem } from 'formafui/react';
 
 const photographs = ['Harbor at first light', 'Nets on the quay', 'The last ferry'];
 

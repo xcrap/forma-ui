@@ -1,4 +1,4 @@
-import { Brand, Dropdown, Icon, Navbar } from '@forma-ui/react';
+import { Brand, Dropdown, Icon, Navbar } from 'formafui/react';
 
 export default function Example() {
   return (

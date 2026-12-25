@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { notify } from '@forma-ui/core';
+import { notify } from 'formafui';
 import {
   Badge,
   Button,
@@ -16,7 +16,7 @@ import {
   TableScroll,
   TableSortHeader,
   ToastRegion,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const tones = { Draft: 'neutral', 'In review': 'warning', Published: 'success' } as const;
 type Status = keyof typeof tones;

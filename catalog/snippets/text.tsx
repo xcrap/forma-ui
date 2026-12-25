@@ -1,4 +1,4 @@
-import { Text } from '@forma-ui/react';
+import { Text } from 'formafui/react';
 
 export default function Example() {
   return (

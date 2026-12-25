@@ -23,7 +23,7 @@ import {
   Switch,
   Textarea,
   TimePicker,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 /* A form of its own keeps the choices apart when the same specimen is on the page twice. */
 export const forms = {

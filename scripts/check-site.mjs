@@ -29,9 +29,10 @@ async function codeOf(page, label) {
 }
 
 async function checkNativeSetup(page, command) {
-  const commands = await codeOf(page, 'Terminal');
-  assert.equal(commands[0], 'bun install\nbun run install:cli');
-  assert.equal(commands[1], command);
+  assert.deepEqual((await codeOf(page, 'Terminal')).slice(0, 2), [
+    'bunx formafui install',
+    command,
+  ]);
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
@@ -48,9 +49,12 @@ async function checkNativeSetup(page, command) {
 /** A page made from the code of the installation steps works, and wears the theme. */
 async function checkInstallation(page, origin) {
   await checkNativeSetup(page, 'fui build -i "./templates/**/*.html" -o ./public/');
-  const [body] = await codeOf(page, 'templates/article.html');
-  const [head, script] = await codeOf(page, 'index.html');
-  const [order] = await codeOf(page, 'site.css');
+  const [body] = await codeOf(page, 'Page body');
+  // The address is that of the published package. The same files are on this site.
+  const [paste] = await codeOf(page, 'index.html');
+  const address = /https:\/\/cdn\.jsdelivr\.net\/npm\/formafui@\d+\.\d+\.\d+(?=\/forma\/)/g;
+  assert.equal(paste.match(address)?.length, 2);
+  const head = paste.replace(address, '');
   await page.evaluate(() => location.assign('/guides/control/#words'));
   const [words] = await codeOf(page, 'site.js');
   const errors = [];
@@ -60,7 +64,7 @@ async function checkInstallation(page, origin) {
       contentType: 'text/html',
       body:
         `<!doctype html><html lang="pt" data-fui="page" data-theme="dark"><head>${head}</head>` +
-        `<body>${body}${script}<script type="module">${words}</script>` +
+        `<body>${body}<script type="module">${words}</script>` +
         `<div data-fui="select-menu"><label for="a">A</label><select id="a" data-fui="select">` +
         `<option value="">–</option><option>B</option></select></div></body></html>`,
     }),
@@ -82,7 +86,8 @@ async function checkInstallation(page, origin) {
   assert.equal(ground, wanted);
   assert.deepEqual(errors, [], 'The code of the guides runs in a plain page');
 
-  // The line for Tailwind, with what matters of its reset and its classes, before and after ours.
+  // Separate files beside Tailwind: with this order its reset stays below ours and its classes
+  // above, whichever stylesheet comes first.
   const forma = `<link rel="stylesheet" href="/forma/styles/index.css">`;
   const other = `<style>@layer theme, base, components, utilities;
     @layer base { *, ::before { margin: 0; padding: 0; border: 0 solid }
@@ -101,7 +106,8 @@ async function checkInstallation(page, origin) {
     return { plain, wide: changed.paddingInline };
   };
   const { plain } = await looks(forma);
-  const line = `<style>${order}</style>`;
+  const line =
+    '<style>@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;</style>';
   for (const sheets of [line + forma + other, line + other + forma])
     assert.deepEqual(await looks(sheets), { plain, wide: '32px' }, 'Tailwind beside Forma');
   await page.context().close();
@@ -219,31 +225,15 @@ async function checkTailwind(page, origin) {
     'aria-selected',
     'true',
   );
-  await checkNativeSetup(page, 'fui build -i ./sources/styles.css -o ./public/');
-  const [bun] = await codeOf(page, 'package.json');
-  const { scripts } = JSON.parse(bun);
-  assert.equal(scripts.build, 'fui build -i ./sources/styles.css -o ./public/');
-  assert.equal(scripts.dev, scripts.build + ' --watch');
-  const [source] = await codeOf(page, 'sources/styles.css');
-  assert.ok(source.includes("@source '../templates/**/*.php';"));
-  const [exampleMarkup] = await codeOf(page, 'templates/article.php');
+  const [command] = await codeOf(page, 'Terminal');
+  assert.equal(command, 'bunx formafui init');
+  // One line, the same for the Tailwind CLI and for a bundler.
+  const [sheet] = await codeOf(page, 'src/site.css');
+  assert.equal(sheet, "@import 'tailwindcss';\n@import 'formafui';");
+  const [exampleMarkup] = await codeOf(page, 'templates/article.html');
   assert.match(exampleMarkup, /class="rounded-full" data-dialog-open="review"/);
-  const terminal = await codeOf(page, 'Terminal');
-  assert.ok(terminal.some((command) => /^bun add .*forma-ui-tailwind/m.test(command)));
-  await expect(page.getByRole('link', { name: 'GitHub Releases' })).toHaveAttribute(
-    'href',
-    'https://github.com/xcrap/forma-ui/releases',
-  );
-  // One line for the Tailwind CLI, and further down the whole library for a bundler.
-  const sheets = await codeOf(page, 'src/site.css');
-  assert.match(
-    sheets[0],
-    /^@import 'tailwindcss' source\(none\);\s*@import '@forma-ui\/tailwind\/auto\.css';/,
-  );
-  assert.match(
-    sheets.at(-1),
-    /@layer theme, base,.*utilities;\s*@import 'tailwindcss';\s*@import '@forma-ui\/tailwind';/,
-  );
+  const [script] = await codeOf(page, 'src/site.js');
+  assert.equal(script, "import { enhance } from 'formafui';\n\nenhance();");
   const trigger = page.getByRole('button', { name: 'Review article' });
   // rounded-full must win over the component's own radius.
   await expect
@@ -255,11 +245,9 @@ async function checkTailwind(page, origin) {
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
-  // The start page gives the lines of the guide, which bring the icons and the font along.
+  // The start page gives the command of the guide.
   await page.goto(origin);
-  await expect(page.locator('#front-line')).toHaveText(
-    /^@import 'tailwindcss';\s*@import '@forma-ui\/tailwind\/auto\.css';$/,
-  );
+  await expect(page.locator('#front-line')).toHaveText('bunx formafui init');
   await page.goto(origin + '/components/button/');
   // The setup is behind the link beside it. What a page is about is the name to write.
   await expect(page.locator('.doc-import')).toContainText('data-fui="button"');
@@ -707,7 +695,7 @@ const exported = files('packages/react/src/**/*.tsx').map(read);
 const components = (await Promise.all(exported))
   .join('\n')
   .matchAll(/^export (?:function|const) ([A-Z]\w+)/gm);
-const published = await import('@forma-ui/react');
+const published = await import('formafui/react');
 for (const [, name] of components)
   if (name in published) assert.ok(answers(name).length, 'The search finds nothing for ' + name);
 for (const [query, id] of Object.entries({

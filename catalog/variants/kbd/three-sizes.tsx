@@ -1,4 +1,4 @@
-import { Cluster, Kbd } from '@forma-ui/react';
+import { Cluster, Kbd } from 'formafui/react';
 
 export default function Example() {
   return (

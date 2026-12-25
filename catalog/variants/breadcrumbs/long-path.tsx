@@ -1,4 +1,4 @@
-import { Breadcrumbs } from '@forma-ui/react';
+import { Breadcrumbs } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useLayoutEffect, useRef } from 'react';
-import type { BehaviorList } from '@forma-ui/core/behaviors';
-import { enhanceHydrated } from '@forma-ui/core/hydrated';
+import type { BehaviorList } from 'formafui/behaviors';
+import { enhanceHydrated } from 'formafui/hydrated';
 
 interface BehaviorOptions {
   /** A `fui:*` event dispatched by the root element, with its handler. */
@@ -13,7 +13,7 @@ interface BehaviorOptions {
   refresh?: boolean;
 }
 
-/** Attach a component's own behaviors to its root. Pass a list from `@forma-ui/core/behaviors`. */
+/** Attach a component's own behaviors to its root. Pass a list from `formafui/behaviors`. */
 export function useBehavior<T extends HTMLElement>(
   behaviors: BehaviorList,
   { event, onEvent, structure, refresh }: BehaviorOptions = {},

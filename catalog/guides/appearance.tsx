@@ -1,4 +1,4 @@
-import { Button, Cluster, Stack } from '@forma-ui/react';
+import { Button, Cluster, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

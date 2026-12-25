@@ -9,8 +9,8 @@ import {
   type ReactNode,
 } from 'react';
 import { ArrowRight, ChevronDown, RotateCcw, Search } from 'lucide-react';
-import { Button, Field, Input, InputGroup, Select } from '@forma-ui/react';
-import { defaultTheme, loadLook, themeCss, type ThemeSettings } from '@forma-ui/core/theme';
+import { Button, Field, Input, InputGroup, Select } from 'formafui/react';
+import { defaultTheme, loadLook, themeCss, type ThemeSettings } from 'formafui/theme';
 import stylesheet from '../../packages/core/styles/tokens.css?raw';
 import { isReturning } from '../place';
 import { uses } from './token-uses';

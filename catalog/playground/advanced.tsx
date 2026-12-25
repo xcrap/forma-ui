@@ -9,7 +9,7 @@ import {
   PhoneInput,
   Pillbox,
   TimePicker,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import { choice, defineLab, unless } from './model';
 
 const airports = [

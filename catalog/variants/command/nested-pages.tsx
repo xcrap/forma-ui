@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CommandPalette, Description, Icon, Stack } from '@forma-ui/react';
+import { CommandPalette, Description, Icon, Stack } from 'formafui/react';
 
 const people = ['Ana Freitas', 'Marta Rocha', 'João Costa', 'Rui Melo'];
 

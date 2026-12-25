@@ -253,7 +253,7 @@ export function scan(source, file = '') {
   const names = new Set();
   // Where at least one name is only known when the page runs.
   const unknown = [];
-  if (!/fui|data|@forma-ui\//i.test(text)) return { names, lines: [] };
+  if (!/fui|data/i.test(text)) return { names, lines: [] };
   const attribute =
     /\bdata-fui\s*=\s*(?:["'`]([a-z][a-z0-9-]*)["'`]|([a-z][a-z0-9-]*)(?=[\s/>]|$))/gi;
   for (const { index, 1: quoted, 2: plain } of text.matchAll(attribute))
@@ -268,7 +268,7 @@ export function scan(source, file = '') {
 
   // Some trigger buttons have no data-fui value of their own.
   for (const kind of triggers(text)) names.add(/copy|tips/.test(kind) ? 'tooltip' : kind);
-  if (text.includes('@forma-ui/')) for (const index of imports(text, names)) unknown.push(index);
+  if (text.includes('formafui')) for (const index of imports(text, names)) unknown.push(index);
   if (
     (names.has('cluster') && /\btips\b/.test(text)) ||
     (names.has('button') && /\bcopy(?:From)?\s*=/.test(text))
@@ -336,24 +336,24 @@ function imports(text, names) {
     if (owner === 'react' && !read.length && !lists.length) unknown.push(index);
   }
   const fixed =
-    /\b(?:import|export)\s*(?:[\w$]+\s*,\s*)?(\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*['"]@forma-ui\/(react|core)(?:\/[^'"]*)?['"]/g;
+    /\b(?:import|export)\s*(?:[\w$]+\s*,\s*)?(\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*['"]formafui(?:\/(react))?(?:\/[^'"]*)?['"]/g;
   const load =
-    /\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*['"]@forma-ui\/(react|core)(?:\/[^'"]*)?['"]\s*\)/g;
+    /\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*['"]formafui(?:\/(react))?(?:\/[^'"]*)?['"]\s*\)/g;
   for (const found of [...text.matchAll(fixed), ...text.matchAll(load)]) {
-    const [, specifiers, owner] = found;
+    const [, specifiers, owner = 'core'] = found;
     if (specifiers.startsWith('{')) bindings(owner, specifiers);
     else members(found.index, owner, specifiers.split(/\s+/).at(-1), text);
   }
 
-  // lazy(() => import('@forma-ui/react').then((m) => ({ default: m.DatePicker })))
-  const late = /\bimport\s*\(\s*['"]@forma-ui\/(react|core)(?:\/[^'"]*)?['"]\s*\)/g;
-  for (const { index, 0: head, 1: owner } of text.matchAll(late)) {
+  // lazy(() => import('formafui/react').then((m) => ({ default: m.DatePicker })))
+  const late = /\bimport\s*\(\s*['"]formafui(?:\/(react))?(?:\/[^'"]*)?['"]\s*\)/g;
+  for (const { index, 0: head, 1: owner = 'core' } of text.matchAll(late)) {
     const start = index + head.length;
     const rest = text.slice(start, start + 500);
     const then = rest.match(
       /^\s*\)?\s*\.\s*then\s*\(\s*(?:async\s+)?(?:function\s*)?\(?\s*(\{[^}]*\}|[\w$]+)\s*(?::[^)=]*)?\)?\s*(?:=>)?\s*/,
     );
-    // (await import('@forma-ui/react')).DatePicker
+    // (await import('formafui/react')).DatePicker
     const member = rest.match(/^\s*\)\s*\.\s*([\w$]+)/);
     if (then?.[1].startsWith('{')) bindings(owner, then[1]);
     else if (then) members(index, owner, then[1], operand(text, start + then[0].length));
@@ -368,7 +368,7 @@ function imports(text, names) {
   }
 
   // Another file imports from here, and only that one knows which components.
-  const all = /\bexport\s*\*\s*from\s*['"]@forma-ui\/react(?:\/[^'"]*)?['"]/g;
+  const all = /\bexport\s*\*\s*from\s*['"]formafui\/react(?:\/[^'"]*)?['"]/g;
   for (const { index } of text.matchAll(all)) unknown.push(index);
   return unknown;
 }

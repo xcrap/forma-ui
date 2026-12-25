@@ -1,4 +1,4 @@
-import { Icon, Timeline, TimelineGroup, TimelineItem } from '@forma-ui/react';
+import { Icon, Timeline, TimelineGroup, TimelineItem } from 'formafui/react';
 
 export default function Example() {
   return (

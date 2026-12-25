@@ -17,7 +17,7 @@ function stylesheet(base, name) {
   if (name.startsWith('.'))
     return name.split('/').includes('node_modules') ? undefined : resolve(base, file);
   // Our own sheets have no sources.
-  if (name.startsWith('@forma-ui/')) return;
+  if (/^formafui(?:\/|$)/.test(name)) return;
   for (let dir = base; ; dir = dirname(dir)) {
     const path = join(dir, 'node_modules', file);
     if (statSync(path, { throwIfNoEntry: false })?.isFile()) return realpathSync(path);
@@ -154,6 +154,12 @@ export default function forma({ addBase }) {
   const to = argument('-o', '--output');
   const output = to && to !== '-' ? resolve(root, to) : undefined;
   const watch = process.argv.some((arg) => /^(?:-w|--watch(?:=.*)?)$/.test(arg));
+  // PostCSS has no such options, and has to move the fonts and icons itself. Vite never comes
+  // here: package.json gives it the full stylesheet.
+  if (!from && !to)
+    throw new Error(
+      "Forma UI: Tailwind runs through PostCSS here. Import 'formafui/full.css' in place of 'formafui'.",
+    );
   const all = watch || !from || from === '-';
   const { css, found, files, unnamed, unreadable } = buildStyles({
     ...(all ? { all } : sources(resolve(root, from), root)),
@@ -162,11 +168,6 @@ export default function forma({ addBase }) {
     output: output ?? resolve(root, 'styles.css'),
     assetsDir: output && dirname(output),
   });
-  // A bundler has no such options, and moves the fonts and icons itself.
-  if (!from && !to)
-    console.warn(
-      "Forma UI: auto.css is for the Tailwind CLI. With a bundler, import '@forma-ui/tailwind'.",
-    );
   // One line for a build, so a template that was left out does not go unnoticed. Watch
   // mode has every component and says nothing at each save.
   if (!all) {

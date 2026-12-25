@@ -1,4 +1,4 @@
-import { Input, Select, Table, TableScroll } from '@forma-ui/react';
+import { Input, Select, Table, TableScroll } from 'formafui/react';
 
 const editions = [
   { name: 'Print', price: '9.50', copies: '12,000', state: 'open' },

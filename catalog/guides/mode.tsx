@@ -1,4 +1,4 @@
-import { Segmented, useAppearance } from '@forma-ui/react';
+import { Segmented, useAppearance } from 'formafui/react';
 
 export default function Example() {
   const { appearance, setAppearance } = useAppearance();

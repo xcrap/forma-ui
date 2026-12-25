@@ -27,7 +27,7 @@ import {
   pillboxBehaviors,
   timePickerBehaviors,
   type BehaviorList,
-} from '@forma-ui/core/behaviors';
+} from 'formafui/behaviors';
 import { reportValue, textOf } from './choice.js';
 import type { IconName } from './essentials/icon-names.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';

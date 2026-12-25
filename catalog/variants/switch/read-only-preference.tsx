@@ -1,4 +1,4 @@
-import { SettingsRow, Switch } from '@forma-ui/react';
+import { SettingsRow, Switch } from 'formafui/react';
 
 export default function Example() {
   return (

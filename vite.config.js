@@ -114,7 +114,7 @@ function exampleFiles() {
   };
 }
 
-const alias = [{ find: /^@forma-ui\/react$/, replacement: local('./packages/react/src/index.ts') }];
+const alias = [{ find: /^formafui\/react$/, replacement: local('./packages/react/src/index.ts') }];
 
 export default defineConfig(({ isPreview }) => ({
   appType: isPreview ? 'mpa' : 'spa',

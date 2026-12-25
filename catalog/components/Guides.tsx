@@ -2,15 +2,7 @@ import { version } from '../../package.json';
 import { Title } from '../intros';
 import { use, useEffect, useLayoutEffect, type ReactNode } from 'react';
 import { ArrowRight } from 'lucide-react';
-import {
-  ButtonLink,
-  Cluster,
-  Dialog,
-  DialogClose,
-  SettingsRow,
-  Switch,
-  Tabs,
-} from '@forma-ui/react';
+import { ButtonLink, Dialog, DialogClose, SettingsRow, Switch, Tabs } from 'formafui/react';
 import { guideSections } from '../guide-sections';
 import { isReturning } from '../place';
 import { currentRoute, onAddress, sectionInAddress } from '../navigate';
@@ -66,38 +58,24 @@ const layerNote = `<style>
 </style>
 <link rel="stylesheet" href="/forma/styles/index.css">`;
 
-const tailwindLine = `@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;`;
-const fullImport = `${tailwindLine}
-@import 'tailwindcss';
-@import '@forma-ui/tailwind';`;
+const twoLines = `@import 'tailwindcss';
+@import 'formafui';`;
 const tailwindDialog = firstDialog.replace(
   'data-dialog-open',
   'class="rounded-full" data-dialog-open',
 );
-const fromStyles = 'fui build -i ./sources/styles.css -o ./public/';
 const fromTemplates = 'fui build -i "./templates/**/*.html" -o ./public/';
+const ready = `https://cdn.jsdelivr.net/npm/formafui@${version}/forma`;
+const readyHead = `<link rel="stylesheet" href="${ready}/styles/index.css">
+<style>
+${bodyRule.replace(/^/gm, '  ')}
+</style>
+<script type="module">
+  import { enhance } from '${ready}/src/index.js';
+  enhance();
+</script>`;
 const nativeHead = `<link rel="stylesheet" href="/forma.min.css">
 <script defer src="/forma.min.js"></script>`;
-const installArchives = (name: 'tailwind' | 'react') =>
-  `bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-${version}.tgz
-bun add ./forma-ui-core-${version}.tgz ./forma-ui-${name}-${version}.tgz`;
-
-function BuildArchives() {
-  return (
-    <>
-      <p>
-        To build the archives yourself, run these commands in the Forma UI folder with Bun, Node.js
-        22.18 or later, npm and the <code>zip</code> command.
-      </p>
-      <CodeBlock
-        label="Terminal"
-        collapsible={false}
-        source={`bun install
-bun run pack:release`}
-      />
-    </>
-  );
-}
 
 /** /guides/installation/#react opens on React, whatever was chosen before. */
 function languageInAddress(): Language | undefined {
@@ -105,250 +83,177 @@ function languageInAddress(): Language | undefined {
   return section === 'html' || section === 'tailwind' || section === 'react' ? section : undefined;
 }
 
-// Only the release build ships the archives next to the documentation.
+// Only the release build ships the ZIP files next to the documentation.
 const hasArchives = import.meta.env.MODE === 'release';
-function Downloads({ names }: { names: ('core' | 'tailwind' | 'react' | 'standalone')[] }) {
+function Download({ name, children }: { name: 'standalone' | 'docs'; children: string }) {
   if (!hasArchives) return null;
   return (
-    <Cluster>
-      {names.map((name) => (
-        <ButtonLink
-          key={name}
-          href={`/release/forma-ui-${name}-${version}.${name === 'standalone' ? 'zip' : 'tgz'}`}
-          download
-          variant="secondary"
-          size="sm"
-        >
-          {name === 'standalone' ? 'Download ZIP' : '@forma-ui/' + name}
-        </ButtonLink>
-      ))}
-    </Cluster>
+    <ButtonLink
+      href={`/release/forma-ui-${name}-${version}.zip`}
+      download
+      variant="secondary"
+      size="sm"
+    >
+      {children}
+    </ButtonLink>
   );
 }
 
-function NativeSteps({ tailwind = false }: { tailwind?: boolean }) {
-  const dark = use(Dark);
-  const command = tailwind ? fromStyles : fromTemplates;
+function TailwindSteps() {
   return (
     <>
       <ol role="list" className="steps">
-        <Step title="Install the CLI once">
+        <Step title="Add it to your project">
           <p>
-            Put the <code>fui</code> executable for your platform on your <code>PATH</code>. One
-            copy works across projects. Check{' '}
-            <a href="https://github.com/xcrap/forma-ui/releases">GitHub Releases</a> for available
-            builds.
+            One command adds the package and writes one line into the stylesheet that imports
+            Tailwind.
           </p>
+          <CodeBlock label="Terminal" collapsible={false} source="bunx formafui init" />
           <p>
-            To build it yourself, run this in the Forma UI folder with Bun, Node.js 22.18 or later
-            and Rust 1.88 or later.
+            To do it by hand, run <code>bun add formafui</code> and write the second line yourself.
+            It is the same line for the Tailwind CLI and for Vite.
+          </p>
+          <CodeBlock label="src/site.css" collapsible={false} source={twoLines} />
+        </Step>
+        <Step title="Use a component">
+          <p>
+            Write native HTML and say what it is with <code>data-fui</code>. Your utilities win over
+            the styles of a component.
+          </p>
+          <CodeBlock label="templates/article.html" collapsible={false} source={tailwindDialog} />
+        </Step>
+        <Step title="Start the behavior">
+          <p>
+            A button needs no JavaScript. For dialogs, menus and other parts that react, call this
+            once in your script.
           </p>
           <CodeBlock
-            label="Terminal"
+            label="src/site.js"
             collapsible={false}
-            source={`bun install
-bun run install:cli`}
-          />
-          <p>
-            Make sure <code>~/.local/bin</code> is on your <code>PATH</code>.
-          </p>
-        </Step>
-        <Step title="Build the components you use">
-          {tailwind ? (
-            <p>
-              Point Forma at your Tailwind stylesheet. It reads the <code>@source</code> paths for
-              your templates. Keep running your usual Tailwind build for utilities.
-            </p>
-          ) : (
-            <p>
-              Point Forma at your templates. Keep the quotes around the pattern and change{' '}
-              <code>.html</code> to <code>.php</code> if needed.
-            </p>
-          )}
-          <CodeBlock label="Terminal" collapsible={false} source={command} />
-          {tailwind && (
-            <>
-              <p>For example, these paths are relative to the stylesheet.</p>
-              <CodeBlock
-                label="sources/styles.css"
-                collapsible={false}
-                source={`@import 'tailwindcss' source(none);
-@source '../templates/**/*.php';`}
-              />
-            </>
-          )}
-          <p>
-            Add <code>--watch</code> to rebuild on edits. Each build selects styles and behavior
-            together, so a button needs no JavaScript and a dialog gets its own behavior.
-          </p>
-        </Step>
-        <Step title="Link the files">
-          <p>
-            Put these lines in the page head
-            {tailwind ? ', before your compiled Tailwind stylesheet' : ''}. Skip the script for
-            static components. Deploy <code>forma-assets/</code> beside the CSS.
-          </p>
-          <CodeBlock label="Page head" collapsible={false} source={nativeHead} />
-        </Step>
-        <Step title="Try a dialog">
-          <p>
-            Paste this into a template and rebuild if the watcher is off. The script starts
-            automatically.
-          </p>
-          <CodeBlock
-            label={tailwind ? 'templates/article.php' : 'templates/article.html'}
-            collapsible={false}
-            source={tailwind ? tailwindDialog : firstDialog}
+            source={`import { enhance } from 'formafui';
+
+enhance();`}
           />
         </Step>
       </ol>
-      {tailwind ? (
-        <Result>
-          <Dialog
-            title="Article review"
-            trigger="Review article"
-            triggerProps={{ className: 'rounded-full' }}
-            dismissButton={false}
-          >
-            <p>Check the byline and photo credit before publishing.</p>
-            <DialogClose>Done</DialogClose>
-          </Dialog>
-        </Result>
-      ) : (
-        <Result framed>
-          <NativePreview title="Result" source={firstDialog} dark={dark} />
-        </Result>
-      )}
-      <div>
-        <div className="install-notes">
-          <h2>Automate the build</h2>
-          <p>
-            With Bun, use <code>bun run dev</code> to watch and <code>bun run build</code> to build
-            once. If you already have scripts, add the commands to those and keep your existing
-            build steps.
-          </p>
-          <CodeBlock
-            label="package.json"
-            collapsible={false}
-            source={JSON.stringify(
-              { scripts: { dev: command + ' --watch', build: command } },
-              null,
-              2,
-            )}
-          />
-          <p>
-            For separate bundles, run the command once per input with a different output folder each
-            time.
-          </p>
-          <p>
-            Use complete <code>data-fui</code> names in templates. If a CMS chooses a name at
-            runtime, add it to the command with <code>--include dialog,toast</code>.
-          </p>
-        </div>
-        {tailwind ? <TailwindIntegration /> : <StandaloneHtml />}
+      <Result>
+        <Dialog
+          title="Article review"
+          trigger="Review article"
+          triggerProps={{ className: 'rounded-full' }}
+          dismissButton={false}
+        >
+          <p>Check the byline and photo credit before publishing.</p>
+          <DialogClose>Done</DialogClose>
+        </Dialog>
+      </Result>
+      <div className="install-notes">
+        <h2>What ends up in your files</h2>
+        <p>
+          The Tailwind CLI keeps only the components that your templates use, and tells you how many
+          it found. It copies fonts and icons to <code>forma-assets/</code> beside the stylesheet,
+          so deploy them together. With <code>--watch</code> and in Vite, every component is
+          included.
+        </p>
+        <p>
+          The build reads the <code>@source</code> paths of your stylesheet. If a CMS or PHP fills
+          in a component name, it shows you the file and the line. Name the ones it can be:
+        </p>
+        <CodeBlock
+          label="src/site.css"
+          collapsible={false}
+          source={`@source inline("fui-dialog fui-toast");`}
+        />
+        <p>For a smaller script, import only the behaviors you use.</p>
+        <CodeBlock
+          label="src/site.js"
+          collapsible={false}
+          source={`import { enhanceWith, dialogBehaviors } from 'formafui/behaviors';
+
+enhanceWith(dialogBehaviors);`}
+        />
+        <p>
+          Where Tailwind runs through PostCSS, as in Next.js, import <code>formafui/full.css</code>{' '}
+          in place of <code>formafui</code>. You need Tailwind CSS 4.3.5 or later.
+        </p>
       </div>
     </>
   );
 }
 
-function TailwindIntegration() {
+function HtmlSteps() {
+  const dark = use(Dark);
   return (
-    <div className="install-notes">
-      <h2>Optional Tailwind integration</h2>
-      <p>
-        The CLI works with standard Tailwind utilities. For catalog classes like{' '}
-        <code>text-fui-muted</code>, install the packages below and add{' '}
-        <code>@import '@forma-ui/tailwind/tokens.css';</code> after the Tailwind import.
-      </p>
-      <h3>Install the packages</h3>
-      <Downloads names={['core', 'tailwind', 'react']} />
-      <p>Use Tailwind CSS 4.3.5 or later in the 4.x series.</p>
-      <BuildArchives />
-      <p>
-        Put the core and Tailwind archives from the download or <code>dist/release</code> next to
-        your project’s <code>package.json</code>. Keep them there for future installs.
-      </p>
-      <CodeBlock label="Terminal" collapsible={false} source={installArchives('tailwind')} />
-      <p>
-        For React 19, copy the React archive too and add <code>./forma-ui-react-{version}.tgz</code>{' '}
-        to the <code>bun add</code> line.
-      </p>
-      <h3>Build with the Tailwind CLI alone</h3>
-      <p>
-        To bundle Forma CSS into your existing stylesheet in place of the native build, use the
-        automatic import. It includes the theme utilities. Remove the separate Forma links. With
-        Vite or another bundler, use the <a href="/guides/installation/#reset">full import</a>,
-        which lets the bundler bring the fonts and icons.
-      </p>
-      <CodeBlock
-        label="src/site.css"
-        collapsible={false}
-        source={`@import 'tailwindcss' source(none);
-@import '@forma-ui/tailwind/auto.css';
-
-@source '../templates/**/*.php';
-@source './**/*.{html,js,tsx}';`}
-      />
-      <p>
-        With this import, watch mode includes every component. A regular build keeps the styles your
-        templates use. For dynamic names, add <code>@source inline("fui-dialog fui-toast");</code>
-      </p>
-      <p>
-        In this setup, import the behavior you need in your own JavaScript entry. React components
-        attach their own behavior.
-      </p>
-      <CodeBlock
-        label="src/site.js"
-        collapsible={false}
-        source={`import { enhanceWith, dialogBehaviors } from '@forma-ui/core/behaviors';
-
-enhanceWith(dialogBehaviors);`}
-      />
-    </div>
-  );
-}
-
-function StandaloneHtml() {
-  return (
-    <div className="install-notes">
-      <h2>Standalone HTML without a build step</h2>
-      <p>
-        To use the full library in place of the CLI output, unzip the standalone archive into your
-        public directory. Keep the <code>forma</code> folder together.
-      </p>
-      <Downloads names={['standalone']} />
-      <p>To build the archive contents yourself, run this in the Forma UI folder.</p>
-      <CodeBlock
-        label="Terminal"
-        collapsible={false}
-        source={`bun install
-bun run build:forma
-cp -R dist/forma ../my-site/public/`}
-      />
-      <h3>Link the full stylesheet</h3>
-      <p>The body rule applies the theme to the rest of the page.</p>
-      <CodeBlock
-        label="index.html"
-        collapsible={false}
-        source={`<link rel="stylesheet" href="/forma/styles/index.css">
-<style>
-${bodyRule.replace(/^/gm, '  ')}
-</style>`}
-      />
-      <h3>Enable interactive components</h3>
-      <p>
-        Use the same dialog markup as above. Call <code>enhance()</code> once and serve the page
-        over HTTP so the browser can load modules.
-      </p>
-      <CodeBlock
-        label="index.html"
-        collapsible={false}
-        source={`<script type="module">
-  import { enhance } from '/forma/src/index.js';
-  enhance();
-</script>`}
-      />
-    </div>
+    <>
+      <ol role="list" className="steps">
+        <Step title="Paste this into the head">
+          <p>
+            That is all there is to install. The rule for the body gives the page the type and the
+            colors of the theme.
+          </p>
+          <CodeBlock label="index.html" collapsible={false} source={readyHead} />
+        </Step>
+        <Step title="Use a component">
+          <p>
+            Write native HTML and say what it is with <code>data-fui</code>.
+          </p>
+          <CodeBlock label="Page body" collapsible={false} source={firstDialog} />
+        </Step>
+      </ol>
+      <Result framed>
+        <NativePreview title="Result" source={firstDialog} dark={dark} />
+      </Result>
+      <div className="install-notes">
+        <h2>Only what you use, from your own server</h2>
+        <p>
+          The lines above bring every component. The <code>fui</code> command reads your templates
+          and builds one stylesheet and one script with the components in them. Install it once on
+          your computer. Nothing is added to the project.
+        </p>
+        <CodeBlock label="Terminal" collapsible={false} source="bunx formafui install" />
+        <p>
+          Keep the quotes around the pattern and change <code>.html</code> to <code>.php</code> if
+          needed. Add <code>--watch</code> to rebuild on edits.
+        </p>
+        <CodeBlock label="Terminal" collapsible={false} source={fromTemplates} />
+        <p>
+          Link these two files in place of the lines above. Deploy <code>forma-assets/</code> beside
+          the CSS. The script starts by itself. Without interactive components, you can leave it
+          out.
+        </p>
+        <CodeBlock label="Page head" collapsible={false} source={nativeHead} />
+        <p>
+          Put the command in your scripts, then use <code>bun run dev</code> to watch and{' '}
+          <code>bun run build</code> to build once.
+        </p>
+        <CodeBlock
+          label="package.json"
+          collapsible={false}
+          source={JSON.stringify(
+            { scripts: { dev: fromTemplates + ' --watch', build: fromTemplates } },
+            null,
+            2,
+          )}
+        />
+        <p>
+          For a site and an admin with files of their own, run the command once for each, with
+          another output folder. If a CMS chooses a component name, add{' '}
+          <code>--include dialog,toast</code> with the names it can be.
+        </p>
+        <h2>Every component, from your own server</h2>
+        <p>
+          The <code>forma</code> folder in the package has the same files as the first lines. Copy
+          it to your public folder, keep its files together and serve the page over HTTP.
+        </p>
+        <CodeBlock
+          label="Terminal"
+          collapsible={false}
+          source={`bun add formafui
+cp -R node_modules/formafui/forma public/`}
+        />
+        <Download name="standalone">Download as ZIP</Download>
+      </div>
+    </>
   );
 }
 
@@ -421,12 +326,12 @@ function Install() {
           {
             value: 'html',
             label: 'HTML',
-            content: <NativeSteps />,
+            content: <HtmlSteps />,
           },
           {
             value: 'tailwind',
             label: 'Tailwind',
-            content: <NativeSteps tailwind />,
+            content: <TailwindSteps />,
           },
           {
             value: 'react',
@@ -434,41 +339,23 @@ function Install() {
             content: (
               <>
                 <ol role="list" className="steps">
-                  <Step title="Get the packages">
-                    <Downloads names={['core', 'react']} />
-                    <BuildArchives />
+                  <Step title="Add it to your project">
+                    <CodeBlock label="Terminal" collapsible={false} source="bun add formafui" />
                   </Step>
-                  <Step title="Install both packages">
+                  <Step title="Import the styles">
+                    <p>With Tailwind, in the stylesheet that imports it.</p>
+                    <CodeBlock label="site.css" collapsible={false} source={twoLines} />
                     <p>
-                      Put the core and React archives from the download or <code>dist/release</code>{' '}
-                      next to your React 19 app’s <code>package.json</code>. Keep them there for
-                      future installs. The first command tells Bun to use the local core archive.
-                    </p>
-                    <CodeBlock
-                      label="Terminal"
-                      collapsible={false}
-                      source={installArchives('react')}
-                    />
-                  </Step>
-                  <Step title="Import the stylesheet">
-                    <p>
-                      Once, where your app starts. The page itself stays as it is, so give its body
-                      the type and the colors in a stylesheet of your own.
+                      Without Tailwind, once where your app starts. The page itself stays as it is,
+                      so give its body the type and the colors in a stylesheet of your own.
                     </p>
                     <CodeBlock
                       label="main.tsx"
                       collapsible={false}
-                      source={`import '@forma-ui/core/styles.css';
+                      source={`import 'formafui/styles.css';
 import './site.css';`}
                     />
                     <CodeBlock label="site.css" collapsible={false} source={bodyRule} />
-                    <p>
-                      With Tailwind, add the Tailwind archive to the command above and leave the
-                      Forma import out of <code>main.tsx</code>. Tailwind’s reset would come after
-                      it and undo parts of the components. Put these lines at the top of{' '}
-                      <code>site.css</code> instead.
-                    </p>
-                    <CodeBlock label="site.css" collapsible={false} source={fullImport} />
                   </Step>
                   <Step title="Use a component">
                     <p>
@@ -478,7 +365,7 @@ import './site.css';`}
                     <CodeBlock
                       label="Preferences.tsx"
                       collapsible={false}
-                      source={`import { SettingsRow, Switch } from '@forma-ui/react';
+                      source={`import { SettingsRow, Switch } from 'formafui/react';
 
 export function Preferences() {
   return (
@@ -512,15 +399,15 @@ export function Preferences() {
         <h2 id="notes-title">Good to know</h2>
         <NoteTitle id="agents" />
         <p>
-          Find a working example without leaving your project. The native CLI includes the reference
-          for its release. Search and lookup work offline.
+          Find a working example without leaving your project. The <code>fui</code> command has the
+          reference of its version. It works offline.
         </p>
         <CodeBlock
           label="Terminal"
           collapsible={false}
           source={`fui search "confirm delete"
 fui docs alert-dialog --format ${language}
-fui check -i ${language === 'tailwind' ? './sources/styles.css' : language === 'react' ? './src' : '"./templates/**/*.html"'} --json`}
+fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react' ? './src' : '"./templates/**/*.html"'} --json`}
         />
         <p>
           Use the same input as your build. The check reports problems and lists the behaviors the
@@ -532,16 +419,7 @@ fui check -i ${language === 'tailwind' ? './sources/styles.css' : language === '
           <a href="/skills/forma-ui/SKILL.md">skill</a> and the{' '}
           <a href="/llms.txt">Markdown index</a> without installing anything.
         </p>
-        {hasArchives && (
-          <ButtonLink
-            href={`/release/forma-ui-docs-${version}.zip`}
-            download
-            variant="secondary"
-            size="sm"
-          >
-            Download offline docs
-          </ButtonLink>
-        )}
+        <Download name="docs">Download offline docs</Download>
         <NoteTitle id="page" />
         <p>
           Forma styles only what has a <code>data-fui</code> attribute. Put{' '}
@@ -561,32 +439,21 @@ fui check -i ${language === 'tailwind' ? './sources/styles.css' : language === '
         </p>
         <CodeBlock label="index.html" collapsible={false} source={layerNote} />
         <p>
-          When combining stylesheets, put the reset before Forma and utilities after it. This line
-          sets that order, so it has to come before every other stylesheet of the page.
-        </p>
-        <CodeBlock label="site.css" collapsible={false} source={tailwindLine} />
-        <p>
-          With a bundler that handles CSS assets, you can include every component by using the full
-          CSS import below in place of the{' '}
-          <a href="/guides/installation/#tailwind">automatic import</a>.
-        </p>
-        <CodeBlock label="src/site.css" collapsible={false} source={fullImport} />
-        <p>
-          Tailwind Preflight can change unstyled elements inside a component. To match the catalog’s
-          browser defaults with the full import, use the theme and utility layers without Preflight.
+          With Tailwind there is nothing to set. Forma comes after its reset and before your
+          utilities. The reset can still change unstyled elements inside a component. To keep them
+          as in the catalog, import Tailwind without it:
         </p>
         <CodeBlock
           label="site.css"
           collapsible={false}
-          source={`${tailwindLine}
-@import 'tailwindcss/theme.css' layer(theme);
+          source={`@import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
-@import '@forma-ui/tailwind';`}
+@import 'formafui';`}
         />
         <NoteTitle id="browsers" />
         <p>
           Forma works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones. The React
-          package needs React 19 and brings its types.
+          components need React 19 and bring their types.
         </p>
         <p>
           In the Next.js App Router, import the stylesheet in <code>app/layout.tsx</code>. Forma
@@ -596,9 +463,9 @@ fui check -i ${language === 'tailwind' ? './sources/styles.css' : language === '
           and hydration. They do not run Next.js.
         </p>
         <p>
-          The native CLI preserves <code>:dir(rtl)</code>. If you process the CSS again, target the
-          browsers listed above so that <code>dir="rtl"</code> still works independently of the page
-          language.
+          <code>fui build</code> preserves <code>:dir(rtl)</code>. If you process the CSS again,
+          target the browsers listed above so that <code>dir="rtl"</code> still works independently
+          of the page language.
         </p>
         <NoteTitle id="files" />
         <p>

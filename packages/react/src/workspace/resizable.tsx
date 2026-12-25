@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react';
-import { resizableBehaviors } from '@forma-ui/core/behaviors';
+import { resizableBehaviors } from 'formafui/behaviors';
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import { useBehavior } from '../use-behavior.js';

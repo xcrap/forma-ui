@@ -12,7 +12,7 @@ import {
   Input,
   Stepper,
   Text,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const flow = [
   { value: 'title', label: 'Title' },

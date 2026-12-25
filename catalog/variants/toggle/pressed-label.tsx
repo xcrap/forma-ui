@@ -1,4 +1,4 @@
-import { Toggle } from '@forma-ui/react';
+import { Toggle } from 'formafui/react';
 
 export default function Example() {
   return (

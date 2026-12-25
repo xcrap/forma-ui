@@ -1,5 +1,5 @@
 'use client';
-import { fieldBehaviors } from '@forma-ui/core/behaviors';
+import { fieldBehaviors } from 'formafui/behaviors';
 import {
   useImperativeHandle,
   type ChangeEvent,

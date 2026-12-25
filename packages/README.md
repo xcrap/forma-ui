@@ -1,0 +1,124 @@
+# Forma UI
+
+Components for plain HTML, Tailwind CSS 4 and React 19, with one look and one set of attributes. Made by [Cesar Couto](https://www.cesarcouto.com).
+
+While the version starts with 0, the markup, attributes, variables and React APIs may still change. The [changelog](https://github.com/xcrap/forma-ui/blob/main/CHANGELOG.md) says what to do then.
+
+## Tailwind CSS 4
+
+```sh
+bunx formafui init
+```
+
+This adds the package and writes one line into the stylesheet that imports Tailwind:
+
+```css
+@import 'tailwindcss';
+@import 'formafui';
+```
+
+It is the same line for the Tailwind CLI and for Vite. A regular build with the CLI keeps only the components that your templates use. Watch mode and Vite include all of them. Where Tailwind runs through PostCSS, as in Next.js, import `formafui/full.css` instead. You need Tailwind CSS 4.3.5 or later.
+
+Write native HTML and say what it is with `data-fui`. Your utilities win over the styles of a component.
+
+```html
+<button type="button" data-fui="button" class="rounded-full" data-dialog-open="review">
+  Review article
+</button>
+
+<dialog data-fui="dialog" id="review" aria-labelledby="title">
+  <h2 id="title">Article review</h2>
+  <p class="text-fui-muted">Check the byline before publishing.</p>
+  <button type="button" data-fui="button" data-dialog-close>Done</button>
+</dialog>
+```
+
+For dialogs, menus and other parts that react, start the behavior once in your script:
+
+```js
+import { enhance } from 'formafui';
+
+enhance();
+```
+
+For a smaller script, name what you use:
+
+```js
+import { enhanceWith, dialogBehaviors, tabsBehaviors } from 'formafui/behaviors';
+
+enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
+```
+
+The Tailwind CLI copies fonts and icons to `forma-assets/` beside your stylesheet. Deploy them together. If PHP or a CMS fills in a component name, the build shows you the file and the line. Name the ones it can be with `@source inline("fui-dialog fui-toast");`.
+
+## React 19
+
+```sh
+bun add formafui
+```
+
+With Tailwind, use the two lines above. Without it, import the styles once where your app starts. The components attach their own behavior and work with server rendering.
+
+```tsx
+import 'formafui/styles.css';
+import { Dialog, DialogClose } from 'formafui/react';
+
+export function Review() {
+  return (
+    <Dialog title="Review article" trigger="Open review">
+      <DialogClose>Done</DialogClose>
+    </Dialog>
+  );
+}
+```
+
+## Plain HTML
+
+Nothing to install. Paste this into the head of the page:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.1/forma/styles/index.css" />
+<script type="module">
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.1/forma/src/index.js';
+  enhance();
+</script>
+```
+
+The same files are in this package, for your own server: copy `node_modules/formafui/forma` to your public folder.
+
+## The fui command
+
+`fui` finds components and examples, checks your templates, and builds one stylesheet and one script with only what they use. Install it once for every project on your computer:
+
+```sh
+bunx formafui install
+```
+
+```sh
+fui docs dialog
+fui search "confirm delete"
+fui check -i "./templates/**/*.html"
+fui build -i "./templates/**/*.html" -o ./public/
+```
+
+In a project that has this package, `bunx fui` works without the install.
+
+## Imports
+
+| Import                                    | What it has                                                                      |
+| ----------------------------------------- | -------------------------------------------------------------------------------- |
+| `formafui` in a stylesheet                | Components, theme and utilities for Tailwind                                     |
+| `formafui/full.css`                       | The same with every component, for PostCSS                                       |
+| `formafui/theme.css`                      | Theme, fonts and utilities, without components                                   |
+| `formafui/tokens.css`                     | Only the utilities, for a page that links the files of `fui build`               |
+| `formafui/styles.css`                     | Plain CSS for all components, without Tailwind                                   |
+| `formafui/styles/*.css`                   | `base.css`, optional component groups and single looks in `themes/`              |
+| `formafui` in a script                    | `enhance`, notifications, translations and form validation                       |
+| `formafui/behaviors`                      | `enhanceWith` and one list for each component                                    |
+| `formafui/react`                          | React components with their types. Also by family, such as `formafui/react/rich` |
+| `formafui/theme`, `formafui/words`        | Looks, saved themes and color modes. The English words to translate              |
+| `formafui/toast`, `/copy`, `/file-picker` | `notify`, `copyText` and `enhanceFilePicker`                                     |
+
+It works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones.
+
+[MIT license](LICENSE). See the [third-party notices](core/THIRD-PARTY-NOTICES.md) for bundled code, icons and fonts.

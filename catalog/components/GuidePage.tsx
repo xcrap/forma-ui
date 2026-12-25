@@ -179,7 +179,7 @@ export function Example({
         )}
       </div>
       {look && (
-        <CodeBlock label="site.css" source={`@import '@forma-ui/core/styles/themes/${look[1]}';`} />
+        <CodeBlock label="site.css" source={`@import 'formafui/styles/themes/${look[1]}';`} />
       )}
       <CodeBlock source={code} label={file} />
     </div>

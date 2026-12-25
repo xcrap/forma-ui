@@ -1,4 +1,4 @@
-import { Calendar } from '@forma-ui/react';
+import { Calendar } from 'formafui/react';
 
 const taken = [
   { date: '2027-05-10', until: '2027-05-12', note: 'Taken', disabled: true },

@@ -31,7 +31,7 @@ import {
   Textarea,
   Timeline,
   TimelineItem,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 /*
   The screens a theme is judged on: sheets on a canvas, and nothing in a sheet that has a frame of

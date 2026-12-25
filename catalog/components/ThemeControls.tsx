@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Check, RotateCcw } from 'lucide-react';
-import { Button, Cluster, FormField, Segmented, Slider, useAppearance } from '@forma-ui/react';
+import { Button, Cluster, FormField, Segmented, Slider, useAppearance } from 'formafui/react';
 import {
   accentColors,
   accents,
@@ -16,7 +16,7 @@ import {
   type Dimension,
   type Look,
   type ThemeSettings,
-} from '@forma-ui/core/theme';
+} from 'formafui/theme';
 
 const appearanceLabels = { light: 'Light', dark: 'Dark', system: 'System' };
 

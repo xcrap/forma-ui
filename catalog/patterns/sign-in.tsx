@@ -12,7 +12,7 @@ import {
   Input,
   PasswordInput,
   Stack,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 // Stands in for a request to your server. The password that works here is "horta".
 const signIn = (data: FormData) =>

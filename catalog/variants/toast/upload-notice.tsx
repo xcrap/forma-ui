@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Stack, ToastRegion, ToastTrigger } from '@forma-ui/react';
+import { Stack, ToastRegion, ToastTrigger } from 'formafui/react';
 
 export default function Example() {
   const regionId = useId();

@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { enhance } from '@forma-ui/core';
-import { loadLook, type Look } from '@forma-ui/core/theme';
+import { enhance } from 'formafui';
+import { loadLook, type Look } from 'formafui/theme';
 import '../styles/preview.css';
 import previewStyles from '../styles/preview.css?raw';
 import utilities from '../styles/utilities.css?inline';

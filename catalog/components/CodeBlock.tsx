@@ -4,7 +4,7 @@ import { reference } from '../reference';
 import { entries } from '../registry';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
-import { Button } from '@forma-ui/react';
+import { Button } from 'formafui/react';
 import { CopyStatus, useCopy } from './copying';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */

@@ -1,4 +1,4 @@
-import { Button, Cluster, Dropdown, Icon, Kbd, Tooltip } from '@forma-ui/react';
+import { Button, Cluster, Dropdown, Icon, Kbd, Tooltip } from 'formafui/react';
 
 export default function Example() {
   return (

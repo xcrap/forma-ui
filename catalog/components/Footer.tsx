@@ -1,4 +1,4 @@
-import { ButtonLink } from '@forma-ui/react';
+import { ButtonLink } from 'formafui/react';
 import { guides } from '../registry';
 import { Wordmark } from './Brand';
 import { siteAddress, sites } from './sites';

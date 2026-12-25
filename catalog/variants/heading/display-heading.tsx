@@ -1,4 +1,4 @@
-import { Heading, Text } from '@forma-ui/react';
+import { Heading, Text } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,4 +1,4 @@
-import { DatePicker } from '@forma-ui/react';
+import { DatePicker } from 'formafui/react';
 
 const taken = [
   { date: '2027-06-24', until: '2027-06-27', note: 'Taken', disabled: true },

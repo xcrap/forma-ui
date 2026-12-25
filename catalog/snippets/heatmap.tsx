@@ -1,4 +1,4 @@
-import { Card, Heatmap } from '@forma-ui/react';
+import { Card, Heatmap } from 'formafui/react';
 
 // One number a day, from 1 October to 31 December.
 // prettier-ignore

@@ -1,4 +1,4 @@
-import { Avatar, Cluster, Popover, Stack, Description } from '@forma-ui/react';
+import { Avatar, Cluster, Popover, Stack, Description } from 'formafui/react';
 export default function Example() {
   return (
     <Popover trigger="Photography desk" label="Photography desk profile" hover position="top">

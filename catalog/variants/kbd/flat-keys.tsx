@@ -1,4 +1,4 @@
-import { Kbd, Stack, Text } from '@forma-ui/react';
+import { Kbd, Stack, Text } from 'formafui/react';
 
 export default function Example() {
   return (

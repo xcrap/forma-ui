@@ -1,6 +1,6 @@
 'use client';
 import { createContext, useContext, type ReactNode } from 'react';
-import { setWords, wordFor, type WordList, type WordValues } from '@forma-ui/core/words';
+import { setWords, wordFor, type WordList, type WordValues } from 'formafui/words';
 
 const Language = createContext<string | undefined>(undefined);
 

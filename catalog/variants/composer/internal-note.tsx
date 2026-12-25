@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Composer, Stack } from '@forma-ui/react';
+import { Composer, Stack } from 'formafui/react';
 
 const people = [
   { value: 'Ana Freitas', detail: 'Editor' },

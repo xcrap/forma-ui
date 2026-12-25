@@ -3,14 +3,8 @@ import { settle } from './place';
 import { Suspense, use, useEffect, useLayoutEffect, useRef, useState, useTransition } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Boundary, PageNotFound, PageNotLoaded } from './components/Boundary';
-import {
-  readTheme,
-  syncTheme,
-  themeCss,
-  watchTheme,
-  type ThemeSettings,
-} from '@forma-ui/core/theme';
-import { useAppearance } from '@forma-ui/react';
+import { readTheme, syncTheme, themeCss, watchTheme, type ThemeSettings } from 'formafui/theme';
+import { useAppearance } from 'formafui/react';
 import { Overview } from './components/Overview';
 import { Footer } from './components/Footer';
 import { Showcase } from './components/Showcase';

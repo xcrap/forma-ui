@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pagination } from '@forma-ui/react';
+import { Pagination } from 'formafui/react';
 
 const total = 312;
 

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, FormField, Input, Stack, Text } from '@forma-ui/react';
+import { Button, Cluster, FormField, Input, Stack, Text } from 'formafui/react';
 
 // Stands in for a request to your server.
 const ask = (name: string) =>

@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Button, Card, Cluster, Field, Rating, Textarea } from '@forma-ui/react';
+import { Button, Card, Cluster, Field, Rating, Textarea } from 'formafui/react';
 
 export default function Example() {
   const id = useId();

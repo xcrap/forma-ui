@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Card, Heatmap } from '@forma-ui/react';
+import { Card, Heatmap } from 'formafui/react';
 
 // One number a day, from 1 November to 31 December.
 // prettier-ignore

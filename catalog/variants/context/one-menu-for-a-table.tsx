@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, ContextMenu, Icon, Table, TableScroll, type ActionItem } from '@forma-ui/react';
+import { Button, ContextMenu, Icon, Table, TableScroll, type ActionItem } from 'formafui/react';
 
 const queue = [
   { id: 'black-sand', title: 'Working the black sand', status: 'Published' },

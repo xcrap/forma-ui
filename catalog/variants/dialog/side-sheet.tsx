@@ -1,4 +1,4 @@
-import { Cluster, Dialog, DialogClose, Field, Select, Textarea } from '@forma-ui/react';
+import { Cluster, Dialog, DialogClose, Field, Select, Textarea } from 'formafui/react';
 
 export default function Example() {
   return (

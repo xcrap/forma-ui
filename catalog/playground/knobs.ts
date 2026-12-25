@@ -8,7 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import * as components from '@forma-ui/react';
+import * as components from 'formafui/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Knob } from '../styling';
 

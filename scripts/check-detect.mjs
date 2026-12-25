@@ -19,31 +19,31 @@ check(
   ['card', 'tabs', 'button', 'action-bar', 'icon', 'avatar'],
 );
 check(
-  `import { Button as Save, type ButtonProps, /* render */ DialogClose } from '@forma-ui/react';
-  export { CommandPalette as Search } from '@forma-ui/react/rich';
+  `import { Button as Save, type ButtonProps, /* render */ DialogClose } from 'formafui/react';
+  export { CommandPalette as Search } from 'formafui/react/rich';
   import { Toggle } from 'another-lib';
-  import type { FilePickerProps } from '@forma-ui/react';`,
+  import type { FilePickerProps } from 'formafui/react';`,
   ['button', 'dialog', 'command'],
 );
 check(
-  `import * as Forms from '@forma-ui/react/advanced-forms';
-   import * as $ui from '@forma-ui/react';
+  `import * as Forms from 'formafui/react/advanced-forms';
+   import * as $ui from 'formafui/react';
    const App = () => <><Forms.DatePicker /><$ui.ContextMenu /></>;
    const control = $ui['KbdItem']; const ignored = MoreForms.Calendar;`,
   ['date-picker', 'context', 'kbd-list'],
 );
 check(
-  `import * as UI from '@forma-ui/react';
+  `import * as UI from 'formafui/react';
    const { Dialog, Button: B } = UI;
    const { Chart } = UIExtra;`,
   ['dialog', 'button'],
 );
 check(
-  `const $ui = require('@forma-ui/core');
+  `const $ui = require('formafui');
    const { notify: announce } = $ui;`,
   ['toast'],
 );
-check(`import { notify as show } from '@forma-ui/core/toast';`, ['toast']);
+check(`import { notify as show } from 'formafui/toast';`, ['toast']);
 check(`<button data-toast-target="feedback"></button>`, ['toast']);
 check('data-fui=button', ['button']);
 check('<button data-copy-style="hidden" data-toast-target-label>', []);
@@ -80,10 +80,10 @@ assert.deepEqual(
 check(`<div data-fui={type === 'dialog' ? 'button' : 'avatar'} />`, ['button', 'avatar']);
 check(`<div data-fui="<?= 'editor' != $type ? 'card' : 'badge' ?>">`, ['card', 'badge']);
 check(`<div data-fui={['button', 'badge'][index]} />`, ['button', 'badge']);
-check(`import{Button as B}from'@forma-ui/react'`, ['button']);
+check(`import{Button as B}from'formafui/react'`, ['button']);
 check(
-  `const { Stat: Count } = require('@forma-ui/react');
-  const UI = await import('@forma-ui/react/rich');
+  `const { Stat: Count } = require('formafui/react');
+  const UI = await import('formafui/react/rich');
   const C = UI.Kanban;`,
   ['stat', 'kanban'],
 );
@@ -93,7 +93,7 @@ check(
    node.dataset.fui = value;`,
   ['stack', 'button'],
 );
-check(`import { Button } from '@forma-ui/react';`, ['button']);
+check(`import { Button } from 'formafui/react';`, ['button']);
 check(`<button data-fui="button"></button>`, ['button']);
 check(`<button class="button"></button>`, []);
 for (const [file, text, names, lines] of cases) {

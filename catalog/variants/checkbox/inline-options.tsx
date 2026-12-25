@@ -1,4 +1,4 @@
-import { Checkbox, CheckboxGroup, Cluster } from '@forma-ui/react';
+import { Checkbox, CheckboxGroup, Cluster } from 'formafui/react';
 
 export default function Example() {
   return (

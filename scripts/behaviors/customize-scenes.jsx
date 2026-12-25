@@ -1,7 +1,7 @@
 // One of every component, with as many of its parts as fit, for control-customize.mjs. Every word that
 // an application would write starts with "~", so any other word is one the library says by itself.
 // A scene with a second argument is one of a component that takes `parts`.
-import * as F from '@forma-ui/react';
+import * as F from 'formafui/react';
 
 const { Avatar, Button, Checkbox, CheckboxOption, Icon, Input, Radio } = F;
 const icon = <Icon name="star" />;

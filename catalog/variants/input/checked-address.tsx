@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { FormField, Input } from '@forma-ui/react';
+import { FormField, Input } from 'formafui/react';
 
 const taken = ['field-notes', 'culture'];
 

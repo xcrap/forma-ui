@@ -1,4 +1,6 @@
 import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { delimiter, join, resolve } from 'node:path';
 
@@ -31,6 +33,25 @@ export function releaseBinary() {
     'release',
     windows ? 'fui.exe' : 'fui',
   );
+}
+
+/**
+ * Says which sources a program was made from: every file that Git knows of the program and of the
+ * library in it. The same on every system, also where Git writes other line ends.
+ */
+export function sourceId() {
+  const folders = ['cli', 'packages/core', 'skills', 'catalog', 'package.json'];
+  // Also what has not been committed yet, without what is ignored.
+  const which = ['ls-files', '-z', '--cached', '--others', '--exclude-standard'];
+  const list = execFileSync('git', [...which, ...folders], { encoding: 'utf8' });
+  const hash = createHash('sha256');
+  for (const file of [...new Set(list.split('\0'))].sort()) {
+    if (!file || !existsSync(file)) continue;
+    const data = readFileSync(file);
+    const text = data.includes(0) ? data : data.toString('utf8').replaceAll('\r\n', '\n');
+    hash.update(file + '\0').update(text);
+  }
+  return hash.digest('hex').slice(0, 16);
 }
 
 // Keep the same licenses in the distributed CLI and the files it generates.

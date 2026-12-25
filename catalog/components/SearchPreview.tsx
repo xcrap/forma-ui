@@ -1,6 +1,6 @@
 import { Suspense, type KeyboardEvent } from 'react';
 import { Copy } from 'lucide-react';
-import { Button } from '@forma-ui/react';
+import { Button } from 'formafui/react';
 import { attributeOf, entries, isPattern, type EntryId } from '../registry';
 import { stylesFor, withStyles } from '../example-styles';
 import { fetchExamples, useExamples, variantsFor } from '../examples';

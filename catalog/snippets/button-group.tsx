@@ -1,4 +1,4 @@
-import { Button, ButtonGroup } from '@forma-ui/react';
+import { Button, ButtonGroup } from 'formafui/react';
 
 export default function Example() {
   return (

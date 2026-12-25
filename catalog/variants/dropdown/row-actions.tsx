@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dropdown, Icon, Table, TableScroll, type ActionItem } from '@forma-ui/react';
+import { Dropdown, Icon, Table, TableScroll, type ActionItem } from 'formafui/react';
 
 const desk = [
   { id: 'black-sand', title: 'Working the black sand', status: 'Published' },

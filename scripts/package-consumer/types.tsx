@@ -1,8 +1,8 @@
-import '@forma-ui/core/styles.css';
-import '@forma-ui/tailwind';
-import '@forma-ui/tailwind/theme.css';
-import '@forma-ui/tailwind/tokens.css';
-import '@forma-ui/core/styles/base.css';
+import 'formafui/styles.css';
+import 'formafui';
+import 'formafui/theme.css';
+import 'formafui/tokens.css';
+import 'formafui/styles/base.css';
 import {
   Button,
   FilePicker,
@@ -12,17 +12,17 @@ import {
   ToastRegion,
   useAppearance,
   type TabItem,
-} from '@forma-ui/react';
-import { DatePicker, PhoneInput, Slider } from '@forma-ui/react';
-import { FormField, Input } from '@forma-ui/react/primitives';
-import { Sidebar, Tree } from '@forma-ui/react/workspace';
-import { NumberInput, Segmented } from '@forma-ui/react/inputs';
-import { Heatmap, Stat } from '@forma-ui/react/insights';
-import { AlertDialog, Banner } from '@forma-ui/react/surfaces';
-import { enhance, notify, type NotifyHandle } from '@forma-ui/core';
-import { dialogBehaviors, enhanceWith, treeBehaviors } from '@forma-ui/core/behaviors';
-import { isDark, saveAppearance, watchDark, type Appearance } from '@forma-ui/core/theme';
-import { enhanceFilePicker } from '@forma-ui/core/file-picker';
+} from 'formafui/react';
+import { DatePicker, PhoneInput, Slider } from 'formafui/react';
+import { FormField, Input } from 'formafui/react/primitives';
+import { Sidebar, Tree } from 'formafui/react/workspace';
+import { NumberInput, Segmented } from 'formafui/react/inputs';
+import { Heatmap, Stat } from 'formafui/react/insights';
+import { AlertDialog, Banner } from 'formafui/react/surfaces';
+import { enhance, notify, type NotifyHandle } from 'formafui';
+import { dialogBehaviors, enhanceWith, treeBehaviors } from 'formafui/behaviors';
+import { isDark, saveAppearance, watchDark, type Appearance } from 'formafui/theme';
+import { enhanceFilePicker } from 'formafui/file-picker';
 import { useState } from 'react';
 
 const items: TabItem[] = [{ value: 'article', label: 'Article', content: 'Preview' }];

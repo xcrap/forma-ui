@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { Avatar, Button, Cluster, Profile, Resizable, Stack, Text } from '@forma-ui/react';
+import { Avatar, Button, Cluster, Profile, Resizable, Stack, Text } from 'formafui/react';
 
 export default function Example() {
   const [closed, setClosed] = useState(false);

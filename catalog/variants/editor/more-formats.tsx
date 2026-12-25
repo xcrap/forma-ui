@@ -1,4 +1,4 @@
-import { Editor } from '@forma-ui/react';
+import { Editor } from 'formafui/react';
 
 export default function Example() {
   return (

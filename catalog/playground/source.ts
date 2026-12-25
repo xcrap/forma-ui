@@ -1,5 +1,5 @@
 import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
-import * as components from '@forma-ui/react';
+import * as components from 'formafui/react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 const names = new Map<unknown, string>(
@@ -92,7 +92,7 @@ export function reactCode(element: ReactElement) {
   const imports = new Set<string>();
   const body = jsx(element, imports, 2);
   const statement = imports.size
-    ? 'import { ' + [...imports].sort().join(', ') + " } from '@forma-ui/react';\n\n"
+    ? 'import { ' + [...imports].sort().join(', ') + " } from 'formafui/react';\n\n"
     : '';
   return statement + 'export default function Example() {\n  return (\n' + body + '\n  );\n}';
 }

@@ -11,7 +11,7 @@ import {
   type PointerEvent,
 } from 'react';
 import { Search as Glass, X } from 'lucide-react';
-import { Button, Dialog, Input, Kbd } from '@forma-ui/react';
+import { Button, Dialog, Input, Kbd } from 'formafui/react';
 import { composing } from '../../packages/core/src/composing.js';
 import { handleSearchShortcut } from '../search-shortcut';
 import { find, findExamples, type Destination } from '../search';

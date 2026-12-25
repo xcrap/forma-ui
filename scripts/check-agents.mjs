@@ -145,21 +145,21 @@ try {
 
   writeFileSync(join(dir, 'AGENTS.md'), 'Existing project guidance');
   writeFileSync(join(dir, 'post.php'), run(['docs', 'alert-dialog', '--code']));
-  const moduleDir = join(dir, 'node_modules/@forma-ui/core');
+  const moduleDir = join(dir, 'node_modules/formafui');
   mkdirSync(moduleDir, { recursive: true });
   writeFileSync(
     join(moduleDir, 'package.json'),
     // The first four preview packages used the same base version.
     JSON.stringify({
-      name: '@forma-ui/core',
+      name: 'formafui',
       version: info.version === '0.1.0' ? '0.1.0-preview.4' : '0.1.0',
     }),
   );
   const mismatch = json(['info']);
-  assert.deepEqual(mismatch.mismatches, ['@forma-ui/core']);
+  assert.deepEqual(mismatch.mismatches, ['formafui']);
   writeFileSync(
     join(moduleDir, 'package.json'),
-    JSON.stringify({ name: '@forma-ui/core', version: info.version }),
+    JSON.stringify({ name: 'formafui', version: info.version }),
   );
   assert.deepEqual(json(['info']).mismatches, []);
   for (const args of [

@@ -1,4 +1,4 @@
-import { Icon, Segmented } from '@forma-ui/react';
+import { Icon, Segmented } from 'formafui/react';
 
 export default function Example() {
   return (

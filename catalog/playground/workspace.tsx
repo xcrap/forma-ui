@@ -14,7 +14,7 @@ import {
   Tree,
   type Tone,
   type TreeItem,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import { choice, defineLab, unless, type Lab } from './model';
 
 const desk = '/examples/html/?view=';

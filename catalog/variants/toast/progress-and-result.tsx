@@ -1,6 +1,6 @@
 import { useRef } from 'react';
-import { notify } from '@forma-ui/core';
-import { Button, Cluster, Stack, ToastRegion } from '@forma-ui/react';
+import { notify } from 'formafui';
+import { Button, Cluster, Stack, ToastRegion } from 'formafui/react';
 
 // Stands in for a request to your server.
 const publish = (accepted: boolean) =>

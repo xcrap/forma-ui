@@ -13,7 +13,7 @@ import {
   Stack,
   Text,
   Textarea,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const limit = 5_000_000;
 

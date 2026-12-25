@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Composer, Select, Stack } from '@forma-ui/react';
+import { Composer, Select, Stack } from 'formafui/react';
 
 export default function Example() {
   const [reply, setReply] = useState('');

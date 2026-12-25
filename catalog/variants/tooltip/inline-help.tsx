@@ -1,4 +1,4 @@
-import { Text, Tooltip } from '@forma-ui/react';
+import { Text, Tooltip } from 'formafui/react';
 
 export default function Example() {
   return (

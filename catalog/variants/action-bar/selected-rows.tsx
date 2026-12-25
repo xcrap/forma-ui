@@ -1,12 +1,4 @@
-import {
-  ActionBar,
-  Badge,
-  Button,
-  Checkbox,
-  Table,
-  TableFrame,
-  TableScroll,
-} from '@forma-ui/react';
+import { ActionBar, Badge, Button, Checkbox, Table, TableFrame, TableScroll } from 'formafui/react';
 
 const stories = [
   { id: 'sand', title: 'Working the black sand', status: 'Live', variant: 'success' },

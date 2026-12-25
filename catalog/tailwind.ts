@@ -44,11 +44,11 @@ export function tailwindFrameFor({ width, max }: { width: string; max: string })
 export function packageImports(source: string) {
   return source
     .replaceAll(
-      'This import needs the standalone ZIP extracted at the site root.',
-      'Bundle this script with @forma-ui/core installed.',
+      'This import needs the forma folder at the root of the site.',
+      'Bundle this script with formafui installed.',
     )
-    .replaceAll("from '/forma/src/index.js'", "from '@forma-ui/core'")
-    .replaceAll("from '/forma/src/theme.js'", "from '@forma-ui/core/theme'");
+    .replaceAll("from '/forma/src/index.js'", "from 'formafui'")
+    .replaceAll("from '/forma/src/theme.js'", "from 'formafui/theme'");
 }
 
 export function tailwindCode(html: string, classes: string) {

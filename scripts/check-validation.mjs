@@ -227,7 +227,7 @@ try {
 
   write(
     'app.tsx',
-    "import { Dialog } from '@forma-ui/react';\nexport const Edit = () => <Dialog/>;",
+    "import { Dialog } from 'formafui/react';\nexport const Edit = () => <Dialog/>;",
   );
   const react = check(['-i', 'app.tsx']);
   assert.ok(react.components.includes('dialog'));

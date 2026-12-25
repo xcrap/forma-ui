@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { Menu, Moon, Search, Sun } from 'lucide-react';
-import { Button, Dialog, DialogBody, Input, InputGroup } from '@forma-ui/react';
-import { saveAppearance } from '@forma-ui/core/theme';
+import { Button, Dialog, DialogBody, Input, InputGroup } from 'formafui/react';
+import { saveAppearance } from 'formafui/theme';
 import { composing } from '../../packages/core/src/composing.js';
 import { categories, entries, guides, isPattern } from '../registry';
 import { components, everything, pages, patterns } from '../destinations';

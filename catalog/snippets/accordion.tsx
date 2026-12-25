@@ -1,4 +1,4 @@
-import { Accordion, Card, CardBody, CardHeader, CardTitle, Description } from '@forma-ui/react';
+import { Accordion, Card, CardBody, CardHeader, CardTitle, Description } from 'formafui/react';
 
 export default function Example() {
   return (

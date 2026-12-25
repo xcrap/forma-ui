@@ -1,4 +1,4 @@
-import { Avatar, Badge, CommandPalette, Icon, Progress } from '@forma-ui/react';
+import { Avatar, Badge, CommandPalette, Icon, Progress } from 'formafui/react';
 
 const people = ['Ana Freitas', 'Marta Rocha', 'João Costa'];
 const labels = [

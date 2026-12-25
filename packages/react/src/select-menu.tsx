@@ -7,7 +7,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { selectMenuBehaviors } from '@forma-ui/core/behaviors';
+import { selectMenuBehaviors } from 'formafui/behaviors';
 import type { IconName } from './essentials/icon-names.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
 import { NativeSelect } from './native-choice.js';

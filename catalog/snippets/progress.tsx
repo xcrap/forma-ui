@@ -9,7 +9,7 @@ import {
   Description,
   Progress,
   Stack,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 export default function Example() {
   const [finished, setFinished] = useState(2);

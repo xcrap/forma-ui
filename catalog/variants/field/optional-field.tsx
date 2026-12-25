@@ -1,4 +1,4 @@
-import { FormField, Textarea } from '@forma-ui/react';
+import { FormField, Textarea } from 'formafui/react';
 
 export default function Example() {
   return (

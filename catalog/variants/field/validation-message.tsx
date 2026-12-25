@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FormField, Input } from '@forma-ui/react';
+import { FormField, Input } from 'formafui/react';
 
 export default function Example() {
   const [invalid, setInvalid] = useState(true);

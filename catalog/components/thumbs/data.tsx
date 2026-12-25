@@ -21,7 +21,7 @@ import {
   Timeline,
   TimelineItem,
   Tree,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import horizon from '../../../examples/html/art/horizon.webp';
 
 /** Fourteen weeks of orders: quiet weekends, and a rush every fourth week when an issue closes. */

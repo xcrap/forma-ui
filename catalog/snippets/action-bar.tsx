@@ -1,4 +1,4 @@
-import { ActionBar, Button, Checkbox, FormField, Input, Select } from '@forma-ui/react';
+import { ActionBar, Button, Checkbox, FormField, Input, Select } from 'formafui/react';
 
 export default function Example() {
   return (

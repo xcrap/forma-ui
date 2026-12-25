@@ -1,4 +1,4 @@
-import { Avatar, AvatarGroup } from '@forma-ui/react';
+import { Avatar, AvatarGroup } from 'formafui/react';
 
 export default function Example() {
   return (

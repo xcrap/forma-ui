@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /*
   Layout only. How a component looks is set with its own options and variables, never with a rule

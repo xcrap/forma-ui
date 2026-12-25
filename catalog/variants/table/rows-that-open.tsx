@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Table, TableDetail, TableExpand, TableScroll } from '@forma-ui/react';
+import { Table, TableDetail, TableExpand, TableScroll } from 'formafui/react';
 
 const issues = [
   {

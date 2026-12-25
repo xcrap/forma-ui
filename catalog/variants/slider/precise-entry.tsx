@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Slider, Input } from '@forma-ui/react';
+import { Slider, Input } from 'formafui/react';
 
 export default function Example() {
   const [scale, setScale] = useState(100);

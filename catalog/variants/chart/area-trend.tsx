@@ -1,4 +1,4 @@
-import { Chart } from '@forma-ui/react';
+import { Chart } from 'formafui/react';
 export default function Example() {
   return (
     <Chart

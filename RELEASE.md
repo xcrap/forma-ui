@@ -1,64 +1,59 @@
-# Releasing Forma UI
+# Publishing Forma UI
 
-Use `bun run pack:release` for the library and `bun run pack:cli` for the native executable. Packing a workspace directly from a fresh checkout can omit the generated stylesheets and React output.
+One plain number for everything: the `formafui` package, the `fui` command and the docs. There are no previews and no GitHub releases. A new version is a bump, a commit and a publish.
 
-## Prepare the version
+| Step                   | When                          | Example        |
+| ---------------------- | ----------------------------- | -------------- |
+| `bun run bump patch`   | Something is fixed            | 0.1.0 to 0.1.1 |
+| `bun run bump minor`   | Something is new or different | 0.1.1 to 0.2.0 |
+| `bun run bump <x.y.z>` | Any other step                | 0.9.0 to 1.0.0 |
 
-1. Verify publishing rights for the `@forma-ui` scope and all three names on npm. A missing package in the registry does not establish ownership. Keep the root workspace private.
-2. Set one unused version in the root, all three package manifests and `cli/Cargo.toml`. Update exact dependencies between Forma packages, the JavaScript lockfile, `cli/Cargo.lock`, examples and [release notes](CHANGELOG.md) together. Record migration steps for changed attributes, events and CSS variables.
-3. Use a clean checkout of the intended commit on `main` with Bun, Node.js 22.18 or newer, npm, stable Rust with Clippy and rustfmt, `tar`, `zip` and `unzip`. Run the following locally. The check builds the packages and the native executable for this machine, tests them and leaves the archives ready for inspection. It never publishes or requests a hosted runner.
+## 1. Bump the version
+
+While you work, write what changed under `## Next` at the top of the [changelog](CHANGELOG.md). Say what to do when an attribute, event or variable has another name. Then run the bump. It sets the number in both `package.json` files, the lock files and `cli/Cargo.toml`, and gives the `Next` part of the changelog its number.
+
+## 2. Check and pack
+
+Use a clean checkout of `main` with Bun, Node.js 22.18 or newer, npm, stable Rust with Clippy and rustfmt, `tar`, `zip` and `unzip`.
 
 ```sh
-set -e
 bun install
 bunx playwright install --with-deps chromium webkit
 bun run check
-cd dist/release
-shasum -a 256 -c SHA256SUMS
-unzip -t forma-ui-standalone-*.zip
-unzip -t forma-ui-docs-*.zip
-for package in ./*.tgz
-do
-  npm publish "$package" --dry-run --access public --tag next
-done
 ```
 
-Inspect the file lists, licenses, entry points and dependency versions. The ZIP extracts to `forma/` with its scripts, styles, assets and notices. Serve the extracted folder over HTTP and verify a dialog in a fresh page. Keep the Markdown, JSON and optional skill together in the separate docs ZIP. Compare the build ID in its `forma-ui-catalog.json` with `fui info --json` from the extracted binary. Keep the five archives and `SHA256SUMS` together.
+This runs every check on this machine and leaves the files to publish in `dist/release/`, with their checksums in `SHA256SUMS`:
 
-## Verify the native CLI
+| File                                | What it is                                                        |
+| ----------------------------------- | ----------------------------------------------------------------- |
+| `formafui-<version>.tgz`            | The package: HTML, Tailwind, React and the ready-made files       |
+| `formafui-<system>-<version>.tgz`   | The `fui` command for one system. An install brings the right one |
+| `forma-ui-standalone-<version>.zip` | The ready-made files alone, for the docs site                     |
+| `forma-ui-docs-<version>.zip`       | The offline reference, for the docs site                          |
 
-Use the full version in the Git tag, archive names, CLI and all packages. For instance, version `0.1.0-preview.5` requires tag `v0.1.0-preview.5`. Give each preview a new version so `fui info` can detect mixed installs. Attach only files from the tested commit.
+`formafui` names only the systems whose file was there when it was packed. On the others, everything except the `fui` command works.
 
-The [native workflow](.github/workflows/native.yml) builds and tests `fui` for Linux and Windows on GitHub when something changes that ends up in it. Start it by hand to get all four platforms. The [full suite](.github/workflows/ci.yml) runs for every push to `main` and every pull request.
-
-Each runner builds from the same commit, runs the Rust tests and checks the extracted executable on a sample dialog. Linux also runs Clippy and the browser integration suite. The workflow saves build artifacts for review and has no publishing step.
-
-| Platform               | Archive                            |
-| ---------------------- | ---------------------------------- |
-| macOS on Apple silicon | `fui-<version>-macos-arm64.tar.gz` |
-| macOS on Intel         | `fui-<version>-macos-x64.tar.gz`   |
-| Linux x64 with glibc   | `fui-<version>-linux-x64.tar.gz`   |
-| Windows x64            | `fui-<version>-windows-x64.zip`    |
-
-For a local check, use a supported host with stable Rust, Clippy, Chromium for Playwright and `tar`. Build before testing so the binary contains the current styles, behavior modules and assets.
+`fui` for the other systems comes from GitHub. The [native workflow](.github/workflows/native.yml) builds and tests it for Linux and Windows when something changes that ends up in it. Start it by hand for the commit you publish, so it also covers both kinds of Mac. Take the files of that run, and pack again:
 
 ```sh
-bun run build:cli
-cargo test --locked --manifest-path cli/Cargo.toml
-cargo clippy --locked --manifest-path cli/Cargo.toml --all-targets -- -D warnings
-bun run check:cli
-bun run pack:cli
-cd cli/target/artifacts
-shasum -a 256 -c *.sha256
+gh run download <run> --dir cli/target/runs
+cp cli/target/runs/*/formafui-*.tgz cli/target/artifacts/
+bun run pack:release
 ```
 
-Each archive contains `fui` or `fui.exe`, installation instructions, the MIT license and third party notices. Verify the matching `.sha256` file for each archive. Linux can use `sha256sum --check *.sha256`. On Windows, compare `Get-FileHash .\fui-*-windows-x64.zip -Algorithm SHA256` with `Get-Content .\*.sha256`. Preserve the original archives and their checksum files separately from `dist/release/`.
+Packing refuses a file made from other sources.
 
-## Publish a candidate
+## 3. Commit and publish
 
-1. For the first release, an authorized npm maintainer can [publish the reviewed tarballs](https://docs.npmjs.com/cli/v11/commands/npm-publish/) with two factor authentication. Use `--access public --tag next`. Publish core first, then Tailwind and React. The `next` tag is public.
-2. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for each package with the exact repository and release workflow filename. Use a GitHub hosted runner, npm 11.5.1 or newer, `contents: read` and `id-token: write` in the release job. Match the repository URLs in the manifests. npm adds provenance automatically for public packages built from a public repository. Private repositories do not qualify for that attestation.
-3. Install all three packages with the candidate version in clean consumer projects. Check Tailwind compilation, standalone HTML, React rendering and the published package metadata. Confirm the three versions resolve together before promoting any of them to `latest`.
-4. Tag the tested commit. After local checks pass and each target has been verified, attach the verified library archives, `SHA256SUMS`, all four native archives and their individual `.sha256` files to the release. Publish the matching catalog and release notes. Switch the install guide to registry commands only when those commands resolve.
+Commit the bump on `main` and push it. Then publish from the npm account that owns the name, the systems first:
 
-If a release breaks an app, restore the previous working tags for all three packages, deprecate the affected versions with a migration note and issue a new patch. Published version numbers cannot be reused.
+```sh
+npm login
+cd dist/release
+for package in ./formafui-*-*-*.tgz; do npm publish "$package"; done
+npm publish ./formafui-<version>.tgz
+```
+
+Check it in an empty folder with `bunx formafui@<version> init` and `bunx formafui@<version> install`.
+
+A number can be used only once. If a version is broken, publish the fix as the next patch and mark the broken one with `npm deprecate formafui@<version> "Use <next>"`.

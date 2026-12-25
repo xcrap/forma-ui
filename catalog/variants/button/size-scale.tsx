@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, Stack, Description, Icon } from '@forma-ui/react';
+import { Button, Cluster, Stack, Description, Icon } from 'formafui/react';
 
 export default function Example() {
   const [message, setMessage] = useState('Use the size that fits the available space.');

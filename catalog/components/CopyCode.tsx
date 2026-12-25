@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { Check } from 'lucide-react';
-import { Button } from '@forma-ui/react';
+import { Button } from 'formafui/react';
 import { CopyStatus, useCopy } from './copying';
 
 /** A line of code that is copied by pressing it. */

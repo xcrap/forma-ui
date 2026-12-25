@@ -1,4 +1,4 @@
-import { Flag, Radio, RadioGroup } from '@forma-ui/react';
+import { Flag, Radio, RadioGroup } from 'formafui/react';
 
 export default function Example() {
   return (

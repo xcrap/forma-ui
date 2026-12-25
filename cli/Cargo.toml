@@ -1,6 +1,6 @@
 [package]
 name = "fui"
-version = "0.1.0-preview.5"
+version = "0.1.0"
 edition = "2024"
 rust-version = "1.88"
 description = "Build just the Forma UI styles and behavior used by your templates"

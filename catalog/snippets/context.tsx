@@ -1,4 +1,4 @@
-import { ContextMenu } from '@forma-ui/react';
+import { ContextMenu } from 'formafui/react';
 
 export default function Example() {
   return (

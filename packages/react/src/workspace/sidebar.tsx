@@ -9,7 +9,7 @@ import {
   type ElementType,
   type ReactNode,
 } from 'react';
-import { sidebarBehaviors } from '@forma-ui/core/behaviors';
+import { sidebarBehaviors } from 'formafui/behaviors';
 import { styleOptions } from '../essentials/options.js';
 import { Icon } from '../essentials.js';
 import { join, type PartProps, type Parts } from '../parts.js';

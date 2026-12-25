@@ -1,4 +1,4 @@
-import { AlertDialog, Icon } from '@forma-ui/react';
+import { AlertDialog, Icon } from 'formafui/react';
 
 export default function Example() {
   return (

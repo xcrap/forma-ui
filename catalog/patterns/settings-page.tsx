@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { notify } from '@forma-ui/core';
+import { notify } from 'formafui';
 import {
   ActionBar,
   Button,
@@ -16,7 +16,7 @@ import {
   Textarea,
   TimePicker,
   ToastRegion,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const save = () => new Promise((resolve) => setTimeout(resolve, 600));
 

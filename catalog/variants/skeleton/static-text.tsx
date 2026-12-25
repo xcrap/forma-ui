@@ -1,4 +1,4 @@
-import { Skeleton, Stack } from '@forma-ui/react';
+import { Skeleton, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

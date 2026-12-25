@@ -13,7 +13,7 @@ import {
   Input,
   Progress,
   Skeleton,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 /* Dialogs, tips and messages stand open in the markup that the component writes. */
 export const feedback = {

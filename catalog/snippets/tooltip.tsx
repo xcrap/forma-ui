@@ -1,4 +1,4 @@
-import { Tooltip } from '@forma-ui/react';
+import { Tooltip } from 'formafui/react';
 
 export default function Example() {
   return (

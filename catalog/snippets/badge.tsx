@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Badge, Cluster } from '@forma-ui/react';
+import { Badge, Cluster } from 'formafui/react';
 
 export default function Example() {
   return (

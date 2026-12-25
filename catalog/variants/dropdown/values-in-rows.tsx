@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Dropdown } from '@forma-ui/react';
+import { Dropdown } from 'formafui/react';
 
 const accounts = [
   { value: 'all', label: 'All accounts', trailing: '€14,820.36' },

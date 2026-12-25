@@ -82,13 +82,13 @@ function layoutFor(preview, { sampleSelector, measureFrame }) {
 const native =
   'Link forma.min.css from fui build and keep forma-assets beside it. If fui check lists behaviors, load forma.min.js with defer. Otherwise omit the script.';
 const standalone =
-  'This example imports the standalone ZIP. Serve /forma/ at the site root, load /forma/styles/index.css and call enhance() from /forma/src/index.js once.';
+  'This example imports the ready-made files. Copy node_modules/formafui/forma to the site root as /forma/, load /forma/styles/index.css and call enhance() from /forma/src/index.js once.';
 const utilities =
-  "Compile the wrapper classes with Tailwind CSS 4. Add @import '@forma-ui/tailwind/tokens.css' after the Tailwind import.";
+  "Compile the wrapper classes with Tailwind CSS 4. Write @import 'formafui' after the Tailwind import. If the page links forma.min.css from fui build, write @import 'formafui/tokens.css' instead.";
 const bundled =
-  "Bundle this script with @forma-ui/core. Import '@forma-ui/core/styles.css' once and call enhance() once.";
+  "Bundle this script with formafui. Import 'formafui/styles.css' once and call enhance() once.";
 const reactSetup =
-  "Use React 19 and @forma-ui/react. Import '@forma-ui/core/styles.css' once. React attaches its own behavior.";
+  "Use React 19 and formafui/react. Import 'formafui/styles.css' once. React attaches its own behavior.";
 
 function guidance(html, react, styles) {
   const module = html.includes("from '/forma/src/");

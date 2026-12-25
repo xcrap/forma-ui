@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /* Theme controls, shared by the quick panel, the workshop, the overview and the token guide. */
 .accent-picker {

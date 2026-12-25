@@ -20,6 +20,7 @@ import {
   rustHost,
   notices as coreNotices,
   releaseBinary,
+  sourceId,
 } from './cli-environment.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -32,6 +33,13 @@ if (process.env.GITHUB_REF_TYPE === 'tag')
     'Tag must match the complete CLI version',
   );
 
+// The names of npm for the systems, and for the C library of Linux.
+const systems = {
+  'macos-arm64': { os: ['darwin'], cpu: ['arm64'] },
+  'macos-x64': { os: ['darwin'], cpu: ['x64'] },
+  'linux-x64': { os: ['linux'], cpu: ['x64'], libc: ['glibc'] },
+  'windows-x64': { os: ['win32'], cpu: ['x64'] },
+};
 const targets = {
   'aarch64-apple-darwin': 'macos-arm64',
   'x86_64-apple-darwin': 'macos-x64',
@@ -159,6 +167,44 @@ try {
   assert.match(await readOutput('forma.min.css'), /\[data-fui=["']?dialog["']?\]/);
   assert.match(await readOutput('forma.min.js'), /dialogBehaviors/);
 
+  // The same files for npm. Installing formafui brings the one for the computer it runs on.
+  const { author, license, homepage, repository } = JSON.parse(
+    await readFile('packages/package.json', 'utf8'),
+  );
+  await rm(join(contents, 'README.txt'));
+  await writeFile(
+    join(contents, 'README.md'),
+    `# fui for ${platform}\n\nThe command of [Forma UI](${homepage}). It comes with \`formafui\`, so install that one.\n`,
+  );
+  await writeFile(
+    join(contents, 'package.json'),
+    JSON.stringify(
+      {
+        name: 'formafui-' + platform,
+        version,
+        description: `The fui command of Forma UI for ${platform}`,
+        license,
+        author,
+        homepage,
+        repository: { ...repository, directory: 'cli' },
+        ...systems[platform],
+        preferUnplugged: true,
+        formaBuild: sourceId(),
+      },
+      null,
+      2,
+    ) + '\n',
+  );
+  const [program] = JSON.parse(
+    execFileSync(
+      windows ? 'npm.cmd' : 'npm',
+      ['pack', '--json', '--ignore-scripts', '--pack-destination', staging],
+      { cwd: contents, encoding: 'utf8', shell: windows },
+    ),
+  );
+  assert.ok(program.files.some(({ path }) => path === executable));
+  await rename(join(staging, program.filename), join(output, program.filename));
+
   const digest = createHash('sha256')
     .update(await readFile(archive))
     .digest('hex');
@@ -166,7 +212,7 @@ try {
   await writeFile(archive + '.sha256', checksum);
   await rename(archive, join(output, name));
   await rename(archive + '.sha256', join(output, name + '.sha256'));
-  console.log('Verified cli/target/artifacts/' + name + '\n' + checksum);
+  console.log('Verified cli/target/artifacts/' + name + '\n' + checksum + program.filename);
 } finally {
   await rm(staging, { recursive: true, force: true });
 }

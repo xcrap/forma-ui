@@ -1,4 +1,4 @@
-import { Callout, Icon } from '@forma-ui/react';
+import { Callout, Icon } from 'formafui/react';
 
 const boat = (
   <svg viewBox="0 0 24 24" width="1em">

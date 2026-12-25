@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { looks, type Look } from '@forma-ui/core/theme';
-import { Segmented, Theme } from '@forma-ui/react';
+import { looks, type Look } from 'formafui/theme';
+import { Segmented, Theme } from 'formafui/react';
 import { Issue } from '../guides/look';
 import { CodeBlock } from './CodeBlock';
 import { Example, GuidePage, Snippet } from './GuidePage';
@@ -170,7 +170,7 @@ syncTheme();`,
                 ]}
                 react={[
                   'main.tsx',
-                  `import { syncTheme } from '@forma-ui/core/theme';
+                  `import { syncTheme } from 'formafui/theme';
 syncTheme();`,
                 ]}
               />

@@ -51,7 +51,7 @@ const folder = root + 'node_modules/.forma-prop-types/';
 const lines = asked.map(({ from, path, keys }, index) => {
   const type = path.reduce(
     (inner, key) => `Member<${inner}, '${key}'>`,
-    from.map((name) => `Of<typeof import('@forma-ui/react'), '${name}'>`).join(' | '),
+    from.map((name) => `Of<typeof import('formafui/react'), '${name}'>`).join(' | '),
   );
   return `export const p${index}: Wrong<${index}> = null! as Show<${keys ? `Keys<${type}>` : type}>;`;
 });
@@ -60,7 +60,7 @@ writeFileSync(
   folder + 'tsconfig.json',
   JSON.stringify({
     extends: '../../tsconfig.json',
-    compilerOptions: { paths: { '@forma-ui/react': ['../../packages/react/src/index.ts'] } },
+    compilerOptions: { paths: { 'formafui/react': ['../../packages/react/src/index.ts'] } },
     include: ['./probe.tsx'],
     exclude: [],
   }),

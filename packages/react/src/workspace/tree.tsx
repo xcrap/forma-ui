@@ -8,7 +8,7 @@ import {
   type ElementType,
   type ReactNode,
 } from 'react';
-import { treeBehaviors } from '@forma-ui/core/behaviors';
+import { treeBehaviors } from 'formafui/behaviors';
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import type { ComponentSize } from '../primitives.js';

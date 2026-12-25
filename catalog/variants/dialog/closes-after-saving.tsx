@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react';
-import { Button, Cluster, Dialog, DialogClose, Field, Input } from '@forma-ui/react';
+import { Button, Cluster, Dialog, DialogClose, Field, Input } from 'formafui/react';
 
 // Stands in for a request to your server.
 const saveCredit = () => new Promise((resolve) => setTimeout(resolve, 900));

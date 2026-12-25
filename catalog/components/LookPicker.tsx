@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Button, Card, RadioGroup, Switch } from '@forma-ui/react';
-import { loadLook, looks, type Look } from '@forma-ui/core/theme';
+import { Button, Card, RadioGroup, Switch } from 'formafui/react';
+import { loadLook, looks, type Look } from 'formafui/theme';
 
 export const lookIds = Object.keys(looks) as Look[];
 

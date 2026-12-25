@@ -1,4 +1,4 @@
-import { CommandPalette, Icon } from '@forma-ui/react';
+import { CommandPalette, Icon } from 'formafui/react';
 
 export default function Example() {
   return (

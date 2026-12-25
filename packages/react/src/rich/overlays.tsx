@@ -5,7 +5,7 @@ import {
   popoverBehaviors,
   tooltipBehaviors,
   type ContextAbout,
-} from '@forma-ui/core/behaviors';
+} from 'formafui/behaviors';
 import {
   cloneElement,
   isValidElement,
@@ -31,7 +31,7 @@ import { useWords } from '../words.js';
 
 export type { ActionItem } from '../menu-items.js';
 export type { OpenChangeDetails, OpenStateProps } from '../use-open-state.js';
-export type { ContextAbout } from '@forma-ui/core/behaviors';
+export type { ContextAbout } from 'formafui/behaviors';
 
 export type CommandPaletteProps = Omit<ComponentPropsWithRef<'div'>, 'children' | 'onSelect'> &
   OpenStateProps & {

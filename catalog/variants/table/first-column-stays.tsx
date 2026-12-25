@@ -1,4 +1,4 @@
-import { Table, TableScroll } from '@forma-ui/react';
+import { Table, TableScroll } from 'formafui/react';
 
 const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const islands = [

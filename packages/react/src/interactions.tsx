@@ -18,8 +18,8 @@ import {
   dropdownBehaviors,
   tabsBehaviors,
   toastBehaviors,
-} from '@forma-ui/core/behaviors';
-import type { NotifyTone } from '@forma-ui/core/toast';
+} from 'formafui/behaviors';
+import type { NotifyTone } from 'formafui/toast';
 import { MenuItems, type ActionItem, type MenuParts } from './menu-items.js';
 import { styleOptions } from './essentials/options.js';
 import { Icon } from './essentials.js';

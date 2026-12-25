@@ -1,5 +1,5 @@
 'use client';
-import { inputGroupBehaviors } from '@forma-ui/core/behaviors';
+import { inputGroupBehaviors } from 'formafui/behaviors';
 import { useImperativeHandle, type ComponentPropsWithRef } from 'react';
 import { styleOptions, type FieldLooks } from './essentials/options.js';
 import { useBehavior } from './use-behavior.js';

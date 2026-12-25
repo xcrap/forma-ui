@@ -1,4 +1,4 @@
-import { Kanban } from '@forma-ui/react';
+import { Kanban } from 'formafui/react';
 
 export default function Example() {
   return (

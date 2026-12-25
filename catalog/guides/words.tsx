@@ -1,4 +1,4 @@
-import { SelectMenu, Words } from '@forma-ui/react';
+import { SelectMenu, Words } from 'formafui/react';
 
 const portuguese = {
   clearLabel: 'Limpar',

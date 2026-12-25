@@ -1,4 +1,4 @@
-import { Stepper } from '@forma-ui/react';
+import { Stepper } from 'formafui/react';
 
 const form = '/examples/html/?step=';
 

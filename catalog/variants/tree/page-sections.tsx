@@ -1,4 +1,4 @@
-import { Tree } from '@forma-ui/react';
+import { Tree } from 'formafui/react';
 
 const guide = '/examples/html/?guide=';
 

@@ -10,8 +10,8 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { actionBarBehaviors, filterBarBehaviors } from '@forma-ui/core/behaviors';
-import { enhanceFilePicker } from '@forma-ui/core/file-picker';
+import { actionBarBehaviors, filterBarBehaviors } from 'formafui/behaviors';
+import { enhanceFilePicker } from 'formafui/file-picker';
 import { Icon } from './essentials.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
 import { join, type Parts } from './parts.js';

@@ -1,4 +1,4 @@
-import { Tooltip, Cluster, Icon } from '@forma-ui/react';
+import { Tooltip, Cluster, Icon } from 'formafui/react';
 export default function Example() {
   return (
     <Cluster role="group" aria-label="Publication tools">

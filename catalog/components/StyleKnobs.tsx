@@ -17,7 +17,7 @@ import {
   Segmented,
   Slider,
   Tooltip,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import { X } from 'lucide-react';
 import {
   accept,

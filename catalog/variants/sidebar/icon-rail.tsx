@@ -1,4 +1,4 @@
-import { Badge, Brand, Icon, Item, Sidebar } from '@forma-ui/react';
+import { Badge, Brand, Icon, Item, Sidebar } from 'formafui/react';
 
 const production = '/examples/html/?production=';
 

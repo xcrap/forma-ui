@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /* A component page: what it is, one bar that follows the reader, then live samples and source. */
 .doc-heading {

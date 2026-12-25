@@ -1,4 +1,4 @@
-import { Accordion } from '@forma-ui/react';
+import { Accordion } from 'formafui/react';
 
 export default function Example() {
   return (

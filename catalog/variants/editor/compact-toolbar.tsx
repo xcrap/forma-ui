@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, Editor } from '@forma-ui/react';
+import { Button, Cluster, Editor } from 'formafui/react';
 
 export default function Example() {
   const [message, setMessage] = useState('');

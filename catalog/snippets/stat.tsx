@@ -1,4 +1,4 @@
-import { Stat, StatGroup } from '@forma-ui/react';
+import { Stat, StatGroup } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 .page-intro {
   max-inline-size: 42rem;
@@ -164,6 +164,12 @@
   margin-block-start: 0.75rem;
 }
 .install-notes .code-block + p {
+  margin-block-start: 1.25rem;
+}
+.install-notes > * + h2 {
+  margin-block-start: 3.5rem;
+}
+.install-notes > [download] {
   margin-block-start: 1.25rem;
 }
 .install p a:not([data-fui='button']) {

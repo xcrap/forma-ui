@@ -7,8 +7,8 @@ import {
   type ComponentPropsWithRef,
   type ReactNode,
 } from 'react';
-import { enhanceWith, tableBehaviors, type BehaviorList } from '@forma-ui/core/behaviors';
-import { enhanceHydrated, isLate } from '@forma-ui/core/hydrated';
+import { enhanceWith, tableBehaviors, type BehaviorList } from 'formafui/behaviors';
+import { enhanceHydrated, isLate } from 'formafui/hydrated';
 import { styleOptions } from '../essentials/options.js';
 import type { Parts } from '../parts.js';
 import type { SortDirection } from '../primitives.js';

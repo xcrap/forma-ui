@@ -34,8 +34,8 @@ const code = (await Promise.all(sources.map((file) => readFile(new URL(file, cor
 
 const entry = {
   HTML: `
-    import { english, setWords } from '@forma-ui/core/words';
-    import * as registry from '@forma-ui/core/behaviors';
+    import { english, setWords } from 'formafui/words';
+    import * as registry from 'formafui/behaviors';
     import { bracket } from './customize-scenes.jsx';
     const { enhanceWith, ...lists } = registry;
     window.start = ({ only, words }) => {
@@ -51,7 +51,7 @@ const entry = {
     import { StrictMode, createRef } from 'react';
     import { createRoot } from 'react-dom/client';
     import { flushSync } from 'react-dom';
-    import { english, setWords } from '@forma-ui/core/words';
+    import { english, setWords } from 'formafui/words';
     import { bracket, scenes } from './customize-scenes.jsx';
     window.start = ({ id }) => {
       setWords(bracket(english));

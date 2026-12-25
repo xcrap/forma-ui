@@ -1,4 +1,4 @@
-import { Button, Card, CardBody, FormField, Input, Stack } from '@forma-ui/react';
+import { Button, Card, CardBody, FormField, Input, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

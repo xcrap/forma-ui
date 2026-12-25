@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, ButtonLink, Skeleton, Stack, Text } from '@forma-ui/react';
+import { Button, ButtonLink, Skeleton, Stack, Text } from 'formafui/react';
 
 export default function Example() {
   const [shown, setShown] = useState(false);

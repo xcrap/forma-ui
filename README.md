@@ -2,30 +2,62 @@
 
 Made by [Cesar Couto](https://www.cesarcouto.com).
 
-**Pre-alpha prototype.** This is the first experimental version of Forma UI. Use it to try components and give feedback. The HTML markup, `data-*` attributes, CSS variables and React APIs may all change before the first alpha release.
+**Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
 Forma UI provides **73 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **408 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Use Forma in a project
 
-The native `fui` command builds **one stylesheet and one script** from the components your templates use. You can run it in any project without a JavaScript runtime, a plugin or a configuration file.
+Everything is in one package, `formafui`.
 
-### Install the CLI once
-
-Download the `fui` archive for your platform from [GitHub Releases](https://github.com/xcrap/forma-ui/releases). Extract it and put `fui` on your `PATH` (`fui.exe` on Windows). Run `fui --version` to check the installation. One copy serves all your projects.
-
-To build and install from source, run this in the Forma UI folder with Bun, Node.js 22.18 or later and Rust 1.88 or later.
+**Tailwind CSS 4.** One command adds the package and writes one line into the stylesheet that imports Tailwind.
 
 ```sh
-bun install
-bun run install:cli
+bunx formafui init
 ```
 
-Make sure `~/.local/bin` is on your `PATH`. For a portable copy, `bun run build:cli` leaves the binary in `cli/target/release/`.
+```css
+@import 'tailwindcss';
+@import 'formafui';
+```
 
-### Build for Tailwind or plain HTML
+**React 19.** Run `bun add formafui`. With Tailwind, write the two lines above. Without it, import `formafui/styles.css` once where your app starts.
 
-**Tailwind CSS 4**. Point Forma at your existing stylesheet. Explicit `@source` paths define the scope of this bundle. With just `@import 'tailwindcss';`, Forma scans the directory where you run the command, without its `dist`, `build`, `coverage`, `vendor` and `target` folders. A folder that you name with `@source` or `-i` is read in full, apart from hidden folders and `node_modules`. All text files count as templates, in any language. Keep your usual Tailwind command for the rest of your CSS.
+```tsx
+import { Button } from 'formafui/react';
+
+<Button>Save</Button>;
+```
+
+**Plain HTML.** Paste this into the head of the page. There is nothing to install.
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/formafui@0.1/forma/styles/index.css" />
+<script type="module">
+  import { enhance } from 'https://cdn.jsdelivr.net/npm/formafui@0.1/forma/src/index.js';
+  enhance();
+</script>
+```
+
+Then write native HTML and say what it is with `data-fui`:
+
+```html
+<button type="button" data-fui="button">Save</button>
+```
+
+## The fui command
+
+`fui` finds components and examples, checks your templates and builds **one stylesheet and one script** from the components they use. Install it once for every project on your computer:
+
+```sh
+bunx formafui install
+```
+
+In a project that has `formafui`, `bunx fui` works without this step. To build the command from source, run `bun install` and `bun run install:cli` in this folder with Bun, Node.js 22.18 or later and Rust 1.88 or later. Both ways put it in a folder such as `~/.local/bin`, which has to be on your `PATH`.
+
+### Build the files for a page
+
+**With Tailwind**, when you want the styles and scripts of Forma in files of their own. Point it at your existing stylesheet. Explicit `@source` paths define the scope of this bundle. With just `@import 'tailwindcss';`, Forma scans the directory where you run the command, without its `dist`, `build`, `coverage`, `vendor` and `target` folders. A folder that you name with `@source` or `-i` is read in full, apart from hidden folders and `node_modules`. All text files count as templates, in any language. Keep your usual Tailwind command for the rest of your CSS.
 
 ```sh
 fui build -i ./sources/styles.css -o ./public/
@@ -61,7 +93,7 @@ Try this in a template, then rebuild. The script starts automatically. If you on
 </dialog>
 ```
 
-The generated script handles markup such as `data-dialog-open` and `data-toast-target` automatically. Examples with explicit JavaScript imports use the standalone ZIP for `/forma/src/…` or a bundler for `@forma-ui/core`. The generated script has no module exports. Use only one initializer per page.
+The generated script handles markup such as `data-dialog-open` and `data-toast-target` automatically. Examples with explicit JavaScript imports use the ready-made files for `/forma/src/…` or a bundler for `formafui`. The generated script has no module exports. Use only one initializer per page.
 
 Forma selects components per build. Use a separate input and output folder for each site, section or page that needs a different bundle. Write component names in full. Forma finds both in `open ? 'card' : 'table'`, and warns with the file and the line when it finds none. If your CMS chooses them at runtime, append `--include dialog,toast` with the names you need.
 
@@ -87,7 +119,7 @@ fui build -i ./sources-admin/styles.css -o ./public/admin/
 
 ## Offline examples and coding agents
 
-The native CLI includes the same examples and API reference as the catalog. Search by intent, then request one example in the format you use.
+The `fui` command has the same examples and API reference as the catalog. Search by intent, then request one example in the format you use.
 
 ```sh
 fui search "confirm delete"
@@ -96,7 +128,7 @@ fui docs dialog --example closes-after-saving --format react
 fui docs tabs --format tailwind --code
 ```
 
-Choose `html` (the default), `tailwind` or `react`. `--code` prints only the selected source. For extra layout CSS and setup instructions use the normal output or `--json`. Use `fui info --json` to see the catalog build ID and the installed Forma package versions. Use the CLI and packages from the same release. Starting with preview 5, each preview has a distinct version and the CLI reports mismatches.
+Choose `html` (the default), `tailwind` or `react`. `--code` prints only the selected source. For extra layout CSS and setup instructions use the normal output or `--json`. Use `fui info --json` to see the catalog build ID and the installed Forma package versions. Use the CLI and packages from the same release. Every version has its own number and the CLI reports mismatches.
 
 ### Check a build without writing files
 
@@ -121,50 +153,19 @@ fui skill install
 
 This creates `.agents/skills/forma-ui/SKILL.md`. For Claude Code, use `fui skill install --claude` to write `.claude/skills/forma-ui/SKILL.md` instead. Installation leaves edited skills and project instructions alone.
 
-For a client without shell access, download `forma-ui-docs-0.1.0-preview.5.zip` from [GitHub Releases](https://github.com/xcrap/forma-ui/releases). Open `llms.txt` for links to the Markdown pages or `forma-ui-catalog.json` for the complete catalog. The docs are separate from the website assets generated by `fui build`.
+For a client without shell access, the docs site has the Markdown index at `/llms.txt` and the complete catalog at `/forma-ui-catalog.json`.
 
-## Standalone ZIP and optional packages
+## More on the package
 
-Use the ZIP for a site without a build step. Use the packages for React, Tailwind theme utilities or integration with your own bundler.
-
-Download the preview archives from [GitHub Releases](https://github.com/xcrap/forma-ui/releases) or build them in the Forma UI workspace. The examples use Bun. The build also needs Node.js 22.18 or later, its bundled npm CLI and the `zip` command.
-
-```sh
-bun install
-bun run pack:release
-```
-
-The `dist/release/` directory contains three package archives, a standalone ZIP, the optional offline docs ZIP and checksums. For static HTML, extract the ZIP at the site root and keep the `forma/` directory together.
-
-For the Tailwind or React packages, keep the required archives next to your app’s `package.json` for future installs. Run this once in that directory so Bun resolves the shared core dependency from the local archive.
-
-```sh
-bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-0.1.0-preview.5.tgz
-```
-
-Then run the command for your project. When switching to registry versions, remove the local override with `bun pm pkg delete overrides.@forma-ui/core`.
-
-| Project                                       | Packages                                                                                                                   |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| Tailwind CSS 4.3.5 or later in the 4.x series | `bun add ./forma-ui-core-0.1.0-preview.5.tgz ./forma-ui-tailwind-0.1.0-preview.5.tgz`                                      |
-| React 19 with Tailwind                        | `bun add ./forma-ui-core-0.1.0-preview.5.tgz ./forma-ui-tailwind-0.1.0-preview.5.tgz ./forma-ui-react-0.1.0-preview.5.tgz` |
-| React 19 with standalone CSS                  | `bun add ./forma-ui-core-0.1.0-preview.5.tgz ./forma-ui-react-0.1.0-preview.5.tgz`                                         |
+The files of the head above are also in the package, for your own server. Copy `node_modules/formafui/forma` to your public folder and keep its files together.
 
 ### Tailwind
 
-The native CLI works with standard Tailwind utilities. For catalog classes like `text-fui-muted`, add `@import '@forma-ui/tailwind/tokens.css';` just after the Tailwind import.
+`@import 'formafui';` is the same line for the Tailwind CLI and for Vite. It brings the components, the theme and utilities such as `text-fui-muted`. Forma comes after the reset of Tailwind and before your utilities, so a class on a component wins. Where Tailwind runs through PostCSS, as in Next.js, import `formafui/full.css` in its place. You need Tailwind CSS 4.3.5 or later in the 4.x series.
 
-To build all your CSS with the Tailwind CLI alone, use the automatic import below. This replaces the native build and both generated file links. The import includes the theme utilities. Add the JavaScript behaviors you need separately. Put the Forma import immediately after Tailwind, before your `@source` and `@plugin` rules. Keep your own paths. This example uses `src/site.css`.
+If the page links the files of `fui build`, import only the utilities, with `formafui/tokens.css`.
 
-```css
-@import 'tailwindcss' source(none);
-@import '@forma-ui/tailwind/auto.css';
-
-@source '../templates/**/*.php';
-@source './**/*.{html,js,tsx}';
-```
-
-Keep using `bun run dev` and `bun run build`. Watch mode includes every component so new templates work immediately. A regular build reads the same `@source` paths as Tailwind, keeps the styles for the components it finds and prints how many components and files that were. Forma copies fonts and icons to `forma-assets/` beside the output CSS. Deploy them together.
+The Tailwind CLI keeps only the components you use. Watch mode and Vite include every component, so new templates work immediately. A regular build reads the same `@source` paths as Tailwind, keeps the styles for the components it finds and prints how many components and files that were. Forma copies fonts and icons to `forma-assets/` beside the output CSS. Deploy them together.
 
 If PHP or a CMS fills in a component name at runtime, the build tells you the file and the line. Keep those styles by adding `@source inline("fui-dialog fui-toast");` to the same stylesheet. Replace the example names with your own.
 
@@ -191,14 +192,14 @@ For an interactive dialog, put the trigger and dialog in your template.
 In the JavaScript entry that Bun builds, such as `src/site.js`, import only the dialog behavior.
 
 ```js
-import { enhanceWith, dialogBehaviors } from '@forma-ui/core/behaviors';
+import { enhanceWith, dialogBehaviors } from 'formafui/behaviors';
 
 enhanceWith(dialogBehaviors);
 ```
 
 For multiple components, import each behavior list and combine them in one call. For example, add `dropdownBehaviors` to the same import and use `enhanceWith([...dialogBehaviors, ...dropdownBehaviors]);`. React components attach their own behavior and accept `className`.
 
-For bundlers that handle CSS assets, the [full CSS import](packages/tailwind#full-css-import) keeps every component. The standalone ZIP also works without a build step.
+The [package README](packages/README.md) lists every import.
 
 ### How the styles are built
 
@@ -241,7 +242,7 @@ SITE_URL=https://example.com bun run build
 
 ## Start with plain HTML
 
-For a site without a build step, extract the standalone ZIP into your public directory. To build the files yourself, run these commands from the Forma UI workspace.
+For a site without a build step, use the lines above or put the files on your own server. To build them yourself, run these commands in this folder.
 
 ```sh
 bun install
@@ -249,7 +250,7 @@ bun run build:forma
 cp -R dist/forma /path/to/site/public/
 ```
 
-A page names two files, `forma/src/index.js` and `forma/styles/index.css`. Keep the rest of the folder beside them: the code of the components, fonts and icons load from there. Both addresses can have a version, such as `index.js?v=2`. The build also prints a `modulepreload` line. In the head of the page it saves one round trip. [Core package](packages/core)
+A page names two files, `forma/src/index.js` and `forma/styles/index.css`. Keep the rest of the folder beside them: the code of the components, fonts and icons load from there. Both addresses can have a version, such as `index.js?v=2`. The build also prints a `modulepreload` line. In the head of the page it saves one round trip.
 
 Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to attach interactive behaviors. Buttons, fields, checkboxes and other native controls can use the stylesheet alone. The page itself stays as it is, so give its body the type and the colors too.
 
@@ -277,7 +278,7 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
 </script>
 ```
 
-For a smaller bundle, use the [native CLI](#install-the-cli-once) in place of the standalone files.
+For smaller files, use [`fui build`](#the-fui-command).
 
 Forma styles only what has a `data-fui` attribute. Add `data-fui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
 
@@ -285,7 +286,7 @@ If the files are on another host than the page, such as a CDN, that host has to 
 
 Forma works with the Content-Security-Policy `default-src 'self'`, if your own script and style are in files and not in the page. File upload shows its pictures with `img-src 'self' blob:`. With Trusted Types, the text editor needs the policy `forma-editor`.
 
-Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `@forma-ui/core` and `@forma-ui/core/styles.css` from their application entry.
+Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `formafui` and `formafui/styles.css` from their application entry.
 
 The code of the calendar, date and time pickers, color picker, file upload, chart, heatmap, kanban, carousel, tree and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
 
@@ -309,7 +310,7 @@ document.querySelector('main').append(content.cloneNode(true));
 A bundled project can load only what it uses, with one list per component. These start at once:
 
 ```js
-import { enhanceWith, dialogBehaviors, tabsBehaviors } from '@forma-ui/core/behaviors';
+import { enhanceWith, dialogBehaviors, tabsBehaviors } from 'formafui/behaviors';
 
 enhanceWith([...dialogBehaviors, ...tabsBehaviors]);
 ```
@@ -347,8 +348,8 @@ Install the archives for React 19 as shown above. The example below uses standal
 Import the shared CSS once, and give the body its type and colors as in the HTML above. Interactive wrappers attach their own behaviors and load only those. Forma markup that you write by hand inside a React tree needs its own `enhance()` call.
 
 ```tsx
-import '@forma-ui/core/styles.css';
-import { Dialog, DialogClose } from '@forma-ui/react';
+import 'formafui/styles.css';
+import { Dialog, DialogClose } from 'formafui/react';
 
 export function ArticleReview() {
   return (
@@ -380,19 +381,19 @@ A click outside a dialog closes it. Set `dismissible={false}` when a stray click
 
 The root entry exports all public components and types. These family entry points are also available.
 
-| React import                     | Examples                                                              |
-| -------------------------------- | --------------------------------------------------------------------- |
-| `@forma-ui/react/primitives`     | Button, CheckboxGroup, Input, Table                                   |
-| `@forma-ui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                        |
-| `@forma-ui/react/essentials`     | Brand, Icon, Navbar, Pagination, RadioGroup, Slider, Toggle           |
-| `@forma-ui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu |
-| `@forma-ui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Kanban                       |
-| `@forma-ui/react/workspace`      | Sidebar, Tree, Resizable, Stepper                                     |
-| `@forma-ui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup            |
-| `@forma-ui/react/insights`       | Stat, StatGroup, Meter, Heatmap, DescriptionList                      |
-| `@forma-ui/react/surfaces`       | AlertDialog, HoverCard, Banner, EmptyState, Compare, Kbd              |
-| `@forma-ui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                      |
-| `@forma-ui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                         |
+| React import                    | Examples                                                              |
+| ------------------------------- | --------------------------------------------------------------------- |
+| `formafui/react/primitives`     | Button, CheckboxGroup, Input, Table                                   |
+| `formafui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                        |
+| `formafui/react/essentials`     | Brand, Icon, Navbar, Pagination, RadioGroup, Slider, Toggle           |
+| `formafui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu |
+| `formafui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Kanban                       |
+| `formafui/react/workspace`      | Sidebar, Tree, Resizable, Stepper                                     |
+| `formafui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup            |
+| `formafui/react/insights`       | Stat, StatGroup, Meter, Heatmap, DescriptionList                      |
+| `formafui/react/surfaces`       | AlertDialog, HoverCard, Banner, EmptyState, Compare, Kbd              |
+| `formafui/react/composition`    | Stack, Cluster, CardHeader, CardBody, CardFooter                      |
+| `formafui/react/admin`          | ActionBar, FilterBar, MoreFilters, FilePicker                         |
 
 ## Browsers and frameworks
 
@@ -406,7 +407,7 @@ The catalog uses Tailwind without Preflight to keep native defaults on unstyled 
 @layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
-@import '@forma-ui/tailwind';
+@import 'formafui';
 ```
 
 Any other reset goes in a layer before Forma's, because CSS outside a layer overrides all of it.
@@ -438,7 +439,7 @@ There are four looks. Graphite is the default and needs nothing. For Mist, Linen
 </html>
 ```
 
-`data-density` is `compact` for tighter controls or `comfortable` for more room around them. In React, `<Theme look="linen" density="compact">` does the same for what it holds, and `loadLook('linen')` in `@forma-ui/core/theme` loads the file.
+`data-density` is `compact` for tighter controls or `comfortable` for more room around them. In React, `<Theme look="linen" density="compact">` does the same for what it holds, and `loadLook('linen')` in `formafui/theme` loads the file.
 
 Open **Themes** in the catalog to compare the looks and change color, corners, spacing and type on live pages. The **Theme** button has the most used of these on every page. Changes persist in the browser, and **Copy CSS** exports them.
 
@@ -477,7 +478,7 @@ Load application overrides after the core stylesheet. Set `data-theme="light"`, 
 }
 ```
 
-`@forma-ui/core/theme` keeps a visitor's choice of light, dark or system. `readAppearance()`, `saveAppearance()` and `watchAppearance()` are for the switch, and `syncTheme()`, called once, shows the choice on the page and follows it in every open tab. `isDark()` and `watchDark()` say what the page shows now, with `system` worked out. In React, `useAppearance()` returns `appearance`, `dark` and `setAppearance`.
+`formafui/theme` keeps a visitor's choice of light, dark or system. `readAppearance()`, `saveAppearance()` and `watchAppearance()` are for the switch, and `syncTheme()`, called once, shows the choice on the page and follows it in every open tab. `isDark()` and `watchDark()` say what the page shows now, with `system` worked out. In React, `useAppearance()` returns `appearance`, `dark` and `setAppearance`.
 
 A short script in the head shows the saved choice before the first paint. It is in the **Theming** guide, under Light and dark, with two switches to copy. The page starts with the `data-theme` it is written with, such as `system`, or light without one, and the script keeps that in `data-theme-start`. This attribute tells `syncTheme()` that the mode is the visitor's to choose. A `data-theme` without it stays as it is.
 
@@ -486,13 +487,13 @@ A short script in the head shows the saved choice before the first paint. It is 
 `index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) `surfaces.css` (Alert dialog, Hover card, Banner, Empty state, Image compare, Keyboard key) and `action-bar.css` (Action bar).
 
 ```css
-@import '@forma-ui/core/styles/base.css';
-@import '@forma-ui/core/styles/workspace.css';
+@import 'formafui/styles/base.css';
+@import 'formafui/styles/workspace.css';
 ```
 
 The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--fui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--fui-font-numeric`. Point it at `var(--fui-font)` if your typeface supports them.
 
-The native CLI preserves `:dir(rtl)` so right to left layouts follow the `dir` attribute. If you process the CSS again, target browsers that support this selector. Older targets can cause build tools to replace it with a list of languages.
+`fui build` preserves `:dir(rtl)` so right to left layouts follow the `dir` attribute. If you process the CSS again, target browsers that support this selector. Older targets can cause build tools to replace it with a list of languages.
 
 For component-specific changes, target public markup such as `[data-fui='button'][data-variant='secondary']`. Sizes use `data-size`. Interactive state uses native and ARIA attributes such as `disabled`, `checked`, `open`, `aria-pressed` and `aria-selected`.
 

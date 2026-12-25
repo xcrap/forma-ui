@@ -1,4 +1,4 @@
-import { Navbar } from '@forma-ui/react';
+import { Navbar } from 'formafui/react';
 
 export default function Example() {
   return (

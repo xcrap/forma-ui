@@ -1,5 +1,5 @@
 import { useEffect, useRef, type MouseEvent } from 'react';
-import { Segmented } from '@forma-ui/react';
+import { Segmented } from 'formafui/react';
 import type { Language } from './language';
 import { languageNames } from '../tailwind';
 

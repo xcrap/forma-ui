@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { looks, type Look } from '@forma-ui/core/theme';
+import { looks, type Look } from 'formafui/theme';
 import type { Knob } from '../styling';
 import { accept, brief, type KnobValues } from './knobs';
 import type { Choice } from './model';

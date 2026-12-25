@@ -1,4 +1,4 @@
-import { Carousel } from '@forma-ui/react';
+import { Carousel } from 'formafui/react';
 
 const stories = [
   { id: 'sunset', title: 'Sunset on Pico', alt: 'An orange sky over the sea at Pico' },

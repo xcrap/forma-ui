@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, Text } from '@forma-ui/react';
+import { Button, Cluster, Text } from 'formafui/react';
 
 // Stands in for a request to your server.
 const send = () => new Promise((resolve) => setTimeout(resolve, 1200));

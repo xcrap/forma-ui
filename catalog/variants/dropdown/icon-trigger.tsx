@@ -1,4 +1,4 @@
-import { Dropdown, Icon } from '@forma-ui/react';
+import { Dropdown, Icon } from 'formafui/react';
 
 export default function Example() {
   return (

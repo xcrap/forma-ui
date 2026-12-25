@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Icon, Tabs, Text } from '@forma-ui/react';
+import { Icon, Tabs, Text } from 'formafui/react';
 
 const stories = [
   { value: 'tides', label: 'Tide tables', text: 'High water in Horta is at 6:12 on Monday.' },

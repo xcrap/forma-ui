@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { Switch, useAppearance } from '@forma-ui/react';
+import { Switch, useAppearance } from 'formafui/react';
 
 /** The switch of the library, a third of the window wide. It turns the whole site to night. */
 export function Night() {

@@ -1,4 +1,4 @@
-import { looks } from '@forma-ui/core/theme';
+import { looks } from 'formafui/theme';
 import type { GuideWithSections } from './guide-sections';
 import type { EntryId, guides } from './registry';
 
@@ -46,7 +46,7 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     'hover-card': 'preview popup',
     input: 'text box field textfield textbox',
     installation:
-      'cli fui build get started setup start bun bunx npm rust scanner purge watch minify import cdn enhance tailwindcss utilities standalone',
+      'cli fui build get started setup start bun bunx npm rust scanner purge watch minify import cdn enhance tailwindcss utilities standalone formafui init add package jsdelivr',
     'installation?section=agents':
       'ai agent agents codex claude copilot cursor skill skills markdown llms offline docs check',
     'installation?section=browsers':

@@ -7,7 +7,7 @@ import {
   Separator,
   SettingsRow,
   Switch,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 export default function Example() {
   return (

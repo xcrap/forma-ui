@@ -7,7 +7,7 @@ import {
   TableFrame,
   TableRow,
   TableScroll,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const stories = [
   { title: 'Working the black sand', editor: 'Ana Freitas', words: '2,140', tone: 'success' },

@@ -1,4 +1,4 @@
-import { Dropdown } from '@forma-ui/react';
+import { Dropdown } from 'formafui/react';
 
 /** The value of a row is the button, and the button opens the other values. */
 export function ValueMenu({

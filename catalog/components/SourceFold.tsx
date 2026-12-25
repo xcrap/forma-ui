@@ -1,4 +1,4 @@
-import { Accordion } from '@forma-ui/react';
+import { Accordion } from 'formafui/react';
 import { CodeBlock } from './CodeBlock';
 
 /** Source that opens under its own title, with the button that copies it in the same row. */

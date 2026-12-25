@@ -1,4 +1,4 @@
-import { Chart, Stack, Stat } from '@forma-ui/react';
+import { Chart, Stack, Stat } from 'formafui/react';
 
 export default function Example() {
   return (

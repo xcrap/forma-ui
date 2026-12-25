@@ -10,7 +10,7 @@ import {
   useState,
 } from 'react';
 import { ArrowLeft, ArrowRight, Link as LinkIcon } from 'lucide-react';
-import { ButtonLink, Cluster } from '@forma-ui/react';
+import { ButtonLink, Cluster } from 'formafui/react';
 import { exportsFor } from '../exports';
 import { tailwindCode, tailwindFrame } from '../tailwind';
 import { addressOf } from '../addresses';
@@ -316,7 +316,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
             className="doc-import"
             text={
               mode === 'react'
-                ? 'import { ' + exportsFor(entry.id).join(', ') + " } from '@forma-ui/react';"
+                ? 'import { ' + exportsFor(entry.id).join(', ') + " } from 'formafui/react';"
                 : attributeOf(entry)
             }
           />

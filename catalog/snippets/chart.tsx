@@ -1,4 +1,4 @@
-import { Chart } from '@forma-ui/react';
+import { Chart } from 'formafui/react';
 
 const visits = [
   { label: 'Mon', value: 640 },

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
-import { Button, Switch, Tabs } from '@forma-ui/react';
+import { Button, Switch, Tabs } from 'formafui/react';
 import type { Choice } from '../playground/model';
 import { StyleKnobs, type StyleKnobsProps } from './StyleKnobs';
 import { ValueMenu } from './ValueMenu';

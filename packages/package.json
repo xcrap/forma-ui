@@ -1,0 +1,177 @@
+{
+  "name": "formafui",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Forma UI: components for plain HTML, Tailwind CSS 4 and React 19, with one look and one set of attributes.",
+  "author": {
+    "name": "Cesar Couto",
+    "url": "https://www.cesarcouto.com"
+  },
+  "keywords": [
+    "forma-ui",
+    "components",
+    "ui",
+    "html",
+    "css",
+    "tailwindcss",
+    "react",
+    "accessibility"
+  ],
+  "homepage": "https://github.com/xcrap/forma-ui#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xcrap/forma-ui.git",
+    "directory": "packages"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "exports": {
+    ".": {
+      "style": {
+        "development": "./tailwind/index.css",
+        "production": "./tailwind/index.css",
+        "default": "./tailwind/auto.css"
+      },
+      "types": "./core/src/index.d.ts",
+      "default": "./core/src/index.js"
+    },
+    "./behaviors": {
+      "types": "./core/src/behaviors.d.ts",
+      "default": "./core/src/behaviors.js"
+    },
+    "./hydrated": {
+      "types": "./core/src/hydrated.d.ts",
+      "default": "./core/src/hydrated.js"
+    },
+    "./toast": {
+      "types": "./core/src/toast.d.ts",
+      "default": "./core/src/toast.js"
+    },
+    "./copy": {
+      "types": "./core/src/copy.d.ts",
+      "default": "./core/src/copy.js"
+    },
+    "./file-picker": {
+      "types": "./core/admin/file-picker.d.ts",
+      "default": "./core/admin/file-picker.js"
+    },
+    "./styles.css": {
+      "types": "./core/src/styles.d.ts",
+      "default": "./core/styles/index.css"
+    },
+    "./styles/*": {
+      "types": "./core/src/styles.d.ts",
+      "default": "./core/styles/*"
+    },
+    "./theme": {
+      "types": "./core/src/theme.d.ts",
+      "default": "./core/src/theme.js"
+    },
+    "./words": {
+      "types": "./core/src/words.d.ts",
+      "default": "./core/src/words.js"
+    },
+    "./tailwind/*": "./core/tailwind/*",
+    "./tokens.css": {
+      "types": "./tailwind/styles.d.ts",
+      "default": "./tailwind/tokens.css"
+    },
+    "./theme.css": {
+      "types": "./tailwind/styles.d.ts",
+      "default": "./tailwind/theme.css"
+    },
+    "./full.css": {
+      "types": "./tailwind/styles.d.ts",
+      "default": "./tailwind/index.css"
+    },
+    "./react": {
+      "types": "./react/dist/index.d.ts",
+      "default": "./react/dist/index.js"
+    },
+    "./react/primitives": {
+      "types": "./react/dist/primitives.d.ts",
+      "default": "./react/dist/primitives.js"
+    },
+    "./react/interactions": {
+      "types": "./react/dist/interactions.d.ts",
+      "default": "./react/dist/interactions.js"
+    },
+    "./react/admin": {
+      "types": "./react/dist/admin.d.ts",
+      "default": "./react/dist/admin.js"
+    },
+    "./react/essentials": {
+      "types": "./react/dist/essentials.d.ts",
+      "default": "./react/dist/essentials.js"
+    },
+    "./react/advanced-forms": {
+      "types": "./react/dist/advanced-forms.d.ts",
+      "default": "./react/dist/advanced-forms.js"
+    },
+    "./react/rich": {
+      "types": "./react/dist/rich.d.ts",
+      "default": "./react/dist/rich.js"
+    },
+    "./react/workspace": {
+      "types": "./react/dist/workspace.d.ts",
+      "default": "./react/dist/workspace.js"
+    },
+    "./react/inputs": {
+      "types": "./react/dist/inputs.d.ts",
+      "default": "./react/dist/inputs.js"
+    },
+    "./react/insights": {
+      "types": "./react/dist/insights.d.ts",
+      "default": "./react/dist/insights.js"
+    },
+    "./react/surfaces": {
+      "types": "./react/dist/surfaces.d.ts",
+      "default": "./react/dist/surfaces.js"
+    },
+    "./react/composition": {
+      "types": "./react/dist/composition.d.ts",
+      "default": "./react/dist/composition.js"
+    }
+  },
+  "bin": {
+    "formafui": "./tailwind/cli.mjs",
+    "fui": "./tailwind/cli.mjs"
+  },
+  "files": [
+    "core/src",
+    "!core/src/rich/editor-engine-source",
+    "core/admin",
+    "core/styles",
+    "core/tailwind",
+    "core/LICENSE",
+    "core/THIRD-PARTY-NOTICES.md",
+    "react/dist",
+    "tailwind/*.css",
+    "tailwind/*.mjs",
+    "tailwind/styles.d.ts"
+  ],
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "dependencies": {
+    "postcss": "^8.5.35",
+    "postcss-selector-parser": "^7.2.1"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "tailwindcss": ">=4.3.5 <5"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "tailwindcss": {
+      "optional": true
+    }
+  }
+}

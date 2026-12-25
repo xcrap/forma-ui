@@ -10,7 +10,7 @@ import {
   Stack,
   Stepper,
   Tabs,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import '../../styles/preview.css';
 import dusk from '../../../examples/html/art/dusk.webp';
 import horizon from '../../../examples/html/art/horizon.webp';

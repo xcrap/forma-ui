@@ -1,4 +1,4 @@
-import { Slider } from '@forma-ui/react';
+import { Slider } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /* Guides: text at a reading measure, with examples and tables as wide as they need. */
 .guide .doc-body {

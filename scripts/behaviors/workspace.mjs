@@ -42,7 +42,7 @@ const mount = async (page, source) => {
       contents: `
         import { StrictMode, useState } from 'react';
         import { createRoot } from 'react-dom/client';
-        import { Resizable, Sidebar, Stepper, Tree } from '@forma-ui/react';
+        import { Resizable, Sidebar, Stepper, Tree } from 'formafui/react';
         ${source}
         const host = document.createElement('div');
         host.id = 'app';

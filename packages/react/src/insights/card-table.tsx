@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useImperativeHandle, useRef, type ComponentPropsWithRef } from 'react';
-import { tableBehaviors } from '@forma-ui/core/behaviors';
-import { enhanceHydrated } from '@forma-ui/core/hydrated';
+import { tableBehaviors } from 'formafui/behaviors';
+import { enhanceHydrated } from 'formafui/hydrated';
 
 /** A table that turns into cards. Its script writes the name of the column beside each value. */
 export function CardTable({ ref, ...props }: ComponentPropsWithRef<'table'>) {

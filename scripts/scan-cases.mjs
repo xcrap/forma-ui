@@ -102,26 +102,26 @@ export const cases = [
   // React components that load later, or pass through another file.
   [
     'lazy.jsx',
-    `const Day = lazy(() => import('@forma-ui/react').then((m) => ({ default: m.DatePicker })));\nconst Map = lazy(() => import('./map').then((m) => ({ default: m.Chart })));`,
+    `const Day = lazy(() => import('formafui/react').then((m) => ({ default: m.DatePicker })));\nconst Map = lazy(() => import('./map').then((m) => ({ default: m.Chart })));`,
     ['date-picker'],
     [],
   ],
   [
     'then.jsx',
-    `import('@forma-ui/react').then(({ DatePicker, Tabs: T }) => show(DatePicker, T));\nconst Editor = dynamic(() => import('@forma-ui/react/rich').then((mod) => mod.Editor), { ssr: false });\nconst Chart = lazy(async () => ({ default: (await import('@forma-ui/react')).Chart }));\nimport("@forma-ui/react").then(function (ui) { return ui.Tree; });`,
+    `import('formafui/react').then(({ DatePicker, Tabs: T }) => show(DatePicker, T));\nconst Editor = dynamic(() => import('formafui/react/rich').then((mod) => mod.Editor), { ssr: false });\nconst Chart = lazy(async () => ({ default: (await import('formafui/react')).Chart }));\nimport("formafui/react").then(function (ui) { return ui.Tree; });`,
     ['date-picker', 'tabs', 'editor', 'chart', 'tree'],
     [],
   ],
   [
     'barrel.ts',
-    `export { Button } from '@forma-ui/react';\nexport * from '@forma-ui/react';\nexport * as Forms from '@forma-ui/react/advanced-forms';\nexport * from './own';\nexport type * from '@forma-ui/react';\nexport * from '@forma-ui/core';`,
+    `export { Button } from 'formafui/react';\nexport * from 'formafui/react';\nexport * as Forms from 'formafui/react/advanced-forms';\nexport * from './own';\nexport type * from 'formafui/react';\nexport * from 'formafui';`,
     ['button'],
     [2, 3],
   ],
 
   [
     'whole.ts',
-    `import * as UI from '@forma-ui/react';\nexport const parts = { ...UI };\nconst load = () => import('@forma-ui/react/rich');\ntype Props = import('@forma-ui/react').ButtonProps;\nimport('@forma-ui/core').then((core) => core.enhance());\nconst { Tabs } = await import('@forma-ui/react');`,
+    `import * as UI from 'formafui/react';\nexport const parts = { ...UI };\nconst load = () => import('formafui/react/rich');\ntype Props = import('formafui/react').ButtonProps;\nimport('formafui').then((core) => core.enhance());\nconst { Tabs } = await import('formafui/react');`,
     ['tabs'],
     [1, 3],
   ],

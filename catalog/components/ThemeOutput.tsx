@@ -1,6 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { Download } from 'lucide-react';
-import { Button, Input, Segmented } from '@forma-ui/react';
+import { Button, Input, Segmented } from 'formafui/react';
 import {
   defaultTheme,
   lookCss,
@@ -9,7 +9,7 @@ import {
   themeCss,
   type Look,
   type ThemeSettings,
-} from '@forma-ui/core/theme';
+} from 'formafui/theme';
 import { CodeBlock } from './CodeBlock';
 import { sameTheme } from './theme-store';
 
@@ -150,12 +150,12 @@ export function ThemeOutput({
       <p>
         {form === 'look' ? (
           <>
-            This example uses <code>fui build</code>. With the standalone ZIP, replace{' '}
+            This example uses <code>fui build</code>. With the ready-made files, replace{' '}
             <code>/forma.min.css</code> with <code>/forma/styles/index.css</code>.
           </>
         ) : (
           <>
-            This example uses the standalone ZIP. With <code>fui build</code>, choose Look file to
+            This example uses the ready-made files. With <code>fui build</code>, choose Look file to
             include the base look.
           </>
         )}

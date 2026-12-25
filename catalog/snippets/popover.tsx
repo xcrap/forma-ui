@@ -1,4 +1,4 @@
-import { Checkbox, Popover, Stack } from '@forma-ui/react';
+import { Checkbox, Popover, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

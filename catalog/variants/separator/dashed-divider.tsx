@@ -1,4 +1,4 @@
-import { Separator, Stack } from '@forma-ui/react';
+import { Separator, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

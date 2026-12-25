@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Composer, Icon, Stack } from '@forma-ui/react';
+import { Button, Composer, Icon, Stack } from 'formafui/react';
 export default function Example() {
   const [attached, setAttached] = useState(true);
   const [confirmed, setConfirmed] = useState('');

@@ -14,7 +14,7 @@ export async function mount({ page }, body, before = '') {
         import { StrictMode, useState } from 'react';
         import { flushSync } from 'react-dom';
         import { createRoot } from 'react-dom/client';
-        import * as Forma from '@forma-ui/react';
+        import * as Forma from 'formafui/react';
         const { ${[...new Set(body.match(/(?<=<)[A-Z]\w+/g))].join(', ')} } = Forma;
         const said = (window.said = []);
         const change = (run) => flushSync(run);

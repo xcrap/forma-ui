@@ -1,4 +1,4 @@
-import { Card, CardBody, CardTitle, Description, Separator, Cluster, Badge } from '@forma-ui/react';
+import { Card, CardBody, CardTitle, Description, Separator, Cluster, Badge } from 'formafui/react';
 
 export default function Example() {
   return (

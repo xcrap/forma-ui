@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
+import { compile as compileWithNode } from '@tailwindcss/node';
 import { expect } from './patience.mjs';
 import tailwind from '@tailwindcss/vite';
 import { build, preview } from 'vite';
@@ -16,9 +17,9 @@ export async function checkTailwind(root, browser) {
   const run = (binary, ...args) => execFileSync(binary, args, { cwd: root, encoding: 'utf8' });
   const fui = join(root, 'node_modules/.bin/fui');
   const cli = join(import.meta.dirname, '../node_modules/.bin/tailwindcss');
-  const entry = (
-    name,
-  ) => `@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
+  // The whole library is one line. A sheet made by the scanner needs the order of the layers.
+  const order = '@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;';
+  const entry = (name) => `${name.startsWith('.') ? order : ''}
 @import "tailwindcss" source(none);
 @import "${name}";
 @source "./templates";`;
@@ -31,10 +32,10 @@ export async function checkTailwind(root, browser) {
       <span data-fui="icon" data-icon="calendar"></span>
       <p class="text-fui-muted">Note</p>
     </main>
-    <script type="module">import {enhance} from '@forma-ui/core'; enhance();</script>`;
+    <script type="module">import {enhance} from 'formafui'; enhance();</script>`;
   await mkdir(join(root, 'templates'));
   await write('templates/page.php', '<button type="button" data-fui="button">Save</button>');
-  await write('app.css', entry('@forma-ui/tailwind'));
+  await write('app.css', entry('formafui/full.css'));
   const compile = (output) => run(cli, '-i', 'app.css', '-o', output, '--minify');
   compile('full.css');
   run(fui, '--out', 'forma.css', 'templates');
@@ -42,7 +43,7 @@ export async function checkTailwind(root, browser) {
   compile('small.css');
   // The host may prefix all utilities or clear its palette. Neither option
   // should affect the library's own component declarations.
-  for (const sheet of ['@forma-ui/tailwind', './forma.css']) {
+  for (const sheet of ['formafui/full.css', './forma.css']) {
     await write(
       'app.css',
       entry(sheet).replace('source(none)', 'prefix(tw) source(none)') +
@@ -71,7 +72,7 @@ export async function checkTailwind(root, browser) {
   );
 
   await write('templates/page.php', markup);
-  await write('templates/component.tsx', "import { DatePicker as Day } from '@forma-ui/react';");
+  await write('templates/component.tsx', "import { DatePicker as Day } from 'formafui/react';");
   run(fui, '--out', 'forma.css', '--include', 'toast', '--public-dir', 'public', 'templates');
   compile('public/cli.css');
   const css = await read('public/cli.css');
@@ -139,7 +140,7 @@ export async function checkTailwind(root, browser) {
     return result;
   };
   let reference;
-  for (const file of ['@forma-ui/tailwind', './forma.css']) {
+  for (const file of ['formafui', './forma.css']) {
     await write('app.css', entry(file));
     await build({ ...config, plugins: [tailwind()] });
     const server = await preview({ ...config, preview: { host: '127.0.0.1', port: 0 } });
@@ -157,14 +158,14 @@ export async function checkTailwind(root, browser) {
   await mkdir(join(root, 'sources'));
   await mkdir(join(root, 'public/admin/articles'), { recursive: true });
   const automatic = (glob) => `@import 'tailwindcss' source(none);
-@import '@forma-ui/tailwind/auto.css';
+@import 'formafui';
 @source '../public/${glob}';`;
   await write('sources/styles.css', automatic('*.php'));
   await write('sources/admin.css', automatic('admin/**/*.php') + "\n@source './';");
   await write('sources/notice.php', '<div data-fui="toast"></div>');
   const front = markup
     .replace('/app.css', '/css/styles.min.css')
-    .replace('@forma-ui/core', '/forma/src/index.js');
+    .replace('formafui', '/forma/src/index.js');
   await write('public/index.php', front);
   await write('public/admin/articles/edit.php', '<div data-fui="date-picker" class="p-12"></div>');
   await write('public/admin/articles/unused.html', '<div data-fui="editor"></div>');
@@ -240,7 +241,7 @@ export async function checkTailwind(root, browser) {
   await auto();
   assert.equal((await stat(join(root, license))).mtimeMs, stamp);
   // Simulate an upgrade in this temporary installation, then a user edit.
-  const shipped = 'node_modules/@forma-ui/core/LICENSE';
+  const shipped = 'node_modules/formafui/core/LICENSE';
   const original = await read(shipped);
   try {
     await write(shipped, original + '\nUpdated license\n');
@@ -344,6 +345,15 @@ export async function checkTailwind(root, browser) {
     );
     assert.deepEqual(other.slice(0, 5), [], 'Styles that the automatic import changes');
   }
+
+  // PostCSS asks for the same file as the Tailwind CLI, but has no output file to put assets beside.
+  const throughPostcss = (name) =>
+    compileWithNode(`@import 'tailwindcss';\n@import '${name}';`, {
+      base: root,
+      onDependency() {},
+    });
+  await assert.rejects(throughPostcss('formafui'), /Import 'formafui\/full\.css'/);
+  assert.match((await throughPostcss('formafui/full.css')).build([]), /data-fui=.?kanban/);
 
   // A name that is filled in later cannot be found. The build says where, unless the names are listed.
   const says = async (rest = '') => {

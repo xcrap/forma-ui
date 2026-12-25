@@ -1,4 +1,4 @@
-import { Slider } from '@forma-ui/react';
+import { Slider } from 'formafui/react';
 
 const time = new Intl.DateTimeFormat('en-US', { timeStyle: 'short', timeZone: 'UTC' });
 

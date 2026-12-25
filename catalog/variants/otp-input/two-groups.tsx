@@ -1,4 +1,4 @@
-import { OtpInput } from '@forma-ui/react';
+import { OtpInput } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { AlertDialog } from '@forma-ui/react';
+import { AlertDialog } from 'formafui/react';
 
 export default function Example() {
   const attempts = useRef(0);

@@ -1,4 +1,4 @@
-import { Icon, TabLinks } from '@forma-ui/react';
+import { Icon, TabLinks } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,4 +1,4 @@
-import { Cluster, Icon } from '@forma-ui/react';
+import { Cluster, Icon } from 'formafui/react';
 
 const states = [
   { word: 'Later', name: 'circle-dashed', tone: 'muted' },

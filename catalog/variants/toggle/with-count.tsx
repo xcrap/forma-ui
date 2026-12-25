@@ -1,4 +1,4 @@
-import { Cluster, Icon, Toggle } from '@forma-ui/react';
+import { Cluster, Icon, Toggle } from 'formafui/react';
 
 export default function Example() {
   return (

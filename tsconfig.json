@@ -10,7 +10,7 @@
     "noEmit": true,
     "skipLibCheck": true,
     "types": ["vite/client"],
-    "paths": { "@forma-ui/react": ["./packages/react/src/index.ts"] }
+    "paths": { "formafui/react": ["./packages/react/src/index.ts"] }
   },
   "include": ["catalog"]
 }

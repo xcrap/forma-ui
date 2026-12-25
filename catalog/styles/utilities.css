@@ -1,6 +1,6 @@
 /* Only the example utilities. Keep the existing page and preview resets. */
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
-@import '@forma-ui/tailwind/tokens.css';
+@import 'formafui/tokens.css';
 @source '../tailwind.ts';
 @source inline('rounded-full rounded-fui-full text-fui-muted');

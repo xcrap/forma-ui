@@ -1,4 +1,4 @@
-import { Avatar, Heading, HoverCard, Profile, Text } from '@forma-ui/react';
+import { Avatar, Heading, HoverCard, Profile, Text } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -15,7 +15,7 @@ import {
   Stack,
   Tooltip,
   type OverlayPosition,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import { choice, defineLab, unless } from './model';
 import { addressOf } from '../addresses';
 

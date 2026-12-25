@@ -1,6 +1,6 @@
 'use client';
 import { useImperativeHandle, type ComponentPropsWithRef } from 'react';
-import { tableBehaviors } from '@forma-ui/core/behaviors';
+import { tableBehaviors } from 'formafui/behaviors';
 import { styleOptions } from '../essentials/options.js';
 import { useBehavior } from '../use-behavior.js';
 

@@ -1,4 +1,4 @@
-import { Description, Progress, Stack } from '@forma-ui/react';
+import { Description, Progress, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

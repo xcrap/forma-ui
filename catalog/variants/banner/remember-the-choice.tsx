@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Banner, Button, Cluster } from '@forma-ui/react';
+import { Banner, Button, Cluster } from 'formafui/react';
 
 export default function Example() {
   const [dismissed, setDismissed] = useState(false);

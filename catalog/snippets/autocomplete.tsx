@@ -1,4 +1,4 @@
-import { Autocomplete } from '@forma-ui/react';
+import { Autocomplete } from 'formafui/react';
 
 export default function Example() {
   return (

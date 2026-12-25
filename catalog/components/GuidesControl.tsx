@@ -159,10 +159,10 @@ export function Control() {
             <>
               <p>
                 Everything the library says by itself is in one list. It is <code>english</code> in{' '}
-                <code>/forma/src/words.js</code>, or in <code>@forma-ui/core/words</code> with a
-                bundler. Change some or all of it with <code>setWords()</code>, before{' '}
-                <code>enhance()</code> runs. With a language in front, the words count for the parts
-                of the page with that <code>lang</code>. Forma brings English only.
+                <code>/forma/src/words.js</code>, or in <code>formafui/words</code> with a bundler.
+                Change some or all of it with <code>setWords()</code>, before <code>enhance()</code>{' '}
+                runs. With a language in front, the words count for the parts of the page with that{' '}
+                <code>lang</code>. Forma brings English only.
               </p>
               <Snippet html={['site.js', siteWords.trimEnd()]} react={['words.tsx', words]} />
               <p>

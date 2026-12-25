@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cluster, Description, Stack, ToastRegion, ToastTrigger } from '@forma-ui/react';
+import { Cluster, Description, Stack, ToastRegion, ToastTrigger } from 'formafui/react';
 
 export default function Example() {
   const [left, setLeft] = useState(14);

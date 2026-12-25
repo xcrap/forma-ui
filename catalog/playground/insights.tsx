@@ -9,7 +9,7 @@ import {
   Meter,
   Stat,
   type StatChange,
-} from '@forma-ui/react';
+} from 'formafui/react';
 import { choice, defineLab, unless, type Lab } from './model';
 
 const scale = choice('Size', ['Small', 'Medium', 'Large'], 'Medium');

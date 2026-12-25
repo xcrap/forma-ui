@@ -1,4 +1,4 @@
-import { Table, TableEmpty, TableScroll } from '@forma-ui/react';
+import { Table, TableEmpty, TableScroll } from 'formafui/react';
 
 export default function Example() {
   return (

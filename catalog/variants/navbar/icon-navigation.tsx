@@ -1,4 +1,4 @@
-import { Brand, Icon, Navbar } from '@forma-ui/react';
+import { Brand, Icon, Navbar } from 'formafui/react';
 
 export default function Example() {
   return (

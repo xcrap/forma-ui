@@ -25,10 +25,10 @@ export async function openForm({ page, mode }, { html, jsx }, script) {
     stdin: {
       contents:
         mode === 'HTML'
-          ? `import { enhance } from '@forma-ui/core'; enhance();`
+          ? `import { enhance } from 'formafui'; enhance();`
           : `import { StrictMode, useEffect, useRef, useState } from 'react';
              import { createRoot } from 'react-dom/client';
-             import * as Forma from '@forma-ui/react';
+             import * as Forma from 'formafui/react';
              const { Button, Checkbox, CheckboxGroup, FormField, Input, NumberInput } = Forma;
              const { SettingsRow, Switch, Tabs } = Forma;
              function Scene() { ${jsx} }

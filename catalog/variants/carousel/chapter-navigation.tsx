@@ -1,4 +1,4 @@
-import { Carousel } from '@forma-ui/react';
+import { Carousel } from 'formafui/react';
 const chapters = [
   {
     id: 'location',

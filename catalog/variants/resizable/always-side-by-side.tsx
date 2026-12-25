@@ -1,4 +1,4 @@
-import { Resizable, Stack } from '@forma-ui/react';
+import { Resizable, Stack } from 'formafui/react';
 
 const glossary = [
   ['maré baixa', 'low tide'],

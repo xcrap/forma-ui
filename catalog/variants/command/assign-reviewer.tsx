@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Card, CardBody, Cluster, CommandPalette, Stack, Description } from '@forma-ui/react';
+import { Card, CardBody, Cluster, CommandPalette, Stack, Description } from 'formafui/react';
 const people = [
   {
     value: 'Marta',

@@ -5,7 +5,7 @@
 import { startTransition, StrictMode, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import * as F from '@forma-ui/react';
+import * as F from 'formafui/react';
 
 /** Write into a field as typing does, so that React and the behaviors hear of it. */
 const type =

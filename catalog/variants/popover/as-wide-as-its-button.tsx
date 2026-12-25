@@ -1,4 +1,4 @@
-import { Button, FormField, Input, Popover, Stack } from '@forma-ui/react';
+import { Button, FormField, Input, Popover, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

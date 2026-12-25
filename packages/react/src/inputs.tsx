@@ -13,7 +13,7 @@ import {
   passwordInputBehaviors,
   ratingBehaviors,
   segmentedBehaviors,
-} from '@forma-ui/core/behaviors';
+} from 'formafui/behaviors';
 import { Icon } from './essentials.js';
 import { choiceState, reportValue, textOf, useRadioName } from './choice.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';

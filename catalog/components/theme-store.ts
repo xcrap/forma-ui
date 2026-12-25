@@ -8,7 +8,7 @@ import {
   watchTheme,
   type Look,
   type ThemeSettings,
-} from '@forma-ui/core/theme';
+} from 'formafui/theme';
 
 /*
   One history for the quick panel, the workshop, the token guide and the overview, so a step taken in

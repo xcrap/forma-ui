@@ -1,5 +1,5 @@
 'use client';
-import { heatmapBehaviors } from '@forma-ui/core/behaviors';
+import { heatmapBehaviors } from 'formafui/behaviors';
 import { useId, useImperativeHandle, type ComponentPropsWithRef, type ReactNode } from 'react';
 import type { Parts } from '../parts.js';
 import type { ComponentSize, Tone } from '../primitives.js';

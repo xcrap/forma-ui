@@ -1,6 +1,6 @@
 'use client';
 import { useImperativeHandle, type ComponentPropsWithRef, type ReactNode } from 'react';
-import { calloutBehaviors } from '@forma-ui/core/behaviors';
+import { calloutBehaviors } from 'formafui/behaviors';
 import { Icon } from '../essentials.js';
 import type { Parts } from '../parts.js';
 import type { ComponentSize, Tone } from '../primitives.js';

@@ -468,7 +468,7 @@ fn detect(
     if pattern!(r"(?i-u)<progress\b").is_match(text) {
         behaviors.insert("progress".into());
     }
-    if text.contains("@forma-ui/") {
+    if text.contains("formafui") {
         let mut imported = BTreeSet::new();
         unknown.extend(imports(text, &mut imported, aliases));
         names.extend(imported);
@@ -503,18 +503,23 @@ fn members(
     read
 }
 
+/// 'formafui/react' has the components, everything else in the package the plain scripts.
+fn owner(found: &regex::Captures, group: usize) -> &'static str {
+    found.get(group).map_or("core", |_| "react")
+}
+
 /// Add what is imported from Forma, and return the places that do not say which
 /// components.
 fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usize> {
     let fixed = pattern!(
-        r#"\b(?:import|export)\s*(?:[\w$]+\s*,\s*)?(\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*['"]@forma-ui/(react|core)(?:/[^'"]*)?['"]"#
+        r#"\b(?:import|export)\s*(?:[\w$]+\s*,\s*)?(\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*['"]formafui(?:/(react))?(?:/[^'"]*)?['"]"#
     );
     let load = pattern!(
-        r#"\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*['"]@forma-ui/(react|core)(?:/[^'"]*)?['"]\s*\)"#
+        r#"\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*['"]formafui(?:/(react))?(?:/[^'"]*)?['"]\s*\)"#
     );
     let mut unknown = Vec::new();
     for found in fixed.captures_iter(text).chain(load.captures_iter(text)) {
-        let (specifiers, owner) = (&found[1], &found[2]);
+        let (specifiers, owner) = (&found[1], owner(&found, 2));
         if specifiers.starts_with('{') {
             bindings(names, aliases, owner, specifiers);
         } else {
@@ -526,13 +531,13 @@ fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usi
         }
     }
 
-    // lazy(() => import('@forma-ui/react').then((m) => ({ default: m.DatePicker })))
-    let late = pattern!(r#"\bimport\s*\(\s*['"]@forma-ui/(react|core)(?:/[^'"]*)?['"]\s*\)"#);
+    // lazy(() => import('formafui/react').then((m) => ({ default: m.DatePicker })))
+    let late = pattern!(r#"\bimport\s*\(\s*['"]formafui(?:/(react))?(?:/[^'"]*)?['"]\s*\)"#);
     let then = pattern!(
         r"^\s*\)?\s*\.\s*then\s*\(\s*(?:async\s+)?(?:function\s*)?\(?\s*(\{[^}]*\}|[\w$]+)\s*(?::[^)=]*)?\)?\s*(?:=>)?\s*"
     );
     for found in late.captures_iter(text) {
-        let (place, owner) = (found.get(0).unwrap(), &found[1]);
+        let (place, owner) = (found.get(0).unwrap(), owner(&found, 1));
         let rest = &text[place.end()..];
         let known = if let Some(then) = then.captures(rest) {
             let callback = operand(text, place.end() + then[0].len(), false);
@@ -543,7 +548,7 @@ fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usi
                 members(names, aliases, owner, &then[1], callback)
             }
         } else if let Some(member) = pattern!(r"^\s*\)\s*\.\s*([\w$]+)").captures(rest) {
-            // (await import('@forma-ui/react')).DatePicker
+            // (await import('formafui/react')).DatePicker
             include(names, aliases, owner, &member[1]);
             true
         } else {
@@ -562,7 +567,7 @@ fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usi
     }
 
     // Another file imports from here, and only that one knows which components.
-    let all = pattern!(r#"\bexport\s*\*\s*from\s*['"]@forma-ui/react(?:/[^'"]*)?['"]"#);
+    let all = pattern!(r#"\bexport\s*\*\s*from\s*['"]formafui/react(?:/[^'"]*)?['"]"#);
     unknown.extend(all.find_iter(text).map(|found| found.start()));
     if (names.contains("cluster") && pattern!(r"\btips\b").is_match(text))
         || (names.contains("button") && pattern!(r"\bcopy(?:From)?\s*=").is_match(text))
@@ -747,7 +752,7 @@ mod tests {
     fn scripts_only_for_markup_that_needs_them() {
         let mut styles = BTreeSet::new();
         let js = scripts(
-            r#"import { Dialog } from '@forma-ui/react';
+            r#"import { Dialog } from 'formafui/react';
                <button data-copy="text" data-busy="auto"><div data-fui="meter" data-tips>
                <progress data-fui="progress">"#,
             &mut styles,
@@ -772,19 +777,19 @@ mod tests {
     #[test]
     fn imports() {
         check(
-            r#"import {Button as B, /* UI */ DialogClose, type DatePicker} from '@forma-ui/react';
-            export {ToastTrigger} from "@forma-ui/react"; const { Stat: Count } = require('@forma-ui/react');
-            import { Chart } from 'other'; import type { FilePickerProps } from '@forma-ui/react';"#,
+            r#"import {Button as B, /* UI */ DialogClose, type DatePicker} from 'formafui/react';
+            export {ToastTrigger} from "formafui/react"; const { Stat: Count } = require('formafui/react');
+            import { Chart } from 'other'; import type { FilePickerProps } from 'formafui/react';"#,
             &["button", "dialog", "toast", "stat"],
         );
         check(
-            r#"import * as $ui from '@forma-ui/react'; const {Dialog, Button: B} = $ui;
+            r#"import * as $ui from 'formafui/react'; const {Dialog, Button: B} = $ui;
             const ignored = More$ui.Calendar; const {Chart} = $uiExtra;
             const a = $ui["KbdItem"]; const s = <$ui.DatePicker />;"#,
             &["dialog", "button", "kbd-list", "date-picker"],
         );
         check(
-            r#"const U = await import('@forma-ui/core'); const {notify: show} = U;"#,
+            r#"const U = await import('formafui'); const {notify: show} = U;"#,
             &["toast"],
         );
     }

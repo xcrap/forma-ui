@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /* The token guide: variables at work. A name in blue pencil copies its variable. */
 .tokens-section {

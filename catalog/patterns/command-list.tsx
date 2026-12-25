@@ -11,7 +11,7 @@ import {
   ItemList,
   Kbd,
   Text,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const people = { AF: 'Ana Freitas', JC: 'João Costa', MR: 'Marta Rocha', RM: 'Rui Melo' };
 type Initials = keyof typeof people;

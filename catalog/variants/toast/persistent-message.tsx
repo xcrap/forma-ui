@@ -1,6 +1,6 @@
-import { notify } from '@forma-ui/core';
+import { notify } from 'formafui';
 import { useRef } from 'react';
-import { Button, Cluster, ToastRegion } from '@forma-ui/react';
+import { Button, Cluster, ToastRegion } from 'formafui/react';
 
 export default function Example() {
   const region = useRef<HTMLDivElement>(null);

@@ -1,4 +1,4 @@
-import { Avatar, Brand, Description, Icon, Profile, Sidebar, Stack, Text } from '@forma-ui/react';
+import { Avatar, Brand, Description, Icon, Profile, Sidebar, Stack, Text } from 'formafui/react';
 
 const library = '/examples/html/?library=';
 const photographs = [

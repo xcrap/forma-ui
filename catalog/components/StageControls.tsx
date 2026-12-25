@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
 import { Ellipsis, Moon, Smartphone } from 'lucide-react';
-import { Dropdown, Toggle, Tooltip } from '@forma-ui/react';
-import { looks, readTheme, type Look } from '@forma-ui/core/theme';
+import { Dropdown, Toggle, Tooltip } from 'formafui/react';
+import { looks, readTheme, type Look } from 'formafui/theme';
 import { narrowest, type Stage } from '../playground/address';
 import { CopyStatus, useCopy } from './copying';
 

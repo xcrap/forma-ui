@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Badge, Calendar, Chart, Segmented, Table } from '@forma-ui/react';
+import { Badge, Calendar, Chart, Segmented, Table } from 'formafui/react';
 import { water } from './water';
 import { addressOf } from '../../addresses';
 

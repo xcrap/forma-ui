@@ -1,4 +1,4 @@
-import { AlertDialog, Card, CardBody, CardTitle, Cluster, Description } from '@forma-ui/react';
+import { AlertDialog, Card, CardBody, CardTitle, Cluster, Description } from 'formafui/react';
 
 export default function Example() {
   return (

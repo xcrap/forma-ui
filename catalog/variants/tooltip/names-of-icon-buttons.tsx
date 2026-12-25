@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, Icon, Stack, Text } from '@forma-ui/react';
+import { Button, Cluster, Icon, Stack, Text } from 'formafui/react';
 
 export default function Example() {
   const [message, setMessage] = useState('Point at a button, or move to it with the keyboard.');

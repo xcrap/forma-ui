@@ -1,4 +1,4 @@
-import { Button, Cluster, Heading, Icon, Segmented } from '@forma-ui/react';
+import { Button, Cluster, Heading, Icon, Segmented } from 'formafui/react';
 
 export default function Example() {
   return (

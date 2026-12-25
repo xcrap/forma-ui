@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, FormField, Input, Stack, Text } from '@forma-ui/react';
+import { Button, Cluster, FormField, Input, Stack, Text } from 'formafui/react';
 
 export default function Example() {
   const [done, setDone] = useState(false);

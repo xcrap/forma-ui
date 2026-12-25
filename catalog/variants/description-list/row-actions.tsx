@@ -1,4 +1,4 @@
-import { Badge, Button, DescriptionItem, DescriptionList } from '@forma-ui/react';
+import { Badge, Button, DescriptionItem, DescriptionList } from 'formafui/react';
 
 export default function Example() {
   return (

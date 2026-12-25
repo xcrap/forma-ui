@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /*
   Norte: graphite, dark by default, with controls one step lower because this is used all day. The

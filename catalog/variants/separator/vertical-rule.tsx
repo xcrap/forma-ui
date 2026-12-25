@@ -1,4 +1,4 @@
-import { Cluster, Separator } from '@forma-ui/react';
+import { Cluster, Separator } from 'formafui/react';
 
 export default function Example() {
   return (

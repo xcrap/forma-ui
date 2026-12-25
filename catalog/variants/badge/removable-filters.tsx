@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Badge, Cluster } from '@forma-ui/react';
+import { Badge, Cluster } from 'formafui/react';
 
 export default function Example() {
   const [filters, setFilters] = useState(['Travel', 'In review', 'Rui Melo']);

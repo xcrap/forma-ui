@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Cluster, Stack, ToastRegion, ToastTrigger } from '@forma-ui/react';
+import { Cluster, Stack, ToastRegion, ToastTrigger } from 'formafui/react';
 
 export default function Example() {
   return (

@@ -1,4 +1,4 @@
-import { Avatar, Badge, Cluster, Icon } from '@forma-ui/react';
+import { Avatar, Badge, Cluster, Icon } from 'formafui/react';
 
 export default function Example() {
   return (

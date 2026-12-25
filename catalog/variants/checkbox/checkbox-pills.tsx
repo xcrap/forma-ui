@@ -1,4 +1,4 @@
-import { Checkbox, CheckboxGroup, CheckboxOption } from '@forma-ui/react';
+import { Checkbox, CheckboxGroup, CheckboxOption } from 'formafui/react';
 
 export default function Example() {
   return (

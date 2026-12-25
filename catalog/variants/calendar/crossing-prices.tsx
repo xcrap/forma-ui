@@ -1,4 +1,4 @@
-import { Calendar } from '@forma-ui/react';
+import { Calendar } from 'formafui/react';
 
 const crossings = [
   { date: '2027-06-07', until: '2027-06-10', short: '€34', note: 'Horta to Velas' },

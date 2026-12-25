@@ -1,5 +1,5 @@
 'use client';
-import { tipsBehaviors } from '@forma-ui/core/behaviors';
+import { tipsBehaviors } from 'formafui/behaviors';
 import { useImperativeHandle, type ComponentPropsWithRef } from 'react';
 import { useBehavior } from './use-behavior.js';
 

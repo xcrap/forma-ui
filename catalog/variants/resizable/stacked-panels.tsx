@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { Badge, Cluster, Heading, Resizable, Stack, Text } from '@forma-ui/react';
+import { Badge, Cluster, Heading, Resizable, Stack, Text } from 'formafui/react';
 
 const checks = [
   { name: 'Place names', result: 'Passed', variant: 'success' },

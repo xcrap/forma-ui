@@ -1,5 +1,5 @@
 import { Component, type ReactNode } from 'react';
-import { Button } from '@forma-ui/react';
+import { Button } from 'formafui/react';
 import { everything } from '../destinations';
 import { find } from '../search';
 import { addressOf } from '../addresses';

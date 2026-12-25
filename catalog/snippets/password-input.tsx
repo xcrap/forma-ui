@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Field, PasswordInput } from '@forma-ui/react';
+import { Field, PasswordInput } from 'formafui/react';
 
 export default function Example() {
   const id = useId();

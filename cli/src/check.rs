@@ -339,7 +339,7 @@ impl<'a> Report<'a> {
 
     fn inspect(&mut self, file: &Path, text: &str) {
         static RELEVANT: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?i-u)data-(?:fui|dialog-open|toast-target|copy)\b|@forma-ui/react")
+            Regex::new(r"(?i-u)data-(?:fui|dialog-open|toast-target|copy)\b|formafui/react")
                 .unwrap()
         });
         static DOCUMENT: LazyLock<Regex> =

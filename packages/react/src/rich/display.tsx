@@ -1,5 +1,5 @@
 'use client';
-import { carouselBehaviors, chartBehaviors } from '@forma-ui/core/behaviors';
+import { carouselBehaviors, chartBehaviors } from 'formafui/behaviors';
 import {
   useEffect,
   useImperativeHandle,

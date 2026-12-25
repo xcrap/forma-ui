@@ -1,4 +1,4 @@
-import { Segmented } from '@forma-ui/react';
+import { Segmented } from 'formafui/react';
 
 export default function Example() {
   return (

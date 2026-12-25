@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, Description, Stack } from '@forma-ui/react';
+import { Button, Cluster, Description, Stack } from 'formafui/react';
 
 export default function Example() {
   const [message, setMessage] = useState('Choose an action to see its result.');

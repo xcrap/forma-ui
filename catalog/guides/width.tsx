@@ -1,4 +1,4 @@
-import { DatePicker, Stack } from '@forma-ui/react';
+import { DatePicker, Stack } from 'formafui/react';
 
 export default function Example() {
   return (

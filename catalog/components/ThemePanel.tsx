@@ -1,6 +1,6 @@
 import { useMemo, useRef, type PointerEvent, type ReactNode } from 'react';
 import { ArrowRight, RotateCcw } from 'lucide-react';
-import { Button } from '@forma-ui/react';
+import { Button } from 'formafui/react';
 import {
   accentColors,
   accents,
@@ -11,7 +11,7 @@ import {
   normalizeTheme,
   type Accent,
   type ThemeSettings,
-} from '@forma-ui/core/theme';
+} from 'formafui/theme';
 import { AnyColor } from './AnyColor';
 import { LookPicker } from './LookPicker';
 import { AccentPicker, DensityPicker, DimensionSlider } from './ThemeControls';

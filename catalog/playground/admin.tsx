@@ -1,4 +1,4 @@
-import { ActionBar, Button, Card, CardBody, FormField, Input, Stack } from '@forma-ui/react';
+import { ActionBar, Button, Card, CardBody, FormField, Input, Stack } from 'formafui/react';
 import { choice, defineLab, unless, type Lab } from './model';
 
 const sizes = { Small: 'sm', Medium: undefined, Large: 'lg' } as const;

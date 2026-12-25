@@ -1,17 +1,18 @@
 {
   "name": "forma-ui-workspace",
   "private": true,
-  "version": "0.1.0-preview.5",
+  "version": "0.1.0",
   "license": "MIT",
   "type": "module",
   "workspaces": [
-    "packages/*"
+    "packages"
   ],
   "engines": {
     "node": ">=22.18"
   },
   "scripts": {
     "check": "node scripts/check-local.mjs",
+    "bump": "node scripts/bump.mjs",
     "dev": "vite --host 127.0.0.1",
     "build:forma": "npm run build:styles && npm run build:editor && node scripts/build-forma.mjs",
     "build:library": "npm run build:styles && npm run build:editor && node scripts/empty-dist.mjs && tsc -p packages/react/tsconfig.json",
@@ -38,9 +39,7 @@
     "check:cli": "node scripts/check-scan.mjs && node scripts/check-cli.mjs && node scripts/check-agent-layout.mjs && node scripts/check-agents.mjs && node scripts/check-validation.mjs && node scripts/check-cli-browser.mjs"
   },
   "dependencies": {
-    "@forma-ui/core": "0.1.0-preview.5",
-    "@forma-ui/react": "0.1.0-preview.5",
-    "@forma-ui/tailwind": "0.1.0-preview.5",
+    "formafui": "0.1.0",
     "highlight.js": "^11.12.0",
     "lucide-react": "^1.80.0",
     "react": "^19.3.1",

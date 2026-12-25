@@ -8,7 +8,7 @@ import {
   CommandPalette,
   Description,
   Stack,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const stages = [
   { value: 'Draft', label: 'Return to draft' },

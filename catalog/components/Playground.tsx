@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { loadLook } from '@forma-ui/core/theme';
+import { loadLook } from 'formafui/theme';
 import { getLab } from '../playground';
 import { readSetup, shareSetup, writeSetup, type Setup, type Stage } from '../playground/address';
 import { targetIn } from '../playground/knobs';

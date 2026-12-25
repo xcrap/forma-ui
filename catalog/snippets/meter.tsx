@@ -1,4 +1,4 @@
-import { Meter } from '@forma-ui/react';
+import { Meter } from 'formafui/react';
 
 export default function Example() {
   return (

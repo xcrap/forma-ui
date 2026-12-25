@@ -15,7 +15,7 @@ import {
   paginationBehaviors,
   sliderBehaviors,
   toggleBehaviors,
-} from '@forma-ui/core/behaviors';
+} from 'formafui/behaviors';
 import type { ComponentSize, Inset, Tone } from '../primitives.js';
 import { NativeBox, NativeSelect } from '../native-choice.js';
 import { join, type Parts } from '../parts.js';

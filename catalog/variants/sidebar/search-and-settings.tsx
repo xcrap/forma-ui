@@ -8,7 +8,7 @@ import {
   SidebarTrigger,
   Text,
   type SidebarGroup,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const desk = '/examples/html/';
 const groups: SidebarGroup[] = [

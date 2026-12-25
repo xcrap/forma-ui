@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Cluster, CommandPalette, Description, Dropdown } from '@forma-ui/react';
+import { Cluster, CommandPalette, Description, Dropdown } from 'formafui/react';
 
 const islands = [
   'Corvo',

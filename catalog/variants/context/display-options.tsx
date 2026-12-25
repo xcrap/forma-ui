@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ContextMenu } from '@forma-ui/react';
+import { ContextMenu } from 'formafui/react';
 export default function Example() {
   const [credit, setCredit] = useState(true),
     [place, setPlace] = useState(false);

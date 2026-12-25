@@ -1,4 +1,4 @@
-import { Flag } from '@forma-ui/react';
+import { Flag } from 'formafui/react';
 
 export default function Example() {
   return (

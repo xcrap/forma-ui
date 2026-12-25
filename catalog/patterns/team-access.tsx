@@ -11,7 +11,7 @@ import {
   Item,
   ItemList,
   Select,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const start = [
   { name: 'Ana Freitas', initials: 'AF', role: 'Editor' },

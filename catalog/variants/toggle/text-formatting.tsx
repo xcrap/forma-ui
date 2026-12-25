@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Text, Toggle } from '@forma-ui/react';
+import { Text, Toggle } from 'formafui/react';
 
 export default function Example() {
   const [bold, setBold] = useState(false);

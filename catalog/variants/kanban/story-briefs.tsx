@@ -1,4 +1,4 @@
-import { Badge, Kanban } from '@forma-ui/react';
+import { Badge, Kanban } from 'formafui/react';
 export default function Example() {
   return (
     <Kanban

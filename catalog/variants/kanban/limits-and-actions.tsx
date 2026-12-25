@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { Badge, Button, Icon, Kanban, type KanbanCard } from '@forma-ui/react';
+import { Badge, Button, Icon, Kanban, type KanbanCard } from 'formafui/react';
 
 const stories: KanbanCard[] = [
   { id: 'sand', title: 'Working the black sand', lane: 'writing', meta: 'Ana Freitas' },

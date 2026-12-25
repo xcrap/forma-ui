@@ -1,4 +1,4 @@
-import { Button, FilterBar, Input } from '@forma-ui/react';
+import { Button, FilterBar, Input } from 'formafui/react';
 
 export default function Example() {
   return (

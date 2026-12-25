@@ -5,7 +5,7 @@ import {
   DialogBody,
   DialogClose,
   DialogFooter,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const credits = [
   ['Cover, harbor at dawn', 'Ana Freitas'],

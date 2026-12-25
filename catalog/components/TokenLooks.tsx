@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Badge, Button, Checkbox, Input, Select, Switch } from '@forma-ui/react';
-import { densities, dimensions, looks, type Dimension } from '@forma-ui/core/theme';
+import { Badge, Button, Checkbox, Input, Select, Switch } from 'formafui/react';
+import { densities, dimensions, looks, type Dimension } from 'formafui/theme';
 import { lookIds, useAllLooks } from './LookPicker';
 
 const measures: [Dimension, string][] = [

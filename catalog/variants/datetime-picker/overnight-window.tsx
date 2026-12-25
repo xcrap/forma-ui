@@ -1,4 +1,4 @@
-import { DatetimePicker } from '@forma-ui/react';
+import { DatetimePicker } from 'formafui/react';
 
 export default function Example() {
   return (

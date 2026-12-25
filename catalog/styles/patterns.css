@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /* The patterns page: each pattern at work, straight on the page. */
 .patterns {

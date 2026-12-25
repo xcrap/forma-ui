@@ -1,4 +1,4 @@
-import { Pagination } from '@forma-ui/react';
+import { Pagination } from 'formafui/react';
 
 export default function Example() {
   return (

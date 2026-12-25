@@ -1,4 +1,4 @@
-@reference '@forma-ui/tailwind/tokens.css';
+@reference 'formafui/tokens.css';
 
 /*
   The page of all components: an even grid. Every tile is a quiet stage with the component standing

@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useLayoutEffect, useReducer, useRef, type RefObject } from 'react';
-import type { FormaEventMap, OpenReason } from '@forma-ui/core';
+import type { FormaEventMap, OpenReason } from 'formafui';
 
 export interface OpenChangeDetails {
   /** What the person did. Missing when a script made the change. */

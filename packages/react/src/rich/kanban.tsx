@@ -1,5 +1,5 @@
 'use client';
-import { kanbanBehaviors } from '@forma-ui/core/behaviors';
+import { kanbanBehaviors } from 'formafui/behaviors';
 import { useImperativeHandle, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
 import { Icon } from '../essentials.js';
 import { styleOptions } from '../essentials/options.js';

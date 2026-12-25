@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ContextMenu, Stack } from '@forma-ui/react';
+import { ContextMenu, Stack } from 'formafui/react';
 const editions = [
   { title: 'Coastal walks', year: 2024 },
   { title: 'Black basalt', year: 2023 },

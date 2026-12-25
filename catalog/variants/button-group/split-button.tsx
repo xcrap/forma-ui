@@ -1,5 +1,5 @@
 import { useState, type MouseEvent } from 'react';
-import { Button, ButtonGroup, Dropdown, Icon, Stack, Text } from '@forma-ui/react';
+import { Button, ButtonGroup, Dropdown, Icon, Stack, Text } from 'formafui/react';
 
 export default function Example() {
   const [result, setResult] = useState('Not published yet.');

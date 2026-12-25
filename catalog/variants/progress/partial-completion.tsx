@@ -1,4 +1,4 @@
-import { FormField, Progress } from '@forma-ui/react';
+import { FormField, Progress } from 'formafui/react';
 
 export default function Example() {
   return (

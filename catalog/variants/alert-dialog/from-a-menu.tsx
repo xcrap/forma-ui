@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlertDialog, Dropdown, Icon } from '@forma-ui/react';
+import { AlertDialog, Dropdown, Icon } from 'formafui/react';
 
 export default function Example() {
   const [open, setOpen] = useState(false);

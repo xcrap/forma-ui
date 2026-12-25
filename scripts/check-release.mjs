@@ -1,19 +1,78 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { expect } from './patience.mjs';
 import { withCatalog } from './catalog-browser.mjs';
 
 const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
-const packages = ['core', 'tailwind', 'react'];
-const archive = (name) => `forma-ui-${name}-${version}.${packages.includes(name) ? 'tgz' : 'zip'}`;
+const archive = (name) => `forma-ui-${name}-${version}.zip`;
+const release = new URL('../dist/release/', import.meta.url).pathname;
 
-const install = (name) =>
-  `bun pm pkg set overrides.@forma-ui/core=./${archive('core')}\nbun add ./${archive('core')} ./${archive(name)}`;
+/** What npm would give: the package with the fui program of this computer, and nothing else of ours. */
+const project = await mkdtemp(join(tmpdir(), 'forma-release-'));
+const run = (command, ...args) => execFileSync(command, args, { cwd: project, encoding: 'utf8' });
+const systems = { darwin: 'macos', linux: 'linux', win32: 'windows' };
+const program = `formafui-${systems[process.platform]}-${process.arch}`;
+
+async function checkInstall() {
+  const files = await readdir(release);
+  const library = files.find((file) => file === `formafui-${version}.tgz`);
+  assert.ok(library, 'dist/release has the package');
+  const own = files.find((file) => file === `${program}-${version}.tgz`);
+  await writeFile(join(project, 'package.json'), '{"private":true}');
+  // The program first: npm has no copy of it before this version is published.
+  const archives = [own, library].filter(Boolean).map((file) => join(release, file));
+  run('npm', 'install', '--no-audit', '--no-fund', '--prefer-offline', ...archives);
+  const installed = join(project, 'node_modules/formafui');
+  const manifest = JSON.parse(await readFile(join(installed, 'package.json'), 'utf8'));
+  const named = Object.keys(manifest.optionalDependencies);
+  assert.deepEqual(
+    named.map((name) => `${name}-${version}.tgz`).sort(),
+    files.filter((file) => /^formafui-[a-z]/.test(file)).sort(),
+    'The package names the programs that are there',
+  );
+  if (!own) return;
+  const fui = join(project, 'node_modules/.bin/fui');
+  assert.equal(run(fui, '--version').trim(), 'fui ' + version);
+  assert.match(run(fui, 'docs', 'button', '--code'), /data-fui="button"/);
+  assert.deepEqual(JSON.parse(run(fui, 'info', '--json')).mismatches ?? [], []);
+}
+
+/** The lines for a page without a build step work, with the files of the package behind the address. */
+async function checkPaste(browser, codes) {
+  const [head, body] = codes;
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const cdn = `https://cdn.jsdelivr.net/npm/formafui@${version}/`;
+  await page.route(cdn + '**', (route) =>
+    route.fulfill({
+      path: join(project, 'node_modules/formafui', route.request().url().slice(cdn.length)),
+      headers: { 'access-control-allow-origin': '*' },
+    }),
+  );
+  await page.route('http://forma.test/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en"><head>${head}</head><body>${body}</body></html>`,
+    }),
+  );
+  await page.goto('http://forma.test/');
+  await expect(page.locator('body')).toHaveCSS('font-family', /DM Sans/);
+  await page.getByRole('button', { name: 'Review article' }).click();
+  await expect(page.getByRole('dialog', { name: 'Article review' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  assert.deepEqual(errors, []);
+  await page.close();
+}
 
 // Follow the exact links a visitor sees. A redirect to a fallback page must never
 // masquerade as a working archive, even when the response has a 200 status.
 await withCatalog(async (browser, origin) => {
+  await checkInstall();
   const page = await browser.newPage({
     reducedMotion: 'reduce',
     viewport: { width: 1340, height: 900 },
@@ -23,11 +82,16 @@ await withCatalog(async (browser, origin) => {
     'href',
     'https://www.cesarcouto.com',
   );
-  await page.getByRole('link', { name: 'Tailwind setup' }).click();
+  await page.getByRole('link', { name: 'Tailwind', exact: true }).click();
   const guides = {
-    Tailwind: [...packages, 'docs'],
+    Tailwind: ['docs'],
     HTML: ['standalone', 'docs'],
-    React: ['core', 'react', 'docs'],
+    React: ['docs'],
+  };
+  const commands = {
+    Tailwind: ['bunx formafui init'],
+    HTML: ['bunx formafui install', 'fui build -i "./templates/**/*.html" -o ./public/'],
+    React: ['bun add formafui'],
   };
   for (const [tab, names] of Object.entries(guides)) {
     const option = page.getByRole('tab', { name: tab, exact: true });
@@ -43,21 +107,9 @@ await withCatalog(async (browser, origin) => {
     await expect(steps.filter({ hasText: 'fui search' })).toContainText(
       'fui docs alert-dialog --format ' + tab.toLowerCase(),
     );
-    if (tab !== 'React') {
-      await expect(steps.first()).toHaveText('bun install\nbun run install:cli');
-      await expect(steps.nth(1)).toHaveText(
-        tab === 'HTML'
-          ? 'fui build -i "./templates/**/*.html" -o ./public/'
-          : 'fui build -i ./sources/styles.css -o ./public/',
-      );
-    }
-    const build = tab === 'HTML' ? 'build:forma' : 'pack:release';
-    await expect(steps.filter({ hasText: 'bun install\nbun run ' + build })).toBeVisible();
-    if (tab !== 'HTML') {
-      await expect(steps.filter({ hasText: 'bun pm pkg set' })).toHaveText(
-        install(tab.toLowerCase()),
-      );
-    }
+    for (const command of commands[tab])
+      await expect(steps.filter({ hasText: command }).first()).toBeVisible();
+    if (tab === 'HTML') await checkPaste(browser, await steps.allTextContents());
     const links = page.locator('a[download][href^="/release/"]:visible');
     await expect(links).toHaveCount(names.length);
     for (const [index, name] of names.entries()) {
@@ -80,17 +132,16 @@ await withCatalog(async (browser, origin) => {
   });
   await plain.goto(origin + '/guides/installation/#react');
   await expect(plain.locator('.without-script #react')).toBeInViewport();
-  for (const name of ['standalone', ...packages, 'docs']) {
+  for (const name of ['standalone', 'docs']) {
     await expect(
       plain.locator(`.without-script a[download][href="/release/${archive(name)}"]`),
     ).toBeVisible();
   }
   const snippets = plain.locator('.without-script pre code');
-  for (const name of ['react', 'tailwind']) {
-    await expect(snippets.filter({ hasText: install(name) })).toBeVisible();
-  }
-  await expect(snippets.filter({ hasText: "from '@forma-ui/react'" })).toContainText(
-    "import '@forma-ui/core/styles.css'",
+  for (const command of Object.values(commands).flat())
+    await expect(snippets.filter({ hasText: command }).first()).toBeVisible();
+  await expect(snippets.filter({ hasText: "from 'formafui/react'" })).toContainText(
+    "import 'formafui/styles.css'",
   );
   const docs = 'dist/release/' + archive('docs');
   const listed = new Set(
@@ -127,6 +178,7 @@ await withCatalog(async (browser, origin) => {
   }
   await plain.close();
 });
+await rm(project, { recursive: true, force: true });
 console.log(
-  'Verified all downloads from the installation guide, including links without JavaScript.',
+  'Verified the packed package and all downloads from the installation guide, including links without JavaScript.',
 );

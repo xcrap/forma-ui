@@ -6,7 +6,7 @@ import {
   Description,
   Dialog,
   DialogClose,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 export default function Example() {
   return (

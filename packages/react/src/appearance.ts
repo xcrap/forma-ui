@@ -7,7 +7,7 @@ import {
   watchAppearance,
   watchDark,
   type Appearance,
-} from '@forma-ui/core/theme';
+} from 'formafui/theme';
 
 export interface AppearanceState {
   /** The visitor's choice, and until there is one what the page starts with. */

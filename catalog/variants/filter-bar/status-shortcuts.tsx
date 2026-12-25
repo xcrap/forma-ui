@@ -1,4 +1,4 @@
-import { FilterBar, Button, Cluster } from '@forma-ui/react';
+import { FilterBar, Button, Cluster } from 'formafui/react';
 
 export default function Example() {
   return (

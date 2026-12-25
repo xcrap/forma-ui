@@ -17,8 +17,8 @@ import {
   compareBehaviors,
   dialogBehaviors,
   hoverCardBehaviors,
-} from '@forma-ui/core/behaviors';
-import { english } from '@forma-ui/core/words';
+} from 'formafui/behaviors';
+import { english } from 'formafui/words';
 import { awaitedChild } from './awaited-child.js';
 import { styleOptions } from './essentials/options.js';
 import { Icon } from './essentials.js';

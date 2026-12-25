@@ -9,8 +9,8 @@ import {
   Slider,
   Stat,
   Switch,
-} from '@forma-ui/react';
-import { loadLook, looks, type Look } from '@forma-ui/core/theme';
+} from 'formafui/react';
+import { loadLook, looks, type Look } from 'formafui/theme';
 import { useThemeState } from '../theme-store';
 import { water } from './water';
 

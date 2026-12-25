@@ -1,4 +1,4 @@
-import { Tabs, Description } from '@forma-ui/react';
+import { Tabs, Description } from 'formafui/react';
 
 export default function Example() {
   return (

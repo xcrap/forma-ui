@@ -1,4 +1,4 @@
-import { Avatar, Icon, Profile } from '@forma-ui/react';
+import { Avatar, Icon, Profile } from 'formafui/react';
 
 export default function Example() {
   return (

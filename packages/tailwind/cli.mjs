@@ -16,22 +16,30 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 
-// Package scripts put node_modules/.bin first. Forward native commands even when
-// the optional Tailwind package has installed this older, CSS-only command.
 const command = process.argv[2];
+if (command === 'install' || command === 'init') {
+  const setup = await import('./setup.mjs');
+  setup[command](process.argv.slice(3));
+  process.exit();
+}
+
+// Hand over to the native program. It comes with this package, and an installed one
+// serves where that has no copy for this computer.
 const jsonHelp =
   process.argv.includes('--json') &&
   ['help', '-h', '--help'].some((arg) => process.argv.slice(2).includes(arg));
 if (
   jsonHelp ||
+  !command ||
   ['build', 'search', 'docs', 'info', 'check', 'skill', '--version', '-v'].includes(command)
 ) {
   const self = realpathSync(fileURLToPath(import.meta.url));
   const filename = process.platform === 'win32' ? 'fui.exe' : 'fui';
-  const directories = [...(process.env.PATH || '').split(delimiter), join(homedir(), '.local/bin')];
-  for (const dir of directories) {
-    if (!dir || /node_modules[/\\]\.bin[/\\]?$/.test(dir)) continue;
-    const path = resolve(dir, filename);
+  const own = (await import('./setup.mjs')).packaged();
+  const directories = [...(process.env.PATH || '').split(delimiter), join(homedir(), '.local/bin')]
+    .filter((dir) => dir && !/node_modules[/\\]\.bin[/\\]?$/.test(dir))
+    .map((dir) => resolve(dir, filename));
+  for (const path of own ? [own, ...directories] : directories) {
     try {
       accessSync(path, constants.X_OK);
       if (!statSync(path).isFile() || realpathSync(path) === self) continue;
@@ -51,12 +59,16 @@ if (
     process.exit(status ?? 1);
   }
   if (command === '--version' || command === '-v') {
-    const { name, version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url)));
+    const { name, version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url)));
     console.log(name + ' ' + version + ' (CSS only)');
     process.exit(0);
   }
   const error =
-    'Install the native Forma UI CLI and put fui on your PATH to use fui ' + command + '.';
+    'There is no ready-made fui for this computer (' +
+    process.platform +
+    ' ' +
+    process.arch +
+    '). Build it from https://github.com/xcrap/forma-ui';
   if (process.argv.includes('--json'))
     console.log(JSON.stringify({ schemaVersion: 1, ok: false, error }));
   else console.error(error);
@@ -82,7 +94,13 @@ if (
   command === 'help' ||
   (!standalone && (!values.out || (!values.all && !positionals.length && !values.include?.length)))
 ) {
-  console.log(`Native CLI (install once and put fui on your PATH)
+  console.log(`For every folder on this computer
+       bunx formafui install
+
+For the project in this folder
+       bunx formafui init
+
+The fui command
        fui build -i ./sources/styles.css -o ./public/ [--watch]
        fui build -i "./templates/**/*.html" -o ./public/ [--include dialog,toast]
        fui search "confirm delete" [--json]
@@ -91,7 +109,7 @@ if (
        fui info [--json]
        fui skill [install [--claude]]
 
-CSS only with @forma-ui/tailwind
+CSS only with formafui
        fui [--watch]
        fui --standalone [--out public/forma.css] [--watch] [templates...]
        fui --out src/forma.css [--include dialog,toast] src templates

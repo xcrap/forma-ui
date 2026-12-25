@@ -1,4 +1,4 @@
-import { Avatar, Profile, Stack } from '@forma-ui/react';
+import { Avatar, Profile, Stack } from 'formafui/react';
 
 const contributors = [
   { initials: 'AF', name: 'Ana Freitas', role: 'Editor', tone: 'sage' },

@@ -11,7 +11,7 @@ import {
   TableEmpty,
   TableFrame,
   TableScroll,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 const stories = [
   { title: 'Working the black sand', status: 'Live', cover: true, photos: true },

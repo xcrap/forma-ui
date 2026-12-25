@@ -1,4 +1,4 @@
-import { Avatar, Cluster } from '@forma-ui/react';
+import { Avatar, Cluster } from 'formafui/react';
 
 export default function Example() {
   return (

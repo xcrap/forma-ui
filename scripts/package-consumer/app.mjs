@@ -1,9 +1,9 @@
 import { createElement as h, Fragment, useState } from 'react';
-import { Badge } from '@forma-ui/react/primitives';
-import { FilePicker } from '@forma-ui/react/admin';
-import { Dialog, DialogClose, Segmented, Tabs, useAppearance } from '@forma-ui/react';
-import { ToastRegion } from '@forma-ui/react/interactions';
-import { Editor } from '@forma-ui/react/rich';
+import { Badge } from 'formafui/react/primitives';
+import { FilePicker } from 'formafui/react/admin';
+import { Dialog, DialogClose, Segmented, Tabs, useAppearance } from 'formafui/react';
+import { ToastRegion } from 'formafui/react/interactions';
+import { Editor } from 'formafui/react/rich';
 
 function ControlledTabs() {
   const [view, setView] = useState('proof');

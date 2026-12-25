@@ -100,12 +100,12 @@ export async function mount({ page, mode }, html, scene) {
     stdin: {
       contents:
         mode === 'HTML'
-          ? `import { enhance } from '@forma-ui/core';
+          ? `import { enhance } from 'formafui';
              window.unmount?.();
              document.body.innerHTML = ${JSON.stringify(html)};
              window.unmount = enhance();`
           : `import { createRoot } from 'react-dom/client';
-             import * as Forma from '@forma-ui/react';
+             import * as Forma from 'formafui/react';
              const host = document.createElement('div');
              window.unmount?.();
              document.body.replaceChildren(host);

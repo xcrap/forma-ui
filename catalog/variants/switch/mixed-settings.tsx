@@ -1,4 +1,4 @@
-import { Checkbox, Select, SettingsGroup, SettingsRow, Switch } from '@forma-ui/react';
+import { Checkbox, Select, SettingsGroup, SettingsRow, Switch } from 'formafui/react';
 
 export default function Example() {
   return (

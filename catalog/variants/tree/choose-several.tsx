@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Description, Stack, Tree } from '@forma-ui/react';
+import { Description, Stack, Tree } from 'formafui/react';
 
 export default function Example() {
   const [chosen, setChosen] = useState(['cover', 'map']);

@@ -1,4 +1,4 @@
-import { RadioGroup } from '@forma-ui/react';
+import { RadioGroup } from 'formafui/react';
 
 const photo = (name: string) => <img src={`/examples/html/art/${name}.webp`} alt="" />;
 

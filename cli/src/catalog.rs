@@ -410,14 +410,12 @@ fn info(data: &Value, cwd: &Path, json: bool) -> Result<String, String> {
         components.len(),
         data["schemaVersion"]
     ));
-    for name in ["@forma-ui/core", "@forma-ui/tailwind", "@forma-ui/react"] {
-        let Some(path) = cwd
-            .ancestors()
-            .map(|dir| dir.join("node_modules").join(name).join("package.json"))
-            .find(|path| path.is_file())
-        else {
-            continue;
-        };
+    let name = "formafui";
+    if let Some(path) = cwd
+        .ancestors()
+        .map(|dir| dir.join("node_modules").join(name).join("package.json"))
+        .find(|path| path.is_file())
+    {
         let bytes = std::fs::read(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         let package: Value =
             serde_json::from_slice(&bytes).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -443,7 +441,10 @@ fn info(data: &Value, cwd: &Path, json: bool) -> Result<String, String> {
         ));
     }
     if packages.as_object().is_some_and(|map| map.is_empty()) {
-        lines.push("No local Forma packages found. The native CLI works on its own.".into());
+        lines.push(
+            "The project in this folder has no formafui package. This command works without it."
+                .into(),
+        );
     }
     Ok(lines.join("\n") + "\n")
 }
@@ -605,8 +606,8 @@ mod tests {
     fn info_prefers_nearest_installed_packages_and_reports_mismatches() {
         let root = tempfile::tempdir().unwrap();
         let site = root.path().join("site");
-        let install = |dir: &Path, name: &str, version: &str| {
-            let dir = dir.join("node_modules/@forma-ui").join(name);
+        let install = |dir: &Path, version: &str| {
+            let dir = dir.join("node_modules/formafui");
             std::fs::create_dir_all(&dir).unwrap();
             std::fs::write(
                 dir.join("package.json"),
@@ -614,13 +615,13 @@ mod tests {
             )
             .unwrap();
         };
-        install(root.path(), "core", "0.1.0");
-        install(root.path(), "react", "0.1.0");
-        install(&site, "react", "0.0.1");
-        install(&site, "tailwind", "0.1.0");
+        install(root.path(), "0.1.0");
         let result = parse(info(&fixture(), &site, true));
-        assert_eq!(result["packages"]["@forma-ui/react"], "0.0.1");
-        assert_eq!(result["packages"]["@forma-ui/core"], "0.1.0");
-        assert_eq!(result["mismatches"], json!(["@forma-ui/react"]));
+        assert_eq!(result["packages"]["formafui"], "0.1.0");
+        assert_eq!(result["mismatches"], json!([]));
+        install(&site, "0.0.1");
+        let result = parse(info(&fixture(), &site, true));
+        assert_eq!(result["packages"]["formafui"], "0.0.1");
+        assert_eq!(result["mismatches"], json!(["formafui"]));
     }
 }

@@ -1,4 +1,4 @@
-import { Dropdown, Icon, useAppearance, type Appearance } from '@forma-ui/react';
+import { Dropdown, Icon, useAppearance, type Appearance } from 'formafui/react';
 
 const modes = [
   { value: 'light', label: 'Light', icon: <Icon name="sun" /> },

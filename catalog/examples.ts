@@ -1,5 +1,5 @@
 import { use, type ComponentType } from 'react';
-import { prepare } from '@forma-ui/core';
+import { prepare } from 'formafui';
 import { arriving } from './arriving';
 import files from 'virtual:examples';
 import type { Language } from './components/language';

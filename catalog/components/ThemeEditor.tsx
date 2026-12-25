@@ -9,8 +9,8 @@ import {
   Undo2,
   X,
 } from 'lucide-react';
-import { Button, Cluster, Textarea } from '@forma-ui/react';
-import { defaultTheme, themeCss } from '@forma-ui/core/theme';
+import { Button, Cluster, Textarea } from 'formafui/react';
+import { defaultTheme, themeCss } from 'formafui/theme';
 import { Boundary } from './Boundary';
 import { CopyStatus, useCopy } from './copying';
 import { isFactory, setTheme, undoTheme, useThemeState } from './theme-store';

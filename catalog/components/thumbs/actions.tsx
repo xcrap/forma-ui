@@ -7,7 +7,7 @@ import {
   CommandPalette,
   Icon,
   Toggle,
-} from '@forma-ui/react';
+} from 'formafui/react';
 
 /* Menus stand open, in the markup that the component writes. */
 export const actions = {

@@ -1,4 +1,4 @@
-import { Avatar, Profile } from '@forma-ui/react';
+import { Avatar, Profile } from 'formafui/react';
 
 export default function Example() {
   return <Profile avatar={<Avatar>LM</Avatar>} name="Leonor Melo" detail="Photo editor" />;

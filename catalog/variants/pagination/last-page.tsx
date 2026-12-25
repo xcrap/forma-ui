@@ -1,5 +1,5 @@
 import { useId } from 'react';
-import { Pagination, Text } from '@forma-ui/react';
+import { Pagination, Text } from 'formafui/react';
 
 export default function Example() {
   const listId = useId();

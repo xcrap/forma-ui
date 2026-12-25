@@ -1,4 +1,4 @@
-import { Banner, Brand, Button, Cluster, Icon } from '@forma-ui/react';
+import { Banner, Brand, Button, Cluster, Icon } from 'formafui/react';
 
 export default function Example() {
   return (

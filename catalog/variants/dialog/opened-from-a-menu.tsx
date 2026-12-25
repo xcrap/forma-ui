@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Cluster, Dialog, DialogClose, Dropdown, Field, Input } from '@forma-ui/react';
+import { Button, Cluster, Dialog, DialogClose, Dropdown, Field, Input } from 'formafui/react';
 
 export default function Example() {
   const [title, setTitle] = useState('Harbor lights');

@@ -1,4 +1,4 @@
-import { Carousel } from '@forma-ui/react';
+import { Carousel } from 'formafui/react';
 
 const pictures = [
   ['sunset', 'Sunset on Pico'],
