@@ -1,4 +1,7 @@
 import '@forma-ui/core/styles.css';
+import '@forma-ui/tailwind';
+import '@forma-ui/tailwind/theme.css';
+import '@forma-ui/tailwind/tokens.css';
 import '@forma-ui/core/styles/base.css';
 import {
   Button,

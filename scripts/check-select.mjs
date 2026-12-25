@@ -35,9 +35,9 @@ assert.ok(filtered.includes('#heavy[data-fui=chart], [data-fui=button] { & > svg
 assert.ok(!filtered.includes('@media print'));
 assert.ok(filtered.includes("--_value: 'a,{b}'"));
 
-const core = new URL('../packages/core/tailwind/', import.meta.url);
+const core = new URL('../packages/core/styles/', import.meta.url);
 const read = (file) => readFileSync(new URL(file, core), 'utf8');
-const css = Array.from(read('index.css').matchAll(/@import '(.+?)';/g), ([, file]) =>
+const css = Array.from(read('../tailwind/index.css').matchAll(/@import '(.+?)';/g), ([, file]) =>
   read(file),
 ).join('\n');
 const small = select(css, button);

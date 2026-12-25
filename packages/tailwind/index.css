@@ -1,2 +1,4 @@
-@import './theme.css';
-@import '@forma-ui/core/tailwind/index.css';
+@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;
+@import './tokens.css';
+/* Resolve Forma's @apply rules at library build time so an app can prefix its own utilities. */
+@import '@forma-ui/core/styles.css';

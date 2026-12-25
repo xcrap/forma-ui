@@ -618,7 +618,7 @@ async function checkFirstPaint(browser, origin) {
     await still.getByRole('link', { name: 'Get started' }).click();
     await expect(still).toHaveURL(origin + '/guides/installation/');
     await expect(still.getByRole('heading', { level: 1 })).toBeInViewport();
-    await expect(still.locator('.without-script pre').first()).toContainText('npm run build:forma');
+    await expect(still.locator('.without-script pre').first()).toContainText('bun run build:forma');
     // Every component is reached from there, with an example that works.
     await still.goto(origin + '/components/');
     await still.getByRole('link', { name: 'Accordion' }).click();

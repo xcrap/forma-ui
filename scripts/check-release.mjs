@@ -7,6 +7,9 @@ const { version } = JSON.parse(await readFile(new URL('../package.json', import.
 const packages = ['core', 'tailwind', 'react'];
 const archive = (name) => `forma-ui-${name}-${version}.${name === 'standalone' ? 'zip' : 'tgz'}`;
 
+const install = (name) =>
+  `bun pm pkg set overrides.@forma-ui/core=./${archive('core')}\nbun add ./${archive('core')} ./${archive(name)}`;
+
 // Follow the exact links a visitor sees. A redirect to a fallback page must never
 // masquerade as a working archive, even when the response has a 200 status.
 await withCatalog(async (browser, origin) => {
@@ -22,6 +25,12 @@ await withCatalog(async (browser, origin) => {
     const option = page.getByRole('tab', { name: tab, exact: true });
     if (tab !== 'Tailwind') await option.click();
     await expect(option).toHaveAttribute('aria-selected', 'true');
+    const steps = page.locator('.steps:visible pre code');
+    const build = tab === 'HTML' ? 'build:forma' : 'pack:release';
+    await expect(steps.first()).toContainText('bun install\nbun run ' + build);
+    if (tab !== 'HTML') {
+      await expect(steps.nth(1)).toHaveText(install(tab.toLowerCase()));
+    }
     const links = page.locator('a[download][href^="/release/"]:visible');
     await expect(links).toHaveCount(names.length);
     for (const [index, name] of names.entries()) {
@@ -49,9 +58,7 @@ await withCatalog(async (browser, origin) => {
     ).toBeVisible();
   }
   await expect(
-    plain
-      .locator('.without-script pre code')
-      .filter({ hasText: 'npm install ./' + archive('core') }),
+    plain.locator('.without-script pre code').filter({ hasText: install('tailwind') }),
   ).toBeVisible();
   await plain.close();
 });

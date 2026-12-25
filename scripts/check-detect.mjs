@@ -31,6 +31,17 @@ check(
    const control = $ui['KbdItem']; const ignored = MoreForms.Calendar;`,
   ['date-picker', 'context', 'kbd-list'],
 );
+check(
+  `import * as UI from '@forma-ui/react';
+   const { Dialog, Button: B } = UI;
+   const { Chart } = UIExtra;`,
+  ['dialog', 'button'],
+);
+check(
+  `const $ui = require('@forma-ui/core');
+   const { notify: announce } = $ui;`,
+  ['toast'],
+);
 check(`import { notify as show } from '@forma-ui/core/toast';`, ['toast']);
 check(`<button data-toast-target="feedback"></button>`, ['toast']);
 check(`import{Button as B}from'@forma-ui/react'`, ['button']);

@@ -39,6 +39,23 @@ export async function checkTailwind(root, browser) {
   run(fui, '--out', 'forma.css', 'templates');
   await write('app.css', entry('./forma.css'));
   compile('small.css');
+  // The host may prefix all utilities or clear its palette. Neither option
+  // should affect the library's own component declarations.
+  for (const sheet of ['@forma-ui/tailwind', './forma.css']) {
+    await write(
+      'app.css',
+      entry(sheet).replace('source(none)', 'prefix(tw) source(none)') +
+        '\n@source inline("tw:bg-fui-surface");',
+    );
+    compile('prefix.css');
+    const prefixed = await read('prefix.css');
+    assert.match(prefixed, /tw\\:bg-fui-surface/);
+    assert.match(prefixed, /data-fui=.?button/);
+    await write('app.css', entry(sheet) + '\n@theme { --color-*: initial; }');
+    compile('reset.css');
+    assert.match(await read('reset.css'), /data-fui=.?button/);
+  }
+  await write('app.css', entry('./forma.css'));
   const full = await read('full.css');
   const small = await read('small.css');
   assert.match(full, /data-fui=.?kanban/);

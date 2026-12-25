@@ -14,6 +14,7 @@ const measures: Record<string, string> = {
   '21rem': 'max-w-[21rem]',
   '22rem': 'max-w-[22rem]',
   '23rem': 'max-w-[23rem]',
+  '24.5rem': 'max-w-[24.5rem]',
   '25rem': 'max-w-[25rem]',
   '27rem': 'max-w-[27rem]',
   '30rem': 'max-w-[30rem]',

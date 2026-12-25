@@ -39,8 +39,8 @@
   Run this in the Forma UI folder, with the path to your own site. The README in that folder has the
   full guide.
 </p>
-<pre tabindex="0"><code>npm ci
-npm run build:forma
+<pre tabindex="0"><code>bun install
+bun run build:forma
 cp -R dist/forma ../my-site/public/</code></pre>
 <p data-fui="text">Then link the stylesheet and write native elements.</p>
 <pre tabindex="0"><code>&lt;link rel="stylesheet" href="/forma/styles/index.css"&gt;
@@ -50,15 +50,15 @@ cp -R dist/forma ../my-site/public/</code></pre>
 <p data-fui="text">
   For Tailwind CSS 4.3.5 or later in the 4.x series, build the packages in the Forma UI folder.
 </p>
-<pre tabindex="0"><code>npm ci
-npm run pack:release</code></pre>
+<pre tabindex="0"><code>bun install
+bun run pack:release</code></pre>
 <p data-fui="text">
-  Copy the core and Tailwind archives from <code>dist/release</code> to your project, then run this
-  there. For React 19, add the React archive to the same command.
+  Keep the core and Tailwind archives next to your project’s <code>package.json</code>. The first
+  command tells Bun to use the local core archive. For React 19, add the React archive to the
+  <code>bun add</code> line.
 </p>
-<pre
-  tabindex="0"
-><code>npm install ./forma-ui-core-{{version}}.tgz ./forma-ui-tailwind-{{version}}.tgz</code></pre>
+<pre tabindex="0"><code>bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-{{version}}.tgz
+bun add ./forma-ui-core-{{version}}.tgz ./forma-ui-tailwind-{{version}}.tgz</code></pre>
 <p data-fui="text">
   Start your Tailwind stylesheet with these lines in place of the standalone stylesheet.
 </p>

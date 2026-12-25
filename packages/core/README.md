@@ -4,10 +4,10 @@ Forma UI adds styles and behavior to native HTML elements marked with `data-fui`
 
 ## Install from a local build
 
-Run `npm run pack:release` in the Forma UI workspace after `npm ci`. Copy the core archive from `dist/release/` into your application directory and install it there.
+Run `bun install` and `bun run pack:release` in the Forma UI workspace. Copy the core archive from `dist/release/` into your application directory and install it there.
 
 ```sh
-npm install ./forma-ui-core-0.1.0.tgz
+bun add ./forma-ui-core-0.1.0.tgz
 ```
 
 ## Open a dialog

@@ -65,12 +65,15 @@ export function exampleWidth(html: string) {
   const frame = template.content.ownerDocument.createElement('main');
   frame.setAttribute('data-preview-content', '');
   frame.append(template.content);
+  // The phone navbar and single stat size the component itself. Only let a sole child
+  // set the column width, so a narrow item cannot also constrain its siblings.
+  const child = frame.childElementCount === 1 ? frame.firstElementChild : null;
   let width = 'fit-content';
   let max = '100%';
   for (const rule of sheet.cssRules) {
     if (!(rule instanceof CSSStyleRule) || !rule.selectorText.startsWith('[data-preview-content]'))
       continue;
-    if (frame.matches(rule.selectorText)) {
+    if (frame.matches(rule.selectorText) || child?.matches(rule.selectorText)) {
       width = rule.style.inlineSize || width;
       max = rule.style.maxInlineSize || max;
     }

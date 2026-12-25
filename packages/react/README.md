@@ -4,11 +4,16 @@ Typed React 19 components with the styles and behaviors of `@forma-ui/core`. Com
 
 ## Install from a local build
 
-Run `npm run pack:release` in the Forma UI workspace after `npm ci`. Copy the core and React archives from `dist/release/` into your React 19 application directory and install both together.
+Run `bun install` and `bun run pack:release` in the Forma UI workspace. Copy the core and React archives from `dist/release/` into your React 19 application directory and install both together.
+
+Keep the archives next to your app’s `package.json` for future installs. The first command tells Bun to resolve the shared core dependency from the local archive.
 
 ```sh
-npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-react-0.1.0.tgz
+bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-0.1.0.tgz
+bun add ./forma-ui-core-0.1.0.tgz ./forma-ui-react-0.1.0.tgz
 ```
+
+When switching to registry versions, remove the local override with `bun pm pkg delete overrides.@forma-ui/core`.
 
 ## Open a dialog
 

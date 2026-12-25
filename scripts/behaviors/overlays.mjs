@@ -618,19 +618,24 @@ export default {
       const body = css.replace(/\((anchor-name|animation-timeline): ?/g, '(unknown-$1:');
       await route.fulfill({ response, body });
     });
-    await page.reload();
-    await selectLanguage(page, mode);
-    await expect(async () => {
-      await second.click();
-      await expect(second).toHaveAttribute('aria-selected', 'true', { timeout: 300 });
-    }).toPass();
-    const look = () =>
-      list.evaluate((element) => {
-        const paint = (tab) => getComputedStyle(tab).backgroundColor;
-        const marked = [...element.children].map((tab) => paint(tab) !== 'rgba(0, 0, 0, 0)');
-        return { marked, scrollbar: getComputedStyle(element).scrollbarWidth };
-      });
-    await expect.poll(look).toEqual({ marked: [false, true, false], scrollbar: 'thin' });
+    try {
+      await page.reload();
+      await selectLanguage(page, mode);
+      await expect(async () => {
+        await second.click();
+        await expect(second).toHaveAttribute('aria-selected', 'true', { timeout: 300 });
+      }).toPass();
+      const look = () =>
+        list.evaluate((element) => {
+          const paint = (tab) => getComputedStyle(tab).backgroundColor;
+          const marked = [...element.children].map((tab) => paint(tab) !== 'rgba(0, 0, 0, 0)');
+          return { marked, scrollbar: getComputedStyle(element).scrollbarWidth };
+        });
+      await expect.poll(look).toEqual({ marked: [false, true, false], scrollbar: 'thin' });
+    } finally {
+      // Lazy previews may still be fetching CSS when the tab assertions finish.
+      await page.unrouteAll({ behavior: 'wait' });
+    }
   },
 
   accordion: async ({ example, expect }) => {

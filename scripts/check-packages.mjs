@@ -357,6 +357,7 @@ try {
       module: 'NodeNext',
       jsx: 'react-jsx',
       strict: true,
+      noUncheckedSideEffectImports: true,
       noEmit: true,
     },
     files: ['types.tsx', 'style.tsx'],

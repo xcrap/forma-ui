@@ -93,6 +93,11 @@ async function checkTailwind(page, origin) {
     'aria-selected',
     'true',
   );
+  const terminal = await codeOf(page, 'Terminal');
+  assert.ok(terminal.includes('bun run fui --out src/forma.css src'));
+  assert.ok(terminal.some((cmd) => cmd.includes('bunx @tailwindcss/cli@4 -i src/site.css')));
+  const [target] = await codeOf(page, 'vite.config.js');
+  assert.ok(target.includes("import { defineConfig } from 'vite';"));
   const [setup] = await codeOf(page, 'src/site.css');
   assert.match(
     setup,
@@ -508,6 +513,8 @@ for (const [query, id] of Object.entries({
   fonts: 'tokens',
   rtl: 'accessibility',
   translation: 'control?section=words',
+  bun: 'installation',
+  bunx: 'installation',
   'browser support': 'installation?section=browsers',
   tailwind: 'installation?section=reset',
   'css reset': 'installation?section=reset',

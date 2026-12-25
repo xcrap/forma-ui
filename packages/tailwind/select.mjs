@@ -54,7 +54,7 @@ function selectors(names) {
   };
 }
 
-/** Keep original source order, including nested states and @apply, for Tailwind to compile. */
+/** Preserve the cascade and nested states in the selected component styles. */
 export function select(css, names) {
   const root = postcss.parse(css);
   root.walkComments((comment) => {

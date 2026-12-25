@@ -75,7 +75,12 @@ function source(file) {
     })
     .replace(/@import ['"](.+?)['"];/g, (_, name) => source(resolve(dirname(file), name)));
 }
-const components = source(resolve(core, '../tailwind/index.css'));
+// The index names the modules in cascade order. Read the compiled copies so the
+// consumer's utility prefix and theme resets cannot affect internal @apply rules.
+const components = read(resolve(core, '../tailwind/index.css')).replace(
+  /@import ['"](.+?)['"];/g,
+  (_, name) => source(resolve(core, name)),
+);
 const names = expand(requested);
 const selected = values.all ? components : select(components, names);
 let css = [

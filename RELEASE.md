@@ -1,21 +1,23 @@
 # Releasing Forma UI
 
+Only distribute the archives produced by `bun run pack:release`. Packing a workspace directly from a fresh checkout can omit the generated stylesheets and React output.
+
 ## Prepare the version
 
 1. Verify publishing rights for the `@forma-ui` scope and all three names on npm. A missing package in the registry does not establish ownership. Keep the root workspace private.
 2. Set one unused version in the root and all three package manifests. Update exact dependencies between Forma packages, the lockfile, examples and [release notes](CHANGELOG.md) together. Record migration steps for changed attributes, events and CSS variables.
-3. Use a clean checkout of the intended commit on `main`. Run the following in CI with Node.js 22.18 or newer, npm and the `zip` command. The package checks exercise installed tarballs. Keep the pack step last because the catalog build replaces `dist/`.
+3. Use a clean checkout of the intended commit on `main`. Run the following locally with Bun, Node.js 22.18 or newer, npm and the `zip` command. CI uses `npm ci` with the committed lockfile. The package checks exercise installed tarballs. Pack after the catalog checks because each build replaces `dist/`.
 
 ```sh
 set -e
-npm ci
-npx playwright install --with-deps chromium webkit
+bun install
+bunx playwright install --with-deps chromium webkit
 for check in catalog playgrounds a11y behaviors control theme advanced-forms packages
 do
-  npm run "check:$check"
+  bun run "check:$check"
 done
-npm run pack:release
-npm run check:release
+bun run pack:release
+bun run check:release
 cd dist/release
 shasum -a 256 -c SHA256SUMS
 unzip -t forma-ui-standalone-*.zip

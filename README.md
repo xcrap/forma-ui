@@ -8,21 +8,28 @@ Forma UI provides **73 component families and two admin patterns** for Tailwind 
 
 ## Use Forma in a project
 
-The three packages are pre-alpha and have not been published to npm. Use the downloads in the release build of the [installation guide](catalog/components/Guides.tsx), or build them in this workspace with Node.js 22.18 or later, npm and zip.
+Download the preview archives from [GitHub Releases](https://github.com/xcrap/forma-ui/releases) or build them in the Forma UI workspace. The examples use Bun. The build also needs Node.js 22.18 or later, its bundled npm CLI and the `zip` command.
 
 ```sh
-npm ci
-npm run pack:release
+bun install
+bun run pack:release
 ```
 
-The `dist/release/` directory contains the three npm archives, a standalone ZIP and checksums. Copy the archives you need into your project directory and run the matching command there.
+The `dist/release/` directory contains three package archives, a standalone ZIP and checksums. For static HTML, extract the ZIP at the site root and keep the `forma/` directory together.
 
-| Project                                       | Packages                                                                                           |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Tailwind CSS 4.3.5 or later in the 4.x series | `npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-tailwind-0.1.0.tgz`                              |
-| React 19 with Tailwind                        | `npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-tailwind-0.1.0.tgz ./forma-ui-react-0.1.0.tgz`   |
-| React 19 with standalone CSS                  | `npm install ./forma-ui-core-0.1.0.tgz ./forma-ui-react-0.1.0.tgz`                                 |
-| Static HTML                                   | Extract `forma-ui-standalone-0.1.0.zip` at the site root and keep the `forma/` directory together. |
+For Tailwind or React, keep the required archives next to your app’s `package.json` for future installs. Run this once in that directory so Bun resolves the shared core dependency from the local archive.
+
+```sh
+bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-0.1.0.tgz
+```
+
+Then run the command for your project. When switching to registry versions, remove the local override with `bun pm pkg delete overrides.@forma-ui/core`.
+
+| Project                                       | Packages                                                                                     |
+| --------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Tailwind CSS 4.3.5 or later in the 4.x series | `bun add ./forma-ui-core-0.1.0.tgz ./forma-ui-tailwind-0.1.0.tgz`                            |
+| React 19 with Tailwind                        | `bun add ./forma-ui-core-0.1.0.tgz ./forma-ui-tailwind-0.1.0.tgz ./forma-ui-react-0.1.0.tgz` |
+| React 19 with standalone CSS                  | `bun add ./forma-ui-core-0.1.0.tgz ./forma-ui-react-0.1.0.tgz`                               |
 
 ### Tailwind
 
@@ -42,22 +49,24 @@ In a project using the Tailwind Vite plugin, start your main stylesheet with the
 
 Use the same utilities in React through `className`. For interactive HTML import `enhance` from `@forma-ui/core` and call it once. Tailwind detects the utilities in your source files. The full import keeps all the components, including ones created at runtime.
 
-For a smaller stylesheet, run `npx fui --out src/forma.css src` before Tailwind builds, then use `@import './forma.css';` in place of the Forma package import in `src/site.css`. Add directories containing templates and use `--include dialog,toast` for component names supplied at runtime. For the Tailwind CLI without a bundler, add `--public-dir public` so icons and fonts load from the web root. See the [Tailwind package](packages/tailwind) for details.
+For a smaller stylesheet, run `bun run fui --out src/forma.css src` before Tailwind builds, then use `@import './forma.css';` in place of the Forma package import in `src/site.css`. Add directories containing templates and use `--include dialog,toast` for component names supplied at runtime. For the Tailwind CLI without a bundler, add `--public-dir public` so icons and fonts load from the web root. See the [Tailwind package](packages/tailwind) for details.
 
 ### How the styles are built
 
-The [component sources](packages/core/tailwind) combine Tailwind utilities with native selectors, interaction states and accessibility rules. [Theme utilities](packages/tailwind/tokens.css) read the same local `--fui-*` variables as the components. The catalog and showcase use the Tailwind Vite plugin. `npm run build:styles` compiles those component sources into ordinary CSS at the existing paths in `packages/core/styles/`. Edit the sources, never the generated files. The [changelog](CHANGELOG.md) covers migration and the [release checklist](RELEASE.md) covers publication and versioning.
+The [component sources](packages/core/tailwind) combine Tailwind utilities with native selectors, interaction states and accessibility rules. [Theme utilities](packages/tailwind/tokens.css) read the same local `--fui-*` variables as the components. The catalog and showcase use the Tailwind Vite plugin. `bun run build:styles` compiles those component sources into ordinary CSS at the existing paths in `packages/core/styles/`. Edit the sources, never the generated files. The [changelog](CHANGELOG.md) covers migration and the [release checklist](RELEASE.md) covers publication and versioning.
 
 ## Run the catalog
 
-Use Node.js 22.18 or later and npm.
+Use Bun and Node.js 22.18 or later.
 
 ```sh
-npm ci
-npm run dev
+bun install
+bun run dev
 ```
 
 Open the local URL printed by Vite.
+
+When copying examples, replace links under `/examples/html/` with your own destinations. The demo photos are separate from the packages. Use your own images or copy [the photos](examples/html/art) to `public/examples/html/art/`.
 
 The **Showcase** page in the catalog opens four finished products made with plain HTML and the core package:
 
@@ -69,8 +78,8 @@ The **Showcase** page in the catalog opens four finished products made with plai
 | [Turno](examples/html/turno/index.html)     | A shift planner for cafés, with a working week, prices, changes and sign-up                      |
 
 ```sh
-npm run build
-npm run preview
+bun run build
+bun run preview
 ```
 
 The build produces a static catalog in `dist/`, with the ready-made files for HTML pages in `dist/forma/`.
@@ -78,7 +87,7 @@ The build produces a static catalog in `dist/`, with the ready-made files for HT
 Every page of the catalog is a file of its own, such as `dist/components/button/index.html`, with its title, its description and a plain version for browsers without JavaScript. Any static host can serve them from the root of a domain. Give the build the address of the site to add what search engines and link previews ask for: canonical addresses, a full address for the preview image, `sitemap.xml` and `robots.txt`.
 
 ```sh
-SITE_URL=https://example.com npm run build
+SITE_URL=https://example.com bun run build
 ```
 
 ## Start with plain HTML
@@ -86,8 +95,8 @@ SITE_URL=https://example.com npm run build
 Build the ready-made files and copy the folder to your site.
 
 ```sh
-npm ci
-npm run build:forma
+bun install
+bun run build:forma
 cp -R dist/forma /path/to/site/public/
 ```
 
@@ -349,15 +358,15 @@ For component-specific changes, target public markup such as `[data-fui='button'
 ## Verify
 
 ```sh
-npx playwright install chromium webkit
-npm run check:packages
-npm run check:catalog
-npm run check:theme
-npm run check:playgrounds
-npm run check:advanced-forms
-npm run check:a11y
-npm run check:behaviors
-npm run check:control
+bunx playwright install chromium webkit
+bun run check:packages
+bun run check:catalog
+bun run check:theme
+bun run check:playgrounds
+bun run check:advanced-forms
+bun run check:a11y
+bun run check:behaviors
+bun run check:control
 ```
 
 The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted HTML and React examples. The behavior check operates interactive components with pointer and keyboard in HTML and React, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.

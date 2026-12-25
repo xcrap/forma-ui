@@ -25,16 +25,26 @@
   "type": "module",
   "style": "./index.css",
   "exports": {
-    ".": "./index.css",
-    "./tokens.css": "./tokens.css",
-    "./theme.css": "./theme.css"
+    ".": {
+      "types": "./styles.d.ts",
+      "default": "./index.css"
+    },
+    "./tokens.css": {
+      "types": "./styles.d.ts",
+      "default": "./tokens.css"
+    },
+    "./theme.css": {
+      "types": "./styles.d.ts",
+      "default": "./theme.css"
+    }
   },
   "bin": {
     "fui": "./cli.mjs"
   },
   "files": [
     "*.css",
-    "*.mjs"
+    "*.mjs",
+    "styles.d.ts"
   ],
   "engines": {
     "node": ">=22.18"

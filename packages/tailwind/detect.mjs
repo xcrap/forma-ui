@@ -143,14 +143,22 @@ export function detect(source) {
     /\b(?:import|export)\s*(?:[\w$]+\s*,\s*)?(\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*['"]@forma-ui\/(react|core)(?:\/[^'"]*)?['"]/g;
   const load =
     /\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*['"]@forma-ui\/(react|core)(?:\/[^'"]*)?['"]\s*\)/g;
+  function bindings(owner, specifiers) {
+    const list = specifiers.slice(1, -1).replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '');
+    for (const item of list.split(',')) include(found, owner, item.trim().split(/[\s:=]/)[0]);
+  }
   for (const [, specifiers, owner] of [...text.matchAll(imports), ...text.matchAll(load)]) {
     if (!specifiers.startsWith('{')) {
       const prefix = specifiers.split(/\s+/).at(-1).replaceAll('$', '\\$');
       const access = new RegExp(`(?<![\\w$])${prefix}\\s*(?:\\.\\s*|\\[\\s*['"])([\\w$]+)`, 'g');
       for (const [, name] of text.matchAll(access)) include(found, owner, name);
+      const destructure = new RegExp(
+        `\\b(?:const|let|var)\\s*(\\{[^{}]*\\})\\s*=\\s*${prefix}(?![\\w$])`,
+        'g',
+      );
+      for (const [, list] of text.matchAll(destructure)) bindings(owner, list);
     } else {
-      const list = specifiers.slice(1, -1).replace(/\/\*[^]*?\*\/|\/\/[^\n]*/g, '');
-      for (const item of list.split(',')) include(found, owner, item.trim().split(/[\s:]/)[0]);
+      bindings(owner, specifiers);
     }
   }
   if (

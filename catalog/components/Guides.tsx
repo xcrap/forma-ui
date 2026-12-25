@@ -70,9 +70,14 @@ const tailwindLine = `@layer theme, base, fui.tokens, fui.looks, fui.components,
 const tailwindDialog = firstDialog
   .replace('data-dialog-open', 'class="rounded-fui-full" data-dialog-open')
   .replace('<p>', '<p class="text-fui-muted">');
-const pack = `npm ci
-npm run pack:release`;
-const buildTarget = `export default defineConfig({
+const pack = `bun install
+bun run pack:release`;
+const installArchives = (name: 'tailwind' | 'react') =>
+  `bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-${version}.tgz
+bun add ./forma-ui-core-${version}.tgz ./forma-ui-${name}-${version}.tgz`;
+const buildTarget = `import { defineConfig } from 'vite';
+
+export default defineConfig({
   build: { cssTarget: ['chrome123', 'edge123', 'firefox125', 'safari17.5'] },
 });`;
 
@@ -111,24 +116,21 @@ function TailwindSteps() {
           <Downloads names={['core', 'tailwind', 'react']} />
           <p>
             Start with a project using Tailwind CSS 4.3.5 or later in the 4.x series. To build the
-            archives yourself, run these commands in the Forma UI workspace with Node.js 22.18 or
-            later.
+            archives yourself, run these commands in the Forma UI workspace with Bun and Node.js
+            22.18 or later.
           </p>
           <CodeBlock label="Terminal" collapsible={false} source={pack} />
         </Step>
         <Step title="Install in your project">
           <p>
             Put the core and Tailwind archives from the download or <code>dist/release</code> next
-            to your project’s <code>package.json</code>. Run this from there.
+            to your project’s <code>package.json</code>. Keep them there for future installs. The
+            first command tells Bun to use the local core archive for all Forma packages.
           </p>
-          <CodeBlock
-            label="Terminal"
-            collapsible={false}
-            source={`npm install ./forma-ui-core-${version}.tgz ./forma-ui-tailwind-${version}.tgz`}
-          />
+          <CodeBlock label="Terminal" collapsible={false} source={installArchives('tailwind')} />
           <p>
             For React 19, copy the React archive too and add{' '}
-            <code>./forma-ui-react-{version}.tgz</code> to the same command.
+            <code>./forma-ui-react-{version}.tgz</code> to the <code>bun add</code> line.
           </p>
         </Step>
         <Step title="Use one stylesheet">
@@ -196,7 +198,7 @@ export function Review() {
           <CodeBlock
             label="Terminal"
             collapsible={false}
-            source="npx fui --out src/forma.css src"
+            source="bun run fui --out src/forma.css src"
           />
           <p>
             In <code>src/site.css</code>, replace the last import with the line below. If a
@@ -212,8 +214,8 @@ export function Review() {
           <CodeBlock
             label="Terminal"
             collapsible={false}
-            source={`npx fui --out src/forma.css --public-dir public src
-npx @tailwindcss/cli -i src/site.css -o public/site.css --minify`}
+            source={`bun run fui --out src/forma.css --public-dir public src
+bunx @tailwindcss/cli@4 -i src/site.css -o public/site.css --minify`}
           />
         </Step>
       </ol>
@@ -315,8 +317,8 @@ function Install() {
                     <CodeBlock
                       label="Terminal"
                       collapsible={false}
-                      source={`npm ci
-npm run build:forma
+                      source={`bun install
+bun run build:forma
 cp -R dist/forma ../my-site/public/`}
                     />
                   </Step>
@@ -382,20 +384,21 @@ ${bodyRule.replace(/^/gm, '  ')}
                   <Step title="Get the packages">
                     <Downloads names={['core', 'react']} />
                     <p>
-                      The packages are not on npm yet. To build the archives yourself, run these
-                      commands in the Forma UI workspace.
+                      To build the archives yourself, run these commands in the Forma UI workspace
+                      with Bun and Node.js 22.18 or later.
                     </p>
                     <CodeBlock label="Terminal" collapsible={false} source={pack} />
                   </Step>
                   <Step title="Install both packages">
                     <p>
                       Put the core and React archives from the download or <code>dist/release</code>{' '}
-                      in the root of your React 19 app and run this there.
+                      next to your React 19 app’s <code>package.json</code>. Keep them there for
+                      future installs. The first command tells Bun to use the local core archive.
                     </p>
                     <CodeBlock
                       label="Terminal"
                       collapsible={false}
-                      source={`npm install ./forma-ui-core-${version}.tgz ./forma-ui-react-${version}.tgz`}
+                      source={installArchives('react')}
                     />
                   </Step>
                   <Step title="Import the stylesheet">
@@ -500,10 +503,16 @@ export function Preferences() {
         </p>
         <p>
           A build for older browsers rewrites <code>:dir(rtl)</code> as a list of languages, and
-          then <code>dir="rtl"</code> alone does nothing. In Vite, name the browsers.
+          then <code>dir="rtl"</code> alone does nothing. In Vite, add <code>build.cssTarget</code>
+          to your existing configuration and keep your plugins.
         </p>
         <CodeBlock label="vite.config.js" collapsible={false} source={buildTarget} />
         <NoteTitle id="files" />
+        <p>
+          When copying examples, replace links under <code>/examples/html/</code> with your own
+          destinations. The demo photos live in <code>examples/html/art/</code> in the repository.
+          Use your own images or copy that folder to the same path under your public directory.
+        </p>
         <p>
           A host other than the one of your page, such as a CDN, has to send{' '}
           <code>Access-Control-Allow-Origin</code> with the files. Without it the script does not
