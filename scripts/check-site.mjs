@@ -446,6 +446,33 @@ async function checkSearchSays(page) {
   await page.context().close();
 }
 
+/** The menu at the top marks the section of a page in its file already, not only with the script. */
+async function checkMenu(browser, origin) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  for (const [address, name] of [
+    ['/guides/installation/', 'Install'],
+    ['/components/button/', 'Components'],
+    ['/guides/validation/', 'Guides'],
+    ['/patterns/', 'Guides'],
+    ['/themes/', 'Themes'],
+  ]) {
+    await page.goto(origin + address);
+    await expect(page.locator('.top-links [aria-current]'), address).toHaveText([name]);
+  }
+  await page.close();
+  const drawn = await browser.newPage();
+  const links = () =>
+    drawn
+      .locator('.top-links a')
+      .evaluateAll((all) => all.map((a) => [a.textContent, a.href, a.ariaCurrent].join(' ')));
+  await drawn.goto(origin + '/guides/installation/', { waitUntil: 'commit' });
+  await drawn.locator('.top-links a').last().waitFor();
+  const before = await links();
+  await expect(drawn.locator('#main-content:not(.still) h1').first()).toBeVisible();
+  assert.deepEqual(await links(), before, 'The menu stays the same when the script draws it');
+  await drawn.close();
+}
+
 /** The page for an unknown address belongs to no section, and looks like every other page. */
 async function checkUnknownAddress(page, origin) {
   const top = () =>
@@ -899,6 +926,7 @@ await withCatalog(async (browser, origin) => {
   await checkModes(await open('guides/theming/#modes', { colorScheme: 'light' }));
   await checkNarrow(await open('components/dialog/', { viewport: { width: 390, height: 740 } }));
   await checkSearchSays(await open(''));
+  await checkMenu(browser, origin);
   await checkUnknownAddress(await open('components/nothing-here/'), origin);
   await checkFiles(browser, origin);
   await checkOldAddresses(await open(''), origin);

@@ -3,7 +3,7 @@ import { Menu, Moon, Search, Sun } from 'lucide-react';
 import { Button, Dialog, DialogBody, Input, InputGroup } from 'formafui/react';
 import { saveAppearance } from 'formafui/theme';
 import { composing } from '../../packages/core/src/composing.js';
-import { categories, entries, guides, isPattern } from '../registry';
+import { categories, entries, menu, menuOf } from '../registry';
 import { components, everything, pages, patterns } from '../destinations';
 import { keepRecent } from '../recent';
 import { find, type Destination } from '../search';
@@ -184,27 +184,8 @@ function PhoneMenu({ route }: { route: string }) {
   );
 }
 
-const sections = [
-  ['Components', 'components'],
-  ['Patterns', 'patterns'],
-  ['Guides', 'installation'],
-  ['Themes', 'themes'],
-  ['Showcase', 'showcase'],
-] as const;
-
-/** The section of the header that a page belongs to. */
-function sectionOf(route: string): (typeof sections)[number][0] | undefined {
-  if (route === 'overview') return;
-  const own = sections.find(([, id]) => id === route);
-  if (own) return own[0];
-  const entry = entries.find(({ id }) => id === route);
-  if (entry) return isPattern(entry) ? 'Patterns' : 'Components';
-  // An unknown address belongs to none of them.
-  return guides.some(({ id }) => id === route) ? 'Guides' : undefined;
-}
-
 export function Masthead({ route, dark }: { route: string; dark: boolean }) {
-  const current = sectionOf(route);
+  const current = menuOf(route);
   useEffect(() => {
     if (entries.some(({ id }) => id === route)) keepRecent(route);
   }, [route]);
@@ -216,8 +197,8 @@ export function Masthead({ route, dark }: { route: string; dark: boolean }) {
         <span className="version">v0.1</span>
       </div>
       <nav className="top-links" aria-label="Sections">
-        {sections.map(([name, id]) => (
-          <a key={id} href={addressOf(id)} aria-current={current === name ? 'true' : undefined}>
+        {menu.map(([name, id]) => (
+          <a key={id} href={addressOf(id)} aria-current={current === id ? 'true' : undefined}>
             {name}
           </a>
         ))}

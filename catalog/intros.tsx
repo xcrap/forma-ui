@@ -2,7 +2,7 @@ import { createElement, type ReactNode } from 'react';
 import { looks } from 'formafui/theme';
 import { sites } from './components/sites';
 import { components } from './destinations';
-import { entries, guides } from './registry';
+import { entries, guides, menuOf } from './registry';
 
 /*
   The title of every page and the sentence below it. scripts/build-pages.mjs writes them
@@ -59,7 +59,14 @@ const wide = ['themes', 'showcase'];
 const guide = ['article.component-doc guide', 'header.doc-heading'];
 const detail = ['article.component-doc', 'header.doc-heading'];
 
-export type Intro = { name: string; text: ReactNode; frame: string[]; wide?: boolean };
+export type Intro = {
+  name: string;
+  text: ReactNode;
+  frame: string[];
+  wide?: boolean;
+  /** The page in the menu at the top that this one belongs to. */
+  section?: string;
+};
 export const intros: Record<string, Intro> = {};
 for (const { id, name } of guides) {
   if (!(id in texts)) continue;
@@ -67,6 +74,7 @@ for (const { id, name } of guides) {
 }
 for (const { id, name, description } of entries)
   intros[id] = { name, text: description, frame: detail };
+for (const [id, intro] of Object.entries(intros)) intro.section = menuOf(id);
 
 /** The title of a page as the page itself draws it. */
 export function Title({ of, id }: { of: string; id?: string }) {

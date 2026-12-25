@@ -272,3 +272,22 @@ export const guides = [
     description: 'Four finished pages made with one library.',
   },
 ] as const;
+
+/** The menu at the top, by name and page. index.html has the same links for the first paint. */
+export const menu = [
+  ['Components', 'components'],
+  ['Install', 'installation'],
+  ['Guides', 'theming'],
+  ['Themes', 'themes'],
+  ['Showcase', 'showcase'],
+] as const;
+
+/** The page in the menu that another page belongs to. An unknown address belongs to none. */
+export function menuOf(route: string): string | undefined {
+  if (route === 'overview') return;
+  if (menu.some(([, id]) => id === route)) return route;
+  const entry = entries.find(({ id }) => id === route);
+  // The patterns stand among the guides, as they do in the list at the side.
+  if (entry) return isPattern(entry) ? 'theming' : 'components';
+  return guides.some(({ id }) => id === route) ? 'theming' : undefined;
+}
