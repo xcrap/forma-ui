@@ -63,22 +63,24 @@ export function bindPicker(
       },
     },
   );
+  // One end of a range can wait for the other. The panel is of use as long as one of them is free.
+  const locked = () => inputs.every(dateLocked);
   function show() {
     asked = undefined;
-    if (trigger.disabled || inputs.some(dateLocked)) return;
+    if (trigger.disabled || locked()) return;
     refresh(true);
     flyout.open();
     focus();
     report();
   }
   function open(from) {
-    if (trigger.disabled || inputs.some(dateLocked)) return;
+    if (trigger.disabled || locked()) return;
     origin = from;
     asked = trigger;
     if (askOpen(root, true, 'trigger')) show();
   }
   function sync() {
-    trigger.disabled = inputs.some(dateLocked);
+    trigger.disabled = locked();
     markEmpty(inputs);
     if (trigger.disabled) flyout.close('dismiss', true);
     refresh(flyout.isOpen);
@@ -98,7 +100,7 @@ export function bindPicker(
   for (const input of inputs) {
     for (const type of ['input', 'change', 'blur']) listen(input, type, sync);
     replacePopup(input, listen, (event) => {
-      if (!flyout.isOpen) open(event.type === 'keydown' ? input : trigger);
+      if (!flyout.isOpen && !dateLocked(input)) open(event.type === 'keydown' ? input : trigger);
     });
   }
   return {

@@ -1,8 +1,8 @@
 import { Button, ButtonLink } from '@forma-ui/react';
 
-const line = `@layer theme, base, fui, components, utilities;
-@import 'tailwindcss';
-@import '@forma-ui/tailwind';`;
+// For the Tailwind CLI. It brings the icons and the font along, which the full import leaves to Vite.
+const line = `@import 'tailwindcss';
+@import '@forma-ui/tailwind/auto.css';`;
 
 export function Begin() {
   return (

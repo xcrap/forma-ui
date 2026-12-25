@@ -17,10 +17,28 @@ import {
   symbolOf,
 } from './shared.js';
 
+/**
+ * A page that was saved and is shown again has the select as it was left: out of sight, with a label
+ * for a button that is gone. Both go back to how the page wrote them.
+ */
+function mend(root, select) {
+  const { id } = select;
+  const named = id && root.getRootNode().querySelector(`label[data-select-id="${CSS.escape(id)}"]`);
+  for (const label of [named, root.closest('label[data-select-id]')]) {
+    if (!label) continue;
+    if (label.dataset.selectId) label.htmlFor = label.dataset.selectId;
+    else label.removeAttribute('for');
+    delete label.dataset.selectId;
+  }
+  select.hidden = false;
+  delete root.dataset.enhanced;
+}
+
 // Keep the real select as the form control. The searchable view can be detached
 // without losing its value, required constraint, option list or form owner.
 export function enhanceSelectMenu(root) {
   const select = root.querySelector('select');
+  if (select && root.dataset.enhanced !== undefined) mend(root, select);
   // A field around the component can bring the label.
   const label = root.querySelector('label') ?? select?.labels[0];
   // Without a label of its own, the name can be one that only assistive technology hears.
@@ -63,7 +81,11 @@ export function enhanceSelectMenu(root) {
       : told || wrapped
         ? trigger.id
         : label.id;
-  if (label) label.htmlFor = trigger.id;
+  if (label) {
+    label.htmlFor = trigger.id;
+    // What it was for, see mend().
+    label.dataset.selectId = oldFor ?? '';
+  }
   const clear = make('button', 'clear');
   clear.type = 'button';
   const cross = glyph(doc, 'x');
@@ -455,6 +477,7 @@ export function enhanceSelectMenu(root) {
     actions.remove();
     panel.remove();
     select.hidden = wasHidden;
+    delete label?.dataset.selectId;
     if (oldFor === null) label.removeAttribute('for');
     else if (label) label.htmlFor = oldFor;
     if (label && !initialLabelId) label.removeAttribute('id');

@@ -1,5 +1,17 @@
 # Forma UI changelog
 
+## Next preview
+
+1. A date range with one locked date lets you choose the other one. Preview 5 locked both. The calendar refuses days that make no valid range with the locked date, and Clear empties only the date that is free.
+2. A composer without a stop button no longer fails with a call stack error when it is busy.
+3. A select menu works again after the browser restores a saved copy of the page, as Turbo and htmx do for the Back button.
+4. Long tables respond at once. Checking a row or opening a row menu made Chrome style every cell again. In a table with 1,000 rows, it now styles about 60 elements in place of 19,000.
+5. The start page and the guides show the Tailwind import that fits your build: `auto.css` for the Tailwind CLI, the full import for Vite and other bundlers. The React guide has its own lines for Tailwind.
+6. `fui build`, `fui check` and `auto.css` read every text file below a folder that you name with `-i` or `@source`, also in `vendor`, `dist` and `node_modules`. A template that is not UTF-8 no longer stops the build.
+7. They also find component names in bound attributes, conditions, joined strings, lazy React imports, Rails `data:` hashes and `dataset` properties. When a name cannot be read, a warning gives the file and the line.
+8. `auto.css` prints how many components and files it found, and every build warns when it finds none. `fui check` reports the same warnings as the build.
+9. `fui build` reads templates on several threads, which makes large projects about four times as fast.
+
 ## 0.1.0-preview.5
 
 Install the CLI and package archives together from the [same preview](README.md#use-forma-in-a-project). Each preview now has its own version, so `fui info` can flag older packages.

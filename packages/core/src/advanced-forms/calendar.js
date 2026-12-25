@@ -53,8 +53,21 @@ export function bindCalendar(
   { inputs, control = inputs[0], view, store, fits = (day) => onStep(control, day), onPick },
 ) {
   const [start, end] = inputs;
-  // Date and time panels can have a field each. A shared calendar writes both ends.
-  const locked = () => (store ? dateLocked(control) : inputs.some(dateLocked));
+  // Date and time panels can have a field each. A shared calendar works as long as one end is free.
+  const locked = () => (store ? dateLocked(control) : inputs.every(dateLocked));
+  /** The only end of a range that can be written, while the other one is locked. */
+  function onlyFree() {
+    const free = end && !store ? inputs.filter((input) => !dateLocked(input)) : [];
+    return free.length === 1 ? free[0] : undefined;
+  }
+  /** Whether a day and the locked end of the range make no range together. */
+  function against(day) {
+    const free = onlyFree();
+    const other = free && dayOf((free === start ? end : start).value);
+    if (!other) return false;
+    const [from, to] = free === start ? [day, other] : [other, day];
+    return from > to || Boolean(obstacle(root, notes, from, to)) || !fitsRule(root, from, to);
+  }
   const doc = root.ownerDocument;
   let today = civilToday();
   const locale = localeOf(root);
@@ -307,7 +320,7 @@ export function bindCalendar(
       }
     }
     const far = outOfReach(value);
-    if ((far || !fits(value)) && !button.hasAttribute('aria-disabled')) {
+    if ((far || against(value) || !fits(value)) && !button.hasAttribute('aria-disabled')) {
       // The keys pass over it, on their way to the next one that can be chosen.
       button.setAttribute('aria-disabled', 'true');
       button.dataset[far ? 'outOfReach' : 'offStep'] = '';
@@ -411,9 +424,14 @@ export function bindCalendar(
   }
   /** Put a day where it belongs. Says whether that completes the choice. */
   function pick(value) {
+    const free = onlyFree();
     if (store) store(value);
     else if (!end) updateDate(start, value);
-    else if (aim === end && start.value && end.value) {
+    else if (free) {
+      updateDate(free, value);
+      // The page can wait for this one before it lets people choose the other.
+      return dateLocked(free === start ? end : start);
+    } else if (aim === end && start.value && end.value) {
       // Only the end was asked for. A day before the start cannot be one, so it moves the start,
       // and the end is still to be chosen.
       const whole =
@@ -462,7 +480,7 @@ export function bindCalendar(
       tellMonth();
     } else if (value) {
       if (locked()) return;
-      const blocked = button.hasAttribute('aria-disabled');
+      const blocked = button.hasAttribute('aria-disabled') || against(value);
       const before = inputs.map((input) => input.value);
       picking = true;
       const complete = !blocked && pick(value);

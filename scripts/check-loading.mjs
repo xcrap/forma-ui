@@ -152,9 +152,8 @@ async function checkPage(browser, origin, id, next, size) {
   });
   // The menu of a phone would have to be opened first. The address leads the same way.
   await page.evaluate((address) => location.assign(address), addressOf(next));
-  // The Tailwind import is shared by all pages. The rendered example identifies the destination.
   await expect(page.locator('.detail-stage').first()).toHaveAttribute('data-example', next);
-  await expect(page.locator('.doc-import')).toContainText("@import '@forma-ui/tailwind';");
+  await expect(page.locator('.doc-import')).toContainText(`data-fui="${next}"`);
   verify(await settled(), `${next} after ${where}`);
   await page.close();
 }
@@ -521,6 +520,57 @@ async function checkRestyling(browser, origin) {
   await page.close();
 }
 
+/**
+ * The same inside our own components. After `:has()`, a last part without a name (`~ *`, `+ *`) or a
+ * bar that follows the state of all rows made Chrome style every cell again for one checked box.
+ */
+async function checkRestylingInside(browser, origin) {
+  const page = await browser.newPage();
+  const rows = Array.from(
+    { length: 300 },
+    (_, index) => `<tr>
+      <td><input type="checkbox" data-fui="checkbox" aria-label="Select ${index}"></td>
+      <th scope="row"><a href="#${index}" data-part="row-link">Order ${index}</a></th>
+      <td><span data-fui="badge">Paid</span></td>
+      <td data-part="actions"><div data-fui="dropdown">
+        <button type="button" data-fui="button" popovertarget="menu-${index}">More</button>
+        <div id="menu-${index}" popover data-part="panel" role="menu">
+          <button type="button" role="menuitem">Open</button></div></div></td>
+    </tr>`,
+  ).join('');
+  const fields = Array.from(
+    { length: 200 },
+    (_, index) => `<div data-fui="field"><label for="field-${index}">Name</label>
+      <input id="field-${index}" data-fui="input" value="a"><small data-part="hint">Hint</small></div>`,
+  ).join('');
+  await page.route('**/restyling-inside.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><html lang="en"><link rel="stylesheet" href="/forma/styles/index.css">
+        <div data-fui="table-frame"><div data-part="scroll" data-sticky="both">
+          <table data-fui="table"><thead><tr><td></td><th>Order</th><th>State</th><td></td></tr></thead>
+          <tbody>${rows}</tbody></table></div>
+          <div data-fui="action-bar" data-part="selection"><p data-part="message">1 selected</p></div>
+        </div><form>${fields}</form>`,
+    }),
+  );
+  await page.goto(origin + '/restyling-inside.html');
+  const bar = page.locator('[data-fui="action-bar"]');
+  assert.equal(await bar.isVisible(), false, 'The bar waits for a checked row');
+  const changes = {
+    'one checked row': () => (document.querySelector('tbody input').checked = true),
+    'one more checked row': () => (document.querySelectorAll('tbody input')[4].checked = true),
+    'one open menu': () => document.querySelector('#menu-3').showPopover(),
+    'one letter in a field': () => document.querySelector('#field-3').setAttribute('value', 'ab'),
+  };
+  for (const [name, change] of Object.entries(changes)) {
+    const count = await restyled(page, change);
+    assert.ok(count > 0 && count < 150, `${name} restyles ${count} elements`);
+  }
+  assert.ok(await bar.isVisible(), 'The bar comes without a script');
+  await page.close();
+}
+
 /** A small edit should cost the same on a long form as on a short one. */
 async function checkEdits(browser, origin) {
   const page = await browser.newPage();
@@ -739,6 +789,7 @@ const parts = {
   async rules(browser, origin) {
     await checkUse();
     await checkRestyling(browser, origin);
+    await checkRestylingInside(browser, origin);
     await checkEdits(browser, origin);
     await checkSelectors(browser, origin);
     await checkCharts(browser, origin);

@@ -1590,6 +1590,12 @@
     );
     --_room: calc(var(--_button) + var(--_side));
   }
+  :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker'])
+    [data-part='fields']
+    > div
+    > :not(input, [data-part='calendar-trigger']) {
+    @apply col-span-full;
+  }
   /* Only the field with the button keeps room for it. */
   :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker'])
     [data-part='fields']
@@ -1602,9 +1608,6 @@
     column-gap: 0;
     [data-full-width]:not([data-full-width='false']) > [data-part='fields'] > & {
       grid-template-columns: minmax(0, 1fr);
-    }
-    > :not(input, [data-part='calendar-trigger']) {
-      @apply col-span-full;
     }
     /* Without a label of its own, the field is the first row. */
     --_row: 1;

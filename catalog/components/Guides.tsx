@@ -67,6 +67,9 @@ const layerNote = `<style>
 <link rel="stylesheet" href="/forma/styles/index.css">`;
 
 const tailwindLine = `@layer theme, base, fui.tokens, fui.looks, fui.components, components, utilities;`;
+const fullImport = `${tailwindLine}
+@import 'tailwindcss';
+@import '@forma-ui/tailwind';`;
 const tailwindDialog = firstDialog.replace(
   'data-dialog-open',
   'class="rounded-full" data-dialog-open',
@@ -273,7 +276,9 @@ function TailwindIntegration() {
       <h3>Build with the Tailwind CLI alone</h3>
       <p>
         To bundle Forma CSS into your existing stylesheet in place of the native build, use the
-        automatic import. It includes the theme utilities. Remove the separate Forma links.
+        automatic import. It includes the theme utilities. Remove the separate Forma links. With
+        Vite or another bundler, use the <a href="/guides/installation/#reset">full import</a>,
+        which lets the bundler bring the fonts and icons.
       </p>
       <CodeBlock
         label="src/site.css"
@@ -457,6 +462,13 @@ function Install() {
 import './site.css';`}
                     />
                     <CodeBlock label="site.css" collapsible={false} source={bodyRule} />
+                    <p>
+                      With Tailwind, add the Tailwind archive to the command above and leave the
+                      Forma import out of <code>main.tsx</code>. Tailwind’s reset would come after
+                      it and undo parts of the components. Put these lines at the top of{' '}
+                      <code>site.css</code> instead.
+                    </p>
+                    <CodeBlock label="site.css" collapsible={false} source={fullImport} />
                   </Step>
                   <Step title="Use a component">
                     <p>
@@ -548,20 +560,17 @@ fui check -i ${language === 'tailwind' ? './sources/styles.css' : language === '
           reset in an earlier layer.
         </p>
         <CodeBlock label="index.html" collapsible={false} source={layerNote} />
-        <p>When combining stylesheets, put the reset before Forma and utilities after it.</p>
+        <p>
+          When combining stylesheets, put the reset before Forma and utilities after it. This line
+          sets that order, so it has to come before every other stylesheet of the page.
+        </p>
         <CodeBlock label="site.css" collapsible={false} source={tailwindLine} />
         <p>
           With a bundler that handles CSS assets, you can include every component by using the full
           CSS import below in place of the{' '}
           <a href="/guides/installation/#tailwind">automatic import</a>.
         </p>
-        <CodeBlock
-          label="src/site.css"
-          collapsible={false}
-          source={`${tailwindLine}
-@import 'tailwindcss';
-@import '@forma-ui/tailwind';`}
-        />
+        <CodeBlock label="src/site.css" collapsible={false} source={fullImport} />
         <p>
           Tailwind Preflight can change unstyled elements inside a component. To match the catalog’s
           browser defaults with the full import, use the theme and utility layers without Preflight.

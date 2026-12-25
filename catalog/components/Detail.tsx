@@ -315,11 +315,9 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
           <CopyCode
             className="doc-import"
             text={
-              mode === 'tailwind'
-                ? "@import '@forma-ui/tailwind';"
-                : mode === 'html'
-                  ? attributeOf(entry)
-                  : 'import { ' + exportsFor(entry.id).join(', ') + " } from '@forma-ui/react';"
+              mode === 'react'
+                ? 'import { ' + exportsFor(entry.id).join(', ') + " } from '@forma-ui/react';"
+                : attributeOf(entry)
             }
           />
           {mode === 'tailwind' && (

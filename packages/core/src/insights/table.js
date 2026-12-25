@@ -56,15 +56,16 @@ export function enhanceTable(table) {
   let last;
   let known = '';
   function count(tell) {
-    if (!on('selectable')) return;
+    const bar = frame?.querySelector('[data-part="selection"]');
+    if (!bar && !on('selectable')) return;
     const values = chosen();
+    // Safari does not tell the bar when the last row is unchecked, or leaves the page.
+    bar?.toggleAttribute('data-empty', !values.length);
+    if (!on('selectable')) return;
     const all = table.tHead?.querySelector(box);
     // A row that is chosen for good counts as well.
     if (all) showAll(all, boxes(), values.length > 0);
-    const bar = frame?.querySelector('[data-part="selection"]');
     const number = bar?.querySelector('[data-part="count"]');
-    // Safari does not look at :has(:checked) again when checked rows leave the page.
-    bar?.toggleAttribute('data-empty', !values.length);
     // While the bar fades out it keeps the last number.
     if (number && values.length && number.textContent !== String(values.length))
       number.textContent = values.length;

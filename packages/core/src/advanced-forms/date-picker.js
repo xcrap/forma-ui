@@ -93,7 +93,6 @@ export function enhanceDatePicker(root) {
       } else calendar.show(day);
     },
     onClear() {
-      if (inputs.some(dateLocked)) return;
       for (const input of inputs.toReversed()) updateDate(input, '');
       flyout.close('pick');
     },
@@ -119,7 +118,9 @@ export function enhanceDatePicker(root) {
   function refresh(shown) {
     face?.draw();
     if (!shown) return;
-    clear.hidden = inputs.some((input) => input.required) || !inputs.some((input) => input.value);
+    clear.hidden =
+      inputs.some((input) => input.required) ||
+      !inputs.some((input) => input.value && !dateLocked(input));
     bar.hidden = clear.hidden && !calendar.noted && !today;
     // Only a day that can be chosen.
     if (today && inputs.length < 2) today.disabled = !calendar.takes(civilToday());

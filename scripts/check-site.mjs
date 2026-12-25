@@ -254,8 +254,14 @@ async function checkTailwind(page, origin) {
   await dialog.getByRole('button', { name: 'Done' }).click();
   await expect(dialog).toBeHidden();
 
+  // The start page gives the lines of the guide, which bring the icons and the font along.
+  await page.goto(origin);
+  await expect(page.locator('#front-line')).toHaveText(
+    /^@import 'tailwindcss';\s*@import '@forma-ui\/tailwind\/auto\.css';$/,
+  );
   await page.goto(origin + '/components/button/');
-  await expect(page.locator('.doc-import')).toContainText("@import '@forma-ui/tailwind'");
+  // The setup is behind the link beside it. What a page is about is the name to write.
+  await expect(page.locator('.doc-import')).toContainText('data-fui="button"');
   await showExample(page, 'overview');
   const example = page.locator('[data-doc-example="overview"]');
   const frame = example.frameLocator('iframe').locator('[data-preview-content]');

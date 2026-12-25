@@ -1,4 +1,21 @@
 @layer fui.tokens, fui.looks, fui.components;
+/* What a table frame says to its bar. Handed down to everything, it would reach every cell. */
+@property --_frame-display {
+  syntax: '*';
+  inherits: false;
+}
+@property --_frame-opacity {
+  syntax: '*';
+  inherits: false;
+}
+@property --_frame-transform {
+  syntax: '*';
+  inherits: false;
+}
+@property --_frame-time {
+  syntax: '*';
+  inherits: false;
+}
 @layer fui.components {
   /*
     A bar for what can be done now: save a form, or act on the rows that are checked. It is the last
@@ -88,9 +105,7 @@
   [data-fui='action-bar']:is(
     [hidden]:not([hidden='until-found' i]),
     [data-show='changes']:not([data-open]),
-    [data-part='selection'][data-empty],
-    [data-fui='table-frame']:not(:has(tbody > tr > :first-child > [data-fui='checkbox']:checked))
-      > [data-part='selection']
+    [data-part='selection'][data-empty]
   ) {
     @apply hidden;
     opacity: 0;
@@ -98,8 +113,43 @@
     transition-duration:
       var(--fui-duration-fade), var(--fui-duration-fast), var(--fui-duration-fade);
   }
-  /* A form still has to be sent when no script can tell that it has changed. */
+  /*
+    The frame says that a row is checked, and only the bar hears it. In a rule that goes on from
+    :has() to the bar, Chrome would style every cell of the table again for each row.
+  */
+  [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked) {
+    --_frame-display: flex;
+    --_frame-opacity: 1;
+    --_frame-transform: none;
+    --_frame-time: var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade);
+  }
+  [data-fui='table-frame']
+    > [data-fui='action-bar'][data-part='selection']:not([data-empty], [hidden]) {
+    --_frame-display: inherit;
+    --_frame-opacity: inherit;
+    --_frame-transform: inherit;
+    --_frame-time: inherit;
+    display: var(--_frame-display, none);
+    opacity: var(--_frame-opacity, 0);
+    transform: var(--_frame-transform, translateY(calc(var(--_rise) / 2)));
+    transition-duration: var(
+      --_frame-time,
+      var(--fui-duration-fade),
+      var(--fui-duration-fast),
+      var(--fui-duration-fade)
+    );
+    @starting-style {
+      opacity: 0;
+      transform: translateY(var(--_rise));
+    }
+  }
   @media (scripting: none) {
+    /* Safari does not tell the bar that nothing is checked any more. With a script, `data-empty` does. */
+    [data-fui='table-frame']:not(:has(tbody > tr > :first-child > [data-fui='checkbox']:checked))
+      > [data-fui='action-bar'][data-part='selection'] {
+      @apply hidden;
+    }
+    /* A form still has to be sent when no script can tell that it has changed. */
     [data-fui='action-bar'][data-show='changes']:not([hidden]) {
       @apply flex;
       opacity: 1;

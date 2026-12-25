@@ -1,6 +1,6 @@
 import { accepts, fileName } from '../advanced-forms/files.js';
 import { glyph } from '../advanced-forms/shared.js';
-import { showBusy } from '../busy.js';
+import { showBusy as markBusy } from '../busy.js';
 import { composing } from '../composing.js';
 import { attachTips } from '../tips.js';
 import { showProblem } from '../validation.js';
@@ -127,7 +127,7 @@ export function enhanceComposer(root) {
     if (!send) return;
     if (!stop) {
       // Without a way to stop, the button itself says that it is working.
-      showBusy(send, now);
+      markBusy(send, now);
       return;
     }
     const [shown, hidden] = now ? [stop, send] : [send, stop];

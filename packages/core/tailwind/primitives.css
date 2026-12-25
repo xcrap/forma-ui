@@ -3067,8 +3067,8 @@
   [data-fui='table']
     :is(
       :is(th, td):has([data-part='row-link']),
-      :is(th, td):has([data-part='row-link']) ~ *,
-      :is(th, td):has(~ * [data-part='row-link'])
+      :is(th, td):has([data-part='row-link']) ~ :is(th, td),
+      :is(th, td):has(~ :is(th, td) [data-part='row-link'])
     )
     :is(a, button, input, [data-fui='dropdown']):not([data-part='row-link']) {
     @apply relative z-fui-raised;
@@ -3522,7 +3522,7 @@
   :where([data-sticky='column'], [data-sticky='both']) > [data-fui='table'] > * > tr {
     > :where(
       :first-child:not([colspan]),
-      :is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child + *
+      :is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child + :is(th, td)
     ) {
       @apply sticky;
       inset-inline-start: 0;
@@ -3531,7 +3531,9 @@
         linear-gradient(var(--_wash, transparent) 0 0),
         linear-gradient(var(--_ground, transparent) 0 0) var(--fui-table-bg, var(--fui-surface));
     }
-    > :where(:is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child + *) {
+    > :where(
+      :is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child + :is(th, td)
+    ) {
       inset-inline-start: calc(var(--_edge) + 1.125rem);
     }
     /* The edge shows once something has gone under it, where the browser can tell. */
@@ -3541,7 +3543,8 @@
           :has(> [data-fui='checkbox'], > [data-part='expand']),
           td:empty
         ),
-        :is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child + *
+        :is(:has(> [data-fui='checkbox'], > [data-part='expand']), td:empty):first-child
+          + :is(th, td)
       )::after {
       content: '';
       @apply absolute;

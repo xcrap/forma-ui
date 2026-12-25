@@ -1,4 +1,6 @@
 import { showExample } from '../catalog-browser.mjs';
+import { mount } from './pickers.mjs';
+import { plain } from './standards.mjs';
 
 // A change to one part of a mounted control must not leave the rest with stale state.
 export default {
@@ -125,29 +127,55 @@ export default {
       inputs.forEach((input, i) => (input.value = dates[i]));
       inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
     }, dates);
+    // A locked date is never written. The free one can still be chosen, alone.
+    const set = (index, lock, on) =>
+      fields.nth(index).evaluate((input, [lock, on]) => (input[lock] = on), [lock, on]);
+    const reset = (index, lock) =>
+      fields.evaluateAll(
+        (inputs, [dates, index, lock]) => {
+          inputs[index][lock] = false;
+          inputs.forEach((input, i) => (input.value = dates[i]));
+          inputs[0].dispatchEvent(new Event('change', { bubbles: true }));
+        },
+        [dates, index, lock],
+      );
     for (const lock of ['readOnly', 'disabled']) {
-      for (const action of [
-        '[data-date="2026-11-10"]',
-        '[data-part="clear"]',
-        '[data-preset="last-7"]',
+      for (const [index, action, after] of [
+        [1, '[data-date="2026-11-10"]', ['2026-11-10', dates[1]]],
+        [0, '[data-date="2026-11-30"]', [dates[0], '2026-11-30']],
+        // The two together would run backwards.
+        [1, '[data-date="2026-11-30"]', dates],
+        [0, '[data-date="2026-11-10"]', dates],
+        [1, '[data-part="clear"]', ['', dates[1]]],
+        [0, '[data-part="clear"]', [dates[0], '']],
+        // A preset is about both.
+        [1, '[data-preset="last-7"]', dates],
       ]) {
         await trigger.click();
         await expect(panel).toBeVisible();
-        // Lock and press in the same task, before the observer can close the picker.
+        // Lock and press in the same task, before the observer can draw the picker again.
         await panel.evaluate(
-          (node, [lock, action]) => {
-            node.closest('[data-fui="date-picker"]').querySelectorAll('input')[1][lock] = true;
+          (node, [index, lock, action]) => {
+            node.closest('[data-fui="date-picker"]').querySelectorAll('input')[index][lock] = true;
             node.querySelector(action).click();
           },
-          [lock, action],
+          [index, lock, action],
         );
-        await expect(trigger).toBeDisabled();
-        await expect(panel).toBeHidden();
-        await expect(panel.locator('[data-preset="last-7"]')).toBeDisabled();
-        expect(await values()).toEqual(dates);
-        await fields.last().evaluate((input, lock) => (input[lock] = false), lock);
+        await expect.poll(values, { message: lock + ' ' + index + ' ' + action }).toEqual(after);
         await expect(trigger).toBeEnabled();
+        await expect(panel.locator('[data-preset="last-7"]')).toBeDisabled();
+        await page.keyboard.press('Escape');
+        await expect(panel).toBeHidden();
+        await reset(index, lock);
+        await expect(panel.locator('[data-preset="last-7"]')).toBeEnabled();
       }
+      // With both of them locked there is nothing to choose.
+      await trigger.click();
+      for (const index of [0, 1]) await set(index, lock, true);
+      await expect(trigger).toBeDisabled();
+      await expect(panel).toBeHidden();
+      for (const index of [0, 1]) await reset(index, lock);
+      await expect(trigger).toBeEnabled();
     }
     await trigger.click();
     await panel.locator('[data-date="2026-11-10"]').click();
@@ -160,7 +188,115 @@ export default {
       start.addEventListener('input', () => (end.readOnly = true), { once: true });
     });
     await panel.locator('[data-preset="year-to-date"]').click();
-    await expect(trigger).toBeDisabled();
+    await expect(panel.locator('[data-preset="year-to-date"]')).toBeDisabled();
     await expect(fields.last()).toHaveValue('2026-11-20');
+    await checkWaiting(page, expect);
   },
+
+  async composer(tools) {
+    const { page, expect } = tools;
+    // Without a way to stop it, the button that sends says that it is working.
+    await mount(
+      tools,
+      `<form data-fui="composer"><textarea data-part="message" aria-label="Note">Hello</textarea>
+        <button type="submit" data-fui="button">Send</button></form>`,
+      `<Forma.Composer label="Note" onSend={() => new Promise((done) => (window.answer = done))} />`,
+    );
+    const root = page.locator('[data-fui="composer"]');
+    const send = root.locator('[type="submit"]');
+    await expect(send).not.toHaveAttribute('aria-busy', 'true');
+    if (tools.mode === 'HTML') await root.evaluate((node) => (node.dataset.busy = ''));
+    else {
+      await root.getByRole('textbox').fill('Hello');
+      await send.click();
+    }
+    await expect(send).toHaveAttribute('aria-busy', 'true');
+    await expect(send).toHaveAttribute('aria-disabled', 'true');
+    if (tools.mode === 'HTML') await root.evaluate((node) => delete node.dataset.busy);
+    else await page.evaluate(() => window.answer());
+    await expect(send).not.toHaveAttribute('aria-busy');
+    await expect(send).not.toHaveAttribute('aria-disabled');
+  },
+
+  select: Object.assign(checkSavedPage, { modes: ['HTML'] }),
 };
+
+/** A visit has no end before it has a start: the page opens the second date after the first. */
+async function checkWaiting(page, expect) {
+  const context = await page
+    .context()
+    .browser()
+    .newContext({
+      viewport: { width: 390, height: 800 },
+      hasTouch: true,
+      isMobile: true,
+    });
+  try {
+    const phone = await context.newPage();
+    for (const layout of ['', 'data-layout="button" data-label="Stay"']) {
+      await plain(
+        phone,
+        `<div data-fui="date-picker" ${layout} data-month="2027-03"><label for="from">Arrival</label>
+          <div data-part="control"><input type="date" id="from" name="from" min="2027-03-02">
+          <input type="date" name="to" aria-label="Departure" disabled></div></div>
+          <script>
+            const [from, to] = document.querySelectorAll('input');
+            from.addEventListener('input', () => (to.disabled = !from.value));
+          </script>`,
+        { origin: new URL(page.url()).origin },
+      );
+      const panel = phone.locator('[data-part="date-surface"]');
+      if (layout) await phone.locator('[data-part="trigger"]').tap();
+      else await phone.locator('#from').tap();
+      await expect(panel).toBeVisible();
+      await panel.locator('[data-date="2027-03-10"]').tap();
+      // The second one is free by now, and is chosen in the same panel.
+      await expect(panel).toBeVisible();
+      await panel.locator('[data-date="2027-03-13"]').tap();
+      await expect(panel).toBeHidden();
+      const sent = () =>
+        phone.locator('input').evaluateAll((inputs) => inputs.map(({ value }) => value));
+      expect(await sent()).toEqual(['2027-03-10', '2027-03-13']);
+    }
+  } finally {
+    await context.close();
+  }
+}
+
+/** Turbo and htmx keep a copy of the page, with what the scripts have made of it. */
+async function checkSavedPage({ page, expect }) {
+  const options = '<option value="a">Autumn</option><option value="b">Winter</option>';
+  await plain(
+    page,
+    `<form>
+      <div data-fui="field"><label for="one">Issue</label>
+        <div data-fui="select-menu"><select id="one" name="one">${options}</select></div></div>
+      <p><label for="two">Section</label></p>
+      <div data-fui="select-menu"><select id="two" name="two">${options}</select></div>
+      <label>Desk <span data-fui="select-menu"><select name="three">${options}</select></span></label>
+      <div data-fui="select-menu"><label for="four">Page</label>
+        <select id="four" name="four">${options}</select></div>
+    </form>`,
+  );
+  const labels = () =>
+    page.locator('label').evaluateAll((all) => all.map((label) => label.htmlFor.split('-').at(-1)));
+  for (let visit = 0; visit < 3; visit++) {
+    for (const name of ['Issue', 'Section', 'Desk', 'Page']) {
+      const button = page.getByRole('button', { name });
+      await expect(button, name + ', visit ' + visit).toBeVisible();
+      await expect(button).toHaveCount(1);
+      await button.click();
+      const list = page.getByRole('listbox', { name });
+      await list.getByRole('option', { name: visit % 2 ? 'Autumn' : 'Winter' }).click();
+      await expect(list).toBeHidden();
+      await expect(button).toContainText(visit % 2 ? 'Autumn' : 'Winter');
+    }
+    expect(await labels()).toEqual(Array(4).fill('trigger'));
+    await page.evaluate(() => {
+      const copy = document.body.cloneNode(true);
+      // What was chosen is not part of a copy.
+      document.body.replaceWith(copy);
+    });
+  }
+  await expect(page.getByRole('button', { name: 'Issue' })).toBeVisible();
+}
