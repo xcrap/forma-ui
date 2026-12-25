@@ -162,8 +162,9 @@ export function NativePreview({
     if (near) return;
     if (box.current!.getBoundingClientRect().top < window.innerHeight) return setNear(true);
     const observer = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) setNear(true);
+      // A busy page tells of several changes at once, and the first can be that it is still far away.
+      (changes) => {
+        if (changes.some(({ isIntersecting }) => isIntersecting)) setNear(true);
       },
       { rootMargin: '600px' },
     );

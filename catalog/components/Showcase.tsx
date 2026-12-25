@@ -28,8 +28,9 @@ function Frame({ site }: { site: Site }) {
     const size = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
     size.observe(box.current!);
     const place = new IntersectionObserver(
-      ([entry]) => {
-        if (!entry.isIntersecting) return;
+      // A busy page tells of several changes at once.
+      (changes) => {
+        if (!changes.some(({ isIntersecting }) => isIntersecting)) return;
         setNear(true);
         place.disconnect();
       },

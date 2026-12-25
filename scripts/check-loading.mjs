@@ -159,6 +159,48 @@ async function checkPage(browser, origin, id, next, size) {
   await page.close();
 }
 
+/** Opens the page of a component, and gives its examples once all of them are there. */
+async function allExamples(page, origin, id) {
+  await openComponent(page, origin, id);
+  // The first sections are drawn before the others. This is the last one.
+  await expect(page.locator('[data-doc-section="reference"]')).toBeAttached();
+  await expect(
+    page.locator('[data-doc-example]:not(:has(.native-preview))'),
+    id + ' has all of its examples',
+  ).toHaveCount(0);
+  return page.locator('.native-preview');
+}
+
+/** On a busy page the browser tells of several changes at once: still far away, and then in view. */
+function tellTogether() {
+  const Native = window.IntersectionObserver;
+  window.IntersectionObserver = class extends Native {
+    constructor(tell, options) {
+      const far = ({ target }) => ({ target, isIntersecting: false });
+      super((all, observer) => tell([...all.map(far), ...all], observer), options);
+    }
+  };
+}
+
+/** What waits for the reader to come near starts then, however busy the page is. */
+async function checkBusy(browser, origin) {
+  const context = await browser.newContext({ viewport: wide, reducedMotion: 'reduce' });
+  await context.addInitScript(tellTogether);
+  const page = await context.newPage();
+  const example = (await allExamples(page, origin, 'button')).last();
+  await example.scrollIntoViewIfNeeded();
+  await expect(example, 'The last example starts').toHaveAttribute('data-drawn', 'true', {
+    timeout: 15_000,
+  });
+  await page.goto(origin + addressOf('showcase'));
+  const site = page.locator('.show-frame').last();
+  await site.scrollIntoViewIfNeeded();
+  await expect(site.locator('iframe[data-ready]'), 'The last site is shown').toBeAttached({
+    timeout: 15_000,
+  });
+  await context.close();
+}
+
 /** Somebody changes an option and is already on the way to another page, on a slow line. */
 async function checkLeaving(browser, origin) {
   const page = await browser.newPage({ viewport: wide });
@@ -270,14 +312,7 @@ async function checkExamples(browser, origin, size) {
     while (ids.length) {
       const id = ids.shift();
       await page.goto('about:blank');
-      await openComponent(page, origin, id);
-      // The first sections are drawn before the others. This is the last one.
-      await expect(page.locator('[data-doc-section="reference"]')).toBeAttached();
-      await expect(
-        page.locator('[data-doc-example]:not(:has(.native-preview))'),
-        id + ' has all of its examples',
-      ).toHaveCount(0);
-      const previews = page.locator('.native-preview');
+      const previews = await allExamples(page, origin, id);
       for (const preview of await previews.all()) {
         await preview.scrollIntoViewIfNeeded();
         await expect(preview, id).toHaveAttribute('data-drawn', 'true', { timeout: 15_000 });
@@ -628,6 +663,7 @@ const parts = {
       checkPage(browser, origin, 'carousel', 'button', phone),
     ]);
     await checkLeaving(browser, origin);
+    await checkBusy(browser, origin);
   },
   'examples-wide': (browser, origin) => checkExamples(browser, origin, wide),
   'examples-phone': (browser, origin) => checkExamples(browser, origin, phone),
