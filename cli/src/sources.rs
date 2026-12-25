@@ -3,7 +3,8 @@
 use globset::{GlobBuilder, GlobMatcher};
 use regex::Regex;
 use std::collections::{BTreeMap, BTreeSet};
-use std::fs;
+use std::fs::File;
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use walkdir::WalkDir;
@@ -15,25 +16,48 @@ type Includes = BTreeMap<String, (PathBuf, usize)>;
 // notify emulates that with a separate walk into every ignored dependency.
 pub(crate) const RECURSIVE_WATCH: bool = cfg!(any(target_os = "macos", windows));
 
+// Like Tailwind, read every text file, because any language can hold templates. Leave
+// out what never does: binary files, stylesheets, logs, lock files and editor copies.
 fn template(path: &Path, explicit_type: bool) -> bool {
-    static FILE: LazyLock<Regex> = LazyLock::new(|| {
+    static SKIPPED: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(
-        r"(?i)\.(?:[cm]?[jt]sx?|html?|php\d*|phtml|twig|liquid|vue|svelte|astro|ejs|erb|hbs|njk|mdx?|jinja2?|razor|cshtml|tpl|mustache|handlebars|blade|heex|haml|pug|edge|gohtml|templ|tmpl|j2|latte)$"
+        r"(?i)(?:~|^(?:package-lock\.json|pnpm-lock\.yaml)|\.(?:css|less|s[ac]ss|styl|stylus|pcss|postcss|lockb?|log|map|bak|orig|sw[op]|tmp|avif|bmp|gif|hei[cf]|icns|ico|jpe?g|jxl|png|psd|tiff?|webp|eot|otf|tt[cf]|woff2?|3gp|aac|aiff?|avi|flac|flv|m4[asv]|mk[av]|mov|mp[34g]|mpe?g|og[agv]|opus|wav|web[am]|wm[av]|7z|br|bz2|dmg|gz|iso|jar|rar|tar|tgz|war|whl|xz|zip|zst|docx?|epub|key|numbers|od[pst]|pages|pdf|pem|pptx?|sketch|xlsx?|bin|class|dll|dylib|exe|node|py[co]|so|wasm|(?:db3?|sqlite3?)(?:-\w+)?))$"
     ).unwrap()
     });
     let name = path.file_name().unwrap_or_default().to_string_lossy();
-    (explicit_type || FILE.is_match(&name))
+    (explicit_type || !SKIPPED.is_match(&name))
         && !name.ends_with(".min.js")
         && !name.ends_with(".min.mjs")
 }
 
-fn ignored(path: &Path) -> bool {
+/// Read a template. Old pages are not always UTF-8, and all names are plain ASCII.
+pub fn text(path: &Path) -> io::Result<String> {
+    let mut file = File::open(path)?;
+    let mut bytes = Vec::with_capacity(8 * 1024);
+    file.by_ref().take(8 * 1024).read_to_end(&mut bytes)?;
+    if bytes.starts_with(&[0xff, 0xfe]) || bytes.starts_with(&[0xfe, 0xff]) {
+        return Err(io::Error::other("this is UTF-16, save it as UTF-8"));
+    }
+    // A binary file of a type that is not in the list, such as a .ts video segment.
+    if bytes.contains(&0) {
+        return Ok(String::new());
+    }
+    file.read_to_end(&mut bytes)?;
+    Ok(String::from_utf8(bytes)
+        .unwrap_or_else(|error| String::from_utf8_lossy(error.as_bytes()).into_owned()))
+}
+
+/// Dependencies, hidden files and our own copied assets are never read. A scan of the
+/// whole project also leaves out the folders that other tools write.
+fn ignored(path: &Path, project: bool) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     name.starts_with('.')
-        || matches!(
-            name.as_ref(),
-            "dist" | "build" | "coverage" | "node_modules" | "vendor" | "forma-assets" | "target"
-        )
+        || matches!(name.as_ref(), "node_modules" | "forma-assets")
+        || (project
+            && matches!(
+                name.as_ref(),
+                "dist" | "build" | "coverage" | "vendor" | "target"
+            ))
 }
 
 fn canonical(path: &Path) -> Result<PathBuf, String> {
@@ -64,6 +88,8 @@ struct Source {
     base: PathBuf,
     pattern: Option<GlobMatcher>,
     explicit_type: bool,
+    // The working directory itself, not a folder or pattern below it.
+    project: bool,
     depth: usize,
 }
 
@@ -72,14 +98,12 @@ impl Source {
         // Keep the literal prefix out of the glob. This also handles projects
         // inside directories containing spaces or square brackets.
         if path.exists() {
-            if path.is_symlink() {
-                return Err(format!(
-                    "{} is a symbolic link. Use its target instead.",
-                    path.display()
-                ));
-            }
+            // Workspaces and pnpm link their packages. Follow a link that is named,
+            // but none that a scan finds.
+            let base = canonical(path)?;
             return Ok(Self {
-                base: canonical(path)?,
+                project: base == canonical(Path::new("."))?,
+                base,
                 pattern: None,
                 explicit_type: false,
                 depth: usize::MAX,
@@ -87,7 +111,7 @@ impl Source {
         }
         let (base, rest) = prefix(path);
         let suffix = rest.to_string_lossy().replace('\\', "/");
-        if !suffix.contains(WILDCARD) || base.is_symlink() {
+        if !suffix.contains(WILDCARD) {
             return Err(format!("Source not found: {}", path.display()));
         }
         let glob = GlobBuilder::new(&suffix)
@@ -111,6 +135,7 @@ impl Source {
             base: canonical(base)?,
             pattern: Some(glob.compile_matcher()),
             explicit_type: EXTENSION.is_match(&suffix),
+            project: false,
             depth,
         })
     }
@@ -134,7 +159,7 @@ impl Source {
             .max_depth(self.depth)
             .into_iter()
             .filter_entry(|entry| {
-                (entry.depth() == 0 || !ignored(entry.path()))
+                (entry.depth() == 0 || !ignored(entry.path(), self.project))
                     && !exclude.iter().any(|source| source.matches(entry.path()))
             });
         for entry in entries {
@@ -208,6 +233,11 @@ impl WatchPlan {
         Ok(source)
     }
 
+    /// False for a stylesheet that only names components with @source inline().
+    pub fn has_sources(&self) -> bool {
+        self.scopes.iter().any(|sheet| !sheet.sources.is_empty())
+    }
+
     pub fn relevant(&self, path: &Path) -> bool {
         if self.exact.contains(path) || self.roots.contains(path) {
             return true;
@@ -218,10 +248,9 @@ impl WatchPlan {
                     return false;
                 };
                 if tail.components().count() > source.depth
-                    || path
-                        .ancestors()
-                        .take_while(|p| *p != source.base)
-                        .any(|p| ignored(p) || sheet.excludes.iter().any(|s| s.matches(p)))
+                    || path.ancestors().take_while(|p| *p != source.base).any(|p| {
+                        ignored(p, source.project) || sheet.excludes.iter().any(|s| s.matches(p))
+                    })
                 {
                     return false;
                 }
@@ -233,6 +262,36 @@ impl WatchPlan {
     }
 }
 
+/// "fui-{dialog,toast}" is short for both, as in any @source inline().
+fn braces(text: &str) -> Vec<String> {
+    static CHOICES: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"^(.*?)\{([^{}]*)\}(.*)$").unwrap());
+    match CHOICES.captures(text) {
+        Some(found) => found[2]
+            .split(',')
+            .flat_map(|choice| braces(&format!("{}{choice}{}", &found[1], &found[3])))
+            .collect(),
+        None => vec![text.to_owned()],
+    }
+}
+
+/// The sheet that an import names, with or without .css: './shared', or a file of a
+/// package such as '@acme/styles/app.css'. Our own sheets have no sources.
+fn stylesheet(dir: &Path, import: &str) -> Option<PathBuf> {
+    let file = import.strip_suffix(".css").unwrap_or(import).to_owned() + ".css";
+    if import.starts_with('.') {
+        let packaged = Path::new(import).iter().any(|part| part == "node_modules");
+        return (!packaged).then(|| dir.join(file));
+    }
+    if import.starts_with("@forma-ui/") {
+        return None;
+    }
+    dir.ancestors()
+        .map(|parent| parent.join("node_modules").join(&file))
+        .find(|path| path.is_file())
+        .and_then(|path| path.canonicalize().ok())
+}
+
 impl Sheet {
     fn read(&mut self, input: &Path, plan: &mut WatchPlan) -> Result<(), String> {
         let file = canonical(input)?;
@@ -242,8 +301,7 @@ impl Sheet {
         let dir = file.parent().unwrap();
         plan.roots.insert(dir.to_owned());
         plan.exact.insert(file.clone());
-        let css =
-            fs::read_to_string(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+        let css = text(&file).map_err(|error| format!("{}: {error}", file.display()))?;
         // Skip comments and strings as whole tokens so commented @source rules
         // and example text in CSS content do not opt files into the build.
         static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
@@ -263,13 +321,13 @@ impl Sheet {
                         line += css[offset..value.start()].matches('\n').count();
                         offset = value.start();
                         for (index, row) in value.as_str().lines().enumerate() {
-                            for name in row
-                                .split_whitespace()
-                                .filter_map(|s| s.strip_prefix("fui-"))
+                            let names = row.split_whitespace().flat_map(braces);
+                            for name in names
+                                .filter_map(|name| name.strip_prefix("fui-").map(str::to_owned))
                             {
                                 if !name.is_empty() {
                                     self.include
-                                        .entry(name.into())
+                                        .entry(name)
                                         .or_insert_with(|| (file.clone(), line + index));
                                 }
                             }
@@ -299,11 +357,7 @@ impl Sheet {
                         }
                         None => self.implicit = true,
                     }
-                } else if import.starts_with('.')
-                    && import.ends_with(".css")
-                    && !Path::new(import).iter().any(|part| part == "node_modules")
-                {
-                    let other = dir.join(import);
+                } else if let Some(other) = stylesheet(dir, import) {
                     if other.is_file() && !other.is_symlink() {
                         self.read(&other, plan)?;
                     } else if !other.exists() {
@@ -350,6 +404,7 @@ pub fn discover(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
     use tempfile::tempdir;
 
     fn discover(inputs: &[PathBuf]) -> Result<(Vec<PathBuf>, Includes, Vec<PathBuf>), String> {
@@ -377,7 +432,7 @@ mod tests {
             @import './shared.css';
             @source '../public/*.php';
             @source './';
-            @source inline("fui-dialog text-sm fui-toast");
+            @source inline("fui-dialog text-sm fui-{toast,tabs,date-{picker,range}} {p,m}-{1,2}");
             @source not inline("fui-badge");
             /* @source "../public/admin/*.php"; */
             a::before { content: "@source '../public/admin/*.php'"; }
@@ -406,7 +461,10 @@ mod tests {
         let js = write(root, "sources/main.js", "");
         let (files, names, roots) = discover(&[site]).unwrap();
         assert_eq!(files, vec![index, lang, js]);
-        assert_eq!(names.into_keys().collect::<Vec<_>>(), ["dialog", "toast"]);
+        assert_eq!(
+            names.into_keys().collect::<Vec<_>>(),
+            ["date-picker", "date-range", "dialog", "tabs", "toast"]
+        );
         assert_eq!(
             roots,
             [
@@ -426,17 +484,19 @@ mod tests {
         let nested = write(root, "views/home.html", "");
         write(root, "views/app.min.js", "");
         write(root, "views/node_modules/ui.html", "");
-        write(root, "views/vendor/third.php", "");
+        write(root, "views/forma-assets/page.html", "");
         write(root, "views/.git/hidden.html", "");
+        // Laravel publishes package views to resources/views/vendor.
+        let vendor = write(root, "views/vendor/build/third.php", "");
         #[cfg(unix)]
         std::os::unix::fs::symlink(root, root.join("views/alias")).unwrap();
         let glob = root.join("views/**/*.{html,php}");
         let directory = root.join("views");
         assert_eq!(
             discover(&[glob.clone(), directory]).unwrap().0,
-            [page.clone(), nested.clone()]
+            [page.clone(), nested.clone(), vendor.clone()]
         );
-        assert_eq!(discover(&[glob]).unwrap().0, [page, nested]);
+        assert_eq!(discover(&[glob]).unwrap().0, [page, nested, vendor]);
         assert!(discover(&[root.join("views/*.php")]).unwrap().0.is_empty());
         assert!(discover(&[root.join("typo.php")]).is_err());
     }
@@ -494,22 +554,96 @@ mod tests {
     }
 
     #[test]
-    fn explicitly_requested_custom_templates() {
+    fn every_text_file_can_be_a_template() {
         let dir = tempdir().unwrap();
         let root = canonical(dir.path()).unwrap();
-        let page = write(&root, "views/one.custom", "");
-        let other = write(&root, "views/deep/two.php", "");
-        write(&root, "views/site.min.js", "");
-        write(&root, "views/photo.png", "");
+        for name in [
+            "site.min.js",
+            "photo.png",
+            "site.css",
+            "theme.scss",
+            "yarn.lock",
+            "package-lock.json",
+            "app.js.map",
+            "debug.log",
+            "page.php~",
+            "site.db-journal",
+        ] {
+            write(&root, &format!("views/{name}"), "");
+        }
+        let files = [
+            "LICENSE",
+            "card.ex",
+            "card.rb",
+            "deep/two.php",
+            "one.custom",
+        ]
+        .map(|name| write(&root, &format!("views/{name}"), ""));
+        assert_eq!(discover(&[root.join("views")]).unwrap().0, files);
+        assert_eq!(discover(&[root.join("views/**/*")]).unwrap().0, files);
+        // A named extension also opts in a type that is left out above.
         assert_eq!(
-            discover(&[root.join("views/**/*")]).unwrap().0,
-            std::slice::from_ref(&other)
-        );
-        assert_eq!(
-            discover(&[root.join("views/**/*.{custom,js,php}")])
+            discover(&[root.join("views/**/*.{custom,js,log}")])
                 .unwrap()
                 .0,
-            [other, page]
+            [root.join("views/debug.log"), root.join("views/one.custom")]
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_linked_package_is_read_when_it_is_named() {
+        let dir = tempdir().unwrap();
+        let root = canonical(dir.path()).unwrap();
+        let file = write(&root, "packages/ui/dist/index.js", "");
+        fs::create_dir_all(root.join("node_modules/@acme")).unwrap();
+        std::os::unix::fs::symlink(root.join("packages/ui"), root.join("node_modules/@acme/ui"))
+            .unwrap();
+        for source in ["ui", "ui/dist/*.js", "ui/**/*.js"] {
+            let path = root.join("node_modules/@acme").join(source);
+            assert_eq!(discover(&[path]).unwrap().0, std::slice::from_ref(&file));
+        }
+    }
+
+    #[test]
+    fn imports_without_extension_and_from_packages() {
+        let dir = tempdir().unwrap();
+        let root = &canonical(dir.path()).unwrap();
+        let site = write(
+            root,
+            "site/src/site.css",
+            "@import './parts/more'; @import '@acme/styles/app.css'; @import '@forma-ui/tailwind/auto.css';",
+        );
+        write(root, "site/src/parts/more.css", "@source '../../pages';");
+        write(
+            root,
+            "node_modules/@acme/styles/app.css",
+            "@import 'tailwindcss' source(none); @source '../cards/dist';",
+        );
+        write(
+            root,
+            "node_modules/@forma-ui/tailwind/auto.css",
+            "@source './own';",
+        );
+        write(root, "node_modules/@forma-ui/tailwind/own/a.html", "");
+        let card = write(root, "node_modules/@acme/cards/dist/card.js", "");
+        let page = write(root, "site/pages/index.php", "");
+        assert_eq!(discover(&[site]).unwrap().0, [card, page]);
+    }
+
+    #[test]
+    fn reads_what_is_not_utf8() {
+        let dir = tempdir().unwrap();
+        let file = dir.path().join("page.php");
+        let read = |bytes: &[u8]| {
+            fs::write(&file, bytes).unwrap();
+            text(&file)
+        };
+        let latin = read(b"<h1>Avalia\xe7\xe3o\xe9\"</h1>\n<p data-fui=\"card\">").unwrap();
+        assert!(latin.ends_with("\"</h1>\n<p data-fui=\"card\">"));
+        assert_eq!(read(b"G@\0\x10 data-fui=\"card\"").unwrap(), "");
+        assert!(read(b"\xff\xfe<\0p\0").is_err());
+        let long = "é".repeat(9000);
+        assert_eq!(read(long.as_bytes()).unwrap(), long);
     }
 }

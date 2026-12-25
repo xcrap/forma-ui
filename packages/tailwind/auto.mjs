@@ -1,8 +1,8 @@
-import { existsSync, globSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, globSync, lstatSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
-import { buildStyles, isSource, unnamedNote } from './build.mjs';
+import { buildStyles, isSource, unnamedNote, unreadableNote } from './build.mjs';
 
 /** The value of an option that the Tailwind CLI was started with. */
 function argument(short, long) {
@@ -11,8 +11,29 @@ function argument(short, long) {
   return at < 0 ? undefined : (args[at].split('=')[1] ?? args[at + 1]);
 }
 
+/** The sheet that an import names, with or without .css: './shared', or a file of a package. */
+function stylesheet(base, name) {
+  const file = name.endsWith('.css') ? name : name + '.css';
+  if (name.startsWith('.'))
+    return name.split('/').includes('node_modules') ? undefined : resolve(base, file);
+  // Our own sheets have no sources.
+  if (name.startsWith('@forma-ui/')) return;
+  for (let dir = base; ; dir = dirname(dir)) {
+    const path = join(dir, 'node_modules', file);
+    if (statSync(path, { throwIfNoEntry: false })?.isFile()) return realpathSync(path);
+    if (dir === dirname(dir)) return;
+  }
+}
+
+/** "fui-{dialog,toast}" is short for both, as in any @source inline(). */
+function braces(text) {
+  const [, before, choices, after] = text.match(/^(.*?)\{([^{}]*)\}(.*)$/) ?? [];
+  if (choices === undefined) return [text];
+  return choices.split(',').flatMap((choice) => braces(before + choice + after));
+}
+
 /** What the stylesheet tells Tailwind to scan. A site and its admin can each have their own. */
-function sources(input, root) {
+export function sources(input, root) {
   const sheets = new Set();
   const [files, excludeDirs, include] = [[], [], []];
   let automatic = root;
@@ -23,7 +44,15 @@ function sources(input, root) {
     // An explicit extension opts in a custom template language. Broad globs still
     // skip binary files, and a matching directory must not widen a file glob.
     const explicit = /\.(?:[\w-]+|\{[\w,-]+\})$/.test(pattern);
-    return globSync(pattern, { cwd: base, withFileTypes: true })
+    // Start at the folder that exists. Brackets in its name are no pattern, and it
+    // can be inside node_modules, which is skipped below it.
+    let cwd = dirname(path);
+    while (!existsSync(cwd)) cwd = dirname(cwd);
+    return globSync(relative(cwd, path).split(sep).join('/'), {
+      cwd,
+      withFileTypes: true,
+      exclude: (entry) => entry.isDirectory() && !isSource(entry.name, true),
+    })
       .filter((entry) => exclude || (entry.isFile() && isSource(entry.name, false, explicit)))
       .map((entry) => resolve(entry.parentPath, entry.name));
   }
@@ -40,14 +69,10 @@ function sources(input, root) {
       if (/^tailwindcss(?:\/utilities(?:\.css)?)?$/.test(name)) {
         const source = params.match(/\bsource\(\s*(?:['"](.+?)['"]|(none))\s*\)/);
         if (source) automatic = source[2] ? undefined : resolve(base, source[1]);
-      } else if (
-        name.startsWith('.') &&
-        name.endsWith('.css') &&
-        !name.split('/').includes('node_modules')
-      ) {
-        const imported = resolve(base, name);
-        if (lstatSync(imported, { throwIfNoEntry: false })?.isFile()) visit(imported);
+        return;
       }
+      const imported = stylesheet(base, name);
+      if (imported && lstatSync(imported, { throwIfNoEntry: false })?.isFile()) visit(imported);
     });
     sheet.walkAtRules('source', ({ params }) => {
       const path = params.match(/^(not\s+)?['"](.+?)['"]$/);
@@ -56,7 +81,7 @@ function sources(input, root) {
         for (const match of find(base, path[2], !!path[1])) paths.push(match);
       }
       const inline = params.match(/^inline\(\s*['"](.+)['"]\s*\)$/);
-      for (const name of inline?.[1].split(/\s+/) ?? [])
+      for (const name of inline?.[1].split(/\s+/).flatMap(braces) ?? [])
         if (name.startsWith('fui-')) include.push(name.slice(4));
     });
   }
@@ -130,8 +155,9 @@ export default function forma({ addBase }) {
   const output = to && to !== '-' ? resolve(root, to) : undefined;
   const watch = process.argv.some((arg) => /^(?:-w|--watch(?:=.*)?)$/.test(arg));
   const all = watch || !from || from === '-';
-  const { css, unnamed } = buildStyles({
+  const { css, found, files, unnamed, unreadable } = buildStyles({
     ...(all ? { all } : sources(resolve(root, from), root)),
+    root,
     standalone: true,
     output: output ?? resolve(root, 'styles.css'),
     assetsDir: output && dirname(output),
@@ -141,6 +167,18 @@ export default function forma({ addBase }) {
     console.warn(
       "Forma UI: auto.css is for the Tailwind CLI. With a bundler, import '@forma-ui/tailwind'.",
     );
+  // One line for a build, so a template that was left out does not go unnoticed. Watch
+  // mode has every component and says nothing at each save.
+  if (!all) {
+    const read = files + (files === 1 ? ' file' : ' files');
+    const names = found.length + (found.length === 1 ? ' component' : ' components');
+    console.warn(
+      found.length
+        ? `Forma UI: ${names} from ${read}.`
+        : `Forma UI: no components found in ${read}. Check the @source paths in ${from}.`,
+    );
+  }
+  if (unreadable.length) console.warn(unreadableNote(unreadable, root));
   if (unnamed.length)
     console.warn(unnamedNote(unnamed, root, '@source inline("fui-dialog fui-toast");'));
   addBase(rules(postcss.parse(css)));

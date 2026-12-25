@@ -25,7 +25,7 @@ Make sure `~/.local/bin` is on your `PATH`. For a portable copy, `bun run build:
 
 ### Build for Tailwind or plain HTML
 
-**Tailwind CSS 4**. Point Forma at your existing stylesheet. Explicit `@source` paths define the scope of this bundle. With just `@import 'tailwindcss';`, Forma scans the directory where you run the command. Keep your usual Tailwind command for the rest of your CSS.
+**Tailwind CSS 4**. Point Forma at your existing stylesheet. Explicit `@source` paths define the scope of this bundle. With just `@import 'tailwindcss';`, Forma scans the directory where you run the command, without its `dist`, `build`, `coverage`, `vendor` and `target` folders. A folder that you name with `@source` or `-i` is read in full, apart from hidden folders and `node_modules`. All text files count as templates, in any language. Keep your usual Tailwind command for the rest of your CSS.
 
 ```sh
 fui build -i ./sources/styles.css -o ./public/
@@ -63,7 +63,7 @@ Try this in a template, then rebuild. The script starts automatically. If you on
 
 The generated script handles markup such as `data-dialog-open` and `data-toast-target` automatically. Examples with explicit JavaScript imports use the standalone ZIP for `/forma/src/…` or a bundler for `@forma-ui/core`. The generated script has no module exports. Use only one initializer per page.
 
-Forma selects components per build. Use a separate input and output folder for each site, section or page that needs a different bundle. Keep component names literal. If your CMS chooses them at runtime, append `--include dialog,toast` with the names you need.
+Forma selects components per build. Use a separate input and output folder for each site, section or page that needs a different bundle. Write component names in full. Forma finds both in `open ? 'card' : 'table'`, and warns with the file and the line when it finds none. If your CMS chooses them at runtime, append `--include dialog,toast` with the names you need.
 
 ### Automate builds with Bun
 
@@ -105,7 +105,7 @@ fui check -i ./sources/styles.css --json
 fui check -i "./templates/**/*.html"
 ```
 
-Pass the same `-i` and `--include` arguments you use for `fui build`. The report lists the selected components, JavaScript behaviors, generated file sizes and diagnostics with file names, line numbers and suggestions. It reads source text without running templates. No output directory is needed.
+Pass the same `-i` and `--include` arguments you use for `fui build`. The report lists the selected components, JavaScript behaviors, generated file sizes, the warnings of the build and other diagnostics with file names, line numbers and suggestions. It reads source text without running templates. No output directory is needed.
 
 An unknown literal such as `data-fui="dailog"` is an error. A missing target in a complete static page is an error too. A fragment might get its dialog from another template, so the same missing target there is a warning. A dynamic CMS name needs the real possibilities in `--include`. Use the project's TypeScript checks for React props and test runtime behavior in the browser.
 
@@ -164,7 +164,7 @@ To build all your CSS with the Tailwind CLI alone, use the automatic import belo
 @source './**/*.{html,js,tsx}';
 ```
 
-Keep using `bun run dev` and `bun run build`. Watch mode includes every component so new templates work immediately. A regular build reads the same `@source` paths as Tailwind and keeps the styles for the components it finds. Forma copies fonts and icons to `forma-assets/` beside the output CSS. Deploy them together.
+Keep using `bun run dev` and `bun run build`. Watch mode includes every component so new templates work immediately. A regular build reads the same `@source` paths as Tailwind, keeps the styles for the components it finds and prints how many components and files that were. Forma copies fonts and icons to `forma-assets/` beside the output CSS. Deploy them together.
 
 If PHP or a CMS fills in a component name at runtime, the build tells you the file and the line. Keep those styles by adding `@source inline("fui-dialog fui-toast");` to the same stylesheet. Replace the example names with your own.
 

@@ -360,6 +360,29 @@ export async function checkTailwind(root, browser) {
   };
   assert.match(await says(), /public\/kind\.php:2/);
   assert.doesNotMatch(await says('\n@source inline("fui-toast");'), /kind\.php/);
+
+  // Nothing is left out without a word. A folder that is named is read in full, in any language.
+  await mkdir(join(root, 'views/vendor/mail'), { recursive: true });
+  await mkdir(join(root, 'views/[slug]/dist'), { recursive: true });
+  await write('views/vendor/mail/note.ex', '<div data-fui="tabs" class="px-8"></div>');
+  await write('views/[slug]/dist/page.tsx', '<div data-fui="tree" className="p-12"></div>');
+  const reads = async (sources) => {
+    await write('sources/views.css', base + sources);
+    const args = ['-i', 'sources/views.css', '-o', 'views.css'];
+    const { stderr } = await promisify(execFile)(cli, args, { cwd: root });
+    return [stderr, await read('views.css')];
+  };
+  for (const sources of [
+    '@source "../views";',
+    '@source "../views/vendor"; @source "../views/[slug]/**/*.tsx";',
+  ]) {
+    const [message, css] = await reads(sources);
+    assert.match(message, /Forma UI: 2 components from 2 files\./);
+    for (const part of [/data-fui=.?tabs\b/, /data-fui=.?tree\b/, /\.px-8\b/, /\.p-12\b/])
+      assert.match(css, part);
+  }
+  const [nothing] = await reads('@source "../views/*.php";');
+  assert.match(nothing, /no components found in 0 files\. Check the @source paths in .*views\.css/);
   assert.deepEqual(errors, []);
   console.log(
     'Packed Tailwind styles passed CLI, assets, Vite, theme, utility and interaction checks.',

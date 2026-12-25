@@ -2,7 +2,7 @@
 use regex::Regex;
 use serde_json::Value;
 use std::borrow::Cow;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -26,7 +26,7 @@ pub fn active<'a>(text: &'a str, file: &Path) -> Cow<'a, str> {
     }
     let tokens = pattern!(
         r#"(?isx)
-        <!--.*?(?:-->|$) | <\?.*?\?> | <%.*?%>
+        <!--.*?--> | \{\{!?--.*?--\}\} | \{\#.*?\#\} | <\?.*?(?:\?>|$) | <%.*?%>
       | <script\b(?:[^>"']|"[^"]*"|'[^']*')*>.*?(?:</script\s*>|$)
       | <style\b[^>]*>.*?(?:</style\s*>|$)
       | <textarea\b[^>]*>.*?(?:</textarea\s*>|$)
@@ -49,9 +49,11 @@ pub fn active<'a>(text: &'a str, file: &Path) -> Cow<'a, str> {
     Cow::Owned(result)
 }
 
-fn dynamic() -> &'static Regex {
+// A name that the page fills in: "<?= $kind ?>", "{{ kind }}", "<%= kind %>",
+// {kind}, "$kind", "#{kind}", "@kind" or "%s".
+fn filled() -> &'static Regex {
     pattern!(
-        r#"(?is)\bdata-fui\s*=\s*["'`]?\s*(<\?.*?\?>|\{\{.*?\}\}|\{%.*?%\}|<%.*?%>|\$?\{[^{}]*\})"#
+        r#"(?is)\bdata-fui\s*=\s*["'`]?\s*(<\?.*?\?>|\{\{.*?\}\}|\{%.*?%\}|<%.*?%>|[$#]?\{[^{}]*(?:\{[^{}]*\}[^{}]*)*\}|@\([^()]*(?:\([^()]*\)[^()]*)*\)|[$@][a-z_][^\s"'`<>]*|%(?:\d+\$)?s)"#
     )
 }
 
@@ -82,7 +84,7 @@ fn literals(value: &str) -> impl Iterator<Item = &str> {
 // expression itself, both ternary outcomes or all list items are literal names.
 fn resolved(value: &str) -> bool {
     let body =
-        pattern!(r"(?i)^(?:<\?(?:=|php\s+echo\b)?|<%=?|\{\{|\{%|\$?\{)|(?:\?>|%>|%\}|\}\}?)$")
+        pattern!(r"(?i)^(?:<\?(?:=|php\s+echo\b)?|<%=?|\{\{|\{%|[$#]?\{|@)|(?:\?>|%>|%\}|\}\}?)$")
             .replace_all(value, "");
     let body = body.trim().trim_end_matches(';').trim_end();
     let body = body
@@ -92,69 +94,230 @@ fn resolved(value: &str) -> bool {
         .trim();
     pattern!(
         r#"(?sx)^(
-        (?:(?:[^?]|\?(?:\?|\.|->))+\?\s*['"`][a-z][a-z0-9-]*['"`]\s*:\s*)?['"`][a-z][a-z0-9-]*['"`]
+        (?:(?:[^?]|\?(?:\?|\.|->))+\?\s*['"`][a-z][a-z0-9-]*['"`]\s*:\s*)*['"`][a-z][a-z0-9-]*['"`]
       | \[\s*['"`][a-z][a-z0-9-]*['"`](?:\s*,\s*['"`][a-z][a-z0-9-]*['"`])*\s*,?\s*\]\s*\[[^]]+\]
     )$"#
     )
     .is_match(body)
 }
 
-/// Warn about values a static scanner cannot infer, with one location per line.
-pub fn unnamed_lines(text: &str) -> Vec<usize> {
-    let (mut previous, mut line) = (0, 1);
-    let mut warnings = Vec::new();
-    for found in dynamic().captures_iter(text) {
-        if resolved(&found[1]) {
-            continue;
+/// The expression that starts here: up to the end of its argument, statement or
+/// joined string.
+fn operand(text: &str, start: usize, joined: bool) -> &str {
+    let bytes = text.as_bytes();
+    let end = bytes.len().min(start + 2000);
+    let mut depth = 0;
+    let mut at = start;
+    while at < end {
+        match bytes[at] {
+            quote @ (b'"' | b'\'' | b'`') => {
+                // Only a template literal goes on over several lines.
+                let rest = &bytes[at + 1..];
+                match rest.iter().position(|byte| *byte == quote) {
+                    Some(length) if quote == b'`' || !rest[..length].contains(&b'\n') => {
+                        at += length + 1;
+                    }
+                    _ => break,
+                }
+            }
+            b'(' | b'[' | b'{' => depth += 1,
+            b')' | b']' | b'}' => {
+                if depth == 0 {
+                    break;
+                }
+                depth -= 1;
+            }
+            _ if depth > 0 => {}
+            b';' | b',' => break,
+            b'?' | b'%' if bytes.get(at + 1) == Some(&b'>') => break,
+            b'.' | b'+' if joined && text[at + 1..].trim_start().starts_with(['"', '\'', '`']) => {
+                break;
+            }
+            // Without a semicolon the line ends it, unless the condition goes on.
+            b'\n'
+                if !text[start..at]
+                    .trim_end()
+                    .ends_with(['=', '?', ':', '&', '|', '+'])
+                    && !text[at..]
+                        .trim_start()
+                        .starts_with(['?', ':', '.', '&', '|', '+']) =>
+            {
+                break;
+            }
+            _ => {}
         }
-        let offset = found.get(0).unwrap().start();
-        line += text[previous..offset].matches('\n').count();
-        previous = offset;
-        if warnings.last() != Some(&line) {
-            warnings.push(line);
-        }
+        at += 1;
     }
-    warnings
+    at = at.min(bytes.len());
+    while !text.is_char_boundary(at) {
+        at -= 1;
+    }
+    &text[start..at]
 }
 
-fn markup(text: &str, names: &mut BTreeSet<String>) {
-    if !pattern!(r"(?i-u)fui|data-").is_match(text) {
-        return;
-    }
-    let escaped;
-    let text = if text.contains("\\\"") || text.contains("\\'") {
-        escaped = text.replace("\\\"", "\"").replace("\\'", "'");
-        &escaped
-    } else {
-        text
-    };
+// Vue, Alpine and Blade bind :data-fui="kind", v-bind: or x-bind:, and Angular
+// [attr.data-fui]. Any other prefix, such as attr:data-fui="card" in Solid, still
+// has a plain name.
+fn bound(text: &str, at: usize) -> bool {
+    let before = &text[..at];
+    before.ends_with("[attr.")
+        || before.strip_suffix(':').is_some_and(|rest| {
+            rest.ends_with("v-bind")
+                || rest.ends_with("x-bind")
+                || !rest.ends_with(|c: char| c.is_alphanumeric() || matches!(c, '_' | '-'))
+        })
+}
 
-    let attribute = pattern!(
-        r#"(?i)(?:\bdata-fui\s*=|\bdataset\s*(?:\.\s*fui|\[\s*['"]fui['"]\s*\])\s*=|['"]data-fui['"]\s*(?:[:,]|=>)|\bfui\s*:)\s*["'`]([a-z][a-z0-9-]*)["'`]"#
-    );
+/// The body of data: { … } in Ruby, 'data' => [ … ] in PHP and
+/// Object.assign(node.dataset, { … }).
+fn hashes(text: &str) -> impl Iterator<Item = (usize, &str)> {
+    pattern!(r#"\bdata(?:set)?['"]?\s*(?::|=>|,)\s*[{\[]"#)
+        .find_iter(text)
+        .map(|found| (found.end() - 1, operand(text, found.end() - 1, false)))
+}
+
+/// Every place that takes a name from an expression, as where it is and the expression.
+fn expressions(text: &str) -> Vec<(usize, &str)> {
+    let mut places = Vec::new();
+    for found in filled().captures_iter(text) {
+        let at = found.get(0).unwrap().start();
+        if !bound(text, at) {
+            places.push((at, found.get(1).unwrap().as_str()));
+        }
+    }
+    let attribute =
+        pattern!(r#"(?i)\bdata-fui(?:\.[\w-]+)*\]?\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'`<>]+))"#);
     for found in attribute.captures_iter(text) {
-        names.insert(found[1].to_owned());
+        let at = found.get(0).unwrap().start();
+        if bound(text, at) {
+            places.push((at, (1..=3).find_map(|n| found.get(n)).unwrap().as_str()));
+        }
     }
-    let unquoted = pattern!(r"(?i)\bdata-fui\s*=\s*([a-z][a-z0-9-]*)(?:[\s/>]|$)");
-    for found in unquoted.captures_iter(text) {
-        names.insert(found[1].to_owned());
+    // '<div data-fui="' . $kind . '">', but not a selector: '[data-fui="' + name + '"]'.
+    for found in pattern!(r#"(?i)\bdata-fui\s*=\s*["'`]{1,2}\s*[.+,]\s*"#).find_iter(text) {
+        if !text[..found.start()].ends_with('[') {
+            places.push((found.start(), operand(text, found.end(), true)));
+        }
     }
-    for value in dynamic().captures_iter(text) {
-        names.extend(literals(&value[1]).map(str::to_owned));
+    let mut value = |at, start: usize| {
+        let rest = &text[start..];
+        if let Some(plain) = pattern!(r#"^["'`][a-z][a-z0-9-]*["'`]"#).find(rest) {
+            places.push((at, plain.as_str()));
+        } else if rest.starts_with(['"', '\'', '`']) {
+            // Only a string with a name to fill in.
+            if pattern!(r#"^["'`][^"'`\n]*[{$]"#).is_match(rest) {
+                places.push((at, operand(text, start, false)));
+            }
+        // Neither a comparison nor a type.
+        } else if !pattern!(
+            r"^(?:$|[=>]|(?:string|number|boolean|any|unknown|never|undefined|null|nil|None|true|false)\b)"
+        )
+        .is_match(rest)
+        {
+            places.push((at, operand(text, start, false)));
+        }
+    };
+    let assigned = pattern!(
+        r#"(?i)(?:\bdataset\s*(?:\.\s*fui|\[\s*['"]fui['"]\s*\])\s*=|attr(?:ibute)?\s*\(\s*\{?\s*['"]data-fui['"]\s*,|['"]data-fui['"]\s*(?::|=>))\s*"#
+    );
+    for found in assigned.find_iter(text) {
+        value(found.start(), found.end());
     }
+    for (offset, body) in hashes(text) {
+        for found in pattern!(r#"[{\[,\s]['":]?fui['"]?\s*(?::|=>)\s*"#).find_iter(body) {
+            value(offset + found.start() + 1, offset + found.end());
+        }
+    }
+    places
+}
 
-    // Some trigger buttons have no data-fui value of their own.
-    let triggers = pattern!(
+/// Each affected line once, in order.
+fn lines_at(text: &str, mut places: Vec<usize>) -> Vec<usize> {
+    places.sort_unstable();
+    let (mut previous, mut line) = (0, 1);
+    let mut lines = Vec::new();
+    for place in places {
+        line += text[previous..place].matches('\n').count();
+        previous = place;
+        if lines.last() != Some(&line) {
+            lines.push(line);
+        }
+    }
+    lines
+}
+
+/// Some trigger buttons have no data-fui value of their own. Read data-dialog-open,
+/// dataset.dialogOpen = … and data: { dialog_open: … }.
+fn triggers(text: &str, names: &mut BTreeSet<String>) {
+    let mut add = |name: &str| {
+        let name = name.to_ascii_lowercase();
+        names.extend(
+            ["busy", "copy", "tips", "toast", "command", "dialog"]
+                .into_iter()
+                .find(|kind| name.starts_with(kind))
+                .map(str::to_owned),
+        );
+    };
+    let attribute = pattern!(
         r#"(?i)\bdata-(copy-from|copy|tips|toast-target|command-open|dialog-open|dialog-close|busy\s*=\s*["'`]?auto)(?:[\s=/>"'`]|$)"#
     );
-    for found in triggers.captures_iter(text) {
-        let attr = found[1].to_ascii_lowercase();
-        let kind = attr
-            .split(['-', '=', ' ', '\t', '\r', '\n'])
-            .next()
-            .unwrap();
-        names.insert(kind.to_owned());
+    for found in attribute.captures_iter(text) {
+        add(&found[1]);
     }
+    let property = pattern!(
+        r#"\bdataset\s*(?:\.\s*|\[\s*['"])(?:(copyFrom|copy|tips|toastTarget|commandOpen|dialogOpen|dialogClose)(?:['"]\s*\])?\s*=[^=]|(busy)(?:['"]\s*\])?\s*=\s*["'`]auto)"#
+    );
+    for found in property.captures_iter(text) {
+        add(found.get(1).or(found.get(2)).unwrap().as_str());
+    }
+    let key = pattern!(
+        r#"(?i)[{\[,\s]['":]?(?:(copy[-_]?from|copy|tips|toast[-_]?target|command[-_]?open|dialog[-_]?(?:open|close))['"]?\s*(?::|=>)|(busy)['"]?\s*(?::|=>)\s*["'`]auto)"#
+    );
+    for (_, body) in hashes(text) {
+        // Any request can send data: { copy: … }, so the short words need a
+        // component beside them.
+        let component = pattern!(r#"[{\[,\s]['":]?fui['"]?\s*(?::|=>)"#).is_match(body);
+        for found in key.captures_iter(body) {
+            let name = found.get(1).or(found.get(2)).unwrap().as_str();
+            if component
+                || !["copy", "tips"]
+                    .iter()
+                    .any(|word| name.eq_ignore_ascii_case(word))
+            {
+                add(name);
+            }
+        }
+    }
+}
+
+/// Add the names in this markup, and return the places where one is only known at runtime.
+fn markup(text: &str, names: &mut BTreeSet<String>) -> Vec<usize> {
+    if !pattern!(r"(?i-u)fui|data").is_match(text) {
+        return Vec::new();
+    }
+    let attribute = pattern!(
+        r#"(?i)\bdata-fui\s*=\s*(?:["'`]([a-z][a-z0-9-]*)["'`]|([a-z][a-z0-9-]*)(?:[\s/>]|$))"#
+    );
+    for found in attribute.captures_iter(text) {
+        if !bound(text, found.get(0).unwrap().start()) {
+            names.insert(found.get(1).or(found.get(2)).unwrap().as_str().to_owned());
+        }
+    }
+    let property = pattern!(
+        r#"(?i)(?:\bdataset\s*(?:\.\s*fui|\[\s*['"]fui['"]\s*\])\s*=|['"]data-fui['"]\s*(?:[:,]|=>)|\bfui\s*:)\s*["'`]([a-z][a-z0-9-]*)["'`]"#
+    );
+    for found in property.captures_iter(text) {
+        names.insert(found[1].to_owned());
+    }
+    triggers(text, names);
+    let mut unknown = Vec::new();
+    for (at, code) in expressions(text) {
+        names.extend(literals(code).map(str::to_owned));
+        if !resolved(code) {
+            unknown.push(at);
+        }
+    }
+    unknown
 }
 
 fn include(names: &mut BTreeSet<String>, aliases: &Value, owner: &str, name: &str) {
@@ -257,26 +420,41 @@ pub struct Template {
     pub styles: BTreeSet<String>,
     pub behaviors: BTreeSet<String>,
     pub hints: Hints,
+    /// The lines that need --include, because their names are only known at runtime.
+    pub unnamed: Vec<usize>,
 }
 
 impl Template {
     pub fn parse(text: &str, aliases: &Value) -> Self {
         let mut styles = BTreeSet::new();
-        let behaviors = detect(text, &mut styles, aliases);
+        let (behaviors, unnamed) = detect(text, &mut styles, aliases);
         let hints = Hints::read(text, &behaviors);
         Self {
             styles,
             behaviors,
             hints,
+            unnamed,
         }
     }
 }
 
-/// Add this template's styles to the build and return only the markup that
-/// needs a browser script. React components attach their own behaviors.
-pub fn detect(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> BTreeSet<String> {
+/// Add this template's styles to the build. Return only the markup that needs a
+/// browser script, because React components attach their own behaviors, and the
+/// lines with names a static scanner cannot infer.
+fn detect(
+    text: &str,
+    names: &mut BTreeSet<String>,
+    aliases: &Value,
+) -> (BTreeSet<String>, Vec<usize>) {
+    let escaped;
+    let text = if text.contains("\\\"") || text.contains("\\'") {
+        escaped = text.replace("\\\"", "\"").replace("\\'", "'");
+        &escaped
+    } else {
+        text
+    };
     let mut behaviors = BTreeSet::new();
-    markup(text, &mut behaviors);
+    let mut unknown = markup(text, &mut behaviors);
     // These are attribute-driven behaviors, not standalone components.
     names.extend(
         behaviors
@@ -290,51 +468,108 @@ pub fn detect(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> BTre
     if pattern!(r"(?i-u)<progress\b").is_match(text) {
         behaviors.insert("progress".into());
     }
-    if !text.contains("@forma-ui/") {
-        return behaviors;
+    if text.contains("@forma-ui/") {
+        let mut imported = BTreeSet::new();
+        unknown.extend(imports(text, &mut imported, aliases));
+        names.extend(imported);
     }
-    let mut imported = BTreeSet::new();
-    imports(text, &mut imported, aliases);
-    names.extend(imported);
-    behaviors
+    (behaviors, lines_at(text, unknown))
 }
 
-fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) {
-    let imports = pattern!(
+/// The components read from one variable: UI.Button, UI['Button'] or
+/// const { Button } = UI.
+fn members(
+    names: &mut BTreeSet<String>,
+    aliases: &Value,
+    owner: &str,
+    variable: &str,
+    text: &str,
+) -> bool {
+    let mut read = false;
+    let access = pattern!(r#"([\w$]+)\s*(?:\.|\[\s*['"])\s*([\w$]+)"#);
+    for found in access.captures_iter(text) {
+        if &found[1] == variable {
+            include(names, aliases, owner, &found[2]);
+            read = true;
+        }
+    }
+    let destructure = pattern!(r"\b(?:const|let|var)\s*(\{[^{}]*\})\s*=\s*([\w$]+)");
+    for found in destructure.captures_iter(text) {
+        if &found[2] == variable {
+            bindings(names, aliases, owner, &found[1]);
+            read = true;
+        }
+    }
+    read
+}
+
+/// Add what is imported from Forma, and return the places that do not say which
+/// components.
+fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usize> {
+    let fixed = pattern!(
         r#"\b(?:import|export)\s*(?:[\w$]+\s*,\s*)?(\{[^}]*\}|\*\s*as\s+[\w$]+)\s*from\s*['"]@forma-ui/(react|core)(?:/[^'"]*)?['"]"#
     );
     let load = pattern!(
         r#"\b(?:const|let|var)\s+(\{[^}]*\}|[\w$]+)\s*=\s*(?:await\s+import|require)\s*\(\s*['"]@forma-ui/(react|core)(?:/[^'"]*)?['"]\s*\)"#
     );
-    let mut namespaces = BTreeMap::new();
-    for found in imports.captures_iter(text).chain(load.captures_iter(text)) {
-        let specifiers = found.get(1).unwrap().as_str();
-        let owner = found.get(2).unwrap().as_str();
+    let mut unknown = Vec::new();
+    for found in fixed.captures_iter(text).chain(load.captures_iter(text)) {
+        let (specifiers, owner) = (&found[1], &found[2]);
         if specifiers.starts_with('{') {
             bindings(names, aliases, owner, specifiers);
         } else {
-            namespaces.insert(specifiers.split_whitespace().next_back().unwrap(), owner);
-        }
-    }
-    if !namespaces.is_empty() {
-        let access = pattern!(r#"([\w$]+)\s*(?:\.|\[\s*['"])\s*([\w$]+)"#);
-        for found in access.captures_iter(text) {
-            if let Some(owner) = namespaces.get(&found[1]) {
-                include(names, aliases, owner, &found[2]);
-            }
-        }
-        let destructure = pattern!(r"\b(?:const|let|var)\s*(\{[^{}]*\})\s*=\s*([\w$]+)");
-        for found in destructure.captures_iter(text) {
-            if let Some(owner) = namespaces.get(&found[2]) {
-                bindings(names, aliases, owner, &found[1]);
+            let variable = specifiers.split_whitespace().next_back().unwrap();
+            // It goes somewhere else as a whole, such as { ...UI } or UI[name].
+            if !members(names, aliases, owner, variable, text) && owner == "react" {
+                unknown.push(found.get(0).unwrap().start());
             }
         }
     }
+
+    // lazy(() => import('@forma-ui/react').then((m) => ({ default: m.DatePicker })))
+    let late = pattern!(r#"\bimport\s*\(\s*['"]@forma-ui/(react|core)(?:/[^'"]*)?['"]\s*\)"#);
+    let then = pattern!(
+        r"^\s*\)?\s*\.\s*then\s*\(\s*(?:async\s+)?(?:function\s*)?\(?\s*(\{[^}]*\}|[\w$]+)\s*(?::[^)=]*)?\)?\s*(?:=>)?\s*"
+    );
+    for found in late.captures_iter(text) {
+        let (place, owner) = (found.get(0).unwrap(), &found[1]);
+        let rest = &text[place.end()..];
+        let known = if let Some(then) = then.captures(rest) {
+            let callback = operand(text, place.end() + then[0].len(), false);
+            if then[1].starts_with('{') {
+                bindings(names, aliases, owner, &then[1]);
+                true
+            } else {
+                members(names, aliases, owner, &then[1], callback)
+            }
+        } else if let Some(member) = pattern!(r"^\s*\)\s*\.\s*([\w$]+)").captures(rest) {
+            // (await import('@forma-ui/react')).DatePicker
+            include(names, aliases, owner, &member[1]);
+            true
+        } else {
+            // A type, or a variable that is read above. Anything else passes on
+            // the whole module.
+            let before = text[..place.start()].trim_end();
+            rest.trim_start().starts_with('.')
+                || before.ends_with("typeof")
+                || before
+                    .strip_suffix("await")
+                    .is_some_and(|assigned| assigned.trim_end().ends_with('='))
+        };
+        if !known && owner == "react" {
+            unknown.push(place.start());
+        }
+    }
+
+    // Another file imports from here, and only that one knows which components.
+    let all = pattern!(r#"\bexport\s*\*\s*from\s*['"]@forma-ui/react(?:/[^'"]*)?['"]"#);
+    unknown.extend(all.find_iter(text).map(|found| found.start()));
     if (names.contains("cluster") && pattern!(r"\btips\b").is_match(text))
         || (names.contains("button") && pattern!(r"\bcopy(?:From)?\s*=").is_match(text))
     {
         names.insert("tooltip".into());
     }
+    unknown
 }
 
 #[cfg(test)]
@@ -350,6 +585,10 @@ mod tests {
             names,
             expected.iter().map(|name| name.to_string()).collect()
         );
+    }
+
+    fn unnamed_lines(text: &str) -> Vec<usize> {
+        Template::parse(text, &json!({})).unnamed
     }
 
     #[test]
@@ -441,19 +680,16 @@ mod tests {
         let path = std::env::var_os("FUI_SCAN_FIXTURES").unwrap();
         let cases: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         for case in cases["files"].as_array().unwrap() {
-            let mut names = BTreeSet::new();
             let file = Path::new(case["file"].as_str().unwrap());
-            detect(
-                &active(case["text"].as_str().unwrap(), file),
-                &mut names,
-                &cases["aliases"],
-            );
-            assert_eq!(json!(names), case["names"], "{}", case["file"]);
+            let text = active(case["text"].as_str().unwrap(), file);
+            let found = Template::parse(&text, &cases["aliases"]);
+            assert_eq!(json!(found.styles), case["names"], "{}", case["file"]);
+            assert_eq!(json!(found.unnamed), case["lines"], "{}", case["file"]);
         }
     }
 
     fn scripts(text: &str, styles: &mut BTreeSet<String>) -> BTreeSet<String> {
-        let mut js = detect(text, styles, &json!({}));
+        let mut js = detect(text, styles, &json!({})).0;
         Hints::read(text, &js).apply(&mut js, &BTreeSet::new());
         js
     }
@@ -465,7 +701,7 @@ mod tests {
           <div data-fui="meter"></div><progress data-fui="progress">"#;
         let mut styles = BTreeSet::new();
         assert!(scripts(text, &mut styles).is_empty());
-        let mut js = detect(text, &mut styles, &json!({}));
+        let mut js = detect(text, &mut styles, &json!({})).0;
         let mut hints = Hints::read(text, &js);
         assert_eq!(js, styles);
         hints.merge(&Hints::read(

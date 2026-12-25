@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releaseBinary } from './cli-environment.mjs';
+import { cases } from './scan-cases.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -174,6 +175,24 @@ try {
     ],
   );
   assert.deepEqual(check(['-i', 'dynamic.php', '--include', 'dialog']).diagnostics, []);
+  // The build and the check point to the same lines, in every kind of template.
+  for (const [name, text, , lines] of cases) {
+    write('cases/' + name, text);
+    const report = check(['-i', 'cases/' + name]);
+    const unnamed = report.diagnostics.filter((item) => item.code === 'dynamic-component');
+    assert.deepEqual(
+      unnamed.map((item) => item.line),
+      lines,
+      name,
+    );
+    const build = ['build', '-i', 'cases/' + name, '-o', 'cases/out'];
+    const { stderr } = spawnSync(binary, build, { cwd: project, encoding: 'utf8' });
+    const warned = Array.from(
+      stderr.matchAll(/:(\d+): dynamic component name/g),
+      ([, line]) => +line,
+    );
+    assert.deepEqual(warned, lines, name);
+  }
 
   for (const attr of ['data-copy="inline"', 'data-copy-from="key"']) {
     const trigger = (marker) =>

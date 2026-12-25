@@ -1,18 +1,19 @@
 //! Static diagnostics for authored markup. Check one file at a time: ids can repeat
 //! across routes, and a partial may rely on another template for the target.
-use crate::{javascript, output, scan};
+use crate::{javascript, output};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
+#[derive(Clone)]
 pub struct Report<'a> {
     json: bool,
     base: Option<PathBuf>,
-    components: BTreeSet<&'a str>,
-    parts: BTreeSet<&'a str>,
+    components: Arc<BTreeSet<&'a str>>,
+    parts: Arc<BTreeSet<&'a str>>,
     scripts: &'a Value,
     diagnostics: Vec<Value>,
 }
@@ -74,7 +75,10 @@ fn literal(raw: &str) -> Option<&str> {
             .or_else(|| matched.get(2))
             .map(|m| m.as_str());
     }
-    if raw.contains(['{', '}', '<', '>', '$', '&']) {
+    // Also names that a script joins or fills in: '<p data-fui="' + (open ? 'card' : 'table'),
+    // '<p data-fui="%s">' and data-fui="@kind".
+    let filled = |c: char| r#"{}<>$&%@"'\(+"#.contains(c);
+    if raw.contains(filled) {
         return None;
     }
     Some(raw)
@@ -183,8 +187,8 @@ impl<'a> Report<'a> {
             base: std::env::current_dir()
                 .ok()
                 .and_then(|dir| dir.canonicalize().ok()),
-            components,
-            parts: names("knownParts"),
+            components: components.into(),
+            parts: names("knownParts").into(),
             scripts: &library["scripts"],
             diagnostics: Vec::new(),
         }
@@ -232,64 +236,59 @@ impl<'a> Report<'a> {
         );
     }
 
-    fn validate_names(
-        &mut self,
-        file: &Path,
-        element: &str,
-        attrs: &Attributes,
-        complete: bool,
-        dynamic: &mut BTreeSet<usize>,
-    ) {
-        if let Some(attr) = attrs.get("data-fui") {
-            if let Some(name) = attr.value {
-                if !self.components.contains(name) {
-                    let suggested = closest(name, &self.components).map_or_else(
-                        || "Use fui search to find the component's data-fui name.".to_string(),
-                        |item| format!("Use data-fui=\"{item}\"."),
-                    );
-                    self.issue(
-                        file,
-                        attr.line,
-                        "unknown-component",
-                        true,
-                        format!("Unknown data-fui value '{name}'."),
-                        suggested,
-                    );
-                } else if name == "dialog" {
-                    if !element.eq_ignore_ascii_case("dialog") {
-                        self.issue(
-                            file,
-                            attr.line,
-                            "dialog-element",
-                            complete,
-                            "Forma dialogs require a dialog element.",
-                            "Use <dialog data-fui=\"dialog\">.",
-                        );
-                    }
-                    if !["aria-labelledby", "aria-label"].iter().any(|a| {
-                        attrs
-                            .get(*a)
-                            .is_some_and(|a| a.value.is_none_or(|v| !v.trim().is_empty()))
-                    }) {
-                        self.issue(
-                            file,
-                            attr.line,
-                            "dialog-name",
-                            false,
-                            "Dialog has no accessible name in this template.",
-                            "Point aria-labelledby to the dialog title or set aria-label.",
-                        );
-                    }
-                }
-            } else if dynamic.remove(&attr.line) {
+    pub fn unreadable(&mut self, file: &Path, error: &str) {
+        self.issue(
+            file,
+            1,
+            "unreadable-file",
+            false,
+            format!("Cannot read this file: {error}."),
+            "Correct the file, or keep its components with --include.",
+        );
+    }
+
+    fn validate_names(&mut self, file: &Path, element: &str, attrs: &Attributes, complete: bool) {
+        if let Some(attr) = attrs.get("data-fui")
+            && let Some(name) = attr.value
+        {
+            if !self.components.contains(name) {
+                let suggested = closest(name, &self.components).map_or_else(
+                    || "Use fui search to find the component's data-fui name.".to_string(),
+                    |item| format!("Use data-fui=\"{item}\"."),
+                );
                 self.issue(
                     file,
                     attr.line,
-                    "dynamic-component",
-                    false,
-                    "A component name is only known at runtime.",
-                    "Keep the possible names with --include, for example --include dialog,toast.",
+                    "unknown-component",
+                    true,
+                    format!("Unknown data-fui value '{name}'."),
+                    suggested,
                 );
+            } else if name == "dialog" {
+                if !element.eq_ignore_ascii_case("dialog") {
+                    self.issue(
+                        file,
+                        attr.line,
+                        "dialog-element",
+                        complete,
+                        "Forma dialogs require a dialog element.",
+                        "Use <dialog data-fui=\"dialog\">.",
+                    );
+                }
+                if !["aria-labelledby", "aria-label"].iter().any(|a| {
+                    attrs
+                        .get(*a)
+                        .is_some_and(|a| a.value.is_none_or(|v| !v.trim().is_empty()))
+                }) {
+                    self.issue(
+                        file,
+                        attr.line,
+                        "dialog-name",
+                        false,
+                        "Dialog has no accessible name in this template.",
+                        "Point aria-labelledby to the dialog title or set aria-label.",
+                    );
+                }
             }
         }
         if let Some(Attribute {
@@ -313,7 +312,32 @@ impl<'a> Report<'a> {
         }
     }
 
-    pub fn inspect(&mut self, file: &Path, text: &str, warn_dynamic: bool) {
+    /// Files are read side by side, so each one gets a list of its own.
+    pub fn check(&self, file: &Path, text: &str, unnamed: &[usize]) -> Vec<Value> {
+        let mut own = Self {
+            diagnostics: Vec::new(),
+            ..self.clone()
+        };
+        // The build warns about the same lines, also outside a tag.
+        for &line in unnamed {
+            own.issue(
+                file,
+                line,
+                "dynamic-component",
+                false,
+                "A component name is only known at runtime.",
+                "Keep the possible names with --include, for example --include dialog,toast.",
+            );
+        }
+        own.inspect(file, text);
+        own.diagnostics
+    }
+
+    pub fn add(&mut self, diagnostics: Vec<Value>) {
+        self.diagnostics.extend(diagnostics);
+    }
+
+    fn inspect(&mut self, file: &Path, text: &str) {
         static RELEVANT: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r"(?i-u)data-(?:fui|dialog-open|toast-target|copy)\b|@forma-ui/react")
                 .unwrap()
@@ -331,18 +355,11 @@ impl<'a> Report<'a> {
             && !["<?", "<%", "{{", "{%", "${", "<!--#", "<template"]
                 .iter()
                 .any(|marker| text.contains(marker));
-        let mut dynamic = if warn_dynamic {
-            scan::unnamed_lines(text)
-                .into_iter()
-                .collect::<BTreeSet<_>>()
-        } else {
-            BTreeSet::new()
-        };
         let mut targets: BTreeMap<&str, Target> = BTreeMap::new();
         let mut references = Vec::new();
         for (element, attrs) in tags(text) {
             let component = attrs.get("data-fui").and_then(|a| a.value);
-            self.validate_names(file, element, &attrs, complete, &mut dynamic);
+            self.validate_names(file, element, &attrs, complete);
             if let Some(copy) = attrs
                 .get("data-copy")
                 .or_else(|| attrs.get("data-copy-from"))
@@ -524,6 +541,9 @@ impl<'a> Report<'a> {
                 suffix(errors),
                 suffix(warnings)
             );
+            if components.is_empty() {
+                println!("No components found. Check the -i path or @source rules.");
+            }
             println!("CSS {css_bytes} bytes, JS {js_bytes} bytes. No files written.");
             if modules.is_empty() {
                 println!("No JavaScript required.");

@@ -183,7 +183,7 @@ mod tests {
     fn nested_watches_follow_a_change_in_source_scope() {
         let dir = tempfile::tempdir().unwrap();
         let base = dir.path().canonicalize().unwrap();
-        let nested = base.join("vendor/widgets");
+        let nested = base.join("node_modules/widgets");
         fs::create_dir_all(&nested).unwrap();
         let mut changes = Changes::new().unwrap();
         let edit = |file: &str| Event::new(EventKind::Any).add_path(base.join(file));
@@ -193,15 +193,15 @@ mod tests {
             changes.track(plan).unwrap();
         };
         track(&mut changes, std::slice::from_ref(&base));
-        assert!(!changes.relevant(&edit("vendor/widgets/dialog.html")));
+        assert!(!changes.relevant(&edit("node_modules/widgets/dialog.html")));
         assert!(!changes.relevant(&edit("forma-assets/styles/icons/check.svg")));
         assert!(!changes.relevant(&edit("public/forma.min.js")));
         track(&mut changes, &[base.clone(), nested.clone()]);
-        assert!(changes.relevant(&edit("vendor/widgets/dialog.html")));
-        assert!(!changes.relevant(&edit("vendor/unrelated/page.html")));
+        assert!(changes.relevant(&edit("node_modules/widgets/dialog.html")));
+        assert!(!changes.relevant(&edit("node_modules/unrelated/page.html")));
         track(&mut changes, std::slice::from_ref(&nested));
         assert!(!changes.relevant(&edit("page.html")));
-        assert!(changes.relevant(&edit("vendor/widgets/dialog.html")));
+        assert!(changes.relevant(&edit("node_modules/widgets/dialog.html")));
         assert!(changes.roots.contains_key(&nested));
         assert_eq!(changes.roots.len(), if cfg!(windows) { 2 } else { 1 });
     }

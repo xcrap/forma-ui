@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  realpathSync,
   renameSync,
   rmSync,
   statSync,
@@ -19,6 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { releaseBinary } from './cli-environment.mjs';
 import { Script } from 'node:vm';
 import postcss from 'postcss';
+import { sources } from '../packages/tailwind/auto.mjs';
+import { buildStyles } from '../packages/tailwind/build.mjs';
+import { expand } from '../packages/tailwind/detect.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const windows = process.platform === 'win32';
@@ -52,6 +56,139 @@ function css(out) {
   for (const [, url] of text.matchAll(/url\(["']?\.\/([^"'#)]+)/g))
     assert.ok(existsSync(file(out + '/' + url)), url);
   return text;
+}
+
+// The native tool and the Tailwind import must read the same files. Each one that is read holds
+// a component of its own, and all others hold an editor.
+const kinds = 'badge rating stepper tree timeline heatmap tabs carousel card meter'.split(' ');
+const scans = {
+  // Laravel publishes views to vendor/, and packages keep their code in dist/.
+  folders: {
+    sheet: '@source "../views"; @source "../node_modules/@acme/ui";',
+    read: [
+      'views/home.php',
+      'views/vendor/mail/page.php',
+      'views/build/a.php',
+      'views/dist/a.php',
+      'views/target/a.php',
+      'views/coverage/a.php',
+      'node_modules/@acme/ui/dist/index.js',
+    ],
+    skip: [
+      'views/node_modules/a.php',
+      'views/.cache/a.php',
+      'views/.draft.php',
+      'views/forma-assets/a.php',
+      'node_modules/@acme/ui/node_modules/other/a.js',
+    ],
+  },
+  // Only a scan of the whole project leaves out what other tools write.
+  project: {
+    sheet: '@import "tailwindcss";',
+    read: ['index.php', 'lib/views/card.ex'],
+    skip: ['vendor', 'dist', 'build', 'target', 'coverage', 'node_modules'].map(
+      (folder) => folder + '/a.php',
+    ),
+  },
+  types: {
+    sheet: '@source "../lib"; @source "../more/**/*";',
+    read: 'card.ex page.rb view.py head.inc page.jsp list.slim more.marko view.GTS LICENSE'
+      .split(' ')
+      .map((name, index) => (index % 2 ? 'more/' : 'lib/') + name),
+    skip: 'a.css a.scss a.log a.map a.png A.PNG yarn.lock package-lock.json a.min.js a.php~ a.db-wal'
+      .split(' ')
+      .flatMap((name) => ['lib/' + name, 'more/' + name]),
+  },
+  patterns: {
+    sheet: `@source "../app/[slug]/**/*.tsx"; @source not "../app/[slug]/old/**";
+      @source "../node_modules/@acme/*/dist/**/*.js";`,
+    read: ['app/[slug]/page.tsx', 'app/[slug]/build/b/page.tsx', 'node_modules/@acme/ui/dist/a.js'],
+    skip: [
+      'app/s/page.tsx',
+      'app/[slug]/old/page.tsx',
+      'app/[slug]/node_modules/page.tsx',
+      'node_modules/@acme/ui/dist/node_modules/a.js',
+    ],
+  },
+  imports: {
+    sheet: '@import "./parts/more"; @import "@acme/styles/app.css";',
+    'src/parts/more.css': '@source "../../pages";',
+    'node_modules/@acme/styles/app.css':
+      '@import "tailwindcss" source(none); @source "../cards/dist";',
+    read: ['pages/index.php', 'node_modules/@acme/cards/dist/card.js'],
+    skip: ['other/a.php'],
+  },
+};
+function checkScans() {
+  for (const [name, { sheet, read, skip, ...sheets }] of Object.entries(scans)) {
+    const at = (path) => join('scan', name, path);
+    write(at('src/site.css'), sheet);
+    for (const [path, text] of Object.entries(sheets)) write(at(path), text);
+    for (const [index, path] of read.entries())
+      write(at(path), `<div data-fui="${kinds[index]}"></div>`);
+    for (const path of skip) write(at(path), '<div data-fui="editor"></div>');
+    const wanted = [read.length, [...expand(kinds.slice(0, read.length))].sort()];
+    const root = realpathSync(file(at('.')));
+    const native = spawnSync(bin, ['check', '-i', 'src/site.css', '--json'], {
+      ...options,
+      cwd: root,
+    });
+    const report = JSON.parse(native.stdout);
+    assert.deepEqual([report.files, report.components], wanted, 'fui: ' + name);
+    // Tailwind scans the project next to the folders that are named, unless told otherwise.
+    write(
+      at('src/site.css'),
+      sheet.replace(/^(?!@import "tail)/, '@import "tailwindcss" source(none); '),
+    );
+    const auto = buildStyles({
+      ...sources(join(root, 'src/site.css'), root),
+      root,
+      standalone: true,
+      output: join(root, 'a.css'),
+    });
+    assert.deepEqual([auto.files, [...auto.names].sort()], wanted, 'auto.css: ' + name);
+  }
+
+  // A folder of the project that is also named on its own is read in full.
+  const root = realpathSync(file('scan/project'));
+  write('scan/project/src/site.css', '@import "tailwindcss"; @source "../vendor";');
+  const { files } = buildStyles({
+    ...sources(join(root, 'src/site.css'), root),
+    root,
+    standalone: true,
+    output: join(root, 'a.css'),
+  });
+  assert.equal(files, 3);
+  assert.match(run(command('scan/project', 'out')), /from 7 files/);
+  const own = spawnSync(bin, command('.', 'out'), { ...options, cwd: root });
+  assert.match(own.stdout, /from 2 files/);
+
+  // Old pages in Latin-1 and binary files with the name of a template must not stop a build.
+  mkdirSync(file('scan/bytes'));
+  const bytes = {
+    'latin.php': Buffer.from('<h1>Avalia\xe7\xe3o</h1>\n<div data-fui="tabs"></div>', 'latin1'),
+    'segment.ts': Buffer.from('G@\0\x10 data-fui="editor"'),
+    'wide.php': Buffer.from('\ufeff<div data-fui="editor">', 'utf16le'),
+  };
+  for (const [path, content] of Object.entries(bytes))
+    writeFileSync(file('scan/bytes/' + path), content);
+  const old = run(command('scan/bytes', 'out'));
+  assert.match(old, /from 3 files/);
+  assert.match(old, /Cannot read .*wide\.php: .*UTF-16/);
+  const paths = [file('scan/bytes')];
+  const { found, unreadable } = buildStyles({ paths, standalone: true, output: file('a.css') });
+  assert.deepEqual(found, ['tabs']);
+  assert.match(unreadable[0].reason, /UTF-16/);
+  assert.match(css('out'), /\[data-fui=tabs\]/);
+  assert.match(run(command('scan/bytes/wide.php', 'out'), false), /UTF-16/);
+
+  // Say so when there is nothing, because the page would have no styles.
+  write('empty/page.php', '<p>No components</p>');
+  assert.match(run(command('empty', 'empty-out')), /No components found/);
+  assert.match(run(['check', '-i', 'empty']), /No components found/);
+  write('empty/site.css', '@source "./*.html"; @source inline("fui-{dialog,toast}");');
+  assert.match(run(command('empty/site.css', 'empty-out')), /No templates matched/);
+  assert.match(css('empty-out'), /\[data-fui=dialog\][^]*\[data-fui=toast\]/);
 }
 
 async function watch(input, verify) {
@@ -247,6 +384,17 @@ try {
   assert.match(proxy('help'), /--standalone/);
   proxy(...command('public/index.php', 'proxy'));
   assert.equal(read('proxy/forma.min.js'), js);
+  // Attributes that are written as a hash or a property need their script, too.
+  write(
+    'rails/form.html.erb',
+    `<%= button_tag "Open", data: { fui: "button", dialog_open: "review", copy: "text" } %>
+     <%= tag.div data: { fui: "cluster", tips: "" } %>`,
+  );
+  write('rails/app.js', `button.dataset.toastTarget = 'feedback'; form.dataset.busy = 'auto';`);
+  run(command('rails', 'out'));
+  for (const name of ['dialog', 'copy', 'tips', 'toast', 'busy'])
+    assert.match(read('out/forma.min.js'), new RegExp(name + 'Behaviors'), name);
+  checkScans();
   await watchSources();
   console.log(
     'Verified native builds, isolated scopes, assets, safe writes, command forwarding and live updates.',

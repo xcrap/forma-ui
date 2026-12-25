@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { detect, expand, unnamedLines } from '../packages/tailwind/detect.mjs';
+import { cases } from './scan-cases.mjs';
 
 const check = (text, names) => assert.deepEqual(detect(text), new Set(names), text);
 check(
@@ -95,6 +96,17 @@ check(
 check(`import { Button } from '@forma-ui/react';`, ['button']);
 check(`<button data-fui="button"></button>`, ['button']);
 check(`<button class="button"></button>`, []);
+for (const [file, text, names, lines] of cases) {
+  assert.deepEqual(detect(text, file), new Set(names), file);
+  assert.deepEqual(unnamedLines(text, file), lines, file);
+}
+// An open comment marker in a string must not hide what follows it.
+for (const [file, open] of [
+  ['page.php', `<?php if (str_starts_with($line, '<!--')) return;`],
+  ['view.py', `if line.startswith('<!--'): return`],
+  ['page.blade.php', '{{-- <!-- old banner --}}'],
+])
+  assert.deepEqual(detect(open + '\n<div data-fui="tabs">', file), new Set(['tabs']), file);
 const initial = new Set(['phone-input', 'datetime-picker', 'toast']);
 const full = expand(initial);
 assert.equal(initial.size, 3);

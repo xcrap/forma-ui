@@ -9,11 +9,13 @@ mod styles;
 mod watch;
 
 use serde_json::{Value, json};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::ffi::OsString;
-use std::path::PathBuf;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use std::process::ExitCode;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 
 const HELP: &str = r#"Forma UI
@@ -126,6 +128,36 @@ impl Options {
     }
 }
 
+/// Most of the time goes to waiting for the disk, so read files side by side. The
+/// results keep the order of the files.
+fn parallel<T: Send>(files: &[PathBuf], work: impl Fn(&Path) -> T + Sync) -> Vec<T> {
+    let threads = std::thread::available_parallelism()
+        .map_or(1, |count| count.get())
+        .min(8)
+        .min(files.len() / 16 + 1);
+    let next = AtomicUsize::new(0);
+    let run = || {
+        let mut done = Vec::new();
+        loop {
+            let index = next.fetch_add(1, Ordering::Relaxed);
+            let Some(file) = files.get(index) else {
+                return done;
+            };
+            done.push((index, work(file)));
+        }
+    };
+    let mut results = std::thread::scope(|scope| {
+        let threads: Vec<_> = (1..threads).map(|_| scope.spawn(run)).collect();
+        let mut results = run();
+        for thread in threads {
+            results.extend(thread.join().unwrap());
+        }
+        results
+    });
+    results.sort_unstable_by_key(|(index, _)| *index);
+    results.into_iter().map(|(_, result)| result).collect()
+}
+
 fn compile(
     opts: &Options,
     library: &Value,
@@ -138,6 +170,7 @@ fn compile(
     };
     let mut plan = sources::WatchPlan::default();
     let discovered = sources::discover(&opts.inputs, &mut plan);
+    let templated = plan.has_sources();
     if let Some(watch) = &mut changes {
         if discovered.is_err() {
             // Some sources may be out of scope until discovery succeeds again.
@@ -198,36 +231,70 @@ fn compile(
         names.insert("button".into());
     }
     let mut behaviors = explicit.clone();
-    let mut hints = scan::Hints::default();
     let count = files.len();
-    for file in files {
-        let mut read = || {
-            let text =
-                std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
-            let text = scan::active(&text, &file);
-            if let Some(report) = &mut report {
-                report.inspect(&file, &text, explicit.is_empty());
-            } else if explicit.is_empty() {
-                for line in scan::unnamed_lines(&text) {
+    let mut once = BTreeMap::new();
+    let templates = match changes {
+        Some(watch) => &mut watch.cached,
+        None => &mut once,
+    };
+    files.retain(|file| !templates.contains_key(file));
+    let parts = &library["parts"];
+    let scanned = parallel(&files, |file| {
+        let text = sources::text(file)?;
+        let text = scan::active(&text, file);
+        let template = scan::Template::parse(&text, parts);
+        let unnamed: &[usize] = if explicit.is_empty() {
+            &template.unnamed
+        } else {
+            &[]
+        };
+        let issues = match &report {
+            Some(report) => report.check(file, &text, unnamed),
+            None => Vec::new(),
+        };
+        Ok::<_, std::io::Error>((template, issues))
+    });
+    let mut unreadable = None;
+    for (file, result) in files.into_iter().zip(scanned) {
+        match result {
+            Ok((template, issues)) => {
+                if let Some(report) = &mut report {
+                    report.add(issues);
+                } else if explicit.is_empty() {
+                    for line in &template.unnamed {
+                        eprintln!(
+                            "{}:{line}: dynamic component name. Keep the possible names with --include.",
+                            file.display()
+                        );
+                    }
+                }
+                templates.insert(file, template);
+            }
+            // It was there a moment ago. An editor may be saving it.
+            Err(error) if error.kind() == ErrorKind::NotFound => {
+                return Err(format!("{}: {error}", file.display()));
+            }
+            // One private or damaged file must not stop the build of all the others.
+            Err(error) => {
+                if let Some(report) = &mut report {
+                    report.unreadable(&file, &error.to_string());
+                } else {
                     eprintln!(
-                        "{}:{line}: dynamic component name. Keep the possible names with --include.",
+                        "fui: Cannot read {}: {error}. Its components are not in this build.",
                         file.display()
                     );
                 }
+                unreadable.get_or_insert(format!("{}: {error}", file.display()));
             }
-            Ok::<_, String>(scan::Template::parse(&text, &library["parts"]))
-        };
-        let once;
-        let scanned = if let Some(watch) = &mut changes {
-            use std::collections::btree_map::Entry;
-            match watch.cached.entry(file.clone()) {
-                Entry::Occupied(entry) => entry.into_mut(),
-                Entry::Vacant(entry) => entry.insert(read()?),
-            }
-        } else {
-            once = read()?;
-            &once
-        };
+        }
+    }
+    if let Some(error) = unreadable
+        && templates.is_empty()
+    {
+        return Err(error);
+    }
+    let mut hints = scan::Hints::default();
+    for scanned in templates.values() {
         names.extend(scanned.styles.iter().cloned());
         behaviors.extend(scanned.behaviors.iter().cloned());
         hints.merge(&scanned.hints);
@@ -242,6 +309,13 @@ fn compile(
     let Mode::Build(output) = &opts.mode else {
         unreachable!()
     };
+    if !names.iter().any(known) {
+        eprintln!(
+            "fui: No components found. Check the -i path or @source rules in your stylesheet."
+        );
+    } else if count == 0 && templated {
+        eprintln!("fui: No templates matched. This build only has the components that you named.");
+    }
     let [css_bytes, js_bytes] = output::publish(output, &css, &js)?;
     let files_label = if count == 1 { "file" } else { "files" };
     let static_note = if js.is_empty() {

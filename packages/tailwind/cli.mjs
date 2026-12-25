@@ -105,7 +105,8 @@ after Tailwind. For the Tailwind CLI, set --public-dir to the site root to
 serve fonts and icons under /forma-assets/.`);
   process.exit(values.help || command === 'help' ? 0 : 1);
 }
-const { buildStyles, isSource, signature, unnamedNote } = await import('./build.mjs');
+const { buildStyles, isSource, signature, unnamedNote, unreadableNote } =
+  await import('./build.mjs');
 if (standalone && publicDir)
   throw new Error('--standalone writes assets next to the CSS. Omit --public-dir.');
 
@@ -147,7 +148,7 @@ function updateWatchers(dirs) {
       if (path === output || excludeDirs.includes(path)) return;
       if (
         watchers.has(path) ||
-        isSource(name, statSync(path, { throwIfNoEntry: false })?.isDirectory())
+        isSource(name, statSync(path, { throwIfNoEntry: false })?.isDirectory(), false, automatic)
       )
         schedule();
     });
@@ -167,7 +168,7 @@ function build() {
   // A new public/ directory can itself contain templates on the next save.
   mkdirSync(dirname(output), { recursive: true });
   const dirs = new Set();
-  const { css, names, unnamed } = buildStyles({
+  const { css, names, found, files, unnamed, unreadable } = buildStyles({
     paths,
     include: values.include,
     all: values.all,
@@ -181,6 +182,9 @@ function build() {
   });
   writeFileSync(output, css);
   if (values.watch) updateWatchers(dirs);
+  if (!values.all && !found.length)
+    console.warn(`Forma UI: no components found in ${files} ${files === 1 ? 'file' : 'files'}.`);
+  if (unreadable.length) console.warn(unreadableNote(unreadable, resolve('.')));
   if (unnamed.length) console.warn(unnamedNote(unnamed, resolve('.'), '--include dialog,toast'));
   console.log(
     'Forma UI: ' +

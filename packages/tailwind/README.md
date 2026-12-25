@@ -55,7 +55,7 @@ Use this setup in place of the native CLI to bundle Forma into your own styleshe
 Keep your existing `bun run dev` and `bun run build` scripts. The import handles selection during the Tailwind build. There is no separate stylesheet to generate.
 
 1. With `--watch`, Forma includes every component so you can add new markup while the server is running.
-2. A normal build scans the stylesheet’s `@source` paths for literal `data-fui` attributes and Forma imports. It keeps matching components, their dependencies and shared styles. Write complete component names in your templates so the scanner can see them. Where PHP fills a name in, the build tells you the file and the line.
+2. A normal build scans the text files in the stylesheet’s `@source` paths for `data-fui` names and Forma imports. It keeps matching components, their dependencies and shared styles, and prints how many components and files it found. Write complete component names in your templates so the scanner can see them, also in a condition such as `open ? 'card' : 'table'`. Where PHP fills a name in, the build tells you the file and the line.
 3. Forma copies fonts and icons into `forma-assets/` beside the output CSS. For example, deploy `public/css/site.css` together with `public/css/forma-assets/`.
 
 If PHP or a CMS supplies component names at runtime, add a safelist in the same stylesheet. For example, this keeps the styles for dialogs and toasts.
@@ -144,7 +144,7 @@ bun run fui --out src/forma.css src
 
 Replace `@import '@forma-ui/tailwind';` with `@import './forma.css';` in `src/site.css`. Keep the layer declaration and Tailwind import. The generated file is Tailwind source. Exclude it from source control.
 
-Pass files or directories as additional arguments. The scanner reads literal `data-fui` attributes and named or namespace imports from Forma. Shared rules, child components, states, accessibility and motion styles stay available. Supply names coming from a CMS, server or runtime expression explicitly.
+Pass files or directories as additional arguments. The scanner reads complete `data-fui` names and named or namespace imports from Forma. Shared rules, child components, states, accessibility and motion styles stay available. Supply names coming from a CMS, server or runtime expression explicitly.
 
 ```sh
 bun run fui --out src/forma.css --include dialog,toast src templates
