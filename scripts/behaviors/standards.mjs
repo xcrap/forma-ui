@@ -20,7 +20,7 @@ export async function plain(page, body, { headers = {}, root = '', style = '', o
   await page.locator('html[data-done]').waitFor({ state: 'attached' });
 }
 /** Safari's engine is the only one with some of these faults. */
-async function inWebKit(page, run) {
+export async function inWebKit(page, run) {
   const browser = await webkit.launch();
   try {
     const other = await browser.newPage({ viewport: { width: 700, height: 600 } });

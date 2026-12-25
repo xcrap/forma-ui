@@ -491,7 +491,8 @@ export const advancedForms = [
       {
         html: 'inputmode / pattern',
         react: 'format="alphanumeric"',
-        detail: 'Accept letters and digits while retaining a single input for selection and paste.',
+        detail:
+          'Accept letters and digits while retaining a single input for selection and paste. With inputmode="numeric" only digits can be typed or pasted, and those of other scripts turn into 0 to 9.',
       },
       {
         html: 'type="password"',

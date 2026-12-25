@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
 import { attachTips } from '../tips.js';
@@ -229,7 +230,7 @@ export function enhanceSidebar(root) {
   }
 
   function keydown(event) {
-    if (!isOpen() || event.defaultPrevented) return;
+    if (!isOpen() || event.defaultPrevented || composing(event)) return;
     // What is open on top of the sheet has Escape and Tab to itself.
     if (isWithin(event.target, 'dialog[open], [popover]')) return;
     if (event.key === 'Escape') {

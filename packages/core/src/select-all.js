@@ -8,7 +8,10 @@ const group = '[data-fui="checkbox-group"]';
  * to say, and `some` tells when it is mixed all the same.
  */
 export function showAll(all, boxes, some) {
-  const open = boxes.filter((box) => !box.disabled);
+  const own = boxes.filter((box) => !box.disabled);
+  const free = own.filter((box) => !box.matches(':disabled'));
+  // A form that is off as a whole, such as while it is sent, goes on showing what it has.
+  const open = free.length ? free : own;
   all.checked = open.length > 0 && open.every((box) => box.checked);
   all.indeterminate = !all.checked && (some ?? open.some((box) => box.checked));
   // The group observes disabled changes, including this one. Only write a change.

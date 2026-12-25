@@ -24,6 +24,16 @@ export interface ContextAbout {
 /**
  * What the components tell the page, by the name of the event. All of them bubble. The ones that
  * start with `fui:before-` ask first, and `preventDefault()` keeps things as they are.
+ *
+ * Some ask first without that in their name. The page still shows the old state when they come, no
+ * second event reports the change, and `preventDefault()` refuses it: `fui:day-select`,
+ * `fui:dismiss`, `fui:file-remove`, `fui:kanban-move`, `fui:panel-change`, `fui:sidebar-change`,
+ * `fui:sidebar-sheet`, `fui:swatch-add`, `fui:tab-close`, `fui:table-expand`, `fui:table-sort`,
+ * `fui:tree-expand` and `fui:tree-select`.
+ *
+ * With these, `preventDefault()` means that the page does the work itself: `fui:action`,
+ * `fui:autocomplete-select`, `fui:compose`, `fui:confirm`, `fui:create`, `fui:filter-change`,
+ * `fui:toast-action` and `fui:upload`.
  */
 export interface FormaEventMap {
   'fui:accordion-change': CustomEvent<Section>;

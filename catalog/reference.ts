@@ -994,7 +994,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'showCount, characterLimit',
       html: '<small data-part="count" data-limit>',
       detail:
-        'Count the characters against maxlength, which stops the typing. A limit lets people go over it, says by how much and holds the form back.',
+        'Count the characters against maxlength, which stops the typing. A limit lets people go over it, says by how much and holds the form back. A screen reader says the limit with the field, and how much is left once the end is near.',
     },
     {
       react: 'hideLabel',
@@ -1099,7 +1099,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '{ action, dismissible, closeLabel }',
       html: '{ action, dismissible, closeLabel }',
       detail:
-        'Options for notify. Add one button with a label and onClick, or one link with a label, href and target. Leave out the close button, or rename it. F6 moves the focus to the messages, first to the newest action, and back.',
+        'Options for notify. Add one button with a label and onClick, or one link with a label, href and target. Leave out the close button, or rename it. F6 moves the focus to the messages, first to the newest action. The next press goes on to an open action bar, and the last one back to where you were.',
     },
     {
       html: 'data-position on the region',
@@ -1339,6 +1339,18 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       html: 'data-auto-submit',
       detail:
         'Apply a filter as soon as it is chosen, and a search after a short pause or with Enter. Without JavaScript the form needs its own submit button.',
+    },
+    {
+      react: 'autoSubmit="choices"',
+      html: 'data-auto-submit="choices"',
+      detail:
+        'For a list that the server sends with a new page, which would come while somebody still types. Choices apply at once, and a text with Enter or when it is cleared. A new page starts without focus. To bring somebody back to the search, write autofocus on it while it has a value, and put the caret after the text with setSelectionRange().',
+    },
+    {
+      react: '<input type="hidden" data-part="value">',
+      html: 'input[type="hidden"][data-part="value"]',
+      detail:
+        'Where a control of your own keeps its value. It counts as a filter, applies when a script writes into it, and gets a fui:refresh event when the bar has emptied it or put it back. In React, set your state from params in onFilterChange. Hidden inputs without data-part="value", such as a token, a page number or the sort order, are sent, but neither counted nor cleared.',
     },
     {
       react: 'onFilterChange',

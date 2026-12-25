@@ -77,6 +77,9 @@ export function enhanceTooltip(root) {
     let hold;
     let held = false;
     on(anchor, 'pointerdown', (event) => {
+      // The last touch may have ended without a touchend, and this can be a second finger.
+      win.clearTimeout(hold);
+      held = false;
       if (event.pointerType !== 'touch') return;
       hold = win.setTimeout(() => {
         held = true;

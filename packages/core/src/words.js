@@ -154,6 +154,8 @@ export const english = {
   },
   field: {
     optionalLabel: 'Optional',
+    // The limit is a part of the description of the field. The other two are said while typing.
+    limitLabel: { one: 'At most {count} character', other: 'At most {count} characters' },
     leftLabel: 'Characters left: {count}',
     overLabel: 'Characters over the limit: {count}',
   },

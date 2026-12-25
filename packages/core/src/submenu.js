@@ -1,3 +1,4 @@
+import { composing } from './composing.js';
 import { createMenuKeys, followPointer, pressLink } from './menu-keys.js';
 import { setOverlayOrigin } from './overlay-origin.js';
 
@@ -79,7 +80,9 @@ export function createSubmenus(panel, signal) {
     const menu = childOf(row);
     if (!menu) return;
     const parent = menuOf(row);
-    if (chain[levelOf(parent)]?.row !== row) {
+    const entry = chain[levelOf(parent)];
+    // The page can have drawn the menu anew since.
+    if (entry?.row !== row || entry.menu !== menu) {
       // From one open menu to the next there is nothing to wait for, and nothing to animate.
       instant ||= levelOf(parent) >= 0;
       closeIn(parent);
@@ -99,7 +102,7 @@ export function createSubmenus(panel, signal) {
   function settle(menu, row) {
     clearTimeout(timer);
     const entry = chain[levelOf(menu)];
-    if (entry?.row === row) return closeIn(entry.menu);
+    if (entry?.row === row && entry.menu === childOf(row)) return closeIn(entry.menu);
     if (entry && row) closeIn(menu);
     if (childOf(row)) timer = setTimeout(open, entry ? 0 : DELAY, row);
   }
@@ -138,12 +141,15 @@ export function createSubmenus(panel, signal) {
   function key(event) {
     const row = rowOf(event.target);
     const menu = menuOf(event.target);
-    if (!menu || event.defaultPrevented) return false;
+    if (!menu || event.defaultPrevented || composing(event)) return false;
+    // A field in a menu moves its caret with the arrow keys.
+    const inField = event.target.matches('input, select, textarea, [contenteditable]');
     const [forward, back] = isRtl() ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
     const plain = !(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
+    const goesBack = event.key === 'Escape' || (event.key === back && !inField);
     const parent = chain.find((entry) => entry.menu === menu);
     if (plain && event.key === forward && childOf(row)) open(row, { enter: true, instant: true });
-    else if (plain && parent && (event.key === back || event.key === 'Escape')) {
+    else if (plain && parent && goesBack) {
       parent.menu.toggleAttribute('data-instant', true);
       closeIn(parent.parent);
       parent.row.focus({ preventScroll: true });

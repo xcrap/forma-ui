@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { made } from '../enhance.js';
 import { localeOf } from '../locale.js';
 
@@ -29,17 +30,23 @@ export function enhanceHeatmap(root) {
   }
 
   const rows = () => Array.from(table.tBodies[0].rows);
+  /** Nothing for a week whose heading has no date yet. */
   function dayOf(cell) {
-    const week = table.tHead.querySelectorAll('time')[cell.cellIndex - 1];
-    const date = new Date(week.dateTime + 'T12:00:00Z');
+    const weeks = table.tHead.querySelector('tr:has(time)');
+    const week = weeks?.cells[cell.cellIndex]?.querySelector('time');
+    const date = new Date(week?.dateTime + 'T12:00:00Z');
     date.setUTCDate(date.getUTCDate() + cell.parentElement.sectionRowIndex);
-    return date;
+    return isNaN(date) ? undefined : date;
   }
-  const dateOf = (cell) => fullDate.format(dayOf(cell));
+  function dateOf(cell) {
+    const date = dayOf(cell);
+    return date ? fullDate.format(date) : '';
+  }
   /** With `data-selectable`: a press or Enter chooses a day, such as to show what happened then. */
   function choose(cell) {
-    if (!('selectable' in root.dataset)) return;
-    const detail = { date: dayOf(cell).toISOString().slice(0, 10), value: cell.textContent.trim() };
+    const date = 'selectable' in root.dataset && dayOf(cell);
+    if (!date) return;
+    const detail = { date: date.toISOString().slice(0, 10), value: cell.textContent.trim() };
     const event = new CustomEvent('fui:day-select', { bubbles: true, cancelable: true, detail });
     if (!root.dispatchEvent(event)) return;
     table.querySelector('td[aria-selected]')?.removeAttribute('aria-selected');
@@ -141,7 +148,9 @@ export function enhanceHeatmap(root) {
   doc.addEventListener(
     'keydown',
     (event) => {
-      if (event.key !== 'Escape' || !shown) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || composing(event) || !shown) return;
+      // The next one is for the dialog around it.
+      event.preventDefault();
       dismissed = shown;
       hide();
     },

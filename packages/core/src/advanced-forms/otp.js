@@ -1,5 +1,18 @@
 import { made } from '../enhance.js';
-import { formScope, updateInput } from './shared.js';
+import { formScope, updateInput, writeInput } from './shared.js';
+
+/** The figures in a text, also those of other scripts, as the ones that a server knows. */
+const figures = (text) =>
+  text
+    .normalize('NFKC')
+    .replace(/\P{Nd}/gu, '')
+    .replace(/\D/gu, (figure) => {
+      const at = figure.codePointAt();
+      // Every script has its ten in one row, and the zero comes first. Two rows can touch.
+      let zero = at;
+      while (/\p{Nd}/u.test(String.fromCodePoint(zero - 1))) zero--;
+      return (at - zero) % 10;
+    });
 
 export function enhanceOtp(root) {
   const control = root.querySelector('[data-part="code"]');
@@ -59,14 +72,36 @@ export function enhanceOtp(root) {
     },
     scope.options,
   );
+  const isNumeric = () => input.inputMode === 'numeric' && !input.readOnly;
+  /** The field of a code of figures takes nothing else, whoever writes it. */
+  function clean() {
+    const code = figures(input.value);
+    if (!isNumeric() || code === input.value) return false;
+    const caret = figures(input.value.slice(0, input.selectionStart)).length;
+    writeInput(input, code);
+    if (input.matches(':focus')) input.setSelectionRange(caret, caret);
+    return true;
+  }
+  // First of all, so that everybody who listens finds the figures. An input method writes its own
+  // letters until it is done.
+  input.addEventListener('input', (event) => event.isComposing || clean(), {
+    ...scope.options,
+    capture: true,
+  });
+  input.addEventListener(
+    'compositionend',
+    () => clean() && input.dispatchEvent(new Event('input', { bubbles: true })),
+    scope.options,
+  );
   // Codes are copied with spaces and dashes, which would take the place of the last figures.
   input.addEventListener(
     'paste',
     (event) => {
       const text = event.clipboardData?.getData('text') ?? '';
-      const code = text.replace(/[\s-]/g, '');
+      const code = isNumeric() ? figures(text) : text.replace(/[\s-]/g, '');
       if (code === text || input.readOnly) return;
       event.preventDefault();
+      if (!code) return;
       const { selectionStart: start, selectionEnd: end, value, maxLength } = input;
       const room = maxLength - value.length + end - start;
       updateInput(input, value.slice(0, start) + code.slice(0, room) + value.slice(end));
@@ -99,14 +134,18 @@ export function enhanceOtp(root) {
   input.addEventListener(
     'keydown',
     ({ key, ctrlKey, metaKey, altKey }) => {
-      if (key.length === 1 && !ctrlKey && !metaKey && !altKey) makeRoom();
+      // Chrome sends a key without a name when it fills in the field.
+      if (key?.length === 1 && !ctrlKey && !metaKey && !altKey) makeRoom();
     },
     scope.options,
   );
   input.addEventListener(
     'beforeinput',
-    ({ inputType }) => {
-      if (inputType === 'insertText') makeRoom();
+    (event) => {
+      if (event.inputType !== 'insertText') return;
+      // A letter must not take the place of a figure that is selected.
+      if (event.data && isNumeric() && !figures(event.data)) event.preventDefault();
+      else makeRoom();
     },
     scope.options,
   );

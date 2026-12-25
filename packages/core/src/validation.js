@@ -5,9 +5,9 @@
   A form with a field in it gets `novalidate` from this script, so without it the browser reports
   the same problems its own way.
 */
-import { made } from './enhance.js';
 import { around, focusedIn } from './focus.js';
 import { isLate } from './late.js';
+import { speak } from './voice.js';
 import { word } from './words.js';
 
 const fieldSelector = '[data-fui="field"]';
@@ -525,29 +525,13 @@ function followPeople(doc) {
 const homes = new WeakSet();
 const homeOf = (control) => homesOf(control).find((home) => homes.has(home));
 
-const speakers = new WeakMap();
 /** Focus has moved on by the time a message shows, so the words need a voice of their own. */
 function announce(control, words) {
-  const doc = control.ownerDocument;
   const label = control.labels?.[0];
   // Without the hint, where the label holds one.
   const title = label?.querySelector('[data-part="label"], strong') ?? label;
   const name = title?.textContent.replace(/\s*\*\s*$/, '').trim();
-  const text = [name, words].filter(Boolean).join(': ');
-  if ('ariaNotify' in control) return control.ariaNotify(text);
-  let speaker = speakers.get(doc);
-  if (!speaker) {
-    speaker = made(doc.createElement('div'));
-    speaker.dataset.part = 'speaker';
-    speaker.setAttribute('aria-live', 'polite');
-    speaker.style.cssText =
-      'position:fixed;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%)';
-    speakers.set(doc, speaker);
-  }
-  if (!speaker.isConnected) doc.body.append(speaker);
-  speaker.textContent = '';
-  // After the name of the control that took focus.
-  setTimeout(() => (speaker.textContent = text), 500);
+  speak(control, [name, words].filter(Boolean).join(': '));
 }
 
 /**

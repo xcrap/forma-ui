@@ -2,6 +2,7 @@ import { accepts, fileName } from '../advanced-forms/files.js';
 import { glyph } from '../advanced-forms/shared.js';
 import { showBusy as markBusy } from '../busy.js';
 import { composing } from '../composing.js';
+import { focusedIn } from '../focus.js';
 import { attachTips } from '../tips.js';
 import { showProblem } from '../validation.js';
 import { word } from '../words.js';
@@ -95,7 +96,8 @@ export function enhanceComposer(root) {
     if (at !== selectionEnd) return suggest?.hide();
     for (const list of lists()) {
       const sign = list.dataset.mention;
-      const start = input.value.lastIndexOf(sign, at - 1);
+      // Before the first letter, -1 would still find a sign that begins the text.
+      const start = at ? input.value.lastIndexOf(sign, at - 1) : -1;
       const query = input.value.slice(start + sign.length, at);
       if (start < 0 || /\S/.test(input.value[start - 1] ?? '') || /\n|\s\S*\s/.test(query))
         continue;
@@ -131,7 +133,7 @@ export function enhanceComposer(root) {
       return;
     }
     const [shown, hidden] = now ? [stop, send] : [send, stop];
-    const moves = root.contains(doc.activeElement) && hidden.matches(':focus');
+    const moves = root.contains(focusedIn(root)) && hidden.matches(':focus');
     shown.hidden = false;
     if (moves) shown.focus({ preventScroll: true });
     hidden.hidden = true;

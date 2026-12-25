@@ -303,7 +303,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     method: 'string',
     children: 'ReactNode',
     layout: "'toolbar'",
-    autoSubmit: 'boolean',
+    autoSubmit: "boolean | 'choices'",
     onFilterChange: '(event) => void',
     hidden: 'boolean',
     trigger: 'ReactNode',

@@ -11,7 +11,8 @@ export interface NotifyOptions {
   description?: string;
   /**
    * One button, or a link with `href`. The message closes afterwards unless `onClick` prevents the
-   * default of its event. The F6 key moves the focus to it, and back.
+   * default of its event. The F6 key moves the focus to it, then to an open action
+   * bar, and then back.
    */
   action?: NotifyAction;
   /** Set to false to leave out the close button. */

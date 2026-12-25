@@ -115,10 +115,21 @@ export function enableTrackDrag(track, { signal, land, position, settle }) {
     },
     { signal },
   );
+  function lift(event) {
+    if (drag?.moved || thrown) thrown = true;
+    const idle = drag && !drag.moved && track.hasAttribute('data-free');
+    finish(event);
+    // Caught and let go without a move: carry on to the nearest slide.
+    if (idle) glide(land(position(), 0).distance, 0, 0);
+    // The click comes at once, or not at all.
+    win.setTimeout(() => (thrown = false));
+  }
   track.addEventListener(
     'pointermove',
     (event) => {
       if (!drag || event.pointerId !== drag.id) return;
+      // The button went up somewhere else, before there was a drag.
+      if (!drag.moved && !event.buttons) return lift(event);
       const travel = event.clientX - drag.x;
       if (!drag.moved) {
         if (Math.abs(travel) < THRESHOLD) return;
@@ -138,18 +149,7 @@ export function enableTrackDrag(track, { signal, land, position, settle }) {
     },
     { signal },
   );
-  for (const type of ['pointerup', 'pointercancel'])
-    track.addEventListener(
-      type,
-      (event) => {
-        if (drag?.moved || thrown) thrown = true;
-        const idle = drag && !drag.moved && track.hasAttribute('data-free');
-        finish(event);
-        // Caught and let go without a move: carry on to the nearest slide.
-        if (idle) glide(land(position(), 0).distance, 0, 0);
-      },
-      { signal },
-    );
+  for (const type of ['pointerup', 'pointercancel']) track.addEventListener(type, lift, { signal });
   // The end of a drag is not a click on the link it ended over.
   track.addEventListener(
     'click',

@@ -138,8 +138,12 @@ function floating(root, panel, triggerOf, { onOpen, onClose, onEscape, about } =
     isReturning: () => returning,
     dispose() {
       life.abort();
-      if (root.isConnected) hide();
-      else focus.restoreLost();
+      if (!root.isConnected) return focus.restoreLost();
+      hide();
+      if (panel.isConnected) return;
+      // Another panel has taken its place, and that one is closed.
+      focus.restoreLost(triggerOf());
+      report();
     },
   };
 }

@@ -195,7 +195,9 @@ const lostOnParts = () => {
       // React listens for values that the property itself has not told it about.
       const { set } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(element), 'value');
       const other = [...(element.options ?? [])].find(({ selected }) => !selected)?.value;
-      set.call(element, other ?? samples[element.type] ?? 'Pico');
+      // A code of figures takes no letters.
+      const text = element.inputMode === 'numeric' ? '7' : 'Pico';
+      set.call(element, other ?? samples[element.type] ?? text);
       for (const type of ['input', 'change'])
         element.dispatchEvent(new Event(type, { bubbles: true }));
     }

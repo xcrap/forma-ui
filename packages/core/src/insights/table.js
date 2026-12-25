@@ -1,4 +1,5 @@
 import { made } from '../enhance.js';
+import { addStop } from '../f6.js';
 import { isLate } from '../late.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
@@ -141,7 +142,17 @@ export function enhanceTable(table) {
         return turn * (numeric ? a - b : compare(a, b));
       });
       if (groups.every((group, at) => group === before[at])) continue;
-      for (const { rows } of groups) for (const row of rows) moveNode(body, row);
+      const sorted = groups.flatMap(({ rows }) => rows);
+      const moving = new Set(sorted);
+      let place = body.firstElementChild;
+      // Rows without a place of their own stay in front. Of the others only the ones that are not
+      // where they belong move, because a long table is slow to lay out again.
+      for (const row of [...rowsOf(body).filter((row) => !moving.has(row)), ...sorted]) {
+        // The one that stands here belongs further down, and moves when it is its turn.
+        if (row !== place && place?.nextElementSibling === row) place = row;
+        if (row === place) place = place.nextElementSibling;
+        else moveNode(body, row, place);
+      }
     }
   }
 
@@ -248,6 +259,7 @@ export function enhanceTable(table) {
     grip.addEventListener(
       'pointermove',
       (move) => {
+        if (move.pointerId !== event.pointerId) return;
         const travel = move.clientX - event.clientX;
         if (!moved) {
           if (Math.abs(travel) <= SLIP) return;
@@ -259,7 +271,8 @@ export function enhanceTable(table) {
       },
       options,
     );
-    const done = () => {
+    const done = ({ pointerId }) => {
+      if (pointerId !== event.pointerId) return;
       drag.abort();
       grip.removeAttribute('data-active');
       if (moved) resized(grip);
@@ -324,6 +337,9 @@ export function enhanceTable(table) {
     },
     { signal },
   );
+  // An action bar does this by itself.
+  const plainBar = () => frame.querySelector(':scope > [data-part="selection"]:not([data-fui])');
+  if (frame) addStop(doc, { holder: plainBar }, signal);
   // A form that is reset changes the boxes after it has said so.
   doc.addEventListener('reset', () => win.setTimeout(() => count(true)), { signal });
 
@@ -358,8 +374,16 @@ export function enhanceTable(table) {
       if (button.getAttribute('aria-expanded') !== open) button.setAttribute('aria-expanded', open);
     }
   }
+  const counted = box + ', button[data-part="expand"]';
+  const holds = (node) => node.matches?.(counted) || node.querySelector?.(counted);
+  /** New words in a cell are nothing to this script, and a live table has many. */
+  function matters({ type, target, addedNodes, removedNodes }) {
+    const cell = type === 'childList' && target.closest('td, th');
+    if (!cell || !table.contains(cell) || !cell.closest('tbody')) return true;
+    return [...addedNodes, ...removedNodes].some(holds);
+  }
   const observer = new MutationObserver((all) => {
-    const changes = all.filter(isMine);
+    const changes = all.filter((change) => isMine(change) && matters(change));
     if (!changes.length) return;
     const [sorted] = changes
       .filter((change) => change.attributeName === 'aria-sort')

@@ -229,11 +229,18 @@ export function NativePreview({
       style.setProperty('--off-x', Math.round(x) - x + 'px');
       style.setProperty('--off-y', Math.round(y) - y + 'px');
     };
-    const observer = new ResizeObserver(measure);
+    // In the next frame, because it changes the height of the box, which is watched as well. Safari
+    // reports that as an error.
+    let next = 0;
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(next);
+      next = requestAnimationFrame(measure);
+    });
     observer.observe(picture);
     observer.observe(box.current!);
     measure();
     return () => {
+      cancelAnimationFrame(next);
       observer.disconnect();
       stop?.();
     };

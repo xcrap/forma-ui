@@ -1,3 +1,5 @@
+import { composing } from '../composing.js';
+
 export function enhanceNavbar(nav) {
   const trigger = nav.querySelector(':scope > [data-part="trigger"]');
   if (!trigger) return () => {};
@@ -12,6 +14,8 @@ export function enhanceNavbar(nav) {
     if (event.target.closest('a[href]')) trigger.setAttribute('aria-expanded', 'false');
   }
   function escape(event) {
+    // A field in the bar can have used it.
+    if (event.defaultPrevented || composing(event)) return;
     // A menu that is open in the bar has the first one.
     if (event.target.closest('[data-fui="dropdown"]:has(> [aria-expanded="true"])')) return;
     if (event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true') {

@@ -1,4 +1,5 @@
 import { made } from '../enhance.js';
+import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
 import { donutOf } from './donut.js';
@@ -903,7 +904,7 @@ export function enhanceChart(root) {
     drawFocus();
     // The data can change under a pointer that rests on it, or while the keys read it.
     if (pointer) show(nearest());
-    else if (reading && doc.activeElement === plot)
+    else if (reading && focusedIn(plot) === plot)
       show(Math.min(cursor ?? latest(), rows.length - 1));
     else if (reading) tellPoint(-1);
   }
@@ -1112,6 +1113,8 @@ export function enhanceChart(root) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'Escape') {
       if (drawing.active === undefined) return;
+      // The next one is for the dialog around it.
+      event.preventDefault();
       event.stopPropagation();
       return hide();
     }

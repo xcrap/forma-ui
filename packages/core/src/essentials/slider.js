@@ -1,5 +1,6 @@
 import { formScope, updateInput } from '../advanced-forms/shared.js';
 import { made } from '../enhance.js';
+import { focusedIn } from '../focus.js';
 
 /** One native range, or two that share a track and never pass each other. */
 export function enhanceSlider(root) {
@@ -43,7 +44,7 @@ export function enhanceSlider(root) {
   function update() {
     // The one that moves stops at the other.
     if (high && low.valueAsNumber > high.valueAsNumber) {
-      if (doc.activeElement === high) put(high, low.value);
+      if (focusedIn(high) === high) put(high, low.value);
       else put(low, high.value);
     }
     const paint = (name, share) => low.style.setProperty(name, share);
@@ -146,6 +147,7 @@ export function enhanceSlider(root) {
       if (!range) return;
       const before = range.value;
       const move = (at) => {
+        if (at.pointerId !== event.pointerId) return;
         const last = range.value;
         put(range, valueAt(at));
         if (range.value !== last) range.dispatchEvent(new Event('input', { bubbles: true }));
@@ -159,7 +161,8 @@ export function enhanceSlider(root) {
       for (const type of ['pointerup', 'pointercancel'])
         track.addEventListener(
           type,
-          () => {
+          ({ pointerId }) => {
+            if (pointerId !== event.pointerId) return;
             hold.abort();
             if (range.value !== before) range.dispatchEvent(new Event('change', { bubbles: true }));
           },

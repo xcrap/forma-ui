@@ -1,0 +1,1052 @@
+import { only } from '../catalog-browser.mjs';
+import { inWebKit, plain as bare } from './standards.mjs';
+
+/** A page of its own, once everything on it works. */
+async function plain(page, body, options) {
+  await bare(page, body, options);
+  await page.evaluate(async () => (await import('/forma/src/index.js')).whenReady());
+}
+
+/** How many listeners the document has. */
+async function listenersOf(page) {
+  const session = await page.context().newCDPSession(page);
+  const { result } = await session.send('Runtime.evaluate', { expression: 'document' });
+  const { listeners } = await session.send('DOMDebugger.getEventListeners', result);
+  await session.detach();
+  return listeners.length;
+}
+
+const days = (week) => (week ? `<time datetime="${week}">${week}</time>` : '');
+/** Two rows of days below a heading for each week. */
+const heatmap = (weeks) =>
+  '<figure data-fui="heatmap" data-selectable><figcaption>Stories</figcaption><div data-part="scroll">' +
+  `<table><colgroup><col><col span="${weeks.length}"></colgroup><thead><tr data-part="weeks"><td></td>${weeks.map((week) => `<th scope="col">${days(week)}</th>`).join('')}</tr></thead><tbody>` +
+  ['Mon', 'Tue']
+    .map(
+      (name, row) =>
+        `<tr><th scope="row">${name}</th>` +
+        weeks.map((_, week) => `<td data-level="1">${week}${row}</td>`).join('') +
+        '</tr>',
+    )
+    .join('') +
+  '</tbody></table></div></figure>';
+const chart =
+  '<figure data-fui="chart" data-variant="line" data-focusable><figcaption>Readers</figcaption>' +
+  '<div data-part="plot" aria-hidden="true"></div><table data-fui="table"><thead><tr><th>Day</th><th>Readers</th></tr></thead>' +
+  '<tbody><tr><th>Mon</th><td>1</td></tr><tr><th>Tue</th><td>2</td></tr></tbody></table></figure>';
+const inDialog = (body) =>
+  `<dialog data-fui="dialog" id="around"><button data-fui="button">First</button>${body}</dialog>`;
+const openDialog = (page) => page.evaluate(() => document.querySelector('#around').showModal());
+
+/** Puts the page into a shadow root, where the document does not know what has the focus. */
+const inShadow = (page) =>
+  page.evaluate(async () => {
+    const { enhance, whenReady } = await import('/forma/src/index.js');
+    const host = document.querySelector('#host');
+    const { innerHTML } = host.firstElementChild;
+    host.replaceChildren();
+    const root = host.attachShadow({ mode: 'open' });
+    root.innerHTML = '<link rel="stylesheet" href="/forma/styles/index.css">' + innerHTML;
+    enhance(root);
+    await whenReady();
+  });
+const shadowed = (body) => `<div id="host"><template>${body}</template></div>`;
+/** Two fingers, a press that is lost, a key of an input method: what a browser cannot be asked for. */
+const send = (locator, type, options) =>
+  locator.evaluate(
+    (node, [type, { kind = 'PointerEvent', ...options }]) => {
+      const event = new window[kind](type, { bubbles: true, cancelable: true, ...options });
+      node.dispatchEvent(event);
+      return event.defaultPrevented;
+    },
+    [type, options ?? {}],
+  );
+/** The Escape that ends what an input method is writing. */
+const composed = { kind: 'KeyboardEvent', key: 'Escape', isComposing: true };
+const wait = (page, time) =>
+  page.evaluate((time) => new Promise((resolve) => setTimeout(resolve, time)), time);
+
+/** Whether that dialog is still open, once the browser has done what a key asks for. */
+const stays = (page) =>
+  page.evaluate(async () => {
+    for (let frame = 0; frame < 3; frame++) await new Promise(requestAnimationFrame);
+    return document.querySelector('#around').open;
+  });
+
+/** Keeps every text that comes into a live region which was on the page before it. */
+const listen = (page) =>
+  page.evaluate(() => {
+    window.heard = [];
+    const live = '[role="status"], [aria-live="polite"]';
+    new MutationObserver((records) => {
+      const added = records.flatMap(({ addedNodes }) => [...addedNodes]);
+      const fresh = added.flatMap((node) =>
+        node.matches ? [node, ...node.querySelectorAll(live)] : [],
+      );
+      for (const { target, addedNodes } of records) {
+        const region = (target.closest ?? target.parentElement?.closest)?.call(target, live);
+        if (!region || fresh.includes(region) || !region.isConnected) continue;
+        const words = [...addedNodes].map((node) => node.textContent).join('');
+        const modal = document.querySelector('dialog:modal');
+        if (words && (!modal || modal.contains(region))) window.heard.push(words);
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+const heard = (page) => page.evaluate(() => window.heard);
+/** Safari and Firefox do not have it yet. */
+const withoutNotice = (page) =>
+  page.addInitScript(() => {
+    for (const { prototype } of [Element, Document]) delete prototype.ariaNotify;
+  });
+const region = '<div data-fui="toast-region" id="region" role="status"></div>';
+/** Shows messages in the region above, one after the other. */
+const notify = (page, ...messages) =>
+  page.evaluate(async (messages) => {
+    const { notify } = await import('/forma/src/index.js');
+    window.gone ??= [];
+    for (const [message, options] of messages)
+      notify(document.querySelector('#region'), message, {
+        duration: 0,
+        ...options,
+        onDismiss: (reason) => window.gone.push([message, reason]),
+      });
+  }, messages);
+const gone = (page) => page.evaluate(() => window.gone);
+
+/** What only shows at the edge: HTML that changes while something is open, a second finger, half a word. */
+const checks = {
+  editor: {
+    'takes the mark of an open link with it': async ({ page, expect, assert }) => {
+      await plain(
+        page,
+        '<div data-fui="editor"><div role="group" aria-label="Format" data-part="toolbar">' +
+          '<button type="button" data-format="link" aria-label="Link">Link</button></div>' +
+          '<div data-part="document" contenteditable="true" role="textbox" aria-label="Text"><p>Some words</p></div></div>',
+      );
+      const text = page.getByRole('textbox');
+      await text.press('ControlOrMeta+a');
+      await page.getByRole('button', { name: 'Link' }).click();
+      await expect(page.locator('[data-part="link-form"]')).toBeVisible();
+      const marked = () => page.evaluate(() => CSS.highlights.has('forma-link'));
+      assert.equal(await marked(), true);
+      await page.locator('[data-fui="editor"]').evaluate((root) => root.remove());
+      await expect.poll(marked).toBe(false);
+    },
+    'its page changes no size while Safari measures': ({ page, assert }) =>
+      inWebKit(page, async (page, origin) => {
+        const errors = [];
+        page.on('pageerror', ({ message }) => errors.push(message));
+        await page.setViewportSize({ width: 1280, height: 900 });
+        await page.goto(origin + '/components/editor/');
+        await page.locator('#root main:not(.still)').waitFor();
+        // Each example starts once it comes near.
+        await page.evaluate(async () => {
+          const pause = (time) => new Promise((resolve) => setTimeout(resolve, time));
+          while (scrollY + innerHeight < document.documentElement.scrollHeight - 1) {
+            scrollBy({ top: innerHeight * 0.6, behavior: 'instant' });
+            await pause(150);
+          }
+          await pause(500);
+        });
+        assert.deepEqual(errors, []);
+      }),
+  },
+  heatmap: {
+    'a week without a date takes nothing from the others': async ({ page, expect, assert }) => {
+      await plain(page, heatmap(['2026-01-05', '', '2026-01-19']));
+      const cells = page.locator('td[data-level]');
+      await expect(page.getByRole('grid')).toBeVisible();
+      await page.evaluate(() => {
+        window.picked = [];
+        document.addEventListener('fui:day-select', ({ detail }) => window.picked.push(detail));
+      });
+      // The second week has no date, and the third one keeps its own.
+      await cells.nth(1).click();
+      await expect(page.locator('[data-part="readout"]')).toHaveText('10');
+      await cells.nth(2).click();
+      await expect(page.locator('[data-part="readout"]')).toHaveText('Monday, January 19, 202620');
+      await expect(cells.nth(2)).toHaveAttribute('aria-label', 'Monday, January 19, 2026, 20');
+      assert.deepEqual(await page.evaluate(() => window.picked), [
+        { date: '2026-01-19', value: '20' },
+      ]);
+    },
+    'the first Escape in a dialog closes the value of a day': async ({ page, expect, assert }) => {
+      await plain(page, inDialog(heatmap(['2026-01-05', '2026-01-12'])));
+      await openDialog(page);
+      await page.locator('td[data-level]').first().click();
+      const readout = page.locator('[data-part="readout"]');
+      await expect(readout).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(readout).toBeHidden();
+      assert.ok(await stays(page), 'the dialog went with it');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#around')).toBeHidden();
+    },
+  },
+  chart: {
+    'goes on reading a point in a shadow root when its number changes': async ({
+      page,
+      expect,
+    }) => {
+      await plain(page, shadowed(chart));
+      await inShadow(page);
+      const plot = page.getByRole('slider');
+      await expect(plot).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(plot).toBeFocused();
+      const readout = page.locator('[data-part="readout"]');
+      await expect(readout).toContainText('2');
+      await page
+        .locator('td')
+        .last()
+        .evaluate((cell) => (cell.textContent = '7'));
+      await expect(readout).toContainText('7');
+      await expect(readout).toBeVisible();
+    },
+    'the first Escape in a dialog closes the value of a point': async ({
+      page,
+      expect,
+      assert,
+    }) => {
+      await plain(page, inDialog(chart));
+      await openDialog(page);
+      await expect(page.getByRole('slider')).toBeVisible();
+      await page.keyboard.press('Tab');
+      await expect(page.getByRole('slider')).toBeFocused();
+      const readout = page.locator('[data-part="readout"]');
+      await expect(readout).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(readout).toBeHidden();
+      assert.ok(await stays(page), 'the dialog went with it');
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#around')).toBeHidden();
+    },
+  },
+  dropdown: {
+    'an open submenu that is replaced opens again, and a field in it has its arrow keys': async (
+      tools,
+    ) => {
+      const { page, expect } = tools;
+      await plain(
+        page,
+        '<div data-fui="dropdown"><button type="button" data-fui="button" popovertarget="more">More</button>' +
+          '<div id="more" popover data-part="panel" role="menu"><button type="button" role="menuitem" aria-haspopup="menu">Move</button>' +
+          '<div id="inner" popover="manual" role="menu"><input aria-label="Find" value="ab"><button type="button" role="menuitem">Desk</button></div>' +
+          '</div></div>',
+      );
+      const more = page.getByRole('button', { name: 'More' });
+      await more.press('Enter');
+      const row = page.getByRole('menuitem', { name: 'Move' });
+      const inner = page.locator('#inner');
+      await expect(row).toBeFocused();
+      await page.keyboard.press('ArrowRight');
+      await expect(inner).toBeVisible();
+      const field = page.getByRole('textbox');
+      await field.focus();
+      await page.keyboard.press('End');
+      await page.keyboard.press('ArrowLeft');
+      await expect(field, 'the key moves the caret').toBeFocused();
+      await expect(field).toHaveJSProperty('selectionStart', 1);
+      await send(field, 'keydown', composed);
+      await expect(field, 'the key was for the input method').toBeFocused();
+      await inner.evaluate((old) => old.replaceWith(old.cloneNode(true)));
+      await expect(inner).toBeHidden();
+      await row.press('ArrowRight');
+      await expect(inner).toBeVisible();
+    },
+    'says that it closed when its panel is replaced while it is open': async (tools) => {
+      const { page, expect, assert } = tools;
+      await plain(
+        page,
+        '<div data-fui="dropdown"><button type="button" data-fui="button" popovertarget="more">More</button>' +
+          '<div id="more" popover data-part="panel" role="menu"><button type="button" role="menuitem">Copy</button></div></div>',
+      );
+      await page.evaluate(() => {
+        window.told = [];
+        document.addEventListener('fui:open-change', ({ detail }) => window.told.push(detail.open));
+      });
+      const button = page.getByRole('button', { name: 'More' });
+      const told = () => page.evaluate(() => window.told);
+      await button.click();
+      await expect.poll(told).toEqual([true]);
+      await page.evaluate(() => {
+        const old = document.querySelector('#more');
+        old.replaceWith(old.cloneNode(true));
+      });
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+      await expect(button).toBeFocused();
+      assert.deepEqual(await told(), [true, false]);
+      await button.click();
+      await expect(page.getByRole('menuitem')).toBeVisible();
+      await expect.poll(told).toEqual([true, false, true]);
+    },
+  },
+  toast: {
+    'a finger that holds it can let go after its words have changed': async ({ page, expect }) => {
+      const context = await page.context().browser().newContext({ hasTouch: true });
+      const other = await context.newPage();
+      try {
+        await plain(other, region, { origin: new URL(page.url()).origin });
+        await notify(other, ['Sending…', { id: 'send' }]);
+        const toast = other.locator('[data-fui="toast"]');
+        const session = await context.newCDPSession(other);
+        const { x, y, width, height } = await toast.locator('[data-part="content"]').boundingBox();
+        const [left, top] = [x + width / 2, y + height / 2];
+        const touch = (type, by) =>
+          session.send('Input.dispatchTouchEvent', {
+            type,
+            touchPoints: by === undefined ? [] : [{ x: left + by, y: top }],
+          });
+        // The script for a finger comes a moment later.
+        await expect(async () => {
+          await touch('touchStart', 0);
+          await touch('touchMove', 10);
+          await touch('touchMove', 20);
+          const held = await toast.getAttribute('data-dragging');
+          if (held === null) await touch('touchEnd');
+          expect(held).toBe('');
+        }).toPass();
+        await notify(other, ['Sent', { id: 'send' }]);
+        await touch('touchMove', 30);
+        await touch('touchMove', 12);
+        await touch('touchEnd');
+        await expect(toast).toContainText('Sent');
+        await expect(toast, 'it has gone back to its place').not.toHaveAttribute('data-dragging');
+        await expect.poll(() => toast.evaluate(({ style }) => style.translate)).toBe('');
+      } finally {
+        await context.close();
+      }
+    },
+    'says that a message has gone with its region': async ({ page, expect, assert }) => {
+      await plain(page, region);
+      await notify(page, ['One'], ['Two']);
+      await page.evaluate(() => document.querySelector('#region').remove());
+      await expect
+        .poll(() => gone(page))
+        .toEqual([
+          ['One', 'program'],
+          ['Two', 'program'],
+        ]);
+      assert.equal(await page.locator('[data-fui="toast"]').count(), 0);
+    },
+    'a message that comes again keeps the focus on its button': async (tools) => {
+      const { page, expect, assert } = tools;
+      await plain(page, region);
+      await notify(page, ['Saved']);
+      const button = page.getByRole('button', { name: 'Dismiss notification' });
+      await button.focus();
+      await notify(page, ['Saved']);
+      await expect(page.locator('[data-fui="toast"]')).toHaveCount(1);
+      await expect(button).toBeFocused();
+      assert.deepEqual(await gone(page), [['Saved', 'program']]);
+    },
+    'opens its region again only for what has opened since': async ({ page, expect, assert }) => {
+      await plain(page, region + '<div id="other" popover="manual">Other</div>');
+      await page.evaluate(() => {
+        window.turns = [];
+        document
+          .querySelector('#region')
+          .addEventListener('beforetoggle', ({ newState }) => window.turns.push(newState));
+      });
+      const turns = () => page.evaluate(() => window.turns);
+      await notify(page, ['One'], ['Two']);
+      await notify(page, ['Three']);
+      assert.deepEqual(await turns(), ['open'], 'a screen reader hears the whole pile again');
+      await page.evaluate(() => document.querySelector('#other').showPopover());
+      await notify(page, ['Four']);
+      assert.deepEqual(await turns(), ['open', 'closed', 'open']);
+      // It lies below by now, or it has gone.
+      await notify(page, ['Five']);
+      await page.evaluate(() => {
+        document.querySelector('#other').hidePopover();
+        document.querySelector('#other').showPopover();
+        document.querySelector('#other').hidePopover();
+      });
+      await notify(page, ['Six']);
+      assert.deepEqual(await turns(), ['open', 'closed', 'open']);
+      await expect(page.locator('[data-fui="toast"]').last()).toContainText('Six');
+    },
+    'is read out in a dialog without a direct notice': async ({ page, expect }) => {
+      await withoutNotice(page);
+      await plain(page, region + inDialog(''));
+      await openDialog(page);
+      await listen(page);
+      await notify(page, ['Draft saved', { description: 'In the desk' }]);
+      await expect.poll(() => heard(page)).toEqual(['Draft saved. In the desk']);
+      await notify(page, ['One'], ['Two']);
+      await expect.poll(() => heard(page)).toEqual(['Draft saved. In the desk', 'One', 'Two']);
+    },
+  },
+  field: {
+    'says in a dialog what is wrong, without a direct notice': async ({ page, expect }) => {
+      await withoutNotice(page);
+      await plain(
+        page,
+        inDialog(
+          '<form data-validate><div data-fui="field"><label for="name">Name</label>' +
+            '<input id="name" data-fui="input" required></div><button data-fui="button">Last</button></form>',
+        ),
+      );
+      await openDialog(page);
+      await listen(page);
+      const field = page.getByRole('textbox', { name: 'Name' });
+      await field.fill('A');
+      await field.fill('');
+      await page.getByRole('button', { name: 'First' }).focus();
+      await expect(field).toHaveAttribute('aria-invalid', 'true');
+      await expect.poll(async () => (await heard(page)).join()).toMatch(/^Name: ./);
+    },
+  },
+  textarea: {
+    'the limit belongs to the description, and what is left is said while typing': async (
+      tools,
+    ) => {
+      const { page, expect, assert } = tools;
+      await plain(
+        page,
+        '<div data-fui="field"><label for="note">Note</label><textarea id="note" data-fui="textarea" maxlength="40" ' +
+          `aria-describedby="hint">${'a'.repeat(38)}</textarea><small data-part="hint" id="hint">For the desk.</small>` +
+          '<small data-part="count"></small></div>',
+      );
+      const field = page.getByRole('textbox');
+      await expect(field).toHaveAccessibleDescription('For the desk. At most 40 characters');
+      const said = page.getByRole('status');
+      const quiet = await said.evaluate(async (said) => {
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+        return said.textContent;
+      });
+      assert.equal(quiet, '', 'nobody has typed yet');
+      await field.press('End');
+      await field.pressSequentially('a');
+      await expect(said).toHaveText('Characters left: 1');
+      // React writes the attribute again.
+      await field.evaluate((field) => field.setAttribute('aria-describedby', 'hint'));
+      await expect(field).toHaveAccessibleDescription('For the desk. At most 40 characters');
+      await field.evaluate((field) => (field.maxLength = 1000));
+      await expect(field).toHaveAccessibleDescription('For the desk. At most 1000 characters');
+      await field.evaluate((field) => field.removeAttribute('maxlength'));
+      await expect(field).toHaveAccessibleDescription('For the desk.');
+    },
+  },
+  'otp-input': {
+    'a key without a name is no fault': async ({ page, assert }) => {
+      await plain(
+        page,
+        '<div data-fui="otp-input"><label for="code">Code</label><div data-part="code"><input data-fui="input" id="code" inputmode="numeric" maxlength="6"></div></div>',
+      );
+      const errors = [];
+      page.on('pageerror', ({ message }) => errors.push(message));
+      // Chrome sends one when it fills in a field.
+      await send(page.locator('#code'), 'keydown', { kind: 'Event' });
+      await wait(page, 0);
+      assert.deepEqual(errors, []);
+    },
+    'a code of figures takes nothing else': async ({ page, expect, assert }) => {
+      const code = (mode) =>
+        `<div data-fui="otp-input"><label for="${mode}">${mode}</label><div data-part="code">` +
+        `<input data-fui="input" id="${mode}" inputmode="${mode}" maxlength="6" size="6"></div></div>`;
+      await plain(page, code('numeric') + code('text'));
+      await page.evaluate(() => {
+        window.codes = [];
+        document.addEventListener('fui:complete', ({ detail }) => window.codes.push(detail.code));
+        window.paste = (text) => {
+          const clipboardData = new DataTransfer();
+          clipboardData.setData('text', text);
+          const event = { clipboardData, bubbles: true, cancelable: true };
+          document.activeElement.dispatchEvent(new ClipboardEvent('paste', event));
+        };
+      });
+      const field = page.locator('#numeric');
+      await field.pressSequentially('12a3b');
+      await expect(field).toHaveValue('123');
+      await field.pressSequentially('456');
+      await expect(field).toHaveValue('123456');
+      // A full code has no room, so the figure at the caret is selected. A letter leaves it alone.
+      await page.keyboard.press('Home');
+      await page.keyboard.type('x');
+      await expect(field).toHaveValue('123456');
+      await page.keyboard.type('9');
+      await expect(field).toHaveValue('923456');
+      await field.fill('');
+      await page.evaluate(() => window.paste('Your code: 654-321.'));
+      await expect(field).toHaveValue('654321');
+      await page.evaluate(() => window.paste('none'));
+      await expect(field).toHaveValue('654321');
+      // The figures of an Arabic keyboard, and the wide ones of a Japanese one.
+      await field.fill('');
+      await page.keyboard.insertText('٠١٢');
+      await page.keyboard.insertText('７８９');
+      await expect(field).toHaveValue('012789');
+      assert.deepEqual(await page.evaluate(() => window.codes), [
+        '123456',
+        '923456',
+        '654321',
+        '012789',
+      ]);
+      // An input method writes letters of its own until it is done.
+      await field.fill('12');
+      const session = await page.context().newCDPSession(page);
+      await session.send('Input.imeSetComposition', {
+        text: 'あ',
+        selectionStart: 1,
+        selectionEnd: 1,
+      });
+      await session.send('Input.insertText', { text: 'あ' });
+      await expect(field).toHaveValue('12');
+      const any = page.locator('#text');
+      await any.pressSequentially('a1-B2');
+      await expect(any).toHaveValue('a1-B2');
+    },
+  },
+  'action-bar': {
+    'F6 goes to the messages, to the open bars and back': async ({ page, expect }) => {
+      const row = (name) =>
+        `<tr><td><input type="checkbox" data-fui="checkbox" aria-label="${name}" value="${name}"></td><td>${name}</td></tr>`;
+      await plain(
+        page,
+        region +
+          '<section data-fui="table-frame"><div data-fui="table-scroll"><table data-fui="table" data-selectable aria-label="Orders">' +
+          '<thead><tr><th><input type="checkbox" data-fui="checkbox" aria-label="All"></th><th>Name</th></tr></thead><tbody>' +
+          row('One') +
+          row('Two') +
+          '</tbody></table></div><div data-fui="action-bar" role="group" aria-label="Orders" data-part="selection">' +
+          '<p data-part="message"><span data-part="count">0</span> selected</p><div data-part="actions">' +
+          '<button type="button" data-fui="button">Archive</button></div></div></section>' +
+          '<form><input name="title" aria-label="Title" value="A"><div data-fui="action-bar" data-show="changes" role="group" aria-label="Changes">' +
+          '<p data-part="message">Unsaved</p><div data-part="actions"><button type="reset" data-fui="button">Discard</button></div></div></form>',
+      );
+      const box = page.getByRole('checkbox', { name: 'Two' });
+      const archive = page.getByRole('button', { name: 'Archive' });
+      const discard = page.getByRole('button', { name: 'Discard' });
+      const press = () => page.keyboard.press('F6');
+      await box.focus();
+      await press();
+      await expect(box, 'nothing is open yet').toBeFocused();
+      await page.keyboard.press('Space');
+      await expect(archive).toBeVisible();
+      const bars = page.locator('[data-fui="action-bar"]');
+      await expect(bars.first()).toHaveAttribute('aria-keyshortcuts', 'F6');
+      await press();
+      await expect(archive).toBeFocused();
+      await press();
+      await expect(box).toBeFocused();
+
+      const title = page.getByRole('textbox', { name: 'Title' });
+      await title.fill('B');
+      await expect(discard).toBeVisible();
+      await notify(page, ['Archived', { action: { label: 'Undo' } }]);
+      await box.focus();
+      const undo = page.getByRole('button', { name: 'Undo' });
+      for (const stop of [undo, archive, discard, box, undo]) {
+        await press();
+        await expect(stop).toBeFocused();
+      }
+      await page.keyboard.press('Enter');
+      await expect(box, 'the message has gone').toBeFocused();
+      // Behind an open dialog nothing can be reached.
+      await page.evaluate(() => {
+        const dialog = document.createElement('dialog');
+        dialog.innerHTML = '<button>Inside</button>';
+        document.body.append(dialog);
+        dialog.showModal();
+      });
+      await press();
+      await expect(page.getByRole('button', { name: 'Inside' })).toBeFocused();
+    },
+  },
+  table: {
+    'a second finger does not change the width that the first one sets': async (tools) => {
+      const { page, assert } = tools;
+      await plain(
+        page,
+        '<table data-fui="table" data-resizable><thead><tr><th>Name</th><th>Words</th><th>State</th></tr></thead>' +
+          '<tbody><tr><td>One</td><td>2</td><td>Live</td></tr></tbody></table>',
+      );
+      const grip = page.locator('[data-part="grip"]').first();
+      const [first, second] = await grip.evaluate((grip) => {
+        grip.setPointerCapture = () => {};
+        const { left, top } = grip.getBoundingClientRect();
+        const send = (type, pointerId, by) =>
+          grip.dispatchEvent(
+            new PointerEvent(type, { bubbles: true, pointerId, clientX: left + by, clientY: top }),
+          );
+        const width = () => grip.parentElement.getBoundingClientRect().width;
+        send('pointerdown', 1, 0);
+        send('pointermove', 1, 60);
+        const first = width();
+        send('pointermove', 2, 300);
+        send('pointerup', 2, 300);
+        const second = width();
+        send('pointerup', 1, 60);
+        return [first, second];
+      });
+      assert.equal(second, first);
+    },
+    'reads its rows again only for what concerns it': async ({ page, expect, assert }) => {
+      const names = Array.from({ length: 40 }, (_, at) => 'Row ' + String(at).padStart(2, '0'));
+      const cells = (name) =>
+        `<td><input type="checkbox" data-fui="checkbox" aria-label="${name}" value="${name}"></td><td>${name}</td>`;
+      await plain(
+        page,
+        '<table data-fui="table" data-selectable data-sortable data-narrow="cards"><caption>Rows</caption>' +
+          '<thead><tr><th><input type="checkbox" data-fui="checkbox" aria-label="All"></th><th><button type="button">Name</button></th></tr></thead>' +
+          `<tbody>${names.map((name) => `<tr>${cells(name)}</tr>`).join('')}</tbody></table>`,
+      );
+      const table = page.getByRole('table');
+      await page.getByRole('button', { name: 'Name' }).click();
+      await expect(page.locator('[aria-sort="ascending"]')).toHaveCount(1);
+      const [reads, moved, order] = await table.evaluate(async (table, cells) => {
+        const pause = () => new Promise((resolve) => setTimeout(resolve, 20));
+        const [body] = table.tBodies;
+        // The label of a cell is read each time that the script goes through all of them.
+        let reads = 0;
+        const { get } = Object.getOwnPropertyDescriptor(HTMLTableRowElement.prototype, 'cells');
+        for (const row of body.rows)
+          Object.defineProperty(row, 'cells', { get: () => (reads++, get.call(row)) });
+        body.rows[3].lastElementChild.textContent = 'Row 03';
+        await pause();
+        const afterWords = reads;
+        let moved = 0;
+        const watch = new MutationObserver((records) => {
+          for (const { removedNodes } of records) moved += removedNodes.length;
+        });
+        watch.observe(body, { childList: true });
+        // One that comes last and belongs in the middle, and one that belongs at the end.
+        const late = document.createElement('tr');
+        late.innerHTML = cells.replaceAll('NAME', 'Row 20b');
+        body.append(late);
+        const first = document.createElement('tr');
+        first.innerHTML = cells.replaceAll('NAME', 'Row 99');
+        body.prepend(first);
+        await pause();
+        return [afterWords, moved, [...body.rows].map((row) => row.lastElementChild.textContent)];
+      }, cells('NAME'));
+      assert.equal(reads, 0, 'new words in one cell');
+      assert.deepEqual(order, [...names.slice(0, 21), 'Row 20b', ...names.slice(21), 'Row 99']);
+      assert.equal(moved, 2, 'rows that are where they belong stay there');
+      // A checkbox that takes the place of another one still counts.
+      const all = page.getByRole('checkbox', { name: 'All' });
+      await expect(all).toHaveJSProperty('indeterminate', false);
+      await table.evaluate((table) => {
+        const cell = table.tBodies[0].rows[1].firstElementChild;
+        const next = cell.firstElementChild.cloneNode();
+        next.setAttribute('checked', '');
+        cell.replaceChildren(next);
+      });
+      await expect(all).toHaveJSProperty('indeterminate', true);
+    },
+  },
+  popover: {
+    'says that it closed when its panel is replaced while it is open': async (tools) => {
+      const { page, expect } = tools;
+      await plain(
+        page,
+        '<div data-fui="popover"><button type="button" data-fui="button" popovertarget="more">More</button>' +
+          '<div id="more" popover data-part="panel"><button type="button">Copy</button></div></div>',
+      );
+      await page.evaluate(() => {
+        window.told = [];
+        document.addEventListener('fui:open-change', ({ detail }) => window.told.push(detail.open));
+      });
+      const told = () => page.evaluate(() => window.told);
+      const button = page.getByRole('button', { name: 'More' });
+      await button.click();
+      await expect.poll(told).toEqual([true]);
+      await page.getByRole('button', { name: 'Copy' }).focus();
+      await page.evaluate(() => {
+        const old = document.querySelector('#more');
+        old.replaceWith(old.cloneNode(true));
+      });
+      await expect.poll(told).toEqual([true, false]);
+      await expect(button).toBeFocused();
+      await button.click();
+      await expect.poll(told).toEqual([true, false, true]);
+    },
+  },
+  carousel: {
+    'a press that ends beside the slides is over': async ({ page, expect, assert }) => {
+      const slide = (name) =>
+        `<div data-part="slide"><a href="#${name}">${name}</a><p>Text</p></div>`;
+      await plain(
+        page,
+        '<div data-fui="carousel" aria-label="Places" style="inline-size:20rem"><div data-part="track" tabindex="0">' +
+          ['One', 'Two', 'Three'].map(slide).join('') +
+          '</div></div><p style="margin-block-start:4rem">Below</p>',
+      );
+      const track = page.locator('[data-part="track"]');
+      const box = await track.boundingBox();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      await page.mouse.move(x, y);
+      await expect(track).toHaveAttribute('data-draggable', '');
+      await page.mouse.down();
+      await page.mouse.move(x, box.y + box.height + 40);
+      await page.mouse.up();
+      await page.mouse.move(x, y);
+      await page.mouse.move(x - 60, y, { steps: 4 });
+      await expect(track, 'no button is down').not.toHaveAttribute('data-dragging');
+      assert.equal(await track.evaluate((track) => track.scrollLeft), 0);
+      // The browser takes a drag away, such as for a menu. The next key on a link is a new press.
+      const press = { pointerId: 7, pointerType: 'pen', isPrimary: true, clientX: x, clientY: y };
+      await track.evaluate((track) => (track.setPointerCapture = () => {}));
+      await send(track, 'pointerdown', { ...press, buttons: 1 });
+      await send(track, 'pointermove', { ...press, buttons: 1, clientX: x - 30 });
+      await expect(track).toHaveAttribute('data-dragging', '');
+      await send(track, 'pointercancel', press);
+      await wait(page, 50);
+      await page.getByRole('link', { name: 'One' }).press('Enter');
+      await expect(page).toHaveURL(/#One$/);
+    },
+  },
+  tooltip: {
+    'a touch that is taken away does not cost the next tap': async ({ page, expect, assert }) => {
+      await plain(
+        page,
+        '<span data-fui="tooltip"><button type="button" data-fui="button" aria-describedby="tip">Save</button>' +
+          '<span role="tooltip" popover="hint" id="tip">Keep it</span></span>',
+      );
+      const button = page.getByRole('button', { name: 'Save' });
+      const finger = (pointerId) => ({
+        pointerId,
+        pointerType: 'touch',
+        isPrimary: pointerId === 1,
+      });
+      const lifted = { kind: 'Event' };
+      await send(button, 'pointerdown', finger(1));
+      await expect(page.getByRole('tooltip')).toBeVisible();
+      assert.equal(await send(button, 'touchend', lifted), true, 'a rest is no press');
+      await send(button, 'pointerdown', finger(1));
+      await wait(page, 550);
+      // The page begins to scroll, so no touchend comes.
+      await send(button, 'pointercancel', finger(1));
+      await send(button, 'touchcancel', lifted);
+      await send(button, 'pointerdown', finger(1));
+      await send(button, 'pointerup', finger(1));
+      assert.equal(await send(button, 'touchend', lifted), false, 'a tap is a press');
+      // Two fingers, and both go up at once.
+      await page.evaluate(() => document.querySelector('#tip').hidePopover());
+      for (const id of [1, 2]) await send(button, 'pointerdown', finger(id));
+      for (const id of [1, 2]) await send(button, 'pointerup', finger(id));
+      await wait(page, 550);
+      await expect(page.getByRole('tooltip')).toBeHidden();
+    },
+  },
+  slider: {
+    'a second finger leaves the thumb of the first one alone': async ({ page, assert }) => {
+      await plain(
+        page,
+        '<fieldset data-fui="slider" data-range><legend>Price</legend><div data-part="control">' +
+          '<input type="range" aria-label="Lowest" value="20"><input type="range" aria-label="Highest" value="80"></div></fieldset>',
+      );
+      const track = page.locator('[data-part="control"]');
+      const values = await track.evaluate((track) => {
+        track.setPointerCapture = () => {};
+        const { left, top, width, height } = track.getBoundingClientRect();
+        const send = (type, pointerId, share) =>
+          track.dispatchEvent(
+            new PointerEvent(type, {
+              bubbles: true,
+              pointerId,
+              pointerType: 'touch',
+              isPrimary: pointerId === 1,
+              clientX: left + width * share,
+              clientY: top + height / 2,
+            }),
+          );
+        const read = () => [...track.querySelectorAll('input')].map(({ value }) => Number(value));
+        send('pointerdown', 1, 0.1);
+        const [first] = read();
+        send('pointerdown', 2, 0.9);
+        send('pointermove', 2, 0.6);
+        const second = read();
+        send('pointerup', 2, 0.6);
+        send('pointermove', 1, 0.3);
+        return { first, second, last: read() };
+      });
+      assert.ok(Math.abs(values.first - 10) < 4);
+      assert.equal(values.second[0], values.first, 'the second finger moves nothing of the first');
+      assert.ok(Math.abs(values.last[0] - 30) < 4, 'the first one still holds its thumb');
+    },
+  },
+  'filter-bar': {
+    'the clear button of one field leaves the others alone': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<form data-fui="filter-bar"><span data-fui="input-group" data-clearable><input data-fui="input" name="q" aria-label="Title" value="map"></span>' +
+          '<select data-fui="select" name="status" aria-label="Status"><option value="">All</option><option selected>Live</option></select>' +
+          '<button type="button" data-part="clear" hidden>All filters</button></form>',
+      );
+      await page.evaluate(() =>
+        addEventListener('fui:filter-change', (event) => event.preventDefault()),
+      );
+      const group = page.locator('[data-fui="input-group"]');
+      await group.locator('[data-part="clear"]').click();
+      await expect(page.getByRole('textbox')).toHaveValue('');
+      await expect(page.getByRole('combobox')).toHaveValue('Live');
+      await page.getByRole('button', { name: 'All filters' }).click();
+      await expect(page.getByRole('combobox')).toHaveValue('');
+      await expect(group.locator('[data-part="clear"]'), 'it keeps its place').toBeAttached();
+      await expect(group.locator('[data-part="clear"]')).toHaveJSProperty('hidden', false);
+    },
+    'waits for the end of a word that an input method writes': async ({ page, expect, assert }) => {
+      await plain(
+        page,
+        '<form data-fui="filter-bar" data-auto-submit><input type="search" name="q" aria-label="Find"></form>',
+      );
+      await page.evaluate(() => {
+        window.asked = [];
+        document.addEventListener('submit', (event) => {
+          event.preventDefault();
+          window.asked.push(new FormData(event.target).get('q'));
+        });
+      });
+      const field = page.getByRole('searchbox');
+      await field.focus();
+      const session = await page.context().newCDPSession(page);
+      const half = { text: 'に', selectionStart: 1, selectionEnd: 1 };
+      await session.send('Input.imeSetComposition', half);
+      await wait(page, 500);
+      assert.deepEqual(await page.evaluate(() => window.asked), [], 'half a word');
+      await session.send('Input.insertText', { text: '日本' });
+      await expect.poll(() => page.evaluate(() => window.asked)).toEqual(['日本']);
+    },
+  },
+  navbar: {
+    'leaves an Escape to what has used it': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<nav data-fui="navbar" aria-label="Main"><button type="button" data-part="trigger" aria-expanded="false" aria-controls="links">Menu</button>' +
+          '<div data-part="links" id="links"><input aria-label="Find"></div></nav>',
+      );
+      await page.setViewportSize({ width: 400, height: 700 });
+      const button = page.getByRole('button', { name: 'Menu' });
+      await button.click();
+      const field = page.getByRole('textbox');
+      await field.focus();
+      await send(field, 'keydown', composed);
+      await expect(button, 'an input method has used it').toHaveAttribute('aria-expanded', 'true');
+      await field.evaluate((field) =>
+        field.addEventListener('keydown', (event) => event.preventDefault(), { once: true }),
+      );
+      await page.keyboard.press('Escape');
+      await expect(button, 'a list of the field has used it').toHaveAttribute(
+        'aria-expanded',
+        'true',
+      );
+      await page.keyboard.press('Escape');
+      await expect(button).toHaveAttribute('aria-expanded', 'false');
+    },
+  },
+  sidebar: {
+    'leaves an Escape to an input method': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 400, height: 700 });
+      await plain(
+        page,
+        '<div data-fui="sidebar"><aside data-part="panel" id="panel"><nav aria-label="Main"><input aria-label="Find"><a href="#a">One</a></nav></aside>' +
+          '<div data-part="content"><button type="button" data-sidebar-toggle>Menu</button></div></div>',
+      );
+      const root = page.locator('[data-fui="sidebar"]');
+      await page.getByRole('button', { name: 'Menu' }).click();
+      await expect(root).toHaveAttribute('data-open', '');
+      const field = page.getByRole('textbox');
+      await field.focus();
+      await send(field, 'keydown', composed);
+      await expect(root).toHaveAttribute('data-open', '');
+      await page.keyboard.press('Escape');
+      await expect(root).not.toHaveAttribute('data-open');
+    },
+  },
+  'hover-card': {
+    'leaves an Escape to an input method': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<p><span data-fui="hover-card" data-open-delay="0"><a href="#a">Ana</a>' +
+          '<span popover="manual" data-part="surface">Editor <input aria-label="Note"></span></span></p>',
+      );
+      await page.keyboard.press('Tab');
+      const card = page.locator('[data-part="surface"]');
+      await expect(card).toBeVisible();
+      const field = page.getByRole('textbox');
+      await field.focus();
+      await send(field, 'keydown', composed);
+      await expect(field).toBeFocused();
+      await expect(card).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(card).toBeHidden();
+    },
+  },
+  calendar: {
+    'keeps the focus on a day in a shadow root': async ({ page, expect }) => {
+      await plain(
+        page,
+        shadowed(
+          '<div data-fui="calendar"><div data-part="fields"><div><label for="day">Day</label>' +
+            '<input data-fui="input" type="date" id="day" value="2026-11-25"></div></div><div data-part="month"></div></div>',
+        ),
+      );
+      await inShadow(page);
+      const day = page.locator('button[data-date="2026-11-25"]').first();
+      await day.focus();
+      await page.locator('#day').evaluate((field) => (field.max = '2027-11-25'));
+      await page
+        .locator('[data-fui="calendar"]')
+        .dispatchEvent('fui:refresh', {}, { strict: true });
+      await expect(day).toBeFocused();
+    },
+  },
+  checkbox: {
+    'a fieldset that is off leaves what the box for all of them shows': async (tools) => {
+      const { page, assert } = tools;
+      const box = (name, rest = '') =>
+        `<label data-fui="checkbox"><input type="checkbox" ${rest}>${name}</label>`;
+      await plain(
+        page,
+        '<form><fieldset id="around"><div data-fui="checkbox-group" role="group" aria-label="All of them">' +
+          box('All', 'data-select-all') +
+          box('One', 'checked') +
+          '<fieldset id="inner">' +
+          box('Two') +
+          '</fieldset></div></fieldset></form>',
+      );
+      const all = page.getByRole('checkbox', { name: 'All' });
+      const shows = () =>
+        all.evaluate(async (all) => {
+          await new Promise((resolve) => setTimeout(resolve));
+          return all.checked ? 'on' : all.indeterminate ? 'mixed' : 'off';
+        });
+      const turn = (id, off) =>
+        page.evaluate(([id, off]) => (document.querySelector(id).disabled = off), [id, off]);
+      assert.equal(await shows(), 'mixed');
+      await turn('#around', true);
+      assert.equal(await shows(), 'mixed', 'the form is being saved');
+      await turn('#around', false);
+      // One that nobody can turn on does not hold back the others.
+      await turn('#inner', true);
+      assert.equal(await shows(), 'on');
+      await all.click();
+      assert.equal(await shows(), 'off');
+      await all.click();
+      assert.equal(await shows(), 'on');
+      await turn('#inner', false);
+      assert.equal(await shows(), 'mixed');
+    },
+  },
+  composer: {
+    'the focus goes with the button that takes its place in a shadow root': async (tools) => {
+      const { page, expect } = tools;
+      await plain(
+        page,
+        shadowed(
+          '<form data-fui="composer"><textarea data-part="message" aria-label="Note"></textarea>' +
+            '<button type="submit">Send</button><button type="button" data-part="stop" hidden>Stop</button></form>',
+        ),
+      );
+      await inShadow(page);
+      await page.getByRole('button', { name: 'Send' }).focus();
+      await page.locator('form').evaluate((form) => form.setAttribute('data-busy', ''));
+      await expect(page.getByRole('button', { name: 'Stop' })).toBeFocused();
+    },
+    'no list for a sign that comes after the caret': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<form data-fui="composer"><textarea data-part="message" aria-label="Note"></textarea>' +
+          '<datalist data-mention="@"><option value="Ana"></option></datalist></form>',
+      );
+      const input = page.getByRole('textbox');
+      const list = page.getByRole('listbox');
+      await input.pressSequentially('@');
+      await expect(list).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(list).toBeHidden();
+      await page.keyboard.press('Home');
+      await page.keyboard.press('Delete');
+      await page.keyboard.type('@');
+      await expect(list).toBeVisible();
+      await input.evaluate((input) => {
+        input.setSelectionRange(0, 0);
+        input.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      });
+      await expect(list).toBeHidden();
+    },
+  },
+  dialog: {
+    'knows a press outside in a document of its own': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<iframe title="Preview" style="inline-size:20rem;block-size:20rem"></iframe>',
+      );
+      await page.evaluate(async () => {
+        const { enhance, whenReady } = await import('/forma/src/index.js');
+        const doc = document.querySelector('iframe').contentDocument;
+        doc.body.innerHTML =
+          '<div data-fui="dropdown"><button type="button" popovertarget="more">More</button>' +
+          '<div id="more" popover data-part="panel"><button type="button">Copy</button></div></div>' +
+          '<p style="margin-top:12rem">Text</p>';
+        window.told = [];
+        doc.addEventListener('fui:open-change', ({ detail }) => window.told.push(detail.reason));
+        enhance(doc);
+        await whenReady();
+      });
+      const frame = page.frameLocator('iframe');
+      const told = () => page.evaluate(() => window.told);
+      await frame.getByRole('button', { name: 'More' }).click();
+      await expect.poll(told).toEqual(['trigger']);
+      await frame.locator('p').click();
+      await expect.poll(told).toEqual(['trigger', 'outside']);
+      // A key opens it without a transition.
+      await frame.getByRole('button', { name: 'More' }).press('Enter');
+      await expect.poll(told).toEqual(['trigger', 'outside', 'trigger']);
+      await expect(frame.locator('#more')).toHaveAttribute('data-instant', '');
+    },
+  },
+  pillbox: {
+    'the search keeps the focus in a shadow root': async ({ page, expect }) => {
+      await plain(
+        page,
+        shadowed(
+          '<fieldset data-fui="pillbox"><legend>Tags</legend><div data-part="pills"></div><details>' +
+            '<summary data-fui="button">Choose</summary><div data-part="choices">' +
+            '<label data-fui="checkbox"><input type="checkbox" value="a">Atlantic</label></div></details></fieldset>',
+        ),
+      );
+      await inShadow(page);
+      await page.locator('summary').click();
+      const search = page.getByRole('searchbox');
+      await search.fill('atl');
+      await page.getByRole('checkbox').evaluate((box) => box.click());
+      await expect(page.getByRole('checkbox')).toBeChecked();
+      await expect(search).toBeFocused();
+    },
+    'nothing listens any more for a list that was replaced while it was open': async (tools) => {
+      const { page, expect, assert } = tools;
+      await plain(
+        page,
+        '<fieldset data-fui="pillbox"><legend>Tags</legend><div data-part="pills"></div><details>' +
+          '<summary data-fui="button">Choose</summary><div data-part="choices">' +
+          '<label data-fui="checkbox"><input type="checkbox" value="a">A</label></div></details></fieldset>',
+      );
+      const before = await listenersOf(page);
+      for (let round = 0; round < 3; round++) {
+        await page.locator('summary').click();
+        await expect(page.getByRole('searchbox')).toBeFocused();
+        await page.evaluate(() => {
+          const old = document.querySelector('[data-fui="pillbox"]');
+          const next = old.cloneNode(true);
+          next.querySelector('details').open = false;
+          old.replaceWith(next);
+        });
+        await expect(page.getByRole('searchbox', { includeHidden: true })).toHaveCount(1);
+      }
+      assert.equal(await listenersOf(page), before);
+    },
+  },
+};
+
+/** They are about the behaviors on the page, which are the same in React. */
+export default Object.fromEntries(
+  Object.entries(checks).map(([id, all]) => [
+    id,
+    only('HTML', async (tools) => {
+      for (const run of Object.values(all)) await run(tools);
+    }),
+  ]),
+);

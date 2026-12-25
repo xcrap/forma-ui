@@ -19,7 +19,7 @@ export const admin = [
         html: '[data-part="message"]',
         react: 'message, detail',
         detail:
-          'What the bar is about, in a few words. A <small> in it is a second, quieter line. A screen reader says the message when the bar comes.',
+          'What the bar is about, in a few words. A <small> in it is a second, quieter line. A screen reader says the message when the bar comes. F6 moves the focus to the bar, and back to where it was. When messages are on screen too, F6 goes to them first, because they leave by themselves.',
       },
       {
         html: '[data-part="actions"]',

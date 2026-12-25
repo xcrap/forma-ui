@@ -1,4 +1,5 @@
 import { applyDirectionIcon } from '../direction-icon.js';
+import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
 import { bindColumns, byKey, fieldNames } from './columns.js';
@@ -392,7 +393,8 @@ export function bindCalendar(
     );
   function refresh() {
     if (lastState === currentState()) return;
-    const focused = view.contains(doc.activeElement) && doc.activeElement.dataset.date;
+    const active = focusedIn(root);
+    const focused = view.contains(active) && active.dataset.date;
     move(dayOf(control.value) || cursor, focused);
   }
 
@@ -420,7 +422,7 @@ export function bindCalendar(
   for (const { grid } of panes) {
     for (const type of ['pointerover', 'focusin'])
       listen(grid, type, ({ target }) => follow(target.closest('button')?.dataset.date));
-    listen(grid, 'pointerleave', () => follow(doc.activeElement?.dataset.date));
+    listen(grid, 'pointerleave', () => follow(focusedIn(root)?.dataset.date));
   }
   /** Put a day where it belongs. Says whether that completes the choice. */
   function pick(value) {

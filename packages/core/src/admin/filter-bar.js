@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { isLate } from '../late.js';
 
 const wait = 300;
@@ -8,11 +9,19 @@ const typed =
 const together =
   '[data-fui="date-picker"], [data-fui="datetime-picker"], [data-fui="time-picker"], fieldset, ' +
   '[data-fui="select-menu"]:has(select[multiple])';
+// These have a clear button of their own, which is not the one of the bar.
+const clearable =
+  '[data-fui="select-menu"], [data-fui="date-picker"], [data-fui="datetime-picker"], ' +
+  '[data-fui="time-picker"], [data-fui="input-group"], [data-fui="rating"]';
+// Where a control of the page keeps its value. A hidden input without the mark is no filter: it can
+// be a token, a page number, an order, or what a checkbox sends while it is not checked.
+const kept = 'input[type="hidden"][data-part="value"]';
 
 /**
  * Filters over a list. The form stays a GET form that works without this. Here it counts the
  * filters in use, clears them, leaves the empty ones out of the address and, with
- * `data-auto-submit`, applies each one as it is chosen.
+ * `data-auto-submit`, applies each one as it is chosen. A text applies after a pause, or with
+ * `data-auto-submit="choices"` only with Enter, for a list that comes with a new page.
  */
 export function enhanceFilterBar(form) {
   const win = form.ownerDocument.defaultView;
@@ -25,7 +34,7 @@ export function enhanceFilterBar(form) {
       (control) =>
         control.name &&
         !control.disabled &&
-        !/^(hidden|submit|button|reset|fieldset)$/.test(control.type),
+        (control.matches(kept) || !/^(hidden|submit|button|reset|fieldset)$/.test(control.type)),
     );
   const isIn = (control) => !!panel?.contains(control);
   const isBox = ({ type }) => type === 'checkbox' || type === 'radio';
@@ -59,7 +68,7 @@ export function enhanceFilterBar(form) {
     mark(form, count);
     if (more && !isLate(more)) mark(more, used(isIn));
     for (const clear of form.querySelectorAll('[data-part="clear"]'))
-      if (!clear.closest('[data-fui="select-menu"], [data-fui="date-picker"]') && !isLate(clear))
+      if (!clear.closest(clearable) && !isLate(clear))
         clear.hidden = panel?.contains(clear) ? !used(isIn) : !count;
   }
   /** The components around the native controls draw what a script wrote into them. */
@@ -70,6 +79,8 @@ export function enhanceFilterBar(form) {
     for (const root of roots)
       if (root && root !== more && form.contains(root))
         root.dispatchEvent(new Event('fui:refresh'));
+    for (const control of list)
+      if (control.matches(kept)) control.dispatchEvent(new Event('fui:refresh'));
   }
 
   let timer;
@@ -80,24 +91,53 @@ export function enhanceFilterBar(form) {
     if (String(paramsOf()) !== applied) form.requestSubmit();
   }
   const isAuto = () => 'autoSubmit' in form.dataset;
+  const waits = () => form.dataset.autoSubmit === 'choices';
+  function applySoon({ target }) {
+    if (!isAuto() || waits() || isIn(target) || !target.matches(typed)) return;
+    win.clearTimeout(timer);
+    timer = win.setTimeout(apply, wait);
+  }
   form.addEventListener(
     'input',
-    ({ target }) => {
+    (event) => {
+      const { target } = event;
       sync();
-      if (!isAuto() || isIn(target) || !target.matches(typed)) return;
-      win.clearTimeout(timer);
-      timer = win.setTimeout(apply, wait);
+      // An input method has half a word there, until it is done.
+      if (event.isComposing) win.clearTimeout(timer);
+      // Without a type it was not a key that emptied the text, but its button.
+      else if (waits() && target.matches(typed) && !target.value && !event.inputType)
+        choose(target);
+      else applySoon(event);
     },
     { signal },
   );
+  form.addEventListener('compositionend', applySoon, { signal });
+  function choose(target) {
+    sync();
+    if (!isAuto() || !target.name || isIn(target)) return;
+    const group = target.closest(together);
+    if (group) settle(group);
+    else apply();
+  }
   form.addEventListener(
     'change',
-    ({ target }) => {
-      sync();
-      if (!isAuto() || !target.name || isIn(target)) return;
-      const group = target.closest(together);
-      if (group) settle(group);
-      else apply();
+    ({ target, isTrusted }) => {
+      // The browser sends this when somebody leaves a text. A component sends it for a choice, such
+      // as a suggestion or its clear button.
+      if (waits() && isTrusted && target.matches(typed)) sync();
+      else choose(target);
+    },
+    { signal },
+  );
+  // Without a submit button the browser does this only for a form with a single text.
+  form.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Enter' || event.defaultPrevented || composing(event)) return;
+      if (!isAuto() || !event.target.name || !event.target.matches(typed)) return;
+      if (Array.from(form.elements).some(({ type }) => type === 'submit')) return;
+      event.preventDefault();
+      form.requestSubmit();
     },
     { signal },
   );
@@ -111,13 +151,18 @@ export function enhanceFilterBar(form) {
       if (!group.querySelector('[aria-expanded="true"]')) apply();
     });
   }
-  const closing = new win.MutationObserver((changes) => {
-    for (const { target } of changes) {
+  const watched = new win.MutationObserver((changes) => {
+    for (const { target, attributeName } of changes) {
+      if (attributeName === 'value') {
+        // Only a script writes here, so no event says it.
+        if (target.matches(kept)) choose(target);
+        continue;
+      }
       const group = target.getAttribute('aria-expanded') === 'false' && target.closest(together);
       if (group && form.contains(group) && !isIn(target) && isAuto()) settle(group);
     }
   });
-  closing.observe(form, { subtree: true, attributeFilter: ['aria-expanded'] });
+  watched.observe(form, { subtree: true, attributeFilter: ['aria-expanded', 'value'] });
 
   /* More filters: chosen together, applied with one button. Closed without it, they go back. */
   const read = () =>
@@ -129,16 +174,20 @@ export function enhanceFilterBar(form) {
       });
   let before = [];
   let sent = false;
+  // `toggle` comes later, when a script can have written into the panel already.
+  panel?.addEventListener(
+    'beforetoggle',
+    (event) => {
+      if (event.target !== panel || event.newState !== 'open') return;
+      before = read();
+      sent = false;
+    },
+    { signal },
+  );
   panel?.addEventListener(
     'toggle',
     (event) => {
-      if (event.target !== panel) return;
-      if (event.newState === 'open') {
-        before = read();
-        sent = false;
-        return;
-      }
-      if (sent) return;
+      if (event.target !== panel || event.newState === 'open' || sent) return;
       for (const [control, value] of before)
         if (isBox(control)) control.checked = value;
         else if (isList(control))
@@ -163,7 +212,7 @@ export function enhanceFilterBar(form) {
     'click',
     (event) => {
       const clear = event.target.closest('[data-part="clear"]');
-      if (!clear || clear.closest('[data-fui="select-menu"], [data-fui="date-picker"]')) return;
+      if (!clear || clear.closest(clearable)) return;
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       const inside = !!panel?.contains(clear);
@@ -225,7 +274,7 @@ export function enhanceFilterBar(form) {
   sync();
   return () => {
     life.abort();
-    closing.disconnect();
+    watched.disconnect();
     win.clearTimeout(timer);
   };
 }

@@ -1,3 +1,4 @@
+import { composing } from './composing.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from './menu-keys.js';
 import { placeBeside, setOverlayOrigin } from './overlay-origin.js';
 import { createSubmenus, menuOf } from './submenu.js';
@@ -151,7 +152,10 @@ export function enhanceDropdown(root) {
       (event) => {
         if (!isOpen()) return;
         const mine = unfolded
-          ? event.key === 'Escape' && !event.defaultPrevented && root.contains(event.target)
+          ? event.key === 'Escape' &&
+            !event.defaultPrevented &&
+            !composing(event) &&
+            root.contains(event.target)
           : answersEscape(event, root, panel());
         if (!mine) return;
         event.preventDefault();
@@ -292,7 +296,11 @@ export function enhanceDropdown(root) {
     life.abort();
     if (isUnfolded()) fold();
     if (!root.isConnected) focus.restoreLost();
-    else if (isOpen() && !root.checkVisibility()) {
+    else if (surface && !panel()) {
+      // Another panel has taken its place, and that one is closed.
+      focus.restoreLost(trigger());
+      report();
+    } else if (isOpen() && !root.checkVisibility()) {
       // Its page was hidden, as React does with <Activity>, and will not come back with it open.
       surface.hidePopover();
       trigger()?.setAttribute('aria-expanded', 'false');

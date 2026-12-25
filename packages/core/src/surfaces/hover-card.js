@@ -1,3 +1,4 @@
+import { composing } from '../composing.js';
 import { placeAround, placementOf } from '../overlay-origin.js';
 import { because, trackOpen } from '../overlay-state.js';
 
@@ -86,7 +87,7 @@ export function enhanceHoverCard(root) {
     doc.addEventListener(
       'keydown',
       (event) => {
-        if (event.key !== 'Escape') return;
+        if (event.key !== 'Escape' || composing(event)) return;
         // Handled here, so a dialog around the link stays open.
         event.preventDefault();
         if (card.contains(tree.activeElement)) {

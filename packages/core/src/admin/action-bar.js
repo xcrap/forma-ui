@@ -1,4 +1,5 @@
 import { made } from '../enhance.js';
+import { addStop, KEY } from '../f6.js';
 import { isLate } from '../late.js';
 
 /** What the form would send now. A file counts by its name and size. */
@@ -16,12 +17,16 @@ function valuesOf(form) {
  * it comes and goes with the unsaved changes of the form around it.
  */
 export function enhanceActionBar(bar) {
-  // The table counts its rows and says so itself.
-  if (bar.dataset.part === 'selection') return () => {};
   const doc = bar.ownerDocument;
   const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
+  addStop(doc, { holder: bar }, signal);
+  const named = bar.hasAttribute('aria-keyshortcuts');
+  if (!named) bar.setAttribute('aria-keyshortcuts', KEY);
+  signal.addEventListener('abort', () => named || bar.removeAttribute('aria-keyshortcuts'));
+  // The table counts its rows and says so itself.
+  if (bar.dataset.part === 'selection') return () => life.abort();
   const form = bar.dataset.show === 'changes' ? bar.closest('form') : null;
   const tree = bar.getRootNode();
   const status = doc.createElement('span');

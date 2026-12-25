@@ -1,5 +1,6 @@
 import { composing } from '../composing.js';
 import { made } from '../enhance.js';
+import { focusedIn } from '../focus.js';
 import { fold, folder } from '../fold.js';
 import { longList } from '../long-list.js';
 import { standFor } from '../validation.js';
@@ -129,7 +130,7 @@ export function enhancePillbox(root) {
   choices.addEventListener(
     'change',
     ({ target }) => {
-      if (!root.contains(doc.activeElement)) target.focus({ preventScroll: true });
+      if (!root.contains(focusedIn(root))) target.focus({ preventScroll: true });
     },
     scope.options,
   );
@@ -244,6 +245,7 @@ export function enhancePillbox(root) {
   render();
   return () => {
     scope.dispose();
+    layer?.abort();
     opened.disconnect();
     sized.disconnect();
     details.style.removeProperty('--_beyond');

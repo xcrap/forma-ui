@@ -32,9 +32,6 @@ export function askOpen(element, open, reason, about) {
 // What the pointer went down on, until the click that follows.
 let pressed = [];
 const notePress = (event) => (pressed = event.type === 'pointerdown' ? event.composedPath() : []);
-if (typeof document !== 'undefined')
-  for (const type of ['pointerdown', 'pointercancel', 'click'])
-    document.addEventListener(type, notePress, true);
 
 /**
  * The browser closes an auto popover for a press outside it, and asks nobody. Call this with its
@@ -56,8 +53,6 @@ function noteKey() {
   clearTimeout(unkeying);
   unkeying = setTimeout(() => (keyed = false));
 }
-if (typeof document !== 'undefined')
-  for (const type of ['keydown', 'keyup']) document.addEventListener(type, noteKey, true);
 
 /** Skip the transition of a surface that is about to open or close, if a key asked for it. */
 export const followInput = (surface) => surface.toggleAttribute('data-instant', keyed);
@@ -94,6 +89,8 @@ export function answersEscape(event, element, surface = element) {
 
 /** Returns a function that reports a change once and says whether there was one. */
 export function trackOpen(element, { isOpen, floats = isOpen, show, hide, signal, about }) {
+  // One in a frame hears nothing of the page around it.
+  attend(element.ownerDocument);
   const layer = { element, isOpen: floats };
   let known = isOpen();
   if (known) layers.add(layer);
@@ -132,20 +129,30 @@ const inClosed = (node) => node.closest(closing + ', dialog[open]')?.matches(clo
 const canHold = (node) =>
   node.matches(focusable) && node.getClientRects().length > 0 && !inClosed(node);
 
+/** Where the Tab key goes first in a part of the page. */
+export const firstControl = (part) =>
+  Array.from(part.querySelectorAll(focusable)).find((node) => node.tabIndex >= 0 && canHold(node));
+
 /** Nodes with their neighbors, which are out of reach once a node has left the page. */
 const withNeighbors = (path) =>
   path.map((node) => [node, node.nextElementSibling, node.previousElementSibling]);
 
 let clicked = [];
 let clearing;
-/** One for all surfaces: a document takes the same listener only once. */
 function noteClick(event) {
   clicked = event.composedPath();
   clearTimeout(clearing);
   clearing = setTimeout(() => (clicked = []), 1000);
 }
+/** What people do in a document. It takes the same listener only once. */
+function attend(doc) {
+  for (const type of ['pointerdown', 'pointercancel', 'click'])
+    doc.addEventListener(type, notePress, true);
+  for (const type of ['keydown', 'keyup']) doc.addEventListener(type, noteKey, true);
+  doc.addEventListener('click', noteClick, true);
+}
 // From the start, because the first overlay of a page may only be made by the click that opens it.
-if (typeof document !== 'undefined') document.addEventListener('click', noteClick, true);
+if (typeof document !== 'undefined') attend(document);
 
 /** Where each open surface came from. Outlives a mount, because StrictMode repeats that. */
 const origins = new WeakMap();
@@ -165,7 +172,6 @@ export function createFocusReturn(surface, signal) {
   const active = () => tree.activeElement ?? doc.activeElement;
   const nowhere = () => !active() || active() === doc.body;
 
-  doc.addEventListener('click', noteClick, true);
   signal.addEventListener('abort', recheck);
 
   function remember() {

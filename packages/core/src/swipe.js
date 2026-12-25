@@ -77,46 +77,57 @@ export function enableSwipe(surface, { signal, edge, dismiss, progress, stay }) 
         target: event.target,
         trail: [],
       };
+      followLost(event.target);
     },
     { signal, passive: true },
   );
+  /** A finger stays with the element that it went down on, also when the page takes that away. */
+  let follows;
+  function followLost(target) {
+    follows?.abort();
+    follows = new AbortController();
+    const signals = [follows.signal, signal].filter(Boolean);
+    const options = { signal: AbortSignal.any(signals), passive: false };
+    const lost = (run) => (event) => surface.contains(target) || run(event);
+    target.addEventListener('touchmove', lost(move), options);
+    for (const type of ['touchend', 'touchcancel'])
+      target.addEventListener(type, lost(end), options);
+  }
 
-  surface.addEventListener(
-    'touchmove',
-    (event) => {
-      if (!drag) return;
-      const touch = Array.from(event.touches).find(({ identifier }) => identifier === drag.id);
-      if (!touch) return;
-      const { vertical, sign } = drag;
-      const x = touch.clientX - drag.x;
-      const y = touch.clientY - drag.y;
-      const travel = vertical ? y : x;
-      if (!drag.held) {
-        // The browser scrolls from the first move on, so this one decides whose gesture it is.
-        let taken = Math.abs(vertical ? x : y) > Math.abs(travel) || event.touches.length > 1;
-        for (let node = drag.target; !taken && node; node = node.parentElement) {
-          taken = !drag.from && claims(node, vertical, travel);
-          if (node === surface) break;
-        }
-        if (taken || !event.cancelable) return void (drag = undefined);
-        if (!travel) return;
-        drag.held = true;
-        surface.dataset.dragging = '';
+  function move(event) {
+    if (!drag) return;
+    const touch = Array.from(event.touches).find(({ identifier }) => identifier === drag.id);
+    if (!touch) return;
+    const { vertical, sign } = drag;
+    const x = touch.clientX - drag.x;
+    const y = touch.clientY - drag.y;
+    const travel = vertical ? y : x;
+    if (!drag.held) {
+      // The browser scrolls from the first move on, so this one decides whose gesture it is.
+      let taken = Math.abs(vertical ? x : y) > Math.abs(travel) || event.touches.length > 1;
+      for (let node = drag.target; !taken && node; node = node.parentElement) {
+        taken = !drag.from && claims(node, vertical, travel);
+        if (node === surface) break;
       }
-      event.preventDefault();
-      drag.out = drag.from + travel * sign;
-      drag.trail.push({ out: drag.out, time: event.timeStamp });
-      if (drag.trail.length > 12) drag.trail.shift();
-      write(drag.out);
-    },
-    { signal, passive: false },
-  );
+      if (taken || !event.cancelable) return void (drag = undefined);
+      if (!travel) return;
+      drag.held = true;
+      surface.dataset.dragging = '';
+    }
+    event.preventDefault();
+    drag.out = drag.from + travel * sign;
+    drag.trail.push({ out: drag.out, time: event.timeStamp });
+    if (drag.trail.length > 12) drag.trail.shift();
+    write(drag.out);
+  }
+  surface.addEventListener('touchmove', move, { signal, passive: false });
 
   async function end(event) {
     if (!drag || !Array.from(event.changedTouches).some(({ identifier }) => identifier === drag.id))
       return;
     const { held, trail, out, size } = drag;
     drag = undefined;
+    follows.abort();
     if (!held) return;
     // The speed of the last moments, and none after a rest. A busy page may report few of them.
     const last = trail.at(-1);

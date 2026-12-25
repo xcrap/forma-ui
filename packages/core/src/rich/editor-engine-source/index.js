@@ -723,7 +723,7 @@ export function mountEditor(root, { word, placeBeside, bindSuggest, matching, ma
   return () => {
     clearTimeout(resetTimer);
     config.disconnect();
-    linkForm?.remove();
+    dropLink();
     root.querySelector('[data-part="toolbar"]')?.removeAttribute('popover');
     life.abort();
     const document = DOMSerializer.fromSchema(schema).serializeFragment(editor.state.doc.content, {

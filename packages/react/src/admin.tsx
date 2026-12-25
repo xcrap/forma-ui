@@ -30,8 +30,11 @@ export type FilterChange = {
 export type FilterBarProps = ComponentProps<'form'> & {
   /** `toolbar` keeps every filter as wide as its words, in one row over a list. */
   layout?: 'toolbar';
-  /** Apply each filter as it is chosen, and a search after a short pause. */
-  autoSubmit?: boolean;
+  /**
+   * Apply each filter as it is chosen, and a search after a short pause. With `choices` a text waits
+   * for Enter, for a list that comes with a new page.
+   */
+  autoSubmit?: boolean | 'choices';
   size?: ComponentSize;
   /** Called before the form is sent. Call `preventDefault()` to filter in the page. */
   onFilterChange?: (event: CustomEvent<FilterChange>) => void;

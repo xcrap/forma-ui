@@ -1,15 +1,15 @@
 import { made } from './enhance.js';
+import { addStop, KEY } from './f6.js';
 import { moveNode } from './move.js';
 import { around, focusedIn, openLayers } from './overlay-state.js';
 import { onSwipe } from './on-swipe.js';
+import { speak } from './voice.js';
 import { word } from './words.js';
 
 const LIMIT = 3;
 // Who works with the keyboard or listens to the page needs longer to get to a button.
 const TIME = 5000;
 const TIME_TO_ACT = 20000;
-/** Goes to the messages, and back to where the focus was. */
-const KEY = 'F6';
 const CONTROLS = 'button, a[href]';
 const toneIcons = {
   success: 'circle-check',
@@ -34,15 +34,20 @@ function createStack(region) {
   let focused = false;
   let paused = false;
   let returnFocus;
+  // What has opened or closed since the messages were put on top, and the last of ours before that.
+  const later = new Set();
+  let below;
   // A page swap can remove the region or a dialog without a close event.
   const removal = new win.MutationObserver(() => {
     if (!region.isConnected) {
-      for (const entry of entries) {
+      const gone = entries;
+      entries = [];
+      for (const entry of gone) {
         win.clearTimeout(entry.timer);
         entry.element.remove();
       }
-      entries = [];
       rest();
+      for (const { closing, onDismiss } of gone) if (!closing) onDismiss?.('program');
       return;
     }
     if (!host.isConnected) follow();
@@ -112,8 +117,6 @@ function createStack(region) {
     if (modal) {
       host = made(doc.createElement('div'));
       Object.assign(host.dataset, region.dataset);
-      // A live region added together with its text is often missed, so prefer a direct notice.
-      if (!('ariaNotify' in host)) host.setAttribute('role', 'status');
       modal.append(host);
       watch(host, listeners.signal);
       // This event does not leave a shadow root.
@@ -122,6 +125,8 @@ function createStack(region) {
     watchRemoval();
     for (const { element } of entries) insert(element);
     if (previous !== region) previous.remove();
+    // Without a message in it, it does not have to lie above anything.
+    else if (region.matches(':popover-open')) region.hidePopover();
     return true;
   }
   function follow() {
@@ -132,11 +137,22 @@ function createStack(region) {
     moveNode(host, element, atTop(region) ? host.firstChild : null);
   }
 
-  /** Reopening the popover puts the region above anything opened since. */
+  /**
+   * Reopening the popover puts the region above anything opened since. Only then, because a screen
+   * reader can take it for a new one and read the whole pile again.
+   */
   function raise() {
     if (!host.isConnected || host.contains(focusedIn(host))) return;
     host.popover = 'manual';
-    if (host.matches(':popover-open')) host.hidePopover();
+    // The document does not hear of what opens in a shadow root.
+    const top = openLayers(doc).at(-1);
+    const isUp = (element) => element.matches(':popover-open, :modal, :fullscreen');
+    if (host.matches(':popover-open')) {
+      if ((!top || top === below) && ![...later].some(isUp)) return;
+      host.hidePopover();
+    }
+    later.clear();
+    below = top;
     host.showPopover();
   }
 
@@ -147,6 +163,11 @@ function createStack(region) {
     watch(region, signal);
     watchRemoval();
     doc.addEventListener('visibilitychange', () => sync(), { signal });
+    for (const type of ['beforetoggle', 'fullscreenchange'])
+      doc.addEventListener(type, ({ target }) => target !== host && later.add(target), {
+        signal,
+        capture: true,
+      });
     for (const type of ['toggle', 'close']) {
       doc.addEventListener(
         type,
@@ -158,31 +179,24 @@ function createStack(region) {
     }
     // A dialog that opens in a shadow root only shows by the focus it takes.
     doc.addEventListener('focusin', () => rehost() && raise(), { signal });
-    doc.addEventListener('keydown', visit, { signal });
+    addStop(doc, { holder: () => host, target: button, first: true }, signal);
   }
 
-  function visit(event) {
-    if (event.key !== KEY || event.defaultPrevented) return;
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    const held = focusedIn(host);
-    const inside = host.contains(held);
+  /** Where F6 goes. */
+  function button() {
     const buttons = Array.from(
       host.querySelectorAll('[data-fui="toast"]:not([data-state]) :is(' + CONTROLS + ')'),
     );
     // The last thing that can be undone comes before a message that only says something.
     if (atTop(region)) buttons.reverse();
-    const target = buttons.findLast((button) => button.dataset.part === 'action') ?? buttons.at(-1);
-    if (!inside && !target) return;
-    event.preventDefault();
-    if (!inside) target.focus({ preventScroll: true });
-    else if (returnFocus?.isConnected) returnFocus.focus({ preventScroll: true });
-    else held.blur();
+    return buttons.findLast((button) => button.dataset.part === 'action') ?? buttons.at(-1);
   }
 
   function rest() {
     listeners?.abort();
     listeners = undefined;
     removal.disconnect();
+    later.clear();
     hovered = focused = paused = false;
     returnFocus = undefined;
     if (host !== region) host.remove();
@@ -286,8 +300,7 @@ function createStack(region) {
     const { duration, tone, description, action, dismissible, closeLabel, loading, progress } =
       options;
     const { element } = entry;
-    // Focus on a button survives its replacement.
-    const focusedPart = element.contains(focusedIn(element)) && focusedIn(element).dataset.part;
+    const held = heldPart(element);
     entry.key = keyOf(message, options);
     entry.lasting = !(duration > 0);
     entry.remaining = duration;
@@ -343,10 +356,18 @@ function createStack(region) {
     }
     element.replaceChildren(...parts);
     if (element.isConnected) fit(entry);
-    if (focusedPart) {
-      const next = element.querySelector(`[data-part="${focusedPart}"]`);
-      (next ?? element.querySelector(CONTROLS) ?? returnFocus)?.focus({ preventScroll: true });
-    }
+    giveBack(element, held);
+  }
+
+  /** Focus on a button survives its replacement. */
+  function heldPart(element) {
+    const held = focusedIn(element);
+    return element.contains(held) && held.dataset.part;
+  }
+  function giveBack(element, part) {
+    if (!part) return;
+    const next = element.querySelector(`[data-part="${part}"]`);
+    (next ?? element.querySelector(CONTROLS) ?? returnFocus)?.focus({ preventScroll: true });
   }
 
   /** Beside a long message the action would stand in a narrow column of its own. */
@@ -388,8 +409,9 @@ function createStack(region) {
     });
   }
 
+  /** The region of the page speaks for itself. Its place in a dialog came together with the words. */
   function announce(message, { description }) {
-    if (host !== region) host.ariaNotify?.([message, description].filter(Boolean).join('. '));
+    if (host !== region) speak(host, [message, description].filter(Boolean).join('. '));
   }
 
   function add(message, options) {
@@ -410,8 +432,10 @@ function createStack(region) {
       !options.action && entries.find(({ key, closing }) => key === entry.key && !closing);
     if (repeated) {
       win.clearTimeout(repeated.timer);
+      const held = heldPart(repeated.element);
       repeated.element.replaceWith(entry.element);
       entries[entries.indexOf(repeated)] = entry;
+      giveBack(entry.element, held);
     } else {
       reflow(() => {
         entries.push(entry);
@@ -427,6 +451,7 @@ function createStack(region) {
     raise();
     announce(message, options);
     start(entry);
+    repeated?.onDismiss?.('program');
     return entry;
   }
 
