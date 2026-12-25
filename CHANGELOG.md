@@ -1,5 +1,16 @@
 # Forma UI changelog
 
+## 0.1.0-preview.5
+
+Install the CLI and package archives together from the [same preview](README.md#use-forma-in-a-project). Each preview now has its own version, so `fui info` can flag older packages.
+
+1. Select All handles empty and disabled groups. Date ranges respect locked fields. Calendar navigation keeps a focusable day when changing months or years. Dropdowns reconnect when you replace the panel.
+2. The Tailwind plugin follows local stylesheet imports and explicit template globs. Both CSS build paths protect existing assets. If an asset conflicts, move the existing file or choose another output directory.
+3. Watch mode recovers when a source directory disappears and returns. Commented HTML no longer adds styles or behavior. Field and Table ship less JavaScript, and shared modules reuse one export helper.
+4. `fui check` flags unresolved dynamic component names and missing Copy button markers. Use `--help --json` with any command.
+5. Copied examples keep their actions inside the example. Search finds public guide helpers offline and opens the correct component for exact CSS variable names in the catalog.
+6. Accessibility checks wait for the requested preview to mount and identify the section if it fails.
+
 ## 0.1.0
 
 Preview available as archives. The [installation guide](README.md#use-forma-in-a-project) explains how to install them with Bun before the first npm release.

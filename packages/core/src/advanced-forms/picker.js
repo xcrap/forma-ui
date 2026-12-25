@@ -2,7 +2,7 @@ import { made } from '../enhance.js';
 import { askOpen, trackOpen } from '../overlay-state.js';
 import { word } from '../words.js';
 import { bindFlyout, partId } from './flyout.js';
-import { formScope, glyph, markEmpty, replacePopup, unmarkEmpty } from './shared.js';
+import { dateLocked, formScope, glyph, markEmpty, replacePopup, unmarkEmpty } from './shared.js';
 
 // The button that asked for its panel last. A page that decides itself answers later, and a root
 // can have more than one.
@@ -65,25 +65,25 @@ export function bindPicker(
   );
   function show() {
     asked = undefined;
-    if (trigger.disabled) return;
+    if (trigger.disabled || inputs.some(dateLocked)) return;
     refresh(true);
     flyout.open();
     focus();
     report();
   }
   function open(from) {
-    if (trigger.disabled) return;
+    if (trigger.disabled || inputs.some(dateLocked)) return;
     origin = from;
     asked = trigger;
     if (askOpen(root, true, 'trigger')) show();
   }
   function sync() {
-    trigger.disabled = first.matches(':disabled') || first.readOnly;
+    trigger.disabled = inputs.some(dateLocked);
     markEmpty(inputs);
     if (trigger.disabled) flyout.close('dismiss', true);
-    else refresh(flyout.isOpen);
+    refresh(flyout.isOpen);
   }
-  const scope = formScope(root, first, sync);
+  const scope = formScope(root, first, sync, inputs);
   const report = trackOpen(root, {
     isOpen: () => flyout.isOpen,
     show() {

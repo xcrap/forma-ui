@@ -11,7 +11,7 @@ Run `fui docs alert-dialog --format html` with the [native CLI](https://github.c
 Run `bun install` and `bun run pack:release` in the Forma UI workspace. Copy the core archive from `dist/release/` into your application directory and install it there.
 
 ```sh
-bun add ./forma-ui-core-0.1.0.tgz
+bun add ./forma-ui-core-0.1.0-preview.5.tgz
 ```
 
 ## Open a dialog

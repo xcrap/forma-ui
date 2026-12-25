@@ -1,4 +1,4 @@
-<div data-fui="cluster">
+<div id="island-choice" data-fui="cluster">
   <div data-fui="dropdown">
     <button
       popovertarget="filter-a-long-list-menu"
@@ -40,8 +40,9 @@
   <p role="status" data-part="description">Pico</p>
 </div>
 <script type="module">
-  const status = document.querySelector('[data-part="description"]');
-  document.querySelector('[data-fui="command"]').addEventListener('fui:command', (event) => {
+  const root = document.getElementById('island-choice');
+  const status = root.querySelector('[data-part="description"]');
+  root.querySelector('[data-fui="command"]').addEventListener('fui:command', (event) => {
     status.textContent = event.detail.value;
   });
 </script>

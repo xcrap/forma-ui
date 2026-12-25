@@ -11,7 +11,7 @@ import { detect, parts } from '../packages/tailwind/detect.mjs';
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const files = globSync('catalog/{variants/*/*,snippets/*}.{html,tsx}').map((file) => {
   const text = readFileSync(file, 'utf8');
-  return { file, text, names: [...detect(text)].sort() };
+  return { file, text, names: [...detect(text, file)].sort() };
 });
 assert.ok(files.length > 800, 'Expected the HTML and React catalog examples');
 const directory = mkdtempSync(join(tmpdir(), 'fui-scan-'));

@@ -1,5 +1,5 @@
 import { made } from './enhance.js';
-import { focusedIn } from './overlay-state.js';
+import { focusedIn } from './focus.js';
 import { hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 import { placeHint } from './tooltip.js';
 

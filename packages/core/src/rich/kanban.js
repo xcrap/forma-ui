@@ -1,6 +1,6 @@
 import { applyDirectionIcon } from '../direction-icon.js';
 import { moveNode } from '../move.js';
-import { focusedIn } from '../overlay-state.js';
+import { focusedIn } from '../focus.js';
 import { word } from '../words.js';
 import { enableCardDrag } from './card-drag.js';
 

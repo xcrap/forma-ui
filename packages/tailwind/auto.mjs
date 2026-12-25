@@ -1,5 +1,5 @@
-import { existsSync, globSync, readFileSync, statSync } from 'node:fs';
-import { basename, dirname, resolve } from 'node:path';
+import { existsSync, globSync, lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
 import postcss from 'postcss';
 import selectorParser from 'postcss-selector-parser';
 import { buildStyles, isSource, unnamedNote } from './build.mjs';
@@ -13,39 +13,56 @@ function argument(short, long) {
 
 /** What the stylesheet tells Tailwind to scan. A site and its admin can each have their own. */
 function sources(input, root) {
-  const sheet = postcss.parse(readFileSync(input, 'utf8'));
-  const base = dirname(input);
-  const [patterns, exclude, include] = [[], [], []];
+  const sheets = new Set();
+  const [files, excludeDirs, include] = [[], [], []];
   let automatic = root;
-  sheet.walkAtRules('import', ({ params }) => {
-    if (!/^['"]tailwindcss(?:\/utilities(?:\.css)?)?['"]/.test(params)) return;
-    const source = params.match(/\bsource\((?:['"](.+?)['"]|(none))\)/);
-    if (source) automatic = source[2] ? undefined : resolve(base, source[1]);
-  });
-  sheet.walkAtRules('source', ({ params }) => {
-    const file = params.match(/^(not\s+)?['"](.+?)['"]$/);
-    if (file) (file[1] ? exclude : patterns).push(file[2]);
-    const inline = params.match(/^inline\(['"](.+)['"]\)$/);
-    for (const name of inline?.[1].split(/\s+/) ?? [])
-      if (name.startsWith('fui-')) include.push(name.slice(4));
-  });
-  // A path that is there is meant, whatever its name. A pattern only finds what can be a template.
-  const find = (pattern) => {
+
+  function find(base, pattern, exclude) {
     const path = resolve(base, pattern);
     if (existsSync(path)) return [path];
-    return globSync(pattern, { cwd: base }).map((file) => resolve(base, file));
-  };
-  const files = patterns.flatMap((pattern) =>
-    find(pattern).filter(
-      (path) =>
-        path === resolve(base, pattern) || isSource(basename(path), statSync(path).isDirectory()),
-    ),
-  );
-  return {
-    paths: automatic ? [automatic, ...files] : files,
-    include,
-    excludeDirs: exclude.flatMap(find),
-  };
+    // An explicit extension opts in a custom template language. Broad globs still
+    // skip binary files, and a matching directory must not widen a file glob.
+    const explicit = /\.(?:[\w-]+|\{[\w,-]+\})$/.test(pattern);
+    return globSync(pattern, { cwd: base, withFileTypes: true })
+      .filter((entry) => exclude || (entry.isFile() && isSource(entry.name, false, explicit)))
+      .map((entry) => resolve(entry.parentPath, entry.name));
+  }
+
+  function visit(file) {
+    const id = realpathSync(file);
+    if (sheets.has(id)) return;
+    sheets.add(id);
+    const base = dirname(file);
+    const sheet = postcss.parse(readFileSync(file, 'utf8'), { from: file });
+    sheet.walkAtRules('import', ({ params }) => {
+      const name = params.match(/^['"]([^'"]+)['"]/)?.[1];
+      if (!name) return;
+      if (/^tailwindcss(?:\/utilities(?:\.css)?)?$/.test(name)) {
+        const source = params.match(/\bsource\(\s*(?:['"](.+?)['"]|(none))\s*\)/);
+        if (source) automatic = source[2] ? undefined : resolve(base, source[1]);
+      } else if (
+        name.startsWith('.') &&
+        name.endsWith('.css') &&
+        !name.split('/').includes('node_modules')
+      ) {
+        const imported = resolve(base, name);
+        if (lstatSync(imported, { throwIfNoEntry: false })?.isFile()) visit(imported);
+      }
+    });
+    sheet.walkAtRules('source', ({ params }) => {
+      const path = params.match(/^(not\s+)?['"](.+?)['"]$/);
+      if (path) {
+        const paths = path[1] ? excludeDirs : files;
+        for (const match of find(base, path[2], !!path[1])) paths.push(match);
+      }
+      const inline = params.match(/^inline\(\s*['"](.+)['"]\s*\)$/);
+      for (const name of inline?.[1].split(/\s+/) ?? [])
+        if (name.startsWith('fui-')) include.push(name.slice(4));
+    });
+  }
+
+  visit(input);
+  return { paths: automatic ? [automatic, ...files] : files, include, excludeDirs };
 }
 
 /*

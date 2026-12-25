@@ -1,4 +1,4 @@
-<div style="inline-size: 30rem; max-inline-size: 100%" data-fui="stack">
+<div id="annotated-proof" style="inline-size: 30rem; max-inline-size: 100%" data-fui="stack">
   <form data-fui="composer" data-variant="input" data-submit-key="mod-enter" method="post">
     <label for="annotated-proof-1" data-part="label">Cover feedback</label>
     <div data-part="header">
@@ -56,7 +56,8 @@
   <p role="status"></p>
 </div>
 <script type="module">
-  const form = document.querySelector('[data-fui="composer"]');
+  const composer = document.getElementById('annotated-proof');
+  const form = composer.querySelector('[data-fui="composer"]');
   const proof = form.querySelector('[data-part="proof"]');
   const remove = proof.querySelector('button'),
     restore = form.querySelector('[data-restore-proof]');
@@ -72,7 +73,7 @@
   });
   form.addEventListener('fui:compose', (event) => {
     event.preventDefault();
-    document.querySelector('[role="status"]').textContent =
+    composer.querySelector('[role="status"]').textContent =
       (proof.hidden ? '' : 'Cover proof · ') + event.detail.text;
     form.reset();
   });

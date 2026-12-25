@@ -355,3 +355,10 @@ function pluralOf(count, language) {
     return 'other';
   }
 }
+
+/**
+ * Words that a page can replace, for another language or another tone, with one attribute each on
+ * the component or on its control: data-clear-label="Limpar" is `clearLabel` here.
+ */
+export const wordOf = (root, name, fallback, values) =>
+  word(root, name, values) ?? fill(fallback, values);

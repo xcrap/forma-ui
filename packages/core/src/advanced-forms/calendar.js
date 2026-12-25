@@ -4,6 +4,7 @@ import { word } from '../words.js';
 import { bindColumns, byKey, fieldNames } from './columns.js';
 import {
   civilToday,
+  dateLocked,
   dayNotes,
   dayOf,
   enhanceRange,
@@ -20,7 +21,7 @@ import {
   parseDay,
   replacePopup,
   unmarkEmpty,
-  updateInput,
+  updateDate,
 } from './shared.js';
 
 function daysFrom(date, offset) {
@@ -52,6 +53,8 @@ export function bindCalendar(
   { inputs, control = inputs[0], view, store, fits = (day) => onStep(control, day), onPick },
 ) {
   const [start, end] = inputs;
+  // Date and time panels can have a field each. A shared calendar writes both ends.
+  const locked = () => (store ? dateLocked(control) : inputs.some(dateLocked));
   const doc = root.ownerDocument;
   let today = civilToday();
   const locale = localeOf(root);
@@ -134,8 +137,11 @@ export function bindCalendar(
   const jump = make('jump');
   const columns = bindColumns(jump, {
     onPick(cell, index, event) {
-      const value = cell.dataset.time;
-      move(clamp(index ? value + cursor.slice(4) : value + cursor.slice(7)));
+      const date = parseDay(cursor);
+      const [year, month] = cell.dataset.time.split('-').map(Number);
+      const offset =
+        (year - date.getUTCFullYear()) * 12 + (month ? month - 1 - date.getUTCMonth() : 0);
+      move(iso(monthFrom(date, offset)));
       // A year is only half of the answer, so the months stay.
       if (index) {
         if (byKey(event)) columns.focus(0);
@@ -325,7 +331,7 @@ export function bindCalendar(
       notes.some(({ short }) => short),
     );
     const chosen = values();
-    const off = control.matches(':disabled') || control.readOnly;
+    const off = locked();
     panes.forEach((pane, index) => {
       const month = shift(first, index);
       const date = parseDay(month + '-01');
@@ -377,7 +383,7 @@ export function bindCalendar(
     move(dayOf(control.value) || cursor, focused);
   }
 
-  const scope = formScope(root, start, refresh);
+  const scope = formScope(root, start, refresh, inputs);
   const listen = (node, type, handler) => node.addEventListener(type, handler, scope.options);
   listen(root, 'change', (event) => {
     if (!inputs.includes(event.target)) return;
@@ -406,7 +412,7 @@ export function bindCalendar(
   /** Put a day where it belongs. Says whether that completes the choice. */
   function pick(value) {
     if (store) store(value);
-    else if (!end) updateInput(start, value);
+    else if (!end) updateDate(start, value);
     else if (aim === end && start.value && end.value) {
       // Only the end was asked for. A day before the start cannot be one, so it moves the start,
       // and the end is still to be chosen.
@@ -414,28 +420,28 @@ export function bindCalendar(
         value >= start.value &&
         !obstacle(root, notes, start.value, value) &&
         fitsRule(root, start.value, value);
-      updateInput(whole ? end : start, value);
+      updateDate(whole ? end : start, value);
       if (!whole) return false;
       aim = undefined;
     } else if (start.value && end.value) {
-      updateInput(end, '');
-      updateInput(start, value);
+      updateDate(end, '');
+      updateDate(start, value);
       return false;
     } else {
       let other = start.value || end.value;
       // Where one day is too short for a range, the same day again takes it back.
       if (rule && other === value && !fitsRule(root, value, value)) {
-        for (const input of inputs) updateInput(input, '');
+        for (const input of inputs) updateDate(input, '');
         return false;
       }
       // Nothing can run across a day that is taken, so the choice begins again behind it.
       if (other && obstacle(root, notes, ...[other, value].sort())) {
-        updateInput(end, '');
+        updateDate(end, '');
         other = '';
       }
-      updateInput(start, other && other < value ? other : value);
+      updateDate(start, other && other < value ? other : value);
       if (!other) return false;
-      updateInput(end, other < value ? value : other);
+      updateDate(end, other < value ? value : other);
     }
     return true;
   }
@@ -455,6 +461,7 @@ export function bindCalendar(
       draw();
       tellMonth();
     } else if (value) {
+      if (locked()) return;
       const blocked = button.hasAttribute('aria-disabled');
       const before = inputs.map((input) => input.value);
       picking = true;
@@ -515,7 +522,7 @@ export function bindCalendar(
     /** Put a finished range back when the one in its place has only one day, or breaks a rule. */
     restore() {
       const whole = inputs.every((input) => input.value && input.validity.valid);
-      if (!whole) earlier?.forEach((value, index) => updateInput(inputs[index], value));
+      if (!whole && !locked()) earlier?.forEach((value, index) => updateDate(inputs[index], value));
       earlier = undefined;
     },
     /** Show a day without choosing it. */

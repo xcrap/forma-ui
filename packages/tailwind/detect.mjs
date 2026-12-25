@@ -140,13 +140,45 @@ function spelled(code) {
   return names;
 }
 
-/** The lines where a component gets its name when the page runs, and none is spelled out. */
-export function unnamedLines(source) {
+// Match the native scanner's treatment of HTML comments. Keep strings in JS,
+// embedded scripts, template expressions and attributes, plus source line numbers.
+function active(source, file) {
+  if (!source.includes('<!--') || /\.[cm]?[jt]sx?$/i.test(file)) return source;
+  const tokens =
+    /<!--[^]*?(?:-->|$)|<\?[^]*?\?>|<%[^]*?%>|<script\b(?:[^>"']|"[^"]*"|'[^']*')*>[^]*?(?:<\/script\s*>|$)|<style\b[^>]*>[^]*?(?:<\/style\s*>|$)|<textarea\b[^>]*>[^]*?(?:<\/textarea\s*>|$)|<[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>/gi;
+  return source.replace(tokens, (token) =>
+    token.startsWith('<!--') && !token.startsWith('<!--#')
+      ? ' ' + token.replace(/[^\n]/g, '')
+      : token,
+  );
+}
+
+// A literal fallback is worth keeping, but the other outcome may be dynamic.
+function resolved(code) {
+  let body = code
+    .replace(/^(?:<\?(?:=|php\s+echo\b)?|<%=?|\{\{|\{%|\$?\{)|(?:\?>|%>|%\}|\}\}?)$/gi, '')
+    .trim()
+    .replace(/;+$/, '')
+    .trimEnd();
+  if (body.startsWith('(') && body.endsWith(')')) body = body.slice(1, -1).trim();
+  return (
+    /^(?:(?:[^?]|\?(?:\?|\.|->))+\?\s*['"`][a-z][a-z0-9-]*['"`]\s*:\s*)?['"`][a-z][a-z0-9-]*['"`]$/.test(
+      body,
+    ) ||
+    /^\[\s*['"`][a-z][a-z0-9-]*['"`](?:\s*,\s*['"`][a-z][a-z0-9-]*['"`])*\s*,?\s*\]\s*\[[^\]]+\]$/.test(
+      body,
+    )
+  );
+}
+
+/** The lines where a component has at least one unresolved runtime name. */
+export function unnamedLines(source, file = '') {
+  source = active(source, file);
   const lines = [];
   let line = 1;
   let offset = 0;
   for (const match of source.matchAll(filled)) {
-    if (spelled(match[1]).length) continue;
+    if (resolved(match[1])) continue;
     // Count each newline once and report each affected line once, as in the native scanner.
     while (offset < match.index) {
       if (source[offset] === '\n') line++;
@@ -158,7 +190,8 @@ export function unnamedLines(source) {
 }
 
 /** Scan text only. Templates are never evaluated and package imports are never followed. */
-export function detect(source) {
+export function detect(source, file = '') {
+  source = active(source, file);
   const found = new Set();
   // HTML, PHP, Twig, JSX, element.dataset.fui, setAttribute and object literals.
   const text = source.replace(/\\(["'])/g, '$1');

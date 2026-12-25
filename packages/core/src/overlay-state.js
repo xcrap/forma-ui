@@ -1,4 +1,6 @@
+import { around } from './focus.js';
 import { composing } from './composing.js';
+export { around, focusedIn } from './focus.js';
 
 /*
   One protocol for every overlay. Before its own controls open or close it, a component asks with
@@ -121,9 +123,6 @@ export function trackOpen(element, { isOpen, floats = isOpen, show, hide, signal
   };
 }
 
-/** The focused element as the tree around `node` sees it. A document only knows a shadow host. */
-export const focusedIn = (node) => node.getRootNode().activeElement;
-
 const focusable =
   'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
 // A closing surface keeps its boxes until its exit has finished, and so do the rows inside it.
@@ -133,12 +132,6 @@ const inClosed = (node) => node.closest(closing + ', dialog[open]')?.matches(clo
 const canHold = (node) =>
   node.matches(focusable) && node.getClientRects().length > 0 && !inClosed(node);
 
-/** A node and all that contains it, also outside its shadow root. */
-export function around(node) {
-  const path = [];
-  for (; node; node = node.parentElement ?? node.getRootNode().host) path.push(node);
-  return path;
-}
 /** Nodes with their neighbors, which are out of reach once a node has left the page. */
 const withNeighbors = (path) =>
   path.map((node) => [node, node.nextElementSibling, node.previousElementSibling]);

@@ -1,4 +1,4 @@
-<div style="inline-size: 30rem; max-inline-size: 100%" data-fui="stack">
+<div id="editorial-notes" style="inline-size: 30rem; max-inline-size: 100%" data-fui="stack">
   <form data-fui="composer" data-submit-key="mod-enter" enctype="multipart/form-data" method="post">
     <label for="composer-1" data-part="sr-label">Editorial note</label>
     <div data-part="attachments" hidden="">
@@ -91,8 +91,9 @@
   <ol role="list" data-part="sent-messages" aria-label="Editorial notes" aria-live="polite"></ol>
 </div>
 <script type="module">
-  const form = document.querySelector('[data-fui="composer"]');
-  const output = document.querySelector('[data-part="sent-messages"]');
+  const composer = document.getElementById('editorial-notes');
+  const form = composer.querySelector('[data-fui="composer"]');
+  const output = composer.querySelector('[data-part="sent-messages"]');
   form.addEventListener('fui:compose', (event) => {
     event.preventDefault();
     const { text, formData } = event.detail;

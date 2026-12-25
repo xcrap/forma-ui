@@ -6,6 +6,7 @@ import { expect } from '@playwright/test';
 import {
   catalogEntries,
   previewRoot,
+  revealPreview,
   selectLanguage,
   visitEntries,
   withCatalog,
@@ -118,10 +119,29 @@ await withCatalog(async (browser, origin) => {
       for (const theme of ['light', 'dark']) {
         const rules = theme === 'dark' ? colorRules : null;
         for (const section of await sections.all()) {
-          await section.scrollIntoViewIfNeeded();
-          await expect(previewRoot(section, mode).locator('[data-fui]').first()).toBeAttached();
+          const example = (await section.getAttribute('data-doc-example')) || 'playground';
+          try {
+            await revealPreview(section, previewRoot(section, mode).locator('[data-fui]').first());
+          } catch (cause) {
+            const state = await section
+              .evaluate((node) => {
+                const { top, height } = node.getBoundingClientRect();
+                return {
+                  ready: document.readyState,
+                  top,
+                  height,
+                  viewport: window.innerHeight,
+                  frame: node.querySelector('iframe')?.contentDocument?.readyState ?? 'absent',
+                  react: Boolean(node.querySelector('.react-example [data-preview-content]')),
+                };
+              })
+              .catch(() => 'section unavailable');
+            throw new Error(
+              `Preview failed to mount for ${id}/${mode}/${example} ${theme} at ${page.url()} ${JSON.stringify(state)}`,
+              { cause },
+            );
+          }
           if (mode === 'HTML') {
-            const example = (await section.getAttribute('data-doc-example')) || 'playground';
             const frame = await nativeFrame(section);
             await expect(frame.locator('html')).toHaveAttribute('data-theme', theme);
             await audit(frame, `${id}/HTML/${example} ${theme}`, '[data-preview-content]', rules);

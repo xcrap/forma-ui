@@ -1,4 +1,4 @@
-<div data-layout="panel" data-fui="card">
+<div id="issue-proof" data-layout="panel" data-fui="card">
   <div data-part="body">
     <div data-fui="stack">
       <div data-fui="cluster" data-align="between">
@@ -66,7 +66,7 @@
   </div>
 </div>
 <script type="module">
-  const proof = document.querySelector('[data-fui="card"]');
+  const proof = document.getElementById('issue-proof');
   const status = proof.querySelector('[role="status"]');
   proof.addEventListener('fui:command', (event) => {
     status.textContent = event.detail.value;

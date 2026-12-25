@@ -1,4 +1,4 @@
-<div data-fui="stack">
+<div id="archive-stories" data-fui="stack">
   <p data-part="description">
     <span data-left>14</span>
     stories in the issue
@@ -25,8 +25,9 @@
   ></div>
 </div>
 <script type="module">
-  const button = document.querySelector('[data-toast-target="archive-notices"]');
-  const left = document.querySelector('[data-left]');
+  const archive = document.getElementById('archive-stories');
+  const button = archive.querySelector('[data-toast-target="archive-notices"]');
+  const left = archive.querySelector('[data-left]');
   const change = (by) => (left.textContent = Number(left.textContent) + by);
   button.addEventListener('click', () => change(-1));
   button.addEventListener('fui:toast-action', () => change(1));

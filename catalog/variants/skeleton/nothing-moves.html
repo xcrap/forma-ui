@@ -1,4 +1,4 @@
-<div data-fui="stack">
+<div id="story-preview" data-fui="stack">
   <div data-slot aria-busy="true" style="width: 18rem; max-width: 100%">
     <p data-fui="text">
       <span data-fui="skeleton" data-shape="text" aria-hidden="true">
@@ -21,7 +21,7 @@
     Show the text
   </button>
 </div>
-<template>
+<template id="story-text">
   <p data-fui="text">
     The ferry leaves at seven. By then the harbor master has written the wind and the tide on the
     board.
@@ -29,10 +29,11 @@
   <a href="/examples/html/" data-fui="button" data-size="sm">Read the story</a>
 </template>
 <script type="module">
-  const slot = document.querySelector('[data-slot]');
+  const preview = document.getElementById('story-preview');
+  const slot = preview.querySelector('[data-slot]');
   const waiting = [...slot.childNodes];
-  const ready = document.querySelector('template').content;
-  const button = document.querySelector('[aria-pressed]');
+  const ready = document.getElementById('story-text').content;
+  const button = preview.querySelector('[aria-pressed]');
   button.addEventListener('click', () => {
     const shown = button.getAttribute('aria-pressed') === 'false';
     button.setAttribute('aria-pressed', shown);

@@ -25,7 +25,9 @@
   banner.addEventListener('fui:dismiss', () => {
     // Save the choice here if it should last longer than this page.
   });
-  document.querySelector('[data-fui="cluster"] button').addEventListener('click', () => {
-    banner.hidden = false;
-  });
+  banner.parentElement
+    .querySelector('[data-fui="cluster"] button')
+    .addEventListener('click', () => {
+      banner.hidden = false;
+    });
 </script>

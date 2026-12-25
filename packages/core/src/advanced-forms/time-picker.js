@@ -3,7 +3,7 @@ import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
 import { bindColumns, byKey, fieldNames } from './columns.js';
 import { bindPicker, pickerFooter } from './picker.js';
-import { civilToday, enhanceRange, updateInput } from './shared.js';
+import { civilToday, enhanceRange, updateDate } from './shared.js';
 
 const DAY = 86_400;
 const mod = (value, size) => ((value % size) + size) % size;
@@ -77,7 +77,7 @@ function timeView(root, input, view, onComplete) {
     const hour = Math.min(new Date().getHours() + 1, 23);
     return read((dated ? civilToday() + 'T' : '') + String(hour).padStart(2, '0') + ':00');
   }
-  const write = (time, day) => updateInput(input, (dated ? day + 'T' : '') + time);
+  const write = (time, day) => updateDate(input, (dated ? day + 'T' : '') + time);
   const dayAt = (moment) => new Date(moment * 1000).toISOString().slice(0, 10);
 
   const short = (options) => new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' });
@@ -255,7 +255,7 @@ function bindField(root, input, inputs) {
   const { bar, today, clear, done } = pickerFooter(root, {
     onToday: dated && (() => (times.choose(civilToday()), calendar.show(civilToday()))),
     onClear() {
-      updateInput(input, '');
+      updateDate(input, '');
       flyout.close('pick');
     },
     onDone: () => flyout.close('pick'),

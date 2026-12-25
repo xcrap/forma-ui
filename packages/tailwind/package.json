@@ -1,6 +1,6 @@
 {
   "name": "@forma-ui/tailwind",
-  "version": "0.1.0",
+  "version": "0.1.0-preview.5",
   "license": "MIT",
   "description": "Forma UI for Tailwind CSS 4. Theme utilities, components and a selective build for HTML and React.",
   "author": {
@@ -54,7 +54,7 @@
     "node": ">=22.18"
   },
   "dependencies": {
-    "@forma-ui/core": "0.1.0",
+    "@forma-ui/core": "0.1.0-preview.5",
     "postcss": "^8.5.35",
     "postcss-selector-parser": "^7.2.1"
   },

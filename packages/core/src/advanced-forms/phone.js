@@ -1,7 +1,7 @@
 import { composing } from '../composing.js';
 import { made, share } from '../enhance.js';
 import { localeOf } from '../locale.js';
-import { focusedIn } from '../overlay-state.js';
+import { focusedIn } from '../focus.js';
 import { saidFor } from '../validation.js';
 import { word } from '../words.js';
 import {

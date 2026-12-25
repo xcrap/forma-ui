@@ -1,6 +1,6 @@
 import { composing } from './composing.js';
 import { fold } from './fold.js';
-import { focusedIn } from './overlay-state.js';
+import { focusedIn } from './focus.js';
 
 /**
  * Keyboard movement for a list of actions: arrows wrap, Home and End jump, letters search.

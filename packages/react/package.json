@@ -1,6 +1,6 @@
 {
   "name": "@forma-ui/react",
-  "version": "0.1.0",
+  "version": "0.1.0-preview.5",
   "license": "MIT",
   "description": "Typed Forma UI components for React 19 with shared themes and server rendering.",
   "author": {
@@ -78,7 +78,7 @@
     "dist"
   ],
   "dependencies": {
-    "@forma-ui/core": "0.1.0"
+    "@forma-ui/core": "0.1.0-preview.5"
   },
   "peerDependencies": {
     "react": "^19.0.0"

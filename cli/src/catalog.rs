@@ -5,9 +5,9 @@ use std::io::{self, Read, Write};
 use std::path::Path;
 
 const SEARCH: &str = r#"fui search <query> [--json]
-  Find components and named examples by task, HTML name or React export.
+  Find components, guide references and named examples by task, HTML name or React export.
   fui search "confirm delete""#;
-const DOCS: &str = r#"fui docs <component> [--format html|tailwind|react] [--example name] [--json | --code]
+const DOCS: &str = r#"fui docs <component|guide> [--format html|tailwind|react] [--example name] [--json | --code]
   Show one example and its reference. Defaults to the first HTML example.
   --json includes metadata and any separate layout CSS.
   --code prints just the selected source for copying into a template or TSX file.
@@ -18,6 +18,12 @@ const INFO: &str = r#"fui info [--json]
 
 fn rows(value: &Value) -> &[Value] {
     value.as_array().map(Vec::as_slice).unwrap_or_default()
+}
+
+fn references(data: &Value) -> impl Iterator<Item = &Value> {
+    rows(&data["components"])
+        .iter()
+        .chain(rows(&data["guides"]))
 }
 
 fn text(value: &Value) -> &str {
@@ -53,6 +59,19 @@ fn identity(item: &Value, key: &str) -> usize {
 
 fn example_ref(example: &Value) -> Value {
     json!({"id": example["id"], "name": example["name"]})
+}
+
+// A guide can cover several exports. "Cluster" names both its guide and the
+// second example on that page, so match the example before taking the default.
+fn guide_example<'a>(item: &'a Value, key: &str) -> Option<&'a Value> {
+    if item["category"] != "Guide" {
+        return None;
+    }
+    let examples = rows(&item["examples"]);
+    examples
+        .iter()
+        .find(|ex| compact(text(&ex["name"])) == key)
+        .or_else(|| examples.first())
 }
 
 fn matches_word(word: &str, haystack: &str) -> bool {
@@ -99,7 +118,7 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
     };
     let mut found = Vec::new();
     let mut by_name = Vec::new();
-    for item in rows(&data["components"]) {
+    for item in references(data) {
         let name = format!("{} {}", text(&item["id"]), text(&item["name"])).to_ascii_lowercase();
         let other = format!(
             "{} {} {}",
@@ -110,6 +129,10 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
         .to_ascii_lowercase();
         let aliases = strings(&item["aliases"]).collect::<Vec<_>>();
         let exact = identity(item, &key);
+        // Guide helpers have their own examples, but don't compete with task searches.
+        if item["category"] == "Guide" && exact == 0 {
+            continue;
+        }
         let alias = aliases.iter().position(|v| compact(v) == key);
         let primary =
             |word: &str| matches_word(word, &name) || aliases.iter().any(|a| matches_word(word, a));
@@ -171,11 +194,16 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
             examples.push(((0, 0), default));
         }
         let mut result = summary(item);
-        result["examples"] = examples
-            .iter()
-            .take(3)
-            .map(|(_, ex)| example_ref(ex))
-            .collect();
+        if let Some(example) = guide_example(item, &key) {
+            result["url"] = example["url"].clone();
+            result["examples"] = json!([example_ref(example)]);
+        } else {
+            result["examples"] = examples
+                .iter()
+                .take(3)
+                .map(|(_, ex)| example_ref(ex))
+                .collect();
+        }
         found.push((score, result));
     }
     found.sort_by_key(|(score, _)| std::cmp::Reverse(*score));
@@ -266,15 +294,15 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
     }
     let id = id.ok_or("Choose a component, such as fui docs dialog.")?;
     let key = compact(id);
-    let item = rows(&data["components"])
-        .iter()
+    let item = references(data)
         .map(|item| (identity(item, &key), item))
         .filter(|(rank, _)| *rank > 0 && !key.is_empty())
         .max_by_key(|(rank, _)| *rank)
         .map(|(_, item)| item)
         .ok_or_else(|| format!("Unknown component '{id}'. Run fui search to find a component."))?;
     let examples = rows(&item["examples"]);
-    let example_id = example_id.unwrap_or("default");
+    let example_id = example_id
+        .unwrap_or_else(|| guide_example(item, &key).map_or("default", |ex| text(&ex["id"])));
     let example = examples
         .iter()
         .find(|ex| ex["id"] == example_id)
@@ -336,7 +364,9 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
     if !css.is_empty() {
         lines.push(format!("Layout CSS\n{}\n", css.trim_end()));
     }
-    lines.push("API".into());
+    if !rows(&item["api"]).is_empty() {
+        lines.push("API".into());
+    }
     let field = if format == "react" { "react" } else { "html" };
     for row in rows(&item["api"]) {
         let name = text(&row[field]);
@@ -439,11 +469,7 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
         _ => return Err(format!("Unknown command {command}")),
     };
     let output = if args.iter().any(|s| matches!(*s, "--help" | "-h")) {
-        if json {
-            json!({"schemaVersion":1,"help":help}).to_string() + "\n"
-        } else {
-            help.to_string() + "\n"
-        }
+        crate::help_text(help, json) + "\n"
     } else {
         let mut bytes = Vec::new();
         GzDecoder::new(&include_bytes!("../generated/catalog.json.gz")[..])

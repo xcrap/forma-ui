@@ -12,6 +12,8 @@ import {
   trackOpen,
 } from './overlay-state.js';
 
+export const dropdownPanel = ':scope > [data-part="panel"]:is([popover], [data-unfolded])';
+
 /**
  * A button and its panel. A panel of links and buttons keeps them as ordinary tab stops; with
  * role="menu" it becomes one, and choosing a row dispatches `fui:dropdown-select`.
@@ -29,8 +31,9 @@ export function enhanceDropdown(root) {
     'source' in win.ToggleEvent.prototype;
   const measured = anchored && !win.CSS.supports('min-block-size: calc-size(fit-content, size)');
   const trigger = () => root.querySelector(':scope > button[popovertarget]');
-  const panel = () =>
-    root.querySelector(':scope > [data-part="panel"]:is([popover], [data-unfolded])');
+  // The focus and submenu listeners belong to this panel until the next one mounts.
+  const surface = root.querySelector(dropdownPanel);
+  const panel = () => (surface?.parentElement === root ? surface : null);
   const anchor = () => trigger() ?? root;
   const isMenu = () => panel()?.getAttribute('role') === 'menu';
   const isUnfolded = () => Boolean(panel()?.hasAttribute('data-unfolded'));
@@ -48,7 +51,6 @@ export function enhanceDropdown(root) {
         !inDialog(action),
     );
   const moveFocus = createMenuKeys(actions);
-  const surface = panel();
   const life = new AbortController();
   const { signal } = life;
   const focus = createFocusReturn(surface ?? root, signal);

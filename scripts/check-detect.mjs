@@ -53,6 +53,22 @@ const dynamic = `<div data-fui="<?= $item['dialog'] ?>">
 <div data-fui="<?= $item['type'] === 'editor' ? $a : $b ?>">`;
 check(dynamic, []);
 assert.deepEqual(unnamedLines(dynamic), [1, 2, 3]);
+const partial = `<div data-fui="<?= $item['type'] ?? 'card' ?>">
+<div data-fui="<?= $active ? 'button' : 'badge' ?>">
+<div data-fui="<?= $active ? 'icon' : $other ?>">
+<div data-fui={enabled ? item.kind : 'text'}>
+<div data-fui={['button', 'badge'][index]}>`;
+check(partial, ['card', 'button', 'badge', 'icon', 'text']);
+assert.deepEqual(unnamedLines(partial), [1, 3, 4]);
+const comments = `<button data-fui="button">Save</button>
+<!-- <div data-fui="editor" data-copy="text"></div>
+<div data-fui="<?= $ignored ?>"></div> -->
+<script>const open = '<!--'; node.innerHTML = '<div data-fui="tabs">'; const close = '-->';</script>
+<div data-fui="<?= $unknown ?>"></div>`;
+check(comments, ['button', 'tabs']);
+assert.deepEqual(unnamedLines(comments), [5]);
+const script = `const open = '<!--'; node.innerHTML = '<div data-fui="tabs">'; const close = '-->';`;
+assert.deepEqual(detect(script, 'page.ts'), new Set(['tabs']));
 assert.deepEqual(
   unnamedLines(
     '<i data-fui={first}></i><i data-fui={second}></i>\r\n' +

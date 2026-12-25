@@ -93,6 +93,7 @@ const ATTRIBUTES: &[&str] = &[
     "data-part",
     "data-dialog-open",
     "data-toast-target",
+    "data-copy",
     "data-copy-from",
 ];
 
@@ -314,7 +315,7 @@ impl<'a> Report<'a> {
 
     pub fn inspect(&mut self, file: &Path, text: &str, warn_dynamic: bool) {
         static RELEVANT: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r"(?i-u)data-(?:fui|dialog-open|toast-target|copy-from)\b|@forma-ui/react")
+            Regex::new(r"(?i-u)data-(?:fui|dialog-open|toast-target|copy)\b|@forma-ui/react")
                 .unwrap()
         });
         static DOCUMENT: LazyLock<Regex> =
@@ -342,6 +343,22 @@ impl<'a> Report<'a> {
         for (element, attrs) in tags(text) {
             let component = attrs.get("data-fui").and_then(|a| a.value);
             self.validate_names(file, element, &attrs, complete, &mut dynamic);
+            if let Some(copy) = attrs
+                .get("data-copy")
+                .or_else(|| attrs.get("data-copy-from"))
+                && (!element.eq_ignore_ascii_case("button")
+                    || !attrs.contains_key("data-fui")
+                    || component.is_some_and(|name| name != "button"))
+            {
+                self.issue(
+                    file,
+                    copy.line,
+                    "copy-button",
+                    complete,
+                    "Copy requires a Forma button.",
+                    "Put data-copy or data-copy-from on <button data-fui=\"button\">.",
+                );
+            }
             if let Some(&Attribute {
                 line,
                 value: Some(id),
@@ -373,7 +390,8 @@ impl<'a> Report<'a> {
                 };
                 match key {
                     // data-command-open names a control inside the palette, not a target id.
-                    "data-dialog-open" | "data-toast-target" | "data-copy-from" => {
+                    "data-copy-from" => references.push((attr.line, key, value)),
+                    "data-dialog-open" | "data-toast-target" => {
                         if !element.eq_ignore_ascii_case("button") {
                             self.issue(
                                 file,

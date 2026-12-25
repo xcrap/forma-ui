@@ -1,4 +1,4 @@
-<div data-fui="alert-dialog">
+<div id="print-confirmation" data-fui="alert-dialog">
   <button data-dialog-open="send-to-print" type="button" data-fui="button">Send to print</button>
   <dialog
     aria-describedby="send-to-print-description"
@@ -32,7 +32,7 @@
 </div>
 <script type="module">
   let attempts = 0;
-  document.querySelector('[data-fui="alert-dialog"]').addEventListener('fui:confirm', (event) => {
+  document.getElementById('print-confirmation').addEventListener('fui:confirm', (event) => {
     event.detail.waitUntil(send());
   });
   async function send() {

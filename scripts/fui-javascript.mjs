@@ -2,6 +2,7 @@ import { build, transform } from 'esbuild';
 import { readFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseAst } from 'vite';
 import * as behaviors from '../packages/core/src/behaviors.js';
 import { browsers } from './build-forma.mjs';
 
@@ -47,6 +48,35 @@ async function entry(name) {
 
 const id = (path) => './' + basename(path);
 
+// esbuild otherwise emits the entire CommonJS export helper in every shared chunk.
+// The CLI supplies one helper for the bundle. Keep live bindings and let esbuild
+// handle anything other than a simple, local list of named exports.
+function sharedExports(source, info) {
+  if (!info.exports.length) return source;
+  const list = parseAst(source).body.at(-1);
+  if (
+    list?.type !== 'ExportNamedDeclaration' ||
+    list.source ||
+    list.declaration ||
+    list.specifiers.length !== info.exports.length ||
+    !list.specifiers.every(
+      ({ local, exported }) =>
+        local.type === 'Identifier' &&
+        exported.type === 'Identifier' &&
+        exported.name !== '__proto__',
+    )
+  )
+    return source;
+  const getters = list.specifiers.map(
+    ({ local, exported }) => `${exported.name}:()=>${local.name}`,
+  );
+  return (
+    `__fuiExport(exports,{${getters.join(',')}});` +
+    source.slice(0, list.start) +
+    source.slice(list.end)
+  );
+}
+
 // This graph is embedded in the native executable. Only the reachable chunks are
 // written to the user's JS file. Even dynamic imports resolve inside that file.
 export async function javascript() {
@@ -83,7 +113,7 @@ export async function javascript() {
         if (item.external) throw new Error(`Unexpected external import in ${path}: ${item.path}`);
         return id(item.path);
       });
-      let { code } = await transform(files.get(key), {
+      let { code } = await transform(sharedExports(files.get(key), info), {
         format: 'cjs',
         target: options.target,
         minify: true,

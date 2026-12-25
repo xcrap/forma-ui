@@ -1,4 +1,4 @@
-<div data-fui="stack">
+<div id="story-commands" data-fui="stack">
   <div data-fui="command" data-inline="true">
     <section data-part="palette" aria-label="Commands for this story">
       <div data-part="search">
@@ -59,8 +59,9 @@
   <p role="status" data-part="description">Nothing chosen yet.</p>
 </div>
 <script type="module">
-  const palette = document.querySelector('[data-fui="command"]');
-  const status = document.querySelector('[data-part="description"]');
+  const root = document.getElementById('story-commands');
+  const palette = root.querySelector('[data-fui="command"]');
+  const status = root.querySelector('[data-part="description"]');
   palette.addEventListener('fui:command', ({ detail }) => {
     const page = palette.querySelector(`[data-command="${CSS.escape(detail.value)}"]`);
     const person = page.closest('[data-page="assign"]');

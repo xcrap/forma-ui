@@ -6,13 +6,14 @@ export async function catalogData({ agent = false } = {}) {
   const agentExports = agent
     ? `
       export { addressOf } from './catalog/addresses';
+      export { guides } from './catalog/registry';
       export { exportsFor, allExportsFor } from './catalog/exports';
       export { searchWords } from './catalog/search-words';
       export { notes, overviewNames, titleFor } from './catalog/example-descriptions';
       export { keyboard } from './catalog/components/keyboard';
       export { styling } from './catalog/styling';
       export { parts, selectorOf } from './catalog/styling/parts';
-      export { tailwindCode, tailwindFrameFor } from './catalog/tailwind';
+      export { packageImports, tailwindCode, tailwindFrameFor } from './catalog/tailwind';
       export { measureFrame, sampleSelector, withStyles } from './catalog/example-styles';`
     : '';
   const { outputFiles } = await build({
@@ -22,6 +23,7 @@ export async function catalogData({ agent = false } = {}) {
         export { reference } from './catalog/reference';
         export { everything, sections } from './catalog/destinations';
         export { find } from './catalog/search';
+        export { variableOwners } from './catalog/variable-owners';
         export { intros } from './catalog/intros';
         ${agentExports}`,
       resolveDir: fileURLToPath(new URL('..', import.meta.url)),

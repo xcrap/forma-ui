@@ -25,16 +25,12 @@ import {
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
-if (process.env.GITHUB_REF_TYPE === 'tag') {
-  const tag = process.env.GITHUB_REF_NAME;
-  const base = 'v' + version;
-  // Preview releases can test several builds before the base version is published.
-  const preview = tag?.match(/^(v\d+\.\d+\.\d+)-preview\.[1-9]\d*$/);
-  assert.ok(
-    tag === base || preview?.[1] === base,
-    `Expected ${base} or ${base}-preview.N, got ${tag}`,
+if (process.env.GITHUB_REF_TYPE === 'tag')
+  assert.equal(
+    process.env.GITHUB_REF_NAME,
+    'v' + version,
+    'Tag must match the complete CLI version',
   );
-}
 
 const targets = {
   'aarch64-apple-darwin': 'macos-arm64',

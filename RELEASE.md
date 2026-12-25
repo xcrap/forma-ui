@@ -32,7 +32,7 @@ Inspect the file lists, licenses, entry points and dependency versions. The ZIP 
 
 ## Verify the native CLI
 
-The [native workflow](.github/workflows/native.yml) runs manually or on a `v<version>` tag that matches the workspace. A numbered preview such as `v0.1.0-preview.3` also works with workspace version `0.1.0`. Keep the same base version in the archive names and executable. Use a new preview number for each build and attach only the files from the tagged commit.
+Use the full version in the Git tag, archive names, CLI and all packages. For instance, version `0.1.0-preview.5` requires tag `v0.1.0-preview.5`. Give each preview a new version so `fui info` can detect mixed installs. The [native workflow](.github/workflows/native.yml) also runs manually. Attach only the files from the tagged commit.
 
 Each runner builds from the same commit, runs the Rust tests and checks the extracted executable on a sample dialog. Linux also runs Clippy and the browser integration suite. The workflow saves build artifacts for review and has no publishing step.
 

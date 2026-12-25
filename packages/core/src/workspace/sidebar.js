@@ -1,4 +1,4 @@
-import { focusedIn } from '../overlay-state.js';
+import { focusedIn } from '../focus.js';
 import { attachTips } from '../tips.js';
 
 const focusable =

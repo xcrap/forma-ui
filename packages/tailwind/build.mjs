@@ -1,5 +1,17 @@
-import { copyFileSync, mkdirSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve, sep } from 'node:path';
+import { hash } from 'node:crypto';
+import {
+  linkSync,
+  lstatSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { detect, expand, unnamedLines } from './detect.mjs';
 import { select } from './select.mjs';
@@ -9,11 +21,21 @@ export const signature =
 const read = (file) => readFileSync(file, 'utf8');
 const core = dirname(fileURLToPath(import.meta.resolve('@forma-ui/core/styles.css')));
 const template =
-  /\.(?:[cm]?[jt]sx?|html?|php\d*|phtml|twig|liquid|vue|svelte|astro|ejs|erb|hbs|njk|mdx?|jinja2?|razor|cshtml|tpl)$/i;
-const exclude = new Set(['dist', 'build', 'coverage', 'node_modules', 'vendor']);
+  /\.(?:[cm]?[jt]sx?|html?|php\d*|phtml|twig|liquid|vue|svelte|astro|ejs|erb|hbs|njk|mdx?|jinja2?|razor|cshtml|tpl|mustache|handlebars|blade|heex|haml|pug|edge|gohtml|templ|tmpl|j2|latte)$/i;
+const exclude = new Set([
+  'dist',
+  'build',
+  'coverage',
+  'node_modules',
+  'vendor',
+  'forma-assets',
+  'target',
+]);
 
-export function isSource(name, directory) {
-  return !name.startsWith('.') && !exclude.has(name) && (directory || template.test(name));
+export function isSource(name, directory, explicit = false) {
+  return (
+    !name.startsWith('.') && !exclude.has(name) && (directory || explicit || template.test(name))
+  );
 }
 
 function scanSources(paths, requested, onFile, onDirectory, excludeDirs) {
@@ -32,8 +54,8 @@ function scanSources(paths, requested, onFile, onDirectory, excludeDirs) {
     } else {
       onFile?.(path);
       const text = read(path);
-      for (const name of detect(text)) requested.add(name);
-      for (const line of unnamedLines(text)) unnamed.push({ path, line });
+      for (const name of detect(text, path)) requested.add(name);
+      for (const line of unnamedLines(text, path)) unnamed.push({ path, line });
     }
   }
   for (const path of paths) scan(resolve(path));
@@ -48,6 +70,85 @@ export function unnamedNote(unnamed, root, remedy) {
     ...places,
     'Name the ones it can be, for example ' + remedy,
   ].join('\n');
+}
+
+// Each output keeps its own checksums. Parallel site and admin builds can share
+// files without losing each other's record of which assets are safe to upgrade.
+function publish(destination, output, assets) {
+  const root = resolve(destination, 'forma-assets');
+  const manifest = join(root, '.fui-' + basename(output) + '.json');
+  const pending = [];
+  function conflict(path) {
+    throw new Error(
+      'Refusing to overwrite ' +
+        path +
+        '. Move the conflicting file or choose another output directory.',
+    );
+  }
+  function existing(path) {
+    const entry = lstatSync(path, { throwIfNoEntry: false });
+    if (!entry) return;
+    if (!entry.isFile()) conflict(path);
+    return readFileSync(path);
+  }
+
+  // Check all files, including licenses and every parent inside forma-assets,
+  // before publishing anything. Never follow a link out of the generated tree.
+  const directories = new Set([root]);
+  for (const asset of assets) {
+    let dir = root;
+    for (const part of asset.split('/').slice(0, -1)) {
+      dir = join(dir, part);
+      directories.add(dir);
+    }
+  }
+  for (const dir of directories) {
+    const entry = lstatSync(dir, { throwIfNoEntry: false });
+    if (entry && !entry.isDirectory()) conflict(dir);
+  }
+  const previous = existing(manifest);
+  const marker = '{"generator":"@forma-ui/tailwind","assets":';
+  if (previous && !previous.toString().startsWith(marker)) conflict(manifest);
+  const checksums = previous ? JSON.parse(previous).assets : {};
+  for (const asset of assets) {
+    const path = join(root, asset);
+    const bytes = readFileSync(resolve(dirname(core), asset));
+    const old = existing(path);
+    if (!old?.equals(bytes)) {
+      if (old && checksums[asset] !== hash('sha256', old)) conflict(path);
+      pending.push({ path, bytes, old });
+    }
+    checksums[asset] = hash('sha256', bytes);
+  }
+  const bytes = Buffer.from(JSON.stringify({ generator: '@forma-ui/tailwind', assets: checksums }));
+  if (!previous?.equals(bytes)) pending.push({ path: manifest, bytes, old: previous });
+  if (!pending.length) return;
+
+  for (const dir of directories) mkdirSync(dir, { recursive: true });
+  const stage = mkdtempSync(join(root, '.fui-'));
+  try {
+    for (const [index, { path, bytes, old }] of pending.entries()) {
+      const temp = join(stage, String(index));
+      writeFileSync(temp, bytes);
+      // A hard link publishes a complete new file without replacing a concurrent
+      // writer. Only replace a known older asset if its bytes are still intact.
+      if (old) {
+        const current = existing(path);
+        if (current?.equals(bytes)) continue;
+        if (!current?.equals(old)) conflict(path);
+        renameSync(temp, path);
+      } else {
+        try {
+          linkSync(temp, path);
+        } catch (error) {
+          if (error.code !== 'EEXIST') throw error;
+          if (!existing(path)?.equals(bytes)) conflict(path);
+        }
+      }
+    }
+  } finally {
+    rmSync(stage, { recursive: true, force: true });
+  }
 }
 
 /**
@@ -112,19 +213,15 @@ export function buildStyles({
     selected,
   ].join('\n');
   const destination = assetsDir || publicDir;
-  // A site and its admin can be built at the same moment, into the same directory. This writes over
-  // a file that is there, where cpSync would remove it first and trip over the other one.
-  function copy(asset) {
-    const path = resolve(destination, 'forma-assets', asset);
-    mkdirSync(dirname(path), { recursive: true });
-    copyFileSync(resolve(dirname(core), asset), path);
-    return path;
-  }
+  const copies = [];
   for (const asset of assets) {
     const key = 'fui-asset:' + asset;
     if (!css.includes(key)) continue;
     let url;
-    const file = destination ? copy(asset) : resolve(dirname(core), asset);
+    copies.push(asset);
+    const file = destination
+      ? resolve(destination, 'forma-assets', asset)
+      : resolve(dirname(core), asset);
     if (publicDir && !assetsDir) {
       url = '/forma-assets/' + asset;
     } else {
@@ -134,15 +231,15 @@ export function buildStyles({
     css = css.replaceAll(key, () => url.replaceAll("'", "\\'"));
   }
   if (destination) {
-    for (const file of [
+    publish(destination, output, [
+      ...copies,
       'LICENSE',
       'THIRD-PARTY-NOTICES.md',
       'styles/Tailwind-LICENSE.txt',
       'styles/fonts/DM-Sans-LICENSE.txt',
       'src/essentials/assets/LICENSE-lucide.txt',
       'src/essentials/assets/LICENSE-country-flag-icons.txt',
-    ])
-      copy(file);
+    ]);
   }
   // Who names some already knows about it.
   return { css, names, unnamed: include.length ? [] : unnamed };

@@ -10,7 +10,6 @@ use walkdir::WalkDir;
 
 /// Preserve the location of each component requested by a stylesheet.
 type Includes = BTreeMap<String, (PathBuf, usize)>;
-pub type Discovery = (Vec<PathBuf>, Includes, Vec<PathBuf>);
 
 // FSEvents and ReadDirectoryChangesW handle whole trees natively. On Linux
 // notify emulates that with a separate walk into every ignored dependency.
@@ -28,7 +27,7 @@ fn template(path: &Path, explicit_type: bool) -> bool {
         && !name.ends_with(".min.mjs")
 }
 
-pub(crate) fn ignored(path: &Path) -> bool {
+fn ignored(path: &Path) -> bool {
     let name = path.file_name().unwrap_or_default().to_string_lossy();
     name.starts_with('.')
         || matches!(
@@ -41,6 +40,25 @@ fn canonical(path: &Path) -> Result<PathBuf, String> {
     path.canonicalize()
         .map_err(|error| format!("{}: {error}", path.display()))
 }
+
+// Split off only an existing prefix. Brackets in a project directory must
+// never turn a missing file below it into a glob.
+fn prefix(path: &Path) -> (&Path, &Path) {
+    let parent = path
+        .ancestors()
+        .skip(1)
+        .find(|dir| dir.is_dir())
+        .unwrap_or(Path::new(""));
+    let tail = path.strip_prefix(parent).unwrap();
+    let base = if parent.as_os_str().is_empty() {
+        Path::new(".")
+    } else {
+        parent
+    };
+    (base, tail)
+}
+
+const WILDCARD: [char; 4] = ['*', '?', '[', '{'];
 
 struct Source {
     base: PathBuf,
@@ -67,22 +85,16 @@ impl Source {
                 depth: usize::MAX,
             });
         }
-        let base = path
-            .ancestors()
-            .skip(1)
-            .find(|dir| dir.is_dir())
-            .unwrap_or(Path::new(""));
-        let rest = path.strip_prefix(base).unwrap();
+        let (base, rest) = prefix(path);
         let suffix = rest.to_string_lossy().replace('\\', "/");
-        let wildcard = ['*', '?', '[', '{'];
-        if !suffix.contains(wildcard) || base.is_symlink() {
+        if !suffix.contains(WILDCARD) || base.is_symlink() {
             return Err(format!("Source not found: {}", path.display()));
         }
         let glob = GlobBuilder::new(&suffix)
             .literal_separator(true)
             .build()
             .map_err(|error| format!("{}: {error}", path.display()))?;
-        let depth = if !suffix.split('/').next().unwrap().contains(wildcard) {
+        let depth = if !suffix.split('/').next().unwrap().contains(WILDCARD) {
             // A literal directory before the wildcard doesn't exist yet.
             // Watch its nearest parent, without scanning that parent's tree.
             0
@@ -90,11 +102,6 @@ impl Source {
             usize::MAX
         } else {
             rest.components().count()
-        };
-        let base = if base.as_os_str().is_empty() {
-            Path::new(".")
-        } else {
-            base
         };
         // A named extension opts custom template languages into the scan.
         // Broad patterns like **/* still ignore binary assets by default.
@@ -157,13 +164,84 @@ struct Sheet {
     implicit: bool,
 }
 
+// Build the watch plan as we resolve paths. Even an unsuccessful discovery
+// must leave the entry sheets and the first missing path observable.
+#[derive(Default)]
+pub struct WatchPlan {
+    pub roots: BTreeSet<PathBuf>,
+    exact: BTreeSet<PathBuf>,
+    scopes: Vec<Sheet>,
+    pub missing: bool,
+}
+
+impl WatchPlan {
+    fn pending(&mut self, path: &Path) -> Result<(), String> {
+        let (parent, tail) = prefix(path);
+        let root = canonical(parent)?;
+        // A nonrecursive watcher needs to advance one directory at a time.
+        if let Some(next) = tail.iter().next() {
+            self.exact.insert(root.join(next));
+            self.roots.insert(root);
+        }
+        Ok(())
+    }
+
+    fn source(&mut self, path: &Path) -> Result<Source, String> {
+        let source = match Source::new(path) {
+            Ok(source) => source,
+            Err(error) => {
+                if !path.exists() && !prefix(path).1.to_string_lossy().contains(WILDCARD) {
+                    self.pending(path)?;
+                    self.missing = true;
+                }
+                return Err(error);
+            }
+        };
+        if source.depth == 0 {
+            self.pending(path)?;
+        } else if source.base.is_file() {
+            self.exact.insert(source.base.clone());
+            self.roots.insert(source.base.parent().unwrap().to_owned());
+        } else {
+            self.roots.insert(source.base.clone());
+        }
+        Ok(source)
+    }
+
+    pub fn relevant(&self, path: &Path) -> bool {
+        if self.exact.contains(path) || self.roots.contains(path) {
+            return true;
+        }
+        self.scopes.iter().any(|sheet| {
+            sheet.sources.iter().any(|source| {
+                let Ok(tail) = path.strip_prefix(&source.base) else {
+                    return false;
+                };
+                if tail.components().count() > source.depth
+                    || path
+                        .ancestors()
+                        .take_while(|p| *p != source.base)
+                        .any(|p| ignored(p) || sheet.excludes.iter().any(|s| s.matches(p)))
+                {
+                    return false;
+                }
+                // A new directory may arrive fully populated via rename.
+                (source.matches(path) && template(path, source.explicit_type))
+                    || (tail.components().count() < source.depth && path.is_dir())
+            })
+        })
+    }
+}
+
 impl Sheet {
-    fn read(&mut self, input: &Path) -> Result<(), String> {
+    fn read(&mut self, input: &Path, plan: &mut WatchPlan) -> Result<(), String> {
         let file = canonical(input)?;
         if !self.sheets.insert(file.clone()) {
             return Ok(());
         }
         let dir = file.parent().unwrap();
+        plan.roots.insert(dir.to_owned());
+        plan.exact.insert(file.clone());
         let css =
             fs::read_to_string(&file).map_err(|error| format!("{}: {error}", file.display()))?;
         // Skip comments and strings as whole tokens so commented @source rules
@@ -200,11 +278,11 @@ impl Sheet {
                 } else {
                     let path = dir.join(value.as_str());
                     if negative {
-                        if path.exists() || value.as_str().contains(['*', '?', '[', '{']) {
+                        if path.exists() || value.as_str().contains(WILDCARD) {
                             self.excludes.push(Source::new(&path)?);
                         }
                     } else {
-                        self.sources.push(Source::new(&path)?)
+                        self.sources.push(plan.source(&path)?)
                     }
                 }
             } else if let Some(import) = token.get(4) {
@@ -216,7 +294,7 @@ impl Sheet {
                     match BASE.captures(&token[5]) {
                         Some(source) => {
                             if let Some(base) = source.get(1) {
-                                self.sources.push(Source::new(&dir.join(base.as_str()))?);
+                                self.sources.push(plan.source(&dir.join(base.as_str()))?);
                             }
                         }
                         None => self.implicit = true,
@@ -227,7 +305,9 @@ impl Sheet {
                 {
                     let other = dir.join(import);
                     if other.is_file() && !other.is_symlink() {
-                        self.read(&other)?;
+                        self.read(&other, plan)?;
+                    } else if !other.exists() {
+                        plan.pending(&other)?;
                     }
                 }
             }
@@ -236,10 +316,12 @@ impl Sheet {
     }
 }
 
-pub fn discover(inputs: &[PathBuf]) -> Result<Discovery, String> {
+pub fn discover(
+    inputs: &[PathBuf],
+    plan: &mut WatchPlan,
+) -> Result<(Vec<PathBuf>, Includes), String> {
     let mut files = BTreeSet::new();
     let mut include = Includes::new();
-    let mut roots = BTreeSet::new();
     for input in inputs {
         let mut sheet = Sheet::default();
         if input.is_file()
@@ -247,40 +329,35 @@ pub fn discover(inputs: &[PathBuf]) -> Result<Discovery, String> {
                 .extension()
                 .is_some_and(|ext| ext.eq_ignore_ascii_case("css"))
         {
-            sheet.read(input)?;
+            sheet.read(input, plan)?;
             // Explicit paths define this entry's scope. Without any, use the
             // invocation directory for a normal Tailwind import.
             if sheet.sources.is_empty() && sheet.implicit {
-                sheet.sources.push(Source::new(Path::new("."))?);
+                sheet.sources.push(plan.source(Path::new("."))?);
             }
-            for path in sheet.sheets {
-                roots.insert(path.parent().unwrap().to_path_buf());
-            }
-            include.extend(sheet.include);
+            include.append(&mut sheet.include);
         } else {
-            sheet.sources.push(Source::new(input)?);
+            sheet.sources.push(plan.source(input)?);
         }
-        for source in sheet.sources {
-            let dir = if source.base.is_file() {
-                source.base.parent().unwrap()
-            } else {
-                &source.base
-            };
-            roots.insert(dir.to_path_buf());
-            source.collect(&sheet.excludes, &mut files, &mut roots)?;
+        for source in &sheet.sources {
+            source.collect(&sheet.excludes, &mut files, &mut plan.roots)?;
         }
+        plan.scopes.push(sheet);
     }
-    Ok((
-        files.into_iter().collect(),
-        include,
-        roots.into_iter().collect(),
-    ))
+    Ok((files.into_iter().collect(), include))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use tempfile::tempdir;
+
+    fn discover(inputs: &[PathBuf]) -> Result<(Vec<PathBuf>, Includes, Vec<PathBuf>), String> {
+        let mut plan = WatchPlan::default();
+        let (files, includes) = super::discover(inputs, &mut plan)?;
+        Ok((files, includes, plan.roots.into_iter().collect()))
+    }
+
     fn write(base: &Path, file: &str, text: &str) -> PathBuf {
         let path = base.join(file);
         fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -376,6 +453,11 @@ mod tests {
         .unwrap();
         assert_eq!(files, [page]);
         assert_eq!(roots, [root.join("A [site]"), root.join("A [site]/views")]);
+        let mut plan = WatchPlan::default();
+        assert!(super::discover(&[root.join("A [site]/missing/page.php")], &mut plan).is_err());
+        assert!(plan.missing);
+        assert!(plan.relevant(&root.join("A [site]/missing")));
+        assert!(!plan.relevant(&root.join("A [site]/unrelated.log")));
     }
 
     #[test]
@@ -396,12 +478,19 @@ mod tests {
         write(&root, "views/.git/config", "");
         write(&root, "public/admin/page.php", "");
         fs::create_dir_all(root.join("views/shared")).unwrap();
-        let (_, _, roots) = discover(&[sheet]).unwrap();
+        let mut plan = WatchPlan::default();
+        super::discover(&[sheet], &mut plan).unwrap();
+        assert!(plan.relevant(&root.join("config/styles.css")));
+        assert!(plan.relevant(&root.join("views/shared/new.html")));
+        assert!(!plan.relevant(&root.join("views/drafts/new.html")));
+        assert!(!plan.relevant(&root.join("views/debug.log")));
+        assert!(!plan.relevant(&root.join("public/admin/page.php")));
+        assert!(plan.relevant(&root.join("public/new.php")));
         let mut wanted = vec![root.join("config"), root.join("public"), root.join("views")];
         if !RECURSIVE_WATCH {
             wanted.push(root.join("views/shared"));
         }
-        assert_eq!(roots, wanted);
+        assert_eq!(plan.roots.into_iter().collect::<Vec<_>>(), wanted);
     }
 
     #[test]

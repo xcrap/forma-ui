@@ -1,4 +1,4 @@
-<div data-fui="context">
+<div id="photo-options" data-fui="context">
   <figure data-part="photo-proof">
     <img
       src="/examples/html/art/dusk.webp"
@@ -41,7 +41,7 @@
   </div>
 </div>
 <script type="module">
-  const menu = document.querySelector('[data-fui="context"]');
+  const menu = document.getElementById('photo-options');
   menu.addEventListener('fui:context-select', (event) => {
     const setting = event.detail.value;
     const action = menu.querySelector('[data-value="' + setting + '"]');

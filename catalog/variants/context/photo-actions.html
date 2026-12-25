@@ -1,4 +1,4 @@
-<div data-fui="context">
+<div id="photo-actions" data-fui="context">
   <figure data-part="photo-proof" data-tone="color">
     <img
       src="/examples/html/art/horizon.webp"
@@ -31,7 +31,7 @@
   </div>
 </div>
 <script type="module">
-  const photo = document.querySelector('[data-fui="context"]');
+  const photo = document.getElementById('photo-actions');
   const figure = photo.querySelector('figure');
   photo.addEventListener('fui:context-select', (event) => {
     figure.dataset.tone = event.detail.value;

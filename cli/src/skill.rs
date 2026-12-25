@@ -51,7 +51,10 @@ pub fn run(args: &[String]) -> Result<(), String> {
             "--claude" if !claude => claude = true,
             "--json" if !structured => structured = true,
             "--help" | "-h" => {
-                println!("{HELP}");
+                println!(
+                    "{}",
+                    crate::help_text(HELP, args.iter().any(|arg| arg == "--json"))
+                );
                 return Ok(());
             }
             _ => return Err(format!("Unexpected argument {arg}. Run fui skill --help.")),

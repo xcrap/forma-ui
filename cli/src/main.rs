@@ -20,15 +20,15 @@ const HELP: &str = r#"Forma UI
   fui build -i <source> -o <directory> [--watch] [--include dialog,toast]
   fui check -i <source> [--include dialog,toast] [--json]
   fui search <query> [--json]
-  fui docs <component> [--format html|tailwind|react] [--example name] [--code | --json]
+  fui docs <component|guide> [--format html|tailwind|react] [--example name] [--code | --json]
   fui info [--json]
-  fui skill [install [--claude]]
+  fui skill [install [--claude]] [--json]
 
   -i, --input     Tailwind CSS entry, template, directory or quoted glob. Repeat to combine.
   -o, --output    Write forma.min.css, forma.min.js and referenced assets here.
   -w, --watch     Rebuild on changes, additions and deletions.
       --include   Keep components whose names come from a CMS or runtime expression.
-      --json      Machine-readable results for check, search, docs and info.
+      --json      Machine-readable results for check, search, docs, info, skill and help.
   -v, --version   Show this build's version.
   -h, --help      Show this help.
 
@@ -42,6 +42,14 @@ Check reads the build inputs without writing files. Exit 0 means no errors, 1 me
 invalid markup and 2 means invalid arguments or unreadable inputs. Warnings are advisory.
 Use fui skill to read the optional agent instructions or install them for this project.
 Tailwind inputs tell Forma where to look. Keep your normal Tailwind build for utilities."#;
+
+fn help_text(message: &str, structured: bool) -> String {
+    if structured {
+        json!({"schemaVersion": 1, "help": message}).to_string()
+    } else {
+        message.to_string()
+    }
+}
 
 enum Mode {
     Build(PathBuf),
@@ -57,6 +65,13 @@ struct Options {
 
 impl Options {
     fn parse(args: &[OsString], check: bool) -> Result<Option<Self>, String> {
+        if args.iter().any(|arg| arg == "--help" || arg == "-h") {
+            println!(
+                "{}",
+                help_text(HELP, args.iter().any(|arg| arg == "--json"))
+            );
+            return Ok(None);
+        }
         let mut args = args.iter();
         let mut inputs = Vec::new();
         let mut output = None;
@@ -91,10 +106,6 @@ impl Options {
                         include.insert(name.to_string());
                     }
                 }
-                "-h" | "--help" => {
-                    println!("{HELP}");
-                    return Ok(None);
-                }
                 _ => return Err(format!("Unknown option {option}. Run fui --help.")),
             }
         }
@@ -125,7 +136,16 @@ fn compile(
         Mode::Check { json } => Some(check::Report::new(library, json)),
         Mode::Build(_) => None,
     };
-    let (mut files, includes, roots) = sources::discover(&opts.inputs)?;
+    let mut plan = sources::WatchPlan::default();
+    let discovered = sources::discover(&opts.inputs, &mut plan);
+    if let Some(watch) = &mut changes {
+        if discovered.is_err() {
+            // Some sources may be out of scope until discovery succeeds again.
+            watch.cached.clear();
+        }
+        watch.track(plan)?;
+    }
+    let (mut files, includes) = discovered?;
     files.retain(|file| {
         !matches!(
             file.file_name().and_then(|f| f.to_str()),
@@ -166,7 +186,6 @@ fn compile(
         );
     }
     if let Some(watch) = &mut changes {
-        watch.track(roots)?;
         watch
             .cached
             .retain(|file, _| files.binary_search(file).is_ok());
@@ -185,6 +204,7 @@ fn compile(
         let mut read = || {
             let text =
                 std::fs::read_to_string(&file).map_err(|e| format!("{}: {e}", file.display()))?;
+            let text = scan::active(&text, &file);
             if let Some(report) = &mut report {
                 report.inspect(&file, &text, explicit.is_empty());
             } else if explicit.is_empty() {
@@ -239,12 +259,19 @@ fn compile(
 
 fn run(command: &str, args: &[OsString]) -> Result<ExitCode, String> {
     match command {
+        "--json" if args.len() == 1 && (args[0] == "--help" || args[0] == "-h") => {
+            println!("{}", help_text(HELP, true));
+            return Ok(ExitCode::SUCCESS);
+        }
         "-v" | "--version" => {
             println!("fui {}", env!("CARGO_PKG_VERSION"));
             return Ok(ExitCode::SUCCESS);
         }
         "-h" | "--help" | "help" => {
-            println!("{HELP}");
+            println!(
+                "{}",
+                help_text(HELP, args.iter().any(|arg| arg == "--json"))
+            );
             return Ok(ExitCode::SUCCESS);
         }
         "search" | "docs" | "info" | "skill" => {
@@ -271,9 +298,11 @@ fn run(command: &str, args: &[OsString]) -> Result<ExitCode, String> {
         return compile(&opts, &library, None);
     }
     let mut watcher = watch::Changes::new()?;
-    let initial = compile(&opts, &library, Some(&mut watcher))?;
-    if initial != ExitCode::SUCCESS {
-        return Ok(initial);
+    match compile(&opts, &library, Some(&mut watcher)) {
+        Err(error) if watcher.waiting_for_source() => eprintln!("fui: {error}"),
+        Err(error) => return Err(error),
+        Ok(code) if code != ExitCode::SUCCESS => return Ok(code),
+        Ok(_) => {}
     }
     println!("Watching for changes. Press Ctrl+C to stop.");
     loop {

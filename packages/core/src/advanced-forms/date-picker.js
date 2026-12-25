@@ -3,7 +3,16 @@ import { standFor } from '../validation.js';
 import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
 import { bindPicker, pickerFooter } from './picker.js';
-import { civilToday, dayOf, daysOf, enhanceRange, glyph, parseDay, updateInput } from './shared.js';
+import {
+  civilToday,
+  dateLocked,
+  dayOf,
+  daysOf,
+  enhanceRange,
+  glyph,
+  parseDay,
+  updateDate,
+} from './shared.js';
 
 /** One button in the place of the fields, for a toolbar: a name, then the days in words. */
 function rangeButton(root, inputs) {
@@ -79,12 +88,13 @@ export function enhanceDatePicker(root) {
     onToday() {
       const day = civilToday();
       if (inputs.length < 2) {
-        updateInput(inputs[0], day);
+        updateDate(inputs[0], day);
         flyout.close('pick');
       } else calendar.show(day);
     },
     onClear() {
-      for (const input of inputs.toReversed()) updateInput(input, '');
+      if (inputs.some(dateLocked)) return;
+      for (const input of inputs.toReversed()) updateDate(input, '');
       flyout.close('pick');
     },
   });

@@ -131,6 +131,67 @@ try {
   assert.deepEqual(explicit.diagnostics, []);
   assert.deepEqual(explicit.modules, ['dialogBehaviors', 'toastBehaviors']);
 
+  write(
+    'comments.html',
+    [
+      '<!doctype html>',
+      '<!-- <script>const item = \'<div data-fui="editor">\';</script>',
+      '<div data-fui="<?= $missing ?>"></div> -->',
+      '<button data-fui="button" data-dialog-open="missing">Edit</button>',
+    ].join('\n'),
+  );
+  const comments = check(['-i', 'comments.html'], 1);
+  assert.deepEqual(comments.behaviors, ['dialog']);
+  assert.deepEqual(
+    comments.diagnostics.map(({ line, code }) => [line, code]),
+    [[4, 'missing-target']],
+  );
+  write(
+    'strings.html',
+    '<script>const open = "<!--"; node.innerHTML = \'<div data-fui="tabs">\'; const close = "-->";</script>',
+  );
+  assert.deepEqual(check(['-i', 'strings.html']).behaviors, ['tabs']);
+  write(
+    'strings.js',
+    'const open = "<!--"; node.innerHTML = \'<div data-fui="tabs">\'; const close = "-->";',
+  );
+  assert.deepEqual(check(['-i', 'strings.js']).behaviors, ['tabs']);
+  write(
+    'dynamic.php',
+    [
+      "<div data-fui=\"<?= $item['type'] ?? 'card' ?>\"></div>",
+      "<div data-fui=\"<?= $active ? 'button' : 'badge' ?>\"></div>",
+      '<div data-fui="<?= $active ? \'card\' : $other ?>"></div>',
+    ].join('\n'),
+  );
+  const computed = check(['-i', 'dynamic.php']);
+  assert.ok(computed.components.includes('card'));
+  assert.deepEqual(
+    computed.diagnostics.map((d) => [d.line, d.code]),
+    [
+      [1, 'dynamic-component'],
+      [3, 'dynamic-component'],
+    ],
+  );
+  assert.deepEqual(check(['-i', 'dynamic.php', '--include', 'dialog']).diagnostics, []);
+
+  for (const attr of ['data-copy="inline"', 'data-copy-from="key"']) {
+    const trigger = (marker) =>
+      '<!doctype html>\n<button ' + marker + ' ' + attr + '>Copy</button><span id="key">v</span>';
+    for (const marker of ['', 'data-fui="card"']) {
+      write('copy.html', trigger(marker));
+      const copy = check(['-i', 'copy.html'], 1);
+      assert.equal(copy.errors, 1);
+      assert.equal(copy.diagnostics[0].line, 2);
+      assert.equal(copy.diagnostics[0].code, 'copy-button');
+      assert.match(copy.diagnostics[0].suggestion, /data-fui="button"/);
+    }
+    write('copy.html', trigger('data-fui="button"'));
+    assert.deepEqual(check(['-i', 'copy.html']).diagnostics, []);
+    write('copy.php', trigger('data-fui="<?= $type ?>"'));
+    assert.deepEqual(check(['-i', 'copy.php', '--include', 'button']).diagnostics, []);
+  }
+
   const cms =
     '<button data-dialog-open="save">Edit</button><dialog id="save" data-fui="{{ cms.kind }}" aria-label="Save"></dialog>';
   write('cms.html', cms);

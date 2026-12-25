@@ -171,6 +171,97 @@ function pathsByComponent(entries) {
   return paths;
 }
 
+// Helpers live in guides, separate from the component and pattern counts. Reuse their
+// published examples and point each export to the section that explains it.
+async function guideReferences(data) {
+  const sections = {
+    stack: [
+      [
+        'stack',
+        'stack',
+        'Stack',
+        'Stack places children in one column. Set --fui-stack-gap to change the spacing.',
+      ],
+      [
+        'cluster',
+        'cluster',
+        'Cluster',
+        'Cluster wraps a row. Set align to "between" or "end" to position its children.',
+      ],
+    ],
+    theming: [
+      [
+        'looks',
+        'look',
+        'Theme',
+        'Theme scopes a look, appearance or density to its children. Load the stylesheet for the chosen look.',
+      ],
+      [
+        'modes',
+        'mode',
+        'useAppearance',
+        'useAppearance() returns appearance, dark and setAppearance. The choices are light, dark and system.',
+      ],
+    ],
+    control: [
+      [
+        'words',
+        'words',
+        'Words',
+        'Words supplies translations. Set the same lang on the page. In a child, useWords("select-menu") returns a function that reads a label by name.',
+      ],
+    ],
+  };
+  const guides = [];
+  for (const { id, name } of data.guides) {
+    const exports = data.allExportsFor(id);
+    if (!exports.length) continue;
+    const examples = [];
+    for (const [section, file, title] of sections[id]) {
+      const source = 'catalog/guides/' + file;
+      const react = await read(source + '.tsx');
+      const html =
+        file === 'words'
+          ? '<script type="module">\n' + (await read(source + '.js')) + '</script>\n'
+          : await read(source + '.html');
+      const guidanceFor = guidance(html, react, '');
+      if (file === 'mode' && guidanceFor.react.length === 1)
+        guidanceFor.react.push(
+          "In a Server Components app, add 'use client' before these imports.",
+        );
+      examples.push({
+        id: examples.length ? section : 'default',
+        name: title,
+        url: data.addressOf(id + '?section=' + section),
+        notes: [],
+        guidance: guidanceFor,
+        assets: [],
+        css: '',
+        html,
+        react,
+        tailwind: data.packageImports(html),
+      });
+    }
+    guides.push({
+      id,
+      name,
+      category: 'Guide',
+      pattern: false,
+      exports,
+      url: data.addressOf(id),
+      description: sections[id].map((section) => section[3]).join(' '),
+      aliases: [],
+      api: [],
+      parts: [],
+      tokens: [],
+      keyboard: [],
+      attribute: '',
+      examples,
+    });
+  }
+  return guides;
+}
+
 /** The native CLI and published Markdown read the same versioned snapshot. */
 export async function agentCatalog() {
   const [data, preview, manifest] = await Promise.all([
@@ -227,11 +318,12 @@ export async function agentCatalog() {
       examples,
     });
   }
+  const guides = await guideReferences(data);
   const { version } = JSON.parse(manifest);
   const schemaVersion = 1;
   const buildId = createHash('sha256')
-    .update(JSON.stringify({ schemaVersion, version, components }))
+    .update(JSON.stringify({ schemaVersion, version, components, guides }))
     .digest('hex')
     .slice(0, 16);
-  return { schemaVersion, version, buildId, components };
+  return { schemaVersion, version, buildId, components, guides };
 }

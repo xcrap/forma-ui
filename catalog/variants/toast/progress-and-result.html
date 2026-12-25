@@ -1,5 +1,5 @@
 <div data-fui="stack">
-  <div data-fui="cluster">
+  <div id="schedule-edition" data-fui="cluster">
     <button type="button" data-fui="button" data-accepted="">Schedule edition</button>
     <button type="button" data-fui="button" data-variant="secondary">
       Schedule without a cover
@@ -17,7 +17,7 @@
       setTimeout(() => (accepted ? resolve('07:30') : reject(new Error('No cover image'))), 1200),
     );
 
-  document.querySelector('[data-fui="cluster"]').addEventListener('click', (event) => {
+  document.getElementById('schedule-edition').addEventListener('click', (event) => {
     const button = event.target.closest('button');
     if (!button) return;
     notify

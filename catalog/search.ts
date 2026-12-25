@@ -1,5 +1,6 @@
 import { allExportsFor } from './exports';
 import { searchWords } from './search-words';
+import { variableOwners } from './variable-owners';
 
 export type Destination = { id: string; name: string; category: string; description: string };
 
@@ -79,9 +80,15 @@ function guess(item: Destination, query: string) {
   return words.some((word) => word.length > 4 && nearly(text, word)) ? 7 : Infinity;
 }
 
-/** A style variable leads to the component that its name begins with, or to the list of all. */
+/** Shared and irregular names come from the style reference. Otherwise prefer the longest
+ * component prefix (button-group before button), even while a variable is being typed. */
 function ownersOf(items: readonly Destination[], variable: string) {
-  const own = items.filter(({ id }) => variable.startsWith(id + '-'));
+  const own = Object.hasOwn(variableOwners, variable)
+    ? variableOwners[variable].flatMap((owner) => items.filter(({ id }) => id === owner))
+    : items
+        .filter(({ id }) => variable.startsWith(id + '-'))
+        .sort((a, b) => b.id.length - a.id.length)
+        .slice(0, 1);
   const found = own.length ? own : items.filter(({ id }) => id === 'tokens');
   return found.map((item) => ({ item, score: 1 }));
 }

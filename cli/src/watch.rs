@@ -1,6 +1,6 @@
 use crate::scan::Template;
-use crate::sources::{RECURSIVE_WATCH, ignored};
-use std::collections::{BTreeMap, BTreeSet};
+use crate::sources::{RECURSIVE_WATCH, WatchPlan};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
 use std::time::{Duration, Instant};
@@ -12,8 +12,8 @@ use notify::{
 pub struct Changes {
     watcher: RecommendedWatcher,
     events: Receiver<notify::Result<Event>>,
-    roots: BTreeSet<PathBuf>,
-    sources: BTreeSet<PathBuf>,
+    roots: BTreeMap<PathBuf, RecursiveMode>,
+    plan: WatchPlan,
     // Retain names only. Template contents never need to stay in memory.
     pub cached: BTreeMap<PathBuf, Template>,
 }
@@ -31,48 +31,64 @@ impl Changes {
         Ok(Self {
             watcher,
             events,
-            roots: BTreeSet::new(),
-            sources: BTreeSet::new(),
+            roots: BTreeMap::new(),
+            plan: WatchPlan::default(),
             cached: BTreeMap::new(),
         })
     }
 
-    pub fn track(&mut self, roots: Vec<PathBuf>) -> Result<(), String> {
+    pub fn track(&mut self, plan: WatchPlan) -> Result<(), String> {
         // Source roots can overlap. Keep even a nested vendor directory if
         // explicitly requested, but only register one recursive OS watcher.
-        let sources = BTreeSet::from_iter(roots);
+        let sources = &plan.roots;
         let mode = if RECURSIVE_WATCH {
             RecursiveMode::Recursive
         } else {
             RecursiveMode::NonRecursive
         };
-        let next: BTreeSet<_> = sources
+        let mut next: BTreeMap<_, _> = sources
             .iter()
             .filter(|root| {
                 !RECURSIVE_WATCH || !root.ancestors().skip(1).any(|p| sources.contains(p))
             })
-            .cloned()
+            .map(|dir| (dir.clone(), mode))
             .collect();
+        if cfg!(windows) {
+            // ReadDirectoryChangesW can silently drop a deleted root. Its
+            // parent still reports the removal, even for an empty directory.
+            for dir in sources {
+                if next.get(dir) == Some(&RecursiveMode::Recursive)
+                    && let Some(parent) = dir.parent()
+                {
+                    next.entry(parent.to_owned())
+                        .or_insert(RecursiveMode::NonRecursive);
+                }
+            }
+        }
         // Removing a recursive parent may also cancel subscriptions below it.
         // Drop obsolete watches before subscribing to newly selected children.
-        self.roots.retain(|dir| {
-            if next.contains(dir) {
+        self.roots.retain(|dir, mode| {
+            if next.get(dir) == Some(mode) {
                 return true;
             }
             let _ = self.watcher.unwatch(dir);
             false
         });
-        for dir in next {
-            if self.roots.contains(&dir) {
+        for (dir, mode) in next {
+            if self.roots.contains_key(&dir) {
                 continue;
             }
             self.watcher
                 .watch(&dir, mode)
                 .map_err(|e| format!("Cannot watch {}: {e}", dir.display()))?;
-            self.roots.insert(dir);
+            self.roots.insert(dir, mode);
         }
-        self.sources = sources;
+        self.plan = plan;
         Ok(())
+    }
+
+    pub fn waiting_for_source(&self) -> bool {
+        self.plan.missing
     }
 
     fn relevant(&self, event: &Event) -> bool {
@@ -89,18 +105,12 @@ impl Changes {
             ) {
                 return false;
             }
-            if self.cached.contains_key(path) {
-                return true;
-            }
-            for ancestor in path.ancestors() {
-                if self.sources.contains(ancestor) {
-                    return true;
-                }
-                if ignored(ancestor) {
-                    break;
-                }
-            }
-            false
+            self.plan.relevant(path)
+                || self
+                    .cached
+                    .range(path.clone()..)
+                    .next()
+                    .is_some_and(|(file, _)| file.starts_with(path))
         })
     }
 
@@ -133,11 +143,11 @@ impl Changes {
                     if matches!(
                         event.kind,
                         EventKind::Remove(_) | EventKind::Modify(ModifyKind::Name(_))
-                    ) && self.roots.contains(&path)
+                    ) && self.roots.contains_key(&path)
                     {
                         // A replacement may have the same path but a new inode.
                         // Its old watch no longer receives the next edit.
-                        self.roots.retain(|dir| {
+                        self.roots.retain(|dir, _| {
                             if !dir.starts_with(&path) {
                                 return true;
                             }
@@ -177,16 +187,22 @@ mod tests {
         fs::create_dir_all(&nested).unwrap();
         let mut changes = Changes::new().unwrap();
         let edit = |file: &str| Event::new(EventKind::Any).add_path(base.join(file));
-        changes.track(vec![base.clone()]).unwrap();
+        let track = |changes: &mut Changes, inputs: &[PathBuf]| {
+            let mut plan = WatchPlan::default();
+            crate::sources::discover(inputs, &mut plan).unwrap();
+            changes.track(plan).unwrap();
+        };
+        track(&mut changes, std::slice::from_ref(&base));
         assert!(!changes.relevant(&edit("vendor/widgets/dialog.html")));
         assert!(!changes.relevant(&edit("forma-assets/styles/icons/check.svg")));
         assert!(!changes.relevant(&edit("public/forma.min.js")));
-        changes.track(vec![base.clone(), nested.clone()]).unwrap();
+        track(&mut changes, &[base.clone(), nested.clone()]);
         assert!(changes.relevant(&edit("vendor/widgets/dialog.html")));
         assert!(!changes.relevant(&edit("vendor/unrelated/page.html")));
-        changes.track(vec![nested.clone()]).unwrap();
+        track(&mut changes, std::slice::from_ref(&nested));
         assert!(!changes.relevant(&edit("page.html")));
         assert!(changes.relevant(&edit("vendor/widgets/dialog.html")));
-        assert_eq!(changes.roots, BTreeSet::from([nested]));
+        assert!(changes.roots.contains_key(&nested));
+        assert_eq!(changes.roots.len(), if cfg!(windows) { 2 } else { 1 });
     }
 }

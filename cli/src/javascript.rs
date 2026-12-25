@@ -44,7 +44,7 @@ pub fn bundle(data: &Value, names: &BTreeSet<String>) -> Result<String, String> 
     // Module factories share a cache so dependencies and their state only exist once.
     // Lazy imports still wait for the behavior to need them, with no network request.
     let mut js = String::from(
-        r#"(()=>{"use strict";const __fuiBehaviors=[],c={},r=i=>{if(!c[i]){const m=c[i]={exports:{}};f[i](m,m.exports,r)}return c[i].exports},f={"#,
+        r#"(()=>{"use strict";const __fuiBehaviors=[],__fuiExport=(o,g)=>{Object.defineProperty(o,"__esModule",{value:true});for(const k of Object.keys(g))Object.defineProperty(o,k,{enumerable:true,get:g[k]})},c={},r=i=>{if(!c[i]){const m=c[i]={exports:{}};f[i](m,m.exports,r)}return c[i].exports},f={"#,
     );
     for id in selected {
         let code = chunks[id]["code"]

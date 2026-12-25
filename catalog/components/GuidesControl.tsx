@@ -1,3 +1,4 @@
+import siteWords from '../guides/words.js?raw';
 import words from '../guides/words.tsx?raw';
 import { CodeBlock } from './CodeBlock';
 import { Example, GuidePage, Snippet } from './GuidePage';
@@ -163,20 +164,7 @@ export function Control() {
                 <code>enhance()</code> runs. With a language in front, the words count for the parts
                 of the page with that <code>lang</code>. Forma brings English only.
               </p>
-              <Snippet
-                html={[
-                  'site.js',
-                  `import { enhance, setWords } from '/forma/src/index.js';
-
-setWords('pt', {
-  clearLabel: 'Limpar',
-  removeLabel: 'Remover {name}',
-  'select-menu': { placeholder: 'Escolher uma opção', emptyLabel: 'Nada encontrado' },
-});
-enhance();`,
-                ]}
-                react={['words.tsx', words]}
-              />
+              <Snippet html={['site.js', siteWords.trimEnd()]} react={['words.tsx', words]} />
               <p>
                 In React, put <code>Words</code> around the app and set the same <code>lang</code>{' '}
                 on the <code>html</code> element, because the parts that a script makes read it

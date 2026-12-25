@@ -684,6 +684,16 @@ async function checkStart(browser, origin, components) {
   const change = page.getByRole('region', { name: 'Change one word.' });
   const form = change.getByRole('form', { name: 'Table for two' });
   const name = form.getByRole('textbox', { name: 'Name' });
+  // Clicking while a panel moves can miss the row. The subsequent scroll closes the menu.
+  async function choose(label, value) {
+    await change.getByRole('button', { name: label }).click();
+    const menu = page.getByRole('menu', { name: label });
+    await expect(menu).toBeVisible();
+    await menu.evaluate((panel) =>
+      Promise.all(panel.getAnimations({ subtree: true }).map((move) => move.finished)),
+    );
+    await menu.getByRole('menuitemradio', { name: value, exact: true }).click();
+  }
   await name.fill('Rui Melo');
   for (const [label, target, attribute] of [
     ['Density of the card', form, 'data-density'],
@@ -698,13 +708,7 @@ async function checkStart(browser, origin, components) {
     const values = await rows.allTextContents();
     await page.keyboard.press('Escape');
     for (const value of values) {
-      await word.click();
-      // A click on a row that still moves in can miss it. The next try scrolls the page, which
-      // closes the menu.
-      await menu.evaluate((panel) =>
-        Promise.all(panel.getAnimations({ subtree: true }).map((move) => move.finished)),
-      );
-      await rows.filter({ hasText: value }).click();
+      await choose(label, value);
       await expect(word).toBeFocused();
       await expect(target).toHaveAttribute(attribute, value);
       looks.add(
@@ -719,8 +723,7 @@ async function checkStart(browser, origin, components) {
     assert.equal(looks.size, values.length, label + ': two words look the same');
   }
   await expect(form.getByRole('switch', { name: 'By the window' })).toBeChecked();
-  await change.getByRole('button', { name: 'Kind of the choice' }).click();
-  await page.getByRole('menuitemradio', { name: 'checkbox' }).click();
+  await choose('Kind of the choice', 'checkbox');
   await expect(form.getByRole('checkbox', { name: 'By the window' })).toBeChecked();
   await expect(name).toHaveValue('Rui Melo');
 

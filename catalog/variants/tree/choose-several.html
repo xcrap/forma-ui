@@ -65,7 +65,7 @@
 </div>
 <script type="module">
   const tree = document.querySelector('#print-parts');
-  const count = document.querySelector('[data-part="description"]');
+  const count = tree.parentElement.querySelector('[data-part="description"]');
   tree.addEventListener('fui:tree-select', (event) => {
     count.textContent = event.detail.values.length + ' chosen';
   });

@@ -87,7 +87,7 @@
 </div>
 <script type="module">
   const menu = document.querySelector('#story-menu');
-  const status = document.querySelector('[data-part="description"]');
+  const status = menu.parentElement.querySelector('[role="status"]');
   menu.addEventListener('fui:dropdown-select', (event) => {
     if (event.detail.value.startsWith('Issue')) status.textContent = 'In ' + event.detail.value;
   });

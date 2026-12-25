@@ -1,6 +1,6 @@
 {
   "name": "@forma-ui/core",
-  "version": "0.1.0",
+  "version": "0.1.0-preview.5",
   "license": "MIT",
   "description": "Forma UI components for plain HTML with standalone CSS, themes and JavaScript behaviors.",
   "author": {

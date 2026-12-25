@@ -1,4 +1,4 @@
-<div data-fui="stack">
+<div id="edition-library" data-fui="stack">
   <div data-fui="context">
     <strong>Edition library</strong>
     <button
@@ -43,8 +43,9 @@
   </ol>
 </div>
 <script type="module">
-  const menu = document.querySelector('[data-fui="context"]');
-  const list = document.querySelector('[data-part="edition-list"]');
+  const root = document.getElementById('edition-library');
+  const menu = root.querySelector('[data-fui="context"]');
+  const list = root.querySelector('[data-part="edition-list"]');
   menu.addEventListener('fui:context-select', (event) => {
     const sorted = [...list.children].sort((a, b) =>
       event.detail.value === 'title'

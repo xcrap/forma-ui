@@ -1,4 +1,4 @@
-import { focusedIn } from '../overlay-state.js';
+import { focusedIn } from '../focus.js';
 import { offerSteps, SLIP } from '../steps.js';
 
 /*

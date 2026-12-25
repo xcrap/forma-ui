@@ -54,9 +54,8 @@ function css(out) {
   return text;
 }
 
-async function watch() {
-  write('live/styles.css', '@source "./views/**/*.html";');
-  const child = spawn(bin, [...command('live/styles.css', 'live/public'), '--watch'], options);
+async function watch(input, verify) {
+  const child = spawn(bin, [...command(input, 'live/public'), '--watch'], options);
   let log = '';
   for (const pipe of [child.stdout, child.stderr]) pipe.on('data', (data) => (log += data));
   async function until(test) {
@@ -69,6 +68,19 @@ async function watch() {
   }
   try {
     await until(() => log.includes('Watching'));
+    await verify(until, () => log);
+  } finally {
+    if (child.exitCode === null && child.signalCode === null) {
+      const closed = once(child, 'close');
+      child.kill();
+      await closed;
+    }
+  }
+}
+
+async function watchSources() {
+  write('live/styles.css', '@source "./views/**/*.html";');
+  await watch('live/styles.css', async (until, log) => {
     write('live/views/home.html', dialog);
     await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
     write('live/views/.new', tabs);
@@ -80,9 +92,13 @@ async function watch() {
     write('live/styles.css', '@source "../public/*.php";');
     await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
     const before = read('live/public/forma.min.css');
-    write('live/styles.css', '@source "./missing.php";');
-    await until(() => log.includes('missing.php'));
+    write('live/styles.css', '@source "../sibling/missing.php";');
+    await until(() => log().includes('missing.php'));
     assert.equal(read('live/public/forma.min.css'), before);
+    write('sibling/missing.php', tabs);
+    await until(() => read('live/public/forma.min.js').includes('tabsBehaviors'));
+    write('sibling/missing.php', plain);
+    await until(() => staticOnly.test(read('live/public/forma.min.js')));
     write('live/styles.css', '@source "../public/admin/*.php";');
     await until(() => read('live/public/forma.min.js').includes('tabsBehaviors'));
     // Narrowing the previous recursive watch must leave the nested folder live.
@@ -96,16 +112,30 @@ async function watch() {
     write('live/vendor/widgets/page.custom', tabs);
     await until(() => read('live/public/forma.min.js').includes('tabsBehaviors'));
     await sleep(450);
-    const count = log.match(/Built /g).length;
+    const count = log().match(/Built /g).length;
+    write('live/vendor/widgets/debug.log', dialog);
+    write('live/vendor/widgets/unrelated.html', dialog);
+    write('live/unrelated.css', '/* unrelated */');
     await sleep(500);
-    assert.equal(log.match(/Built /g).length, count, 'Watch loop caused by generated files');
-  } finally {
-    if (child.exitCode === null && child.signalCode === null) {
-      const closed = once(child, 'close');
-      child.kill();
-      await closed;
-    }
-  }
+    assert.equal(log().match(/Built /g).length, count, 'Unrelated files caused a rebuild');
+  });
+
+  write('watched/home.html', tabs);
+  await watch('watched', async (until, log) => {
+    rmSync(file('watched'), { recursive: true });
+    await until(() => log().includes('Source not found'));
+    assert.match(read('live/public/forma.min.js'), /tabsBehaviors/);
+    write('watched/home.html', dialog);
+    await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
+    write('watched/home.html', plain);
+    await until(() => staticOnly.test(read('live/public/forma.min.js')));
+  });
+
+  await watch('future/nested', async (until, log) => {
+    await until(() => log().includes('Source not found'));
+    write('future/nested/index.html', dialog);
+    await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
+  });
 }
 
 try {
@@ -126,6 +156,13 @@ try {
   assert.doesNotMatch(css('public'), /\[data-fui=(?:tabs|editor|kanban)\]/);
   assert.match(css('public/admin'), /\[data-fui=tabs\]/);
   assert.doesNotMatch(css('public/admin'), /\[data-fui=dialog\]/);
+  write('src/site.css', '@import "tailwindcss" source(none); @import "./nested/source.css";');
+  write('src/nested/source.css', '@source "../../templates/*.mustache";');
+  write('templates/page.mustache', dialog);
+  write('templates/admin.html', tabs);
+  run(command('src/site.css', 'nested-out'));
+  assert.match(css('nested-out'), /\[data-fui=dialog\]/);
+  assert.doesNotMatch(css('nested-out'), /\[data-fui=tabs\]/);
   const js = read('public/forma.min.js');
   new Script(js);
   assert.match(js, /dialogBehaviors/);
@@ -147,11 +184,24 @@ try {
   );
   assert.match(css('out'), /\[data-fui=button\]/);
   assert.ok(css('out').includes(':dir(rtl)'));
+  const baseline = [css('out'), read('out/forma.min.js')];
+  write('views/a.html', plain + '\n<!-- <div data-fui="editor">old</div> -->');
+  run(command('views/**/*.html', 'out'));
+  assert.deepEqual([css('out'), read('out/forma.min.js')], baseline);
+  write('views/a.html', plain);
   run([...command('views', 'out'), '-i', 'public/admin/index.php', '--include', 'dialog']);
   assert.match(read('out/forma.min.js'), /tabsBehaviors/);
   assert.match(read('out/forma.min.js'), /dialogBehaviors/);
   write('cms.php', '<div data-fui="<?= $kind ?>"></div>');
   assert.match(run(command('cms.php', 'out')), /cms\.php:1.*--include/);
+  write(
+    'cms.php',
+    '<!--\n<div data-fui="<?= $kind ?>"></div>\n-->\n<div data-fui="<?= $item[\'type\'] ?? \'card\' ?>"></div>',
+  );
+  const fallback = run(command('cms.php', 'out'));
+  assert.match(fallback, /cms\.php:4.*--include/);
+  assert.doesNotMatch(fallback, /cms\.php:2/);
+  assert.match(css('out'), /\[data-fui=card\]/);
   write('inline.css', '@source "cms.php"; @source inline("fui-copy fui-dailog");');
   const inline = run(command('inline.css', 'out'));
   assert.match(inline, /unknown component 'fui-dailog'/);
@@ -161,6 +211,10 @@ try {
   write('partials/avatar.html', '<span data-fui="avatar">CC</span>');
   write('partials/callout.html', '<aside data-fui="callout">Saved</aside>');
   write('partials/rating.html', '<span data-fui="rating">4/5</span>');
+  write(
+    'partials/disabled.html',
+    '<!-- <img><fieldset><button data-part="dismiss" data-copy="text"> -->',
+  );
   const partials = command('partials', 'out');
   run(partials);
   assert.match(read('out/forma.min.js'), staticOnly);
@@ -193,7 +247,7 @@ try {
   assert.match(proxy('help'), /--standalone/);
   proxy(...command('public/index.php', 'proxy'));
   assert.equal(read('proxy/forma.min.js'), js);
-  await watch();
+  await watchSources();
   console.log(
     'Verified native builds, isolated scopes, assets, safe writes, command forwarding and live updates.',
   );

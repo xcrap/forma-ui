@@ -148,9 +148,15 @@ export function previewRoot(section, language) {
  */
 export async function showExample(page, slug) {
   const section = page.locator('[data-doc-example="' + slug + '"]');
+  await revealPreview(
+    section,
+    section.locator('iframe, .react-example [data-preview-content]').first(),
+  );
+}
+
+export async function revealPreview(section, loaded) {
   const center = () =>
     section.evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  const loaded = section.locator('iframe, .react-example [data-preview-content]').first();
   await expect(async () => {
     await center();
     await expect(loaded).toBeAttached({ timeout: 250 });

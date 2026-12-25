@@ -6,7 +6,7 @@
   the same problems its own way.
 */
 import { made } from './enhance.js';
-import { around, focusedIn } from './overlay-state.js';
+import { around, focusedIn } from './focus.js';
 import { word } from './words.js';
 
 const fieldSelector = '[data-fui="field"]';

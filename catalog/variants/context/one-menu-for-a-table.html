@@ -99,7 +99,7 @@
   </div>
 </div>
 <script type="module">
-  const queue = document.querySelector('[data-fui="context"]');
+  const queue = document.getElementById('queue');
   const rowOf = (id) => queue.querySelector(`tr[data-context-value="${id}"]`);
   // Before the menu shows, its rows take on the story that it was asked for.
   queue.addEventListener('fui:before-open-change', ({ detail }) => {

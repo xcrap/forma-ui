@@ -3,51 +3,11 @@ import { composing } from '../composing.js';
 import { localeOf } from '../locale.js';
 import { around, openLayers } from '../overlay-state.js';
 import { judgeTogether } from '../validation.js';
-import { fill, word } from '../words.js';
+import { word } from '../words.js';
+import { formScope } from '../form-scope.js';
 
-/**
- * Bind derived views to form reset, React prop updates, values that the browser brings back, a
- * control or a fieldset around it that is switched on or off, and the widget's lifecycle. `others`
- * are more controls to watch, like the end of a range. After a reset, refresh gets true.
- */
-export function formScope(root, control, refresh, others = []) {
-  const controller = new AbortController();
-  const options = { signal: controller.signal };
-  root.addEventListener(
-    'fui:refresh',
-    (event) => {
-      if (event.target === root) refresh();
-    },
-    options,
-  );
-  root.getRootNode().addEventListener(
-    'reset',
-    (event) => {
-      if (event.target !== control.form) return;
-      // The values are restored after this event, and a click runs microtasks before that.
-      setTimeout(() => {
-        if (!controller.signal.aborted && !event.defaultPrevented) refresh(true);
-      });
-    },
-    { ...options, capture: true },
-  );
-  // After the Back button Chrome fills a form in without an event, when the page has loaded.
-  root.ownerDocument.defaultView.addEventListener('pageshow', () => refresh(), options);
-  const observer = new MutationObserver(() => refresh());
-  for (const node of [control, ...others])
-    observer.observe(node, { attributeFilter: ['disabled', 'readonly'] });
-  for (let set = control.closest('fieldset'); set; set = set.parentElement?.closest('fieldset'))
-    observer.observe(set, { attributeFilter: ['disabled'] });
-  controller.signal.addEventListener('abort', () => observer.disconnect());
-  return { options, dispose: () => controller.abort() };
-}
-
-/**
- * Words that a page can replace, for another language or another tone, with one attribute each on
- * the component or on its control: data-clear-label="Limpar" is `clearLabel` here.
- */
-export const wordOf = (root, name, fallback, values) =>
-  word(root, name, values) ?? fill(fallback, values);
+export { formScope };
+export { wordOf } from '../words.js';
 
 /**
  * Mark the date and time fields that hold nothing. Their letters stand in for a value, and look
@@ -271,6 +231,13 @@ export function updateInput(input, value) {
   emitChange(input);
 }
 
+export const dateLocked = (input) => input.matches(':disabled') || input.readOnly;
+
+/** A listener on the first change of a range can lock the other field before its turn. */
+export function updateDate(input, value) {
+  if (!dateLocked(input)) updateInput(input, value);
+}
+
 // The keys of a calendar are civil dates, independent of time zones and of daylight saving time.
 export const iso = (date) => date.toISOString().slice(0, 10);
 export const parseDay = (value) => new Date(value + 'T12:00:00Z');
@@ -465,7 +432,7 @@ export function enhanceRange(root) {
               : '',
       );
     }
-    const off = inputs.some((input) => input.matches(':disabled') || input.readOnly);
+    const off = inputs.some(dateLocked);
     for (const button of root.querySelectorAll('button[data-preset]')) {
       const wanted = daysOf(root, button.dataset);
       const [from, to] = wanted.map(dayOf);
@@ -487,10 +454,10 @@ export function enhanceRange(root) {
     'click',
     (event) => {
       const button = event.target.closest('button[data-preset]');
-      if (!button || button.disabled) return;
+      if (!button || button.disabled || inputs.some(dateLocked)) return;
       const wanted = daysOf(root, button.dataset);
       const values = inputs.map((input, index) => valueFor(input, wanted[index], index));
-      values.forEach((value, index) => updateInput(inputs[index], value));
+      values.forEach((value, index) => updateDate(inputs[index], value));
     },
     scope.options,
   );

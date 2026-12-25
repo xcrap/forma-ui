@@ -1,5 +1,5 @@
 <div data-fui="table-scroll">
-  <table data-fui="table">
+  <table id="editorial-queue" data-fui="table">
     <caption>Editorial queue</caption>
     <thead>
       <tr>
@@ -199,7 +199,7 @@
   </table>
 </div>
 <script type="module">
-  document.querySelector('table').addEventListener('fui:dropdown-select', (event) => {
+  document.getElementById('editorial-queue').addEventListener('fui:dropdown-select', (event) => {
     const action = event.detail.value;
     const row = event.target.closest('tr');
     if (action === 'remove') row.remove();

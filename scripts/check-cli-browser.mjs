@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -162,6 +162,82 @@ async function inspect(browser, viewport, colorScheme, reference) {
   }
 }
 
+function snippet(...args) {
+  return execFileSync(binary, ['docs', ...args, '--format', 'html', '--code'], {
+    encoding: 'utf8',
+  });
+}
+
+// Exercise the shared module cache and a lazy import in the actual classic script.
+async function checkEditor(browser) {
+  const markup = snippet('editor') + snippet('field');
+  await writeFile(join(directory, 'mixed.html'), markup);
+  execFileSync(binary, ['build', '-i', 'mixed.html', '-o', 'mixed'], { cwd: directory });
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  page.on('request', (request) => errors.push(request.url()));
+  try {
+    await page.setContent(markup);
+    await page.addScriptTag({ path: join(directory, 'mixed', 'forma.min.js') });
+    const text = page.locator('[data-part="document"]');
+    await text.focus();
+    await expect(text).toHaveClass(/ProseMirror/);
+    await text.press('End');
+    await page.keyboard.type(' Appended.');
+    await expect(page.locator('textarea[name="story"]')).toHaveValue(/Appended\./);
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
+async function checkFields(browser) {
+  const fields = `<form>${snippet('field')}${snippet('field', '--example', 'character-count')}${snippet('checkbox')}</form>`;
+  await writeFile(join(directory, 'fields.html'), fields);
+  execFileSync(binary, ['build', '-i', 'fields.html', '-o', 'fields'], { cwd: directory });
+  const path = join(directory, 'fields', 'forma.min.js');
+  const code = await readFile(path, 'utf8');
+  assert.ok(Buffer.byteLength(code) < 33_000, 'Field should only include its own dependencies');
+  assert.doesNotMatch(
+    code,
+    /data-warm|aria-keyshortcuts|data-broken|text\/plain|fui:before-open-change/,
+  );
+
+  const page = await browser.newPage();
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  try {
+    await page.setContent(fields);
+    await page.addScriptTag({ path });
+    const credit = page.locator('#field-example');
+    await credit.fill('');
+    await page.locator('form').evaluate((form) => form.requestSubmit());
+    await expect(credit).toHaveAttribute('aria-invalid', 'true');
+    await credit.fill('Ana');
+    await expect(credit).toHaveAttribute('aria-invalid', 'false');
+    const headline = page.locator('#headline');
+    await headline.fill('a'.repeat(41));
+    await expect(page.locator('[data-part="count"]')).toContainText('41/40');
+    await expect(headline).toHaveJSProperty('willValidate', true);
+    assert.equal(await headline.evaluate((input) => input.validity.customError), true);
+    await headline.fill('Forma');
+    await expect(page.locator('[data-part="count"]')).toContainText('5/40');
+    assert.equal(await headline.evaluate((input) => input.validity.valid), true);
+    const all = page.locator('[data-select-all]');
+    await expect(all).toHaveJSProperty('indeterminate', true);
+    await all.click();
+    await expect(page.locator('[name="updates"]:checked')).toHaveCount(2);
+    await page
+      .locator('[name="updates"]')
+      .evaluateAll((items) => items.forEach((item) => item.remove()));
+    await expect(all).toBeDisabled();
+    assert.deepEqual(errors, []);
+  } finally {
+    await page.close();
+  }
+}
+
 let browser;
 try {
   if (screenshots) await mkdir(screenshots, { recursive: true });
@@ -180,6 +256,8 @@ try {
     stdio: 'inherit',
   });
   browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  await checkFields(browser);
+  await checkEditor(browser);
   for (const viewport of [
     { width: 1280, height: 800 },
     { width: 390, height: 844 },

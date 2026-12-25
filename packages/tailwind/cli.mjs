@@ -19,7 +19,13 @@ import { parseArgs } from 'node:util';
 // Package scripts put node_modules/.bin first. Forward native commands even when
 // the optional Tailwind package has installed this older, CSS-only command.
 const command = process.argv[2];
-if (['build', 'search', 'docs', 'info', 'check', 'skill', '--version', '-v'].includes(command)) {
+const jsonHelp =
+  process.argv.includes('--json') &&
+  ['help', '-h', '--help'].some((arg) => process.argv.slice(2).includes(arg));
+if (
+  jsonHelp ||
+  ['build', 'search', 'docs', 'info', 'check', 'skill', '--version', '-v'].includes(command)
+) {
   const self = realpathSync(fileURLToPath(import.meta.url));
   const filename = process.platform === 'win32' ? 'fui.exe' : 'fui';
   const directories = [...(process.env.PATH || '').split(delimiter), join(homedir(), '.local/bin')];

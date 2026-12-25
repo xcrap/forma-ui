@@ -14,6 +14,13 @@ const readManifest = async (dir) => JSON.parse(await readFile(join(dir, 'package
 const { version } = await readManifest(root);
 assert.match(version, /^\d+\.\d+\.\d+(?:-[\w.-]+)?(?:\+[\w.-]+)?$/);
 
+if (process.env.GITHUB_REF_TYPE === 'tag')
+  assert.equal(
+    process.env.GITHUB_REF_NAME,
+    'v' + version,
+    'Tag must match the complete package version',
+  );
+
 const names = ['core', 'react', 'tailwind'];
 const required = new Map();
 function entryFiles(value) {

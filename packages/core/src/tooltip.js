@@ -1,5 +1,5 @@
 import { placeAround, placementOf } from './overlay-origin.js';
-import { focusedIn } from './overlay-state.js';
+import { focusedIn } from './focus.js';
 import { followWarmth, hideOnEscape, isWarm, noteHidden, noteShowing } from './tip-clock.js';
 
 /** Center a hint on one side of its anchor, or on the opposite side where there is no room. */

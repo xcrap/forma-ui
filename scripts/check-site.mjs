@@ -106,6 +106,96 @@ async function checkInstallation(page, origin) {
   await page.context().close();
 }
 
+/** Run copied examples together in one document, outside the preview's isolated frame. */
+async function checkCopiedScripts(browser, origin) {
+  const { components } = await (await fetch(origin + '/forma-ui-catalog.json')).json();
+  const examples = [
+    'editor/compact-toolbar',
+    'dialog/opened-from-a-menu',
+    'popover/filter-panel',
+    'command/assign-reviewer',
+    'command/nested-pages',
+    'command/quick-actions',
+    'composer/default',
+    'composer/annotated-proof',
+    'composer/internal-note',
+    'composer/team-reply',
+    'composer/inline-reply',
+  ].map((path) => {
+    const [id, slug] = path.split('/');
+    return components.find((entry) => entry.id === id).examples.find((ex) => ex.id === slug);
+  });
+  for (const format of ['html', 'tailwind']) {
+    const page = await browser.newPage({ reducedMotion: 'reduce' });
+    page.setDefaultTimeout(6000);
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.route('**/copied.html', (route) =>
+      route.fulfill({
+        contentType: 'text/html',
+        body: `<!doctype html><html lang="en" data-fui="page"><meta charset="utf-8">
+        <link rel="stylesheet" href="/forma/styles/index.css">
+        <body><header><form role="search"><input type="search" data-fui="input"></form>
+        <strong>Independent heading</strong><p role="status" data-part="description">Idle</p></header>
+        ${examples.map((ex) => ex[format]).join('\n')}
+        <script type="module">import { enhance } from '/forma/src/index.js'; enhance();</script>`,
+      }),
+    );
+    await page.goto(origin + '/copied.html');
+    assert.deepEqual(errors, [], format);
+    const submit = (selector) =>
+      page
+        .locator(selector)
+        .evaluate((form) =>
+          form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true })),
+        );
+    assert.equal(await submit('header form'), true, 'An unrelated search must still submit');
+    assert.equal(await submit('#caption-form'), false);
+    await expect(page.locator('#caption-form [role="status"]')).toContainText(
+      'Caption saved · Pico',
+    );
+    await page.getByRole('button', { name: 'Story actions' }).click();
+    await page.getByRole('menuitem', { name: 'Rename story' }).click();
+    await page.getByLabel('Title', { exact: true }).fill('Morning light');
+    await page.getByRole('button', { name: 'Rename', exact: true }).click();
+    await expect(page.locator('#story-summary strong')).toHaveText('Morning light');
+    await page.getByRole('button', { name: 'Filter editions' }).click();
+    await page.getByLabel('Drafts only').check();
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect(page.locator('#edition-filters [role="status"]')).toHaveText('Drafts only');
+    await expect(page.locator('#edition-filters li')).toHaveCount(2);
+    for (const [id, value, text] of [
+      ['reviewer-card', 'Rui', 'Rui Melo'],
+      ['story-commands', 'Tide tables', 'Tide tables'],
+      ['issue-proof', 'Ready', 'Ready'],
+    ]) {
+      const root = page.locator('#' + id);
+      const open = root.locator('[data-command-open]');
+      if (await open.count()) await open.click();
+      await root.locator('[data-command="' + value + '"]').click();
+      await expect(root.getByRole('status')).toHaveText(text);
+    }
+    for (const id of [
+      'editorial-notes',
+      'annotated-proof',
+      'internal-note',
+      'team-reply',
+      'inline-reply',
+    ]) {
+      const root = page.locator('#' + id);
+      await root.locator('textarea').fill(id);
+      await root.locator('button[type="submit"]').click();
+      await expect(
+        root.locator(':scope > [role="status"], :scope > [data-part="sent-messages"]'),
+      ).toContainText(id);
+    }
+    await expect(page.locator('header strong')).toHaveText('Independent heading');
+    await expect(page.locator('header [role="status"]')).toHaveText('Idle');
+    assert.deepEqual(errors, [], format);
+    await page.close();
+  }
+}
+
 /** No guide is wider than the narrowest phone, whatever is chosen in it. */
 async function checkGuideWidths(page, origin) {
   const guides = guideIds.map((id) => addressOf(id));
@@ -346,6 +436,18 @@ async function checkSearchSays(page) {
   await expect(says).toHaveText(/^\d+ results for “date”$/);
   await field.fill('zzzz');
   await expect(says).toHaveText('No results for “zzzz”');
+  for (const [query, id] of [
+    ['--fui-button-group-radius', 'button-group'],
+    ['--fui-panel-width', 'card'],
+  ]) {
+    if (!(await field.isVisible())) await trigger.click();
+    await field.fill(query);
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(new URL(addressOf(id), page.url()).href);
+    await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached({
+      timeout: 20000,
+    });
+  }
   await page.context().close();
 }
 
@@ -541,8 +643,8 @@ for (const part of [
 ])
   assert.ok(!ours.has(part), part + ' belongs to the docs');
 
-const { attributeOf, entries, everything, find, isPattern, reference, sections } =
-  await catalogData();
+const { attributeOf, entries, everything, find, isPattern, reference, sections, styling } =
+  await catalogData({ agent: true });
 
 // The numbers and names in the texts are those of the files.
 const readme = await read('README.md');
@@ -626,12 +728,25 @@ for (const [query, id] of Object.entries({
   'data-fui="badge"': 'badge',
   '--fui-radius': 'tokens',
   '--fui-button-radius': 'button',
+  '--fui-button-group-radius': 'button-group',
+  '--fui-panel-width': 'card',
+  '--fui-field-width': 'input',
+  '--fui-term-text': 'description-list',
 }))
   assert.equal(answers(query)[0], id, 'The search for ' + query);
+const owners = new Map();
+for (const [id, variables] of Object.entries(styling)) {
+  for (const { name } of variables) {
+    if (!owners.has(name)) owners.set(name, []);
+    owners.get(name).push(id);
+  }
+}
+for (const [name, ids] of owners) assert.deepEqual(answers(name), ids, name);
 // A short word that nothing answers to is not taken for a slip of another one.
 assert.deepEqual(answers('zone'), []);
 
 await withCatalog(async (browser, origin) => {
+  await checkCopiedScripts(browser, origin);
   const open = async (path, { now, ...options } = {}, prepare) => {
     const context = await browser.newContext({
       viewport: { width: 1440, height: 900 },

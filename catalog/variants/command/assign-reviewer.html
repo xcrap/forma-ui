@@ -1,4 +1,4 @@
-<div data-layout="panel" data-fui="card">
+<div id="reviewer-card" data-layout="panel" data-fui="card">
   <div data-part="body">
     <div data-fui="stack">
       <strong>Reviewer for issue 12</strong>
@@ -78,11 +78,12 @@
   </div>
 </div>
 <script type="module">
-  const palette = document.querySelector('[data-fui="command"]');
+  const root = document.getElementById('reviewer-card');
+  const palette = root.querySelector('[data-fui="command"]');
   palette.addEventListener('fui:command', (event) => {
     const selected = palette.querySelector(
       '[data-command="' + CSS.escape(event.detail.value) + '"]',
     );
-    document.querySelector('[role="status"]').textContent = selected.firstChild.textContent;
+    root.querySelector('[role="status"]').textContent = selected.firstChild.textContent;
   });
 </script>

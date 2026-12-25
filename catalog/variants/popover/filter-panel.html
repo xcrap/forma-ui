@@ -1,4 +1,4 @@
-<div data-fui="stack">
+<div id="edition-filters" data-fui="stack">
   <div data-fui="popover" data-position="right" data-gap="10">
     <button popovertarget="filter-panel-1" type="button" data-fui="button" data-variant="secondary">
       Filter editions
@@ -51,8 +51,9 @@
   </ul>
 </div>
 <script type="module">
-  const filter = document.querySelector('[data-fui="popover"]');
-  const list = document.querySelector('[data-part="edition-list"]');
+  const root = document.getElementById('edition-filters');
+  const filter = root.querySelector('[data-fui="popover"]');
+  const list = root.querySelector('[data-part="edition-list"]');
   const editions = [...list.children];
   filter.addEventListener('change', (event) => {
     if (!event.target.matches('input[type="radio"]')) return;
@@ -61,6 +62,6 @@
     list.replaceChildren(
       ...editions.filter((edition) => choice === 'All stories' || edition.dataset.state === state),
     );
-    document.querySelector('[role="status"]').textContent = choice;
+    root.querySelector('[role="status"]').textContent = choice;
   });
 </script>

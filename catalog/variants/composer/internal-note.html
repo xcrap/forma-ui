@@ -1,4 +1,4 @@
-<div style="inline-size: 28rem; max-inline-size: 100%" data-fui="stack">
+<div id="internal-note" style="inline-size: 28rem; max-inline-size: 100%" data-fui="stack">
   <form
     data-fui="composer"
     data-submit-key="mod-enter"
@@ -30,8 +30,9 @@
   <p role="status"></p>
 </div>
 <script type="module">
-  const form = document.querySelector('[data-fui="composer"]');
-  const result = document.querySelector('[role="status"]');
+  const composer = document.getElementById('internal-note');
+  const form = composer.querySelector('[data-fui="composer"]');
+  const result = composer.querySelector('[role="status"]');
   form.addEventListener('fui:compose', (event) => {
     event.preventDefault();
     result.textContent = event.detail.text;

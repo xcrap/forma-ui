@@ -1,4 +1,4 @@
-import { formScope } from './advanced-forms/shared.js';
+import { formScope } from './form-scope.js';
 
 const group = '[data-fui="checkbox-group"]';
 
@@ -10,7 +10,8 @@ export function showAll(all, boxes, some) {
   const open = boxes.filter((box) => !box.disabled);
   all.checked = open.length > 0 && open.every((box) => box.checked);
   all.indeterminate = !all.checked && (some ?? open.some((box) => box.checked));
-  all.disabled = !open.length;
+  // The group observes disabled changes, including this one. Only write a change.
+  all.toggleAttribute('disabled', !open.length);
 }
 
 const watched = new WeakMap();

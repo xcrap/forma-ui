@@ -13,8 +13,8 @@ Run `bun install` and `bun run pack:release` in the Forma UI workspace. Copy the
 Keep the archives next to your app’s `package.json` for future installs. The first command tells Bun to resolve the shared core dependency from the local archive.
 
 ```sh
-bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-0.1.0.tgz
-bun add ./forma-ui-core-0.1.0.tgz ./forma-ui-react-0.1.0.tgz
+bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-0.1.0-preview.5.tgz
+bun add ./forma-ui-core-0.1.0-preview.5.tgz ./forma-ui-react-0.1.0-preview.5.tgz
 ```
 
 When switching to registry versions, remove the local override with `bun pm pkg delete overrides.@forma-ui/core`.

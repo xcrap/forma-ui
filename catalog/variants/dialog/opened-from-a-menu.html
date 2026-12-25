@@ -1,4 +1,4 @@
-<div data-fui="cluster">
+<div id="story-summary" data-fui="cluster">
   <strong>Harbor lights</strong>
   <div id="story-actions" data-fui="dropdown">
     <button
@@ -62,12 +62,13 @@
   </div>
 </div>
 <script type="module">
-  const dialog = document.getElementById('rename-story');
+  const story = document.getElementById('story-summary');
+  const dialog = story.querySelector('#rename-story');
   const form = dialog.querySelector('form');
-  document.getElementById('story-actions').addEventListener('fui:dropdown-select', (event) => {
+  story.querySelector('#story-actions').addEventListener('fui:dropdown-select', (event) => {
     if (event.detail.value === 'rename') dialog.showModal();
   });
   form.addEventListener('submit', () => {
-    document.querySelector('strong').textContent = new FormData(form).get('story-title');
+    story.querySelector('strong').textContent = new FormData(form).get('story-title');
   });
 </script>

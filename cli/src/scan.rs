@@ -1,7 +1,9 @@
 //! Read templates as text. Never execute templates or resolve application imports.
 use regex::Regex;
 use serde_json::Value;
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::path::Path;
 use std::sync::LazyLock;
 
 // Compile once, even when a watch build scans thousands of small files.
@@ -10,6 +12,41 @@ macro_rules! pattern {
         static RE: LazyLock<Regex> = LazyLock::new(|| Regex::new($expression).unwrap());
         &*RE
     }};
+}
+
+/// Filter once before detection, optional behavior hints and diagnostics. A
+/// comment marker inside a script, server expression or quoted attribute is
+/// ordinary text. Preserve line breaks so diagnostics still point to the source.
+pub fn active<'a>(text: &'a str, file: &Path) -> Cow<'a, str> {
+    if !text.contains("<!--")
+        || pattern!(r"(?i)^[cm]?[jt]sx?$")
+            .is_match(&file.extension().unwrap_or_default().to_string_lossy())
+    {
+        return Cow::Borrowed(text);
+    }
+    let tokens = pattern!(
+        r#"(?isx)
+        <!--.*?(?:-->|$) | <\?.*?\?> | <%.*?%>
+      | <script\b(?:[^>"']|"[^"]*"|'[^']*')*>.*?(?:</script\s*>|$)
+      | <style\b[^>]*>.*?(?:</style\s*>|$)
+      | <textarea\b[^>]*>.*?(?:</textarea\s*>|$)
+      | <[a-z](?:[^<>"']|"[^"]*"|'[^']*')*>"#
+    );
+    let mut result = String::new();
+    let mut offset = 0;
+    for token in tokens.find_iter(text) {
+        if token.as_str().starts_with("<!--") && !token.as_str().starts_with("<!--#") {
+            result.push_str(&text[offset..token.start()]);
+            result.push(' ');
+            result.extend(token.as_str().matches('\n'));
+            offset = token.end();
+        }
+    }
+    if offset == 0 {
+        return Cow::Borrowed(text);
+    }
+    result.push_str(&text[offset..]);
+    Cow::Owned(result)
 }
 
 fn dynamic() -> &'static Regex {
@@ -40,12 +77,34 @@ fn literals(value: &str) -> impl Iterator<Item = &str> {
         .map(|found| found.get(1).unwrap().as_str())
 }
 
+// Extracting a literal fallback is useful for the bundle, but it does not
+// establish what the other branch returns. Only suppress a warning when the
+// expression itself, both ternary outcomes or all list items are literal names.
+fn resolved(value: &str) -> bool {
+    let body =
+        pattern!(r"(?i)^(?:<\?(?:=|php\s+echo\b)?|<%=?|\{\{|\{%|\$?\{)|(?:\?>|%>|%\}|\}\}?)$")
+            .replace_all(value, "");
+    let body = body.trim().trim_end_matches(';').trim_end();
+    let body = body
+        .strip_prefix('(')
+        .and_then(|s| s.strip_suffix(')'))
+        .unwrap_or(body)
+        .trim();
+    pattern!(
+        r#"(?sx)^(
+        (?:(?:[^?]|\?(?:\?|\.|->))+\?\s*['"`][a-z][a-z0-9-]*['"`]\s*:\s*)?['"`][a-z][a-z0-9-]*['"`]
+      | \[\s*['"`][a-z][a-z0-9-]*['"`](?:\s*,\s*['"`][a-z][a-z0-9-]*['"`])*\s*,?\s*\]\s*\[[^]]+\]
+    )$"#
+    )
+    .is_match(body)
+}
+
 /// Warn about values a static scanner cannot infer, with one location per line.
 pub fn unnamed_lines(text: &str) -> Vec<usize> {
     let (mut previous, mut line) = (0, 1);
     let mut warnings = Vec::new();
     for found in dynamic().captures_iter(text) {
-        if literals(&found[1]).next().is_some() {
+        if resolved(&found[1]) {
             continue;
         }
         let offset = found.get(0).unwrap().start();
@@ -318,6 +377,31 @@ mod tests {
     }
 
     #[test]
+    fn comments_are_ignored_only_in_markup() {
+        let text = r#"<button data-fui="button">Save</button>
+            <!-- <div data-fui="editor"><img data-copy="no">
+            <div data-fui="<?= $ignored ?>"></div> -->
+            <script>const open = "<!--"; node.innerHTML = '<div data-fui="tabs">'; const close = "-->";</script>
+            <div data-fui="<?= $kind ?>"></div>"#;
+        let filtered = active(text, Path::new("page.php"));
+        check(&filtered, &["button", "tabs"]);
+        assert_eq!(unnamed_lines(&filtered), [5]);
+        assert_eq!(active(text, Path::new("page.js")), text);
+        assert_eq!(active(text, Path::new("page.tsx")), text);
+    }
+
+    #[test]
+    fn fallback_does_not_resolve_runtime_names() {
+        let text = r#"<div data-fui="<?= $item['type'] ?? 'card' ?>">
+            <div data-fui="<?= $active ? 'button' : 'badge' ?>">
+            <div data-fui="<?= $active ? 'icon' : $other ?>">
+            <div data-fui={enabled ? item.kind : 'text'}>
+            <div data-fui={['button', 'badge'][index]}>"#;
+        check(text, &["card", "button", "badge", "icon", "text"]);
+        assert_eq!(unnamed_lines(text), [1, 3, 4]);
+    }
+
+    #[test]
     fn dynamic_lookups_are_not_names() {
         let text = r#"<div data-fui="<?= $row['dialog'] ?>"></div>
             <div data-fui={item[ "tabs" ]} />"#;
@@ -358,8 +442,9 @@ mod tests {
         let cases: Value = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         for case in cases["files"].as_array().unwrap() {
             let mut names = BTreeSet::new();
+            let file = Path::new(case["file"].as_str().unwrap());
             detect(
-                case["text"].as_str().unwrap(),
+                &active(case["text"].as_str().unwrap(), file),
                 &mut names,
                 &cases["aliases"],
             );

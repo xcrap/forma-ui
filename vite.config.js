@@ -7,6 +7,7 @@ import { buildStyles } from './scripts/build-styles.mjs';
 import { defineConfig } from 'vite';
 import { browsers, buildForma } from './scripts/build-forma.mjs';
 import { docsPages, unknownPage } from './scripts/build-pages.mjs';
+import { catalogData } from './scripts/catalog-data.mjs';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -119,6 +120,16 @@ export default defineConfig(({ isPreview }) => ({
   appType: isPreview ? 'mpa' : 'spa',
   plugins: [
     tailwindcss({ optimize: false }),
+    {
+      name: 'forma-search-variables',
+      async load(id) {
+        if (!id.endsWith('/catalog/variable-owners.ts')) return;
+        // Keep the styling controls and descriptions out of the initial page.
+        for (const file of globSync('catalog/styling/*.ts')) this.addWatchFile(resolve(file));
+        const { variableOwners } = await catalogData();
+        return 'export const variableOwners = ' + JSON.stringify(variableOwners);
+      },
+    },
     nativeDistribution(),
     exampleFiles(),
     docsPages({ alias }),

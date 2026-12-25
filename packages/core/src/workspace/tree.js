@@ -1,5 +1,5 @@
 import { createMenuKeys } from '../menu-keys.js';
-import { focusedIn } from '../overlay-state.js';
+import { focusedIn } from '../focus.js';
 
 const itemSelector = '[data-part="item"]';
 const controls = 'a[href], button, input, select, textarea, label, dialog, [popover]';

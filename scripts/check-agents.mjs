@@ -47,6 +47,21 @@ try {
   assert.equal(info.schemaVersion, 1);
   assert.equal(info.buildId, catalog.buildId);
   assert.equal(info.version, catalog.version);
+  for (const command of ['', 'check', 'skill', 'docs', 'search', 'info', 'build']) {
+    const prefix = command ? [command] : [];
+    const help = run([...prefix, '--help']).trimEnd();
+    for (const args of [
+      ['--help', '--json'],
+      ['--json', '-h'],
+    ]) {
+      for (const viaPackage of [false, true]) {
+        assert.deepEqual(JSON.parse(run([...prefix, ...args], { viaPackage })), {
+          schemaVersion: 1,
+          help,
+        });
+      }
+    }
+  }
   assert.equal(info.componentCount, catalog.components.length);
   assert.equal(
     info.exampleCount,
@@ -67,6 +82,27 @@ try {
     if (example) assert.equal(first.examples[0]?.id, example, query);
   }
   assert.equal(json(['search', 'aabsnook']).results.length, 0);
+  for (const [name, id, section, example] of [
+    ['Stack', 'stack', 'stack', 'default'],
+    ['Cluster', 'stack', 'cluster', 'cluster'],
+    ['Theme', 'theming', 'looks', 'default'],
+    ['useAppearance', 'theming', 'modes', 'modes'],
+    ['Words', 'control', 'words', 'default'],
+    ['useWords', 'control', 'words', 'default'],
+  ]) {
+    const first = json(['search', name]).results[0];
+    assert.equal(first?.id, id, name);
+    assert.equal(first.category, 'Guide');
+    assert.equal(first.url, '/guides/' + id + '/#' + section);
+    assert.equal(first.examples[0].id, example);
+    const args = ['docs', id, ...(example === 'default' ? [] : ['--example', example])];
+    assert.ok(run(['search', name]).includes('fui ' + args.join(' ')));
+    const guide = json(['docs', name, '--format', 'react']);
+    assert.equal(guide.example.url, first.url);
+    assert.ok(guide.exports.includes(name));
+    assert.ok(guide.description.includes(name));
+    assert.equal(guide.code, run([...args, '--format', 'react', '--code']));
+  }
   const articleCard = json(['search', 'article card']).results[0];
   assert.equal(articleCard.id, 'card');
   assert.equal(articleCard.nameOnly, true);
@@ -113,10 +149,19 @@ try {
   mkdirSync(moduleDir, { recursive: true });
   writeFileSync(
     join(moduleDir, 'package.json'),
-    JSON.stringify({ name: '@forma-ui/core', version: '0.0.1' }),
+    // The first four preview packages used the same base version.
+    JSON.stringify({
+      name: '@forma-ui/core',
+      version: info.version === '0.1.0' ? '0.1.0-preview.4' : '0.1.0',
+    }),
   );
   const mismatch = json(['info']);
   assert.deepEqual(mismatch.mismatches, ['@forma-ui/core']);
+  writeFileSync(
+    join(moduleDir, 'package.json'),
+    JSON.stringify({ name: '@forma-ui/core', version: info.version }),
+  );
+  assert.deepEqual(json(['info']).mismatches, []);
   for (const args of [
     ['docs', 'alert-dialog'],
     ['search', 'confirm delete'],

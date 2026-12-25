@@ -8,11 +8,11 @@ import { enhanceAvatarPicture } from './avatar.js';
 import { enhanceBusy } from './busy.js';
 import { enhanceCopy } from './copy.js';
 import { dialogBehavior, enhanceDialogClose, enhanceDialogTrigger } from './dialog.js';
-import { enhanceDropdown } from './dropdown.js';
+import { dropdownPanel, enhanceDropdown } from './dropdown.js';
 import { enhanceTabs } from './tabs.js';
 import { enhanceTips } from './tips.js';
 import { enhanceToastTrigger } from './toast.js';
-import { enhanceCount } from './inputs/text.js';
+import { enhanceCount } from './inputs/count.js';
 import { enhanceSelectAll } from './select-all.js';
 import { enhanceField } from './validation.js';
 
@@ -36,7 +36,7 @@ export const tipsBehaviors = [['[data-tips]', enhanceTips]];
 export const tabsBehaviors = [['[data-fui="tabs"]', enhanceTabs]];
 export const avatarBehaviors = [['[data-fui="avatar"] > img', enhanceAvatarPicture]];
 export const accordionBehaviors = [['[data-fui="accordion"]', enhanceAccordion]];
-export const dropdownBehaviors = [['[data-fui="dropdown"]', enhanceDropdown]];
+export const dropdownBehaviors = [['[data-fui="dropdown"]', enhanceDropdown, [dropdownPanel]]];
 export const filePickerBehaviors = [
   ['[data-fui="file-picker"]', enhanceFilePicker, ['input[type="file"]', '[data-file-list]']],
 ];

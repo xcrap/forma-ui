@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFile, execFileSync } from 'node:child_process';
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rm, stat, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { promisify } from 'node:util';
 import { gzipSync } from 'node:zlib';
@@ -170,14 +170,15 @@ export async function checkTailwind(root, browser) {
   await write('public/admin/articles/unused.html', '<div data-fui="editor"></div>');
   const compilePHP = async (name) => {
     const output = `public/css/${name}.min.css`;
-    run(cli, '-i', `sources/${name}.css`, '-o', output, '--minify');
+    await promisify(execFile)(cli, ['-i', `sources/${name}.css`, '-o', output, '--minify'], {
+      cwd: root,
+    });
     const css = await read(output);
     const selectors = css.replaceAll(/:not\([^()]*\)/g, '');
     assert.doesNotMatch(selectors, /data-fui=.?(kanban|editor)\b/);
     return selectors;
   };
-  const site = await compilePHP('styles');
-  const admin = await compilePHP('admin');
+  const [site, admin] = await Promise.all([compilePHP('styles'), compilePHP('admin')]);
   assert.match(site, /data-fui=.?dialog\b/);
   assert.match(site, /\.px-8\b/);
   assert.doesNotMatch(site, /data-fui=.?(date-picker|toast)\b|\.p-12\b/);
@@ -186,6 +187,71 @@ export async function checkTailwind(root, browser) {
   assert.match(admin, /data-fui=.?toast\b/);
   assert.match(admin, /\.p-12\b/);
   assert.doesNotMatch(admin, /data-fui=.?dialog\b|\.px-8\b/);
+
+  // Check real production CSS. Both the Tailwind utility and Forma component
+  // must survive the same sources, without bringing in nearby admin templates.
+  await mkdir(join(root, 'sources/nested'));
+  const base = automatic('*.php').split('@source')[0];
+  const sample = '<dialog data-fui="dialog" class="px-8"></dialog>';
+  for (const ext of ['html', 'mustache', 'custom']) await write('public/site.' + ext, sample);
+  await write('public/admin.mustache', '<div data-fui="tabs" class="p-12"></div>');
+  await write('sources/parts.css', '@import "./nested/templates.css";');
+  await write(
+    'sources/nested/templates.css',
+    '@source "../../public/site.html"; @source inline("fui-toast");',
+  );
+  for (const [name, directive] of [
+    ['nested', '@import "./parts.css";'],
+    ['glob', '@source "../public/*.mustache"; @source not "../public/admin.mustache";'],
+    ['custom', '@source "../public/*.{custom,other}";'],
+  ]) {
+    await write('sources/' + name + '.css', base + directive);
+    const result = await compilePHP(name);
+    assert.match(result, /data-fui=.?dialog\b/);
+    assert.match(result, /\.px-8\b/);
+    assert.doesNotMatch(result, /data-fui=.?(tabs|date-picker)\b|\.p-12\b/);
+    if (name === 'nested') assert.match(result, /data-fui=.?toast\b/);
+  }
+
+  const folder = 'guarded/forma-assets';
+  const license = folder + '/LICENSE';
+  await mkdir(join(root, folder), { recursive: true });
+  await write(license, 'My license');
+  const standalone = () =>
+    promisify(execFile)(fui, ['--standalone', '--out', 'guarded/site.css', 'templates'], {
+      cwd: root,
+    });
+  const auto = () =>
+    promisify(execFile)(cli, ['-i', 'sources/styles.css', '-o', 'guarded/auto.css'], { cwd: root });
+  for (const compile of [standalone, auto]) {
+    await assert.rejects(compile, /Refusing to overwrite .*LICENSE/);
+    assert.equal(await read(license), 'My license');
+    assert.deepEqual(await readdir(join(root, folder)), ['LICENSE']);
+  }
+  await rm(join(root, license));
+  if (process.platform !== 'win32') {
+    await symlink(join(root, 'public'), join(root, folder, 'styles'));
+    await assert.rejects(standalone, /Refusing to overwrite .*styles/);
+    await rm(join(root, folder, 'styles'));
+  }
+
+  await standalone();
+  const stamp = (await stat(join(root, license))).mtimeMs;
+  await auto();
+  assert.equal((await stat(join(root, license))).mtimeMs, stamp);
+  // Simulate an upgrade in this temporary installation, then a user edit.
+  const shipped = 'node_modules/@forma-ui/core/LICENSE';
+  const original = await read(shipped);
+  try {
+    await write(shipped, original + '\nUpdated license\n');
+    await Promise.all([standalone(), auto()]);
+    assert.equal(await read(license), await read(shipped));
+  } finally {
+    await write(shipped, original);
+  }
+  await write(license, 'Edited after build');
+  await assert.rejects(standalone, /Refusing to overwrite .*LICENSE/);
+  assert.equal(await read(license), 'Edited after build');
 
   const assets = Array.from(site.matchAll(/url\(["']?([^"')]+)["']?\)/g), (m) => m[1]);
   assert.ok(assets.some((path) => path.endsWith('.woff2')));
