@@ -5,6 +5,13 @@ import { chromium, expect } from '@playwright/test';
 import { createServer } from 'vite';
 import { openComponent, selectLanguage } from './catalog-browser.mjs';
 
+// A native datalist exposes a combobox before the preview has attached its input handlers.
+function previewOf(section, mode) {
+  return mode === 'React'
+    ? section.locator('.react-example')
+    : section.frameLocator('.native-preview[data-drawn] iframe');
+}
+
 const server = await createServer({
   server: { host: '127.0.0.1', port: 0, hmr: false, watch: null },
 });
@@ -36,10 +43,7 @@ try {
         await selectLanguage(page, mode);
         const section = page.locator('[data-doc-example="overview"]');
         await section.scrollIntoViewIfNeeded();
-        const surface =
-          mode !== 'React'
-            ? section.frameLocator('.detail-stage iframe')
-            : section.locator('.react-example');
+        const surface = previewOf(section, mode);
         const widget = surface.locator('[data-fui="' + id + '"]');
         await expect(widget).toBeVisible();
         async function capture() {
@@ -124,8 +128,7 @@ try {
     await selectLanguage(page, mode);
     const section = page.locator('[data-doc-example="clearable-choice"]');
     await section.scrollIntoViewIfNeeded();
-    const preview =
-      mode !== 'React' ? section.frameLocator('iframe') : section.locator('.react-example');
+    const preview = previewOf(section, mode);
     const picker = preview.locator('[data-fui="select-menu"]');
     const trigger = picker.locator('[data-part="trigger"]');
     const search = picker.getByRole('combobox');

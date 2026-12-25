@@ -89,8 +89,11 @@ async function checkOlderBrowsers(page, draw, css) {
     '<div><input type="checkbox" role="switch" checked data-fui="switch"></div>' +
     (await example('snippets/stepper'));
   await draw(samples);
-  const sizes = () =>
-    page.evaluate(() =>
+  const sizes = async () => {
+    // The last step sizes to its text, so a font swap moves every step before it.
+    // Wait for the same font on the linked and inline versions of the stylesheet.
+    await page.evaluate(() => document.fonts.ready);
+    return page.evaluate(() =>
       [...document.querySelectorAll('[data-fui="switch"], [data-fui="stepper"] li')].flatMap(
         (node) => {
           const { x, width } = node.getBoundingClientRect();
@@ -106,6 +109,7 @@ async function checkOlderBrowsers(page, draw, css) {
         },
       ),
     );
+  };
   const now = await sizes();
   const sources = await page.evaluate(
     async () =>
