@@ -4,6 +4,57 @@
 
 1. The components, the guides and the showcase are online at https://xcrap.github.io/forma-ui/.
 
+### Look at these when you update
+
+1. Variables that only the library used are private now. If your CSS reads `--fui-tone`, `--fui-tone-soft`, `--fui-tone-line`, `--fui-tone-solid` or `--fui-on-tone`, use the variables of a tone, such as `--fui-danger-soft`.
+2. A table directly in a card with `data-layout="panel"` lines up with the title, without a body part around it.
+3. On a server, `<Words words>` counts only inside itself. Before, it changed the words of every request.
+4. A one-time code with `inputmode="numeric"` takes only digits.
+
+### New
+
+1. Filter bar: `data-auto-submit="choices"` (`autoSubmit="choices"`) applies a choice at once and waits for Enter with a text, for a list that comes with a new page. A hidden input with `data-part="value"` counts as a filter.
+2. `data-full-width="false"` (`fullWidth={false}`) makes a select or a select menu as wide as its value. Its list grows to its options.
+3. `fui docs sign-in` and `fui search` have the patterns. All guides, patterns and tokens can be read without JavaScript and as Markdown.
+
+### Tailwind and the fui command
+
+1. Forma UI works with Tailwind CSS 4.3.0 and later. With an older one, `formafui init` and the build name both versions and the command to update.
+2. `@import 'formafui'` and `fui build` read the same files as Tailwind: links, `@config`, `.gitignore`, imports of packages and the order of `@source`. When Tailwind cannot say which files it reads, the stylesheet has every component and the build says why.
+3. More ways to write a component name are found. A name that cannot be read, and a typing mistake in `@source inline()` or `--include`, give a warning.
+4. `fui build` replaces the icons, fonts and licenses of an older version by itself, and warns when a path does not exist or two builds share a folder.
+5. `fui check` understands conditions and no longer reports an id that stands in two branches of a template.
+6. `fui build --watch` ends with Ctrl+C when it was started with `&`, and a typing mistake no longer empties the stylesheet.
+7. `fui skill install` updates a skill that nobody has edited. An older `fui` says so when the project has another version of `formafui`.
+8. `formafui init` keeps the encoding of a stylesheet, ignores comments, and explains Tailwind 3, locked files and a broken `package.json`.
+
+### Components
+
+1. The count on the corner of a button no longer hides its icon. The size of a filter bar reaches every control in it, and on phones its selects fill the row.
+2. Callouts, tables, a kanban and fields with a side label keep their shape in narrow places. Lists, meters, dates, trees and settings rows hold together with large text.
+3. Components look the same with the reset of Tailwind, in either order of import.
+4. Photo handles, the country button of a phone number, the remove button of a pillbox, kanban titles and inline replies are 44 px on touch.
+5. Small changes on a page restyle far fewer elements in Chrome, and tables no longer read all their rows again when the text of a cell changes.
+6. Icons, keys and flags no longer go missing for a moment in Safari.
+7. The clear button of one field in a filter bar no longer empties the others.
+8. F6 goes to the messages, then to an open action bar, then back. Messages are read out in dialogs in every browser, and once.
+9. A screen reader hears the limit of a text with its field. In high contrast, the selected tab and the one-time code show their focus.
+10. Escape, Enter and auto submit leave a word alone that an input method is still writing. Escape on a chart value in a dialog closes only the value.
+11. Drags end when the button is released elsewhere, and a second finger no longer moves sliders or columns.
+12. Menus and popovers report that they closed when their panel is replaced.
+13. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+
+### React
+
+1. Components follow a new `<Words lang>` without a reload. Autocomplete and SelectMenu keep working when their `id` changes.
+2. Select and SelectMenu take a new `defaultValue` after a form action. Compare and Resizable stay in one piece when their default changes.
+3. Pages with many SelectMenus, PhoneInputs, DatePickers or counted fields render two to five times as fast. Small components such as KbdList no longer bring the code of the dialog along.
+4. An open dialog no longer blocks a page that is loading again, and `autoFocus` works on the page after it. A menu or panel that closes because `<Activity>` hides its page reports it when the page returns.
+5. A field that was invalid before React took it over says why. A Button that gets its `copy` text later keeps the focus.
+6. Every optional prop accepts `undefined`, so the types work with `exactOptionalPropertyTypes`.
+7. A table inside the details of a row no longer changes the selection of the outer table.
+8. A select menu that is removed from a page no longer logs an error.
+
 ## 0.1.0
 
 The first version on npm. One plain number from here on, without previews.
