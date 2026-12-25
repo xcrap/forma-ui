@@ -166,7 +166,7 @@
 .install-notes .code-block + p {
   margin-block-start: 1.25rem;
 }
-.install-notes p a {
+.install p a:not([data-fui='button']) {
   @apply text-fui-text;
   text-decoration: underline;
   text-decoration-color: var(--fui-control-edge);

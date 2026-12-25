@@ -30,10 +30,13 @@
     "check:control": "npm run build && node scripts/check-control.mjs",
     "build:styles": "node scripts/build-styles.mjs",
     "check:release": "node scripts/check-release.mjs",
-    "pack:release": "npm run build -- --mode release && node scripts/pack-release.mjs"
+    "pack:release": "npm run build -- --mode release && node scripts/pack-release.mjs",
+    "build:cli": "npm run build:styles && npm run build:editor && node scripts/build-cli.mjs",
+    "pack:cli": "node scripts/pack-cli.mjs",
+    "install:cli": "bun run build:cli --install",
+    "check:cli": "node scripts/check-scan.mjs && node scripts/check-cli.mjs && node scripts/check-cli-browser.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/dm-sans": "^5.3.0",
     "@forma-ui/core": "0.1.0",
     "@forma-ui/react": "0.1.0",
     "@forma-ui/tailwind": "0.1.0",

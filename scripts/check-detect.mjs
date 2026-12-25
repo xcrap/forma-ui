@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
-import { detect, expand } from '../packages/tailwind/detect.mjs';
+import { detect, expand, unnamedLines } from '../packages/tailwind/detect.mjs';
 
 const check = (text, names) => assert.deepEqual(detect(text), new Set(names), text);
 check(
@@ -44,6 +44,25 @@ check(
 );
 check(`import { notify as show } from '@forma-ui/core/toast';`, ['toast']);
 check(`<button data-toast-target="feedback"></button>`, ['toast']);
+check('data-fui=button', ['button']);
+check('<button data-copy-style="hidden" data-toast-target-label>', []);
+check('<button data-dialog-open="article">', ['dialog']);
+check('<button data-command-open>', ['command']);
+const dynamic = `<div data-fui="<?= $item['dialog'] ?>">
+<div data-fui={item[ "tabs" ]} />
+<div data-fui="<?= $item['type'] === 'editor' ? $a : $b ?>">`;
+check(dynamic, []);
+assert.deepEqual(unnamedLines(dynamic), [1, 2, 3]);
+assert.deepEqual(
+  unnamedLines(
+    '<i data-fui={first}></i><i data-fui={second}></i>\r\n' +
+      '<i data-fui={ok ?\n "button" : "badge"}></i>\n\n<i data-fui={last}></i>',
+  ),
+  [1, 5],
+);
+check(`<div data-fui={type === 'dialog' ? 'button' : 'avatar'} />`, ['button', 'avatar']);
+check(`<div data-fui="<?= 'editor' != $type ? 'card' : 'badge' ?>">`, ['card', 'badge']);
+check(`<div data-fui={['button', 'badge'][index]} />`, ['button', 'badge']);
 check(`import{Button as B}from'@forma-ui/react'`, ['button']);
 check(
   `const { Stat: Count } = require('@forma-ui/react');

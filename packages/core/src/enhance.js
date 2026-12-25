@@ -154,11 +154,20 @@ export function enhanceWith(behaviors, root = document) {
     const touched = new Set();
     for (const { type, target, addedNodes, removedNodes } of changes) {
       if (type === 'attributes' && target.hasAttribute(mark)) continue;
-      removed ||= removedNodes.length > 0;
+      // Replacing a text node cannot take a mounted component out of the tree.
+      if (!removed) {
+        for (const node of removedNodes) {
+          if (node.nodeType !== Node.ELEMENT_NODE) continue;
+          removed = true;
+          break;
+        }
+      }
       for (let node = target; node && !touched.has(node); node = node.parentNode) touched.add(node);
       // One look at a list that has just been filled, and not one at each of its rows.
       if (addedNodes.length > 20 && addedNodes.length * 2 > target.childNodes.length) visit(target);
-      else for (const node of addedNodes) if (root.contains(node)) visit(node);
+      else
+        for (const node of addedNodes)
+          if (node.nodeType === Node.ELEMENT_NODE && root.contains(node)) visit(node);
     }
     if (removed) {
       for (const element of owned.keys()) if (!root.contains(element)) detach(element);
@@ -189,7 +198,7 @@ export function starting(promise) {
  * key work without the rest.
  */
 const closedPart = (element) =>
-  element.closest('[hidden], dialog:not([open]), [popover]') ??
+  element.closest('[hidden], dialog:not([open]), [popover]:not(:popover-open)') ??
   (element.querySelector(':scope > dialog:not([open])') && element);
 
 /**
@@ -242,7 +251,7 @@ export function onDemand(selector, load) {
       for (const type of ['pointerdown', 'keydown', 'focusin'])
         element.addEventListener(type, again, { signal });
       if (!place) return;
-      held.set(again, { element, place });
+      held.set(again, element);
       win.addEventListener('load', () => win.setTimeout(again, 300), { signal });
       const seen = new win.IntersectionObserver((all) => {
         if (all.some((entry) => entry.isIntersecting)) again();
@@ -279,10 +288,19 @@ export async function prepareWith(behaviors, root) {
  * root, what is still closed or hidden in it is not waited for.
  */
 export async function whenReady(root) {
-  // What was added a moment ago is only found once this task is over.
-  do {
-    for (const [ask, { element, place }] of held)
-      if (!root || (root.contains(element) && place.contains(root))) ask();
+  // Let the observer find new elements, even if all of them are hidden.
+  await Promise.resolve();
+  for (;;) {
+    for (const [ask, element] of held) {
+      if (root) {
+        if (!root.contains(element)) continue;
+        // A part may have opened or moved before its intersection observer runs.
+        const place = closedPart(element);
+        if (place && !place.contains(root)) continue;
+      }
+      ask();
+    }
+    if (!pending.size) return;
     await Promise.all(pending);
-  } while (pending.size);
+  }
 }

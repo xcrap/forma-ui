@@ -521,6 +521,76 @@ async function checkRestyling(browser, origin) {
   await page.close();
 }
 
+/** A small edit should cost the same on a long form as on a short one. */
+async function checkEdits(browser, origin) {
+  const page = await browser.newPage();
+  const group = `<fieldset data-fui="checkbox-group" data-required>
+    <legend>Newsletters</legend><label><input data-fui="checkbox" type="checkbox" checked>News</label>
+  </fieldset>`;
+  await page.route('**/edits.html', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><main><p>Old</p><input data-fui="input" aria-label="Search">
+        <form><div data-fui="field">${group}</div>${group.repeat(99)}</form></main>`,
+    }),
+  );
+  await page.goto(origin + '/edits.html');
+  const result = await page.evaluate(async () => {
+    const { enhance } = await import('/forma/src/index.js');
+    const main = document.querySelector('main');
+    const form = main.querySelector('form');
+    const groups = [...form.querySelectorAll('fieldset')];
+    const first = groups[0].querySelector('input');
+    const stop = enhance(main);
+    let visits = 0;
+    const contains = main.contains.bind(main);
+    main.contains = (node) => {
+      visits++;
+      return contains(node);
+    };
+    main.querySelector('p').textContent = 'New';
+    await Promise.resolve();
+    const text = visits;
+    let queries = 0;
+    for (const group of groups) {
+      const read = group.querySelectorAll.bind(group);
+      group.querySelectorAll = (selector) => {
+        queries++;
+        return read(selector);
+      };
+    }
+    // Controlled React fields request a refresh after rendering.
+    for (const group of groups) group.dispatchEvent(new Event('fui:refresh'));
+    const refresh = queries;
+    queries = 0;
+    main.querySelector('input').dispatchEvent(new Event('input', { bubbles: true }));
+    const unrelated = queries;
+    first.checked = false;
+    form.firstElementChild.dispatchEvent(new Event('fui:refresh'));
+    const missing = !first.validity.valid;
+    first.checked = true;
+    first.dispatchEvent(new Event('input', { bubbles: true }));
+    const fixed = first.validity.valid;
+    // The form still needs to notice changes that sent no event.
+    first.checked = false;
+    const blocked = !form.reportValidity();
+    form.reset();
+    await new Promise((resolve) => setTimeout(resolve));
+    const reset = first.validity.valid;
+    form.firstElementChild.remove();
+    await Promise.resolve();
+    const detached = !groups[0].hasAttribute('data-mounted');
+    stop();
+    return { text, refresh, unrelated, missing, fixed, blocked, reset, detached };
+  });
+  assert.ok(result.text < 5, `Changing one word visits ${result.text} nodes`);
+  assert.ok(result.refresh <= 400, `Refreshing 100 groups makes ${result.refresh} queries`);
+  assert.equal(result.unrelated, 0, 'Typing in the search field checks no groups');
+  for (const key of ['missing', 'fixed', 'blocked', 'reset', 'detached'])
+    assert.ok(result[key], 'The first group should be ' + key);
+  await page.close();
+}
+
 /**
  * The first picture of a page does not wait for the code of what is closed. That comes when it is
  * opened, or after the page.
@@ -562,6 +632,25 @@ async function checkClosed(browser, origin) {
     return { page, load: loaded.resolve, asked: () => Array.from(asked).sort().join() };
   };
   const all = 'color-picker,command,dates,kanban';
+  // Read the role immediately when the promise resolves. A later frame can start the tree itself.
+  const readyTree = (page, reveal) =>
+    page.evaluate(async (reveal) => {
+      const main = document.querySelector('main');
+      const panel = document.createElement('section');
+      panel.hidden = true;
+      panel.innerHTML = `<ul data-fui="tree" aria-label="Files">
+        <li data-value="a"><div data-part="item">Notes</div></li></ul>`;
+      main.append(panel);
+      const tree = panel.firstElementChild;
+      if (reveal) {
+        await window.ready(main);
+        if (tree.hasAttribute('role'))
+          throw new Error('A hidden tree started with the main content');
+        panel.hidden = false;
+      }
+      await window.ready(reveal ? main : undefined);
+      return tree.getAttribute('role');
+    }, reveal);
   const early = await open();
   assert.equal(early.asked(), 'dates', 'Only the code of what is seen comes with the page');
   await early.page.locator('#pick').evaluate((dialog) => dialog.showModal());
@@ -569,10 +658,11 @@ async function checkClosed(browser, origin) {
   await early.page.locator('#pick').evaluate((dialog) => dialog.close());
   await early.page.locator('[data-command-open]').click();
   await expect.poll(early.asked, 'And of a palette').toBe('color-picker,command,dates');
-  await early.page.evaluate(() => window.ready());
+  assert.equal(await readyTree(early.page, false), 'tree', 'A newly inserted hidden tree is ready');
   assert.equal(early.asked(), all, 'whenReady() waits for everything on the page');
   early.load();
   const later = await open();
+  assert.equal(await readyTree(later.page, true), 'tree', 'A tree just made visible is ready');
   later.load();
   await expect.poll(later.asked, 'The rest comes after the page').toBe(all);
   await context.close();
@@ -649,6 +739,7 @@ const parts = {
   async rules(browser, origin) {
     await checkUse();
     await checkRestyling(browser, origin);
+    await checkEdits(browser, origin);
     await checkSelectors(browser, origin);
     await checkCharts(browser, origin);
     await checkClosed(browser, origin);

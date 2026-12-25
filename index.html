@@ -17,7 +17,7 @@
       The order of these files is the order of the cascade. As links they are there before the first
       paint, also on the development server.
     -->
-    <link rel="stylesheet" href="/packages/tailwind/index.css" />
+    <link rel="stylesheet" href="/catalog/styles/forma.css" />
     <link rel="stylesheet" href="/catalog/styles/utilities.css" />
     <link rel="stylesheet" href="/catalog/styles/documentation.css" />
     <link rel="stylesheet" href="/catalog/styles/shell.css" />
@@ -231,15 +231,15 @@
             data-fui="button"
             data-appearance="soft"
             data-size="sm"
-            aria-label="Search library"
+            aria-labelledby="still-search-label still-search-keys"
             disabled
           >
             <svg class="lucide" viewBox="0 0 24 24" fill="none" stroke="currentColor">
               <path d="m21 21-4.34-4.34" stroke-linecap="round" />
               <circle cx="11" cy="11" r="8" />
             </svg>
-            <span>Search library</span>
-            <kbd data-fui="kbd" data-appearance="ghost" aria-hidden="true"
+            <span id="still-search-label">Search library</span>
+            <kbd id="still-search-keys" data-fui="kbd" data-appearance="ghost"
               ><span class="still-mac">⌘ K</span><span class="still-other">Ctrl K</span></kbd
             >
           </button>

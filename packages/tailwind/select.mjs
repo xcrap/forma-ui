@@ -18,22 +18,54 @@ const dateParts = new Set([
   'times',
 ]);
 
+// The native compiler uses the same conditions when preparing its embedded styles.
+export const groups = {
+  $dates: ['date-picker', 'datetime-picker', 'calendar', 'time-picker'],
+  $directions: ['calendar', 'carousel', 'kanban'],
+  $menus: ['dropdown', 'context'],
+  $steps: ['table', 'resizable'],
+  $uploads: ['composer', 'file-upload'],
+  $surfaces: ['popover', 'hover-card', 'context', 'composer'],
+};
+const owners = new Map(
+  Object.entries({
+    submenu: '$menus',
+    'direction-icon': '$directions',
+    steps: '$steps',
+    'count-words': 'field',
+    reveal: 'password-input',
+    dropzone: 'file-upload',
+    files: 'file-upload',
+    file: '$uploads',
+    surface: '$surfaces',
+    'rail-tip': 'sidebar',
+  }),
+);
+export function requiredComponent(node) {
+  if (node.type !== 'attribute') return;
+  if (node.attribute === 'data-chart-value') return 'chart';
+  if (node.attribute === 'data-file-list') return 'file-picker';
+  if (node.attribute === 'data-clear-files') return 'composer';
+  if (node.operator !== '=') return;
+  if (node.attribute === 'data-for' && node.value === 'action-bar') return 'action-bar';
+  if (node.attribute === 'data-fui') return node.value;
+  if (node.attribute === 'data-part')
+    return dateParts.has(node.value) ? '$dates' : owners.get(node.value);
+}
+
 /**
  * Remove only impossible branches. :where has zero specificity, whereas :is, :has
  * and CSS nesting inherit the strongest branch, even one that never matches.
  * Never reason about a negative or structural condition such as :not or :nth-child.
  */
 function selectors(names) {
-  const dates = ['date-picker', 'datetime-picker', 'calendar', 'time-picker'].some((name) =>
-    names.has(name),
-  );
+  const keys = new Set(names);
+  for (const [key, owners] of Object.entries(groups)) {
+    if (owners.some((owner) => names.has(owner))) keys.add(key);
+  }
   function possible(node) {
-    if (node.type === 'attribute') {
-      if (node.attribute === 'data-chart-value') return names.has('chart');
-      if (node.operator !== '=') return true;
-      if (node.attribute === 'data-fui') return names.has(node.value);
-      if (node.attribute === 'data-part' && dateParts.has(node.value)) return dates;
-    }
+    const required = requiredComponent(node);
+    if (required) return keys.has(required);
     if (node.type === 'pseudo' && [':where', ':is', ':has'].includes(node.value))
       return keep(node, node.value === ':where');
     return true;
@@ -46,7 +78,7 @@ function selectors(names) {
     return true;
   }
   return (rule) => {
-    if (!/data-(?:fui|part|chart-value)/.test(rule.selector)) return;
+    if (!rule.selector.includes('data-')) return;
     const tree = selectorParser().astSync(rule.selector);
     const nested = rule.nodes.some((child) => child.nodes);
     if (!keep(tree, !nested)) rule.remove();

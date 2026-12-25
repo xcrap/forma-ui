@@ -261,9 +261,14 @@ function sweep(root, invalid = null) {
 
 const isWrong = ({ willValidate, validity }) => Boolean(willValidate) && !validity.valid;
 
-/** The rules of groups on the page. Every attempt asks them first. */
-const rules = new Set();
-const applyRules = () => rules.forEach((apply) => apply());
+/** An edit affects its own groups. A submit or reset checks all rules, including silent changes. */
+const choices = '[data-fui="checkbox-group"], [data-fui="pillbox"]';
+const rules = new Map();
+function applyRules(target) {
+  if (!rules.size) return;
+  if (!target) return rules.forEach((apply) => apply());
+  for (let node = target; node; node = node.parentElement) rules.get(node)?.();
+}
 /**
  * With `data-required` a group of checkboxes wants one of them. HTML has no rule for that, so the
  * first one that can be checked says it for all.
@@ -280,10 +285,10 @@ function requireChoice(root, signal) {
     first?.setCustomValidity(saidFor(first, 'required') ?? word(root, 'requiredLabel'));
     speaker = first;
   }
-  rules.add(apply);
+  rules.set(root, apply);
   apply();
   signal.addEventListener('abort', () => {
-    rules.delete(apply);
+    rules.delete(root);
     speaker?.setCustomValidity('');
   });
 }
@@ -301,12 +306,12 @@ export function requireWords(root, control, signal) {
     said = missing ? (saidFor(control, 'required') ?? emptyWords(control.ownerDocument)) : '';
     control.setCustomValidity(said);
   }
-  rules.add(apply);
+  rules.set(root, apply);
   apply();
   root.addEventListener('fui:editor-change', apply, { signal });
   judgeTogether(root, [control], signal);
   signal.addEventListener('abort', () => {
-    rules.delete(apply);
+    rules.delete(root);
     if (said && control.validationMessage === said) control.setCustomValidity('');
   });
 }
@@ -324,7 +329,7 @@ let presence;
  * away. A script that sets a value fires no event, so every attempt asks this too.
  */
 function recheck(target) {
-  applyRules();
+  applyRules(target);
   for (const [control, { byRule, note }] of problems) {
     const gone = !control.isConnected || !note.element.isConnected;
     if (gone || (!isWrong(control) && (byRule || control === target))) clearProblem(control);
@@ -636,13 +641,16 @@ export function enhanceField(root) {
   // An application that draws its errors itself also takes them away itself.
   if (root.matches(fieldSelector + ':not([data-controlled])'))
     endAnswer(root, Array.from(root.querySelectorAll(entries)).filter(owns), signal);
-  if (root.matches('[data-fui="checkbox-group"], [data-fui="pillbox"]'))
-    requireChoice(root, signal);
+  if (root.matches(choices)) requireChoice(root, signal);
   root.addEventListener(
     'fui:refresh',
     () => {
       prepareAll();
-      applyRules();
+      applyRules(root);
+      // The refresh can also come from the field around a group or editor.
+      if (rules.size)
+        for (const child of root.querySelectorAll(choices + ', [data-fui="editor"]'))
+          rules.get(child)?.();
     },
     { signal },
   );

@@ -2,9 +2,26 @@
 
 Made by [Cesar Couto](https://www.cesarcouto.com). [MIT license](LICENSE).
 
-This pre-alpha package uses Tailwind CSS 4.3.5 or later in the 4.x series. Forma supports Chrome and Edge 123, Firefox 125, Safari 17.5 and newer. Use Node.js 22.18 or newer for the optional scanner.
+This pre-alpha package uses Tailwind CSS 4.3.5 or later in the 4.x series. Forma supports Chrome and Edge 123, Firefox 125, Safari 17.5 and newer. Use Node.js 22.18 or newer for the optional JavaScript scanner.
 
-For plain HTML or PHP without a build step, extract the [standalone ZIP](https://github.com/xcrap/forma-ui/releases) into your public directory and link `/forma/styles/index.css`. Install the packages below for Tailwind or the optional [HTML and PHP scanner](#plain-html-and-php).
+## Native CLI
+
+For a separate `forma.min.css` and `forma.min.js` with only the components your templates use, [install the native CLI once](https://github.com/xcrap/forma-ui#install-the-cli-once) and run this in your project.
+
+```sh
+fui build -i ./sources/styles.css -o ./public/
+```
+
+Forma reads your `@source` paths. Keep your existing Tailwind build for utilities. Add `--watch` during development. For plain HTML use `fui build -i "./templates/**/*.html" -o ./public/`.
+
+Link the generated files before your compiled Tailwind stylesheet. Skip the script for static components. Deploy `forma-assets/` beside the CSS.
+
+```html
+<link rel="stylesheet" href="/forma.min.css" />
+<script defer src="/forma.min.js"></script>
+```
+
+Standard Tailwind utilities work without this package. For catalog utilities like `text-fui-muted`, install the packages below and add `@import '@forma-ui/tailwind/tokens.css';` after your Tailwind import. For sites without a build step, use the [standalone ZIP](https://github.com/xcrap/forma-ui/releases).
 
 ## Install the packages
 
@@ -21,7 +38,7 @@ When switching to registry versions, remove the local override with `bun pm pkg 
 
 ## Tailwind CLI with Bun and PHP
 
-Add one import to your existing stylesheet, immediately after Tailwind and before any `@source` or `@plugin` rules. Keep your own source paths. This example uses `src/site.css` to scan PHP templates and files in `src/`.
+Use this setup in place of the native CLI to bundle Forma into your own stylesheet and select JavaScript behaviors manually. Add one import to your existing stylesheet, immediately after Tailwind and before any `@source` or `@plugin` rules. Keep your own source paths. This example uses `src/site.css` to scan PHP templates and files in `src/`.
 
 ```css
 @import 'tailwindcss' source(none);
@@ -75,7 +92,7 @@ For multiple components, import each behavior list and combine them in one call.
 
 ## Plain HTML and PHP
 
-For a smaller stylesheet, install the same core and Tailwind archives with Bun. Run `bun run fui` in your project to scan templates and write ready CSS to `public/forma.css` with assets in `public/forma-assets/`. Use `bun run fui --watch` to rebuild on edits. Neither command compiles Tailwind.
+The older JavaScript scanner in this package generates CSS only. To use it, install the same core and Tailwind archives with Bun. Run `bun run fui` in your project to scan templates and write ready CSS to `public/forma.css` with assets in `public/forma-assets/`. Use `bun run fui --watch` to rebuild on edits. Neither command compiles Tailwind.
 
 Replace the original stylesheet link with this one.
 

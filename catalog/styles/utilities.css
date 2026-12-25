@@ -3,4 +3,4 @@
 @import 'tailwindcss/utilities.css' layer(utilities) source(none);
 @import '@forma-ui/tailwind/tokens.css';
 @source '../tailwind.ts';
-@source inline('rounded-fui-full text-fui-muted');
+@source inline('rounded-full rounded-fui-full text-fui-muted');

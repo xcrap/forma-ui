@@ -7,11 +7,12 @@ Preview available as archives. The [installation guide](README.md#use-forma-in-a
 ### For projects using Forma
 
 1. The catalog opens in Tailwind mode on a first visit. HTML and React remain available, and the catalog remembers the choice.
-2. The new `@forma-ui/tailwind` package provides theme utilities, state variants and the `fui` command for selecting component styles. To switch, replace your standalone stylesheet with the [Tailwind entry](packages/tailwind/README.md#start-in-a-tailwind-app). Keep your existing `data-fui` markup and JavaScript setup.
+2. The [native CLI](README.md#install-the-cli-once) builds `forma.min.css` and `forma.min.js` from your templates or Tailwind sources. Run `fui build -i ./sources/styles.css -o ./public/` and add `--watch` during development. Keep your existing `data-fui` markup.
 3. Standalone HTML projects can replace their entire `forma/` directory with the one in the ZIP. Existing stylesheet and script URLs still work. React 19 projects can continue using `@forma-ui/core/styles.css`.
 4. The three npm archives and the standalone ZIP share a version. Verify downloads against `SHA256SUMS` before distribution.
 5. Tailwind projects can prefix utilities, reset the color palette and use strict TypeScript stylesheet imports. The scanner recognizes components destructured from React namespace imports.
 6. Copied Tailwind examples preserve the widths of phone navigation bars and individual statistics.
+7. The optional [Tailwind package](packages/tailwind/README.md#install-the-packages) provides theme utilities and state variants. Existing CSS commands still work. The package forwards `fui build` to the installed native CLI.
 
 ### For contributors
 

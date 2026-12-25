@@ -627,7 +627,14 @@ async function checkFirstPaint(browser, origin) {
     await still.getByRole('link', { name: 'Get started' }).click();
     await expect(still).toHaveURL(origin + '/guides/installation/');
     await expect(still.getByRole('heading', { level: 1 })).toBeInViewport();
-    await expect(still.locator('.without-script pre').first()).toContainText('bun run build:forma');
+    const snippets = still.locator('.without-script pre');
+    await expect(snippets.first()).toHaveText('bun install\nbun run install:cli');
+    for (const command of [
+      'fui build -i ./sources/styles.css -o ./public/',
+      'fui build -i "./templates/**/*.html" -o ./public/',
+      'bun run build:forma',
+    ])
+      await expect(snippets.filter({ hasText: command })).toBeVisible();
     // Every component is reached from there, with an example that works.
     await still.goto(origin + '/components/');
     await still.getByRole('link', { name: 'Accordion' }).click();

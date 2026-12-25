@@ -48,6 +48,7 @@ const references = [
   'interestfor',
   'data-dialog-open',
   'data-command-open',
+  'data-toast-target',
   ...['activedescendant', 'controls', 'describedby', 'details', 'errormessage', 'labelledby'].map(
     (name) => 'aria-' + name,
   ),

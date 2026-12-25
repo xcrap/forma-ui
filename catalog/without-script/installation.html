@@ -1,3 +1,41 @@
+<h2 data-fui="heading">Install the CLI once</h2>
+<p data-fui="text">
+  Put <code>fui</code> on your <code>PATH</code>. One copy works across projects. Check
+  <a href="https://github.com/xcrap/forma-ui/releases">GitHub Releases</a> for available builds.
+</p>
+<p data-fui="text">
+  To build it yourself, run this in the Forma UI folder with Bun, Node.js 22.18 or later and Rust
+  1.88 or later. Make sure <code>~/.local/bin</code> is on your <code>PATH</code>.
+</p>
+<pre tabindex="0"><code>bun install
+bun run install:cli</code></pre>
+<h2 data-fui="heading" id="tailwind">Tailwind CSS 4</h2>
+<p data-fui="text">
+  Point Forma at your stylesheet. It reads the <code>@source</code> paths for your templates. Keep
+  your usual Tailwind build for utilities.
+</p>
+<pre tabindex="0"><code>fui build -i ./sources/styles.css -o ./public/</code></pre>
+<p data-fui="text">
+  For example, in <code>sources/styles.css</code> use paths relative to the file.
+</p>
+<pre tabindex="0"><code>@import 'tailwindcss' source(none);
+@source '../templates/**/*.php';</code></pre>
+<h2 data-fui="heading" id="html">Plain HTML</h2>
+<p data-fui="text">You can point Forma directly at templates instead.</p>
+<pre tabindex="0"><code>fui build -i "./templates/**/*.html" -o ./public/</code></pre>
+<h2 data-fui="heading">Link the files</h2>
+<p data-fui="text">
+  Both commands select styles and behavior together. Link the files before your compiled Tailwind
+  stylesheet if you use one. Skip the script for static components. Deploy
+  <code>forma-assets/</code>
+  beside the CSS.
+</p>
+<pre tabindex="0"><code>&lt;link rel="stylesheet" href="/forma.min.css"&gt;
+&lt;script defer src="/forma.min.js"&gt;&lt;/script&gt;</code></pre>
+<p data-fui="text">
+  Add <code>--watch</code> to rebuild on edits. For component names chosen at runtime, add
+  <code>--include dialog,toast</code> with the names you need.
+</p>
 <!-- downloads -->
 <div data-fui="cluster">
   <a
@@ -34,7 +72,7 @@
   >
 </div>
 <!-- end downloads -->
-<h2 data-fui="heading" id="html">Standalone HTML</h2>
+<h2 data-fui="heading">Standalone HTML</h2>
 <p data-fui="text">
   Extract the standalone ZIP into your public directory to use Forma without a build step. To build
   the files yourself, run these commands in the Forma UI folder.
@@ -51,21 +89,42 @@ cp -R dist/forma ../my-site/public/</code></pre>
   import { enhance } from '/forma/src/index.js';
   enhance();
 &lt;/script&gt;</code></pre>
-<h3 data-fui="heading">Optional smaller CSS for HTML or PHP</h3>
+<h2 data-fui="heading" id="packages">Build the package archives</h2>
 <p data-fui="text">
-  Install the core and Tailwind archives with the <a href="#tailwind">Bun commands below</a>. Run
-  <code>bun run fui</code> in your project to scan templates and write
-  <code>public/forma.css</code> and <code>public/forma-assets/</code> without compiling Tailwind.
-  Use <code>bun run fui --watch</code> to rebuild on edits. Replace the original stylesheet link and
-  keep the <code>enhance()</code> script.
-</p>
-<pre tabindex="0"><code>&lt;link rel="stylesheet" href="/forma.css"&gt;</code></pre>
-<h2 data-fui="heading" id="tailwind">Tailwind CSS 4</h2>
-<p data-fui="text">
-  For Tailwind CSS 4.3.5 or later in the 4.x series, build the packages in the Forma UI folder.
+  If you already have the downloads, skip this step. To build the React and Tailwind packages and
+  their shared core, run these commands in the Forma UI folder with Bun, Node.js 22.18 or later, npm
+  and the <code>zip</code> command. The archives go into <code>dist/release/</code>.
 </p>
 <pre tabindex="0"><code>bun install
 bun run pack:release</code></pre>
+<h2 data-fui="heading" id="react">React 19</h2>
+<p data-fui="text">
+  Keep the core and React <a href="#packages">archives</a> next to your app’s
+  <code>package.json</code>. Run these commands there so Bun uses the local core archive.
+</p>
+<pre tabindex="0"><code>bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-{{version}}.tgz
+bun add ./forma-ui-core-{{version}}.tgz ./forma-ui-react-{{version}}.tgz</code></pre>
+<p data-fui="text">
+  Import the stylesheet once where your app starts. React components attach their own behavior, so
+  you can skip <code>enhance()</code>.
+</p>
+<pre tabindex="0"><code>import '@forma-ui/core/styles.css';
+import { Button } from '@forma-ui/react';
+
+export function Save() {
+  return &lt;Button type="submit"&gt;Save&lt;/Button&gt;;
+}</code></pre>
+<p data-fui="text">
+  In the Next.js App Router, import the stylesheet in <code>app/layout.tsx</code>. When a Server
+  Component directly imports a copied example that uses state, event handlers or browser APIs, put
+  <code>'use client'</code> before the example’s imports.
+</p>
+<h2 data-fui="heading">Optional Tailwind integration</h2>
+<p data-fui="text">
+  For catalog utilities like <code>text-fui-muted</code>, install these packages and add
+  <code>@import '@forma-ui/tailwind/tokens.css';</code> after your Tailwind import.
+</p>
+<p data-fui="text">Use Tailwind CSS 4.3.5 or later in the 4.x series.</p>
 <p data-fui="text">
   Keep the core and Tailwind archives next to your project’s <code>package.json</code>. The first
   command tells Bun to use the local core archive. For React 19, add the React archive to the
@@ -74,7 +133,8 @@ bun run pack:release</code></pre>
 <pre tabindex="0"><code>bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-{{version}}.tgz
 bun add ./forma-ui-core-{{version}}.tgz ./forma-ui-tailwind-{{version}}.tgz</code></pre>
 <p data-fui="text">
-  If you use the Tailwind CLI, add the Forma import immediately after Tailwind, before your
+  To build with the Tailwind CLI alone, remove the separate Forma links and use this import before
+  your
   <code>@source</code> and <code>@plugin</code> rules. Keep your own paths. This example uses
   <code>src/site.css</code>.
 </p>
@@ -111,8 +171,8 @@ bun add ./forma-ui-core-{{version}}.tgz ./forma-ui-tailwind-{{version}}.tgz</cod
   &lt;button type="button" data-fui="button" data-dialog-close&gt;Done&lt;/button&gt;
 &lt;/dialog&gt;</code></pre>
 <p data-fui="text">
-  In the JavaScript entry that Bun builds, such as <code>src/site.js</code>, import only the
-  dialog behavior.
+  In the JavaScript entry that Bun builds, such as <code>src/site.js</code>, import only the dialog
+  behavior.
 </p>
 <pre tabindex="0"><code>import { enhanceWith, dialogBehaviors } from '@forma-ui/core/behaviors';
 

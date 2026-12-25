@@ -10,3 +10,5 @@ packages/core/styles/*.css
 !packages/core/styles/index.css
 !packages/core/styles/typography.css
 !packages/core/styles/tokens.css
+cli/generated/
+cli/target/

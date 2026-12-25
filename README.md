@@ -8,6 +8,87 @@ Forma UI provides **73 component families and two admin patterns** for Tailwind 
 
 ## Use Forma in a project
 
+The native `fui` command builds **one stylesheet and one script** from the components your templates use. You can run it in any project without a JavaScript runtime, a plugin or a configuration file.
+
+### Install the CLI once
+
+Download the `fui` archive for your platform from [GitHub Releases](https://github.com/xcrap/forma-ui/releases). Extract it and put `fui` on your `PATH` (`fui.exe` on Windows). Run `fui --version` to check the installation. One copy serves all your projects.
+
+To build and install from source, run this in the Forma UI folder with Bun, Node.js 22.18 or later and Rust 1.88 or later.
+
+```sh
+bun install
+bun run install:cli
+```
+
+Make sure `~/.local/bin` is on your `PATH`. For a portable copy, `bun run build:cli` leaves the binary in `cli/target/release/`.
+
+### Build for Tailwind or plain HTML
+
+**Tailwind CSS 4**. Point Forma at your existing stylesheet. Explicit `@source` paths define the scope of this bundle. With just `@import 'tailwindcss';`, Forma scans the directory where you run the command. Keep your usual Tailwind command for the rest of your CSS.
+
+```sh
+fui build -i ./sources/styles.css -o ./public/
+```
+
+For example, this `sources/styles.css` limits scanning to your PHP templates. Paths are relative to the stylesheet.
+
+```css
+@import 'tailwindcss' source(none);
+@source '../templates/**/*.php';
+```
+
+**Plain HTML**. You can pass a template pattern directly. Keep the quotes so Forma sees the whole pattern.
+
+```sh
+fui build -i "./templates/**/*.html" -o ./public/
+```
+
+Link the generated files in the page head, before your compiled Tailwind stylesheet if you use one. Deploy `forma-assets/` beside the CSS.
+
+```html
+<link rel="stylesheet" href="/forma.min.css" />
+<script defer src="/forma.min.js"></script>
+```
+
+Try this in a template, then rebuild. The script starts automatically. If you only use static components, you can leave out the script.
+
+```html
+<button type="button" data-fui="button" data-dialog-open="review">Review article</button>
+<dialog id="review" data-fui="dialog" aria-labelledby="review-title">
+  <h2 id="review-title">Article review</h2>
+  <button type="button" data-fui="button" data-dialog-close>Done</button>
+</dialog>
+```
+
+The generated script handles markup such as `data-dialog-open` and `data-toast-target` automatically. Examples with explicit JavaScript imports use the standalone ZIP for `/forma/src/…` or a bundler for `@forma-ui/core`. The generated script has no module exports. Use only one initializer per page.
+
+Forma selects components per build. Use a separate input and output folder for each site, section or page that needs a different bundle. Keep component names literal. If your CMS chooses them at runtime, append `--include dialog,toast` with the names you need.
+
+### Automate builds with Bun
+
+Add the command to your existing build and run it with `--watch` alongside your development server. For a project where Forma is the only build step, these scripts in `package.json` are enough for `bun run dev` and `bun run build`.
+
+```json
+{
+  "scripts": {
+    "dev": "fui build -i ./sources/styles.css -o ./public/ --watch",
+    "build": "fui build -i ./sources/styles.css -o ./public/"
+  }
+}
+```
+
+To keep a site and admin separate, give each stylesheet its own `@source` paths and each command its own destination.
+
+```sh
+fui build -i ./sources/styles.css -o ./public/
+fui build -i ./sources-admin/styles.css -o ./public/admin/
+```
+
+## Standalone ZIP and optional packages
+
+Use the ZIP for a site without a build step. Use the packages for React, Tailwind theme utilities or integration with your own bundler.
+
 Download the preview archives from [GitHub Releases](https://github.com/xcrap/forma-ui/releases) or build them in the Forma UI workspace. The examples use Bun. The build also needs Node.js 22.18 or later, its bundled npm CLI and the `zip` command.
 
 ```sh
@@ -17,7 +98,7 @@ bun run pack:release
 
 The `dist/release/` directory contains three package archives, a standalone ZIP and checksums. For static HTML, extract the ZIP at the site root and keep the `forma/` directory together.
 
-For Tailwind, React or the optional HTML scanner, keep the required archives next to your app’s `package.json` for future installs. Run this once in that directory so Bun resolves the shared core dependency from the local archive.
+For the Tailwind or React packages, keep the required archives next to your app’s `package.json` for future installs. Run this once in that directory so Bun resolves the shared core dependency from the local archive.
 
 ```sh
 bun pm pkg set overrides.@forma-ui/core=./forma-ui-core-0.1.0.tgz
@@ -33,7 +114,9 @@ Then run the command for your project. When switching to registry versions, remo
 
 ### Tailwind
 
-If your PHP project already uses the Tailwind CLI, add one line to your existing stylesheet. Put the Forma import immediately after Tailwind, before your `@source` and `@plugin` rules. Keep your own paths. This example uses `src/site.css`.
+The native CLI works with standard Tailwind utilities. For catalog classes like `text-fui-muted`, add `@import '@forma-ui/tailwind/tokens.css';` just after the Tailwind import.
+
+To build all your CSS with the Tailwind CLI alone, use the automatic import below. This replaces the native build and both generated file links. The import includes the theme utilities. Add the JavaScript behaviors you need separately. Put the Forma import immediately after Tailwind, before your `@source` and `@plugin` rules. Keep your own paths. This example uses `src/site.css`.
 
 ```css
 @import 'tailwindcss' source(none);
@@ -92,7 +175,7 @@ bun install
 bun run dev
 ```
 
-Open the local URL printed by Vite.
+Open the local URL printed in your terminal.
 
 When copying examples, replace links under `/examples/html/` with your own destinations. The demo photos are separate from the packages. Use your own images or copy [the photos](examples/html/art) to `public/examples/html/art/`.
 
@@ -156,11 +239,7 @@ Serve the page over HTTP. Load the stylesheet once, then call `enhance()` to att
 </script>
 ```
 
-**Optional smaller CSS for HTML or PHP.** Install the core and Tailwind archives with [the Bun commands above](#use-forma-in-a-project). Run `bun run fui` in your project to scan templates and write `public/forma.css` and `public/forma-assets/` without compiling Tailwind. Use `bun run fui --watch` to rebuild on edits. Replace the stylesheet link with the one below and keep the same `enhance()` script.
-
-```html
-<link rel="stylesheet" href="/forma.css" />
-```
+For a smaller bundle, use the [native CLI](#install-the-cli-once) in place of the standalone files.
 
 Forma styles only what has a `data-fui` attribute. Add `data-fui="page"` to the `html` element to give your theme to what the browser draws by itself as well: selected text, scrollbars, the caret, list markers, focus rings and native controls.
 
@@ -281,7 +360,7 @@ The root entry exports all public components and types. These family entry point
 
 Forma works in Chrome and Edge 123, Firefox 125, Safari 17.5 and all later ones. The React package needs React 19 and brings its types.
 
-In Next.js, import the stylesheet in `app/layout.tsx`. What needs the browser is marked with `'use client'`, so a server component can use it. The package check renders the components on a server and hydrates them, but does not run Next.js.
+In the Next.js App Router, import the stylesheet in `app/layout.tsx`. Forma marks its interactive components with `'use client'`. When a Server Component directly imports a copied example that uses state, event handlers or browser APIs, put [`'use client'`](https://nextjs.org/docs/app/api-reference/directives/use-client) before the example’s imports. The package check covers server rendering and hydration. It does not run Next.js.
 
 The catalog uses Tailwind without Preflight to keep native defaults on unstyled descendants. To match it with a bundler and the full CSS import, use this entry.
 
@@ -375,7 +454,7 @@ A short script in the head shows the saved choice before the first paint. It is 
 
 The shared stylesheet loads self-hosted Latin and Latin Extended files of the variable DM Sans font. The WOFF2 files and OFL license travel with the core styles. Set `--fui-font` to use your application's font stack. DM Sans has no fixed-width figures, so aligned numbers use `--fui-font-numeric`. Point it at `var(--fui-font)` if your typeface supports them.
 
-Right-to-left layouts follow the `dir` attribute through `:dir(rtl)`. Build tools that target older browsers can rewrite that selector as a list of languages, and `dir="rtl"` alone then has no effect. In Vite, set `build.cssTarget` to browsers that support it, as [this workspace does](vite.config.js).
+The native CLI preserves `:dir(rtl)` so right to left layouts follow the `dir` attribute. If you process the CSS again, target browsers that support this selector. Older targets can cause build tools to replace it with a list of languages.
 
 For component-specific changes, target public markup such as `[data-fui='button'][data-variant='secondary']`. Sizes use `data-size`. Interactive state uses native and ARIA attributes such as `disabled`, `checked`, `open`, `aria-pressed` and `aria-selected`.
 
@@ -402,6 +481,8 @@ bun run check:a11y
 bun run check:behaviors
 bun run check:control
 ```
+
+To check the native CLI with Rust installed, run `bun run build:cli` followed by `bun run check:cli`. The [release checklist](RELEASE.md#verify-the-native-cli) covers the Rust tests and the extracted archives.
 
 The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted HTML and React examples. The behavior check operates interactive components with pointer and keyboard in HTML and React, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 

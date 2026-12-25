@@ -78,7 +78,7 @@ export function ThemeOutput({
   ].join('');
   const page = [
     `<html lang="en"${attributes}>`,
-    link('/forma/styles/index.css'),
+    link(form === 'look' ? '/forma.min.css' : '/forma/styles/index.css'),
     ...(form === 'css' && look !== defaultTheme.look
       ? [link(`/forma/styles/themes/${look}.css`)]
       : []),
@@ -147,6 +147,19 @@ export function ThemeOutput({
           </Button>
         </div>
       </div>
+      <p>
+        {form === 'look' ? (
+          <>
+            This example uses <code>fui build</code>. With the standalone ZIP, replace{' '}
+            <code>/forma.min.css</code> with <code>/forma/styles/index.css</code>.
+          </>
+        ) : (
+          <>
+            This example uses the standalone ZIP. With <code>fui build</code>, choose Look file to
+            include the base look.
+          </>
+        )}
+      </p>
       <div className="output-code">
         <CodeBlock label={file} source={css} live />
         <CodeBlock label="index.html" source={page} live collapsible={false} />

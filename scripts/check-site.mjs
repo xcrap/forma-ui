@@ -27,9 +27,28 @@ async function codeOf(page, label) {
   return blocks.allTextContents();
 }
 
+async function checkNativeSetup(page, command) {
+  const commands = await codeOf(page, 'Terminal');
+  assert.equal(commands[0], 'bun install\nbun run install:cli');
+  assert.equal(commands[1], command);
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+    ),
+    'Installation steps fit beside the preview',
+  );
+  const [head] = await codeOf(page, 'Page head');
+  assert.equal(
+    head,
+    '<link rel="stylesheet" href="/forma.min.css">\n<script defer src="/forma.min.js"></script>',
+  );
+}
+
 /** A page made from the code of the installation steps works, and wears the theme. */
 async function checkInstallation(page, origin) {
-  const [head, body, script] = await codeOf(page, 'index.html');
+  await checkNativeSetup(page, 'fui build -i "./templates/**/*.html" -o ./public/');
+  const [body] = await codeOf(page, 'templates/article.html');
+  const [head, script] = await codeOf(page, 'index.html');
   const [order] = await codeOf(page, 'site.css');
   await page.evaluate(() => location.assign('/guides/control/#words'));
   const [words] = await codeOf(page, 'site.js');
@@ -109,10 +128,21 @@ async function checkTailwind(page, origin) {
     'aria-selected',
     'true',
   );
+  await checkNativeSetup(page, 'fui build -i ./sources/styles.css -o ./public/');
+  const [bun] = await codeOf(page, 'package.json');
+  const { scripts } = JSON.parse(bun);
+  assert.equal(scripts.build, 'fui build -i ./sources/styles.css -o ./public/');
+  assert.equal(scripts.dev, scripts.build + ' --watch');
+  const [source] = await codeOf(page, 'sources/styles.css');
+  assert.ok(source.includes("@source '../templates/**/*.php';"));
+  const [exampleMarkup] = await codeOf(page, 'templates/article.php');
+  assert.match(exampleMarkup, /class="rounded-full" data-dialog-open="review"/);
   const terminal = await codeOf(page, 'Terminal');
   assert.ok(terminal.some((command) => /^bun add .*forma-ui-tailwind/m.test(command)));
-  const [target] = await codeOf(page, 'vite.config.js');
-  assert.ok(target.includes("import { defineConfig } from 'vite';"));
+  await expect(page.getByRole('link', { name: 'GitHub Releases' })).toHaveAttribute(
+    'href',
+    'https://github.com/xcrap/forma-ui/releases',
+  );
   // One line for the Tailwind CLI, and further down the whole library for a bundler.
   const sheets = await codeOf(page, 'src/site.css');
   assert.match(
@@ -124,7 +154,7 @@ async function checkTailwind(page, origin) {
     /@layer theme, base,.*utilities;\s*@import 'tailwindcss';\s*@import '@forma-ui\/tailwind';/,
   );
   const trigger = page.getByRole('button', { name: 'Review article' });
-  // rounded-fui-full must win over the component's own radius.
+  // rounded-full must win over the component's own radius.
   await expect
     .poll(() => trigger.evaluate((node) => parseFloat(getComputedStyle(node).borderRadius)))
     .toBeGreaterThan(100);
@@ -351,7 +381,9 @@ async function checkFiles(browser, origin) {
         document.querySelectorAll('h1:not(.without-script-example h1)'),
         (node) => node.textContent,
       ),
-      links: [...document.querySelectorAll('main a')].map((link) => link.pathname),
+      links: [...document.querySelectorAll('main a')].map((link) =>
+        link.origin === location.origin ? link.pathname : link.href,
+      ),
       words: document.querySelector('main').innerText.length,
     }));
     if (route !== 'overview') {
@@ -364,7 +396,16 @@ async function checkFiles(browser, origin) {
       about.set(text, route);
     }
     assert.ok(words > 100, route + ' says something without JavaScript');
-    for (const link of links) linked.add(link);
+    for (const link of links) {
+      if (link.startsWith('/')) linked.add(link);
+      else
+        assert.ok(
+          ['https://github.com/xcrap/forma-ui/releases', 'https://www.cesarcouto.com/'].includes(
+            link,
+          ),
+          'Unexpected external link ' + link,
+        );
+    }
   }
   // Without JavaScript too, every component can be reached.
   for (const route of Object.keys(intros))
@@ -466,6 +507,10 @@ const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const files = (pattern) => globSync(pattern, { cwd: root }).sort();
 
+// Tailwind directives belong to the compiler input, never to a browser stylesheet.
+for (const file of files('dist/assets/*.css'))
+  assert.doesNotMatch(await read(file), /@(?:theme|custom-variant|reference|source|apply)\b/, file);
+
 // What only the examples of the docs use stays out of the library.
 const partsOf = (css) => new Set(css.match(/(?<=\[data-part=')[\w-]+/g));
 const ours = partsOf(
@@ -508,7 +553,7 @@ const installation = await read('catalog/components/Guides.tsx');
 const packed = await Promise.all(files('packages/*/README.md').map(read));
 for (const text of [readme, installation, ...packed])
   assert.ok(text.replace(/\s+/g, ' ').includes(supported), 'The browsers are ' + supported);
-assert.ok(installation.includes(`[${browsers.map((name) => `'${name}'`).join(', ')}]`));
+assert.ok(installation.includes(':dir(rtl)') && installation.includes('dir="rtl"'));
 
 // Every event has a row. The two left out are how our own React components talk to the scripts.
 const rows = entries.flatMap((entry) => entry.api ?? reference[entry.id]);
@@ -543,10 +588,15 @@ for (const [query, id] of Object.entries({
   fonts: 'tokens',
   rtl: 'accessibility',
   translation: 'control?section=words',
+  rust: 'installation',
   bun: 'installation',
   bunx: 'installation',
   'browser support': 'installation?section=browsers',
-  tailwind: 'installation?section=reset',
+  tailwind: 'installation?section=tailwind',
+  cli: 'installation',
+  'fui build': 'installation',
+  'confirm delete': 'alert-dialog',
+  'searchable select': 'select',
   'css reset': 'installation?section=reset',
   cluster: 'stack?section=cluster',
   datatable: 'table',

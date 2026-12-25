@@ -1,0 +1,25 @@
+[package]
+name = "fui"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "Build just the Forma UI styles and behavior used by your templates"
+license = "MIT"
+publish = false
+
+[[bin]]
+name = "fui"
+path = "src/main.rs"
+
+[dependencies]
+globset = "0.4"
+notify = "8"
+regex = "1"
+serde_json = "1"
+walkdir = "2"
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = "thin"
+codegen-units = 1

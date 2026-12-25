@@ -64,19 +64,3 @@ export function isHere(route: string) {
   const name = pageFor(route);
   return !name || (here.has(name) && (name !== 'detail' || examplesHere(route, currentLanguage())));
 }
-const idle = () =>
-  new Promise<void>((resolve) => {
-    if ('requestIdleCallback' in window) requestIdleCallback(() => resolve());
-    else setTimeout(resolve, 400);
-  });
-/**
- * Once the first page is up, the others are fetched, so every link after it opens at once. One after
- * the other and only while nothing else happens, so a press never waits for it.
- */
-export async function fetchOthers(stopped: () => boolean) {
-  for (const name of Object.keys(files) as PageName[]) {
-    await idle();
-    if (stopped()) return;
-    await fetchFile(name).catch(() => {});
-  }
-}

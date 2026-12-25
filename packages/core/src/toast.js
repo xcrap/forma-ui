@@ -34,10 +34,25 @@ function createStack(region) {
   let focused = false;
   let paused = false;
   let returnFocus;
-  // A dialog that is removed while it is open has no close event.
+  // A page swap can remove the region or a dialog without a close event.
   const removal = new win.MutationObserver(() => {
+    if (!region.isConnected) {
+      for (const entry of entries) {
+        win.clearTimeout(entry.timer);
+        entry.element.remove();
+      }
+      entries = [];
+      rest();
+      return;
+    }
     if (!host.isConnected) follow();
   });
+  function watchRemoval() {
+    removal.disconnect();
+    if (!region.isConnected) return;
+    for (const root of new Set([doc, region.getRootNode(), host.getRootNode()]))
+      removal.observe(root, { childList: true, subtree: true });
+  }
 
   /**
    * The modal dialog on top. The document cannot list the ones in shadow roots, but the followed
@@ -91,10 +106,9 @@ function createStack(region) {
    * into the dialog while it is open so they can still be read, hovered and dismissed.
    */
   function rehost() {
-    const modal = modalAbove();
+    const modal = region.isConnected && modalAbove();
     if (modal ? host.parentElement === modal : host === region) return false;
     const previous = host;
-    removal.disconnect();
     if (modal) {
       host = made(doc.createElement('div'));
       Object.assign(host.dataset, region.dataset);
@@ -104,9 +118,8 @@ function createStack(region) {
       watch(host, listeners.signal);
       // This event does not leave a shadow root.
       if (modal.getRootNode() !== doc) modal.addEventListener('close', follow, listeners);
-      for (const root of new Set([doc, modal.getRootNode()]))
-        removal.observe(root, { childList: true, subtree: true });
     } else host = region;
+    watchRemoval();
     for (const { element } of entries) insert(element);
     if (previous !== region) previous.remove();
     return true;
@@ -132,6 +145,7 @@ function createStack(region) {
     listeners = new AbortController();
     const { signal } = listeners;
     watch(region, signal);
+    watchRemoval();
     doc.addEventListener('visibilitychange', () => sync(), { signal });
     for (const type of ['toggle', 'close']) {
       doc.addEventListener(

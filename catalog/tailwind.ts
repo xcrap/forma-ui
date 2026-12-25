@@ -40,6 +40,10 @@ export function tailwindFrame(html: string) {
 // Scripts on a standalone page load the public files. A bundled app imports the package.
 export function packageImports(source: string) {
   return source
+    .replaceAll(
+      'This import needs the standalone ZIP extracted at the site root.',
+      'Bundle this script with @forma-ui/core installed.',
+    )
     .replaceAll("from '/forma/src/index.js'", "from '@forma-ui/core'")
     .replaceAll("from '/forma/src/theme.js'", "from '@forma-ui/core/theme'");
 }

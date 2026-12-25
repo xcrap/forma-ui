@@ -1,0 +1,192 @@
+use crate::scan::Template;
+use crate::sources::{RECURSIVE_WATCH, ignored};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, RecvTimeoutError, channel};
+use std::time::{Duration, Instant};
+
+use notify::{
+    Config, Event, EventKind, RecommendedWatcher, RecursiveMode, Watcher, event::ModifyKind,
+};
+
+pub struct Changes {
+    watcher: RecommendedWatcher,
+    events: Receiver<notify::Result<Event>>,
+    roots: BTreeSet<PathBuf>,
+    sources: BTreeSet<PathBuf>,
+    // Retain names only. Template contents never need to stay in memory.
+    pub cached: BTreeMap<PathBuf, Template>,
+}
+
+impl Changes {
+    pub fn new() -> Result<Self, String> {
+        let (sender, events) = channel();
+        let watcher = RecommendedWatcher::new(
+            move |event| {
+                let _ = sender.send(event);
+            },
+            Config::default().with_follow_symlinks(false),
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(Self {
+            watcher,
+            events,
+            roots: BTreeSet::new(),
+            sources: BTreeSet::new(),
+            cached: BTreeMap::new(),
+        })
+    }
+
+    pub fn track(&mut self, roots: Vec<PathBuf>) -> Result<(), String> {
+        // Source roots can overlap. Keep even a nested vendor directory if
+        // explicitly requested, but only register one recursive OS watcher.
+        let sources = BTreeSet::from_iter(roots);
+        let mode = if RECURSIVE_WATCH {
+            RecursiveMode::Recursive
+        } else {
+            RecursiveMode::NonRecursive
+        };
+        let next: BTreeSet<_> = sources
+            .iter()
+            .filter(|root| {
+                !RECURSIVE_WATCH || !root.ancestors().skip(1).any(|p| sources.contains(p))
+            })
+            .cloned()
+            .collect();
+        // Removing a recursive parent may also cancel subscriptions below it.
+        // Drop obsolete watches before subscribing to newly selected children.
+        self.roots.retain(|dir| {
+            if next.contains(dir) {
+                return true;
+            }
+            let _ = self.watcher.unwatch(dir);
+            false
+        });
+        for dir in next {
+            if self.roots.contains(&dir) {
+                continue;
+            }
+            self.watcher
+                .watch(&dir, mode)
+                .map_err(|e| format!("Cannot watch {}: {e}", dir.display()))?;
+            self.roots.insert(dir);
+        }
+        self.sources = sources;
+        Ok(())
+    }
+
+    fn relevant(&self, event: &Event) -> bool {
+        if event.need_rescan() {
+            return true;
+        }
+        if matches!(event.kind, EventKind::Access(_)) {
+            return false;
+        }
+        event.paths.iter().any(|path| {
+            if matches!(
+                path.file_name().and_then(|s| s.to_str()),
+                Some(crate::output::CSS | crate::output::JS)
+            ) {
+                return false;
+            }
+            if self.cached.contains_key(path) {
+                return true;
+            }
+            for ancestor in path.ancestors() {
+                if self.sources.contains(ancestor) {
+                    return true;
+                }
+                if ignored(ancestor) {
+                    break;
+                }
+            }
+            false
+        })
+    }
+
+    // Editors often rename a temporary file over the original. Wait for the
+    // complete batch, including events affecting the directory itself.
+    pub fn wait(&mut self) -> Result<(), String> {
+        let mut deadline = None;
+        loop {
+            let event = if let Some(end) = deadline {
+                if Instant::now() >= end {
+                    return Ok(());
+                }
+                match self.events.recv_timeout(Duration::from_millis(55)) {
+                    Ok(event) => event,
+                    Err(RecvTimeoutError::Timeout) => return Ok(()),
+                    Err(_) => return Err("File watcher disconnected".into()),
+                }
+            } else {
+                self.events.recv().map_err(|e| e.to_string())?
+            };
+            let event = event.map_err(|e| e.to_string())?;
+            if !self.relevant(&event) {
+                continue;
+            }
+            deadline.get_or_insert_with(|| Instant::now() + Duration::from_millis(200));
+            if event.need_rescan() {
+                self.cached.clear();
+            } else {
+                for path in event.paths {
+                    if matches!(
+                        event.kind,
+                        EventKind::Remove(_) | EventKind::Modify(ModifyKind::Name(_))
+                    ) && self.roots.contains(&path)
+                    {
+                        // A replacement may have the same path but a new inode.
+                        // Its old watch no longer receives the next edit.
+                        self.roots.retain(|dir| {
+                            if !dir.starts_with(&path) {
+                                return true;
+                            }
+                            let _ = self.watcher.unwatch(dir);
+                            false
+                        });
+                    }
+                    if self.cached.remove(&path).is_none() {
+                        // A directory can be moved or replaced as a unit.
+                        let descendants = self
+                            .cached
+                            .range(path.clone()..)
+                            .map(|(key, _)| key)
+                            .take_while(|key| key.starts_with(&path))
+                            .cloned()
+                            .collect::<Vec<_>>();
+                        for file in descendants {
+                            self.cached.remove(&file);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn nested_watches_follow_a_change_in_source_scope() {
+        let dir = tempfile::tempdir().unwrap();
+        let base = dir.path().canonicalize().unwrap();
+        let nested = base.join("vendor/widgets");
+        fs::create_dir_all(&nested).unwrap();
+        let mut changes = Changes::new().unwrap();
+        let edit = |file: &str| Event::new(EventKind::Any).add_path(base.join(file));
+        changes.track(vec![base.clone()]).unwrap();
+        assert!(!changes.relevant(&edit("vendor/widgets/dialog.html")));
+        assert!(!changes.relevant(&edit("forma-assets/styles/icons/check.svg")));
+        assert!(!changes.relevant(&edit("public/forma.min.js")));
+        changes.track(vec![base.clone(), nested.clone()]).unwrap();
+        assert!(changes.relevant(&edit("vendor/widgets/dialog.html")));
+        assert!(!changes.relevant(&edit("vendor/unrelated/page.html")));
+        changes.track(vec![nested.clone()]).unwrap();
+        assert!(!changes.relevant(&edit("page.html")));
+        assert!(changes.relevant(&edit("vendor/widgets/dialog.html")));
+        assert_eq!(changes.roots, BTreeSet::from([nested]));
+    }
+}

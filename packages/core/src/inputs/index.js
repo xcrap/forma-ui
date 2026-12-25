@@ -9,9 +9,11 @@ export const numberInputBehaviors = [
   [
     '[data-fui="number-input"]',
     enhanceNumberInput,
-    ['input[type="number"]', '[data-part="increment"]', '[data-part="decrement"]'].map(
-      (part) => ':scope > ' + part,
-    ),
+    [
+      ':scope > input[type="number"]',
+      ':scope > [data-part="increment"]',
+      ':scope > [data-part="decrement"]',
+    ],
   ],
   ['[data-fui="number-input"]', enhanceField],
 ];

@@ -3,6 +3,12 @@
  * browsers that can move a node without taking it out of the page.
  */
 export function moveNode(parent, node, before = null) {
-  if (parent.moveBefore && node.isConnected) parent.moveBefore(node, before);
+  if (
+    parent.moveBefore &&
+    node.isConnected &&
+    parent.isConnected &&
+    node.ownerDocument === parent.ownerDocument
+  )
+    parent.moveBefore(node, before);
   else parent.insertBefore(node, before);
 }

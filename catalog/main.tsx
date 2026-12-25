@@ -19,7 +19,7 @@ import { TitleAlone } from './intros';
 import { entries, guides } from './registry';
 import { guideIds, routeIn } from './addresses';
 import { currentRoute, onAddress } from './navigate';
-import { fetchFile, fetchOthers, fetchPage, isHere, isPage, pageFor, type PageName } from './pages';
+import { fetchFile, fetchPage, isHere, isPage, pageFor, type PageName } from './pages';
 
 /** A page whose file comes on its own. It is drawn at once when the file is here already. */
 function Page({ name, ...props }: { name: PageName; [prop: string]: unknown }) {
@@ -76,14 +76,6 @@ function App() {
     if (!settle() && !first) window.scrollTo({ top: 0, behavior: 'instant' });
     if (!first) main.current?.focus({ preventScroll: true });
   }, [route]);
-  useEffect(() => {
-    let gone = false;
-    const timer = setTimeout(() => fetchOthers(() => gone), 1500);
-    return () => {
-      gone = true;
-      clearTimeout(timer);
-    };
-  }, []);
   useEffect(() => {
     // Browser chrome follows the page rather than the system preference.
     const page = getComputedStyle(document.body).backgroundColor;

@@ -18,7 +18,7 @@ const texts: Record<string, ReactNode> = {
     </>
   ),
   installation:
-    'Use Forma UI with Tailwind CSS, add the standalone files to an HTML page or install the React components.',
+    'Build just the CSS and JavaScript your templates use, download the standalone files or install the React components.',
   theming: (
     <>
       Start from one of {Object.keys(looks).length} looks, then change what you need. To do it by

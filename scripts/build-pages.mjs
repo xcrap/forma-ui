@@ -77,7 +77,9 @@ async function pageFrom(html, route, intros, release = false) {
   page = put(page, /(<title>)[^<]*/, escape(name) + ' · Forma UI');
   page = put(page, /(<meta\s+property="og:title"\s+content=")[^"]*/, escape(name));
   if (words) {
-    const more = isComponent(route) ? ' With its options and examples, for HTML and React.' : '';
+    const more = isComponent(route)
+      ? ' With options and examples for Tailwind, HTML and React.'
+      : '';
     const about = (words + more)
       .replace(/<[^>]+>/g, '')
       .replace(/\s+/g, ' ')

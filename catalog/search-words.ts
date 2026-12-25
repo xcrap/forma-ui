@@ -12,7 +12,7 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     accessibility: 'a11y aria contrast keyboard screen reader wcag rtl right to left direction',
     'action-bar': 'bulk actions save bar selection toolbar unsaved changes',
     accordion: 'collapse disclosure expander faq',
-    'alert-dialog': 'confirm confirmation modal',
+    'alert-dialog': 'confirm confirmation modal delete discard',
     autocomplete: 'combobox typeahead suggestions',
     avatar: 'initials picture user',
     badge: 'chip label pill status tag',
@@ -46,7 +46,7 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     'hover-card': 'preview popup',
     input: 'text box field textfield textbox',
     installation:
-      'get started setup start bun bunx npm import cdn enhance tailwindcss utilities standalone',
+      'cli fui build get started setup start bun bunx npm rust scanner purge watch minify import cdn enhance tailwindcss utilities standalone',
     'installation?section=browsers':
       'support supported chrome edge firefox safari typescript types nextjs vite ssr rtl',
     'installation?section=files': 'cdn cors host origin',
@@ -69,7 +69,7 @@ export const searchWords: Partial<Record<Page | `${GuideWithSections}?section=${
     rating: 'review score stars',
     resizable: 'pane split splitter',
     segmented: 'switcher toggle group view',
-    select: 'combobox dropdown listbox picker',
+    select: 'searchable combobox dropdown listbox picker',
     separator: 'divider line rule',
     'server-html': 'backend htmx php rails ssr templates turbo enhance',
     showcase: 'demo examples templates',

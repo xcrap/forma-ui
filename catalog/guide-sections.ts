@@ -4,6 +4,9 @@
 */
 export const guideSections = {
   installation: {
+    tailwind: 'Install with Tailwind',
+    html: 'Install with HTML',
+    react: 'Install with React',
     page: 'The rest of the page',
     reset: 'If your site has a CSS reset',
     browsers: 'Browsers and frameworks',

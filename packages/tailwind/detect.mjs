@@ -2,7 +2,7 @@
   The names a template does not spell out. A React component can render other components, and
   enhance() can add them long after the first paint. Keep every state of those components, too.
 */
-const dependencies = {
+export const dependencies = {
   'action-bar': ['button', 'icon'],
   'alert-dialog': ['dialog', 'field', 'input'],
   autocomplete: ['input', 'avatar', 'flag', 'icon'],
@@ -72,7 +72,7 @@ export function expand(names) {
 
 // Most components have the same name as their data-fui value, with capitals instead of hyphens.
 // Parts with no data-fui of their own need the styles of their host.
-const parts = {
+export const parts = {
   ButtonLink: 'button',
   CardLink: 'card',
   CardHeader: 'card',
@@ -126,14 +126,35 @@ function include(found, owner, name) {
 */
 const filled =
   /\bdata-fui\s*=\s*["'`]?\s*(<\?[^]*?\?>|\{\{[^]*?\}\}|\{%[^]*?%\}|<%[^]*?%>|\$?\{[^{}]*\})/g;
-const spelled = (code) =>
-  Array.from(code.matchAll(/(['"`])([a-z][a-z0-9-]*)\1/g), ([, , name]) => name);
+function spelled(code) {
+  const names = [];
+  for (const match of code.matchAll(/(['"`])([a-z][a-z0-9-]*)\1/g)) {
+    // Neither a lookup key nor an operand in a condition names the rendered
+    // component. Counting one would also suppress the dynamic name warning.
+    const before = code.slice(0, match.index).trimEnd();
+    const after = code.slice(match.index + match[0].length).trimStart();
+    if (/[\p{L}\p{N}_)\]]\s*\[$/u.test(before)) continue;
+    if (/(?:[!=]==?|<>)$/.test(before) || /^(?:[!=]==?|<>)/.test(after)) continue;
+    names.push(match[2]);
+  }
+  return names;
+}
 
 /** The lines where a component gets its name when the page runs, and none is spelled out. */
 export function unnamedLines(source) {
-  return Array.from(source.matchAll(filled))
-    .filter(([, code]) => !spelled(code).length)
-    .map(({ index }) => source.slice(0, index).split('\n').length);
+  const lines = [];
+  let line = 1;
+  let offset = 0;
+  for (const match of source.matchAll(filled)) {
+    if (spelled(match[1]).length) continue;
+    // Count each newline once and report each affected line once, as in the native scanner.
+    while (offset < match.index) {
+      if (source[offset] === '\n') line++;
+      offset++;
+    }
+    if (lines.at(-1) !== line) lines.push(line);
+  }
+  return lines;
 }
 
 /** Scan text only. Templates are never evaluated and package imports are never followed. */
@@ -141,19 +162,19 @@ export function detect(source) {
   const found = new Set();
   // HTML, PHP, Twig, JSX, element.dataset.fui, setAttribute and object literals.
   const text = source.replace(/\\(["'])/g, '$1');
-  const html = /\bdata-fui\s*=\s*([a-z][a-z0-9-]*)(?=[\s/>])/gi;
+  const html = /\bdata-fui\s*=\s*([a-z][a-z0-9-]*)(?=[\s/>]|$)/gi;
   for (const [, value] of text.matchAll(html)) found.add(value);
   const attribute =
     /(?:\bdata-fui\s*=|\bdataset\s*(?:\.\s*fui|\[\s*['"]fui['"]\s*\])\s*=|['"]data-fui['"]\s*(?:[:,]|=>)|\bfui\s*:)\s*(?:["'`]([a-z][a-z0-9-]*)["'`]|\{([^{}]*)\})/gi;
   for (const [, value, expression] of text.matchAll(attribute)) {
     if (value) found.add(value);
-    else
-      for (const [, choice] of expression.matchAll(/['"`]([a-z][a-z0-9-]*)['"`]/g))
-        found.add(choice);
+    else for (const choice of spelled(expression)) found.add(choice);
   }
   for (const [, code] of text.matchAll(filled)) for (const name of spelled(code)) found.add(name);
-  if (/\bdata-toast-target\b/.test(text)) found.add('toast');
-  if (/\bdata-(?:tips|copy|copy-from)\b/.test(text)) found.add('tooltip');
+  if (/\bdata-toast-target(?=[\s=/>"'`]|$)/i.test(text)) found.add('toast');
+  if (/\bdata-(?:tips|copy|copy-from)(?=[\s=/>"'`]|$)/i.test(text)) found.add('tooltip');
+  if (/\bdata-dialog-(?:open|close)(?=[\s=/>"'`]|$)/i.test(text)) found.add('dialog');
+  if (/\bdata-command-open(?=[\s=/>"'`]|$)/i.test(text)) found.add('command');
 
   // Inspect the original export, never a local alias or a similarly named third party component.
   const imports =

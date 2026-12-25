@@ -63,6 +63,8 @@ function exampleFiles() {
   const name = 'virtual:examples';
   const catalog = local('./catalog');
   const endings = { html: '.html?raw', tsx: '.tsx?raw', react: '.tsx' };
+  // The index and every component module share the same list of example files.
+  let examples;
   function list() {
     const found = {};
     for (const file of globSync('{snippets/*,variants/*/*}.html', { cwd: catalog }).sort()) {
@@ -73,10 +75,13 @@ function exampleFiles() {
   }
   return {
     name: 'forma-example-files',
+    buildStart() {
+      examples = undefined;
+    },
     resolveId: (id) => (id === name || id.startsWith(name + '/') ? '\0' + id : undefined),
     load(id) {
       if (!id.startsWith('\0' + name)) return;
-      const all = list();
+      const all = (examples ??= list());
       const [, component, kind] = id.match(/\/(.+)-(html|tsx|react)$/) ?? [];
       if (!component) {
         const parts = Object.entries(all).map(([id, names]) => {
@@ -98,6 +103,7 @@ function exampleFiles() {
       // A new example, or one that is gone, changes the list itself.
       const renew = (file) => {
         if (!/catalog[\\/](snippets|variants)[\\/]/.test(file)) return;
+        examples = undefined;
         for (const [id, module] of moduleGraph.idToModuleMap)
           if (id.startsWith('\0' + name)) moduleGraph.invalidateModule(module);
         ws.send({ type: 'full-reload' });

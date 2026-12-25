@@ -1,0 +1,52 @@
+name: Native CLI archives
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    name: Verify fui for ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: macos-arm64, runner: macos-15 }
+          - { platform: macos-x64, runner: macos-15-intel }
+          - { platform: linux-x64, runner: ubuntu-22.04 }
+          - { platform: windows-x64, runner: windows-2025 }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - run: rustup toolchain install stable --profile minimal --component clippy,rustfmt
+      - run: rustup default stable
+      - run: npm ci
+      - run: npm run build:cli
+      - run: cargo test --locked --manifest-path cli/Cargo.toml
+      - if: runner.os == 'Linux'
+        run: |
+          cargo fmt --manifest-path cli/Cargo.toml --check
+          cargo clippy --locked --manifest-path cli/Cargo.toml --all-targets -- -D warnings
+          npx playwright install --with-deps chromium
+          npm run check:cli
+      - name: Pack and test the extracted executable
+        run: npm run pack:cli
+        env:
+          FUI_PLATFORM: ${{ matrix.platform }}
+      - uses: actions/upload-artifact@v6
+        with:
+          name: fui-${{ matrix.platform }}-${{ github.sha }}
+          path: cli/target/artifacts/
+          if-no-files-found: error
+          compression-level: 0

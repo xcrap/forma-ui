@@ -13,7 +13,10 @@ const install = (name) =>
 // Follow the exact links a visitor sees. A redirect to a fallback page must never
 // masquerade as a working archive, even when the response has a 200 status.
 await withCatalog(async (browser, origin) => {
-  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  const page = await browser.newPage({
+    reducedMotion: 'reduce',
+    viewport: { width: 1340, height: 900 },
+  });
   await page.goto(origin);
   await expect(page.getByRole('link', { name: 'Made by Cesar Couto' })).toHaveAttribute(
     'href',
@@ -25,11 +28,27 @@ await withCatalog(async (browser, origin) => {
     const option = page.getByRole('tab', { name: tab, exact: true });
     if (tab !== 'Tailwind') await option.click();
     await expect(option).toHaveAttribute('aria-selected', 'true');
-    const steps = page.locator('.steps:visible pre code');
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= document.documentElement.clientWidth,
+      ),
+      tab + ' installation steps and downloads fit beside the preview',
+    );
+    const steps = page.locator('.install pre code:visible');
+    if (tab !== 'React') {
+      await expect(steps.first()).toHaveText('bun install\nbun run install:cli');
+      await expect(steps.nth(1)).toHaveText(
+        tab === 'HTML'
+          ? 'fui build -i "./templates/**/*.html" -o ./public/'
+          : 'fui build -i ./sources/styles.css -o ./public/',
+      );
+    }
     const build = tab === 'HTML' ? 'build:forma' : 'pack:release';
-    await expect(steps.first()).toContainText('bun install\nbun run ' + build);
+    await expect(steps.filter({ hasText: 'bun install\nbun run ' + build })).toBeVisible();
     if (tab !== 'HTML') {
-      await expect(steps.nth(1)).toHaveText(install(tab.toLowerCase()));
+      await expect(steps.filter({ hasText: 'bun pm pkg set' })).toHaveText(
+        install(tab.toLowerCase()),
+      );
     }
     const links = page.locator('a[download][href^="/release/"]:visible');
     await expect(links).toHaveCount(names.length);
@@ -51,15 +70,20 @@ await withCatalog(async (browser, origin) => {
     javaScriptEnabled: false,
     viewport: { width: 390, height: 844 },
   });
-  await plain.goto(origin + '/guides/installation/');
+  await plain.goto(origin + '/guides/installation/#react');
+  await expect(plain.locator('.without-script #react')).toBeInViewport();
   for (const name of ['standalone', ...packages]) {
     await expect(
       plain.locator(`.without-script a[download][href="/release/${archive(name)}"]`),
     ).toBeVisible();
   }
-  await expect(
-    plain.locator('.without-script pre code').filter({ hasText: install('tailwind') }),
-  ).toBeVisible();
+  const snippets = plain.locator('.without-script pre code');
+  for (const name of ['react', 'tailwind']) {
+    await expect(snippets.filter({ hasText: install(name) })).toBeVisible();
+  }
+  await expect(snippets.filter({ hasText: "from '@forma-ui/react'" })).toContainText(
+    "import '@forma-ui/core/styles.css'",
+  );
   await plain.close();
 });
 console.log(

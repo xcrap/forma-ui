@@ -1,8 +1,57 @@
 #!/usr/bin/env node
-import { lstatSync, mkdirSync, readFileSync, statSync, watch, writeFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { spawn } from 'node:child_process';
+import {
+  accessSync,
+  constants,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  statSync,
+  watch,
+  writeFileSync,
+} from 'node:fs';
+import { homedir } from 'node:os';
+import { delimiter, dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { buildStyles, isSource, signature, unnamedNote } from './build.mjs';
+
+// Package scripts put node_modules/.bin first. Forward native builds even when
+// the optional Tailwind package has installed this older, CSS-only command.
+const command = process.argv[2];
+if (['build', '--version', '-v'].includes(command)) {
+  const self = realpathSync(fileURLToPath(import.meta.url));
+  const filename = process.platform === 'win32' ? 'fui.exe' : 'fui';
+  const directories = [...(process.env.PATH || '').split(delimiter), join(homedir(), '.local/bin')];
+  for (const dir of directories) {
+    if (!dir || /node_modules[/\\]\.bin[/\\]?$/.test(dir)) continue;
+    const path = resolve(dir, filename);
+    try {
+      accessSync(path, constants.X_OK);
+      if (!statSync(path).isFile() || realpathSync(path) === self) continue;
+    } catch {
+      continue;
+    }
+    if (process.env.FUI_FORWARDED) break;
+    const child = spawn(path, process.argv.slice(2), {
+      env: { ...process.env, FUI_FORWARDED: '1' },
+      stdio: 'inherit',
+    });
+    // A dev server may stop this launcher directly rather than signalling
+    // the whole terminal group. Stop the file watcher with it.
+    for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
+    child.on('error', (error) => console.error(error.message));
+    const status = await new Promise((done) => child.once('close', done));
+    process.exit(status ?? 1);
+  }
+  if (command !== 'build') {
+    const { name, version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url)));
+    console.log(name + ' ' + version + ' (CSS only)');
+    process.exit(0);
+  }
+  console.error('Install the native Forma UI CLI and put fui on your PATH to use fui build.');
+  process.exit(1);
+}
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -20,9 +69,15 @@ const publicDir = values['public-dir'];
 const standalone = values.standalone || (!values.out && !publicDir);
 if (
   values.help ||
+  command === 'help' ||
   (!standalone && (!values.out || (!values.all && !positionals.length && !values.include?.length)))
 ) {
-  console.log(`Usage: fui [--watch]
+  console.log(`Native CLI (install once and put fui on your PATH)
+       fui build -i ./sources/styles.css -o ./public/ [--watch]
+       fui build -i "./templates/**/*.html" -o ./public/ [--include dialog,toast]
+
+CSS only with @forma-ui/tailwind
+       fui [--watch]
        fui --standalone [--out public/forma.css] [--watch] [templates...]
        fui --out src/forma.css [--include dialog,toast] src templates
        fui --out src/forma.css [--public-dir public] --all
@@ -33,8 +88,9 @@ forma-assets/ directory. Use --watch to rebuild when your templates change.
 For Tailwind, pass --out without --standalone. Import the generated stylesheet
 after Tailwind. For the Tailwind CLI, set --public-dir to the site root to
 serve fonts and icons under /forma-assets/.`);
-  process.exit(values.help ? 0 : 1);
+  process.exit(values.help || command === 'help' ? 0 : 1);
 }
+const { buildStyles, isSource, signature, unnamedNote } = await import('./build.mjs');
 if (standalone && publicDir)
   throw new Error('--standalone writes assets next to the CSS. Omit --public-dir.');
 
