@@ -48,7 +48,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        suite: [site, theme, advanced-forms, packages]
+        suite: [site, theme, advanced-forms, packages, public]
         part: ['']
         # The long ones run in parts, each on its own machine.
         include:

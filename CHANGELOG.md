@@ -1,5 +1,9 @@
 # Forma UI changelog
 
+## Next
+
+1. The components, the guides and the showcase are online at https://xcrap.github.io/forma-ui/.
+
 ## 0.1.0
 
 The first version on npm. One plain number from here on, without previews.

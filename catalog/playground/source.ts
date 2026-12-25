@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
 import * as components from 'formafui/react';
 import { renderToStaticMarkup } from 'react-dom/server';
+import { unplaced } from '../addresses';
 
 const names = new Map<unknown, string>(
   Object.entries(components).map(([name, value]) => [value, name]),
@@ -94,7 +95,9 @@ export function reactCode(element: ReactElement) {
   const statement = imports.size
     ? 'import { ' + [...imports].sort().join(', ') + " } from 'formafui/react';\n\n"
     : '';
-  return statement + 'export default function Example() {\n  return (\n' + body + '\n  );\n}';
+  return unplaced(
+    statement + 'export default function Example() {\n  return (\n' + body + '\n  );\n}',
+  );
 }
 
 const voidElements = new Set([
@@ -186,6 +189,8 @@ export function htmlCode(element: ReactElement, script?: string, spaced = false)
   if (spaced)
     for (const node of template.content.querySelectorAll('[style*="--fui-"]'))
       node.setAttribute('style', (node as HTMLElement).style.cssText.replace(/;$/, ''));
-  const markup = Array.from(template.content.children, (el) => formatElement(el)).join('\n');
+  const markup = unplaced(
+    Array.from(template.content.children, (el) => formatElement(el)).join('\n'),
+  );
   return script ? markup + '\n\n<script type="module">\n' + script + '\n</script>' : markup;
 }

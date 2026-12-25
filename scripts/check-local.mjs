@@ -14,7 +14,8 @@ function run(command, ...args) {
 run('bun', 'run', 'format:check');
 run('bun', 'run', 'check:packages');
 run('bun', 'run', 'check:catalog');
-for (const suite of ['playgrounds', 'a11y', 'behaviors', 'control', 'theme', 'advanced-forms']) {
+const suites = ['playgrounds', 'a11y', 'behaviors', 'control', 'theme', 'advanced-forms', 'public'];
+for (const suite of suites) {
   run(process.execPath, 'scripts/check-' + suite + '.mjs');
 }
 

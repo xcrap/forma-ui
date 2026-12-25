@@ -6,7 +6,8 @@ import tailwindcss from '@tailwindcss/vite';
 import { buildStyles } from './scripts/build-styles.mjs';
 import { defineConfig } from 'vite';
 import { browsers, buildForma } from './scripts/build-forma.mjs';
-import { docsPages, unknownPage } from './scripts/build-pages.mjs';
+import { linked } from './catalog/addresses.ts';
+import { docsPages, siteOf, unknownPage } from './scripts/build-pages.mjs';
 import { catalogData } from './scripts/catalog-data.mjs';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
@@ -114,10 +115,27 @@ function exampleFiles() {
   };
 }
 
+/*
+  The site and its examples write addresses from the top of a host: /components/button/. A build for
+  a place below that, such as GitHub Pages, puts its own start in front. A file that is asked for as
+  text (?raw) is code to copy, and stays.
+*/
+const ownLinks = (top) => ({
+  name: 'forma-own-links',
+  apply: 'build',
+  enforce: 'pre',
+  transform: {
+    filter: { id: /[\\/]catalog[\\/].+\.tsx?$/ },
+    handler: (code) => (top === '/' ? null : { code: linked(code, top), map: null }),
+  },
+});
+
+const { top } = siteOf(process.env.SITE_URL);
 const alias = [{ find: /^formafui\/react$/, replacement: local('./packages/react/src/index.ts') }];
 
-export default defineConfig(({ isPreview }) => ({
+export default defineConfig(({ command, isPreview }) => ({
   appType: isPreview ? 'mpa' : 'spa',
+  base: command === 'build' ? top : '/',
   plugins: [
     tailwindcss({ optimize: false }),
     {
@@ -132,6 +150,7 @@ export default defineConfig(({ isPreview }) => ({
     },
     nativeDistribution(),
     exampleFiles(),
+    ownLinks(top),
     docsPages({ alias }),
     unknownPage(),
   ],

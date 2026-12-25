@@ -2,6 +2,8 @@
 
 Made by [Cesar Couto](https://www.cesarcouto.com).
 
+**[See the components, the guides and the showcase](https://xcrap.github.io/forma-ui/)**
+
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
 Forma UI provides **73 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **408 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
@@ -153,7 +155,7 @@ fui skill install
 
 This creates `.agents/skills/forma-ui/SKILL.md`. For Claude Code, use `fui skill install --claude` to write `.claude/skills/forma-ui/SKILL.md` instead. Installation leaves edited skills and project instructions alone.
 
-For a client without shell access, the docs site has the Markdown index at `/llms.txt` and the complete catalog at `/forma-ui-catalog.json`.
+For a client without shell access, the docs site has the [Markdown index](https://xcrap.github.io/forma-ui/llms.txt) and the [complete catalog](https://xcrap.github.io/forma-ui/forma-ui-catalog.json).
 
 ## More on the package
 
@@ -234,11 +236,13 @@ bun run preview
 
 The build produces a static catalog in `dist/`, with the ready-made files for HTML pages in `dist/forma/`.
 
-Every page of the catalog is a file of its own, such as `dist/components/button/index.html`, with its title, its description and a plain version for browsers without JavaScript. Any static host can serve them from the root of a domain. Give the build the address of the site to add what search engines and link previews ask for: canonical addresses, a full address for the preview image, `sitemap.xml` and `robots.txt`.
+Every page of the catalog is a file of its own, such as `dist/components/button/index.html`, with its title, its description and a plain version for browsers without JavaScript. Any static host can serve them. Give the build the address of the site to add what search engines and link previews ask for: canonical addresses, a full address for the preview image, `sitemap.xml` and `robots.txt`. A site below the root of a domain needs it too, because all of its links start there.
 
 ```sh
 SITE_URL=https://example.com bun run build
 ```
+
+[The site](https://xcrap.github.io/forma-ui/) itself is on GitHub Pages. [website.yml](.github/workflows/website.yml) puts every version of `main` there that has passed all checks.
 
 ## Start with plain HTML
 
@@ -518,9 +522,9 @@ bun run check
 
 This checks the library, website and native CLI, then verifies the release files for this machine. It publishes nothing. GitHub runs the same checks for every push to `main` and every pull request.
 
-For a focused check, use `bun run check:catalog`, `check:playgrounds`, `check:a11y`, `check:behaviors`, `check:control`, `check:theme`, `check:advanced-forms` or `check:packages`. To test the CLI alone, run `bun run build:cli` followed by `bun run check:cli`.
+For a focused check, use `bun run check:catalog`, `check:playgrounds`, `check:a11y`, `check:behaviors`, `check:control`, `check:theme`, `check:advanced-forms`, `check:packages` or `check:public`. To test the CLI alone, run `bun run build:cli` followed by `bun run check:cli`.
 
-The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted HTML and React examples. The behavior check operates interactive components with pointer and keyboard in HTML and React, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
+The package check installs the packed workspaces in a temporary consumer and exercises types, native HTML, the ready-made files, server rendering, hydration and interaction. The catalog check runs against a production build, and goes through the pages of the site and the showcase as well. It also compares the numbers and names in this file with the ones in the catalog. The playground check compiles copied React examples and verifies that each option changes the live component. The accessibility check scans mounted HTML and React examples. The behavior check operates interactive components with pointer and keyboard in HTML and React, using [one script per area](scripts/behaviors). The control check sets every documented `--fui-` variable, on the component and on the page, and fails when one changes nothing. The theme check exercises controls, preference persistence and CSS export. The public check builds the site for an address such as `https://example.github.io/forma-ui/` and follows every link of every page there. Set `PLAYWRIGHT_CHANNEL=chrome` to use an existing Google Chrome installation.
 
 ## License
 

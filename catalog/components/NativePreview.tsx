@@ -4,6 +4,7 @@ import { loadLook, type Look } from 'formafui/theme';
 import '../styles/preview.css';
 import previewStyles from '../styles/preview.css?raw';
 import utilities from '../styles/utilities.css?inline';
+import { placed } from '../addresses';
 import type { Stage } from '../playground/address';
 import type { KnobValues } from '../playground/knobs';
 import { handleSearchShortcut } from '../search-shortcut';
@@ -148,10 +149,10 @@ export function NativePreview({
   // These only set the first paint. Later changes reach the open document in the effects below.
   const nativeDocument = useMemo(() => {
     set.current = new Set(Object.keys(carrier?.values ?? {}));
-    return htmlDocument(source, title, dark, stage, carrier, frameClasses);
+    return placed(htmlDocument(source, title, dark, stage, carrier, frameClasses));
   }, [source, title, frameClasses]);
   const prefix = useId() + '-';
-  const still = useMemo(() => stillOf(source, prefix), [source, prefix]);
+  const still = useMemo(() => stillOf(placed(source), prefix), [source, prefix]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const box = useRef<HTMLDivElement>(null);
   /** The document that the frame has drawn, with all of its components started. */

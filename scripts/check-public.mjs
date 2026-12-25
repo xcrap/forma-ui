@@ -1,0 +1,170 @@
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import { existsSync, statSync } from 'node:fs';
+import { glob, mkdtemp, readFile, rm } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { tmpdir } from 'node:os';
+import { extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import { selectLanguage, share, workers } from './catalog-browser.mjs';
+import { expect, leave, patience, watch } from './patience.mjs';
+
+/*
+  GitHub Pages puts the site below its own name, at /forma-ui/, and has nothing above that. This
+  builds it for such a place, serves it in the same way and opens every page with all its examples.
+  A link, a file or an example that still starts at the top of the host is then not there.
+*/
+const top = '/forma-ui/';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const types = {
+  '.html': 'text/html',
+  '.css': 'text/css',
+  '.js': 'text/javascript',
+  '.json': 'application/json',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.webp': 'image/webp',
+  '.png': 'image/png',
+  '.ico': 'image/x-icon',
+};
+
+/** The file at a path, as GitHub Pages finds it. */
+function fileAt(site, path) {
+  if (!path.startsWith(top)) return undefined;
+  const file = join(site, decodeURIComponent(path.slice(top.length)));
+  if (!existsSync(file)) return undefined;
+  if (!statSync(file).isDirectory()) return file;
+  const index = join(file, 'index.html');
+  return path.endsWith('/') && existsSync(index) ? index : undefined;
+}
+
+const folder = await mkdtemp(join(tmpdir(), 'forma-public-check-'));
+const site = join(folder, 'forma-ui');
+const faults = new Set();
+let browser;
+const server = createServer(async (request, response) => {
+  const { pathname } = new URL(request.url, 'http://host');
+  const file = fileAt(site, pathname);
+  if (!file && pathname !== top + 'not/there/')
+    faults.add(`${pathname} is not there, for ${request.headers.referer ?? 'a page'}`);
+  const type = types[file ? extname(file) : '.html'] ?? 'text/plain';
+  response.writeHead(file ? 200 : 404, { 'content-type': type });
+  response.end(await readFile(file ?? join(site, '404.html')));
+});
+
+/** Every link of a page and of the examples in it, and what its code to copy says. */
+async function look(page) {
+  const seen = { links: [], code: [] };
+  for (const frame of page.frames()) {
+    const found = await frame
+      .evaluate((top) => {
+        const links = Array.from(
+          document.querySelectorAll(
+            'a[href], form[action], [data-command], [data-image], img[src]',
+          ),
+          (node) =>
+            ['href', 'action', 'data-command', 'data-image', 'src']
+              .map((name) => node.getAttribute(name))
+              .find(Boolean),
+        );
+        const code = Array.from(document.querySelectorAll('pre'), (node) => node.textContent);
+        return {
+          links: links.filter((link) => /^\/(?!\/)/.test(link)),
+          code: code.filter((text) => text.replace(/\w+\.\w+[\w/.@-]*/g, '').includes(top)),
+        };
+      }, top)
+      .catch(() => ({ links: [], code: [] }));
+    seen.links.push(...found.links);
+    seen.code.push(...found.code);
+  }
+  return seen;
+}
+
+try {
+  const built = ['node_modules/vite/bin/vite.js', 'build', '--outDir', site, '--logLevel', 'error'];
+  execFileSync(process.execPath, built, {
+    cwd: root,
+    env: { ...process.env, SITE_URL: 'https://example.github.io' + top },
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = 'http://127.0.0.1:' + server.address().port;
+  const map = await readFile(join(site, 'sitemap.xml'), 'utf8');
+  const paths = Array.from(map.matchAll(/<loc>([^<]+)/g), ([, address]) => {
+    assert.ok(address.startsWith('https://example.github.io' + top), address);
+    return new URL(address).pathname;
+  });
+  assert.ok(paths.length > 80, paths.length + ' pages were found');
+  const finished = await Array.fromAsync(glob('examples/html/**/index.html', { cwd: site }));
+  assert.ok(finished.length > 20, finished.length + ' pages of the showcase were found');
+  paths.push(...finished.sort().map((file) => top + file.replace('index.html', '')));
+  const start = await readFile(join(site, 'index.html'), 'utf8');
+  for (const name of ['og:url', 'og:image'])
+    assert.match(start, new RegExp(`${name}" content="https://example\\.github\\.io${top}`), name);
+
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  const left = share(paths);
+  let links = 0;
+  async function worker() {
+    // As tall as this, all examples are near enough to be drawn at once.
+    const page = await browser.newPage({
+      viewport: { width: 1366, height: 16_000 },
+      reducedMotion: 'reduce',
+    });
+    page.setDefaultTimeout(patience);
+    page.on('pageerror', ({ message }) => faults.add(page.url() + ' ' + message));
+    const watched = await watch(page);
+    try {
+      for (let path; (path = left.shift());) {
+        await page.goto(origin + path);
+        await expect(page.locator('main.still')).toHaveCount(0);
+        const languages = await page.getByRole('group', { name: 'Example language' }).count();
+        for (const language of languages ? ['HTML', 'React'] : ['']) {
+          if (language) await selectLanguage(page, language);
+          await page.waitForLoadState('networkidle');
+          const seen = await look(page);
+          links += seen.links.length;
+          for (const link of seen.links) {
+            const { pathname } = new URL(link, origin);
+            if (!fileAt(site, pathname)) faults.add(`${path} ${language} leads to ${link}`);
+          }
+          for (const text of seen.code)
+            faults.add(`${path} ${language} shows our own address: ${text.slice(0, 200)}`);
+        }
+      }
+    } catch (error) {
+      const frozen = await watched.frozen();
+      faults.add(page.url() + ' ' + (frozen ? 'the page ' + frozen : error.message));
+    } finally {
+      await leave(page);
+    }
+  }
+  await Promise.all(Array.from({ length: workers }, worker));
+  assert.deepEqual([...faults], [], 'Below ' + top);
+  assert.ok(links > 1000 || process.env.CHECK_PART, links + ' links were found');
+
+  // From page to page, from an address of before, and to one that never was.
+  const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
+  page.setDefaultTimeout(patience);
+  await page.goto(origin + top);
+  await page.evaluate(() => (window.same = true));
+  await page.getByRole('link', { name: 'See the components' }).click();
+  await expect(page).toHaveURL(origin + top + 'components/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Components');
+  assert.ok(await page.evaluate(() => window.same), 'the next page is drawn, not loaded');
+  await page.goto(origin + top + '#/button');
+  await expect(page).toHaveURL(origin + top + 'components/button/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Button');
+  await page.goto(origin + top + 'not/there/');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Page not found');
+  await page.getByRole('link', { name: 'Forma UI home' }).click();
+  await expect(page).toHaveURL(origin + top);
+
+  assert.deepEqual([...faults], [], 'Below ' + top);
+  console.log(`Opened the site below ${top} and followed ${links} links.`);
+} finally {
+  await browser?.close();
+  await new Promise((resolve) => server.close(resolve));
+  await rm(folder, { recursive: true, force: true });
+}

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { runnerImport } from 'vite';
-import { addressOf, routeIn } from '../catalog/addresses.ts';
+import { addressOf, linked, routeIn } from '../catalog/addresses.ts';
 import { agentPages } from './agent-pages.mjs';
 
 /*
@@ -97,12 +97,32 @@ async function pageFrom(html, route, intros, release = false) {
   return page;
 }
 
+/**
+ * SITE_URL is where a build will stand: https://example.com or https://example.github.io/forma-ui.
+ * Without it nothing in the pages names a host, and they stand at the top of one.
+ */
+export function siteOf(address) {
+  if (!address) return { top: '/' };
+  const site = new URL(address.replace(/\/*$/, '/'));
+  return { top: site.pathname, full: (path) => new URL(path.replace(/^\//, ''), site).href };
+}
+
+/** The links of a page start where the site does. The code to copy in it does not. */
+const startingAt = (top, page) =>
+  page
+    .split(/(<pre\b[^]*?<\/pre>)/)
+    .map((part, index) =>
+      index % 2 ? part : linked(part, top).replaceAll(' href="/"', ` href="${top}"`),
+    )
+    .join('');
+
 /** With SITE_URL, the full addresses that search engines and previews of links ask for. */
-function withSite(page, route, site) {
-  if (!site) return page;
-  const address = escape(new URL(addressOf(route), site).href);
+function withSite(page, route, { top, full }) {
+  if (!full) return page;
+  const address = escape(full(addressOf(route)));
   const links = `<link rel="canonical" href="${address}"><meta property="og:url" content="${address}">`;
-  return put(page, /(<meta property="og:image" content=")(?=\/)/, new URL(site).origin).replace(
+  const image = /(<meta property="og:image" content=")(?=\/)/;
+  return put(startingAt(top, page), image, new URL(address).origin).replace(
     '</head>',
     links + '</head>',
   );
@@ -183,7 +203,7 @@ export function docsPages(resolveOptions) {
       return pageFrom(html, route, (intros ??= await read()));
     },
     async writeBundle() {
-      const site = process.env.SITE_URL;
+      const site = siteOf(process.env.SITE_URL);
       const start = await readFile(join(outDir, 'index.html'), 'utf8');
       const [all, docs] = await Promise.all([read(), agentPages()]);
       const write = async (file, page) => {
@@ -194,7 +214,7 @@ export function docsPages(resolveOptions) {
         ...Array.from(docs, ([path, text]) => write(path, text)),
         write('index.html', withSite(start, 'overview', site)),
         // Most hosts answer an unknown address with this file.
-        write('404.html', await pageFrom(start, '', all)),
+        write('404.html', startingAt(site.top, await pageFrom(start, '', all))),
         ...Object.keys(all).map(async (route) =>
           write(
             addressOf(route).slice(1) + 'index.html',
@@ -202,15 +222,15 @@ export function docsPages(resolveOptions) {
           ),
         ),
       ]);
-      if (!site) return;
+      if (!site.full) return;
       const places = ['overview', ...Object.keys(all)]
-        .map((route) => `<url><loc>${escape(new URL(addressOf(route), site).href)}</loc></url>`)
+        .map((route) => `<url><loc>${escape(site.full(addressOf(route)))}</loc></url>`)
         .join('\n');
       await write(
         'sitemap.xml',
         `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${places}\n</urlset>\n`,
       );
-      await write('robots.txt', `Sitemap: ${new URL('/sitemap.xml', site).href}\n`);
+      await write('robots.txt', `Sitemap: ${site.full('sitemap.xml')}\n`);
     },
   };
 }

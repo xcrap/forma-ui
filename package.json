@@ -24,6 +24,7 @@
     "format:check": "prettier --check .",
     "check:catalog": "npm run build && node scripts/check-catalog.mjs && node scripts/check-site.mjs && node scripts/check-loading.mjs",
     "check:theme": "node scripts/check-theme.mjs",
+    "check:public": "npm run build:library && node scripts/check-public.mjs",
     "build:editor": "node scripts/build-editor.mjs",
     "check:advanced-forms": "node scripts/check-advanced-forms.mjs",
     "check:playgrounds": "npm run build && node scripts/check-playgrounds.mjs",

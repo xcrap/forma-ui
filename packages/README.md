@@ -2,6 +2,8 @@
 
 Components for plain HTML, Tailwind CSS 4 and React 19, with one look and one set of attributes. Made by [Cesar Couto](https://www.cesarcouto.com).
 
+**[See the components, the guides and the showcase](https://xcrap.github.io/forma-ui/)**
+
 While the version starts with 0, the markup, attributes, variables and React APIs may still change. The [changelog](https://github.com/xcrap/forma-ui/blob/main/CHANGELOG.md) says what to do then.
 
 ## Tailwind CSS 4

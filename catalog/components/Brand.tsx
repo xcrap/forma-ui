@@ -1,3 +1,5 @@
+import { addressOf } from '../addresses';
+
 /*
   The word Forma with a hat over the o. In Portuguese "forma" is a shape and "fôrma" the mold that
   gives it, and the same mark is an editor's caret. The hat is only in the drawing: in writing, and
@@ -21,7 +23,7 @@ export function Wordmark() {
 
 export function Brand() {
   return (
-    <a className="brand" href="/" aria-label="Forma UI home">
+    <a className="brand" href={addressOf('overview')} aria-label="Forma UI home">
       <Wordmark />
     </a>
   );

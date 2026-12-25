@@ -64,7 +64,7 @@
             /^(installation|theming|control|stack|validation|server-html|accessibility)$/;
           const alone = /^(components|patterns|themes|tokens|showcase|)$/;
           location.replace(
-            '/' +
+            '%BASE_URL%' +
               (folder.test(route) ? 'guides/' : alone.test(route) ? '' : 'components/') +
               (route && route + '/') +
               (settings && '?' + settings) +
