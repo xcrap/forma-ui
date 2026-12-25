@@ -160,7 +160,7 @@ export function SearchLibrary() {
         aria-label={'Search library ' + shortcut}
       >
         <Glass aria-hidden="true" />
-        <span>Search library</span>
+        <span>Search library</span>{' '}
         <Kbd appearance="ghost" aria-hidden="true">
           {shortcut}
         </Kbd>

@@ -457,7 +457,8 @@
     @apply grid;
     grid-template-columns: minmax(0, 1fr) clamp(18rem, 28%, 20.5rem);
     align-items: start;
-    column-gap: clamp(1.75rem, 3.5vw, 3.5rem);
+    /* On a laptop with a scrollbar beside the page the sample still gets its 40rem. */
+    column-gap: clamp(1.75rem, 3vw, 3.5rem);
   }
   .lab-side {
     @apply sticky;

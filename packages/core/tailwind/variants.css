@@ -313,7 +313,7 @@
       padding: 0;
     }
     /* Safari keeps a legend out of the grid, but not its text. */
-    @supports (font: -apple-system-body) {
+    @supports (-webkit-nbsp-mode: space) {
       &:is(fieldset):not([data-label='hidden']) {
         @apply items-baseline;
         > legend {

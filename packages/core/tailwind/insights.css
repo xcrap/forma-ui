@@ -145,6 +145,8 @@
   @supports (text-fit: shrink) {
     [data-fui='stat']:not([data-layout='split']) > [data-part='value'] > bdi {
       min-inline-size: 0;
+      /* Chrome on Linux rounds each letter to a whole pixel, so the line comes out a bit longer. */
+      max-inline-size: calc(100% - 0.08em);
       @apply wrap-normal;
       text-fit: shrink per-line-all 50%;
     }

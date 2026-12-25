@@ -2774,17 +2774,13 @@
     :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']):not(
       :has([data-part='calendar-trigger'])
     ) {
-      /* A native date keeps room for a year of six figures, more than is left with a limit. */
       input::-webkit-calendar-picker-indicator {
         @apply invisible;
         inline-size: 0;
         margin-inline: 0;
       }
-      input[type='date']:not([max])::-webkit-calendar-picker-indicator {
-        margin-inline-start: -0.3125rem;
-      }
-      input[type='date']:not([max]):dir(rtl)::-webkit-calendar-picker-indicator {
-        margin-inline: 0 -0.3125rem;
+      input:dir(rtl)::-webkit-calendar-picker-indicator {
+        margin-inline: 0 calc(-1 * var(--_years, 0px));
       }
       &[data-fui='date-picker'] > [data-part='fields'] > :last-child > input,
       &:not([data-fui='date-picker']) > [data-part='fields'] > div > input {

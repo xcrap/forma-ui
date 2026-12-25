@@ -888,8 +888,9 @@
       @apply float-start;
       padding: 0;
     }
-    /* Safari does not float it, so it stays above the grid and brings the gap itself. */
-    @supports (font: -apple-system-body) {
+    /* Safari does not float it, so it stays above the grid and brings the gap itself. Only its
+       engine knows this property, on every system. */
+    @supports (-webkit-nbsp-mode: space) {
       &:not([data-label='hidden']) > legend {
         margin-block-end: var(--fui-field-gap, var(--fui-space-2));
       }
@@ -1308,7 +1309,7 @@
     @apply hidden;
   }
   /* Safari can miss the masking dot in a web font that is split into subsets, and draws boxes. */
-  @supports (font: -apple-system-body) {
+  @supports (-webkit-nbsp-mode: space) {
     :is([data-fui='input'], [data-fui='password-input'] input)[type='password']:not(
         :placeholder-shown
       ) {
@@ -1316,7 +1317,7 @@
     }
   }
   /* Safari only centers the parts of a date in a flex box. Chrome lays them out by itself. */
-  @supports (font: -apple-system-body) {
+  @supports (-webkit-nbsp-mode: space) {
     :where([data-fui='input']):is(
       [type='date'],
       [type='time'],
@@ -1399,22 +1400,27 @@
     @apply max-inline-full;
     padding-block: 0;
     font-variant-numeric: tabular-nums;
-    /* Without a last day, Chrome keeps room for a year of six figures. */
-    &:not([type='time'], [max]) {
-      --_before: calc(var(--fui-space-2) - var(--fui-line-width) - 1.25ch);
-    }
     /* Chrome counts the figures that are there now, and 00 is wider than 11. */
-    &[type='date']::-webkit-datetime-edit {
-      min-inline-size: 10.8ch;
+    --_least: 0px;
+    &[type='date'] {
+      --_least: 10.8ch;
     }
-    &[type='time']::-webkit-datetime-edit {
-      min-inline-size: 5.3ch;
+    &[type='time'] {
+      --_least: 5.3ch;
     }
-    &[type='time'][step='1']::-webkit-datetime-edit {
-      min-inline-size: 8ch;
+    &[type='time'][step='1'] {
+      --_least: 8ch;
     }
-    &[type='datetime-local']::-webkit-datetime-edit {
-      min-inline-size: 16.7ch;
+    &[type='datetime-local'] {
+      --_least: 16.7ch;
+    }
+    /* Without a last day it keeps room for the year 275760, and this much more than for 9999.
+       Safari does not. */
+    --_years: 0px;
+    @supports not (-webkit-nbsp-mode: space) {
+      &:not([type='time'], [max]) {
+        --_years: 1.41ch;
+      }
     }
     &::-webkit-calendar-picker-indicator {
       margin-inline-start: var(--_before);
@@ -1435,7 +1441,8 @@
       padding-block: 0;
       line-height: inherit;
       /* The room inside the first part does not push it off the edge of the text above. */
-      margin-inline-start: -1px;
+      margin-inline: -1px calc(-1 * var(--_years));
+      min-inline-size: calc(var(--_least) + var(--_years));
     }
     &::-webkit-datetime-edit-fields-wrapper {
       padding: 0;
@@ -1456,7 +1463,7 @@
       }
       &::-webkit-calendar-picker-indicator {
         order: -1;
-        margin-inline: var(--_tuck) var(--_before);
+        margin-inline: var(--_tuck) calc(var(--_before) - var(--_years));
       }
     }
     &::-webkit-datetime-edit-year-field,
@@ -1799,7 +1806,7 @@
         @apply flex items-center relative overflow-hidden whitespace-nowrap;
         /* Chrome keeps the text out of reach of text-overflow. A long option fades in the gap
            before the arrow, where a text that fits never comes. */
-        @supports not (font: -apple-system-body) {
+        @supports not (-webkit-nbsp-mode: space) {
           overflow: clip;
           overflow-clip-margin: content-box var(--fui-chevron-gap);
           &::after {
@@ -1822,7 +1829,7 @@
       }
       /* In Safari a select has the part too. Chrome cuts it off together with a long option, so
          the strokes stay, but for a select that it filled in: there it drops them. */
-      @supports (font: -apple-system-body) {
+      @supports (-webkit-nbsp-mode: space) {
         select[data-fui='select']:not([multiple]):is(
             :not([size]),
             [size='1'],
@@ -1832,7 +1839,7 @@
           @apply bg-none;
         }
       }
-      @supports not (font: -apple-system-body) {
+      @supports not (-webkit-nbsp-mode: space) {
         select[data-fui='select']:not(:autofill)::picker-icon {
           @apply hidden;
         }
