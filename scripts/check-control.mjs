@@ -7,6 +7,7 @@ import {
   catalogEntries,
   previewRoot,
   selectLanguage,
+  share,
   visitEntries,
   withCatalog,
 } from './catalog-browser.mjs';
@@ -213,7 +214,7 @@ async function silentIn(page, entry, language, settings) {
 const madeUp = '--fui-nobody-reads-this';
 const places = ['on the component', 'on the page'];
 
-const entries = (await catalogEntries()).filter(({ id }) => styling[id]?.length);
+const entries = share((await catalogEntries()).filter(({ id }) => styling[id]?.length));
 const known = new Set((await catalogEntries()).map(({ id }) => id));
 if (process.argv.length === 2)
   assert.deepEqual(

@@ -112,7 +112,8 @@ export default {
       return { left: x, right: x + width, middle: y + height / 2 };
     };
     const [rail, row, hint] = [await at(panel), await at(calendar), await at(tip)];
-    assert.equal(Math.round(hint.left - rail.right), 6, 'beside the rail');
+    // It stands on a whole pixel, and the rail on a half one where the scrollbar takes up room.
+    assert.ok(Math.abs(hint.left - rail.right - 6) <= 0.5, 'beside the rail');
     assert.ok(Math.abs(hint.middle - row.middle) <= 1, 'level with its row');
     await page.mouse.move((hint.left + hint.right) / 2, hint.middle, { steps: 8 });
     await page.waitForTimeout(300);

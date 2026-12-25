@@ -5,6 +5,7 @@ import {
   openComponent,
   previewRoot,
   selectLanguage,
+  share,
   showExample,
   withCatalog,
 } from './catalog-browser.mjs';
@@ -13,16 +14,20 @@ const directory = new URL('./behaviors/', import.meta.url);
 const files = (await readdir(directory)).filter((file) => file.endsWith('.mjs')).sort();
 const modules = await Promise.all(files.map((file) => import(new URL(file, directory))));
 const requested = process.argv.slice(2);
-const jobs = modules
+const wanted = modules
   .flatMap((module) => Object.entries(module.default))
-  .filter(([id]) => !requested.length || requested.includes(id))
-  .flatMap(([id, run]) => (run.modes ?? ['HTML', 'React']).map((mode) => ({ id, mode, run })));
-const known = new Set(jobs.map(({ id }) => id));
+  .filter(([id]) => !requested.length || requested.includes(id));
+const known = new Set(wanted.map(([id]) => id));
 assert.ok(
   requested.every((id) => known.has(id)),
   'No behavior check for ' + requested.filter((id) => !known.has(id)),
 );
 
+const jobs = share(
+  wanted.flatMap(([id, run]) =>
+    (run.modes ?? ['HTML', 'React']).map((mode) => ({ id, mode, run })),
+  ),
+);
 const total = jobs.length;
 const single = jobs.filter(({ run }) => run.modes).length;
 const faults = [];

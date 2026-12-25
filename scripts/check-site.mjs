@@ -287,7 +287,9 @@ async function checkNarrow(page) {
 
 /** The number of results is said once the typing stops, also when there are none. */
 async function checkSearchSays(page) {
-  await page.getByRole('button', { name: /^Search library/ }).click();
+  const trigger = page.getByRole('button', { name: /^Search library/ });
+  await expect(trigger).toHaveText(/^Search library (Ctrl|⌘) K$/);
+  await trigger.click();
   const field = page.getByRole('textbox', { name: 'Search components and guides' });
   const says = page.getByRole('dialog').getByRole('status').filter({ hasText: 'for “' });
   await field.fill('date');

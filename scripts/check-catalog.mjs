@@ -93,6 +93,14 @@ async function checkSection(page, id, slug, mode) {
   // Beside its own styles, when it has any.
   const code = section.locator('.doc-example-frame > .code-block');
   await expect(code.locator('.code-header')).toContainText(filename);
+  // Both native modes use the same filename. Wait for the selected preview to
+  // replace the previous frame before entering its document.
+  if (mode !== 'React') {
+    await section.locator('.detail-stage').scrollIntoViewIfNeeded();
+    await expect(
+      section.locator(`.native-preview[data-drawn] iframe[aria-label$=" ${mode} example"]`),
+    ).toBeAttached({ timeout: 15_000 });
+  }
   const root = previewRoot(section, mode);
   await expect(root.locator('[data-fui]').first()).toBeAttached();
   if (mode === 'Tailwind') {
@@ -865,12 +873,11 @@ async function checkOwnControls(browser, origin) {
 }
 
 const entries = await catalogEntries();
-const visited = new WeakSet();
+const lastLanguage = new WeakMap();
 await withCatalog(async (browser, origin) => {
   await visitEntries(browser, origin, entries, async (page, { id, variants: slugs }) => {
     // A first visit opens on Tailwind. After that every page keeps the language that was left behind.
-    const kept = visited.has(page) ? 'React' : 'Tailwind';
-    visited.add(page);
+    const kept = lastLanguage.get(page) ?? 'Tailwind';
     await expect(languageOption(page, kept)).toBeChecked();
     const sections = await page
       .locator('[data-doc-section]')
@@ -886,6 +893,7 @@ await withCatalog(async (browser, origin) => {
     for (const [index, mode] of ['Tailwind', 'HTML', 'React'].entries()) {
       await page.setViewportSize({ width: index === 0 ? 320 : 1366, height: 900 });
       await selectLanguage(page, mode);
+      lastLanguage.set(page, mode);
       for (const slug of ['', ...slugs]) await checkSection(page, id, slug, mode);
       const duplicateIds = await page.evaluate(() => {
         const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);

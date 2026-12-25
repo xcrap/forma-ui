@@ -786,11 +786,12 @@ export default {
     await page.locator('#to').fill('');
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden();
-    expect(await dates()).toEqual([a, '']);
+    // React hears it at once, and draws it a moment later.
+    await expect.poll(dates).toEqual([a, '']);
     await button.click();
     await date('2026-11-12').click();
     await expect(panel).toBeHidden();
-    expect(await dates()).toEqual([a, '2026-11-12']);
+    await expect.poll(dates).toEqual([a, '2026-11-12']);
 
     // Presets that count from a Wednesday, and each end for itself.
     await page.clock.setFixedTime('2026-08-19T12:00:00');

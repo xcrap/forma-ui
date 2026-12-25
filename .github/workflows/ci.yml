@@ -17,13 +17,24 @@ concurrency:
 
 jobs:
   checks:
-    name: Check ${{ matrix.suite }}
+    name: Check ${{ matrix.suite }} ${{ matrix.part }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        suite: [catalog, playgrounds, a11y, behaviors, control, theme, advanced-forms, packages]
+        suite: [catalog, a11y, theme, advanced-forms, packages]
+        part: ['']
+        # The long ones run in parts, each on its own machine.
+        include:
+          - { suite: playgrounds, part: 1/3 }
+          - { suite: playgrounds, part: 2/3 }
+          - { suite: playgrounds, part: 3/3 }
+          - { suite: control, part: 1/3 }
+          - { suite: control, part: 2/3 }
+          - { suite: control, part: 3/3 }
+          - { suite: behaviors, part: 1/2 }
+          - { suite: behaviors, part: 2/2 }
     steps:
       - uses: actions/checkout@v6
         with:
@@ -39,6 +50,8 @@ jobs:
       - if: matrix.suite == 'theme' || matrix.suite == 'advanced-forms'
         run: npm run build:library
       - run: npm run check:${{ matrix.suite }}
+        env:
+          CHECK_PART: ${{ matrix.part }}
 
   archives:
     name: Verify release archives

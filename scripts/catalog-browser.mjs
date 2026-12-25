@@ -84,6 +84,13 @@ export async function openComponent(page, origin, id) {
   });
 }
 
+/** All of a list, or the part that CHECK_PART=2/3 names. GitHub checks the parts side by side. */
+export function share(list) {
+  const [part, of] = (process.env.CHECK_PART || '1/1').split('/').map(Number);
+  assert.ok(part >= 1 && part <= of, 'CHECK_PART is a part and how many there are, such as 2/3');
+  return list.filter((_, index) => index % of === part - 1);
+}
+
 export async function visitEntries(browser, origin, entries, visit) {
   const pending = [...entries];
   const faults = [];
@@ -133,7 +140,8 @@ export function previewRoot(section, language) {
 
 /**
  * Examples load when they come near the window, and the ones above push the next ones away as they
- * grow. So this goes back to the example until it is there, and leaves it in the middle.
+ * grow. So this goes back to the example until it is there, and leaves it in the middle. A busy
+ * machine with four pages open can take a while for that.
  */
 export async function showExample(page, slug) {
   const section = page.locator('[data-doc-example="' + slug + '"]');
@@ -143,7 +151,7 @@ export async function showExample(page, slug) {
   await expect(async () => {
     await center();
     await expect(loaded).toBeAttached({ timeout: 250 });
-  }).toPass({ timeout: 6000, intervals: [50] });
+  }).toPass({ timeout: 20_000, intervals: [50] });
   await center();
 }
 

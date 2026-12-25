@@ -13,6 +13,7 @@ import {
   languageOption,
   previewRoot,
   selectLanguage,
+  share,
   visitEntries,
   withCatalog,
 } from './catalog-browser.mjs';
@@ -439,7 +440,7 @@ async function checkStyle(page, lab, id, knobs) {
   await lab.getByRole('tab', { name: 'Options', exact: true }).click();
 }
 
-const entries = await catalogEntries();
+const entries = share(await catalogEntries());
 const models = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false },
   logLevel: 'error',

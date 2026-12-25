@@ -80,7 +80,9 @@ async function readsAsOneLine({ expect }, panel, times) {
         if (!cell) return 'nothing chosen';
         const [column, row] = [list, cell].map((node) => node.getBoundingClientRect());
         const x = Math.abs(row.left + row.width / 2 - column.left - column.width / 2);
-        const pitch = cell.nextElementSibling.offsetTop - cell.offsetTop;
+        // On a twelve-hour clock, 11 and PM are the last cells in their columns.
+        const neighbor = cell.nextElementSibling ?? cell.previousElementSibling;
+        const pitch = Math.abs(neighbor.offsetTop - cell.offsetTop);
         const even = Math.round(column.height / pitch) % 2 === 0;
         const middle = column.top + column.height / 2 - (even ? pitch / 2 : 0);
         const y = Math.abs(row.top + row.height / 2 - middle);

@@ -153,10 +153,11 @@ export default {
     const room = await panel.evaluate((element) => {
       const { bottom, width } = element.getBoundingClientRect();
       const { clientHeight, clientWidth } = element.ownerDocument.documentElement;
-      return { below: clientHeight - bottom, beside: clientWidth - width };
+      return { below: clientHeight - bottom, width, clientWidth };
     });
-    assert.ok(Math.abs(room.below) < 1.5, 'at the bottom');
-    assert.ok(Math.abs(room.beside) < 1.5, 'from side to side');
+    assert.ok(Math.abs(room.below) < 1.5, 'at the bottom: ' + room.below);
+    const { width, clientWidth } = room;
+    assert.ok(Math.abs(clientWidth - width) < 1.5, `from side to side: ${width} of ${clientWidth}`);
   },
 
   toast: async (tools) => {
