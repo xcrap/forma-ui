@@ -4,6 +4,10 @@ test-results/
 playwright-report/
 .DS_Store
 
+# What is personal in .claude. The rest, such as launch.json, belongs to the project.
+.claude/settings.local.json
+.claude/worktrees/
+
 # Compiled from packages/core/tailwind by build:styles.
 /packages/core/styles/*.css
 !/packages/core/styles/base.css
