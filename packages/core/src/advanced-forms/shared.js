@@ -5,6 +5,7 @@ import { around, openLayers } from '../overlay-state.js';
 import { judgeTogether } from '../validation.js';
 import { word } from '../words.js';
 import { formScope } from '../form-scope.js';
+import { faceOf, nativeFields, textOf } from './date-faces.js';
 
 export { formScope };
 export { wordOf } from '../words.js';
@@ -182,9 +183,18 @@ export const byFinger = (element) =>
 
 /**
  * Keep the browser's popup of a date or time field shut, whichever way it is asked for, and call
- * `open` instead. The icon that also opens it is hidden by the stylesheet.
+ * `open` instead. The icon that also opens it is hidden by the stylesheet. A text in front of the
+ * field takes a press and a space for itself.
  */
 export function replacePopup(input, listen, open) {
+  if (textOf(input)) {
+    listen(faceOf(input), 'keydown', (event) => {
+      if (!(event.altKey ? event.key === 'ArrowDown' : event.key === 'F4')) return;
+      event.preventDefault();
+      open(event);
+    });
+    return;
+  }
   // Safari opens it for any click in the field. A finger has no other use for the field, and on
   // iOS the press has to be stopped as well, or the focus brings up the wheels.
   listen(input, 'mousedown', (event) => {
@@ -396,7 +406,7 @@ function valueFor(input, preset, ends) {
 
 /** The rules of date and time fields, of one or of a range, and the shortcuts beside them. */
 export function enhanceRange(root) {
-  const inputs = Array.from(root.querySelectorAll('input')).slice(0, 2);
+  const inputs = Array.from(root.querySelectorAll(nativeFields)).slice(0, 2);
   const [start, end] = inputs;
   if (!start) return () => {};
   const presets = root.querySelector('[data-part="presets"]');
@@ -423,13 +433,14 @@ export function enhanceRange(root) {
         : day && !stay && noteOn(notes, day);
       say(
         input,
-        reversed
-          ? word(root, 'errorRange')
-          : length
-            ? length
-            : note?.blocked
-              ? note.text || word(root, 'blockedLabel')
-              : '',
+        textOf(input)?.trouble(input) ||
+          (reversed
+            ? word(root, 'errorRange')
+            : length
+              ? length
+              : note?.blocked
+                ? note.text || word(root, 'blockedLabel')
+                : ''),
       );
     }
     const off = inputs.some(dateLocked);

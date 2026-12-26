@@ -4,6 +4,12 @@
   inherits: false;
   initial-value: 0px;
 }
+/* The text of a native date, where the script that writes it another way is late. */
+@keyframes fui-show-date {
+  to {
+    -webkit-text-fill-color: currentcolor;
+  }
+}
 /* A scroll timeline only runs where there is something to scroll. */
 @keyframes fui-keep-scroll {
   from,
@@ -134,6 +140,9 @@
   }
   [data-fui='time-picker'] {
     --_picker-least: 7.5rem;
+  }
+  [data-fui='date-picker'][data-typed] {
+    --_most-type: 6vw;
   }
 
   /*
@@ -2045,6 +2054,77 @@
       }
     }
   }
+  /*
+    A date with the year first, or in words: a text field in front of the native one, which keeps the
+    value. It is as wide as the longest text, so it stays the same while someone types. Words get
+    their width from `size` in a language with long dates.
+  */
+  [data-fui='input'][data-part='date-text'] {
+    --_after: var(--_pad);
+    inline-size: var(
+      --fui-field-width,
+      calc(var(--_letters, 10.8ch) + var(--_pad) + var(--_after) + 2 * var(--fui-line-width))
+    );
+    @apply max-inline-full;
+    padding-block: 0;
+    font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
+    /* Figures and their signs read left to right in every language, and stand where the text does. */
+    &[inputmode='numeric']:dir(rtl) {
+      direction: ltr;
+      @apply text-right;
+    }
+  }
+  [data-fui='datetime-picker'] {
+    --_letters: 16.2ch;
+  }
+  [data-fui='time-picker'] {
+    --_letters: 5.3ch;
+  }
+  :is([data-fui='datetime-picker'], [data-fui='time-picker']) input[step='1'] {
+    &,
+    & + [data-part='date-text'] {
+      --_letters: 8ch;
+      [data-fui='datetime-picker'] & {
+        --_letters: 19.2ch;
+      }
+    }
+  }
+  [data-typed] > [data-part='fields']:has(> div ~ div) {
+    --_letters: 25ch;
+  }
+  [data-fui='input'][data-part='date-text'][size] {
+    inline-size: var(--fui-field-width, auto);
+  }
+  :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker'])
+    [data-part='fields']
+    > div:has(> [data-part='calendar-trigger'])
+    > [data-part='date-text'] {
+    --_after: var(--_room);
+    @supports (-moz-appearance: none) {
+      padding-right: var(--_room);
+      &:dir(rtl) {
+        @apply pr-fui-3;
+        padding-left: var(--_room);
+      }
+    }
+  }
+  /* Out of sight and out of the way. The focus that a label gives it goes on to the text. */
+  [data-fui] input[data-fui='input'][data-behind],
+  [data-typed-ready] > [data-part='fields'] > div:not([data-part='typed']) {
+    @apply absolute pointer-events-none overflow-hidden;
+    inline-size: 1px;
+    min-inline-size: 0;
+    block-size: 1px;
+    min-block-size: 0;
+    opacity: 0;
+  }
+  @media (scripting: none) {
+    [data-part='date-text'],
+    [data-part='typed'] {
+      @apply hidden;
+    }
+  }
   /* Until a date is typed, its letters stand in for one. */
   :where(
       [data-fui='calendar'],
@@ -3262,6 +3342,73 @@
           @apply pr-fui-3;
           padding-left: var(--_room);
         }
+      }
+    }
+    /*
+      A text that a server has written is there from the start, and the native field is not. Without
+      one the place is empty until the script comes, so nobody sees another format first. It is there
+      all the same where the script does not come.
+    */
+    [data-fui] input:has(+ [data-part='date-text']):not([data-behind]),
+    [data-typed]:not([data-typed-ready]):has(> [data-part='fields'] > [data-part='typed'])
+      > [data-part='fields']
+      > div:not([data-part='typed']) {
+      @apply invisible absolute;
+    }
+    [data-format='iso'] {
+      --_date-ink: transparent;
+    }
+    [data-format='system'] {
+      --_date-ink: currentcolor;
+    }
+    :is(
+        [data-fui='calendar'],
+        [data-fui='date-picker'],
+        [data-fui='datetime-picker'],
+        [data-fui='time-picker']
+      ):is([data-format='iso'], [data-format='iso'] *)
+      input:not([data-part='date-text'], [data-behind]) {
+      inline-size: var(--_date-size);
+      -webkit-text-fill-color: var(--_date-ink);
+      animation: fui-show-date 0s 4s forwards;
+    }
+    :is([data-format='iso'], [data-typed]) input:not([data-part='date-text']) {
+      --_date-size: var(
+        --fui-field-width,
+        calc(
+          var(--_letters, 10.8ch) + var(--_pad) + var(--_after, var(--_pad)) + 2 *
+            var(--fui-line-width)
+        )
+      );
+    }
+    [data-fui='date-picker'][data-typed]:not(
+        [data-layout='button'],
+        :has([data-part='typed'], [data-behind])
+      )
+      > [data-part='fields']
+      > div {
+      grid-template-columns: minmax(0, auto);
+      &:not(:first-child) {
+        @apply hidden;
+      }
+      > input {
+        --_after: var(--_room);
+        inline-size: var(--_date-size);
+      }
+      > :is(label, input) {
+        -webkit-text-fill-color: transparent;
+        animation: fui-show-date 0s 4s forwards;
+      }
+    }
+    :is([data-fui='date-picker'], [data-fui='datetime-picker'], [data-fui='time-picker']):not(
+        :has([data-part='calendar-trigger'])
+      )
+      > [data-part='fields']
+      > div
+      > input {
+      [data-fui='date-picker'] > [data-part='fields'] > :last-child > &,
+      :not([data-fui='date-picker']) > [data-part='fields'] > div > & {
+        --_after: var(--_room);
       }
     }
     [data-fui='color-picker']:not([data-mixer='collapsed'], [data-mixer='expanded'])

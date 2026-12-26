@@ -2,17 +2,11 @@ import { localeOf } from '../locale.js';
 import { standFor } from '../validation.js';
 import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
-import { bindPicker, pickerFooter } from './picker.js';
-import {
-  civilToday,
-  dateLocked,
-  dayOf,
-  daysOf,
-  enhanceRange,
-  glyph,
-  parseDay,
-  updateDate,
-} from './shared.js';
+import { faceOf } from './date-faces.js';
+import { bindTexts, isIso } from './date-text.js';
+import { daysText } from './day-text.js';
+import { bindPicker, emptyDate, holdsDate, pickerFooter } from './picker.js';
+import { civilToday, dayOf, daysOf, enhanceRange, glyph, updateDate } from './shared.js';
 
 /** One button in the place of the fields, for a toolbar: a name, then the days in words. */
 function rangeButton(root, inputs) {
@@ -30,26 +24,17 @@ function rangeButton(root, inputs) {
   const icon = glyph(doc, 'calendar');
   icon.dataset.part = 'symbol';
   trigger.append(icon, name, value);
-  const format = new Intl.DateTimeFormat(localeOf(root), {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-    calendar: 'gregory',
-    timeZone: 'UTC',
-  });
   return {
     trigger,
     draw() {
       const days = inputs.map((input) => dayOf(input.value));
-      const [from, to = from] = days.filter(Boolean);
       const preset = Array.from(root.querySelectorAll('button[data-preset]')).find((button) =>
         days.every((day, index) => day && day === daysOf(root, button.dataset)[index]),
       );
       name.textContent = root.dataset.label ?? '';
-      value.textContent = !from
-        ? word(root, 'emptyLabel')
-        : (preset?.textContent ?? format.formatRange(...[from, to].sort().map(parseDay)));
-      trigger.toggleAttribute('data-active', Boolean(from));
+      const text = daysText(days, localeOf(root), isIso(root));
+      value.textContent = (text && preset?.textContent) || text || word(root, 'emptyLabel');
+      trigger.toggleAttribute('data-active', Boolean(text));
     },
   };
 }
@@ -60,6 +45,7 @@ export function enhanceDatePicker(root) {
   const doc = root.ownerDocument;
   const fields = root.querySelector('[data-part="fields"]');
   const face = root.dataset.layout === 'button' ? rangeButton(root, inputs) : undefined;
+  const stopTexts = face ? () => {} : bindTexts(root);
   const picker = bindPicker(root, {
     inputs,
     // One calendar serves every field, so its button sits at the end of the last one.
@@ -67,7 +53,7 @@ export function enhanceDatePicker(root) {
     name: word(root, inputs.length > 1 ? 'chooseRangeLabel' : 'chooseLabel'),
     icon: 'calendar',
     trigger: face?.trigger,
-    reference: face?.trigger ?? fields ?? inputs.at(-1),
+    reference: face?.trigger ?? fields ?? faceOf(inputs.at(-1)),
     refresh,
     focus: () => calendar.focus(),
     settle: () => calendar.restore(),
@@ -93,7 +79,7 @@ export function enhanceDatePicker(root) {
       } else calendar.show(day);
     },
     onClear() {
-      for (const input of inputs.toReversed()) updateDate(input, '');
+      for (const input of inputs.toReversed()) emptyDate(input);
       flyout.close('pick');
     },
   });
@@ -118,9 +104,7 @@ export function enhanceDatePicker(root) {
   function refresh(shown) {
     face?.draw();
     if (!shown) return;
-    clear.hidden =
-      inputs.some((input) => input.required) ||
-      !inputs.some((input) => input.value && !dateLocked(input));
+    clear.hidden = inputs.some((input) => input.required) || !inputs.some(holdsDate);
     bar.hidden = clear.hidden && !calendar.noted && !today;
     // Only a day that can be chosen.
     if (today && inputs.length < 2) today.disabled = !calendar.takes(civilToday());
@@ -131,5 +115,6 @@ export function enhanceDatePicker(root) {
     stands.forEach((stop) => stop());
     calendar.dispose();
     picker.dispose();
+    stopTexts();
   };
 }

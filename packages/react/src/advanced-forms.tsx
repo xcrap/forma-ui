@@ -30,11 +30,20 @@ import {
   timePickerBehaviors,
   type BehaviorList,
 } from 'formafui/behaviors';
-import { joinTags, splitTags } from 'formafui/hydrated';
+import {
+  daysText,
+  exampleOf,
+  isoText,
+  joinTags,
+  lettersOf,
+  sizeOf,
+  splitTags,
+} from 'formafui/hydrated';
 import { reportValue, textOf } from './choice.js';
 import type { IconName } from './essentials/icon-names.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
 import { keepOptions, NativeBox } from './native-choice.js';
+import { useLanguage, type DateFormat } from './language.js';
 import { join, type Parts } from './parts.js';
 import type { ComponentSize, Tone } from './primitives.js';
 import { useBehavior } from './use-behavior.js';
@@ -244,6 +253,11 @@ export type TemporalFieldProps = InputFieldProps &
     presets?: readonly TimePreset[] | undefined;
     /** The name of the group of presets. */
     presetsLabel?: string | undefined;
+    /**
+     * `iso` shows and reads 2026-08-30, with 24 hours, whatever the system of the visitor does. The
+     * value stays the same. `<Words dateFormat>` sets it for all of them, and `system` goes back.
+     */
+    format?: DateFormat | undefined;
     parts?: Parts<TemporalParts> | undefined;
   };
 
@@ -292,6 +306,10 @@ export type DatePickerProps = TemporalFieldProps &
     emptyLabel?: string | undefined;
     /** Show the presets in the panel. */
     presetsIn?: 'page' | 'panel' | undefined;
+    /** One text for both days, which reads "3 jun - 10 jul" or "last 7 days" in the page's language. */
+    typed?: boolean | undefined;
+    /** The label of that text. By default it has the labels of both fields. */
+    typedLabel?: ReactNode;
   };
 export type DatetimePickerProps = TemporalFieldProps &
   Omit<MonthProps, 'nights' | 'months'> &
@@ -327,6 +345,9 @@ function TemporalField({
   layout,
   buttonLabel,
   emptyLabel,
+  format,
+  typed,
+  typedLabel,
   size,
   tone,
   appearance,
@@ -348,7 +369,14 @@ function TemporalField({
   Pick<TimePickerProps, 'overnight'> &
   TimeProps & { kind: TemporalKind; behaviors: BehaviorList }) {
   const say = useWords(kind);
+  const { lang = 'en', dateFormat } = useLanguage();
+  const written = format ?? dateFormat;
+  const iso = written === 'iso';
+  // A button says the days in its own words.
+  const reads = layout !== 'button' && (typed ? 'words' : iso && 'figures');
   const structure = JSON.stringify([
+    written,
+    reads,
     Boolean(end),
     weekStartsOn,
     weekNumbers,
@@ -374,7 +402,9 @@ function TemporalField({
     if (!onValueChange) return;
     if (!changed.current)
       queueMicrotask(() => {
-        const [from, to] = Array.from(root.current?.querySelectorAll('input') ?? []);
+        const [from, to] = Array.from(
+          root.current?.querySelectorAll<HTMLInputElement>(`input[type="${type}"]`) ?? [],
+        );
         const { start = from?.value ?? '', end: last = to?.value } = changed.current ?? {};
         changed.current = undefined;
         onValueChange(start, last);
@@ -387,6 +417,51 @@ function TemporalField({
   const type =
     kind === 'time-picker' ? 'time' : kind === 'datetime-picker' ? 'datetime-local' : 'date';
   const { label: endLabel, onChange: onEndChange, ...endProps } = end ?? {};
+  const last = {
+    min: props.min,
+    max: props.max,
+    step: props.step,
+    disabled: props.disabled,
+    readOnly: props.readOnly,
+    form: props.form,
+    ...endProps,
+  };
+  const both = end && reads === 'words';
+  const labelId = parts?.label?.id ?? (reads ? control + '-label' : undefined);
+  /** The text in front of a field, or of both. Its script goes on from what the server has written. */
+  function textOf(fields: InputProps[], names: InputProps) {
+    const [first = {}] = fields;
+    const values = fields.map((field) => String(field.value ?? field.defaultValue ?? ''));
+    return (
+      <input
+        {...join(names, {
+          className: parts?.input?.className,
+          style: parts?.input?.style,
+          'aria-describedby': first['aria-describedby'],
+          autoFocus: first.autoFocus,
+          disabled: fields.every((field) => field.disabled),
+          readOnly: fields.some((field) => field.readOnly),
+          form: first.form,
+          placeholder:
+            first.placeholder ??
+            (reads === 'words'
+              ? exampleOf(fields.length, lang, iso, say)
+              : lettersOf(type, first.step, say)),
+          defaultValue: reads === 'words' ? daysText(values, lang, iso) : isoText(values[0]),
+        })}
+        // A browser can write a month another way than the server does.
+        suppressHydrationWarning
+        type="text"
+        inputMode={reads === 'words' ? 'text' : 'numeric'}
+        size={reads === 'words' ? sizeOf(fields.length, lang, iso) : undefined}
+        autoComplete="off"
+        autoCapitalize="off"
+        spellCheck={false}
+        data-fui="input"
+        data-part="date-text"
+      />
+    );
+  }
   return (
     <div
       className={className}
@@ -409,12 +484,14 @@ function TemporalField({
         'max-days': maxDays,
         today,
         'hour-cycle': hourCycle,
+        format: written,
+        typed: reads === 'words',
       })}
     >
       <div {...parts?.fields} data-part="fields">
         <div>
           {label != null && (
-            <label {...parts?.label} htmlFor={control}>
+            <label {...parts?.label} id={labelId} htmlFor={control}>
               {label}
             </label>
           )}
@@ -430,21 +507,23 @@ function TemporalField({
             id={control}
             type={type}
           />
+          {reads &&
+            !both &&
+            textOf([props], {
+              'aria-label': props['aria-label'],
+              'aria-labelledby':
+                props['aria-labelledby'] ??
+                (label != null && !props['aria-label'] ? labelId : undefined),
+            })}
         </div>
         {end && (
           <div>
-            <label {...parts?.label} htmlFor={endId}>
+            <label {...parts?.label} id={reads ? endId + '-label' : undefined} htmlFor={endId}>
               {endLabel}
             </label>
             <input
               {...join(parts?.input, {
-                min: props.min,
-                max: props.max,
-                step: props.step,
-                disabled: props.disabled,
-                readOnly: props.readOnly,
-                form: props.form,
-                ...endProps,
+                ...last,
                 onChange(event: ChangeEvent<HTMLInputElement>) {
                   onEndChange?.(event);
                   note('end', event.currentTarget);
@@ -454,6 +533,21 @@ function TemporalField({
               type={type}
               id={endId}
             />
+            {reads && !both && textOf([last], { 'aria-labelledby': endId + '-label' })}
+          </div>
+        )}
+        {both && (
+          <div data-part="typed">
+            {(typedLabel ?? label) != null && (
+              <label {...parts?.label} id={undefined} htmlFor={control + '-text'}>
+                {typedLabel ?? (
+                  <>
+                    {label} – {endLabel}
+                  </>
+                )}
+              </label>
+            )}
+            {textOf([props, last], { id: control + '-text', 'aria-label': props['aria-label'] })}
           </div>
         )}
       </div>

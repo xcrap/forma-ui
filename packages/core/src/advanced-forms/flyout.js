@@ -61,7 +61,7 @@ export function bindFlyout(
   function boxOf() {
     const { left, top, width, bottom } = reference.getBoundingClientRect();
     if (whole) return new win.DOMRect(left, top, width, bottom - top);
-    const inputs = Array.from(reference.querySelectorAll('input'));
+    const inputs = Array.from(reference.querySelectorAll('input:not([data-behind])'));
     const above =
       inputs.find((input) => !panel.contains(input))?.getBoundingClientRect().top ?? top;
     return new win.DOMRect(left, above, width, bottom - above);

@@ -51,6 +51,22 @@ export const english = {
     rangeMaxLabel: 'Choose up to {max}',
     rangeExactLabel: 'Choose {length}',
     presetsLabel: 'Presets',
+    // A field that shows its date with the year first: what stands in the empty one, and what it
+    // says about a text that is no date.
+    dateLetters: 'yyyy-mm-dd',
+    timeLetters: 'hh:mm',
+    secondLetters: ':ss',
+    errorFormat: 'Write a date such as {example}.',
+    errorDay: '{month} has {count} days.',
+    // A field that reads a range as people write it.
+    errorTyped: 'No date found in “{text}”. Try {example}.',
+    // What it understands beside the names of months. Several words for the same stand between commas.
+    joinWords: 'to, until, till, through, and',
+    sinceWords: 'since, from, between',
+    lastDaysWords: 'last {count} days, past {count} days',
+    lastWeeksWords: 'last {count} weeks, past {count} weeks',
+    lastMonthsWords: 'last {count} months, past {count} months',
+    nextDaysWords: 'next {count} days',
   },
   avatar: {
     onlineLabel: 'online',
@@ -111,7 +127,10 @@ export const english = {
     chooseRangeLabel: 'Choose date range',
     emptyLabel: 'Any time',
   },
-  'datetime-picker': { chooseLabel: 'Choose date and time' },
+  'datetime-picker': {
+    chooseLabel: 'Choose date and time',
+    errorFormat: 'Write a date and a time such as {example}.',
+  },
   dialog: { closeLabel: 'Close dialog' },
   editor: {
     documentLabel: 'Rich text',
@@ -352,7 +371,7 @@ export const english = {
     suggestionsLabel: 'Suggestions',
     suggestionsForLabel: '{field} suggestions',
   },
-  'time-picker': { chooseLabel: 'Choose time' },
+  'time-picker': { chooseLabel: 'Choose time', errorFormat: 'Write a time such as {example}.' },
   'toast-region': { closeLabel: 'Dismiss notification' },
 };
 

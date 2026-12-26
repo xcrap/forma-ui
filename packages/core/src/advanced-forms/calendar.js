@@ -3,6 +3,8 @@ import { focusedIn } from '../focus.js';
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
 import { bindColumns, byKey, fieldNames } from './columns.js';
+import { nativesOf } from './date-faces.js';
+import { bindTexts } from './date-text.js';
 import {
   civilToday,
   dateLocked,
@@ -415,15 +417,17 @@ export function bindCalendar(
     else move(dayOf(event.target.value) || cursor);
   });
   /** What can be chosen as an end depends on the field that somebody comes from. */
-  function aimAt(input) {
-    if (aim === input) return;
+  function aimAt(field) {
+    // A text for both ends asks for neither of them.
+    const [input, other] = field ? nativesOf(field) : [];
+    if (other || aim === input) return;
     aim = input;
     if (rule && !store) draw();
   }
   // Safari sends no focusin when a script puts the focus in a date field, only the event after it.
   for (const type of ['focusin', 'focusout', 'click'])
     listen(root, type, ({ target }) => {
-      if (inputs.includes(target)) aimAt(target);
+      if (inputs.includes(nativesOf(target)[0])) aimAt(target);
     });
   listen(root, 'focusout', (event) => {
     if (focusLeft(root, event)) aimAt(undefined);
@@ -571,6 +575,7 @@ export function enhanceCalendar(root) {
   const inputs = Array.from(root.querySelectorAll('input[type="date"]'));
   const view = root.querySelector('[data-part="month"]');
   if (!inputs.length || !view) return () => {};
+  const stopTexts = bindTexts(root);
   const calendar = bindCalendar(root, { inputs, view });
   const stopRange = enhanceRange(root);
   const mark = () => markEmpty(inputs);
@@ -587,5 +592,6 @@ export function enhanceCalendar(root) {
     stopRange();
     scope.dispose();
     unmarkEmpty(inputs);
+    stopTexts();
   };
 }

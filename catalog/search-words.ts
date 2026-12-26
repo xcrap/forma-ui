@@ -35,7 +35,7 @@ export const searchWords: Partial<
   context: 'right click menu',
   control: 'css custom properties density override size styling tone variables classname',
   'control?section=words': 'i18n translation translate language locale localization l10n lang',
-  'date-picker': 'daterange range period day month year',
+  'date-picker': 'daterange range period day month year iso format natural language yesterday',
   'description-list': 'details key value properties',
   dialog: 'drawer modal overlay sheet popup lightbox bottomsheet',
   dropdown: 'menu actions',

@@ -47,6 +47,8 @@ const sizes = (value: string) => (value === 'Small' ? 'sm' : value === 'Large' ?
 const width = choice('Width', ['As its value', 'Full']);
 const fieldLook = choice('Appearance', ['Outline', 'Soft', 'Underline', 'Ghost']);
 type FieldLook = 'soft' | 'underline' | 'ghost';
+const dateFormat = choice('Format', ['Of the system', 'Year first']);
+const yearFirst = (value: string) => (value === 'Year first' ? 'iso' : undefined);
 
 export const advancedLabs = {
   autocomplete: defineLab(
@@ -109,25 +111,28 @@ export const advancedLabs = {
   ),
   'date-picker': defineLab(
     [
-      choice('Selection', ['Day', 'Range']),
+      choice('Selection', ['Day', 'Range', 'Range in one text']),
       choice('Layout', ['Field', 'Button']),
+      dateFormat,
       choice('Presets', ['Hidden', 'Visible', 'In the panel']),
       fieldLook,
       scale,
       width,
     ],
-    ([mode, layout, presets, look, size, wide]) => (
+    ([mode, layout, format, presets, look, size, wide]) => (
       <DatePicker
         id="lab-date"
-        label={mode === 'Range' ? 'Activity from' : 'Activity date'}
+        label={mode === 'Day' ? 'Activity date' : 'Activity from'}
         name="from"
         defaultValue="2027-04-01"
         end={
-          mode === 'Range'
-            ? { label: 'Through', name: 'until', defaultValue: '2027-04-30' }
-            : undefined
+          mode === 'Day'
+            ? undefined
+            : { label: 'Through', name: 'until', defaultValue: '2027-04-30' }
         }
         layout={layout === 'Button' ? 'button' : undefined}
+        format={yearFirst(format)}
+        typed={mode === 'Range in one text'}
         appearance={unless<FieldLook>('Outline', look)}
         size={sizes(size)}
         fullWidth={wide === 'Full'}
@@ -147,12 +152,13 @@ export const advancedLabs = {
     [
       choice('Selection', ['Date and time', 'Window']),
       choice('Interval', ['1 minute', '15 minutes', '30 minutes']),
+      dateFormat,
       choice('Presets', ['Hidden', 'Visible']),
       fieldLook,
       scale,
       width,
     ],
-    ([mode, interval, presets, look, size, wide]) => (
+    ([mode, interval, format, presets, look, size, wide]) => (
       <DatetimePicker
         id="lab-datetime"
         label="Release at"
@@ -162,6 +168,7 @@ export const advancedLabs = {
         size={sizes(size)}
         fullWidth={wide === 'Full'}
         step={Number.parseInt(interval, 10) * 60}
+        format={yearFirst(format)}
         end={
           mode === 'Window'
             ? { label: 'Until', name: 'until', defaultValue: '2027-05-12T12:00' }
@@ -182,12 +189,13 @@ export const advancedLabs = {
     [
       choice('Precision', ['Minutes', 'Seconds']),
       choice('Selection', ['Time', 'Range']),
+      choice('Clock', ['Of the system', '24 hours']),
       choice('Presets', ['Hidden', 'Visible']),
       fieldLook,
       scale,
       width,
     ],
-    ([precision, mode, presets, look, size, wide]) => (
+    ([precision, mode, clock, presets, look, size, wide]) => (
       <TimePicker
         id="lab-time"
         label="Start time"
@@ -196,6 +204,7 @@ export const advancedLabs = {
         size={sizes(size)}
         fullWidth={wide === 'Full'}
         step={precision === 'Seconds' ? 1 : 60}
+        format={clock === '24 hours' ? 'iso' : undefined}
         defaultValue={precision === 'Seconds' ? '09:00:15' : '09:00'}
         end={
           mode === 'Range' ? { label: 'End time', name: 'end', defaultValue: '12:00' } : undefined

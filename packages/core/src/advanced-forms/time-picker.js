@@ -2,7 +2,9 @@ import { localeOf } from '../locale.js';
 import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
 import { bindColumns, byKey, fieldNames } from './columns.js';
-import { bindPicker, pickerFooter } from './picker.js';
+import { faceOf } from './date-faces.js';
+import { bindTexts, isIso } from './date-text.js';
+import { bindPicker, emptyDate, holdsDate, pickerFooter } from './picker.js';
 import { civilToday, enhanceRange, updateDate } from './shared.js';
 
 const DAY = 86_400;
@@ -42,7 +44,7 @@ function timeView(root, input, view, onComplete) {
   const named = fieldNames(locale);
   const anyTime = word(root, 'timeLabel');
   const { hourCycle } = root.dataset;
-  let halves = hourCycle && hourCycle === '12';
+  let halves = hourCycle ? hourCycle === '12' : isIso(root) ? false : undefined;
   // The time that the columns were last moved to, and whether a press in them is changing it.
   let seen;
   let picking = false;
@@ -217,7 +219,7 @@ function bindField(root, input, inputs) {
     // Two fields have two buttons, which need names of their own.
     name: word(root, 'chooseLabel') + (inputs.length > 1 && label ? ', ' + label : ''),
     icon: dated ? 'calendar' : 'clock',
-    reference: input,
+    reference: faceOf(input),
     refresh,
     focus() {
       // Inside a narrow column of a wide window, a panel in the flow has less room.
@@ -255,7 +257,7 @@ function bindField(root, input, inputs) {
   const { bar, today, clear, done } = pickerFooter(root, {
     onToday: dated && (() => (times.choose(civilToday()), calendar.show(civilToday()))),
     onClear() {
-      updateDate(input, '');
+      emptyDate(input);
       flyout.close('pick');
     },
     onDone: () => flyout.close('pick'),
@@ -274,7 +276,7 @@ function bindField(root, input, inputs) {
     times.draw();
     if (flyout.isOpen) times.follow();
     if (today) today.disabled = !calendar.takes(civilToday());
-    clear.hidden = input.required || !input.value;
+    clear.hidden = input.required || !holdsDate(input);
     // One list closes by itself.
     done.hidden = !dated && view.hasAttribute('data-single');
     bar.hidden = clear.hidden && done.hidden;
@@ -291,9 +293,10 @@ export function enhanceTimePicker(root) {
   const inputs = Array.from(
     root.querySelectorAll('input[type="time"], input[type="datetime-local"]'),
   );
+  const stopTexts = bindTexts(root);
   const stops = inputs.map((input) => bindField(root, input, inputs));
   // The rule that a range ends after it starts, and the shortcuts.
-  stops.push(enhanceRange(root));
+  stops.push(enhanceRange(root), stopTexts);
   return () => {
     for (const stop of stops) stop();
   };

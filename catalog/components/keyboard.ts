@@ -23,6 +23,13 @@ const days: readonly Row[] = [
   ['Home End', 'Go to the start or end of the week.'],
   ['PageUp PageDown', 'Go to the month before or after. Hold Shift for a year.'],
 ];
+const figures: readonly Row[] = [
+  [
+    'Alt+ArrowDown F4',
+    'Open the picker from a field that shows the year first, or a range in one text.',
+  ],
+  ['ArrowDown ArrowUp', 'With the year first, turn the part of the date that the caret is in.'],
+];
 const range: readonly Row[] = [
   ['ArrowLeft ArrowRight', 'Move by one step.'],
   ['PageUp PageDown', 'Move by a larger step.'],
@@ -71,8 +78,8 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['Shift+Enter', 'Start a new line.'],
   ],
   context: [['Shift+F10', 'Open the menu on the element that has focus.'], ...menu.slice(1)],
-  'date-picker': [...popup, ...days],
-  'datetime-picker': [...popup, ...days],
+  'date-picker': [...popup, ...days, ...figures],
+  'datetime-picker': [...popup, ...days, ...figures],
   dialog: [
     ['Tab', 'Move inside the dialog. The page behind it cannot be reached.'],
     ['Escape', 'Close it and return to the button that opened it.'],
@@ -162,6 +169,7 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ...popup,
     ['ArrowUp ArrowDown', 'Move through the hours or minutes.'],
     ['ArrowLeft ArrowRight', 'Go to the other column.'],
+    ...figures,
   ],
   toggle: [['Enter Space', 'Press or release it.']],
   tooltip: [

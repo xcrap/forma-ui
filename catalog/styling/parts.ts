@@ -63,6 +63,8 @@ const timeParts = [
 ];
 const pickerParts = [
   made('calendar-trigger', 'The button beside the native field'),
+  made('date-text', 'The text in front of it, with the year first or in words'),
+  made('typed', 'The label and the text of a range in words'),
   made('calendar-icon', 'The icon in it'),
   made('trigger', 'The one button instead of a field'),
   made('name', 'The label in that button'),

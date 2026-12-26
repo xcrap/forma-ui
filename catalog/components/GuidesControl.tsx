@@ -171,6 +171,12 @@ export function Control() {
                 there. For one component, a data attribute or a prop such as <code>clearLabel</code>{' '}
                 goes first.
               </p>
+              <p>
+                The system of the visitor decides how a date is written, not the language of the
+                page. <code>data-format=&quot;iso&quot;</code> on the <code>html</code> element, or{' '}
+                <code>dateFormat=&quot;iso&quot;</code> on <code>Words</code>, shows 2026-08-30 and
+                24 hours in every date and time field.
+              </p>
             </>
           ),
         },

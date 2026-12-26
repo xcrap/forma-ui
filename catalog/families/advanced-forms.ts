@@ -73,6 +73,32 @@ const fieldLooks = {
   detail:
     'Size is sm, md (default) or lg. Appearance is outline (default), soft, underline or ghost. The field is as wide as its longest value, or as its container with the full width.',
 };
+const yearFirst = {
+  html: 'data-format="iso"',
+  react: 'format="iso"',
+  detail:
+    'Show dates as 2026-08-30 and times with 24 hours, whatever the system of the visitor does. It takes figures alone, slashes and a pasted 2026-08-30T17:15 as well. The native field keeps the value, the limits and the name, so the form sends the same. What is no date stays as it was typed, with a message.',
+};
+const everywhere = {
+  html: 'data-format="iso" on html or any other parent',
+  react: '<Words dateFormat="iso">',
+  detail:
+    'Set it once for all the date and time fields inside. The closest one counts, and system brings back the format of the visitor. In React, Words also writes the dates on a server.',
+};
+const typed = {
+  html: 'data-typed',
+  react: 'typed / typedLabel',
+  detail:
+    'Show one text in place of the two fields. It understands 3 Jun – 10 Jul, 3 to 10 June, 2027-06-03 - 2027-07-10, yesterday, last 7 days and the names of the presets, in the language of the page. After someone leaves it, it says what it has understood. Without a year it takes this one, or the one that min and max allow. The label is that of both fields, or the one you give it. Both fields stay in the form. In React, the text that a server writes follows the lang of Words.',
+};
+const formatWords = words(
+  'data-date-letters / data-time-letters / data-second-letters / data-error-format / data-error-day',
+  'With data-format="iso": the letters in an empty field, what it says about a text that is no date, with {example}, and about a day that its month does not have, with {month} and {count}. Your own data-error-bad goes first.',
+);
+const typedWords = words(
+  'data-join-words / data-since-words / data-last-days-words / data-last-weeks-words / data-last-months-words / data-next-days-words / data-error-typed',
+  'What a typed range understands beside the names of the months, with commas between words for the same, such as to, until. The browser knows the months, and yesterday or last month, in every language. The error gets {text}, the piece that is no date, and {example}.',
+);
 const valueChange = {
   html: 'change',
   react: 'onValueChange(value, end)',
@@ -162,7 +188,7 @@ const hourCycle = {
   html: 'data-hour-cycle="12|24"',
   react: 'hourCycle={12}',
   detail:
-    'Set the clock of the panel. By default it is the one of the field, which the system of the visitor decides.',
+    'Set the clock of the panel. By default it is the one of the field, which the system of the visitor decides, or 24 hours with format iso.',
 };
 
 export const advancedForms = [
@@ -304,6 +330,9 @@ export const advancedForms = [
         react: 'defaultValue / value',
         detail: 'Read and submit dates as YYYY-MM-DD strings.',
       },
+      yearFirst,
+      everywhere,
+      typed,
       {
         html: 'data-layout="button"',
         react: 'layout="button" / buttonLabel / emptyLabel',
@@ -334,6 +363,8 @@ export const advancedForms = [
         'data-choose-label / data-clear-label / data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range',
         'The name of the button and its panel, the Clear button, the month arrows, the two hints of a range and its error. Months and days follow the closest lang attribute.',
       ),
+      formatWords,
+      typedWords,
       lengthWords,
     ],
   },
@@ -351,6 +382,8 @@ export const advancedForms = [
         react: 'defaultValue / value',
         detail: 'Values use YYYY-MM-DDTHH:mm, without a timezone offset.',
       },
+      yearFirst,
+      everywhere,
       {
         html: 'step="1800"',
         react: 'step={1800}',
@@ -373,6 +406,7 @@ export const advancedForms = [
         'data-choose-label / data-clear-label / data-done-label / data-time-label / data-previous-label / data-next-label / data-error-range',
         'The name of the button and its panel, the Clear and Done buttons, the heading of an empty time, the month arrows and the error of a range. Month, Hour, Minute and AM/PM follow the closest lang attribute.',
       ),
+      formatWords,
       lengthWords,
     ],
   },
@@ -390,6 +424,8 @@ export const advancedForms = [
         detail:
           'Submit 24-hour time. The field and the panel show it the way the browser does, with or without AM and PM.',
       },
+      yearFirst,
+      everywhere,
       {
         html: 'step="900"',
         react: 'step={900}',
@@ -418,6 +454,7 @@ export const advancedForms = [
         'data-choose-label / data-clear-label / data-done-label / data-time-label / data-error-range',
         'The name of the button and its panel, the Clear and Done buttons, the name of a list of whole times and the error of a range. Hour, Minute and AM/PM follow the closest lang attribute.',
       ),
+      formatWords,
     ],
   },
   {

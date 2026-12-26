@@ -1,8 +1,17 @@
 import { made } from '../enhance.js';
 import { askOpen, trackOpen } from '../overlay-state.js';
 import { word } from '../words.js';
+import { faceOf, textOf } from './date-faces.js';
 import { bindFlyout, partId } from './flyout.js';
-import { dateLocked, formScope, glyph, markEmpty, replacePopup, unmarkEmpty } from './shared.js';
+import {
+  dateLocked,
+  formScope,
+  glyph,
+  markEmpty,
+  replacePopup,
+  unmarkEmpty,
+  updateDate,
+} from './shared.js';
 
 // The button that asked for its panel last. A page that decides itself answers later, and a root
 // can have more than one.
@@ -11,7 +20,8 @@ let asked;
 /**
  * Give date and time fields a button and a panel of our own. The fields keep their value, their
  * typing and their validation, and lose every way to open the browser's popup.
- * The button lies on top of the end of `field`, unless the root already has one as `trigger`.
+ * The button lies on top of the end of `field`, or of the text in front of it, unless the root
+ * already has one as `trigger`.
  * `refresh` gets whether the panel is on screen, or about to be. `settle` can still change the
  * values of a panel that has closed, before the page hears of it.
  */
@@ -28,7 +38,7 @@ export function bindPicker(
     const symbol = glyph(doc, icon);
     symbol.dataset.part = 'calendar-icon';
     trigger.append(symbol);
-    const home = field.parentElement;
+    const home = faceOf(field).parentElement;
     (home.parentElement.matches('[data-part="fields"]') ? home : root).append(trigger);
   } else root.append(trigger);
   made(trigger);
@@ -100,7 +110,8 @@ export function bindPicker(
   for (const input of inputs) {
     for (const type of ['input', 'change', 'blur']) listen(input, type, sync);
     replacePopup(input, listen, (event) => {
-      if (!flyout.isOpen && !dateLocked(input)) open(event.type === 'keydown' ? input : trigger);
+      if (!flyout.isOpen && !dateLocked(input))
+        open(event.type === 'keydown' ? faceOf(input) : trigger);
     });
   }
   return {
@@ -118,6 +129,15 @@ export function bindPicker(
     },
   };
 }
+
+/** Empties a field, also of a text that is no date. */
+export function emptyDate(input) {
+  if (textOf(input)?.trouble(input) && !dateLocked(input)) textOf(input).clear();
+  else updateDate(input, '');
+}
+/** Whether there is something to take out of a field. */
+export const holdsDate = (input) =>
+  Boolean(input.value || textOf(input)?.trouble(input)) && !dateLocked(input);
 
 /** The last row of a panel: what is chosen, and the ways to go to today, to undo and to finish. */
 export function pickerFooter(root, { onToday, onClear, onDone }) {

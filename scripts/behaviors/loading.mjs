@@ -1,16 +1,19 @@
 import { patience } from '../patience.mjs';
 import { only, previewRoot, selectLanguage, showExample } from '../catalog-browser.mjs';
 
-/** The height of an example and of the names under a chart, and the width of the fields. */
+/**
+ * The height of an example and of the names under a chart, and the width of the fields. Of a native
+ * date with a text in front of it, that is the text.
+ */
 const sizes = (content) =>
   content.evaluate(async (node) => {
     await node.ownerDocument.fonts.ready;
     const parts = node.querySelectorAll(
-      '[data-part="legend"], input[data-fui="input"], [data-layout="button"]',
+      '[data-part="legend"], input[data-fui="input"]:not([data-behind]), [data-layout="button"]',
     );
     return [node, ...parts].map((part) => {
       const { width, height } = part.getBoundingClientRect();
-      return part === node || part.matches('[data-part]') ? height : width;
+      return part === node || part.matches('[data-part]:not(input)') ? height : width;
     });
   });
 

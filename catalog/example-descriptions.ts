@@ -149,6 +149,12 @@ export const notes: Record<string, string> = {
     'Give the menu only the styles that a text needs. The caret decides what its button says.',
   'editor/more-formats':
     'Underline, strikethrough, highlight and alignment come one by one, each with its name in the toolbar.',
+  'date-picker/typed-period':
+    'Write 3 Jun – 10 Jul, 3 to 10 June, yesterday or last 7 days. The form still sends two dates.',
+  'date-picker/year-first':
+    'The same for everybody, whatever their system does. Type 20270315, or paste a date with a time.',
+  'datetime-picker/one-format-for-all':
+    'Set on a section, or on the page, the format counts for all the fields inside.',
   'date-picker/guesthouse-stay':
     'For a stay with a shortest and a longest length. Once one day is chosen, the days out of reach are off.',
   'file-upload/sends-in-parts':

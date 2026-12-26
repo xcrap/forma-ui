@@ -1,5 +1,6 @@
 import { formScope } from './form-scope.js';
 import { isLate } from './late.js';
+import { onWrite } from './on-write.js';
 
 const group = '[data-fui="checkbox-group"]';
 
@@ -16,29 +17,6 @@ export function showAll(all, boxes, some) {
   all.indeterminate = !all.checked && (some ?? open.some((box) => box.checked));
   // The group observes disabled changes, including this one. Only write a change.
   all.toggleAttribute('disabled', !open.length);
-}
-
-const watched = new WeakMap();
-/** A script that sets `checked` sends no event, so the property says it. */
-function watch(box, run) {
-  let runs = watched.get(box);
-  if (!runs) {
-    watched.set(box, (runs = new Set()));
-    // React has put a property of its own on the element by now, which goes on working.
-    const { get, set } =
-      Object.getOwnPropertyDescriptor(box, 'checked') ??
-      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(box), 'checked');
-    Object.defineProperty(box, 'checked', {
-      configurable: true,
-      enumerable: true,
-      get,
-      set(value) {
-        set.call(box, value);
-        for (const tell of runs) tell();
-      },
-    });
-  }
-  runs.add(run);
 }
 
 /**
@@ -58,7 +36,7 @@ export function enhanceSelectAll(root) {
   let waiting = false;
   function sync() {
     const now = boxes();
-    for (const box of now) if (!isLate(box)) watch(box, later);
+    for (const box of now) if (!isLate(box)) onWrite(box, 'checked', later);
     showAll(all, now);
   }
   function later() {
@@ -97,6 +75,6 @@ export function enhanceSelectAll(root) {
   return () => {
     dispose();
     observer.disconnect();
-    for (const box of boxes()) watched.get(box)?.delete(later);
+    for (const box of boxes()) onWrite(box, 'checked', later)();
   };
 }

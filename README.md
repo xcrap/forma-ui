@@ -6,7 +6,7 @@ Made by [Cesar Couto](https://www.cesarcouto.com).
 
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
-Forma UI provides **76 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **429 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **76 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **433 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Use Forma in a project
 
@@ -448,6 +448,8 @@ Any other reset goes in a layer before Forma's, because CSS outside a layer over
 **Stack and cluster** are two plain elements that keep the space between components, one under the other or side by side. The catalog explains them among its guides, and does not count them as components.
 
 **Admin patterns.** Filter bar submits named controls as a GET form. File picker presents the selected filenames and sizes before submission. Connect them to your search and upload endpoints. The shop admin in [examples/html/admin](examples/html/admin) uses both with data kept in the browser.
+
+**Dates.** The fields for dates and times are native ones, so the system of the visitor decides how they look: 30/08/2026 or 08/30/2026. With `data-format="iso"` a date picker, datetime picker or time picker shows and reads `2026-08-30`, `2026-08-30 17:15` and 24 hours for everybody. Set it on the `html` element for the whole page, or with `<Words dateFormat="iso">` in React. The form sends the same values as before. `data-typed` on a date picker with two fields shows one text in their place, which understands "3 jun - 10 jul" and "last 7 days".
 
 ## Customize the theme
 

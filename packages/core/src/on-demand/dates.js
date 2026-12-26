@@ -3,9 +3,11 @@ import { enhanceDatePicker } from '../advanced-forms/date-picker.js';
 import { enhanceTimePicker } from '../advanced-forms/time-picker.js';
 import { enhanceField } from '../validation.js';
 
-/** The fields hold the value, and everything else is drawn from them. */
+/** The fields hold the value, and everything else is drawn from them. A text can stand in front. */
 const fields = (root) =>
-  root.querySelectorAll('input[type="date"], input[type="time"], input[type="datetime-local"]');
+  root.querySelectorAll(
+    'input:is([type="date"], [type="time"], [type="datetime-local"], [data-part="date-text"])',
+  );
 
 // One file for the four, because they share most of their code.
 export const calendarBehaviors = [

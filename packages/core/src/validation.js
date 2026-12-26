@@ -56,6 +56,24 @@ export function standFor(control, visible) {
 }
 const faceOf = (control) => (faces.get(control)?.isConnected ? faces.get(control) : control);
 
+/** The controls that a text field writes into, and what puts their messages in its own words. */
+const readers = new WeakMap();
+const spellings = new WeakMap();
+/**
+ * A text field in front of one control or of several, such as a date in words. Somebody who leaves
+ * it has left them. `spell` gets a sentence of the browser about a value.
+ */
+export function readFor(field, controls, spell) {
+  const stops = controls.map((control) => standFor(control, field));
+  readers.set(field, controls);
+  for (const control of controls) spellings.set(control, spell);
+  return () => {
+    for (const stop of stops) stop();
+    readers.delete(field);
+    for (const control of controls) spellings.delete(control);
+  };
+}
+
 /** What is shown now: a control and its problem. */
 const problems = new Map();
 /** The line of text in a field. Several controls can share one, like the radios of a group. */
@@ -90,7 +108,9 @@ function wordsFor(control) {
     return { text: validationMessage, own: true };
   const reason = reasons.find(([key]) => validity[key])?.[1];
   const text = saidFor(control, reason);
-  return text ? { text, own: true } : { text: validationMessage.trim() };
+  if (text) return { text, own: true };
+  const said = validationMessage.trim();
+  return { text: spellings.get(control)?.(said) ?? said };
 }
 
 const prefix = 'fui-problem-';
@@ -666,11 +686,11 @@ export function enhanceField(root) {
   function judge(control) {
     if (signal.aborted || !control.isConnected || problems.has(control)) return;
     // One that the page has emptied, after sending it for example, is nobody's mistake.
-    if (!canJudge(control) || !control.matches(':user-invalid') || !state.edited.has(control))
-      return;
+    const wrong = spellings.has(control) ? isWrong(control) : control.matches(':user-invalid');
+    if (!canJudge(control) || !wrong || !state.edited.has(control)) return;
     // Still in the control: a date is typed part by part.
     if (
-      focusedIn(control) === control &&
+      focusedIn(control) === faceOf(control) &&
       !control.matches('select, [type="checkbox"], [type="radio"], [type="file"]')
     )
       return;
@@ -682,7 +702,9 @@ export function enhanceField(root) {
       type,
       ({ target }) => {
         if (!owns(target)) return;
-        const run = () => judge(target);
+        const controls = readers.get(target) ?? [target];
+        // They share one message, and so does the voice that reads it.
+        const run = () => judge(controls.find(isWrong) ?? controls[0]);
         if (state.holding) state.waiting.add(run);
         // The browser updates its own state after the event.
         else setTimeout(run);

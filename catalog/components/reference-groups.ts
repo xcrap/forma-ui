@@ -15,7 +15,9 @@ const isWords = ({ html }: ReferenceRow) =>
   html !== 'data-label="hidden"' &&
   html
     .split(/\s*[,/|]\s*/)
-    .every((name) => /^(data-([a-z]+-)*(labels?|empty)(=.*)?|data-error-.*)$/.test(name));
+    .every((name) =>
+      /^(data-([a-z]+-)*(labels?|letters|words|empty)(=.*)?|data-error-.*)$/.test(name),
+    );
 
 /** Rows are written one after another. The page shows them by what a reader is looking for. */
 export function groupOf(row: ReferenceRow): Group {
