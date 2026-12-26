@@ -6,6 +6,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -121,6 +122,13 @@ export async function checkSetup(archive) {
       "@import 'tailwindcss/theme.css';\r\n@import 'tailwindcss/utilities.css';\r\n@import 'formafui/full.css';\r\n",
     );
 
+    // In a monorepo the package of the stylesheet decides, also from the top.
+    write('mono/package.json', has);
+    write('mono/apps/web/package.json', '{"dependencies":{"@tailwindcss/postcss":"4"}}');
+    write('mono/apps/web/app/app.css', "@import 'tailwindcss';\n");
+    assert.equal(formafui(['init'], { cwd: 'mono' }).status, 0);
+    assert.match(read('mono/apps/web/app/app.css'), /@import 'formafui\/full\.css';/);
+
     // Without Tailwind it says which command builds the files.
     write('plain/package.json', has);
     result = formafui(['init'], { cwd: 'plain' });
@@ -210,10 +218,36 @@ export async function checkSetup(archive) {
     for (const name of ['my site', 'b']) write(`more/${name}.css`, css);
     assert.equal(odd('more', ['init'], /init "my site\.css"/), 1);
     assert.equal(formafui(['init', 'my site.css'], { cwd: 'more' }).status, 0);
+    write('more/$slug/c.css', css);
+    odd('more', ['init'], /init '\$slug\/c\.css'/);
+    rmSync(join(root, 'more/$slug'), { recursive: true });
     assert.doesNotMatch(formafui(['init'], { cwd: 'more' }).text, /init "my site\.css"/);
     assert.equal(odd('more', ['init', '--help'], /For the project in this folder/), 0);
-    // An administrator may write everywhere.
+    // A mistake in the command writes nothing.
+    write('typo/page.html', '<p data-fui="card">');
+    const mistakes = [
+      [['add', 'button'], /no command, file or folder with the name add\. Run fui help/],
+      [['biuld', '-i', '.', '-o', 'public'], /with the name biuld/],
+      [['install', 'button'], /install puts the fui command on this computer/],
+      [['--standalone', '--otu', 'a.css'], /Unknown option '--otu'\. Run fui help/],
+      [['--standalone', 'pages'], /with the name pages/],
+      [['--standalone', '--public-dir', 'public'], /Omit --public-dir/],
+    ];
+    for (const [args, message] of mistakes) assert.equal(odd('typo', args, message), 1);
+    assert.deepEqual(readdirSync(join(root, 'typo')), ['page.html']);
+    write('typo/public/forma.css', 'p {}');
+    assert.equal(odd('typo', ['--standalone'], /forma\.css/), 1);
+    assert.equal(read('typo/public/forma.css'), 'p {}');
+    // An administrator may read and write everywhere.
     if (process.getuid()) {
+      // A folder that nobody may read does not stop the build of the others.
+      mkdirSync(join(root, 'typo/data'));
+      chmodSync(join(root, 'typo/data'), 0);
+      const own = formafui(['--standalone', '--out', 'css/forma.css'], { cwd: 'typo' });
+      chmodSync(join(root, 'typo/data'), 0o755);
+      assert.equal(own.status, 0, own.text);
+      assert.match(own.text, /cannot be read[^]*data: /);
+      assert.match(read('typo/css/forma.css'), /data-fui=['"]?card/);
       write('locked/package.json', has);
       write('locked/app.css', css, 0o444);
       write('locked/other.css', css);

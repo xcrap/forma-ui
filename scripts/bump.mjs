@@ -32,23 +32,20 @@ const changes = {
   ],
   'CHANGELOG.md': ['## Next\n'],
 };
-// The address for a page without a build step follows the fixes of a version by itself.
-const short = (value) => `formafui@${value.split('.').slice(0, 2).join('.')}/`;
-if (short(next) !== short(version))
-  for (const file of ['README.md', 'packages/README.md']) changes[file] = [short(version)];
+// The address for a page without a build step has the whole number. With @0.1 a browser that kept
+// index.js would ask the next version for parts that only the old one has.
+const address = `formafui@${version}/`;
+for (const file of ['README.md', 'packages/README.md']) changes[file] = [address];
 // All or nothing: read and check every file before the first one is written.
 const written = Object.entries(changes).map(([file, places]) => {
   let text = readFileSync(file, 'utf8');
   for (const place of places) {
-    const address = place === short(version);
     const times = text.split(place).length - 1;
-    assert.ok(address ? times : times === 1, `${file} has ${times} times ${JSON.stringify(place)}`);
-    const now =
-      file === 'CHANGELOG.md'
-        ? `## ${next}\n`
-        : address
-          ? short(next)
-          : place.replaceAll(version, next);
+    assert.ok(
+      place === address ? times : times === 1,
+      `${file} has ${times} times ${JSON.stringify(place)}`,
+    );
+    const now = file === 'CHANGELOG.md' ? `## ${next}\n` : place.replaceAll(version, next);
     text = text.replaceAll(place, () => now);
   }
   return [file, text];

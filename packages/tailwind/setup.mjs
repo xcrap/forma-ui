@@ -43,7 +43,12 @@ function stop(message) {
   process.exit(1);
 }
 
-export function install() {
+export function install(others) {
+  if (others.length)
+    stop(
+      `install puts the fui command on this computer, and takes no ${others[0]}. ` +
+        'To add Forma UI to a project, run init in its folder. All components come with it.',
+    );
   const program = packaged();
   if (!program)
     stop(
@@ -135,14 +140,22 @@ function stylesheets() {
 }
 
 /** The package.json of this project. */
-function packageFile() {
-  if (!existsSync('package.json')) return {};
-  const text = readFileSync('package.json', 'utf8').replace(/^\ufeff/, '');
+function packageFile(file = 'package.json') {
+  if (!existsSync(file)) return {};
+  const text = readFileSync(file, 'utf8').replace(/^\ufeff/, '');
   try {
     return JSON.parse(text);
   } catch (error) {
-    throw new Error(`package.json cannot be read: ${error.message}`);
+    throw new Error(`${file} cannot be read: ${error.message}`);
   }
+}
+
+/** Whether a stylesheet goes through PostCSS. In a monorepo the package next above it says so. */
+function throughPostcss(file) {
+  let dir = dirname(resolve(file));
+  while (!existsSync(join(dir, 'package.json')) && dir !== dirname(dir)) dir = dirname(dir);
+  const { dependencies, devDependencies } = packageFile(join(dir, 'package.json'));
+  return Boolean({ ...dependencies, ...devDependencies }['@tailwindcss/postcss']);
 }
 
 /** The oldest Tailwind that works in every way. Before it, the Vite plugin finds the wrong file. */
@@ -177,7 +190,11 @@ export function outdated(file) {
 
 export function init(named) {
   const show = (file) => relative('.', resolve(file)).split(sep).join('/');
-  const quote = (file) => (/[^\w./@-]/.test(file) ? `"${file}"` : file);
+  // A shell still reads $name between double quotes.
+  const quote = (file) => {
+    if (/^[\w./@-]+$/.test(file)) return file;
+    return windows || !/["$`\\]/.test(file) ? `"${file}"` : `'${file.replaceAll("'", `'\\''`)}'`;
+  };
   const build = `${again}fui build -i "./**/*.html" -o ./public/`;
   const upgrade =
     "uses Tailwind 3, and @import 'formafui' needs Tailwind 4. Upgrade it with npx " +
@@ -206,6 +223,7 @@ export function init(named) {
 
   const project = packageFile();
   const uses = { ...project.dependencies, ...project.devDependencies };
+  const full = files.filter(({ file }) => uses['@tailwindcss/postcss'] || throughPostcss(file));
   if (!uses.formafui) {
     const tool = manager();
     const args = [tool === 'npm' ? 'install' : 'add', 'formafui'];
@@ -218,13 +236,14 @@ export function init(named) {
     if (error || status) stop(error?.message ?? `${tool} could not add formafui.`);
   }
 
-  // PostCSS moves fonts and icons only for the full stylesheet.
-  const name = uses['@tailwindcss/postcss'] ? 'formafui/full.css' : 'formafui';
-  for (const { file, css, imports, done } of files) {
+  for (const sheet of files) {
+    const { file, css, imports, done } = sheet;
     if (done) {
       console.log(`${show(file)} already imports Forma UI.`);
       continue;
     }
+    // PostCSS moves fonts and icons only for the full stylesheet.
+    const name = full.includes(sheet) ? 'formafui/full.css' : 'formafui';
     const last = imports.at(-1);
     const own = last[0].trimEnd();
     const end = last.index + own.length;

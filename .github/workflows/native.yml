@@ -10,7 +10,11 @@ on:
       - catalog/**
       - skills/**
       - scripts/*cli*
+      - scripts/fui-*.mjs
       - scripts/agent-catalog.mjs
+      - scripts/build-forma.mjs
+      - scripts/catalog-data.mjs
+      - package-lock.json
       - .github/workflows/native.yml
   workflow_dispatch:
 

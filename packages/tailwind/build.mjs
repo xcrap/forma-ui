@@ -89,6 +89,14 @@ function scanSources({ paths, root, requested, onFile, onDirectory, excludeDirs 
   const seen = new Set();
   const [unnamed, unreadable] = [[], []];
   let files = 0;
+  // One private or damaged file or folder must not stop the build of all the others.
+  function attempt(path, work) {
+    try {
+      return work();
+    } catch (error) {
+      unreadable.push({ path, reason: error.message });
+    }
+  }
   function scan(path, project) {
     // A link can lead back to a folder that is being read.
     const id = realpathSync(path);
@@ -96,27 +104,23 @@ function scanSources({ paths, root, requested, onFile, onDirectory, excludeDirs 
       return;
     seen.add(id);
     if (statSync(path).isDirectory()) {
-      onDirectory?.(path);
-      for (const entry of readdirSync(path, { withFileTypes: true })) {
+      const entries = attempt(path, () => readdirSync(path, { withFileTypes: true }));
+      if (entries) onDirectory?.(path);
+      for (const entry of entries ?? []) {
         const item = join(path, entry.name);
-        const kind = entry.isSymbolicLink() ? statSync(item, { throwIfNoEntry: false }) : entry;
-        const directory = kind?.isDirectory();
-        if (project && directory && written.has(entry.name)) continue;
-        if ((directory || kind?.isFile()) && isSource(item, directory)) scan(item, false);
+        attempt(item, () => {
+          const kind = entry.isSymbolicLink() ? statSync(item, { throwIfNoEntry: false }) : entry;
+          const directory = kind?.isDirectory();
+          if (project && directory && written.has(entry.name)) return;
+          if ((directory || kind?.isFile()) && isSource(item, directory)) scan(item, false);
+        });
       }
     } else {
       onFile?.(path);
       files++;
-      let found;
-      try {
-        found = scanText(template(path), path);
-      } catch (error) {
-        // One private or damaged file must not stop the build of all the others.
-        unreadable.push({ path, reason: error.message });
-        return;
-      }
-      for (const name of found.names) requested.add(name);
-      for (const line of found.lines) unnamed.push({ path, line });
+      const found = attempt(path, () => scanText(template(path), path));
+      for (const name of found?.names ?? []) requested.add(name);
+      for (const line of found?.lines ?? []) unnamed.push({ path, line });
     }
   }
   for (const path of paths) scan(resolve(path), resolve(path) === root);

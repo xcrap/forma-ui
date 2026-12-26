@@ -256,12 +256,16 @@ impl Walk<'_> {
 
     /// `path` can go through a link. `real` is where the folder is.
     fn folder(&mut self, path: &Path, real: PathBuf, depth: usize) -> Result<(), String> {
-        let failed = |error: io::Error| format!("{}: {error}", path.display());
-        let entries = match fs::read_dir(path) {
-            Ok(entries) => entries.collect::<io::Result<Vec<_>>>().map_err(failed)?,
+        let entries = match fs::read_dir(path).and_then(Iterator::collect::<io::Result<Vec<_>>>) {
+            Ok(entries) => entries,
             // It was there a moment ago.
             Err(error) if depth > 0 && error.kind() == ErrorKind::NotFound => return Ok(()),
-            Err(error) => return Err(failed(error)),
+            // One private folder must not stop the build of all the others.
+            Err(error) if depth > 0 => {
+                self.plan.unreadable.insert(real, error.to_string());
+                return Ok(());
+            }
+            Err(error) => return Err(format!("{}: {error}", path.display())),
         };
         if !RECURSIVE_WATCH {
             // Include empty directories too so the first new template is noticed.
@@ -381,6 +385,8 @@ pub struct WatchPlan {
     pub missing: bool,
     /// Patterns in a folder that does not exist, most often a typing mistake.
     pub absent: Vec<PathBuf>,
+    /// Folders that nobody may read, such as those of a database, and why.
+    pub unreadable: BTreeMap<PathBuf, String>,
 }
 
 impl WatchPlan {
@@ -754,7 +760,7 @@ pub fn discover(
         } else {
             sheet.sources.extend(plan.source(input)?);
         }
-        for (index, source) in sheet.positive() {
+        let walked = sheet.positive().try_for_each(|(index, source)| {
             Walk {
                 source,
                 exclude: sheet.exclusions(index),
@@ -764,9 +770,11 @@ pub fn discover(
                 within: Vec::new(),
                 linked: BTreeSet::new(),
             }
-            .run()?;
-        }
+            .run()
+        });
+        // Also after a failure, or a watcher never hears that it is over.
         plan.scopes.push(sheet);
+        walked?;
     }
     Ok((files.into_iter().collect(), include))
 }

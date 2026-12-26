@@ -460,6 +460,8 @@ fn include(names: &mut BTreeSet<String>, aliases: &Value, name: &str) {
     match name {
         "ToastTrigger" => names.extend(["toast".into(), "button".into()]),
         "MoreFilters" => names.extend(["filter-bar".into(), "popover".into()]),
+        // Its page size is a menu. In HTML the menu is there to be found.
+        "Pagination" => names.extend(["pagination".into(), "select-menu".into()]),
         _ => {
             if let Some(component) = aliases.get(name).and_then(Value::as_str) {
                 names.insert(component.to_owned());
@@ -1019,9 +1021,17 @@ mod tests {
     fn imports() {
         check(
             r#"import {Button as B, /* UI */ DialogClose, type DatePicker} from 'formafui/react';
-            export {ToastTrigger} from "formafui/react"; const { Stat: Count } = require('formafui/react');
+            export {ToastTrigger, Pagination as Pages} from "formafui/react";
+            const { Stat: Count } = require('formafui/react');
             import { Chart } from 'other'; import type { FilePickerProps } from 'formafui/react';"#,
-            &["button", "dialog", "toast", "stat"],
+            &[
+                "button",
+                "dialog",
+                "toast",
+                "pagination",
+                "select-menu",
+                "stat",
+            ],
         );
         check(
             r#"import * as $ui from 'formafui/react'; const {Dialog, Button: B} = $ui;

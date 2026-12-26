@@ -64,6 +64,11 @@ fn warn(text: impl Display) {
     let _ = writeln!(io::stderr(), "{text}");
 }
 
+fn unreadable_note(path: &Path, error: impl Display) -> String {
+    let path = path.display();
+    format!("fui: Cannot read {path}: {error}. Its components are not in this build.")
+}
+
 fn help_text(message: &str, structured: bool) -> String {
     if structured {
         json!({"schemaVersion": 1, "help": message}).to_string() + "\n"
@@ -206,6 +211,7 @@ fn compile(
     let discovered = sources::discover(&opts.inputs, &mut plan);
     let templated = plan.has_sources();
     let absent = std::mem::take(&mut plan.absent);
+    let closed = std::mem::take(&mut plan.unreadable);
     if let Some(watch) = &mut changes {
         if discovered.is_err() {
             // Some sources may be out of scope until discovery succeeds again.
@@ -264,6 +270,16 @@ fn compile(
             "No templates matched. Check the -i path or @source rules in your stylesheet.".into(),
         );
     }
+    for (path, error) in &closed {
+        if let Some(report) = &mut report {
+            report.unreadable(path, error);
+        } else if !changes
+            .as_ref()
+            .is_some_and(|watch| watch.closed.contains_key(path))
+        {
+            warn(unreadable_note(path, error));
+        }
+    }
     let told = changes.as_ref().is_some_and(|watch| watch.absent == absent);
     for path in &absent {
         if let Some(report) = &mut report {
@@ -280,6 +296,7 @@ fn compile(
             .cached
             .retain(|file, _| files.binary_search(file).is_ok());
         watch.absent = absent;
+        watch.closed = closed;
         if !files.is_empty() {
             watch.matched = files.clone();
         }
@@ -340,10 +357,7 @@ fn compile(
                 if let Some(report) = &mut report {
                     report.unreadable(&file, &error.to_string());
                 } else {
-                    warn(format!(
-                        "fui: Cannot read {}: {error}. Its components are not in this build.",
-                        file.display()
-                    ));
+                    warn(unreadable_note(&file, &error));
                 }
                 unreadable.get_or_insert(format!("{}: {error}", file.display()));
             }

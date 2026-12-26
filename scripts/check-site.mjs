@@ -1170,6 +1170,14 @@ const supported = `Chrome and Edge ${chrome}, Firefox ${firefox}, Safari ${safar
 const installation = await read('catalog/components/Guides.tsx');
 for (const text of [readme, installation, await read('packages/README.md')])
   assert.ok(text.replace(/\s+/g, ' ').includes(supported), 'The browsers are ' + supported);
+// The address of the ready-made files names one version, as in the guides.
+const { version } = JSON.parse(await read('package.json'));
+for (const file of ['README.md', 'packages/README.md'])
+  assert.deepEqual(
+    new Set((await read(file)).match(/(?<=formafui@)[\d.]+(?=\/)/g)),
+    new Set([version]),
+    file + ' names another version',
+  );
 // A head to copy gives the page the type and the colors of the theme too.
 for (const file of ['README.md', 'packages/README.md'])
   for (const [head] of (await read(file)).matchAll(/```html\n<link rel="stylesheet"[^]*?```/g))

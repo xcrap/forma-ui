@@ -35,15 +35,32 @@ export function releaseBinary() {
   );
 }
 
+/** What a program is made from. native.yml starts for the same files. */
+export const programSources = [
+  'cli',
+  'packages/core',
+  'packages/tailwind',
+  'skills',
+  'catalog',
+  'package.json',
+  'package-lock.json',
+  'scripts/agent-catalog.mjs',
+  'scripts/build-cli.mjs',
+  'scripts/build-forma.mjs',
+  'scripts/catalog-data.mjs',
+  'scripts/cli-environment.mjs',
+  'scripts/fui-css.mjs',
+  'scripts/fui-javascript.mjs',
+];
+
 /**
  * Says which sources a program was made from: every file that Git knows of the program and of the
  * library in it. The same on every system, also where Git writes other line ends.
  */
 export function sourceId() {
-  const folders = ['cli', 'packages/core', 'skills', 'catalog', 'package.json'];
   // Also what has not been committed yet, without what is ignored.
   const which = ['ls-files', '-z', '--cached', '--others', '--exclude-standard'];
-  const list = execFileSync('git', [...which, ...folders], { encoding: 'utf8' });
+  const list = execFileSync('git', [...which, ...programSources], { encoding: 'utf8' });
   const hash = createHash('sha256');
   for (const file of [...new Set(list.split('\0'))].sort()) {
     if (!file || !existsSync(file)) continue;

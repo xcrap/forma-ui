@@ -435,8 +435,8 @@ impl<'a> Report<'a> {
             1,
             "unreadable-file",
             false,
-            format!("Cannot read this file: {error}."),
-            "Correct the file, or keep its components with --include.",
+            format!("Cannot read it: {error}."),
+            "Correct it, or keep its components with --include.",
         );
     }
 

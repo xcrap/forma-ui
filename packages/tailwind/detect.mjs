@@ -112,6 +112,10 @@ function include(found, name) {
   } else if (name === 'MoreFilters') {
     found.add('filter-bar');
     found.add('popover');
+  } else if (name === 'Pagination') {
+    // Its page size is a menu. In HTML the menu is there to be found.
+    found.add('pagination');
+    found.add('select-menu');
   } else {
     found.add(parts[name] ?? name.replace(/(?!^)[A-Z]/g, '-$&').toLowerCase());
   }

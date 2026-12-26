@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import {
   accessSync,
   constants,
+  existsSync,
   lstatSync,
   mkdirSync,
   readFileSync,
@@ -80,18 +81,41 @@ if (
   process.exit(command === 'build' ? 1 : 2);
 }
 
-const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: {
-    out: { type: 'string', short: 'o' },
-    include: { type: 'string', multiple: true },
-    'public-dir': { type: 'string' },
-    standalone: { type: 'boolean' },
-    watch: { type: 'boolean', short: 'w' },
-    all: { type: 'boolean' },
-    help: { type: 'boolean', short: 'h' },
-  },
-});
+function stop(message) {
+  console.error('Forma UI: ' + message);
+  process.exit(1);
+}
+
+function find(name) {
+  if (!existsSync(name))
+    stop(
+      `there is no command, file or folder with the name ${name}. Run fui help for all commands.`,
+    );
+}
+
+function read() {
+  // A typing mistake in the command, before the options that it would have.
+  if (!help && !command.startsWith('-')) find(command);
+  try {
+    return parseArgs({
+      allowPositionals: true,
+      options: {
+        out: { type: 'string', short: 'o' },
+        include: { type: 'string', multiple: true },
+        'public-dir': { type: 'string' },
+        standalone: { type: 'boolean' },
+        watch: { type: 'boolean', short: 'w' },
+        all: { type: 'boolean' },
+        help: { type: 'boolean', short: 'h' },
+      },
+    });
+  } catch (error) {
+    // The rest is about a file whose name starts with "-".
+    const [reason] = error.message.split(/\.\s/);
+    stop(`${reason}. Run fui help for all commands.`);
+  }
+}
+const { values, positionals } = read();
 const publicDir = values['public-dir'];
 const standalone = values.standalone || (!values.out && !publicDir);
 if (
@@ -115,12 +139,11 @@ The fui command
        fui skill [install [--claude]]
 
 CSS only with formafui
-       fui [--watch]
        fui --standalone [--out public/forma.css] [--watch] [templates...]
        fui --out src/forma.css [--include dialog,toast] src templates
        fui --out src/forma.css [--public-dir public] --all
 
-With no options, scan this project and write public/forma.css and the adjacent
+--standalone alone scans this project and writes public/forma.css and the adjacent
 forma-assets/ directory. Use --watch to rebuild when your templates change.
 
 For Tailwind, pass --out without --standalone. Import the generated stylesheet
@@ -130,8 +153,8 @@ serve fonts and icons under /forma-assets/.`);
 }
 const { buildStyles, isSource, signature, unknownNote, unnamedNote, unreadableNote } =
   await import('./build.mjs');
-if (standalone && publicDir)
-  throw new Error('--standalone writes assets next to the CSS. Omit --public-dir.');
+if (standalone && publicDir) stop('--standalone writes assets next to the CSS. Omit --public-dir.');
+positionals.forEach(find);
 
 const out = values.out ?? 'public/forma.css';
 const output = resolve(out);
@@ -218,4 +241,9 @@ function build() {
   );
 }
 
-build();
+try {
+  build();
+} catch (error) {
+  // Such as a folder that nobody may write to.
+  stop(error.message);
+}

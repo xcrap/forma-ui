@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -15,10 +16,11 @@ import {
   writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { delimiter, dirname, join, matchesGlob, resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { releaseBinary } from './cli-environment.mjs';
+import { build } from 'esbuild';
+import { programSources, releaseBinary } from './cli-environment.mjs';
 import { patience } from './patience.mjs';
 import { Script } from 'node:vm';
 import postcss from 'postcss';
@@ -30,6 +32,31 @@ process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const windows = process.platform === 'win32';
 const bin = releaseBinary();
 assert.ok(existsSync(bin), 'Run bun run build:cli first');
+
+// Packing refuses a program from other sources, and GitHub makes a new one when they change. Both
+// know every file that the build reads.
+const { metafile } = await build({
+  entryPoints: ['scripts/build-cli.mjs'],
+  bundle: true,
+  write: false,
+  metafile: true,
+  platform: 'node',
+  format: 'esm',
+  packages: 'external',
+});
+const workflow = readFileSync('.github/workflows/native.yml', 'utf8');
+const started = Array.from(workflow.matchAll(/^ {6}- ([\w.*/-]+)$/gm), ([, path]) => path);
+for (const name of [...Object.keys(metafile.inputs), 'package-lock.json']) {
+  assert.ok(
+    programSources.some((source) => name === source || name.startsWith(source + '/')),
+    name + ' is not in programSources',
+  );
+  assert.ok(
+    started.some((path) => matchesGlob(name, path)),
+    name + ' does not start native.yml',
+  );
+}
+
 const project = mkdtempSync(join(tmpdir(), 'forma test '));
 const file = (name) => join(project, name);
 function write(name, content) {
@@ -464,7 +491,7 @@ async function watch(input, verify) {
   let log = '';
   for (const pipe of [child.stdout, child.stderr]) pipe.on('data', (data) => (log += data));
   async function until(test) {
-    const limit = Date.now() + 12000;
+    const limit = Date.now() + patience;
     while (!test()) {
       if (Date.now() >= limit || child.exitCode != null)
         assert.fail('Watcher did not update. ' + log);
@@ -558,6 +585,37 @@ async function watchSources() {
     write('future/nested/index.html', dialog);
     await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
   });
+
+  // A folder that nobody may read, such as the one of a database, does not stop what follows.
+  if (!process.getuid?.()) return;
+  write('shared/page.html', plain);
+  write('shared/data/page.html', tabs);
+  chmodSync(file('shared/data'), 0);
+  try {
+    assert.match(run(command('shared', 'shared-out')), /Cannot read .*data: /);
+    assert.match(run(['check', '-i', 'shared']), /Cannot read it/);
+    const seen = [];
+    const { unreadable } = buildStyles({
+      paths: [file('shared')],
+      output: file('shared-out/tailwind.css'),
+      onDirectory: (dir) => seen.push(dir),
+    });
+    assert.deepEqual(
+      unreadable.map(({ path }) => path),
+      [file('shared/data')],
+    );
+    assert.deepEqual(seen, [file('shared')], 'A watcher could not follow the other one');
+    await watch('shared', async (until, log) => {
+      assert.match(log(), /Cannot read .*data: /);
+      write('shared/page.html', dialog);
+      await until(() => read('live/public/forma.min.js').includes('dialogBehaviors'));
+      chmodSync(file('shared/data'), 0o755);
+      await until(() => read('live/public/forma.min.js').includes('tabsBehaviors'));
+      assert.equal(log().match(/Cannot read/g).length, 1, 'It says so once');
+    });
+  } finally {
+    chmodSync(file('shared/data'), 0o755);
+  }
 }
 
 try {

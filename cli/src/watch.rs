@@ -19,6 +19,7 @@ pub struct Changes {
     // The templates of the last build that had any.
     pub matched: Vec<PathBuf>,
     pub absent: Vec<PathBuf>,
+    pub closed: BTreeMap<PathBuf, String>,
     // Nothing matched yet.
     pub idle: bool,
 }
@@ -41,6 +42,7 @@ impl Changes {
             cached: BTreeMap::new(),
             matched: Vec::new(),
             absent: Vec::new(),
+            closed: BTreeMap::new(),
             idle: false,
         })
     }
