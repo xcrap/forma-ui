@@ -106,38 +106,32 @@ const withCount = (children: ReactNode, count: ReactNode) =>
     </>
   );
 
-export function Button({
-  size,
-  variant,
-  tone,
-  appearance,
-  fullWidth,
-  count,
-  loading,
-  iconOnly,
-  inset,
-  type = 'button',
-  children,
-  ...props
-}: ButtonProps) {
+export function Button(all: ButtonProps) {
+  const {
+    size,
+    variant,
+    tone,
+    appearance,
+    fullWidth,
+    count,
+    iconOnly,
+    inset,
+    type = 'button',
+    children,
+    ...props
+  } = all;
   const looks = buttonOptions({ size, variant, tone, appearance, fullWidth, iconOnly, inset });
   const content = withCount(children, count);
   // Only a button that a script answers needs one. Any other stays plain, also from a server. One
   // that is still undefined counts, or the button would lose the focus when it comes.
-  if ('onClick' in props || 'copy' in props || 'copyFrom' in props)
+  if (['onClick', 'loading', 'copy', 'copyFrom'].some((name) => name in all))
     return (
-      <ButtonRoot {...props} {...looks} {...{ type, loading }}>
+      <ButtonRoot {...props} {...looks} type={type}>
         {content}
       </ButtonRoot>
     );
   return (
-    <button
-      {...props}
-      {...looks}
-      {...(loading && { 'aria-busy': true, 'aria-disabled': true })}
-      // A plain button cannot submit the form a second time while the first request runs.
-      type={loading ? 'button' : type}
-    >
+    <button {...props} {...looks} type={type}>
       {content}
     </button>
   );

@@ -121,7 +121,9 @@ export type IconProps = ComponentPropsWithRef<'span'> & {
 };
 
 export function Icon({ name, src, label, size, tone, style, ...props }: IconProps) {
-  const image = src && ({ '--fui-icon-image': `url("${src}")` } as CSSProperties);
+  // An address with a quote would end here, and the rest of it would be more styles.
+  const address = src?.replace(/["\\\n\r\f]/g, (mark) => `\\${mark.charCodeAt(0).toString(16)} `);
+  const image = src && ({ '--fui-icon-image': `url("${address}")` } as CSSProperties);
   return (
     <span
       {...props}
@@ -184,8 +186,9 @@ export function Item({
     kind === 'button'
       ? { type: 'button', disabled, 'aria-pressed': selected, onClick }
       : { 'aria-disabled': disabled || undefined, 'aria-current': selected || undefined };
-  // One element to type. What only a link or a button has is added to it.
-  const Kind = kind === 'a' ? linkAs : kind;
+  // One element to type. What only a link or a button has is added to it. A router's own link cannot
+  // do without an address.
+  const Kind = kind === 'a' && !disabled ? linkAs : kind;
   const Row = (actions == null ? Kind : 'div') as 'div';
   const inside = actions != null && kind !== 'div';
   const Title = Kind as 'a';

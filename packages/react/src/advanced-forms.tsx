@@ -396,21 +396,27 @@ function TemporalField({
     onEvent: (event: CustomEvent<{ month: string }>) => onMonthChange?.(event.detail.month),
   });
   useOpenState(root, { open, defaultOpen, onOpenChange }, structure);
-  // A range changes both of its fields in one go, and is told once.
-  const changed = useRef<{ start?: string | undefined; end?: string | undefined }>(undefined);
-  function note(part: 'start' | 'end', { value }: HTMLInputElement) {
+  // A range changes both of its fields in one go, and is told once. Until the page has answered, the
+  // fields keep what is in them, or React would put back the old value in the middle of a date.
+  const changed = useRef<string[]>(undefined);
+  const [kept, keep] = useState<string[]>();
+  const holds = (props.value ?? end?.value) != null;
+  function note() {
     if (!onValueChange) return;
     if (!changed.current)
       queueMicrotask(() => {
-        const [from, to] = Array.from(
-          root.current?.querySelectorAll<HTMLInputElement>(`input[type="${type}"]`) ?? [],
-        );
-        const { start = from?.value ?? '', end: last = to?.value } = changed.current ?? {};
+        const [start = '', last] = changed.current ?? [];
         changed.current = undefined;
+        keep(undefined);
         onValueChange(start, last);
       });
-    changed.current = { ...changed.current, [part]: value };
+    const fields = root.current?.querySelectorAll<HTMLInputElement>(`input[type="${type}"]`);
+    changed.current = Array.from(fields ?? [], ({ value }) => value);
+    if (holds) keep(changed.current);
   }
+  /** What a field of the page holds, or what somebody has just put there. */
+  const valueOf = (value: InputProps['value'], at: number) =>
+    value == null ? {} : { value: kept?.[at] ?? value };
   const generated = useId();
   const control = id ?? generated;
   const endId = end?.id ?? control + '-end';
@@ -498,9 +504,10 @@ function TemporalField({
           <input
             {...join(parts?.input, {
               ...props,
+              ...valueOf(props.value, 0),
               onChange(event: ChangeEvent<HTMLInputElement>) {
                 onChange?.(event);
-                note('start', event.currentTarget);
+                note();
               },
             })}
             data-fui="input"
@@ -524,9 +531,10 @@ function TemporalField({
             <input
               {...join(parts?.input, {
                 ...last,
+                ...valueOf(end.value, 1),
                 onChange(event: ChangeEvent<HTMLInputElement>) {
                   onEndChange?.(event);
-                  note('end', event.currentTarget);
+                  note();
                 },
               })}
               data-fui="input"
@@ -1153,7 +1161,7 @@ export type TagsInputProps = Omit<
   InputFieldProps,
   'value' | 'defaultValue' | 'type' | 'minLength' | 'maxLength' | 'pattern'
 > &
-  FieldLooks & {
+  Omit<FieldLooks, 'fullWidth'> & {
     /** What a value is. `email` and `url` also check each of them. */
     type?: 'text' | 'email' | 'url' | undefined;
     value?: readonly string[] | undefined;
@@ -1428,6 +1436,16 @@ export function FileUpload({
 }: FileUploadProps) {
   const say = useWords('file-upload');
   const root = useBehavior<HTMLDivElement>(fileUploadBehaviors, { refresh: true });
+  // An attribute goes before the words of the language, as on the rows that the behavior draws.
+  const removal =
+    parts?.root?.['data-remove-label'] ??
+    (props as Record<string, unknown>)['data-remove-label'] ??
+    '';
+  const removeName = (name: string) => {
+    const own = String(removal);
+    if (!own) return say('removeLabel', { name });
+    return own.includes('{name}') ? own.replaceAll('{name}', () => name) : own + ' ' + name;
+  };
   useEvents(root, {
     'fui:transform': (event) => {
       const { file, signal, respondWith } = event.detail;
@@ -1516,7 +1534,7 @@ export function FileUpload({
               <button
                 type="button"
                 data-part="remove"
-                aria-label={say('removeLabel', { name })}
+                aria-label={removeName(name)}
                 disabled={props.disabled}
               >
                 <span data-fui="icon" data-icon="x" aria-hidden="true" />

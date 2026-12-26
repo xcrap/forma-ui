@@ -20,7 +20,6 @@ export function ButtonRoot({
   loading,
   copy,
   copyFrom,
-  type,
   onClick,
   ref,
   ...props
@@ -42,7 +41,8 @@ export function ButtonRoot({
     Promise.resolve(work).finally(() => setWaiting(false));
   }
   function press(event: MouseEvent<HTMLButtonElement>) {
-    // Not another `type`: the first press may still have to send the form.
+    // Not another `type`: the first press may still have to send the form, and the Enter key sends a
+    // form with one field that has no button for it.
     if (busy) return event.preventDefault();
     // What a handler returns is only known to the page.
     wait(onClick?.(event) as unknown);
@@ -58,8 +58,6 @@ export function ButtonRoot({
     <button
       {...props}
       {...(busy && { 'aria-busy': true, 'aria-disabled': true })}
-      // A plain button cannot submit the form a second time while the first request runs.
-      type={loading ? 'button' : type}
       onClick={press}
       ref={root}
     />

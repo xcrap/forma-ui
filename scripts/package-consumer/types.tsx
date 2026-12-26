@@ -13,7 +13,7 @@ import {
   useAppearance,
   type TabItem,
 } from 'formafui/react';
-import { DatePicker, PhoneInput, Slider } from 'formafui/react';
+import { DatePicker, Gallery, PhoneInput, Slider, TagsInput } from 'formafui/react';
 import { FormField, Input } from 'formafui/react/primitives';
 import { Sidebar, Tree } from 'formafui/react/workspace';
 import { NumberInput, Segmented } from 'formafui/react/inputs';
@@ -103,6 +103,7 @@ export function Choices() {
     { value: 'free' as const, label: 'Free' },
     { value: 'pro' as const, label: 'Pro' },
   ];
+  const records = [{ value: 'dawn', title: 'Dawn', owner: 'Ana' }];
   return (
     <>
       <Segmented legend="Plan" options={plans} value={plan} onValueChange={setPlan} />
@@ -129,6 +130,17 @@ export function Choices() {
       <Input aria-label="Name" size="sm" />
       <Input aria-label="Name" controlSize="sm" />
       <Input aria-label="Code" size={6} style={{ '--fui-control-radius': '1rem' }} />
+      <TagsInput label="Topics" size="sm" />
+      {/* @ts-expect-error It fills its container, as other fields for text do. */}
+      <TagsInput label="Topics" fullWidth />
+      <Gallery
+        label="Records"
+        items={records}
+        renderBody={({ owner }) => owner.toUpperCase()}
+        onItemsChange={(next) => next.map(({ owner }) => owner)}
+      />
+      {/* @ts-expect-error A record needs a value. */}
+      <Gallery label="Records" items={[{ title: 'Dawn' }]} />
     </>
   );
 }

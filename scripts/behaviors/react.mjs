@@ -38,6 +38,40 @@ export async function mount({ page }, body, before = '') {
 export const said = (page) => page.evaluate(() => window.said);
 const only = (run) => onlyIn('React', run);
 
+/** Dates of the page, typed key by key. The page answers each one a moment after React has. */
+const checkDates = async ({ page, expect }) => {
+  const scene = await mount(
+    { page },
+    `const [[from, to], setDays] = useState(['', '']);
+     const [time, setTime] = useState('');
+     const days = (...next) => { said.push(next.join(' ')); setDays(next); };
+     return <Words lang="en-GB" dateFormat="iso"><div lang="en-GB">
+       <DatePicker format="system" typed label="From" value={from} onValueChange={days} end={{ label: 'To', value: to }} />
+       <TimePicker label="Opens" value={time} onValueChange={setTime} />
+       <DatePicker id="native" format="system" label="Day" value={from}
+         onValueChange={(day) => day !== '2027-01-01' && setDays([day, to])} />
+       <output>{from} {to} {time}</output>
+     </div></Words>;`,
+  );
+  const texts = scene.locator('[data-part="date-text"]');
+  const kept = scene.locator('output');
+  await texts.first().pressSequentially('3 jun 2027 - 10 jul 2027');
+  await expect(texts.first(), 'nobody writes in between').toHaveValue('3 jun 2027 - 10 jul 2027');
+  await texts.first().press('Tab');
+  await expect(texts.first()).toHaveValue('3 Jun – 10 Jul 2027');
+  await texts.nth(1).pressSequentially('17:45');
+  await expect(kept).toHaveText('2027-06-03 2027-07-10 17:45');
+  expect((await said(page)).at(-1), 'both ends at once').toBe('2027-06-03 2027-07-10');
+  // The browser has the fields of a date in the order of the system.
+  const native = scene.locator('#native');
+  await native.focus();
+  await page.keyboard.type('04042028');
+  await expect(native).toHaveValue('2028-04-04');
+  await expect(kept).toHaveText('2028-04-04 2027-07-10 17:45');
+  await native.fill('2027-01-01');
+  await expect(native, 'the page has refused it').toHaveValue('2028-04-04');
+};
+
 /** A field that tells its value, and what it told after "12". */
 const checkField = (field) =>
   only(async ({ page, expect }) => {
@@ -255,6 +289,25 @@ export default {
     const file = { name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') };
     await scene.locator('input[type="file"]').setInputFiles(file);
     await expect(scene.locator('[data-part="files"]')).toContainText('No room left');
+
+    // The rows of the page and those that are added have the same words.
+    for (const [own, names] of [
+      ['data-remove-label="Take away"', ['Take away old.pdf', 'Take away a.txt']],
+      [
+        "parts={{ root: { 'data-remove-label': 'Drop {name} here' } }}",
+        ['Drop old.pdf here', 'Drop a.txt here'],
+      ],
+    ]) {
+      const saved = await mount(
+        { page },
+        `return <FileUpload label="Files" multiple ${own} onItemRemove={() => {}}
+           items={[{ value: 'old', name: 'old.pdf' }]} />;`,
+      );
+      await saved.locator('input[type="file"]').setInputFiles(file);
+      const buttons = saved.locator('[data-part="remove"]');
+      await expect(buttons).toHaveCount(2);
+      expect(await buttons.evaluateAll((all) => all.map((one) => one.ariaLabel))).toEqual(names);
+    }
   }),
 
   checkbox: only(async ({ page, expect }) => {
@@ -409,6 +462,89 @@ export default {
     }
   }),
 
+  button: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const [busy, setBusy] = useState(false);
+       const send = (event) => { event.preventDefault(); said.push('sent'); setBusy(true); };
+       return <form onSubmit={send}>
+         <input aria-label="Name" /><Button type="submit" loading={busy}>Save</Button>
+       </form>;`,
+    );
+    const save = scene.getByRole('button', { name: 'Save' });
+    await scene.getByRole('textbox').press('Enter');
+    await expect(save).toHaveAttribute('aria-busy', 'true');
+    await scene.getByRole('textbox').press('Enter');
+    await save.click({ force: true });
+    expect(await said(page), 'a busy form is not sent again, also with the Enter key').toEqual([
+      'sent',
+    ]);
+  }),
+
+  icon: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const made = (src) => renderToString(<Icon src={src} />);
+       const drawing = 'data:image/svg+xml,<svg xmlns="x"/>';
+       const html = made(drawing) + made(drawing + '");position:fixed;color:url("');
+       return <p dangerouslySetInnerHTML={{ __html: html }} />;`,
+      `import { renderToString } from 'react-dom/server.browser';`,
+    );
+    const styles = scene
+      .locator('[data-fui="icon"]')
+      .evaluateAll((icons) => icons.map(({ style }) => Array.from(style)));
+    expect(await styles, 'an address is an address').toEqual([
+      ['--fui-icon-image'],
+      ['--fui-icon-image'],
+    ]);
+  }),
+
+  item: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const Router = ({ href, ...props }) => <a href={href.replace('/', '#')} {...props} />;
+       return <><Item href="/a" linkAs={Router}>A</Item><Item href="/b" linkAs={Router} disabled>B</Item></>;`,
+    );
+    await expect(scene.getByRole('link', { name: 'A' })).toHaveAttribute('href', '#a');
+    await expect(scene.locator('[aria-disabled="true"]')).not.toHaveAttribute('href');
+  }),
+
+  gallery: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const [mode, setMode] = useState('visible');
+       window.go = (next) => change(() => setMode(next));
+       const item = { value: 'a', title: 'Dawn', src: '/examples/html/art/dawn.webp', full: '/examples/html/art/dawn.webp' };
+       const records = [{ ...item, id: 7, hidden: true, ownerEmail: 'ana@example.com' }];
+       return <>
+         <Gallery label="Records" items={records} renderBody={() => false} />
+         {keep(mode, <Gallery id="open" label="Open" viewer items={[item]} defaultIndex={0} onIndexChange={(index) => said.push(index)} />)}
+       </>;`,
+      `import { Activity } from 'react';
+       const keep = (mode, children) => <Activity mode={mode}>{children}</Activity>;`,
+    );
+    const item = scene.locator('[data-part="item"]').first();
+    await expect(item).toHaveText('Dawn');
+    expect(await item.evaluate((node) => node.getAttributeNames().sort())).toEqual([
+      'data-part',
+      'data-value',
+    ]);
+    const viewer = scene.locator('#open dialog');
+    await expect(viewer).toBeVisible();
+    await page.evaluate(() => window.go('hidden'));
+    await page.evaluate(() => window.go('visible'));
+    await expect(viewer, 'as it was left').toBeVisible();
+    expect(await said(page), 'the page does not hear that it was closed').not.toContain(null);
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    await page.evaluate(() => window.go('hidden'));
+    await page.evaluate(() => window.go('visible'));
+    // Whoever has closed it does not meet it again.
+    await expect(scene.locator('dialog[open]')).toHaveCount(0);
+    expect((await said(page)).at(-1)).toBe(null);
+  }),
+
+  'time-picker': only(checkDates),
   'date-picker': only(async ({ page, expect }) => {
     for (const state of ['open={open}', '']) {
       const scene = await mount(

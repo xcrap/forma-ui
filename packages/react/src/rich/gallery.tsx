@@ -8,6 +8,7 @@ import {
   useImperativeHandle,
   useLayoutEffect,
   useReducer,
+  useRef,
   useState,
   type ComponentPropsWithRef,
   type CSSProperties,
@@ -121,6 +122,14 @@ const GalleryContext = createContext<Shared>({});
 /** `false` as well, for the badge that only some items have. */
 const given = (node: ReactNode) => node != null && node !== false && node !== '';
 
+const fields = (
+  'value src srcSet sizes alt width height picture full fullWidth fullHeight caption download ' +
+  'over actions title description status href locked'
+).split(' ') as (keyof GalleryEntry)[];
+/** What an item shows of a record. All else in it must not end up in the page. */
+const entryOf = (item: GalleryEntry) =>
+  Object.fromEntries(fields.map((name) => [name, item[name]])) as unknown as GalleryEntry;
+
 /** One item. `Gallery` makes them from its `items`, or they are its children. */
 export function GalleryItem({
   value,
@@ -168,7 +177,9 @@ export function GalleryItem({
         decoding="async"
       />
     ));
-  const words = children ?? (
+  const words = given(children) ? (
+    children
+  ) : (
     <>
       {given(title) && (
         <strong {...part('title')} data-part="title">
@@ -256,8 +267,18 @@ function useViewer(
   const say = useWords('gallery');
   const [shown, setShown] = useState<ViewedPicture>();
   const [round, recheck] = useReducer((count: number) => count + 1, 0);
+  // React can put a page away and show it again. The viewer is then as it was left, and nobody hears
+  // that it was gone for a while.
+  const left = useRef(defaultIndex);
+  const away = useRef(false);
+  useLayoutEffect(() => {
+    away.current = false;
+    return () => void (away.current = true);
+  }, []);
   useEvents(root, {
     'fui:view-change': ({ detail }) => {
+      if (away.current) return;
+      left.current = detail.index;
       const picture = detail.index === null ? undefined : (detail as ViewedPicture);
       setShown(picture);
       // The parent knows of a picture that it has opened itself.
@@ -269,7 +290,7 @@ function useViewer(
   const show = (next: number | null) =>
     root.current?.dispatchEvent(new CustomEvent('fui:set-view', { detail: { index: next } }));
   useEffect(() => {
-    if (on && defaultIndex != null) show(defaultIndex);
+    if (on && index === undefined && left.current != null) show(left.current);
   }, []);
   useEffect(() => {
     if (on && index !== undefined) show(index);
@@ -292,13 +313,16 @@ function useViewer(
 const viewerAttributes = ({ download, address }: ViewerOptions) =>
   styleOptions({ viewer: true, download, address });
 
-export type GalleryProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue'> &
+export type GalleryProps<Item extends GalleryEntry = GalleryEntry> = Omit<
+  ComponentPropsWithRef<'div'>,
+  'defaultValue'
+> &
   ViewerOptions & {
     /** What the list is called, such as the name of the album. */
     label: string;
-    items?: readonly GalleryEntry[] | undefined;
+    items?: readonly Item[] | undefined;
     /** Items that the gallery keeps in order by itself once somebody has moved one. */
-    defaultItems?: readonly GalleryEntry[] | undefined;
+    defaultItems?: readonly Item[] | undefined;
     /** The most columns there are. By default as many as there is room for. */
     columns?: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | undefined;
     /** Of every picture, 4 to 3 by default. `auto` is their own, in rows of one height. */
@@ -315,7 +339,7 @@ export type GalleryProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue'> &
     sortable?: boolean | undefined;
     /** The form sends the values in their order under this name. */
     orderName?: string | undefined;
-    onItemsChange?: ((items: GalleryEntry[]) => void) | undefined;
+    onItemsChange?: ((items: Item[]) => void) | undefined;
     /** The values in their new order. Render the items in that order to accept it. */
     onOrderChange?: ((order: string[]) => void) | undefined;
     /** A box on each item, for something to do with several at once. */
@@ -334,10 +358,10 @@ export type GalleryProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue'> &
     /** How many lines of text there will be under each picture. */
     loadingLines?: number | undefined;
     /** What lies over the picture, in place of the `over` of an item. */
-    renderOver?: ((item: GalleryEntry) => ReactNode) | undefined;
+    renderOver?: ((item: Item) => ReactNode) | undefined;
     /** What stands under it, in place of `title`, `description` and `status`. */
-    renderBody?: ((item: GalleryEntry) => ReactNode) | undefined;
-    renderActions?: ((item: GalleryEntry) => ReactNode) | undefined;
+    renderBody?: ((item: Item) => ReactNode) | undefined;
+    renderActions?: ((item: Item) => ReactNode) | undefined;
     /** The link component of your router, for items with an `href`. */
     linkAs?: ElementType | undefined;
     parts?: (ItemParts & Parts<{ items: 'ul'; item: 'li'; empty: 'div' }>) | undefined;
@@ -346,7 +370,7 @@ export type GalleryProps = Omit<ComponentPropsWithRef<'div'>, 'defaultValue'> &
 /**
  * A grid of pictures, or of records that have one. Its items are data, or `GalleryItem` as children.
  */
-export function Gallery({
+export function Gallery<Item extends GalleryEntry = GalleryEntry>({
   label,
   items,
   defaultItems,
@@ -383,7 +407,7 @@ export function Gallery({
   children,
   ref,
   ...props
-}: GalleryProps) {
+}: GalleryProps<Item>) {
   const [local, setLocal] = useState(defaultItems);
   const current = items ?? local;
   // Only what the boxes start with. After that the effect below says which are checked.
@@ -470,7 +494,7 @@ export function Gallery({
             <GalleryItem
               {...(parts?.item as PartProps<'li'>)}
               key={item.value}
-              {...item}
+              {...entryOf(item)}
               over={renderOver ? renderOver(item) : item.over}
               actions={renderActions ? renderActions(item) : item.actions}
             >
