@@ -1,6 +1,14 @@
 'use client';
 import { kanbanBehaviors } from 'formafui/behaviors';
-import { useImperativeHandle, useState, type ComponentPropsWithRef, type ReactNode } from 'react';
+import {
+  useImperativeHandle,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentPropsWithRef,
+  type ReactNode,
+} from 'react';
+import { atOnce } from '../at-once.js';
 import { Icon } from '../essentials.js';
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
@@ -88,18 +96,25 @@ export function Kanban({
   const say = useWords('kanban');
   const [local, setLocal] = useState(defaultCards);
   const current = cards ?? local;
+  // A second move can come before React has rendered the first one.
+  const latest = useRef(current);
+  useLayoutEffect(() => {
+    latest.current = current;
+  });
   const root = useBehavior<HTMLDivElement>(kanbanBehaviors, {
     event: 'fui:kanban-move',
     onEvent(event) {
       event.preventDefault();
       const { card: id, to, before } = event.detail;
-      const moving = current.find((card) => card.id === id);
+      const moving = latest.current.find((card) => card.id === id);
       if (!moving) return;
-      const result = current.filter((card) => card.id !== id);
+      const result = latest.current.filter((card) => card.id !== id);
       const index = before == null ? -1 : result.findIndex((card) => card.id === before);
       result.splice(index < 0 ? result.length : index, 0, { ...moving, lane: to });
-      if (!cards) setLocal(result);
-      onCardsChange?.(result);
+      atOnce(() => {
+        if (!cards) setLocal((latest.current = result));
+        onCardsChange?.(result);
+      });
     },
   });
   useImperativeHandle(ref, () => root.current!, [root]);

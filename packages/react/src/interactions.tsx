@@ -20,9 +20,11 @@ import {
   toastBehaviors,
 } from 'formafui/behaviors';
 import type { NotifyTone } from 'formafui/toast';
+import { atOnce } from './at-once.js';
 import { MenuItems, type ActionItem, type MenuParts } from './menu-items.js';
 import { styleOptions } from './essentials/options.js';
 import { Icon } from './essentials.js';
+import { keyed } from './keyed.js';
 import { join, type PartProps, type Parts } from './parts.js';
 import { Button, type ButtonProps, type ComponentSize, type Tone } from './primitives.js';
 import { useBehavior } from './use-behavior.js';
@@ -132,7 +134,8 @@ export function Tabs<Value extends string = string>({
     function close(event: Event) {
       if (event.target !== element) return;
       event.preventDefault();
-      onClose?.((event as CustomEvent<{ value: Value }>).detail.value);
+      // The tab is gone before the next press, so that one cannot meet it again.
+      atOnce(() => onClose?.((event as CustomEvent<{ value: Value }>).detail.value));
     }
     element.addEventListener('fui:tab-close', close);
     element.addEventListener('fui:before-tab-change', beforeChange);
@@ -231,8 +234,8 @@ export function TabLinks({
       data-fui="tabs"
       ref={root}
     >
-      {items.map((item) => (
-        <Link key={item.href} href={item.href} aria-current={item.current ? 'page' : undefined}>
+      {keyed(items, ({ href }) => href).map(({ item, key }) => (
+        <Link key={key} href={item.href} aria-current={item.current ? 'page' : undefined}>
           <TabLabel {...item} />
         </Link>
       ))}
@@ -320,7 +323,8 @@ export function Accordion({
       if (event.type === 'fui:before-accordion-change') {
         if (!controlled) return;
         event.preventDefault();
-        return onValueChange?.(values);
+        // Before the next press, which goes on from these.
+        return atOnce(() => onValueChange?.(values));
       }
       // Closing one section and opening another is one change.
       const now = values.join('\n');

@@ -26,8 +26,9 @@ export function ButtonRoot({
 }: ComponentPropsWithRef<'button'> & Pick<ButtonProps, 'loading' | 'copy' | 'copyFrom'>) {
   const root = useRef<HTMLButtonElement>(null);
   useImperativeHandle(ref, () => root.current!, []);
-  const [waiting, setWaiting] = useState(false);
-  const busy = loading ?? waiting;
+  // How many promises are on their way. A press can start two: that of the page, and a text to copy.
+  const [waiting, setWaiting] = useState(0);
+  const busy = loading ?? waiting > 0;
   const copies = copy !== undefined || copyFrom !== undefined;
   // Ready before the press, because Safari only copies during one.
   useEffect(() => {
@@ -36,9 +37,9 @@ export function ButtonRoot({
 
   function wait(work: unknown) {
     if (typeof (work as Promise<unknown> | undefined)?.then !== 'function') return;
-    setWaiting(true);
+    setWaiting((count) => count + 1);
     // The promise that comes out of this fails as the first one does, so the page hears of it.
-    Promise.resolve(work).finally(() => setWaiting(false));
+    Promise.resolve(work).finally(() => setWaiting((count) => count - 1));
   }
   function press(event: MouseEvent<HTMLButtonElement>) {
     // Not another `type`: the first press may still have to send the form, and the Enter key sends a

@@ -97,6 +97,15 @@ const checkLate = (body, role) =>
     await expect(scene.getByRole(role)).toHaveAttribute('aria-describedby', /\S/);
   });
 
+/** Presses one part right after the other, with nothing in between but what the first has left to do. */
+const pressAll = (page, parts) =>
+  page.evaluate(async (parts) => {
+    for (const part of parts) {
+      (part ? document.querySelector(part) : document.activeElement).click();
+      for (let step = 0; step < 50; step++) await null;
+    }
+  }, parts);
+
 export default {
   sidebar: only(async ({ page, expect }) => {
     const remembered = () =>
@@ -162,8 +171,8 @@ export default {
        return <Accordion value={value} onValueChange={(next) => { said.push(next.join()); setValue(next); }}
          items={['a', 'b'].map((one) => ({ value: one, title: one, content: one }))} />;`,
     );
-    await scene.locator('summary').nth(0).click();
-    await scene.locator('summary').nth(1).click();
+    await expect(scene.locator('summary')).toHaveCount(2);
+    await pressAll(page, ['[data-value="a"] summary', '[data-value="b"] summary']);
     await expect(scene.locator('details[open]')).toHaveCount(2);
     expect(await said(page), 'one call for each press').toEqual(['a', 'a,b']);
   }),
@@ -226,6 +235,27 @@ export default {
     await field.press('Enter');
     await expect(field, 'and this number').toHaveValue('912 345 678');
     await expect(code).toHaveText('+351');
+
+    // A list of the page can take the place of ours. The number stays under its control, and React
+    // has nothing to warn about.
+    const both = await mount(
+      { page },
+      `const [value, setValue] = useState('912345678');
+       const [codes, setCodes] = useState(false);
+       window.swap = () => change(() => setCodes((codes) => !codes));
+       return <PhoneInput label="Phone" value={value} defaultCountry="PT"
+         countries={codes ? ['PT', 'ES'] : [{ code: 'PT', label: 'Portugal', prefix: '+351' }]}
+         onValueChange={(next) => { if (!next.endsWith('0')) setValue(next); }} />;`,
+    );
+    const number = both.locator('input[type="tel"]');
+    await expect(number).toHaveValue('912345678');
+    await number.fill('912345670');
+    await expect(number, 'the app refused it').toHaveValue('912345678');
+    await number.fill('912345679');
+    for (const text of ['912 345 679', '912345679']) {
+      await page.evaluate(() => window.swap());
+      await expect.poll(async () => (await number.inputValue()).replace(/^\+351 ?/, '')).toBe(text);
+    }
 
     // Two props that say different things do not send the field back and forth.
     const torn = await mount(
@@ -480,6 +510,124 @@ export default {
     expect(await said(page), 'a busy form is not sent again, also with the Enter key').toEqual([
       'sent',
     ]);
+
+    // A press can start two things: the work of the page, and a text to copy.
+    const both = await mount(
+      { page },
+      `const work = (name) => new Promise((done) => (window[name] = () => done(name)));
+       return <><Button onClick={() => work('save')} copy={() => work('text')}>Copy</Button></>;`,
+    );
+    const copy = both.getByRole('button');
+    await copy.click();
+    await page.evaluate(() => window.text());
+    await page.evaluate(() => new Promise((next) => setTimeout(next, 50)));
+    await expect(copy, 'the work of the page is not done yet').toHaveAttribute('aria-busy', 'true');
+    await page.evaluate(() => window.save());
+    await expect(copy).not.toHaveAttribute('aria-busy', 'true');
+  }),
+
+  tree: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const [open, setOpen] = useState([]);
+       const items = ['a', 'b'].map((value) => ({ value, label: value, items: [{ value: value + 1, label: value + 1 }] }));
+       return <Tree label="Files" expanded={open} onExpandedChange={(next) => { said.push(next.join()); setOpen(next); }} items={items} />;`,
+    );
+    await expect(scene.locator('[aria-expanded="false"]')).toHaveCount(2);
+    await pressAll(page, [
+      '[data-value="a"] [data-part="chevron"]',
+      '[data-value="b"] [data-part="chevron"]',
+    ]);
+    await expect(scene.locator('[aria-expanded="true"]')).toHaveCount(2);
+    expect(await said(page)).toEqual(['a', 'a,b']);
+  }),
+  tabs: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const [open, setOpen] = useState(['a', 'b', 'c']);
+       return <Tabs label="Files" onClose={(value) => { said.push(value); setOpen(open.filter((one) => one !== value)); }}
+         items={open.map((value) => ({ value, label: value, content: value, closable: true }))} />;`,
+    );
+    await expect(scene.getByRole('tab')).toHaveCount(3);
+    await pressAll(page, ['[data-part="close"]', '[data-part="close"]']);
+    await expect(scene.getByRole('tab')).toHaveText(['c']);
+    expect(await said(page), 'the second press meets the next tab').toEqual(['a', 'b']);
+
+    // Two with one address, and React has nothing to say about it.
+    const links = await mount(
+      { page },
+      `return <TabLinks label="Pages" items={['One', 'Two'].map((label) => ({ label, href: '#' }))} />;`,
+    );
+    await expect(links.getByRole('link')).toHaveText(['One', 'Two']);
+  }),
+  resizable: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const [last, setLast] = useState('b');
+       return <><Resizable stack="never" sizes={[40, 60]}
+         panels={['a', last].map((value) => ({ value, label: value, content: value }))} />
+         <button type="button" onClick={() => setLast('c')}>Next</button></>;`,
+    );
+    const line = scene.getByRole('separator');
+    await expect(line).toHaveAttribute('aria-valuenow', '40');
+    await scene.getByRole('button', { name: 'Next' }).click();
+    await expect(scene.locator('[data-part="panel"]').last()).toHaveText('c');
+    await expect(line, 'the sizes of the page also hold for a panel that comes').toHaveAttribute(
+      'aria-valuenow',
+      '40',
+    );
+  }),
+  chart: only(async ({ page, expect }) => {
+    // The console stays empty, which React only does for rows that it can tell apart.
+    const scene = await mount(
+      { page },
+      `return <Chart title="Orders" variant="line" data={[{ label: 'Mon', value: 1 }, { label: 'Tue', value: 9 }]}
+         target={[{ label: 'Goal', value: 4 }, { label: 'Goal', value: 8 }]} />;`,
+    );
+    await expect(scene.locator('tfoot tr')).toHaveCount(2);
+  }),
+  kanban: only(async ({ page, expect }) => {
+    for (const kept of [false, true]) {
+      const scene = await mount(
+        { page },
+        `const [cards, setCards] = useState(['1', '2'].map((id) => ({ id, title: id, lane: 'a' })));
+         const change = (next) => { said.push(next.map(({ id, lane }) => id + lane).join(' ')); setCards(next); };
+         return <Kanban label="Plan" lanes={['a', 'b', 'c'].map((id) => ({ id, title: id }))}
+           {...(${kept} ? { cards } : { defaultCards: cards })} onCardsChange={change} />;`,
+      );
+      await scene.locator('[data-move="next"]').first().focus();
+      // As somebody who presses Enter twice.
+      await pressAll(page, [undefined, undefined]);
+      await expect
+        .poll(() => said(page), 'the second press goes on from the first')
+        .toEqual(['2a 1b', '2a 1c']);
+    }
+    // Two cards in one go, before React has drawn anything.
+    const scene = await mount(
+      { page },
+      `return <Kanban label="Plan" lanes={['a', 'b'].map((id) => ({ id, title: id }))}
+         defaultCards={['1', '2'].map((id) => ({ id, title: id, lane: 'a' }))}
+         onCardsChange={(next) => said.push(next.map(({ id, lane }) => id + lane).join(' '))} />;`,
+    );
+    const buttons = scene.locator('[data-move="next"]');
+    await expect(buttons).toHaveCount(2);
+    await buttons.evaluateAll((all) => all.forEach((button) => button.click()));
+    await expect.poll(() => said(page)).toEqual(['2a 1b', '1b 2b']);
+  }),
+
+  rating: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `const words = { rating: { scoreLabel: '{value} de {max} estrelas' }, stat: { trendLabel: 'De {first} a {last}' } };
+       return <Words lang="pt-PT" words={words}>
+         <RatingValue value={3.74} /><Stat label="Leitores" value="1200" trend={[1200.5, 3.25]} />
+       </Words>;`,
+    );
+    const names = scene.getByRole('img');
+    await expect(names.first(), 'a number is written as the words are').toHaveAccessibleName(
+      '3,7 de 5 estrelas',
+    );
+    await expect(names.last()).toHaveAccessibleName('De 1200,5 a 3,25');
   }),
 
   icon: only(async ({ page, expect }) => {

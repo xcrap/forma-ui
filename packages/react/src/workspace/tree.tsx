@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { treeBehaviors } from 'formafui/behaviors';
+import { atOnce } from '../at-once.js';
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import type { ComponentSize } from '../primitives.js';
@@ -211,7 +212,8 @@ export function Tree({
       const next = [...open.filter((value) => !shown.has(value)), ...event.detail.values];
       if (expanded !== undefined) event.preventDefault();
       else whenAllowed(event, () => setOwnExpanded(next));
-      onExpandedChange?.(next);
+      // Before the next press, which goes on from this one.
+      atOnce(() => onExpandedChange?.(next));
     },
     refresh: true,
   });
@@ -226,7 +228,7 @@ export function Tree({
       const next = values ?? value;
       if (selected !== undefined) event.preventDefault();
       else whenAllowed(event, () => setOwnSelected(next));
-      (onSelectedChange as ((next: string | string[]) => void) | undefined)?.(next);
+      atOnce(() => (onSelectedChange as ((next: string | string[]) => void) | undefined)?.(next));
     }
     element.addEventListener('fui:tree-select', changed);
     return () => element.removeEventListener('fui:tree-select', changed);

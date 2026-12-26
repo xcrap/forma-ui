@@ -17,6 +17,7 @@ import {
 import { Icon } from './essentials.js';
 import { choiceState, reportValue, textOf, useRadioName } from './choice.js';
 import { styleOptions, takeLooks, type FieldLooks } from './essentials/options.js';
+import { useNumber } from './language.js';
 import { NativeBox } from './native-choice.js';
 import type { ComponentSize, Tone } from './primitives.js';
 import { join, type Parts } from './parts.js';
@@ -465,6 +466,7 @@ export function RatingValue({
   ...props
 }: RatingValueProps) {
   const say = useWords('rating');
+  const written = useNumber();
   // An average of no ratings is NaN.
   const score = Math.min(max, Math.max(0, value || 0));
   const half = Math.round(score * 2) / 2;
@@ -478,7 +480,10 @@ export function RatingValue({
           : ({ '--fui-rating-max': max, '--fui-rating-value': half, ...style } as CSSProperties)
       }
       role="img"
-      aria-label={label ?? say('scoreLabel', { value: Math.round(score * 10) / 10, max })}
+      aria-label={
+        label ??
+        say('scoreLabel', { value: written(Math.round(score * 10) / 10), max: written(max) })
+      }
       data-fui="rating"
     />
   );

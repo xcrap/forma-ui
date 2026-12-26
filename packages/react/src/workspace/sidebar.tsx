@@ -12,6 +12,7 @@ import {
 import { sidebarBehaviors } from 'formafui/behaviors';
 import { styleOptions } from '../essentials/options.js';
 import { Icon } from '../essentials.js';
+import { keyed } from '../keyed.js';
 import { join, type PartProps, type Parts } from '../parts.js';
 import { Button, type ButtonProps, type ComponentSize } from '../primitives.js';
 import { useBehavior } from '../use-behavior.js';
@@ -129,20 +130,6 @@ export type SidebarProps = ComponentPropsWithRef<'div'> & {
     | undefined;
 };
 
-/**
- * Rows with what each is known by, so that an open section stays open when another comes in before
- * it: its words or its address, or else its place.
- */
-function keyed<Item>(items: readonly Item[], nameOf: (item: Item) => ReactNode) {
-  const times = new Map<string, number>();
-  return items.map((item, index) => {
-    const name = nameOf(item);
-    const own = typeof name === 'string' ? name : ':' + index;
-    const before = times.get(own) ?? 0;
-    times.set(own, before + 1);
-    return { item, key: before ? own + ':' + before : own };
-  });
-}
 const nameOf = (item: SidebarItem) => (item.items ? item.label : item.href);
 
 function LinkRow({

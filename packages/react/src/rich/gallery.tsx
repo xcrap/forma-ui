@@ -16,6 +16,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { atOnce } from '../at-once.js';
 import { Skeleton } from '../essentials.js';
 import { styleOptions } from '../essentials/options.js';
 import { join, type PartProps, type Parts } from '../parts.js';
@@ -246,16 +247,6 @@ export function GalleryItem({
       )}
     </li>
   );
-}
-
-/**
- * React renders what a click has changed before the browser paints again, and does not know that our
- * own events are as urgent. So this looks like one to it, and nobody else sees it.
- */
-function atOnce(run: () => void) {
-  const nobody = new EventTarget();
-  nobody.addEventListener('click', run);
-  nobody.dispatchEvent(new Event('click'));
 }
 
 /** What a viewer needs from React: the open picture as a prop, and the buttons of the page in it. */

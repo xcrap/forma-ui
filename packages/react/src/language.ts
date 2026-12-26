@@ -14,3 +14,16 @@ export const Language = createContext<{
 
 /** Another object for another language, or for other words. */
 export const useLanguage = () => useContext(Language);
+
+/** Writes a number for a sentence: 3.7 is 3,7 where the words around it are Portuguese. */
+export function useNumber() {
+  const { lang } = useLanguage();
+  const options = { maximumFractionDigits: 20, useGrouping: false };
+  let numbers: Intl.NumberFormat;
+  try {
+    numbers = new Intl.NumberFormat(lang?.replaceAll('_', '-') || 'en', options);
+  } catch {
+    numbers = new Intl.NumberFormat('en', options);
+  }
+  return (value: number) => numbers.format(value);
+}

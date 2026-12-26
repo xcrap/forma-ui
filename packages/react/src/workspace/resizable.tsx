@@ -108,12 +108,14 @@ export function Resizable({
     return () => element.removeEventListener('fui:panel-change', changed);
   }, [panels, root]);
   const wanted = sizes?.join();
+  const present = names.join();
   useEffect(() => {
     if (wanted)
       root.current?.dispatchEvent(
         new CustomEvent('fui:set-sizes', { detail: { sizes: wanted.split(',').map(Number) } }),
       );
-  }, [root, wanted]);
+    // Also when other panels take a place, because the sizes go by place.
+  }, [root, wanted, present]);
   return (
     <div
       {...props}

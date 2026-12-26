@@ -973,13 +973,15 @@ export function PhoneInput({
       keepOptions(select, country);
     }
   });
-  // The field shows the number in groups, so it is written only when the page has another one.
+  // Not as the `value` of the field, because React would warn when `countries` become another kind.
   useLayoutEffect(() => {
-    if (!own || value === undefined || value === known.current) return;
+    if (value === undefined) return;
+    const field = root.current!.querySelector<HTMLInputElement>('input[type="tel"]')!;
+    // With a list of ours it shows the number in groups, so only another number is written.
+    if (own ? value !== known.current : field.value !== String(value)) field.value = String(value);
     known.current = value;
-    root.current!.querySelector<HTMLInputElement>('input[type="tel"]')!.value = String(value);
   });
-  const text = own ? { defaultValue: value ?? defaultValue } : { value, defaultValue };
+  const report = reportValue(onChange, onValueChange, textOf);
   return (
     <div
       {...parts?.root}
@@ -1032,8 +1034,14 @@ export function PhoneInput({
             autoComplete: 'tel',
             pattern: own ? undefined : '\\+[1-9][0-9]{1,14}',
             ...input,
-            ...text,
-            onChange: own ? onChange : reportValue(onChange, onValueChange, textOf),
+            defaultValue: value ?? defaultValue,
+            onChange: own
+              ? onChange
+              : (event: ChangeEvent<HTMLInputElement>) => {
+                  report?.(event);
+                  // Put the old number back unless the parent agrees.
+                  if (value !== undefined) recheck();
+                },
           })}
           data-fui="input"
           type="tel"

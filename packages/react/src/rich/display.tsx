@@ -428,8 +428,8 @@ export function Chart({
           </tbody>
           {targets.length > 0 && (
             <tfoot>
-              {targets.map(({ label, value }) => (
-                <tr key={label} data-target="">
+              {targets.map(({ label, value }, index) => (
+                <tr key={index} data-target="">
                   <th scope="row">{label}</th>
                   <td colSpan={columns?.length} {...stated(value)} />
                 </tr>

@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { join, type Parts } from '../parts.js';
 import { Progress, type ComponentSize, type StatusTone, type Tone } from '../primitives.js';
+import { useNumber } from '../language.js';
 import { useWords } from '../words.js';
 import { Icon } from '../essentials.js';
 import { styleOptions } from '../essentials/options.js';
@@ -213,6 +214,7 @@ function Trend({
   const end = points.at(-1)!;
   const dot = `M${end[0]} ${height(end[1])}h0`;
   const say = useWords('stat');
+  const written = useNumber();
   return (
     <svg
       viewBox={[across[0], box[0], across[1], box[1]].join(' ')}
@@ -221,10 +223,10 @@ function Trend({
       aria-label={
         label ??
         say('trendLabel', {
-          first: spoken(amounts[0]!),
-          last: spoken(end[1]),
-          lowest: spoken(lowest),
-          highest: spoken(highest),
+          first: written(spoken(amounts[0]!)),
+          last: written(spoken(end[1])),
+          lowest: written(spoken(lowest)),
+          highest: written(spoken(highest)),
         })
       }
     >
