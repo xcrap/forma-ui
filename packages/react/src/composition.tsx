@@ -147,8 +147,15 @@ export function CardBody({
 export function CardFooter(props: ComponentProps<'div'>) {
   return <div {...props} data-part="footer" />;
 }
-export function CardTitle(props: ComponentProps<'h3'>) {
-  return <h3 {...props} data-part="title" />;
+export function CardTitle({
+  level = 3,
+  ...props
+}: ComponentProps<'h3'> & {
+  /** The level of the title among the headings of the page. It looks the same at each. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6 | undefined;
+}) {
+  const Title = `h${level}` as const;
+  return <Title {...props} data-part="title" />;
 }
 export function Description(props: ComponentProps<'p'>) {
   return <p {...props} data-part="description" />;

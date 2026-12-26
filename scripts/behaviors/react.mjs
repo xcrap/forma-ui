@@ -783,6 +783,44 @@ export default {
     expect(await said(page)).toEqual(['BUTTON', 'view', 'A']);
   }),
 
+  card: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `return <>{[1, 3].map((level) => <Card key={level} layout="panel"><CardHeader>
+         <CardTitle level={level === 3 ? undefined : level}>Sign in</CardTitle>
+         <Description>Use your newsroom account.</Description></CardHeader></Card>)}</>;`,
+    );
+    await expect(scene.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
+    await expect(scene.getByRole('heading', { level: 3, name: 'Sign in' })).toBeVisible();
+    const looks = await scene.locator('[data-part="title"]').evaluateAll((titles) =>
+      titles.map((title) => {
+        const { font, letterSpacing, margin } = getComputedStyle(title);
+        return [font, letterSpacing, margin, title.offsetHeight].join(' ');
+      }),
+    );
+    expect(looks[0], 'an h1 looks like an h3').toBe(looks[1]);
+  }),
+  timeline: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `return <Timeline><TimelineGroup heading="Today" level={2}><TimelineItem heading="Sent" /></TimelineGroup></Timeline>;`,
+    );
+    await expect(scene.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible();
+  }),
+  kanban: only(async ({ page, expect }) => {
+    const scene = await mount(
+      { page },
+      `return <Kanban label="Stories" level={2} lanes={[{ id: 'a', title: 'Ideas' }, { id: 'b', title: 'Writing' }]}
+         defaultCards={[{ id: 'one', title: 'First light', lane: 'a' }]} />;`,
+    );
+    const lane = scene.getByRole('heading', { level: 2, name: 'Writing' });
+    await expect(lane).toBeVisible();
+    await scene.locator('[data-move="next"]').click();
+    await expect(scene.getByRole('status'), 'it knows the name of the lane').toContainText(
+      'Writing',
+    );
+  }),
+
   tooltip: checkLate(
     `return <Tooltip content="Hint">{(window.child ??= late(<button type="button">Save</button>))}</Tooltip>;`,
     'button',

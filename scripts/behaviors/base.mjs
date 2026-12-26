@@ -1,5 +1,9 @@
+import { readFile } from 'node:fs/promises';
+import { createServer } from 'node:http';
+import { extname } from 'node:path';
 import { only } from '../catalog-browser.mjs';
-import { plain } from './standards.mjs';
+import { patience } from '../patience.mjs';
+import { plain, silent } from './standards.mjs';
 
 /*
   What every component stands on: the start and the end of a behavior, messages, words and the text
@@ -8,11 +12,189 @@ import { plain } from './standards.mjs';
 
 const region = '<div data-fui="toast-region" id="region" role="status"></div>';
 const toasts = (page) => page.locator('[data-fui="toast"]');
+/** A message as a server writes it into the page. */
+const written = (words, attributes = '', more = '') =>
+  `<div data-fui="toast" ${attributes}><div data-part="content">${words}</div>${more}</div>`;
+const holding = (messages, attributes = '') =>
+  region.replace('></div>', ` ${attributes}>${messages}</div>`);
+const wordsOf = (page) =>
+  page.locator('[data-fui="toast"] [data-part="content"]').allTextContents();
+/** Collects what a screen reader is told directly. */
+const hear = (page) =>
+  page.addInitScript(() => {
+    window.heard = [];
+    Element.prototype.ariaNotify = (words) => window.heard.push(words);
+  });
 const wait = (page, time) =>
   page.evaluate((time) => new Promise((resolve) => setTimeout(resolve, time)), time);
 
+/** A server with a page that the browser may keep, and the files of the library. */
+async function flashing() {
+  const types = { '.js': 'text/javascript', '.css': 'text/css' };
+  const core = new URL('../../packages/core/', import.meta.url);
+  const server = createServer(async ({ url }, answer) => {
+    if (url.startsWith('/forma/')) {
+      const file = new URL(url.slice('/forma/'.length), core);
+      const body = await readFile(file).catch(() => null);
+      answer.writeHead(body ? 200 : 404, {
+        'content-type': types[extname(url)] ?? 'image/svg+xml',
+      });
+      return answer.end(body);
+    }
+    answer.writeHead(200, { 'content-type': 'text/html', 'cache-control': 'max-age=600' });
+    const list = holding(written('Saved', 'data-duration="0"'));
+    answer.end(
+      `<!doctype html><title>${url}</title><link rel="icon" href="data:,">` +
+        (url === '/list' ? list : '') +
+        '<script type="module">import { enhance } from "/forma/src/index.js";' +
+        'enhance(); document.documentElement.dataset.done = "";</script>',
+    );
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return { server, origin: 'http://127.0.0.1:' + server.address().port };
+}
+
 const checks = {
   toast: {
+    'takes over what the server has written, and nothing moves': async (tools) => {
+      const { page, expect, assert } = tools;
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await hear(page);
+      // The script of a slow connection, long after the message has come in.
+      let go;
+      const held = new Promise((resolve) => (go = resolve));
+      await page.route('**/forma/src/index.js', async (route) => {
+        await held;
+        await route.continue();
+      });
+      const icon = '<span data-fui="icon" data-icon="circle-check" aria-hidden="true"></span>';
+      const undo = '<button type="button" data-part="action">Undo</button>';
+      const ready = plain(
+        page,
+        holding(
+          written('The first story is saved and will be online at nine', 'data-tone="success"')
+            .replace('><div', '>' + icon + '<div')
+            .replace(/<.div>$/, undo + '</div>') + written('The second one waits for its pictures'),
+        ),
+      );
+      await expect(toasts(page)).toHaveCount(2);
+      await expect(page.locator('#region')).toHaveCSS('position', 'fixed');
+      const look = () =>
+        page.evaluate(() =>
+          Array.from(document.querySelectorAll('[data-fui="toast"], [data-fui="toast"] > *'))
+            .filter((part) => part.dataset.part !== 'dismiss')
+            .map((part) => {
+              const { x, y, width, height } = part.getBoundingClientRect();
+              return [part.dataset.part ?? part.dataset.fui, x, y, width, height].join(' ');
+            }),
+        );
+      await expect
+        .poll(() => page.evaluate(() => document.getAnimations().length), { timeout: patience })
+        .toBe(0);
+      const before = await look();
+      await page.evaluate(() => {
+        window.moved = [];
+        document.addEventListener('transitionrun', ({ target, propertyName }) => {
+          if (target.dataset?.fui === 'toast') window.moved.push(propertyName);
+        });
+      });
+      go();
+      await ready;
+      await expect(page.getByRole('button', { name: 'Dismiss notification' })).toHaveCount(2);
+      assert.deepEqual(await look(), before, 'it has moved');
+      assert.deepEqual(await page.evaluate(() => window.moved), [], 'it has come in again');
+      // Once each, and not a second time by the live region that they stand in.
+      const words = [
+        'The first story is saved and will be online at nine',
+        'The second one waits for its pictures',
+      ];
+      await expect.poll(() => page.evaluate(() => window.heard)).toEqual(words);
+      await expect(page.locator('[data-fui="toast"][aria-live="off"]')).toHaveCount(2);
+      await page.getByRole('button', { name: 'Undo' }).click();
+      await expect.poll(() => wordsOf(page)).toEqual(words.slice(1));
+      await page.getByRole('button', { name: 'Dismiss notification' }).click();
+      await expect(toasts(page)).toHaveCount(0);
+    },
+    'a message from the server has its time, and an error stays': async ({ page, expect }) => {
+      await plain(
+        page,
+        holding(
+          written('Saved', 'data-duration="1000"') +
+            written('Not sent', 'data-tone="danger" data-duration="0"'),
+        ),
+      );
+      await expect.poll(() => wordsOf(page)).toEqual(['Not sent']);
+      await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        for (const words of ['One', 'Two', 'Three'])
+          notify(document.querySelector('#region'), words, { duration: 0 });
+      });
+      await expect.poll(() => wordsOf(page)).toEqual(['Not sent', 'One', 'Two', 'Three']);
+    },
+    'takes what comes later, and not what comes again': async ({ page, expect, assert }) => {
+      await hear(page);
+      await plain(page, holding(written('Two') + written('One'), 'data-position="top"'));
+      await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        notify(document.querySelector('#region'), 'Three');
+      });
+      assert.deepEqual(await wordsOf(page), ['Three', 'Two', 'One'], 'the newest is at the edge');
+      // The page that Turbo keeps, and the one that comes back with it.
+      await page.evaluate(() => {
+        window.kept = document.body.cloneNode(true);
+        document.body.replaceWith(document.createElement('body'));
+      });
+      await page.evaluate(() => document.body.replaceWith(window.kept));
+      await expect(toasts(page)).toHaveCount(0);
+      await page.evaluate(
+        (html) => document.body.insertAdjacentHTML('beforeend', html),
+        `<div>${holding(written('A new region')).replace('id="region"', '')}</div>`,
+      );
+      await page.evaluate(
+        (html) => document.querySelector('#region').insertAdjacentHTML('beforeend', html),
+        written('In the old one'),
+      );
+      await expect(page.getByRole('button', { name: 'Dismiss notification' })).toHaveCount(2);
+      await expect
+        .poll(() => page.evaluate(() => window.heard))
+        .toEqual(['A new region', 'In the old one']);
+      await page.evaluate(() => dispatchEvent(new Event('pagehide')));
+      await expect(toasts(page), 'the page is kept for Back').toHaveCount(0);
+    },
+    'does not say it again after Back': async ({ page, expect, assert }) => {
+      const { server, origin } = await flashing();
+      // A page whose requests a check has answered itself no longer uses the cache of the browser.
+      const tab = await page.context().browser().newPage();
+      tab.setDefaultTimeout(patience);
+      try {
+        await tab.goto(origin + '/list');
+        await expect(tab.getByRole('button', { name: 'Dismiss notification' })).toHaveCount(1);
+        await tab.goto(origin + '/next');
+        await tab.goBack();
+        await tab.locator('html[data-done]').waitFor({ state: 'attached' });
+        const kept = await tab.evaluate(() => {
+          const [{ type, transferSize }] = performance.getEntriesByType('navigation');
+          return type === 'back_forward' && !transferSize;
+        });
+        assert.ok(kept, 'the browser has not kept the page, so this proves nothing');
+        await expect(toasts(tab)).toHaveCount(0);
+      } finally {
+        await tab.close();
+        server.closeAllConnections();
+        server.close();
+      }
+    },
+    'without a script it is a message like any other': async ({ page, expect }) => {
+      await silent(page, holding(written('Saved', 'data-tone="success"')), async (tab) => {
+        await expect(toasts(tab)).toBeVisible();
+        const room = await toasts(tab).evaluate((toast) => {
+          const style = getComputedStyle(toast);
+          const inside = toast.clientWidth - 2 * parseFloat(style.paddingInlineEnd);
+          return inside - toast.firstElementChild.offsetWidth;
+        });
+        expect(Math.round(room), 'room for a button that never comes').toBe(0);
+      });
+    },
     'its time waits until somebody looks at the page': async ({ page, expect }) => {
       await plain(page, region);
       await page.evaluate(async () => {

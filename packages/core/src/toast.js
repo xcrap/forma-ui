@@ -10,9 +10,13 @@ const LIMIT = 3;
 // Who works with the keyboard or listens to the page needs longer to get to a button.
 const TIME = 5000;
 const TIME_TO_ACT = 20000;
+/** A screen reader introduces a new page first, and would talk over the message. */
+const SETTLED = 500;
 // A timer cannot count further than this, and would be over at once.
 const LONGEST = 2 ** 31 - 1;
 const CONTROLS = 'button, a[href]';
+/** A message that the server has written into a region, see enhanceToast(). */
+export const WRITTEN = '[data-fui="toast-region"] > [data-fui="toast"]:not([data-made])';
 const toneIcons = {
   success: 'circle-check',
   warning: 'triangle-alert',
@@ -26,6 +30,18 @@ const keyOf = (message, { tone, description }) => JSON.stringify([message, tone,
 
 /** Messages at the top grow downward, so there the newest comes first. */
 const atTop = (region) => region.dataset.position?.startsWith('top');
+
+/**
+ * After Back a browser can show the page that it has kept, with the messages of that time. What the
+ * page brings later, as Turbo and htmx do, is new.
+ */
+const old = new WeakSet(keptPage() ? document.querySelectorAll(WRITTEN) : []);
+function keptPage() {
+  if (typeof document === 'undefined') return false;
+  // Test environments without a browser do not have it.
+  const [visit] = performance.getEntriesByType?.('navigation') ?? [];
+  return visit?.type === 'back_forward' && !visit.transferSize;
+}
 
 /** The queue of messages that belongs to one region. */
 function createStack(region) {
@@ -313,6 +329,15 @@ function createStack(region) {
     return glyph;
   }
 
+  function dismissButton(label) {
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.dataset.part = 'dismiss';
+    button.setAttribute('aria-label', label ?? word(region, 'closeLabel'));
+    button.append(icon('x'));
+    return button;
+  }
+
   /** Fill a new toast, or give one already on screen something else to say. */
   function fill(entry, message, options) {
     const { duration, tone, description, action, dismissible, closeLabel, loading, progress } =
@@ -364,11 +389,7 @@ function createStack(region) {
       parts.push(control);
     }
     if (dismissible) {
-      const button = doc.createElement('button');
-      button.type = 'button';
-      button.dataset.part = 'dismiss';
-      button.setAttribute('aria-label', closeLabel ?? word(region, 'closeLabel'));
-      button.append(icon('x'));
+      const button = dismissButton(closeLabel);
       button.addEventListener('click', () => close(entry, 'close'));
       parts.push(button);
     }
@@ -484,7 +505,65 @@ function createStack(region) {
     return entry;
   }
 
-  return function show(message, options) {
+  /**
+   * Gives a message that the server has written what the others have: its time, a button to close it
+   * and its place on top. It stays where it is, with all that the page has put in it.
+   */
+  function adopt(element) {
+    // The page can have been morphed, and the same element says something new.
+    const known = entries.find((entry) => entry.element === element);
+    const entry = known ?? { element };
+    win.clearTimeout(entry.timer);
+    entry.timer = undefined;
+    const content = element.querySelector(':scope > [data-part="content"]') ?? element;
+    const detail = content.querySelector('[data-part="description"]');
+    const textOf = (nodes) => nodes.map((node) => node?.textContent.trim() ?? '').join(' ');
+    const message = textOf(Array.from(content.childNodes).filter((node) => node !== detail)).trim();
+    const description = detail?.textContent.trim();
+    const { tone, duration } = element.dataset;
+    const has = element.querySelector(`:is(${CONTROLS}):not([data-part="dismiss"])`);
+    const options = complete({ duration: duration ? Number(duration) : undefined, action: has });
+    entry.lasting = !(options.duration > 0 && options.duration <= LONGEST);
+    entry.remaining = entry.lasting ? 0 : options.duration;
+    entry.key = has ? undefined : keyOf(message, { tone, description });
+    // It has been on the page before anybody listened, so its words are read out below, and only
+    // there. One with a role of its own speaks for itself.
+    const silent = !element.matches('[role], [aria-live]');
+    if (silent) element.setAttribute('aria-live', 'off');
+    element.setAttribute('aria-atomic', 'true');
+    region.setAttribute('aria-atomic', 'false');
+    let button = element.querySelector(':scope > [data-part="dismiss"]');
+    if (!button) element.append((button = dismissButton()));
+    button.addEventListener('click', () => close(entry, 'close'));
+    const action = element.querySelector(':scope > [data-part="action"]');
+    action?.setAttribute('aria-keyshortcuts', KEY);
+    // After the click has done its work: a form that has left the page is not sent.
+    action?.addEventListener('click', () => win.setTimeout(() => close(entry, 'action')));
+    made(element);
+    listen();
+    // A page that is kept for Back must not say it again.
+    win.addEventListener('pagehide', () => remove(entry), { signal: listeners.signal });
+    if (!known) {
+      followFinger(entry);
+      entries.push(entry);
+    }
+    rehost();
+    if (element.parentElement !== host) insert(element);
+    // The order in which they are written, and the newest is the one at the edge.
+    const places = Array.from(host.children);
+    if (atTop(region)) places.reverse();
+    entries.sort((one, other) => places.indexOf(one.element) - places.indexOf(other.element));
+    measure();
+    raise();
+    start(entry);
+    if (silent)
+      win.setTimeout(() => {
+        if (entries.includes(entry) && !entry.closing)
+          speak(host, [message, description].filter(Boolean).join('. '));
+      }, SETTLED);
+  }
+
+  function show(message, options) {
     const known = options.id && entries.find(({ id, closing }) => id === options.id && !closing);
     let entry = known || add(message, options);
     const dismiss = () => close(entry);
@@ -512,7 +591,14 @@ function createStack(region) {
     };
     if (known) dismiss.update(message, options);
     return dismiss;
-  };
+  }
+  return { show, adopt };
+}
+
+function stackOf(region) {
+  let stack = stacks.get(region);
+  if (!stack) stacks.set(region, (stack = createStack(region)));
+  return stack;
 }
 
 /** The region of the page, for a message that does not say where it goes. */
@@ -555,9 +641,7 @@ function complete({ duration, dismissible = true, closeLabel, ...options } = {})
  */
 export function notify(region, message, options) {
   if (typeof region === 'string') return notifyPage(region, message);
-  let show = stacks.get(region);
-  if (!show) stacks.set(region, (show = createStack(region)));
-  const dismiss = show(message, complete(options));
+  const dismiss = stackOf(region).show(message, complete(options));
   const { update } = dismiss;
   dismiss.update = (next, changes) => update(next, complete(changes));
   return dismiss;
@@ -620,4 +704,11 @@ export function enhanceToastTrigger(button) {
   button.addEventListener('click', show);
   // A message stays for its time, whatever becomes of the button.
   return () => button.removeEventListener('click', show);
+}
+
+/** A message that the server has written, such as “Saved” after a form has been sent. */
+export function enhanceToast(element) {
+  if (old.has(element)) element.remove();
+  else stackOf(element.parentElement).adopt(element);
+  return () => {};
 }

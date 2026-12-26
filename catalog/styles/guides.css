@@ -66,13 +66,11 @@
   line-height: 1.5;
 }
 .guide-table :is(th, td) {
-  padding: 0.875rem 2rem 0.875rem 0;
+  padding-block: 0.875rem;
+  padding-inline: 0 2rem;
   border-block-end: 1px solid var(--fui-border);
   font-weight: var(--fui-weight-regular);
   @apply text-start align-baseline;
-}
-.guide-table:dir(rtl) :is(th, td) {
-  padding-inline: 0 2rem;
 }
 .guide-table thead th {
   @apply text-fui-muted;

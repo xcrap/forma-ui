@@ -209,7 +209,7 @@ export const workspace = [
       },
       {
         html: 'fui:tree-expand, fui:tree-select',
-        react: 'onExpandedChange, onSelectedChange',
+        react: 'onExpandedChange(values), onSelectedChange(value)',
         detail:
           'Fire before the change with { value, expanded, values } and { value }. With several rows to choose the second one has { value, selected, values }. Call preventDefault() to stop it.',
       },
@@ -298,7 +298,7 @@ export const workspace = [
       },
       {
         html: 'fui:resize',
-        react: 'onSizesChange',
+        react: 'onSizesChange(sizes)',
         detail:
           'Reports { sizes }, whole numbers in panel order, on every step. The event bubbles, so check event.target when groups are nested.',
       },
@@ -377,7 +377,7 @@ export const workspace = [
       },
       {
         html: '<button data-part="step">',
-        react: 'onStepSelect, steps[].selectable',
+        react: 'onStepSelect(value), steps[].selectable',
         detail:
           'Turns every step but the upcoming ones into a button, for flows inside one page. Set selectable to decide for one step, such as an unfinished one that was open before.',
       },

@@ -1455,6 +1455,14 @@
     transition: none;
     user-select: none;
   }
+  /* The room of the button that the script gives to a message from the server, so nothing moves. */
+  @media (scripting: enabled) {
+    [data-fui='toast']:not([data-made], :has(> [data-part='dismiss']))::after {
+      content: '';
+      @apply flex-none;
+      inline-size: 1.25rem;
+    }
+  }
   :where([data-fui='toast']) > [data-part='dismiss'] {
     @apply relative grid place-items-center flex-none;
     inline-size: 1.25rem;

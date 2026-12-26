@@ -425,18 +425,22 @@ export function TimelineItem({
 /** The events of one day under its name. */
 export function TimelineGroup({
   heading,
+  level = 3,
   size,
   times,
   children,
   ...props
 }: ComponentPropsWithRef<'li'> & {
   heading: ReactNode;
+  /** The heading level that fits the page around it. */
+  level?: 2 | 3 | 4 | undefined;
   size?: ComponentSize | undefined;
   times?: 'start' | undefined;
 }) {
+  const Title = `h${level}` as const;
   return (
     <li {...props} data-part="group">
-      <h3>{heading}</h3>
+      <Title>{heading}</Title>
       <Timeline size={size} times={times}>
         {children}
       </Timeline>

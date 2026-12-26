@@ -818,10 +818,10 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Place these sections directly inside the panel in reading order. All three are optional.',
     },
     {
-      react: '<CardTitle>, <Description>',
+      react: '<CardTitle level>, <Description>',
       html: '[data-part="title"], [data-part="description"]',
       detail:
-        'The title and the quieter text under it. Both can also stand outside a card, for example in a stack.',
+        'The title and the quieter text under it. Both can also stand outside a card, for example in a stack. The title is an h3 unless you say another level, such as an h1 on a page that is only a card to sign in. It looks the same at each level.',
     },
     {
       react: 'children',
@@ -938,9 +938,9 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       html: 'fui:accordion-change',
-      react: 'value, onValueChange',
+      react: 'value, onValueChange(values)',
       detail:
-        'Reports { value, open, values } after a change. In React, pass value to decide yourself what is open. In HTML, call preventDefault() on fui:before-accordion-change to refuse.',
+        'Reports { value, open, values } after a change, and in React the values of all open rows. There, pass value to decide yourself what is open. In HTML, call preventDefault() on fui:before-accordion-change to refuse.',
     },
   ],
   field: [
@@ -1085,6 +1085,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Mount the live region before posting messages. In HTML, add role="status" and aria-atomic="true".',
     },
     {
+      react: 'notify(text) in an effect',
+      html: '[data-fui="toast"] in the region',
+      detail:
+        'A message that the server has written, such as “Saved” after a redirect, with its words in data-part="content". The page shows it without a script. With it, the message gets a button to close it, goes after data-duration, and does not come again after Back. In React, call notify() when the page has the message. The guide on HTML from a server has both.',
+    },
+    {
       react: 'notify(ref.current, text, options)',
       html: 'notify(region, text, options)',
       detail: 'Import notify from core. The function it returns dismisses this message.',
@@ -1126,7 +1132,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     },
     {
       html: 'data-action, fui:toast-action',
-      react: 'action, onAction',
+      react: 'action, onAction(event)',
       detail:
         'Adds one button, such as Undo, to a message that a button shows. The event comes from that button, or from the region when the button has left the page, with the button as detail.trigger. preventDefault() keeps the message.',
     },
@@ -1182,7 +1188,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<TableFrame title description actions level>',
       html: '[data-part="header"] > [data-part="heading"] > [data-part="title"]',
       detail:
-        'What the table is, in line with its first column, and buttons at the end of the last one. The title is a heading, an h2 by default, so that it can be found in the outline of the page. It names the table as well: point aria-labelledby of the table at its id, as React does. An aria-label on the table wins. Use either this or a <caption>, which scrolls with the columns and holds no buttons.',
+        'What the table is, in line with its first column, and buttons at the end of the last one. The title is a heading, an h2 by default, so that it can be found in the outline of the page. It names the table as well: point aria-labelledby of the table at its id, as React does unless the table has an aria-label. Use either this or a <caption>, which scrolls with the columns and holds no buttons.',
     },
     {
       react: '<TableFrame toolbar footer>',
@@ -1210,7 +1216,8 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: '<TableSortHeader direction onSort>',
       html: 'th > button, aria-sort on the sorted th',
-      detail: 'A header that only shows the direction, for a table that your own code sorts.',
+      detail:
+        'A header that only shows the direction, for a table that your own code or your server sorts. In a form, the button sends its name and value. The guide on HTML from a server has an example.',
     },
     {
       react: 'resizable, onColumnResize',
@@ -1258,7 +1265,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'narrow="cards"',
       html: 'data-narrow="cards"',
       detail:
-        'On a phone each row becomes a block, with the names of the columns beside the values. Set --fui-table-label-width for the names beside form fields.',
+        'On a phone each row becomes a block, with the names of the columns beside the values. The table has to stand in a table-scroll. Set --fui-table-label-width for the names beside form fields.',
     },
     {
       react: 'fields="quiet"',
@@ -1269,7 +1276,8 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
     {
       react: 'data-hide-below on <th>, <td>',
       html: 'data-hide-below="sm | md | lg" on <th>, <td>',
-      detail: 'A column that a narrow table can do without. It goes below 34, 48 or 64rem.',
+      detail:
+        'A column that a narrow table can do without. It goes when the table-scroll around the table is narrower than 34, 48 or 64rem.',
     },
     {
       react: 'loading',
@@ -1365,10 +1373,10 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
         'Where a control of your own keeps its value. It counts as a filter, applies when a script writes into it, and gets a fui:refresh event when the bar has emptied it or put it back. In React, set your state from params in onFilterChange. Hidden inputs without data-part="value", such as a token, a page number or the sort order, are sent, but neither counted nor cleared.',
     },
     {
-      react: 'onFilterChange',
+      react: 'onFilterChange(event)',
       html: 'fui:filter-change',
       detail:
-        'Comes before the form is sent, with { params, count }. Empty filters are left out of both the params and the address. Prevent it to filter in the page.',
+        'Comes before the form is sent, with { params, count } in event.detail. Empty filters are left out of both the params and the address. Prevent it to filter in the page.',
     },
     {
       react: '<Button data-part="clear" hidden>',

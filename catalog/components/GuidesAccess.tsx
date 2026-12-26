@@ -1,4 +1,4 @@
-import { Example, GuidePage } from './GuidePage';
+import { Example, GuidePage, Snippet } from './GuidePage';
 
 const settings: readonly (readonly [string, string])[] = [
   ['Reduced motion', 'Nothing moves or grows. Fades stay, and are shorter.'],
@@ -11,6 +11,28 @@ const settings: readonly (readonly [string, string])[] = [
   ['Text at 200%', 'Sizes are in rem, so controls grow with their text and rows wrap.'],
   ['Right to left', 'Layout, arrows and arrow keys follow the direction of the page.'],
 ];
+
+const signInCard = `<main data-fui="card" data-layout="panel">
+  <div data-part="header">
+    <h1 data-part="title">Sign in</h1>
+    <p data-part="description">Use your newsroom account.</p>
+  </div>
+</main>`;
+
+const signIn = `import { Card, CardHeader, CardTitle, Description } from 'formafui/react';
+
+export default function SignIn() {
+  return (
+    <main>
+      <Card layout="panel">
+        <CardHeader>
+          <CardTitle level={1}>Sign in</CardTitle>
+          <Description>Use your newsroom account.</Description>
+        </CardHeader>
+      </Card>
+    </main>
+  );
+}`;
 
 export function Accessibility() {
   return (
@@ -77,6 +99,12 @@ export function Accessibility() {
                 </li>
               </ul>
               <Example name="named" title="Photo tools" />
+              <p>
+                A title looks the same at every level. In HTML take the heading that fits, and in
+                React set <code>level</code>. A page that is only a card to sign in has its{' '}
+                <code>h1</code> there.
+              </p>
+              <Snippet html={['sign-in.html', signInCard]} react={['SignIn.tsx', signIn]} />
             </>
           ),
         },

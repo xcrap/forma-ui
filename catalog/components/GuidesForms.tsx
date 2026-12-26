@@ -1,5 +1,5 @@
 import { CodeBlock } from './CodeBlock';
-import { Example, GuidePage } from './GuidePage';
+import { Example, GuidePage, Snippet } from './GuidePage';
 
 const rules: readonly (readonly [string, string, string])[] = [
   ['required', 'data-error-required', 'Nothing was entered or chosen.'],
@@ -14,6 +14,62 @@ const rules: readonly (readonly [string, string, string])[] = [
   ['bad', 'data-error-bad', 'Not a number or a date at all, such as half a date.'],
   ['any', 'data-error', 'Every rule that has no words of its own.'],
 ];
+
+const leavingPage = `<form data-fui="stack" method="post" action="/stories/7">
+  <div data-fui="field">
+    <label for="title">Title</label>
+    <input data-fui="input" id="title" name="title" value="Working the black sand" />
+  </div>
+  <div data-fui="action-bar" data-show="changes" data-confirm-leave role="group" aria-label="Unsaved changes">
+    <p data-part="message">Unsaved changes</p>
+    <div data-part="actions">
+      <button type="reset" data-fui="button" data-variant="ghost">Discard</button>
+      <button data-fui="button">Save story</button>
+    </div>
+  </div>
+</form>`;
+
+const leavingStory = `import { useState } from 'react';
+import { ActionBar, AlertDialog, Button, FormField, Input, Stack } from 'formafui/react';
+
+export function Story({ onLeave }: { onLeave: () => void }) {
+  const [changes, setChanges] = useState(0);
+  const [asking, setAsking] = useState(false);
+  return (
+    <>
+      <form>
+        <Stack>
+          <Button variant="ghost" onClick={() => (changes ? setAsking(true) : onLeave())}>
+            All stories
+          </Button>
+          <FormField label="Title">
+            <Input name="title" defaultValue="Working the black sand" />
+          </FormField>
+          <ActionBar
+            show="changes"
+            confirmLeave
+            onChanges={({ detail }) => setChanges(detail.count)}
+            aria-label="Unsaved changes"
+            message="Unsaved changes"
+          >
+            <Button type="reset" variant="ghost">
+              Discard
+            </Button>
+            <Button type="submit">Save story</Button>
+          </ActionBar>
+        </Stack>
+      </form>
+      <AlertDialog
+        open={asking}
+        onOpenChange={setAsking}
+        title="Leave without saving?"
+        description="What you have changed will be lost."
+        confirmLabel="Leave"
+        onConfirm={onLeave}
+      />
+    </>
+  );
+}`;
 
 export function Validation() {
   return (
@@ -96,6 +152,25 @@ data.getAll('topics'); // ['food', 'culture']`}
                 start over, change the state in <code>onReset</code> of the form, or in the action.
                 A reset does not call <code>onValueChange</code>.
               </p>
+            </>
+          ),
+        },
+        {
+          id: 'leaving',
+          children: (
+            <>
+              <p>
+                An <a href="/components/action-bar/">action bar</a> in the form shows itself when
+                something has changed. With <code>data-confirm-leave</code> (
+                <code>confirmLeave</code>) the browser also asks before the page is closed or left
+                with unsaved changes.
+              </p>
+              <p>
+                It does not ask when the page stays and only its content changes, as with a router
+                in React, Turbo or htmx. There, keep the number that <code>fui:changes</code> (
+                <code>onChanges</code>) reports, and ask yourself before you go on.
+              </p>
+              <Snippet html={['story.html', leavingPage]} react={['Story.tsx', leavingStory]} />
             </>
           ),
         },

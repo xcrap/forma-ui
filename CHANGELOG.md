@@ -14,6 +14,7 @@
 6. React: `title` of `TableFrame` is the title above the table, and no longer a tooltip. `onClick` of `Stat` makes the figure a button. The page size of `Pagination` is a `SelectMenu` in place of a native select.
 7. A phone field with your own list of countries is one field now, as with the automatic list. For two fields, set `data-layout="separate"`. In React there is one more element around its `select`.
 8. With Trusted Types, the rich text editor needs two policies: `trusted-types forma-editor ProseMirrorClipboard`. Without the second one, nothing can be pasted.
+9. A toast that your HTML already has in its `toast-region` closes by itself now, after 5 seconds, or after 20 with a button or a link in it. To keep it until somebody closes it, set `data-duration="0"`.
 
 ### New components
 
@@ -34,6 +35,9 @@
 8. Filter bar: `data-auto-submit="choices"` (`autoSubmit="choices"`) applies a choice at once and waits for Enter with a text, for a list that comes with a new page. A hidden input with `data-part="value"` counts as a filter.
 9. `data-full-width="false"` (`fullWidth={false}`) makes a select or a select menu as wide as its value. Its list grows to its options.
 10. `fui search` and `fui docs` have the patterns of the site, such as `fui docs sign-in`. All guides, patterns and tokens can be read without JavaScript and as Markdown.
+11. "Saved" after a redirect: write a toast into the `toast-region` of the page that your server sends. It gets its close button and its time, is read out once, and does not come back with the Back button. Without JavaScript it stays as a plain message.
+12. React: `level` sets the heading of `CardTitle`, `TimelineGroup` and the lanes of `Kanban`, so the title of a sign-in card can be the `h1` of the page.
+13. The guides show how to sort a table on the server, put uploads into a gallery, ask before somebody leaves a page with changes, and notice that two people have changed the same record.
 
 ### Tailwind and the fui command
 

@@ -292,7 +292,7 @@ export const surfaces = [
       },
       {
         html: 'input event',
-        react: 'onPositionChange',
+        react: 'onPositionChange(position)',
         detail: 'Receives the new position while the line moves.',
       },
       {

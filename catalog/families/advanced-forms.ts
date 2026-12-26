@@ -50,7 +50,7 @@ const rangeDays = {
   html: 'Days of a range',
   react: 'Days of a range',
   detail:
-    'With both ends set, a day chosen from the end field changes only the end. A day before the start becomes the new start, keeps the end and waits for a new one. From the start field or the button, the range starts over. When a panel closes before the new range is complete, the old one comes back.',
+    'With both ends set, a day changes only the end when the end field was the last one in use. A day before the start then becomes the new start, keeps the end and waits for a new one. In all other cases the range starts over. A panel that closes before the new range is complete brings the old one back.',
 };
 const range = {
   html: 'Second labeled input',
@@ -245,7 +245,7 @@ export const advancedForms = [
           'The flag of a country by its two letters, or a small round picture by its address, in place of the sign. A disabled option stays in the list, faint, and cannot be chosen.',
       },
       {
-        react: 'onSelectSuggestion',
+        react: 'onSelectSuggestion({ value, label })',
         html: 'fui:autocomplete-select',
         detail:
           'Sent when a suggestion is chosen, with its value and label. In HTML, call preventDefault() to keep the typed text.',
@@ -578,7 +578,7 @@ export const advancedForms = [
         detail: 'Get the characters that are there so far.',
       },
       {
-        react: 'onComplete',
+        react: 'onComplete(code)',
         html: 'fui:complete',
         detail:
           'Sent once every place is filled, with the code. Use it to submit without a button.',
@@ -730,6 +730,12 @@ export const advancedForms = [
     description: 'Collect several short values as pills, from suggestions or typed freely.',
     api: [
       which,
+      {
+        html: '[data-fui="tags-input"] > input',
+        react: '<TagsInput>',
+        detail:
+          'Two elements in HTML. Every option that starts with data- belongs on the outer one, such as data-limit or data-known-only, and does nothing on the input. On the input stand name, value, list, type and what else a text field has. In React all of them are props of TagsInput.',
+      },
       {
         html: 'input[name][value="one, two"]',
         react: 'name / defaultValue / value / onValueChange(values)',
@@ -928,7 +934,7 @@ export const advancedForms = [
         html: 'li[data-part="file"][data-value]',
         react: 'items={[{ value, name, src, detail, actions }]} / onItemRemove',
         detail:
-          'List the files that the server has already. Removing one sends fui:file-remove, which HTML can refuse with preventDefault().',
+          'List the files that the server has already. With a button[data-part="remove"] in the row, or onItemRemove in React, people can take one off the list. That sends fui:file-remove, which HTML can refuse with preventDefault(). Delete the file on your server when the form comes without its value.',
       },
       {
         html: 'data-sortable / fui:sort',

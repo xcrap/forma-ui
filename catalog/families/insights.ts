@@ -213,7 +213,7 @@ export const insights = [
       },
       {
         html: 'data-selectable, fui:day-select',
-        react: 'onDaySelect, selected',
+        react: 'onDaySelect(day), selected',
         detail:
           'Makes the days buttons. The event carries the date as YYYY-MM-DD and the value. Prevent it to keep the choice in your own code.',
       },

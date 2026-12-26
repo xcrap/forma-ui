@@ -48,7 +48,7 @@ export const admin = [
         html: 'fui:saved on the bar',
         react: 'fui:saved on the ref',
         detail:
-          'Send this event after saving without leaving the page. What the form holds then is the new start, and the bar goes.',
+          'Send this event after saving without leaving the page. What the form holds then is the new start, and the bar goes. A reset button still goes back to the values that the page came with, so make the saved ones the new defaults. In a script, set defaultValue, defaultChecked and defaultSelected of the fields. In React, pass what was saved as defaultValue and defaultChecked, as the settings page in the patterns does.',
       },
       {
         html: 'fui:refresh on the bar',
@@ -57,14 +57,15 @@ export const admin = [
       },
       {
         html: 'fui:changes',
-        react: 'onChanges',
-        detail: 'Reports { count, changed } when the number of changed fields is another one.',
+        react: 'onChanges(event)',
+        detail:
+          'Sent when the number of changed fields is another one, with { count, changed } in event.detail.',
       },
       {
         html: 'data-confirm-leave',
         react: 'confirmLeave',
         detail:
-          'With data-show="changes", the browser asks before the page closes with unsaved changes.',
+          'With data-show="changes", the browser asks before the page is closed or left with unsaved changes. A router that changes the page by itself, as in most React apps, does not make it ask. There, keep the number from onChanges and ask yourself. The guide on forms has an example.',
       },
       {
         html: 'data-part="selection" in a table-frame',

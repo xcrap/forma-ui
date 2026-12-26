@@ -11,7 +11,7 @@ import { dialogBehavior, enhanceDialogClose, enhanceDialogTrigger } from './dial
 import { dropdownPanel, enhanceDropdown } from './dropdown.js';
 import { enhanceTabs } from './tabs.js';
 import { enhanceTips } from './tips.js';
-import { enhanceToastTrigger } from './toast.js';
+import { enhanceToast, enhanceToastTrigger, WRITTEN } from './toast.js';
 import { enhanceCount } from './inputs/count.js';
 import { enhanceSelectAll } from './select-all.js';
 import { enhanceField } from './validation.js';
@@ -45,7 +45,10 @@ export const busyBehaviors = [['form[data-busy="auto"], button[data-busy="auto"]
 export const copyBehaviors = [
   ['button[data-fui="button"]:is([data-copy], [data-copy-from])', enhanceCopy],
 ];
-export const toastBehaviors = [['button[data-toast-target]', enhanceToastTrigger]];
+export const toastBehaviors = [
+  ['button[data-toast-target]', enhanceToastTrigger],
+  [WRITTEN, enhanceToast],
+];
 export const dialogBehaviors = [
   ['button[data-dialog-open]', enhanceDialogTrigger],
   ['button[data-dialog-close]', enhanceDialogClose],

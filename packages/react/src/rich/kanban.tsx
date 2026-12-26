@@ -55,6 +55,8 @@ export type KanbanProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   cards?: readonly KanbanCard[] | undefined;
   defaultCards?: readonly KanbanCard[] | undefined;
   size?: ComponentSize | undefined;
+  /** The heading level of the lanes that fits the page around the board. */
+  level?: 2 | 3 | 4 | undefined;
   reorderable?: boolean | undefined;
   /** Shown inside a lane that holds no cards. */
   emptyText?: string | undefined;
@@ -83,6 +85,7 @@ export function Kanban({
   cards,
   defaultCards = [],
   size,
+  level = 3,
   reorderable,
   emptyText,
   onCardsChange,
@@ -94,6 +97,7 @@ export function Kanban({
   ...props
 }: KanbanProps) {
   const say = useWords('kanban');
+  const Title = `h${level}` as const;
   const [local, setLocal] = useState(defaultCards);
   const current = cards ?? local;
   // A second move can come before React has rendered the first one.
@@ -172,7 +176,7 @@ export function Kanban({
               })}
             >
               <header>
-                <h3>{lane.title}</h3>
+                <Title>{lane.title}</Title>
                 <span {...parts?.count} data-part="count">
                   {held.length + (lane.limit ? ' / ' + lane.limit : '')}
                 </span>

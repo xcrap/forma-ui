@@ -841,8 +841,9 @@ export const essentials = [
       },
       {
         html: 'li[data-part="group"]',
-        react: '<TimelineGroup heading>',
-        detail: 'The name of a day over the events that belong to it.',
+        react: '<TimelineGroup heading level>',
+        detail:
+          'The name of a day over the events that belong to it. It is an h3 unless you say another level.',
       },
       {
         html: 'data-times="start"',

@@ -86,7 +86,7 @@ export const rich = [
         html: 'figure[data-fui="chart"]',
         react: '<Chart title data />',
         detail:
-          'Each table row supplies a text label and a numeric value. Negative values share a zero baseline.',
+          'Each table row supplies a text label and a numeric value. In HTML the script draws them into an empty element with data-part="plot" before the table. Negative values share a zero baseline.',
       },
       {
         html: 'data-variant="line|bar|area|donut"',
@@ -213,14 +213,14 @@ export const rich = [
       },
       {
         html: 'A link or a button in the row header',
-        react: 'onPointSelect',
+        react: 'onPointSelect(point, index)',
         detail: 'Makes the bar or the point pressable as well.',
       },
       {
         html: 'fui:point-change',
-        react: 'onPointChange',
+        react: 'onPointChange(point, index)',
         detail:
-          'Says which point the pointer or the arrow keys read, so that a figure outside the chart can follow. detail has the index, the label and the values. The index is -1 when nobody reads any more.',
+          'Says which point the pointer or the arrow keys read, so that a figure outside the chart can follow. detail has the index, the label and the values, each with its label, value and text. The index is -1 when nobody reads any more.',
       },
       {
         html: 'data-readout="none"',
@@ -869,6 +869,11 @@ export const rich = [
         html: '[data-part="brief"], [data-part="card-footer"]',
         react: 'cards[].details, cards[].footer',
         detail: 'Add an expandable assignment brief or a persistent category and owner.',
+      },
+      {
+        html: 'header > h2, h3 or h4 in a lane',
+        react: 'level',
+        detail: 'The title of a lane. Pick the heading level that fits the page. React uses h3.',
       },
       {
         html: '[data-part="subheading"], section > footer',

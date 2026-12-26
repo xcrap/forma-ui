@@ -2578,7 +2578,7 @@
   :where([data-fui='kanban']) header {
     @apply flex items-center gap-fui-2 min-block-fui-control-sm mbe-fui-2;
   }
-  :where([data-fui='kanban']) h3 {
+  :where([data-fui='kanban']) :is(h3, header > :is(h2, h4)) {
     min-inline-size: 0;
     margin: 0;
     @apply wrap-anywhere;

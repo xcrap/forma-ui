@@ -36,6 +36,67 @@ const failures: readonly (readonly [string, string])[] = [
   ],
 ];
 
+const storedPhotos = `<form data-fui="stack" method="post" action="/stories/7">
+  <div data-fui="gallery" data-columns="3">
+    <ul role="list" data-part="items" aria-label="Photographs of the story">
+      <!-- The server writes one of these for each stored picture. -->
+      <li data-part="item" data-value="horizon">
+        <div data-part="picture">
+          <img src="/examples/html/art/horizon.webp" alt="An island at first light" />
+        </div>
+      </li>
+    </ul>
+  </div>
+  <div data-fui="file-upload" data-upload-url="/uploads">
+    <label for="photos">Add photographs</label>
+    <div data-part="dropzone">
+      <strong>Drop photographs here or browse</strong>
+      <input type="file" id="photos" name="photos" accept="image/*" multiple />
+    </div>
+    <ul role="list" data-part="files"></ul>
+    <div data-part="status" role="status"></div>
+  </div>
+  <button data-fui="button">Save story</button>
+</form>`;
+
+const photographs = `import { useState } from 'react';
+import { Button, FileUpload, Gallery, Stack } from 'formafui/react';
+
+type Photo = { id: string; src: string; alt: string };
+
+export function Photographs({ stored }: { stored: Photo[] }) {
+  const [photos, setPhotos] = useState(stored);
+  return (
+    <form
+      onSubmit={async (event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const answer = await fetch('/stories/7', { method: 'POST', body: new FormData(form) });
+        // All pictures that the story has now.
+        setPhotos(await answer.json());
+        // The new ones leave the list of the upload.
+        form.reset();
+      }}
+    >
+      <Stack>
+        <Gallery
+          label="Photographs of the story"
+          columns={3}
+          items={photos.map(({ id, src, alt }) => ({ value: id, src, alt }))}
+        />
+        <FileUpload
+          label="Add photographs"
+          name="photos"
+          accept="image/*"
+          multiple
+          uploadUrl="/uploads"
+        />
+        <Button type="submit">Save story</Button>
+      </Stack>
+    </form>
+  );
+}`;
+
 export function Uploads() {
   return (
     <GuidePage
@@ -80,6 +141,31 @@ export function Uploads() {
                 the browser remembers for a week where each unfinished file is, and after a reload
                 the person chooses it once more. Without JavaScript the form sends the files
                 themselves, under the name of the field.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'gallery',
+          children: (
+            <>
+              <p>
+                A new picture stays in the list of the upload until the form is saved. The upload
+                and the <a href="/components/gallery/">gallery</a> do not know of each other. Save
+                the values that come as <code>uploaded-photos</code>, and write one item for each
+                stored picture into the next page.
+              </p>
+              <Snippet
+                html={['story.html', storedPhotos]}
+                react={['Photographs.tsx', photographs]}
+              />
+              <p>
+                Where people only edit the pictures, you do not need a gallery. With{' '}
+                <code>data-layout="grid"</code> (<code>layout="grid"</code>) the upload shows the
+                stored pictures and the new ones in{' '}
+                <a href="/components/file-upload/#photo-grid">one grid</a>, where they can also be
+                put in order. A button with <code>data-part="remove"</code> (
+                <code>onItemRemove</code>) takes one off the list.
               </p>
             </>
           ),

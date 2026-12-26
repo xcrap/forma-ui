@@ -1,6 +1,60 @@
 import { CodeBlock } from './CodeBlock';
 import { Example, GuidePage } from './GuidePage';
 
+const savedNotice = `<div data-fui="toast-region" role="status">
+  <div data-fui="toast" data-tone="success">
+    <span data-fui="icon" data-icon="circle-check" aria-hidden="true"></span>
+    <div data-part="content">The story is in the archive.</div>
+    <button form="undo" data-part="action">Undo</button>
+  </div>
+</div>
+<form id="undo" method="post" action="/stories/7/restore"></form>`;
+
+const sortedTable = `<form action="/stories">
+  <input type="hidden" name="status" value="published" />
+  <table data-fui="table">
+    <caption>Published stories</caption>
+    <thead>
+      <tr>
+        <th scope="col" aria-sort="ascending">
+          <button name="sort" value="-title">Title</button>
+        </th>
+        <th scope="col">
+          <button name="sort" value="date">Published</button>
+        </th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>Morning ferry</td>
+        <td><time datetime="2026-08-30">30 August 2026</time></td>
+      </tr>
+      <tr>
+        <td>Working the black sand</td>
+        <td><time datetime="2026-07-12">12 July 2026</time></td>
+      </tr>
+    </tbody>
+  </table>
+</form>`;
+
+const newerVersion = `<form data-fui="stack" method="post" action="/stories/7">
+  <aside data-fui="callout" data-tone="warning">
+    <div>
+      <strong data-part="heading">Rui has saved this story at 14:05</strong>
+      <div data-part="body">
+        Your text is still here and not saved.
+        <a href="/stories/7" target="_blank">See the other version</a>, or save again to replace it.
+      </div>
+    </div>
+  </aside>
+  <input type="hidden" name="version" value="8" />
+  <div data-fui="field">
+    <label for="title">Title</label>
+    <input data-fui="input" id="title" name="title" value="Working the black sand" />
+  </div>
+  <button data-fui="button">Save story</button>
+</form>`;
+
 export function ServerHtml() {
   return (
     <GuidePage
@@ -53,6 +107,91 @@ export function ServerHtml() {
   <small data-part="error" id="email-error">Enter the full address.</small>
 </div>`}
               />
+            </>
+          ),
+        },
+        {
+          id: 'saved',
+          children: (
+            <>
+              <p>
+                When the server has saved a form and sends the reader on to the next page, it writes
+                the message into that page, in the{' '}
+                <a href="/components/toast/">region of the notifications</a>. It is there without a
+                script. With <code>enhance()</code> it also gets a button to close it, goes after
+                five seconds, or twenty when it has a button like Undo, and does not come again when
+                somebody goes back to the page.
+              </p>
+              <CodeBlock label="stories.html" collapsible={false} source={savedNotice} />
+              <p>
+                Leave the region empty when there is nothing to say. For an error, write{' '}
+                <code>data-tone="danger"</code>, the icon <code>circle-alert</code> and{' '}
+                <code>data-duration="0"</code>, and it stays until it is closed. Leave out the
+                button when there is nothing to undo.
+              </p>
+              <p>
+                In React, call <code>notify()</code> when the page has the message, for example from
+                a cookie that your server reads. A message in the HTML of the server cannot be taken
+                over there, because React would still count it as its own.
+              </p>
+              <CodeBlock
+                label="Notice.tsx"
+                collapsible={false}
+                source={`'use client';
+import { useEffect } from 'react';
+import { notify } from 'formafui/toast';
+
+export function Notice({ message }: { message?: string }) {
+  useEffect(() => {
+    if (message) notify(message, { tone: 'success' });
+  }, [message]);
+  return null;
+}`}
+              />
+            </>
+          ),
+        },
+        {
+          id: 'sorting',
+          children: (
+            <>
+              <p>
+                For a long list the server sorts, and not the page. Put the table in a form and a
+                button in each header. The button sends the order that comes next, and{' '}
+                <code>aria-sort</code> on the header draws the arrow for the order of now.
+              </p>
+              <CodeBlock label="stories.html" collapsible={false} source={sortedTable} />
+              <p>
+                Filters that stand in the same form are sent along. A link in a header works too,
+                but it looks like a link. Leave out <code>data-sortable</code>, which sorts only the
+                rows that are on the page.
+              </p>
+            </>
+          ),
+        },
+        {
+          id: 'versions',
+          children: (
+            <>
+              <p>
+                When a record is open in two tabs, or two people edit it, the last one who saves
+                replaces what the other has written, and nobody hears of it. Give each record a
+                number that grows with every save, send it with the form, and save only while it is
+                still the same.
+              </p>
+              <CodeBlock
+                label="save.sql"
+                collapsible={false}
+                source={`UPDATE stories
+SET title = :title, version = version + 1
+WHERE id = :id AND version = :version;`}
+              />
+              <p>
+                When this changes no row, somebody else was first. Send the form back with what was
+                typed, the new number, and a word about it. Whoever saves again then does so on
+                purpose.
+              </p>
+              <CodeBlock label="story.html" collapsible={false} source={newerVersion} />
             </>
           ),
         },
