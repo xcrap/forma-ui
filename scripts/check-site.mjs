@@ -1406,7 +1406,7 @@ await withCatalog(async (browser, origin) => {
       allowed,
     ]);
     await page.locator('#promotions tr button[aria-haspopup]').first().click();
-    await page.locator('[data-copy]:visible').first().click();
+    await page.getByRole('menuitem', { name: 'Copy the code' }).click();
     await expect(page.locator('#messages')).toContainText(
       allowed ? 'Copied ' : 'The browser did not allow copying',
     );

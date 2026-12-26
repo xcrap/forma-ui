@@ -127,11 +127,6 @@
 td [data-part='surface'] {
   @apply text-start;
 }
-/* A quiet field in a table: its words begin where the column begins, and its frame outside of it. */
-#variants [data-fui='select-menu'] {
-  margin: calc(var(--fui-space-1) * -1.5) calc((var(--fui-space-3) + var(--fui-line-width)) * -1);
-}
-
 /* On a phone the row is a card, and the glaze and the bin are on one line there. */
 #variants [data-part='actions'] {
   @apply self-center align-middle;

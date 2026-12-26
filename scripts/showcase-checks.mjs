@@ -25,6 +25,15 @@ async function onDay(page, day) {
 
 async function checkProducts(open) {
   const page = await open('examples/html/admin/product/', { now });
+  // A quiet field starts with its words where the column starts, and not outside of it.
+  const starts = await page.locator('#variants table').evaluate((table) =>
+    [table.tHead.rows[0].cells[0], table.querySelector('[data-part="value"]')].map((element) => {
+      const words = document.createRange();
+      words.selectNodeContents(element);
+      return words.getBoundingClientRect().left;
+    }),
+  );
+  assert.ok(Math.abs(starts[0] - starts[1]) <= 1, `the glaze stands in its column: ${starts}`);
   const add = async (name) => {
     await page.goto(new URL('.', page.url().replace('/products/', '/product/')).href);
     await page.getByRole('textbox', { name: 'Name', exact: true }).fill(name);
@@ -447,6 +456,34 @@ async function checkNoTask(open) {
   await page.context().close();
 }
 
+/** The link over the menu leads to the content, and the step that is open stays the one it was. */
+async function checkSteps(open) {
+  const page = await open('examples/html/saldo/send/', { now, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', ({ message }) => errors.push(message));
+  await page.locator('[data-person]').first().click();
+  await page.locator('#much').fill('25');
+  await page.locator('a.skip').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main')).toBeFocused();
+  await expect(page).toHaveURL(/#amount$/);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('When, and what for?');
+  assert.deepEqual(errors, [], 'the way to the content is not a step');
+  await page.context().close();
+}
+
+/** An action for several orders that asks first leaves the focus in the list. */
+async function checkAsked(open) {
+  const page = await open('examples/html/admin/orders/', { now, reducedMotion: 'reduce' });
+  for (const n of [1, 2]) await page.locator('tbody tr').nth(n).getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Cancel orders' }).press('Enter');
+  await page.locator('#cancel-do').press('Enter');
+  await expect(page.locator('#messages')).toContainText('2 orders canceled');
+  await expect(page.locator('#orders thead').getByRole('checkbox')).toBeFocused();
+  await page.context().close();
+}
+
 export async function checkShowcase(open) {
   await checkProducts(open);
   await checkOrders(open);
@@ -461,4 +498,6 @@ export async function checkShowcase(open) {
   await checkBoard(open);
   await checkFocus(open);
   await checkNoTask(open);
+  await checkSteps(open);
+  await checkAsked(open);
 }

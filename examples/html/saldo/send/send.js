@@ -281,6 +281,7 @@ function before() {
 
 let stop;
 let step;
+const addressOf = (step) => (step === 'who' ? location.pathname : `#${step}`);
 function show(wanted, { push = true, replace = false } = {}) {
   let next = wanted;
   // A step needs the answers before it.
@@ -295,7 +296,7 @@ function show(wanted, { push = true, replace = false } = {}) {
   root.firstElementChild.toggleAttribute('data-still', first);
   if (!first) stop = enhance(root);
   ready[step]?.();
-  const address = step === 'who' ? location.pathname : `#${step}`;
+  const address = addressOf(step);
   if (push && !first && !replace) history.pushState(null, '', address);
   else if (replace || next !== wanted || (first && location.hash))
     history.replaceState(null, '', address);
@@ -307,9 +308,12 @@ function show(wanted, { push = true, replace = false } = {}) {
   }
 }
 addEventListener('popstate', () => {
+  const wanted = location.hash.slice(1) || 'who';
+  // "Skip to content" writes its own address, which is not the one of a step.
+  if (!Object.hasOwn(views, wanted)) return history.replaceState(null, '', addressOf(step));
   // What was sent is sent, so Back from there begins again.
   if (step === 'sent') answers = fresh();
-  show(location.hash.slice(1) || 'who', { push: false });
+  show(wanted, { push: false });
 });
 root.addEventListener('click', (event) => {
   const to = event.target.closest('[data-go]');

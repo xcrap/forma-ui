@@ -155,7 +155,7 @@ function menu(order) {
     >
       <a role="menuitem" href="../order/?id=${order.id}">${icon('eye')} Open order</a>
       <a role="menuitem" href="mailto:${customerOf(order).email}">${icon('mail')} Email customer</a>
-      <button type="button" role="menuitem" data-copy="${order.id}">
+      <button type="button" role="menuitem" data-copy-number="${order.id}">
         ${icon('copy')} Copy number
       </button>
       ${
@@ -336,11 +336,11 @@ const actions = {
 find('#orders').addEventListener('click', ({ target }) => {
   const button = target.closest('button');
   if (!button) return;
-  const { do: action, cancel, copy, slip, value } = button.dataset;
+  const { do: action, cancel, copyNumber, slip, value } = button.dataset;
   if (action) return actions[action](orderList.chosen());
   if (cancel) return actions.cancel(orders.filter(({ id }) => id === cancel));
   if (slip) return printSlips(orders.filter(({ id }) => id === slip));
-  if (copy) return copyText(copy);
+  if (copyNumber) return copyText(copyNumber);
   const name = button.closest('[data-choice]')?.dataset.choice;
   if (!name || value === undefined) return;
   const { id } = button.closest('tr').dataset;

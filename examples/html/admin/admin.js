@@ -205,8 +205,16 @@ export function redraw(table, draw) {
   const panel = held?.closest('[popover]');
   const opener = panel && row && find(`[popovertarget="${panel.id}"]`, row);
   const place = row && [row.dataset.id, row.sectionRowIndex, controls(row).indexOf(opener || held)];
+  const toAll = () => find('thead input', table)?.focus({ preventScroll: true });
+  // A dialog gives the focus back when it closes, but the bar with its button goes away.
+  const backFromDialog = () => {
+    if (document.activeElement.matches('body, [data-part="selection"] *')) toAll();
+  };
+  held
+    ?.closest('dialog')
+    ?.addEventListener('close', () => setTimeout(backFromDialog), { once: true });
   draw();
-  if (bar) return find('thead input', table)?.focus({ preventScroll: true });
+  if (bar) return toAll();
   if (!place) return;
   const [id, index, at] = place;
   const next =

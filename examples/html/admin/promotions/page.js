@@ -108,7 +108,7 @@ function show() {
                 aria-label="Actions for ${code}"
               >
                 <button type="button" role="menuitem" data-edit>${icon('pencil')} Edit</button>
-                <button type="button" role="menuitem" data-copy>
+                <button type="button" role="menuitem" data-copy-code>
                   ${icon('copy')} Copy the code
                 </button>
                 <a role="menuitem" href="../orders/?q=${code}">${icon('package')} Orders with it</a>
@@ -201,10 +201,10 @@ form.addEventListener('submit', (event) => {
 });
 find('#new').addEventListener('click', () => edit());
 find('#promotions').addEventListener('click', ({ target }) => {
-  const { edit: wants, copy, remove } = target.closest('button')?.dataset ?? {};
+  const { edit: wants, copyCode, remove } = target.closest('button')?.dataset ?? {};
   const code = target.closest('tr')?.dataset.id;
   if (wants !== undefined) edit(promotions.find((promotion) => promotion.code === code));
-  if (copy !== undefined) copyText(code);
+  if (copyCode !== undefined) copyText(code);
   if (remove !== undefined) update(code, null, code + ' deleted');
 });
 find('#promotions').addEventListener('change', ({ target }) => {
