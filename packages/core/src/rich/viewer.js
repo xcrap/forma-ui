@@ -1,0 +1,135 @@
+import { starting } from '../enhance.js';
+
+const pictures = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
+
+/** The links of a group that lead to a picture. One with data-viewer="false" goes its own way. */
+const linksOf = (root) =>
+  Array.from(root.querySelectorAll('a[href]:not([data-viewer="false"], [data-part="viewer"] *)'))
+    .filter((link) => link.closest('[data-viewer]') === root)
+    .filter((link) => link.dataset.part === 'picture' || pictures.test(link.pathname));
+
+/** The name of a picture for the page: that of its link or its item, or else its number. */
+const valueOf = (link, index) =>
+  link.dataset.value ??
+  link.closest('[data-part="item"]')?.dataset.value ??
+  (link.id || String(index + 1));
+
+/**
+ * Opens the links to pictures in this group at full size. The viewer itself comes with the first
+ * sign that somebody wants it. Until then, and without it, a link does what links do.
+ */
+export function enhanceViewer(root) {
+  const doc = root.ownerDocument;
+  const win = doc.defaultView;
+  const life = new AbortController();
+  const { signal } = life;
+  let viewer;
+  let coming;
+  const load = () =>
+    (coming ??= import('./lightbox.js').catch((error) => {
+      coming = undefined;
+      throw error;
+    }));
+
+  /*
+    With `data-address` the address names the open picture, as in #photo=sunset. It can be sent to
+    somebody, and the Back button closes the viewer. To step through the pictures adds nothing.
+  */
+  const hashOf = (link, index) =>
+    '#' + (root.dataset.address || 'picture') + '=' + encodeURIComponent(valueOf(link, index));
+  const named = 'address' in root.dataset;
+  // The address before this one is the page without a picture.
+  let pushed = false;
+  let restoration;
+  const indexNow = () =>
+    linksOf(root).findIndex((link, index) => hashOf(link, index) === win.location.hash);
+  function write(hash) {
+    const { history, location } = win;
+    if (!hash) {
+      if (indexNow() < 0) return;
+      if (pushed) return history.back();
+      return history.replaceState(history.state, '', location.pathname + location.search);
+    }
+    if (location.hash === hash) return;
+    if (indexNow() >= 0) return history.replaceState(history.state, '', hash);
+    // Back leads to the picture that was seen last, and not to where the page stood before.
+    restoration = history.scrollRestoration;
+    history.scrollRestoration = 'manual';
+    history.pushState(history.state, '', hash);
+    pushed = true;
+  }
+  function follow(instant) {
+    const index = indexNow();
+    if (index >= 0) return void show(index, { instant });
+    if (pushed) win.history.scrollRestoration = restoration;
+    pushed = false;
+    leave();
+  }
+
+  function onChange(index, link) {
+    const value = link ? valueOf(link, index) : null;
+    const detail = { index, value, href: link?.href ?? null };
+    root.dispatchEvent(new CustomEvent('fui:view-change', { bubbles: true, detail }));
+    if (named && !signal.aborted) write(link && hashOf(link, index));
+  }
+
+  // The viewer can still be on its way when something else is asked for. The last one counts.
+  let asked = 0;
+  async function show(index, options) {
+    const turn = ++asked;
+    const link = linksOf(root)[index];
+    if (!link) return;
+    try {
+      if (!viewer) {
+        const { createLightbox } = await load();
+        if (turn !== asked || signal.aborted) return;
+        viewer = createLightbox(root, { onChange, linksOf, valueOf });
+      }
+      viewer.show(index, options);
+    } catch (error) {
+      reportError(error);
+      // The picture is a page of its own as well.
+      if (options.reason === 'trigger') win.location.assign(link.href);
+    }
+  }
+
+  function leave() {
+    asked += 1;
+    viewer?.leave();
+  }
+
+  const listen = (type, run, options) => root.addEventListener(type, run, { signal, ...options });
+  const linkAt = ({ target }) => {
+    const link = target.closest?.('a[href]');
+    return link && linksOf(root).includes(link) ? link : undefined;
+  };
+  for (const type of ['pointerover', 'focusin'])
+    listen(type, (event) => coming || (linkAt(event) && load().catch(() => {})));
+  listen('pointerdown', (event) => {
+    const link = !event.button && linkAt(event);
+    // The time between the press and the click is enough for many pictures.
+    if (link) new win.Image().src = link.href;
+  });
+  listen('click', (event) => {
+    if (event.defaultPrevented || event.button) return;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = linkAt(event);
+    if (!link) return;
+    event.preventDefault();
+    show(linksOf(root).indexOf(link), { reason: 'trigger' });
+  });
+  listen('fui:set-view', ({ target, detail }) => {
+    if (target !== root) return;
+    if (detail.index == null) leave();
+    else show(detail.index, detail);
+  });
+  if (named) {
+    for (const type of ['popstate', 'hashchange'])
+      win.addEventListener(type, () => follow(), { signal });
+    if (indexNow() >= 0) starting(show(indexNow(), { instant: true }));
+  }
+  return () => {
+    life.abort();
+    viewer?.destroy();
+  };
+}

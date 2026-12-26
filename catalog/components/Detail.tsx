@@ -37,6 +37,7 @@ const wide = new Set<string>([
   'chart',
   'editor',
   'filter-bar',
+  'gallery',
   'heatmap',
   'kanban',
   'navbar',

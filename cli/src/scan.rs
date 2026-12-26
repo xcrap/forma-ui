@@ -413,33 +413,36 @@ fn triggers(text: &str, names: &mut BTreeSet<String>) {
     let mut add = |name: &str| {
         let name = name.to_ascii_lowercase();
         names.extend(
-            ["busy", "copy", "tips", "toast", "command", "dialog"]
-                .into_iter()
-                .find(|kind| name.starts_with(kind))
-                .map(str::to_owned),
+            [
+                "busy", "copy", "tips", "toast", "command", "dialog", "viewer",
+            ]
+            .into_iter()
+            .find(|kind| name.starts_with(kind))
+            .map(|kind| if kind == "viewer" { "gallery" } else { kind })
+            .map(str::to_owned),
         );
     };
     let attribute = pattern!(
-        r#"(?i)\bdata[-_](?:(copy[-_]from|copy|tips|toast[-_]target|command[-_]open|dialog[-_]open|dialog[-_]close)(?:[\s:=/>"'`]|$)|(busy)["'`]?\s*(?:=>|[=:,])\s*["'`{(:\s]{0,3}(?:auto|[{$<#@]))"#
+        r#"(?i)\bdata[-_](?:(copy[-_]from|copy|tips|toast[-_]target|command[-_]open|dialog[-_]open|dialog[-_]close|viewer)(?:[\s:=/>"'`]|$)|(busy)["'`]?\s*(?:=>|[=:,])\s*["'`{(:\s]{0,3}(?:auto|[{$<#@]))"#
     );
     for found in attribute.captures_iter(text) {
         add(found.get(1).or(found.get(2)).unwrap().as_str());
     }
     let property = pattern!(
-        r#"\bdataset\s*(?:\??\.\s*|(?:\?\.\s*)?\[\s*['"`])(?:(copyFrom|copy|tips|toastTarget|commandOpen|dialogOpen|dialogClose)(?:['"`]\s*\])?\s*(?:\|\||\?\?|&&)?=[^=]|(busy)(?:['"`]\s*\])?\s*=\s*["'`]auto)"#
+        r#"\bdataset\s*(?:\??\.\s*|(?:\?\.\s*)?\[\s*['"`])(?:(copyFrom|copy|tips|toastTarget|commandOpen|dialogOpen|dialogClose|viewer)(?:['"`]\s*\])?\s*(?:\|\||\?\?|&&)?=[^=]|(busy)(?:['"`]\s*\])?\s*=\s*["'`]auto)"#
     );
     for found in property.captures_iter(text) {
         add(found.get(1).or(found.get(2)).unwrap().as_str());
     }
     let key = pattern!(
-        r#"(?i)[{\[,\s]['":]?(?:(copy[-_]?from|copy|tips|toast[-_]?target|command[-_]?open|dialog[-_]?(?:open|close))['"]?\s*(?::|=>)|(busy)['"]?\s*(?::|=>)\s*["'`:]auto)"#
+        r#"(?i)[{\[,\s]['":]?(?:(copy[-_]?from|copy|tips|toast[-_]?target|command[-_]?open|dialog[-_]?(?:open|close))['"]?\s*(?::|=>)|(busy)['"]?\s*(?::|=>)\s*["'`:]auto|(viewer)['"]?\s*(?::|=>)\s*(?:true|["'`]))"#
     );
     for (_, body) in hashes(text) {
         // Any request can send data: { copy: … }, so the short words need a
         // component beside them.
         let component = pattern!(r#"[{\[,\s]['":]?fui['"]?\s*(?::|=>)"#).is_match(body);
         for found in key.captures_iter(body) {
-            let name = found.get(1).or(found.get(2)).unwrap().as_str();
+            let name = found.iter().skip(1).flatten().next().unwrap().as_str();
             if component
                 || !["copy", "tips"]
                     .iter()
@@ -855,8 +858,8 @@ mod tests {
         check(
             r#"<form data-busy="auto"><button data-dialog-open="dlg">
             <button data-command-open='menu'><span data-tips>
-            <button data-toast-target="feedback">"#,
-            &["dialog", "command", "tooltip", "toast"],
+            <button data-toast-target="feedback"><article data-viewer>"#,
+            &["dialog", "command", "tooltip", "toast", "gallery"],
         );
         check(
             "<button data-copy-style='tag' data-busy='no' data-fui='button'>",

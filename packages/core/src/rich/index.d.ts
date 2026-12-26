@@ -6,6 +6,8 @@ export const commandBehaviors: BehaviorList;
 export const contextBehaviors: BehaviorList;
 export const composerBehaviors: BehaviorList;
 export const editorBehaviors: BehaviorList;
+/** A gallery, and the viewer of any group of links to pictures with `data-viewer`. */
+export const galleryBehaviors: BehaviorList;
 export const kanbanBehaviors: BehaviorList;
 export const popoverBehaviors: BehaviorList;
 export const tooltipBehaviors: BehaviorList;

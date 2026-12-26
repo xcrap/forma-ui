@@ -6,7 +6,7 @@ Made by [Cesar Couto](https://www.cesarcouto.com).
 
 **Early version.** While the number starts with 0, the HTML markup, `data-*` attributes, CSS variables and React APIs may still change. The [changelog](CHANGELOG.md) says what to do then.
 
-Forma UI provides **76 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **433 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
+Forma UI provides **77 component families and two admin patterns** for Tailwind CSS, standalone HTML and React 19. All three share semantic markup, CSS custom properties and browser behaviors. The catalog contains **441 examples**, each with working HTML, Tailwind markup and a typed React equivalent. The catalog opens on Tailwind and remembers your choice. The playground on each page lets you configure the component and copy the resulting Tailwind, HTML or React source. Named examples below it have individual links, previews and source.
 
 ## Use Forma in a project
 
@@ -308,7 +308,7 @@ Forma works with the Content-Security-Policy `default-src 'self'`, if your own s
 
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `formafui` and `formafui/styles.css` from their application entry.
 
-The code of the calendar, date and time pickers, color picker, file upload, tags input, chart, heatmap, kanban, carousel, tree and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
+The code of the calendar, date and time pickers, color picker, file upload, tags input, chart, heatmap, kanban, carousel, gallery, tree and command palette comes with the first of them on a page. While the page loads, one in a closed dialog or a hidden part comes last, so the first picture does not wait for it. If your own script needs them, wait until everything has started. `whenReady(element)` waits for a part of the page, without what is still closed or hidden in it:
 
 ```js
 import { enhance, whenReady } from '/forma/src/index.js';
@@ -339,7 +339,7 @@ Without a bundler, `forma/src` has the file of each component as well, such as `
 
 Dialogs, dropdowns, popovers, context menus and command palettes dispatch `fui:open-change` when they open or close, and `fui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open` and what caused it in `event.detail.reason`, such as `escape` or `outside`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `fui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
 
-Events that start with `fui:before-` ask first. A few others do so too and have no second event: `fui:day-select`, `fui:dismiss`, `fui:file-remove`, `fui:kanban-move`, `fui:panel-change`, `fui:sidebar-change`, `fui:sidebar-sheet`, `fui:swatch-add`, `fui:tab-close`, `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`. When one of them arrives, the page still shows the old state, and `preventDefault()` keeps it.
+Events that start with `fui:before-` ask first. A few others do so too and have no second event: `fui:day-select`, `fui:dismiss`, `fui:file-remove`, `fui:kanban-move`, `fui:panel-change`, `fui:sidebar-change`, `fui:sidebar-sheet`, `fui:sort` of a gallery, `fui:swatch-add`, `fui:tab-close`, `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`. When one of them arrives, the page still shows the old state, and `preventDefault()` keeps it.
 
 Put a control inside `data-fui="field"` and its problems show under it, in place of the browser's bubble. The rules stay the native ones, such as `required`, `type`, `pattern` and `setCustomValidity()`. Write your own words next to them:
 
@@ -409,7 +409,7 @@ The root entry exports all public components and types. These family entry point
 | `formafui/react/interactions`   | Accordion, Dialog, Dropdown, Tabs, ToastRegion                        |
 | `formafui/react/essentials`     | Brand, Icon, Navbar, Pagination, RadioGroup, Slider, Toggle           |
 | `formafui/react/advanced-forms` | Autocomplete, DatePicker, FileUpload, PhoneInput, Pillbox, SelectMenu |
-| `formafui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Kanban                       |
+| `formafui/react/rich`           | Carousel, Chart, CommandPalette, Editor, Gallery, Kanban              |
 | `formafui/react/workspace`      | Sidebar, Tree, Resizable, Stepper                                     |
 | `formafui/react/inputs`         | Segmented, NumberInput, PasswordInput, Rating, ButtonGroup            |
 | `formafui/react/insights`       | Stat, StatGroup, Meter, Heatmap, DescriptionList                      |
@@ -442,7 +442,7 @@ Any other reset goes in a layer before Forma's, because CSS outside a layer over
 | Feedback     | Alert dialog, Badge, Banner, Callout, Dialog, Empty state, Progress, Skeleton, Toast, Tooltip                                                                                                                                                                                                   |
 | Forms        | Autocomplete, Calendar, Checkbox, Color picker, Composer, Date picker, Datetime picker, Field, File upload, Input, Number input, OTP input, Password input, Phone input, Pillbox, Radio, Rating, Rich text editor, Segmented control, Select, Slider, Switch, Tags input, Textarea, Time picker |
 | Navigation   | Brand, Breadcrumbs, Carousel, Link, Navbar, Pagination, Sidebar, Stepper, Tabs                                                                                                                                                                                                                  |
-| Data display | Avatar, Chart, Description list, Flag, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Stat, Table, Timeline, Tree                                                                                                                                        |
+| Data display | Avatar, Chart, Description list, Flag, Gallery, Heatmap, Hover card, Icon, Image compare, Item, Kanban, Keyboard key, Meter, Profile, Stat, Table, Timeline, Tree                                                                                                                               |
 | Layout       | Accordion, Card, Heading, Page header, Popover, Resizable, Separator, Text                                                                                                                                                                                                                      |
 
 **Stack and cluster** are two plain elements that keep the space between components, one under the other or side by side. The catalog explains them among its guides, and does not count them as components.
@@ -508,7 +508,7 @@ A short script in the head shows the saved choice before the first paint. It is 
 
 `--fui-radius` drives the small and large corner scales. `--fui-space-unit` sets the spacing scale used by padding and gaps. `--fui-control-height` sets the base height for controls and their compact and large variants. Override `--fui-motion-duration` and `--fui-ease` to tune motion. The library honors reduced-motion preferences. Theme defaults live in the `fui.tokens` layer and component styles in `fui.components`. [Token definitions](packages/core/styles/tokens.css)
 
-`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) `surfaces.css` (Alert dialog, Hover card, Banner, Empty state, Image compare, Keyboard key) and `action-bar.css` (Action bar).
+`index.css` holds every component. To load less, start from `base.css` and add the files you use. `base.css` leaves out the components of `workspace.css` (Sidebar, Tree, Resizable, Stepper), `inputs.css` (Segmented control, Number input, Password input, Rating, Button group), `insights.css` (Stat, Meter, Heatmap, Description list) `surfaces.css` (Alert dialog, Hover card, Banner, Empty state, Image compare, Keyboard key) `action-bar.css` (Action bar) and `gallery.css` (Gallery).
 
 ```css
 @import 'formafui/styles/base.css';

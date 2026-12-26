@@ -41,6 +41,18 @@ const scenes = {
     area: (root) =>
       root.locator('xpath=ancestor::*[self::body or contains(@class, "detail-stage")][1]'),
   },
+  // Only an open picture has a ground behind it.
+  gallery: {
+    async show(root) {
+      const viewer = root.locator('[data-fui="gallery"][data-viewer]').first();
+      const picture = viewer.locator('a[data-part="picture"]').first();
+      if (!(await picture.count())) return;
+      await picture.click();
+      await expect(viewer.locator('dialog')).toBeVisible();
+    },
+    hide: (root) =>
+      root.locator('dialog[open]').evaluateAll((all) => all.forEach((dialog) => dialog.close())),
+  },
   table: {
     show: (root) =>
       root

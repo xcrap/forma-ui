@@ -1,0 +1,884 @@
+@layer fui.tokens, fui.looks, fui.components;
+/* That there is something to show. Only the words for an empty list ask for it, not every item. */
+@property --_none {
+  syntax: '*';
+  inherits: false;
+}
+@layer fui.components {
+  /*
+    A list of pictures, or of records that have one. The frame of each picture has its size before the
+    picture comes, so nothing moves. What lies over a picture stands in the same cell of a grid.
+  */
+  [data-fui='gallery'] {
+    --_shape: 4 / 3;
+    --_room: 14rem;
+    --_floor: 8rem;
+    --_space: var(--fui-space-4);
+    --_gap: var(--fui-gallery-gap, var(--_space));
+    --_least: max(
+      var(--_floor),
+      min(var(--fui-gallery-item-width, var(--_room)), 50% - var(--_gap))
+    );
+    --_corner: var(--fui-gallery-radius, var(--fui-radius));
+    --_over: var(--fui-gallery-over-bg, color-mix(in srgb, #000 62%, transparent));
+    --_inset: var(--fui-space-2);
+    --_high: 13rem;
+    @apply relative isolate;
+    min-inline-size: 0;
+    @apply text-fui-text;
+    font: var(--fui-type-base) / 1.25rem var(--fui-font);
+  }
+  [data-fui='gallery'][data-size='sm'] {
+    --_room: 9rem;
+    --_floor: 5.5rem;
+    --_space: var(--fui-space-2);
+    --_inset: var(--fui-space-1);
+    --_high: 8rem;
+  }
+  [data-fui='gallery'][data-size='lg'] {
+    --_room: 20rem;
+    --_floor: 15rem;
+    --_space: var(--fui-space-6);
+    --_high: 19rem;
+  }
+  [data-fui='gallery'] > [data-part='items'] {
+    @apply grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--_least)), 1fr));
+    gap: var(--fui-gallery-row-gap, var(--_row, var(--_gap))) var(--_gap);
+    margin: 0;
+    padding: 0;
+    @apply list-none;
+  }
+  /* The rows stand further apart than the columns when there are words under the pictures. */
+  [data-fui='gallery']:has(> [data-part='items'] > * > [data-part='body']) {
+    --_row: calc(var(--_gap) * 1.75);
+  }
+  /* As many columns as asked for, and fewer when there is no room for them. */
+  [data-fui='gallery'][data-columns] {
+    --_count: var(--_columns, 3);
+    --_least: max(
+      var(--fui-gallery-item-width, var(--_floor)),
+      (100% - (var(--_count) - 1) * var(--_gap)) / var(--_count) - 0.1px
+    );
+  }
+  [data-fui='gallery'][data-columns='1'] {
+    --_columns: 1;
+  }
+  [data-fui='gallery'][data-columns='2'] {
+    --_columns: 2;
+  }
+  [data-fui='gallery'][data-columns='4'] {
+    --_columns: 4;
+  }
+  [data-fui='gallery'][data-columns='5'] {
+    --_columns: 5;
+  }
+  [data-fui='gallery'][data-columns='6'] {
+    --_columns: 6;
+  }
+  [data-fui='gallery'][data-columns='7'] {
+    --_columns: 7;
+  }
+  [data-fui='gallery'][data-columns='8'] {
+    --_columns: 8;
+  }
+  [data-fui='gallery'][data-ratio='square'] {
+    --_shape: 1;
+  }
+  [data-fui='gallery'][data-ratio='portrait'] {
+    --_shape: 3 / 4;
+  }
+  [data-fui='gallery'][data-ratio='wide'] {
+    --_shape: 16 / 9;
+  }
+
+  [data-fui='gallery'] > [data-part='items'] > * {
+    @apply relative grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-inline-size: 0;
+    margin: 0;
+    border-radius: var(--_corner);
+    /* How long it takes to make room for another one. */
+    transition: opacity var(--fui-motion-duration) var(--fui-ease);
+  }
+  [data-fui='gallery'] [data-part='picture'] {
+    @apply relative block overflow-hidden;
+    grid-area: 1 / 1;
+    aspect-ratio: var(--fui-gallery-ratio, var(--_shape));
+    min-inline-size: 0;
+    border-radius: var(--_corner);
+    background: var(--fui-gallery-bg, var(--fui-subtle));
+    @apply text-fui-muted text-fui-sm;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+    > :is(img, video, picture, svg:not([data-fui])),
+    > picture > img {
+      @apply absolute;
+      inset: 0;
+      @apply block inline-full block-full max-w-none object-cover;
+      margin: 0;
+      border-radius: 0;
+    }
+    > [data-fui='skeleton'] {
+      @apply absolute;
+      inset: 0;
+      @apply inline-full block-full rounded-none;
+      background: none;
+    }
+    > [data-fui='icon'] {
+      @apply absolute m-auto text-fui-faint;
+      inset: 0;
+      font-size: 1.5rem;
+    }
+  }
+  [data-fui='gallery'][data-fit='contain'] [data-part='picture'] > :is(img, video, picture),
+  [data-fui='gallery'][data-fit='contain'] [data-part='picture'] > picture > img {
+    @apply object-contain;
+  }
+  /* A line inside the edge, so a bright sky does not run into a white page. */
+  [data-fui='gallery'] [data-part='picture']::after {
+    content: '';
+    @apply absolute pointer-events-none;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 9%, transparent);
+    background: var(--_veil, transparent);
+    transition: background-color var(--fui-duration-fast) var(--fui-ease);
+  }
+
+  /*
+    Their own ratio, in rows of one height that fill the width. An item is as wide as its picture is
+    at the height that a row should have, and what is left over goes to each by its ratio, so the
+    whole row grows by the same share.
+  */
+  [data-fui='gallery'][data-ratio='auto'] {
+    --_tall: var(--fui-gallery-row-height, var(--_high));
+    --_space: var(--fui-space-3);
+    > [data-part='items'] {
+      @apply flex flex-wrap;
+      > * {
+        --_own: var(--fui-gallery-ratio, 1.5);
+        flex: calc(var(--_own) * 100) 1 calc(var(--_own) * var(--_tall));
+        max-inline-size: 100%;
+      }
+      /* The last row stays as high as the others and does not stretch. */
+      &::after {
+        content: '';
+        flex: 100000 1 0;
+        margin-inline-start: calc(var(--_gap) * -1);
+      }
+    }
+    @media (width < 40rem) {
+      --_tall: var(--fui-gallery-row-height, calc(var(--_high) / 2));
+    }
+  }
+
+  /* Over the picture: labels at the bottom, what can be done with it at the top. */
+  [data-fui='gallery'] > [data-part='items'] > * > :is([data-part='over'], [data-part='actions']) {
+    --fui-button-bg: var(--_over);
+    --fui-button-text: #fff;
+    --fui-button-border: transparent;
+    --fui-button-shadow: none;
+    --fui-button-height: 2rem;
+    --fui-badge-bg: var(--_over);
+    --fui-badge-text: #fff;
+    --fui-badge-border: transparent;
+    grid-area: 1 / 1;
+    @apply flex items-center pointer-events-none;
+    z-index: 2;
+    margin: var(--_inset);
+    > * {
+      @apply pointer-events-auto;
+    }
+    /* A menu that opens from here is a surface of its own. */
+    :is([popover], dialog) {
+      --fui-button-bg: initial;
+      --fui-button-text: initial;
+      --fui-button-border: initial;
+      --fui-button-shadow: initial;
+      --fui-button-height: initial;
+      --fui-badge-bg: initial;
+      --fui-badge-text: initial;
+      --fui-badge-border: initial;
+    }
+  }
+  [data-fui='gallery'] > [data-part='items'] > * > [data-part='over'] {
+    @apply flex-wrap self-end justify-self-start gap-fui-1;
+    > [data-fui='badge'] {
+      @apply pointer-events-none;
+    }
+    /* The dot keeps its color, a little lighter, on the same ground as the words. */
+    > [data-fui='badge'][data-dot] {
+      --fui-badge-dot-bg: color-mix(in srgb, var(--_tint-solid, #fff), #fff 28%);
+      padding: 0.1875rem var(--fui-space-2) 0.1875rem var(--fui-space-1-5);
+      border-radius: var(--fui-badge-radius, var(--fui-radius-full));
+      background: var(--_over);
+      font-size: var(--fui-type-xs);
+      font-weight: var(--fui-weight-medium);
+      line-height: 1rem;
+      &::before {
+        inset-block-end: 0;
+        @apply self-center;
+      }
+    }
+  }
+  [data-fui='gallery'] > [data-part='items'] > * > [data-part='actions'] {
+    @apply self-start justify-self-end gap-fui-1;
+  }
+  [data-fui='gallery'] > [data-part='items'] > * > [data-part='handle'] {
+    --_side: 2rem;
+    @apply relative grid place-items-center self-start justify-self-end;
+    grid-area: 1 / 1;
+    z-index: 2;
+    inline-size: var(--_side);
+    block-size: var(--_side);
+    margin: var(--_inset);
+    padding: 0;
+    border: 0;
+    border-radius: var(--fui-radius);
+    background: var(--_over);
+    color: #fff;
+    cursor: grab;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+    transition:
+      background-color var(--fui-duration-fast) var(--fui-ease),
+      opacity var(--fui-duration-fast) var(--fui-ease);
+    &:focus-visible {
+      outline: var(--fui-ring-width) solid var(--fui-focus);
+      outline-offset: var(--fui-ring-offset);
+    }
+  }
+  /* Beside the handle, which has the corner. */
+  [data-fui='gallery'][data-sortable]
+    > [data-part='items']
+    > *
+    > [data-part='handle']
+    ~ [data-part='actions'] {
+    margin-inline-end: calc(var(--_inset) + 2rem + var(--fui-space-1));
+  }
+  /* The label around the box is what takes the press, so a near miss does not open the picture. */
+  [data-fui='gallery'] > [data-part='items'] > * > [data-part='select'] {
+    --fui-checkbox-height: 1.25rem;
+    @apply grid place-items-center self-start justify-self-start cursor-pointer;
+    grid-area: 1 / 1;
+    z-index: 2;
+    inline-size: calc(1.25rem + var(--_inset) * 2 + var(--fui-space-1));
+    aspect-ratio: 1;
+    -webkit-tap-highlight-color: transparent;
+    > [data-fui='checkbox']:not(:checked) {
+      --fui-checkbox-border: #fff;
+      background-color: color-mix(in srgb, #000 38%, transparent);
+      box-shadow: 0 0 0 1px color-mix(in srgb, #000 22%, transparent);
+    }
+    > [data-fui='checkbox']:checked {
+      box-shadow: 0 0 0 1px color-mix(in srgb, #fff 70%, transparent);
+    }
+  }
+  /*
+    Checked: a ring in the main color, with a line of the page between it and the picture. The item
+    hands it down. In a rule that goes on from :has() to the picture, Chrome would style all the
+    items after it again too.
+  */
+  [data-fui='gallery'] > [data-part='items'] > :has(> [data-part='select'] > :checked) {
+    --_ring: 2px solid var(--fui-accent);
+    --_away: 2px;
+  }
+  [data-fui='gallery'] > [data-part='items'] > * > [data-part='picture'] {
+    outline: var(--_ring, none);
+    outline-offset: 2px;
+  }
+
+  /* Under the picture. */
+  [data-fui='gallery'] [data-part='body'] {
+    @apply grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    row-gap: var(--fui-space-half);
+    padding-block-start: var(--fui-space-3);
+    @apply wrap-anywhere;
+    > * {
+      margin: 0;
+    }
+    > [data-part='title'] {
+      font-size: inherit;
+      font-weight: var(--fui-weight-medium);
+      line-height: inherit;
+      letter-spacing: normal;
+      @apply text-fui-text text-pretty;
+    }
+    > :is(p, small, time) {
+      @apply text-fui-muted text-fui-sm;
+      line-height: 1.125rem;
+      @apply text-pretty;
+    }
+    > [data-fui='badge'] {
+      margin-block-start: var(--fui-space-1);
+    }
+  }
+  /*
+    An item that goes somewhere has one link with data-part="link", which covers all of it. A picture
+    that opens in the viewer, the box and the buttons work on top of it.
+  */
+  [data-fui='gallery'] [data-part='link'] {
+    @apply text-inherit;
+    text-decoration: none;
+    &::after {
+      content: '';
+      @apply absolute;
+      inset: 0;
+      z-index: 1;
+      border-radius: inherit;
+    }
+    &:focus-visible {
+      outline: none;
+    }
+  }
+  [data-fui='gallery'] a[data-part='picture'] {
+    z-index: 1;
+  }
+  [data-fui='gallery'] [data-part='body'] :is(a, button, input, select):not([data-part='link']) {
+    @apply relative;
+    z-index: 2;
+  }
+  [data-fui='gallery'] > [data-part='items'] > :has([data-part='link']:focus-visible) {
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: calc(var(--fui-ring-offset) + 2px);
+  }
+  [data-fui='gallery'] > [data-part='items'] > * > a[data-part='picture']:focus-visible {
+    outline: var(--fui-ring-width) solid var(--fui-focus);
+    outline-offset: var(--fui-ring-offset);
+  }
+
+  /* Each one on a surface, for records and not for pictures alone. */
+  [data-fui='gallery'][data-appearance='framed'] {
+    --_corner: var(--fui-gallery-radius, var(--fui-radius-lg));
+    > [data-part='items'] {
+      row-gap: var(--fui-gallery-row-gap, var(--_gap));
+      > * {
+        outline: var(--_ring, none);
+        outline-offset: 2px;
+        background: var(--fui-gallery-item-bg, var(--fui-surface));
+        box-shadow: var(--fui-shadow-sm);
+        transition:
+          opacity var(--fui-motion-duration) var(--fui-ease),
+          box-shadow var(--fui-duration-fast) var(--fui-ease);
+      }
+      > :has(> [data-part='body']) {
+        --_foot: 0;
+      }
+      > * > [data-part='picture'] {
+        border-end-start-radius: var(--_foot, var(--_corner));
+        border-end-end-radius: var(--_foot, var(--_corner));
+        outline: none;
+      }
+    }
+    [data-part='body'] {
+      padding: var(--fui-space-3) var(--fui-space-4) var(--fui-space-4);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    /* The picture steps back a little, and what lies over it comes forward. */
+    [data-fui='gallery']
+      > [data-part='items']
+      > :hover:has(a[data-part='picture'], [data-part='link']) {
+      --_veil: color-mix(in srgb, #000 12%, transparent);
+    }
+    [data-fui='gallery'][data-appearance='framed']
+      > [data-part='items']
+      > :hover:has([data-part='link']) {
+      box-shadow: var(--fui-shadow);
+    }
+    [data-fui='gallery']
+      > [data-part='items']
+      > *
+      > :is([data-part='actions'], [data-part='handle'], [data-part='select']) {
+      opacity: var(--_seen, 0);
+      transition:
+        background-color var(--fui-duration-fast) var(--fui-ease),
+        opacity var(--fui-duration-fast) var(--fui-ease);
+    }
+    [data-fui='gallery']
+      > [data-part='items']
+      > :is(:hover, :focus-within, [data-dragging], :has([aria-expanded='true'])) {
+      --_seen: 1;
+    }
+    /* Once one is checked, the others are waiting for it too. */
+    [data-fui='gallery'][data-choosing] [data-part='select'],
+    [data-fui='gallery'] [data-part='select']:has(> :checked) {
+      opacity: 1;
+    }
+    [data-fui='gallery'] > [data-part='items'] > * > [data-part='handle']:hover {
+      background: color-mix(in srgb, #000 78%, transparent);
+    }
+  }
+  [data-fui='gallery'] > [data-part='items'] > * > [data-part='handle']:active {
+    background: #000;
+  }
+
+  /* In the hand. */
+  [data-fui='gallery'][data-sortable] > [data-part='items'] > * {
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  [data-fui='gallery'] > [data-part='items'] > [data-dragging] {
+    z-index: 3;
+    cursor: grabbing;
+    > [data-part='picture'] {
+      box-shadow: var(--fui-shadow-lg);
+    }
+    > :is([data-part='body'], [data-part='over'], [data-part='select']) {
+      opacity: 0.6;
+    }
+    a,
+    button {
+      cursor: grabbing;
+    }
+  }
+  /* The menu of a handle stands on the handle, and lets every press through to it. */
+  [data-fui='gallery'] > [data-part='move'] {
+    @apply absolute pointer-events-none;
+    > [data-part='panel'] {
+      @apply pointer-events-auto;
+    }
+  }
+
+  /*
+    Nothing here yet, or nothing left. In a rule that goes on from :has() to the words, Chrome would
+    style everything in the gallery again for each change.
+  */
+  [data-fui='gallery']:has(> [data-part='items'] > *) {
+    --_none: none;
+  }
+  [data-fui='gallery'] > [data-part='empty'] {
+    --_none: inherit;
+    display: var(--_none, grid);
+  }
+  [data-fui='gallery'] > [data-part='empty']:not([data-fui]) {
+    @apply place-items-center text-fui-muted text-center;
+    min-block-size: 12rem;
+    padding: var(--fui-space-6);
+    border-radius: var(--_corner);
+    background: var(--fui-subtle);
+  }
+  [data-fui='gallery'] > [data-fui='action-bar'] {
+    margin-block-start: var(--fui-space-4);
+  }
+  [data-fui='gallery'] > [data-part='announcement'],
+  [data-part='viewer'] > [data-part='announcement'] {
+    @apply absolute inline-px block-px overflow-hidden;
+    clip-path: inset(50%);
+    @apply whitespace-nowrap;
+  }
+
+  @media (pointer: coarse) {
+    /* Drawn small on the picture, with room for a finger around them. */
+    [data-fui='gallery'] > [data-part='items'] > * > [data-part='actions'] > [data-fui='button'],
+    [data-fui='gallery']
+      > [data-part='items']
+      > *
+      > [data-part='actions']
+      > [data-fui='dropdown']
+      > [data-fui='button'],
+    [data-fui='gallery'] > [data-part='items'] > * > [data-part='handle'] {
+      --_button-box: 2rem;
+      --_control-icon: 1rem;
+      @apply relative;
+      &::before {
+        content: '';
+        @apply absolute m-auto;
+        inset: -100%;
+        inline-size: calc(100% + var(--fui-space-1));
+        min-inline-size: calc(2rem + var(--fui-space-1));
+        block-size: var(--fui-touch-target);
+      }
+    }
+    [data-fui='gallery'] > [data-part='items'] > * > [data-part='select'] {
+      inline-size: var(--fui-touch-target);
+    }
+    /* A small picture has no room for all of them in one row, so the handle goes to the bottom. */
+    [data-fui='gallery'][data-size='sm'][data-sortable] > [data-part='items'] > * {
+      > [data-part='handle']:has(~ [data-part='actions']) {
+        @apply self-end;
+      }
+      > [data-part='handle'] ~ [data-part='actions'] {
+        margin-inline-end: var(--_inset);
+      }
+    }
+  }
+
+  /*
+    The viewer. Dark in light and in dark, because a picture looks best when nothing around it is
+    brighter. The ground is an element, so it can fade with the finger that pulls the picture away.
+  */
+  img[data-away] {
+    @apply invisible;
+  }
+  [data-fui='dialog'][data-part='viewer'] {
+    --_bar: 3.5rem;
+    --_side: 5rem;
+    --_foot: 3.5rem;
+    @apply fixed;
+    inset: 0;
+    @apply inline-full block-full max-w-none;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    @apply rounded-none overflow-hidden overscroll-contain;
+    background: none;
+    box-shadow: none;
+    color: #fff;
+    opacity: 1;
+    @apply transform-none outline-none;
+    transition: none;
+    &::backdrop {
+      background: none;
+      transition: none;
+    }
+    &[open] {
+      @apply grid;
+      grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) auto auto;
+      align-items: start;
+    }
+    > [data-part='ground'],
+    > [data-part='stage'] {
+      @apply absolute;
+      inset: 0;
+    }
+    > [data-part='ground'] {
+      background: var(--fui-gallery-viewer-bg, #0b0b0d);
+    }
+    > [data-part='stage'] {
+      padding: max(var(--_bar), env(safe-area-inset-top))
+        max(var(--_side), env(safe-area-inset-right)) max(var(--_foot), env(safe-area-inset-bottom))
+        max(var(--_side), env(safe-area-inset-left));
+      @apply overflow-hidden touch-none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    [data-part='slide'] {
+      @apply absolute;
+      inset: 0;
+    }
+    [data-part='frame'] {
+      @apply absolute;
+      cursor: zoom-in;
+      > img {
+        @apply absolute;
+        inset: 0;
+        @apply block inline-full block-full max-w-none object-cover;
+        margin: 0;
+        border-radius: 0;
+      }
+      > img:last-child {
+        opacity: 0;
+        transition: opacity var(--fui-duration-fade) var(--fui-ease);
+      }
+      &[data-fading] {
+        opacity: 0;
+        transition: opacity var(--fui-duration-fade) var(--fui-ease);
+      }
+    }
+    [data-loaded] > [data-part='frame'] > img:last-child,
+    [data-part='frame'] > img:only-child {
+      opacity: 1;
+    }
+    &[data-moving] :is([data-part='slide'], [data-part='frame']) {
+      will-change: transform;
+    }
+    &[data-zoomed] [data-part='frame'] {
+      cursor: zoom-out;
+    }
+    &[data-zoomed][data-moving] [data-part='frame'] {
+      cursor: grabbing;
+    }
+
+    /* Everything but the picture is quiet, and leaves while the picture is on its way or zoomed. */
+    > :is(
+      [data-part='count'],
+      [data-part='actions'],
+      [data-part='tools'],
+      [data-part='previous'],
+      [data-part='next']
+    ),
+    [data-part='caption'] {
+      transition: opacity var(--fui-motion-duration) var(--fui-ease);
+    }
+    &:not([data-shown])
+      :is(
+        [data-part='count'],
+        [data-part='actions'],
+        [data-part='tools'],
+        [data-part='previous'],
+        [data-part='next'],
+        [data-part='caption']
+      ),
+    &[data-zoomed]
+      :is([data-part='count'], [data-part='previous'], [data-part='next'], [data-part='caption']) {
+      opacity: 0;
+    }
+    &[data-zoomed] > :is([data-part='previous'], [data-part='next']):focus-visible {
+      opacity: 1;
+    }
+    /* They come once the page behind them is dark, and go at once. */
+    &[data-shown] {
+      > :is(
+        [data-part='count'],
+        [data-part='actions'],
+        [data-part='tools'],
+        [data-part='previous'],
+        [data-part='next']
+      ),
+      [data-part='caption'] {
+        transition-delay: calc(var(--fui-motion-duration) / 2);
+      }
+    }
+    > [data-part='count'] {
+      @apply relative self-center pointer-events-none;
+      grid-area: 1 / 1;
+      padding-block-start: env(safe-area-inset-top);
+      padding-inline-start: max(var(--fui-space-5), env(safe-area-inset-left));
+      font: var(--fui-type-sm) / 1.25rem var(--fui-font-numeric);
+      font-variant-numeric: tabular-nums;
+      color: color-mix(in srgb, #fff 72%, transparent);
+    }
+    > :is([data-part='actions'], [data-part='tools']) {
+      @apply relative flex items-center gap-fui-1;
+      min-block-size: var(--_bar);
+      padding-block-start: env(safe-area-inset-top);
+    }
+    > [data-part='actions'] {
+      grid-area: 1 / 2;
+      padding-inline-end: var(--fui-space-1);
+    }
+    > [data-part='tools'] {
+      grid-area: 1 / 3;
+      padding-inline-end: max(var(--fui-space-3), env(safe-area-inset-right));
+    }
+    /* White on the dark ground, and still white when the finger has taken the ground away. */
+    > :is([data-part='tools'], [data-part='actions']) [data-fui='button'][data-variant='ghost'],
+    > :is([data-part='previous'], [data-part='next']) {
+      --_button-fg: color-mix(in srgb, #fff 82%, transparent);
+      --_button-hover: color-mix(in srgb, #fff 12%, transparent);
+      --_button-pressed: color-mix(in srgb, #fff 18%, transparent);
+    }
+    /* A picture that is zoomed lies behind the buttons, and it can be as bright as they are. */
+    &[data-zoomed] :is([data-part='tools'], [data-part='actions']) [data-fui='button'],
+    &[data-zoomed] > :is([data-part='previous'], [data-part='next']) {
+      --_button-bg: color-mix(in srgb, #000 55%, transparent);
+      --_button-hover: color-mix(in srgb, #000 70%, transparent);
+      --_button-pressed: color-mix(in srgb, #000 80%, transparent);
+      --_button-fg: #fff;
+    }
+    > :is([data-part='previous'], [data-part='next']) {
+      --_button-box: var(--fui-touch-target);
+      --_control-icon: 1.375rem;
+      @apply absolute rounded-full;
+      inset-block-start: calc(50% - var(--fui-touch-target) / 2);
+      &:disabled {
+        opacity: 0;
+      }
+      > [data-fui='icon']:dir(rtl) {
+        scale: -1 1;
+      }
+    }
+    > [data-part='previous'] {
+      inset-inline-start: max(var(--fui-space-4), env(safe-area-inset-left));
+    }
+    > [data-part='next'] {
+      inset-inline-end: max(var(--fui-space-4), env(safe-area-inset-right));
+    }
+    [data-part='caption'] {
+      @apply absolute;
+      inset: auto 0 0;
+      max-inline-size: 40rem;
+      max-block-size: 40%;
+      margin-inline: auto;
+      padding: var(--fui-space-4) var(--fui-space-5)
+        max(var(--fui-space-5), env(safe-area-inset-bottom) + var(--fui-space-2));
+      @apply overflow-auto overscroll-contain text-center;
+      touch-action: pan-y;
+      font: var(--fui-type-sm) / 1.4286 var(--fui-font);
+      text-wrap: balance;
+      color: color-mix(in srgb, #fff 78%, transparent);
+      user-select: text;
+      -webkit-user-select: text;
+      scrollbar-width: none;
+    }
+    [data-part='error'] {
+      @apply absolute m-auto flex flex-col items-center gap-fui-3;
+      inset: 0;
+      block-size: fit-content;
+      padding-inline: var(--fui-space-5);
+      @apply text-center pointer-events-none;
+      font: var(--fui-type-base) / 1.4286 var(--fui-font);
+      color: color-mix(in srgb, #fff 82%, transparent);
+      > [data-fui='icon'] {
+        font-size: 1.5rem;
+        opacity: 0.6;
+      }
+    }
+    [data-failed] > [data-part='frame'] {
+      opacity: 0.12;
+      cursor: default;
+      > img:last-child:not(:only-child) {
+        @apply hidden;
+      }
+    }
+    [data-failed] > [data-part='frame']:has(> img:only-child) {
+      @apply hidden;
+    }
+    /* Only when it takes long, and there is nothing to look at meanwhile. */
+    [data-loading]::after {
+      content: '';
+      @apply absolute m-auto pointer-events-none;
+      inset: 0;
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+      border: 2px solid color-mix(in srgb, #fff 26%, transparent);
+      border-block-start-color: #fff;
+      border-radius: 50%;
+      opacity: 0;
+      animation:
+        fui-viewer-wait 200ms 600ms forwards,
+        fui-viewer-turn 900ms linear infinite;
+    }
+  }
+  @keyframes fui-viewer-wait {
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes fui-viewer-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+  @media (width < 48rem) {
+    /* A phone gives the picture its whole width. The two buttons are at hand beside the caption. */
+    [data-fui='dialog'][data-part='viewer'] {
+      --_side: 0rem;
+      --_foot: calc(var(--fui-touch-target) + var(--fui-space-4));
+      > :is([data-part='previous'], [data-part='next']) {
+        inset-block: auto max(var(--fui-space-2), env(safe-area-inset-bottom));
+      }
+      > [data-part='previous'] {
+        inset-inline-start: var(--fui-space-2);
+      }
+      > [data-part='next'] {
+        inset-inline-end: var(--fui-space-2);
+      }
+      [data-part='caption'] {
+        min-block-size: var(--_foot);
+        @apply grid items-center;
+        padding: var(--fui-space-2) calc(var(--fui-touch-target) + var(--fui-space-4))
+          max(var(--fui-space-2), env(safe-area-inset-bottom));
+      }
+      > [data-part='count'] {
+        padding-inline-start: max(var(--fui-space-4), env(safe-area-inset-left));
+      }
+      > [data-part='tools'] {
+        padding-inline-end: max(var(--fui-space-1), env(safe-area-inset-right));
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-fui='dialog'][data-part='viewer'] {
+      opacity: 0;
+      transition:
+        opacity var(--fui-duration-fade),
+        overlay var(--fui-duration-fade),
+        display var(--fui-duration-fade);
+      @apply transition-discrete;
+      &[open] {
+        opacity: 1;
+        @starting-style {
+          opacity: 0;
+        }
+      }
+      [data-loading]::after {
+        animation: fui-viewer-wait 200ms 600ms forwards;
+      }
+    }
+  }
+  /* A soft light is not an edge for everyone, and forced colors take it away. */
+  @media (prefers-contrast: more), (forced-colors: active) {
+    [data-fui='gallery'][data-appearance='framed'] > [data-part='items'] > * {
+      outline: var(--_ring, 1px solid var(--fui-control-border));
+      outline-offset: var(--_away, 0px);
+    }
+  }
+  @media (prefers-contrast: more) {
+    [data-fui='gallery'] {
+      --_over: #000;
+    }
+    [data-fui='gallery'] [data-part='picture']::after {
+      box-shadow: inset 0 0 0 1px var(--fui-control-border);
+    }
+    [data-fui='dialog'][data-part='viewer'] {
+      > [data-part='ground'] {
+        background: #000;
+      }
+      :is([data-part='count'], [data-part='caption'], [data-part='error']) {
+        color: #fff;
+      }
+      > :is([data-part='tools'], [data-part='actions']) [data-fui='button'][data-variant='ghost'],
+      > :is([data-part='previous'], [data-part='next']) {
+        --_button-fg: #fff;
+      }
+    }
+  }
+  @media (forced-colors: active) {
+    [data-fui='gallery'] [data-part='picture']::after {
+      border: 1px solid CanvasText;
+      background: none;
+    }
+    [data-fui='gallery'][data-appearance='framed'] [data-part='picture']::after {
+      border-width: 0 0 1px;
+    }
+    [data-fui='gallery'] > [data-part='items'] > * > [data-part='handle'],
+    [data-fui='gallery'] > [data-part='items'] > * > [data-part='over'] > [data-fui='badge'] {
+      border: 1px solid ButtonBorder;
+      background: Canvas;
+      color: CanvasText;
+    }
+    [data-fui='gallery']
+      > [data-part='items']
+      > *
+      > [data-part='select']
+      > [data-fui='checkbox']:not(:checked) {
+      background-color: Canvas;
+    }
+    [data-fui='gallery'] > [data-part='items'] > :has(> [data-part='select'] > :checked) {
+      --_ring: 2px solid Highlight;
+    }
+    [data-fui='dialog'][data-part='viewer'] {
+      > [data-part='ground'] {
+        background: Canvas;
+      }
+      :is([data-part='count'], [data-part='caption'], [data-part='error']) {
+        color: CanvasText;
+      }
+      [data-loading]::after {
+        border-color: GrayText;
+        border-block-start-color: CanvasText;
+      }
+    }
+  }
+  @media print {
+    [data-fui='gallery']
+      > [data-part='items']
+      > *
+      > :is([data-part='actions'], [data-part='handle'], [data-part='select']) {
+      @apply hidden;
+    }
+    [data-fui='gallery'] > [data-part='items'] > * {
+      break-inside: avoid;
+    }
+  }
+}

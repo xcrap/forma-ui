@@ -30,8 +30,8 @@ export interface ContextAbout {
  * Some ask first without that in their name. The page still shows the old state when they come, no
  * second event reports the change, and `preventDefault()` refuses it: `fui:day-select`,
  * `fui:dismiss`, `fui:file-remove`, `fui:kanban-move`, `fui:panel-change`, `fui:sidebar-change`,
- * `fui:sidebar-sheet`, `fui:swatch-add`, `fui:tab-close`, `fui:table-expand`, `fui:table-sort`,
- * `fui:tree-expand` and `fui:tree-select`.
+ * `fui:sidebar-sheet`, `fui:sort` of a gallery, `fui:swatch-add`, `fui:tab-close`,
+ * `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`.
  *
  * With these, `preventDefault()` means that the page does the work itself: `fui:action`,
  * `fui:autocomplete-select`, `fui:compose`, `fui:confirm`, `fui:create`, `fui:filter-change`,
@@ -75,6 +75,7 @@ export interface FormaEventMap {
   'fui:filter-change': CustomEvent<{ params: URLSearchParams; count: number }>;
   /** Write other words for the value into `text`. */
   'fui:format': CustomEvent<{ value: number; text: string; index?: number }>;
+  'fui:gallery-select': CustomEvent<{ values: string[] }>;
   'fui:kanban-move': CustomEvent<{ card: string; from: string; to: string; before: string | null }>;
   'fui:month-change': CustomEvent<{ month: string }>;
   'fui:open-change': CustomEvent<OpenChange & ContextAbout>;
@@ -94,7 +95,13 @@ export interface FormaEventMap {
   'fui:sidebar-change': CustomEvent<{ collapsed: boolean }>;
   'fui:sidebar-sheet': CustomEvent<Open>;
   'fui:slide-change': CustomEvent<{ index: number }>;
-  'fui:sort': CustomEvent<{ order: (string | File)[] }>;
+  /** A gallery asks first, and says which item goes where. The places are counted from zero. */
+  'fui:sort': CustomEvent<{
+    order: (string | File)[];
+    value?: string;
+    from?: number;
+    to?: number;
+  }>;
   'fui:stop': CustomEvent<null>;
   'fui:swatch-add': CustomEvent<Value>;
   'fui:tab-change': CustomEvent<Value>;
@@ -138,6 +145,12 @@ export interface FormaEventMap {
   'fui:upload-request': CustomEvent<{ file: File; headers: Headers }>;
   /** The server has the file, and calls it `value`. */
   'fui:uploaded': CustomEvent<Value & { file: File }>;
+  /** Another picture is open in a viewer, or none any more. */
+  'fui:view-change': CustomEvent<{
+    index: number | null;
+    value: string | null;
+    href: string | null;
+  }>;
 }
 
 // So `addEventListener('fui:tab-change', …)` knows its event on every element, the document and the

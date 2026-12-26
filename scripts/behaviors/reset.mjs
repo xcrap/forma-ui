@@ -81,5 +81,5 @@ const checkReset = (id) =>
 const ids =
   'input textarea checkbox radio switch segmented toggle rating slider select autocomplete pillbox ' +
   'tags-input calendar date-picker time-picker datetime-picker color-picker phone-input otp-input compare ' +
-  'password-input number-input composer filter-bar pagination table file-upload file-picker editor';
+  'password-input number-input composer filter-bar pagination table gallery file-upload file-picker editor';
 export default Object.fromEntries(ids.split(' ').map((id) => [id, checkReset(id)]));

@@ -112,6 +112,17 @@ export const keyboard: Partial<Record<EntryId, readonly Row[]>> = {
     ['ArrowUp ArrowDown', 'Move it one row.'],
     ['Home End', 'Move it to the start or the end.'],
   ],
+  gallery: [
+    ['Enter', 'Open the picture that has focus. The rest is for the open viewer.'],
+    ['ArrowLeft ArrowRight', 'Go to the picture before or after.'],
+    ['Home End', 'Go to the first or the last one.'],
+    ['+ − 0', 'Look closer, step back and show the whole picture again.'],
+    ['Escape', 'Close the viewer and return to the picture seen last.'],
+    [
+      'ArrowLeft ArrowRight ArrowUp ArrowDown',
+      'On the handle of an item that can be put in order, move it one place or one row.',
+    ],
+  ],
   heatmap: [
     ['ArrowLeft ArrowRight ArrowUp ArrowDown', 'Move between days and show their value.'],
     ['Escape', 'Hide the value.'],

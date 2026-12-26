@@ -48,7 +48,7 @@
       :has([data-part='indicator'], [data-icon='chevron-down'], [data-icon='chevrons-up-down'])
     )::after,
   [data-part='direction-icon'][data-direction],
-  [data-fui='breadcrumbs'] li + li::before {
+  :is([data-fui='breadcrumbs'] li):is(* + li)::before {
     content: '';
     @apply inline-block flex-none;
     inline-size: var(--fui-chevron-size);
@@ -415,11 +415,11 @@
     rotate: 180deg;
   }
   [data-part='direction-icon'][data-direction='next'],
-  [data-fui='breadcrumbs'] li + li::before {
+  :is([data-fui='breadcrumbs'] li):is(* + li)::before {
     rotate: -90deg;
   }
   [data-part='direction-icon'][data-direction='previous'],
-  [data-fui='breadcrumbs']:dir(rtl) li + li::before {
+  :is([data-fui='breadcrumbs']:dir(rtl) li):is(* + li)::before {
     rotate: 90deg;
   }
   [data-part='direction-icon'][data-direction='previous']:dir(rtl) {
@@ -428,7 +428,7 @@
   [data-part='direction-icon'][data-direction='next']:dir(rtl) {
     rotate: 90deg;
   }
-  [data-fui='breadcrumbs'] li + li::before {
+  :is([data-fui='breadcrumbs'] li):is(* + li)::before {
     @apply text-fui-faint;
     margin-inline: var(--fui-breadcrumbs-gap, var(--fui-space-2));
   }
@@ -445,7 +445,7 @@
       )
       details
       > summary::after,
-    [data-fui='breadcrumbs'] li + li::before {
+    :is([data-fui='breadcrumbs'] li):is(* + li)::before {
       color: CanvasText;
     }
     [data-fui='dropdown'] > button[popovertarget]::after,
@@ -498,7 +498,7 @@
     order: -1;
     margin-inline-start: 0;
   }
-  [data-fui='breadcrumbs'][data-separator='slash'] li + li::before {
+  :is([data-fui='breadcrumbs'][data-separator='slash'] li):is(* + li)::before {
     mask: none;
     rotate: 16deg;
     @apply inline-px;

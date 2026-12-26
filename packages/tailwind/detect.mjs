@@ -29,6 +29,7 @@ export const dependencies = {
   'empty-state': ['icon'],
   'file-picker': ['icon'],
   'file-upload': ['dropdown', 'icon'],
+  gallery: ['dialog', 'button', 'checkbox', 'dropdown', 'icon', 'skeleton'],
   input: ['input-group'],
   'input-group': ['icon'],
   'item-list': ['item'],
@@ -88,6 +89,9 @@ export const parts = {
   DialogClose: 'dialog',
   DialogFooter: 'dialog',
   FormField: 'field',
+  GalleryCount: 'gallery',
+  GalleryItem: 'gallery',
+  GalleryViewer: 'gallery',
   InputAddon: 'input-group',
   KbdItem: 'kbd-list',
   RatingValue: 'rating',
@@ -354,7 +358,8 @@ export function scan(source, file = '') {
   if (/fui|data/i.test(text)) {
     unknown = elements(text, names, file);
     // Some trigger buttons have no data-fui value of their own.
-    for (const kind of triggers(text)) names.add(/copy|tips/.test(kind) ? 'tooltip' : kind);
+    for (const kind of triggers(text))
+      names.add(/copy|tips/.test(kind) ? 'tooltip' : kind === 'viewer' ? 'gallery' : kind);
   }
   if (text.includes('formafui/react')) unknown.push(...imports(text, names));
   // The one script that brings a component of its own, from the package or from a copy.
@@ -390,20 +395,22 @@ export const unnamedLines = (source, file) => scan(source, file).lines;
 function triggers(text) {
   const found = [];
   const attribute =
-    /\bdata[-_](copy[-_]from|copy|tips|toast[-_]target|command[-_]open|dialog[-_]open|dialog[-_]close)(?=[\s:=/>"'`]|$)/gi;
+    /\bdata[-_](copy[-_]from|copy|tips|toast[-_]target|command[-_]open|dialog[-_]open|dialog[-_]close|viewer)(?=[\s:=/>"'`]|$)/gi;
   for (const [, name] of text.matchAll(attribute)) found.push(name);
   const property =
-    /\bdataset\s*(?:\??\.\s*|(?:\?\.\s*)?\[\s*['"`])(copyFrom|copy|tips|toastTarget|commandOpen|dialogOpen|dialogClose)(?:['"`]\s*\])?\s*(?:\|\||\?\?|&&)?=[^=]/g;
+    /\bdataset\s*(?:\??\.\s*|(?:\?\.\s*)?\[\s*['"`])(copyFrom|copy|tips|toastTarget|commandOpen|dialogOpen|dialogClose|viewer)(?:['"`]\s*\])?\s*(?:\|\||\?\?|&&)?=[^=]/g;
   for (const [, name] of text.matchAll(property)) found.push(name);
   for (const [, body] of hashes(text)) {
     const key =
-      /[{[,\s]['":]?(copy[-_]?from|copy|tips|toast[-_]?target|command[-_]?open|dialog[-_]?(?:open|close))['"]?\s*(?::|=>)/gi;
+      /[{[,\s]['":]?(copy[-_]?from|copy|tips|toast[-_]?target|command[-_]?open|dialog[-_]?(?:open|close)|viewer(?=['"]?\s*(?::|=>)\s*(?:true|["'`])))['"]?\s*(?::|=>)/gi;
     // Any request can send data: { copy: … }, so the short words need a component beside them.
     const component = /[{[,\s]['":]?fui['"]?\s*(?::|=>)/.test(body);
     for (const [, name] of body.matchAll(key))
       if (component || !/^(?:copy|tips)$/i.test(name)) found.push(name);
   }
-  return found.map((name) => name.toLowerCase().match(/^(?:copy|tips|toast|command|dialog)/)[0]);
+  return found.map(
+    (name) => name.toLowerCase().match(/^(?:copy|tips|toast|command|dialog|viewer)/)[0],
+  );
 }
 
 const id = String.raw`[\w$\p{L}]+`;

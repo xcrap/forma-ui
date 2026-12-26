@@ -49,6 +49,7 @@ check('data-fui=button', ['button']);
 check('<button data-copy-style="hidden" data-toast-target-label>', []);
 check('<button data-dialog-open="article">', ['dialog']);
 check('<button data-command-open>', ['command']);
+check('<article data-viewer>', ['gallery']);
 const dynamic = `<div data-fui="<?= $item['dialog'] ?>">
 <div data-fui={item[ "tabs" ]} />
 <div data-fui="<?= $item['type'] === 'editor' ? $a : $b ?>">`;

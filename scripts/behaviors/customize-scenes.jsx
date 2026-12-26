@@ -324,6 +324,34 @@ export const scenes = {
       ]}
     />
   ),
+  gallery: (own, parts) => (
+    <F.Gallery
+      {...own}
+      parts={parts}
+      label="~Album"
+      viewer
+      sortable
+      selectable
+      items={[
+        {
+          value: 'a',
+          src: picture.props.src,
+          full: picture.props.src,
+          title: '~Harbor',
+          description: '~At six',
+          over: '~New',
+          actions: <Button>~Edit</Button>,
+        },
+        { value: 'b', title: '~Pico', href: '#pico' },
+      ]}
+      empty="~Nothing"
+      selection={
+        <F.ActionBar selection message={<F.GalleryCount />}>
+          <Button>~Delete</Button>
+        </F.ActionBar>
+      }
+    />
+  ),
   popover: (own, parts) => (
     <F.Popover {...own} parts={parts} label="~Filters" trigger="~Filter">
       ~Text

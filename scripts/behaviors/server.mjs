@@ -73,6 +73,7 @@ const components = {
   'datetime-picker': 'input',
   'file-picker': 'input',
   'file-upload': 'input',
+  gallery: '[data-part="items"]',
   heatmap: 'table',
   'otp-input': 'input',
   'password-input': 'input',

@@ -8,7 +8,10 @@ import {
   CommandPalette,
   Composer,
   ContextMenu,
+  Dropdown,
   Editor,
+  EmptyState,
+  Gallery,
   Icon,
   Kanban,
   Popover,
@@ -27,6 +30,15 @@ const stages = [
   { id: 'desk', title: 'At the desk' },
   { id: 'press', title: 'At press' },
 ];
+
+const photos = [
+  ['sunset', 'Sunset on Pico', 'From the ferry to Horta', 'Live', 'success', 1120, 747],
+  ['dusk', 'Dusk over Flores', 'From the lighthouse road', 'Draft', 'neutral', 560, 747],
+  ['horizon', 'Two islands away', 'São Jorge on the left', 'In review', 'warning', 1120, 560],
+  ['violet', 'After the last boat', 'Madalena, blue hour', 'Live', 'success', 747, 747],
+  ['dawn', 'The sea at first light', 'Lajes, half past six', 'Live', 'success', 1120, 747],
+  ['night', 'Night over the channel', 'Eight minutes, no wind', 'Draft', 'neutral', 1120, 630],
+] as const;
 
 export const richLabs = {
   carousel: defineLab(
@@ -367,6 +379,100 @@ export const richLabs = {
                 { name: 'small-caps', label: 'Small caps' },
               ]
             : undefined
+        }
+      />
+    ),
+  ),
+  gallery: defineLab(
+    [
+      choice('Shape', ['4 to 3', 'Square', 'Portrait', 'Wide', 'Their own']),
+      choice('Columns', ['As many as fit', '3', '4'], '3', ['Shape', 'Their own']),
+      choice('Picture', ['Fills its place', 'All of it'], undefined, ['Shape', 'Their own']),
+      choice('Words', ['None', 'Title and line', 'With a status'], undefined, ['Items', 'None']),
+      choice('On the picture', ['Nothing', 'Label', 'Menu'], undefined, [
+        'Items',
+        'Loading',
+        'None',
+      ]),
+      choice('A click', ['Opens the picture', 'Follows a link', 'Does nothing']),
+      choice('Boxes', ['Off', 'On'], undefined, ['Items', 'Loading', 'None']),
+      choice('Order', ['Fixed', 'Sortable']),
+      choice('Items', ['Pictures', 'Loading', 'None']),
+      choice('Appearance', ['Plain', 'Framed']),
+      scale,
+    ],
+    ([shape, columns, picture, words, over, click, boxes, order, state, appearance, size]) => (
+      <Gallery
+        label="Evenings on the channel"
+        ratio={
+          shape === 'Their own'
+            ? 'auto'
+            : shape === '4 to 3'
+              ? undefined
+              : (shape.toLowerCase() as 'square' | 'portrait' | 'wide')
+        }
+        columns={
+          shape === 'Their own' || columns === 'As many as fit'
+            ? undefined
+            : (Number(columns) as 3 | 4)
+        }
+        fit={shape !== 'Their own' && picture === 'All of it' ? 'contain' : undefined}
+        viewer={click === 'Opens the picture'}
+        selectable={boxes === 'On' || undefined}
+        sortable={order === 'Sortable' || undefined}
+        appearance={appearance === 'Framed' ? 'framed' : undefined}
+        size={sizes(size)}
+        loading={state === 'Loading' ? 6 : undefined}
+        loadingLines={words === 'None' ? 0 : 2}
+        empty={
+          <EmptyState
+            size="sm"
+            icon={<Icon name="image" />}
+            title="No photographs yet"
+            description="The first ones you add will show here."
+          />
+        }
+        defaultItems={
+          state === 'Pictures'
+            ? photos.map(([value, title, line, status, tone, width, height]) => ({
+                value,
+                alt: title,
+                src: '/examples/html/art/' + value + '.webp',
+                full:
+                  click === 'Opens the picture'
+                    ? '/examples/html/art/' + value + '.webp'
+                    : undefined,
+                caption: title,
+                width,
+                height,
+                title: words === 'None' && click !== 'Follows a link' ? undefined : title,
+                href: click === 'Follows a link' ? '/examples/html/' : undefined,
+                description: words === 'None' ? undefined : line,
+                status: words === 'With a status' && (
+                  <Badge dot variant={tone}>
+                    {status}
+                  </Badge>
+                ),
+                over: over === 'Label' && <Badge>Issue 12</Badge>,
+                actions: over === 'Menu' && (
+                  <Dropdown
+                    id={value + '-photo'}
+                    align="end"
+                    label={<Icon name="ellipsis" />}
+                    triggerProps={{
+                      'aria-label': 'Actions for ' + title,
+                      'data-indicator': 'none',
+                      iconOnly: true,
+                      size: 'sm',
+                    }}
+                    items={[
+                      { value: 'cover', label: 'Use as cover' },
+                      { value: 'edit', label: 'Edit the caption' },
+                    ]}
+                  />
+                ),
+              }))
+            : []
         }
       />
     ),

@@ -72,6 +72,7 @@ function observableState(container) {
     'background-position',
     'accent-color',
     'mask-position',
+    'object-fit',
     'font-size',
     'font-weight',
     'text-align',

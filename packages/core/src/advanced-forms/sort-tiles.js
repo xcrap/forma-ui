@@ -1,6 +1,7 @@
 import { enhanceDropdown } from '../dropdown.js';
 import { made, share } from '../enhance.js';
 import { moveNode } from '../move.js';
+import { scrollStep } from '../rich/edge-scroll.js';
 import { placesOf, shiftOf, slide } from '../rich/flip.js';
 import { word } from '../words.js';
 import { partId } from './flyout.js';
@@ -9,6 +10,7 @@ import { part } from './shared.js';
 /** How long a finger rests on a tile to pick it up, and how far a mouse moves to do so. */
 const HOLD = 350;
 const REACH = 4;
+const controls = 'a, button, input, [data-part="actions"]';
 
 /** The menu of a handle, for whoever cannot drag. All handles share it, and it stands on one. */
 function moveMenu(root, signal, onPick) {
@@ -76,29 +78,43 @@ function moveMenu(root, signal, onPick) {
 /**
  * Change the order of the items of a list: with a mouse, with a finger that rests on one, with the
  * arrow keys on its handle, or with the menu that a click on the handle opens. The item itself
- * follows the pointer and the others make room. `onSort` gets the item that has moved, and whether
- * that has to be said, because it was not dragged.
+ * follows the pointer and the others make room. `onSort` gets the item that has moved, whether that
+ * has to be said, because it was not dragged, and the place it had. When it returns `false`, the item
+ * goes back there. A press on what `keeps` names is never a drag.
  */
-export function sortTiles(list, { root, signal, onSort }) {
+export function sortTiles(list, { root, signal, onSort, keeps = controls }) {
   const doc = list.ownerDocument;
   const win = doc.defaultView;
-  const tiles = () => Array.from(list.children);
+  // A place that is kept for what is still loading is none of them.
+  const tiles = () => Array.from(list.children).filter((tile) => !('placeholder' in tile.dataset));
   let press;
   // What the last press was on, until its click. A finger that has held a tile clicks on the tile.
   let tap;
+  // A tile was in the air until just now.
+  let landed = false;
 
   /** Put a tile in another place. What moves aside slides, and so does the tile if it is not held. */
   function put(tile, index, held) {
-    const others = tiles().filter((other) => other !== tile);
+    const all = tiles();
+    const others = all.filter((other) => other !== tile);
     const style = win.getComputedStyle(tile);
     const timing = {
       duration: parseFloat(style.transitionDuration) * 1000 || 0,
       easing: style.getPropertyValue('--fui-ease').trim() || 'ease-out',
     };
-    const moving = (held ? others : [...others, tile]).map((item) => [item, item]);
+    // Only those between the two places move, and only what is seen has to slide.
+    const from = all.indexOf(tile);
+    const between = others.slice(Math.min(from, index), Math.max(from, index));
+    const moving = (held ? between : [...between, tile]).map((item) => [item, item]);
     const before = placesOf(moving);
-    moveNode(list, tile, others[index]);
-    slide(moving, before, timing);
+    moveNode(list, tile, others[index] ?? others.at(-1)?.nextElementSibling);
+    const after = placesOf(moving);
+    const seen = ({ top, height }) => top < win.innerHeight && top + height > 0;
+    slide(
+      moving.filter(([item]) => seen(before.get(item)) || seen(after.get(item))),
+      before,
+      timing,
+    );
   }
   /** Keep the tile under the pointer, wherever its place in the list is now. */
   function follow() {
@@ -126,16 +142,30 @@ export function sortTiles(list, { root, signal, onSort }) {
     press.home = tiles().indexOf(tile);
     tile.setAttribute('data-dragging', '');
     if (press.id !== undefined) tile.setPointerCapture(press.id);
+    win.requestAnimationFrame(scroll);
+  }
+  /** Near an edge of the window, or of a box that scrolls, the list goes on under the tile. */
+  function scroll() {
+    if (!press?.grip) return;
+    const step = scrollStep(list, press.x, press.y);
+    if (step) {
+      step.box.scrollBy({ top: step.down, left: step.over, behavior: 'instant' });
+      track();
+    }
+    win.requestAnimationFrame(scroll);
   }
   /** Move the tile of a handle to another place, or to the end that is nearest to it. */
   function moveTo(handle, to) {
     const all = tiles();
     const tile = all.find((item) => item.contains(handle));
     const place = Math.min(all.length - 1, Math.max(0, to));
-    if (place === all.indexOf(tile)) return;
+    const from = all.indexOf(tile);
+    if (place === from) return;
     put(tile, place);
+    if (onSort(tile, true, from) === false) put(tile, from);
+    // Not every browser moves a tile without taking the focus, and React moves it once more.
     handle.focus();
-    onSort(tile, true);
+    queueMicrotask(() => handle.focus());
   }
   const placeOf = (handle) => tiles().findIndex((item) => item.contains(handle));
   const menu = moveMenu(root, signal, (handle, value) => {
@@ -143,7 +173,7 @@ export function sortTiles(list, { root, signal, onSort }) {
     const places = { toStart: 0, earlier: from - 1, later: from + 1, toEnd: Infinity };
     moveTo(handle, places[value]);
   });
-  function release(cancelled) {
+  function release(cancelled, stillDown) {
     if (!press) return;
     const { tile, timer, grip, home, life } = press;
     win.clearTimeout(timer);
@@ -153,13 +183,19 @@ export function sortTiles(list, { root, signal, onSort }) {
     const from = placesOf([[tile, tile]]);
     tile.style.translate = '';
     tile.removeAttribute('data-dragging');
-    if (cancelled) put(tile, home);
-    const style = win.getComputedStyle(tile);
-    slide([[tile, tile]], from, {
-      duration: parseFloat(style.transitionDuration) * 1000 || 0,
-      easing: 'ease-out',
-    });
-    if (tiles().indexOf(tile) !== home) onSort(tile, false);
+    landed = true;
+    const rest = () => win.setTimeout(() => (landed = false));
+    if (stillDown) listen(doc, 'pointerup', rest, { capture: true, once: true });
+    else rest();
+    const moved = tiles().indexOf(tile) !== home;
+    if (moved && (cancelled || onSort(tile, false, home) === false)) put(tile, home);
+    // React puts it in its new place after this.
+    queueMicrotask(() =>
+      slide([[tile, tile]], from, {
+        duration: parseFloat(win.getComputedStyle(tile).transitionDuration) * 1000 || 0,
+        easing: 'ease-out',
+      }),
+    );
   }
   const listen = (node, type, handler, options) =>
     node.addEventListener(type, handler, { signal, ...options });
@@ -169,8 +205,7 @@ export function sortTiles(list, { root, signal, onSort }) {
     const tile = tiles().find((item) => item.contains(event.target));
     const handle = event.target.closest('[data-part="handle"]');
     tap = { handle, closes: menu.isOn(handle) };
-    if (!tile || (!handle && event.target.closest('a, button, input, [data-part="actions"]')))
-      return;
+    if (!tile || (!handle && event.target.closest(keeps))) return;
     const byTouch = event.pointerType === 'touch';
     const life = new AbortController();
     press = { tile, life, id: event.pointerId, x: event.clientX, y: event.clientY };
@@ -199,13 +234,25 @@ export function sortTiles(list, { root, signal, onSort }) {
     mine('pointerup', () => release());
     mine('pointercancel', () => release(true));
   });
+  // The end of a drag is not a click on the link that the tile was held by.
+  listen(
+    list,
+    'click',
+    (event) => {
+      if (!landed || !event.detail) return;
+      landed = false;
+      event.preventDefault();
+      event.stopPropagation();
+    },
+    { capture: true },
+  );
   listen(list, 'click', (event) => {
     // The keys click without a press.
     const { handle, closes } = (event.detail && tap) || {
       handle: event.target.closest('[data-part="handle"]'),
     };
     tap = undefined;
-    const count = list.children.length;
+    const count = tiles().length;
     if (!handle || closes || count < 2) return;
     const place = placeOf(handle);
     menu.show(handle, { first: !place, last: place === count - 1, byKeys: !event.detail });
@@ -222,7 +269,7 @@ export function sortTiles(list, { root, signal, onSort }) {
       if (event.key !== 'Escape' || !press?.grip) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      release(true);
+      release(true, true);
     },
     { capture: true },
   );

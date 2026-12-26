@@ -108,6 +108,7 @@ const late = Object.fromEntries(
     'date-picker',
     'datetime-picker',
     'file-upload',
+    'gallery',
     'heatmap',
     'kanban',
     'time-picker',

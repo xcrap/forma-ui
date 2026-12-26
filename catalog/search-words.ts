@@ -25,7 +25,7 @@ export const searchWords: Partial<
   calendar: 'date month',
   callout: 'alert message note notice',
   card: 'panel tile box container',
-  carousel: 'gallery lightbox slider slideshow',
+  carousel: 'gallery slider slideshow',
   chart: 'bar donut doughnut graph line pie plot ring',
   checkbox: 'tick multiple choice',
   command: 'search cmdk launcher spotlight',
@@ -45,6 +45,7 @@ export const searchWords: Partial<
   'file-picker': 'attachment upload',
   'file-upload':
     'attachment dropzone sortable reorder photos resumable chunked chunks progress pause resume resize compress webp',
+  gallery: 'album image lightbox photo picture sortable thumbnail viewer zoom',
   guides: 'docs documentation help manual',
   heading: 'title headline h1 typography',
   heatmap: 'activity contributions grid',

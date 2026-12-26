@@ -2,6 +2,7 @@ import {
   ChartNoAxesCombined,
   Command,
   GalleryHorizontal,
+  Images,
   MessageCircleMore,
   PanelsTopLeft,
   Send,
@@ -680,6 +681,139 @@ export const rich = [
         html: 'data-placeholder on [data-part="document"]',
         react: 'placeholder',
         detail: 'Show a hint while the document is empty.',
+      },
+    ],
+  },
+  {
+    id: 'gallery',
+    name: 'Gallery',
+    category: 'Data display',
+    icon: Images,
+    description:
+      'Show pictures, or records that have one, in a calm grid. Open them at full size, choose several, or put them in order.',
+    api: [
+      {
+        html: '[data-fui="gallery"] > ul[data-part="items"]',
+        react: '<Gallery label items />',
+        detail:
+          'A list with one item for each picture. Its aria-label says what the list is, and a screen reader says how many there are. Every picture has its place before it comes, so nothing moves.',
+      },
+      {
+        html: '[data-part="picture"]',
+        react: 'items[].src, alt, width, height, picture',
+        detail:
+          'The frame of the picture. It is a link when the picture opens at full size, and a div when it does not. In React, picture takes the image component of a framework.',
+      },
+      {
+        html: 'data-columns="1–8", --fui-gallery-item-width',
+        react: 'columns',
+        detail:
+          'The most columns there are, and fewer where there is no room. Without it, as many as fit at the least width of an item.',
+      },
+      {
+        html: 'data-ratio="square | portrait | wide | auto"',
+        react: 'ratio',
+        detail:
+          'The shape of every picture, 4 to 3 by default. With auto each keeps its own, in rows of one height. In HTML give each item its --fui-gallery-ratio, such as 1.5. React takes it from width and height.',
+      },
+      {
+        html: 'data-fit="contain"',
+        react: 'fit="contain"',
+        detail: 'Shows all of a picture that has another shape. By default it fills its place.',
+      },
+      {
+        html: 'data-size, data-appearance="framed"',
+        react: 'size, appearance',
+        detail:
+          'How large the items are and how far apart, and a surface around each one, for records with a few words.',
+      },
+      {
+        html: '[data-part="over"], [data-part="actions"]',
+        react: 'items[].over, items[].actions, renderOver, renderActions',
+        detail:
+          'What lies over the picture: labels at the bottom, and buttons or a menu at the top. Buttons show with the pointer or the focus on the item, and always on a touch screen.',
+      },
+      {
+        html: '[data-part="body"] with [data-part="title"], p',
+        react: 'items[].title, description, status, renderBody',
+        detail: 'A title, a line and a status under the picture, or your own content.',
+      },
+      {
+        html: 'a[data-part="link"] in the title',
+        react: 'items[].href, linkAs',
+        detail:
+          'Makes the whole item a link with one name. Its buttons, its box and a picture that opens go on working.',
+      },
+      {
+        html: 'data-viewer',
+        react: 'viewer, items[].full',
+        detail:
+          'Opens the pictures that the links lead to over the page, one after the other. Without a script the link opens the picture. Give a link data-width and data-height (fullWidth and fullHeight) if its picture can be smaller than the screen.',
+      },
+      {
+        html: 'data-viewer on any element',
+        react: '<GalleryViewer>',
+        detail:
+          'The viewer without the grid, such as for the figures of an article. It takes each link to a picture, and the figcaption as its caption. data-viewer="false" on a link leaves it alone.',
+      },
+      {
+        html: 'data-caption on a link',
+        react: 'items[].caption',
+        detail:
+          'The words under the open picture. Without it they are the title of the item or the figcaption.',
+      },
+      {
+        html: 'data-download',
+        react: 'download, items[].download',
+        detail:
+          'A button in the viewer that saves the picture. With an address on a link, it saves that file.',
+      },
+      {
+        html: 'data-address="photo"',
+        react: 'address="photo"',
+        detail:
+          'The address of the page names the open picture, as in #photo=sunset. It can be sent to somebody, and the Back button closes the viewer.',
+      },
+      {
+        html: 'dialog[data-part="viewer"] > [data-part="actions"]',
+        react: 'viewerActions(picture)',
+        detail:
+          'Your own buttons in the viewer. In HTML write the dialog yourself, with only these in it, and read data-value on it for the picture that is open.',
+      },
+      {
+        html: 'fui:view-change, fui:set-view',
+        react: 'index, defaultIndex, onIndexChange(index, picture)',
+        detail:
+          'Reports { index, value, href }, with an index of null once it is closed. Send fui:set-view with { index } to open a picture, go to one or close the viewer.',
+      },
+      {
+        html: '[data-part="select"] > input[type="checkbox"]',
+        react: 'selectable, selection, selectName, selected, onSelectedChange',
+        detail:
+          'A box on each item. Shift takes all between two. An action bar with data-part="selection" shows while some are checked, and input[data-select="all"] checks all of them. fui:gallery-select reports { values }.',
+      },
+      {
+        html: 'data-sortable, data-order-name',
+        react: 'sortable, orderName, onItemsChange, onOrderChange',
+        detail:
+          'Lets people put the items in order: drag one, hold it first on a touch screen, or use the arrow keys or the menu of its handle. The form sends the values in that order.',
+      },
+      {
+        html: 'fui:sort',
+        react: 'onOrderChange(order)',
+        detail:
+          'Sent when an item has a new place, with { order, value, from, to }. preventDefault() puts it back. In React, items that stay in their old order do the same.',
+      },
+      {
+        html: 'li[data-placeholder] with a skeleton',
+        react: 'loading, loadingLines',
+        detail:
+          'Keeps the place of items that are on their way. The list has aria-busy until then.',
+      },
+      {
+        html: '[data-part="empty"]',
+        react: 'empty',
+        detail: 'Shown while the list has no items.',
       },
     ],
   },

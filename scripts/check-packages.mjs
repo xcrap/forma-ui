@@ -314,6 +314,7 @@ try {
       'insights.css',
       'surfaces.css',
       'action-bar.css',
+      'gallery.css',
     ],
     'index.css is base.css and the files that can be left out, in that order',
   );

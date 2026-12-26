@@ -210,6 +210,7 @@ async function checkNeighbors(page, draw, css) {
       'carousel',
       'file-upload',
       'file-picker',
+      'gallery',
       'heatmap',
       'item',
     ].map(async (id) => `<div>${await example('snippets/' + id)}</div>`),

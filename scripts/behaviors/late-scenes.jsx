@@ -271,6 +271,23 @@ const scenes = {
       ]}
     />
   ),
+  gallery: () => (
+    <F.Gallery
+      label="Stories"
+      selectable
+      sortable
+      orderName="order"
+      defaultSelected={['b']}
+      onSelectedChange={tell}
+      onOrderChange={tell}
+    >
+      <Late>
+        {names.map((name) => (
+          <F.GalleryItem key={name} value={name} title={name} />
+        ))}
+      </Late>
+    </F.Gallery>
+  ),
   carousel: () => (
     <F.Carousel
       label="Outer"

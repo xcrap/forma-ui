@@ -23,6 +23,7 @@ const lines: Partial<Record<EntryId, string>> = {
   'empty-state': 'Explain an empty place, offer a next step.',
   'file-upload': 'Drop files and check them before they go.',
   flag: 'Show the flag of a country or territory.',
+  gallery: 'Show pictures and open them at full size.',
   heading: 'Give a section its title, at any size.',
   heatmap: 'Show a year of daily activity at a glance.',
   icon: 'Use a named icon at any size.',

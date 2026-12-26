@@ -146,6 +146,24 @@ export const cases = [
     [],
   ],
   [
+    'album.html.erb',
+    `<%= tag.article data: { viewer: true, address: "photo" } %>\n<a href="a.jpg" data-viewer="false">`,
+    ['gallery'],
+    [],
+  ],
+  [
+    'album.js',
+    `article.dataset.viewer = '';\nload({ data: { viewer: { login: name } } });\nif (list.dataset.viewer === '') show();`,
+    ['gallery'],
+    [],
+  ],
+  [
+    'account.js',
+    `load({ data: { viewer: { login: name }, viewers: "all" } });\nconst reader = '[data-viewer-name]';`,
+    [],
+    [],
+  ],
+  [
     'request.js',
     `send({ data: { copy: true, tips: [], busy: 1 } });\nif (node.dataset.dialogOpen === id) open(node.dataset.copy);`,
     [],

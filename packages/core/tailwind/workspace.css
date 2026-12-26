@@ -1746,37 +1746,37 @@
   [data-fui='stepper'] > li {
     --_place: 0;
   }
-  [data-fui='stepper'] > li:nth-child(2) {
+  :is([data-fui='stepper'] > li):nth-child(2) {
     --_place: 1;
   }
-  [data-fui='stepper'] > li:nth-child(3) {
+  :is([data-fui='stepper'] > li):nth-child(3) {
     --_place: 2;
   }
-  [data-fui='stepper'] > li:nth-child(4) {
+  :is([data-fui='stepper'] > li):nth-child(4) {
     --_place: 3;
   }
-  [data-fui='stepper'] > li:nth-child(5) {
+  :is([data-fui='stepper'] > li):nth-child(5) {
     --_place: 4;
   }
-  [data-fui='stepper'] > li:nth-child(6) {
+  :is([data-fui='stepper'] > li):nth-child(6) {
     --_place: 5;
   }
-  [data-fui='stepper'] > li:nth-child(7) {
+  :is([data-fui='stepper'] > li):nth-child(7) {
     --_place: 6;
   }
-  [data-fui='stepper'] > li:nth-child(8) {
+  :is([data-fui='stepper'] > li):nth-child(8) {
     --_place: 7;
   }
-  [data-fui='stepper'] > li:nth-child(9) {
+  :is([data-fui='stepper'] > li):nth-child(9) {
     --_place: 8;
   }
-  [data-fui='stepper'] > li:nth-child(10) {
+  :is([data-fui='stepper'] > li):nth-child(10) {
     --_place: 9;
   }
-  [data-fui='stepper'] > li:nth-child(11) {
+  :is([data-fui='stepper'] > li):nth-child(11) {
     --_place: 10;
   }
-  [data-fui='stepper'] > li:nth-child(12) {
+  :is([data-fui='stepper'] > li):nth-child(12) {
     --_place: 11;
   }
 

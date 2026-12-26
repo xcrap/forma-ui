@@ -39,6 +39,7 @@ const owners = new Map(
     file: '$uploads',
     surface: '$surfaces',
     'rail-tip': 'sidebar',
+    viewer: 'gallery',
   }),
 );
 export function requiredComponent(node) {

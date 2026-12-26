@@ -462,6 +462,25 @@ const scenes = {
       ),
     },
   },
+  gallery: {
+    items: {
+      first: ['one'],
+      modes: [false, true],
+      tells: true,
+      change: press('[value="two"]'),
+      draw: ({ tell, value, defaultValue }) => (
+        <F.Gallery
+          label="Stories"
+          selectable
+          selectName="f"
+          selected={value}
+          defaultSelected={defaultValue}
+          onSelectedChange={tell}
+          items={options.map(({ value, label }) => ({ value, title: label }))}
+        />
+      ),
+    },
+  },
   'file-upload': {
     files: {
       first: undefined,

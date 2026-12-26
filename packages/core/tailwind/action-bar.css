@@ -1,5 +1,5 @@
 @layer fui.tokens, fui.looks, fui.components;
-/* What a table frame says to its bar. Handed down to everything, it would reach every cell. */
+/* What a table frame or a gallery says to its bar. Handed down to everything, it would reach every cell. */
 @property --_frame-display {
   syntax: '*';
   inherits: false;
@@ -117,13 +117,14 @@
     The frame says that a row is checked, and only the bar hears it. In a rule that goes on from
     :has() to the bar, Chrome would style every cell of the table again for each row.
   */
-  [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked) {
+  [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked),
+  [data-fui='gallery']:has([data-part='select'] > :checked) {
     --_frame-display: flex;
     --_frame-opacity: 1;
     --_frame-transform: none;
     --_frame-time: var(--fui-duration-fade), var(--fui-motion-duration), var(--fui-duration-fade);
   }
-  [data-fui='table-frame']
+  :is([data-fui='table-frame'], [data-fui='gallery'])
     > [data-fui='action-bar'][data-part='selection']:not([data-empty], [hidden]) {
     --_frame-display: inherit;
     --_frame-opacity: inherit;
@@ -146,6 +147,8 @@
   @media (scripting: none) {
     /* Safari does not tell the bar that nothing is checked any more. With a script, `data-empty` does. */
     [data-fui='table-frame']:not(:has(tbody > tr > :first-child > [data-fui='checkbox']:checked))
+      > [data-fui='action-bar'][data-part='selection'],
+    [data-fui='gallery']:not(:has([data-part='select'] > :checked))
       > [data-fui='action-bar'][data-part='selection'] {
       @apply hidden;
     }

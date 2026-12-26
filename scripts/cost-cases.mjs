@@ -38,28 +38,53 @@ const changes = {
   'rows on their way': (body) => body.parentElement.setAttribute('aria-busy', 'true'),
 };
 
+/** Pictures that can be chosen and put in order. Each of these happens while somebody holds one. */
+const pictures = `<div data-fui="gallery" data-sortable data-choosing>
+  <ul role="list" data-part="items" aria-label="Photographs">${Array.from(
+    { length: rows },
+    (_, index) => `<li data-part="item" data-value="${index}">
+      <a href="#${index}" data-part="picture"><img alt="Photograph ${index}"></a>
+      <button type="button" data-part="handle" aria-label="Move ${index}"></button>
+      <label data-part="select">
+        <input type="checkbox" data-fui="checkbox" aria-label="Select ${index}" ${index ? '' : 'checked'}>
+      </label>
+      <div data-part="body"><strong data-part="title">Photograph ${index}</strong></div></li>`,
+  ).join('')}</ul></div>`;
+const moves = {
+  'one more checked': (list) => (list.children[7].querySelector('input').checked = true),
+  'the focus on a handle': (list) => list.children[9].querySelector('button').focus(),
+  'an item in another place': (list) => list.children[40].before(list.children[20]),
+  'one item less': (list) => list.children[30].remove(),
+};
+
 export async function checkRestyles(browser, url) {
   const context = await browser.newContext({ reducedMotion: 'reduce' });
   const page = await context.newPage();
   await page.goto(url + 'examples/html/');
   const slow = [];
   for (const [place, body] of Object.entries(places)) {
-    await page.setContent(
-      `<!doctype html><html lang="en" data-fui="page"><head>
-        <link rel="stylesheet" href="/forma/styles/index.css"></head><body>${body}</body></html>`,
-      { waitUntil: 'load' },
-    );
+    await draw(page, body);
     const most = place === 'in a card' ? rows * 9 : rows * 3;
-    const counts = await count(page);
+    const counts = await count(page, changes, 'tbody');
     for (const [change, elements] of Object.entries(counts))
       if (elements > most) slow.push(`${change}, table ${place}: ${elements}`);
     assert.ok(counts['a new last row'] > 0, 'the count works, table ' + place);
   }
+  await draw(page, pictures);
+  for (const [change, elements] of Object.entries(await count(page, moves, 'ul')))
+    if (elements > rows) slow.push(`${change}, gallery: ${elements}`);
   assert.deepEqual(slow, [], 'Chrome styles too much again');
   await context.close();
 }
 
-async function count(page) {
+const draw = (page, body) =>
+  page.setContent(
+    `<!doctype html><html lang="en" data-fui="page"><head>
+      <link rel="stylesheet" href="/forma/styles/index.css"></head><body>${body}</body></html>`,
+    { waitUntil: 'load' },
+  );
+
+async function count(page, changes, target) {
   const client = await page.context().newCDPSession(page);
   const events = [];
   client.on('Tracing.dataCollected', ({ value }) => events.push(...value));
@@ -69,14 +94,14 @@ async function count(page) {
   });
   for (const [name, change] of Object.entries(changes))
     await page.evaluate(
-      ([name, change]) => {
+      ([name, change, target]) => {
         document.body.getBoundingClientRect();
         performance.mark('start ' + name);
-        (0, eval)('(' + change + ')')(document.querySelector('tbody'));
+        (0, eval)('(' + change + ')')(document.querySelector(target));
         document.body.getBoundingClientRect();
         performance.mark('end');
       },
-      [name, String(change)],
+      [name, String(change), target],
     );
   const done = new Promise((resolve) => client.once('Tracing.tracingComplete', resolve));
   await client.send('Tracing.end');

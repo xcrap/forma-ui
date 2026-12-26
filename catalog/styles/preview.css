@@ -54,7 +54,13 @@
   inline-size: min(100%, 30rem);
 }
 [data-preview-content]:has(
-  > :is([data-fui='kanban'], [data-fui='table-scroll'], [data-fui='navbar'], search)
+  > :is(
+    [data-fui='gallery'],
+    [data-fui='kanban'],
+    [data-fui='table-scroll'],
+    [data-fui='navbar'],
+    search
+  )
 ) {
   inline-size: min(100%, 45rem);
 }

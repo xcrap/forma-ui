@@ -2293,7 +2293,7 @@
   :where([data-fui='editor']) [data-part='document'] :where(ul, ol) {
     padding-inline-start: 1.5em;
   }
-  :where([data-fui='editor']) [data-part='document'] :where(li + li, li > :is(ul, ol)) {
+  :is(:where([data-fui='editor']) [data-part='document'] *):where(li + li, li > :is(ul, ol)) {
     @apply mbs-fui-1;
   }
   :where([data-fui='editor']) [data-part='document'] :where(li)::marker {

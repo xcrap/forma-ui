@@ -9,6 +9,7 @@ import {
   DescriptionItem,
   DescriptionList,
   Flag,
+  Gallery,
   Heatmap,
   Icon,
   Item,
@@ -22,7 +23,12 @@ import {
   TimelineItem,
   Tree,
 } from 'formafui/react';
+import dawn from '../../../examples/html/art/dawn.webp';
+import dusk from '../../../examples/html/art/dusk.webp';
 import horizon from '../../../examples/html/art/horizon.webp';
+import night from '../../../examples/html/art/night.webp';
+import sunset from '../../../examples/html/art/sunset.webp';
+import violet from '../../../examples/html/art/violet.webp';
 
 /** Fourteen weeks of orders: quiet weekends, and a rush every fourth week when an issue closes. */
 const orders = Array.from({ length: 98 }, (_, day) => {
@@ -92,6 +98,19 @@ export const data = {
         ))}
       </tbody>
     </Table>
+  ),
+  gallery: (
+    <Gallery
+      label="Evenings"
+      size="sm"
+      columns={3}
+      items={Object.entries({ sunset, dawn, violet, horizon, night, dusk }).map(([value, src]) => ({
+        value,
+        src,
+        width: 1120,
+        height: 747,
+      }))}
+    />
   ),
   kanban: (
     <Kanban

@@ -164,6 +164,20 @@ export default {
       },
     },
   }),
+  gallery: checkLate({
+    gallery: {
+      before: ({ scene }) => scene.getByLabel('Select c').check(),
+      async after({ page, scene, expect }) {
+        await expect(scene.locator('[data-part="handle"]')).toHaveCount(3);
+        await expect(scene.getByLabel('Select c'), 'the tick is kept').toBeChecked();
+        await expect(scene.locator('[name="order"]')).toHaveCount(3);
+        await scene.getByLabel('Select a').check();
+        expect(await page.evaluate(() => window.said.at(-1))).toEqual(['c', 'a', 'b']);
+        await scene.getByRole('button', { name: 'Move c' }).press('ArrowRight');
+        await expect.poll(() => page.evaluate(() => window.said.at(-1))).toEqual(['a', 'c', 'b']);
+      },
+    },
+  }),
   tabs: checkLate({
     written: {
       async after({ scene, expect }) {

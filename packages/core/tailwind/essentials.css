@@ -153,12 +153,12 @@
     min-inline-size: 0;
   }
   /* Beside the first line of a name that takes two. */
-  [data-fui='breadcrumbs'] li + li::before {
+  :is([data-fui='breadcrumbs'] li):is(* + li)::before {
     --_tall: var(--fui-chevron-size);
     align-self: start;
     margin-block-start: calc((1lh - var(--_tall)) / 2);
   }
-  [data-fui='breadcrumbs'][data-separator='slash'] li + li::before {
+  :is([data-fui='breadcrumbs'][data-separator='slash'] li):is(* + li)::before {
     --_tall: 0.95em;
   }
   [data-fui='breadcrumbs'] a,
@@ -731,7 +731,10 @@
   [data-fui='text'][data-layout='article'] > :where(ol:not([data-fui])) {
     list-style: decimal;
   }
-  [data-fui='text'][data-layout='article'] > :where(ul, ol) :where(li + li, li > :is(ul, ol)) {
+  :is([data-fui='text'][data-layout='article'] > :where(ul, ol) *):where(
+    li + li,
+    li > :is(ul, ol)
+  ) {
     margin-block-start: calc(var(--_gap) * 0.35);
   }
   [data-fui='text'][data-layout='article'] > :where(ul, ol) :where(li)::marker {
@@ -972,7 +975,7 @@
     @apply rounded-none;
     outline-offset: calc(var(--fui-ring-width) * -1);
   }
-  [data-fui='item-list'] > li + li {
+  :is([data-fui='item-list'] > li):is(* + li) {
     border-block-start: 1px solid var(--fui-item-border, var(--fui-border));
   }
   [data-fui='item-list'][data-appearance='outline'] {

@@ -16,9 +16,10 @@
 
 ### New components
 
-1. **Tags input** (`tags-input`, `TagsInput`) holds several short values as pills, with suggestions from the page or a server. New values come by typing, with Enter, a comma or a paste. Without JavaScript it is a text field with commas.
-2. **Page header** (`page-header`, `PageHeader`): title with a count or a state, a text, breadcrumbs, buttons, and a line of tabs or filters below.
-3. **Link** (`link`, `Link`): tones, three kinds of underline, icons, and a mark and words for links that open elsewhere.
+1. **Gallery** (`gallery`, `Gallery`): a grid of pictures or records with labels, actions, selection, an order to drag, and empty and loading states. `data-viewer` opens pictures at full size with swipe, zoom, captions and download, in a gallery, an article or any group of links.
+2. **Tags input** (`tags-input`, `TagsInput`) holds several short values as pills, with suggestions from the page or a server. New values come by typing, with Enter, a comma or a paste. Without JavaScript it is a text field with commas.
+3. **Page header** (`page-header`, `PageHeader`): title with a count or a state, a text, breadcrumbs, buttons, and a line of tabs or filters below.
+4. **Link** (`link`, `Link`): tones, three kinds of underline, icons, and a mark and words for links that open elsewhere.
 
 ### New in components
 
@@ -53,7 +54,7 @@
 2. Callouts, tables, a kanban and fields with a side label keep their shape in narrow places. Lists, meters, dates, trees and settings rows hold together with large text.
 3. Components look the same with the reset of Tailwind, in either order of import.
 4. Photo handles, the country button of a phone number, the remove button of a pillbox, kanban titles and inline replies are 44 px on touch.
-5. Small changes on a page restyle far fewer elements in Chrome, and tables no longer read all their rows again when the text of a cell changes.
+5. Small changes on a page, and moving an item in a long list, restyle far fewer elements in Chrome, and tables no longer read all their rows again when the text of a cell changes.
 6. Icons, keys and flags no longer go missing for a moment in Safari.
 7. The clear button of one field in a filter bar no longer empties the others.
 8. F6 goes to the messages, then to an open action bar, then back. Messages are read out in dialogs in every browser, and once.

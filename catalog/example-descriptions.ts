@@ -57,6 +57,7 @@ export const overviewNames: Record<string, string> = {
   'time-picker': 'Opening time',
   timeline: 'Publication history',
   toggle: 'Bookmark',
+  gallery: 'Photo album',
 };
 
 export const titleFor = (id: string) =>
@@ -171,6 +172,20 @@ export const notes: Record<string, string> = {
     'A dialog needs no button of its own. Here a menu item opens it, and focus returns to the menu button.',
   'dialog/confirm-discard':
     'For a question that must be answered, use an alert dialog. It cannot be closed by a click outside.',
+  'gallery/':
+    'A click opens the picture out of its place in the grid. Without a script it is a link to the file.',
+  'gallery/arrange-a-contact-sheet':
+    'Drag a picture, hold it first on a touch screen, or use the arrow keys on its handle. The form sends the order.',
+  'gallery/choose-several':
+    'The bar comes with the first picture that is checked. Hold Shift to take all between two.',
+  'gallery/photographs-on-their-way':
+    'The places are as large as the pictures will be, so nothing moves when they come.',
+  'gallery/pictures-of-an-article':
+    'One attribute on the article opens its pictures. Their captions come from the figures.',
+  'gallery/rows-of-one-height':
+    'Each picture keeps its own shape and the rows fill the width. The size of each picture has to be known.',
+  'gallery/stories-with-a-status':
+    'The title is the link and covers the whole item. The menu on the picture works by itself.',
   'dropdown/row-actions':
     'Build the menu from a list of items. Each can be an action, a link, a checkbox or a radio choice.',
   'toast/progress-and-result':
