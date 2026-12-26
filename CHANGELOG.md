@@ -1,5 +1,12 @@
 # Forma UI changelog
 
+## Next
+
+### Tailwind and the fui command
+
+1. `fui search` finds components and examples faster.
+2. In watch mode, `fui` reuses unchanged CSS or JavaScript when only the other file needs rebuilding.
+
 ## 0.2.2 (2026-12-26)
 
 Long command lists, trees and tables respond faster. The fui command does less work when you edit a template and ships less JavaScript for four common controls.

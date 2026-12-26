@@ -428,15 +428,23 @@ fn compile(
     }
     hints.apply(&mut behaviors, &explicit);
     let names = styles::expand(library, names);
-    let old = changes.as_mut().and_then(|watch| watch.output.take());
-    let (css, js) = match old {
-        Some(output) if output.names == names && output.behaviors == behaviors => {
-            (output.css, output.js)
+    // A React-only edit can change the CSS alone. An image in an avatar can
+    // change just the script. Still publish both so a deleted file is restored.
+    let mut old = changes.as_mut().and_then(|watch| watch.output.take());
+    let css = match &mut old {
+        Some(output) if output.names == names => std::mem::take(&mut output.css),
+        _ => styles::generate(library, &names),
+    };
+    let scripts = &library["scripts"];
+    let entries = |names| javascript::entries(scripts, names);
+    let js = match old {
+        Some(output)
+            if output.behaviors == behaviors
+                || entries(&output.behaviors) == entries(&behaviors) =>
+        {
+            output.js
         }
-        _ => (
-            styles::generate(library, &names),
-            javascript::bundle(&library["scripts"], &behaviors)?,
-        ),
+        _ => javascript::bundle(scripts, &behaviors)?,
     };
     if let Some(report) = report {
         return report.finish(count, &names, &behaviors, &css, &js);

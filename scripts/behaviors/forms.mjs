@@ -276,7 +276,7 @@ async function checkPhone(tools) {
 }
 const cities = `Array.from({ length: 30 }, (_, index) => ({ value: 'c' + index, label: 'City ' + index }))`;
 
-export const fixture = true;
+export const fixture = 'blank';
 export default {
   'color-picker': only('React', async (tools) => {
     const { page, expect } = tools;

@@ -133,6 +133,20 @@ function ExampleContent({
     </div>
   );
 }
+
+// Only the links need to follow the playground. The examples below keep their state.
+function ExampleHeading({ id, section, name }: { id: string; section: string; name: string }) {
+  const setup = useSharedSetup();
+  return (
+    <h2>
+      <a href={addressIn(id, setup, section)}>
+        {name}
+        <LinkIcon aria-hidden="true" />
+      </a>
+    </h2>
+  );
+}
+
 function ExampleSection({
   id,
   slug,
@@ -149,7 +163,6 @@ function ExampleSection({
   tailwind: boolean;
   dark: boolean;
 }) {
-  const setup = useSharedSetup();
   const key = slug || 'introduction';
   const note = notes[id + '/' + slug];
   return (
@@ -159,12 +172,7 @@ function ExampleSection({
       data-doc-example={slug || 'overview'}
       className="doc-example"
     >
-      <h2>
-        <a href={addressIn(id, setup, key)}>
-          {name}
-          <LinkIcon aria-hidden="true" />
-        </a>
-      </h2>
+      <ExampleHeading id={id} section={key} name={name} />
       {note && <p className="doc-note">{note}</p>}
       {examples ? (
         <Boundary fallback={<ExampleNotLoaded />}>
@@ -183,31 +191,20 @@ function ExampleSection({
     </section>
   );
 }
-export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
-  const chosen = useLanguage();
-  // The buttons answer at once. The examples stay in place until their other version has loaded.
-  const mode = useDeferredValue(chosen);
-  const examples = useExamples(entry.id, mode);
-  const about = useAbout(entry.id);
-  // What shows first is on screen first. The rest follows right after it, below the window, unless
-  // the reader is on the way to a place further down.
-  const [whole, setWhole] = useState(() => Boolean(sectionInAddress()) || isReturning());
-  useEffect(() => {
-    const frame = requestAnimationFrame(() => startTransition(() => setWhole(true)));
-    return () => cancelAnimationFrame(frame);
-  }, []);
+
+function DetailBar({
+  id,
+  sections,
+  chosen,
+  mode,
+}: {
+  id: string;
+  sections: readonly { id: string; name: string }[];
+  chosen: Language;
+  mode: Language;
+}) {
   const [active, setActive] = useState(() => sectionInAddress() || 'playground');
   const setup = useSharedSetup();
-  const variants = variantsFor(entry.id);
-  const sections = [
-    { id: 'playground', name: 'Playground' },
-    { id: 'introduction', name: overviewNames[entry.id] ?? entry.name },
-    ...variants.map((id) => ({ id, name: titleFor(id) })),
-    { id: 'reference', name: 'API reference' },
-  ];
-  const links = about.keyboard
-    ? [...sections.slice(0, -1), { id: 'keyboard', name: 'Keyboard' }, ...sections.slice(-1)]
-    : sections;
   // React and HTML differ in length. The section being read stays where it is.
   const held = useRef<{ node: Element; top: number } | null>(null);
   function choose(value: Language) {
@@ -308,7 +305,43 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
       stop();
       window.removeEventListener('scroll', onScroll);
     };
-  }, [entry.id]);
+  }, [id]);
+  return (
+    <DocBar
+      sections={sections.map((section) => ({
+        ...section,
+        href: addressIn(id, setup, section.id),
+      }))}
+      active={active}
+      language={chosen}
+      onLanguage={choose}
+    />
+  );
+}
+
+export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
+  const chosen = useLanguage();
+  // The buttons answer at once. The examples stay in place until their other version has loaded.
+  const mode = useDeferredValue(chosen);
+  const examples = useExamples(entry.id, mode);
+  const about = useAbout(entry.id);
+  // What shows first is on screen first. The rest follows right after it, below the window, unless
+  // the reader is on the way to a place further down.
+  const [whole, setWhole] = useState(() => Boolean(sectionInAddress()) || isReturning());
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => startTransition(() => setWhole(true)));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const variants = variantsFor(entry.id);
+  const sections = [
+    { id: 'playground', name: 'Playground' },
+    { id: 'introduction', name: overviewNames[entry.id] ?? entry.name },
+    ...variants.map((id) => ({ id, name: titleFor(id) })),
+    { id: 'reference', name: 'API reference' },
+  ];
+  const links = about.keyboard
+    ? [...sections.slice(0, -1), { id: 'keyboard', name: 'Keyboard' }, ...sections.slice(-1)]
+    : sections;
   return (
     <article className="component-doc">
       <header className="doc-heading">
@@ -335,15 +368,7 @@ export function Detail({ entry, dark }: { entry: Entry; dark: boolean }) {
           )}
         </Cluster>
       </header>
-      <DocBar
-        sections={links.map((section) => ({
-          ...section,
-          href: addressIn(entry.id, setup, section.id),
-        }))}
-        active={active}
-        language={chosen}
-        onLanguage={choose}
-      />
+      <DetailBar id={entry.id} sections={links} chosen={chosen} mode={mode} />
       <div className="doc-body">
         <section
           id="doc-playground"

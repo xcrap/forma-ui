@@ -12,7 +12,7 @@ import {
   withCatalog,
 } from './catalog-browser.mjs';
 
-const source = await readFile(new URL(import.meta.resolve('axe-core/axe.min.js')), 'utf8');
+const source = await readFile(new URL(import.meta.resolve('axe-core/axe.min.js')));
 // The preview server supplies one cacheable script to pages and same-origin srcdoc frames.
 // A fresh document still gets its own axe instance and runs all the same rules.
 const axePath = '/__checks/axe.min.js';
@@ -41,12 +41,10 @@ const sectionSelector = '[data-playground], [data-doc-example]';
 function scan({ selector, runOnly, opened, axePath, checkLists, preview, sectionSelector }) {
   let view = window;
   if (preview) {
-    const { index, mode, theme } = preview;
+    const { index, theme } = preview;
     const section = window.document.querySelectorAll(sectionSelector)[index];
     if (!section) return false;
     if (!opened) section.scrollIntoView({ block: 'center', behavior: 'instant' });
-    if (mode === 'React')
-      return section.querySelector('.react-example [data-preview-content] [data-fui]') ? [] : false;
     // The language radio can change while the Tailwind iframe is still on screen.
     const frames = section.querySelectorAll('iframe');
     const frame = frames[0];
@@ -128,6 +126,21 @@ function scan({ selector, runOnly, opened, axePath, checkLists, preview, section
 
 /** `opened` is what somebody has just opened. The size of what it covers was read before that. */
 async function audit(page, name, rules = null, opened = null, preview = null) {
+  // React previews share the page scan. Wait for each to mount without sending
+  // the entire scanner to the browser or fetching an empty report each time.
+  if (preview?.mode === 'React') {
+    const ready = await page.waitForFunction(
+      ({ sectionSelector, index }) => {
+        const section = document.querySelectorAll(sectionSelector)[index];
+        if (!section) return false;
+        section.scrollIntoView({ block: 'center', behavior: 'instant' });
+        return Boolean(section.querySelector('.react-example [data-preview-content] [data-fui]'));
+      },
+      { sectionSelector, index: preview.index },
+      { timeout: patience },
+    );
+    return ready.dispose();
+  }
   const options = {
     selector: preview ? '[data-preview-content]' : null,
     runOnly: rules ?? { type: 'tag', values: tags },
@@ -141,8 +154,6 @@ async function audit(page, name, rules = null, opened = null, preview = null) {
   if (preview) {
     const handle = await page.waitForFunction(scan, options, { timeout: patience });
     found = await handle.jsonValue().finally(() => handle.dispose());
-    // React previews share the page. They are audited together after mounting.
-    if (preview.mode === 'React') return;
   } else found = await page.evaluate(scan, options);
   violations.push(...found.map((issue) => ({ page: name, ...issue })));
   scans++;

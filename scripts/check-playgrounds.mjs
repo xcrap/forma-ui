@@ -130,37 +130,37 @@ async function observableState(container, settle = false) {
     'points',
     'viewBox',
   ];
-  // Only its hash leaves the check. Serialize in the browser rather than sending thousands
-  // of individual property values through the automation protocol.
-  return JSON.stringify(
+  const flags = ['checked', 'disabled', 'readOnly', 'required', 'multiple', 'selected', 'open'];
+  // Keep the full set of observations in this frame. Only its digest crosses Playwright.
+  const snapshot = JSON.stringify(
     [...container.querySelectorAll('*')]
       .filter((el) => !['script', 'style', 'link'].includes(el.localName))
       .map((el) => {
-        const style = getComputedStyle(el);
         const box = el.getBoundingClientRect();
         const visible = Boolean(box.width && box.height);
-        const text = [...el.childNodes]
-          .filter((n) => n.nodeType === Node.TEXT_NODE)
-          .map((n) => n.textContent.trim())
-          .filter(Boolean)
-          .join(' ');
-        const attributes = semantic
-          .filter((name) => el.hasAttribute(name))
-          .map((name) => [name, el.getAttribute(name)]);
-        const controls = [
-          'checked',
-          'disabled',
-          'readOnly',
-          'required',
-          'multiple',
-          'selected',
-          'open',
-        ]
-          .filter((name) => name in el && typeof el[name] === 'boolean')
-          .map((name) => [name, el[name]]);
+        const pieces = [];
+        for (const node of el.childNodes) {
+          if (node.nodeType !== Node.TEXT_NODE) continue;
+          const part = node.textContent.trim();
+          if (part) pieces.push(part);
+        }
+        const text = pieces.join(' ');
+        const attributes = [];
+        for (const name of semantic) {
+          const value = el.getAttribute(name);
+          if (value !== null) attributes.push([name, value]);
+        }
+        const controls = [];
+        for (const name of flags) {
+          if (name in el && typeof el[name] === 'boolean') controls.push([name, el[name]]);
+        }
         if ('value' in el && typeof el.value !== 'object')
           controls.push(['value', String(el.value)]);
-        const visual = visible ? properties.map((name) => style.getPropertyValue(name)) : [];
+        const visual = [];
+        if (visible) {
+          const style = getComputedStyle(el);
+          for (const name of properties) visual.push(style.getPropertyValue(name));
+        }
         const geometry = visible
           ? [box.x - origin.x, box.y - origin.y, box.width, box.height].map(Math.round)
           : [];
@@ -184,6 +184,8 @@ async function observableState(container, settle = false) {
         return [el.localName, text, attributes, controls, geometry, visual, decoration];
       }),
   );
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(snapshot));
+  return Array.from(new Uint8Array(digest)).join(',');
 }
 
 function publicControls(root) {
@@ -305,7 +307,7 @@ async function probe(root, live, family, group) {
     await root.getByRole('button', { name: 'Show notification' }).click();
     const notice = root.locator('[data-fui="toast"]');
     await expect(notice).toBeVisible();
-    return hash(await live.evaluate(observableState));
+    return await live.evaluate(observableState);
   }
   if (family === 'hover-card') {
     const trigger = root.locator('[data-fui="hover-card"] a').first();
@@ -315,7 +317,7 @@ async function probe(root, live, family, group) {
     await card.evaluate((el) =>
       Promise.allSettled(el.getAnimations({ subtree: true }).map((move) => move.finished)),
     );
-    const state = hash(await live.evaluate(observableState));
+    const state = await live.evaluate(observableState);
     await trigger.press('Escape');
     await expect(card).toBeHidden();
     // The next sample has to see the pointer arrive again.
@@ -348,7 +350,7 @@ async function probe(root, live, family, group) {
         if (!openedOnFocus) await trigger.press('Enter');
         await expect(panel).toBeVisible();
       } else await trigger.press('Enter');
-      const state = hash(await live.evaluate(observableState, true));
+      const state = await live.evaluate(observableState, true);
       await trigger.press('Escape');
       return [openedOnFocus, state];
     }
@@ -510,14 +512,20 @@ function optionControl(lab, { label, values }) {
 async function checkStyle(page, lab, id, knobs) {
   const open = lab.getByRole('tab', { name: 'Style', exact: true });
   await open.click();
-  const rows = lab.locator('.lab-style .lab-row');
-  const names = await rows.evaluateAll((all) =>
-    all.map((row) => row.querySelector('.knob-name > span, :scope > span').textContent),
-  );
+  const { names, expand } = await lab.evaluate((element) => {
+    const rows = element.querySelectorAll('.lab-style .lab-row');
+    const more = element.querySelectorAll('.lab-more > details');
+    if (more.length > 1) throw new Error('Ambiguous style disclosure');
+    return {
+      names: Array.from(
+        rows,
+        (row) => row.querySelector('.knob-name > span, :scope > span').textContent,
+      ),
+      expand: more[0]?.open === false,
+    };
+  });
   assert.deepEqual(names.sort(), knobs.map(({ label }) => label).sort(), id + ' style variables');
-  const more = lab.locator('.lab-more > details');
-  if ((await more.count()) && !(await more.evaluate((element) => element.open)))
-    await more.locator('> summary').click();
+  if (expand) await lab.locator('.lab-more > details > summary').click();
   const code = lab.locator('.lab-code pre code').first();
   const before = await code.textContent();
   const knob = knobs.find(({ kind }) => kind === 'length' || kind === 'number');

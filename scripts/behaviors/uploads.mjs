@@ -13,8 +13,21 @@ import { openForm } from './details.mjs';
 
 const store = await mkdtemp(join(tmpdir(), 'forma-uploads-'));
 process.on('exit', () => rmSync(store, { recursive: true, force: true }));
-process.env.UPLOADS = store;
-const { uploads, uploaded } = await import('../../examples/servers/uploads.mjs');
+// The expiry scene ages 400 files while the other language is still uploading.
+// Give each server its own cleanup queue and disk so a sweep cannot see half an edit.
+const servers = {};
+const previous = process.env.UPLOADS;
+try {
+  for (const mode of ['HTML', 'React']) {
+    const folder = join(store, mode);
+    process.env.UPLOADS = folder;
+    const { uploads, uploaded } = await import('../../examples/servers/uploads.mjs?' + mode);
+    servers[mode] = { folder, uploads, uploaded };
+  }
+} finally {
+  if (previous === undefined) delete process.env.UPLOADS;
+  else process.env.UPLOADS = previous;
+}
 
 // The local server usually receives each part in milliseconds. Keep the full patience for a busy machine.
 const progress = (expect, read) => expect.poll(read, { intervals: [10, 20, 40, 100, 250] });
@@ -44,7 +57,7 @@ async function shaOf(file) {
  * done, `twice`, a number for a status, a function that answers, or a promise that the answer waits
  * for.
  */
-async function serverFor(page, site) {
+async function serverFor(page, site, { folder, uploads }) {
   const seen = [];
   const state = { rule: () => {}, seen, most: 0 };
   let open = 0;
@@ -113,7 +126,7 @@ async function serverFor(page, site) {
   state.origin = 'http://127.0.0.1:' + server.address().port;
   // Each scene is a person of its own, with an empty folder.
   const person = Math.random().toString(36).slice(2);
-  state.folder = join(store, sha(person));
+  state.folder = join(folder, sha(person));
   await page.context().addCookies([{ name: 'session', value: person, url: state.origin }]);
   await page.goto(state.origin + '/forma/LICENSE');
   state.close = () => {
@@ -154,8 +167,6 @@ async function open(tools, { html = '', jsx = '', input = 'multiple', rows = '',
       });
     },
   );
-  // The form is loaded. Routing every subsequent request copies large PATCH bodies through Playwright.
-  await page.unroute(page.url());
   const files = page.locator('[data-part="files"]');
   return {
     ...scene,
@@ -420,7 +431,6 @@ async function endsInSilence(tools, server) {
   // Let the browser read the full file from disk instead of encoding it in the automation protocol.
   const path = join(await mkdtemp(join(store, 'disk-')), 'map.pdf');
   await writeFile(path, paper('map.pdf', 20_000_000).buffer);
-  await page.unroute(page.url());
   await page.locator('#files').setInputFiles(path);
   await expect.poll(() => server.count('POST')).toBe(1);
   await page.clock.fastForward(100_000);
@@ -983,7 +993,8 @@ async function comesLate({ page, mode, expect }, server) {
 }
 
 /** The server of the guide alone: what a form may take from it, and whether old files make room. */
-async function givesOnlyWhatItChecked({ page, assert }, server) {
+async function givesOnlyWhatItChecked({ page, assert, mode }, server) {
+  const { uploads, uploaded } = servers[mode];
   const [{ value }] = await page.context().cookies(server.origin);
   const headers = { 'tus-resumable': '1.0.0', cookie: 'session=' + value };
   const start = async (size) => {
@@ -1080,7 +1091,7 @@ export default {
       tab.setDefaultTimeout(patience);
       const faults = [];
       tab.on('pageerror', (error) => faults.push(error.message));
-      const server = await serverFor(tab, site);
+      const server = await serverFor(tab, site, servers[tools.mode]);
       try {
         await run({ ...tools, page: tab }, server);
         tools.assert.deepEqual(faults, []);

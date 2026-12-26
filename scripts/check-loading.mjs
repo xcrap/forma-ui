@@ -60,10 +60,22 @@ async function checkTitles(browser, origin, size) {
     const page = await context.newPage();
     page.setDefaultTimeout(patience);
     let held;
-    await page.route('**/assets/main-*.js', async (route) => {
-      await held.promise;
-      await route.continue();
-    });
+    // Keep every navigation cold. Only pause the main script instead of routing
+    // every stylesheet, font and module through Playwright.
+    if (browser.browserType().name() === 'chromium') {
+      const client = await context.newCDPSession(page);
+      await client.send('Network.setCacheDisabled', { cacheDisabled: true });
+      await client.send('Fetch.enable', { patterns: [{ urlPattern: '*/assets/main-*.js' }] });
+      client.on('Fetch.requestPaused', async ({ requestId }) => {
+        await held.promise;
+        await client.send('Fetch.continueRequest', { requestId });
+      });
+    } else {
+      await page.route('**/assets/main-*.js', async (route) => {
+        await held.promise;
+        await route.continue();
+      });
+    }
     while (routes.length) {
       const route = routes.shift();
       held = Promise.withResolvers();
@@ -324,25 +336,29 @@ async function checkExamples(browser, origin, size) {
       const id = ids.shift();
       await page.goto('about:blank');
       const previews = await allExamples(page, origin, id);
-      for (const [at, preview] of (await previews.all()).entries())
+      const count = await previews.count();
+      for (let at = 0; at < count; at++)
         try {
-          await preview.evaluate((node) =>
-            node.scrollIntoView({ block: 'center', behavior: 'instant' }),
-          );
-          // Many examples finish in a frame or two, before the next Playwright retry.
-          await page.waitForFunction(
-            (index) =>
-              document.querySelectorAll('.native-preview')[index]?.dataset.drawn === 'true',
-            at,
-          );
+          // A preview often finishes as soon as it scrolls into view. Test it immediately
+          // and on each subsequent frame without scrolling again on every retry.
+          await page.waitForFunction((index) => {
+            const node = document.querySelectorAll('.native-preview')[index];
+            if (!node) return false;
+            if (window.swaps.at !== index) {
+              node.scrollIntoView({ block: 'center', behavior: 'instant' });
+              window.swaps.at = index;
+            }
+            return node.dataset.drawn === 'true';
+          }, at);
         } catch (error) {
           const frozen = await watched.frozen();
           const what = frozen ? 'the page ' + frozen : error.message;
           throw new Error(`${id}, example ${at + 1}: ${what}`, { cause: error });
         }
-      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
-      const swaps = await page.evaluate(() => window.swaps);
-      const drawn = await previews.count();
+      const { swaps, drawn } = await page.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+        return { swaps: window.swaps, drawn: document.querySelectorAll('.native-preview').length };
+      });
       all += drawn;
       if (swaps.done !== drawn) faults.push(`${id}: ${swaps.done} pictures for ${drawn} examples`);
       faults.push(...swaps.faults);

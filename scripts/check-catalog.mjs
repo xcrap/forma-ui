@@ -9,7 +9,6 @@ import {
   languageOption,
   openComponent,
   previewRoot,
-  revealPreview,
   selectLanguage,
   showExample,
   snippets,
@@ -1150,8 +1149,8 @@ async function openAll(section) {
 
 /** What opens in an example lies above the examples after it, and all of it can be seen. */
 async function checkOpens(browser, origin, ids) {
-  // Every visit starts with an empty preference store. Keep the warm browser cache and
-  // start a fresh context when switching from a mouse to a touchscreen.
+  // Keep the warm browser cache but reset preferences on each visit. Start a fresh
+  // context when switching from a mouse to a touchscreen.
   const left = [1440, 390].flatMap((width) => ids.map((id) => ({ id, width })));
   const faults = [];
   let all = 0;
@@ -1174,6 +1173,9 @@ async function checkOpens(browser, origin, ids) {
             if (window !== window.top) return;
             localStorage.clear();
             sessionStorage.clear();
+            // The first pass already exercised Tailwind and persistence. Start this pass
+            // in HTML so the browser doesn't mount a set of throwaway Tailwind iframes.
+            localStorage.setItem('forma-docs-language', 'html');
           });
         }
         await openComponent(page, origin, id);
@@ -1190,13 +1192,7 @@ async function checkOpens(browser, origin, ids) {
           for (const slug of slugs) {
             const section = page.locator(`[data-doc-example="${slug}"]`);
             const root = previewRoot(section, mode);
-            // The radio changes before the previous examples are replaced.
-            await revealPreview(
-              section,
-              mode === 'HTML'
-                ? section.locator('.native-preview[data-drawn] iframe[aria-label$=" HTML example"]')
-                : root.locator('[data-fui]').first(),
-            );
+            await showExample(page, slug, mode);
             await expect(root).toBeVisible();
             const own = await root.evaluate(inspectControls, { id, touch });
             const { count, faults: found } = await section.evaluate(openAll);
