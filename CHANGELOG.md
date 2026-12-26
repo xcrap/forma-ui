@@ -1,5 +1,12 @@
 # Forma UI changelog
 
+## Next
+
+### Fixed in components
+
+1. In a **Gallery**, the up and down arrow keys no longer cause an error when the caption cannot scroll any farther.
+2. In a **Composer**, moving the pointer over an attachment name that fits no longer causes an error.
+
 ## 0.2.2 (2026-12-26)
 
 Long command lists, trees and tables respond faster. The fui command does less work when you edit a template and ships less JavaScript for four common controls.

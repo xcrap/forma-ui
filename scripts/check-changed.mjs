@@ -28,7 +28,7 @@ function affected() {
   ];
   const selected = new Set();
   for (const file of changed) {
-    if (file === 'packages/core/src/inputs/text.js') return null;
+    if (file === 'packages/core/typescript/src/inputs/text.ts') return null;
     const id =
       file.match(/^catalog\/(?:snippets|variants)\/([\w-]+)[./]/)?.[1] ??
       file.match(

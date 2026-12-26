@@ -50,11 +50,19 @@ async function checkCore(files) {
     if (/\.tsx?$/.test(path)) assert.match(path, /\.d\.ts$/);
   }
   const typed = join(workspace, 'packages/core/typescript');
+  const expected = new Set(['src/rich/editor-engine.js']);
   for await (const name of glob('**/*.ts', { cwd: typed })) {
     if (name.endsWith('.d.ts')) continue;
     const path = name.replaceAll('\\', '/').replace(/\.ts$/, '.js');
+    if (!path.startsWith('src/rich/editor-engine-source/')) expected.add(path);
+  }
+  for (const path of expected) {
     assert.ok(paths.has('core/' + path), 'Missing package module ' + path);
     assert.ok((await readFile(join(publicDir, 'ready', path))).length, 'Missing /forma/' + path);
+  }
+  for (const path of paths) {
+    if (/^core\/(admin|src)\/.*\.js$/.test(path))
+      assert.ok(expected.has(path.slice(5)), 'Unexpected core JavaScript ' + path);
   }
   const size = (suffix) =>
     files.reduce(

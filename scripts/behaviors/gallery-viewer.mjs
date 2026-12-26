@@ -36,6 +36,10 @@ async function checkSteps({ page, example }) {
     'The sea at first light',
   );
   expect(await dialog.evaluate((element) => element.matches(':modal:focus-within'))).toBe(true);
+  // A short caption cannot scroll. Both arrows should leave the picture in place.
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('ArrowDown');
+  await expect(count).toHaveText('2 of 6');
   // Its two neighbors are there already.
   await expect(dialog.locator('[data-part="slide"][data-loaded]')).toHaveCount(3);
 

@@ -2,7 +2,7 @@ type Runs = Set<() => void>;
 const watched = new WeakMap<Element, Map<string, Runs>>();
 
 /** What a page can call or set to change a date or a time. */
-export const dateWrites = ['value', 'valueAsDate', 'valueAsNumber', 'stepUp', 'stepDown'];
+export const dateWrites = ['value', 'valueAsDate', 'valueAsNumber', 'stepUp', 'stepDown'] as const;
 
 /** Tells `runs` when a property of a node is set, or when it is a method, after each call. */
 function watch(node: Element, property: string, runs: Runs) {

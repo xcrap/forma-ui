@@ -1,0 +1,7 @@
+import type { BehaviorList } from '../enhance.js';
+export * from './common.js';
+import { heatmapBehaviors as heatmap } from '../on-demand/heatmap.js';
+
+// Constants of this file and not `export *`. An app can load a part on demand as well, and then esbuild
+// without code splitting leaves out what this file only passes on.
+export const heatmapBehaviors: BehaviorList = heatmap;

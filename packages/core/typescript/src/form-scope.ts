@@ -7,7 +7,7 @@ import type { ValidatedControl } from './validation.js';
  */
 export function formScope(
   root: Element,
-  control: ValidatedControl,
+  control: HTMLElement & { readonly form?: HTMLFormElement | null },
   refresh: (reset?: boolean) => void,
   others: readonly ValidatedControl[] = [],
 ) {

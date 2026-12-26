@@ -3,6 +3,7 @@ import { globSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:f
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { format, resolveConfig } from 'prettier';
+import { buildEditor } from '../../scripts/build-editor.mjs';
 
 const core = dirname(fileURLToPath(import.meta.url));
 const dist = join(core, 'dist');
@@ -20,7 +21,9 @@ export async function buildCore() {
     },
   );
   const outputs = new Set([
-    ...globSync('**/*.js', { cwd: dist }),
+    ...globSync('**/*.js', { cwd: dist, exclude: ['**/editor-engine-source/**'] }),
+    join('src', 'copy.d.ts'),
+    join('src', 'essentials', 'index.d.ts'),
     join('src', 'validation.d.ts'),
     join('src', 'hydrated.d.ts'),
     join('src', 'late.d.ts'),
@@ -48,6 +51,7 @@ export async function buildCore() {
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, text);
   }
+  await buildEditor();
 }
 
 if (process.argv[1] === import.meta.filename) await buildCore();
