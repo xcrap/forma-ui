@@ -235,7 +235,7 @@
     --_control-icon: 1rem;
     --_callout-align: auto;
     --_callout-rows: span 2;
-    @apply relative flex;
+    @apply relative flex flex-wrap;
     align-items: start;
     gap: var(--fui-callout-gap, var(--fui-space-3));
     padding: var(--fui-callout-padding, var(--_pad));
@@ -281,8 +281,9 @@
     --_fill: transparent;
     --_pad: 0;
   }
+  /* Without room for a word beside them, the text leaves the row to the button that dismisses it. */
   [data-fui='callout'] > div {
-    @apply flex-1;
+    flex: 1 1 min(4.5em, 100%);
     min-inline-size: 0;
     @apply wrap-anywhere;
   }
@@ -343,7 +344,7 @@
     @apply relative grid place-items-center flex-none inline-fui-control-xs block-fui-control-xs;
     /* Its middle is on the first line, and its cross as far from the edge as the text. */
     margin-block: calc((1lh - var(--fui-control-xs)) / 2);
-    margin-inline-end: calc((1rem - var(--fui-control-xs)) / 2);
+    margin-inline: auto calc((1rem - var(--fui-control-xs)) / 2);
     padding: 0;
     border: 0;
     @apply rounded-fui-sm;
@@ -779,11 +780,12 @@
     --_ground: var(--fui-item-bg, var(--fui-surface));
     --_control-icon: 1rem;
     @apply relative box-border flex flex-wrap justify-between;
-    gap: var(--fui-item-gap, var(--fui-space-3));
+    /* The space does not grow with large text on a phone, where the words need it. */
+    gap: var(--fui-item-gap, min(var(--fui-space-3), 3.75vw));
     @apply inline-full;
     min-block-size: var(--fui-item-height, var(--fui-control-lg));
     margin: 0;
-    padding: var(--fui-item-padding, var(--fui-space-3) var(--fui-space-4));
+    padding: var(--fui-item-padding, var(--fui-space-3) min(var(--fui-space-4), 5vw));
     border: var(--fui-line-width) solid var(--fui-item-border, var(--fui-border));
     border-radius: var(--fui-item-radius, var(--fui-radius));
     background: var(--_ground);
@@ -1262,13 +1264,14 @@
   */
   [data-fui='navbar'][data-placement='bottom'] {
     --_control-icon: 1.25rem;
-    --_type: var(--fui-type-2xs);
+    /* Large text stops where the name of a page would break. */
+    --_type: min(var(--fui-type-2xs), 3.5vw);
     --_mark: none;
     container: none;
     @apply sticky;
     inset-block-end: 0;
     @apply z-fui-sticky block mbs-auto;
-    padding: var(--fui-navbar-padding, var(--fui-space-1) var(--fui-space-2));
+    padding: var(--fui-navbar-padding, var(--fui-space-1) min(var(--fui-space-2), 2.5vw));
     border: 0;
     border-radius: var(--fui-navbar-radius, 0);
     box-shadow: 0 calc(var(--fui-line-width) * -1) var(--fui-navbar-border, var(--fui-border));
@@ -1280,10 +1283,11 @@
   }
   [data-fui='navbar'][data-placement='bottom'][data-size='lg'] {
     --_control-icon: 1.5rem;
-    --_type: var(--fui-type-xs);
+    --_type: min(var(--fui-type-xs), 4vw);
   }
   [data-fui='navbar'][data-placement='bottom'] > [data-part='links'] {
     @apply grid auto-cols-fr;
+    column-gap: var(--fui-navbar-gap, min(var(--fui-space-1), 1.25vw));
     @apply grid-flow-col items-stretch;
     max-inline-size: 32rem;
     @apply mx-auto;
@@ -1297,7 +1301,7 @@
     ) {
     @apply flex-col justify-center gap-fui-1;
     min-block-size: 3rem;
-    padding: var(--fui-space-1) var(--fui-space-half);
+    padding: var(--fui-space-1) min(var(--fui-space-half), 0.625vw);
     @apply text-center wrap-anywhere;
   }
   /* As wide as the links beside it, and like them without room for more than an icon and a name. */
@@ -1502,9 +1506,13 @@
       font-weight: var(--fui-weight-regular);
     }
     > [data-part='page-size'] {
-      @apply flex items-center gap-fui-2 text-fui-muted;
+      @apply flex flex-wrap items-center gap-fui-2 text-fui-muted max-inline-full;
       font-weight: var(--fui-weight-regular);
       @apply whitespace-nowrap;
+      > select {
+        @apply flex-1;
+        min-inline-size: min-content;
+      }
     }
   }
   @container fui-pagination (max-width: 20em) {
@@ -1817,11 +1825,11 @@
     --_slider-grip: var(--fui-slider-thumb-bg, var(--_slider-ink));
     --_slider-air: calc(var(--_slider-bar) / 2 + var(--fui-slider-gap, 0.25rem));
     --_slider-at: calc(
-      var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--fui-slider-fill, -1)
+      var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_slider-fill, -1)
     );
     /* At the very start nothing is filled, not even the end of the line behind the bar. */
     --_slider-filled: calc(
-      (var(--_slider-at) - var(--_slider-air)) * clamp(0, var(--fui-slider-fill, -1) * 1000, 1)
+      (var(--_slider-at) - var(--_slider-air)) * clamp(0, var(--_slider-fill, -1) * 1000, 1)
     );
     --_slider-paint: linear-gradient(
       var(--_slider-dir),
@@ -1926,7 +1934,7 @@
       @apply pointer-events-none;
       &:first-of-type {
         --_slider-from: calc(
-          var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--fui-slider-start, -1)
+          var(--_slider-thumb) / 2 + (100% - var(--_slider-thumb)) * var(--_slider-start, -1)
         );
         --_slider-paint: linear-gradient(
           var(--_slider-dir),

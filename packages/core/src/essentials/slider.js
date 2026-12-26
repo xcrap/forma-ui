@@ -48,9 +48,9 @@ export function enhanceSlider(root) {
       else put(low, high.value);
     }
     const paint = (name, share) => low.style.setProperty(name, share);
-    paint('--fui-slider-fill', portion((high ?? low).valueAsNumber));
+    paint('--_slider-fill', portion((high ?? low).valueAsNumber));
     if (high) {
-      paint('--fui-slider-start', portion(low.valueAsNumber));
+      paint('--_slider-start', portion(low.valueAsNumber));
       // Where both sit at the far end, the lower one is the one that can still move.
       low.style.zIndex = portion(low.valueAsNumber) > 0.5 ? 1 : '';
     }

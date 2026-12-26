@@ -35,6 +35,7 @@ const changes = {
   'a new last row': (body) => body.append(body.rows[5].cloneNode(true)),
   'a hidden row': (body) => (body.rows[20].hidden = true),
   'a class on the body': () => document.body.classList.add('any'),
+  'rows on their way': (body) => body.parentElement.setAttribute('aria-busy', 'true'),
 };
 
 export async function checkRestyles(browser, url) {

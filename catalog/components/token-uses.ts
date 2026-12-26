@@ -100,6 +100,8 @@ export const uses: Record<string, string> = {
   'chevron-gap': 'Space between a label and its arrow.',
   'chevron-mask': 'Shape of disclosure arrows.',
   'check-mask': 'Shape of check marks.',
+  'on-raised':
+    'Text on raised parts: keys, the thumb of a segmented and the current tab. Without one, it is the text color.',
   'select-indicator':
     'A picture for the arrow of a select. Without one, the arrow is drawn in the muted color.',
   'z-raised': 'A card that is being dragged.',

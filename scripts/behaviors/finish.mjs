@@ -1031,6 +1031,6 @@ export default {
     const scope = await root
       .locator('[data-part="track"]')
       .evaluate((track) => getComputedStyle(track).getPropertyValue('anchor-scope'));
-    assert.equal(scope, '--fui-segment', 'The thumb looks for its choice in its own track');
+    assert.equal(scope, '--_segment', 'The thumb looks for its choice in its own track');
   },
 };

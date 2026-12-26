@@ -6,8 +6,8 @@ const unread = ['accent-hover', 'danger-solid-hover', 'on-danger', 'shadow-inset
 export const names = [
   ...new Set(
     Array.from(stylesheet.matchAll(/^\s*--fui-(?!look-)([\w-]+):/gm), ([, name]) => name).concat(
-      // The one general variable that the stylesheet reads and leaves to you.
-      'select-indicator',
+      // The general variables that the stylesheet reads and leaves to you.
+      ['on-raised', 'select-indicator'],
     ),
   ),
 ]

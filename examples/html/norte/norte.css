@@ -840,7 +840,7 @@ tr[data-id] > .title > a::highlight(norte-found) {
     /* The words that are only read out belong to this box, or the sheet around it scrolls as well. */
     @apply relative;
     /* To the edge of the sheet, so what goes on below is seen to go on. */
-    margin-block-end: calc(var(--fui-dialog-pad) * -1);
+    margin-block-end: calc(var(--fui-dialog-padding, var(--fui-space-7)) * -1);
     padding-block: 0.625rem 2.5rem;
     &:focus {
       outline: none;

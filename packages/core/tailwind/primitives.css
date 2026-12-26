@@ -694,7 +694,11 @@
       padding-inline-end: calc(var(--_x) + 0.875rem);
       &::after {
         background: currentColor;
-        mask: var(--fui-chevron-mask) right calc(var(--_x) - 0.125rem) top 50% / 0.875rem no-repeat;
+        /* In parts, as the icons are, for Safari. */
+        mask-image: var(--fui-chevron-mask);
+        mask-repeat: no-repeat;
+        mask-position: right calc(var(--_x) - 0.125rem) top 50%;
+        mask-size: 0.875rem;
         @apply forced-color-adjust-none;
         forced-color-adjust: preserve-parent-color;
       }
@@ -2480,10 +2484,10 @@
   /* What it is about and how far it is, over the bar or around the ring. */
   [data-fui='progress-group'] {
     @apply grid;
-    /* A long value breaks before the label has no room for a word. */
-    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    /* A long value breaks before the label has no room for a word, also when the text is large. */
+    grid-template-columns: minmax(min(3.75em, 30vw), 1fr) fit-content(50%);
     @apply items-baseline;
-    gap: var(--fui-space-2) var(--fui-space-3);
+    gap: var(--fui-space-2) min(var(--fui-space-3), 3.75vw);
     @apply text-fui-text;
     font: var(--fui-type-base) / 1.25rem var(--fui-font);
     @apply wrap-anywhere;
@@ -2683,7 +2687,11 @@
   }
   /* Overlapping avatars are separated by a ring in the color of the surface behind them. */
   [data-fui='avatar-group'] {
-    @apply inline-flex items-center isolate;
+    --_overlap: calc(var(--fui-avatar-size, var(--_avatar, var(--fui-control-md))) * 0.18);
+    @apply inline-flex flex-wrap items-center isolate box-border max-inline-full;
+    row-gap: var(--fui-space-1);
+    /* Every one goes back by this much, so a second row starts under the first. */
+    padding-inline-start: var(--_overlap);
   }
   /* What stands on the corner of one is not covered by the next. */
   [data-fui='avatar-group'] > [data-fui='avatar'] {
@@ -2699,11 +2707,9 @@
     --_avatar: 3rem;
   }
   [data-fui='avatar-group'] > [data-fui='avatar'] {
+    margin-inline-start: calc(var(--_overlap) * -1);
     @apply border-transparent;
     box-shadow: 0 0 0 2px var(--fui-avatar-ring, var(--fui-surface));
-  }
-  [data-fui='avatar-group'] > [data-fui='avatar'] + [data-fui='avatar'] {
-    margin-inline-start: calc(var(--_avatar-size) * -0.18);
   }
   /* How many more there are. It is a number and no person, so it has no color of its own. */
   [data-fui='avatar-group'] > [data-part='rest'] {
@@ -3308,15 +3314,29 @@
   [data-fui='table'] > :is(tbody, tfoot) {
     transition: opacity var(--fui-duration-fade) var(--fui-ease);
   }
-  [data-fui='table'][aria-busy='true'] > :is(tbody, tfoot) {
-    opacity: 0.5;
-    @apply pointer-events-none;
-  }
-  /* On the row, because Safari places nothing inside a head. */
-  [data-fui='table'][aria-busy='true'] > thead > :last-child {
+  [data-fui='table'][aria-busy='true'] {
     @apply relative;
+    > :is(tbody, tfoot) {
+      opacity: 0.5;
+    }
+    /* A foot that sticks lies above the layer that keeps the pointer from the rows. */
+    > tfoot {
+      @apply pointer-events-none;
+    }
+    /* Keeps the pointer from the rows. `pointer-events` would be handed down to every cell, and
+       Chrome would style them all again. */
+    &::after {
+      content: '';
+      @apply absolute;
+      inset: 0;
+    }
+    /* The head stays in reach. On the row, because Safari places nothing inside a head. */
+    > thead > tr {
+      position: relative;
+      z-index: var(--fui-z-raised);
+    }
   }
-  [data-fui='table'][aria-busy='true'] > thead > :last-child::after {
+  [data-fui='table'][aria-busy='true'] > thead > tr:last-child::after {
     content: '';
     @apply absolute;
     z-index: calc(var(--fui-z-raised) + 1);
@@ -3326,7 +3346,7 @@
       40% 100%;
     animation: fui-table-busy 1.2s linear infinite;
   }
-  [data-fui='table'][aria-busy='true']:dir(rtl) > thead > :last-child::after {
+  [data-fui='table'][aria-busy='true']:dir(rtl) > thead > tr:last-child::after {
     animation-direction: reverse;
   }
   @keyframes fui-table-busy {
@@ -3338,7 +3358,7 @@
     }
   }
   @media (prefers-reduced-motion: reduce) {
-    [data-fui='table'][aria-busy='true'] > thead > :last-child::after {
+    [data-fui='table'][aria-busy='true'] > thead > tr:last-child::after {
       background: var(--fui-accent);
       animation: fui-progress-pulse 2.4s ease-in-out infinite;
     }
@@ -3972,7 +3992,8 @@
       ):not([aria-busy='true']):where(
         :not([data-fui='button-group'] > *, [data-fui='button-group'] > * > *)
       )::before {
-      inset-inline: min(0px, calc((100% - var(--fui-touch-target)) / 2));
+      /* 44px on the smallest phone too. With large text it would reach out of the page. */
+      inset-inline: min(0px, calc((100% - min(var(--fui-touch-target), 13.75vw)) / 2));
     }
     :where(label:has([data-fui='switch'], [data-fui='checkbox'])) {
       @apply box-border inline-flex;
@@ -4185,7 +4206,7 @@
       --_bar: CanvasText;
     }
     /* The line is a gradient, which would be left out. */
-    [data-fui='table'][aria-busy='true'] > thead > :last-child::after {
+    [data-fui='table'][aria-busy='true'] > thead > tr:last-child::after {
       @apply forced-color-adjust-none;
       --fui-accent: Highlight;
     }

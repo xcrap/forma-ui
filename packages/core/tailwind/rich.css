@@ -1222,6 +1222,7 @@
     min-block-size: 0;
     max-block-size: 22rem;
     @apply overflow-auto;
+    container: fui-command / inline-size;
     scroll-padding-block: 1.25rem;
     padding: var(--_list-pad, var(--fui-space-2));
   }
@@ -1252,6 +1253,14 @@
     [data-opens]:has(> [data-part='shortcut'], > [data-part='trailing']) {
     --_opens: auto;
   }
+  /* With large text on a phone a name has no room for a word. What follows it goes under it. */
+  @container fui-command (width < 10em) {
+    :where([data-fui='command'])
+      [data-command]
+      > :is([data-part='shortcut'], [data-part='trailing']) {
+      grid-column: var(--_lead-end, 1);
+    }
+  }
   :where([data-fui='command']) [data-opens]::after {
     content: '';
     grid-area: 1 / -2;
@@ -1277,6 +1286,7 @@
   :where([data-fui='command'])
     [data-command]:has(> :is([data-fui='icon'], [data-part='leading']):first-child) {
     --_lead: auto;
+    --_lead-end: 2;
   }
   /*
     An icon, a face, a ring or a dot. All take the width of an icon, so the names under each other
@@ -1405,7 +1415,7 @@
   :where([data-fui='context'], [data-fui='popover']) [data-part='surface'] {
     @apply inset-auto;
     max-inline-size: calc(100vw - 0.75rem);
-    max-block-size: min(var(--fui-popover-available-height, 100dvh), calc(100dvh - 0.75rem));
+    max-block-size: min(var(--_popover-available-height, 100dvh), calc(100dvh - 0.75rem));
     @apply overflow-auto overscroll-contain;
   }
   :where([data-fui='popover']) {
@@ -1439,7 +1449,7 @@
     @apply text-fui-sm;
   }
   :where([data-fui='popover'][data-width='trigger']) > [data-part='surface'] {
-    inline-size: var(--fui-popover-trigger-width);
+    inline-size: var(--_popover-trigger-width);
     min-inline-size: 0;
     max-inline-size: calc(100vw - 0.75rem);
   }
@@ -2683,7 +2693,7 @@
     @apply opacity-fui-disabled cursor-not-allowed;
   }
   :where([data-fui='kanban']) [data-move] [data-part='direction-icon'] {
-    --fui-direction-icon-size: 0.875rem;
+    --_direction-icon-size: 0.875rem;
   }
   /* With a mouse the move buttons float over the corner of the card in use, away from its title.
      Touch and keyboard users never lose them. */

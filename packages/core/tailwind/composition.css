@@ -129,7 +129,10 @@
   /* The picture beside the text, as tall as the text needs. */
   [data-fui='card'][data-layout='media'] {
     @apply grid;
-    grid-template-columns: var(--fui-card-cover-width, minmax(4.5rem, 34%)) minmax(0, 1fr);
+    grid-template-columns: var(--fui-card-cover-width, minmax(min(4.5rem, 28vw), 34%)) minmax(
+        0,
+        1fr
+      );
     padding: 0;
   }
   /*
@@ -152,7 +155,9 @@
   }
   [data-fui='card'][data-layout='media'] > :not([data-part='cover']) {
     grid-column: 2;
-    padding: var(--_pad);
+    /* Large text beside a picture has little room, so the words come first. */
+    padding: var(--_pad) min(var(--_pad), 7.5vw);
+    @apply wrap-break-word;
   }
   [data-fui='card'][data-layout='media'] > [data-part='body'] ~ [data-part='footer'] {
     padding-block-start: 0;

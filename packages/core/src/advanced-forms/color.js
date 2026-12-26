@@ -146,7 +146,7 @@ export function enhanceColor(root) {
       if (!typing) text.value = value;
       text.setCustomValidity('');
     }
-    root.style.setProperty('--fui-color', input.value);
+    root.style.setProperty('--_color', input.value);
     alpha?.setAttribute('aria-valuetext', Math.round(color.alpha * 100) + '%');
     const off = input.matches(':disabled') || input.readOnly;
     let known = false;

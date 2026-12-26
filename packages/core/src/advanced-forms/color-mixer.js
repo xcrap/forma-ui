@@ -127,10 +127,10 @@ export function colorMixer(root, input, { field, onColor }) {
     if (floating) opener.disabled = off;
     plane.toggleAttribute('data-disabled', off);
     ['hue', 'x', 'y'].forEach((axis, index) =>
-      box.style.setProperty('--fui-mix-' + axis, String(values[index])),
+      box.style.setProperty('--_mix-' + axis, String(values[index])),
     );
     const color = `hsl(${values[0]} ${values[1]}% ${values[2]}%)`;
-    box.style.setProperty('--fui-mix', color);
+    box.style.setProperty('--_mix', color);
     return color;
   }
   function change() {

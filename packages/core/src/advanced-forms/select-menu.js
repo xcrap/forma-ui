@@ -351,7 +351,7 @@ export function enhanceSelectMenu(root) {
     panel.style.removeProperty('block-size');
     panel.style.removeProperty('inline-size');
     if (!inline)
-      panel.style.setProperty('--fui-picker-width', frame.getBoundingClientRect().width + 'px');
+      panel.style.setProperty('--_picker-width', frame.getBoundingClientRect().width + 'px');
     flyout.open(() => renderOptions(true));
     long.measure();
     // As wide as its longest option, also while a search leaves only short ones.

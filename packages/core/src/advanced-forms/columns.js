@@ -45,7 +45,7 @@ export function bindColumns(view, { lead = [], onPick }) {
       columns = units.map(column);
       view.replaceChildren(...lead, ...columns.map(({ element }) => element));
       view.toggleAttribute('data-single', columns.length === 1);
-      view.style.setProperty('--fui-time-columns', columns.length);
+      view.style.setProperty('--_time-columns', columns.length);
     }
     for (const [place, { cells }] of units.entries()) {
       const column = columns[place];

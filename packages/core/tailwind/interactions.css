@@ -188,14 +188,14 @@
   */
   @supports (anchor-name: --a) and (left: anchor(left)) {
     :where([data-fui='tabs'] > [role='tablist'], nav[data-fui='tabs']) {
-      anchor-scope: --fui-tab;
+      anchor-scope: --_current-tab;
       > :is([aria-selected='true'], [aria-current]) {
-        anchor-name: --fui-tab;
+        anchor-name: --_current-tab;
       }
       &::before {
         content: '';
         @apply absolute;
-        position-anchor: --fui-tab;
+        position-anchor: --_current-tab;
         /* Out of sight when no tab is chosen. With :has() for that, Safari would not glide. */
         inset: anchor(top, -9rem) anchor(right) anchor(bottom) anchor(left);
         @apply pointer-events-none;
@@ -448,7 +448,7 @@
 
   /*
     Menus, popovers, pickers and hints share one surface and one motion: they grow out of the edge
-    that faces the trigger and leave faster than they arrive. Scripts set --fui-overlay-origin once
+    that faces the trigger and leave faster than they arrive. Scripts set --_overlay-origin once
     the side is known, so a flipped panel still grows from its trigger.
   */
   :where(
@@ -470,7 +470,7 @@
     @apply text-fui-text font-fui;
     opacity: 0;
     transform: scale(0.97);
-    transform-origin: var(--fui-overlay-origin, top left);
+    transform-origin: var(--_overlay-origin, top left);
     transition:
       opacity var(--fui-duration-fade) var(--fui-ease),
       transform var(--fui-duration-fast) var(--fui-ease),
@@ -482,7 +482,7 @@
       transform: none;
     }
     &:where(:dir(rtl)) {
-      transform-origin: var(--fui-overlay-origin, top right);
+      transform-origin: var(--_overlay-origin, top right);
     }
     &:where(:popover-open, [data-open]) {
       opacity: 1;
@@ -699,12 +699,13 @@
   :where([data-fui='dropdown'], [data-fui='context'], [data-fui='command']) {
     --_row-size: calc(var(--fui-control-md) - var(--fui-space-1));
     --_row-type: var(--fui-type-base);
-    --_row-pad: calc(var(--fui-space-1) * 2.5);
+    /* With large text on a phone the words need the room more than the gaps do. */
+    --_row-pad: min(var(--fui-space-1) * 2.5, 3.2vw);
     --_row-icon: 1rem;
     /* The palette is read across a table, and a menu beside its button. */
     &[data-fui='command']:not([data-appearance='frameless']) {
       --_row-size: var(--fui-control-md);
-      --_row-pad: var(--fui-space-3);
+      --_row-pad: min(var(--fui-space-3), 3.75vw);
     }
     &[data-size='sm'] {
       --_row-size: var(--fui-control-sm);
@@ -714,7 +715,7 @@
     &[data-size='lg'] {
       --_row-size: calc(var(--fui-control-lg) - var(--fui-space-1));
       --_row-type: var(--fui-type-md);
-      --_row-pad: var(--fui-space-3);
+      --_row-pad: min(var(--fui-space-3), 3.75vw);
       --_row-icon: 1.25rem;
     }
   }
@@ -985,8 +986,8 @@
     @apply contents;
   }
   :where([data-fui='dropdown']) > [data-part='panel'] {
-    inset: var(--fui-dropdown-y, auto) auto auto var(--fui-dropdown-x, auto);
-    max-block-size: min(var(--fui-dropdown-room, 100dvh), calc(100dvh - 0.75rem));
+    inset: var(--_dropdown-y, auto) auto auto var(--_dropdown-x, auto);
+    max-block-size: min(var(--_dropdown-room, 100dvh), calc(100dvh - 0.75rem));
   }
   /*
     The panel may shrink to the room on its side and scroll. The minimum is what makes it flip:
@@ -996,22 +997,22 @@
     The last two options are for a panel too wide to start or end at its trigger. Chrome tries
     five at most, so there is no place for more.
   */
-  @position-try --fui-dropdown-wide {
+  @position-try --_dropdown-wide {
     position-area: block-end span-all;
     justify-self: anchor-center;
     margin-inline: 0.375rem;
   }
   @supports (position-area: block-end span-inline-end) and (position-try-fallbacks: flip-block) {
     :where([data-fui='dropdown']) > [data-part='panel']:where(:not([data-placed])) {
-      --_half: max(6rem, 50dvh - var(--fui-dropdown-trigger, 3rem) / 2 - 1.25rem);
+      --_half: max(6rem, 50dvh - var(--_dropdown-trigger, 3rem) / 2 - 1.25rem);
       @apply inset-auto;
       position-area: block-end span-inline-end;
       position-try-fallbacks:
         flip-block,
         flip-inline,
         flip-block flip-inline,
-        --fui-dropdown-wide,
-        --fui-dropdown-wide flip-block;
+        --_dropdown-wide,
+        --_dropdown-wide flip-block;
       justify-self: start;
       max-block-size: calc(100% - 0.75rem);
       min-block-size: var(--_content, calc-size(fit-content, min(size, var(--_half))));
@@ -1034,7 +1035,7 @@
     lengths, so a variable that the author sets on the dialog or around it always wins.
   */
   :where([data-fui='dialog']) {
-    --fui-dialog-pad: var(--fui-dialog-padding, var(--fui-space-7));
+    --_dialog-pad: var(--fui-dialog-padding, var(--fui-space-7));
     --_line: transparent;
     --_wide: 28rem;
     --_title: var(--fui-type-lg);
@@ -1044,7 +1045,7 @@
     inline-size: min(var(--fui-dialog-width, var(--_wide)), calc(100vw - 2rem));
     block-size: var(--fui-dialog-height, fit-content);
     max-block-size: calc(100% - 2rem);
-    padding: var(--fui-dialog-pad);
+    padding: var(--_dialog-pad);
     border: var(--fui-line-width) solid var(--fui-dialog-border, var(--_line));
     border-radius: var(--_corner);
     box-shadow: var(--fui-dialog-shadow, var(--fui-shadow-lg));
@@ -1068,12 +1069,12 @@
       var(--fui-duration-fade);
   }
   :where([data-fui='dialog'][data-size='sm']) {
-    --fui-dialog-pad: var(--fui-dialog-padding, var(--fui-space-6));
+    --_dialog-pad: var(--fui-dialog-padding, var(--fui-space-6));
     --_wide: 22rem;
     --_title: var(--fui-type-md);
   }
   :where([data-fui='dialog'][data-size='lg']) {
-    --fui-dialog-pad: var(--fui-dialog-padding, var(--fui-space-8));
+    --_dialog-pad: var(--fui-dialog-padding, var(--fui-space-8));
     --_wide: 42rem;
     --_title: var(--fui-type-xl);
   }
@@ -1123,12 +1124,12 @@
     @apply grid place-items-center;
     /* Centers the control on the first line of the title. */
     inset-block-start: calc(
-      var(--fui-dialog-pad, var(--fui-space-7)) + var(--_title) * 0.675 - var(--_hit) / 2
+      var(--_dialog-pad, var(--fui-space-7)) + var(--_title) * 0.675 - var(--_hit) / 2
     );
     /* The glyph, and not the box around it, ends where the text does. */
     inset-inline-end: max(
       var(--fui-space-2),
-      calc(var(--fui-dialog-pad, var(--fui-space-7)) - (var(--_hit) - 0.625rem) / 2)
+      calc(var(--_dialog-pad, var(--fui-space-7)) - (var(--_hit) - 0.625rem) / 2)
     );
     inline-size: var(--_hit);
     min-inline-size: 0;
@@ -1193,8 +1194,8 @@
     --_edge: linear-gradient(var(--fui-border) 0 0) 0 / 100% 1px no-repeat;
     flex: 1 1 auto;
     min-block-size: 0;
-    margin-inline: calc(var(--fui-dialog-pad) * -1);
-    padding: var(--fui-space-2) var(--fui-dialog-pad);
+    margin-inline: calc(var(--_dialog-pad) * -1);
+    padding: var(--fui-space-2) var(--_dialog-pad);
     @apply overflow-auto overscroll-contain;
     background: var(--_cover), var(--_cover), var(--_edge), var(--_edge);
     background-position-y: top, bottom, 1px, calc(100% - 1px);
@@ -1580,7 +1581,7 @@
   }
 }
 /* Only for the surface itself. What is in it would be styled again for a value that it never uses. */
-@property --fui-overlay-origin {
+@property --_overlay-origin {
   syntax: '*';
   inherits: false;
 }

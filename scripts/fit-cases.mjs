@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { catalogData } from './catalog-data.mjs';
 import { patience } from './patience.mjs';
 
 /*
@@ -11,6 +14,7 @@ const root = new URL('../', import.meta.url);
 const read = (path) => readFile(new URL(path, root), 'utf8');
 const example = async (path) =>
   (await read(`catalog/${path}.html`)).replace(/<script[^]*?<\/script>/g, '');
+const viewport = '<meta name="viewport" content="width=device-width">';
 const link = '<link rel="stylesheet" href="/forma/styles/index.css">';
 const script = `<script type="module">import { enhance, whenReady } from '/forma/src/index.js';
   enhance(); await whenReady(); document.documentElement.dataset.done = '';</script>`;
@@ -26,9 +30,13 @@ export async function checkFit(browser, url) {
     await page.goto(url + 'empty');
     const draw = async (body, head = link) => {
       await page.setContent(
-        `<!doctype html><html lang="en" data-fui="page"><head>${head}</head><body>${body}</body></html>`,
+        `<!doctype html><html lang="en" data-fui="page"><head>${viewport}${head}</head>
+          <body>${body}</body></html>`,
         { waitUntil: 'load' },
       );
+      // Without the tag for the viewport a phone lays a page out 980 px wide, and nothing fails.
+      const width = await page.evaluate(() => document.documentElement.clientWidth);
+      assert.equal(width, page.viewportSize().width, 'the page is as wide as the device');
       // Words change their width when their font comes.
       await page.evaluate(() => document.fonts.ready.then(() => {}));
     };
@@ -45,12 +53,14 @@ export async function checkFit(browser, url) {
   await open({}, checkCorner);
   await open({}, checkBar);
   await open({}, checkPanel);
+  await open({}, checkBusy);
   await open({}, checkMasks);
-  await open({}, checkNames);
+  await checkNames();
   await open({}, checkReset);
   await open(phone, checkReset);
   await open({}, checkMenu);
   await open(phone, checkLargeText);
+  await open({ ...phone, viewport: { width: 320, height: 800 } }, checkSmallPhone);
   await open(phone, checkTargets);
 }
 
@@ -313,39 +323,78 @@ async function checkPanel(page, draw) {
 async function checkMasks(page, draw) {
   await draw('');
   const mixed = await page.evaluate(() => {
-    const found = [];
+    const lines = [];
     const look = (rules) => {
       for (const rule of rules) {
         for (const line of rule.style?.cssText.split('; ') ?? [])
-          if (/^(mask|background)/.test(line) && line.includes('url(') && line.includes('var('))
-            found.push(rule.selectorText);
+          lines.push([rule.selectorText, line]);
         if (rule.styleSheet) look(rule.styleSheet.cssRules);
         if (rule.cssRules) look(rule.cssRules);
       }
     };
     for (const sheet of document.styleSheets) look(sheet.cssRules);
-    return found;
+    // Variables that hold an address, or the name of one that does.
+    const pictures = new Set(['--fui-icon-image', '--fui-rating-icon']);
+    for (const [, line] of lines)
+      if (/^--[\w-]+:.*url\(/.test(line)) pictures.add(line.split(':')[0]);
+    const read = (line) => [...new Set(line.match(/(?<=var\()--[\w-]+/g))];
+    return lines
+      .filter(([, line]) => /^(-webkit-)?mask(-image)?:/.test(line))
+      .filter(([, line]) => {
+        const names = read(line);
+        const picture = line.includes('url(') || names.some((name) => pictures.has(name));
+        return picture && names.some((name) => !pictures.has(name));
+      })
+      .map(([selector]) => selector);
   });
   assert.deepEqual(mixed, [], 'an address and a variable in one line');
 }
 
+/** While rows are fetched again the pointer does not reach the old ones, but still the head. */
+async function checkBusy(page, draw) {
+  const cell = (name) => `<tr><td><button data-fui="button">${name}</button></td></tr>`;
+  for (const place of ['', 'data-sticky="head"', 'data-sticky="both"']) {
+    await draw(`<div data-fui="table-scroll" ${place}><table data-fui="table" aria-busy="true">
+      <thead>${cell('Name')}</thead><tbody>${cell('Edit')}</tbody><tfoot>${cell('Add')}</tfoot>
+    </table></div>`);
+    const reached = await page.locator('button').evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const { x, y, width, height } = button.getBoundingClientRect();
+        return button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+      }),
+    );
+    assert.deepEqual(reached, [true, false, false], `a busy table ${place} and the pointer`);
+  }
+}
+
 /** What the library only tells itself has a private name, so nobody builds on it. */
-async function checkNames(page, draw) {
-  await draw('<span data-fui="badge" data-tone="info">New</span><div data-fui="otp-input"></div>');
-  const found = await page.evaluate(() => {
-    const names = ['tone', 'tone-soft', 'on-tone', 'strength', 'strength-steps', 'code-length'];
-    const css = [];
-    const look = (rules) => {
-      for (const rule of rules) {
-        if (rule.styleSheet) look(rule.styleSheet.cssRules);
-        else css.push(rule.cssText);
-      }
-    };
-    for (const sheet of document.styleSheets) look(sheet.cssRules);
-    const all = css.join('');
-    return names.filter((name) => new RegExp(`--fui-${name}[:,) ]`).test(all));
-  });
-  assert.deepEqual(found, [], 'private values with a public name');
+async function checkNames() {
+  const all = async (...patterns) =>
+    (await Promise.all(globSync(patterns, { cwd: fileURLToPath(root) }).map(read))).join('\n');
+  const names = (text) => text.replace(/\/\*[^]*?\*\//g, '').match(/--fui-[a-z0-9-]*/g) ?? [];
+  const tokens = await read('packages/core/styles/tokens.css');
+  const uses = await read('catalog/components/token-uses.ts');
+  const { styling } = await catalogData({ agent: true });
+  const documented = new Set([
+    // The page of the variables lists every one with a value, and some that only have a use.
+    ...[...tokens.matchAll(/^\s*(--fui-[\w-]+):/gm)].map(([, name]) => name),
+    ...[...uses.matchAll(/^ {2}'?([\w-]+)'?:/gm)].map(([, name]) => '--fui-' + name),
+    ...Object.values(styling).flatMap((knobs) => knobs.map(({ name }) => name)),
+    ...names(await all('catalog/reference.ts', 'catalog/families/*.ts')),
+    ...names(await all('catalog/components/GuidesStack.tsx')),
+  ]);
+  const used = names(
+    tokens +
+      (await all(
+        'packages/core/tailwind/**/*.css',
+        'packages/tailwind/*.css',
+        'packages/core/src/**/*.js',
+        'packages/react/src/**/*.{ts,tsx}',
+      )),
+  );
+  // A look hands its colors to the variables under names of its own. `--fui-` alone is a type.
+  const open = used.filter((name) => !/^--fui-(look(-|$)|$)/.test(name) && !documented.has(name));
+  assert.deepEqual([...new Set(open)], [], 'a public name that no page explains: use --_ for it');
 }
 
 /** Tailwind resets every element. What a component does not say itself would change with that. */
@@ -401,12 +450,14 @@ async function checkMenu(page, draw) {
   await draw(
     `<div style="inline-size: 24rem">${menu('full', '')}${menu('value', 'data-full-width="false"')}
     ${menu('filter', 'data-layout="inline"')}
+    ${menu('set', 'style="--fui-field-width: 180px"')}
     <select data-fui="select" data-full-width="false" id="native"><option>Live</option></select>
     </div>${script}`,
   );
   const button = (id) => `#${id} [data-part="trigger"]`;
   await page.locator(button('value')).waitFor({ timeout: patience });
   near((await boxOf(page, button('full'))).width, 384, 'a select fills its field');
+  near((await boxOf(page, button('set'))).width, 180, 'a select has the width that is set');
   for (const selector of [button('value'), '#native']) {
     const { width } = await boxOf(page, selector);
     assert.ok(width < 120, `${selector} is as wide as its value: ${width}`);
@@ -424,7 +475,7 @@ async function checkMenu(page, draw) {
 
 /** Text of twice the size on a phone: rows wrap, and nobody has to read one letter after another. */
 async function checkLargeText(page, draw) {
-  for (const path of [
+  await checkWords(page, draw, [
     'variants/item/list-of-rows',
     'variants/meter/thresholds',
     'variants/number-input/quantity-stepper',
@@ -434,16 +485,43 @@ async function checkLargeText(page, draw) {
     'variants/kanban/limits-and-actions',
     'variants/calendar/crossing-prices',
     'snippets/tree',
-  ]) {
+  ]);
+}
+
+/** The same on the smallest phone, and for the examples that bring styles of their own. */
+async function checkSmallPhone(page, draw) {
+  await checkWords(page, draw, [
+    'variants/avatar/group-of-people',
+    'variants/callout/actions-in-the-row',
+    'variants/callout/dismiss-and-act',
+    'variants/card/one-link',
+    'variants/command/faces-and-dots',
+    'variants/composer/annotated-proof',
+    'variants/heatmap/full-year',
+    'variants/icon/sizes',
+    'variants/meter/rings',
+    'variants/navbar/bottom-of-a-phone',
+    'variants/pagination/large-result-list',
+    'variants/rating/average-score',
+    'snippets/file-picker',
+  ]);
+}
+
+async function checkWords(page, draw, paths) {
+  const samples = `<style>${await read('catalog/styles/preview.css')}</style>`;
+  for (const path of paths) {
     await draw(
-      `<main style="padding: 1rem">${await example(path)}</main>${script}`,
+      `<main data-preview-content>${await example(path)}</main>${script}`,
       link +
-        '<style>html { font-size: 200% } body { margin: 0; font-family: var(--fui-font) }</style>',
+        samples +
+        // A margin that does not grow with the text, so what goes wrong is up to the component.
+        '<style>html { font-size: 200% } body { margin: 16px; font-family: var(--fui-font) }</style>',
     );
     await page.locator('html[data-done]').waitFor({ state: 'attached', timeout: patience });
-    const { wide, thin, hidden, over } = await page.evaluate(() => {
+    const { wide, thin, broken, hidden, over, out } = await page.evaluate(() => {
       const { scrollWidth, clientWidth } = document.documentElement;
       const words = [];
+      const broken = [];
       const walker = document.createTreeWalker(
         document.querySelector('main'),
         NodeFilter.SHOW_TEXT,
@@ -456,11 +534,36 @@ async function checkLargeText(page, draw) {
         const range = document.createRange();
         range.selectNodeContents(walker.currentNode);
         words.push({ text, parent: parentElement, boxes: [...range.getClientRects()] });
+        for (const { 0: word, index } of walker.currentNode.data.matchAll(/[\p{L}\p{N}]+/gu)) {
+          range.setStart(walker.currentNode, index);
+          range.setEnd(walker.currentNode, index + word.length);
+          const tops = [...range.getClientRects()].map(({ top }) => Math.round(top));
+          if (new Set(tops).size > 1) broken.push(word);
+        }
       }
       const lines = ({ boxes }) => new Set(boxes.map((box) => Math.round(box.top))).size;
       const prices = words.filter(({ parent }) => parent.matches('[data-part="days"] small'));
+      const end = document.querySelector('main').getBoundingClientRect().right;
+      // A row that scrolls, or that ends in dots, goes on behind its edge.
+      const cut = (part) =>
+        part.localName !== 'main' &&
+        (getComputedStyle(part).overflowX !== 'visible' || cut(part.parentElement));
       return {
         wide: scrollWidth - clientWidth,
+        // What stands in a row stays inside of it, and all words stay inside of the page.
+        out: [...document.querySelectorAll('[data-part="browse"], [data-part="legend"]')]
+          .filter((part) => {
+            const { right } = part.getBoundingClientRect();
+            return right > part.parentElement.getBoundingClientRect().right + 1;
+          })
+          .map((part) => part.dataset.part)
+          .concat(
+            words
+              .filter(({ parent }) => !cut(parent))
+              .filter(({ boxes }) => boxes.some((box) => box.right > end + 1))
+              .map(({ text }) => text),
+          ),
+        broken,
         thin: words
           .filter((one) => lines(one) > 2 && one.text.length / lines(one) < 3)
           .map(({ text }) => text),
@@ -475,6 +578,8 @@ async function checkLargeText(page, draw) {
     });
     assert.ok(wide <= 0, `${path} with large text is ${wide} px wider than a phone`);
     assert.deepEqual(thin, [], path + ' with large text has lines of one or two letters');
+    assert.deepEqual(broken, [], path + ' with large text breaks a word');
+    assert.deepEqual(out, [], path + ' with large text has parts that stick out');
     assert.deepEqual(hidden, [], path + ' with large text hides a name');
     assert.equal(over, 0, path + ' with large text has words over each other');
   }

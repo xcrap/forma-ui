@@ -436,12 +436,12 @@
     --_thickness: var(--fui-meter-height, 0.5rem);
     --_round: var(--fui-meter-radius, var(--fui-radius-full));
     @apply grid;
-    /* A long value breaks before the label has no room for a word. */
-    grid-template-columns: minmax(0, 1fr) fit-content(50%);
+    /* A long value breaks before the label has no room for a word, also when the text is large. */
+    grid-template-columns: minmax(min(3.75em, 30vw), 1fr) fit-content(50%);
     @apply items-baseline;
     /* In a row with something taller the bar would grow with the row. */
     align-content: start;
-    gap: var(--fui-space-2) var(--fui-space-4);
+    gap: var(--fui-space-2) min(var(--fui-space-4), 5vw);
     @apply inline-full;
   }
   [data-fui='meter'][data-size='sm'] {
@@ -607,11 +607,12 @@
     100 it is given back, because two round caps that only touch leave a notch.
   */
   [data-fui='meter'][data-variant='ring'] {
-    --_diameter: var(--fui-meter-width, 5.5rem);
+    /* With large text on a phone the ring leaves room for the words beside it. */
+    --_diameter: var(--fui-meter-width, min(5.5rem, 34vw));
     --_ring: 3;
     grid-template-columns: var(--_diameter) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto auto 1fr;
-    gap: 0 var(--fui-space-4);
+    gap: 0 min(var(--fui-space-4), 5vw);
     @apply items-center inline-auto;
   }
   [data-fui='meter'][data-variant='ring'][data-size='sm'] {
@@ -620,7 +621,7 @@
     @apply gap-x-fui-3;
   }
   [data-fui='meter'][data-variant='ring'][data-size='lg'] {
-    --_diameter: var(--fui-meter-width, 8.5rem);
+    --_diameter: var(--fui-meter-width, min(8.5rem, 42.5vw));
     --_ring: 2.5;
     @apply gap-x-fui-5;
   }
@@ -642,7 +643,8 @@
     grid-area: 1 / 1 / -1 / 2;
   }
   [data-fui='meter'][data-variant='ring'] > [data-part='value'] {
-    @apply text-fui-text text-fui-lg;
+    @apply text-fui-text;
+    font-size: min(var(--fui-type-lg), 9vw);
     font-weight: var(--fui-weight-medium);
     line-height: 1.1;
     letter-spacing: var(--fui-tracking-lg);
@@ -960,9 +962,12 @@
     @apply flex items-center;
     gap: 3px;
     @apply ms-auto;
+    /* The steps get narrow before a word sticks out. */
+    min-inline-size: 0;
   }
   [data-fui='heatmap'] [data-part='legend'] > span {
     inline-size: 0.625rem;
+    min-inline-size: 0.1875rem;
     block-size: 0.625rem;
   }
   [data-fui='heatmap'] [data-part='legend'] > :first-child {

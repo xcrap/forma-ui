@@ -1537,11 +1537,11 @@
     }
   }
   :where([data-fui='autocomplete']) [data-part='suggestions'] {
-    inline-size: min(var(--fui-suggestion-width, 16rem), calc(100vw - 0.75rem));
+    inline-size: min(var(--_suggestion-width, 16rem), calc(100vw - 0.75rem));
     @apply overflow-hidden;
   }
   :where([data-fui='autocomplete']) [data-part='list'] {
-    max-block-size: min(15.5rem, calc(var(--fui-picker-cap, 100vh) - 2px));
+    max-block-size: min(15.5rem, calc(var(--_picker-cap, 100vh) - 2px));
     @apply p-fui-1-5 scroll-py-fui-6;
   }
   /* A list without rows says why, and shows that more may come. */
@@ -1713,7 +1713,7 @@
     }
     [data-part='time'] {
       @apply grid;
-      grid-template-columns: repeat(var(--fui-time-columns), minmax(max-content, 1fr));
+      grid-template-columns: repeat(var(--_time-columns), minmax(max-content, 1fr));
       @apply flex-1 gap-x-fui-1;
       padding: var(--fui-space-3) var(--_inset) var(--_inset);
       /* Hours come before minutes in every language. */
@@ -2059,7 +2059,7 @@
     @apply rounded-fui-sm;
     background:
       linear-gradient(#fff, rgb(255 255 255 / 0%) 50%, rgb(0 0 0 / 0%) 50%, #000),
-      linear-gradient(to right, #808080, hsl(var(--fui-mix-hue) 100% 50%));
+      linear-gradient(to right, #808080, hsl(var(--_mix-hue) 100% 50%));
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 6%, transparent);
     @apply cursor-crosshair;
     direction: ltr;
@@ -2067,15 +2067,15 @@
     &::after {
       content: '';
       @apply absolute;
-      left: calc(var(--fui-mix-x) * 1%);
-      bottom: calc(var(--fui-mix-y) * 1%);
+      left: calc(var(--_mix-x) * 1%);
+      bottom: calc(var(--_mix-y) * 1%);
       @apply box-border;
       inline-size: 1.125rem;
       block-size: 1.125rem;
       margin: -0.5625rem;
       border: 3px solid #fff;
       border-radius: 50%;
-      background: var(--fui-mix);
+      background: var(--_mix);
       box-shadow:
         0 0 0 1px var(--_rim, rgb(0 0 0 / 16%)),
         0 1px 4px rgb(0 0 0 / 28%),
@@ -2125,7 +2125,7 @@
     border: 0;
     border-radius: 0.25rem / calc(0.25rem + var(--_reach, 0.5rem));
     background:
-      linear-gradient(to right, transparent, var(--fui-color)) content-box,
+      linear-gradient(to right, transparent, var(--_color)) content-box,
       repeating-conic-gradient(#ccc 0% 25%, #fff 0% 50%) 0 0 / 0.5rem 0.5rem content-box;
     @apply cursor-pointer;
     direction: ltr;
@@ -2445,7 +2445,7 @@
       margin-inline: 0.15625rem;
     }
     [data-part='picker'] {
-      inline-size: min(max(var(--fui-picker-width, 0px), 17rem), 100vw - 1rem);
+      inline-size: min(max(var(--_picker-width, 0px), 17rem), 100vw - 1rem);
     }
     [data-part='option'] > [data-part='symbol'] {
       @apply self-center;

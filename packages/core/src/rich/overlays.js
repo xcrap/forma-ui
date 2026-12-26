@@ -28,11 +28,11 @@ function floating(root, panel, triggerOf, { onOpen, onClose, onEscape, about } =
   function place() {
     if (!isOpen()) return;
     const from = triggerOf() ?? root;
-    const cap = '--fui-popover-available-height';
+    const cap = '--_popover-available-height';
     if (!origin) {
       const anchor = from.getBoundingClientRect();
       if (root.dataset.width === 'trigger')
-        panel.style.setProperty('--fui-popover-trigger-width', anchor.width + 'px');
+        panel.style.setProperty('--_popover-trigger-width', anchor.width + 'px');
       const wanted = placementOf(root, { side: 'bottom', gap: 6, align: root.dataset.align });
       // Beside its trigger a panel lines up with the middle of it.
       const beside = wanted.side === 'left' || wanted.side === 'right';

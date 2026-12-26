@@ -176,14 +176,14 @@
     border-radius: var(--_corner) var(--_corner) var(--_round) var(--_round);
   }
   [data-fui='dialog'][data-layout='sheet'][data-side='bottom'] {
-    padding-block-end: max(var(--fui-dialog-pad), env(safe-area-inset-bottom));
+    padding-block-end: max(var(--_dialog-pad), env(safe-area-inset-bottom));
   }
   [data-fui='dialog'][data-layout='sheet'][data-side='top'] {
     --_y: -1;
     inset: var(--_sheet-gap) var(--_sheet-gap) auto;
     border-width: var(--_sheet-rim) var(--_sheet-rim) var(--fui-line-width);
     border-radius: var(--_round) var(--_round) var(--_corner) var(--_corner);
-    padding-block-start: max(var(--fui-dialog-pad), env(safe-area-inset-top));
+    padding-block-start: max(var(--_dialog-pad), env(safe-area-inset-top));
   }
   /* Across the window a size is a height: up to half of it, most of it, or all but a strip. */
   [data-fui='dialog'][data-layout='sheet'][data-side][data-size='sm'] {
@@ -245,10 +245,10 @@
   [data-fui='dialog']:is([data-layout='sheet'], [data-layout='full'])
     > :is([data-part='footer'], [data-fui='cluster'][data-align='end']) {
     @apply sticky;
-    inset-block-end: calc(var(--fui-dialog-pad) * -1);
+    inset-block-end: calc(var(--_dialog-pad) * -1);
     @apply flex-none;
-    margin: auto calc(var(--fui-dialog-pad) * -1) calc(var(--fui-dialog-pad) * -1);
-    padding: var(--fui-space-4) var(--fui-dialog-pad);
+    margin: auto calc(var(--_dialog-pad) * -1) calc(var(--_dialog-pad) * -1);
+    padding: var(--fui-space-4) var(--_dialog-pad);
     border-block-start: var(--fui-line-width) solid transparent;
     background: var(--_fill);
   }

@@ -406,8 +406,8 @@
 
   [data-part='direction-icon'][data-direction] {
     /* The original arrow text still works without styles. */
-    inline-size: var(--fui-direction-icon-size, 0.875rem);
-    block-size: var(--fui-direction-icon-size, 0.875rem);
+    inline-size: var(--_direction-icon-size, 0.875rem);
+    block-size: var(--_direction-icon-size, 0.875rem);
     font-size: 0;
     @apply align-middle;
   }

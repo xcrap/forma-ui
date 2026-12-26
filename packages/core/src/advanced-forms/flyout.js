@@ -69,11 +69,11 @@ export function bindFlyout(
   function position(measure) {
     if (inline || panel.hidden) return;
     const rtl = win.getComputedStyle(root).direction === 'rtl';
-    if (measure) panel.style.removeProperty('--fui-picker-cap');
+    if (measure) panel.style.removeProperty('--_picker-cap');
     const field = boxOf();
     const place = placeBeside(panel, field, {
       gap: 6,
-      cap: measure ? '--fui-picker-cap' : '--_cap',
+      cap: measure ? '--_picker-cap' : '--_cap',
       // A panel that is wider than its field starts where the field does.
       rtl: rtl !== (end && reference.offsetWidth > panel.offsetWidth),
     });
@@ -211,7 +211,7 @@ export function bindFlyout(
     panel.dataset.placement = 'floating';
     panel.setAttribute('popover', 'manual');
     panel.showPopover();
-    panel.style.removeProperty('--fui-picker-cap');
+    panel.style.removeProperty('--_picker-cap');
     settle();
     makeRoom();
     // The field keeps the focus while its list is open.

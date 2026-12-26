@@ -458,15 +458,15 @@
   /* The line under the bar comes once something has gone under it. */
   @supports (animation-timeline: scroll()) and (timeline-scope: --a) {
     [data-fui='sidebar'] > [data-part='content'] {
-      timeline-scope: --fui-sidebar-body;
+      timeline-scope: --_sidebar-body;
       > [data-part='bar'] {
         border-color: var(--_float-line, transparent);
         animation: fui-sidebar-line 1ms linear both;
-        animation-timeline: --fui-sidebar-body;
+        animation-timeline: --_sidebar-body;
         animation-range: 0 1rem;
       }
       > [data-part='body'] {
-        scroll-timeline: --fui-sidebar-body;
+        scroll-timeline: --_sidebar-body;
       }
     }
     [data-fui='sidebar'][data-scroll='page'] > [data-part='content'] > [data-part='bar'] {

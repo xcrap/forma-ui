@@ -171,7 +171,7 @@ export function enhanceAutocomplete(root) {
     }
     active = -1;
     input.removeAttribute('aria-activedescendant');
-    panel.style.setProperty('--fui-suggestion-width', input.getBoundingClientRect().width + 'px');
+    panel.style.setProperty('--_suggestion-width', input.getBoundingClientRect().width + 'px');
     const wasOpen = flyout.isOpen;
     flyout.open();
     if (!wasOpen) long.measure();

@@ -119,18 +119,18 @@
   */
   @supports (anchor-name: --a) and (left: anchor(left)) {
     [data-fui='segmented'] label:has(:checked) {
-      anchor-name: --fui-segment;
+      anchor-name: --_segment;
       background: none;
       box-shadow: none;
     }
     /* Or Safari takes the choice of another control for a thumb inside an open panel. */
     [data-fui='segmented'] > [data-part='track'] {
-      anchor-scope: --fui-segment;
+      anchor-scope: --_segment;
     }
     [data-fui='segmented'] > [data-part='track']::before {
       content: '';
       @apply absolute;
-      position-anchor: --fui-segment;
+      position-anchor: --_segment;
       inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
       background: var(--_thumb);
       box-shadow: var(--_thumb-shadow);
@@ -746,7 +746,11 @@
     @apply absolute;
     inset: 0;
     background: var(--fui-control-strong);
-    mask: var(--_empty) 0 0 / var(--_star) var(--_star) space no-repeat;
+    /* In parts, as the icons are, for Safari. */
+    mask-image: var(--_empty);
+    mask-repeat: space no-repeat;
+    mask-position: 0 0;
+    mask-size: var(--_star) var(--_star);
   }
   [data-fui='rating'][role='img']::after {
     background: var(--_ink);

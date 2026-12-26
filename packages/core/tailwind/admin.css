@@ -92,8 +92,8 @@
     @apply inline-full text-fui-muted cursor-pointer;
   }
   :where([data-fui='file-picker']) ::file-selector-button {
-    @apply box-border me-fui-3;
-    padding: 0 var(--fui-space-3);
+    @apply box-border me-fui-3 max-inline-full;
+    padding: 0 min(var(--fui-space-3), 3.75vw);
     block-size: var(--_box);
     border: 0;
     border-radius: var(--_nest);
@@ -133,15 +133,17 @@
     }
   }
   :where([data-fui='file-picker']) > [data-part='face'] {
-    @apply flex items-center gap-fui-3 pe-fui-3;
+    @apply flex items-center gap-fui-3;
+    padding-inline-end: min(var(--fui-space-3), 3.75vw);
   }
   :where([data-fui='file-picker']) [data-part='browse'] {
-    @apply grid place-items-center flex-none;
-    block-size: var(--_box);
-    @apply px-fui-3;
+    /* Large text on a phone breaks between two words, and never inside of one. */
+    @apply grid place-items-center flex-none max-inline-full text-center;
+    min-block-size: var(--_box);
+    padding-inline: min(var(--fui-space-3), 3.75vw);
     border-radius: var(--_nest);
     background: var(--_field-part, var(--fui-subtle));
-    font: var(--fui-weight-medium) var(--fui-type-sm) / 1.125rem var(--fui-font);
+    font: var(--fui-weight-medium) min(var(--fui-type-sm), 6vw) / 1.125rem var(--fui-font);
     transition:
       background-color var(--fui-duration-fast) var(--fui-ease),
       transform var(--fui-duration-fast) var(--fui-ease);

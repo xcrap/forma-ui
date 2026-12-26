@@ -70,9 +70,9 @@ export function enhanceDropdown(root) {
     const box = anchor().getBoundingClientRect();
     const isRtl = win.getComputedStyle(anchor()).direction === 'rtl';
     const rtl = isRtl !== (root.dataset.align === 'end');
-    const { x, y } = placeBeside(surface, box, { gap: 6, cap: '--fui-dropdown-room', rtl });
-    surface.style.setProperty('--fui-dropdown-x', x + 'px');
-    surface.style.setProperty('--fui-dropdown-y', y + 'px');
+    const { x, y } = placeBeside(surface, box, { gap: 6, cap: '--_dropdown-room', rtl });
+    surface.style.setProperty('--_dropdown-x', x + 'px');
+    surface.style.setProperty('--_dropdown-y', y + 'px');
     setOverlayOrigin(surface, box, x, y);
   }
 
@@ -269,7 +269,7 @@ export function enhanceDropdown(root) {
       (event) => {
         followInput(surface);
         noteOutside(root, event);
-        surface.style.setProperty('--fui-dropdown-trigger', anchor().offsetHeight + 'px');
+        surface.style.setProperty('--_dropdown-trigger', anchor().offsetHeight + 'px');
         // Before the first frame, but not before there is something to measure.
         if (measured && event.newState === 'open') win.requestAnimationFrame(measure);
       },

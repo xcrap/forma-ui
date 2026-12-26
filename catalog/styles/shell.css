@@ -399,7 +399,7 @@ main#main-content:focus {
   --rail-bg: var(--fui-overlay);
   --fui-field-bg: var(--quiet);
   --fui-dialog-width: 19rem;
-  --fui-dialog-pad: 0px;
+  --fui-dialog-padding: 0px;
 }
 .phone-menu > h1 {
   @apply flex items-center box-border;

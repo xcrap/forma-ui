@@ -2,7 +2,7 @@
 export function setOverlayOrigin(surface, anchor, left, top) {
   const within = (value, size) => Math.round(Math.max(0, Math.min(value, size))) + 'px';
   surface.style.setProperty(
-    '--fui-overlay-origin',
+    '--_overlay-origin',
     within(anchor.left + anchor.width / 2 - left, surface.offsetWidth) +
       ' ' +
       within(anchor.top + anchor.height / 2 - top, surface.offsetHeight),

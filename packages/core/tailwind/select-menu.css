@@ -19,10 +19,11 @@
     @apply relative;
     min-inline-size: 0;
   }
-  [data-fui='select-menu'][data-full-width='false']:not([data-layout='inline'])
-    > :is([data-part='actions'], [data-fui='select']),
-  [data-fui='field'][data-full-width='false'] > [data-fui='select-menu'] > [data-part='actions'] {
-    @apply inline-fit max-inline-full;
+  /* The button fills this part, which is as wide as the select that it takes the place of. */
+  [data-fui='select-menu']:not([data-layout='inline'], [data-part='phone-fields'] > *)
+    > :is([data-part='actions'], [data-fui='select']) {
+    inline-size: var(--fui-field-width, 100%);
+    @apply max-inline-full;
   }
   [data-fui='select-menu'] [data-part='trigger'] {
     @apply flex items-center gap-fui-2 inline-full;
@@ -66,12 +67,12 @@
     @apply flex flex-col;
     /* As wide as its button, and wider for longer options, up to the window. */
     @apply inline-max;
-    min-inline-size: min(var(--fui-picker-width, 18rem), 100%);
-    max-inline-size: min(max(22rem, var(--fui-picker-width, 0px)), 100%);
+    min-inline-size: min(var(--_picker-width, 18rem), 100%);
+    max-inline-size: min(max(22rem, var(--_picker-width, 0px)), 100%);
     &[data-placement='floating'] {
-      max-inline-size: min(max(22rem, var(--fui-picker-width, 0px)), 100vw - 1rem);
+      max-inline-size: min(max(22rem, var(--_picker-width, 0px)), 100vw - 1rem);
     }
-    max-block-size: var(--fui-picker-cap, none);
+    max-block-size: var(--_picker-cap, none);
     padding: 0;
     @apply overflow-hidden;
   }

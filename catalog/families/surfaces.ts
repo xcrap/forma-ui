@@ -288,7 +288,7 @@ export const surfaces = [
         html: 'input[type="range"]',
         react: 'defaultPosition, position',
         detail:
-          'A native range moves the line with a pointer, the arrow keys and Page Up and Down. On touch screens you drag the line itself, so a swipe still scrolls the page. The value is how much of the first image shows, from 0 to 100.',
+          'A native range moves the line with a pointer, the arrow keys and Page Up and Down. On touch screens you drag the line itself, so a swipe still scrolls the page. The value is how much of the first image shows, from 0 to 100. In HTML, give the frame the same place for the time before the script runs: --fui-compare-position: 58%.',
       },
       {
         html: 'input event',
