@@ -77,10 +77,12 @@ function scan({ selector, runOnly, opened, axePath, checkLists, preview, section
         document.head.append(script);
       });
     }
-    // A selected row fades its action bar in, even with reduced motion.
-    // Measuring a half-transparent bar gives the contrast of an intermediate frame.
-    for (const bar of document.querySelectorAll('[data-fui="action-bar"]')) {
-      const fades = bar.getAnimations().filter((move) => move.transitionProperty === 'opacity');
+    // Both action bars and banners can fade in, even with reduced motion.
+    // Measuring a half-transparent surface gives the contrast of an intermediate frame.
+    for (const surface of document.querySelectorAll(
+      '[data-fui="action-bar"], [data-fui="banner"]',
+    )) {
+      const fades = surface.getAnimations().filter((move) => move.transitionProperty === 'opacity');
       if (fades.length) await Promise.all(fades.map((move) => move.finished));
     }
     // The list can stand out of the element that opens.
