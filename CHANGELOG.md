@@ -15,6 +15,9 @@ Four new components, dates as `2026-08-30`, uploads that go on after a lost conn
 7. A phone field with your own list of countries is one field now, as with the automatic list. For two fields, set `data-layout="separate"`. In React there is one more element around its `select`.
 8. With Trusted Types, the rich text editor needs two policies: `trusted-types forma-editor ProseMirrorClipboard`. Without the second one, nothing can be pasted.
 9. A toast that your HTML already has in its `toast-region` closes by itself now, after 5 seconds, or after 20 with a button or a link in it. To keep it until somebody closes it, set `data-duration="0"`.
+10. A typed period no longer guesses: "3 and 10 June" stays as it was typed, with a message. To read "and" as "until" again, add it to `data-join-words`.
+11. A form that was sent, and that the reader comes back to with the Back button, shows "Already sent" in its save bar until a field changes again. Before, it said that there are unsaved changes. Change the words with `data-sent-label` or `setWords()`.
+12. Tags input: a tag that was only half typed when the reader left the page comes back as text to go on with, and no longer as a finished tag.
 
 ### New components
 
@@ -39,6 +42,10 @@ Four new components, dates as `2026-08-30`, uploads that go on after a lost conn
 12. React: `level` sets the heading of `CardTitle`, `TimelineGroup` and the lanes of `Kanban`, so the title of a sign-in card can be the `h1` of the page.
 13. The guides show how to sort a table on the server, put uploads into a gallery, ask before somebody leaves a page with changes, and notice that two people have changed the same record.
 14. `data-changed` on an action bar (`changed`) says that a form starts with changes, such as an answer with what the server has refused.
+15. React: `ToastRegion` takes messages as children, such as "Saved" after a redirect, and takes over those that the server wrote. They are plain HTML, so for a button with `onClick` call `notify()`.
+16. Typed periods understand many more ways of writing in Portuguese, German, French and Spanish, such as "de 3 a 10 de junho" and "letzte 7 Tage".
+17. React: return a promise from `onCardsChange` of a `Kanban` when your server answers later. A second move that is made in the meantime then keeps the first one.
+18. File upload: a file that has arrived waits up to ten minutes for the answer of the server, and its row says so. Before, it counted as lost after two. A `transform` that takes longer than half a minute no longer holds up the other files.
 
 ### Tailwind and the fui command
 
@@ -57,6 +64,9 @@ Four new components, dates as `2026-08-30`, uploads that go on after a lost conn
 13. `fui docs` has every guide of the site as text, such as `fui docs uploads` or `fui docs server-html`. `fui docs guides` lists them, and `fui search` leads to them.
 14. `fui docs stack`, `theming` and `control` print the whole guide. Add `--format` or `--code` for just the example.
 15. `fui check` warns about an icon that does not exist, such as `data-icon="trash"`, and suggests the nearest names, in HTML and in React.
+16. `fui check` also finds unknown icon names that come from another file of yours, through exports, `tsconfig` paths and lists.
+17. Very long or damaged files no longer slow down a build. The time grows evenly with their size.
+18. `fui search data-theme`, `data-look` and `data-density` give the theming guide first.
 
 ### Fixed in components
 
@@ -140,6 +150,24 @@ Four new components, dates as `2026-08-30`, uploads that go on after a lost conn
 78. A message that the page itself takes out of a toast region, as a swap of htmx does, is no longer read out, no longer counts for the others and gives the focus back.
 79. A pile of messages follows the height of the one in front, also after a phone was turned.
 80. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+81. On a phone, the list of an autocomplete, a select menu, a calendar and the menus of the rich text editor stay above the keyboard. A menu of the editor also leaves the keyboard and the selection as they are.
+82. Safari: Escape closes an unfolded menu of the navbar and the months of a calendar after a click, and the mouse wheel zooms in the viewer of a gallery.
+83. An open tooltip, popover or hover card moves at once when its position, gap or alignment changes, or when it or its trigger gets another size.
+84. Screen readers read out the first `notify()` on a page without a toast region.
+85. Firefox: the Tab key no longer stops at a hidden button in date and time fields, and its own calendar no longer opens there.
+86. A date or time picker that moves to another place takes on the format and the language there.
+87. Undo and redo work in date and time fields with the year first and in typed periods.
+88. Date and time pickers follow a script that uses `value`, `valueAsDate`, `valueAsNumber`, `stepUp()` or `stepDown()`.
+89. Safari: choosing all rows of a long table is up to 19 times faster, and so is a script that checks many boxes.
+90. Firefox and Safari: a large figure on its own gets smaller in a narrow card, as in Chrome, and no longer runs out of it.
+91. On a small phone with large letters, a switch goes below its text when there is no room for whole words, and the names of a donut chart have more room.
+92. The error of a single option in a radio or checkbox group has its warning sign.
+93. Tags input: no empty line below a line that is just full.
+94. After `fui:saved`, a reset goes back to the saved values in all components, and files that were saved stay.
+95. The save bar no longer hides a change when somebody else has saved another value first, and still knows unsaved changes when the browser blocks storage.
+96. Components start and stop when a script changes their parts or attributes in place, as Turbo and htmx do.
+97. Code that did not arrive because the connection was lost is loaded once it is back, also for sorting, dragging and swiping.
+98. Two quick moves on a board are both read out when the page draws them later.
 
 ### Fixed in React
 

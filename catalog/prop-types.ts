@@ -815,7 +815,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     lanes: 'KanbanLane[]',
     defaultCards: 'KanbanCard[]',
     cards: 'KanbanCard[]',
-    onCardsChange: '(next: KanbanCard[]) => void',
+    onCardsChange: '(next: KanbanCard[]) => void | Promise<unknown>',
     reorderable: 'boolean',
     'cards[].details': 'ReactNode',
     'cards[].footer': 'ReactNode',
