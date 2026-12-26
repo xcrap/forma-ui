@@ -1,6 +1,8 @@
 # Forma UI changelog
 
-## Next
+## 0.2.2 (2026-12-26)
+
+Long command lists, trees and tables respond faster. The fui command does less work when you edit a template and ships less JavaScript for four common controls.
 
 ### Tailwind and the fui command
 

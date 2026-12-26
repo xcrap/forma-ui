@@ -1,7 +1,7 @@
 {
   "name": "forma-ui-workspace",
   "private": true,
-  "version": "0.2.1",
+  "version": "0.2.2",
   "license": "MIT",
   "type": "module",
   "workspaces": [
@@ -41,7 +41,7 @@
     "check:cli": "node scripts/check-scan.mjs && node scripts/check-cli.mjs && node scripts/check-agent-layout.mjs && node scripts/check-agents.mjs && node scripts/check-validation.mjs && node scripts/check-cli-browser.mjs"
   },
   "dependencies": {
-    "formafui": "0.2.1",
+    "formafui": "0.2.2",
     "highlight.js": "^11.12.0",
     "lucide-react": "^1.80.0",
     "react": "^19.3.1",
