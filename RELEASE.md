@@ -33,7 +33,7 @@ This runs every check on this machine and leaves the files to publish in `dist/r
 
 `formafui` names only the systems whose file was there when it was packed. On the others, everything except the `fui` command works.
 
-`fui` for the other systems comes from GitHub. The [native workflow](.github/workflows/native.yml) builds and tests it for Linux and Windows when something changes that ends up in it. Start it by hand for the commit you publish, so it also covers both kinds of Mac. Take the files of that run, and pack again:
+The publish workflow of step 3 packs all four systems by itself. Only to publish by hand you need their files here. The [native workflow](.github/workflows/native.yml) builds and tests it for Linux and Windows when something changes that ends up in it. Start it by hand for the commit you publish, so it also covers both kinds of Mac. Take the files of that run, and pack again:
 
 ```sh
 gh run download <run> --dir cli/target/runs
@@ -45,12 +45,38 @@ Packing refuses a file made from other sources.
 
 ## 3. Commit and publish
 
-Commit the bump on `main` and push it. Then publish from the npm account that owns the name, the systems first:
+Commit the bump on `main`, push it, and wait until every check on GitHub is green. Then start the [publish workflow](.github/workflows/publish.yml) by hand:
+
+```sh
+gh workflow run publish.yml --ref main
+```
+
+It builds and tests `fui` on all four systems, packs everything, puts the systems and then `formafui` on npm, and installs the new version as everybody does. There is no login, no key and no code to type, because npm trusts that file. If it stops halfway, start it again: it leaves out what is on npm already. To try everything without publishing, add `-f try=true`.
+
+The site shows the new number as soon as the checks are green, so publish right after that.
+
+### Once: let npm trust the workflow
+
+npm asks for your key once here. Do it on the day of a release, because npm forgets a new entry when nothing is published with it within two days.
+
+```sh
+npm login
+for name in formafui formafui-linux-x64 formafui-windows-x64 formafui-macos-x64 formafui-macos-arm64; do
+  npm trust github $name --repo xcrap/forma-ui --file publish.yml --allow-publish --yes
+  sleep 2
+done
+```
+
+When npm asks, choose to skip the question for the next five minutes. `npm trust list formafui` shows the entry. Do it again only if the project or the file gets another name.
+
+### By hand
+
+If GitHub cannot do it, publish the files of step 2 from the npm account that owns the name, the systems first:
 
 ```sh
 npm login
 cd dist/release
-for package in ./formafui-*-*-*.tgz; do npm publish "$package"; done
+for package in ./formafui-*-*-*.tgz; do npm publish "$package" --access public; done
 npm publish ./formafui-<version>.tgz
 ```
 

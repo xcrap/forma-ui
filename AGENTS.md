@@ -38,7 +38,7 @@ This is the first rule, and it has no exceptions.
 - One plain number for everything: the npm package `formafui`, the `fui` command and the docs. A fix is `bun run bump patch` (0.1.1), something new is `bun run bump minor` (0.2.0).
 - No previews, no suffixes such as `-preview.5`, no Git tags and no GitHub releases.
 - Bump only when the owner asks for a new version. It gives `## Next` in the changelog its number and the day.
-- Everything is one package, `formafui`. The project is called Forma UI, and `data-fui`, `--fui-` and `fui` stay. Only the owner publishes to npm.
+- Everything is one package, `formafui`. The project is called Forma UI, and `data-fui`, `--fui-` and `fui` stay. Publish to npm only when the owner asks for it: when every check is green, start [publish.yml](.github/workflows/publish.yml) by hand on `main`. It never starts by itself.
 
 ## Changelog
 

@@ -19,6 +19,8 @@ on:
       - package-lock.json
       - .github/workflows/native.yml
   workflow_dispatch:
+  # publish.yml builds all four systems with it.
+  workflow_call:
 
 permissions:
   contents: read

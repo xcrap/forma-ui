@@ -1,0 +1,60 @@
+name: Publish
+
+# Puts the version that main has on npm. It never starts by itself: the owner says when.
+# npm trusts this file of this project, so there is no key and no code to type. See RELEASE.md.
+on:
+  workflow_dispatch:
+    inputs:
+      try:
+        description: Only try it. Build, pack and check everything, and publish nothing
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm
+  cancel-in-progress: false
+
+jobs:
+  ready:
+    name: Main has passed every check
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    steps:
+      - run: test "$(gh run list --workflow ci.yml --commit "$GITHUB_SHA" --status success --json databaseId --jq length)" -gt 0
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  programs:
+    needs: ready
+    uses: ./.github/workflows/native.yml
+
+  publish:
+    name: ${{ inputs.try && 'Try it' || 'Put it on npm' }}
+    needs: programs
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: fui-*
+          path: cli/target/artifacts
+          merge-multiple: true
+      - run: npm run pack:release
+      - run: node scripts/publish.mjs ${{ inputs.try && '--try' || '' }}
