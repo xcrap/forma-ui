@@ -42,6 +42,19 @@
     > [data-part='more'] > button {
       @apply max-inline-full;
     }
+    /* A label above one filter would push it out of the row. It stands in the empty field instead. */
+    @media (scripting: enabled) {
+      > [data-typed] > [data-part='fields'] > div {
+        &:has(> label) {
+          --_row: 1;
+        }
+        > label {
+          @apply absolute inline-px block-px overflow-hidden;
+          clip-path: inset(50%);
+          @apply whitespace-nowrap;
+        }
+      }
+    }
   }
   [data-fui='filter-bar'] > [data-part='more'][data-active] > button {
     @apply border-transparent bg-fui-accent-soft;

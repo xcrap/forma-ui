@@ -391,7 +391,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     value: 'string | number | string[]',
     format: "'iso' | 'system'",
     dateFormat: "'iso' | 'system'",
-    typed: 'boolean',
+    typed: 'boolean | string',
     typedLabel: 'ReactNode',
     layout: "'button'",
     buttonLabel: 'string',

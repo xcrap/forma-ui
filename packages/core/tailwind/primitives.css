@@ -2869,6 +2869,12 @@
       var(--fui-table-column-padding, var(--_x));
     @apply text-start;
   }
+  /* On a phone the room before a column is enough, and three buttons in a row still fit. */
+  @media (width < 40rem) {
+    [data-fui='table'] :where(th, td) {
+      padding-inline-end: var(--fui-table-column-padding, 0px);
+    }
+  }
   [data-fui='table'] :where(th, td) {
     border-block-end: var(--_row-width, 1px) solid var(--_row-line, var(--_line));
   }

@@ -285,6 +285,56 @@ async function staysFast(tools) {
   expect(await fault('2026-12-01'), 'the first one in the way').toBe('Sundays');
 }
 
+/** The page is in one language, and whoever fills in the form writes in another one. */
+async function readsAnotherLanguage(tools) {
+  const { page, expect } = tools;
+  const show = (languages) => {
+    const [html, jsx] = scene('date-picker', {
+      root: `data-format="iso" data-label="Period" data-typed${languages && `="${languages}"`}`,
+      props: `format="iso" typedLabel="Period" typed${languages && `="${languages}"`}`,
+      ends: [
+        ['From', 'from', ''],
+        ['To', 'to', ''],
+      ],
+    });
+    return mount(tools, html, jsx);
+  };
+  const text = box(page, 'Period');
+  const read = async (days) => {
+    for (const [typed, from, to = from] of days) {
+      await write(text, typed);
+      await text.press('Tab');
+      await expect.poll(() => sent(page), typed).toEqual({ from, to });
+      if (!from) await expect(error(page), typed).toContainText('No date found');
+    }
+  };
+  const language = await page.evaluate(() => document.documentElement.lang);
+  const speak = (lang) => page.evaluate((tag) => (document.documentElement.lang = tag), lang);
+  await speak('en');
+  await show('');
+  // In English alone this can be in March or in December, and it must not guess.
+  await read([
+    ['3/12/2026', ''],
+    ['13/12/2026', '2026-12-13'],
+    ['5/5/2026', '2026-05-05'],
+    ['3 dez 2026', ''],
+  ]);
+  await show('pt');
+  await read([
+    ['3/12/2026', '2026-12-03'],
+    ['3 dez 2026', '2026-12-03'],
+    ['3 jun 2026 a 10 jul', '2026-06-03', '2026-07-10'],
+    ['3 Jun 2026 - 10 Jul', '2026-06-03', '2026-07-10'],
+    ['3 a 10 de junho de 2026', '2026-06-03', '2026-06-10'],
+    ['June 3, 2026', '2026-06-03'],
+  ]);
+  await expect(text).toHaveValue('2026-06-03');
+  // What is no language says nothing.
+  await show('no-such-thing-at-all de');
+  await read([['3. Dezember 2026', '2026-12-03']]);
+  await speak(language);
+}
+
 async function readsWords(tools) {
   const { page, expect } = tools;
   const [html, jsx] = scene('date-picker', {
@@ -744,6 +794,7 @@ export default {
     await meetsLimits(tools);
     await staysFast(tools);
     await readsWords(tools);
+    await readsAnotherLanguage(tools);
     await keepsOrder(tools);
     await countsForAll(tools);
     await followsLater(tools);

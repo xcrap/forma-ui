@@ -1,6 +1,7 @@
 import { engine } from '../engine.mjs';
 import { mount } from './pickers.mjs';
 import { mount as mountReact, said } from './react.mjs';
+import { plain } from './standards.mjs';
 
 /*
   A filter bar over a list that comes from a server, and controls of the page's own in it. What the
@@ -174,10 +175,48 @@ async function checkState({ page, expect }) {
   await expect(team).toHaveText('Team: all');
 }
 
+/** A typed period stands in the row like the other filters, and is as wide as its days. */
+async function checkPeriod({ page, expect }) {
+  const menu = (name) => `<div data-fui="select-menu" data-layout="inline" data-size="sm">
+    <label for="${name}">${name}</label>
+    <select id="${name}" name="${name}"><option value="">All</option><option>One</option></select></div>`;
+  const day = (name) => `<div><label for="${name}">${name}</label>
+    <input data-fui="input" type="date" id="${name}" name="${name}"></div>`;
+  await plain(
+    page,
+    `<form data-fui="filter-bar" data-layout="toolbar">${menu('Status')}
+     <div data-fui="date-picker" data-size="sm" data-typed data-label="Taken" data-format="iso">
+     <div data-part="fields">${day('From')}${day('To')}</div></div>${menu('Album')}</form>`,
+  );
+  const field = page.getByRole('textbox', { name: 'Taken', exact: true });
+  await expect(field).toHaveAttribute('placeholder', 'Taken');
+  const middle = ({ y, height }) => y + height / 2;
+  const beside = await page.locator('[data-part="trigger"]').first().boundingBox();
+  expect(middle(await field.boundingBox())).toBeCloseTo(middle(beside), 0);
+  await field.fill('2026-06-03 - 2026-07-10');
+  await field.press('Tab');
+  await expect(field).toHaveValue('2026-06-03 – 2026-07-10');
+  const room = await field.evaluate((element) => {
+    const own = getComputedStyle(element);
+    const pen = document.createElement('span');
+    pen.style.cssText = 'position:absolute;white-space:pre';
+    for (const name of ['fontFamily', 'fontSize', 'fontWeight', 'fontVariantNumeric'])
+      pen.style[name] = own[name];
+    pen.textContent = element.value;
+    document.body.append(pen);
+    const [text, whole] = [pen, element].map((one) => one.getBoundingClientRect().width);
+    return whole - text - parseFloat(own.paddingLeft) - parseFloat(own.paddingRight);
+  });
+  expect(room, 'the days fit').toBeGreaterThanOrEqual(0);
+  expect(room, 'and there is not much more').toBeLessThan(40);
+}
+
 export default {
   async 'filter-bar'(tools) {
     await checkChoices(tools);
     await checkHidden(tools);
     if (tools.mode === 'React') await checkState(tools);
+    // The last one: it opens a page of its own.
+    else await checkPeriod(tools);
   },
 };

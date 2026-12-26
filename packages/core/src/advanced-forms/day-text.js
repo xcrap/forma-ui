@@ -64,3 +64,7 @@ export function sizeOf(count, locale, iso) {
   const { length } = daysText(['2026-09-28', '2027-12-30'].slice(0, count), locale, iso);
   return length > (count > 1 ? 28 : 12) ? length : undefined;
 }
+
+/** Whether a component shows its dates with the year first. The closest choice around it counts. */
+export const isIso = (root) =>
+  root.closest('[data-format="iso"], [data-format="system"]')?.dataset.format === 'iso';

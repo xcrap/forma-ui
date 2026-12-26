@@ -306,8 +306,11 @@ export type DatePickerProps = TemporalFieldProps &
     emptyLabel?: string | undefined;
     /** Show the presets in the panel. */
     presetsIn?: 'page' | 'panel' | undefined;
-    /** One text for both days, which reads "3 jun - 10 jul" or "last 7 days" in the page's language. */
-    typed?: boolean | undefined;
+    /**
+     * One text for both days, which reads "3 jun - 10 jul" or "last 7 days" in the page's language and
+     * in English. Name other languages that people write in, such as "pt" or "pt es".
+     */
+    typed?: boolean | string | undefined;
     /** The label of that text. By default it has the labels of both fields. */
     typedLabel?: ReactNode;
   };
@@ -377,6 +380,7 @@ function TemporalField({
   const structure = JSON.stringify([
     written,
     reads,
+    typed,
     Boolean(end),
     weekStartsOn,
     weekNumbers,
@@ -491,7 +495,7 @@ function TemporalField({
         today,
         'hour-cycle': hourCycle,
         format: written,
-        typed: reads === 'words',
+        typed: reads === 'words' && typed,
       })}
     >
       <div {...parts?.fields} data-part="fields">

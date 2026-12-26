@@ -19,15 +19,26 @@ export async function watch(page) {
   // Only a page that had this before it froze can be stopped in the middle of its work.
   if (session) await session.send('Debugger.enable');
   return {
-    /** Nothing, or which code a frozen page is running. */
+    /** Nothing, or which code a frozen page is running, or that it draws nothing any more. */
     async frozen() {
-      if (
-        await inTime(
-          page.evaluate(() => true).catch(() => true),
+      const answer = (ask) =>
+        inTime(
+          page.evaluate(ask).catch(() => true),
           10_000,
-        )
-      )
-        return;
+        );
+      if (await answer(() => true)) {
+        if (await answer(() => new Promise((done) => requestAnimationFrame(() => done(true)))))
+          return;
+        const state = await inTime(
+          page.evaluate(() => [
+            document.visibilityState,
+            document.getAnimations().length + ' animations',
+            document.querySelectorAll('iframe').length + ' frames',
+          ]),
+          5_000,
+        );
+        return 'answers and draws nothing any more: ' + state;
+      }
       if (!session) return 'froze';
       const paused = new Promise((resolve) => session.once('Debugger.paused', resolve));
       session.send('Debugger.pause').catch(() => {});

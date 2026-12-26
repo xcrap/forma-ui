@@ -1,12 +1,13 @@
 /*
   Reads one day or two as people write them: "3 jun 2026 - 10 jul", "3 to 10 June", "yesterday",
   "last 7 days". The names of months, and of days such as yesterday, come from Intl in the language
-  of the page, and English ones are understood as well. The few words around them are in words.js, and
-  for some languages here.
+  of the page, and English ones are understood as well. Whoever writes another language than the page
+  names it in `data-typed="pt"`. The few words around them are in words.js, and for some languages
+  here.
 */
 import { localeOf } from '../locale.js';
 import { word } from '../words.js';
-import { daysFormat } from './day-text.js';
+import { daysFormat, isIso } from './day-text.js';
 import { daysIn, plain } from './read-date.js';
 import { civilToday, dayOf, daysOf } from './shared.js';
 
@@ -137,11 +138,24 @@ function spansIn(locale) {
 }
 const figures = (y, m, d) => ({ y: Number(y), m: Number(m), ...(d && { d: Number(d) }) });
 
+/** The languages that `data-typed` names, besides the one of the page. */
+const namedBy = ({ dataset }) =>
+  (dataset.typed ?? '').split(/[\s,]+/).flatMap((tag) => {
+    try {
+      return Intl.DateTimeFormat.supportedLocalesOf(tag.replaceAll('_', '-'));
+    } catch {
+      return [];
+    }
+  });
+
 /** Everything that can stand at a place in the text: a pattern, and what it says. */
 function rulesOf(root, locale) {
+  const others = namedBy(root);
   const list = (name) => word(root, name).split(',').map(nameOf).filter(Boolean);
+  // Who writes in another language also writes its figures: with "pt", 3/12 is in December.
+  const writes = others[0] ?? locale;
   const orderOf = (month) =>
-    new Intl.DateTimeFormat(locale, {
+    new Intl.DateTimeFormat(writes, {
       ...{ day: 'numeric', month, year: 'numeric' },
       ...{ calendar: 'gregory', timeZone: 'UTC' },
     })
@@ -153,6 +167,9 @@ function rulesOf(root, locale) {
   const inFigures = orderOf('numeric');
   const order = inFigures[0] === 'year' ? orderOf('short') : inFigures;
   const monthFirst = order.indexOf('month') < order.indexOf('day');
+  // English alone can be from London or New York. Where dates start with the year, nothing on the page
+  // says which, so 3/12/2026 is no answer.
+  const unsure = writes === 'en' && isIso(root);
   // Whatever the order of the language, there is no month after December.
   const inOrder = (one, two, y) => {
     const [m, d] = (monthFirst ? one <= 12 : two > 12) ? [one, two] : [two, one];
@@ -161,6 +178,7 @@ function rulesOf(root, locale) {
       d: Number(d),
       ...(y && { y: Number(y.padStart(4, '20')) }),
       either: monthFirst && m !== d && d <= 12,
+      unsure: unsure && m !== d && Math.max(m, d) <= 12,
     };
   };
   const own = namesIn(locale);
@@ -172,6 +190,7 @@ function rulesOf(root, locale) {
     ...own,
     // In Austria January has a name of its own, and the other one is known there as well.
     ...namesIn(locale?.split('-')[0]),
+    ...others.flatMap((other) => [...namesIn(other), ...namesIn(other.split('-')[0])]),
     ...namesIn('en'),
   ];
   const months = names.filter(([, { long }]) => long);
@@ -199,7 +218,7 @@ function rulesOf(root, locale) {
   }
   const patterns = [
     ...phrases,
-    ...spansIn(locale),
+    ...[locale, ...others].flatMap(spansIn),
     [
       /(\d{4})([-/.])(\d\d?)\2(\d\d?)(?:t[\d:.]+(?:z|[+-]\d\d:\d\d|[+-]\d{4}(?!-\d))?)?(?!\d)/y,
       (all, y, sign, m, d) => figures(y, m, d),
@@ -250,9 +269,9 @@ function rulesOf(root, locale) {
 function put(day, piece, loose) {
   // "3 jun 26": the figures after a day and a month are a year.
   if (piece.d && day.d && day.m && !day.y && !piece.m) piece = { y: 2000 + piece.d };
-  const { long, either, ...said } = piece;
+  const { long, either, unsure, ...said } = piece;
   // "3-10/06" are days of June for many, also where 10/06 is in October.
-  const taken = (either && loose) || Object.keys(said).some((key) => key in day);
+  const taken = unsure || (either && loose) || Object.keys(said).some((key) => key in day);
   if (taken || (Object.keys(day).length && (piece.span || day.span))) return false;
   Object.assign(day, said);
   return true;

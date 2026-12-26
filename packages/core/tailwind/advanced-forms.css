@@ -2145,6 +2145,11 @@
   [data-typed] > [data-part='fields']:has(> div ~ div) {
     --_letters: 25ch;
   }
+  /* 2026-06-03 – 2026-07-10 */
+  :is([data-typed][data-format='iso'], [data-format='iso'] [data-typed]:not([data-format]))
+    > [data-part='fields']:has(> div ~ div) {
+    --_letters: 20ch;
+  }
   [data-fui='input'][data-part='date-text'][size] {
     inline-size: var(--fui-field-width, auto);
   }

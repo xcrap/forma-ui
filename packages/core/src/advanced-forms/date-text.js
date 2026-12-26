@@ -13,14 +13,10 @@ import { clearProblem, readFor, saidFor } from '../validation.js';
 import { speak } from '../voice.js';
 import { word } from '../words.js';
 import { nativeFields, putInFront } from './date-faces.js';
-import { daysText, exampleOf, hasSeconds, isoText, lettersOf, sizeOf } from './day-text.js';
+import { daysText, exampleOf, hasSeconds, isIso, isoText, lettersOf, sizeOf } from './day-text.js';
 import { readDate, spaceOut } from './read-date.js';
 import { readDays } from './read-days.js';
 import { civilToday, dateLocked, writeInput } from './shared.js';
-
-/** Whether a component shows its dates with the year first. The closest choice around it counts. */
-export const isIso = (root) =>
-  root.closest('[data-format="iso"], [data-format="system"]')?.dataset.format === 'iso';
 
 let count = 0;
 const idOf = (element) => (element.id ||= 'fui-date-label-' + ++count);
@@ -89,6 +85,10 @@ export function bindText(root, inputs, typed) {
   const { type } = first;
   const iso = isIso(root);
   const { face, mine, part } = makeFace(root, inputs, typed);
+  // Between other filters its label is out of sight, and stands in the empty field.
+  const inToolbar =
+    root.closest('[data-fui="filter-bar"][data-layout="toolbar"]') &&
+    (face.labels[0]?.textContent.trim() || face.getAttribute('aria-label'));
   const say = (name, values) => word(root, name, values);
   // The values that the text stands for, and those that the page has heard of with `change`.
   let agreed;
@@ -344,7 +344,7 @@ export function bindText(root, inputs, typed) {
     face.disabled = inputs.every((input) => input.matches(':disabled'));
     face.readOnly = inputs.some(dateLocked) && !face.disabled;
     const letters = typed
-      ? exampleOf(inputs.length, localeOf(root), iso, say)
+      ? inToolbar || exampleOf(inputs.length, localeOf(root), iso, say)
       : lettersOf(type, first.step, say);
     set(face, 'placeholder', first.getAttribute('placeholder') ?? letters);
   }

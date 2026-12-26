@@ -86,10 +86,10 @@ const everywhere = {
     'Set it once for all the date and time fields inside. The closest one counts, and system brings back the format of the visitor. It can change while the page is open. In React, Words also writes the dates on a server.',
 };
 const typed = {
-  html: 'data-typed',
-  react: 'typed / typedLabel',
+  html: 'data-typed / data-typed="pt"',
+  react: 'typed / typed="pt" / typedLabel',
   detail:
-    'Show one text in place of the two fields. It understands 3 Jun – 10 Jul, 3 to 10 June, 2027-06-03 - 2027-07-10, yesterday, last 7 days and the names of the presets, in the language of the page. A text that could mean two periods, such as 3 and 10 June, stays as it was typed, with a message. After someone leaves it, it says what it has understood. Without a year it takes this one, or the one that min and max allow. The label is that of both fields, or the one you give it. Both fields stay in the form. In React, the text that a server writes follows the lang of Words.',
+    'Show one text in place of the two fields. It understands 3 Jun – 10 Jul, 3 to 10 June, 2027-06-03 - 2027-07-10, yesterday, last 7 days and the names of the presets, in the language of the page and in English. If people write in another language than the page, name it, such as pt or pt es. The first one also says whether 3/12 is in March or in December. A text that could mean two things stays as it was typed, with a message: 3 and 10 June, or 3/12/2026 where dates start with the year and the page only says that it is in English. After someone leaves it, it says what it has understood. Without a year it takes this one, or the one that min and max allow. The label is that of both fields, or the one you give it. In a filter bar with the layout toolbar it stands in the empty field. Both fields stay in the form. In React, the text that a server writes follows the lang of Words.',
 };
 const formatWords = words(
   'data-date-letters / data-time-letters / data-second-letters / data-error-format / data-error-day',

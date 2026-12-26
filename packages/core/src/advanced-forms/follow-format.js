@@ -1,5 +1,5 @@
 import { langOf } from '../locale.js';
-import { isIso } from './date-text.js';
+import { isIso } from './day-text.js';
 
 /** The pickers in each tree of the page, a document or a shadow root, and what looks after them. */
 const trees = new WeakMap();

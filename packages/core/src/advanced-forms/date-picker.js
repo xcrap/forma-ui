@@ -3,8 +3,8 @@ import { standFor } from '../validation.js';
 import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
 import { faceOf } from './date-faces.js';
-import { bindTexts, isIso } from './date-text.js';
-import { daysText } from './day-text.js';
+import { bindTexts } from './date-text.js';
+import { daysText, isIso } from './day-text.js';
 import { bindPicker, emptyDate, holdsDate, pickerFooter } from './picker.js';
 import { civilToday, dayOf, daysOf, enhanceRange, glyph, updateDate } from './shared.js';
 

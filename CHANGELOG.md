@@ -1,5 +1,20 @@
 # Forma UI changelog
 
+## Next
+
+### Look at these when you update
+
+1. A typed period on a page with `data-format="iso"` and `lang="en"` no longer reads 3/12/2026 as 12 March. It could also be 3 December, so it stays as it was typed, with a message. With `lang="en-US"`, `lang="en-GB"` or `data-typed="pt"` it is clear, and is read.
+
+### New in components
+
+1. `data-typed="pt"` (`typed="pt"`) understands periods in another language than the page is in, such as "3 dez 2026" on an English page. You can name several, with a space between them.
+
+### Fixed in components
+
+1. In a filter bar with `data-layout="toolbar"`, a typed period stands in one row with the other filters. Its label is in the empty field, and with `data-format="iso"` it is only as wide as its dates.
+2. On a phone, the columns of a table stand closer together, so three small buttons in the last one fit.
+
 ## 0.2.0 (2026-12-26)
 
 Four new components, dates as `2026-08-30`, uploads that go on after a lost connection, and a long list of fixes. Read what to look at when you update, because a few names and defaults are different.

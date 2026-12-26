@@ -3,7 +3,8 @@ import { word } from '../words.js';
 import { bindCalendar } from './calendar.js';
 import { bindColumns, byKey, fieldNames } from './columns.js';
 import { faceOf } from './date-faces.js';
-import { bindTexts, isIso } from './date-text.js';
+import { bindTexts } from './date-text.js';
+import { isIso } from './day-text.js';
 import { bindPicker, emptyDate, holdsDate, pickerFooter } from './picker.js';
 import { civilToday, enhanceRange, updateDate } from './shared.js';
 

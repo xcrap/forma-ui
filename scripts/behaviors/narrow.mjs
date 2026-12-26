@@ -91,6 +91,27 @@ const checks = {
       expect(signs).toEqual([true, true]);
     },
   },
+  table: {
+    'three buttons in a row fit into a card on a phone': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 375, height: 700 });
+      const button = (name) =>
+        `<button data-fui="button" data-size="sm" data-icon-only aria-label="${name}">x</button>`;
+      const cells = ['<input data-fui="checkbox" type="checkbox" aria-label="Harbor">']
+        .concat('Harbor', '<span data-fui="badge">Published</span>')
+        .concat(
+          `<div data-fui="button-group">${['Edit', 'View', 'Delete'].map(button).join('')}</div>`,
+        )
+        .map((cell) => `<td>${cell}</td>`);
+      await plain(
+        page,
+        `<section data-fui="card" data-layout="panel"><div data-fui="table-frame"><div data-fui="table-scroll">
+          <table data-fui="table"><tbody><tr>${cells.join('')}</tr></tbody></table></div></div></section>`,
+      );
+      const card = await page.locator('section').boundingBox();
+      const last = await page.getByRole('button', { name: 'Delete' }).boundingBox();
+      expect(last.x + last.width).toBeLessThanOrEqual(card.x + card.width);
+    },
+  },
   switch: {
     'large letters on a small phone keep whole words': async ({ page, expect }) => {
       await page.setViewportSize({ width: 320, height: 700 });

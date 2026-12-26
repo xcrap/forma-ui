@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { glob, readFile } from 'node:fs/promises';
-import { expect, quietOf } from './patience.mjs';
+import { expect, quietOf, watch as watchPage } from './patience.mjs';
 import { addressOf } from '../catalog/addresses.ts';
 import { componentIds, openComponent, share, withCatalog, workers } from './catalog-browser.mjs';
 import { catalogData } from './catalog-data.mjs';
@@ -306,14 +306,20 @@ async function checkExamples(browser, origin, size) {
   let all = 0;
   async function worker() {
     const page = await context.newPage();
+    const watched = await watchPage(page);
     while (ids.length) {
       const id = ids.shift();
       await page.goto('about:blank');
       const previews = await allExamples(page, origin, id);
-      for (const preview of await previews.all()) {
-        await preview.scrollIntoViewIfNeeded();
-        await expect(preview, id).toHaveAttribute('data-drawn', 'true');
-      }
+      for (const [at, preview] of (await previews.all()).entries())
+        try {
+          await preview.scrollIntoViewIfNeeded();
+          await expect(preview, id).toHaveAttribute('data-drawn', 'true');
+        } catch (error) {
+          const frozen = await watched.frozen();
+          const what = frozen ? 'the page ' + frozen : error.message;
+          throw new Error(`${id}, example ${at + 1}: ${what}`, { cause: error });
+        }
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
       const swaps = await page.evaluate(() => window.swaps);
       const drawn = await previews.count();
