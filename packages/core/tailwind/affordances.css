@@ -283,6 +283,10 @@
     --_control-icon: 1rem;
     @apply flex-none text-fui-muted;
   }
+  /* Not a line of text, which would hold the icon a little above its middle. */
+  [data-fui='accordion'] > details > summary > [data-part='icon'] {
+    @apply grid;
+  }
   [data-fui='accordion'] > details > summary:has(> [data-fui='icon'], > [data-part='icon']) {
     @apply justify-start gap-fui-3;
   }

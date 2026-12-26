@@ -41,8 +41,11 @@ export async function checkStyles(browser, url) {
   await checkNeighbors(page, draw, css);
   await checkShadowRoot(page);
   await checkTogether(page, draw, css);
+  await checkFades(page, draw);
+  await checkRooms(page, draw);
   await context.close();
   await checkTouch(browser, url);
+  await checkWithoutScripts(browser, url);
 }
 
 /** A tick, a dot and an icon are backgrounds, which paper leaves out unless they ask. */
@@ -60,6 +63,12 @@ async function checkPaper(page, draw, css) {
   assert.equal(await css('[data-fui="badge"]', 'before::printColorAdjust'), 'exact', 'a dot');
   assert.equal(await css('[data-fui="card"]', 'printColorAdjust'), 'economy', 'a card saves ink');
   assert.equal(await css('#night', 'color'), await css('#day', 'color'), 'dark ink on paper');
+  await page.emulateMedia({ media: null });
+
+  await draw(await example('variants/gallery/choose-several'));
+  assert.equal(await css('[data-fui="action-bar"]', 'display'), 'flex', 'the bar for pictures');
+  await page.emulateMedia({ media: 'print' });
+  assert.equal(await css('[data-fui="action-bar"]', 'display'), 'none', 'the bar on paper');
   await page.emulateMedia({ media: null });
 }
 
@@ -124,6 +133,21 @@ async function checkOlderBrowsers(page, draw, css) {
     assert.ok(Math.abs(value - now[at]) <= 1, `measure ${at}: ${value}, not ${now[at]}`),
   );
   assert.notEqual(await css('[data-fui="switch"]', 'width'), '0px');
+
+  // Firefox before 128 has no @property. The first values that stand in for it must lose to ours.
+  const marked = `<select data-fui="select"><option>Lisbon</option></select>
+    <div data-fui="table-frame"><div data-part="selection">1 selected</div><table data-fui="table">
+      <tbody><tr><td><input type="checkbox" checked data-fui="checkbox"></td></tr></tbody>
+    </table></div>`;
+  await draw(marked);
+  const arrow = await css('select', 'backgroundImage');
+  const unregistered = sources
+    .replace(/@property --[\w-]+\s*\{[^}]*\}/g, '')
+    .replace(/@supports \(\(-webkit-hyphens[^{]*\{/g, '@supports (color: red) {');
+  assert.match(unregistered, /@supports \(color: red\)/, 'the first values for that browser');
+  await draw(marked, `<style>${unregistered}</style>`);
+  assert.equal(await css('select', 'backgroundImage'), arrow, 'the arrow of a select');
+  assert.equal(await css('[data-part="selection"]', 'visibility'), 'visible', 'what is chosen');
 
   // esbuild once turned "/ 4 * 1rem" into "/4rem", which is no length.
   const { code } = await transform(sources, { loader: 'css', minify: true, target: browsers });
@@ -290,6 +314,97 @@ async function checkTogether(page, draw, css) {
     return { gap: list.top - box('details').bottom, over: list.bottom > box('#next').top };
   });
   assert.deepEqual(sheet, { gap: 6, over: true }, 'the list of a pillbox');
+
+  // A link of its own makes the whole card a target. The links of what is in the card do not.
+  for (const holds of [null, 'gallery', 'item', 'stat']) {
+    const target = '<a href="#lisbon" data-part="link">Lisbon</a>';
+    await draw(
+      `<article data-fui="card" style="--fui-duration-fast: 0s; --fui-motion-duration: 0s">
+        <h3>Places</h3>${holds ? `<div data-fui="${holds}">${target}</div>` : target}
+      </article>`,
+    );
+    const look = () => css('[data-fui="card"]', 'boxShadow', 'outlineStyle');
+    await page.mouse.move(0, 0);
+    const rest = await look();
+    const { x, y } = await page.locator('h3').boundingBox();
+    await page.mouse.move(x + 2, y + 2);
+    const hovered = await look();
+    await page.keyboard.press('Tab');
+    const focused = await look();
+    assert.deepEqual(
+      [hovered[0] !== rest[0], focused[1]],
+      holds ? [false, 'none'] : [true, 'solid'],
+      `a card with a link ${holds ? 'in a ' + holds : 'of its own'}`,
+    );
+  }
+}
+
+/** A row that was scrolled, and then has room for all of it, is whole at both ends again. */
+async function checkFades(page, draw) {
+  const words = ['Every story', 'Drafts', 'Published'];
+  await draw(
+    `<div id="room" style="inline-size: 160px"><fieldset data-fui="segmented"><legend>Show</legend>
+      <div data-part="track">${words.map((word) => `<label><input type="radio" name="show">${word}</label>`).join('')}</div>
+    </fieldset></div>`,
+  );
+  const faded = (size) =>
+    page.waitForFunction((size) => {
+      const track = document.querySelector('[data-part="track"]');
+      return getComputedStyle(track).getPropertyValue('--_fade-start') === size;
+    }, size);
+  await page.locator('[data-part="track"]').evaluate((track) => (track.scrollLeft = 999));
+  await faded('28px');
+  await page.locator('#room').evaluate((room) => (room.style.inlineSize = '600px'));
+  await faded('0px');
+}
+
+/** What stands in a small place is whole, and in the middle of it. */
+async function checkRooms(page, draw) {
+  const [bar, title, figures] = await Promise.all(
+    [
+      'variants/sidebar/raised-content',
+      'variants/accordion/separate-sections',
+      'variants/stat/beside-the-figure',
+    ].map(example),
+  );
+  await draw(
+    `<div data-density="compact" style="block-size: 600px">${bar}</div>${title}
+    <div id="figures" style="inline-size: 440px">${figures}</div>`,
+  );
+  const found = await page.evaluate(() => {
+    const box = (node) => node.getBoundingClientRect();
+    const middle = (node) => box(node).y + box(node).height / 2;
+    const person = document.querySelector('[data-fui="sidebar"] [data-part="footer"] > *');
+    const summary = [...document.querySelectorAll('[data-fui="accordion"] summary')].find((node) =>
+      node.querySelector(':scope > [data-part="icon"]'),
+    );
+    const lines = (node) => {
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      return new Set([...range.getClientRects()].map(({ y }) => Math.round(y))).size;
+    };
+    return {
+      cut: box(person.querySelector('[data-part="identity"]')).height > box(person).height + 0.1,
+      icon:
+        Math.abs(middle(summary.querySelector('[data-part="icon"] > *')) - middle(summary)) < 0.3,
+      lines: [...document.querySelectorAll('#figures [data-part="value"] bdi')].map(lines),
+    };
+  });
+  assert.deepEqual(found, { cut: false, icon: true, lines: [1, 1] }, 'what is in a small place');
+
+  // More contrast draws the line around a sheet, and none between its two halves.
+  await page.emulateMedia({ contrast: 'more' });
+  await draw(await example('variants/switch/settings-that-depend'));
+  const lines = await page.evaluate(() =>
+    ['[data-fui="settings-row"]', '[data-part="options"]'].map((part) => {
+      const { borderBlockWidth, borderInlineWidth } = getComputedStyle(
+        document.querySelector('[data-layout="cards"] > ' + part),
+      );
+      return borderBlockWidth + ', ' + borderInlineWidth;
+    }),
+  );
+  assert.deepEqual(lines, ['1px 0px, 1px', '0px 1px, 1px'], 'a sheet with more contrast');
+  await page.emulateMedia({ contrast: null });
 }
 
 /** What is drawn small still answers over 44 px, up and down, and neighbors are of one height. */
@@ -297,7 +412,7 @@ async function checkTouch(browser, url) {
   const context = await browser.newContext({
     hasTouch: true,
     isMobile: true,
-    viewport: { width: 390, height: 800 },
+    viewport: { width: 390, height: 1200 },
   });
   const page = await context.newPage();
   await page.goto(url + 'examples/html/');
@@ -307,6 +422,8 @@ async function checkTouch(browser, url) {
       'variants/composer/team-reply',
       'variants/breadcrumbs/one-line',
       'snippets/brand',
+      'variants/stepper/revisit-steps',
+      'variants/page-header/tabs-below',
     ].map(example),
   );
   await page.setContent(
@@ -329,14 +446,40 @@ async function checkTouch(browser, url) {
       [
         ...new Set([...document.querySelectorAll(selector)].map((node) => node.offsetHeight)),
       ].join();
+    const middle = (selector) => {
+      const { y, height } = document
+        .querySelector('[data-fui="page-header"] ' + selector)
+        .getClientRects()[0];
+      return y + height / 2;
+    };
     return {
       small: [...document.querySelectorAll('button, select, a[href]')]
         .filter((node) => node.offsetWidth && tall(node) < 44)
         .map((node) => (node.ariaLabel ?? node.textContent.trim()) + ' ' + tall(node)),
       tools: height('[data-fui="button-group"] button'),
       actions: height('[data-fui="composer"] :is(select, button)'),
+      level: Math.abs(middle('[data-part="title"]') - middle('button')) <= 0.5,
     };
   });
-  assert.deepEqual(found, { small: [], tools: '36', actions: '44' }, 'under a finger');
+  assert.deepEqual(found, { small: [], tools: '36', actions: '44', level: true }, 'under a finger');
   await context.close();
+}
+
+/** The place for new photographs holds the button of the browser, which is wider than a tile. */
+async function checkWithoutScripts(browser, url) {
+  const page = await browser.newPage({ javaScriptEnabled: false });
+  await page.goto(url + 'examples/html/');
+  await page.setContent(
+    `<!doctype html><html lang="en" data-fui="page">${link}<body><div style="inline-size: 400px">
+      ${await example('variants/file-upload/photo-grid')}</div></body></html>`,
+    { waitUntil: 'load' },
+  );
+  const outside = await page.locator('[data-part="dropzone"]').evaluate((place) => {
+    const { left, right } = place.getBoundingClientRect();
+    return [...place.children]
+      .map((node) => node.getBoundingClientRect())
+      .filter((box) => box.width > 1 && (box.left < left || box.right > right)).length;
+  });
+  assert.equal(outside, 0, 'the place for photographs without scripts');
+  await page.close();
 }

@@ -215,6 +215,13 @@
       font-size: min(1em, 21cqi);
     }
   }
+  /* Beside its trend the column is narrower, and €88,888 just fits. */
+  [data-fui='stat-group'] > [data-fui='stat'][data-layout='split'] > [data-part='value'] {
+    container-type: inline-size;
+    > bdi {
+      font-size: min(1em, 23cqi);
+    }
+  }
   /*
     A longer one gets smaller instead of breaking, where the browser can do that. With the trend
     beside it, a figure in one piece would push that out of the stat.

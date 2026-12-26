@@ -39,8 +39,7 @@
     [data-fui='otp-input'],
     [data-fui='radio-group'],
     [data-fui='rating'],
-    [data-fui='resizable'],
-    [data-fui='card']:has([data-part='link'])
+    [data-fui='resizable']
   ) {
     @apply isolate;
   }
@@ -816,7 +815,8 @@
   }
   /*
     A card that goes somewhere holds one link, and that link covers it. So the name of the link stays
-    short, the rest of the text can be read by itself, and other controls work on top of it.
+    short, the rest of the text can be read by itself, and other controls work on top of it. The
+    links of a gallery, a list or a figure in the card belong to those.
   */
   [data-fui='card'] [data-part='link'] {
     @apply text-inherit;
@@ -828,10 +828,14 @@
     inset: 0;
     border-radius: inherit;
   }
-  [data-fui='card']:has([data-part='link'])
+  [data-fui='card']:has(
+    [data-part='link']:not(:where([data-fui='gallery'], [data-fui='item'], [data-fui='stat']) *)
+  ) {
+    @apply isolate;
     :is(a, button, input, select, summary):not([data-part='link']) {
-    @apply relative;
-    z-index: 1;
+      @apply relative;
+      z-index: 1;
+    }
   }
   [data-fui='card'] [data-part='link']:focus-visible {
     outline: none;
@@ -843,33 +847,51 @@
     text-decoration: none;
     @apply cursor-pointer;
   }
-  [data-fui='card']:is(a, button, label, :has([data-part='link'])) {
+  [data-fui='card']:is(
+    a,
+    button,
+    label,
+    :has(
+      [data-part='link']:not(:where([data-fui='gallery'], [data-fui='item'], [data-fui='stat']) *)
+    )
+  ) {
     transition:
       border-color var(--fui-duration-fast) var(--fui-ease),
       box-shadow var(--fui-duration-fast) var(--fui-ease),
       background-color var(--fui-duration-fast) var(--fui-ease);
+    @media (hover: hover) {
+      /* The sheet comes a little closer to the light. Without a shadow, its line gets darker. */
+      &:hover {
+        --_lift: var(--fui-shadow);
+      }
+      &:is([data-appearance='outline'], [data-appearance='soft']):hover {
+        --_line: var(--fui-control-edge);
+        --_lift: none;
+      }
+    }
   }
   @media (hover: hover) {
-    /* The sheet comes a little closer to the light. Without a shadow, its line gets darker. */
-    [data-fui='card']:is(a, button, label, :has([data-part='link'])):hover {
-      --_lift: var(--fui-shadow);
-    }
-    [data-fui='card']:is([data-appearance='outline'], [data-appearance='soft']):is(
-        a,
-        button,
-        label,
-        :has([data-part='link'])
-      ):hover {
-      --_line: var(--fui-control-edge);
-      --_lift: none;
-    }
-    [data-fui='card']:has([data-part='link']:hover) [data-part='link'] {
+    [data-fui='card']:has(
+        [data-part='link']:not(
+            :where([data-fui='gallery'], [data-fui='item'], [data-fui='stat']) *
+          ):hover
+      )
+      [data-part='link'] {
       text-decoration: underline;
       text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
       text-underline-offset: 0.2em;
     }
   }
-  [data-fui='card']:is(a:active, button:active, label:active, :has([data-part='link']:active)) {
+  [data-fui='card']:is(
+    a:active,
+    button:active,
+    label:active,
+    :has(
+      [data-part='link']:not(
+          :where([data-fui='gallery'], [data-fui='item'], [data-fui='stat']) *
+        ):active
+    )
+  ) {
     --_fill: var(--fui-inset);
   }
   /* Chosen, by a checkbox or radio inside a label, or by the page. */
@@ -885,7 +907,11 @@
   [data-fui='card']:is(
     :focus-visible,
     label:has(:focus-visible),
-    :has([data-part='link']:focus-visible)
+    :has(
+      [data-part='link']:not(
+          :where([data-fui='gallery'], [data-fui='item'], [data-fui='stat']) *
+        ):focus-visible
+    )
   ) {
     outline: var(--fui-ring-width) solid var(--fui-focus);
     outline-offset: var(--fui-ring-offset);

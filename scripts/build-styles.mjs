@@ -26,7 +26,11 @@ export async function buildStyles() {
     // Keep references to the icon and flag atlases in the same place in the cascade.
     const imports = source.match(/^(?:@import [^;]+;\s*)+/)?.[0] ?? '';
     const sheet = await compile(tokens + '\n' + source.slice(imports.length));
-    const css = imports + sheet.build([]);
+    // Where @property is missing, as in Firefox before 128, Tailwind gives each of these variables
+    // its first value in a layer of its own. After ours that layer would win over every component.
+    const css = (imports + sheet.build([]))
+      .replace(/^@layer properties;\n/m, '')
+      .replace(/^@layer properties \{/gm, '@layer fui.tokens {');
     const file = new URL('styles/' + name, core);
     const previous = await readFile(file, 'utf8').catch((error) => {
       if (error.code !== 'ENOENT') throw error;

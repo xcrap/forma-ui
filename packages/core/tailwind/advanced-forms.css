@@ -1489,25 +1489,28 @@
     > [data-part='files']:not(:empty) {
       @apply contents;
     }
+    /* One more tile. Without scripts the button of the browser stands in it, which needs the row. */
     &:has(> [data-part='files'] > li) > [data-part='dropzone'] {
-      @apply col-auto;
-      aspect-ratio: 1;
-      min-inline-size: 0;
-      min-block-size: 0;
-      @apply p-fui-2;
-      border-radius: var(--fui-file-upload-radius, var(--fui-radius));
-      > strong {
-        @apply text-fui-sm;
-        line-height: 1.125rem;
-      }
-      > [data-part='upload-icon'] {
-        block-size: 1.5rem;
-        @apply mbe-fui-1;
-        background: none;
-      }
-      > small {
-        @apply absolute inline-px block-px overflow-hidden;
-        clip-path: inset(50%);
+      @media not (scripting: none) {
+        @apply col-auto;
+        aspect-ratio: 1;
+        min-inline-size: 0;
+        min-block-size: 0;
+        @apply p-fui-2;
+        border-radius: var(--fui-file-upload-radius, var(--fui-radius));
+        > strong {
+          @apply text-fui-sm;
+          line-height: 1.125rem;
+        }
+        > [data-part='upload-icon'] {
+          block-size: 1.5rem;
+          @apply mbe-fui-1;
+          background: none;
+        }
+        > small {
+          @apply absolute inline-px block-px overflow-hidden;
+          clip-path: inset(50%);
+        }
       }
     }
     > [data-part='files'] {

@@ -248,8 +248,12 @@
     }
   }
   @media print {
-    [data-fui='action-bar'] {
+    [data-fui='action-bar'],
+    :is([data-fui='table-frame'], [data-fui='gallery'])
+      > [data-fui='action-bar'][data-part='selection']:not([data-empty], [hidden]) {
       @apply hidden;
+      /* Or it is still on its way out when the page is printed. */
+      transition: none;
     }
   }
 

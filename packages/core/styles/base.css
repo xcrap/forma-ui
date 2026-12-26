@@ -1,6 +1,6 @@
 /*
-  Everything but the last five files of index.css. Add the ones you use after it:
-  workspace.css, inputs.css, insights.css, surfaces.css and action-bar.css.
+  Everything but the last six files of index.css. Add the ones you use after it:
+  workspace.css, inputs.css, insights.css, surfaces.css, action-bar.css and gallery.css.
 */
 @layer fui.tokens, fui.looks, fui.components;
 @import './typography.css';

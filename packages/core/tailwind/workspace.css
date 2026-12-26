@@ -135,7 +135,7 @@
         fui-fade-end 1ms linear both;
       animation-timeline: scroll(self);
       animation-range:
-        0 1.75rem,
+        1px 1.75rem,
         calc(100% - 1.75rem) 100%;
     }
   }
@@ -306,6 +306,12 @@
       @apply rounded-fui-sm overflow-hidden;
       font-weight: var(--fui-weight-medium);
       @apply text-start whitespace-nowrap;
+    }
+    /* Its two lines are higher than a compact row. They grow into the padding too. */
+    > [data-fui='profile']:has(> [data-part='identity'] > small) {
+      --_tall: max(var(--_head), 2.125rem);
+      block-size: var(--_tall);
+      margin-block: calc((var(--_head) - var(--_tall)) / 2);
     }
     > [data-fui='dropdown'] {
       @apply block;
@@ -1649,7 +1655,7 @@
   /* The line to the next step fills in once this one is done. */
   [data-fui='stepper'] > li:not(:last-child)::after {
     content: '';
-    @apply absolute;
+    @apply absolute pointer-events-none;
     inset-block-start: calc(var(--_marker) / 2 - 0.5px);
     inset-inline: calc(var(--_marker) + var(--fui-space-2)) var(--fui-space-2);
     @apply block-px;
@@ -1790,6 +1796,7 @@
     [data-fui='stepper']:not([data-orientation='vertical']) > li {
       /* With many steps the lines get shorter first, down to 0.25rem, and then the markers. */
       --_marker: min(1.5rem, (100cqi - (var(--_steps) - 1) * 0.25rem) / var(--_steps));
+      --_halfway: calc((100cqi - var(--_steps) * var(--_marker)) / (var(--_steps) - 1) / -2);
       @apply static flex;
       flex: 1 1 auto;
       @apply items-center;
@@ -1848,13 +1855,15 @@
   }
 
   @media (pointer: coarse) {
-    [data-fui='stepper'] :is(a, button)[data-part='step']:not([aria-current]) {
+    [data-fui='stepper'] :is(a, button) > [data-part='marker'] {
       @apply relative;
     }
-    [data-fui='stepper'] :is(a, button)[data-part='step']:not([aria-current])::after {
+    /* Not further than halfway to the next marker, or many steps would lie over each other. */
+    [data-fui='stepper'] :is(a, button) > [data-part='marker']::after {
+      --_reach: min(0px, calc((100% - var(--fui-touch-target)) / 2));
       content: '';
       @apply absolute;
-      inset: -0.625rem;
+      inset: var(--_reach) max(var(--_reach), var(--_halfway, -100vw));
     }
   }
   @media (forced-colors: active) {

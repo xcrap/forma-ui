@@ -321,6 +321,18 @@
       @apply rounded-se-none;
       clip-path: inset(0 -100vmax -100vmax);
     }
+    /* A soft light is not an edge for everyone. */
+    @media (prefers-contrast: more), (forced-colors: active) {
+      > :is([data-fui='settings-row'], [data-part='options']) {
+        border: 1px solid var(--fui-control-border);
+      }
+      > [data-fui='settings-row']:has(> :checked):has(+ [data-part='options']) {
+        border-block-end-width: 0;
+      }
+      > [data-part='options'] {
+        border-block-start-width: 0;
+      }
+    }
   }
 
   /* What comes before the text is quieter than the text, and reads on into it. */
@@ -444,7 +456,7 @@
       --_line: round(calc(var(--_title) * var(--fui-leading-tight)), 1px);
     }
     @media (pointer: coarse) {
-      --_tall: max(var(--fui-touch-target), var(--fui-control-md));
+      --_tall: max(3rem, var(--fui-control-md));
     }
   }
   [data-fui='page-header'][data-size='sm'] {
