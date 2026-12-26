@@ -657,7 +657,7 @@ impl Sheet {
         // and example text in CSS content do not opt files into the build.
         static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(
-                r#"(?isx) /\*.*?\*/ | "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*'
+                r#"(?isx) /\*.*?(?:\*/|\z) | "(?:\\.|[^"\\])*" | '(?:\\.|[^'\\])*'
                 | @source\s+(?P<not>not\s+)?(?P<inline>inline\s*\(\s*)?(?:"(?P<source>[^"]+)"|'(?P<source2>[^']+)')
                 | @import\s+(?:"(?P<import>[^"]+)"|'(?P<import2>[^']+)')(?P<rest>[^;]*)
                 | @tailwind\s+utilities\b(?P<utilities>[^;]*)"#,

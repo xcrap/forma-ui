@@ -7,17 +7,20 @@ import { fileURLToPath } from 'node:url';
 import { rustEnv } from './cli-environment.mjs';
 import { parts, scan } from '../packages/tailwind/detect.mjs';
 import { cases } from './scan-cases.mjs';
+import { shapes } from './scan-shapes.mjs';
 
 // Compare the native scanner to the Tailwind detector on the same live examples.
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const examples = globSync('catalog/{variants/*/*,snippets/*}.{html,tsx}');
 assert.ok(examples.length > 800, 'Expected the HTML and React catalog examples');
-const files = [...examples.map((file) => [file, readFileSync(file, 'utf8')]), ...cases].map(
-  ([file, text]) => {
-    const { names, lines } = scan(text, file);
-    return { file, text, names: [...names].sort(), lines };
-  },
-);
+const files = [
+  ...examples.map((file) => [file, readFileSync(file, 'utf8')]),
+  ...cases,
+  ...shapes.map(([file, make]) => [file, make(20_000)]),
+].map(([file, text]) => {
+  const { names, lines } = scan(text, file);
+  return { file, text, names: [...names].sort(), lines };
+});
 const directory = mkdtempSync(join(tmpdir(), 'fui-scan-'));
 try {
   const fixture = join(directory, 'cases.json');

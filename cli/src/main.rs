@@ -3,6 +3,7 @@ mod catalog;
 mod check;
 mod ignore;
 mod javascript;
+mod modules;
 mod output;
 mod scan;
 mod skill;
@@ -329,18 +330,17 @@ fn compile(
         } else {
             &[]
         };
-        let issues = match &report {
-            Some(report) => report.check(file, &text, unnamed),
-            None => Vec::new(),
-        };
+        let issues = report
+            .as_ref()
+            .map(|report| report.check(file, &text, unnamed));
         Ok::<_, std::io::Error>((template, issues))
     });
     let mut unreadable = None;
     for (file, result) in files.into_iter().zip(scanned) {
         match result {
             Ok((template, issues)) => {
-                if let Some(report) = &mut report {
-                    report.add(issues);
+                if let (Some(report), Some(issues)) = (&mut report, issues) {
+                    report.add(&file, issues);
                 } else if explicit.is_empty() {
                     for line in &template.unnamed {
                         warn(format!(

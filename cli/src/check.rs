@@ -1,15 +1,16 @@
 //! Static diagnostics for authored markup. Check one file at a time: ids can repeat
 //! across routes, and a partial may rely on another template for the target.
 use crate::branches::Branches;
+use crate::modules::{Meaning, Module, Modules};
+use crate::scan::Finder;
 use crate::{javascript, output, scan};
 use regex::Regex;
 use serde_json::{Value, json};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 use std::sync::{Arc, LazyLock};
 
-#[derive(Clone)]
 pub struct Report<'a> {
     json: bool,
     base: Option<PathBuf>,
@@ -20,6 +21,9 @@ pub struct Report<'a> {
     pub drawn: Arc<BTreeSet<String>>,
     scripts: &'a Value,
     diagnostics: Vec<Value>,
+    /// What is wrong in each file that was read.
+    files: BTreeMap<PathBuf, Vec<Value>>,
+    uses: Vec<Uses>,
 }
 
 // Names are short ASCII identifiers. Count a pair of adjacent swapped letters
@@ -206,83 +210,157 @@ fn braces(text: &str) -> BTreeMap<usize, usize> {
     pairs
 }
 
+/// A tag with the attributes that we check, and what follows it.
+type Tag<'a> = (&'a str, Attributes<'a>, &'a str);
+
 struct Tags<'a> {
     text: &'a str,
     closes: BTreeMap<usize, usize>,
     breaks: Vec<usize>,
-    // Each with what follows it.
-    found: Vec<(&'a str, Attributes<'a>, &'a str)>,
+    found: Vec<Tag<'a>>,
+    // Where the tokens end that can be open for the rest of the file.
+    finders: HashMap<&'static str, Finder<'a>>,
+    // Places inside a tag that never ends.
+    dead: HashSet<usize>,
 }
 
 /// Every tag with the attributes that we check. Quotes and braces keep the markup in
 /// strings, PHP values and JSX expressions together.
-fn tags(text: &str, code: bool) -> Vec<(&str, Attributes<'_>, &str)> {
+fn tags(text: &str, code: bool) -> Vec<Tag<'_>> {
     let mut tags = Tags {
         text,
         closes: braces(text),
         breaks: text.match_indices('\n').map(|(at, _)| at).collect(),
         found: Vec::new(),
+        finders: HashMap::new(),
+        dead: HashSet::new(),
     };
-    tags.read(0, text.len(), code);
+    // An expression can hold tags with expressions, as deep as somebody wants.
+    let mut parts = vec![(0, text.len(), code)];
+    while let Some((at, end, code)) = parts.pop() {
+        if let Some((at, inner, inside)) = tags.read(at, end, code) {
+            parts.push((at, end, code));
+            let inner = inner.into_iter().rev();
+            parts.extend(inner.map(|(start, end)| (start, end, inside)));
+        }
+    }
     tags.found
 }
 
 impl<'a> Tags<'a> {
-    /// Skips comments, scripts and style bodies. `code` is JavaScript, or PHP between
-    /// `<?php` and `?>`: its comments are others, and a string can hold "<!--".
-    fn read(&mut self, mut at: usize, end: usize, code: bool) {
-        static MARKUP: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(
-                r#"(?isx)
-                    <!--.*?--> | \{\{!?--.*?--\}\} | \{\#.*?\#\} | \{\s*/\*.*?\*/\s*\}
-                  | <%.*?%> | <\?(?P<php>.*?)(?:\?>|$)
-                  | <script\b[^>]*>.*?</script\s*> | <style\b[^>]*>.*?</style\s*>
-                  | <(?P<tag>[a-z][\w.:-]*)"#,
-            )
-            .unwrap()
-        });
-        static CODE: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(
-                r#"(?isx)
-                    (?:^|[\s;,(){}\[\]]) (?: //[^\n]* | /\*.*?\*/ ) | (?m:^)[\ \t]*\#\s[^\n]*
-                  | <!--[^"'`].*?-->
-                  | <script\b[^>]*>.*?</script\s*> | <style\b[^>]*>.*?</style\s*>
-                  | <(?P<tag>[a-z][\w.:-]*)"#,
-            )
-            .unwrap()
-        });
+    /// Where the next match ends.
+    fn after(
+        &mut self,
+        pattern: &'static LazyLock<Regex>,
+        at: usize,
+        end: usize,
+    ) -> Option<(usize, usize)> {
+        let text = self.text;
+        let finder = self
+            .finders
+            .entry(pattern.as_str())
+            .or_insert_with(|| Finder::new(text, pattern));
+        let found = finder.next(at).filter(|found| found.end() <= end)?;
+        Some((found.start(), found.end()))
+    }
+
+    /// Reads up to the next tag or program that can hold others, and returns where that ends,
+    /// the parts in it, and whether those are code. Skips comments, scripts and style bodies.
+    /// `code` is JavaScript, or PHP between `<?php` and `?>`: its comments are others, and a
+    /// string can hold "<!--".
+    #[allow(clippy::type_complexity)]
+    fn read(
+        &mut self,
+        mut at: usize,
+        end: usize,
+        code: bool,
+    ) -> Option<(usize, Vec<(usize, usize)>, bool)> {
+        macro_rules! regex {
+            ($name:ident, $expression:expr) => {
+                static $name: LazyLock<Regex> = LazyLock::new(|| Regex::new($expression).unwrap());
+            };
+        }
+        regex!(
+            MARKUP,
+            r"(?isx)
+                (?P<note><!--) | (?P<blade>\{\{!?--) | (?P<twig>\{\#) | (?P<jsx>\{\s*/\*)
+              | (?P<ruby><%) | (?P<php><\?) | <(?P<tag>[a-z][\w.:-]*)"
+        );
+        regex!(
+            CODE,
+            r#"(?isx)
+                (?:^|[\s;,(){}\[\]]) (?: //[^\n]* | (?P<block>/\*) ) | (?m:^)[\ \t]*\#\s[^\n]*
+              | (?P<note><!--[^"'`]) | <(?P<tag>[a-z][\w.:-]*)"#
+        );
+        regex!(NOTE, "-->");
+        regex!(BLADE, r"--\}\}");
+        regex!(TWIG, r"#\}");
+        regex!(JSX, r"\*/\s*\}");
+        regex!(BLOCK, r"\*/");
+        regex!(RUBY, "%>");
+        regex!(PHP, r"\?>");
+        regex!(BRACKET, ">");
+        regex!(SCRIPT, r"(?i)</script\s*>");
+        regex!(STYLE, r"(?i)</style\s*>");
+        // What stands in these is text.
+        regex!(TEXT, r"(?i)</(?:textarea|title)\b");
         let text = self.text;
         let tokens: &Regex = if code { &CODE } else { &MARKUP };
         while let Some(token) = tokens.captures_at(&text[..end], at) {
-            at = token.get(0).unwrap().end();
-            if let Some(php) = token.name("php") {
-                self.read(php.start(), php.end(), true);
-            }
+            let all = token.get(0).unwrap();
+            at = all.end();
             let Some(name) = token.name("tag") else {
+                if token.name("php").is_some() {
+                    let (stop, after) = self.after(&PHP, at, end).unwrap_or((end, end));
+                    return Some((after, vec![(at, stop)], true));
+                }
+                let close = [
+                    ("note", &NOTE),
+                    ("block", &BLOCK),
+                    ("blade", &BLADE),
+                    ("twig", &TWIG),
+                    ("jsx", &JSX),
+                    ("ruby", &RUBY),
+                ];
+                let close = close
+                    .into_iter()
+                    .find(|(name, _)| token.name(name).is_some());
+                if let Some((_, close)) = close {
+                    // One that never ends hides nothing.
+                    at = match self.after(close, at, end) {
+                        Some((_, after)) => after,
+                        None => all.start() + text[all.start()..].chars().next()?.len_utf8(),
+                    };
+                }
                 continue;
             };
+            let element = name.as_str();
+            let is = |name: &str| name.eq_ignore_ascii_case(element);
+            if is("script") || is("style") {
+                let close = if is("script") { &SCRIPT } else { &STYLE };
+                let open = self.after(&BRACKET, at, end);
+                if let Some((_, after)) = open.and_then(|(_, open)| self.after(close, open, end)) {
+                    at = after;
+                    continue;
+                }
+            }
             let mut expressions = Vec::new();
             let Some((attributes, after)) = self.attributes(at, end, &mut expressions) else {
                 continue;
             };
             at = after;
-            let element = name.as_str();
             self.found.push((element, attributes, &text[at..]));
-            for (start, end) in expressions {
-                self.read(start, end, code);
-            }
-            // What stands in these is text.
-            static TEXT: LazyLock<Regex> =
-                LazyLock::new(|| Regex::new(r"(?i)</(?:textarea|title)\b").unwrap());
-            if ["textarea", "title"]
-                .iter()
-                .any(|name| name.eq_ignore_ascii_case(element))
+            if (is("textarea") || is("title"))
                 && !text[..at].ends_with("/>")
-                && let Some(close) = TEXT.find(&text[at..end])
+                && let Some((close, _)) = self.after(&TEXT, at, end)
             {
-                at += close.start();
+                at = close;
+            }
+            if !expressions.is_empty() {
+                return Some((at, expressions, code));
             }
         }
+        None
     }
 
     fn close(&self, at: usize, end: usize) -> Option<usize> {
@@ -292,13 +370,30 @@ impl<'a> Tags<'a> {
     /// The attributes of a tag and where it ends. Collects its expressions, because
     /// they can hold tags, too.
     fn attributes(
-        &self,
-        mut at: usize,
+        &mut self,
+        at: usize,
         end: usize,
         expressions: &mut Vec<(usize, usize)>,
     ) -> Option<(Attributes<'a>, usize)> {
+        let mut passed = Vec::new();
+        let found = self.inside(at, end, expressions, &mut passed);
+        if found.is_none() {
+            self.dead.extend(passed);
+        }
+        found
+    }
+
+    fn inside(
+        &mut self,
+        mut at: usize,
+        end: usize,
+        expressions: &mut Vec<(usize, usize)>,
+        passed: &mut Vec<usize>,
+    ) -> Option<(Attributes<'a>, usize)> {
         static NAME: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"^(?i)([a-z_:][\w:.-]*)(?:\s*(=)\s*)?").unwrap());
+        static PHP: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\?>").unwrap());
+        static RUBY: LazyLock<Regex> = LazyLock::new(|| Regex::new("%>").unwrap());
         let text = self.text;
         let past = |at: usize, mark: &str| {
             let found = text[at..end].find(mark)?;
@@ -309,13 +404,17 @@ impl<'a> Tags<'a> {
             return None;
         }
         loop {
+            if self.dead.contains(&at) {
+                return None;
+            }
+            passed.push(at);
             let rest = &text[at..end];
             let first = rest.chars().next()?;
             match first {
                 '>' => return Some((attributes, at + 1)),
                 '"' | '\'' => at = past(at + 1, &rest[..1])?,
-                '<' if rest.starts_with("<?") => at = past(at, "?>")?,
-                '<' if rest.starts_with("<%") => at = past(at, "%>")?,
+                '<' if rest.starts_with("<?") => at = self.after(&PHP, at, end)?.1,
+                '<' if rest.starts_with("<%") => at = self.after(&RUBY, at, end)?.1,
                 '<' | '}' => return None,
                 _ => {
                     if let Some(close) = self.close(at, end) {
@@ -342,9 +441,9 @@ impl<'a> Tags<'a> {
                             expressions.push((at + 1, close - 1));
                             close
                         } else if value.starts_with("<?") {
-                            past(at, "?>")?
+                            self.after(&PHP, at, end)?.1
                         } else if value.starts_with("<%") {
-                            past(at, "%>")?
+                            self.after(&RUBY, at, end)?.1
                         } else {
                             self.unquoted(at, end)
                         };
@@ -380,56 +479,47 @@ impl<'a> Tags<'a> {
     }
 }
 
-/// The icons in options={[{ icon: 'mail' }]}, or in the list of this file that options={list}
-/// stands for.
-fn listing<'a>(text: &'a str, raw: &'a str) -> Vec<(usize, &'a str, &'static str)> {
-    static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_$][\w$]*$").unwrap());
-    static ICON: LazyLock<Regex> = LazyLock::new(|| {
-        Regex::new(
-            r#"(?s)['"]?\bicon['"]?\s*:\s*(?:'([^'\n]*)'|"([^"\n]*)")\s*(?:[,}/\n]|as\b)|'[^'\n]*'|"[^"\n]*"|//[^\n]*|/\*.*?\*/"#,
-        )
-        .unwrap()
-    });
-    let raw = raw.trim_matches(['{', '}']).trim();
-    if raw.is_empty() {
-        return Vec::new();
-    }
-    let list = if NAME.is_match(raw) {
-        let declared = Regex::new(&format!(
-            r"\b(?:const|let|var)\s+{}(?:\s*:[^=;]*)?\s*=\s*",
-            regex::escape(raw)
-        ));
-        let Some(declared) = declared.unwrap().find(text) else {
-            return Vec::new();
-        };
-        scan::expression(text, declared.end(), usize::MAX, false)
-    } else {
-        raw
-    };
-    let start = list.as_ptr() as usize - text.as_ptr() as usize;
-    ICON.captures_iter(list)
-        .filter_map(|found| found.get(1).or(found.get(2)))
-        .map(|name| {
-            let before = &text[..start + name.start()];
-            (before.matches('\n').count() + 1, name.as_str(), "")
-        })
-        .collect()
-}
-
-struct Target<'a> {
-    element: &'a str,
-    component: Option<Attribute<'a>>,
-    popover: bool,
+/// A component of React that names icons, in itself or in a list.
+struct Use {
+    place: usize,
+    element: String,
+    // Something stands inside it.
+    filled: bool,
     line: usize,
+    names: &'static str,
+    // The text in quotes, or where the expression is.
+    value: Result<String, usize>,
 }
 
-impl Target<'_> {
-    // A runtime expression may resolve to the right component. A missing
-    // attribute or a different literal on the same target cannot.
-    fn can_be(&self, name: &str) -> bool {
-        self.component
-            .is_some_and(|attr| attr.value.is_none_or(|value| value == name))
-    }
+/// The components of a file that can name icons. The rest of the project says what they are.
+pub struct Uses {
+    module: Module,
+    uses: Vec<Use>,
+}
+
+/// An icon that a file names, with the line, and what else to say about it.
+type Icon<'a> = (usize, &'a str, &'a str);
+
+/// The elements with one id. There can be one for each branch of a condition.
+struct Target {
+    place: usize,
+    line: usize,
+    // The line of the one in each branch, when there are more.
+    branches: HashMap<usize, usize>,
+    // What one of them can be.
+    dialog: bool,
+    toasts: bool,
+    popover: bool,
+}
+
+/// The icons that the styles in a page draw.
+fn drawn(text: &str) -> BTreeSet<String> {
+    static STYLE: LazyLock<Regex> =
+        LazyLock::new(|| Regex::new(r"(?is)<style\b[^>]*>(.*?)</style").unwrap());
+    STYLE
+        .captures_iter(text)
+        .flat_map(|style| scan::icons(style.get(1).unwrap().as_str()))
+        .collect()
 }
 
 /// What the scripts of a page can add to it.
@@ -437,15 +527,14 @@ struct Scripts<'a> {
     any: bool,
     // One that this file does not show, and that is not ours.
     other: bool,
-    inline: Vec<&'a str>,
+    // The ids that they name.
+    ids: HashSet<&'a str>,
 }
 
 impl<'a> Scripts<'a> {
-    fn read(text: &'a str) -> Self {
-        static SCRIPT: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r#"(?is)<script\b((?:[^>"']|"[^"]*"|'[^']*')*)>(.*?)(?:</script|$)"#)
-                .unwrap()
-        });
+    fn read(text: &str, ids: &BTreeSet<&'a str>) -> Self {
+        static SCRIPT: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)<script\b").unwrap());
+        static CLOSE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"(?i)</script").unwrap());
         static FILE: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r#"(?i)\bsrc\s*=\s*["']?([^\s"'>]+)|\b(?:from|import)\s*\(?\s*["']([^"']+)"#)
                 .unwrap()
@@ -455,22 +544,95 @@ impl<'a> Scripts<'a> {
         let mut scripts = Self {
             any: false,
             other: false,
-            inline: Vec::new(),
+            ids: HashSet::new(),
         };
-        for script in SCRIPT.captures_iter(text) {
+        let mut opening = scan::Opening::new(text);
+        let mut search = None;
+        let mut at = 0;
+        while let Some(script) = SCRIPT.find_at(text, at) {
+            at = script.end();
+            let Some(start) = opening.end(at) else {
+                continue;
+            };
             scripts.any = true;
-            let body = script.get(2).unwrap().as_str();
-            scripts.other |= [&script[1], body]
+            let end = CLOSE.find_at(text, start);
+            let end = end.map_or(text.len(), |close| close.start());
+            let body = &text[start..end];
+            scripts.other |= [&text[at..start], body]
                 .into_iter()
                 .flat_map(|part| FILE.captures_iter(part))
                 .any(|file| !OWN.is_match(&file[0]));
-            scripts.inline.push(body);
+            let search = search.get_or_insert_with(|| Search::new(ids.iter().copied()));
+            search.read(body, &mut scripts.ids);
+            at = end;
         }
         scripts
     }
+}
 
-    fn can_add(&self, id: &str) -> bool {
-        !id.is_empty() && (self.other || self.inline.iter().any(|body| body.contains(id)))
+/// Finds many words in one pass over a text. Every step goes to the longest start of a word that
+/// the text can be in the middle of (Aho and Corasick).
+struct Search<'a> {
+    steps: Vec<HashMap<u8, usize>>,
+    // Where to go on when the next letter does not fit.
+    back: Vec<usize>,
+    words: Vec<Option<&'a str>>,
+}
+
+impl<'a> Search<'a> {
+    fn new(words: impl Iterator<Item = &'a str>) -> Self {
+        let mut search = Self {
+            steps: vec![HashMap::new()],
+            back: vec![0],
+            words: vec![None],
+        };
+        for word in words {
+            let mut at = 0;
+            for byte in word.bytes() {
+                let next = search.steps.len();
+                at = *search.steps[at].entry(byte).or_insert(next);
+                if at == next {
+                    search.steps.push(HashMap::new());
+                    search.back.push(0);
+                    search.words.push(None);
+                }
+            }
+            search.words[at] = Some(word);
+        }
+        // The shorter ones first, because the others go back to them.
+        let mut queue = search.steps[0].values().copied().collect::<Vec<_>>();
+        let mut first = 0;
+        while let Some(&at) = queue.get(first) {
+            first += 1;
+            for (byte, next) in search.steps[at].clone() {
+                search.back[next] = search.step(search.back[at], byte);
+                queue.push(next);
+            }
+        }
+        search
+    }
+
+    fn step(&self, mut at: usize, byte: u8) -> usize {
+        loop {
+            match self.steps[at].get(&byte) {
+                Some(next) => return *next,
+                None if at == 0 => return 0,
+                None => at = self.back[at],
+            }
+        }
+    }
+
+    fn read(&mut self, text: &str, found: &mut HashSet<&'a str>) {
+        let mut at = 0;
+        for byte in text.bytes() {
+            at = self.step(at, byte);
+            // One word can end with another. What was found once is not looked at again.
+            let mut end = at;
+            while end > 0 {
+                found.extend(self.words[end].take());
+                end = self.back[end];
+            }
+        }
     }
 }
 
@@ -500,6 +662,8 @@ impl<'a> Report<'a> {
             drawn: Arc::default(),
             scripts: &library["scripts"],
             diagnostics: Vec::new(),
+            files: BTreeMap::new(),
+            uses: Vec::new(),
         }
     }
 
@@ -633,56 +797,149 @@ impl<'a> Report<'a> {
         }
     }
 
-    fn validate_icons(&mut self, file: &Path, text: &str, named: Vec<(usize, &str, &str)>) {
-        static STYLE: LazyLock<Regex> =
-            LazyLock::new(|| Regex::new(r"(?is)<style\b[^>]*>(.*?)</style").unwrap());
-        let known = |name: &str| {
-            // "custom" is for a drawing of the page's own.
-            name.is_empty()
-                || name == "custom"
-                || self.icons.contains(name)
-                || self.drawn.contains(name)
+    /// "custom" is for a drawing of the page's own.
+    fn known_icon(&self, name: &str) -> bool {
+        name.is_empty()
+            || name == "custom"
+            || self.icons.contains(name)
+            || self.drawn.contains(name)
+    }
+
+    fn unknown_icon(&mut self, file: &Path, (line, name, own): Icon) {
+        let meant = match other_name(name).filter(|item| self.icons.contains(item)) {
+            Some(item) => vec![item],
+            None => similar(name, &self.icons),
         };
-        let unknown = named
-            .into_iter()
-            .filter(|(_, name, _)| !known(name))
-            .collect::<Vec<_>>();
-        if unknown.is_empty() {
+        let meant = match meant.as_slice() {
+            [] => String::new(),
+            [one] => format!("Did you mean {one}? "),
+            [some @ .., last] => format!("Did you mean {} or {last}? ", some.join(", ")),
+        };
+        self.issue(
+            file,
+            line,
+            "unknown-icon",
+            false,
+            format!("There is no icon '{name}'."),
+            format!("{meant}Run fui docs icon for all names.{own}"),
+        );
+    }
+
+    fn validate_icons(&mut self, file: &Path, text: &str, mut icons: Vec<Icon>) {
+        icons.retain(|(_, name, _)| !self.known_icon(name));
+        if icons.is_empty() {
             return;
         }
-        let drawn = STYLE
-            .captures_iter(text)
-            .flat_map(|style| scan::icons(style.get(1).unwrap().as_str()))
-            .collect::<BTreeSet<_>>();
-        for (line, name, own) in unknown {
-            if drawn.contains(name) {
-                continue;
+        let drawn = drawn(text);
+        for icon in icons {
+            if !drawn.contains(icon.1) {
+                self.unknown_icon(file, icon);
             }
-            let meant = match other_name(name).filter(|item| self.icons.contains(item)) {
-                Some(item) => vec![item],
-                None => similar(name, &self.icons),
-            };
-            let meant = match meant.as_slice() {
-                [] => String::new(),
-                [one] => format!("Did you mean {one}? "),
-                [some @ .., last] => format!("Did you mean {} or {last}? ", some.join(", ")),
-            };
-            self.issue(
-                file,
-                line,
-                "unknown-icon",
-                false,
-                format!("There is no icon '{name}'."),
-                format!("{meant}Run fui docs icon for all names.{own}"),
-            );
+        }
+    }
+
+    /// The icons of our React components. The component, a list or the name itself can come from
+    /// another file of the project.
+    fn follow(&mut self) {
+        let mut modules = Modules::default();
+        let all = std::mem::take(&mut self.uses).into_iter();
+        let all = all.map(|found| (modules.add(found.module), found.uses));
+        let all = all.collect::<Vec<_>>();
+        let mut icons = BTreeSet::new();
+        let mut read = HashSet::new();
+        let mut styles = HashMap::new();
+        for (module, uses) in all {
+            let mut places = Vec::new();
+            for one in uses {
+                let own = match one.names {
+                    "name" => " For a drawing of your own, use src or an svg inside.",
+                    "data-icon" => " For a drawing of your own, use data-icon=\"custom\".",
+                    _ => "",
+                };
+                if one.names != "data-icon" {
+                    let Some(Meaning::Library(name)) =
+                        modules.find(&module, &one.element, one.place)
+                    else {
+                        continue;
+                    };
+                    let component = ("Icon", "name");
+                    let mut known = LISTS.iter().chain([&component]);
+                    if !known.any(|known| *known == (name.as_str(), one.names))
+                        || one.names == "name" && one.filled
+                    {
+                        continue;
+                    }
+                }
+                match one.value {
+                    Ok(name) => {
+                        places.push((module.path.clone(), one.line, name, own));
+                    }
+                    Err(place) => {
+                        let list = !["name", "data-icon"].contains(&one.names);
+                        // Each list with the lists that are in it.
+                        let mut left = vec![(module.clone(), place, list)];
+                        while let Some((from, at, list)) = left.pop() {
+                            let Some(Meaning::Value(path, at)) = modules.follow(&from, at) else {
+                                continue;
+                            };
+                            if !read.insert((path.clone(), at)) {
+                                continue;
+                            }
+                            let Some(module) = modules.get(&path) else {
+                                continue;
+                            };
+                            if list {
+                                let inside = module.list(at, module.until(at));
+                                left.extend(
+                                    inside
+                                        .into_iter()
+                                        .map(|(at, list)| (module.clone(), at, list)),
+                                );
+                            } else if let Some((at, name)) = module.string(at) {
+                                places.push((path, module.line(at), name.to_owned(), own));
+                            }
+                        }
+                    }
+                }
+            }
+            places.retain(|(_, _, name, _)| !self.known_icon(name));
+            for (path, line, name, own) in places {
+                // A page can draw icons in a style of its own.
+                let drawn = [&module.path, &path].into_iter().any(|path| {
+                    styles
+                        .entry(path.clone())
+                        .or_insert_with(|| {
+                            modules
+                                .get(path)
+                                .map_or_else(BTreeSet::new, |module| drawn(&module.text))
+                        })
+                        .contains(&name)
+                });
+                if !drawn {
+                    icons.insert((path, line, name, own));
+                }
+            }
+        }
+        for (path, line, name, own) in icons {
+            self.unknown_icon(&path, (line, &name, own));
+            let issue = self.diagnostics.pop();
+            self.files.entry(path).or_default().extend(issue);
         }
     }
 
     /// Files are read side by side, so each one gets a list of its own.
-    pub fn check(&self, file: &Path, text: &str, unnamed: &[usize]) -> Vec<Value> {
+    pub fn check(&self, file: &Path, text: &str, unnamed: &[usize]) -> Self {
         let mut own = Self {
+            json: self.json,
+            base: self.base.clone(),
+            components: self.components.clone(),
+            parts: self.parts.clone(),
+            icons: self.icons.clone(),
+            drawn: self.drawn.clone(),
+            scripts: self.scripts,
             diagnostics: Vec::new(),
-            ..self.clone()
+            files: BTreeMap::new(),
+            uses: Vec::new(),
         };
         // The build warns about the same lines, also outside a tag.
         for &line in unnamed {
@@ -696,11 +953,12 @@ impl<'a> Report<'a> {
             );
         }
         own.inspect(file, text);
-        own.diagnostics
+        own
     }
 
-    pub fn add(&mut self, diagnostics: Vec<Value>) {
-        self.diagnostics.extend(diagnostics);
+    pub fn add(&mut self, file: &Path, own: Self) {
+        self.files.insert(file.to_owned(), own.diagnostics);
+        self.uses.extend(own.uses);
     }
 
     fn inspect(&mut self, file: &Path, text: &str) {
@@ -712,7 +970,13 @@ impl<'a> Report<'a> {
             LazyLock::new(|| Regex::new(r"(?i-u)<!doctype\s+html\b|<html\b").unwrap());
         static SOURCE: LazyLock<Regex> =
             LazyLock::new(|| Regex::new(r"(?i)^[cm]?[jt]sx?$").unwrap());
-        if !RELEVANT.is_match(text) {
+        // The components of React, also through a file of the project.
+        static NAMES: LazyLock<Regex> = LazyLock::new(|| {
+            Regex::new(r#"\b(?:name|options|suggestions|formats|data-icon)\s*=\s*["'{]"#).unwrap()
+        });
+        let relevant = RELEVANT.is_match(text);
+        let react = text.contains("import") && NAMES.is_match(text);
+        if !relevant && !react {
             return;
         }
         let complete = file
@@ -723,17 +987,14 @@ impl<'a> Report<'a> {
                 .iter()
                 .any(|marker| text.contains(marker));
         // An id can be there once for each branch of a condition.
-        let mut targets: BTreeMap<&str, Vec<Target>> = BTreeMap::new();
+        let mut targets: BTreeMap<&str, Target> = BTreeMap::new();
         let mut references = Vec::new();
         let code = file
             .extension()
             .is_some_and(|ext| SOURCE.is_match(&ext.to_string_lossy()));
         let mut branches = None;
-        let imported = if text.contains("formafui/react") {
-            scan::imported(text)
-        } else {
-            BTreeMap::new()
-        };
+        let place = |part: &str| part.as_ptr() as usize - text.as_ptr() as usize;
+        let mut uses = Vec::new();
         let mut icons = Vec::new();
         // The options of our select and of a datalist can have an icon.
         let mut listed = false;
@@ -746,30 +1007,45 @@ impl<'a> Report<'a> {
                 _ => {}
             }
             let option = listed && element.eq_ignore_ascii_case("option");
-            let react = match element.split_once('.') {
-                Some((all, name)) => imported.get(all).filter(|&all| all == "*").map(|_| name),
-                None => imported.get(element).map(String::as_str),
-            };
             // What stands inside an icon can be a drawing of its own.
             let open = !text[..text.len() - rest.len()].ends_with("/>");
             let filled = open && !rest.trim_start().starts_with("</");
-            let named = if react == Some("Icon") {
-                attrs.get("name").filter(|_| !filled)
-            } else {
-                let icon = component == Some("icon") && !filled;
-                attrs.get("data-icon").filter(|_| icon || option)
-            };
+            let icon = component == Some("icon") && !filled;
+            let named = attrs.get("data-icon").filter(|_| icon || option);
             if let Some((line, name)) = named.and_then(|attr| Some((attr.line, attr.value?))) {
-                let own = match react {
-                    Some(_) => " For a drawing of your own, use src or an svg inside.",
-                    None if option => "",
-                    None => " For a drawing of your own, use data-icon=\"custom\".",
+                let own = if option {
+                    ""
+                } else {
+                    " For a drawing of your own, use data-icon=\"custom\"."
                 };
                 icons.push((line, name, own));
             }
-            for (_, list) in LISTS.iter().filter(|(name, _)| react == Some(*name)) {
-                let list = attrs.get(list).map(|attr| listing(text, attr.raw));
-                icons.extend(list.into_iter().flatten());
+            if react {
+                let given = attrs.iter().filter(|(name, _)| match **name {
+                    "data-icon" => code && named.is_some_and(|attr| attr.value.is_none()),
+                    "name" | "options" | "suggestions" | "formats" => {
+                        element.contains('.') || element.starts_with(|c: char| c.is_uppercase())
+                    }
+                    _ => false,
+                });
+                for (names, attr) in given {
+                    let value = match attr.value {
+                        Some(name) => Ok(name.to_owned()),
+                        None if attr.raw.starts_with('{') => Err(place(attr.raw) + 1),
+                        None => continue,
+                    };
+                    uses.push(Use {
+                        place: place(element),
+                        element: element.to_owned(),
+                        filled,
+                        line: attr.line,
+                        names,
+                        value,
+                    });
+                }
+            }
+            if !relevant {
+                continue;
             }
             if let Some(copy) = attrs
                 .get("data-copy")
@@ -794,29 +1070,48 @@ impl<'a> Report<'a> {
             }) = attrs.get("id")
                 && !id.is_empty()
             {
-                let known = targets.entry(id).or_default();
-                let same = known.iter().find(|first| {
+                let at = place(element);
+                let mut same = None;
+                let mut branch = None;
+                if let Some(first) = targets.get_mut(id) {
                     let branches = branches.get_or_insert_with(|| Branches::read(text, code));
-                    let place = |element: &str| element.as_ptr() as usize - text.as_ptr() as usize;
-                    let branch = branches.at(place(first.element));
-                    branch.is_some() && branch == branches.at(place(element))
-                });
+                    if first.branches.is_empty()
+                        && let Some(branch) = branches.at(first.place)
+                    {
+                        first.branches.insert(branch, first.line);
+                    }
+                    branch = branches.at(at);
+                    same = branch.and_then(|branch| first.branches.get(&branch));
+                }
                 if let Some(first) = same {
                     self.issue(
                         file,
                         line,
                         "duplicate-id",
                         complete,
-                        format!("Duplicate id '{id}' first declared on line {}.", first.line),
+                        format!("Duplicate id '{id}' first declared on line {first}."),
                         "Give each target its own id and update the matching references.",
                     );
                 } else {
-                    known.push(Target {
-                        element,
-                        component: attrs.get("data-fui").copied(),
-                        popover: attrs.contains_key("popover"),
+                    let target = targets.entry(id).or_insert_with(|| Target {
+                        place: at,
                         line,
+                        branches: HashMap::new(),
+                        dialog: false,
+                        toasts: false,
+                        popover: false,
                     });
+                    target.branches.extend(branch.map(|branch| (branch, line)));
+                    // A runtime expression may resolve to the right component. A missing
+                    // attribute or a different literal on the same target cannot.
+                    let can_be = |name: &str| {
+                        attrs
+                            .get("data-fui")
+                            .is_some_and(|attr| attr.value.is_none_or(|value| value == name))
+                    };
+                    target.dialog |= element.eq_ignore_ascii_case("dialog") && can_be("dialog");
+                    target.toasts |= can_be("toast-region");
+                    target.popover |= attrs.contains_key("popover");
                 }
             }
             for (&key, attr) in &attrs {
@@ -853,27 +1148,26 @@ impl<'a> Report<'a> {
                 }
             }
         }
+        if !uses.is_empty() {
+            let module = Module::read(file.to_owned(), text);
+            self.uses.push(Uses { module, uses });
+        }
         icons.sort_by_key(|(line, ..)| *line);
         self.validate_icons(file, text, icons);
-        let scripts = Scripts::read(text);
+        let missing = references.iter().map(|(_, _, id)| *id);
+        let missing = missing.filter(|id| !id.is_empty() && !targets.contains_key(id));
+        let scripts = Scripts::read(text, &missing.collect());
         for (line, key, id) in references {
-            let named = targets.get(id).map_or(&[][..], Vec::as_slice);
+            let named = targets.get(id);
+            let is = |what: fn(&Target) -> bool| named.is_some_and(what);
             let (kind, compatible) = match key {
-                "data-dialog-open" => (
-                    "dialog[data-fui=\"dialog\"]",
-                    named
-                        .iter()
-                        .any(|t| t.element.eq_ignore_ascii_case("dialog") && t.can_be("dialog")),
-                ),
-                "data-toast-target" => (
-                    "[data-fui=\"toast-region\"]",
-                    named.iter().any(|t| t.can_be("toast-region")),
-                ),
-                "popovertarget" => ("element with popover", named.iter().any(|t| t.popover)),
-                _ => ("element", !named.is_empty()),
+                "data-dialog-open" => ("dialog[data-fui=\"dialog\"]", is(|target| target.dialog)),
+                "data-toast-target" => ("[data-fui=\"toast-region\"]", is(|target| target.toasts)),
+                "popovertarget" => ("element with popover", is(|target| target.popover)),
+                _ => ("element", named.is_some()),
             };
             if !compatible {
-                let (code, message) = if !named.is_empty() {
+                let (code, message) = if named.is_some() {
                     (
                         "incompatible-target",
                         format!("{key} points to an incompatible target '{id}'."),
@@ -895,7 +1189,7 @@ impl<'a> Report<'a> {
                 let deferred = if key.starts_with("aria-") {
                     scripts.any
                 } else {
-                    named.is_empty() && scripts.can_add(id)
+                    named.is_none() && (scripts.other || scripts.ids.contains(id))
                 };
                 self.issue(file, line, code, complete && !deferred, message, suggestion);
             }
@@ -903,13 +1197,16 @@ impl<'a> Report<'a> {
     }
 
     pub fn finish(
-        self,
+        mut self,
         files: usize,
         names: &BTreeSet<String>,
         selected: &BTreeSet<String>,
         css: &str,
         js: &str,
     ) -> Result<ExitCode, String> {
+        self.follow();
+        self.diagnostics
+            .extend(std::mem::take(&mut self.files).into_values().flatten());
         let components = names
             .iter()
             .filter(|n| self.components.contains(n.as_str()))
@@ -996,9 +1293,13 @@ mod tests {
         });
         let mut report = Report::new(&library, true);
         report.drawn = Arc::new(BTreeSet::from(["lighthouse".to_owned()]));
+        let own = report.check(Path::new(name), text, &[]);
+        report.add(Path::new(name), own);
+        report.follow();
         report
-            .check(Path::new(name), text, &[])
-            .into_iter()
+            .files
+            .into_values()
+            .flatten()
             .map(|item| {
                 assert_eq!(item["code"], "unknown-icon");
                 assert_eq!(item["severity"], "warning");

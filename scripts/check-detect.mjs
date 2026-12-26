@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { globSync, readFileSync } from 'node:fs';
 import { detect, expand, unnamedLines } from '../packages/tailwind/detect.mjs';
 import { cases } from './scan-cases.mjs';
+import { growth, shapes } from './scan-shapes.mjs';
 
 const check = (text, names) => assert.deepEqual(detect(text), new Set(names), text);
 check(
@@ -108,6 +109,16 @@ for (const [file, open] of [
   ['page.blade.php', '{{-- <!-- old banner --}}'],
 ])
   assert.deepEqual(detect(open + '\n<div data-fui="tabs">', file), new Set(['tabs']), file);
+// A damaged or very long file must not stop a build.
+for (const [file, make] of shapes) {
+  const times = growth(make, (text) => {
+    const start = process.cpuUsage();
+    detect(text, file);
+    const { user, system } = process.cpuUsage(start);
+    return user + system;
+  });
+  assert.ok(times < 24, `${file} takes ${times.toFixed(1)} times as long with 8 times the size`);
+}
 const initial = new Set(['phone-input', 'datetime-picker', 'toast']);
 const full = expand(initial);
 assert.equal(initial.size, 3);

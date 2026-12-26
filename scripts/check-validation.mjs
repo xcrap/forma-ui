@@ -17,6 +17,7 @@ import { iconNames } from '../packages/react/src/essentials/icon-names.ts';
 import { releaseBinary } from './cli-environment.mjs';
 import { patience } from './patience.mjs';
 import { cases } from './scan-cases.mjs';
+import { growth, shapes } from './scan-shapes.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 process.chdir(root);
@@ -177,6 +178,108 @@ function checkIcons() {
   assert.deepEqual(check(['-i', 'icons/a.html']).diagnostics, []);
 }
 
+/** A damaged or very long file must not stop a build. */
+function checkGrowth() {
+  for (const [name, make] of shapes) {
+    const times = growth(make, (text) => {
+      write('growth/' + name, text);
+      const start = performance.now();
+      const { status, error } = spawnSync(binary, ['check', '-i', 'growth/' + name, '--json'], {
+        cwd: project,
+        stdio: 'ignore',
+        timeout: patience,
+      });
+      assert.ifError(error);
+      assert.ok(status < 2, name);
+      return performance.now() - start;
+    });
+    assert.ok(times < 24, `${name} takes ${times.toFixed(1)} times as long with 8 times the size`);
+  }
+}
+
+/** An icon that comes through files of the project: the component, its name or a list. */
+function checkIconsOfOtherFiles() {
+  const library = "from 'formafui/react';";
+  const pages = {
+    // Each way that a name can go. The line that is wrong ends with "// no".
+    'tsconfig.json': `{ // Comments are allowed here.
+      "compilerOptions": { "paths": { "@/*": ["./src/*"], "~icons": ["./src/names.ts"], } } }`,
+    'src/ui/index.ts': `export { Icon as Glyph, SelectMenu } ${library}\nexport * as All from './all';`,
+    'src/ui/all.ts': `export * ${library}\nexport * from './round';`,
+    'src/ui/round.ts': "export * from './all';",
+    'src/ui/default.ts': `import { Icon } ${library}\nexport default Icon;`,
+    'src/names.ts': [
+      "export const next = 'arow-right'; // no",
+      "export const icons = { good: 'bell', bad: 'belll' } as const; // no",
+      "const items: Item<string, string>[] = [{ label: 'A', icon: 'maill' }]; // no",
+      'export { items as ways, next as after };',
+      "export default 'housse'; // no",
+      "export const unused = [{ icon: 'nowhere' }];",
+    ].join('\n'),
+    'src/a.tsx': [
+      "import { Glyph, All, SelectMenu } from './ui';",
+      "import { Glyph as Alias } from '@/ui';",
+      "import Default from './ui/default.js';",
+      "import home, { after, icons, ways } from '~icons';",
+      'export const a = <Glyph name="trash" />; // no',
+      'export const b = <All.Icon name="trash" />; // no',
+      'export const c = <Alias name="trash" />; // no',
+      'export const d = <Default name="trash" />; // no',
+      'export const e = <><Glyph name={after} /><Glyph name={icons.bad} /><Glyph name={home} /></>;',
+      'export const f = <><SelectMenu options={ways} /><Glyph name={icons.good} /></>;',
+    ].join('\n'),
+    // None of these is ours, or nobody can tell without running it.
+    'src/own.tsx': 'export const Icon = (props) => <i {...props} />;\nexport const Menu = Icon;',
+    'src/mixed.ts': `export { Icon } from './own';\nexport * ${library}`,
+    'src/both.ts': `export * from './own';\nexport * ${library}`,
+    'src/twice.ts': `export { Icon } ${library}`,
+    'src/twice.js': "export { Icon } from './own';",
+    'src/old.ts': `// export { Icon } ${library}\nexport { Icon } from './own';`,
+    'src/b.tsx': [
+      "import { Icon as Own, Menu } from './own';",
+      "import { Icon as Mixed } from './mixed';",
+      "import { Icon as Both } from './both';",
+      "import { Icon as Twice } from './twice';",
+      "import { Icon as Old } from './old';",
+      "import { Icon as Missing } from './missing';",
+      "import { Icon as Package } from '@acme/ui';",
+      "import { Icon as Alias } from '#ui';",
+      "import { Glyph } from './ui';",
+      "import { next, icons, ways } from './names';",
+      "let later = 'trash';",
+      'const all = { ...icons, [later]: 1 };',
+      'export const a = <><Own name="trash" /><Mixed name="trash" /><Both name="trash" /></>;',
+      'export const b = <><Twice name="trash" /><Old name="trash" /><Missing name="trash" /></>;',
+      'export const c = <><Package name="trash" /><Alias name="trash" /><Menu options={ways} /></>;',
+      'export const d = <><Glyph name={later} /><Glyph name={all.bad} /><Glyph name={next + 1} /></>;',
+      'export const e = ({ next }) => <Glyph name={next} />;',
+      'export function f(icons: Icons) { return <Glyph name={icons.bad} />; }',
+      'export const g = list.map((next) => { const icons = next; return <Glyph name={icons.bad} />; });',
+      'export const h = <Glyph name="rocket"><svg /></Glyph>;',
+      // Letters of more than one byte, at every distance.
+      `export const i = <p>${'é'.repeat(40)} function a${'é'.repeat(40)} function</p>;`,
+    ].join('\n'),
+  };
+  for (const [name, text] of Object.entries(pages)) write('barrels/' + name, text);
+  const wrong = (names) =>
+    names.flatMap((name) =>
+      pages[name]
+        .split('\n')
+        .flatMap((line, at) => (line.endsWith('// no') ? [[name.slice(4), at + 1]] : [])),
+    );
+  const found = (inputs) => {
+    const { diagnostics } = check(inputs.flatMap((input) => ['-i', 'barrels/src/' + input]));
+    assert.ok(diagnostics.every(({ code }) => code !== 'unknown-component'));
+    return diagnostics
+      .filter(({ code }) => code === 'unknown-icon')
+      .map(({ file, line }) => [basename(file), line]);
+  };
+  assert.deepEqual(found(['b.tsx']), []);
+  // Each file is read when a page needs it, also when it is not one of the inputs.
+  assert.deepEqual(found(['a.tsx']), wrong(['src/a.tsx', 'src/names.ts']));
+  assert.deepEqual(found(['']), wrong(['src/a.tsx', 'src/names.ts']));
+}
+
 try {
   const fixtures = 'catalog/{snippets/*,variants/*/*}.{html,tsx}';
   const catalog = check(['-i', fixtures], 0, root);
@@ -329,6 +432,8 @@ try {
 
   checkTemplates();
   checkIcons();
+  checkIconsOfOtherFiles();
+  checkGrowth();
 
   for (const attr of ['data-copy="inline"', 'data-copy-from="key"']) {
     const trigger = (marker) =>

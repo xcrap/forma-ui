@@ -1,6 +1,8 @@
 //! Which tags of a template always stand on the page together. No template is run, and no
 //! language is read in full: whatever is not clear counts as a branch of its own.
+use crate::scan::Finder;
 use regex::Regex;
+use std::collections::BTreeSet;
 use std::sync::LazyLock;
 
 /// The same number for two places in a file means that no condition, loop or function
@@ -67,20 +69,31 @@ impl Branches {
     /// JavaScript and JSX. Two elements that are not in one expression are divided by the end
     /// of a bracket, or by what follows an element there: "<A /> : <B />" or "<A />;".
     fn script(&mut self, text: &str) {
-        static TOKEN: LazyLock<Regex> = LazyLock::new(|| {
-            Regex::new(r#"(?s)=\s*(?:"[^"]*"|'[^']*')|/\*.*?\*/|[{}()>]"#).unwrap()
-        });
+        static TOKEN: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r#"=\s*["']|/\*|[{}()>]"#).unwrap());
         static NEXT: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(r#"^[\s"'`]*(?:[:;,]|\|\||&&|\?\?|(?:const|let|var|export|function|class|return)\b)"#)
                 .unwrap()
         });
-        for token in TOKEN.find_iter(text) {
+        static END: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\*/").unwrap());
+        let mut comments = Finder::new(text, &END);
+        let mut at = 0;
+        while let Some(token) = TOKEN.find_at(text, at) {
+            at = token.end();
             match token.as_str() {
                 "{" | "(" => self.enter(),
                 "}" => self.leave(),
                 ")" => self.leave(),
                 ">" => {}
-                _ => continue,
+                "/*" => {
+                    at = comments.next(at).map_or(at, |end| end.end());
+                    continue;
+                }
+                string => {
+                    let quote = &string[string.len() - 1..];
+                    at = text[at..].find(quote).map_or(at, |length| at + length + 1);
+                    continue;
+                }
             }
             if matches!(token.as_str(), ")" | ">") && NEXT.is_match(&text[token.end()..]) {
                 self.turn();
@@ -94,8 +107,8 @@ impl Branches {
             Regex::new(
                 r"(?xs)
                     <\?(?:php\b|=)?(?P<php>.*?)(?:\?>|\z)
-                  | <%(?P<ruby>.*?)%>
-                  | \{%[-~+]?\s*(?P<twig>\w+).*?%\}
+                  | (?P<ruby><%)
+                  | \{%[-~+]?\s*(?P<twig>\w+)
                   | \{\{[~-]?\s*(?P<bars>[\#/^]|(?:if|with|range|else|end)\b)
                   | \{(?P<svelte>[\#/:])[a-z]
                   | @(?P<blade>[a-z]\w*)(?P<call>\s*\()?
@@ -103,11 +116,39 @@ impl Branches {
             )
             .unwrap()
         });
-        let ends = |word: &str| text.contains(&format!("end{word}"));
-        for token in TOKEN.captures_iter(text) {
+        static RUBY: LazyLock<Regex> = LazyLock::new(|| Regex::new("%>").unwrap());
+        static TWIG: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%\}").unwrap());
+        static CLOSED: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"end").unwrap());
+        // What this file ends: "if" for "endif". No word is longer than this.
+        let closed = CLOSED.find_iter(text).map(|found| {
+            let rest = &text[found.end()..];
+            let end = rest.char_indices().take(40);
+            let end = end.take_while(|(_, c)| c.is_alphanumeric() || *c == '_');
+            &rest[..end.last().map_or(0, |(at, c)| at + c.len_utf8())]
+        });
+        let closed = closed.collect::<BTreeSet<_>>();
+        let ends = |word: &str| {
+            let next = closed.range(word..).next();
+            next.is_some_and(|next| next.starts_with(word))
+        };
+        let (mut ruby, mut twig) = (Finder::new(text, &RUBY), Finder::new(text, &TWIG));
+        let mut at = 0;
+        while let Some(token) = TOKEN.captures_at(text, at) {
             let all = token.get(0).unwrap();
             let word = |name| token.name(name).map(|part| part.as_str());
-            if let Some(code) = word("php").or(word("ruby")) {
+            at = all.end();
+            for (name, end) in [("ruby", &mut ruby), ("twig", &mut twig)] {
+                if token.name(name).is_some() {
+                    // One that never ends is text.
+                    at = end.next(at).map_or(0, |end| end.end());
+                }
+            }
+            if at == 0 {
+                at = all.start() + 1;
+                continue;
+            }
+            let ruby = word("ruby").map(|_| &text[all.end()..at - 2]);
+            if let Some(code) = word("php").or(ruby) {
                 // Markup in a string of the program, and nobody knows when that runs.
                 self.marks.push((all.start(), None));
                 self.program(code);
@@ -141,7 +182,7 @@ impl Branches {
             } else {
                 self.enter();
             }
-            self.mark(all.end());
+            self.mark(at);
         }
     }
 
@@ -154,11 +195,18 @@ impl Branches {
                   | (?P<enter>\{)
                   | (?P<leave>\})
                   | \b(?P<case>else|elseif|elsif|when|case|default)\b
-                  | \b(?P<close>end(?:if|for|foreach|while|switch)?)\b
-                  | \b(?P<colon>if|for|foreach|while|switch)\b[^{};]*:\s*\z",
+                  | \b(?P<close>end(?:if|for|foreach|while|switch)?)\b",
             )
             .unwrap()
         });
+        // "if (…):" at the end of the program.
+        static COLON: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"\b(?:if|for|foreach|while|switch)\b").unwrap());
+        let colon = code.trim_end().ends_with(':').then(|| {
+            let last = code.rfind(['{', '}', ';']).map_or(0, |at| at + 1);
+            COLON.find_at(code, last)
+        });
+        let colon = colon.flatten().map(|word| word.start());
         // Ruby has no brackets for these: "<% if … %>" and "<% list.each do |item| %>".
         static WORD: LazyLock<Regex> = LazyLock::new(|| {
             Regex::new(
@@ -168,9 +216,12 @@ impl Branches {
         });
         let mut found = false;
         for token in TOKEN.captures_iter(code) {
+            if colon.is_some_and(|at| token.get(0).unwrap().start() >= at) {
+                break;
+            }
             found = true;
             let has = |name| token.name(name).is_some();
-            if has("enter") || has("colon") {
+            if has("enter") {
                 self.enter();
             } else if has("leave") || has("close") {
                 self.leave();
@@ -178,7 +229,7 @@ impl Branches {
                 self.turn();
             }
         }
-        if !found && WORD.is_match(code.trim_end()) {
+        if colon.is_some() || !found && WORD.is_match(code.trim_end()) {
             self.enter();
         }
     }
