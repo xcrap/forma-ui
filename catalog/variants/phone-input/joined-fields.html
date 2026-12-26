@@ -1,11 +1,13 @@
 <div data-fui="phone-input" data-layout="joined">
   <label for="joined-fields-field">Studio contact</label>
   <div data-part="phone-fields">
-    <select data-fui="select" aria-label="Calling code">
-      <option value="PT" data-prefix="+351" selected="">Portugal +351</option>
-      <option value="ES" data-prefix="+34">Spain +34</option>
-      <option value="GB" data-prefix="+44" data-national-prefix="0">UK +44</option>
-    </select>
+    <div data-part="country" data-fui="select-menu">
+      <select data-fui="select" aria-label="Calling code">
+        <option value="PT" data-prefix="+351" selected="">Portugal +351</option>
+        <option value="ES" data-prefix="+34">Spain +34</option>
+        <option value="GB" data-prefix="+44" data-national-prefix="0">UK +44</option>
+      </select>
+    </div>
     <input
       autocomplete="tel"
       pattern="\+[1-9][0-9]{1,14}"

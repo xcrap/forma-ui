@@ -171,11 +171,11 @@ const base64 = (text) => btoa(String.fromCharCode(...new TextEncoder().encode(te
  *
  * `settings()` returns the headers and credentials of the page for each request. `progress` hears of
  * the bytes that are there, `state` of 'again' and 'offline' while it waits, and of 'sending'.
- * `place` hears of the address of the upload.
+ * `place` hears of the address of the upload, which is `known` when it goes on after a pause.
  */
 export async function sendParts(
   file,
-  { url, partSize, fresh, signal, settings, progress, state, place },
+  { url, known, partSize, fresh, signal, settings, progress, state, place },
 ) {
   const total = file.size;
   const life = new AbortController();
@@ -189,7 +189,8 @@ export async function sendParts(
   if (!(await hold(name, life.signal))) name = undefined;
   signal.throwIfAborted();
 
-  let address = name && memory.get(name);
+  // A browser that keeps nothing, or the same file in two rows, has only the known one.
+  let address = known ?? (name && memory.get(name));
   // How much the server has. It is asked whenever that is not certain.
   let offset;
   // What it said when the last byte had come.

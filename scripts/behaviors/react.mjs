@@ -143,10 +143,16 @@ export default {
          countries={[['pt', '+351'], ['es', '+34'], ['gb', '+44']].map(([code, prefix]) => ({ code, label: code, prefix }))} />;`,
     );
     const select = scene.locator('select');
-    await select.selectOption('es');
+    const trigger = scene.locator('[data-part="trigger"]');
+    const pick = async (name) => {
+      await trigger.click();
+      await scene.getByRole('option', { name }).click();
+    };
+    await pick('es +34');
     await expect(select).toHaveValue('es');
-    await select.selectOption('gb');
+    await pick('gb +44');
     await expect(select, 'the app refused this one').toHaveValue('es');
+    await expect(trigger).toHaveText('+34');
     expect(await said(page)).toEqual(['es', 'gb']);
 
     // With the list of the field itself: the number and the country both belong to the app.

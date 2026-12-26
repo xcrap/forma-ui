@@ -447,6 +447,7 @@ async function large(tools, server) {
 const twice = `new Promise((resolve) => setTimeout(resolve, 20)).then(() => {
   if (file.name === 'spam.pdf') throw new Error('No spam, please.');
   if (file.name === 'broken.pdf') null.field;
+  if (file.name.startsWith('stuck')) return new Promise(() => {});
   if (file.name !== 'small.pdf') return new File([file.slice(0, 1000)], 'short-' + file.name, { type: file.type });
 })`;
 const listen = `<script>
@@ -496,6 +497,15 @@ async function changesFirst(tools, server) {
   await input.setInputFiles([paper('spam.pdf')]);
   await expect(status).toHaveText('No spam, please.');
   await expect(done).toHaveCount(4);
+
+  // Work that never ends holds nobody up, once its files are taken away.
+  await input.setInputFiles([paper('stuck-1.pdf', 100), paper('stuck-2.pdf', 100)]);
+  for (const name of ['stuck-1.pdf', 'stuck-2.pdf']) {
+    await expect(row(name)).toHaveAttribute('data-state', 'preparing');
+    await page.getByRole('button', { name: 'Remove ' + name }).click();
+  }
+  await input.setInputFiles([paper('last.pdf', 100)]);
+  await expect(done).toHaveCount(5);
 }
 
 /** Without an address the form itself sends the changed file. */
@@ -631,9 +641,60 @@ async function elsewhere(tools, server) {
   await page.unrouteAll({ behavior: 'ignoreErrors' });
 }
 
+/** A browser that keeps nothing still goes on where a file has stopped, as long as the page is open. */
+async function goesOnFromMemory(tools, server) {
+  const { page, expect } = tools;
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() {
+        throw new DOMException('Blocked', 'SecurityError');
+      },
+    });
+  });
+  const free = Promise.withResolvers();
+  server.rule = ({ method, before }) => method === 'PATCH' && before === 3 && free.promise;
+  const scene = await open(tools, { html: 'data-part-size="1000"', jsx: 'partSize={1000}' });
+  const file = paper('log.pdf', 8000);
+  await scene.input.setInputFiles([file]);
+  await expect.poll(() => server.count('PATCH')).toBe(4);
+  await page.getByRole('button', { name: 'Pause log.pdf' }).click();
+  free.resolve('cut');
+  await page.getByRole('button', { name: 'Continue log.pdf' }).click();
+  await expect(scene.done).toHaveCount(1);
+  expect(server.count('POST'), 'the same upload').toBe(1);
+  const [id] = await scene.ids();
+  expect(await shaOf(join(server.folder, id))).toBe(sha(file.buffer));
+}
+
+/** The code that sends in parts does not arrive, once. The form does not wait for it for ever. */
+async function comesLate({ page, mode, expect }, server) {
+  // The other scenes are one script, which has everything in it.
+  if (mode === 'React') return;
+  let left = 1;
+  await page.route(/\/upload-queue[^/]*\.js$/, (route) =>
+    left-- > 0 ? route.abort() : route.fallback(),
+  );
+  const url = server.origin + '/late.html';
+  await page.route(url, (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: `<!doctype html><main><form>${zone('data-upload-url="/uploads" data-resumable', '')}</form></main>
+        <script type="module">window.reportError = () => {};
+        import('/forma/src/index.js').then(({ enhance }) => enhance());</script>`,
+    }),
+  );
+  await page.goto(url);
+  await expect(page.locator('[data-fui="file-upload"]')).toHaveAttribute('data-enhanced', '');
+  await expect.poll(() => left).toBe(0);
+  await page.locator('#files').setInputFiles([paper('late.pdf')]);
+  await expect(page.locator('li[data-state="done"]')).toHaveCount(1);
+}
+
 const scenes = {
   losesNothing,
   goesOn,
+  goesOnFromMemory,
+  comesLate,
   saysWhy,
   formWaits,
   many,

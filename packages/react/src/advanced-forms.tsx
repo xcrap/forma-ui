@@ -997,25 +997,27 @@ export function PhoneInput({
       )}
       <div {...parts?.['phone-fields']} data-part="phone-fields">
         {written && !own && (
-          <select
-            {...parts?.select}
-            data-fui="select"
-            aria-label={countryLabel ?? say('countryLabel')}
-            defaultValue={country ?? defaultCountry}
-            disabled={props.disabled || props.readOnly}
-            form={props.form}
-          >
-            {written.map(({ code, label, prefix, nationalPrefix }) => (
-              <option
-                key={code}
-                value={code}
-                data-prefix={prefix}
-                data-national-prefix={nationalPrefix}
-              >
-                {label} {prefix}
-              </option>
-            ))}
-          </select>
+          <div data-part="country" data-fui="select-menu">
+            <select
+              {...parts?.select}
+              data-fui="select"
+              aria-label={countryLabel ?? say('countryLabel')}
+              defaultValue={country ?? defaultCountry}
+              disabled={props.disabled || props.readOnly}
+              form={props.form}
+            >
+              {written.map(({ code, label, prefix, nationalPrefix }) => (
+                <option
+                  key={code}
+                  value={code}
+                  data-prefix={prefix}
+                  data-national-prefix={nationalPrefix}
+                >
+                  {label} {prefix}
+                </option>
+              ))}
+            </select>
+          </div>
         )}
         <input
           {...join(parts?.input, {

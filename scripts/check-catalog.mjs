@@ -993,9 +993,7 @@ async function checkOpens(browser, origin, ids) {
         const section = page.locator(`[data-doc-example="${slug}"]`);
         const root = previewRoot(section, mode);
         await expect(root).toBeVisible();
-        // A phone field with a list of its own has a native one, and Select is one.
-        const native = ['select', 'phone-input'].includes(id);
-        const lists = native ? 'select:is([multiple], [size])' : 'select';
+        const lists = id === 'select' ? 'select:is([multiple], [size])' : 'select';
         const own = await root.evaluate(
           (element, lists) =>
             [...element.querySelectorAll('[title], ' + lists)]

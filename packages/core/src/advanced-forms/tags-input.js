@@ -32,6 +32,10 @@ const passedOn = [
 const keyboards = { email: 'email', url: 'url', tel: 'tel' };
 /** How many values a screen reader hears by name when it comes to the field. */
 const NAMED = 10;
+/** A piece in quotes with a comma in it. */
+const quotedPiece = new RegExp(`"[^"]*${separator.source}[^"]*"`);
+/** What was being typed when a field stopped. It starts again when the page replaces its datalist. */
+const drafts = new WeakMap();
 
 /** The input of the page, which holds all values with commas between them. */
 const holderIn = (root) => root.querySelector('input:not([data-part="draft"])');
@@ -69,6 +73,8 @@ export function enhanceTags(root) {
   const probe = doc.createElement('input');
 
   let values = [];
+  /** The values as `plain` has them, to find one among thousands. */
+  let keys = new Set();
   /** The pill of each value, and the names of those that have one. */
   const pills = new Map();
   const names = new Map();
@@ -76,8 +82,9 @@ export function enhanceTags(root) {
     names.set(pill.dataset.value, pill.textContent.trim());
   // A text that could not be added, and why. It stays in the field until somebody changes it.
   let refused;
-  // What the page was asked for last, if it had not agreed by then.
+  // What the page was asked for last, if it had not agreed by then, and the text it stands for.
   let asked = [];
+  let askedText = '';
   let said = '';
   let searched = '';
   let described = [];
@@ -91,8 +98,8 @@ export function enhanceTags(root) {
   const limitOf = () => Math.max(0, Number(root.dataset.limit)) || Infinity;
   const optionsOf = () => Array.from(holder.list?.options ?? []).filter((option) => option.value);
   const plain = (text) => (has('ignore-case') ? fold(text) : text.normalize());
-  const holds = (list, value) => list.some((one) => plain(one) === plain(value));
-  const isChosen = (option) => holds(values, option.value);
+  const holds = (value) => keys.has(plain(value));
+  const isChosen = (option) => holds(option.value);
   /**
    * What each value is. The browser knows a list of email addresses, but takes one of web addresses
    * for a single wrong one, so the page says that beside the input.
@@ -174,8 +181,9 @@ export function enhanceTags(root) {
     const off = locked();
     const held = pillsNow().findIndex((pill) => pill.contains(focusedIn(root)));
     const holding = pillsNow()[held];
+    const wanted = new Set(values);
     for (const [value, pill] of pills)
-      if (!values.includes(value)) {
+      if (!wanted.has(value)) {
         pill.remove();
         pills.delete(value);
       }
@@ -246,11 +254,16 @@ export function enhanceTags(root) {
     }
     for (const option of optionsOf()) names.set(option.value, nameOf(option));
     values = [];
-    for (const value of splitTags(holder.value)) if (!holds(values, value)) values.push(value);
-    // The page has agreed a little later, so the text is not needed any more.
+    keys = new Set();
+    for (const value of splitTags(holder.value)) {
+      if (holds(value)) continue;
+      keys.add(plain(value));
+      values.push(value);
+    }
+    // The page has agreed a little later, so the text is not needed any more. Another one is.
     if (asked.length && asked.every((value) => values.includes(value))) {
+      if (draft.value === askedText) draft.value = '';
       asked = [];
-      draft.value = '';
     }
     drawPills();
     drawDraft();
@@ -288,8 +301,9 @@ export function enhanceTags(root) {
   }
   /** Ask the page for these values. Returns whether the field has them now. */
   function change(next) {
-    const added = next.filter((value) => !values.includes(value));
-    const removed = values.filter((value) => !next.includes(value));
+    const [before, after] = [new Set(values), new Set(next)];
+    const added = next.filter((value) => !before.has(value));
+    const removed = values.filter((value) => !after.has(value));
     const detail = { value: next, added, removed };
     if (!send('before-tags-change', detail, true)) return false;
     updateInput(holder, joinTags(next));
@@ -326,13 +340,14 @@ export function enhanceTags(root) {
    */
   function add(texts, rest = '', picked = false) {
     const next = [...values];
+    const taken = new Set(keys);
     const kept = [];
     let message;
     let twice;
     for (const text of texts) {
       const option = optionFor(text);
       const value = option?.value ?? text;
-      if (holds(next, value)) {
+      if (taken.has(plain(value))) {
         twice ??= value;
         continue;
       }
@@ -347,9 +362,13 @@ export function enhanceTags(root) {
         continue;
       }
       next.push(value);
+      taken.add(plain(value));
     }
     if (next.length > values.length && !change(next)) kept.unshift(...texts);
-    const text = [...new Set(kept), rest].filter(Boolean).join(', ');
+    // One with a comma needs its quotes, or it would be two values the next time.
+    const shown = Array.from(new Set(kept), (one) => (separator.test(one) ? joinTags([one]) : one));
+    const text = [...shown, rest].filter(Boolean).join(', ');
+    askedText = text;
     // Nobody is asked twice about the same text, or a page that opens a dialog would open another one.
     refused = kept.length ? { text, message } : undefined;
     write(text, picked);
@@ -360,8 +379,11 @@ export function enhanceTags(root) {
   /** Add what is in the field. */
   function commit() {
     if (locked()) return;
-    const texts = draft.value.split(separator).map((text) => text.replace(/\s+/g, ' ').trim());
-    if (draft.value !== refused?.text) add(texts.filter(Boolean));
+    const { value } = draft;
+    const texts = quotedPiece.test(value)
+      ? splitTags(value)
+      : value.split(separator).map((text) => text.replace(/\s+/g, ' ').trim());
+    if (value !== refused?.text) add(texts.filter(Boolean));
   }
 
   /** Take a pill away, by a key that goes forwards or `back`. */
@@ -453,7 +475,7 @@ export function enhanceTags(root) {
         values.length < limitOf() ? optionsOf().filter((option) => !isChosen(option)) : [],
       isKnown: (text) => Boolean(optionFor(text.trim())),
       create: (text) =>
-        values.length < limitOf() && text && !holds(values, text) && !faultOf(text) ? text : '',
+        values.length < limitOf() && text && !holds(text) && !faultOf(text) ? text : '',
       empty: () =>
         (has('known-only') || has('empty-label')) && draft.value.trim() && values.length < limitOf()
           ? word(root, 'emptyLabel')
@@ -461,6 +483,16 @@ export function enhanceTags(root) {
       eager: () => has('known-only'),
       pick: (option, value) => add([option ? option.value : value], '', true),
     });
+  const last = drafts.get(holder);
+  drafts.delete(holder);
+  if (last?.text) {
+    searched = last.searched;
+    draft.value = last.text;
+    draft.setSelectionRange(...last.caret);
+    judge();
+  }
+  // Coming back to it opens the new list.
+  if (last?.focused) draft.focus();
   onInput(holder, sync, scope.options);
   listen(holder, 'change', sync);
   // Its label, `autofocus` and a script can still give it the focus.
@@ -557,6 +589,10 @@ export function enhanceTags(root) {
     attributeFilter: ['data-clearable', 'data-ignore-case', 'data-known-only', 'data-limit'],
   });
   return () => {
+    drafts.set(holder, {
+      ...{ text: draft.value, searched, focused: focusedIn(root) === draft },
+      caret: [draft.selectionStart, draft.selectionEnd],
+    });
     suggestions?.dispose();
     observer.disconnect();
     stand();

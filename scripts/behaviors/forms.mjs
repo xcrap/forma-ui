@@ -292,12 +292,10 @@ export default {
             defaultValue="+351912345678" {...own} />${saveIn}</form>;`,
     });
     const field = page.locator('#phone');
-    const fixed = page.locator('select').last();
-    await expect(fixed, 'the country of a number that is fixed').toBeDisabled();
-    await fixed.evaluate((select) => {
-      select.value = 'GB';
-      select.dispatchEvent(new Event('change', { bubbles: true }));
-    });
+    const list = (id) => page.locator('[data-fui="phone-input"]').filter({ has: page.locator(id) });
+    const button = (id) => list(id).locator('[data-part="trigger"]');
+    await expect(button('#fixed'), 'the country of a number that is fixed').toBeDisabled();
+    await expect(page.locator('select:visible'), 'no list of the system opens').toHaveCount(0);
     await expect(page.locator('#fixed')).toHaveValue('+351912345678');
     for (const [country, typed, number] of [
       ['GB', '+44 (0)20 7946 0958', '+442079460958'],
@@ -309,7 +307,12 @@ export default {
       // The code without its plus, or a very long number: nobody but the writer can say.
       ['PT', '351 912 345 678', '351 912 345 678'],
     ]) {
-      await page.locator('select').first().selectOption(country);
+      await field.fill('');
+      const other = (await page.locator('select').first().inputValue()) !== country;
+      await button('#phone').click();
+      const name = { PT: 'Portugal +351', GB: 'UK +44', US: 'US +1' }[country];
+      await list('#phone').getByRole('option', { name, exact: true }).click();
+      if (other) await expect(field, 'the number is next').toBeFocused();
       await field.fill(typed);
       await field.blur();
       await expect(field, country + ' ' + typed).toHaveValue(number);
@@ -326,6 +329,7 @@ export default {
     await field.blur();
     await expect(field).toHaveValue('+33612345678');
     await expect(page.locator('select').first()).toHaveValue('');
+    await expect(button('#phone')).toHaveText('+');
     await checkPhone(tools);
   },
 

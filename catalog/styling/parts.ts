@@ -462,7 +462,7 @@ export const parts: Partial<Record<EntryId, readonly Part[]>> = {
     label,
     { name: 'phone-fields', detail: 'The country and the number' },
     made('country', 'The list of countries, a select menu with the parts of one'),
-    native('select', 'A list of countries that you write yourself'),
+    native('select', 'The field behind a list of countries that you write yourself'),
     input,
   ],
   'tags-input': [

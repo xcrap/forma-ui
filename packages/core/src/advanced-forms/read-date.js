@@ -4,13 +4,19 @@
 */
 const two = (figures) => figures.padStart(2, '0');
 
-/** The figures of every script as 0 to 9. Unicode keeps each ten of them together. */
+/**
+ * The figures of every script as 0 to 9. Unicode keeps each ten of them together. The marks for the
+ * direction of a text, which Windows and Excel copy with a date, are left out.
+ */
 export const plain = (text) =>
-  text.normalize('NFKC').replace(/\p{Nd}/gu, (figure) => {
-    const at = figure.codePointAt(0);
-    const block = at & ~15;
-    return String(at - (/\p{Nd}/u.test(String.fromCodePoint(block)) ? block : block + 6));
-  });
+  text
+    .normalize('NFKC')
+    .replace(/[\u061c\u200b\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g, '')
+    .replace(/\p{Nd}/gu, (figure) => {
+      const at = figure.codePointAt(0);
+      const block = at & ~15;
+      return String(at - (/\p{Nd}/u.test(String.fromCodePoint(block)) ? block : block + 6));
+    });
 
 /** The number of days in a month, or 0 for a month that does not exist. */
 export const daysIn = (year, month) =>

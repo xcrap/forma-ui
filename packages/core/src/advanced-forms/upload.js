@@ -102,8 +102,11 @@ export function enhanceUpload(root) {
     else changing++;
     let next = file;
     let problem;
+    // Work that never ends must not keep the others waiting once its file is taken away.
+    const gone = new Promise((resolve) => own.signal.addEventListener('abort', () => resolve()));
     try {
-      if (!own.signal.aborted) next = (await (typeof work === 'function' ? work() : work)) ?? file;
+      if (!own.signal.aborted)
+        next = (await Promise.race([typeof work === 'function' ? work() : work, gone])) ?? file;
       if (typeof next.name !== 'string') throw new TypeError('A file is changed into a File.');
     } catch (error) {
       // A sentence for the reader, or a fault in the page.
@@ -148,21 +151,27 @@ export function enhanceUpload(root) {
   let queue;
   /** Its code comes with the first component that needs it. */
   const queued = () =>
-    (queue ??= import('./upload-queue.js').then(({ uploadQueue }) => {
-      if (signal.aborted) return { add() {}, keep() {} };
-      const own = uploadQueue(root, {
-        list,
-        settings,
-        isNew: (file) => settled.get(file),
-        finished(file, row, value) {
-          held.delete(file);
-          keep(file, row, value);
-        },
-        changed: goOn,
-      });
-      signal.addEventListener('abort', own.dispose);
-      return own;
-    }));
+    (queue ??= import('./upload-queue.js')
+      .then(({ uploadQueue }) => {
+        if (signal.aborted) return { add() {}, keep() {} };
+        const own = uploadQueue(root, {
+          list,
+          settings,
+          isNew: (file) => settled.get(file),
+          finished(file, row, value) {
+            held.delete(file);
+            keep(file, row, value);
+          },
+          changed: goOn,
+        });
+        signal.addEventListener('abort', own.dispose);
+        return own;
+      })
+      .catch((error) => {
+        // The connection was gone. The next one who asks tries again.
+        queue = undefined;
+        throw error;
+      }));
 
   function send(file, row) {
     const own = new AbortController();
@@ -172,11 +181,6 @@ export function enhanceUpload(root) {
     );
     const { uploadUrl } = root.dataset;
     if (!taken && !uploadUrl) return;
-    if (!taken && inParts()) {
-      hold(file);
-      queued().then((all) => files.rows.has(file) && all.add(file, files.rows.get(file)));
-      return;
-    }
     const meta = row.querySelector('small');
     const size = (row.dataset.size ??= meta.textContent);
     const bar = doc.createElement('progress');
@@ -184,6 +188,18 @@ export function enhanceUpload(root) {
     bar.setAttribute('aria-label', file.name);
     row.querySelector('[data-part="retry"]')?.remove();
     meta.removeAttribute('role');
+    if (!taken && inParts()) {
+      hold(file);
+      queued().then(
+        (all) => files.rows.has(file) && all.add(file, files.rows.get(file)),
+        () => {
+          if (files.rows.get(file) !== row) return;
+          fail();
+          goOn();
+        },
+      );
+      return;
+    }
     if (!row.dataset.state || row.dataset.state === 'error') {
       row.append(bar);
       running.set(file, own);

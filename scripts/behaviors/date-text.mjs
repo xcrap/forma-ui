@@ -190,6 +190,66 @@ async function readsDates(tools) {
   }
 }
 
+/** Values and keys at the edges: marks that cannot be seen, days out of reach, and a script. */
+async function meetsLimits(tools) {
+  const { page, expect } = tools;
+  const [html, jsx] = scene('date-picker', {
+    root: 'data-format="iso"',
+    props: 'format="iso"',
+    field: 'min="2040-02-01"',
+    ends: [['Release day', 'release']],
+  });
+  await mount(tools, html, jsx);
+  const text = box(page, 'Release day');
+  await text.press('ArrowUp');
+  await expect(text, 'today is too early').toHaveValue('2040-02-01');
+  // Windows and Excel copy a mark for the direction with a date.
+  await paste(text, '\u200e2041-03-04');
+  await expect(text).toHaveValue('2041-03-04');
+  await write(text, 'soon');
+  await text.press('Tab');
+  await expect(error(page)).toBeVisible();
+  await native(page, 'release').evaluate((input) => (input.value = ''));
+  await expect(text, 'a script empties the field').toHaveValue('');
+  await expect(error(page)).toBeHidden();
+}
+
+/** A year that is being typed starts as 0002, two thousand years before the other end. */
+async function staysFast(tools) {
+  const { page, expect } = tools;
+  if (tools.mode === 'React') return;
+  const [html] = scene('date-picker', {
+    ends: [
+      ['From', 'from'],
+      ['To', 'to', '2026-12-19'],
+    ],
+    inner: {
+      html: `<ul data-part="day-notes"><li data-date="2026-12-10" data-until="2026-12-12" data-disabled>Closed</li>
+        <li data-weekday="0" data-disabled>Sundays</li></ul>`,
+    },
+  });
+  await mount(tools, html);
+  await page.locator('#to').evaluate((input) => (input.readOnly = true));
+  const time = await page.locator('#from').evaluate((input) => {
+    const start = performance.now();
+    input.value = '0002-12-13';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return performance.now() - start;
+  });
+  // It was twenty seconds, and is a few milliseconds.
+  expect(time).toBeLessThan(2000);
+  await page.locator('#to').evaluate((input) => (input.readOnly = false));
+  const fault = (day) =>
+    page.locator('#from').evaluate((input, day) => {
+      input.value = day;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      return document.querySelector('#to').validationMessage;
+    }, day);
+  expect(await fault('2026-12-14'), 'a free week').toBe('');
+  expect(await fault('2026-12-11'), 'inside of a closed time').toBe('Closed');
+  expect(await fault('2026-12-01'), 'the first one in the way').toBe('Sundays');
+}
+
 async function readsWords(tools) {
   const { page, expect } = tools;
   const [html, jsx] = scene('date-picker', {
@@ -244,6 +304,11 @@ async function readsWords(tools) {
   await text.press('Tab');
   await expect(error(page)).toContainText('No date found in “the week of the regatta”');
   await expect(text).toHaveValue('the week of the regatta');
+  await write(text, 'last 0 days');
+  await text.press('Tab');
+  await expect(error(page), 'no days are no range').toContainText('No date found');
+  await write(text, 'the week of the regatta');
+  await text.press('Tab');
   await expect(text).toHaveAttribute('aria-invalid', 'true');
   expect(await sent(page)).toEqual({ from: '', to: '' });
 
@@ -259,6 +324,14 @@ async function readsWords(tools) {
   expect(await sent(page)).toEqual({ from: '2026-04-07', to: '2026-04-09' });
   await page.getByRole('button', { name: 'Undo' }).click();
   await expect(text).toHaveValue('3 Jun – 10 Jul 2026');
+
+  // In Hong Kong the month goes first in words, and the day in figures.
+  await page.evaluate(() => (document.documentElement.lang = 'zh-HK'));
+  await mount(tools, html, jsx);
+  await write(text, '3/6/2026 - 10/7/2026');
+  await text.press('Tab');
+  expect(await sent(page)).toEqual({ from: '2026-06-03', to: '2026-07-10' });
+  await page.evaluate(() => (document.documentElement.lang = 'en-GB'));
 }
 
 /** A text for each end. The calendar fills both, and an end before the start is a mistake. */
@@ -476,6 +549,8 @@ const inBritish = (run) => async (tools) => {
 export default {
   'date-picker': inBritish(async (tools) => {
     await readsDates(tools);
+    await meetsLimits(tools);
+    await staysFast(tools);
     await readsWords(tools);
     await keepsOrder(tools);
     await countsForAll(tools);

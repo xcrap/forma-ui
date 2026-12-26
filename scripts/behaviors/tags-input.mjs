@@ -308,6 +308,71 @@ async function checkStill(tools) {
 }
 
 /** What the page does with the values in React: it has them, and can say no. */
+/** A long list costs a few looks at each value, and not one at every other value for each. */
+async function checkMany(tools) {
+  const { page, expect } = tools;
+  await openForm(tools, scene([], { options: null }));
+  const { draft, pills } = partsOf(page);
+  const looks = await draft.evaluate((node) => {
+    const { normalize } = String.prototype;
+    let count = 0;
+    String.prototype.normalize = function (...form) {
+      count++;
+      return normalize.apply(this, form);
+    };
+    const clipboardData = new DataTransfer();
+    const words = Array.from({ length: 1000 }, (_, index) => 'person' + index);
+    clipboardData.setData('text/plain', words.join('\n'));
+    node.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+    String.prototype.normalize = normalize;
+    return count;
+  });
+  await expect(pills).toHaveCount(1000);
+  // It was two million.
+  expect(looks).toBeLessThan(20_000);
+}
+
+/** What is being typed stays, whatever a server puts in its place meanwhile. */
+async function checkDraft(tools) {
+  const { page, expect } = tools;
+  await openForm(tools, scene(['a'], { more: 'data-filter="none"' }), listen);
+  const { draft, pills, rows, error } = partsOf(page);
+  await draft.pressSequentially('ha');
+  await page.locator('datalist').evaluate((list) => {
+    list.outerHTML = '<datalist id="known"><option value="hamburg"></option></datalist>';
+  });
+  await expect(rows.first(), 'another datalist').toHaveText('hamburg');
+  await expect(draft).toBeFocused();
+  await expect(draft).toHaveValue('ha');
+  await page.keyboard.type('m');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(pills).toHaveText(['a', 'hamburg']);
+
+  // Two names with a comma are still two when there is room for them.
+  await page
+    .locator('[data-fui="tags-input"]')
+    .evaluate((root) => root.setAttribute('data-limit', 2));
+  await draft.evaluate((node) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', '"Smith, Ann", "Doe, Jo"');
+    node.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(error).toHaveText('The limit is 2. Remove one to add another.');
+  await expect(draft).toHaveValue('"Smith, Ann", "Doe, Jo"');
+  await page
+    .locator('[data-fui="tags-input"]')
+    .evaluate((root) => root.removeAttribute('data-limit'));
+  await draft.press('End');
+  await draft.press('Space');
+  await draft.press('Enter');
+  await expect(pills).toHaveText(['a', 'hamburg', 'Smith, Ann', 'Doe, Jo']);
+}
+
 async function checkPage({ page, expect }) {
   const { draft, pills } = partsOf(page);
   await mountReact(
@@ -333,6 +398,21 @@ async function checkPage({ page, expect }) {
   await draft.press('Enter');
   await expect(draft, 'and so has onCreate').toHaveValue('spam');
   await expect(pills).toHaveText(['x']);
+
+  // A page that asks its server first. Meanwhile somebody goes on with the next word.
+  await mountReact(
+    { page },
+    `const [value, setValue] = useState(['a']);
+     return <form><TagsInput label="Keywords" name="tags" value={value}
+       onValueChange={(next) => (window.agree = () => change(() => setValue(next)))} /></form>;`,
+  );
+  await draft.fill('b');
+  await draft.press('Enter');
+  await expect(draft).toHaveValue('b');
+  await draft.fill('lightho');
+  await page.evaluate(() => window.agree());
+  await expect(pills).toHaveText(['a', 'b']);
+  await expect(draft, 'the next word stays').toHaveValue('lightho');
 }
 
 async function checkStop(tools) {
@@ -399,6 +479,6 @@ export default {
     for (const check of [checkTyping, checkKeys, checkPointer, checkPaste, checkRules, checkTouch])
       await check(tools);
     if (tools.mode === 'React') await checkPage(tools);
-    else for (const check of [checkStill, checkStop]) await check(tools);
+    else for (const check of [checkStill, checkStop, checkMany, checkDraft]) await check(tools);
   },
 };

@@ -644,13 +644,13 @@ export const advancedForms = [
       {
         html: 'data-layout="separate"',
         react: 'layout="separate"',
-        detail: 'Put the country and the number in a field each. A list of your own starts out so.',
+        detail: 'Put the country and the number in a field each.',
       },
       {
         html: 'option[data-prefix]',
         react: 'countries={[{ code, label, prefix }]}',
         detail:
-          'Write the list yourself, as a select before the input. It also works without a script, and the number then stands in the field in E.164.',
+          'Write the list yourself, as a select before the input. The button shows the flag and the code of the choice, and data-flag and data-short-label on an option put others there. Without a script it is a plain select. The number stands in the field in E.164.',
       },
       {
         html: 'option[data-national-prefix]',

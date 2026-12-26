@@ -229,10 +229,16 @@ export function bindText(root, inputs, typed) {
     let at = units.findIndex(([, end]) => caret <= end && end <= skipped + length);
     if (at < 0) at = units.findLastIndex(([, end]) => end <= skipped + length);
     const [start, end, unit] = units[at] ?? units[type === 'time' ? 3 : 2];
+    const { min, max } = first;
+    // A night can begin after it ends.
+    const open = type === 'time' && max && min > max;
     let next;
     if (!first.value) {
       const hour = String(Math.min(new Date().getHours() + 1, 23)).padStart(2, '0') + ':00';
       next = { date: civilToday(), time: hour }[type] ?? civilToday() + 'T' + hour;
+      // Today can be too early or too late, and the first key has to do something.
+      if (!open && max && next > max) next = max;
+      if (!open && min && next < min) next = min;
     } else {
       const date = new Date(
         (type === 'time' ? '2000-01-01T' : '') + first.value + (type === 'date' ? '' : 'Z'),
@@ -254,9 +260,6 @@ export function bindText(root, inputs, typed) {
       if (!(date.getUTCFullYear() > 0 && date.getUTCFullYear() < 10000)) return;
       next = date.toISOString().slice(skipped, skipped + length);
     }
-    const { min, max } = first;
-    // A night can begin after it ends.
-    const open = type === 'time' && max && min > max;
     if (!open && ((min && next < min) || (max && next > max))) return;
     writeInput(first, next);
     show();
@@ -353,7 +356,14 @@ export function bindText(root, inputs, typed) {
   const stops = [
     putInFront({ face, clear, trouble: (input) => (input === first ? trouble : '') }, inputs),
     readFor(face, inputs, spell),
-    ...inputs.map((input) => onWrite(input, 'value', () => telling || answer())),
+    ...inputs.map((input) =>
+      onWrite(input, 'value', () => {
+        if (telling) return;
+        // The field is empty behind a text that is no date, and a page that empties it means both.
+        if (trouble) agreed = undefined;
+        answer();
+      }),
+    ),
   ];
   const observer = new MutationObserver(mirror);
   for (const input of inputs) {

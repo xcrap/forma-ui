@@ -40,8 +40,58 @@ function planOf({ value, dataset: { prefix, nationalPrefix } = {} } = {}) {
   return nationalPrefix ? { ...plan, trunks: [nationalPrefix] } : plan;
 }
 
+/** What the list needs on the button and in its rows, besides the options that the page has written. */
+function dressOptions(root, countries) {
+  for (const { value, dataset } of countries.options) {
+    const { prefix } = dataset;
+    if (!prefix) continue;
+    dataset.shortLabel ??= prefix;
+    const id = value.toUpperCase();
+    if (plans.get(id)?.code === prefix) dataset.flag ??= id;
+  }
+  if (Array.from(countries.options).some(({ value }) => !value)) return;
+  // For a number from elsewhere. It is disabled, so a list with a name still sends nothing then.
+  const none = made(countries.ownerDocument.createElement('option'));
+  none.value = '';
+  none.hidden = none.disabled = true;
+  none.label = word(root, 'chooseLabel');
+  Object.assign(none.dataset, { icon: 'globe', shortLabel: '+' });
+  const { selectedIndex } = countries;
+  countries.append(none);
+  countries.selectedIndex = selectedIndex < 0 ? none.index : selectedIndex;
+}
+/**
+ * The list of the page opens as ours do, and never as one of the system. Its select stays the field.
+ * React writes the element around it itself, because it has to find its select where it was.
+ */
+function bindMenu(root, countries) {
+  const doc = root.ownerDocument;
+  const written = countries.closest('[data-fui="select-menu"]');
+  const menu = written ?? part(doc, 'div', 'country');
+  if (!written) {
+    menu.dataset.fui = 'select-menu';
+    countries.replaceWith(menu);
+    menu.append(countries);
+  }
+  menu.dataset.search ??= 'auto';
+  for (const name of ['searchLabel', 'emptyLabel']) menu.dataset[name] ??= word(root, name);
+  const named = countries.labels.length || countries.matches('[aria-label], [aria-labelledby]');
+  if (!named) countries.setAttribute('aria-label', word(root, 'countryLabel'));
+  dressOptions(root, countries);
+  const release = share(menu, ['[data-fui="select-menu"]', enhanceSelectMenu, ['select']]);
+  return {
+    menu,
+    release() {
+      release();
+      for (const option of countries.querySelectorAll('option[data-made]')) option.remove();
+      if (!written && menu.contains(countries)) menu.replaceWith(countries);
+    },
+  };
+}
+
 /** With a list that the page has written, the number itself turns into E.164 in the field. */
 function followList(root, input, countries) {
+  const { menu, release } = bindMenu(root, countries);
   const plan = () => planOf(countries.selectedOptions[0]);
   const say = judgeOf(root, input);
   let previous = plan();
@@ -66,6 +116,7 @@ function followList(root, input, countries) {
     root.dispatchEvent(new CustomEvent('fui:country-change', { bubbles: true, detail }));
   }
   function sync() {
+    dressOptions(root, countries);
     if (input.readOnly !== locked && (locked || !countries.disabled)) {
       locked = input.readOnly;
       countries.disabled = locked;
@@ -82,6 +133,7 @@ function followList(root, input, countries) {
     previous = plan();
     const fault = previous || whole ? 'errorLabel' : 'errorCountryLabel';
     say(text && !numberOf(input.value) ? fault : '');
+    menu.dispatchEvent(new Event('fui:refresh'));
     tell();
   }
   function normalize() {
@@ -102,13 +154,14 @@ function followList(root, input, countries) {
     // The same number under the other code. Without all of its figures it waits for the rest.
     if (national && !input.readOnly) updateInput(input, numberOf(national) ?? national);
     sync();
-    input.focus();
+    if (menu.contains(focusedIn(root))) input.focus();
   });
   sync();
   return () => {
     say('');
     if (locked) countries.disabled = false;
     scope.dispose();
+    release();
   };
 }
 

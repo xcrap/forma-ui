@@ -2839,47 +2839,15 @@
     background: var(--swatch);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--fui-text) 14%, transparent);
   }
-  [data-fui='phone-input'][data-layout='joined'] [data-part='phone-fields']:has(> select) {
-    @apply grid;
-    grid-template-columns: minmax(0, auto) minmax(8.5rem, 1fr);
-    gap: 0;
-  }
-  [data-fui='phone-input'][data-layout='joined'] select {
-    @apply inline-full;
-    min-inline-size: 0;
-    @apply rounded-se-none;
-    @apply rounded-ee-none;
-  }
-  /* Browsers keep telephone fields left to right, so the inner corners follow the group. */
-  [data-fui='phone-input'][data-layout='joined'] select + input {
-    inline-size: calc(100% + var(--fui-line-width));
-    padding-inline-start: max(var(--_pad), var(--fui-space-2));
-  }
-  [data-fui='phone-input'][data-layout='joined']:dir(ltr) select + input {
-    margin-left: calc(-1 * var(--fui-line-width));
-    @apply rounded-tl-none;
-    @apply rounded-bl-none;
-  }
-  [data-fui='phone-input'][data-layout='joined']:dir(rtl) select + input {
-    margin-right: calc(-1 * var(--fui-line-width));
-    @apply rounded-tr-none;
-    @apply rounded-br-none;
-  }
-  /* The shared edge belongs to whichever half is active. */
-  [data-fui='phone-input'][data-layout='joined']
-    :is(select, select + input):is(:hover, :focus-visible) {
-    @apply relative z-fui-raised;
-  }
   /*
-    With the list that the script makes, the group is one field: the country at its start, a
-    hairline and the number. The group draws the outline, so what is inside drops its own.
+    The group is one field: the country at its start, a hairline and the number. The group draws the
+    outline, so what is inside drops its own.
   */
   [data-fui='phone-input'] > [data-part='phone-fields'] {
     /* Room for a flag and for the longest code. It is always the same, so the number never moves. */
     --_lead: calc(var(--_pad) + 1.3125rem + 4.2ch + var(--fui-chevron-size) + 1rem);
   }
-  [data-fui='phone-input']:not([data-layout='separate'])
-    > [data-part='phone-fields']:not(:has(> select)) {
+  [data-fui='phone-input']:not([data-layout='separate']) > [data-part='phone-fields'] {
     @apply flex-nowrap;
     gap: 0;
     padding: 0;
@@ -2901,6 +2869,19 @@
       > input {
         opacity: 1;
       }
+    }
+    /* A list that the page has written, as the browser draws it without a script. */
+    > select,
+    > [data-fui='select-menu']:not([data-enhanced]) > select {
+      @apply flex-none max-inline-full;
+      inline-size: auto;
+      min-block-size: calc(var(--_height) - 2 * var(--fui-line-width));
+      border-color: transparent;
+      background-color: transparent;
+      box-shadow: none;
+    }
+    > select {
+      max-inline-size: 50%;
     }
   }
   [data-fui='phone-input'] > [data-part='phone-fields'] > [data-fui='select-menu'] {
@@ -2949,7 +2930,12 @@
     > [data-fui='select-menu'] {
     @apply flex items-center;
     gap: 0;
-    inline-size: var(--_lead);
+    &[data-enhanced] {
+      inline-size: var(--_lead);
+    }
+    &:not([data-enhanced]) {
+      max-inline-size: 50%;
+    }
     &::after {
       content: '';
       @apply flex-none;
@@ -3000,7 +2986,7 @@
     }
   }
   /* A number reads left to right everywhere. It still starts beside its country. */
-  [data-fui='phone-input']:dir(rtl) > [data-part='phone-fields']:not(:has(> select)) > input {
+  [data-fui='phone-input']:dir(rtl) > [data-part='phone-fields'] > input {
     @apply text-right;
   }
   [data-fui='pillbox'][data-appearance='outline'] [data-part='pills'] button {
@@ -3264,6 +3250,11 @@
       > [data-part='phone-fields']:not(:has(> :is(select, [data-fui='select-menu'])))::before {
       content: '';
       @apply flex-none;
+      inline-size: var(--_lead);
+    }
+    [data-fui='phone-input']:not([data-layout='separate'])
+      > [data-part='phone-fields']
+      > :is(select, [data-fui='select-menu']) {
       inline-size: var(--_lead);
     }
     [data-fui='calendar'] > [data-part='month']:empty,

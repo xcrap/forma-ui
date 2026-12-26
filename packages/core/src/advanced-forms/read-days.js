@@ -93,9 +93,19 @@ const figures = (y, m, d) => ({ y: Number(y), m: Number(m), ...(d && { d: Number
 /** Everything that can stand at a place in the text: a pattern, and what it says. */
 function rulesOf(root, locale) {
   const list = (name) => word(root, name).split(',').map(nameOf).filter(Boolean);
-  const order = daysFormat(locale).formatToParts(noon(5));
-  const place = (name) => order.findIndex(({ type }) => type === name);
-  const monthFirst = place('month') < place('day');
+  const orderOf = (month) =>
+    new Intl.DateTimeFormat(locale, {
+      ...{ day: 'numeric', month, year: 'numeric' },
+      ...{ calendar: 'gregory', timeZone: 'UTC' },
+    })
+      .formatToParts(noon(5))
+      .map(({ type }) => type)
+      .filter((type) => ['day', 'month', 'year'].includes(type));
+  // In Hong Kong 3/6/2026 is in June, although the month goes first in words. Where figures start
+  // with the year, they say nothing about a date that ends with it.
+  const inFigures = orderOf('numeric');
+  const order = inFigures[0] === 'year' ? orderOf('short') : inFigures;
+  const monthFirst = order.indexOf('month') < order.indexOf('day');
   // Whatever the order of the language, there is no month after December.
   const inOrder = (one, two, y) => {
     const [m, d] = (monthFirst ? one <= 12 : two > 12) ? [one, two] : [two, one];
@@ -113,7 +123,7 @@ function rulesOf(root, locale) {
   const phrases = Object.entries(counted).flatMap(([name, token]) =>
     list(name).map((phrase) => {
       const parts = phrase.split(/\{count\}/).map((part) => part.replace(/[^\p{L}\d ]/gu, '\\$&'));
-      return [new RegExp(parts.join('(\\d{1,3})'), 'y'), (all, count) => token(Number(count))];
+      return [new RegExp(parts.join('([1-9]\\d{0,2})'), 'y'), (all, count) => token(Number(count))];
     }),
   );
   const nameAt = (text, at) =>

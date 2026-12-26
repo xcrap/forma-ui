@@ -351,11 +351,24 @@ export function daysOf(root, { preset, end }) {
  * `data-range="nights"`, the last day is free again, because its night is not part of it.
  */
 export function obstacle(root, notes, from, to) {
-  const last = root.dataset.range === 'nights' ? iso(new Date(parseDay(to) - 864e5)) : to;
-  for (let day = from; notes.length && day <= last; day = iso(new Date(+parseDay(day) + 864e5))) {
-    const note = noteOn(notes, day);
-    if (note?.blocked) return note;
+  const after = (day, count) => iso(new Date(+parseDay(day) + count * 864e5));
+  const last = root.dataset.range === 'nights' ? after(to, -1) : to;
+  let first;
+  for (const note of notes) {
+    const { blocked, date, until = date, weekday } = note;
+    if (!blocked) continue;
+    // Only its first day in the range counts. A year that is being typed starts as 0002, and from
+    // there to now are far too many days to look at each of them.
+    const day = weekday
+      ? Array.from({ length: 7 }, (_, count) => after(from, count)).find((one) =>
+          noteOn([note], one),
+        )
+      : date > from
+        ? date
+        : from;
+    if (day <= last && (weekday || day <= until) && !(first?.day <= day)) first = { day, note };
   }
+  return first?.note;
 }
 
 /** The rule about the length of a range in words, or nothing where the page has none. */

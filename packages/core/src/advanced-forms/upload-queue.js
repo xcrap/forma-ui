@@ -207,6 +207,7 @@ export function uploadQueue(root, { list, settings, isNew, finished, changed }) 
     const { uploadUrl, partSize } = root.dataset;
     sendParts(file, {
       url: new URL(uploadUrl, doc.baseURI).href,
+      known: job.url,
       partSize: Number(partSize) || PART_SIZE,
       fresh: isNew(file),
       signal: own.signal,
