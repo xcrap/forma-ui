@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { only, showExample } from '../catalog-browser.mjs';
 
 /**
@@ -60,7 +60,7 @@ async function change(_, [markup, part]) {
   return results;
 }
 
-/** The components that add parts of their own, or hold on to a part of the page. */
+/** The part that a component holds on to, and that a server can replace. */
 const components = {
   'action-bar': undefined,
   autocomplete: 'datalist',
@@ -89,8 +89,15 @@ const components = {
   tree: 'li',
 };
 
+// All of them, because one that adds nothing today can do so tomorrow. Of the parts of an accordion
+// only one is open, also when its copy stands on the same page.
+const snippets = await readdir(new URL('../../catalog/snippets/', import.meta.url));
+const all = snippets
+  .filter((file) => file.endsWith('.html') && file !== 'accordion.html')
+  .map((file) => file.slice(0, -5));
+
 export default Object.fromEntries(
-  Object.entries(components).map(([id, part]) => [
+  all.map((id) => [
     id,
     only('HTML', async ({ page, example, assert }) => {
       await showExample(page, 'overview');
@@ -98,7 +105,7 @@ export default Object.fromEntries(
         new URL(`../../catalog/snippets/${id}.html`, import.meta.url),
         'utf8',
       );
-      const { fresh, ...later } = await example().evaluate(change, [markup, part]);
+      const { fresh, ...later } = await example().evaluate(change, [markup, components[id]]);
       for (const [name, elements] of Object.entries(later))
         assert.deepEqual(elements, fresh, `${id} is not like new after it was ${name}`);
     }),

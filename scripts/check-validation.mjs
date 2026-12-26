@@ -14,6 +14,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { releaseBinary } from './cli-environment.mjs';
+import { patience } from './patience.mjs';
 import { cases } from './scan-cases.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -30,7 +31,7 @@ function run(args, status = 0, cwd = project) {
     cwd,
     env: { ...process.env, PATH: '' },
     encoding: 'utf8',
-    timeout: 20000,
+    timeout: patience,
   });
   assert.ifError(result.error);
   assert.equal(result.status, status, result.stdout + result.stderr);

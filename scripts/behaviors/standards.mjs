@@ -1,5 +1,6 @@
 import { webkit } from '@playwright/test';
 import { only, openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
+import { patience } from '../patience.mjs';
 
 /** A page of its own, with nothing but the library and this markup. */
 export async function plain(page, body, { headers = {}, root = '', style = '', origin } = {}) {
@@ -18,6 +19,20 @@ export async function plain(page, body, { headers = {}, root = '', style = '', o
   );
   await page.goto(at);
   await page.locator('html[data-done]').waitFor({ state: 'attached' });
+}
+/** The same markup where no script will ever run. */
+export async function silent(page, markup, run) {
+  const tab = await page.context().browser().newPage({ javaScriptEnabled: false });
+  tab.setDefaultTimeout(patience);
+  try {
+    await tab.goto(new URL('/forma/LICENSE', page.url()).href);
+    await tab.setContent(
+      `<!doctype html><link rel="stylesheet" href="/forma/styles/index.css">${markup}`,
+    );
+    await run(tab);
+  } finally {
+    await tab.close();
+  }
 }
 /** Safari's engine is the only one with some of these faults. */
 export async function inWebKit(page, run) {

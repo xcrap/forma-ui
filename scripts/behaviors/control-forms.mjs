@@ -251,6 +251,8 @@ export default {
         .closest('[data-fui="otp-input"]')
         .addEventListener('fui:complete', (event) => window.codes.push(event.detail.code));
     });
+    // The characters are drawn a second time, for the eyes only.
+    await expect(root.locator('[data-part="slots"]')).toHaveAttribute('aria-hidden', 'true');
     // Codes are often copied as they are printed.
     await input.focus();
     await input.evaluate((node) => {

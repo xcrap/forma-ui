@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
-import { expect } from './patience.mjs';
+import { expect, patience } from './patience.mjs';
 import { addressOf } from '../catalog/addresses.ts';
 import {
   catalogEntries,
@@ -101,7 +101,7 @@ async function checkSection(page, id, slug, mode) {
     await section.locator('.detail-stage').scrollIntoViewIfNeeded();
     await expect(
       section.locator(`.native-preview[data-drawn] iframe[aria-label$=" ${mode} example"]`),
-    ).toBeAttached({ timeout: 15_000 });
+    ).toBeAttached();
   }
   const root = previewRoot(section, mode);
   await expect(root.locator('[data-fui]').first()).toBeAttached();
@@ -800,41 +800,53 @@ const holders =
 async function checkOwnControls(browser, origin) {
   const found = [];
   const scan = async (page, where) => {
-    const faults = await page.evaluate(
-      ([holders, samples]) => {
-        const component =
-          '[data-fui]' + holders.map((name) => `:not([data-fui="${name}"])`).join('');
-        const name = (element) =>
-          element.localName +
-          Array.from(element.classList, (one) => '.' + one).join('') +
-          ' "' +
-          (element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 32) +
-          '"';
-        // A hidden radio over a label is a control too, so only what takes no room is left out.
-        const shown = (element) =>
-          element.checkVisibility({ visibilityProperty: true }) &&
-          element.getBoundingClientRect().width >= 4 &&
-          !element.closest('[inert]');
-        const all = (selector) => [...document.querySelectorAll(selector)].filter(shown);
-        const controls =
-          'button, input:not([type="hidden"]), select, textarea, details > summary, progress, meter';
-        return [
-          ...all('[title]').map((element) => 'title on ' + name(element)),
-          ...all('select')
-            .filter((element) => !element.closest(samples))
-            .map((element) => 'the list of the system in ' + name(element)),
-          ...all(controls)
-            .filter((element) => !element.closest(component))
-            .map((element) => 'not a component: ' + name(element)),
-        ];
-      },
-      [holders, selectSamples],
-    );
+    const read = () =>
+      page.evaluate(
+        ([holders, samples]) => {
+          const component =
+            '[data-fui]' + holders.map((name) => `:not([data-fui="${name}"])`).join('');
+          const name = (element) =>
+            element.localName +
+            Array.from(element.classList, (one) => '.' + one).join('') +
+            ' "' +
+            (element.getAttribute('aria-label') ?? element.textContent).trim().slice(0, 32) +
+            '"';
+          // A hidden radio over a label is a control too, so only what takes no room is left out.
+          const shown = (element) =>
+            element.checkVisibility({ visibilityProperty: true }) &&
+            element.getBoundingClientRect().width >= 4 &&
+            !element.closest('[inert]');
+          const all = (selector) => [...document.querySelectorAll(selector)].filter(shown);
+          const controls =
+            'button, input:not([type="hidden"]), select, textarea, details > summary, progress, meter';
+          return [
+            ...all('[title]').map((element) => 'title on ' + name(element)),
+            ...all('select')
+              .filter((element) => !element.closest(samples))
+              .map((element) => 'the list of the system in ' + name(element)),
+            ...all(controls)
+              .filter((element) => !element.closest(component))
+              .map((element) => 'not a component: ' + name(element)),
+          ];
+        },
+        [holders, selectSamples],
+      );
+    // What opens starts later too, so only what stays is a fault.
+    const end = Date.now() + patience;
+    let faults = await read();
+    while (faults.length && Date.now() < end) {
+      await page.waitForTimeout(100);
+      faults = await read();
+    }
     found.push(...new Set(faults.map((fault) => where + ' has ' + fault)));
   };
   const visit = async (page, address, sign) => {
     await page.goto(origin + addressOf(address));
     await expect(page.locator('#main-content').locator(sign).first()).toBeVisible();
+    // The page is drawn before its components start. Until then a select is the one of the system.
+    await expect(
+      page.locator('[data-fui="select-menu"]:not([data-mounted], [inert] *)'),
+    ).toHaveCount(0);
   };
   for (const [width, height] of [
     [1440, 900],
@@ -888,6 +900,44 @@ async function checkOwnControls(browser, origin) {
   assert.deepEqual([...new Set(found)], [], 'The site uses its own components');
 }
 
+/** Every control of an example that is too low for a finger. */
+function tooSmall(section) {
+  const frame = section.querySelector('iframe');
+  const root = (frame?.contentDocument ?? section).querySelector('[data-preview-content]');
+  const inside = root.ownerDocument;
+  const controls =
+    'button, a[href], input, select, textarea, summary, [role="button"], [data-part="item"]';
+  // A plain link is as tall as its line, and a press beside the draft of a tags input arrives in it.
+  // The steps of a stepper are still 24 px high.
+  const exempt = 'a:not([data-fui], [data-part], nav a), [data-part="draft"], [data-part="step"]';
+  const fields =
+    'select, textarea, input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"])';
+  const styleOf = (node) => inside.defaultView.getComputedStyle(node);
+  const small = [];
+  for (const node of root.querySelectorAll(controls)) {
+    if (node.matches(':disabled, ' + exempt) || !node.checkVisibility({ opacityProperty: true }))
+      continue;
+    node.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' });
+    const { left, top, width, height } = node.getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    const answers = (away) => {
+      const hit = inside.elementFromPoint(x, y + away);
+      return node.contains(hit) || hit?.closest('label')?.control === node;
+    };
+    // One that lies under something else, such as the field behind a button, is not pressed there.
+    if (width < 2 || height < 2 || !answers(0)) continue;
+    let tall = 1;
+    for (const way of [-1, 1]) for (let away = 1; away < 44 && answers(way * away); away++) tall++;
+    const name = node.dataset.part ?? node.dataset.fui ?? node.localName;
+    // It is 44 px. Two that stand under one another share the room between them.
+    if (tall < 40) small.push(`${name} answers a finger in ${tall} px`);
+    // An iPhone zooms in on a field with smaller letters, and stays there.
+    const letters = parseFloat(styleOf(node).fontSize);
+    if (node.matches(fields) && letters < 16) small.push(`${name} has letters of ${letters} px`);
+  }
+  return [...new Set(small)];
+}
+
 /** Opens all that a click opens in an example, one after another, and tells what of it is covered. */
 async function openAll(section) {
   const frame = section.querySelector('iframe');
@@ -927,6 +977,7 @@ async function openAll(section) {
       const size = parseFloat(inside.defaultView.getComputedStyle(button).fontSize);
       return button.textContent.trim() && height > size * 2.2;
     });
+  const nameOf = (trigger) => (trigger.getAttribute('aria-label') ?? trigger.textContent).trim();
   const faults = [];
   let count = 0;
   const triggers = [
@@ -940,12 +991,22 @@ async function openAll(section) {
   );
   for (const trigger of triggers) {
     trigger.scrollIntoView({ block: 'center', behavior: 'instant' });
-    trigger.focus({ preventScroll: true });
     const before = opened();
-    trigger.click();
+    const another = () => opened().find((one) => !before.includes(one));
+    trigger.focus({ preventScroll: true });
+    // Some open as soon as they have the focus, and a click would close them again.
+    if (!another()) trigger.click();
     await wait(60);
-    const surface = opened().find((one) => !before.includes(one));
-    if (!surface) continue;
+    // Only a button that shows or hides something in the page itself opens nothing.
+    const opens = trigger.matches(
+      '[popovertarget], [commandfor], [data-dialog-open], [aria-haspopup]',
+    );
+    for (let turn = 0; opens && !another() && turn < 100; turn++) await wait(50);
+    const surface = another();
+    if (!surface) {
+      if (opens) faults.push(`“${nameOf(trigger)}” opens nothing`);
+      continue;
+    }
     count++;
     // A frame grows, moves or scrolls when something opens in it.
     let left = hidden(surface);
@@ -953,8 +1014,7 @@ async function openAll(section) {
       await wait(50);
       left = hidden(surface);
     }
-    const name = (trigger.getAttribute('aria-label') ?? trigger.textContent).trim();
-    if (left.length) faults.push(`“${name}” opens ${[...new Set(left)].join(', ')}`);
+    if (left.length) faults.push(`“${nameOf(trigger)}” opens ${[...new Set(left)].join(', ')}`);
     for (const button of surface.localName === 'dialog' ? broken(surface) : [])
       faults.push(`“${button.textContent.trim()}” takes two lines`);
     for (const one of opened().reverse())
@@ -1003,10 +1063,13 @@ async function checkOpens(browser, origin, ids) {
               .map((node) => `the browser draws the hint or the list of a ${node.localName}`),
           lists,
         );
+        const small = touch ? await section.evaluate(tooSmall) : [];
         const { count, faults: found } = await section.evaluate(openAll);
         all += count;
         faults.push(
-          ...[...own, ...found].map((fault) => `${id}/${slug} ${mode} at ${width}px: ${fault}`),
+          ...[...own, ...small, ...found].map(
+            (fault) => `${id}/${slug} ${mode} at ${width}px: ${fault}`,
+          ),
         );
       }
       await context.close();

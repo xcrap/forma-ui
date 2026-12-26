@@ -71,7 +71,7 @@ async function checkTitles(browser, origin, size) {
       await expect(
         page.locator('#main-content:not(.still) h1').first(),
         route + ' at ' + size.width + 'px',
-      ).toBeVisible({ timeout: 15_000 });
+      ).toBeVisible();
       const drawn = await title(page);
       if (early.join() !== drawn.join())
         faults.push(
@@ -190,15 +190,11 @@ async function checkBusy(browser, origin) {
   const page = await context.newPage();
   const example = (await allExamples(page, origin, 'button')).last();
   await example.scrollIntoViewIfNeeded();
-  await expect(example, 'The last example starts').toHaveAttribute('data-drawn', 'true', {
-    timeout: 15_000,
-  });
+  await expect(example, 'The last example starts').toHaveAttribute('data-drawn', 'true');
   await page.goto(origin + addressOf('showcase'));
   const site = page.locator('.show-frame').last();
   await site.scrollIntoViewIfNeeded();
-  await expect(site.locator('iframe[data-ready]'), 'The last site is shown').toBeAttached({
-    timeout: 15_000,
-  });
+  await expect(site.locator('iframe[data-ready]'), 'The last site is shown').toBeAttached();
   await context.close();
 }
 
@@ -316,7 +312,7 @@ async function checkExamples(browser, origin, size) {
       const previews = await allExamples(page, origin, id);
       for (const preview of await previews.all()) {
         await preview.scrollIntoViewIfNeeded();
-        await expect(preview, id).toHaveAttribute('data-drawn', 'true', { timeout: 15_000 });
+        await expect(preview, id).toHaveAttribute('data-drawn', 'true');
       }
       await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(resolve)));
       const swaps = await page.evaluate(() => window.swaps);
@@ -745,9 +741,10 @@ async function checkList(browser, origin) {
 /** A menu in a row of that list is no reason to style the page again. */
 async function checkRowMenu(browser, origin) {
   const page = await browser.newPage({ viewport: wide });
+  const quiet = quietOf(page);
   await page.goto(origin + '/examples/html/norte/');
   await page.waitForSelector('html[data-filled]');
-  await page.waitForLoadState('networkidle');
+  await quiet();
   const menu = page.locator('#tasks [popover]').nth(12);
   const { styled } = await traced(page, () => menu.evaluate((element) => element.showPopover()));
   assert.ok(styled > 0 && styled < 600, `A menu in a row styles ${styled} elements`);

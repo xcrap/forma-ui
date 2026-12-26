@@ -8,7 +8,19 @@ on:
       suite:
         description: The check
         type: choice
-        options: [catalog, a11y, behaviors, control, playgrounds, site, loading]
+        options:
+          [
+            catalog,
+            a11y,
+            behaviors,
+            control,
+            playgrounds,
+            site,
+            loading,
+            theme,
+            public,
+            advanced-forms,
+          ]
         default: catalog
       names:
         description: Components, with a space between them. Empty is all of them

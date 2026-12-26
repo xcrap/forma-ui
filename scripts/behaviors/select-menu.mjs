@@ -120,6 +120,7 @@ async function checkSeveral(tools) {
     ]);
 
   await root.getByRole('button', { name: 'Clear Reviewers' }).click();
+  await expect(button, 'the cross is gone, and the focus is not').toBeFocused();
   await expect(button).toHaveAccessibleName('Reviewers Choose people…');
   expect(await sent(page)).toBe('');
   await root.locator('select').evaluate((select) => {

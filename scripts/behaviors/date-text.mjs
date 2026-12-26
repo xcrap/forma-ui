@@ -1,6 +1,7 @@
 import { build } from 'esbuild';
 import { patience } from '../patience.mjs';
 import { mount } from './pickers.mjs';
+import { silent } from './standards.mjs';
 
 /*
   Dates with the year first (`data-format="iso"`) and dates in words (`data-typed`): a text field in
@@ -149,6 +150,11 @@ async function readsDates(tools) {
   await expect(text).toHaveValue('2026-08-30');
   await expect(error(page)).toBeHidden();
 
+  // The same when a script resets the form while somebody is still typing.
+  await write(text, '2026-13');
+  await page.locator('form').evaluate((form) => form.reset());
+  await expect(text).toHaveValue('2026-08-30');
+
   // The arrows turn the part that the caret is in, within the limits.
   await text.evaluate((node) => node.setSelectionRange(6, 6));
   await text.focus();
@@ -181,12 +187,17 @@ async function readsDates(tools) {
   await panel.locator('[data-part="clear"]').click();
   await expect(text).toHaveValue('');
   await expect(error(page)).toBeHidden();
+  await native(page, 'release').evaluate((node) => (node.readOnly = true));
+  await expect(text).toHaveAttribute('readonly', '');
   await native(page, 'release').evaluate((node) => (node.disabled = true));
   await expect(text).toBeDisabled();
   if (mode === 'HTML') {
     await page.evaluate(() => window.unmount());
     await expect(page.locator('input')).toHaveCount(1);
     await expect(native(page, 'release')).toBeVisible();
+    // Nothing of the script is left on it, also not for a screen reader.
+    await expect(native(page, 'release')).not.toHaveAttribute('aria-hidden');
+    await expect(native(page, 'release')).not.toHaveAttribute('tabindex');
   }
 }
 
@@ -354,6 +365,66 @@ async function readsWords(tools) {
   await text.press('Tab');
   expect(await sent(page)).toEqual({ from: '2026-06-03', to: '2026-07-10' });
   await page.evaluate(() => (document.documentElement.lang = 'en-GB'));
+}
+
+/** What a day or a period means in each language. `6/3` is in June or in March. */
+async function knowsLanguages({ page, expect }) {
+  const cases = {
+    'en-US': {
+      '6/3/2026': '2026-06-03',
+      '13/3/2026': '2026-03-13',
+      '6/3/2026 - 6/10/2026': '2026-06-03 2026-06-10',
+      '12/31/2026 - 1/2/2027': '2026-12-31 2027-01-02',
+      '29 Feb 2028': '2028-02-29',
+    },
+    'en-GB': {
+      '6/3/2026': '2026-03-06',
+      '3-Jun-2026': '2026-06-03',
+      '28 dec 2026 - 3 jan': '2026-12-28 2027-01-03',
+      '29 feb 2027': 'February has 28 days',
+      '32 june 2026': 'no date',
+      '0/6/2026': 'no date',
+    },
+    'pt-BR': { '3/6/2026': '2026-06-03', '3 de junho de 2026': '2026-06-03' },
+    de: { '3.6.2026': '2026-06-03', '3.–10. Juni 2026': '2026-06-03 2026-06-10' },
+    fr: { '1er août 2026': '2026-08-01' },
+    tr: { '3 Kasım 2026': '2026-11-03' },
+    ja: { '2026年6月3日': '2026-06-03' },
+    ar: { '٣ يونيو ٢٠٢٦': '2026-06-03' },
+    he: { '3 ביוני 2026': '2026-06-03' },
+    ko: { '2026년 6월 3일': '2026-06-03' },
+  };
+  const found = await page.evaluate(
+    async (languages) => {
+      const { readDays } = await import('/forma/src/advanced-forms/read-days.js');
+      const { daysText } = await import('/forma/src/advanced-forms/day-text.js');
+      const root = document.body.appendChild(document.createElement('div'));
+      root.dataset.fui = 'date-picker';
+      root.innerHTML = '<input><input>';
+      const read = (text) => {
+        const { days, day } = readDays(root, [...root.children], text);
+        return days
+          ? [...new Set(days)].join(' ')
+          : day
+            ? `February has ${day[2]} days`
+            : 'no date';
+      };
+      const answers = {};
+      for (const [lang, texts] of languages) {
+        root.lang = lang;
+        answers[lang] = Object.fromEntries(texts.map((text) => [text, read(text)]));
+        answers[lang].own = read(daysText(['2026-06-03', '2026-07-10'], lang));
+      }
+      root.remove();
+      return answers;
+    },
+    Object.entries(cases).map(([lang, texts]) => [lang, Object.keys(texts)]),
+  );
+  // What the field writes itself has to be read again as well.
+  const own = '2026-06-03 2026-07-10';
+  expect(found).toEqual(
+    Object.fromEntries(Object.entries(cases).map(([lang, texts]) => [lang, { ...texts, own }])),
+  );
 }
 
 /** A text for each end. The calendar fills both, and an end before the start is a mistake. */
@@ -620,6 +691,12 @@ async function fromServer({ page, expect }) {
       .evaluateAll((all) => all.map((node) => node.checkVisibility() && node.value));
   const written = ['2026-08-30', '2026-08-30 17:15', '09:30', '3 Jun – 10 Jul 2026'];
   expect(await values()).toEqual(written);
+  // Where no script will come, only the native fields are there.
+  const markup = await page.evaluate(() => document.body.innerHTML);
+  await silent(page, markup, async (tab) => {
+    await expect(tab.locator('input[type="date"]:visible')).toHaveCount(4);
+    await expect(tab.locator('[data-part="date-text"]:visible')).toHaveCount(0);
+  });
   // What somebody types before the script is there counts.
   await box(page, 'Leaves').fill('2026-09-01 08:00');
   await page.evaluate(() => window.start());
@@ -668,6 +745,7 @@ export default {
     await followsLater(tools);
     await underFinger(tools);
     if (tools.mode === 'React') await fromServer(tools);
+    else await knowsLanguages(tools);
   }),
   'datetime-picker': otherKinds('datetime-picker', [
     {

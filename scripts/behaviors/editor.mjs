@@ -2,6 +2,7 @@
 // is pasted here tries to bring along what nobody has allowed.
 
 import { only } from '../catalog-browser.mjs';
+import { patience } from '../patience.mjs';
 import { openForm } from './details.mjs';
 import { inWebKit, plain } from './standards.mjs';
 
@@ -245,7 +246,7 @@ async function onlyWhatIsNamed(tools) {
       expect(await pasted(tools, ...box('Named'), html)).toEqual(
         expect.stringMatching(exact(named)),
       );
-    }).toPass();
+    }).toPass({ timeout: patience });
     expect(await pasted(tools, ...box('Bare'), html)).toMatch(exact(bare));
   }
   const [text, value] = box('Named');

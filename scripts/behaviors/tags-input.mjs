@@ -1,5 +1,7 @@
 import { openForm } from './details.mjs';
+import { mount } from './pickers.mjs';
 import { mount as mountReact } from './react.mjs';
+import { plain, silent } from './standards.mjs';
 
 /*
   A field with several values: what somebody types, pastes, chooses and takes away, and what the form
@@ -96,6 +98,11 @@ async function checkTyping(tools) {
   await page.getByRole('button', { name: 'Start over' }).click();
   await expect(pills).toHaveText(['harbor']);
   expect(await sent(page)).toEqual(['harbor']);
+  // A script can do it while somebody is still typing.
+  await draft.fill('mist');
+  await page.evaluate(() => document.querySelector('form').reset());
+  await expect(draft).toHaveValue('');
+  await expect(pills).toHaveText(['harbor']);
 }
 
 async function checkKeys(tools) {
@@ -283,6 +290,11 @@ async function checkStill(tools) {
     .map((value) => `<span data-part="pill" data-value="${value}"><bdi>${value}</bdi></span>`)
     .join('')}</div>`;
   const { html } = scene(values, { options: null, pills });
+  // Without the script it is a text field with commas, and no pills lie over that.
+  await silent(page, html, async (tab) => {
+    await expect(tab.locator('#tags')).toHaveValue(values.join(', '));
+    await expect(tab.locator('[data-part="pill"]:visible')).toHaveCount(0);
+  });
   await openForm(tools, scene([], { options: null }));
   await expect(page.locator('[data-part="draft"]')).toHaveCount(1);
   await page.evaluate(() => document.fonts.ready);
@@ -434,6 +446,21 @@ async function checkStop(tools) {
   await page.locator('#tags').evaluate((input) => (input.readOnly = true));
   await expect(page.locator('[data-part="remove"]:visible')).toHaveCount(0);
   expect(await sent(page)).toEqual(['x, y']);
+
+  // Whoever comes back finds the word that was not a pill yet.
+  await plain(page, scene(['harbor']).html);
+  await draft.fill('sun');
+  await page.goto(new URL('/forma/LICENSE', page.url()).href);
+  await page.goBack();
+  await expect(pills).toHaveText(['harbor', 'sun']);
+
+  // Once it stops, the field of the page is there again, for the keyboard and a screen reader too.
+  await page.goto(new URL('/forma/LICENSE', page.url()).href);
+  await mount(tools, scene(['harbor']).html);
+  await expect(pills).toHaveCount(1);
+  await page.evaluate(() => window.unmount());
+  await expect(draft).toHaveCount(0);
+  await expect(page.getByRole('combobox', { name: 'Keywords' })).toHaveJSProperty('tabIndex', 0);
 }
 
 /** On a phone every cross takes a whole finger, and none of them reaches into the next one. */

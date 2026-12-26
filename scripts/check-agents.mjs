@@ -15,6 +15,7 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gunzipSync } from 'node:zlib';
 import { releaseBinary } from './cli-environment.mjs';
+import { patience } from './patience.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
 const dir = mkdtempSync(join(tmpdir(), 'forma agent '));
@@ -30,7 +31,7 @@ function run(args, { status = 0, viaPackage = false, cwd = dir } = {}) {
     {
       cwd,
       encoding: 'utf8',
-      timeout: 10000,
+      timeout: patience,
       env: { ...process.env, PATH: [resolve('node_modules/.bin'), dirname(bin)].join(delimiter) },
     },
   );

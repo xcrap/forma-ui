@@ -2,8 +2,8 @@
 // of the docs, with somebody in front of it who loses connections, answers late and says no.
 
 import { createHash } from 'node:crypto';
-import { createReadStream } from 'node:fs';
-import { mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises';
+import { createReadStream, rmSync } from 'node:fs';
+import { mkdtemp, readdir, readFile, utimes, writeFile } from 'node:fs/promises';
 import { createServer, request as forward } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +12,7 @@ import { patience } from '../patience.mjs';
 import { openForm } from './details.mjs';
 
 const store = await mkdtemp(join(tmpdir(), 'forma-uploads-'));
-process.on('exit', () => rm(store, { recursive: true, force: true }).catch(() => {}));
+process.on('exit', () => rmSync(store, { recursive: true, force: true }));
 process.env.UPLOADS = store;
 const { uploads } = await import('../../examples/servers/uploads.mjs');
 
@@ -275,6 +275,29 @@ async function goesOn(tools, server) {
   await expect(changed).toContainText('Changed since you chose it');
   await changed.getByRole('button', { name: 'Remove log.pdf' }).click();
   await expect.poll(async () => (await server.files()).length, 'the server drops the rest').toBe(1);
+
+  // After a week the address is not worth a question: the server has thrown the rest away.
+  free = Promise.withResolvers();
+  const next = server.count('PATCH');
+  server.rule = ({ method, before }) => method === 'PATCH' && before === next + 1 && free.promise;
+  await writeFile(path, Buffer.concat([buffer, Buffer.alloc(9_000, 'd')]));
+  scene = await open(tools, parts);
+  await scene.input.setInputFiles(path);
+  await expect.poll(() => server.count('PATCH')).toBe(next + 2);
+  await page.evaluate(() => {
+    for (const [name, text] of Object.entries(localStorage)) {
+      const kept = JSON.parse(text);
+      localStorage.setItem(name, JSON.stringify({ ...kept, at: kept.at - 8 * 86_400_000 }));
+    }
+  });
+  const asked = server.count('HEAD');
+  const made = server.count('POST');
+  scene = await open(tools, parts);
+  free.resolve('cut');
+  server.rule = () => {};
+  await scene.input.setInputFiles(path);
+  await expect(scene.done).toHaveCount(1);
+  expect([server.count('HEAD'), server.count('POST')], 'it starts anew').toEqual([asked, made + 1]);
 }
 
 /** No connection for a while, a server that says no, and one that is not there. */
@@ -292,14 +315,24 @@ async function saysWhy(tools, server) {
   expect(server.seen.every(({ headers }) => headers['x-csrf-token'] === 't-1')).toBe(true);
 
   // The sentence of the server, for a file that is not what it says.
+  await page.evaluate(() => {
+    window.said = [];
+    Element.prototype.ariaNotify = (words) => window.said.push(words);
+  });
+  const said = () => page.evaluate(() => window.said);
+  const sentence = 'photo.webp: Only photographs, MP4 films and PDF documents.';
   await input.setInputFiles([
     { name: 'photo.webp', mimeType: 'image/webp', buffer: Buffer.from('no') },
   ]);
   await expect(row('photo.webp')).toHaveAttribute('data-state', 'error');
   await expect(row('photo.webp')).toContainText('Only photographs, MP4 films and PDF documents.');
   const retry = page.getByRole('button', { name: 'Retry photo.webp' });
-  await retry.click();
-  await expect(row('photo.webp')).toContainText('Only photographs');
+  await expect.poll(said).toContain(sentence);
+  await retry.focus();
+  await page.keyboard.press('Enter');
+  await expect
+    .poll(async () => (await said()).filter((words) => words === sentence))
+    .toHaveLength(2);
   await page.getByRole('button', { name: 'Remove photo.webp' }).click();
   await expect(rows).toHaveCount(1);
 
@@ -699,9 +732,20 @@ async function elsewhere(tools, server) {
     jsx: `return <form><Forma.FileUpload id="files" name="papers" label="Files" resumable withCredentials
       partSize={1000} uploadUrl="${other}/uploads" />${saveIn}</form>;`,
   });
+  await page.evaluate(() => {
+    const { send } = XMLHttpRequest.prototype;
+    window.cookies = [];
+    XMLHttpRequest.prototype.send = function (body) {
+      window.cookies.push(this.withCredentials);
+      return send.call(this, body);
+    };
+  });
   const done = scene.form.locator('li[data-state="done"]');
   await page.locator('#files').setInputFiles([paper('one.pdf')]);
   await expect(done).toHaveCount(1);
+  const cookies = await page.evaluate(() => window.cookies);
+  expect(cookies.length).toBeGreaterThan(1);
+  expect(cookies, 'the cookies of the other server go with it').not.toContain(false);
   // Without `multiple` the next one takes its place.
   await page.locator('#files').setInputFiles([paper('two.pdf')]);
   await expect(done).toContainText('two.pdf');

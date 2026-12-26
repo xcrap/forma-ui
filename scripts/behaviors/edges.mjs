@@ -1,4 +1,5 @@
 import { only } from '../catalog-browser.mjs';
+import { patience } from '../patience.mjs';
 import { inWebKit, plain as bare } from './standards.mjs';
 
 /** A page of its own, once everything on it works. */
@@ -361,7 +362,7 @@ const checks = {
           const held = await toast.getAttribute('data-dragging');
           if (held === null) await touch('touchEnd');
           expect(held).toBe('');
-        }).toPass();
+        }).toPass({ timeout: patience });
         await notify(other, ['Sent', { id: 'send' }]);
         await touch('touchMove', 30);
         await touch('touchMove', 12);
@@ -434,6 +435,29 @@ const checks = {
     },
   },
   field: {
+    'the words of the page, for each thing that can be wrong': async ({ page, expect }) => {
+      const wrong = [
+        ['required', 'required', ''],
+        ['bad', 'type="number"', '-'],
+        ['type', 'type="email"', 'ana'],
+        ['pattern', 'pattern="[a-z]+"', 'R2'],
+        ['short', 'minlength="4"', 'fog'],
+        ['min', 'type="number" min="5"', '4'],
+        ['max', 'type="number" max="5"', '6'],
+        ['step', 'type="number" step="5"', '7'],
+      ];
+      const fields = wrong.map(
+        ([name, rule]) =>
+          `<div data-fui="field"><label for="${name}">${name}</label><input data-fui="input"
+            id="${name}" ${rule} data-error-${name}="Own words: ${name}"></div>`,
+      );
+      await plain(page, `<form>${fields.join('')}<button>Save</button></form>`);
+      for (const [name, , text] of wrong) await page.locator('#' + name).pressSequentially(text);
+      await page.getByRole('button', { name: 'Save' }).click();
+      await expect(page.locator('[data-part="error"]:visible')).toHaveText(
+        wrong.map(([name]) => 'Own words: ' + name),
+      );
+    },
     'says in a dialog what is wrong, without a direct notice': async ({ page, expect }) => {
       await withoutNotice(page);
       await plain(
@@ -1035,6 +1059,18 @@ const checks = {
     },
   },
   dialog: {
+    'gives the focus back when a page takes it away while it is open': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<button type="button" command="show-modal" commandfor="ask">Ask</button><div id="around">' +
+          '<dialog id="ask" data-fui="dialog" aria-label="Sure?"><button autofocus>Yes</button></dialog></div>',
+      );
+      const opener = page.getByRole('button', { name: 'Ask' });
+      await opener.press('Enter');
+      await expect(page.getByRole('button', { name: 'Yes' })).toBeFocused();
+      await page.evaluate(() => document.querySelector('#around').remove());
+      await expect(opener).toBeFocused();
+    },
     'knows a press outside in a document of its own': async ({ page, expect }) => {
       await plain(
         page,
@@ -1081,6 +1117,26 @@ const checks = {
       await page.getByRole('checkbox').evaluate((box) => box.click());
       await expect(page.getByRole('checkbox')).toBeChecked();
       await expect(search).toBeFocused();
+    },
+    'the focus goes on to the next pill, and at last to the button': async ({ page, expect }) => {
+      const boxes = ['Atlantic', 'Harbor', 'Tides'].map(
+        (name) =>
+          `<label data-fui="checkbox"><input type="checkbox" value="${name}" checked>${name}</label>`,
+      );
+      await plain(
+        page,
+        '<fieldset data-fui="pillbox"><legend>Tags</legend><div data-part="pills"></div><details>' +
+          `<summary data-fui="button">Choose</summary><div data-part="choices">${boxes.join('')}` +
+          '</div></details></fieldset>',
+      );
+      const pill = (name) => page.locator(`[data-part="pills"] button[data-value="${name}"]`);
+      await pill('Harbor').focus();
+      for (const next of ['Tides', 'Atlantic']) {
+        await page.keyboard.press('Enter');
+        await expect(pill(next)).toBeFocused();
+      }
+      await page.keyboard.press('Enter');
+      await expect(page.locator('summary')).toBeFocused();
     },
     'nothing listens any more for a list that was replaced while it was open': async (tools) => {
       const { page, expect, assert } = tools;

@@ -163,8 +163,15 @@ async function checkCopying({ page, expect, assert }, scope) {
   await expect(hint).toHaveCount(0);
   await button('Copy address').click();
   await expect(hint).toHaveCount(1);
-  await button('Copy address').evaluate((node) => node.remove());
-  await expect(hint, 'the words leave with their button').toHaveCount(0, { timeout: 1000 });
+  const stays = await button('Copy address').evaluate(async (node) => {
+    const start = performance.now();
+    node.remove();
+    while (document.querySelector('[data-part="tip"]:popover-open'))
+      await new Promise(requestAnimationFrame);
+    return performance.now() - start;
+  });
+  // By itself they would stay for longer.
+  expect(stays, 'the words leave with their button').toBeLessThan(1000);
 }
 
 /** How far the words, or the stroke of the glyph, are from the edges of the box around them. */

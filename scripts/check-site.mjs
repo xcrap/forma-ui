@@ -27,7 +27,7 @@ async function codeOf(page, label) {
     .filter({ has: page.locator('.code-header > span', { hasText: label }) })
     .locator('pre code');
   // The page of a guide is a file of its own, which can take a while on a busy machine.
-  await expect(blocks.first()).toBeVisible({ timeout: 20000 });
+  await expect(blocks.first()).toBeVisible();
   return blocks.allTextContents();
 }
 
@@ -665,9 +665,7 @@ async function checkSearchSays(page) {
     await field.fill(query);
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(new URL(addressOf(id), page.url()).href);
-    await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached({
-      timeout: 20000,
-    });
+    await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached();
   }
   await page.context().close();
 }
@@ -969,7 +967,7 @@ async function checkMoving(browser, origin) {
         observer.observe(main, { childList: true, subtree: true });
       });
       await page.getByRole('link', { name: 'Themes', exact: true }).first().click();
-      await page.waitForFunction(() => window.wentBack, undefined, { timeout: 5000 });
+      await page.waitForFunction(() => window.wentBack, undefined, { timeout: patience });
       await expect(title('Badge')).toBeVisible();
     }
     await page.goBack();

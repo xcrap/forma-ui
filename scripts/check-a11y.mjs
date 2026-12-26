@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { addressOf } from '../catalog/addresses.ts';
 import { globSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
-import { expect } from './patience.mjs';
+import { expect, patience } from './patience.mjs';
 import {
   catalogEntries,
   previewRoot,
@@ -78,6 +78,16 @@ const overlays = {
   dropdown: ['[popovertarget]', ':popover-open'],
   'hover-card': ['[data-fui="hover-card"] > a', ':popover-open', 'hover'],
   popover: ['[popovertarget]', ':popover-open'],
+  autocomplete: ['[role="combobox"]', ':popover-open'],
+  'color-picker': ['[data-part="mixer-trigger"]', ':popover-open'],
+  'date-picker': ['[data-part="calendar-trigger"]', ':popover-open'],
+  'datetime-picker': ['[data-part="calendar-trigger"]', ':popover-open'],
+  'filter-bar': ['[data-part="trigger"]', ':popover-open'],
+  'phone-input': ['[data-part="trigger"]', ':popover-open'],
+  pillbox: ['summary', 'details[open]'],
+  'tags-input': ['[data-part="draft"]', ':popover-open'],
+  'time-picker': ['[data-part="calendar-trigger"]', ':popover-open'],
+  tooltip: ['[interestfor], [popovertarget]', ':popover-open', 'hover'],
 };
 
 /** Text is only readable at its real contrast once the surface has faded in. */
@@ -159,7 +169,7 @@ await withCatalog(async (browser, origin) => {
         // for a real pointer click. Give it the same deadline as a lazy preview.
         const toggle = page.getByRole('button', { name: `Use ${next} theme` });
         try {
-          await toggle.click({ timeout: 20_000 });
+          await toggle.click({ timeout: patience });
           await expect(page.locator('html')).toHaveAttribute('data-theme', next);
         } catch (cause) {
           const current = await page

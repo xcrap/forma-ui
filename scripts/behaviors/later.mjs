@@ -290,9 +290,9 @@ export default {
     await page.evaluate(() => window.set(0));
     const button = scene.getByRole('button');
     await scene.getByLabel('A').hover();
-    await expect(scene.getByText('By script')).toBeVisible({ timeout: 15_000 });
+    await expect(scene.getByText('By script')).toBeVisible();
     await button.hover();
-    await expect(scene.getByText('By the browser')).toBeVisible({ timeout: 15_000 });
+    await expect(scene.getByText('By the browser')).toBeVisible();
     await page.evaluate(() => window.set(undefined));
     // Warm ones have no wait at all.
     await page.mouse.move(0, 0);

@@ -1,4 +1,5 @@
 import { selectLanguage, showExample } from '../catalog-browser.mjs';
+import { patience } from '../patience.mjs';
 
 /*
   Each key is a catalog id. The function runs once in HTML and once in React, on a fresh page.
@@ -690,7 +691,7 @@ export default {
       await expect(async () => {
         await second.click();
         await expect(second).toHaveAttribute('aria-selected', 'true', { timeout: 300 });
-      }).toPass();
+      }).toPass({ timeout: patience });
       const look = () =>
         list.evaluate((element) => {
           const paint = (tab) => getComputedStyle(tab).backgroundColor;

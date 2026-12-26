@@ -28,7 +28,7 @@ async function touchable({ page, mode, assert }) {
   await selectLanguage(page, mode);
 }
 /** A finger that goes down at the middle of the element, moves and lets go. */
-const swipe = (locator, { x = 0, y = 0, rest = 0 }) =>
+export const swipe = (locator, { x = 0, y = 0, rest = 0 }) =>
   locator.evaluate(
     async (element, { x, y, rest }) => {
       const box = element.getBoundingClientRect();

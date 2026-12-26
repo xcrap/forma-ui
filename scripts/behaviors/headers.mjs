@@ -2,6 +2,7 @@
 // table, links, and figures that choose what a list shows.
 
 import { openComponent, previewRoot, selectLanguage, showExample } from '../catalog-browser.mjs';
+import { patience } from '../patience.mjs';
 
 /** A variant mounts when it comes near the window. */
 async function variant({ page, example }, slug) {
@@ -18,7 +19,7 @@ async function onPhone({ page, mode }, id, slug, run) {
     .newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce' });
   try {
     const phone = await context.newPage();
-    phone.setDefaultTimeout(30_000);
+    phone.setDefaultTimeout(patience);
     await openComponent(phone, new URL(page.url()).origin, id);
     await selectLanguage(phone, mode);
     await showExample(phone, slug);
@@ -102,6 +103,11 @@ export default {
     await setWidth(short, 343);
     const near = await drawn(short);
     assert.ok(near.actions.x > near.heading.x + 1, 'One short button stays beside the title');
+    const line = (root) =>
+      root
+        .locator('[data-fui="page-header"]')
+        .evaluate((node) => getComputedStyle(node).borderBlockEndWidth);
+    assert.deepEqual([await line(short), await line(long)], ['1px', '0px'], 'A line where asked');
     // A long word sends the buttons down first, and is broken only when the row is too short.
     const title = short.getByRole('heading');
     await title.evaluate((node) => (node.textContent = 'Donaudampfschifffahrtskapitän'));
@@ -111,6 +117,14 @@ export default {
     await title.evaluate((node) => (node.textContent = node.textContent.repeat(3)));
     const broken = await drawn(short);
     assert.ok(broken.title.length > 1 && broken.over <= 0, 'A longer one is broken');
+    // The buttons are higher for a finger, and the first line is still beside them.
+    await onPhone(tools, 'page-header', 'back-to-the-list', async (phone) => {
+      const edit = phone.getByRole('button', { name: 'Edit' });
+      await edit.evaluate((node) => node.removeAttribute('data-size'));
+      const { title, buttons } = await drawn(phone);
+      assert.ok(buttons[0].bottom - buttons[0].y >= 44, 'A button for a finger');
+      assert.ok(Math.abs(middle(buttons[0]) - middle(title[0])) <= 3, 'In line on a phone');
+    });
   },
 
   link: async (tools) => {

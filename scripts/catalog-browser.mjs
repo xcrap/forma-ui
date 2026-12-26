@@ -80,9 +80,7 @@ export async function withCatalog(run) {
 export async function openComponent(page, origin, id) {
   await page.goto(origin + addressOf(id));
   // Many pages start at once here. How fast one opens is a matter for check-loading.
-  await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached({
-    timeout: 20_000,
-  });
+  await expect(page.locator(`.detail-stage[data-example="${id}"]`).first()).toBeAttached();
 }
 
 /** How many pages are open at once. The machines of GitHub have two processors. */
@@ -171,7 +169,7 @@ export async function revealPreview(section, loaded) {
   await expect(async () => {
     await center();
     await expect(loaded).toBeAttached({ timeout: 250 });
-  }).toPass({ timeout: 20_000, intervals: [50] });
+  }).toPass({ timeout: patience, intervals: [50] });
   await center();
 }
 
