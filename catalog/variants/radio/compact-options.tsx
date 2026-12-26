@@ -1,18 +1,16 @@
-import { useId } from 'react';
 import { Radio, RadioGroup } from 'formafui/react';
 
 export default function Example() {
-  const groupName = useId();
   return (
     <RadioGroup legend="Print delivery" layout="inline">
       <label>
-        <Radio name={groupName} value="standard" defaultChecked={false} />
+        <Radio name="delivery" value="standard" defaultChecked={false} />
         <span>
           <strong>Standard</strong>
         </span>
       </label>
       <label>
-        <Radio name={groupName} value="express" defaultChecked />
+        <Radio name="delivery" value="express" defaultChecked />
         <span>
           <strong>Express</strong>
         </span>
