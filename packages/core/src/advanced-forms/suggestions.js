@@ -161,8 +161,13 @@ export function bindSuggestions(
     });
     // A name that fits comes before a description that does, and a group stays in one piece.
     if (query && root.dataset.filter !== 'none') {
-      const fits = (option) => nameIn(option, nameOf(option)).includes(query);
-      matches = [...matches.filter(fits), ...matches.filter((option) => !fits(option))];
+      const direct = [];
+      const other = [];
+      for (const option of matches) {
+        const fits = nameIn(option, nameOf(option)).includes(query);
+        (fits ? direct : other).push(option);
+      }
+      matches = direct.concat(other);
     }
     matches = [...Map.groupBy(matches, (option) => option.dataset.group).values()].flat();
     // Another search starts at its first match.

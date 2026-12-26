@@ -3,13 +3,14 @@ import { enhanceAvatarPicture } from '../avatar.js';
 import { composing } from '../composing.js';
 import { localeOf } from '../locale.js';
 import { around, followKeys, openLayers } from '../overlay-state.js';
+import { part } from '../part.js';
 import { judgeTogether } from '../validation.js';
 import { word } from '../words.js';
 import { formScope } from '../form-scope.js';
 import { faceOf, nativeFields, textOf } from './date-faces.js';
 import { passButton } from './firefox-button.js';
 
-export { formScope };
+export { formScope, part };
 export { wordOf } from '../words.js';
 
 /**
@@ -61,14 +62,6 @@ export function glyph(doc, name) {
   icon.dataset.icon = name;
   icon.setAttribute('aria-hidden', 'true');
   return icon;
-}
-
-/** An element that is a part of a component. */
-export function part(doc, tag, name, text = '') {
-  const element = doc.createElement(tag);
-  element.dataset.part = name;
-  element.textContent = text;
-  return element;
 }
 
 /**

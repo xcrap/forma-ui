@@ -50,9 +50,11 @@ function Values({ names, initial }: { names: readonly string[]; initial?: string
 /** What a row can be set to: the names to choose from, or the type of its props. */
 function typesOf(types: Facts['types'], row: ReferenceRow): { cell: ReactNode; detail: string } {
   const choices = choicesIn(row.detail);
-  const props = propsIn(row.react)
-    .map(({ name }) => ({ name, type: types[name] }))
-    .filter((prop) => prop.type);
+  // A row can show more than one spelling of the same prop, such as typed and typed="pt".
+  const names = new Set(propsIn(row.react).map(({ name }) => name));
+  const props = Array.from(names, (name) => ({ name, type: types[name] })).filter(
+    (prop) => prop.type,
+  );
   const alike = props.every(({ type }) => type === props[0].type);
   const shown = alike ? props.slice(0, 1) : props;
   let told = false;

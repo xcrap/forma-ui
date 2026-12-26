@@ -679,15 +679,9 @@ fn info(data: &Value, cwd: &Path, json: bool) -> Result<String, String> {
         text(&data["version"]),
         text(&data["buildId"])
     )];
-    let components = rows(&data["components"]);
-    let count = components
-        .iter()
-        .map(|item| rows(&item["examples"]).len())
-        .sum::<usize>();
     lines.push(format!(
-        "{} catalog entries, {count} examples, schema {}",
-        components.len(),
-        data["schemaVersion"]
+        "{} catalog entries, {} examples, schema {}",
+        data["componentCount"], data["exampleCount"], data["schemaVersion"]
     ));
     let name = "formafui";
     if let Some(version) = installed(cwd)? {
@@ -704,7 +698,7 @@ fn info(data: &Value, cwd: &Path, json: bool) -> Result<String, String> {
         return Ok(response(
             data,
             json!({
-                "componentCount": components.len(), "exampleCount": count,
+                "componentCount": data["componentCount"], "exampleCount": data["exampleCount"],
                 "packages": packages, "mismatches": mismatches,
             }),
         ));
@@ -725,6 +719,40 @@ fn response(data: &Value, mut result: Value) -> String {
     result.to_string() + "\n"
 }
 
+fn catalog(command: &str) -> Result<Value, String> {
+    let mut bytes = Vec::new();
+    let raw: &[u8] = if command == "info" {
+        include_bytes!("../generated/info.json")
+    } else {
+        GzDecoder::new(&include_bytes!("../generated/catalog.json.gz")[..])
+            .read_to_end(&mut bytes)
+            .map_err(|e| format!("Cannot unpack the Forma catalog: {e}"))?;
+        &bytes
+    };
+    let data: Value =
+        serde_json::from_slice(raw).map_err(|e| format!("Invalid Forma catalog: {e}"))?;
+    if data["schemaVersion"] != 1 || data["version"] != env!("CARGO_PKG_VERSION") {
+        return Err("The catalog version does not match this CLI.".into());
+    }
+    Ok(data)
+}
+
+fn query(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
+    if args
+        .iter()
+        .any(|arg| arg.starts_with('-') && !arg.starts_with("--fui-") && *arg != "--")
+    {
+        return Err("Invalid arguments. Run fui search --help.".into());
+    }
+    // `--` says that what follows is no option, as in other programs.
+    let words = args
+        .iter()
+        .copied()
+        .filter(|arg| *arg != "--")
+        .collect::<Vec<_>>();
+    search(data, &words.join(" "), json)
+}
+
 pub fn run(command: &str, args: &[String]) -> Result<(), String> {
     let json = args.iter().any(|arg| arg == "--json");
     let args = args
@@ -741,15 +769,7 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
     let output = if args.iter().any(|s| matches!(*s, "--help" | "-h")) {
         crate::help_text(help, json)
     } else {
-        let mut bytes = Vec::new();
-        GzDecoder::new(&include_bytes!("../generated/catalog.json.gz")[..])
-            .read_to_end(&mut bytes)
-            .map_err(|e| format!("Cannot unpack the Forma catalog: {e}"))?;
-        let data: Value =
-            serde_json::from_slice(&bytes).map_err(|e| format!("Invalid Forma catalog: {e}"))?;
-        if data["schemaVersion"] != 1 || data["version"] != env!("CARGO_PKG_VERSION") {
-            return Err("The catalog version does not match this CLI.".into());
-        }
+        let data = catalog(command)?;
         match command {
             "docs" => docs(&data, &args, json)?,
             "info" if args.is_empty() => info(
@@ -757,15 +777,7 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
                 &std::env::current_dir().map_err(|e| e.to_string())?,
                 json,
             )?,
-            "search"
-                if args.iter().all(|arg| {
-                    !arg.starts_with('-') || arg.starts_with("--fui-") || *arg == "--"
-                }) =>
-            {
-                // `--` says that what follows is no option, as in other programs.
-                let words = args.iter().filter(|arg| **arg != "--");
-                search(&data, &words.copied().collect::<Vec<_>>().join(" "), json)?
-            }
+            "search" => query(&data, &args, json)?,
             _ => return Err(format!("Invalid arguments. Run fui {command} --help.")),
         }
     };

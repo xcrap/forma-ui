@@ -109,10 +109,8 @@ export function CodeBlock({
   const code = useRef<HTMLElement>(null);
   const shown = useRef({ source, label });
   const [written, setWritten] = useState<number[]>([]);
-  const markup = useMemo(
-    () => setInLines(markLibrary(highlight(source, label)), written),
-    [source, label, written],
-  );
+  const highlighted = useMemo(() => markLibrary(highlight(source, label)), [source, label]);
+  const markup = useMemo(() => setInLines(highlighted, written), [highlighted, written]);
   useLayoutEffect(() => {
     const before = shown.current;
     shown.current = { source, label };

@@ -19,7 +19,24 @@ function selectorFor(behaviors) {
     const selector = behaviors.map(([pattern]) => pattern).join(',');
     const namesIn = (text) => Array.from(text.matchAll(/\[(data-[\w-]+)/g), ([, name]) => name);
     const parts = behaviors.flatMap(([, , all]) => (Array.isArray(all) ? all : []));
+    // Only plain component selectors can be ruled out by name. Keep the others
+    // (including lists, ancestors and :has) in their original mounting order.
+    const kinds = behaviors.map(([pattern]) => /^\[data-fui="([\w-]+)"\]$/.exec(pattern)?.[1]);
+    const choices = new Map();
+    const other = behaviors.filter((_, i) => !kinds[i]);
+    for (const kind of new Set(kinds)) {
+      if (kind)
+        choices.set(
+          kind,
+          behaviors.filter((_, i) => !kinds[i] || kinds[i] === kind),
+        );
+    }
     known = {
+      match(element) {
+        // A form field named getAttribute shadows the form's own method.
+        const kind = Element.prototype.getAttribute.call(element, 'data-fui');
+        return matching(choices.get(kind) ?? other, element);
+      },
       selector,
       names: new Set(namesIn(selector).filter((name) => name !== 'data-part')),
       parts: new Set(namesIn([selector, ...parts].join())),
@@ -159,11 +176,11 @@ const matching = (behaviors, element) => behaviors.filter(([pattern]) => element
  * the behaviors listed. Every caller owns its own cleanup.
  */
 export function enhanceWith(behaviors, root = document) {
-  const { selector, names, parts, deep } = selectorFor(behaviors);
+  const { selector, names, parts, deep, match } = selectorFor(behaviors);
   const owned = new Map();
   function attach(element) {
     if (owned.has(element) || isLate(element)) return;
-    const wanted = matching(behaviors, element);
+    const wanted = match(element);
     owned.set(element, wanted);
     for (const behavior of wanted) acquire(element, behavior);
   }
@@ -175,7 +192,7 @@ export function enhanceWith(behaviors, root = document) {
   /** Starts again on an element, and keeps only the behaviors that it still asks for. */
   function rematch(element) {
     const before = owned.get(element);
-    const wanted = matching(behaviors, element);
+    const wanted = match(element);
     const kept = before.filter((behavior) => wanted.includes(behavior));
     for (const behavior of before) if (!kept.includes(behavior)) release(element, behavior);
     if (kept.length) renew(element);
@@ -202,7 +219,7 @@ export function enhanceWith(behaviors, root = document) {
 
   visit(root);
   const observer = new MutationObserver((changes) => {
-    let removed = false;
+    const removed = new Set();
     const arrivals = changes.filter(isArrival).map(({ target }) => target);
     // What has changed inside, and all that is around it.
     const touched = new Set();
@@ -217,12 +234,8 @@ export function enhanceWith(behaviors, root = document) {
         }
       }
       // Replacing a text node cannot take a mounted component out of the tree.
-      if (!removed) {
-        for (const node of removedNodes) {
-          if (node.nodeType !== Node.ELEMENT_NODE) continue;
-          removed = true;
-          break;
-        }
+      for (const node of removedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE) removed.add(node);
       }
       for (let node = target; node && !touched.has(node); node = node.parentNode) touched.add(node);
       // Some are only one in their parent, such as the picture of an avatar.
@@ -238,8 +251,26 @@ export function enhanceWith(behaviors, root = document) {
           if (node.nodeType === Node.ELEMENT_NODE && root.contains(node)) visit(node);
     }
     arrivals.forEach(visit);
-    if (removed) {
-      for (const element of owned.keys()) if (!root.contains(element)) detach(element);
+    if (removed.size) {
+      // For a small removal only inspect that subtree. After a page replacement
+      // the list of mounted components is shorter. Moved elements stay mounted.
+      for (const node of removed) {
+        if (removed.size >= owned.size) break;
+        if (root.contains(node)) continue;
+        // A named form control can shadow form.children.
+        if (node.localName === 'form') {
+          for (const element of owned.keys()) removed.add(element);
+          break;
+        }
+        for (const child of node.children) {
+          removed.add(child);
+          if (removed.size >= owned.size) break;
+        }
+      }
+      const candidates = removed.size >= owned.size ? owned.keys() : removed;
+      for (const element of candidates) {
+        if (owned.has(element) && !root.contains(element)) detach(element);
+      }
     }
     for (const node of touched) if (node.matches && isOther(node)) turned.add(node);
     for (const node of turned)

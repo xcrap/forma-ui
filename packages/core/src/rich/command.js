@@ -56,6 +56,10 @@ export function enhanceCommand(root) {
   const long = list && longList(list, '[data-command]');
   const prefix = 'fui-command-' + ++count;
   const items = () => Array.from(panel.querySelectorAll('[data-command]'));
+  function itemAt(target) {
+    const item = target.closest('[data-command]');
+    return item !== panel && panel.contains(item) ? item : null;
+  }
   const visible = () => items().filter((item) => !item.hidden && !item.matches(':disabled'));
   // The rows that opened a page, the last one for the page in view.
   let trail = [];
@@ -97,9 +101,12 @@ export function enhanceCommand(root) {
     panel.querySelector('[data-part="empty"]')?.setAttribute('role', 'status');
   }
 
-  function activate(item, scroll) {
+  // Only the two rows under the old and new pointer positions can change here.
+  // Refresh the whole list when it is drawn, filtered or changed.
+  function activate(item, scroll, rows = items()) {
     active = item;
-    for (const other of items()) {
+    for (const other of rows) {
+      if (!other) continue;
       const selected = String(other === item);
       if (other.getAttribute('aria-selected') !== selected)
         other.setAttribute('aria-selected', selected);
@@ -238,7 +245,7 @@ export function enhanceCommand(root) {
         focusInside(search);
         return;
       }
-      const action = event.target.closest('[data-command]');
+      const action = itemAt(event.target);
       if (!action || action.matches(':disabled')) return;
       if (action.dataset.opens) {
         // Around the list there can be a menu that closes at any choice.
@@ -259,7 +266,7 @@ export function enhanceCommand(root) {
   panel.addEventListener(
     'mousedown',
     (event) => {
-      if (event.target.closest('[data-command]')) event.preventDefault();
+      if (itemAt(event.target)) event.preventDefault();
     },
     { signal },
   );
@@ -270,8 +277,9 @@ export function enhanceCommand(root) {
       type,
       (event) => {
         if (type === 'pointermove' && atRest(event)) return;
-        const item = event.target.closest('[data-command]');
-        if (item && item !== active && !item.matches(':disabled')) activate(item);
+        const item = itemAt(event.target);
+        if (item && item !== active && !item.matches(':disabled'))
+          activate(item, false, [active, item]);
       },
       { signal },
     );

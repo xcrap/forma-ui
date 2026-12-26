@@ -51,34 +51,34 @@ export function enhanceTable(table) {
   }
 
   /* Selection. The checkboxes are the state, so a form sends them and a script can set them. */
-  const boxes = () =>
-    Array.from(table.tBodies)
-      .flatMap(rowsOf)
-      .map((row) => row.firstElementChild?.querySelector(':scope > ' + box))
-      .filter(Boolean);
-  const chosen = () =>
-    boxes()
-      .filter((input) => input.checked)
-      .map((input) => input.value);
-  /** Chosen rows that follow each other look like one block. */
+  const boxIn = (row) => row.firstElementChild?.querySelector(':scope > ' + box);
+  const rows = () => Array.from(table.tBodies).flatMap(rowsOf);
+  const boxes = () => rows().map(boxIn).filter(Boolean);
+  /** Read each checkbox once per update. Chosen neighbors look like one block. */
   function join() {
-    if (!table.querySelector('tbody > tr > :first-child > ' + box)) return;
-    const isChosen = (row) =>
-      row?.matches('[aria-selected="true"], [data-selected]') ||
-      row?.firstElementChild?.querySelector(':scope > ' + box)?.checked;
-    for (const row of Array.from(table.tBodies).flatMap(rowsOf))
+    if (!table.querySelector('tbody > tr > :first-child > ' + box)) return [];
+    const inputs = [];
+    const chosen = new Set();
+    const all = rows();
+    for (const row of all) {
+      const input = boxIn(row);
+      if (input) inputs.push(input);
+      if (input?.checked || row.matches('[aria-selected="true"], [data-selected]')) chosen.add(row);
+    }
+    for (const row of all)
       if (!isLate(row))
-        row.toggleAttribute('data-joined', !!isChosen(row) && !!isChosen(row.nextElementSibling));
+        row.toggleAttribute('data-joined', chosen.has(row) && chosen.has(row.nextElementSibling));
+    return inputs;
   }
   let last;
   let known = '';
   function count(tell) {
-    join();
+    const inputs = join();
     const bar = Array.from(frame?.querySelectorAll('[data-part="selection"]') ?? []).find(
       (part) => part.closest('[data-fui="table-frame"]') === frame,
     );
     if (!bar && !on('selectable')) return;
-    const values = chosen();
+    const values = inputs.filter((input) => input.checked).map((input) => input.value);
     // Safari does not tell the bar when a row is checked, or the last one of them leaves the page.
     bar?.toggleAttribute('data-empty', !values.length);
     bar?.toggleAttribute('data-chosen', values.length > 0);
@@ -88,7 +88,7 @@ export function enhanceTable(table) {
     // The buttons go with the bar, so the focus goes to the box that rules all rows.
     if (!values.length && bar?.contains(focusedIn(bar))) all?.focus({ preventScroll: true });
     // A row that is chosen for good counts as well.
-    if (all && !isLate(all)) showAll(all, boxes(), values.length > 0);
+    if (all && !isLate(all)) showAll(all, inputs, values.length > 0);
     const number = bar?.querySelector('[data-part="count"]');
     // While the bar fades out it keeps the last number.
     if (number && values.length && !isLate(number) && number.textContent !== String(values.length))
@@ -111,15 +111,21 @@ export function enhanceTable(table) {
   }
   function press(input, event) {
     if (input.closest('thead')) return check(boxes(), input.checked);
-    const all = boxes();
-    const [from, to] = [all.indexOf(last), all.indexOf(input)];
-    if (event.shiftKey && from >= 0)
-      check(all.slice(Math.min(from, to), Math.max(from, to) + 1), input.checked);
+    if (event.shiftKey && last) {
+      const all = boxes();
+      const from = all.indexOf(last);
+      const to = all.indexOf(input);
+      if (from >= 0 && to >= 0)
+        check(all.slice(Math.min(from, to), Math.max(from, to) + 1), input.checked);
+    }
     last = input;
   }
 
   /* Order. Empty cells stay at the end, and a row that was opened takes its details along. */
   let sortedBy;
+  // A move queues a removal and an insertion. Other changes in that same turn,
+  // even another move of the same row, still need sorting.
+  const moves = new Map();
   function sort(head) {
     const direction = head.getAttribute('aria-sort') === 'ascending' ? 'descending' : 'ascending';
     const column = head.cellIndex;
@@ -127,9 +133,9 @@ export function enhanceTable(table) {
     for (const other of heads()) if (other !== head) other.removeAttribute('aria-sort');
     head.setAttribute('aria-sort', direction);
     sortedBy = head;
-    order();
+    order(true);
   }
-  function order() {
+  function order(remember) {
     const direction = sortedBy?.isConnected && sortedBy.getAttribute('aria-sort');
     if (!direction || !on('sortable')) return;
     const column = sortedBy.cellIndex;
@@ -156,13 +162,14 @@ export function enhanceTable(table) {
     const turn = direction === 'ascending' ? 1 : -1;
     for (const body of table.tBodies) {
       const groups = [];
-      for (const row of rowsOf(body)) {
+      const current = rowsOf(body);
+      for (const row of current) {
         if (row.dataset.part === 'detail') groups.at(-1)?.rows.push(row);
         else if (!row.querySelector('[scope="rowgroup"], [data-part="empty"]'))
           groups.push({ rows: [row], value: read(row) });
       }
       // They find their places once all of them are there.
-      if (rowsOf(body).some(isLate)) continue;
+      if (current.some(isLate)) continue;
       const before = [...groups];
       groups.sort(({ value: a }, { value: b }) => {
         if (a === '' || b === '') return (a === '') - (b === '');
@@ -174,11 +181,14 @@ export function enhanceTable(table) {
       let place = body.firstElementChild;
       // Rows without a place of their own stay in front. Of the others only the ones that are not
       // where they belong move, because a long table is slow to lay out again.
-      for (const row of [...rowsOf(body).filter((row) => !moving.has(row)), ...sorted]) {
+      for (const row of [...current.filter((row) => !moving.has(row)), ...sorted]) {
         // The one that stands here belongs further down, and moves when it is its turn.
         if (row !== place && place?.nextElementSibling === row) place = row;
         if (row === place) place = place.nextElementSibling;
-        else moveNode(body, row, place);
+        else {
+          moveNode(body, row, place);
+          if (remember) moves.set(row, (moves.get(row) ?? 0) + 2);
+        }
       }
     }
   }
@@ -376,15 +386,18 @@ export function enhanceTable(table) {
   function label() {
     const names = heads().map((head) => head.getAttribute('aria-label') ?? textOf(head));
     const roles = { TABLE: 'table', THEAD: 'rowgroup', TBODY: 'rowgroup', TFOOT: 'rowgroup' };
+    const assign = (node, role) => {
+      if (node.getAttribute('role') !== role) node.setAttribute('role', role);
+    };
     for (const part of [table, table.tHead, ...table.tBodies, table.tFoot])
-      if (part && !isLate(part)) part.setAttribute('role', roles[part.tagName]);
+      if (part && !isLate(part)) assign(part, roles[part.tagName]);
     for (const row of table.rows) {
       if (isLate(row)) continue;
-      row.setAttribute('role', 'row');
+      assign(row, 'row');
       const head = row.parentElement === table.tHead;
       for (const cell of row.cells) {
         const kind = cell.tagName === 'TD' ? 'cell' : head ? 'columnheader' : 'rowheader';
-        cell.setAttribute('role', kind);
+        assign(cell, kind);
         const name = names[cell.cellIndex];
         const plain = !head && cell.colSpan === 1 && !cell.dataset.part && !cell.querySelector(box);
         if (plain && name && kind === 'cell' && cell.dataset.label !== name)
@@ -424,7 +437,17 @@ export function enhanceTable(table) {
     }
     if (changes.some((change) => change.type === 'childList')) {
       // Rows that come later go where they belong. What that moves is no news.
-      if (changes.some(({ target }) => target.localName === 'tbody')) {
+      const external = changes.some(({ target, addedNodes, removedNodes }) => {
+        if (target.localName !== 'tbody') return false;
+        for (const row of [...addedNodes, ...removedNodes]) {
+          const left = moves.get(row);
+          if (!left) return true;
+          moves.set(row, left - 1);
+        }
+        return false;
+      });
+      moves.clear();
+      if (external) {
         order();
         observer.takeRecords();
       }

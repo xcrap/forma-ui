@@ -138,9 +138,19 @@ function workbench(container, [id, carrier]) {
   /** The settings that change nothing here. */
   async function silent(settings) {
     const found = [];
+    // Consecutive settings often use exactly the same attributes. After undoing a variable
+    // we already have a full snapshot of that state. Reuse it only in the same synchronous turn.
+    let previous;
+    let before;
     for (const setting of settings) {
-      const dressed = await dress(setting);
-      const before = look();
+      const when = JSON.stringify(setting.when ?? {});
+      if (previous !== when) {
+        clear();
+        await dress(setting);
+        before = look();
+        previous = when;
+      }
+      const dressed = undo.length;
       put(setting);
       const after = look();
       clear(dressed);
@@ -148,8 +158,9 @@ function workbench(container, [id, carrier]) {
       // What moves by itself, such as a bar without an end, says nothing.
       const shows = after.some((one, at) => one !== before[at] && before[at] === again[at]);
       if (!shows) found.push(setting);
-      clear();
+      before = again;
     }
+    clear();
     return found;
   }
   return { dress, put, clear, frames, silent };
@@ -182,21 +193,37 @@ async function differ(page, a, b) {
 }
 
 /** Parts only the browser can reach, such as a slider's thumb, show up in the picture alone. */
-async function painted({ page, root, area, bench }, setting) {
-  const picture = async () => {
-    await bench.evaluate((bench) => bench.frames());
+async function silentPictures({ page, root, area, bench }, settings) {
+  const picture = async (ready = false) => {
+    if (!ready) await bench.evaluate((bench) => bench.frames());
     // A badge on a corner takes no room, and alone it leaves nothing to photograph.
     if (await root.evaluate((node) => !node.offsetWidth || !node.offsetHeight)) return '';
     return (await area.screenshot({ animations: 'disabled', caret: 'hide' })).toString('base64');
   };
-  const dressed = await bench.evaluate((bench, setting) => bench.dress(setting), setting);
-  const before = await picture();
-  await bench.evaluate((bench, setting) => bench.put(setting), setting);
-  const after = await picture();
-  await bench.evaluate((bench, dressed) => bench.clear(dressed), dressed);
-  const again = await picture();
+  const found = [];
+  let previous, before, dressed;
+  for (const setting of settings) {
+    const when = JSON.stringify(setting.when ?? {});
+    if (previous !== when) {
+      dressed = await bench.evaluate(async (bench, setting) => {
+        bench.clear();
+        return bench.dress(setting);
+      }, setting);
+      // dress has already waited for the two frames.
+      before = await picture(true);
+      previous = when;
+    }
+    await bench.evaluate((bench, setting) => bench.put(setting), setting);
+    const after = await picture();
+    await bench.evaluate((bench, dressed) => bench.clear(dressed), dressed);
+    const again = await picture();
+    if (!(await differ(page, before, after)) || (await differ(page, before, again)))
+      found.push(setting);
+    // This restored image is also the starting image for the next variable in the same scene.
+    before = again;
+  }
   await bench.evaluate((bench) => bench.clear());
-  return (await differ(page, before, after)) && !(await differ(page, before, again));
+  return found;
 }
 
 /** Every example of a component, once it is on the page and has started. */
@@ -223,11 +250,7 @@ async function* examples(page, { id, variants }, language) {
 async function silentIn(page, entry, language, settings) {
   for (const look of [
     ({ bench }, left) => bench.evaluate((bench, left) => bench.silent(left), left),
-    async (example, left) => {
-      const found = [];
-      for (const setting of left) if (!(await painted(example, setting))) found.push(setting);
-      return found;
-    },
+    silentPictures,
   ])
     for await (const example of examples(page, entry, language)) {
       settings = await look(example, settings);
@@ -241,8 +264,9 @@ async function silentIn(page, entry, language, settings) {
 const madeUp = '--fui-nobody-reads-this';
 const places = ['on the component', 'on the page'];
 
-const entries = share((await catalogEntries()).filter(({ id }) => styling[id]?.length));
-const known = new Set((await catalogEntries()).map(({ id }) => id));
+const catalog = await catalogEntries();
+const entries = share(catalog.filter(({ id }) => styling[id]?.length));
+const known = new Set(catalog.map(({ id }) => id));
 if (process.argv.length === 2)
   assert.deepEqual(
     Object.keys(styling).filter((id) => !known.has(id)),

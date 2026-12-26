@@ -56,28 +56,33 @@ const server = createServer(async (request, response) => {
 /** Every link of a page and of the examples in it, and what its code to copy says. */
 async function look(page) {
   const seen = { links: [], code: [] };
-  for (const frame of page.frames()) {
-    const found = await frame
-      .evaluate((top) => {
-        const links = Array.from(
-          document.querySelectorAll(
-            'a[href], form[action], [data-command], [data-image], img[src]',
-          ),
-          (node) =>
-            ['href', 'action', 'data-command', 'data-image', 'src']
-              .map((name) => node.getAttribute(name))
-              .find(Boolean),
-        );
-        const code = Array.from(document.querySelectorAll('pre'), (node) => node.textContent);
-        return {
-          links: links.filter((link) => /^\/(?!\/)/.test(link)),
-          code: code.filter((text) => text.replace(/\w+\.\w+[\w/.@-]*/g, '').includes(top)),
-        };
-      }, top)
-      .catch(() => ({ links: [], code: [] }));
-    seen.links.push(...found.links);
-    seen.code.push(...found.code);
-  }
+  await Promise.all(
+    page.frames().map(async (frame) => {
+      const found = await frame
+        .evaluate((top) => {
+          const links = Array.from(
+            document.querySelectorAll(
+              'a[href], form[action], [data-command], [data-image], img[src]',
+            ),
+            (node) =>
+              ['href', 'action', 'data-command', 'data-image', 'src']
+                .map((name) => node.getAttribute(name))
+                .find(Boolean),
+          );
+          const code = Array.from(document.querySelectorAll('pre'), (node) => node.textContent);
+          return {
+            links: links.filter((link) => /^\/(?!\/)/.test(link)),
+            code: code.filter((text) => text.replace(/\w+\.\w+[\w/.@-]*/g, '').includes(top)),
+          };
+        }, top)
+        .catch((error) => {
+          if (!frame.isDetached()) throw error;
+          return { links: [], code: [] };
+        });
+      seen.links.push(...found.links);
+      seen.code.push(...found.code);
+    }),
+  );
   return seen;
 }
 
@@ -105,6 +110,7 @@ try {
 
   browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
   const left = share(paths);
+  const assigned = left.length;
   let links = 0;
   async function worker() {
     // As tall as this, all examples are near enough to be drawn at once.
@@ -143,7 +149,7 @@ try {
   }
   await Promise.all(Array.from({ length: workers }, worker));
   assert.deepEqual([...faults], [], 'Below ' + top);
-  assert.ok(links > 1000 || process.env.CHECK_PART, links + ' links were found');
+  assert.ok(links > 1000 || paths.length > assigned, links + ' links were found');
 
   // From page to page, from an address of before, and to one that never was.
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });

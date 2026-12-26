@@ -16,6 +16,8 @@ on:
       - scripts/catalog-data.mjs
       - scripts/guide-pages.mjs
       - scripts/markdown.mjs
+      - CHANGELOG.md
+      - package.json
       - package-lock.json
       - .github/workflows/native.yml
   workflow_dispatch:

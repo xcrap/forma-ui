@@ -198,22 +198,32 @@ fn parallel<T: Send>(files: &[PathBuf], work: impl Fn(&Path) -> T + Sync) -> Vec
     results.into_iter().map(|(_, result)| result).collect()
 }
 
-fn compile(
+fn known(library: &Value, name: &str) -> bool {
+    library["components"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|entry| entry == name)
+}
+
+struct Inputs {
+    files: Vec<PathBuf>,
+    explicit: BTreeSet<String>,
+    templated: bool,
+}
+
+fn discover(
     opts: &Options,
     library: &Value,
     mut changes: Option<&mut watch::Changes>,
-) -> Result<ExitCode, String> {
-    let started = Instant::now();
-    let mut report = match opts.mode {
-        Mode::Check { json } => Some(check::Report::new(library, json)),
-        Mode::Build(_) => None,
-    };
+    report: &mut Option<check::Report<'_>>,
+) -> Result<Inputs, String> {
     let mut plan = sources::WatchPlan::default();
     let discovered = sources::discover(&opts.inputs, &mut plan);
     let templated = plan.has_sources();
     let absent = std::mem::take(&mut plan.absent);
     let closed = std::mem::take(&mut plan.unreadable);
-    if let Some(report) = &mut report {
+    if let Some(report) = report {
         report.drawn = std::mem::take(&mut plan.icons).into();
     }
     if let Some(watch) = &mut changes {
@@ -230,27 +240,22 @@ fn compile(
             Some(output::JS | output::CSS)
         )
     });
-    let known = |name: &String| {
-        library["components"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .any(|entry| entry == name.as_str())
-    };
     for name in &opts.include {
-        if !known(name) {
+        if !known(library, name) {
             return Err(format!(
                 "Unknown component '{name}' in --include. Use its data-fui name."
             ));
         }
     }
     let mut explicit = opts.include.clone();
+    let mut unknown_inline = false;
     for (name, (file, line)) in includes {
-        if known(&name) {
+        if known(library, &name) {
             explicit.insert(name);
-        } else if let Some(report) = &mut report {
+        } else if let Some(report) = report {
             report.unknown_inline(&file, line, &name);
         } else {
+            unknown_inline = true;
             warn(format!(
                 "fui: skipped unknown component 'fui-{name}' in @source inline."
             ));
@@ -275,7 +280,7 @@ fn compile(
         );
     }
     for (path, error) in &closed {
-        if let Some(report) = &mut report {
+        if let Some(report) = report {
             report.unreadable(path, error);
         } else if !changes
             .as_ref()
@@ -286,7 +291,7 @@ fn compile(
     }
     let told = changes.as_ref().is_some_and(|watch| watch.absent == absent);
     for path in &absent {
-        if let Some(report) = &mut report {
+        if let Some(report) = report {
             report.absent(path);
         } else if !told {
             warn(format!(
@@ -301,10 +306,48 @@ fn compile(
             .retain(|file, _| files.binary_search(file).is_ok());
         watch.absent = absent;
         watch.closed = closed;
+        watch.unknown_inline = unknown_inline;
         if !files.is_empty() {
             watch.matched = files.clone();
         }
     }
+    Ok(Inputs {
+        files,
+        explicit,
+        templated,
+    })
+}
+
+fn compile(
+    opts: &Options,
+    library: &Value,
+    mut changes: Option<&mut watch::Changes>,
+) -> Result<ExitCode, String> {
+    let started = Instant::now();
+    let mut report = match opts.mode {
+        Mode::Check { json } => Some(check::Report::new(library, json)),
+        Mode::Build(_) => None,
+    };
+    // Take the index out until the build succeeds. A failed read or publication must
+    // cause a fresh walk next time, even when the next event is just one file edit.
+    let mut index = changes.as_mut().and_then(|watch| watch.take_index());
+    let (mut files, explicit, templated, count) = if let Some(previous) = &mut index {
+        let edits = std::mem::take(&mut previous.edits).into_iter().collect();
+        (
+            edits,
+            previous.explicit.clone(),
+            true,
+            changes.as_ref().unwrap().matched.len(),
+        )
+    } else {
+        let Inputs {
+            files,
+            explicit,
+            templated,
+        } = discover(opts, library, changes.as_deref_mut(), &mut report)?;
+        let count = files.len();
+        (files, explicit, templated, count)
+    };
     let mut names = explicit.clone();
     if explicit.contains("tips") || explicit.contains("copy") {
         names.insert("tooltip".into());
@@ -313,9 +356,8 @@ fn compile(
         names.insert("button".into());
     }
     let mut behaviors = explicit.clone();
-    let count = files.len();
     let mut once = BTreeMap::new();
-    let templates = match changes {
+    let templates = match &mut changes {
         Some(watch) => &mut watch.cached,
         None => &mut once,
     };
@@ -349,6 +391,9 @@ fn compile(
                         ));
                     }
                 }
+                if let Some(index) = &mut index {
+                    index.update(&template, true);
+                }
                 templates.insert(file, template);
             }
             // It was there a moment ago. An editor may be saving it.
@@ -372,27 +417,56 @@ fn compile(
         return Err(error);
     }
     let mut hints = scan::Hints::default();
-    for scanned in templates.values() {
-        names.extend(scanned.styles.iter().cloned());
-        behaviors.extend(scanned.behaviors.iter().cloned());
-        hints.merge(&scanned.hints);
+    if let Some(index) = &index {
+        index.collect(&mut names, &mut behaviors, &mut hints);
+    } else {
+        for scanned in templates.values() {
+            names.extend(scanned.styles.iter().cloned());
+            behaviors.extend(scanned.behaviors.iter().cloned());
+            hints.merge(&scanned.hints);
+        }
     }
     hints.apply(&mut behaviors, &explicit);
     let names = styles::expand(library, names);
-    let css = styles::generate(library, &names);
-    let js = javascript::bundle(&library["scripts"], &behaviors)?;
+    let old = changes.as_mut().and_then(|watch| watch.output.take());
+    let (css, js) = match old {
+        Some(output) if output.names == names && output.behaviors == behaviors => {
+            (output.css, output.js)
+        }
+        _ => (
+            styles::generate(library, &names),
+            javascript::bundle(&library["scripts"], &behaviors)?,
+        ),
+    };
     if let Some(report) = report {
         return report.finish(count, &names, &behaviors, &css, &js);
     }
     let Mode::Build(output) = &opts.mode else {
         unreachable!()
     };
-    if !names.iter().any(known) {
+    if !names.iter().any(|name| known(library, name)) {
         warn("fui: No components found. Check the -i path or @source rules in your stylesheet.");
     } else if count == 0 && templated {
         warn("fui: No templates matched. This build only has the components that you named.");
     }
     let published = output::publish(output, &opts.inputs, &css, &js)?;
+    let static_bundle = js.is_empty();
+    if let Some(watch) = changes
+        && count > 0
+        && watch.cached.len() == count
+        && watch.absent.is_empty()
+        && watch.closed.is_empty()
+        && !watch.unknown_inline
+    {
+        watch.index =
+            Some(index.unwrap_or_else(|| watch::Index::new(explicit, watch.cached.values())));
+        watch.output = Some(watch::Output {
+            names,
+            behaviors,
+            css,
+            js,
+        });
+    }
     let [css_bytes, js_bytes] = published.sizes;
     if published.shared {
         warn(format!(
@@ -401,7 +475,7 @@ fn compile(
         ));
     }
     let files_label = if count == 1 { "file" } else { "files" };
-    let static_note = if js.is_empty() {
+    let static_note = if static_bundle {
         " No JavaScript required."
     } else {
         ""

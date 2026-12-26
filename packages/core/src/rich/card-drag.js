@@ -37,6 +37,13 @@ export function enableCardDrag(root, { signal, timing, drop }) {
       ...cardsIn(listOf(lane)).map((card) => ['card ' + card.dataset.card, card, lane]),
     ]);
 
+  // Reduced motion still cancels any slide that started before the preference changed.
+  function beforeMove() {
+    const entries = parts();
+    if (timing().duration) return placesOf(entries);
+    for (const [, element] of entries) rest(element);
+  }
+
   function lift() {
     const { card, x, y } = press;
     // A card can still be on its way from the last move.
@@ -77,7 +84,7 @@ export function enableCardDrag(root, { signal, timing, drop }) {
     drag.lane = drag.home.lane;
     drag.lane.setAttribute('data-drop-target', '');
     follow();
-    win.requestAnimationFrame(scroll);
+    drag.frame = win.requestAnimationFrame(scroll);
   }
 
   const nextCard = (card) => {
@@ -123,10 +130,12 @@ export function enableCardDrag(root, { signal, timing, drop }) {
     return before;
   }
 
-  function follow() {
+  function follow(measured) {
+    drag.dirty = false;
     const { card, x, y, grip, left, top, slot, home } = drag;
     card.style.translate = x - grip.x - left + 'px ' + (y - grip.y - top) + 'px';
-    const lane = laneAt(x, y);
+    // A measurement outside every lane is valid too.
+    const lane = measured ? measured.lane : laneAt(x, y);
     if (lane !== drag.lane) {
       drag.lane?.removeAttribute('data-drop-target');
       lane?.setAttribute('data-drop-target', '');
@@ -136,9 +145,9 @@ export function enableCardDrag(root, { signal, timing, drop }) {
     const before = lane ? placeIn(lane) : home.before;
     const list = listOf(lane ?? home.lane);
     if (slot.parentElement === list && nextOther(slot) === before) return;
-    const places = placesOf(parts());
+    const places = beforeMove();
     list.insertBefore(slot, before ?? null);
-    slide(parts(), places, timing());
+    if (places) slide(parts(), places, timing());
   }
   const nextOther = (element) => {
     const next = nextCard(element);
@@ -152,16 +161,18 @@ export function enableCardDrag(root, { signal, timing, drop }) {
       forget();
       return finish();
     }
-    const step = scrollStep(listOf(drag.lane) ?? root, drag.x, drag.y);
-    if (step) {
-      step.box.scrollBy({ top: step.down, left: step.over, behavior: 'instant' });
-      follow();
-    }
-    win.requestAnimationFrame(scroll);
+    const lane = drag.dirty ? laneAt(drag.x, drag.y) : drag.lane;
+    const step = scrollStep(listOf(lane) ?? root, drag.x, drag.y);
+    if (step) step.box.scrollBy({ top: step.down, left: step.over, behavior: 'instant' });
+    // Pointer, touch and scroll events can all arrive before a single paint.
+    if (step) follow();
+    else if (drag.dirty) follow({ lane });
+    drag.frame = win.requestAnimationFrame(scroll);
   }
 
   /** Put everything back as it was before the card was picked up. */
   function finish() {
+    win.cancelAnimationFrame(drag.frame);
     const { card, slot, board, held, boardStyle, lane } = drag;
     slot.remove();
     board.style.cssText = boardStyle;
@@ -177,17 +188,24 @@ export function enableCardDrag(root, { signal, timing, drop }) {
 
   function release(cancelled) {
     if (!drag) return;
+    if (!drag.card.isConnected) return finish();
+    // A quick drag can finish before the next animation frame.
+    if (drag.dirty && !cancelled) follow();
     const { card, lane, home } = drag;
     const before = lane && placeIn(lane);
-    const places = placesOf(parts());
-    const looks = win.getComputedStyle(card);
-    const from = { scale: looks.scale, boxShadow: looks.boxShadow };
-    places.set('card ' + card.dataset.card, painted(Number(looks.scale)));
-    const height = drag.board.offsetHeight;
+    const places = beforeMove();
+    let from;
+    let height;
+    if (places) {
+      const looks = win.getComputedStyle(card);
+      from = { scale: looks.scale, boxShadow: looks.boxShadow };
+      places.set('card ' + card.dataset.card, painted(Number(looks.scale)));
+      height = drag.board.offsetHeight;
+    }
     finish();
     const stays = cancelled || !lane || (lane === home.lane && before === home.before);
     if (!stays) drop({ card, lane, before });
-    settle(card.dataset.card, places, from, height);
+    if (places) settle(card.dataset.card, places, from, height);
   }
 
   /** Where the held card is. It grew around the pointer, and shrinks back around its middle. */
@@ -270,8 +288,7 @@ export function enableCardDrag(root, { signal, timing, drop }) {
             card.setPointerCapture(e.pointerId);
             lift();
           }
-          Object.assign(drag, { x: e.clientX, y: e.clientY });
-          follow();
+          Object.assign(drag, { x: e.clientX, y: e.clientY, dirty: true });
         },
         options,
       );
@@ -344,8 +361,7 @@ export function enableCardDrag(root, { signal, timing, drop }) {
       if (!event.cancelable || (early && Math.hypot(x - press.x, y - press.y) > slack))
         return cancel();
       event.preventDefault();
-      Object.assign(drag, { x, y });
-      follow();
+      Object.assign(drag, { x, y, dirty: true });
     },
     { signal, passive: false },
   );
@@ -382,7 +398,13 @@ export function enableCardDrag(root, { signal, timing, drop }) {
     doc.addEventListener('pointerup', ignoreClick, { capture: true, once: true, signal });
   }
   win.addEventListener('blur', () => drag && cancel(), { signal });
-  doc.addEventListener('scroll', () => drag && follow(), { signal, capture: true, passive: true });
+  doc.addEventListener(
+    'scroll',
+    () => {
+      if (drag) drag.dirty = true;
+    },
+    { signal, capture: true, passive: true },
+  );
   signal.addEventListener('abort', () => {
     forget();
     if (drag) finish();
@@ -391,9 +413,9 @@ export function enableCardDrag(root, { signal, timing, drop }) {
   return {
     /** Run a change and slide what it moves. */
     animate(change) {
-      const places = placesOf(parts());
+      const places = beforeMove();
       const changed = change();
-      if (changed)
+      if (changed && places)
         win.requestAnimationFrame(() => {
           if (!drag) slide(parts(), places, timing());
         });

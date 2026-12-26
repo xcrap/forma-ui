@@ -211,6 +211,7 @@ async function checkPeriod({ page, expect }) {
   expect(room, 'and there is not much more').toBeLessThan(40);
 }
 
+export const fixture = true;
 export default {
   async 'filter-bar'(tools) {
     await checkChoices(tools);

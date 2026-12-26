@@ -706,7 +706,7 @@ macro_rules! option {
 
 // Optional behavior selectors can span files. A PHP partial may supply an
 // avatar's image, an alert's dismiss button, or an attribute for a ring.
-#[derive(Default)]
+#[derive(Clone, Copy, Default, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Hints {
     image: bool,
     dismiss: bool,

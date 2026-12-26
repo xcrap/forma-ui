@@ -97,6 +97,20 @@ const bundle = (mode) =>
     logLevel: 'silent',
   }).then(({ outputFiles }) => outputFiles[0].text));
 
+// Serve the same bundle to every scene without sending megabytes through Playwright per example.
+export const plugins = [
+  {
+    name: 'customize-scripts',
+    configurePreviewServer(server) {
+      for (const mode of Object.keys(entry))
+        server.middlewares.use('/__customize-' + mode + '.js', (_request, response, next) => {
+          response.setHeader('content-type', 'text/javascript; charset=utf-8');
+          bundle(mode).then((code) => response.end(code), next);
+        });
+    },
+  },
+];
+
 /** A page with one component on it, before anything has run. The names of days are not in English. */
 async function openScene(page, mode, id, markup = '') {
   const html = markup.replace('data-locale="en"', 'data-locale="ja"');
@@ -114,7 +128,7 @@ async function openScene(page, mode, id, markup = '') {
     }),
   );
   await page.goto(url);
-  await page.addScriptTag({ content: await bundle(mode) });
+  await page.addScriptTag({ url: '/__customize-' + mode + '.js' });
 }
 
 /** Open what opens, so that the parts a script makes on demand are there too. */
@@ -451,4 +465,5 @@ const checks = {
   },
 };
 
+export const fixture = true;
 export default Object.fromEntries(ids.map((id) => [id, (scene) => checks[scene.mode](scene, id)]));

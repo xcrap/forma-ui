@@ -1,4 +1,4 @@
-import { formScope } from '../advanced-forms/shared.js';
+import { formScope } from '../form-scope.js';
 import { made } from '../enhance.js';
 import { word } from '../words.js';
 

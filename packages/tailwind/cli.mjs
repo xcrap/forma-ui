@@ -204,10 +204,9 @@ function updateWatchers(dirs) {
 
 function build() {
   const current = lstatSync(output, { throwIfNoEntry: false });
-  if (
-    !output.endsWith('.css') ||
-    (current && (!current.isFile() || !readFileSync(output, 'utf8').startsWith(signature)))
-  ) {
+  const previous =
+    output.endsWith('.css') && current?.isFile() ? readFileSync(output, 'utf8') : undefined;
+  if (!output.endsWith('.css') || (current && !previous?.startsWith(signature))) {
     throw new Error('Choose a new .css path. Refusing to overwrite ' + output);
   }
 
@@ -226,7 +225,7 @@ function build() {
     onDirectory: values.watch ? (dir) => dirs.add(dir) : undefined,
     onFile: values.watch ? (file) => dirs.add(dirname(file)) : undefined,
   });
-  writeFileSync(output, css);
+  if (css !== previous) writeFileSync(output, css);
   if (values.watch) updateWatchers(dirs);
   if (!values.all && !found.length)
     console.warn(`Forma UI: no components found in ${files} ${files === 1 ? 'file' : 'files'}.`);

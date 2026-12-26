@@ -181,6 +181,7 @@ const checkProblems = only('React', async ({ page, expect }) => {
   await expect(errors, 'what was put right stays right').toHaveCount(0);
 });
 
+export const fixture = true;
 export default {
   field: checkProblems,
   dialog: only('React', async (tools) => {

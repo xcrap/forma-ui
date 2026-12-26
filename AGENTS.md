@@ -26,6 +26,14 @@ This is the first rule, and it has no exceptions.
 - Look at every change in light and dark, on a wide screen and on a phone, before it is called done.
 - Commit on `main` after the local checks pass.
 
+## Fast feedback while editing
+
+Use one local coordinator. Agents should run focused checks and leave the full verification to one person. In a shared checkout, coordinate builds since they replace the same output folders.
+
+1. Run `bun run check:changed` to select changed components and related examples. Shared and unknown files trigger a full check. Use `bun run check:changed tags-input` to name the component yourself.
+2. Run a specific behavior file with `bun run check:changed --suite narrow tags-input`. Append `--watch` to that narrow layout check to rebuild CSS and rerun it as you edit the Tailwind styles. Restart it after changing JavaScript or test code.
+3. Focused checks are for feedback only. Run `bun run check` once before committing. It rebuilds from source and runs every suite, with timings. Do not start a full check per agent or per edit.
+
 ## Local checks and releases
 
 1. **Run the checks locally before you commit.** From the repository root, use `bun run check`. It runs formatting, all nine library suites, Rust tests, CLI checks and archive verification for this machine. See [RELEASE.md](RELEASE.md) for prerequisites. Run one full check at a time per checkout because builds replace `dist/`.

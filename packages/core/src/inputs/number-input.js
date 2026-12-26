@@ -1,4 +1,4 @@
-import { formScope } from '../advanced-forms/shared.js';
+import { formScope } from '../form-scope.js';
 
 const HOLD_DELAY = 400;
 const HOLD_INTERVAL = 60;

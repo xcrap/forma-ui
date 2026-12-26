@@ -1,7 +1,7 @@
 // The small things of the essential components that nobody would file a bug about: what the browser
 // draws by itself, messages in the page, hints, targets for a finger and moves made with a key.
 
-import { build } from 'esbuild';
+import { runScene } from '../behavior-fixture.mjs';
 import { showExample } from '../catalog-browser.mjs';
 import { engine, inChromium } from '../engine.mjs';
 import { checkWhole } from './finish.mjs';
@@ -23,27 +23,16 @@ async function useFinger(page) {
  * body of a component for React. Anything after it runs in the page, like the script of an app.
  */
 export async function openForm({ page, mode }, { html, jsx }, script) {
-  const { outputFiles } = await build({
-    stdin: {
-      contents:
-        mode === 'HTML'
-          ? `import { enhance } from 'formafui'; enhance();`
-          : `import { StrictMode, useEffect, useRef, useState } from 'react';
+  const source =
+    mode === 'HTML'
+      ? `import { enhance } from 'formafui'; enhance();`
+      : `import { StrictMode, useEffect, useRef, useState } from 'react';
              import { createRoot } from 'react-dom/client';
              import * as Forma from 'formafui/react';
              const { Button, Checkbox, CheckboxGroup, FormField, Input, NumberInput } = Forma;
              const { SettingsRow, Switch, Tabs } = Forma;
              function Scene() { ${jsx} }
-             createRoot(document.querySelector('main')).render(<StrictMode><Scene /></StrictMode>);`,
-      loader: 'jsx',
-      resolveDir: import.meta.dirname,
-    },
-    bundle: true,
-    write: false,
-    format: 'iife',
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
+             createRoot(document.querySelector('main')).render(<StrictMode><Scene /></StrictMode>);`;
   const url = new URL('/scene.html', page.url()).href;
   await page.route(url, (route) =>
     route.fulfill({
@@ -54,7 +43,7 @@ export async function openForm({ page, mode }, { html, jsx }, script) {
     }),
   );
   await page.goto(url);
-  await page.addScriptTag({ content: outputFiles[0].text });
+  await runScene(page, mode, source);
   const form = page.locator('form');
   await form.waitFor();
   // Like a browser does after the events of a failed check: it goes to the first control whose

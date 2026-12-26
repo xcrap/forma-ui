@@ -1,5 +1,5 @@
 import { typeParts } from '../engine.mjs';
-import { build } from 'esbuild';
+import { runScene } from '../behavior-fixture.mjs';
 import { showExample } from '../catalog-browser.mjs';
 
 /*
@@ -97,15 +97,15 @@ async function readsAsOneLine({ expect }, panel, times) {
 
 /** A picker that no example shows, in place of the page: as markup or as JSX. */
 export async function mount({ page, mode }, html, scene) {
-  const { outputFiles } = await build({
-    stdin: {
-      contents:
-        mode === 'HTML'
-          ? `import { enhance } from 'formafui';
+  await runScene(
+    page,
+    mode,
+    mode === 'HTML'
+      ? `import { enhance } from 'formafui';
              window.unmount?.();
              document.body.innerHTML = ${JSON.stringify(html)};
              window.unmount = enhance();`
-          : `import { createRoot } from 'react-dom/client';
+      : `import { createRoot } from 'react-dom/client';
              import * as Forma from 'formafui/react';
              const host = document.createElement('div');
              window.unmount?.();
@@ -113,15 +113,7 @@ export async function mount({ page, mode }, html, scene) {
              const root = createRoot(host);
              root.render(${scene});
              window.unmount = () => root.unmount();`,
-      loader: 'jsx',
-      resolveDir: import.meta.dirname,
-    },
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  await page.addScriptTag({ content: outputFiles[0].text });
+  );
 }
 
 const inView = async ({ expect }, ...parts) => {

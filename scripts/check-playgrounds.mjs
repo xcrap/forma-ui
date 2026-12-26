@@ -23,6 +23,17 @@ const require = createRequire(import.meta.url);
 const render = (element) => renderToStaticMarkup(element, { identifierPrefix: 'sample-' });
 const hash = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex');
 
+// The catalog repeats default options under several labels. Cache only pure work, scoped
+// to one component. The live controls, clipboard, layouts and probes run on every visit.
+function memoize(draw) {
+  const values = new Map();
+  return (input) => {
+    const key = JSON.stringify(input);
+    if (!values.has(key)) values.set(key, draw(input));
+    return values.get(key);
+  };
+}
+
 async function renderCopiedReact(source) {
   // Only the checked-in catalog generates this source. Exercise it as a consumer's entire JSX module.
   const { code } = await transform(source, { loader: 'tsx', jsx: 'automatic', format: 'cjs' });
@@ -56,6 +67,7 @@ async function compareMarkup(page, generated, expected, description) {
 
 // Data attributes and allocated IDs are intentionally absent: changing an unused hook must fail.
 function observableState(container) {
+  if (!container.isConnected) throw new Error('Detached preview while reading observable state');
   const origin = container.getBoundingClientRect();
   const properties = [
     'display',
@@ -116,58 +128,64 @@ function observableState(container) {
     'points',
     'viewBox',
   ];
-  return [...container.querySelectorAll('*')]
-    .filter((el) => !['script', 'style', 'link'].includes(el.localName))
-    .map((el) => {
-      const style = getComputedStyle(el);
-      const box = el.getBoundingClientRect();
-      const visible = Boolean(box.width && box.height);
-      const text = [...el.childNodes]
-        .filter((n) => n.nodeType === Node.TEXT_NODE)
-        .map((n) => n.textContent.trim())
-        .filter(Boolean)
-        .join(' ');
-      const attributes = semantic
-        .filter((name) => el.hasAttribute(name))
-        .map((name) => [name, el.getAttribute(name)]);
-      const controls = [
-        'checked',
-        'disabled',
-        'readOnly',
-        'required',
-        'multiple',
-        'selected',
-        'open',
-      ]
-        .filter((name) => name in el && typeof el[name] === 'boolean')
-        .map((name) => [name, el[name]]);
-      if ('value' in el && typeof el.value !== 'object') controls.push(['value', String(el.value)]);
-      const visual = visible ? properties.map((name) => style.getPropertyValue(name)) : [];
-      const geometry = visible
-        ? [box.x - origin.x, box.y - origin.y, box.width, box.height].map(Math.round)
-        : [];
-      const decoration = visible
-        ? ['::before', '::after'].map((part) => {
-            const css = getComputedStyle(el, part);
-            return css.content === 'none'
-              ? null
-              : [
-                  css.content,
-                  css.color,
-                  css.backgroundColor,
-                  css.animationName,
-                  css.display,
-                  css.borderColor,
-                  css.transform,
-                  css.order,
-                ];
-          })
-        : [];
-      return [el.localName, text, attributes, controls, geometry, visual, decoration];
-    });
+  // Only its hash leaves the check. Serialize in the browser rather than sending thousands
+  // of individual property values through the automation protocol.
+  return JSON.stringify(
+    [...container.querySelectorAll('*')]
+      .filter((el) => !['script', 'style', 'link'].includes(el.localName))
+      .map((el) => {
+        const style = getComputedStyle(el);
+        const box = el.getBoundingClientRect();
+        const visible = Boolean(box.width && box.height);
+        const text = [...el.childNodes]
+          .filter((n) => n.nodeType === Node.TEXT_NODE)
+          .map((n) => n.textContent.trim())
+          .filter(Boolean)
+          .join(' ');
+        const attributes = semantic
+          .filter((name) => el.hasAttribute(name))
+          .map((name) => [name, el.getAttribute(name)]);
+        const controls = [
+          'checked',
+          'disabled',
+          'readOnly',
+          'required',
+          'multiple',
+          'selected',
+          'open',
+        ]
+          .filter((name) => name in el && typeof el[name] === 'boolean')
+          .map((name) => [name, el[name]]);
+        if ('value' in el && typeof el.value !== 'object')
+          controls.push(['value', String(el.value)]);
+        const visual = visible ? properties.map((name) => style.getPropertyValue(name)) : [];
+        const geometry = visible
+          ? [box.x - origin.x, box.y - origin.y, box.width, box.height].map(Math.round)
+          : [];
+        const decoration = visible
+          ? ['::before', '::after'].map((part) => {
+              const css = getComputedStyle(el, part);
+              return css.content === 'none'
+                ? null
+                : [
+                    css.content,
+                    css.color,
+                    css.backgroundColor,
+                    css.animationName,
+                    css.display,
+                    css.borderColor,
+                    css.transform,
+                    css.order,
+                  ];
+            })
+          : [];
+        return [el.localName, text, attributes, controls, geometry, visual, decoration];
+      }),
+  );
 }
 
 function publicControls(root) {
+  if (!root.isConnected) throw new Error('Detached preview while reading public controls');
   // Pretty-printed HTML inserts whitespace between elements that JSX leaves adjacent.
   function words(element) {
     const walker = element.ownerDocument.createTreeWalker(element, NodeFilter.SHOW_TEXT);
@@ -318,32 +336,61 @@ async function probe(root, family, group) {
   return null;
 }
 
-async function readSample(page, lab, mode, definition, values, family, group, label) {
+async function readSample(page, lab, mode, renders, values, family, group, label) {
   const disclosure = lab.locator('.lab-code details').first();
-  if (!(await disclosure.evaluate((element) => element.open))) {
-    await disclosure.locator('summary').click();
-  }
-  const source = await disclosure.locator('pre code').textContent();
-  await page.evaluate(() => {
+  const open = await disclosure.evaluate((element) => {
     window.copiedExample = null;
+    return element.open;
   });
-  await disclosure.locator('.code-header button').click();
-  // The HTML brings its layout styles along, as they are shown under the code.
-  const [rules] =
-    mode === 'HTML' ? await lab.locator('.lab-room ~ .lab-code pre code').allTextContents() : [];
-  assert.equal(
-    await page.evaluate(() => window.copiedExample),
-    rules ? '<style>\n' + rules.replace(/^(?=.)/gm, '  ') + '\n</style>\n\n' + source : source,
-    label + ' clipboard text',
-  );
-  const expected = render(definition.render(values));
-  await compareMarkup(
-    page,
-    mode === 'HTML' ? source : await renderCopiedReact(source),
-    expected,
-    label,
-  );
+  if (!open) await disclosure.locator('summary').click();
+  const source = await disclosure.locator('pre code').textContent();
   const root = previewRoot(lab, mode);
+  // Source rendering in Node and preview startup can proceed during the real clipboard click.
+  async function checkCopy() {
+    await disclosure.locator('.code-header button').click();
+    // The HTML brings its layout styles along, as they are shown under the code.
+    const [rules] =
+      mode === 'HTML' ? await lab.locator('.lab-room ~ .lab-code pre code').allTextContents() : [];
+    assert.equal(
+      await page.evaluate(() => window.copiedExample),
+      rules ? '<style>\n' + rules.replace(/^(?=.)/gm, '  ') + '\n</style>\n\n' + source : source,
+      label + ' clipboard text',
+    );
+  }
+  async function checkSource() {
+    const expected = renders.expected(values);
+    await compareMarkup(
+      page,
+      mode === 'HTML' ? source : await renders.copied(source),
+      expected,
+      label,
+    );
+  }
+  await Promise.all([
+    checkCopy(),
+    checkSource(),
+    waitForPreview(root, lab, mode, source, family, label),
+  ]);
+  // A new option replaces the React root or navigates the HTML frame. Resolve the
+  // live node only after this sample is ready, and share it just across its resizes.
+  const live = await root.elementHandle();
+  try {
+    for (const width of [320, 741, 1366]) {
+      await page.setViewportSize({ width, height: 900 });
+      await fitsViewport(page, live);
+    }
+    const [controls, state] = await Promise.all([
+      live.evaluate(publicControls),
+      live.evaluate(observableState),
+    ]);
+    const behavior = await probe(root, family, group);
+    return { source, controls, output: hash([state, behavior]) };
+  } finally {
+    await live.dispose();
+  }
+}
+
+async function waitForPreview(root, lab, mode, source, family, label) {
   if (mode === 'HTML') {
     await expect
       .poll(
@@ -351,11 +398,12 @@ async function readSample(page, lab, mode, definition, values, family, group, la
           lab.locator('iframe').evaluate((frame) => {
             const doc = frame.contentDocument;
             return (
+              frame.closest('[data-drawn]') !== null &&
               !!doc?.[Symbol.for('forma-ui.theme')] &&
               !doc.documentElement.hasAttribute('data-qa-stale')
             );
           }),
-        { message: 'Fresh native preview for ' + label },
+        { message: 'Fresh native preview for ' + label, intervals: [16, 32, 64, 100] },
       )
       .toBe(true);
     assert.ok(
@@ -368,14 +416,6 @@ async function readSample(page, lab, mode, definition, values, family, group, la
   await root.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
   );
-  for (const width of [320, 741, 1366]) {
-    await page.setViewportSize({ width, height: 900 });
-    await fitsViewport(page, root);
-  }
-  const controls = await root.evaluate(publicControls);
-  const state = await root.evaluate(observableState);
-  const behavior = await probe(root, family, group);
-  return { source, controls, output: hash([state, behavior]) };
 }
 
 /**
@@ -408,14 +448,10 @@ function optionControl(lab, { label, values }) {
       else await expect(trigger(value)).toBeVisible();
     },
     async choose(from, value) {
-      if (switched) {
-        await toggle.focus();
-        return toggle.press('Space');
-      }
-      await trigger(from).focus();
+      // Locator.press focuses the target before sending the real key.
+      if (switched) return toggle.press('Space');
       await trigger(from).press('Enter');
       const item = menu.getByRole('menuitemradio', { name: value, exact: true });
-      await item.focus();
       await item.press('Enter');
       await expect(item).toBeHidden();
     },
@@ -457,15 +493,13 @@ async function checkStyle(page, lab, id, knobs) {
 }
 
 /** An option that changes nothing beside a certain other one says so, and only then. */
-function checkIdle({ choices, render: draw }, id) {
+function checkIdle({ choices }, draw, id) {
   const defaults = choices.map(({ initial }) => initial);
   const faults = [];
   for (const [i, { label, values, idle: [besides, ...without] = [] }] of choices.entries())
     for (const [j, other] of choices.entries())
       for (const value of i === j ? [] : other.values) {
-        const results = values.map((own) =>
-          render(draw(defaults.with(j, value).with(i, own), 'sample')),
-        );
+        const results = values.map((own) => draw(defaults.with(j, value).with(i, own)));
         const isIdle = new Set(results).size === 1;
         if (isIdle !== (other.label === besides && without.includes(value)))
           faults.push(`${id}: ${label} with ${other.label} ${value}`);
@@ -474,12 +508,12 @@ function checkIdle({ choices, render: draw }, id) {
 }
 
 /** A hint is a tooltip of the library. The browser draws the one of a `title`. */
-function checkHints({ choices, render: draw }, id) {
+function checkHints({ choices }, draw, id) {
   const defaults = choices.map(({ initial }) => initial);
   for (const [i, { label, values }] of choices.entries())
     for (const value of values)
       assert.doesNotMatch(
-        render(draw(defaults.with(i, value), 'sample')),
+        draw(defaults.with(i, value)),
         /<(?!iframe)\w[^>]* title=/,
         `${id}: ${label} ${value} has a title`,
       );
@@ -510,13 +544,19 @@ try {
   const { getLab } = await models.ssrLoadModule('/catalog/playground/index.ts');
   const { styling } = await models.ssrLoadModule('/catalog/styling/index.ts');
   for (const { id } of entries) {
-    checkIdle(await getLab(id), id);
-    checkHints(await getLab(id), id);
+    const model = await getLab(id);
+    const sample = memoize((values) => render(model.render(values, 'sample')));
+    checkIdle(model, sample, id);
+    checkHints(model, sample, id);
   }
   await withCatalog(async (browser, origin) => {
     if (entries.some(({ id }) => id === 'checkbox')) await checkIdleControl(browser, origin);
     await visitEntries(browser, origin, entries, async (page, { id }) => {
       const model = await getLab(id);
+      const renders = {
+        expected: memoize((values) => render(model.render(values))),
+        copied: memoize(renderCopiedReact),
+      };
       // Capture the API call from the real Copy button without using the system clipboard.
       await page.evaluate(() => {
         Object.defineProperty(navigator, 'clipboard', {
@@ -597,7 +637,7 @@ try {
               page,
               lab,
               mode,
-              model,
+              renders,
               expected,
               id,
               field.label,

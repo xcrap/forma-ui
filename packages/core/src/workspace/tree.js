@@ -85,23 +85,39 @@ export function enhanceTree(root) {
   }
   const isChosen = (item) => nodeOf(item).hasAttribute('data-selected');
 
-  function syncChoice(list = root) {
+  // Send an initial choice down to the enabled leaves, then count them on the way back.
+  // Disabled subtrees keep their own marks but do not contribute to their parent's totals.
+  function syncChoice(list = root, inherited = false) {
+    let count = 0;
+    let selected = 0;
     for (const node of list.querySelectorAll(':scope > li')) {
       const item = itemOf(node);
       if (!item) continue;
       const branch = branchOf(item);
-      if (branch && !settled.has(node)) {
-        if (node.hasAttribute('data-selected'))
-          for (const end of ends(item)) nodeOf(end).setAttribute('data-selected', '');
+      const enabled = !isDisabled(item);
+      let total = 1;
+      let picked;
+      if (branch) {
+        const choose = inherited || (!settled.has(node) && isChosen(item));
         settled.add(node);
+        const below = syncChoice(branch, enabled && choose);
+        total = below.count;
+        picked = below.selected;
+      } else {
+        if (enabled && inherited) node.toggleAttribute('data-selected', true);
+        picked = Number(isChosen(item));
       }
-      if (branch) syncChoice(branch);
-      const below = ends(item);
-      const chosenBelow = below.filter(isChosen).length;
-      const full = below.length ? chosenBelow === below.length : isChosen(item);
-      if (branch && below.length) node.toggleAttribute('data-selected', full);
-      item.setAttribute('aria-checked', full ? 'true' : chosenBelow ? 'mixed' : 'false');
+      const full = total ? picked === total : isChosen(item);
+      if (branch && total && enabled) node.toggleAttribute('data-selected', full);
+      const checked =
+        enabled && total ? (full ? 'true' : picked ? 'mixed' : 'false') : String(isChosen(item));
+      if (item.getAttribute('aria-checked') !== checked) item.setAttribute('aria-checked', checked);
+      if (enabled) {
+        count += total;
+        selected += picked;
+      }
     }
+    return { count, selected };
   }
 
   function syncList(list, level) {
@@ -171,8 +187,9 @@ export function enhanceTree(root) {
   function expand(targets, expanded) {
     const changing = targets.filter((item) => canExpand(item) && isExpanded(item) !== expanded);
     if (!changing.length) return;
+    const updated = new Set(changing);
     const values = all()
-      .filter((item) => (changing.includes(item) ? expanded : isExpanded(item)))
+      .filter((item) => (updated.has(item) ? expanded : isExpanded(item)))
       .map((item) => nodeOf(item).dataset.value);
     const value = nodeOf(changing[0]).dataset.value;
     if (!emit('fui:tree-expand', { value, expanded, values })) return;
@@ -198,12 +215,13 @@ export function enhanceTree(root) {
 
   /** Choose a row and everything below it, or let go of all of it. */
   function check(item) {
-    const targets = ends(item);
-    if (!targets.length) return;
-    const selected = !targets.every(isChosen);
+    const leaves = ends(item);
+    if (!leaves.length) return;
+    const targets = new Set(leaves);
+    const selected = !leaves.every(isChosen);
     const values = all()
       .filter((end) => !branchOf(end))
-      .filter((end) => (targets.includes(end) ? selected : isChosen(end)))
+      .filter((end) => (targets.has(end) ? selected : isChosen(end)))
       .map((end) => nodeOf(end).dataset.value);
     const { value } = nodeOf(item).dataset;
     if (!emit('fui:tree-select', { value, selected, values })) return;

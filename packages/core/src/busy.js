@@ -96,7 +96,11 @@ export function enhanceBusy(root) {
       const button = submitter ?? Array.from(form.elements).find(({ type }) => type === 'submit');
       if (!ask(button)) return event.preventDefault();
       const option = (name) =>
-        (submitter?.getAttribute('form' + name) ?? form.getAttribute(name) ?? '').toLowerCase();
+        (
+          submitter?.getAttribute('form' + name) ??
+          Element.prototype.getAttribute.call(form, name) ??
+          ''
+        ).toLowerCase();
       // This one closes a dialog, and nothing is on its way.
       if (option('method') === 'dialog' || !HERE.includes(option('target'))) return;
       const run = begin(button);

@@ -82,15 +82,15 @@ const branchesOf = (items: readonly TreeItem[]): string[] =>
   );
 
 /** The chosen rows with the branches that are full, as the script works them out in the page. */
-function withBranches(items: readonly TreeItem[], chosen: readonly string[]): string[] {
-  const marked: string[] = [];
+function withBranches(items: readonly TreeItem[], chosen: ReadonlySet<string>) {
+  const marked = new Set<string>();
   /** Whether all that can be chosen in a list is chosen. Nothing to choose gives undefined. */
   const visit = (list: readonly TreeItem[], inherited: boolean): boolean | undefined => {
     let full: boolean | undefined;
     for (const item of list) {
-      const on = inherited || chosen.includes(item.value);
+      const on = inherited || chosen.has(item.value);
       const below = item.items?.length ? visit(item.items, on && !item.disabled) : on;
-      if (below) marked.push(item.value);
+      if (below) marked.add(item.value);
       if (!item.disabled && below !== undefined) full = (full ?? true) && below;
     }
     return full;
@@ -115,8 +115,8 @@ function TreeNodes({
   parts,
 }: {
   items: readonly TreeItem[];
-  open: readonly string[];
-  chosen: readonly string[];
+  open: ReadonlySet<string>;
+  chosen: ReadonlySet<string>;
   boxes: boolean;
   linkAs: ElementType;
   parts?: TreeParts | undefined;
@@ -146,8 +146,8 @@ function TreeNodes({
         key={item.value}
         data-value={item.value}
         {...styleOptions({
-          expanded: (item.items || lazy) && open.includes(item.value),
-          selected: chosen.includes(item.value),
+          expanded: (item.items || lazy) && open.has(item.value),
+          selected: chosen.has(item.value),
           disabled: item.disabled,
           lazy,
         })}
@@ -201,7 +201,7 @@ export function Tree({
   const [ownSelected, setOwnSelected] = useState(defaultSelected);
   const open = expanded ?? ownExpanded;
   const boxes = selection === 'multiple';
-  const picked = [(selected === undefined ? ownSelected : selected) ?? []].flat();
+  const picked = new Set([(selected === undefined ? ownSelected : selected) ?? []].flat());
   const chosen = boxes ? withBranches(items, picked) : picked;
   const waiting = useRef(new Set<string>());
   const root = useBehavior<HTMLUListElement>(treeBehaviors, {
@@ -261,7 +261,7 @@ export function Tree({
     >
       <TreeNodes
         items={items}
-        open={open}
+        open={new Set(open)}
         chosen={chosen}
         boxes={boxes}
         linkAs={linkAs}

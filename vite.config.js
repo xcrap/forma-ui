@@ -157,6 +157,8 @@ const ownLinks = (top) => ({
 const { top } = siteOf(process.env.SITE_URL);
 
 export default defineConfig(({ command, isPreview }) => ({
+  // Concurrent verification servers must not replace each other's optimized dependencies.
+  cacheDir: process.env.FUI_CHECK_CACHE,
   appType: isPreview ? 'mpa' : 'spa',
   base: command === 'build' ? top : '/',
   plugins: [

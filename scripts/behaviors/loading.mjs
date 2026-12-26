@@ -95,6 +95,9 @@ async function opensEarly(tools) {
   await showExample(page, 'overview');
   const root = previewRoot(page.locator('[data-doc-example="overview"]'), 'HTML');
   const palette = root.locator('dialog');
+  // The iframe exists before its entry script runs. Wait for the eager opener,
+  // while deliberately keeping the palette module blocked until after typing.
+  await expect(root.locator('[data-fui="command"]')).toHaveAttribute('data-mounted', '');
   await root.locator('[data-command-open]').click();
   await expect(palette).toBeVisible();
   await page.keyboard.type('board');

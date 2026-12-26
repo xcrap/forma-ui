@@ -47,8 +47,14 @@ pub fn bundle(data: &Value, names: &BTreeSet<String>) -> Result<String, String> 
         r#"(()=>{"use strict";const __fuiBehaviors=[],__fuiExport=(o,g)=>{Object.defineProperty(o,"__esModule",{value:true});for(const k of Object.keys(g))Object.defineProperty(o,k,{enumerable:true,get:g[k]})},c={},r=i=>{if(!c[i]){const m=c[i]={exports:{}};f[i](m,m.exports,r)}return c[i].exports},f={"#,
     );
     for id in selected {
-        let code = chunks[id]["code"]
+        let range = &chunks[id]["code"];
+        let code = range
             .as_str()
+            .or_else(|| {
+                let from = range[0].as_u64()? as usize;
+                let to = range[1].as_u64()? as usize;
+                include_str!("../generated/modules.bin").get(from..to)
+            })
             .ok_or_else(|| format!("Missing JavaScript code for {id}"))?;
         js.push_str(&serde_json::to_string(id).unwrap());
         js.push_str(":(module,exports,require)=>{");

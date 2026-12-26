@@ -199,4 +199,5 @@ async function dates(tools) {
   await readsPeriods(tools);
 }
 
+export const fixture = true;
 export default { 'date-picker': dates };

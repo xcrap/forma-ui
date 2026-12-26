@@ -1,30 +1,133 @@
-import { execFileSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { availableParallelism, tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { rustEnv } from './cli-environment.mjs';
 
-// Keep one production catalog for the browser checks. Each build replaces dist/.
-// A local run covers all partitions, even in a shell used for a single CI job.
-const env = { ...rustEnv, CHECK_PART: '1/1' };
-const cwd = fileURLToPath(new URL('../', import.meta.url));
-function run(command, ...args) {
-  console.log('\n' + [command, ...args].join(' '));
-  execFileSync(command, args, { cwd, env, stdio: 'inherit' });
-}
-
-run('bun', 'run', 'format:check');
-run('bun', 'run', 'check:packages');
-run('bun', 'run', 'check:catalog');
-const suites = ['playgrounds', 'a11y', 'behaviors', 'control', 'theme', 'advanced-forms', 'public'];
-for (const suite of suites) {
-  run(process.execPath, 'scripts/check-' + suite + '.mjs');
-}
-
+// Start long checks first. Each queue slot belongs to a suite, not a second full build.
+const cores = availableParallelism();
+// Leave capacity for the package browser, Vite, Playwright and native compilation.
+// An overloaded renderer makes both the wall time and the layout probes worse.
+const budget = Math.max(1, Math.floor(cores * 0.75));
+const lanes = Math.max(1, Math.min(3, Math.floor(budget / 3)));
+const pages = Math.min(4, Math.floor(budget / lanes));
+const root = await mkdtemp(join(tmpdir(), 'forma-check-'));
+const site = join(root, 'dist');
+// Other engines are useful for focused runs. This gate includes Chromium-only coverage.
+const env = {
+  ...rustEnv,
+  PLAYWRIGHT_BROWSER: 'chromium',
+  CHECK_PART: '1/1',
+  FUI_CHECK_WORKERS: String(pages),
+};
+delete env.FUI_CHECK_SITE;
+delete env.FUI_COMPONENT_EDIT;
+delete env.FUI_CHECK_CACHE;
+const start = performance.now();
+const durations = [];
+const seconds = (since) => ((performance.now() - since) / 1000).toFixed(1);
+const node = process.execPath;
 const cargo = env.CARGO || 'cargo';
 const manifest = ['--manifest-path', 'cli/Cargo.toml'];
-run(cargo, 'fmt', ...manifest, '--check');
-run('bun', 'run', 'build:cli');
-run(cargo, 'test', '--locked', ...manifest);
-run(cargo, 'clippy', '--locked', ...manifest, '--all-targets', '--', '-D', 'warnings');
-for (const task of ['check:cli', 'pack:cli', 'pack:release', 'check:release']) {
-  run('bun', 'run', task);
+const vite = ['node_modules/vite/bin/vite.js', 'build', '--logLevel', 'error'];
+
+async function run(label, command, args, extra) {
+  console.log('Starting ' + label);
+  const started = performance.now();
+  const child = spawn(command, args, {
+    cwd: new URL('../', import.meta.url),
+    env: { ...env, ...extra },
+    stdio: 'inherit',
+  });
+  const result = await new Promise((resolve, reject) => {
+    child.once('error', reject);
+    child.once('close', (code, signal) => resolve(signal ?? code));
+  });
+  const duration = seconds(started);
+  durations.push({ label, duration });
+  if (result !== 0) throw new Error(label + ' failed (' + result + ')');
+  console.log('Passed ' + label + ' in ' + duration + 's');
+}
+
+const check = (name, extra) => run(name, node, ['scripts/check-' + name + '.mjs'], extra);
+const bun = (name) => run(name, 'bun', ['run', name]);
+async function native() {
+  await run('rustfmt', cargo, ['fmt', ...manifest, '--check']);
+  await run('build:cli', node, ['scripts/build-cli.mjs']);
+  await run('rust tests', cargo, ['test', '--locked', ...manifest]);
+  await run('clippy', cargo, [
+    'clippy',
+    '--locked',
+    ...manifest,
+    '--all-targets',
+    '--',
+    '-D',
+    'warnings',
+  ]);
+  await bun('check:cli');
+  await bun('pack:cli');
+  // The release has different links from the production site under test.
+  await run('release site', node, [...vite, '--mode', 'release']);
+  await run('pack:release', node, ['scripts/pack-release.mjs']);
+  await check('release');
+}
+
+async function consumers() {
+  await check('detect');
+  await check('select');
+  await check('packages');
+}
+
+const failures = [];
+async function collect(task) {
+  try {
+    await task();
+  } catch (error) {
+    failures.push(error);
+    console.error(error.message);
+  }
+}
+
+async function browsers() {
+  console.log('Running ' + lanes + ' browser suites at a time with ' + pages + ' workers each');
+  await run('production site', node, [...vite, '--outDir', site]);
+  const pending = [
+    'behaviors',
+    'playgrounds',
+    'catalog',
+    'loading',
+    'a11y',
+    'control',
+    'public',
+    'site',
+    'advanced-forms',
+    'theme',
+  ];
+  async function lane() {
+    while (pending.length) {
+      const name = pending.shift();
+      await collect(() =>
+        check(name, {
+          FUI_CHECK_SITE: site,
+          FUI_CHECK_SUITE: name,
+          FUI_CHECK_CACHE: join(root, 'vite-' + name),
+        }),
+      );
+    }
+  }
+  await Promise.all(Array.from({ length: lanes }, lane));
+}
+
+try {
+  // A clean emit is essential. TypeScript never removes obsolete components.
+  await bun('build:library');
+  await Promise.all(
+    [() => bun('format:check'), () => bun('typecheck'), native, consumers, browsers].map(collect),
+  );
+  console.log('\nFull local check in ' + seconds(start) + 's. Times overlap.');
+  for (const { label, duration } of durations.sort((a, b) => b.duration - a.duration))
+    console.log(duration.padStart(7) + 's  ' + label);
+  if (failures.length) throw new AggregateError(failures, failures.length + ' checks failed');
+} finally {
+  await rm(root, { recursive: true, force: true });
 }

@@ -2,7 +2,15 @@ import assert from 'node:assert/strict';
 import { glob, readFile } from 'node:fs/promises';
 import { expect, quietOf, watch as watchPage } from './patience.mjs';
 import { addressOf } from '../catalog/addresses.ts';
-import { componentIds, openComponent, share, withCatalog, workers } from './catalog-browser.mjs';
+import { join } from 'node:path';
+import {
+  site,
+  componentIds,
+  openComponent,
+  share,
+  withCatalog,
+  workers,
+} from './catalog-browser.mjs';
 import { catalogData } from './catalog-data.mjs';
 
 /*
@@ -313,7 +321,9 @@ async function checkExamples(browser, origin, size) {
       const previews = await allExamples(page, origin, id);
       for (const [at, preview] of (await previews.all()).entries())
         try {
-          await preview.scrollIntoViewIfNeeded();
+          await preview.evaluate((node) =>
+            node.scrollIntoView({ block: 'center', behavior: 'instant' }),
+          );
           await expect(preview, id).toHaveAttribute('data-drawn', 'true');
         } catch (error) {
           const frozen = await watched.frozen();
@@ -773,7 +783,7 @@ function cut(selector, ends) {
 async function checkSelectors(browser, origin) {
   const page = await browser.newPage();
   await page.goto(origin);
-  const css = await readFile(new URL('../dist/forma/styles/index.css', import.meta.url), 'utf8');
+  const css = await readFile(join(site, 'forma/styles/index.css'), 'utf8');
   const selectors = await page.evaluate(async (css) => {
     const sheet = await new CSSStyleSheet().replace(css);
     const found = [];
@@ -874,6 +884,7 @@ assert.ok(
   'The parts are ' + Object.keys(parts).join(', '),
 );
 await withCatalog(async (browser, origin) => {
+  // The style traces in rules count the whole browser. Keep unrelated pages out.
   for (const name of names) await parts[name](browser, origin);
   console.log('Passed: ' + names.join(', '));
 });

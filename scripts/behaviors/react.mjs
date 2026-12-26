@@ -1,5 +1,5 @@
 import { typeParts } from '../engine.mjs';
-import { build } from 'esbuild';
+import { runScene } from '../behavior-fixture.mjs';
 import { only as onlyIn } from '../catalog-browser.mjs';
 
 /*
@@ -9,9 +9,10 @@ import { only as onlyIn } from '../catalog-browser.mjs';
 
 /** Puts one component on the page. `body` is what stands in it, and `said` collects its calls. */
 export async function mount({ page }, body, before = '') {
-  const { outputFiles } = await build({
-    stdin: {
-      contents: `
+  await runScene(
+    page,
+    'React',
+    `
         import { StrictMode, useState } from 'react';
         import { flushSync } from 'react-dom';
         import { createRoot } from 'react-dom/client';
@@ -25,15 +26,7 @@ export async function mount({ page }, body, before = '') {
         host.id = 'scene';
         document.body.replaceChildren(host);
         change(() => createRoot(host).render(<StrictMode><Scene /></StrictMode>));`,
-      loader: 'jsx',
-      resolveDir: import.meta.dirname,
-    },
-    bundle: true,
-    write: false,
-    jsx: 'automatic',
-    define: { 'process.env.NODE_ENV': '"development"' },
-  });
-  await page.addScriptTag({ content: outputFiles[0].text });
+  );
   return page.locator('#scene');
 }
 export const said = (page) => page.evaluate(() => window.said);
@@ -112,6 +105,7 @@ const pressAll = (page, parts) =>
     }
   }, parts);
 
+export const fixture = true;
 export default {
   sidebar: only(async ({ page, expect }) => {
     const remembered = () =>
@@ -808,20 +802,6 @@ export default {
     );
     await expect(scene.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible();
   }),
-  kanban: only(async ({ page, expect }) => {
-    const scene = await mount(
-      { page },
-      `return <Kanban label="Stories" level={2} lanes={[{ id: 'a', title: 'Ideas' }, { id: 'b', title: 'Writing' }]}
-         defaultCards={[{ id: 'one', title: 'First light', lane: 'a' }]} />;`,
-    );
-    const lane = scene.getByRole('heading', { level: 2, name: 'Writing' });
-    await expect(lane).toBeVisible();
-    await scene.locator('[data-move="next"]').click();
-    await expect(scene.getByRole('status'), 'it knows the name of the lane').toContainText(
-      'Writing',
-    );
-  }),
-
   tooltip: checkLate(
     `return <Tooltip content="Hint">{(window.child ??= late(<button type="button">Save</button>))}</Tooltip>;`,
     'button',

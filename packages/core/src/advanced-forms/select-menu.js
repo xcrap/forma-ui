@@ -124,7 +124,8 @@ export function enhanceSelectMenu(root) {
   const wordsIn = folder();
   const long = longList(list, '[role="option"]', { fits: frame === actions });
   // What the list shows and what was chosen then, and whether someone is on their way through it.
-  let drawn;
+  const drawn = new WeakMap();
+  let busy;
   let chosen;
   let moved = false;
   let described = [];
@@ -197,41 +198,55 @@ export function enhanceSelectMenu(root) {
         chooses(option) && !option.hidden && (!query || searchedIn(option).includes(query)),
     );
     const loading = root.hasAttribute('data-loading');
-    // A page can render again at any time, and that alone is no reason to draw anything.
-    const now = JSON.stringify([
-      loading,
-      visible.map((option) => [
-        option.value,
-        option.label,
-        isOff(option),
-        groupOf(option)?.label,
-        option.dataset,
-      ]),
-    ]);
     const { selectedIndex } = select;
     const scrollTop = held && list.scrollTop;
-    if (now === drawn) {
-      // A tick comes and goes in its row, and nothing else moves.
-      rows.forEach((row, i) => {
-        const ticked = String(visible[i].selected);
-        if (row.getAttribute('aria-selected') !== ticked) row.setAttribute('aria-selected', ticked);
-      });
-      if (!restart && (several || selectedIndex === chosen)) return;
-    } else {
-      drawn = now;
-      rows = visible.map((option, i) => {
-        const { dataset, label, selected } = option;
+    // Keep an option's row across searches. Only its visible contents require a new
+    // element. Its position and tick can change without redrawing the rest.
+    let changed = rows.length !== visible.length;
+    const next = visible.map((option, i) => {
+      const { dataset, label, selected } = option;
+      const group = groupOf(option);
+      const disabled = isOff(option);
+      const view = [
+        option.value,
+        label,
+        dataset.icon,
+        dataset.flag,
+        dataset.image,
+        dataset.description,
+        disabled,
+      ];
+      let previous = drawn.get(option);
+      if (!previous || view.some((value, at) => value !== previous.view[at])) {
         const row = rowOf(doc, prefix + '-option', i, selected, dataset, label);
         row.lastChild.prepend(label);
-        if (isOff(option)) row.setAttribute('aria-disabled', 'true');
-        return row;
-      });
+        if (disabled) row.setAttribute('aria-disabled', 'true');
+        previous = { row, view };
+        drawn.set(option, previous);
+      }
+      const { row } = previous;
+      if (row !== rows[i] || previous.group !== group || previous.name !== group?.label) {
+        changed = true;
+        previous.group = group;
+        previous.name = group?.label;
+        if (row.dataset.index !== String(i)) {
+          row.dataset.index = i;
+          row.id = prefix + '-option-' + i;
+        }
+      }
+      describe(row, 'aria-selected', String(selected));
+      return row;
+    });
+    if (changed) {
+      rows[active]?.removeAttribute('data-active');
+      rows = next;
       fillList(list, rows, (i) => {
         const group = groupOf(visible[i]);
         return group && { key: group, name: group.label };
       });
       long.arrange();
-    }
+    } else if (busy === loading && !restart && (several || selectedIndex === chosen)) return;
+    busy = loading;
     chosen = selectedIndex;
     empty.toggleAttribute('data-busy', loading);
     empty.hidden = !!rows.length;
@@ -245,18 +260,23 @@ export function enhanceSelectMenu(root) {
     point(reach(Math.max(current, 0), 1), true);
   }
   /** What the select is called. A label around the component also holds its options. */
-  function wordsOf() {
+  function wordsOf(visibleLabel) {
     if (told === 'aria-label') return (select.getAttribute(told) ?? '').trim();
     if (told) {
       const nodes = namedBy.split(/\s+/).map((id) => root.getRootNode().getElementById?.(id));
       return nodes.map((node) => node?.textContent.trim() ?? '').join(' ');
     }
-    return textOf(label);
+    return visibleLabel;
   }
+  // A wrapping label can contain thousands of options. Visit only its own text.
   function textOf(label) {
-    const text = label.cloneNode(true);
-    for (const part of text.querySelectorAll('[data-fui="select-menu"], select')) part.remove();
-    return text.textContent.trim();
+    let text = '';
+    for (const child of label.childNodes) {
+      if (child.nodeType === Node.TEXT_NODE) text += child.data;
+      else if (child.matches && !child.matches('[data-fui="select-menu"], select'))
+        text += textOf(child);
+    }
+    return text;
   }
   // Only a change is written. A page can ask for this after every render, and the browser would
   // work out the look of each button again. validation.js follows some of the attributes as well.
@@ -275,9 +295,10 @@ export function enhanceSelectMenu(root) {
     else namedBy = told || wrapped ? trigger.id : label.id;
     describe(panel, 'aria-labelledby', namedBy);
     describe(list, 'aria-labelledby', namedBy);
-    const words = wordsOf();
+    const visibleLabel = label && textOf(label).trim();
+    const words = wordsOf(visibleLabel);
     // What people see on the button stays the label.
-    say(name, label ? textOf(label) : words);
+    say(name, visibleLabel ?? words);
     describe(trigger, 'aria-label', namedBy === trigger.id ? words : '');
     describe(clear, 'aria-label', word(root, 'clearLabel', { name: words }));
     describe(
@@ -365,6 +386,17 @@ export function enhanceSelectMenu(root) {
     search.setAttribute('aria-expanded', 'true');
     keys.focus({ preventScroll: true });
   }
+  // All three actions sync once the page has handled input and change. Its
+  // handlers can restore the old choice or replace the options entirely.
+  let notifying = false;
+  function notify() {
+    notifying = true;
+    try {
+      emitChange(select);
+    } finally {
+      notifying = false;
+    }
+  }
   function choose(index) {
     const option = visible[index];
     if (!option || isOff(option)) return;
@@ -372,7 +404,7 @@ export function enhanceSelectMenu(root) {
       // A finger has pointed at nothing before.
       move(index);
       option.selected = !option.selected;
-      emitChange(select);
+      notify();
       sync();
       // Such a button grows with its words, and can go to another line with its list.
       if (flyout.isOpen && (inline || root.closest('[data-full-width="false"]'))) flyout.open();
@@ -381,7 +413,7 @@ export function enhanceSelectMenu(root) {
     // As in a native select, the choice that is there already is no change.
     if (!option.selected) {
       select.value = option.value;
-      emitChange(select);
+      notify();
     }
     flyout.close('selection');
     sync();
@@ -464,11 +496,13 @@ export function enhanceSelectMenu(root) {
   listen(clear, 'click', () => {
     if (several) select.selectedIndex = -1;
     else select.value = '';
-    emitChange(select);
+    notify();
     sync();
     trigger.focus();
   });
-  listen(select, 'change', sync);
+  listen(select, 'change', () => {
+    if (!notifying) sync();
+  });
   // Attribute changes cover options populated or disabled after mount as well as
   // native property/attribute updates. React requests fui:refresh for controlled values.
   const observer = new MutationObserver(sync);

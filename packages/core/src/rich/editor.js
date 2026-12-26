@@ -1,4 +1,4 @@
-import { formScope } from '../advanced-forms/shared.js';
+import { formScope } from '../form-scope.js';
 import { enhanceDropdown } from '../dropdown.js';
 import { made, share, starting } from '../enhance.js';
 import { placeBeside } from '../overlay-origin.js';

@@ -147,6 +147,7 @@ const checks = {
   },
 };
 
+export const fixture = true;
 export default Object.fromEntries(
   Object.entries(checks).map(([id, all]) => [
     id,

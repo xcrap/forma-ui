@@ -5,6 +5,12 @@
 ### Tailwind and the fui command
 
 1. `fui search` finds tables when you look for tabular figures, digits or a date column.
+2. The files that `fui build` makes for Copy, Password Input, Number Input and Segmented carry less JavaScript. In watch mode an edit to a template takes less work.
+
+### Fixed in components
+
+1. Moving through a long list of commands, selecting a branch of a tree and updating a table are faster.
+2. A form with a field named `getAttribute` can start and submit normally. A command palette inside another action leaves that action alone.
 
 ## 0.2.1 (2026-12-26)
 

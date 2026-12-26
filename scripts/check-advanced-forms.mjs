@@ -67,6 +67,9 @@ try {
           await input.press('Escape');
           await expect(input).toHaveAttribute('aria-expanded', 'false');
         } else if (id === 'date-picker') {
+          const props = page.locator('#doc-reference .api-prop');
+          await expect(props.filter({ hasText: /^typed$/ })).toHaveCount(1);
+          await expect(props.filter({ hasText: /^typedLabel$/ })).toHaveCount(1);
           const trigger = widget.getByRole('button', { name: 'Choose date range' });
           await trigger.click();
           await expect(widget.getByRole('dialog')).toBeVisible();

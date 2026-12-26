@@ -454,20 +454,30 @@ export function mountEditor(root, library) {
     updateToolbar();
     return true;
   }
+  // ProseMirror shares unchanged immutable blocks between transactions. The document
+  // has block children only and marks are inside them, so each serializes independently.
+  const serializer = DOMSerializer.fromSchema(schema);
+  const saved = new WeakMap();
   function html() {
+    const attribute = root.dataset.alignAs === 'attribute';
     const wrapper = doc.createElement('div');
-    wrapper.append(
-      DOMSerializer.fromSchema(schema).serializeFragment(editor.state.doc.content, {
-        document: doc,
-      }),
-    );
-    // Not in the editor itself, so a copy into a letter or another program keeps its alignment.
-    if (root.dataset.alignAs === 'attribute')
-      for (const block of wrapper.querySelectorAll('[style]')) {
-        block.dataset.align = block.style.textAlign;
-        block.removeAttribute('style');
+    let value = '';
+    editor.state.doc.forEach((node) => {
+      let block = saved.get(node);
+      if (block?.attribute !== attribute) {
+        wrapper.replaceChildren(serializer.serializeNode(node, { document: doc }));
+        // A copy into a letter or another program keeps its alignment.
+        if (attribute)
+          for (const part of wrapper.querySelectorAll('[style]')) {
+            part.dataset.align = part.style.textAlign;
+            part.removeAttribute('style');
+          }
+        block = { attribute, html: wrapper.innerHTML };
+        saved.set(node, block);
       }
-    return wrapper.innerHTML;
+      value += block.html;
+    });
+    return value;
   }
   let written;
   function synchronize(changed) {

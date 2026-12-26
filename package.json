@@ -12,6 +12,7 @@
   },
   "scripts": {
     "check": "node scripts/check-local.mjs",
+    "check:changed": "node scripts/check-changed.mjs",
     "bump": "node scripts/bump.mjs",
     "dev": "vite --host 127.0.0.1",
     "build:forma": "npm run build:styles && npm run build:editor && node scripts/build-forma.mjs",

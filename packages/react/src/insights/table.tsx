@@ -148,9 +148,13 @@ export function TableFrame({
     if (!table || !selected) return;
     const wanted = new Set(selected);
     const boxes = ':scope > tbody > tr > :first-child > [data-fui="checkbox"]';
-    for (const box of table.querySelectorAll<HTMLInputElement>(boxes))
+    for (const box of table.querySelectorAll<HTMLInputElement>(boxes)) {
+      if (isLate(box)) continue;
+      const checked = wanted.has(box.value);
+      if (box.checked !== checked) box.checked = checked;
       // The default as well, so that a form reset leaves the rows to the page.
-      if (!isLate(box)) box.defaultChecked = box.checked = wanted.has(box.value);
+      if (box.defaultChecked !== checked) box.defaultChecked = checked;
+    }
     table.dispatchEvent(new Event('fui:refresh'));
   });
   return (

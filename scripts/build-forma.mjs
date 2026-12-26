@@ -22,13 +22,8 @@ const find = (name) =>
     exclude: ['**/editor-engine-source/**'],
   });
 
-export async function buildForma(folder) {
-  const outdir = resolve(folder);
-  await rm(outdir, { recursive: true, force: true });
-  for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md', ...find('*.{svg,woff2,txt}')])
-    await cp(resolve(core, file), resolve(outdir, file));
-
-  const shared = {
+function settings(outdir) {
+  return {
     absWorkingDir: core,
     outdir,
     outbase: core,
@@ -36,9 +31,11 @@ export async function buildForma(folder) {
     target: browsers,
     tsconfigRaw: {},
   };
-  await buildFiles({ ...shared, entryPoints: find('*.js') });
+}
+
+export async function buildSheets(folder) {
   await buildFiles({
-    ...shared,
+    ...settings(resolve(folder)),
     entryPoints: find('*.css'),
     bundle: true,
     // Only the spaces: it would turn `* 0.25rem` into `/ 4rem`, which no browser accepts.
@@ -47,6 +44,16 @@ export async function buildForma(folder) {
     // Files of their own, so a page only loads the icons and the letters that it shows.
     external: ['*.svg', '*.woff2'],
   });
+}
+
+export async function buildForma(folder) {
+  const outdir = resolve(folder);
+  await rm(outdir, { recursive: true, force: true });
+  for (const file of ['LICENSE', 'THIRD-PARTY-NOTICES.md', ...find('*.{svg,woff2,txt}')])
+    await cp(resolve(core, file), resolve(outdir, file));
+
+  await buildFiles({ ...settings(outdir), entryPoints: find('*.js') });
+  await buildSheets(outdir);
 
   // Takes the place of the small src/index.js. Its parts come when a page needs them.
   await buildEntry({

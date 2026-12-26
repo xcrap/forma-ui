@@ -48,25 +48,32 @@ fn rule(base: &Path, line: &str) -> Option<Rule> {
     })
 }
 
+// A project can be one folder inside a repository. Its parents are outside
+// the watched tree. Include absent files and the boundary in the snapshot.
+pub type Parents = Vec<(PathBuf, Vec<u8>)>;
+
+pub fn parents(project: &Path) -> Parents {
+    let mut above = Vec::new();
+    let mut dir = project;
+    while !dir.join(".git").exists() {
+        let Some(parent) = dir.parent() else { break };
+        let bytes = fs::read(parent.join(".gitignore")).unwrap_or_default();
+        above.push((parent.to_owned(), bytes));
+        dir = parent;
+    }
+    above
+}
+
 impl Ignore {
-    fn add(&mut self, dir: &Path) {
-        let bytes = fs::read(dir.join(".gitignore")).unwrap_or_default();
-        let text = String::from_utf8_lossy(&bytes);
+    fn add(&mut self, dir: &Path, bytes: &[u8]) {
+        let text = String::from_utf8_lossy(bytes);
         let lines = text.trim_start_matches('\u{feff}').lines();
         self.rules.extend(lines.filter_map(|line| rule(dir, line)));
     }
 
-    /// Those of the folders above, up to the root of the repository.
-    pub fn parents(&mut self, project: &Path) {
-        let mut above = Vec::new();
-        for dir in project.ancestors() {
-            above.push(dir);
-            if dir.join(".git").exists() {
-                break;
-            }
-        }
-        for dir in above.into_iter().skip(1).rev() {
-            self.add(dir);
+    pub fn inherit(&mut self, parents: &Parents) {
+        for (dir, bytes) in parents.iter().rev() {
+            self.add(dir, bytes);
         }
     }
 
@@ -74,7 +81,7 @@ impl Ignore {
     pub fn enter(&mut self, dir: &Path, project: bool) -> usize {
         let before = self.rules.len();
         if project {
-            self.add(dir);
+            self.add(dir, &fs::read(dir.join(".gitignore")).unwrap_or_default());
         }
         before
     }

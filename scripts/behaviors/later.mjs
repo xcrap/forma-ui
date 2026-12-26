@@ -131,6 +131,7 @@ const all = (...checks) =>
     for (const check of checks) await check(tools);
   });
 
+export const fixture = true;
 export default {
   select: all(
     checkLanguage(

@@ -9,7 +9,7 @@ use std::io::{self, ErrorKind, Read};
 use std::path::{Component, Path, PathBuf};
 use std::sync::LazyLock;
 
-use crate::ignore::Ignore;
+use crate::ignore::{self, Ignore};
 
 /// Preserve the location of each component requested by a stylesheet.
 type Includes = BTreeMap<String, (PathBuf, usize)>;
@@ -245,7 +245,12 @@ impl Walk<'_> {
             self.plan.links.push((real.clone(), base.clone()));
         }
         if self.source.project {
-            self.ignore.parents(base);
+            let inherited = self
+                .plan
+                .inherited
+                .entry(base.clone())
+                .or_insert_with(|| ignore::parents(base));
+            self.ignore.inherit(inherited);
         }
         if self.source.descends(0) {
             self.folder(base, real, 0)?;
@@ -381,6 +386,9 @@ pub struct WatchPlan {
     scopes: Vec<Sheet>,
     // Folders that a link leads to, with the path through the link.
     links: Vec<(PathBuf, PathBuf)>,
+    inherited: BTreeMap<PathBuf, ignore::Parents>,
+    // Check linked package directories on the next edit without watching all of node_modules.
+    linked_packages: BTreeMap<PathBuf, PathBuf>,
     ignore: Ignore,
     pub missing: bool,
     /// Patterns in a folder that does not exist, most often a typing mistake.
@@ -464,6 +472,33 @@ impl WatchPlan {
             .any(|sheet| sheet.positive().next().is_some())
     }
 
+    // Check once per batch, before reusing the index. A change to a parent
+    // ignore file can add or remove templates without a notification here.
+    pub fn inherited_changed(&self) -> bool {
+        self.inherited
+            .iter()
+            .any(|(root, old)| ignore::parents(root) != *old)
+            || self
+                .linked_packages
+                .iter()
+                .any(|(link, target)| link.canonicalize().ok().as_ref() != Some(target))
+    }
+
+    // A path through a link, an import or a rule file can change the set of sources.
+    pub fn simple_edit(&self, path: &Path) -> bool {
+        !self.missing
+            && self.links.is_empty()
+            && !self.exact.contains(path)
+            && !matches!(
+                path.file_name().and_then(|part| part.to_str()),
+                Some(".gitignore" | "package.json")
+            )
+            && !path
+                .extension()
+                .is_some_and(|ext| ext.eq_ignore_ascii_case("css"))
+            && path.symlink_metadata().is_ok_and(|info| info.is_file())
+    }
+
     pub fn relevant(&self, path: &Path) -> bool {
         if self.exact.contains(path) || self.roots.contains(path) {
             return true;
@@ -498,7 +533,9 @@ impl WatchPlan {
                         let folder = up > 0 || folder;
                         ignored(part, source.project && up + 1 == depth && folder)
                             || exclude.cover(part, folder)
-                            || (source.project && self.ignore.covers(part, folder))
+                            // The first edit might itself be a newly unignored file.
+                            || (source.project && self.ignore.covers(part, folder)
+                                && !self.inherited_changed())
                     })
                 {
                     return false;
@@ -616,7 +653,7 @@ fn css(path: PathBuf) -> PathBuf {
 
 /// The sheet that an import names: './shared', or a file of a package such as
 /// '@acme/styles/app.css'. Our own sheets have no sources.
-fn stylesheet(dir: &Path, import: &str) -> Option<PathBuf> {
+fn stylesheet(dir: &Path, import: &str, plan: &mut WatchPlan) -> Option<PathBuf> {
     static OWN: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^(?:.*/node_modules/)?formafui(?:/|$)").unwrap());
     if OWN.is_match(import) {
@@ -631,10 +668,21 @@ fn stylesheet(dir: &Path, import: &str) -> Option<PathBuf> {
         .match_indices('/')
         .nth(names - 1)
         .map_or(import.len(), |(at, _)| at);
-    dir.ancestors()
+    let package = dir
+        .ancestors()
         .map(|parent| parent.join("node_modules").join(&import[..end]))
-        .find(|package| package.is_dir())
-        .and_then(|package| exported(&package, &import[end..]))
+        .find(|package| package.is_dir())?;
+    if end == 0 {
+        return exported(&package, import);
+    }
+    // The style or exports field can redirect this import without touching either sheet.
+    let real = package.canonicalize().ok()?;
+    if real != package {
+        plan.linked_packages.insert(package, real.clone());
+    }
+    plan.exact.insert(real.join("package.json"));
+    plan.roots.insert(real.clone());
+    exported(&real, &import[end..])
 }
 
 impl Sheet {
@@ -713,13 +761,13 @@ impl Sheet {
                 });
                 if TAILWIND.is_match(import.as_str()) {
                     self.automatic = scope(&token["rest"]).or(Some(Automatic::Project));
-                } else if let Some(other) = stylesheet(dir, import.as_str()) {
-                    // A link to a sheet stands for the sheet, with the paths in it.
+                } else if let Some(other) = stylesheet(dir, import.as_str(), plan) {
+                    // Watch the name, even for an existing link. A rename can replace
+                    // the link while the old target stays exactly as it was.
+                    plan.pending(&other)?;
                     if let Ok(real) = other.canonicalize() {
                         let parent = real.parent().unwrap().to_owned();
                         self.read(real, &parent, scope(&token["rest"]), plan)?;
-                    } else {
-                        plan.pending(&other)?;
                     }
                 }
             } else if let Some(rest) = token.name("utilities") {
@@ -1009,6 +1057,75 @@ mod tests {
     }
 
     #[test]
+    fn a_package_manifest_can_redirect_a_watched_sheet() {
+        let dir = tempdir().unwrap();
+        let root = canonical(dir.path()).unwrap();
+        let site = write(&root, "site.css", "@import 'skin'; @source './views';");
+        let page = write(&root, "views/page.html", "");
+        let package = root.join("node_modules/skin");
+        let manifest = write(&package, "package.json", r#"{"style":"./css/one.css"}"#);
+        write(&package, "css/one.css", "@source inline('fui-dialog');");
+        write(&package, "css/two.css", "@source inline('fui-tabs');");
+        let mut plan = WatchPlan::default();
+        let (_, before) = super::discover(std::slice::from_ref(&site), &mut plan).unwrap();
+        assert!(before.contains_key("dialog"));
+        assert!(plan.simple_edit(&page));
+        assert!(plan.roots.contains(&package));
+        assert!(!plan.roots.contains(&root.join("node_modules")));
+        fs::write(&manifest, r#"{"exports":{".":{"style":"./css/two.css"}}}"#).unwrap();
+        assert!(plan.relevant(&manifest) && !plan.simple_edit(&manifest));
+        let (_, after, _) = discover(&[site]).unwrap();
+        assert!(after.contains_key("tabs") && !after.contains_key("dialog"));
+    }
+
+    #[test]
+    fn inherited_rules_and_repository_boundaries_invalidate_the_index() {
+        let dir = tempdir().unwrap();
+        let repo = canonical(dir.path()).unwrap();
+        let site = repo.join("site");
+        write(&repo, ".git", "gitdir: worktree");
+        let page = write(&site, "legacy.html", "");
+        let home = write(&site, "home.html", "");
+        let scan = || {
+            let mut source = Source::new(&site, false).unwrap();
+            source.project = true;
+            let mut plan = WatchPlan::default();
+            let mut files = BTreeSet::new();
+            Walk {
+                source: &source,
+                exclude: Exclusions(Vec::new()),
+                files: &mut files,
+                plan: &mut plan,
+                ignore: Ignore::default(),
+                within: Vec::new(),
+                linked: BTreeSet::new(),
+            }
+            .run()
+            .unwrap();
+            plan.scopes.push(Sheet {
+                sources: vec![source],
+                ..Sheet::default()
+            });
+            (plan, files)
+        };
+        let (initial, files) = scan();
+        assert!(initial.simple_edit(&home) && files.contains(&page));
+        assert!(!initial.inherited_changed());
+        write(&repo, ".gitignore", "site/legacy.html");
+        assert!(initial.inherited_changed());
+        let (ignored, files) = scan();
+        assert!(!ignored.inherited_changed() && !files.contains(&page));
+        assert!(!ignored.relevant(&page));
+        write(&repo, ".gitignore", "site/other1.html");
+        assert!(ignored.inherited_changed() && ignored.relevant(&page));
+        assert!(scan().1.contains(&page));
+        write(&repo, ".gitignore", "site/legacy.html");
+        write(&site, ".git", "gitdir: nested");
+        assert!(ignored.inherited_changed() && ignored.relevant(&page));
+        assert!(scan().1.contains(&page));
+    }
+
+    #[test]
     fn a_watcher_follows_ignore_rules_of_the_project() {
         let dir = tempdir().unwrap();
         let root = canonical(dir.path()).unwrap();
@@ -1081,7 +1198,13 @@ mod tests {
         let mut plan = WatchPlan::default();
         let (files, _) = super::discover(&[root.join("src/site.css")], &mut plan).unwrap();
         assert_eq!(files, [page.clone(), single.clone()]);
-        for path in [page, single, parts, root.join("real/new.php")] {
+        for path in [
+            page,
+            single,
+            parts,
+            root.join("src/parts.css"),
+            root.join("real/new.php"),
+        ] {
             assert!(plan.relevant(&path), "{path:?}");
         }
         for name in ["real/off/a.php", "single/c.php", "real/a.png"] {
@@ -1089,6 +1212,11 @@ mod tests {
         }
         assert!(plan.roots.contains(&root.join("real")));
         assert!(plan.roots.contains(&root.join("single")));
+        write(&root, "sheets/new.css", "@source inline('fui-tabs');");
+        symlink("../sheets/new.css", root.join("src/next.css")).unwrap();
+        fs::rename(root.join("src/next.css"), root.join("src/parts.css")).unwrap();
+        let (files, includes, _) = discover(&[root.join("src/site.css")]).unwrap();
+        assert!(files.is_empty() && includes.contains_key("tabs"));
     }
 
     #[test]

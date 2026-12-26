@@ -788,6 +788,7 @@ const inBritish = (run) => async (tools) => {
   await run(tools);
 };
 
+export const fixture = true;
 export default {
   'date-picker': inBritish(async (tools) => {
     await readsDates(tools);

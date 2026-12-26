@@ -113,6 +113,7 @@ const mountSelect = (tools, options, value = options.at(-1).value) =>
     `<Forma.SelectMenu label="Place" defaultValue="${value}" options={${JSON.stringify(options)}} />`,
   );
 
+export const fixture = true;
 export default {
   async select(tools) {
     const { page, expect } = tools;

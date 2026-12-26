@@ -37,6 +37,11 @@ async function optionalModule(name, entry) {
     const file = path.join(root, 'node_modules', pkg, 'LICENSE');
     notices.push(pkg + '\n\n' + (await readFile(file, 'utf8')));
   }
-  await writeFile(path.join(root, directory, name + '.LICENSE.txt'), notices.join('\n\n'));
+  const file = path.join(root, directory, name + '.LICENSE.txt');
+  const previous = await readFile(file, 'utf8').catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  const text = notices.join('\n\n');
+  if (previous !== text) await writeFile(file, text);
 }
 await optionalModule('editor-engine', directory + '/editor-engine-source/index.js');

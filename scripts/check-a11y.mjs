@@ -14,6 +14,21 @@ import {
 } from './catalog-browser.mjs';
 
 const source = await readFile(new URL(import.meta.resolve('axe-core/axe.min.js')), 'utf8');
+// The preview server supplies one cacheable script to pages and same-origin srcdoc frames.
+// A fresh document still gets its own axe instance and runs all the same rules.
+const axePath = '/__checks/axe.min.js';
+const serveAxe = {
+  name: 'check-axe',
+  configurePreviewServer(server) {
+    server.middlewares.use(axePath, (_request, response) => {
+      response.writeHead(200, {
+        'Content-Type': 'text/javascript',
+        'Cache-Control': 'private, max-age=3600',
+      });
+      response.end(source);
+    });
+  },
+};
 const tags = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 /** All that can change between light and dark. The rest is read once. */
 const colorRules = ['color-contrast', 'link-in-text-block'];
@@ -22,11 +37,17 @@ let scans = 0;
 
 /** `opened` is what somebody has just opened. The size of what it covers was read before that. */
 async function audit(target, name, selector = null, rules = null, opened = null) {
-  if (!(await target.evaluate(() => Boolean(window.axe)))) {
-    await target.addScriptTag({ content: source });
-  }
   const found = await target.evaluate(
-    async ({ selector, runOnly, opened }) => {
+    async ({ selector, runOnly, opened, axePath, checkLists }) => {
+      if (!window.axe) {
+        await new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.onload = () => resolve();
+          script.onerror = () => reject(new Error('Cannot load axe from ' + axePath));
+          script.src = axePath;
+          document.head.append(script);
+        });
+      }
       // The list can stand out of the element that opens.
       const surfaces = opened ? Array.from(document.querySelectorAll(opened)) : [];
       const covers = surfaces
@@ -47,7 +68,7 @@ async function audit(target, name, selector = null, rules = null, opened = null)
         resultTypes: ['violations'],
         runOnly,
       });
-      return result.violations.flatMap((rule) =>
+      const issues = result.violations.flatMap((rule) =>
         rule.nodes
           .filter((node) => rule.id !== 'target-size' || !isCovered(node))
           .map((node) => ({
@@ -56,26 +77,33 @@ async function audit(target, name, selector = null, rules = null, opened = null)
             reason: node.failureSummary,
           })),
       );
+      // Safari takes the role away from a list without markers unless it says so itself.
+      if (checkLists) {
+        for (const list of context.querySelectorAll('ul:not([role]), ol:not([role])')) {
+          if (
+            getComputedStyle(list).listStyleType === 'none' &&
+            !list.closest('nav, [aria-hidden="true"]')
+          )
+            issues.push({ rule: 'role="list"', target: list.cloneNode().outerHTML });
+        }
+      }
+      return issues;
     },
-    { selector, runOnly: rules ?? { type: 'tag', values: tags }, opened },
+    {
+      selector,
+      runOnly: rules ?? { type: 'tag', values: tags },
+      opened,
+      axePath,
+      checkLists: !rules,
+    },
   );
   violations.push(...found.map((issue) => ({ page: name, ...issue })));
   scans++;
-  if (rules) return;
-  // Safari takes the role away from a list without markers, unless it says so itself. Axe does not.
-  const bare = await target.evaluate((selector) => {
-    const root = selector ? document.querySelector(selector) : document;
-    return Array.from(root.querySelectorAll('ul:not([role]), ol:not([role])'))
-      .filter((list) => getComputedStyle(list).listStyleType === 'none')
-      .filter((list) => !list.closest('nav, [aria-hidden="true"]'))
-      .map((list) => list.cloneNode().outerHTML);
-  }, selector);
-  violations.push(...bare.map((target) => ({ page: name, rule: 'role="list"', target })));
 }
 
 async function nativeFrame(section) {
   const iframe = await section.locator('iframe').elementHandle();
-  const frame = await iframe.contentFrame();
+  const frame = await iframe.contentFrame().finally(() => iframe.dispose());
   // The page shows through a frame. Without this, its colors would be judged on white.
   await frame.evaluate(() => {
     let node = window.frameElement;
@@ -138,7 +166,7 @@ async function checkOverlay(page, section, mode, id, theme, rules) {
 const entries = share(await catalogEntries());
 const named = process.argv.length > 2;
 const includeSite = !named && (process.env.CHECK_PART || '1/1').startsWith('1/');
-await withCatalog(async (browser, origin) => {
+async function checkPages(browser, origin) {
   await visitEntries(browser, origin, entries, async (page, { id, variants }) => {
     const sections = page.locator('[data-playground], [data-doc-example]');
     await expect(sections).toHaveCount(variants.length + 2);
@@ -146,10 +174,20 @@ await withCatalog(async (browser, origin) => {
       await selectLanguage(page, mode);
       for (const theme of ['light', 'dark']) {
         const rules = theme === 'dark' ? colorRules : null;
-        for (const section of await sections.all()) {
-          const example = (await section.getAttribute('data-doc-example')) || 'playground';
+        const names = await sections.evaluateAll((nodes) =>
+          nodes.map((node) => node.dataset.docExample || 'playground'),
+        );
+        assert.equal(names.length, variants.length + 2, id + ' preview count');
+        for (const [index, example] of names.entries()) {
+          const section = sections.nth(index);
           try {
             await revealPreview(section, previewRoot(section, mode).locator('[data-fui]').first());
+            // The language radio can change while the previous Tailwind iframe is still on screen.
+            if (mode === 'HTML')
+              await expect(section.locator('iframe')).toHaveAttribute(
+                'aria-label',
+                / HTML example$/,
+              );
           } catch (cause) {
             const state = await section
               .evaluate((node) => {
@@ -256,7 +294,8 @@ await withCatalog(async (browser, origin) => {
     await expect(dialog).toHaveCount(0);
   }
   await page.close();
-});
+}
+await withCatalog(checkPages, { plugins: [serveAxe] });
 assert.deepEqual(violations, [], 'Axe accessibility violations');
 console.log(
   'Passed ' +

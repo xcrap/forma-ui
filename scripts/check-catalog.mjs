@@ -10,6 +10,7 @@ import {
   languageOption,
   openComponent,
   previewRoot,
+  revealPreview,
   selectLanguage,
   showExample,
   snippets,
@@ -122,10 +123,10 @@ async function checkSection(page, id, slug, mode) {
     const documentSource = await section.locator('iframe').getAttribute('srcdoc');
     assert.ok(documentSource.includes(source), 'HTML source differs from live example ' + filename);
   }
-  for (const width of [320, 741, 1366]) {
-    await page.setViewportSize({ width, height: 900 });
-    await fitsViewport(page, root);
-  }
+  return root;
+}
+
+async function checkInteraction(page, root, id, slug) {
   if (!slug && id === 'checkbox') await checkPreferences(root);
   if (!slug && id === 'tabs') {
     await root.getByRole('tab', { name: 'Details' }).focus();
@@ -1093,55 +1094,80 @@ async function openAll(section) {
 
 /** What opens in an example lies above the examples after it, and all of it can be seen. */
 async function checkOpens(browser, origin, ids) {
-  const left = ids.flatMap((id) =>
-    ['HTML', 'React'].flatMap((mode) => [1440, 390].map((width) => ({ id, mode, width }))),
-  );
+  // Every visit starts with an empty preference store. Keep the warm browser cache and
+  // start a fresh context when switching from a mouse to a touchscreen.
+  const left = [1440, 390].flatMap((width) => ids.map((id) => ({ id, width })));
   const faults = [];
   let all = 0;
   async function worker() {
-    for (let next; (next = left.shift());) {
-      const { id, mode, width } = next;
-      const touch = width < 500;
-      const context = await browser.newContext({
-        viewport: { width, height: touch ? 844 : 900 },
-        hasTouch: touch,
-        isMobile: touch,
-        reducedMotion: 'reduce',
-      });
-      const page = await context.newPage();
-      await openComponent(page, origin, id);
-      await selectLanguage(page, mode);
-      const slugs = await page
-        .locator('[data-doc-example]')
-        .evaluateAll((sections) => sections.map((section) => section.dataset.docExample));
-      for (const slug of slugs) {
-        await showExample(page, slug);
-        const section = page.locator(`[data-doc-example="${slug}"]`);
-        const root = previewRoot(section, mode);
-        await expect(root).toBeVisible();
-        const lists = id === 'select' ? 'select:is([multiple], [size])' : 'select';
-        const own = await root.evaluate(
-          (element, lists) =>
-            [...element.querySelectorAll('[title], ' + lists)]
-              .filter((node) => node.checkVisibility({ visibilityProperty: true }))
-              // A hidden list stays in the page for the form.
-              .filter((node) => node.title || node.getBoundingClientRect().width >= 4)
-              .map((node) => `the browser draws the hint or the list of a ${node.localName}`),
-          lists,
-        );
-        const small = touch ? await section.evaluate(tooSmall) : [];
-        const { count, faults: found } = await section.evaluate(openAll);
-        all += count;
-        faults.push(
-          ...[...own, ...small, ...found].map(
-            (fault) => `${id}/${slug} ${mode} at ${width}px: ${fault}`,
-          ),
-        );
+    let page;
+    try {
+      for (let next; (next = left.shift());) {
+        const { id, width } = next;
+        const touch = width < 500;
+        if (page?.viewportSize().width !== width) {
+          await page?.close();
+          page = await browser.newPage({
+            viewport: { width, height: touch ? 844 : 900 },
+            hasTouch: touch,
+            isMobile: touch,
+            reducedMotion: 'reduce',
+          });
+          page.setDefaultTimeout(patience);
+          await page.addInitScript(() => {
+            if (window !== window.top) return;
+            localStorage.clear();
+            sessionStorage.clear();
+          });
+        }
+        await openComponent(page, origin, id);
+        for (const mode of ['HTML', 'React']) {
+          if (mode === 'React')
+            await page.evaluate(() => {
+              localStorage.clear();
+              sessionStorage.clear();
+            });
+          await selectLanguage(page, mode);
+          const slugs = await page
+            .locator('[data-doc-example]')
+            .evaluateAll((sections) => sections.map((section) => section.dataset.docExample));
+          for (const slug of slugs) {
+            const section = page.locator(`[data-doc-example="${slug}"]`);
+            const root = previewRoot(section, mode);
+            // The radio changes before the previous examples are replaced.
+            await revealPreview(
+              section,
+              mode === 'HTML'
+                ? section.locator('.native-preview[data-drawn] iframe[aria-label$=" HTML example"]')
+                : root.locator('[data-fui]').first(),
+            );
+            await expect(root).toBeVisible();
+            const lists = id === 'select' ? 'select:is([multiple], [size])' : 'select';
+            const own = await root.evaluate(
+              (element, lists) =>
+                [...element.querySelectorAll('[title], ' + lists)]
+                  .filter((node) => node.checkVisibility({ visibilityProperty: true }))
+                  // A hidden list stays in the page for the form.
+                  .filter((node) => node.title || node.getBoundingClientRect().width >= 4)
+                  .map((node) => `the browser draws the hint or the list of a ${node.localName}`),
+              lists,
+            );
+            const small = touch ? await section.evaluate(tooSmall) : [];
+            const { count, faults: found } = await section.evaluate(openAll);
+            all += count;
+            faults.push(
+              ...[...own, ...small, ...found].map(
+                (fault) => `${id}/${slug} ${mode} at ${width}px: ${fault}`,
+              ),
+            );
+          }
+        }
       }
-      await context.close();
+    } finally {
+      await page?.close();
     }
   }
-  await Promise.all(Array.from({ length: workers }, worker));
+  await Promise.all(Array.from({ length: Math.min(left.length, workers) }, worker));
   assert.deepEqual(faults, [], 'What opens in an example cannot be seen');
   return all;
 }
@@ -1235,7 +1261,19 @@ await withCatalog(async (browser, origin) => {
       await page.setViewportSize({ width: index === 0 ? 320 : 1366, height: 900 });
       await selectLanguage(page, mode);
       lastLanguage.set(page, mode);
-      for (const slug of ['', ...slugs]) await checkSection(page, id, slug, mode);
+      // A revealed example stays mounted. Resize the page once per width, checking every
+      // preview at every width before interacting with anything that changes its contents.
+      const examples = [];
+      for (const slug of ['', ...slugs]) {
+        examples.push({ slug, root: await checkSection(page, id, slug, mode) });
+        // Only the first link of the first language is followed on the phone.
+        if (!slug && index === 0) await page.setViewportSize({ width: 1366, height: 900 });
+      }
+      for (const width of [320, 741, 1366]) {
+        await page.setViewportSize({ width, height: 900 });
+        await Promise.all(examples.map(({ root }) => fitsViewport(page, root)));
+      }
+      for (const { slug, root } of examples) await checkInteraction(page, root, id, slug);
       const duplicateIds = await page.evaluate(() => {
         const ids = [...document.querySelectorAll('[id]')].map((node) => node.id);
         return [...new Set(ids.filter((id, i) => ids.indexOf(id) !== i))];
@@ -1278,7 +1316,8 @@ await withCatalog(async (browser, origin) => {
   );
   console.log(opened + ' menus, dialogs and panels of the examples were opened');
   // What is not about one component is checked once, by the first part.
-  if (!share([true]).length) return;
+  if (!share([true]).length || (process.env.FUI_COMPONENT_EDIT === '1' && process.argv.length > 2))
+    return;
   const page = await browser.newPage({ viewport: { width: 1366, height: 900 } });
   // The address that the gallery had on the overview leads to its own page.
   await page.goto(origin + '/#/overview?section=components');
@@ -1322,24 +1361,39 @@ await withCatalog(async (browser, origin) => {
     await page.goBack();
   }
   await page.close();
-  await checkHeadline(browser, origin);
-  await checkReturn(browser, origin);
-  await checkSearch(browser, origin);
-  await checkRail(browser, origin);
-  await checkNew(browser, origin);
-  await checkSites(browser, origin);
-  await checkMissingFile(browser, origin);
-  await checkFirstPaint(browser, origin);
-  await checkOpening(browser, origin);
-  await checkThemesOpening(browser, origin);
-  await checkOwnControls(browser, origin);
-  await checkLowDialog(browser, origin);
-  await checkPanels(browser, origin);
-  await checkStages(browser, origin);
-  await checkFieldWidths(browser, origin);
-  if (all.some(({ id }) => id === 'dropdown')) await checkLongMenu(browser, origin);
+  // The remaining checks each open their own isolated pages.
+  const checks = [
+    checkHeadline,
+    checkReturn,
+    checkSearch,
+    checkRail,
+    checkNew,
+    checkSites,
+    checkMissingFile,
+    checkFirstPaint,
+    checkOpening,
+    checkThemesOpening,
+    checkOwnControls,
+    checkLowDialog,
+    checkPanels,
+    checkStages,
+    checkFieldWidths,
+  ];
+  if (all.some(({ id }) => id === 'dropdown')) checks.push(checkLongMenu);
   const patterns = 2;
-  if (!process.argv.slice(2).length) await checkStart(browser, origin, all.length - patterns);
+  if (!process.argv.slice(2).length) checks.push(checkStart);
+  const failures = [];
+  async function checkPages() {
+    for (let check; (check = checks.shift());) {
+      try {
+        await check(browser, origin, all.length - patterns);
+      } catch (error) {
+        failures.push(check.name + ': ' + error.message);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(workers, checks.length) }, checkPages));
+  assert.deepEqual(failures, [], 'Catalog page failures');
 });
 const count = entries.reduce((sum, entry) => sum + entry.variants.length + 1, 0);
 console.log(

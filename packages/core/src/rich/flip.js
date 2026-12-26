@@ -35,6 +35,7 @@ export function rest(element) {
  */
 export function slide(entries, before, timing) {
   for (const [, element] of entries) rest(element);
+  if (!timing.duration) return;
   const now = placesOf(entries);
   const trips = new Map();
   for (const [name, element, carrier] of entries) {
@@ -46,7 +47,6 @@ export function slide(entries, before, timing) {
     if (Math.hypot(trip.x, trip.y) < 0.5) continue;
     trips.set(element, trip);
   }
-  if (!timing.duration) return;
   for (const [element, { x, y }] of trips) {
     const trip = element.animate(
       [{ translate: x + 'px ' + y + 'px' }, { translate: '0px 0px' }],

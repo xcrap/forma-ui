@@ -303,47 +303,81 @@ export async function checkTailwind(root, browser) {
       }),
     ),
   );
-  const looks = async (name, colorScheme) => {
+  // Keep the two documents at the same viewport and compare their styles where they live.
+  // Sending every computed value of every element to Node costs far more than the comparison.
+  const examplePage = await read('public/all.php');
+  for (const colorScheme of ['light', 'dark']) {
     const page = await browser.newPage({ reducedMotion: 'reduce', colorScheme });
     await page.route('http://forma.test/**', async (route) => {
-      const { pathname } = new URL(route.request().url());
-      const path = join(root, 'public', pathname.replace('sheet.css', name + '.css'));
-      const body = await readFile(path).catch(() => undefined);
-      const contentType = pathname.endsWith('.php') ? 'text/html' : undefined;
-      return body ? route.fulfill({ path, contentType }) : route.abort();
+      const { pathname, searchParams } = new URL(route.request().url());
+      if (pathname === '/compare') {
+        return route.fulfill({
+          contentType: 'text/html',
+          body: `<!doctype html><style>iframe { position:fixed; inset:0; border:0; width:100%; height:100%; color-scheme:${colorScheme} }</style>
+            <iframe src="/all.php?style=full"></iframe><iframe src="/all.php?style=all"></iframe>`,
+        });
+      }
+      if (pathname === '/all.php') {
+        return route.fulfill({
+          contentType: 'text/html',
+          body: examplePage.replace('/css/sheet.css', '/css/' + searchParams.get('style') + '.css'),
+        });
+      }
+      const path = join(root, 'public', pathname);
+      const info = await stat(path).catch(() => undefined);
+      return info?.isFile() ? route.fulfill({ path }) : route.abort();
     });
-    await page.goto('http://forma.test/all.php');
-    await page.evaluate(() => document.fonts.ready);
-    const result = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('body *')).flatMap((element) =>
-        ['', '::before', '::after'].map((part) => {
-          const style = getComputedStyle(element, part || undefined);
-          const name = (element.dataset.fui ?? element.localName) + part;
-          // The two keep their pictures in different places, and list their variables in another order.
-          return Array.from(
-            style,
-            (property) =>
-              name +
-              ' ' +
-              property +
-              ': ' +
-              style.getPropertyValue(property).replace(/url\([^)]*\)/g, ''),
-          ).sort();
-        }),
-      ),
-    );
-    await page.close();
-    return result;
-  };
-  for (const scheme of ['light', 'dark']) {
-    const [whole, own] = await Promise.all([looks('full', scheme), looks('all', scheme)]);
-    assert.ok(whole.length > 3000, 'Every example is there');
-    const other = whole.flatMap((styles, index) =>
-      styles.flatMap((style, at) =>
-        style === own[index][at] ? [] : [style + ' became ' + own[index][at]],
-      ),
-    );
-    assert.deepEqual(other.slice(0, 5), [], 'Styles that the automatic import changes');
+    try {
+      await page.goto('http://forma.test/compare');
+      const { count, differences } = await page.evaluate(async () => {
+        const pages = Array.from(
+          document.querySelectorAll('iframe'),
+          (frame) => frame.contentDocument,
+        );
+        for (const [index, sheet] of ['full', 'all'].entries()) {
+          const doc = pages[index];
+          if (!doc.querySelector(`link[href="/css/${sheet}.css"]`)?.sheet?.cssRules.length)
+            throw new Error('Missing styles for ' + sheet);
+          if (
+            doc.defaultView.matchMedia('(prefers-color-scheme: dark)').matches !==
+            matchMedia('(prefers-color-scheme: dark)').matches
+          )
+            throw new Error('Wrong color scheme for ' + sheet);
+        }
+        await Promise.all(pages.map((doc) => doc.fonts.ready));
+        const [whole, own] = pages.map((doc) => doc.querySelectorAll('body *'));
+        const differences = [];
+        const note = (a, b) => {
+          if (differences.length < 5) differences.push(a + ' became ' + b);
+        };
+        if (whole.length !== own.length) note(whole.length, own.length);
+        const parts = ['', '::before', '::after'];
+        const name = (node) => node.dataset.fui ?? node.localName;
+        const value = (style, key) => style.getPropertyValue(key).replace(/url\([^)]*\)/g, '');
+        for (let i = 0; i < whole.length && i < own.length; i++) {
+          const left = whole[i],
+            right = own[i];
+          if (name(left) !== name(right)) note(name(left), name(right));
+          for (const part of parts) {
+            const a = left.ownerDocument.defaultView.getComputedStyle(left, part || undefined);
+            const b = right.ownerDocument.defaultView.getComputedStyle(right, part || undefined);
+            // Custom properties may be enumerated in a different order in the two sheets.
+            const keys = new Set(b);
+            for (const key of a) {
+              const old = value(a, key);
+              const next = keys.delete(key) ? value(b, key) : undefined;
+              if (old !== next) note(name(left) + part + ' ' + key + ': ' + old, next);
+            }
+            for (const key of keys) note('absent ' + key, value(b, key));
+          }
+        }
+        return { count: whole.length * parts.length, differences };
+      });
+      assert.ok(count > 3000, 'Every example is there');
+      assert.deepEqual(differences, [], 'Styles that the automatic import changes');
+    } finally {
+      await page.close();
+    }
   }
 
   // PostCSS asks for the same file as the Tailwind CLI, but has no output file to put assets beside.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { cp, mkdtemp, readdir, rm } from 'node:fs/promises';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { preview } from 'vite';
 import { addressOf } from '../catalog/addresses.ts';
 import { unknownPage } from './build-pages.mjs';
@@ -49,17 +50,22 @@ export async function catalogEntries() {
   return requested.length ? entries.filter(({ id }) => requested.includes(id)) : entries;
 }
 
-export async function withCatalog(run) {
-  // A second check can rebuild dist while an earlier browser still needs its lazy chunks.
-  const build = await mkdtemp(join(tmpdir(), 'forma-catalog-check-'));
+// The local coordinator owns one immutable site. A standalone check takes a snapshot
+// because another command can replace dist while a page still needs its lazy chunks.
+export const site =
+  process.env.FUI_CHECK_SITE ?? fileURLToPath(new URL('../dist/', import.meta.url));
+
+export async function withCatalog(run, { plugins = [] } = {}) {
+  const snapshot = !process.env.FUI_CHECK_SITE;
+  const build = snapshot ? await mkdtemp(join(tmpdir(), 'forma-catalog-check-')) : site;
   let server;
   let browser;
   try {
-    await cp(new URL('../dist/', import.meta.url), build, { recursive: true });
+    if (snapshot) await cp(site, build, { recursive: true });
     server = await preview({
       configFile: false,
       appType: 'mpa',
-      plugins: [unknownPage()],
+      plugins: [unknownPage(), ...plugins],
       build: { outDir: build },
       preview: { host: '127.0.0.1', port: 0 },
     });
@@ -69,7 +75,7 @@ export async function withCatalog(run) {
   } finally {
     await browser?.close();
     if (server) await new Promise((resolve) => server.httpServer.close(resolve));
-    await rm(build, { recursive: true, force: true });
+    if (snapshot) await rm(build, { recursive: true, force: true });
   }
 }
 
@@ -84,16 +90,46 @@ export async function openComponent(page, origin, id) {
 }
 
 /** How many pages are open at once. The machines of GitHub have two processors. */
-export const workers = Math.min(4, availableParallelism());
+export const workers = Number(process.env.FUI_CHECK_WORKERS ?? Math.min(4, availableParallelism()));
+assert.ok(Number.isInteger(workers) && workers > 0, 'Expected a positive worker count');
 
 /** All of a list, or the part that CHECK_PART=2/3 names. GitHub checks the parts side by side. */
 export function share(list) {
   const [part, of] = (process.env.CHECK_PART || '1/1').split('/').map(Number);
-  assert.ok(part >= 1 && part <= of, 'CHECK_PART is a part and how many there are, such as 2/3');
+  assert.ok(
+    Number.isInteger(part) && Number.isInteger(of) && part >= 1 && part <= of,
+    'CHECK_PART is a part and how many there are, such as 2/3',
+  );
   return list.filter((_, index) => index % of === part - 1);
 }
 
+// Report the slowest cases of a full run so later edits can be measured in isolation.
+export function timings(total) {
+  const name = process.env.FUI_CHECK_SUITE;
+  if (!name || !total) return () => () => {};
+  const measured = [];
+  let last = performance.now();
+  return (id) => {
+    const start = performance.now();
+    return () => {
+      const now = performance.now();
+      measured.push({ id, elapsed: now - start });
+      if (measured.length === total) {
+        const slow = measured.sort((a, b) => b.elapsed - a.elapsed).slice(0, 3);
+        console.log(
+          name + ' slowest',
+          slow.map(({ id, elapsed }) => id + ' ' + (elapsed / 1000).toFixed(1) + 's').join(', '),
+        );
+      } else if (now - last >= 30000) {
+        console.log(name + ' ' + measured.length + '/' + total);
+        last = now;
+      }
+    };
+  };
+}
+
 export async function visitEntries(browser, origin, entries, visit) {
+  const measure = timings(entries.length);
   const pending = [...entries];
   const faults = [];
   async function open() {
@@ -116,6 +152,7 @@ export async function visitEntries(browser, origin, entries, visit) {
     try {
       while (pending.length) {
         const entry = pending.shift();
+        const finished = measure(entry.id);
         try {
           await openComponent(page, origin, entry.id);
           await visit(page, entry);
@@ -127,6 +164,8 @@ export async function visitEntries(browser, origin, entries, visit) {
           // The others are not to blame, so they get a page that answers.
           await leave(page);
           ({ page, watched } = await open());
+        } finally {
+          finished();
         }
       }
     } finally {
@@ -177,20 +216,20 @@ export async function revealPreview(section, loaded) {
 }
 
 export async function fitsViewport(page, root) {
-  const overflow = (element) =>
-    Math.max(
-      0,
-      element.ownerDocument.documentElement.scrollWidth -
-        element.ownerDocument.defaultView.innerWidth,
-    );
-  // Safari still gives the width of the window before for a moment.
-  for (const [name, shown] of [
-    ['Preview', root],
-    ['Catalog', page.locator('html')],
-  ])
-    await expect
-      .poll(() => shown.evaluate(overflow), name + ' overflows its viewport')
-      .toBeLessThanOrEqual(1);
+  // Both the srcdoc preview and its catalog page are same origin. Measure both in
+  // one browser turn, and keep retrying while WebKit still reports the old width.
+  await expect
+    .poll(
+      () =>
+        root.evaluate((element) => {
+          if (!element.isConnected) throw new Error('Detached preview during viewport check');
+          const view = element.ownerDocument.defaultView;
+          const fits = (win) => win.document.documentElement.scrollWidth - win.innerWidth <= 1;
+          return { preview: fits(view), catalog: fits(view.top) };
+        }),
+      'Preview and catalog fit ' + page.url(),
+    )
+    .toEqual({ preview: true, catalog: true });
 }
 
 export async function selectLanguage(page, name) {

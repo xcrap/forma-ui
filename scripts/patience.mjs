@@ -10,8 +10,20 @@ export const patience = 30_000;
 
 export const expect = plain.configure({ timeout: patience });
 
-const inTime = (promise, time) =>
-  Promise.race([promise, new Promise((resolve) => setTimeout(resolve, time))]).catch(() => {});
+// The deadline must not keep Node running after the last page closes.
+async function inTime(promise, time) {
+  let timer;
+  try {
+    const deadline = new Promise((resolve) => {
+      timer = setTimeout(resolve, time);
+    });
+    return await Promise.race([promise, deadline]);
+  } catch {
+    return undefined;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /**
  * How much of a processor the parts of the browser take, the busiest first. A page that stands still
@@ -36,7 +48,7 @@ async function busiest(page) {
 export async function watch(page) {
   const session = inChromium && (await page.context().newCDPSession(page));
   // Only a page that had this before it froze can be stopped in the middle of its work.
-  if (session) await session.send('Debugger.enable');
+  if (session) await session.send('Debugger.enable', { maxScriptsCacheSize: 0 });
   return {
     /** Nothing, or which code a frozen page is running, or that it draws nothing any more. */
     async frozen() {
@@ -95,7 +107,10 @@ export function quietOf(page) {
   return async () => {
     last = Date.now();
     await expect
-      .poll(() => !open.size && Date.now() - last > 500, 'All files of ' + page.url())
+      .poll(() => !open.size && Date.now() - last > 500, {
+        message: 'All files of ' + page.url(),
+        intervals: [501, 50],
+      })
       .toBe(true);
   };
 }

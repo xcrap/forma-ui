@@ -142,6 +142,7 @@ async function startsFromTheLast({ page, mode, expect }) {
   expect(await last()).toBe('1a 2b 3c');
 }
 
+export const fixture = true;
 export default {
   async kanban(tools) {
     await movesTwo(tools);

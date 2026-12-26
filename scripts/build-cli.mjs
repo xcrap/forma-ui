@@ -28,6 +28,16 @@ if (install && cliTarget && cliTarget !== rustHost())
   throw new Error('Install a build for this machine');
 const folder = resolve('cli/generated');
 await mkdir(folder, { recursive: true });
+// Cargo tracks the modification time of every include_bytes! and include_str! file.
+async function embed(name, data) {
+  const file = join(folder, name);
+  const old = await readFile(file).catch((error) => {
+    if (error.code !== 'ENOENT') throw error;
+  });
+  const bytes = Buffer.from(data);
+  if (!old?.equals(bytes)) await writeFile(file, bytes);
+}
+
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 const manifest = await readFile('cli/Cargo.toml', 'utf8');
 if (!manifest.includes('\nversion = "' + version + '"')) throw new Error('Update the CLI version');
@@ -37,7 +47,18 @@ const [{ rules, assets, names, knownParts }, scripts, catalog] = await Promise.a
   agentCatalog(),
 ]);
 // Keep the docs separate from the build graph. A normal build never decodes examples.
-await writeFile(join(folder, 'catalog.json.gz'), gzipSync(JSON.stringify(catalog), { level: 9 }));
+await embed('catalog.json.gz', gzipSync(JSON.stringify(catalog), { level: 9 }));
+const { schemaVersion, buildId } = catalog;
+await embed(
+  'info.json',
+  JSON.stringify({
+    schemaVersion,
+    buildId,
+    version: catalog.version,
+    componentCount: catalog.components.length,
+    exampleCount: catalog.components.reduce((count, item) => count + item.examples.length, 0),
+  }),
+);
 for (const component of catalog.components) {
   for (const { html } of component.examples) {
     for (const [, name] of html.matchAll(/\bdata-part=["']([\w-]+)["']/g)) knownParts.add(name);
@@ -63,12 +84,22 @@ const data = {
   knownParts: [...knownParts].sort(),
   icons: Array.from(drawn.matchAll(/\[data-icon='([\w-]+)'\]/g), ([, name]) => name).sort(),
 };
-await writeFile(join(folder, 'library.json'), JSON.stringify(data));
+// The scanner only needs graph edges. Copy selected module bodies straight from the binary.
+const bodies = [];
+let offset = 0;
+for (const chunk of Object.values(scripts.chunks)) {
+  const body = Buffer.from(chunk.code);
+  bodies.push(body);
+  chunk.code = [offset, offset + body.length];
+  offset += body.length;
+}
+await embed('modules.bin', Buffer.concat(bodies));
+await embed('library.json', JSON.stringify(data));
 const included = [...assets, ...notices];
 const definitions = included.map(
   (name) => `("${name}",include_bytes!("../../packages/core/${name}") as &[u8]),`,
 );
-await writeFile(join(folder, 'assets.rs'), '&[\n' + definitions.join('\n') + '\n]\n');
+await embed('assets.rs', '&[\n' + definitions.join('\n') + '\n]\n');
 if (process.argv.includes('--prepare')) process.exit(0);
 const args = ['build', '--release', '--locked', '--manifest-path', 'cli/Cargo.toml'];
 if (cliTarget) args.push('--target', cliTarget);

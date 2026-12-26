@@ -315,6 +315,9 @@ const checks = {
           expect(box.y).toBeGreaterThanOrEqual(top);
           expect(box.y + box.height).toBeLessThanOrEqual(bottom);
         };
+        // A native popover is already visible before its toggle event. The dropdown
+        // places it above the keyboard during that event, before the next measurement.
+        await expect(menu).toHaveAttribute('data-placed', '');
         await inside(0, 420);
         await cover(phone, 60, 420);
         await inside(60, 420);

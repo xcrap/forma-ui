@@ -1,4 +1,4 @@
-import { part } from './advanced-forms/shared.js';
+import { part } from './part.js';
 import { made } from './enhance.js';
 import { hideOnEscape } from './tip-clock.js';
 import { hostFor } from './tips.js';
