@@ -104,6 +104,9 @@ function linePath(points, straight) {
 /** The charts that will be drawn next. */
 const waiting = new Set();
 
+/** What a legend has switched off. It belongs to the chart and not to one run of the script. */
+const switched = new WeakMap();
+
 /**
  * Charts that start together are drawn together, one step after the other. The browser lays the whole
  * page out whenever something is measured after a change, so this way it does that once for all of
@@ -146,7 +149,8 @@ export function enhanceChart(root) {
   // The row that the arrow keys have come to.
   let cursor;
   // The series that the legend has switched off, by name, so new data keeps the choice.
-  const off = new Set();
+  if (!switched.has(root)) switched.set(root, new Set());
+  const off = switched.get(root);
   let keys;
 
   function node(name, attrs, text) {

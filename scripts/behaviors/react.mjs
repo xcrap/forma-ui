@@ -97,6 +97,11 @@ const checkLate = (body, role) =>
     await expect(scene.getByRole(role)).toHaveAttribute('aria-describedby', /\S/);
   });
 
+/** A page that React can hide and show again. */
+const keep = `
+  import { Activity } from 'react';
+  const keep = (mode, children) => <Activity mode={mode}>{children}</Activity>;`;
+
 /** Presses one part right after the other, with nothing in between but what the first has left to do. */
 const pressAll = (page, parts) =>
   page.evaluate(async (parts) => {
@@ -576,6 +581,17 @@ export default {
       'aria-valuenow',
       '40',
     );
+
+    const alone = await mount(
+      { page },
+      `const [all, setAll] = useState(['a', 'b']);
+       return <><Resizable stack="never" panels={all.map((value) => ({ value, label: value, content: value, collapsible: true }))} />
+         <button type="button" onClick={() => setAll(['a'])}>Leave one</button></>;`,
+    );
+    await alone.getByRole('separator').press('Enter');
+    await expect(alone.getByText('a', { exact: true })).toBeHidden();
+    await alone.getByRole('button', { name: 'Leave one' }).click();
+    await expect(alone.getByText('a', { exact: true }), 'the last one opens').toBeVisible();
   }),
   chart: only(async ({ page, expect }) => {
     // The console stays empty, which React only does for rows that it can tell apart.
@@ -585,6 +601,24 @@ export default {
          target={[{ label: 'Goal', value: 4 }, { label: 'Goal', value: 8 }]} />;`,
     );
     await expect(scene.locator('tfoot tr')).toHaveCount(2);
+
+    const kept = await mount(
+      { page },
+      `const [mode, setMode] = useState('visible');
+       window.go = (next) => change(() => setMode(next));
+       return keep(mode, <Chart title="Orders" variant="line" legend="filter" series={['Paper', 'Ink']}
+         data={[{ label: 'Mon', values: [1, 2] }, { label: 'Tue', values: [3, 4] }]} />);`,
+      keep,
+    );
+    const ink = kept.locator('[data-part="legend"]').getByRole('button', { name: 'Ink' });
+    await ink.click();
+    await expect(ink).toHaveAttribute('aria-pressed', 'false');
+    await page.evaluate(() => window.go('hidden'));
+    await page.evaluate(() => window.go('visible'));
+    await expect(ink, 'it stays off in a page that comes back').toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   }),
   kanban: only(async ({ page, expect }) => {
     for (const kept of [false, true]) {
@@ -669,8 +703,7 @@ export default {
          <Gallery label="Records" items={records} renderBody={() => false} />
          {keep(mode, <Gallery id="open" label="Open" viewer items={[item]} defaultIndex={0} onIndexChange={(index) => said.push(index)} />)}
        </>;`,
-      `import { Activity } from 'react';
-       const keep = (mode, children) => <Activity mode={mode}>{children}</Activity>;`,
+      keep,
     );
     const item = scene.locator('[data-part="item"]').first();
     await expect(item).toHaveText('Dawn');

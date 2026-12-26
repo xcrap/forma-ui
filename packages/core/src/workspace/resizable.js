@@ -33,6 +33,11 @@ export function enhanceResizable(root) {
   const win = root.ownerDocument.defaultView;
   const panels = partsNamed(root, 'panel');
   const handles = partsNamed(root, 'handle');
+  // The others have gone, so a panel that was closed is all there is to see.
+  if (panels.length === 1 && panels[0].hasAttribute('data-collapsed')) {
+    panels[0].removeAttribute('data-collapsed');
+    panels[0].style.setProperty('--fui-panel-size', '100');
+  }
   if (panels.length < 2 || handles.length !== panels.length - 1) return () => {};
   const life = new AbortController();
   const { signal } = life;
