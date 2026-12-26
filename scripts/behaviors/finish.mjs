@@ -155,22 +155,34 @@ async function checkWithoutReset({ page, expect }) {
           .filter((animation) => animation.effect.getComputedTiming().endTime < Infinity)
           .map((animation) => animation.finished),
       );
-      const sizes = Array.from(
-        doc.querySelectorAll(
-          'section :is([data-fui], [data-fui] :is([data-part], [data-card], [data-lane], li, label))',
-        ),
-        (element) => {
-          const { width, height } = element.getBoundingClientRect();
-          const { dataset, localName } = element;
-          const example = element.closest('section[title]').title;
-          const kind = ['fui', 'part', 'card', 'lane'].find((key) => key in dataset);
-          return {
-            name: example + ': ' + localName + ' ' + (kind ? kind + '=' + dataset[kind] : ''),
-            width,
-            height,
-          };
-        },
-      );
+      const read = () =>
+        Array.from(
+          doc.querySelectorAll(
+            'section :is([data-fui], [data-fui] :is([data-part], [data-card], [data-lane], li, label))',
+          ),
+          (element) => {
+            const { width, height } = element.getBoundingClientRect();
+            const { dataset, localName } = element;
+            const example = element.closest('section[title]').title;
+            const kind = ['fui', 'part', 'card', 'lane'].find((key) => key in dataset);
+            return {
+              name: example + ': ' + localName + ' ' + (kind ? kind + '=' + dataset[kind] : ''),
+              width,
+              height,
+            };
+          },
+        );
+      // A script can still be at work there, so it counts once nothing moves any more.
+      const isStill = (one, two) =>
+        one.length === two.length &&
+        one.every(({ width, height }, at) => width === two[at].width && height === two[at].height);
+      let sizes = read();
+      for (let turn = 0; turn < 40; turn++) {
+        await settle(250);
+        const before = sizes;
+        sizes = read();
+        if (isStill(before, sizes)) break;
+      }
       frame.remove();
       return sizes;
     }
