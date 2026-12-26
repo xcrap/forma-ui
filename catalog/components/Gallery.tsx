@@ -7,6 +7,7 @@ import { addressOf } from '../addresses';
 import { onAddress, sectionInAddress } from '../navigate';
 import { categories, type EntryId } from '../registry';
 import { lineFor } from './gallery-lines';
+import { New } from './New';
 import Thumb from './thumbs';
 
 /** The groups of the sidebar, each in the order it has there. */
@@ -36,6 +37,7 @@ function Tile({ id, name, drawn }: { id: EntryId; name: string; drawn: boolean }
         <a href={addressOf(id)} aria-describedby={'line-' + id}>
           {name}
         </a>
+        <New id={id} />
       </h3>
       <p id={'line-' + id}>{lineFor(id)}</p>
     </li>

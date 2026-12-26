@@ -327,6 +327,7 @@ svg.lucide {
 }
 .rail-scroll a {
   @apply flex items-center;
+  gap: 0.5rem;
   min-block-size: 2rem;
   padding-inline: 0.625rem;
   @apply rounded-fui-sm;

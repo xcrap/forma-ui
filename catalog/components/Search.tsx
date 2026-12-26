@@ -19,6 +19,7 @@ import { components, everything, pages, patterns, sections } from '../destinatio
 import { readRecent } from '../recent';
 import { Boundary } from './Boundary';
 import { Matched } from './Matched';
+import { New } from './New';
 import { countOf, ResultStatus } from './ResultStatus';
 import { addressOf } from '../addresses';
 import { currentRoute } from '../navigate';
@@ -246,7 +247,7 @@ export function SearchLibrary() {
                       >
                         <span>
                           <span>
-                            <Matched text={item.name} query={asked} />
+                            <Matched text={item.name} query={asked} /> <New id={item.id} />
                           </span>
                           {/* A part of a page says of which one. */}
                           {item.id.includes('?') && <i>{item.category}</i>}

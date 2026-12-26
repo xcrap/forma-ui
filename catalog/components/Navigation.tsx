@@ -9,6 +9,7 @@ import { keepRecent } from '../recent';
 import { find, type Destination } from '../search';
 import { Brand, Wordmark } from './Brand';
 import { Matched } from './Matched';
+import { New } from './New';
 import { countOf, ResultStatus } from './ResultStatus';
 import { SearchLibrary } from './Search';
 import { ThemeEditor } from './ThemeEditor';
@@ -117,6 +118,7 @@ function NavLinks({ route, onNavigate }: { route: string; onNavigate?: () => voi
                       <span>
                         <Matched text={item.name} query={query} />
                       </span>
+                      <New id={item.id} />
                     </a>
                   </li>
                 ))}

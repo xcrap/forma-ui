@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { expect, patience } from './patience.mjs';
+import { added } from '../catalog/additions.ts';
 import { addressOf } from '../catalog/addresses.ts';
+import { catalogData } from './catalog-data.mjs';
 import {
   catalogEntries,
   fitsViewport,
@@ -184,7 +186,10 @@ async function checkGallery(page, origin, collection) {
     root.evaluate((element) =>
       [...element.querySelectorAll('section:has(> h2)')].map((section) => [
         section.querySelector('h2').textContent,
-        ...[...section.querySelectorAll('li > a, li > h3 > a')].map((link) => link.textContent),
+        // In the sidebar a new component has a mark after its name.
+        ...[...section.querySelectorAll('li > a > span:first-child, li > h3 > a')].map(
+          (name) => name.textContent,
+        ),
       ]),
     );
   const groups = await names(collection);
@@ -262,6 +267,57 @@ async function checkRail(browser, origin) {
 }
 
 /** The finished sites leave an input method alone, and focus goes on where a person does. */
+/** A component has a mark in its first month, wherever its name leads to it. */
+async function checkNew(browser, origin) {
+  const { entries } = await catalogData();
+  // The components of 0.1.0. A later one needs its day in catalog/additions.ts.
+  const first = `accordion action-bar alert-dialog autocomplete avatar badge banner brand breadcrumbs
+    button button-group calendar callout card carousel chart checkbox color-picker
+    command compare composer context date-picker datetime-picker description-list dialog
+    dropdown editor empty-state field file-picker file-upload filter-bar flag heading
+    heatmap hover-card icon input item kanban kbd meter navbar number-input otp-input
+    pagination password-input phone-input pillbox popover profile progress radio rating
+    resizable segmented select separator sidebar skeleton slider stat stepper switch
+    table tabs text textarea time-picker timeline toast toggle tooltip tree`;
+  const known = new Set(first.split(/\s+/));
+  const later = entries.map(({ id }) => id).filter((id) => !known.has(id));
+  assert.deepEqual(Object.keys(added).sort(), later.sort(), 'catalog/additions.ts knows the day');
+  const last = Object.values(added).sort().at(-1);
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const marked = async (day) => {
+    await page.clock.setFixedTime(new Date(day));
+    await page.goto(origin + '/components/');
+    const tiles = page
+      .locator('.gallery-tile')
+      .filter({ has: page.getByText('New', { exact: true }) });
+    await expect(page.locator('.gallery-tile').first()).toBeVisible();
+    const ids = await tiles.evaluateAll((all) => all.map((tile) => tile.dataset.catalogEntry));
+    const rail = page
+      .locator('.sidebar .rail-scroll a')
+      .filter({ has: page.locator('[data-fui="badge"]') });
+    assert.equal(await rail.count(), ids.length, 'the same marks in the side menu, ' + day);
+    return ids.sort();
+  };
+  const young = later.filter((id) => added[id] === last);
+  const seen = await marked(last + 'T12:00:00Z');
+  assert.deepEqual(
+    young.filter((id) => !seen.includes(id)),
+    [],
+    'New on its first day',
+  );
+  await page
+    .getByRole('button', { name: /^Search/ })
+    .first()
+    .click();
+  const name = entries.find(({ id }) => id === young[0]).name;
+  await page.keyboard.type(name);
+  const found = page.locator('.search-results a').filter({ hasText: name }).first();
+  await expect(found.locator('[data-fui="badge"]')).toHaveText('New');
+  const [year, month, day] = last.split('-').map(Number);
+  assert.deepEqual(await marked(new Date(Date.UTC(year, month, day, 1)).toISOString()), []);
+  await page.close();
+}
+
 async function checkSites(browser, origin) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const site = origin + '/examples/html/';
@@ -1270,6 +1326,7 @@ await withCatalog(async (browser, origin) => {
   await checkReturn(browser, origin);
   await checkSearch(browser, origin);
   await checkRail(browser, origin);
+  await checkNew(browser, origin);
   await checkSites(browser, origin);
   await checkMissingFile(browser, origin);
   await checkFirstPaint(browser, origin);
