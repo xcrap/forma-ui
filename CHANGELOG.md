@@ -137,7 +137,9 @@
 75. In Safari, the bar for chosen rows of a table appears, the arrow keys of the command palette keep their row under a resting mouse, and the words of an empty album leave when a picture is added.
 76. An amount is never broken inside its digits, in any browser.
 77. Suggestions follow the mouse in browsers that do not say how far it moved.
-78. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+78. A message that the page itself takes out of a toast region, as a swap of htmx does, is no longer read out, no longer counts for the others and gives the focus back.
+79. A pile of messages follows the height of the one in front, also after a phone was turned.
+80. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 

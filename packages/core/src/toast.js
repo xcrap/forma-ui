@@ -53,6 +53,8 @@ function createStack(region) {
   let hovered = false;
   let focused = false;
   let paused = false;
+  // The button in a message that has the focus, or had it when it was taken out of the page.
+  let held;
   let returnFocus;
   // The one around it. Once that has closed, nothing in it can have the focus back.
   let dialog;
@@ -74,7 +76,18 @@ function createStack(region) {
       return;
     }
     if (!host.isConnected) follow();
+    // The page can take a message out by itself, also the one that has the focus.
+    const gone = entries.filter(({ element }) => !element.isConnected);
+    const nowhere = !doc.activeElement || doc.activeElement === doc.body;
+    if (nowhere && gone.some(({ element }) => held && element.contains(held))) {
+      sync({ focus: false });
+      goBack();
+    }
+    for (const entry of gone) close(entry);
   });
+  // Its words break in other places when a phone is turned, or when the styles or letters are late.
+  let front;
+  const resized = new win.ResizeObserver(measure);
   function watchRemoval() {
     removal.disconnect();
     if (!region.isConnected) return;
@@ -120,6 +133,7 @@ function createStack(region) {
     target.addEventListener(
       'focusin',
       (event) => {
+        held = event.target;
         if (event.relatedTarget && !target.contains(event.relatedTarget)) {
           returnFocus = event.relatedTarget;
           dialog = returnFocus.closest('dialog');
@@ -129,7 +143,17 @@ function createStack(region) {
       },
       { signal },
     );
-    target.addEventListener('focusout', () => sync({ focus: false }), { signal });
+    target.addEventListener(
+      'focusout',
+      () => {
+        sync({ focus: false });
+        // Chrome says it just before it takes something out, and Safari does not say it then.
+        queueMicrotask(() => {
+          if (held?.isConnected && !host.contains(focusedIn(host))) held = undefined;
+        });
+      },
+      { signal },
+    );
   }
 
   /**
@@ -224,9 +248,11 @@ function createStack(region) {
     listeners?.abort();
     listeners = undefined;
     removal.disconnect();
+    resized.disconnect();
+    front = undefined;
     later.clear();
     hovered = focused = paused = false;
-    returnFocus = undefined;
+    held = returnFocus = undefined;
     if (host !== region) host.remove();
     host = region;
     region.removeAttribute('data-expanded');
@@ -427,8 +453,12 @@ function createStack(region) {
   }
   /** The messages under the front of a pile are as tall as that one. */
   function measure() {
-    const front = entries.findLast(({ closing }) => !closing)?.element;
-    if (front) host.style.setProperty('--_front', front.offsetHeight + 'px');
+    const element = entries.findLast(({ closing }) => !closing)?.element;
+    if (element) host.style.setProperty('--_front', element.offsetHeight + 'px');
+    if (element === front) return;
+    front = element;
+    resized.disconnect();
+    if (front) resized.observe(front);
   }
 
   /** On touch a message leaves over the edge that it is next to. */

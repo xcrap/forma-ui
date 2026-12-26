@@ -72,23 +72,36 @@ const checks = {
       const undo = '<button type="button" data-part="action">Undo</button>';
       const ready = plain(
         page,
-        holding(
-          written('The first story is saved and will be online at nine', 'data-tone="success"')
-            .replace('><div', '>' + icon + '<div')
-            .replace(/<.div>$/, undo + '</div>') + written('The second one waits for its pictures'),
-        ),
+        // Safari draws a page with hardly a word on it only when all of it is here.
+        `<p>${'Words of a page. '.repeat(20)}</p>` +
+          holding(
+            written(
+              'The first story is saved and will be online at nine',
+              'data-tone="success" data-duration="0"',
+            )
+              .replace('><div', '>' + icon + '<div')
+              .replace(/<.div>$/, undo + '</div>') +
+              written('The second one waits for its pictures', 'data-duration="0"'),
+          ),
       );
+      // Or a check that fails before it would only say that the page was closed.
+      ready.catch(() => {});
       await expect(toasts(page)).toHaveCount(2);
       await expect(page.locator('#region')).toHaveCSS('position', 'fixed');
       const look = () =>
-        page.evaluate(() =>
-          Array.from(document.querySelectorAll('[data-fui="toast"], [data-fui="toast"] > *'))
+        page.evaluate(async () => {
+          // The letters of the page are a file of their own, and words are not as wide before it is
+          // here. The layout asks for it. Not fonts.ready, which waits in Safari for the script too.
+          document.body.getBoundingClientRect();
+          const fonts = Array.from(document.fonts).filter(({ status }) => status === 'loading');
+          await Promise.all(fonts.map((font) => font.loaded));
+          return Array.from(document.querySelectorAll('[data-fui="toast"], [data-fui="toast"] > *'))
             .filter((part) => part.dataset.part !== 'dismiss')
             .map((part) => {
               const { x, y, width, height } = part.getBoundingClientRect();
               return [part.dataset.part ?? part.dataset.fui, x, y, width, height].join(' ');
-            }),
-        );
+            });
+        });
       await expect
         .poll(() => page.evaluate(() => document.getAnimations().length), { timeout: patience })
         .toBe(0);
@@ -134,12 +147,16 @@ const checks = {
     },
     'takes what comes later, and not what comes again': async ({ page, expect, assert }) => {
       await hear(page);
-      await plain(page, holding(written('Two') + written('One'), 'data-position="top"'));
+      // They stay, however long the machine takes.
+      const staying = (words) => written(words, 'data-duration="0"');
+      await plain(page, holding(staying('Two') + staying('One'), 'data-position="top"'));
       await page.evaluate(async () => {
         const { notify } = await import('/forma/src/index.js');
-        notify(document.querySelector('#region'), 'Three');
+        notify(document.querySelector('#region'), 'Three', { duration: 0 });
       });
       assert.deepEqual(await wordsOf(page), ['Three', 'Two', 'One'], 'the newest is at the edge');
+      const heard = () => page.evaluate(() => window.heard);
+      await expect.poll(heard).toEqual(['Two', 'One']);
       // The page that Turbo keeps, and the one that comes back with it.
       await page.evaluate(() => {
         window.kept = document.body.cloneNode(true);
@@ -149,18 +166,69 @@ const checks = {
       await expect(toasts(page)).toHaveCount(0);
       await page.evaluate(
         (html) => document.body.insertAdjacentHTML('beforeend', html),
-        `<div>${holding(written('A new region')).replace('id="region"', '')}</div>`,
+        `<div>${holding(staying('A new region')).replace('id="region"', '')}</div>`,
       );
+      // The first one is gone again before it could be said.
       await page.evaluate(
-        (html) => document.querySelector('#region').insertAdjacentHTML('beforeend', html),
-        written('In the old one'),
+        async ([gone, html]) => {
+          const region = document.querySelector('#region');
+          region.insertAdjacentHTML('beforeend', gone);
+          await new Promise((resolve) => setTimeout(resolve));
+          region.lastElementChild.remove();
+          region.insertAdjacentHTML('beforeend', html);
+        },
+        [staying('Gone at once'), staying('In the old one')],
       );
       await expect(page.getByRole('button', { name: 'Dismiss notification' })).toHaveCount(2);
-      await expect
-        .poll(() => page.evaluate(() => window.heard))
-        .toEqual(['A new region', 'In the old one']);
+      await expect.poll(heard).toEqual(['Two', 'One', 'A new region', 'In the old one']);
       await page.evaluate(() => dispatchEvent(new Event('pagehide')));
       await expect(toasts(page), 'the page is kept for Back').toHaveCount(0);
+    },
+    'a message that the page takes out is gone for the others too': async (tools) => {
+      const { page, expect } = tools;
+      const long = 'A message that needs more than one line, because it says a good deal. '.repeat(
+        3,
+      );
+      const staying = (words) => written(words, 'data-duration="0"');
+      await plain(
+        page,
+        '<button id="before">Before</button>' + holding(staying('One') + staying(long)),
+      );
+      await expect(page.getByRole('button', { name: 'Dismiss notification' })).toHaveCount(2);
+      const front = () =>
+        page.evaluate(() => {
+          const last = [...document.querySelectorAll('[data-fui="toast"]')].at(-1);
+          const said = document.querySelector('#region').style.getPropertyValue('--_front');
+          return parseFloat(said) - last.offsetHeight;
+        });
+      await expect.poll(front).toBe(0);
+      const { width, height } = page.viewportSize();
+      const tall = () =>
+        toasts(page)
+          .last()
+          .evaluate((toast) => toast.offsetHeight);
+      const wide = await tall();
+      await page.setViewportSize({ width: 320, height });
+      await expect.poll(tall).toBeGreaterThan(wide);
+      await expect.poll(front, 'after a phone was turned').toBe(0);
+      await page.setViewportSize({ width, height });
+      await page.locator('#before').focus();
+      await page.getByRole('button', { name: 'Dismiss notification' }).last().focus();
+      await toasts(page)
+        .last()
+        .evaluate((toast) => toast.remove());
+      await expect.poll(front, 'the height of the pile').toBe(0);
+      await expect(page.locator('#before'), 'the focus goes back').toBeFocused();
+      // One of the script says that it has gone, and the last one leaves nothing on top of the page.
+      await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        const onDismiss = (reason) => (window.reason = reason);
+        notify(document.querySelector('#region'), 'Two', { duration: 0, onDismiss });
+      });
+      await expect(page.locator('#region:popover-open')).toHaveCount(1);
+      await page.evaluate(() => document.querySelector('#region').replaceChildren());
+      await expect.poll(() => page.evaluate(() => window.reason)).toBe('program');
+      await expect(page.locator('#region:popover-open')).toHaveCount(0);
     },
     'does not say it again after Back': async ({ page, expect, assert }) => {
       const { server, origin } = await flashing();
