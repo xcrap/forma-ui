@@ -187,6 +187,7 @@ try {
   assert.deepEqual(articleCard.examples, []);
   assert.match(run(['docs', 'card']), /omit the script/);
   assert.match(run(['search', 'confirm', 'delete']), /fui docs alert-dialog/);
+  assert.equal(run(['search', '--', '--fui-gallery-gap']), run(['search', '--fui-gallery-gap']));
 
   for (const [id, format, example] of [
     ['alert-dialog', 'html'],

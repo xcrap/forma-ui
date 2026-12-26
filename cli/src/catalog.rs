@@ -672,11 +672,13 @@ pub fn run(command: &str, args: &[String]) -> Result<(), String> {
                 json,
             )?,
             "search"
-                if args
-                    .iter()
-                    .all(|arg| !arg.starts_with('-') || arg.starts_with("--fui-")) =>
+                if args.iter().all(|arg| {
+                    !arg.starts_with('-') || arg.starts_with("--fui-") || *arg == "--"
+                }) =>
             {
-                search(&data, &args.join(" "), json)?
+                // `--` says that what follows is no option, as in other programs.
+                let words = args.iter().filter(|arg| **arg != "--");
+                search(&data, &words.copied().collect::<Vec<_>>().join(" "), json)?
             }
             _ => return Err(format!("Invalid arguments. Run fui {command} --help.")),
         }
