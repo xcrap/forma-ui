@@ -3651,6 +3651,21 @@
     --_frame-bar: inherit;
     --_frame-bar-opacity: inherit;
   }
+  /* Safari does not pass a variable on that :has() has changed, so there the rule goes to the bar. */
+  @supports (-webkit-nbsp-mode: space) {
+    [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked)
+      > [data-part='selection']:not([data-fui], [data-empty]) {
+      visibility: visible;
+      opacity: 1;
+    }
+    [data-fui='table-frame']:has(tbody > tr > :first-child > [data-fui='checkbox']:checked):has(
+        > [data-part='selection']:not([data-fui], [data-empty])
+      )
+      > [data-part='toolbar']
+      > :not([data-part='heading']) {
+      visibility: hidden;
+    }
+  }
   /* What lies under the bar cannot be seen, so the keys do not go there either. */
   [data-fui='table-frame'] > [data-part='toolbar'],
   [data-fui='table-frame'] > [data-part='toolbar'] > :not([data-part='heading']) {
