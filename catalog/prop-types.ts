@@ -1363,6 +1363,7 @@ export const propTypes: Readonly<Record<string, Readonly<Record<string, string>>
     dismissLabel: 'string',
     onDismiss: '(event) => void',
     show: "'changes'",
+    changed: 'boolean | number',
     onChanges: '(event) => void',
     confirmLeave: 'boolean',
     selection: 'boolean',

@@ -38,6 +38,7 @@
 11. "Saved" after a redirect: write a toast into the `toast-region` of the page that your server sends. It gets its close button and its time, is read out once, and does not come back with the Back button. Without JavaScript it stays as a plain message.
 12. React: `level` sets the heading of `CardTitle`, `TimelineGroup` and the lanes of `Kanban`, so the title of a sign-in card can be the `h1` of the page.
 13. The guides show how to sort a table on the server, put uploads into a gallery, ask before somebody leaves a page with changes, and notice that two people have changed the same record.
+14. `data-changed` on an action bar (`changed`) says that a form starts with changes, such as an answer with what the server has refused.
 
 ### Tailwind and the fui command
 
@@ -123,7 +124,13 @@
 62. With more contrast, chosen dates, filters, links and editor buttons, pills and kanban cards have an edge. In forced colors, the current slide, lane dots, named swatches and labels on pictures can be seen.
 63. Without JavaScript, hidden elements with `data-page` that are not ours stay hidden.
 64. A time picker without a last time lists the times of one day, each once, and nothing before its first one.
-65. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+65. The action bar is still there after the Back button, and after a reload in Firefox, when the form has changes that are not saved, and it asks before they are lost.
+66. Without `multiple`, a new file takes the place of the one from the server, which comes back when the new one is removed or the form is reset.
+67. What the server says about a value goes with the next change in every component with a label of its own, and is red in radio groups and settings rows too.
+68. A phone field keeps the country of its number after the Back button in Safari.
+69. Fields in a React `<Activity>` still say what is wrong when the page is shown again.
+70. Without JavaScript, the file button stays inside its frame.
+71. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
