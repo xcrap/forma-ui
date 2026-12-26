@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { parseHTML } from 'linkedom';
 import postcss from 'postcss';
 import { catalogData } from './catalog-data.mjs';
+import { guidePages } from './guide-pages.mjs';
+import { markdown } from './markdown.mjs';
 
 const root = new URL('../', import.meta.url);
 const read = async (name) => (await readFile(new URL(name, root), 'utf8')).replaceAll('\r\n', '\n');
@@ -179,10 +181,27 @@ function pathsByComponent(entries) {
   return paths;
 }
 
-// Helpers live in guides, separate from the component and pattern counts. Reuse their
-// published examples and point each export to the section that explains it.
-async function guideReferences(data) {
-  const sections = {
+/** The guides of the site as text, with links that work outside it. */
+function guideTexts(data, pages, homepage) {
+  const list = (items) =>
+    `<ul>${items.map(({ id, name, text }) => `<li><code>fui docs ${id}</code> ${name}. ${text}</li>`).join('')}</ul>`;
+  const guides = data.guides
+    .filter(({ id }) => id !== 'guides' && pages[id])
+    .map(({ description, ...guide }) => ({ ...guide, text: description }));
+  // A list says how to get what is on it. The code of each pattern is an entry of its own.
+  const texts = { ...pages, guides: list(guides), patterns: list(data.recipes) };
+  const top = homepage.replace(/\/$/, '');
+  const linkTo = (href) => (href.startsWith('/') ? top + href : href);
+  for (const id of Object.keys(texts))
+    texts[id] = markdown(texts[id], linkTo).replaceAll('\r\n', '\n');
+  return texts;
+}
+
+// Every page of the site that explains something. Helpers live in guides too, separate from the
+// component and pattern counts. Reuse their published examples and point each export to the section
+// that explains it.
+async function guideReferences(data, texts) {
+  const helpers = {
     stack: [
       [
         'stack',
@@ -221,12 +240,12 @@ async function guideReferences(data) {
       ],
     ],
   };
+  const wordsOf = (place) => (data.searchWords[place] ?? '').split(' ').filter(Boolean);
   const guides = [];
-  for (const { id, name } of data.guides) {
-    const exports = data.allExportsFor(id);
-    if (!exports.length) continue;
+  for (const { id, name, description } of data.guides) {
+    if (!texts[id]) continue;
     const examples = [];
-    for (const [section, file, title, , keywords = []] of sections[id]) {
+    for (const [section, file, title, , keywords = []] of helpers[id] ?? []) {
       const source = 'catalog/guides/' + file;
       const react = await read(source + '.tsx');
       const html =
@@ -257,12 +276,19 @@ async function guideReferences(data) {
       name,
       category: 'Guide',
       pattern: false,
-      exports,
+      exports: data.allExportsFor(id),
       url: data.addressOf(id),
-      description: sections[id].map((section) => section[3]).join(' '),
+      description: [description, ...(helpers[id] ?? []).map((helper) => helper[3])].join(' '),
       aliases: examples.flatMap((example) => example.keywords),
+      words: wordsOf(id),
+      sections: Object.entries(data.guideSections[id] ?? {}).map(([section, title]) => ({
+        id: section,
+        name: title,
+        words: wordsOf(id + '?section=' + section),
+      })),
+      text: texts[id],
       // What belongs to no component is set for the whole theme.
-      names: id === 'theming' ? data.themeVariables.map((variable) => '--fui-' + variable) : [],
+      names: id === 'tokens' ? data.themeVariables.map((variable) => '--fui-' + variable) : [],
       api: [],
       parts: [],
       tokens: [],
@@ -320,12 +346,17 @@ const namesIn = ({ attributeOwners, propsIn }, id, api) =>
     ...api.flatMap(({ react }) => propsIn(react).map(({ name }) => name)),
   ]);
 
-/** The native CLI and published Markdown read the same versioned snapshot. */
-export async function agentCatalog() {
-  const [data, preview, manifest] = await Promise.all([
+/**
+ * The native CLI and published Markdown read the same versioned snapshot. `drawn` are the pages of
+ * guidePages(), when they have been drawn already.
+ */
+export async function agentCatalog(drawn) {
+  const [data, preview, manifest, published, pages] = await Promise.all([
     catalogData({ agent: true }),
     read('catalog/styles/preview.css'),
     read('package.json'),
+    read('packages/package.json'),
+    drawn ?? guidePages().then(({ pages }) => pages),
   ]);
   const layout = layoutFor(preview, data);
   const paths = pathsByComponent(data.entries);
@@ -377,7 +408,11 @@ export async function agentCatalog() {
       examples,
     });
   }
-  const [guides, patterns] = await Promise.all([guideReferences(data), patternReferences(data)]);
+  const texts = guideTexts(data, pages, JSON.parse(published).homepage);
+  const [guides, patterns] = await Promise.all([
+    guideReferences(data, texts),
+    patternReferences(data),
+  ]);
   const { version } = JSON.parse(manifest);
   const schemaVersion = 1;
   const buildId = createHash('sha256')

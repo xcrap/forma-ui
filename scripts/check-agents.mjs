@@ -15,8 +15,10 @@ import { delimiter, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
+import { guideIds } from '../catalog/addresses.ts';
 import { catalogData } from './catalog-data.mjs';
 import { releaseBinary } from './cli-environment.mjs';
+import { guidePages } from './guide-pages.mjs';
 import { patience } from './patience.mjs';
 
 process.chdir(fileURLToPath(new URL('../', import.meta.url)));
@@ -45,16 +47,24 @@ function run(args, { status = 0, viaPackage = false, cwd = dir } = {}) {
   return result.stdout;
 }
 const json = (args, options) => JSON.parse(run([...args, '--json'], options));
+// The lists that the site uses.
+const data = await catalogData({ agent: true });
 
-/** Every name in the reference leads to all that document it, by the lists that the site uses. */
+/** Every name in the reference, and every word for a guide, leads to all that it belongs to. */
 async function checkNames() {
-  const { attributeOwners, entries, propsIn, reference, styling, themeVariables } =
-    await catalogData({ agent: true });
+  const { attributeOwners, entries, propsIn, reference, styling, themeVariables } = data;
   const owners = new Map(Object.entries(attributeOwners));
   const add = (name, id) => owners.set(name, [...(owners.get(name) ?? []), id]);
   for (const [id, variables] of Object.entries(styling))
     for (const { name } of variables) add(name, id);
-  for (const name of themeVariables) add('--fui-' + name, 'theming');
+  for (const name of themeVariables) add('--fui-' + name, 'tokens');
+  for (const { id } of catalog.guides) {
+    const places = Object.keys(data.guideSections[id] ?? {}).map((part) => id + '?section=' + part);
+    for (const place of [id, ...places])
+      // "to" alone asks for nothing.
+      for (const word of data.searchWords[place]?.split(' ') ?? [])
+        if (word !== 'to') add(word, id);
+  }
   for (const { id, api } of entries)
     for (const { react } of api ?? reference[id])
       for (const { name } of propsIn(react)) add(name, id);
@@ -133,12 +143,42 @@ try {
     ['var(--fui-gallery-gap)', 'gallery'],
     ['data-icon', 'icon'],
     ['data-look', 'theming', 'default'],
+    // A task comes before what a guide says of it.
+    ['form validation', 'field', 'validation-message'],
   ]) {
     const first = json(['search', query]).results[0];
     assert.equal(first?.id, id, query);
     if (example) assert.equal(first.examples[0]?.id, example, query);
   }
   assert.equal(json(['search', 'aabsnook']).results.length, 0);
+  // Every page of the site that explains something is here as the same text.
+  const { pages } = await guidePages();
+  assert.ok(guideIds.every((id) => Object.hasOwn(pages, id)));
+  for (const id of Object.keys(pages)) {
+    const { name, description } = data.guides.find((guide) => guide.id === id);
+    const guide = json(['docs', id]);
+    assert.equal(guide.name, name);
+    assert.equal(guide.category, 'Guide');
+    assert.equal(guide.url, data.addressOf(id));
+    const shown = run(['docs', id]);
+    assert.ok(shown.includes(description) && shown.includes(guide.text.trimEnd()), id);
+    for (const [, heading] of id === 'guides' ? [] : pages[id].matchAll(/<h2[^>]*>([^<]+)</g))
+      assert.ok(guide.text.includes(heading), id + ' has ' + heading);
+    // Its links lead to the site, from wherever it is read.
+    assert.doesNotMatch(guide.text, /\]\([/.]/, id);
+    for (const query of [id, name]) assert.equal(json(['search', query]).results[0].id, id, query);
+    for (const [section, title] of Object.entries(data.guideSections[id] ?? {})) {
+      const urls = json(['search', title]).results.map(({ url }) => url);
+      const own = [guide.url, data.addressOf(id + '?section=' + section)];
+      assert.ok(
+        urls.some((url) => own.includes(url)),
+        title + ' is in ' + id,
+      );
+    }
+    if (!guide.examples.length)
+      assert.match(json(['docs', id, '--format', 'react'], { status: 2 }).error, /Run fui docs/);
+    assert.ok(json(['docs', 'guides']).text.includes(id === 'guides' ? '' : 'fui docs ' + id));
+  }
   // The patterns are whole parts of a page. They are only written in React.
   assert.ok(catalog.patterns.length > 0);
   for (const { id, examples } of catalog.patterns) {
@@ -157,6 +197,7 @@ try {
     ['modal', 'dialog'],
     ['dilog', 'dialog'],
     ['stak', 'stack'],
+    ['htmx', 'server-html'],
   ])
     assert.match(json(['docs', asked], { status: 2 }).error, new RegExp(`fui docs ${meant}\\?`));
   assert.match(json(['docs', 'data-format'], { status: 2 }).error, /Run fui search data-format/);

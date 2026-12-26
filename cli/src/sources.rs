@@ -387,6 +387,8 @@ pub struct WatchPlan {
     pub absent: Vec<PathBuf>,
     /// Folders that nobody may read, such as those of a database, and why.
     pub unreadable: BTreeMap<PathBuf, String>,
+    /// The icons that the stylesheets of the project add.
+    pub icons: BTreeSet<String>,
 }
 
 impl WatchPlan {
@@ -650,6 +652,7 @@ impl Sheet {
         plan.roots.insert(file.parent().unwrap().to_owned());
         plan.exact.insert(file.clone());
         let css = text(&file).map_err(|error| format!("{}: {error}", file.display()))?;
+        plan.icons.extend(crate::scan::icons(&css));
         // Skip comments and strings as whole tokens so commented @source rules
         // and example text in CSS content do not opt files into the build.
         static TOKEN: LazyLock<Regex> = LazyLock::new(|| {

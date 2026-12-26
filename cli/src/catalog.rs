@@ -12,7 +12,8 @@ const SEARCH: &str = r#"fui search <query> [--json]
   fui search --fui-gallery-gap"#;
 const DOCS: &str = r#"fui docs <component|pattern|guide> [--format html|tailwind|react] [--example name] [--json | --code]
   Show one example and its reference. Defaults to the first HTML example. Patterns such as
-  sign-in are whole parts of a page, and only written in React.
+  sign-in are whole parts of a page, and only written in React. Guides such as installation
+  and uploads are pages of the site as text. fui docs guides lists them all.
   --json includes metadata and any separate layout CSS.
   --code prints just the selected source for copying into a template or TSX file.
   fui docs dialog --example closes-after-saving --format react"#;
@@ -79,6 +80,33 @@ fn guide_example<'a>(item: &'a Value, key: &str) -> Option<&'a Value> {
             compact(text(&ex["name"])) == key || strings(&ex["keywords"]).any(|word| word == key)
         })
         .or_else(|| examples.first())
+}
+
+/// The guide with the part of it that has all the words of a question, if there is one.
+fn guide_about(item: &Value, terms: &[&str], loose: bool) -> Option<Value> {
+    let about = |place: &Value| {
+        strings(&place["words"])
+            .chain([text(&place["id"]), text(&place["name"])])
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_ascii_lowercase()
+    };
+    let page = about(item);
+    let missing = terms
+        .iter()
+        .filter(|word| !matches_word(word, &page, loose))
+        .collect::<Vec<_>>();
+    let mut result = summary(item);
+    result["examples"] = json!([]);
+    if !missing.is_empty() {
+        let part = rows(&item["sections"]).iter().find(|part| {
+            let part = about(part);
+            missing.iter().all(|word| matches_word(word, &part, loose))
+        })?;
+        result["url"] = json!(format!("{}#{}", text(&item["url"]), text(&part["id"])));
+        result["section"] = part["name"].clone();
+    }
+    Some(result)
 }
 
 /// "form" is not "formatting" and "stat" is not "status", but "tab" is "tabs". `loose` also
@@ -269,6 +297,9 @@ fn search(data: &Value, query: &str, json: bool) -> Result<String, String> {
             text(&item["id"]),
             text(&item["description"])
         ));
+        if let Some(section) = item["section"].as_str() {
+            out.push_str(&format!("  under {section}\n"));
+        }
         for ex in rows(&item["examples"])
             .iter()
             .filter(|ex| ex["id"] != "default")
@@ -293,6 +324,7 @@ fn matching(data: &Value, key: &str, terms: &[&str], loose: bool) -> Vec<Value> 
     // "Disabled range" is no answer to "range slider".
     let off = |title: &str| words(title).any(|word| word == "disabled");
     let mut found = Vec::new();
+    let mut guides = Vec::new();
     let mut by_name = Vec::new();
     for item in references(data) {
         let name = format!("{} {}", text(&item["id"]), text(&item["name"])).to_ascii_lowercase();
@@ -305,9 +337,12 @@ fn matching(data: &Value, key: &str, terms: &[&str], loose: bool) -> Vec<Value> 
         .to_ascii_lowercase();
         let aliases = strings(&item["aliases"]).collect::<Vec<_>>();
         let exact = identity(item, key);
-        // Guide helpers have their own examples, but don't compete with task searches.
         let alias = aliases.iter().position(|v| compact(v) == key);
+        // A guide doesn't compete with task searches. It comes after what does the task.
         if item["category"] == "Guide" && exact == 0 && alias.is_none() {
+            // "react" says nothing of a task, and here it is all that was asked.
+            let asked = if terms.is_empty() { &[key][..] } else { terms };
+            guides.extend(guide_about(item, asked, loose));
             continue;
         }
         let primary =
@@ -387,6 +422,7 @@ fn matching(data: &Value, key: &str, terms: &[&str], loose: bool) -> Vec<Value> 
     let mut results = found
         .into_iter()
         .map(|(_, result)| result)
+        .chain(guides)
         .collect::<Vec<_>>();
     if results.is_empty() {
         by_name.sort_by_key(|(words, _)| std::cmp::Reverse(*words));
@@ -397,7 +433,14 @@ fn matching(data: &Value, key: &str, terms: &[&str], loose: bool) -> Vec<Value> 
 
 /// What someone means with another name for a component ("modal") or a slip ("dilog").
 fn suggestion<'a>(data: &'a Value, key: &str) -> Option<&'a str> {
-    let alias = |item: &Value| strings(&item["aliases"]).position(|name| compact(name) == key);
+    let alias = |item: &Value| {
+        let parts = rows(&item["sections"]).iter();
+        let at = strings(&item["aliases"])
+            .chain(strings(&item["words"]))
+            .chain(parts.flat_map(|part| strings(&part["words"])))
+            .position(|name| compact(name) == key)?;
+        Some((item["category"] == "Guide", at))
+    };
     references(data)
         .filter_map(|item| Some((alias(item)?, text(&item["id"]))))
         .min_by_key(|(at, _)| *at)
@@ -406,6 +449,41 @@ fn suggestion<'a>(data: &'a Value, key: &str) -> Option<&'a str> {
             let ids = references(data).map(|item| text(&item["id"])).collect();
             crate::check::closest(key, &ids)
         })
+}
+
+/// A page of the site that explains something, as Markdown.
+fn guide(data: &Value, item: &Value, page: &str, json: bool) -> String {
+    let examples = rows(&item["examples"]);
+    if json {
+        let mut result = summary(item);
+        result["exports"] = item["exports"].clone();
+        result["format"] = json!("markdown");
+        result["text"] = json!(page);
+        result["examples"] = examples.iter().map(example_ref).collect();
+        return response(data, result);
+    }
+    let mut lines = vec![
+        text(&item["name"]).to_owned(),
+        text(&item["description"]).to_owned(),
+        format!("\n{}\n", page.trim_end()),
+    ];
+    lines.extend(example_ids(examples));
+    lines.push(address(item));
+    lines.join("\n") + "\n"
+}
+
+fn example_ids(examples: &[Value]) -> Option<String> {
+    let ids = examples.iter().map(|ex| text(&ex["id"]));
+    (examples.len() > 1).then(|| {
+        format!(
+            "\nExamples (--example)  {}",
+            ids.collect::<Vec<_>>().join(", ")
+        )
+    })
+}
+
+fn address(item: &Value) -> String {
+    env!("CARGO_PKG_HOMEPAGE").to_owned() + text(&item["url"])
 }
 
 fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
@@ -449,11 +527,10 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
     }
     let id = id.ok_or("Choose a component, such as fui docs dialog.")?;
     let key = compact(id);
-    let item = references(data)
+    let (rank, item) = references(data)
         .map(|item| (identity(item, &key), item))
         .filter(|(rank, _)| *rank > 0 && !key.is_empty())
         .max_by_key(|(rank, _)| *rank)
-        .map(|(_, item)| item)
         .ok_or_else(|| match suggestion(data, &key) {
             _ if technical(id) && !documenting(data, id, false).is_empty() => {
                 format!("'{id}' is a name in the reference. Run fui search {id} to find where.")
@@ -462,6 +539,20 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
             None => format!("Unknown component '{id}'. Run fui search to find a component."),
         })?;
     let examples = rows(&item["examples"]);
+    // `stack` is the guide, and Theme one export with its example.
+    if let Some(page) = item["text"].as_str() {
+        let whole = format.is_none() && example_id.is_none() && !raw;
+        if whole && (rank == 3 || examples.is_empty()) {
+            return Ok(guide(data, item, page, json));
+        }
+        if examples.is_empty() {
+            return Err(format!(
+                "The guide {} has no examples of its own. Run fui docs {} for all of it.",
+                text(&item["name"]),
+                text(&item["id"])
+            ));
+        }
+    }
     let example_id = example_id
         .unwrap_or_else(|| guide_example(item, &key).map_or("default", |ex| text(&ex["id"])));
     let example = examples
@@ -543,15 +634,8 @@ fn docs(data: &Value, args: &[&str], json: bool) -> Result<String, String> {
         lines.push("\nKeyboard".into());
         lines.extend(strings(&item["keyboard"]).map(|s| format!("  {s}")));
     }
-    if examples.len() > 1 {
-        let ids = examples
-            .iter()
-            .map(|ex| text(&ex["id"]))
-            .collect::<Vec<_>>()
-            .join(", ");
-        lines.push(format!("\nExamples (--example)  {ids}"));
-    }
-    lines.push(env!("CARGO_PKG_HOMEPAGE").to_owned() + text(&example["url"]));
+    lines.extend(example_ids(examples));
+    lines.push(address(example));
     Ok(lines.join("\n") + "\n")
 }
 
@@ -818,6 +902,53 @@ mod tests {
         );
         let error = docs(&data, &["sign-in", "--format", "html"], true).unwrap_err();
         assert!(error.contains("--format react"), "{error}");
+    }
+
+    #[test]
+    fn guides_are_found_and_shown_as_text() {
+        let mut data = fixture();
+        data["guides"] = json!([
+            {"id":"uploads","name":"Uploads","category":"Guide","url":"/guides/uploads/",
+             "description":"Files in parts.","text":"## In PHP\n\nText.\n","examples":[],
+             "words":["dialog"],
+             "sections":[{"id":"php","name":"A server in PHP","words":["cookies"]}]},
+            {"id":"stack","name":"Stack and cluster","category":"Guide","url":"/guides/stack/",
+             "description":"Even space.","text":"## Stack\n","exports":["Stack","Cluster"],
+             "examples":[{"id":"default","name":"Stack","html":"<div></div>\n","url":"/guides/stack/#stack"},
+                {"id":"cluster","name":"Cluster","html":"<p></p>\n","url":"/guides/stack/#cluster"}]}]);
+        let hits = |query| parse(search(&data, query, true))["results"].clone();
+        assert_eq!(hits("uploads")[0]["url"], "/guides/uploads/");
+        for query in ["cookies", "server in php", "uploads with cookies"] {
+            let first = &hits(query)[0];
+            assert_eq!(first["url"], "/guides/uploads/#php", "{query}");
+            assert_eq!(first["section"], "A server in PHP");
+        }
+        // What does a task comes before what a guide says of it.
+        assert_eq!(hits("dialog")[0]["id"], "dialog");
+        assert_eq!(rows(&hits("dialog")).last().unwrap()["id"], "uploads");
+
+        let shown = docs(&data, &["uploads"], false).unwrap();
+        assert!(shown.starts_with("Uploads\nFiles in parts.\n\n## In PHP\n\nText.\n"));
+        assert!(shown.ends_with("/guides/uploads/\n"));
+        let page = parse(docs(&data, &["Uploads"], true));
+        assert_eq!(page["text"], "## In PHP\n\nText.\n");
+        assert_eq!(page["format"], "markdown");
+        for option in [&["--code"][..], &["--format", "react"], &["--example", "a"]] {
+            let error = docs(&data, &[&["uploads"], option].concat(), false).unwrap_err();
+            assert!(error.contains("fui docs uploads"), "{error}");
+        }
+        assert!(
+            docs(&data, &["cookies"], false)
+                .unwrap_err()
+                .contains("fui docs uploads?")
+        );
+        // The name of a guide is the whole page, the name of an export its example.
+        assert_eq!(parse(docs(&data, &["stack"], true))["text"], "## Stack\n");
+        assert_eq!(
+            docs(&data, &["stack", "--code"], false).unwrap(),
+            "<div></div>\n"
+        );
+        assert_eq!(parse(docs(&data, &["Cluster"], true))["code"], "<p></p>\n");
     }
 
     #[test]

@@ -3,10 +3,10 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { runnerImport } from 'vite';
 import { addressOf, linked, routeIn } from '../catalog/addresses.ts';
 import { agentCatalog } from './agent-catalog.mjs';
 import { agentPages } from './agent-pages.mjs';
+import { guidePages } from './guide-pages.mjs';
 
 /*
   A file for every page of the docs, made from index.html: with its own title and description, and
@@ -25,15 +25,6 @@ function put(html, pattern, text) {
   return html.replace(pattern, (_, before) => before + text);
 }
 
-/** A guide or a list, from the parts in catalog/without-script. */
-const drawPlain = (page) =>
-  renderToStaticMarkup(createElement(page))
-    // The heading of the page is there already, and so is an address for each part of it.
-    .replace(/<header class="doc-heading">[^]*?<\/header>/, '')
-    // What a choice is answered with. Nothing can be chosen here.
-    .replace(/<p[^>]* aria-live=[^>]*>[^]*?<\/p>/g, '')
-    .replaceAll(' id="doc-', ' id="');
-
 /** The Markdown version of a page, for a reader that asks for text. Not every page has one. */
 const markdownOf = (route, { pages }) =>
   isComponent(route) || (route !== 'guides' && Object.hasOwn(pages, route))
@@ -49,7 +40,7 @@ const exampleOf = async (route) =>
 /** What follows the heading while there is no JavaScript. */
 async function withoutScript(route, { intros, pages, catalog }) {
   const list = '<a href="/components/">All components</a>';
-  if (Object.hasOwn(pages, route)) return drawPlain(pages[route]);
+  if (Object.hasOwn(pages, route)) return pages[route];
   if (route === 'showcase') return readSource('catalog/without-script/showcase.html');
   if (route === 'components') {
     const links = Object.keys(intros)
@@ -179,50 +170,27 @@ export const unknownPage = () => ({
   },
 });
 
-const plain = (name) =>
-  fileURLToPath(new URL('../catalog/without-script/' + name, import.meta.url));
-/** The guides are drawn with the parts that need no script, where they ask for the usual ones. */
-const parts = [
-  /^\.\/(?:CodeBlock|GuidePage|NativePreview|language)$/,
-  /^\.\.\/(?:navigate|place)$/,
-  // formafui/react, which has its real address by now.
-  /[\\/]packages[\\/]react[\\/]src[\\/]index\.ts$/,
-];
-const plainParts = {
-  name: 'forma-plain-parts',
-  enforce: 'pre',
-  resolveId(id, from = '') {
-    // The page has its styles already.
-    if (id.endsWith('.css')) return '\0no-styles';
-    if (/[\\/]catalog[\\/]components[\\/]Guides\w*\.tsx$/.test(from))
-      return parts.some((part) => part.test(id)) ? plain('parts.tsx') : undefined;
-  },
-  load: (id) => (id === '\0no-styles' ? '' : undefined),
-};
-
-export function docsPages(resolveOptions) {
+export function docsPages() {
   let drawn;
   let mode;
   let outDir;
   /** All that the pages are written from, and the files for agents. */
   const read = async () => {
-    const [{ module }, catalog] = await Promise.all([
-      runnerImport(plain('pages.tsx'), {
-        configFile: false,
-        mode,
-        resolve: resolveOptions,
-        plugins: [plainParts],
-      }),
-      agentCatalog(),
-    ]);
-    const { intros, pages, guides } = module;
+    const { intros, pages, guides } = await guidePages(mode);
+    const catalog = await agentCatalog(pages);
     const docs = { intros, pages, catalog };
     const plainGuides = guides.flatMap(({ id, name, description }) => {
       const file = markdownOf(id, docs);
-      return file ? [{ file, name, description, html: drawPlain(pages[id]) }] : [];
+      return file ? [{ file, name, description, html: pages[id] }] : [];
     });
     return { ...docs, files: await agentPages(catalog, plainGuides) };
   };
+  // Once for all that is asked, until a file changes or it fails.
+  const all = () =>
+    (drawn ??= read().catch((error) => {
+      drawn = undefined;
+      throw error;
+    }));
   return {
     name: 'forma-docs-pages',
     configResolved(config) {
@@ -242,7 +210,7 @@ export function docsPages(resolveOptions) {
         )
           return next();
         try {
-          const text = (await (drawn ??= read())).files.get(path);
+          const text = (await all()).files.get(path);
           if (!text) {
             response.writeHead(404);
             return response.end();
@@ -255,7 +223,6 @@ export function docsPages(resolveOptions) {
           response.setHeader('Content-Type', type + '; charset=utf-8');
           response.end(text);
         } catch (error) {
-          drawn = undefined;
           next(error);
         }
       });
@@ -268,30 +235,30 @@ export function docsPages(resolveOptions) {
       if (!server) return html;
       const route = routeIn((originalUrl ?? '/').split(/[?#]/)[0].replace(/index\.html$/, ''));
       if (route === 'overview') return html;
-      return pageFrom(html, route, (drawn ??= await read()));
+      return pageFrom(html, route, await all());
     },
     async writeBundle() {
       const site = siteOf(process.env.SITE_URL);
       const start = await readFile(join(outDir, 'index.html'), 'utf8');
-      const all = await read();
+      const docs = await read();
       const write = async (file, page) => {
         await mkdir(dirname(join(outDir, file)), { recursive: true });
         await writeFile(join(outDir, file), page);
       };
       await Promise.all([
-        ...Array.from(all.files, ([path, text]) => write(path, text)),
+        ...Array.from(docs.files, ([path, text]) => write(path, text)),
         write('index.html', withSite(start, 'overview', site)),
         // Most hosts answer an unknown address with this file.
-        write('404.html', startingAt(site.top, await pageFrom(start, '', all))),
-        ...Object.keys(all.intros).map(async (route) =>
+        write('404.html', startingAt(site.top, await pageFrom(start, '', docs))),
+        ...Object.keys(docs.intros).map(async (route) =>
           write(
             addressOf(route).slice(1) + 'index.html',
-            withSite(await pageFrom(start, route, all), route, site),
+            withSite(await pageFrom(start, route, docs), route, site),
           ),
         ),
       ]);
       if (!site.full) return;
-      const places = ['overview', ...Object.keys(all.intros)]
+      const places = ['overview', ...Object.keys(docs.intros)]
         .map((route) => `<url><loc>${escape(site.full(addressOf(route)))}</loc></url>`)
         .join('\n');
       await write(

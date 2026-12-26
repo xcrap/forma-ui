@@ -43,6 +43,7 @@ for (const component of catalog.components) {
     for (const [, name] of html.matchAll(/\bdata-part=["']([\w-]+)["']/g)) knownParts.add(name);
   }
 }
+const drawn = await readFile('packages/core/src/essentials/assets/icons.css', 'utf8');
 const components = [
   ...new Set([
     ...names,
@@ -60,6 +61,7 @@ const data = {
   rules,
   scripts,
   knownParts: [...knownParts].sort(),
+  icons: Array.from(drawn.matchAll(/\[data-icon='([\w-]+)'\]/g), ([, name]) => name).sort(),
 };
 await writeFile(join(folder, 'library.json'), JSON.stringify(data));
 const included = [...assets, ...notices];

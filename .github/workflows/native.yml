@@ -14,6 +14,8 @@ on:
       - scripts/agent-catalog.mjs
       - scripts/build-forma.mjs
       - scripts/catalog-data.mjs
+      - scripts/guide-pages.mjs
+      - scripts/markdown.mjs
       - package-lock.json
       - .github/workflows/native.yml
   workflow_dispatch:

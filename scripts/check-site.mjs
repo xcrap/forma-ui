@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 import { chromium } from '@playwright/test';
 import { compile } from '@tailwindcss/node';
+import { createServer } from 'vite';
 import { expect, patience, quietOf } from './patience.mjs';
 import { addressOf, guideIds } from '../catalog/addresses.ts';
 import { browsers } from './build-forma.mjs';
@@ -864,6 +865,25 @@ async function checkPlainPages(browser, origin) {
   await page.close();
 }
 
+/** The development server has the same pages, also after somebody has asked for one as text. */
+async function checkDevelopment() {
+  const server = await createServer({ logLevel: 'error', server: { host: '127.0.0.1', port: 0 } });
+  try {
+    await server.listen();
+    const origin = 'http://127.0.0.1:' + server.httpServer.address().port;
+    for (const [path, start] of [
+      ['/guides/uploads.md', '# Uploads'],
+      ['/guides/uploads/', '<!doctype html>'],
+    ]) {
+      const answer = await fetch(origin + path);
+      assert.equal(answer.status, 200, path);
+      assert.ok((await answer.text()).startsWith(start), path);
+    }
+  } finally {
+    await server.close();
+  }
+}
+
 /** No page keeps the number of an older version. */
 async function checkVersions() {
   const { version } = JSON.parse(await read('package.json'));
@@ -1494,6 +1514,7 @@ await withCatalog(async (browser, origin) => {
   await checkGuideList(browser, origin);
   await checkPlainPages(browser, origin);
   await checkVersions();
+  await checkDevelopment();
   await checkDefaults(browser, origin);
   await checkOldAddresses(await open(''), origin);
   await checkMoving(browser, origin);

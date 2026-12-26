@@ -2,7 +2,7 @@
 use regex::Regex;
 use serde_json::Value;
 use std::borrow::Cow;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::LazyLock;
 
@@ -129,8 +129,13 @@ fn resolved(value: &str) -> bool {
 /// The expression that starts here: up to the end of its argument, statement or
 /// joined string.
 fn operand(text: &str, start: usize, joined: bool) -> &str {
+    expression(text, start, 2000, joined)
+}
+
+/// The same for one that can be longer, such as a list of options.
+pub fn expression(text: &str, start: usize, length: usize, joined: bool) -> &str {
     let bytes = text.as_bytes();
-    let end = bytes.len().min(start + 2000);
+    let end = bytes.len().min(start.saturating_add(length));
     let mut depth = 0;
     let mut at = start;
     while at < end {
@@ -687,6 +692,44 @@ fn members(names: &mut BTreeSet<String>, aliases: &Value, variable: &str, text: 
     read && !whole
 }
 
+/// import { Button, Tabs as T } from 'formafui/react' and import * as UI.
+fn statement() -> &'static Regex {
+    pattern!(concat!(
+        r"\b(?:import|export)\s*(?:[\w$\p{L}]+\s*,\s*)?(?:(",
+        list!(),
+        r")|\*\s*(?:as\s+([\w$\p{L}]+)\s*)?)\s*from\s*",
+        react!()
+    ))
+}
+
+/// What this file calls the components of Forma, with the name that each has there: Glyph is
+/// Icon. All of them together are *.
+pub fn imported(text: &str) -> BTreeMap<String, String> {
+    let comments = pattern!(r"(?s)/\*.*?\*/|//[^\n]*");
+    let mut names = BTreeMap::new();
+    for found in statement().captures_iter(text) {
+        if let Some(list) = found.get(1) {
+            let list = comments.replace_all(list.as_str(), "");
+            for item in list.trim_matches(['{', '}']).split(',') {
+                let mut words = item.split_whitespace();
+                if let Some(name) = words.next() {
+                    names.insert(words.last().unwrap_or(name).to_owned(), name.to_owned());
+                }
+            }
+        } else if let Some(all) = found.get(2) {
+            names.insert(all.as_str().to_owned(), "*".to_owned());
+        }
+    }
+    names
+}
+
+/// The icons that a stylesheet draws itself, with a rule for [data-icon="rocket"].
+pub fn icons(css: &str) -> impl Iterator<Item = String> {
+    pattern!(r#"\[\s*data-icon\s*=\s*["']?([\w-]+)["']?\s*\]"#)
+        .captures_iter(css)
+        .map(|found| found[1].to_owned())
+}
+
 /// Add what is imported from Forma, and return the places that do not say which
 /// components.
 fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usize> {
@@ -698,13 +741,7 @@ fn imports(text: &str, names: &mut BTreeSet<String>, aliases: &Value) -> Vec<usi
             members(names, aliases, found, text)
         }
     };
-    let statement = pattern!(concat!(
-        r"\b(?:import|export)\s*(?:[\w$\p{L}]+\s*,\s*)?(?:(",
-        list!(),
-        r")|\*\s*(?:as\s+([\w$\p{L}]+)\s*)?)\s*from\s*",
-        react!()
-    ));
-    for found in statement.captures_iter(text) {
+    for found in statement().captures_iter(text) {
         let items = found.get(1).or(found.get(2));
         if !items.is_some_and(|items| known(items.as_str(), text)) {
             unknown.push(found.get(0).unwrap().start());

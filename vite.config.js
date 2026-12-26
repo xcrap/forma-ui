@@ -9,6 +9,7 @@ import { browsers, buildForma } from './scripts/build-forma.mjs';
 import { linked } from './catalog/addresses.ts';
 import { docsPages, siteOf, unknownPage } from './scripts/build-pages.mjs';
 import { catalogData } from './scripts/catalog-data.mjs';
+import { alias } from './scripts/guide-pages.mjs';
 
 const local = (path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -154,7 +155,6 @@ const ownLinks = (top) => ({
 });
 
 const { top } = siteOf(process.env.SITE_URL);
-const alias = [{ find: /^formafui\/react$/, replacement: local('./packages/react/src/index.ts') }];
 
 export default defineConfig(({ command, isPreview }) => ({
   appType: isPreview ? 'mpa' : 'spa',
@@ -179,7 +179,7 @@ export default defineConfig(({ command, isPreview }) => ({
     nativeDistribution(),
     exampleFiles(),
     ownLinks(top),
-    docsPages({ alias }),
+    docsPages(),
     unknownPage(),
   ],
   resolve: {

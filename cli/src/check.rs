@@ -1,7 +1,7 @@
 //! Static diagnostics for authored markup. Check one file at a time: ids can repeat
 //! across routes, and a partial may rely on another template for the target.
 use crate::branches::Branches;
-use crate::{javascript, output};
+use crate::{javascript, output, scan};
 use regex::Regex;
 use serde_json::{Value, json};
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,6 +15,9 @@ pub struct Report<'a> {
     base: Option<PathBuf>,
     components: Arc<BTreeSet<&'a str>>,
     parts: Arc<BTreeSet<&'a str>>,
+    icons: Arc<BTreeSet<&'a str>>,
+    /// Icons that the project draws in its own stylesheets.
+    pub drawn: Arc<BTreeSet<String>>,
     scripts: &'a Value,
     diagnostics: Vec<Value>,
 }
@@ -22,8 +25,13 @@ pub struct Report<'a> {
 // Names are short ASCII identifiers. Count a pair of adjacent swapped letters
 // as a single edit so that e.g. 'crad' suggests 'card' rather than 'brand'.
 pub fn closest<'a>(name: &str, choices: &BTreeSet<&'a str>) -> Option<&'a str> {
+    near(name, choices).into_iter().min().map(|(_, item)| item)
+}
+
+/// All that are only a slip or two away, and how far.
+fn near<'a>(name: &str, choices: &BTreeSet<&'a str>) -> Vec<(usize, &'a str)> {
     if name.is_empty() || name.len() > 64 || !name.is_ascii() {
-        return None;
+        return Vec::new();
     }
     let limit = if name.len() < 4 { 1 } else { 2 };
     let name = name.to_ascii_lowercase();
@@ -53,8 +61,28 @@ pub fn closest<'a>(name: &str, choices: &BTreeSet<&'a str>) -> Option<&'a str> {
             let distance = rows[item.len() % 3][name.len()];
             (distance <= limit).then_some((distance, item))
         })
-        .min()
-        .map(|(_, item)| item)
+        .collect()
+}
+
+/// Up to three icons that someone can have meant: "trash" is trash-2, "check-circle" is
+/// circle-check, and "bel" is bell.
+fn similar<'a>(name: &str, icons: &BTreeSet<&'a str>) -> Vec<&'a str> {
+    let name = name.to_ascii_lowercase();
+    let words = name.split(|c: char| !c.is_ascii_alphanumeric());
+    let words = words.filter(|word| word.len() > 2).collect::<BTreeSet<_>>();
+    // Two changes make "home" into "code", too.
+    let slips = near(&name, icons)
+        .into_iter()
+        .filter(|(away, icon)| *away < 2 || icon.as_bytes()[0] == name.as_bytes()[0]);
+    let mut found = slips.collect::<BTreeSet<_>>();
+    for icon in icons {
+        let own = icon.split('-').filter(|word| words.contains(word)).count();
+        if own > 0 && !found.iter().any(|(_, other)| other == icon) {
+            // The more words they share, and the fewer others there are, the better.
+            found.insert((20 - 5 * own.min(3) + icon.split('-').count() - own, icon));
+        }
+    }
+    found.into_iter().take(3).map(|(_, icon)| icon).collect()
 }
 
 #[derive(Clone, Copy)]
@@ -62,6 +90,7 @@ struct Attribute<'a> {
     line: usize,
     // None means it depends on an expression. A boolean attribute has value "".
     value: Option<&'a str>,
+    raw: &'a str,
 }
 
 fn literal(raw: &str) -> Option<&str> {
@@ -100,6 +129,18 @@ const ATTRIBUTES: &[&str] = &[
     "data-toast-target",
     "data-copy",
     "data-copy-from",
+    "data-icon",
+    "name",
+    "options",
+    "suggestions",
+    "formats",
+];
+/// The lists of React that name an icon for what is in them.
+const LISTS: &[(&str, &str)] = &[
+    ("SelectMenu", "options"),
+    ("Autocomplete", "suggestions"),
+    ("TagsInput", "suggestions"),
+    ("Editor", "formats"),
 ];
 
 /// Where each brace closes. An expression in JSX can hold objects and functions.
@@ -123,12 +164,13 @@ struct Tags<'a> {
     text: &'a str,
     closes: BTreeMap<usize, usize>,
     breaks: Vec<usize>,
-    found: Vec<(&'a str, Attributes<'a>)>,
+    // Each with what follows it.
+    found: Vec<(&'a str, Attributes<'a>, &'a str)>,
 }
 
 /// Every tag with the attributes that we check. Quotes and braces keep the markup in
 /// strings, PHP values and JSX expressions together.
-fn tags(text: &str, code: bool) -> Vec<(&str, Attributes<'_>)> {
+fn tags(text: &str, code: bool) -> Vec<(&str, Attributes<'_>, &str)> {
     let mut tags = Tags {
         text,
         closes: braces(text),
@@ -179,7 +221,7 @@ impl<'a> Tags<'a> {
             };
             at = after;
             let element = name.as_str();
-            self.found.push((element, attributes));
+            self.found.push((element, attributes, &text[at..]));
             for (start, end) in expressions {
                 self.read(start, end, code);
             }
@@ -270,6 +312,7 @@ impl<'a> Tags<'a> {
                         attributes.entry(known).or_insert(Attribute {
                             line: self.breaks.partition_point(|&line| line < place) + 1,
                             value: literal(raw),
+                            raw,
                         });
                     }
                 }
@@ -289,6 +332,42 @@ impl<'a> Tags<'a> {
         }
         at
     }
+}
+
+/// The icons in options={[{ icon: 'mail' }]}, or in the list of this file that options={list}
+/// stands for.
+fn listing<'a>(text: &'a str, raw: &'a str) -> Vec<(usize, &'a str, &'static str)> {
+    static NAME: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Za-z_$][\w$]*$").unwrap());
+    static ICON: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(
+            r#"(?s)['"]?\bicon['"]?\s*:\s*(?:'([^'\n]*)'|"([^"\n]*)")\s*(?:[,}/\n]|as\b)|'[^'\n]*'|"[^"\n]*"|//[^\n]*|/\*.*?\*/"#,
+        )
+        .unwrap()
+    });
+    let raw = raw.trim_matches(['{', '}']).trim();
+    if raw.is_empty() {
+        return Vec::new();
+    }
+    let list = if NAME.is_match(raw) {
+        let declared = Regex::new(&format!(
+            r"\b(?:const|let|var)\s+{}(?:\s*:[^=;]*)?\s*=\s*",
+            regex::escape(raw)
+        ));
+        let Some(declared) = declared.unwrap().find(text) else {
+            return Vec::new();
+        };
+        scan::expression(text, declared.end(), usize::MAX, false)
+    } else {
+        raw
+    };
+    let start = list.as_ptr() as usize - text.as_ptr() as usize;
+    ICON.captures_iter(list)
+        .filter_map(|found| found.get(1).or(found.get(2)))
+        .map(|name| {
+            let before = &text[..start + name.start()];
+            (before.matches('\n').count() + 1, name.as_str(), "")
+        })
+        .collect()
 }
 
 struct Target<'a> {
@@ -371,6 +450,8 @@ impl<'a> Report<'a> {
                 .and_then(|dir| dir.canonicalize().ok()),
             components: components.into(),
             parts: names("knownParts").into(),
+            icons: names("icons").into(),
+            drawn: Arc::default(),
             scripts: &library["scripts"],
             diagnostics: Vec::new(),
         }
@@ -487,6 +568,7 @@ impl<'a> Report<'a> {
         if let Some(Attribute {
             line,
             value: Some(part),
+            ..
         }) = attrs.get("data-part")
             && !self.parts.contains(part)
         {
@@ -501,6 +583,48 @@ impl<'a> Report<'a> {
                 false,
                 format!("Unrecognized data-part value '{part}'."),
                 suggested,
+            );
+        }
+    }
+
+    fn validate_icons(&mut self, file: &Path, text: &str, named: Vec<(usize, &str, &str)>) {
+        static STYLE: LazyLock<Regex> =
+            LazyLock::new(|| Regex::new(r"(?is)<style\b[^>]*>(.*?)</style").unwrap());
+        let known = |name: &str| {
+            // "custom" is for a drawing of the page's own.
+            name.is_empty()
+                || name == "custom"
+                || self.icons.contains(name)
+                || self.drawn.contains(name)
+        };
+        let unknown = named
+            .into_iter()
+            .filter(|(_, name, _)| !known(name))
+            .collect::<Vec<_>>();
+        if unknown.is_empty() {
+            return;
+        }
+        let drawn = STYLE
+            .captures_iter(text)
+            .flat_map(|style| scan::icons(style.get(1).unwrap().as_str()))
+            .collect::<BTreeSet<_>>();
+        for (line, name, own) in unknown {
+            if drawn.contains(name) {
+                continue;
+            }
+            let meant = similar(name, &self.icons);
+            let meant = match meant.as_slice() {
+                [] => String::new(),
+                [one] => format!("Did you mean {one}? "),
+                [some @ .., last] => format!("Did you mean {} or {last}? ", some.join(", ")),
+            };
+            self.issue(
+                file,
+                line,
+                "unknown-icon",
+                false,
+                format!("There is no icon '{name}'."),
+                format!("{meant}Run fui docs icon for all names.{own}"),
             );
         }
     }
@@ -556,9 +680,48 @@ impl<'a> Report<'a> {
             .extension()
             .is_some_and(|ext| SOURCE.is_match(&ext.to_string_lossy()));
         let mut branches = None;
-        for (element, attrs) in tags(text, code) {
+        let imported = if text.contains("formafui/react") {
+            scan::imported(text)
+        } else {
+            BTreeMap::new()
+        };
+        let mut icons = Vec::new();
+        // The options of our select and of a datalist can have an icon.
+        let mut listed = false;
+        for (element, attrs, rest) in tags(text, code) {
             let component = attrs.get("data-fui").and_then(|a| a.value);
             self.validate_names(file, element, &attrs, complete);
+            match element.to_ascii_lowercase().as_str() {
+                "select" => listed = component == Some("select"),
+                "datalist" => listed = true,
+                _ => {}
+            }
+            let option = listed && element.eq_ignore_ascii_case("option");
+            let react = match element.split_once('.') {
+                Some((all, name)) => imported.get(all).filter(|&all| all == "*").map(|_| name),
+                None => imported.get(element).map(String::as_str),
+            };
+            // What stands inside an icon can be a drawing of its own.
+            let open = !text[..text.len() - rest.len()].ends_with("/>");
+            let filled = open && !rest.trim_start().starts_with("</");
+            let named = if react == Some("Icon") {
+                attrs.get("name").filter(|_| !filled)
+            } else {
+                let icon = component == Some("icon") && !filled;
+                attrs.get("data-icon").filter(|_| icon || option)
+            };
+            if let Some((line, name)) = named.and_then(|attr| Some((attr.line, attr.value?))) {
+                let own = match react {
+                    Some(_) => " For a drawing of your own, use src or an svg inside.",
+                    None if option => "",
+                    None => " For a drawing of your own, use data-icon=\"custom\".",
+                };
+                icons.push((line, name, own));
+            }
+            for (_, list) in LISTS.iter().filter(|(name, _)| react == Some(*name)) {
+                let list = attrs.get(list).map(|attr| listing(text, attr.raw));
+                icons.extend(list.into_iter().flatten());
+            }
             if let Some(copy) = attrs
                 .get("data-copy")
                 .or_else(|| attrs.get("data-copy-from"))
@@ -578,6 +741,7 @@ impl<'a> Report<'a> {
             if let Some(&Attribute {
                 line,
                 value: Some(id),
+                ..
             }) = attrs.get("id")
                 && !id.is_empty()
             {
@@ -640,6 +804,8 @@ impl<'a> Report<'a> {
                 }
             }
         }
+        icons.sort_by_key(|(line, ..)| *line);
+        self.validate_icons(file, text, icons);
         let scripts = Scripts::read(text);
         for (line, key, id) in references {
             let named = targets.get(id).map_or(&[][..], Vec::as_slice);
@@ -766,5 +932,98 @@ impl<'a> Report<'a> {
         } else {
             ExitCode::FAILURE
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn found(name: &str, text: &str) -> Vec<(u64, String)> {
+        let library = json!({
+            "components": ["button", "icon", "select"], "knownParts": [], "scripts": {},
+            "icons": ["arrow-left", "arrow-right", "bell", "circle-check", "code", "house",
+                "map-pin", "trash-2"],
+        });
+        let mut report = Report::new(&library, true);
+        report.drawn = Arc::new(BTreeSet::from(["lighthouse".to_owned()]));
+        report
+            .check(Path::new(name), text, &[])
+            .into_iter()
+            .map(|item| {
+                assert_eq!(item["code"], "unknown-icon");
+                assert_eq!(item["severity"], "warning");
+                let line = item["line"].as_u64().unwrap();
+                (line, item["suggestion"].as_str().unwrap().to_owned())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn unknown_icons_get_the_nearest_names() {
+        for (name, meant) in [
+            ("trash", "Did you mean trash-2?"),
+            ("home", "Did you mean house?"),
+            ("Bel", "Did you mean bell?"),
+            ("check-circle", "Did you mean circle-check?"),
+            ("arrow", "Did you mean arrow-left or arrow-right?"),
+            ("rocket", "Run fui docs icon"),
+        ] {
+            let text = format!("\n<i data-fui=\"icon\" data-icon=\"{name}\"></i>");
+            let [(line, suggestion)] = &found("a.html", &text)[..] else {
+                panic!("{name}");
+            };
+            assert_eq!(*line, 2);
+            assert!(suggestion.starts_with(meant), "{suggestion}");
+        }
+    }
+
+    #[test]
+    fn icons_of_the_page_itself_stay_quiet() {
+        for text in [
+            r#"<i data-fui="icon" data-icon="bell"></i>"#,
+            r#"<i data-fui="icon" data-icon="custom" style="--fui-icon-image: url(a.svg)"></i>"#,
+            r#"<i data-fui="icon" data-icon="rocket"><svg></svg></i>"#,
+            r#"<i data-fui="icon" data-icon="rocket"><?= $svg ?></i>"#,
+            r#"<i data-fui="icon" data-icon="lighthouse"></i>"#,
+            r#"<style>[data-icon='kite'] { mask: url(a.svg) }</style><i data-fui="icon" data-icon="kite"></i>"#,
+            r#"<i data-fui="icon" data-icon="{{ $name }}"></i>"#,
+            r#"<i data-fui="icon" data-icon="<?= $name ?>"></i>"#,
+            r#"<p data-fui="button"></p><svg data-prefix="fas" data-icon="trash"></svg>"#,
+            r#"<p data-fui="button"></p><select><option data-icon="fa-trash"></select>"#,
+        ] {
+            assert_eq!(found("a.php", text), [], "{text}");
+        }
+        let option = r#"<select data-fui="select"><option data-icon="trash">A</select>"#;
+        assert_eq!(found("a.html", option).len(), 1);
+    }
+
+    #[test]
+    fn icons_in_react() {
+        let text = r#"
+            import { Icon as Glyph, SelectMenu, Editor } from 'formafui/react';
+            import * as UI from 'formafui/react';
+            import { Icon } from '@iconify/react';
+            const formats = [
+              { name: 'time', icon: 'bell' }, // icon: 'nothing'
+              { name: 'place', icon: 'pin' },
+            ];
+            const mine = [{ icon: 'mdi:home' }];
+            const quiet = <><Icon name="mdi:home" /><input name="trash" /><Menu options={mine} />
+              <Glyph name={open ? 'bell' : 'nope'} /><Glyph src="/a.svg" />
+              <Glyph name="rocket"><svg /></Glyph></>;
+            const wrong = <>
+              <Glyph name="trash" />
+              <UI.Icon name={'trash'} />
+              <Editor formats={formats} />
+              <SelectMenu options={[
+                { image: 'https://a.b/c', icon: 'house' },
+                { "icon": "envelope" },
+              ]} /></>;"#;
+        let lines = found("a.jsx", text)
+            .into_iter()
+            .map(|(line, _)| line)
+            .collect::<Vec<_>>();
+        assert_eq!(lines, [7, 14, 15, 19]);
     }
 }

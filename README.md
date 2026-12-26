@@ -137,7 +137,7 @@ fui build -i ./sources-admin/styles.css -o ./public/admin/
 
 ## Offline examples and coding agents
 
-The `fui` command has the same examples and API reference as the catalog. Search by intent, or by the name of an attribute, event, React prop or style variable. Then request one example in the format you use.
+The `fui` command has the same examples, guides and API reference as the site. Search by intent, or by the name of an attribute, event, React prop or style variable. Then request one example in the format you use.
 
 ```sh
 fui search "confirm delete"
@@ -146,9 +146,10 @@ fui search --fui-gallery-gap
 fui docs alert-dialog --format html
 fui docs dialog --example closes-after-saving --format react
 fui docs tabs --format tailwind --code
+fui docs uploads
 ```
 
-Choose `html` (the default), `tailwind` or `react`. `--code` prints only the selected source. For extra layout CSS and setup instructions use the normal output or `--json`. Use `fui info --json` to see the catalog build ID and the installed Forma package versions. Use the CLI and packages from the same release. Every version has its own number and the CLI reports mismatches.
+Choose `html` (the default), `tailwind` or `react`. `--code` prints only the selected source. A guide such as `uploads` or `server-html` is one text, and `fui docs guides` lists them all. For extra layout CSS and setup instructions use the normal output or `--json`. Use `fui info --json` to see the catalog build ID and the installed Forma package versions. Use the CLI and packages from the same release. Every version has its own number and the CLI reports mismatches.
 
 ### Check a build without writing files
 
@@ -159,7 +160,7 @@ fui check -i "./templates/**/*.html"
 
 Pass the same `-i` and `--include` arguments you use for `fui build`. The report lists the selected components, JavaScript behaviors, generated file sizes, the warnings of the build and other diagnostics with file names, line numbers and suggestions. It reads source text without running templates. No output directory is needed.
 
-An unknown literal such as `data-fui="dailog"` is an error. A missing target in a complete static page is an error too. A fragment might get its dialog from another template, and a script of yours can add it, so the same missing target there is a warning. An id that a file has twice only counts when no condition, loop or function stands in between. A dynamic CMS name needs the real possibilities in `--include`. Use the project's TypeScript checks for React props and test runtime behavior in the browser.
+An unknown literal such as `data-fui="dailog"` is an error. A missing target in a complete static page is an error too. A fragment might get its dialog from another template, and a script of yours can add it, so the same missing target there is a warning. An id that a file has twice only counts when no condition, loop or function stands in between. A dynamic CMS name needs the real possibilities in `--include`. An icon that does not exist, such as `data-icon="trash"`, is a warning with the nearest names. Drawings of your own stay without one: `data-icon="custom"`, an `svg` inside, or a name that has a rule in the stylesheet that you check. Use the project's TypeScript checks for React props and test runtime behavior in the browser.
 
 For scripts, `check` returns `0` for success including warnings, `1` for validation errors and `2` for an invalid invocation or unreadable input. Use `--json` to receive one JSON object on standard output. Check `schemaVersion` before using its fields.
 

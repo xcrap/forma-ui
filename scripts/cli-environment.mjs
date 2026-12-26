@@ -63,6 +63,8 @@ export const programSources = [
   'scripts/cli-environment.mjs',
   'scripts/fui-css.mjs',
   'scripts/fui-javascript.mjs',
+  'scripts/guide-pages.mjs',
+  'scripts/markdown.mjs',
 ];
 
 /**

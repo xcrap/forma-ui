@@ -212,6 +212,9 @@ fn compile(
     let templated = plan.has_sources();
     let absent = std::mem::take(&mut plan.absent);
     let closed = std::mem::take(&mut plan.unreadable);
+    if let Some(report) = &mut report {
+        report.drawn = std::mem::take(&mut plan.icons).into();
+    }
     if let Some(watch) = &mut changes {
         if discovered.is_err() {
             // Some sources may be out of scope until discovery succeeds again.

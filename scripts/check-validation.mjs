@@ -13,6 +13,7 @@ import {
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { iconNames } from '../packages/react/src/essentials/icon-names.ts';
 import { releaseBinary } from './cli-environment.mjs';
 import { patience } from './patience.mjs';
 import { cases } from './scan-cases.mjs';
@@ -113,6 +114,53 @@ function checkTemplates() {
     const found = diagnostics.map(({ line, code, severity }) => [line, code, severity]);
     assert.deepEqual(found, expected, name);
   }
+}
+
+/** An icon that does not exist is only an empty place on the page. */
+function checkIcons() {
+  const icon = (name, inside = '') =>
+    `<span data-fui="icon" data-icon="${name}" aria-hidden="true">${inside}</span>`;
+  write(
+    'icons/a.html',
+    [
+      '<!doctype html>',
+      icon('trash'),
+      '<select data-fui="select" aria-label="Way"><option data-icon="maill">Mail</option></select>',
+      // The ways to show a drawing of your own, with one that a stylesheet has.
+      icon('custom'),
+      icon('rocket', '<svg></svg>'),
+      icon('lighthouse'),
+      icon('{{ name }}'),
+      '<svg data-prefix="fas" data-icon="trash"></svg>',
+    ].join('\n'),
+  );
+  write(
+    'icons/b.jsx',
+    [
+      "import { Icon as Glyph, SelectMenu } from 'formafui/react';",
+      "import { Icon } from '@iconify/react';",
+      "const ways = [{ label: 'Mail', value: 'mail', icon: 'maill' }];",
+      'export const quiet = <><Icon name="trash" /><Glyph src="/rocket.svg" /></>;',
+      'export const wrong = <><Glyph name="trash" /><SelectMenu options={ways} /></>;',
+    ].join('\n'),
+  );
+  write('icons.css', '@source "./icons"; [data-icon="lighthouse"] { mask: url(lighthouse.svg); }');
+  const { diagnostics } = check(['-i', 'icons.css']);
+  assert.deepEqual(
+    diagnostics.map(({ file, line, code, severity }) => [basename(file), line, code, severity]),
+    [
+      ['a.html', 2],
+      ['a.html', 3],
+      ['b.jsx', 3],
+      ['b.jsx', 5],
+    ].map((place) => [...place, 'unknown-icon', 'warning']),
+  );
+  for (const [at, name] of ['trash-2', 'mail', 'mail', 'trash-2'].entries())
+    assert.match(diagnostics[at].suggestion, new RegExp(`^Did you mean ${name}\\b`));
+  // Every icon of the library is known, also to somebody who writes HTML.
+  assert.ok(iconNames.length > 100);
+  write('icons/a.html', iconNames.map((name) => icon(name)).join('\n'));
+  assert.deepEqual(check(['-i', 'icons/a.html']).diagnostics, []);
 }
 
 try {
@@ -266,6 +314,7 @@ try {
   }
 
   checkTemplates();
+  checkIcons();
 
   for (const attr of ['data-copy="inline"', 'data-copy-from="key"']) {
     const trigger = (marker) =>
