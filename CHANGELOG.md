@@ -8,11 +8,12 @@
 
 1. Variables that only the library used are private now and start with `--_`: those of tones (`--fui-tone`, `--fui-on-tone`), the color mixer, sliders, menus, pickers, popovers, the time columns and the one-time code. In your CSS, use the documented variables, such as `--fui-danger-soft` or `--fui-dialog-padding`.
 2. A table directly in a card with `data-layout="panel"` lines up with the title, without a body part around it.
-3. On a server, `<Words words>` counts only inside itself. Before, it changed the words of every request.
+3. On a server, `<Words words>` counts only inside itself. Before, it changed the words for every visitor of that server.
 4. A one-time code with `inputmode="numeric"` takes only digits.
 5. If a page without a build step has `formafui@0.1/` in its addresses, write the whole version there. Behind a short number, a new version could leave a returning visitor without the parts that load later, such as the date picker.
 6. React: `title` of `TableFrame` is the title above the table, and no longer a tooltip. `onClick` of `Stat` makes the figure a button. The page size of `Pagination` is a `SelectMenu` in place of a native select.
 7. A phone field with your own list of countries is one field now, as with the automatic list. For two fields, set `data-layout="separate"`. In React there is one more element around its `select`.
+8. With Trusted Types, the rich text editor needs two policies: `trusted-types forma-editor ProseMirrorClipboard`. Without the second one, nothing can be pasted.
 
 ### New components
 
@@ -32,15 +33,15 @@
 7. A figure (`stat`) can be a link or a button, and can be selected to filter a list.
 8. Filter bar: `data-auto-submit="choices"` (`autoSubmit="choices"`) applies a choice at once and waits for Enter with a text, for a list that comes with a new page. A hidden input with `data-part="value"` counts as a filter.
 9. `data-full-width="false"` (`fullWidth={false}`) makes a select or a select menu as wide as its value. Its list grows to its options.
-10. `fui docs sign-in` and `fui search` have the patterns. All guides, patterns and tokens can be read without JavaScript and as Markdown.
+10. `fui search` and `fui docs` have the patterns of the site, such as `fui docs sign-in`. All guides, patterns and tokens can be read without JavaScript and as Markdown.
 
 ### Tailwind and the fui command
 
 1. Forma UI works with Tailwind CSS 4.3.0 and later. With an older one, `formafui init` and the build name both versions and the command to update.
-2. `@import 'formafui'` and `fui build` read the same files as Tailwind: links, `@config`, `.gitignore`, imports of packages and the order of `@source`. When Tailwind cannot say which files it reads, the stylesheet has every component and the build says why.
+2. `@import 'formafui'` and `fui build` read the same files as Tailwind. They follow symbolic links, `@config`, `.gitignore`, stylesheets imported from packages, and the order of your `@source` lines. When Tailwind cannot say which files it reads, the stylesheet has every component and the build says why.
 3. More ways to write a component name are found. A name that cannot be read, and a typing mistake in `@source inline()` or `--include`, give a warning.
 4. `fui build` replaces the icons, fonts and licenses of an older version by itself, and warns when a path does not exist or two builds share a folder.
-5. `fui check` understands conditions and no longer reports an id that stands in two branches of a template.
+5. `fui check` understands conditions: an id that is in both the `if` and the `else` of a template is no longer reported as used twice.
 6. `fui build --watch` ends with Ctrl+C when it was started with `&`, and a typing mistake no longer empties the stylesheet.
 7. `fui skill install` updates a skill that nobody has edited. An older `fui` says so when the project has another version of `formafui`.
 8. `formafui init` keeps the encoding of a stylesheet, ignores comments, and explains Tailwind 3, locked files and a broken `package.json`. In a monorepo it finds PostCSS in the package of the stylesheet.
@@ -52,21 +53,21 @@
 
 1. The count on the corner of a button no longer hides its icon. The size of a filter bar reaches every control in it, and on phones its selects fill the row.
 2. Callouts, tables, a kanban and fields with a side label keep their shape in narrow places. Lists, meters, dates, trees and settings rows hold together with large text.
-3. Components look the same with the reset of Tailwind, in either order of import.
+3. Components look the same with and without the reset of Tailwind, whichever of the two you import first.
 4. Photo handles, the country button of a phone number, the remove button of a pillbox, kanban titles and inline replies are 44 px on touch.
-5. Small changes on a page, and moving an item in a long list, restyle far fewer elements in Chrome, and tables no longer read all their rows again when the text of a cell changes.
+5. Pages with many elements answer faster in Chrome when something small changes or an item of a long list is moved. The same goes for long tables when the text of a cell changes, or while they are marked busy.
 6. Icons, keys and flags no longer go missing for a moment in Safari.
 7. The clear button of one field in a filter bar no longer empties the others.
 8. F6 goes to the messages, then to an open action bar, then back. Messages are read out in dialogs in every browser, and once.
 9. A screen reader hears the limit of a text with its field. In high contrast, the selected tab and the one-time code show their focus.
 10. Escape, Enter and auto submit leave a word alone that an input method is still writing. Escape on a chart value in a dialog closes only the value.
 11. Drags end when the button is released elsewhere, and a second finger no longer moves sliders or columns.
-12. Menus and popovers report that they closed when their panel is replaced.
+12. When your script or htmx replaces the open panel of a menu or a popover, the event that says it closed is sent.
 13. An `aria-label` or `aria-labelledby` on a select menu wins over its label, as on any control. A carousel no longer stops between two slides in Safari.
 14. After "Undo" in a toast, the focus returns to the control that it came from. When the bar of selected rows goes away, it moves to the "select all" box.
 15. Opening a menu, or moving through it with the keys, no longer scrolls the page behind it.
 16. With very large text on a small phone, words no longer break and nothing sticks out. A select menu keeps the width of `--fui-field-width`, and fits in table cells and settings rows.
-17. A table that is marked busy restyles far fewer elements. Alignment from the editor is drawn by `data-fui="text"` too.
+17. `data-fui="text"` shows the alignment of a text that was written in the editor.
 18. New icons: `pause`, `play` and `text-align-justify`.
 19. A phone field with your own list of countries opens our list and never the one of the system. It shows the flag and the code.
 20. Typing a year in a date range with day notes no longer freezes the page. The arrow keys work in an empty date field when today is out of range.
@@ -78,20 +79,22 @@
 26. A form with `data-busy="auto"` is free again when a later listener of the page stops it.
 27. An upload in one request no longer stands still for ever on a dead connection. After two minutes without progress it says that the server does not answer, with Retry.
 28. A phone field with `data-layout="separate"` no longer moves when the page starts or the country changes.
-29. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
+29. After Retry on a failed upload, the keyboard stays on the button of that file, and no longer jumps to Remove.
+30. When a page takes an open dialog away, the focus returns to the button that opened it.
+31. Tinted badges stand out from cards and menus in dark mode. Long button labels in a narrow dialog stay in one line.
 
 ### React
 
 1. Components follow a new `<Words lang>` without a reload. Autocomplete and SelectMenu keep working when their `id` changes.
-2. Select and SelectMenu take a new `defaultValue` after a form action. Compare and Resizable stay in one piece when their default changes.
-3. Pages with many SelectMenus, PhoneInputs, DatePickers or counted fields render two to five times as fast. Small components such as KbdList no longer bring the code of the dialog along.
-4. An open dialog no longer blocks a page that is loading again, and `autoFocus` works on the page after it. A menu or panel that closes because `<Activity>` hides its page reports it when the page returns.
+2. Select and SelectMenu take a new `defaultValue` after a form action. Compare and Resizable keep working when their default changes.
+3. Pages with many SelectMenus, PhoneInputs, DatePickers or fields with a character count render two to five times as fast. Small components such as KbdList no longer bring the code of the dialog along.
+4. An open dialog no longer blocks a page that is loading again, and `autoFocus` works on the page after it. When `<Activity>` hides a page with an open menu or panel, `onOpenChange` says that it closed as soon as the page returns.
 5. A field that was invalid before React took it over says why. A Button that gets its `copy` text later keeps the focus.
 6. Every optional prop accepts `undefined`, so the types work with `exactOptionalPropertyTypes`.
 7. A table inside the details of a row no longer changes the selection of the outer table.
 8. A select menu that is removed from a page no longer logs an error.
 9. A Calendar or DateButton follows a new `size` in its title, Tooltip a new `openDelay` and Popover a new `narrow`.
-10. A Carousel whose `index` stays the same goes back to it when its slides have come to rest, and `onIndexChange` no longer repeats the index that you have set. Quick presses no longer send it back and forth on a slow page.
+10. A Carousel stays on the `index` that you set: when somebody swipes and you keep the index, it goes back. `onIndexChange` no longer repeats an index that you have set yourself, and quick presses no longer send it back and forth on a slow page.
 
 ## 0.1.0
 

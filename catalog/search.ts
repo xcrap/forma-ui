@@ -1,3 +1,4 @@
+import { attributeOwners } from './documented-attributes';
 import { allExportsFor } from './exports';
 import { searchWords } from './search-words';
 import { variableOwners } from './variable-owners';
@@ -18,6 +19,9 @@ const singular = (word: string) =>
         .replace(/ies$/, 'y')
         .replace(/(ch|sh|x|s)es$/, '$1')
         .replace(/s$/, '');
+
+/** "Title of a table" asks for a table title. */
+const fillers = new Set(['a', 'an', 'and', 'for', 'in', 'of', 'the', 'to', 'with']);
 
 /** Everything else that a page answers to: other names for the thing, and what React calls it. */
 const othersOf = (id: string) => [
@@ -72,10 +76,11 @@ function rank(item: Destination, query: string) {
   const about = section ? [] : [item.id, item.category, item.description];
   const all = [item.name, ...others, ...about].join(' ');
   const words = wordsOf(all).map(singular);
-  const every = wordsOf(query).every((asked) =>
+  const telling = wordsOf(query).filter((word) => !fillers.has(word));
+  const every = telling.every((asked) =>
     words.some((word) => word.startsWith(asked) || word.startsWith(singular(asked))),
   );
-  if (every) return 5;
+  if (every && telling.length) return 5;
   return parts.flat().some((word) => word.includes(text)) ? 6 : Infinity;
 }
 /** Only for a text that nothing answers to, so a slip never hides or outranks a real match. */
@@ -101,11 +106,25 @@ function ownersOf(items: readonly Destination[], variable: string) {
   return found.map((item) => ({ item, score: 1 }));
 }
 
+/** The components that document an attribute or an event, even while its name is being typed. */
+function documenting(items: readonly Destination[], asked: string) {
+  const [, name] = asked.match(/^\W*((?:data-|fui:)[a-z][a-z-]+)/) ?? [];
+  if (!name) return [];
+  const owners = Object.keys(attributeOwners)
+    .filter((other) => other.startsWith(name))
+    .sort((left, right) => left.length - right.length)
+    .flatMap((other) => attributeOwners[other]);
+  return [...new Set(attributeOwners[name] ?? owners)].flatMap((owner) =>
+    items.filter(({ id }) => id === owner).map((item) => ({ item, score: 1 })),
+  );
+}
+
 /** What answers to a text, the closest first. Entries that are equally close keep their order. */
 export function find(items: readonly Destination[], asked: string) {
   if (!joined(asked)) return [];
   const [, variable] = asked.match(/^\s*--fui-(.*)/) ?? [];
   if (variable !== undefined) return ownersOf(items, variable.trim());
+  const documented = documenting(items, asked);
   // An attribute that was copied from a source: data-density, data-fui="button".
   const query = asked.replace(/^\s*data-(fui=)?(?=.*\w)/, '');
   for (const measure of [rank, guess]) {
@@ -113,6 +132,12 @@ export function find(items: readonly Destination[], asked: string) {
       .map((item) => ({ item, score: measure(item, query) }))
       .filter(({ score }) => Number.isFinite(score))
       .sort((left, right) => left.score - right.score);
+    if (documented.length) {
+      const others = found.filter(({ item }) => !documented.some((other) => other.item === item));
+      // The part of a guide that is about just this, such as density, tells more than a component.
+      const guide = others.filter(({ item, score }) => score < 2 && item.id.includes('?section='));
+      return [...guide, ...documented, ...others.filter((other) => !guide.includes(other))];
+    }
     if (found.length) return found;
   }
   return [];

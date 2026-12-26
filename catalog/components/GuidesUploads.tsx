@@ -172,6 +172,11 @@ export function Uploads() {
                 <code>personOf</code>: it says whose files these are, and keeps out everybody else.
               </p>
               <CodeBlock label="uploads.mjs" source={node} />
+              <p>
+                Then the form has the ids, once for each file under <code>uploaded-photos</code>.{' '}
+                <code>uploaded(request, id)</code> gives the path, the name and the type of a file,
+                or nothing when it belongs to somebody else or has not been checked.
+              </p>
             </>
           ),
         },
@@ -239,7 +244,8 @@ document.addEventListener('fui:upload-request', ({ detail }) => {
               />
               <p>
                 A server on another origin gets its cookies with <code>data-with-credentials</code>.
-                It has to allow all of this:
+                It has to allow all of this, and in <code>Access-Control-Allow-Headers</code> the
+                names of your own headers as well, such as <code>X-CSRF-Token</code>:
               </p>
               <CodeBlock
                 label="Answer of another origin"
@@ -248,7 +254,7 @@ document.addEventListener('fui:upload-request', ({ detail }) => {
 Access-Control-Allow-Credentials: true
 Access-Control-Allow-Methods: POST, HEAD, PATCH, DELETE
 Access-Control-Allow-Headers: Tus-Resumable, Upload-Length, Upload-Metadata, Upload-Offset, Content-Type
-Access-Control-Expose-Headers: Location, Upload-Offset, Upload-Length`}
+Access-Control-Expose-Headers: Location, Upload-Offset, Upload-Length, Retry-After`}
               />
             </>
           ),

@@ -170,10 +170,10 @@ export default defineConfig(({ command, isPreview }) => ({
         // Keep the styling controls and descriptions out of the initial page.
         for (const file of globSync('catalog/{styling/*,reference,families/*}.ts'))
           this.addWatchFile(resolve(file));
-        const { variableOwners, documentedAttributes } = await catalogData();
+        const { variableOwners, attributeOwners } = await catalogData();
         return wanted === 'variable-owners'
           ? 'export const variableOwners = ' + JSON.stringify(variableOwners)
-          : 'export const documentedAttributes = ' + JSON.stringify(documentedAttributes);
+          : 'export const attributeOwners = ' + JSON.stringify(attributeOwners);
       },
     },
     nativeDistribution(),

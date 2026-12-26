@@ -581,7 +581,7 @@ export const rich = [
         html: 'data-align-as="attribute"',
         react: 'alignAs="attribute"',
         detail:
-          'An alignment is saved as style="text-align: center", which every page, feed reader and e-mail shows without our styles. Where a sanitizer or a strict Content-Security-Policy takes style attributes away, save data-align="center" instead. Text draws it. The editor reads both, so you can change this later.',
+          'An alignment is saved as style="text-align: center", which every page, feed reader and email shows without our styles. Where a sanitizer or a strict Content-Security-Policy takes style attributes away, save data-align="center" instead. Text draws it. The editor reads both, so you can change this later.',
       },
       {
         html: '[data-part="styles"] / data-styles="paragraph heading"',
@@ -694,9 +694,9 @@ export const rich = [
     api: [
       {
         html: '[data-fui="gallery"] > ul[data-part="items"]',
-        react: '<Gallery label items />',
+        react: '<Gallery label items />, defaultItems',
         detail:
-          'A list with one item for each picture. Its aria-label says what the list is, and a screen reader says how many there are. Every picture has its place before it comes, so nothing moves.',
+          'A list with one item for each picture. Its aria-label says what the list is, and a screen reader says how many there are. Every picture has its place before it comes, so nothing moves. In React, defaultItems keep the order that people give them by themselves.',
       },
       {
         html: '[data-part="picture"]',
@@ -788,9 +788,14 @@ export const rich = [
       },
       {
         html: '[data-part="select"] > input[type="checkbox"]',
-        react: 'selectable, selection, selectName, selected, onSelectedChange',
+        react: 'selectable, selection, selectName, selected, defaultSelected, onSelectedChange',
         detail:
-          'A box on each item. Shift takes all between two. An action bar with data-part="selection" shows while some are checked, and input[data-select="all"] checks all of them. fui:gallery-select reports { values }.',
+          'A box on each item. Shift takes all between two. An action bar with data-part="selection" shows while some are checked, input[data-select="all"] checks all of them, and button[data-select="none"] none. fui:gallery-select reports { values }.',
+      },
+      {
+        html: 'disabled on a box',
+        react: 'items[].locked',
+        detail: 'An item that nobody can check or uncheck, also not with all the others.',
       },
       {
         html: 'data-sortable, data-order-name',
@@ -814,6 +819,20 @@ export const rich = [
         html: '[data-part="empty"]',
         react: 'empty',
         detail: 'Shown while the list has no items.',
+      },
+      {
+        html: 'data-previous-label / data-next-label / data-position-label / data-zoom-in-label / data-zoom-out-label / data-download-label / data-close-label / data-failed-label',
+        react:
+          'data-previous-label / data-next-label / data-position-label / data-zoom-in-label / data-zoom-out-label / data-download-label / data-close-label / data-failed-label',
+        detail:
+          'The names of the buttons in the viewer, its count with {index} and {count}, and what it says about a picture that does not load. Set them to translate the component.',
+      },
+      {
+        html: 'data-move-label / data-moved-label / data-to-start-label / data-earlier-label / data-later-label / data-to-end-label / data-selected-label / data-none-label',
+        react:
+          'data-move-label / data-moved-label / data-to-start-label / data-earlier-label / data-later-label / data-to-end-label / data-selected-label / data-none-label',
+        detail:
+          'The handle of an item with {name}, the rows of its menu, and what a screen reader hears after a move, with {place} and {count}, and after a choice. Set them to translate the component.',
       },
     ],
   },

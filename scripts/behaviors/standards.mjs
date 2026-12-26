@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { webkit } from '@playwright/test';
 import { only, openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
 import { patience } from '../patience.mjs';
@@ -33,6 +34,11 @@ export async function silent(page, markup, run) {
   } finally {
     await tab.close();
   }
+}
+/** The Trusted Types policies that the README tells a page to allow. */
+async function documentedPolicies() {
+  const readme = await readFile(new URL('../../README.md', import.meta.url), 'utf8');
+  return readme.match(/`(trusted-types [^`]+)`/)?.[1] ?? 'trusted-types forma-editor';
 }
 /** Safari's engine is the only one with some of these faults. */
 export async function inWebKit(page, run) {
@@ -299,11 +305,25 @@ const checks = {
         '<div data-part="document" aria-label="Story"></div>' +
         '<textarea data-part="value" hidden readonly>&lt;p&gt;Saved words&lt;/p&gt;</textarea></div>' +
         '<div data-fui="editor"><div data-part="document" aria-label="Second"><p>Also</p></div></div>',
-      { headers: { 'content-security-policy': "require-trusted-types-for 'script'" } },
+      {
+        headers: {
+          'content-security-policy': `require-trusted-types-for 'script'; ${await documentedPolicies()}`,
+        },
+      },
     );
     await expect(page.locator('[data-fui="editor"][data-ready]')).toHaveCount(2);
     const story = page.getByRole('textbox', { name: 'Story' });
     await expect(story).toHaveText('Saved words');
+    // Pasted markup goes through a policy of its own.
+    await page.getByRole('textbox', { name: 'Second' }).evaluate((second) => {
+      const clipboardData = new DataTransfer();
+      clipboardData.setData('text/html', '<p>Pasted <b>words</b></p>');
+      const options = { clipboardData, bubbles: true, cancelable: true };
+      second.dispatchEvent(new ClipboardEvent('paste', options));
+    });
+    await expect(page.getByRole('textbox', { name: 'Second' }).locator('strong')).toHaveText(
+      'words',
+    );
     await page
       .locator('[data-fui="editor"]')
       .first()

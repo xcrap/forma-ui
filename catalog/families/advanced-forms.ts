@@ -301,6 +301,8 @@ export const advancedForms = [
         react: 'defaultValue / value',
         detail: 'Choose a single civil date. The date input also supports direct editing.',
       },
+      yearFirst,
+      everywhere,
       {
         html: '[data-part="month"]',
         react: '<Calendar />',
@@ -314,6 +316,7 @@ export const advancedForms = [
         'data-previous-label / data-next-label / data-range-start-label / data-range-end-label / data-error-range / data-blocked-label',
         'The names of the month arrows, the two hints of a range, its error, and what a disabled day without a note says. Months and days follow the closest lang attribute.',
       ),
+      formatWords,
       lengthWords,
     ],
   },

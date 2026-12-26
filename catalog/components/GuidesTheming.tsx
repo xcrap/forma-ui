@@ -108,9 +108,9 @@ export function Theming() {
               </p>
               <Looks />
               <p>
-                Each of the others is one more file, after the main stylesheet. It comes from the
-                same place. <code>fui build</code> does not add it, so link it from the CDN or from
-                your own <code>forma</code> folder as well.
+                Every look except Graphite is a small file of its own. Load it after the main
+                stylesheet. <code>fui build</code> does not add it, so link it from the CDN or from
+                your own <code>forma</code> folder.
               </p>
               <Snippet
                 html={[

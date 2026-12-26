@@ -1139,8 +1139,17 @@ for (const part of [
 ])
   assert.ok(!ours.has(part), part + ' belongs to the docs');
 
-const { attributeOf, entries, everything, find, isPattern, reference, sections, styling } =
-  await catalogData({ agent: true });
+const {
+  attributeOf,
+  attributeOwners,
+  entries,
+  everything,
+  find,
+  isPattern,
+  reference,
+  sections,
+  styling,
+} = await catalogData({ agent: true });
 
 // The numbers and names in the texts are those of the files.
 const readme = await read('README.md');
@@ -1283,6 +1292,14 @@ for (const [query, id] of Object.entries({
   'resumable upload': 'file-upload',
   webp: 'file-upload',
   tus: 'uploads?section=protocol',
+  'text alignment': 'editor',
+  'clickable stat': 'stat',
+  'military time': 'time-picker',
+  '24 hours': 'datetime-picker',
+  lightbox: 'gallery',
+  album: 'gallery',
+  'title of a table': 'table',
+  'fui:transform': 'file-upload',
   csrf: 'uploads?section=more',
 }))
   assert.equal(answers(query)[0], id, 'The search for ' + query);
@@ -1294,6 +1311,13 @@ for (const [id, variables] of Object.entries(styling)) {
   }
 }
 for (const [name, ids] of owners) assert.deepEqual(answers(name), ids, name);
+for (const [name, ids] of Object.entries(attributeOwners)) {
+  const found = answers(name);
+  assert.ok(
+    ids.every((id) => found.includes(id)),
+    `The search for ${name} finds ${ids.join(' and ')}`,
+  );
+}
 // A short word that nothing answers to is not taken for a slip of another one.
 assert.deepEqual(answers('zone'), []);
 // Two words that meet are not a third one: "css reset" has no "ssr" in it.

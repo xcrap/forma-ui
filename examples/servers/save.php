@@ -9,8 +9,8 @@ $photos = [];
 foreach ((array) ($_POST['uploaded-photos'] ?? []) as $id) {
     if (!is_string($id) || !preg_match('/^[0-9a-f]{32}$/D', $id) || !is_file("$folder/$id.json")) continue;
     $about = json_decode(file_get_contents("$folder/$id.json"));
-    // One that is still on its way is not a photograph yet.
-    if (filesize("$folder/$id") !== $about->size) continue;
+    // One that is still on its way, or not checked yet, has no type.
+    if (!isset($about->type)) continue;
     if (!rename("$folder/$id", __DIR__ . "/../photos/$id")) continue;
     unlink("$folder/$id.json");
     $photos[$id] = $about->name; // Escape it wherever you show it.

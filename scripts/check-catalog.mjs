@@ -856,7 +856,7 @@ async function checkOwnControls(browser, origin) {
     for (const [address, sign] of [
       ['', 'h1'],
       ['components', 'h1'],
-      ['patterns', 'h1'],
+      ['patterns', '[data-fui="select-menu"]'],
       ['showcase', 'h1'],
       ['installation', '.steps:visible'],
       ['theming', '.guide-looks'],

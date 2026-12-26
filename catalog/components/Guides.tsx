@@ -522,8 +522,9 @@ fui check -i ${language === 'tailwind' ? './src/site.css' : language === 'react'
         <p>
           Forma works with <code>default-src 'self'</code>, if your own script and style are in
           files and not in the page. File upload shows its pictures with{' '}
-          <code>img-src 'self' blob:</code>. With Trusted Types, the text editor needs the policy{' '}
-          <code>forma-editor</code>.
+          <code>img-src 'self' blob:</code>. With Trusted Types, the text editor needs two policies,{' '}
+          <code>trusted-types forma-editor ProseMirrorClipboard</code>. The second one is for
+          pasting.
         </p>
       </section>
       <nav className="install-next" aria-label="Next steps">

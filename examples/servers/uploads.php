@@ -35,17 +35,19 @@ if ($method === 'POST') {
     if ($size > MOST) answer(413, 'A file can have up to 2 GB.');
     if (!is_dir($folder)) mkdir($folder, 0700, true);
     foreach (glob(FOLDER . '/*/*') as $old) if (filemtime($old) < time() - DAYS * 86400) @unlink($old);
-    if (count(glob("$folder/*.json")) >= FILES) answer(429, 'Too many files are waiting.');
+    if (count(glob("$folder/*.json")) >= FILES) answer(403, 'Too many files are waiting.');
     // The name is only something to show. The file is stored under an id that nobody can guess.
     preg_match('/(?:^|,)filename ([A-Za-z0-9+\/=]*)/', $_SERVER['HTTP_UPLOAD_METADATA'] ?? '', $found);
     $name = mb_substr(basename(mb_scrub(base64_decode($found[1] ?? ''))), 0, 200);
     $id = bin2hex(random_bytes(16));
     touch("$folder/$id");
-    file_put_contents("$folder/$id.json", json_encode(['size' => $size, 'name' => $name]));
+    $about = ['size' => $size, 'name' => $name];
+    file_put_contents("$folder/$id.json", json_encode($about));
 } elseif (!is_string($id) || !preg_match('/^[0-9a-f]{32}$/D', $id) || !is_file("$folder/$id.json")) {
     answer(404);
 } else {
-    $size = json_decode(file_get_contents("$folder/$id.json"))->size;
+    $about = json_decode(file_get_contents("$folder/$id.json"), true);
+    $size = $about['size'];
 }
 
 $path = "$folder/$id";
@@ -73,9 +75,13 @@ $status = $method === 'POST' ? 201 : 200;
 if ($offset < $size) answer($status, '', $headers);
 
 // All of it is here. What it is shows in its bytes, and not in its name.
-if (!in_array((new finfo(FILEINFO_MIME_TYPE))->file($path), TYPES, true)) {
+$type = (new finfo(FILEINFO_MIME_TYPE))->file($path);
+if (!in_array($type, TYPES, true)) {
     unlink($path);
     unlink("$path.json");
     answer(415, 'Only photographs, MP4 films and PDF documents.');
 }
+// Only a file with a type has been checked, so a form that is sent too early gets nothing.
+file_put_contents("$path.new", json_encode($about + ['type' => $type]));
+rename("$path.new", "$path.json");
 answer($status, $id, $headers);

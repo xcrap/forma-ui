@@ -1,13 +1,16 @@
 import { reference } from './reference';
 import { entries } from './registry';
 
-/** Every attribute that the reference documents. Evaluated at build time, like the variables. */
-export const documentedAttributes: string[] = [
-  ...new Set(
-    entries.flatMap((entry) =>
-      ('api' in entry ? entry.api : reference[entry.id]).flatMap(
-        ({ html }) => html.match(/data-[\w-]+/g) ?? [],
-      ),
-    ),
-  ),
-];
+/**
+ * Every attribute and event that the reference documents, with the components it belongs to.
+ * Evaluated at build time, like the variables.
+ */
+export const attributeOwners: Record<string, string[]> = {};
+for (const entry of entries) {
+  for (const { html } of 'api' in entry ? entry.api : reference[entry.id]) {
+    for (const [name] of html.matchAll(/\bdata-(?!fui\b|part\b)[a-z][\w-]*|\bfui:[a-z][a-z-]*/g)) {
+      const owners = (attributeOwners[name] ??= []);
+      if (!owners.includes(entry.id)) owners.push(entry.id);
+    }
+  }
+}

@@ -14,7 +14,7 @@ import { openForm } from './details.mjs';
 const store = await mkdtemp(join(tmpdir(), 'forma-uploads-'));
 process.on('exit', () => rmSync(store, { recursive: true, force: true }));
 process.env.UPLOADS = store;
-const { uploads } = await import('../../examples/servers/uploads.mjs');
+const { uploads, uploaded } = await import('../../examples/servers/uploads.mjs');
 
 const art = new URL('../../examples/html/art/', import.meta.url);
 const photo = async (name) => ({
@@ -803,7 +803,62 @@ async function comesLate({ page, mode, expect }, server) {
   await expect(page.locator('li[data-state="done"]')).toHaveCount(1);
 }
 
+/** The server of the guide alone: what a form may take from it, and whether old files make room. */
+async function givesOnlyWhatItChecked({ page, assert }, server) {
+  const [{ value }] = await page.context().cookies(server.origin);
+  const headers = { 'tus-resumable': '1.0.0', cookie: 'session=' + value };
+  const start = async (size) => {
+    const reply = await fetch(server.origin + '/uploads', {
+      method: 'POST',
+      headers: { ...headers, 'upload-length': String(size) },
+    });
+    return { status: reply.status, url: reply.headers.get('location') };
+  };
+  const send = (url, data) =>
+    fetch(server.origin + url, {
+      method: 'PATCH',
+      headers: { ...headers, 'upload-offset': '0' },
+      body: data,
+    });
+  const idOf = (url) => url.split('id=')[1];
+  const { buffer } = paper('plan.pdf');
+  const good = await start(buffer.length);
+  assert.equal(await uploaded({ headers }, idOf(good.url)), undefined, 'not there yet');
+  assert.equal(await (await send(good.url, buffer)).text(), idOf(good.url));
+  assert.equal((await uploaded({ headers }, idOf(good.url))).type, 'application/pdf');
+  const other = { headers: { cookie: 'session=somebody' } };
+  assert.equal(await uploaded(other, idOf(good.url)), undefined, 'of somebody else');
+
+  // The last byte is there, and the connection goes before anybody looks at the file.
+  const html = Buffer.from('<!doctype html><title>Not a photograph</title>');
+  const bad = await start(html.length);
+  const cut = Object.assign(new PassThrough(), {
+    method: 'PATCH',
+    url: bad.url,
+    headers: { ...headers, 'upload-offset': '0' },
+  });
+  const nobody = { writeHead() {}, end() {}, destroy() {} };
+  const over = uploads(cut, nobody);
+  cut.write(html);
+  const file = join(server.folder, idOf(bad.url));
+  while ((await readFile(file)).length < html.length) await new Promise((go) => setTimeout(go, 5));
+  cut.destroy(new Error('cut'));
+  await over;
+  assert.equal(await uploaded({ headers }, idOf(bad.url)), undefined, 'whole, but never checked');
+
+  // Two hundred that nobody finished are the most, until they are a week old.
+  let last;
+  for (let count = 0; count < 200; count++) last = await start(9);
+  assert.equal(last.status, 403);
+  const long = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  for (const name of await readdir(server.folder))
+    await utimes(join(server.folder, name), long, long);
+  assert.equal((await start(9)).status, 201);
+  assert.equal((await server.files()).length, 1);
+}
+
 const scenes = {
+  givesOnlyWhatItChecked,
   losesNothing,
   goesOn,
   goesOnFromMemory,

@@ -280,7 +280,7 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: 'appearance',
       html: 'data-appearance',
       detail:
-        'Choose segmented (default), underline or pills. Each style supports horizontal and vertical tab lists.',
+        'One track around all tabs, unless you choose underline or pills. Each style supports horizontal and vertical tab lists.',
     },
     {
       react: 'size, tone, fullWidth',
@@ -1390,6 +1390,12 @@ export const reference: Record<OriginalId, readonly ReferenceRow[]> = {
       react: '<MoreFilters defaultOpen onOpenChange>',
       html: 'fui:open-change',
       detail: 'Start with the panel open, and hear when it opens or closes.',
+    },
+    {
+      react: '<MoreFilters triggerProps side align narrow>',
+      html: 'The options of a popover',
+      detail:
+        'It takes all options of a popover, such as the side it opens on, props for its button, and narrow="sheet" for a panel at the foot of a phone.',
     },
     {
       react: 'size',

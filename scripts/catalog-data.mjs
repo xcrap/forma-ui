@@ -26,7 +26,7 @@ export async function catalogData({ agent = false } = {}) {
         export { everything, sections } from './catalog/destinations';
         export { find } from './catalog/search';
         export { variableOwners } from './catalog/variable-owners';
-        export { documentedAttributes } from './catalog/documented-attributes';
+        export { attributeOwners } from './catalog/documented-attributes';
         export { intros } from './catalog/intros';
         ${agentExports}`,
       resolveDir: fileURLToPath(new URL('..', import.meta.url)),

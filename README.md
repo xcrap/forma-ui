@@ -304,7 +304,7 @@ Forma styles only what has a `data-fui` attribute. Add `data-fui="page"` to the 
 
 If the files are on another host than the page, such as a CDN, that host has to send `Access-Control-Allow-Origin` with them. Without it the script does not start, and ticks, arrows and icons are missing. A page opened from `file://` has the same problem.
 
-Forma works with the Content-Security-Policy `default-src 'self'`, if your own script and style are in files and not in the page. File upload shows its pictures with `img-src 'self' blob:`. With Trusted Types, the text editor needs the policy `forma-editor`.
+Forma works with the Content-Security-Policy `default-src 'self'`, if your own script and style are in files and not in the page. File upload shows its pictures with `img-src 'self' blob:`. With Trusted Types, the text editor needs two policies, `trusted-types forma-editor ProseMirrorClipboard`. The second one is for pasting.
 
 Pass a `Document`, `Element` or `ShadowRoot` to scope enhancement. The returned function releases that caller's listeners and observers. The enhancer also mounts components inserted into the scope later. A component that cannot start is reported as an error and stays plain HTML, and the others still mount. Bundled JavaScript projects can import `enhance` from `formafui` and `formafui/styles.css` from their application entry.
 
@@ -339,7 +339,7 @@ Without a bundler, `forma/src` has the file of each component as well, such as `
 
 Dialogs, dropdowns, popovers, context menus and command palettes dispatch `fui:open-change` when they open or close, and `fui:before-open-change` first, which a listener can cancel. Both carry the state in `event.detail.open` and what caused it in `event.detail.reason`, such as `escape` or `outside`. The browser closes a `popover="auto"` panel on a click outside without asking, so that only sends `fui:open-change`. Use `popover="manual"` to refuse it too, as the React components do when you pass `open`. Open them from a script with the browser's own `showModal()` or `showPopover()`.
 
-Events that start with `fui:before-` ask first. A few others do so too and have no second event: `fui:day-select`, `fui:dismiss`, `fui:file-remove`, `fui:kanban-move`, `fui:panel-change`, `fui:sidebar-change`, `fui:sidebar-sheet`, `fui:sort` of a gallery, `fui:swatch-add`, `fui:tab-close`, `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`. When one of them arrives, the page still shows the old state, and `preventDefault()` keeps it.
+Events that start with `fui:before-` ask first. A few others do so too and have no second event: `fui:day-select`, `fui:dismiss`, `fui:file-remove`, `fui:kanban-move`, `fui:panel-change`, `fui:sidebar-change`, `fui:sidebar-sheet`, `fui:swatch-add`, `fui:tab-close`, `fui:table-expand`, `fui:table-sort`, `fui:tree-expand` and `fui:tree-select`. When one of them arrives, the page still shows the old state, and `preventDefault()` keeps it. `fui:sort` of a gallery comes when the item is in its new place, and `preventDefault()` puts it back.
 
 Put a control inside `data-fui="field"` and its problems show under it, in place of the browser's bubble. The rules stay the native ones, such as `required`, `type`, `pattern` and `setCustomValidity()`. Write your own words next to them:
 
@@ -365,7 +365,7 @@ The rich text editor loads its bundled ProseMirror engine through a dynamic impo
 
 ## Add the React components
 
-Install the archives for React 19 as shown above. The example below uses standalone CSS. In a Tailwind app, omit the first line and use your Tailwind stylesheet.
+Run `bun add formafui`, as shown above. The example below is for a project without Tailwind. With Tailwind, leave out its first line, because your stylesheet has the styles already.
 
 Import the shared CSS once, and give the body its type and colors as in the HTML above. Interactive wrappers attach their own behaviors and load only those. Forma markup that you write by hand inside a React tree needs its own `enhance()` call.
 
@@ -449,7 +449,7 @@ Any other reset goes in a layer before Forma's, because CSS outside a layer over
 
 **Admin patterns.** Filter bar submits named controls as a GET form. File picker presents the selected filenames and sizes before submission. Connect them to your search and upload endpoints. The shop admin in [examples/html/admin](examples/html/admin) uses both with data kept in the browser.
 
-**Dates.** The fields for dates and times are native ones, so the system of the visitor decides how they look: 30/08/2026 or 08/30/2026. With `data-format="iso"` a date picker, datetime picker or time picker shows and reads `2026-08-30`, `2026-08-30 17:15` and 24 hours for everybody. Set it on the `html` element for the whole page, or with `<Words dateFormat="iso">` in React. The form sends the same values as before. `data-typed` on a date picker with two fields shows one text in their place, which understands "3 jun - 10 jul" and "last 7 days".
+**Dates.** The fields for dates and times are native ones, so the system of the visitor decides how they look: 30/08/2026 or 08/30/2026. With `data-format="iso"` a date picker, datetime picker, time picker or calendar shows and reads `2026-08-30`, `2026-08-30 17:15` and 24 hours for everybody. Set it on the `html` element for the whole page, or with `<Words dateFormat="iso">` in React. The form sends the same values as before. `data-typed` on a date picker with two fields shows one text in their place, which understands "3 jun - 10 jul" and "last 7 days".
 
 ## Customize the theme
 

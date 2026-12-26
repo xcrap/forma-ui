@@ -1,13 +1,13 @@
 import { highlight } from '../code-syntax';
 import { withStyles } from '../example-styles';
-import { documentedAttributes } from '../documented-attributes';
+import { attributeOwners } from '../documented-attributes';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, Copy } from 'lucide-react';
 import { Button } from 'formafui/react';
 import { CopyStatus, useCopy } from './copying';
 
 /** Every attribute that the reference documents. An example's own attributes are not among them. */
-const attributes = new Set(['data-fui', 'data-part', ...documentedAttributes]);
+const attributes = new Set(['data-fui', 'data-part', ...Object.keys(attributeOwners)]);
 
 /*
   Marks what comes from the library in blue pencil: its attributes and variables, and in React its
