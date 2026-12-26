@@ -8,7 +8,7 @@ import {
   Icon,
   Input,
   Pagination,
-  Select,
+  SelectMenu,
   Table,
   TableCount,
   TableEmpty,
@@ -102,17 +102,17 @@ export default function StoryTable() {
               value={filter.q}
               onChange={(event) => narrow({ q: event.currentTarget.value })}
             />
-            <Select
+            <SelectMenu
+              search="never"
               name="status"
               aria-label="Status"
               value={filter.status}
-              onChange={(event) => narrow({ status: event.currentTarget.value })}
-            >
-              <option value="">Any status</option>
-              {Object.keys(tones).map((status) => (
-                <option key={status}>{status}</option>
-              ))}
-            </Select>
+              options={[
+                { value: '', label: 'Any status' },
+                ...Object.keys(tones).map((status) => ({ value: status, label: status })),
+              ]}
+              onValueChange={(status) => narrow({ status })}
+            />
           </FilterBar>
         }
         selection={

@@ -17,11 +17,13 @@
     </div>
     <div data-fui="field">
       <label for="filter-bar-example-status">Status</label>
-      <select id="filter-bar-example-status" name="status" data-fui="select">
-        <option value="">Any status</option>
-        <option value="draft">Draft</option>
-        <option value="published">Published</option>
-      </select>
+      <div data-fui="select-menu" data-search="never">
+        <select id="filter-bar-example-status" name="status" data-fui="select">
+          <option value="">Any status</option>
+          <option value="draft">Draft</option>
+          <option value="published">Published</option>
+        </select>
+      </div>
     </div>
     <button type="submit" data-fui="button">Apply filters</button>
   </form>

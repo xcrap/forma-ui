@@ -5,11 +5,13 @@
     action="/examples/html/"
     method="get"
   >
-    <select name="status" aria-label="Publication status" data-fui="select">
-      <option value="">All statuses</option>
-      <option value="draft">Drafts</option>
-      <option value="published">Published</option>
-    </select>
+    <div data-fui="select-menu" data-search="never">
+      <select name="status" aria-label="Publication status" data-fui="select">
+        <option value="">All statuses</option>
+        <option value="draft">Drafts</option>
+        <option value="published">Published</option>
+      </select>
+    </div>
     <button type="submit" data-fui="button" data-variant="secondary">Filter stories</button>
   </form>
 </search>

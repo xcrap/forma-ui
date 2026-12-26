@@ -342,6 +342,8 @@
 }
 .component-doc .detail-stage .react-example {
   @apply grid content-center inline-full;
+  /* Safari would make the column as wide as an example wants to be, past the edge of a phone. */
+  grid-template-columns: minmax(0, 1fr);
   min-inline-size: 0;
   min-block-size: var(--stage-height);
   padding: 2.5rem 1.5rem;

@@ -431,6 +431,22 @@ async function checkFocus(open) {
   await goals.context().close();
 }
 
+/** An address without a task leads to the list, without a transition that breaks off. */
+async function checkNoTask(open) {
+  const page = await open('examples/html/norte/', { now, reducedMotion: 'no-preference' });
+  const errors = [];
+  page.on('pageerror', ({ message }) => errors.push(message));
+  await page.goto(new URL('work/', page.url()).href);
+  await expect(page).toHaveURL(/\/norte\/$/);
+  await expect(page.locator('tr[data-id]').first()).toBeVisible();
+  // Going back does not end in the same place again.
+  await page.goto(new URL('inbox/', page.url()).href);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/norte\/$/);
+  assert.deepEqual(errors, [], 'the way from an address without a task to the list');
+  await page.context().close();
+}
+
 export async function checkShowcase(open) {
   await checkProducts(open);
   await checkOrders(open);
@@ -444,4 +460,5 @@ export async function checkShowcase(open) {
   await checkVariants(open);
   await checkBoard(open);
   await checkFocus(open);
+  await checkNoTask(open);
 }

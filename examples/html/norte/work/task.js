@@ -20,8 +20,6 @@ const root = find('.view');
 const view = taskView(root);
 const id = new URLSearchParams(location.search).get('id');
 setAbout({ of: () => [id] });
-// Without a number there is nothing to show here, and the list is where one is found.
-if (!id) location.replace(home);
 
 let shown = false;
 function draw() {

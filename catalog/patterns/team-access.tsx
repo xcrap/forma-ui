@@ -10,7 +10,7 @@ import {
   Icon,
   Item,
   ItemList,
-  Select,
+  SelectMenu,
 } from 'formafui/react';
 
 const start = [
@@ -19,6 +19,8 @@ const start = [
   { name: 'Marta Rocha', initials: 'MR', role: 'Contributor' },
   { name: 'Rui Melo', initials: 'RM', role: 'Contributor' },
 ];
+
+const roles = ['Editor', 'Contributor'].map((role) => ({ value: role, label: role }));
 
 export default function TeamAccess() {
   const [team, setTeam] = useState(start);
@@ -30,8 +32,10 @@ export default function TeamAccess() {
   // to the title once nobody is left.
   useEffect(() => {
     if (next.current === undefined) return;
-    const roles = [...(list.current?.querySelectorAll('select') ?? [])];
-    (roles[next.current] ?? roles.at(-1) ?? title.current)?.focus();
+    const fields = [
+      ...(list.current?.querySelectorAll<HTMLElement>('[data-part="trigger"]') ?? []),
+    ];
+    (fields[next.current] ?? fields.at(-1) ?? title.current)?.focus();
     next.current = undefined;
   }, [team]);
   return (
@@ -53,20 +57,16 @@ export default function TeamAccess() {
               }
               trailing={
                 <>
-                  <Select
+                  <SelectMenu
+                    search="never"
                     size="sm"
                     aria-label={'Role of ' + name}
                     value={role}
-                    onChange={(event) => {
-                      const { value } = event.currentTarget;
-                      setTeam(
-                        team.map((one) => (one.name === name ? { ...one, role: value } : one)),
-                      );
-                    }}
-                  >
-                    <option>Editor</option>
-                    <option>Contributor</option>
-                  </Select>
+                    options={roles}
+                    onValueChange={(role) =>
+                      setTeam(team.map((one) => (one.name === name ? { ...one, role } : one)))
+                    }
+                  />
                   <AlertDialog
                     trigger={<Icon name="x" />}
                     triggerProps={{

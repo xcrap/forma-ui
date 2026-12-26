@@ -376,7 +376,7 @@ function change(fields, message, control, { stays } = {}) {
 /**
  * Show what Undo brought back. Its button goes away, so the focus moves to the control that the
  * change belongs to. With another payment open, or none, that sheet stays as it is and the message
- * gives the focus back to where it was. Where that is gone, the payment in the list takes it.
+ * gives the focus back to where it was. Where that is gone, or was in the list, the payment takes it.
  */
 function showUndone({ target }, id, control) {
   const to = (element) => element.focus({ preventScroll: true });
@@ -394,7 +394,8 @@ function showUndone({ target }, id, control) {
   new MutationObserver((_, observer) => {
     if (message.isConnected) return;
     observer.disconnect();
-    if (document.activeElement !== document.body) return;
+    const { activeElement } = document;
+    if (activeElement !== document.body && !activeElement.matches('a[data-id]')) return;
     to(sheet.open ? close() : (rowOf(id) ?? find('h1')));
   }).observe(document.body, { childList: true, subtree: true });
 }

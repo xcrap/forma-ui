@@ -17,8 +17,9 @@ import {
   toggleBehaviors,
 } from 'formafui/behaviors';
 import type { ComponentSize, Inset, Tone } from '../primitives.js';
-import { NativeBox, NativeSelect } from '../native-choice.js';
+import { NativeBox } from '../native-choice.js';
 import { join, type Parts } from '../parts.js';
+import { SelectMenu } from '../select-menu.js';
 import { useBehavior } from '../use-behavior.js';
 import { useWords } from '../words.js';
 import { choiceState, useRadioName, type Choice } from '../choice.js';
@@ -278,16 +279,13 @@ export function Pagination({
       {pageSize !== undefined && pageSizes && (
         <label {...parts?.['page-size']} data-part="page-size">
           {word('pageSizeLabel')}
-          <NativeSelect
-            data-fui="select"
-            data-size={size}
-            value={pageSize}
-            onChange={(event) => onPageSizeChange?.(Number(event.target.value))}
-          >
-            {pageSizes.map((size) => (
-              <option key={size}>{size}</option>
-            ))}
-          </NativeSelect>
+          <SelectMenu
+            size={size}
+            search="never"
+            value={String(pageSize)}
+            options={pageSizes.map((step) => ({ value: String(step), label: String(step) }))}
+            onValueChange={(step) => onPageSizeChange?.(Number(step))}
+          />
         </label>
       )}
     </nav>

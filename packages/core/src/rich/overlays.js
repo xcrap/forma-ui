@@ -1,3 +1,4 @@
+import { focusInside } from '../focus.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from '../menu-keys.js';
 import { placeAround, placementOf, setOverlayOrigin } from '../overlay-origin.js';
 import {
@@ -310,8 +311,9 @@ export function enhanceContext(root) {
   }
   function enter() {
     mark(ownerOf(opened.get(root)?.target));
-    if (entry === undefined) panel.focus({ preventScroll: true });
-    else items().at(entry)?.focus();
+    const row = entry !== undefined && items().at(entry);
+    if (row) focusInside(row);
+    else panel.focus({ preventScroll: true });
     entry = undefined;
   }
   function open(target, point, row) {

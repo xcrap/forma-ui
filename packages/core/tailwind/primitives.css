@@ -3093,6 +3093,22 @@
     @apply max-inline-none;
     margin: calc(var(--fui-space-1) * -1.5) calc(var(--_out) * -1);
   }
+  /* The row is as high as with any other field, and the column as wide as what is chosen. */
+  [data-fui='table'] > tbody > tr > * > [data-fui='select-menu']:not([data-layout='inline']) {
+    margin-block: calc(var(--fui-space-1) * -1.5);
+    [data-part='trigger'] {
+      min-inline-size: max-content;
+    }
+    > select {
+      min-inline-size: 6.5rem;
+    }
+    &:where([data-appearance='ghost'], [data-fields='quiet'] *) :is(select, [data-part='trigger']) {
+      --_out: calc(var(--_pad) + var(--fui-line-width));
+      inline-size: calc(100% + var(--_out) * 2);
+      @apply max-inline-none;
+      margin-inline: calc(var(--_out) * -1);
+    }
+  }
   /* A quiet second line, on the side of the first. */
   [data-fui='table'] :is(tbody, tfoot) :is(th, td):not([data-part]) > small {
     @apply block text-fui-muted;

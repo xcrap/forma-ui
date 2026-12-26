@@ -229,6 +229,56 @@ const checks = {
     },
   },
   dropdown: {
+    'what opens over the page never scrolls it': async ({ page, assert }) => {
+      const rows = Array.from({ length: 30 }, (_, at) => `Row ${at + 1}`);
+      const menu = (name, inside, role = '') =>
+        `<div data-fui="dropdown"><button type="button" data-fui="button" popovertarget="${name}">${name}</button>` +
+        `<div id="${name}" popover data-part="panel" ${role}>${inside}</div></div>`;
+      await page.setViewportSize({ width: 390, height: 844 });
+      // The header covers what is at the top, so the browser keeps clear of it when it scrolls.
+      await plain(
+        page,
+        '<div style="block-size:200vh"></div>' +
+          menu(
+            'Menu',
+            rows.map((row) => `<button type="button" role="menuitem">${row}</button>`).join(''),
+            'role="menu" aria-label="Rows"',
+          ) +
+          menu(
+            'Search',
+            '<div data-fui="command" data-inline><section data-part="palette" aria-label="Rows">' +
+              '<div data-part="search"><input type="search" data-fui="input" aria-label="Rows"></div>' +
+              `<div data-part="actions">${rows.map((row) => `<button type="button" data-command="${row}">${row}</button>`).join('')}</div></section></div>`,
+          ) +
+          '<div style="block-size:200vh"></div>',
+        { root: 'style="scroll-padding-block-start: 8rem"' },
+      );
+      for (const name of ['Menu', 'Search'])
+        for (const key of ['ArrowDown', 'ArrowUp']) {
+          const button = page.getByRole('button', { name, exact: true });
+          // A little below the middle, so the panel opens above it and reaches below the header.
+          const from = await button.evaluate((element) => {
+            element.scrollIntoView({ block: 'center', behavior: 'instant' });
+            scrollBy({ top: -40, behavior: 'instant' });
+            element.focus({ preventScroll: true });
+            return scrollY;
+          });
+          await page.keyboard.press(name === 'Menu' ? key : 'Enter');
+          await page.locator(':popover-open').waitFor();
+          for (const next of [key, key, key]) await page.keyboard.press(next);
+          await page.waitForTimeout(150);
+          const [to, seen] = await page.evaluate(() => {
+            const panel = document.querySelector(':popover-open');
+            const row = panel.querySelector('[data-active]') ?? document.activeElement;
+            const [outer, inner] = [panel, row].map((one) => one.getBoundingClientRect());
+            return [scrollY, inner.top >= outer.top - 1 && inner.bottom <= outer.bottom + 1];
+          });
+          assert.equal(to, from, `${name}, ${key}: the page stays where it is`);
+          assert.ok(seen, `${name}, ${key}: the row is in view`);
+          await page.keyboard.press('Escape');
+          await page.locator(':popover-open').waitFor({ state: 'detached' });
+        }
+    },
     'an open submenu that is replaced opens again, and a field in it has its arrow keys': async (
       tools,
     ) => {
@@ -549,6 +599,13 @@ const checks = {
       }
       await page.keyboard.press('Enter');
       await expect(box, 'the message has gone').toBeFocused();
+      // The app that archives the rows empties the selection, and the button goes with the bar.
+      await archive.focus();
+      await box.evaluate((input) => {
+        input.checked = false;
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      await expect(page.getByRole('checkbox', { name: 'All' })).toBeFocused();
       // Behind an open dialog nothing can be reached.
       await page.evaluate(() => {
         const dialog = document.createElement('dialog');

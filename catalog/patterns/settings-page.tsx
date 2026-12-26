@@ -7,7 +7,7 @@ import {
   CardBody,
   FormField,
   Input,
-  Select,
+  SelectMenu,
   SettingsGroup,
   SettingsOptions,
   SettingsRow,
@@ -63,11 +63,16 @@ export default function SettingsPage() {
                 </SettingsRow>
                 <SettingsOptions>
                   <FormField label="Day">
-                    <Select name="day" defaultValue="Friday">
-                      <option>Monday</option>
-                      <option>Wednesday</option>
-                      <option>Friday</option>
-                    </Select>
+                    <SelectMenu
+                      search="never"
+                      name="day"
+                      defaultValue="Friday"
+                      options={[
+                        { value: 'Monday', label: 'Monday' },
+                        { value: 'Wednesday', label: 'Wednesday' },
+                        { value: 'Friday', label: 'Friday' },
+                      ]}
+                    />
                   </FormField>
                   <TimePicker label="Time" name="time" defaultValue="07:30" step={900} />
                 </SettingsOptions>

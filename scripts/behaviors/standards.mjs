@@ -1,5 +1,5 @@
 import { webkit } from '@playwright/test';
-import { only } from '../catalog-browser.mjs';
+import { only, openComponent, selectLanguage, showExample } from '../catalog-browser.mjs';
 
 /** A page of its own, with nothing but the library and this markup. */
 export async function plain(page, body, { headers = {}, root = '', style = '', origin } = {}) {
@@ -147,6 +147,20 @@ const checks = {
       const middle = (seen[0] + seen.at(-1)) / 2;
       assert.ok(dir === 'ltr' ? middle < 0.5 : middle > 0.5, dir + ': it stands at ' + middle);
     }
+  },
+
+  chart: async ({ page, assert }) => {
+    // An example that wants to be wider than a phone does not widen the page.
+    await inWebKit(page, async (tab, origin) => {
+      await tab.setViewportSize({ width: 390, height: 844 });
+      await openComponent(tab, origin, 'composer');
+      await selectLanguage(tab, 'React');
+      await showExample(tab, 'team-reply');
+      const wider = await tab.evaluate(
+        () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      );
+      assert.equal(wider, 0, 'the page is wider than the screen');
+    });
   },
 
   skeleton: async ({ page, assert }) => {

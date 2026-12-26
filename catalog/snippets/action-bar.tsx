@@ -1,4 +1,4 @@
-import { ActionBar, Button, Checkbox, FormField, Input, Select } from 'formafui/react';
+import { ActionBar, Button, Checkbox, FormField, Input, SelectMenu } from 'formafui/react';
 
 export default function Example() {
   return (
@@ -12,11 +12,16 @@ export default function Example() {
         <Input name="title" defaultValue="Working the black sand" />
       </FormField>
       <FormField label="Section">
-        <Select name="section">
-          <option>Field notes</option>
-          <option>Dispatches</option>
-          <option>Culture</option>
-        </Select>
+        <SelectMenu
+          search="never"
+          name="section"
+          defaultValue="Field notes"
+          options={[
+            { value: 'Field notes', label: 'Field notes' },
+            { value: 'Dispatches', label: 'Dispatches' },
+            { value: 'Culture', label: 'Culture' },
+          ]}
+        />
       </FormField>
       <label>
         <Checkbox name="cover" /> Use it on the cover

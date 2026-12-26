@@ -1,13 +1,18 @@
-import { Button, FilterBar, Select } from 'formafui/react';
+import { Button, FilterBar, SelectMenu } from 'formafui/react';
 
 export default function Example() {
   return (
     <FilterBar action="/examples/html/" aria-label="Filter by publication status">
-      <Select name="status" aria-label="Publication status">
-        <option value="">All statuses</option>
-        <option value="draft">Drafts</option>
-        <option value="published">Published</option>
-      </Select>
+      <SelectMenu
+        search="never"
+        name="status"
+        aria-label="Publication status"
+        options={[
+          { value: '', label: 'All statuses' },
+          { value: 'draft', label: 'Drafts' },
+          { value: 'published', label: 'Published' },
+        ]}
+      />
       <Button type="submit" variant="secondary">
         Filter stories
       </Button>

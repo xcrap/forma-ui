@@ -343,12 +343,16 @@ const checks = {
       const found = await page.evaluate((given) => window.start(given), options);
       await openAll(page);
       const parts = await page.evaluate(
-        (own) =>
-          [...document.querySelectorAll(own + ' [data-part]')]
-            .filter((element) => !element.fromAuthor)
+        (id) =>
+          [...document.querySelectorAll('[data-fui="' + id + '"] [data-part]')]
+            // The parts of a select menu that the example holds come from the behavior of that one.
+            .filter((element) => {
+              const menu = id !== 'select-menu' && element.closest('[data-fui="select-menu"]');
+              return !element.fromAuthor && !menu?.fromAuthor;
+            })
             .map((element) => element.dataset.part)
             .sort(),
-        '[data-fui="' + id + '"]',
+        id,
       );
       return { found, parts: [...new Set(parts)] };
     };

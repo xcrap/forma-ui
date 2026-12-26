@@ -1,4 +1,4 @@
-import { Cluster, Dialog, DialogClose, Field, Select, Textarea } from 'formafui/react';
+import { Cluster, Dialog, DialogClose, Field, SelectMenu, Textarea } from 'formafui/react';
 
 export default function Example() {
   return (
@@ -12,10 +12,16 @@ export default function Example() {
       <p>The desk sees your notes before the issue goes to print.</p>
       <Field>
         <label htmlFor="review-outcome">Outcome</label>
-        <Select id="review-outcome" name="outcome">
-          <option>Ready for print</option>
-          <option>Needs changes</option>
-        </Select>
+        <SelectMenu
+          search="never"
+          id="review-outcome"
+          name="outcome"
+          defaultValue="Ready for print"
+          options={[
+            { value: 'Ready for print', label: 'Ready for print' },
+            { value: 'Needs changes', label: 'Needs changes' },
+          ]}
+        />
       </Field>
       <Field>
         <label htmlFor="review-notes">Notes</label>

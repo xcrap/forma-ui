@@ -1,5 +1,6 @@
 import { made } from '../enhance.js';
 import { addStop } from '../f6.js';
+import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
@@ -65,6 +66,8 @@ export function enhanceTable(table) {
     bar?.toggleAttribute('data-empty', !values.length);
     if (!on('selectable')) return;
     const all = table.tHead?.querySelector(box);
+    // The buttons go with the bar, so the focus goes to the box that rules all rows.
+    if (!values.length && bar?.contains(focusedIn(bar))) all?.focus({ preventScroll: true });
     // A row that is chosen for good counts as well.
     if (all && !isLate(all)) showAll(all, boxes(), values.length > 0);
     const number = bar?.querySelector('[data-part="count"]');

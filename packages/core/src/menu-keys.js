@@ -1,6 +1,6 @@
 import { composing } from './composing.js';
 import { fold } from './fold.js';
-import { focusedIn } from './focus.js';
+import { focusedIn, focusInside } from './focus.js';
 
 /**
  * Keyboard movement for a list of actions: arrows wrap, Home and End jump, letters search.
@@ -44,7 +44,7 @@ export function createMenuKeys(items) {
       );
     }
     event.preventDefault();
-    target?.focus();
+    if (target) focusInside(target);
     return true;
   };
 }

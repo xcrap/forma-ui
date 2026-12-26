@@ -1,5 +1,6 @@
 import { composing } from '../composing.js';
 import { closeDialog, followDialog } from '../dialog.js';
+import { focusInside, showInside } from '../focus.js';
 import { fold } from '../fold.js';
 import { longList } from '../long-list.js';
 import { word } from '../words.js';
@@ -109,8 +110,8 @@ export function enhanceCommand(root) {
     // The first row of a group brings the name of the group along.
     const group = item.closest('[data-command-group]');
     if (group?.querySelector('[data-command]:not([hidden], :disabled)') === item)
-      group.querySelector('[data-part="group-title"]')?.scrollIntoView({ block: 'nearest' });
-    item.scrollIntoView({ block: 'nearest' });
+      for (const title of group.querySelectorAll('[data-part="group-title"]')) showInside(title);
+    showInside(item);
   }
 
   /** Mark the letters that were typed. It adds no elements, so rows can belong to a framework. */
@@ -175,7 +176,7 @@ export function enhanceCommand(root) {
   function start() {
     turn([]);
     long?.measure();
-    search.focus();
+    focusInside(search);
   }
 
   /** Show another page of rows, with an empty search. Going back lands on the row it came from. */
@@ -233,7 +234,7 @@ export function enhanceCommand(root) {
       }
       if (event.target.closest('[data-command-back]')) {
         turn(trail.slice(0, -1));
-        search.focus();
+        focusInside(search);
         return;
       }
       const action = event.target.closest('[data-command]');

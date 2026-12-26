@@ -27,6 +27,11 @@
         // Without storage the page stays as it is written.
       }
     </script>
+    <script>
+      // Without a number there is nothing to show here, and the list is where one is found. Before
+      // the styles, or the browser would begin to fade into a page that is left right away.
+      if (!new URLSearchParams(location.search).get('id')) location.replace('../');
+    </script>
     <style>
       /* Unlayered rules beat layered ones, so the page reset needs a layer below the library. */
       @layer reset, fui.tokens, fui.looks, fui.components;

@@ -20,7 +20,7 @@ import {
   Pagination,
   Progress,
   Segmented,
-  Select,
+  SelectMenu,
   SettingsRow,
   Slider,
   Stat,
@@ -132,11 +132,15 @@ function Today() {
               <Input defaultValue="High water, black sand" autoComplete="off" />
             </FormField>
             <FormField label="Leaves at">
-              <Select defaultValue="8">
-                <option value="7">Sunday, 07:00</option>
-                <option value="8">Sunday, 08:00</option>
-                <option value="9">Sunday, 09:00</option>
-              </Select>
+              <SelectMenu
+                search="never"
+                defaultValue="8"
+                options={[
+                  { value: '7', label: 'Sunday, 07:00' },
+                  { value: '8', label: 'Sunday, 08:00' },
+                  { value: '9', label: 'Sunday, 09:00' },
+                ]}
+              />
             </FormField>
             <Slider label="Stories in it" min={3} max={12} defaultValue={7} />
             <SettingsRow>
@@ -176,11 +180,15 @@ function StoryForm() {
         />
       </FormField>
       <FormField label="Section">
-        <Select defaultValue="field-notes">
-          <option value="field-notes">Field notes</option>
-          <option value="dispatches">Dispatches</option>
-          <option value="culture">Culture</option>
-        </Select>
+        <SelectMenu
+          search="never"
+          defaultValue="field-notes"
+          options={[
+            { value: 'field-notes', label: 'Field notes' },
+            { value: 'dispatches', label: 'Dispatches' },
+            { value: 'culture', label: 'Culture' },
+          ]}
+        />
       </FormField>
       <FormField label="Length" hint="In words, without captions.">
         <Input inputMode="numeric" defaultValue="1,200" autoComplete="off" />

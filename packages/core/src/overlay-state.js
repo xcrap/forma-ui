@@ -121,7 +121,7 @@ export function trackOpen(element, { isOpen, floats = isOpen, show, hide, signal
 }
 
 const focusable =
-  'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex]';
+  'button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), summary, [tabindex], [contenteditable]:not([contenteditable="false"])';
 // A closing surface keeps its boxes until its exit has finished, and so do the rows inside it.
 const closing = '[popover]:not(:popover-open), dialog:not([open])';
 // An open dialog can be used even when the panel around it has closed.
@@ -133,9 +133,29 @@ const canHold = (node) =>
 export const firstControl = (part) =>
   Array.from(part.querySelectorAll(focusable)).find((node) => node.tabIndex >= 0 && canHold(node));
 
-/** Nodes with their neighbors, which are out of reach once a node has left the page. */
+/** Nodes with their neighbors and place, which are out of reach once a node has left the page. */
 const withNeighbors = (path) =>
-  path.map((node) => [node, node.nextElementSibling, node.previousElementSibling]);
+  path.map((node) => {
+    const { nextElementSibling: next, previousElementSibling: previous, parentElement } = node;
+    const at = parentElement ? Array.prototype.indexOf.call(parentElement.children, node) : 0;
+    return [node, next, previous, parentElement, at];
+  });
+
+const nameOf = (node) => node.getAttribute('aria-label') ?? node.textContent.trim();
+/** What the page has drawn anew in place of a node: it says the same of itself, and alone does so. */
+function drawnAnew(node, tree) {
+  if (node.isConnected || !node.matches) return;
+  const alike = (rest = '') => Array.from(tree.querySelectorAll(node.localName + rest));
+  for (const key of ['id', 'data-id', 'data-value', 'value', 'href']) {
+    const value = node.getAttribute(key);
+    if (!value || value === '#') continue;
+    const [same, another] = alike(`[${key}="${CSS.escape(value)}"]`);
+    if (same && !another) return same;
+  }
+  const name = node.matches(focusable) && nameOf(node);
+  const [same, another] = name ? alike().filter((other) => nameOf(other) === name) : [];
+  return another ? undefined : same;
+}
 
 let clicked = [];
 let clearing;
@@ -174,11 +194,12 @@ export function createFocusReturn(surface, signal) {
 
   signal.addEventListener('abort', recheck);
 
-  function remember() {
-    if (origins.has(surface)) return;
+  /** A message is there before it gets the focus, so it says itself where that came `from`. */
+  function remember(from) {
+    if (origins.has(surface) && !from) return;
     tree = surface.getRootNode();
-    const held = active();
-    let path = clicked.includes(doc) ? clicked : [];
+    const held = from ?? active();
+    let path = clicked.includes(doc) && !from ? clicked : [];
     // What was clicked says more than something around it that holds focus.
     if (!nowhere() && !surface.contains(held) && !path.includes(held)) path = around(held);
     // The opener and what is around it, and what had focus back then.
@@ -186,10 +207,13 @@ export function createFocusReturn(surface, signal) {
   }
 
   function nearest(path) {
-    for (const [node, next, previous] of path) {
+    for (const [node, next, previous, parent, at] of path) {
       if (node === doc.body) return;
-      // Where a row has gone, the ones beside it are closer than the start of the list.
-      for (const place of node.isConnected ? [node] : [next, previous]) {
+      // Where a row has gone, the ones beside it are closer than the start of the list. A list that
+      // was drawn anew has the same row again, or another one in its place.
+      const same = parent?.isConnected && (parent.children[at] ?? parent.lastElementChild);
+      const near = [drawnAnew(node, tree), next, previous, same];
+      for (const place of node.isConnected ? [node] : near) {
         const target =
           place?.matches && [place, ...place.querySelectorAll(focusable)].find(canHold);
         if (target) return target;

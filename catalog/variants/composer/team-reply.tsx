@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Composer, Select, Stack } from 'formafui/react';
+import { Composer, SelectMenu, Stack } from 'formafui/react';
 
 export default function Example() {
   const [reply, setReply] = useState('');
@@ -10,10 +10,16 @@ export default function Example() {
         placeholder="Write your reply…"
         sendLabel="Post reply"
         actions={
-          <Select name="desk" aria-label="Destination desk" defaultValue="Photography">
-            <option>Photography</option>
-            <option>Copy desk</option>
-          </Select>
+          <SelectMenu
+            search="never"
+            name="desk"
+            aria-label="Destination desk"
+            defaultValue="Photography"
+            options={[
+              { value: 'Photography', label: 'Photography' },
+              { value: 'Copy desk', label: 'Copy desk' },
+            ]}
+          />
         }
         onSend={(text, fields, form) => {
           setReply(String(fields.get('desk')) + ' · ' + text);

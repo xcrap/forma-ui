@@ -1,4 +1,4 @@
-import { Input, Select, Table, TableScroll } from 'formafui/react';
+import { Input, SelectMenu, Table, TableScroll } from 'formafui/react';
 
 const editions = [
   { name: 'Print', price: '9.50', copies: '12,000', state: 'open' },
@@ -27,10 +27,15 @@ export default function Example() {
             <tr key={name}>
               <th scope="row">{name}</th>
               <td>
-                <Select aria-label={'Orders of ' + name} defaultValue={state}>
-                  <option value="open">Open</option>
-                  <option value="closed">Closed</option>
-                </Select>
+                <SelectMenu
+                  search="never"
+                  aria-label={'Orders of ' + name}
+                  defaultValue={state}
+                  options={[
+                    { value: 'open', label: 'Open' },
+                    { value: 'closed', label: 'Closed' },
+                  ]}
+                />
               </td>
               <td data-numeric="">
                 <Input aria-label={'Price of ' + name} defaultValue={price} inputMode="decimal" />

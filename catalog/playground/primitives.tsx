@@ -26,6 +26,7 @@ import {
   Kbd,
   Progress,
   Select,
+  SelectMenu,
   Separator,
   SettingsGroup,
   SettingsRow,
@@ -851,11 +852,17 @@ export const primitiveLabs = {
           <Input aria-label="Story title" name="q" type="search" placeholder="Search stories…" />
         )}
         {filters !== 'Search' && (
-          <Select name="status" aria-label="Publication status">
-            <option value="">All statuses</option>
-            <option value="draft">Drafts</option>
-            <option value="published">Published</option>
-          </Select>
+          <SelectMenu
+            id="published-as"
+            search="never"
+            name="status"
+            aria-label="Publication status"
+            options={[
+              { value: '', label: 'All statuses' },
+              { value: 'draft', label: 'Drafts' },
+              { value: 'published', label: 'Published' },
+            ]}
+          />
         )}
         <Button type="submit" variant={tone === 'Primary' ? undefined : 'secondary'}>
           Filter stories

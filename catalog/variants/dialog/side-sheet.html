@@ -13,10 +13,12 @@
     <p>The desk sees your notes before the issue goes to print.</p>
     <div data-fui="field">
       <label for="review-outcome">Outcome</label>
-      <select id="review-outcome" data-fui="select" name="outcome">
-        <option>Ready for print</option>
-        <option>Needs changes</option>
-      </select>
+      <div data-fui="select-menu" data-search="never">
+        <select id="review-outcome" data-fui="select" name="outcome">
+          <option>Ready for print</option>
+          <option>Needs changes</option>
+        </select>
+      </div>
     </div>
     <div data-fui="field">
       <label for="review-notes">Notes</label>

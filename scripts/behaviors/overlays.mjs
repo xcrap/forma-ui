@@ -264,6 +264,46 @@ async function checkOneHighlight({ page, assert }, rows) {
   }
 }
 
+/** An “Undo” draws the list anew, so the button that had the focus is another one by then. */
+async function checkWayBack({ page, expect }, root, region) {
+  await region.evaluate(async (element) => {
+    const { notify } = await import('/forma/src/index.js');
+    const list = element.ownerDocument.createElement('ul');
+    element.before(list);
+    const draw = (first) => {
+      list.innerHTML = ['Corvo', 'Faial', 'Pico']
+        .map((name) => `<li><a href="#${name}">${name}</a> ${first(name)}</li>`)
+        .join('');
+    };
+    list.show = (before, after) => {
+      const button = (text) => (name) =>
+        `<button type="button" ${text.replaceAll('*', name)}</button>`;
+      draw(button(before));
+      list.querySelectorAll('button')[1].focus();
+      notify(element, 'Changed', { action: { label: 'Undo', onClick: () => draw(button(after)) } });
+    };
+    list.id = 'way-back';
+  });
+  const list = root.locator('#way-back');
+  const show = (...both) => list.evaluate((element, both) => element.show(...both), both);
+  for (const [what, before, after = before] of [
+    ['with the same name', 'aria-label="Actions for *">⋯'],
+    ['with the same id', 'id="pause-*">Pause', 'id="pause-*">Resume'],
+    ['with the same value', 'data-value="*">Pause', 'data-value="*">Resume'],
+  ]) {
+    await show(before, after);
+    await page.keyboard.press('F6');
+    await expect(region.getByRole('button', { name: 'Undo' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(list.getByRole('button').nth(1), what).toBeFocused();
+  }
+  // Nothing says which button it was, so the row in its place is the nearest.
+  await show('>Pause', '>Resume');
+  await page.keyboard.press('F6');
+  await page.keyboard.press('Enter');
+  await expect(list.getByRole('link').nth(1), 'in the same row').toBeFocused();
+}
+
 export default {
   dialog: async (context) => {
     const { page, mode, example, expect } = context;
@@ -835,5 +875,10 @@ export default {
     });
     await expect(toast).toHaveCount(3);
     await expect(toast.first()).toContainText('Upload failed');
+    await region.evaluate((element) => {
+      for (const button of element.querySelectorAll('button')) button.click();
+    });
+    await expect(toast).toHaveCount(0);
+    await checkWayBack(context, root, region);
   },
 };

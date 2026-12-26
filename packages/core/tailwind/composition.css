@@ -199,11 +199,18 @@
     font-weight: var(--fui-weight-medium);
   }
   :where([data-fui='settings-row']):has(
-    > :is([data-fui='select'], [data-fui='input'], [data-fui='button'], [data-fui='dropdown'])
+    > :is(
+      [data-fui='select'],
+      [data-fui='select-menu'],
+      [data-fui='input'],
+      [data-fui='button'],
+      [data-fui='dropdown']
+    )
   ) {
     @apply items-center;
   }
-  :where([data-fui='settings-row']) > :where([data-fui='select'], [data-fui='input']) {
+  :where([data-fui='settings-row'])
+    > :where([data-fui='select'], [data-fui='select-menu'], [data-fui='input']) {
     flex: 0 1 auto;
     @apply inline-auto;
     max-inline-size: 55%;

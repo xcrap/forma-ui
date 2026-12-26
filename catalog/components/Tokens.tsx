@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { flushSync } from 'react-dom';
 import { ArrowRight, ChevronDown, RotateCcw, Search } from 'lucide-react';
-import { Button, Field, Input, InputGroup, Select } from 'formafui/react';
+import { Button, Field, Input, InputGroup, SelectMenu } from 'formafui/react';
 import { defaultTheme, loadLook, themeCss, type ThemeSettings } from 'formafui/theme';
 import { isReturning } from '../place';
 import { behind, names } from './token-names';
@@ -304,11 +304,16 @@ function Workbench() {
           <Token name="control-height" data-side="end" />
           <Field>
             <label htmlFor="token-role">Role</label>
-            <Select id="token-role">
-              <option>Writer</option>
-              <option>Photographer</option>
-              <option>Editor</option>
-            </Select>
+            <SelectMenu
+              search="never"
+              id="token-role"
+              defaultValue="Writer"
+              options={[
+                { value: 'Writer', label: 'Writer' },
+                { value: 'Photographer', label: 'Photographer' },
+                { value: 'Editor', label: 'Editor' },
+              ]}
+            />
           </Field>
           <Token name="field" data-side="start" />
           <Token name="radius" data-side="end" />

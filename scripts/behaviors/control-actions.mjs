@@ -437,7 +437,8 @@ export default {
       await nav.getByRole('link', { name: 'Page 13' }).click();
       await expect(status).toHaveText('289–312 of 312');
       await expect(nav.locator('a[rel="next"]')).toHaveAttribute('aria-disabled', 'true');
-      await nav.getByLabel('Rows per page').selectOption('96');
+      await nav.getByRole('button', { name: /Rows per page/ }).click();
+      await nav.getByRole('option', { name: '96' }).click();
       await expect(status).toHaveText('1–96 of 312');
       await expect(numbers).toHaveText(['1', '2', '3', '4']);
     } else {

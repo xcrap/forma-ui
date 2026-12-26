@@ -1,4 +1,5 @@
 import { composing } from './composing.js';
+import { focusInside } from './focus.js';
 import { checkRow, createMenuKeys, followPointer, pressLink } from './menu-keys.js';
 import { placeBeside, setOverlayOrigin } from './overlay-origin.js';
 import { createSubmenus, menuOf } from './submenu.js';
@@ -85,7 +86,8 @@ export function enhanceDropdown(root) {
   }
 
   function enter() {
-    if (entry !== undefined) actions().at(entry)?.focus();
+    const row = entry !== undefined && actions().at(entry);
+    if (row) focusInside(row);
     else if (isMenu() && !isUnfolded() && !panel().contains(focusedIn(root)))
       panel().focus({ preventScroll: true });
     entry = undefined;

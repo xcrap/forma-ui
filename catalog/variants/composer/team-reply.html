@@ -11,10 +11,12 @@
     ></textarea>
     <div data-part="actions">
       <div data-part="leading">
-        <select name="desk" aria-label="Destination desk" data-fui="select">
-          <option selected="">Photography</option>
-          <option>Copy desk</option>
-        </select>
+        <div data-fui="select-menu" data-search="never">
+          <select name="desk" aria-label="Destination desk" data-fui="select">
+            <option selected="">Photography</option>
+            <option>Copy desk</option>
+          </select>
+        </div>
       </div>
       <div data-part="trailing">
         <button type="reset" data-fui="button" data-size="sm" data-variant="ghost">Clear</button>

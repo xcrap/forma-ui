@@ -785,8 +785,8 @@ async function checkStart(browser, origin, components) {
   await page.close();
 }
 
-/** Places where the native Select may stand: the component is the subject there, as people use it. */
-const selectSamples = '[data-preview-content], .recipe-stage, .proof, .anatomy, .density-sample';
+/** The native Select may stand only where it is the subject: in its own card, and on its own page. */
+const selectSamples = '[data-catalog-entry="select"]';
 /** What only holds other things, so being inside it says nothing about who drew a control. */
 const holders =
   'page theme card sidebar dialog dialog-group popover field cluster stack grid section navbar'.split(
@@ -918,6 +918,15 @@ async function openAll(section) {
       })
       .filter(Boolean);
   }
+  /** The buttons of a dialog whose words take two lines. */
+  const broken = (surface) =>
+    [...surface.querySelectorAll('[data-fui="button"]')].filter((button) => {
+      const words = inside.createRange();
+      words.selectNodeContents(button);
+      const { height } = words.getBoundingClientRect();
+      const size = parseFloat(inside.defaultView.getComputedStyle(button).fontSize);
+      return button.textContent.trim() && height > size * 2.2;
+    });
   const faults = [];
   let count = 0;
   const triggers = [
@@ -942,12 +951,12 @@ async function openAll(section) {
     let left = hidden(surface);
     for (let turn = 0; left.length && turn < 60; turn++) {
       await wait(50);
-      // A long list can need more room than there is beside its button. A reader scrolls then.
-      if (turn === 20) surface.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       left = hidden(surface);
     }
     const name = (trigger.getAttribute('aria-label') ?? trigger.textContent).trim();
     if (left.length) faults.push(`“${name}” opens ${[...new Set(left)].join(', ')}`);
+    for (const button of surface.localName === 'dialog' ? broken(surface) : [])
+      faults.push(`“${button.textContent.trim()}” takes two lines`);
     for (const one of opened().reverse())
       if (one.localName === 'dialog') one.close();
       else one.hidePopover();
@@ -984,10 +993,17 @@ async function checkOpens(browser, origin, ids) {
         const section = page.locator(`[data-doc-example="${slug}"]`);
         const root = previewRoot(section, mode);
         await expect(root).toBeVisible();
-        const own = await root.evaluate((element) =>
-          [...element.querySelectorAll('[title], select:is([multiple], [size])')]
-            .filter((node) => node.checkVisibility({ visibilityProperty: true }))
-            .map((node) => `the browser draws the hint or the list of a ${node.localName}`),
+        // A phone field with a list of its own has a native one, and Select is one.
+        const native = ['select', 'phone-input'].includes(id);
+        const lists = native ? 'select:is([multiple], [size])' : 'select';
+        const own = await root.evaluate(
+          (element, lists) =>
+            [...element.querySelectorAll('[title], ' + lists)]
+              .filter((node) => node.checkVisibility({ visibilityProperty: true }))
+              // A hidden list stays in the page for the form.
+              .filter((node) => node.title || node.getBoundingClientRect().width >= 4)
+              .map((node) => `the browser draws the hint or the list of a ${node.localName}`),
+          lists,
         );
         const { count, faults: found } = await section.evaluate(openAll);
         all += count;

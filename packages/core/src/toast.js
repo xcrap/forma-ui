@@ -1,7 +1,7 @@
 import { made } from './enhance.js';
 import { addStop, KEY } from './f6.js';
 import { moveNode } from './move.js';
-import { around, focusedIn, openLayers } from './overlay-state.js';
+import { around, createFocusReturn, focusedIn, openLayers } from './overlay-state.js';
 import { onSwipe } from './on-swipe.js';
 import { speak } from './voice.js';
 import { word } from './words.js';
@@ -34,6 +34,9 @@ function createStack(region) {
   let focused = false;
   let paused = false;
   let returnFocus;
+  // The one around it. Once that has closed, nothing in it can have the focus back.
+  let dialog;
+  const back = createFocusReturn(region, new AbortController().signal);
   // What has opened or closed since the messages were put on top, and the last of ours before that.
   const later = new Set();
   let below;
@@ -97,8 +100,11 @@ function createStack(region) {
     target.addEventListener(
       'focusin',
       (event) => {
-        if (event.relatedTarget && !target.contains(event.relatedTarget))
+        if (event.relatedTarget && !target.contains(event.relatedTarget)) {
           returnFocus = event.relatedTarget;
+          dialog = returnFocus.closest('dialog');
+          back.remember(returnFocus);
+        }
         sync({ focus: true });
       },
       { signal },
@@ -266,8 +272,9 @@ function createStack(region) {
     });
     if (hadFocus) {
       const next = entries.findLast(({ closing }) => !closing);
-      const target = next?.element.querySelector(CONTROLS) ?? returnFocus;
-      if (target?.isConnected) target.focus({ preventScroll: true });
+      const button = next?.element.querySelector(CONTROLS);
+      if (button) button.focus({ preventScroll: true });
+      else goBack();
     }
     if (!entries.length) rest();
   }
@@ -359,6 +366,13 @@ function createStack(region) {
     giveBack(element, held);
   }
 
+  /** To what had the focus. The page can have drawn it anew, and an “Undo” often does. */
+  function goBack() {
+    if (!returnFocus) return;
+    returnFocus.focus({ preventScroll: true });
+    if (!dialog || (dialog.open && dialog.isConnected)) back.restoreLost(returnFocus);
+  }
+
   /** Focus on a button survives its replacement. */
   function heldPart(element) {
     const held = focusedIn(element);
@@ -366,8 +380,9 @@ function createStack(region) {
   }
   function giveBack(element, part) {
     if (!part) return;
-    const next = element.querySelector(`[data-part="${part}"]`);
-    (next ?? element.querySelector(CONTROLS) ?? returnFocus)?.focus({ preventScroll: true });
+    const next = element.querySelector(`[data-part="${part}"]`) ?? element.querySelector(CONTROLS);
+    if (next) next.focus({ preventScroll: true });
+    else goBack();
   }
 
   /** Beside a long message the action would stand in a narrow column of its own. */

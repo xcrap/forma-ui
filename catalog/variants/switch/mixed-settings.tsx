@@ -1,4 +1,4 @@
-import { Checkbox, Select, SettingsGroup, SettingsRow, Switch } from 'formafui/react';
+import { Checkbox, SelectMenu, SettingsGroup, SettingsRow, Switch } from 'formafui/react';
 
 export default function Example() {
   return (
@@ -9,11 +9,18 @@ export default function Example() {
           <strong>Edition</strong>
           <small>Sets the stories on your front page.</small>
         </span>
-        <Select size="sm" name="edition">
-          <option>Pico</option>
-          <option>Faial</option>
-          <option>Flores</option>
-        </Select>
+        <SelectMenu
+          search="never"
+          size="sm"
+          name="edition"
+          aria-label="Edition"
+          defaultValue="Pico"
+          options={[
+            { value: 'Pico', label: 'Pico' },
+            { value: 'Faial', label: 'Faial' },
+            { value: 'Flores', label: 'Flores' },
+          ]}
+        />
       </SettingsRow>
       <SettingsRow>
         <span>

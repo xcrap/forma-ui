@@ -1718,7 +1718,9 @@
   :where([data-fui='composer']) [data-part='trailing'] {
     @apply ms-auto;
   }
-  :where([data-fui='composer']) [data-part='actions'] select {
+  :where([data-fui='composer'])
+    [data-part='actions']
+    :is(select, [data-fui='select-menu'] [data-part='trigger']) {
     @apply min-block-fui-control-sm;
     padding-block: 0;
     @apply text-fui-sm inline-auto max-inline-full;
@@ -1766,10 +1768,14 @@
       @apply inline-fui-touch-target block-fui-touch-target;
     }
     /* As high as the icon buttons, in one row and with one size of type. */
-    :where([data-fui='composer']) [data-part='actions'] :is(select, [data-fui='button']) {
+    :where([data-fui='composer'])
+      [data-part='actions']
+      :is(select, [data-fui='select-menu'] [data-part='trigger'], [data-fui='button']) {
       @apply min-block-fui-touch-target;
     }
-    :where([data-fui='composer']) [data-part='actions'] select {
+    :where([data-fui='composer'])
+      [data-part='actions']
+      :is(select, [data-fui='select-menu'] [data-part='trigger']) {
       font-size: 0.875rem;
     }
   }
