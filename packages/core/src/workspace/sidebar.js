@@ -1,6 +1,7 @@
 import { composing } from '../composing.js';
 import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
+import { watchFade } from '../reveal.js';
 import { attachTips } from '../tips.js';
 
 const focusable =
@@ -308,6 +309,7 @@ export function enhanceSidebar(root) {
   // Its first call comes before the shell is painted, and once the page has been laid out. To ask for
   // the width here would lay it out twice.
   resize.observe(root);
+  const stopFade = groups && watchFade(groups, 'Height');
   attributes.observe(root, { attributes: true, attributeFilter: ['data-collapsed', 'data-open'] });
   root.addEventListener('fui:refresh', sync, { signal });
   panel.addEventListener(
@@ -328,6 +330,7 @@ export function enhanceSidebar(root) {
   return () => {
     life.abort();
     resize.disconnect();
+    stopFade?.();
     attributes.disconnect();
     stopTips();
     root.removeAttribute('data-open');

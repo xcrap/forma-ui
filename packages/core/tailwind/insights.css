@@ -1225,8 +1225,8 @@
 
   /* Amounts are drawn with fills, which forced colors remove. The user's own two colors do it. */
   @media (forced-colors: active) {
-    [data-fui='stat'] > dt::after {
-      background: CanvasText;
+    [data-fui='stat']:has(> dt > [data-part='link']) {
+      --_tick: CanvasText;
     }
     [data-fui='stat'] [data-part='trend'] > svg,
     [data-fui='meter'] > :is(meter, [data-part='bar'], [data-part='ring']),

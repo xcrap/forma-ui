@@ -3,6 +3,7 @@ import { made } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { fold, folder } from '../fold.js';
 import { longList } from '../long-list.js';
+import { watchFade } from '../reveal.js';
 import { standFor } from '../validation.js';
 import { word } from '../words.js';
 import { closeOnEscape, focusLeft, formScope, glyph } from './shared.js';
@@ -172,6 +173,7 @@ export function enhancePillbox(root) {
   opened.observe(details, { attributeFilter: ['open'] });
   const sized = new ResizeObserver(settle);
   sized.observe(details);
+  const stopFade = watchFade(choices, 'Height');
   let layer;
   details.addEventListener(
     'toggle',
@@ -253,6 +255,7 @@ export function enhancePillbox(root) {
     layer?.abort();
     opened.disconnect();
     sized.disconnect();
+    stopFade();
     details.style.removeProperty('--_beyond');
     release();
     releaseLimit();

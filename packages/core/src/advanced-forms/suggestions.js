@@ -2,6 +2,7 @@ import { composing } from '../composing.js';
 import { made } from '../enhance.js';
 import { fold, folder } from '../fold.js';
 import { longList } from '../long-list.js';
+import { watchFade } from '../reveal.js';
 import { word } from '../words.js';
 import { bindFlyout, partId } from './flyout.js';
 import { fillList, followPointer, glyph, part, rowOf, scrollToRow } from './shared.js';
@@ -71,6 +72,7 @@ export function bindSuggestions(
   let matches = [];
   let rows = [];
   const long = longList(list, '[role="option"]');
+  const stopFade = watchFade(list, 'Height');
   const wordsIn = folder();
   const nameIn = folder();
   // Whether the press that is under way has brought the focus, and with it the list.
@@ -249,6 +251,7 @@ export function bindSuggestions(
     },
     dispose() {
       flyout.close();
+      stopFade();
       observer.disconnect();
       panel.remove();
     },

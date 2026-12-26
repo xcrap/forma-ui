@@ -43,6 +43,8 @@ export async function checkStyles(browser, url) {
   await checkTogether(page, draw, css);
   await checkFades(page, draw);
   await checkRooms(page, draw);
+  await checkMessages(page, draw);
+  await checkThumb(page, draw);
   await checkMeasures(page, draw);
   await checkContrast(page, draw, css);
   await context.close();
@@ -60,11 +62,15 @@ async function checkForcedMarks(page, draw, css) {
       'variants/kanban/limits-and-actions',
       'variants/input/appearances',
       'variants/navbar/bottom-of-a-phone',
+      'variants/stat/filter-a-list',
       'snippets/compare',
     ].map(example),
   );
   await draw(
-    `${examples.join('')}<span data-fui="kbd" data-appearance="ghost"><kbd>Esc</kbd></span>
+    `${examples.join('')}<span data-fui="flag" data-shape="circle"></span>
+    <div data-fui="slider"><div data-part="marks"><span>Thin</span></div></div>
+    <div data-fui="otp-input"><div data-part="code" data-enhanced><div data-part="slots"><span></span><i></i></div></div></div>
+    <span data-fui="kbd" data-appearance="ghost"><kbd>Esc</kbd></span>
     <div data-fui="editor" data-appearance="frameless"><div data-part="document"></div></div>
     <p id="paper" style="border: 1px solid Canvas; color: CanvasText">Text</p>`,
   );
@@ -88,6 +94,13 @@ async function checkForcedMarks(page, draw, css) {
       'a bare editor': await css('[data-fui="editor"]', 'borderTopColor'),
       'the number of a slide': await css(marker, 'outlineStyle'),
       'the picture of a slide': await css(picture, 'outlineStyle'),
+      'the edge of a flag': await css('[data-fui="flag"]', 'outlineStyle'),
+      'a mark of a slider': await css('[data-part="marks"] > span', 'before::backgroundColor'),
+      'the dash of a code': await css('[data-part="slots"] > i', 'backgroundColor'),
+      'the tick of a figure': await css(
+        'dt:has(> [aria-pressed="true"])',
+        'after::backgroundColor',
+      ),
       'the dot of a lane': await css('[data-lane][data-tone] > header', 'before::backgroundColor'),
       'a bar over the page': await css('[data-placement="bottom"]', 'outlineStyle'),
       'a word on a picture': await css(
@@ -102,6 +115,10 @@ async function checkForcedMarks(page, draw, css) {
       'a bare editor': paper,
       'the number of a slide': 'solid',
       'the picture of a slide': 'solid',
+      'the edge of a flag': 'solid',
+      'a mark of a slider': ink,
+      'the dash of a code': ink,
+      'the tick of a figure': ink,
       'the dot of a lane': ink,
       'a bar over the page': 'solid',
       'a word on a picture': paper,
@@ -471,6 +488,63 @@ async function checkRooms(page, draw) {
   await page.emulateMedia({ contrast: null });
 }
 
+/** What is wrong looks the same wherever a page can write it. */
+async function checkMessages(page, draw) {
+  const message = '<small data-part="error">Choose a day.</small>';
+  await draw(`
+    <div data-fui="field"><label for="day">Day</label><input id="day" data-fui="input">${message}</div>
+    <label data-fui="settings-row"><span><strong>Digest</strong>${message}</span>
+      <input type="checkbox" role="switch" data-fui="switch"></label>
+    <div data-fui="settings-row"><div><strong>Digest</strong>${message}</div>
+      <button data-fui="button">Change</button></div>
+    <fieldset data-fui="checkbox-group"><legend>Topics</legend>
+      <label><input type="checkbox" data-fui="checkbox">Sea</label>${message}</fieldset>
+    <fieldset data-fui="radio-group"><legend>Size</legend>
+      <label><input type="radio" data-fui="radio">One</label>${message}</fieldset>
+    <div data-fui="date-picker"><div data-part="fields"><div><label for="from">From</label>
+      <input id="from" type="date" data-fui="input">${message}</div></div></div>`);
+  const looks = await page.locator('small').evaluateAll((messages) =>
+    messages.map((element) => {
+      const { color, fontSize, lineHeight, paddingInlineStart } = getComputedStyle(element);
+      const { width, maskImage } = getComputedStyle(element, '::before');
+      return [color, fontSize, lineHeight, paddingInlineStart, width, maskImage !== 'none'].join();
+    }),
+  );
+  assert.deepEqual(looks, Array(6).fill(looks[0]), 'a message with its sign');
+}
+
+/** The bar of a slider is drawn in three parts, which stay one shape in a page that is zoomed. */
+async function checkThumb(page, draw) {
+  const values = [100, 120, 133, 171, 233];
+  await draw(
+    values
+      .map(
+        (value) => `<div data-fui="slider" style="inline-size: 90px; zoom: 1.35">
+          <input type="range" min="80" max="300" value="${value}" aria-label="Weight"></div>`,
+      )
+      .join(''),
+  );
+  for (const [index, value] of values.entries()) {
+    const picture = await page.locator('input').nth(index).screenshot();
+    const beyond = await page.evaluate(async (data) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,' + data;
+      await image.decode();
+      const { width, height } = image;
+      const canvas = new OffscreenCanvas(width, height).getContext('2d');
+      canvas.drawImage(image, 0, 0);
+      const { data: dots } = canvas.getImageData(0, 0, width, height);
+      const rows = Array.from({ length: height }, (_, y) =>
+        Array.from({ length: width }, (_, x) => x).filter((x) => dots[(y * width + x) * 4] < 110),
+      ).filter((row) => row.length);
+      // Above the line, the round end comes first and then the straight part.
+      const [end, straight] = [rows.slice(0, 4).flat(), rows[6]];
+      return Math.max(Math.min(...straight) - Math.min(...end), Math.max(...end) - straight.at(-1));
+    }, picture.toString('base64'));
+    assert.ok(beyond <= 0, `the round end of a slider at ${value} stands ${beyond} px out`);
+  }
+}
+
 /** Distances that the eye sees at once, each measured in the place where it was wrong before. */
 async function checkMeasures(page, draw) {
   const [album, rows, places] = await Promise.all(
@@ -551,6 +625,30 @@ async function checkMeasures(page, draw) {
       });
     };
     const middle = (selector) => box(selector).y + box(selector).height / 2;
+    // In a place of any width nothing of the bar lies on what closes it.
+    const free = (root) => {
+      const { style } = find(root);
+      const { inlineSize } = style;
+      const touched = [];
+      for (let width = 240; width <= 440; width += 5) {
+        style.inlineSize = width + 'px';
+        const close = box(root + ' [data-part="dismiss"]');
+        const others = document.querySelectorAll(
+          `${root} [data-fui="action-bar"] :is([data-part="message"], [data-part="actions"] > *)`,
+        );
+        for (const other of others) {
+          const { left, right, top, bottom } = other.getBoundingClientRect();
+          const apart =
+            right <= close.left ||
+            left >= close.right ||
+            bottom <= close.top ||
+            top >= close.bottom;
+          if (!apart) touched.push(width);
+        }
+      }
+      style.inlineSize = inlineSize;
+      return touched.join();
+    };
     const card = (root) => {
       const [body, link, row] = ['[data-part="body"]', 'a', 'dl > :nth-child(2)'].map((part) =>
         getComputedStyle(find(`${root} ${part}`)),
@@ -559,7 +657,7 @@ async function checkMeasures(page, draw) {
     };
     // The words of a bar are not broken, and its buttons stand beside each other.
     const level = (words, root) =>
-      box(words).height < 32 && lines(root + ' [data-part="actions"] > *') === 1;
+      box(words).height < 40 && lines(root + ' [data-part="actions"] > *') === 1;
     const beside = (button) =>
       box(button + ' > span:last-of-type').left - box(button + ' > [data-fui="icon"]').right;
     return {
@@ -568,6 +666,13 @@ async function checkMeasures(page, draw) {
       'the bar of a narrow table':
         holds('#rows [data-fui="action-bar"]', 'button') &&
         level('#rows [data-fui="action-bar"] > [data-part="message"]', '#rows'),
+      'what lies on it': free('#album') + free('#rows'),
+      'what closes a bar is beside its words': ['#album', '#rows'].every(
+        (root) =>
+          Math.abs(
+            middle(root + ' [data-part="dismiss"]') - middle(root + ' [data-part="message"]'),
+          ) < 0.5,
+      ),
       'rows of five figures': [
         lines('#five [data-fui="stat"]'),
         lines('#fewer [data-fui="stat"]'),
@@ -592,6 +697,8 @@ async function checkMeasures(page, draw) {
     'the bar of a narrow gallery': true,
     'its words and its buttons in a line each': true,
     'the bar of a narrow table': true,
+    'what lies on it': '',
+    'what closes a bar is beside its words': true,
     'rows of five figures': '1,2',
     'pages beside the rows per page': true,
     'pages beside a count': true,
@@ -621,6 +728,9 @@ async function checkContrast(page, draw, css) {
     <div data-part="presets"><button data-preset="week" aria-pressed="true">This week</button></div>
     <fieldset data-fui="pillbox"><div data-part="pills"><button>Text</button></div></fieldset>
     <div data-fui="select-menu" data-layout="inline"><button data-fui="select" data-part="trigger" data-active>Live</button></div>
+    <div style="inline-size: 200px"><table data-fui="table" data-fields="quiet"><tr>
+      <td id="choice"><div data-fui="select-menu"><div data-part="actions"><button data-fui="select" data-part="trigger"><span data-part="value">Closed</span></button></div></div></td>
+      <td><input data-fui="input" value="11.00"></td></tr></table></div>
     <div data-fui="resizable" data-variant="framed"><div data-panel>Text</div></div>
     <div data-fui="resizable" data-appearance="outline"><div data-panel>Text</div></div>`,
   );
@@ -653,6 +763,9 @@ async function checkContrast(page, draw, css) {
         getComputedStyle(document.querySelector('dt > [aria-current]'), '::before').borderRadius !==
         '0px',
       field: last.getBoundingClientRect().right <= scroll.getBoundingClientRect().right,
+      neighbors:
+        document.querySelector('#choice button').getBoundingClientRect().right <
+        document.querySelector('#choice + td > input').getBoundingClientRect().left,
     };
   });
   assert.deepEqual(
@@ -667,6 +780,7 @@ async function checkContrast(page, draw, css) {
       panels: true,
       figure: true,
       field: true,
+      neighbors: true,
     },
     'more contrast',
   );
@@ -678,7 +792,7 @@ async function checkTouch(browser, url) {
   const context = await browser.newContext({
     hasTouch: true,
     isMobile: true,
-    viewport: { width: 390, height: 1200 },
+    viewport: { width: 390, height: 1800 },
   });
   const page = await context.newPage();
   await page.goto(url + 'examples/html/');
@@ -690,6 +804,7 @@ async function checkTouch(browser, url) {
       'snippets/brand',
       'variants/stepper/revisit-steps',
       'variants/page-header/tabs-below',
+      'variants/action-bar/selected-rows',
     ].map(example),
   );
   await page.setContent(
@@ -718,7 +833,14 @@ async function checkTouch(browser, url) {
         .getClientRects()[0];
       return y + height / 2;
     };
+    // The box for all rows stays where it is when only a few of them are chosen.
+    const all = document.querySelector('[data-fui="table"] th > [data-fui="checkbox"]');
+    const places = [true, false].map((some) => {
+      all.indeterminate = some;
+      return all.getBoundingClientRect().y;
+    });
     return {
+      'a box moves': Math.round(places[0] - places[1]),
       small: [...document.querySelectorAll('button, select, a[href]')]
         .filter((node) => node.offsetWidth && tall(node) < 44)
         .map((node) => (node.ariaLabel ?? node.textContent.trim()) + ' ' + tall(node)),
@@ -727,7 +849,11 @@ async function checkTouch(browser, url) {
       level: Math.abs(middle('[data-part="title"]') - middle('button')) <= 0.5,
     };
   });
-  assert.deepEqual(found, { small: [], tools: '36', actions: '44', level: true }, 'under a finger');
+  assert.deepEqual(
+    found,
+    { 'a box moves': 0, small: [], tools: '36', actions: '44', level: true },
+    'under a finger',
+  );
   await context.close();
 }
 

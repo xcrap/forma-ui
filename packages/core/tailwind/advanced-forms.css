@@ -1944,8 +1944,9 @@
         fui-fade-end 1ms linear both,
         fui-keep-scroll 1ms linear both;
       animation-timeline: scroll(self);
+      /* From 1px, or Chrome keeps the fade when a list that was scrolled gets short. */
       animation-range:
-        0 1.5rem,
+        1px 1.5rem,
         calc(100% - 1.5rem) 100%,
         normal;
     }
@@ -2451,6 +2452,9 @@
   }
   /* A line on the frame is not seen here, and a background is taken away. */
   @media (forced-colors: active) {
+    :where([data-fui='otp-input']) [data-part='slots'] > i {
+      background: CanvasText;
+    }
     :where([data-fui='otp-input']) [data-part='slots'] > [data-current] {
       outline: 2px solid Highlight;
       outline-offset: 2px;

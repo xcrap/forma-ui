@@ -1057,16 +1057,27 @@
     clip-path: inset(50%);
     @apply whitespace-nowrap;
   }
-  :where([data-fui]) > small[data-part='error'],
+  :where(
+      [data-fui],
+      [data-fui='settings-row'] > :is(span, div),
+      [data-fui='date-picker'] > [data-part='fields'] > div
+    )
+    > small[data-part='error'],
   [data-fui='field'] > [data-part='error'],
   [data-part='error'][data-generated] {
     @apply relative;
     padding-inline-start: 1.25rem;
     @apply text-fui-danger;
+    font-size: var(--_field-note, var(--fui-type-sm));
     line-height: max(var(--_field-note-line, 1.125rem), 1.25em);
     @apply text-pretty;
   }
-  :where([data-fui]) > small[data-part='error']:not([hidden]),
+  :where(
+      [data-fui],
+      [data-fui='settings-row'] > :is(span, div),
+      [data-fui='date-picker'] > [data-part='fields'] > div
+    )
+    > small[data-part='error']:not([hidden]),
   [data-fui='field'] > [data-part='error']:not([hidden]),
   [data-part='error'][data-generated] {
     @apply block;
@@ -1077,7 +1088,12 @@
     @apply hidden;
   }
   /* Centered on the first line of the message, whatever its size. */
-  :where([data-fui]) > small[data-part='error']::before,
+  :where(
+      [data-fui],
+      [data-fui='settings-row'] > :is(span, div),
+      [data-fui='date-picker'] > [data-part='fields'] > div
+    )
+    > small[data-part='error']::before,
   [data-fui='field'] > [data-part='error']::before,
   [data-part='error'][data-generated]::before {
     content: '';
@@ -3152,6 +3168,7 @@
   /* The row is as high as with any other field, and the column as wide as what is chosen. */
   [data-fui='table'] > tbody > tr > * > [data-fui='select-menu']:not([data-layout='inline']) {
     margin-block: calc(var(--fui-space-1) * -1.5);
+    > [data-part='actions'],
     [data-part='trigger'] {
       min-inline-size: max-content;
     }
@@ -4122,6 +4139,10 @@
         @apply transform-none;
         transition: none;
         @apply pointer-events-auto;
+      }
+      /* Without the tick the box stands on the dash. */
+      &:indeterminate {
+        --_foot: 1px;
       }
     }
   }

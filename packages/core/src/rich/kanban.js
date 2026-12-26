@@ -1,6 +1,7 @@
 import { applyDirectionIcon } from '../direction-icon.js';
 import { moveNode } from '../move.js';
 import { focusedIn } from '../focus.js';
+import { watchFade } from '../reveal.js';
 import { word } from '../words.js';
 import { enableCardDrag } from './card-drag.js';
 
@@ -187,8 +188,11 @@ export function enhanceKanban(root) {
   });
   observer.observe(root, { childList: true, subtree: true });
   refresh();
+  const row = root.querySelector('[data-part="lanes"]');
+  const stopFade = row && watchFade(row);
   return () => {
     life.abort();
     observer.disconnect();
+    stopFade?.();
   };
 }

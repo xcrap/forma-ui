@@ -15,6 +15,16 @@ export function reveal(row, item) {
 }
 
 /** Safari and Firefox keep the fade of a row that was scrolled and then gets room for all of it. */
-export function unfade(row) {
-  row.style.animationName = row.scrollWidth > row.clientWidth ? '' : 'none';
+export function unfade(row, side = 'Width') {
+  row.style.animationName = row['scroll' + side] > row['client' + side] ? '' : 'none';
+}
+
+/** The same for a row, or with 'Height' for a list, that nothing else watches the size of. */
+export function watchFade(row, side) {
+  const observer = new row.ownerDocument.defaultView.ResizeObserver(() => unfade(row, side));
+  for (const box of [row, ...row.children]) observer.observe(box);
+  return () => {
+    observer.disconnect();
+    row.style.animationName = '';
+  };
 }

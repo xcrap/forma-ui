@@ -408,6 +408,8 @@ export default {
     await tools.expect(list).toBeVisible();
     await list.evaluate((element) => (element.style.maxBlockSize = '4.5rem'));
     await checkFades(tools, list);
+    await list.evaluate((element) => (element.style.maxBlockSize = 'none'));
+    await checkWhole(tools, list);
   },
 
   async 'hover-card'(tools) {
@@ -437,6 +439,9 @@ export default {
     await checkFades(tools, groups);
     await groups.evaluate((element) => element.style.removeProperty('max-block-size'));
     await checkWheel(tools, groups);
+    await groups.evaluate((element) => (element.style.flex = 'none'));
+    await checkWhole(tools, groups);
+    await groups.evaluate((element) => element.style.removeProperty('flex'));
 
     // On a narrow shell every Tab stays in the sheet, and Escape works wherever the focus is.
     await root.evaluate((element) => (element.style.inlineSize = '20rem'));
@@ -494,8 +499,8 @@ export default {
     const row = board.locator('[data-part="lanes"]');
     await board.evaluate((element) => (element.style.inlineSize = '26rem'));
     await checkFades(tools, row);
-    await row.evaluate((element) => element.scrollTo({ left: 0, behavior: 'instant' }));
     await board.evaluate((element) => (element.style.inlineSize = ''));
+    await checkWhole(tools, row);
     const lanes = board.locator('[data-lane]');
     const card = lanes.first().locator('[data-card]').first();
     const id = await card.getAttribute('data-card');

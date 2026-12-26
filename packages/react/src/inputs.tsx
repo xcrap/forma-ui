@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import {
+  buttonGroupBehaviors,
   numberInputBehaviors,
   passwordInputBehaviors,
   ratingBehaviors,
@@ -506,12 +507,16 @@ export function ButtonGroup({
   size,
   fullWidth,
   role = 'group',
+  ref,
   ...props
 }: ButtonGroupProps) {
+  const root = useBehavior<HTMLDivElement>(buttonGroupBehaviors, { structure: orientation });
+  useImperativeHandle(ref, () => root.current!, [root]);
   return (
     <div
       {...props}
       {...styleOptions({ orientation, size, 'full-width': fullWidth })}
+      ref={root}
       role={role}
       aria-label={label}
       data-fui="button-group"

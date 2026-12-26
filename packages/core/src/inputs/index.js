@@ -1,3 +1,4 @@
+import { watchFade } from '../reveal.js';
 import { enhanceField } from '../validation.js';
 import { enhanceNumberInput } from './number-input.js';
 import { enhancePasswordInput } from './password-input.js';
@@ -19,6 +20,9 @@ export const numberInputBehaviors = [
 ];
 export const passwordInputBehaviors = [
   ['[data-fui="password-input"]', enhancePasswordInput, ['input', '[data-part="reveal"]']],
+];
+export const buttonGroupBehaviors = [
+  ['[data-fui="button-group"]:not([data-orientation="vertical"])', (row) => watchFade(row)],
 ];
 /** Outside a field, both groups of radios say themselves that a choice is missing. */
 export const segmentedBehaviors = [

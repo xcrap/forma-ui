@@ -1886,9 +1886,12 @@
     --_slider-dot:
       var(--_slider-grip) calc(var(--_slider-cap) - 0.25px),
       transparent calc(var(--_slider-cap) + 0.25px);
+    /* In three boxes of one width and place, so Chrome moves them to the same pixels. */
     --_slider-shape:
-      radial-gradient(circle at 50% var(--_slider-cap), var(--_slider-dot)),
-      radial-gradient(circle at 50% calc(100% - var(--_slider-cap)), var(--_slider-dot)),
+      radial-gradient(circle at 50% var(--_slider-cap), var(--_slider-dot)) center /
+        var(--_slider-bar) 100% no-repeat,
+      radial-gradient(circle at 50% calc(100% - var(--_slider-cap)), var(--_slider-dot)) center /
+        var(--_slider-bar) 100% no-repeat,
       linear-gradient(var(--_slider-grip), var(--_slider-grip)) center / var(--_slider-bar)
         calc(100% - var(--_slider-bar)) no-repeat;
     @apply inline-full;
@@ -2072,8 +2075,10 @@
     input {
       --_slider-dir: to top;
       --_slider-shape:
-        radial-gradient(circle at var(--_slider-cap) 50%, var(--_slider-dot)),
-        radial-gradient(circle at calc(100% - var(--_slider-cap)) 50%, var(--_slider-dot)),
+        radial-gradient(circle at var(--_slider-cap) 50%, var(--_slider-dot)) center / 100%
+          var(--_slider-bar) no-repeat,
+        radial-gradient(circle at calc(100% - var(--_slider-cap)) 50%, var(--_slider-dot)) center /
+          100% var(--_slider-bar) no-repeat,
         linear-gradient(var(--_slider-grip), var(--_slider-grip)) center /
           calc(100% - var(--_slider-bar)) var(--_slider-bar) no-repeat;
       writing-mode: vertical-lr;
@@ -2469,6 +2474,9 @@
       --_slider-grip: CanvasText;
       @apply forced-color-adjust-none;
     }
+    [data-fui='slider'] > [data-part='marks'] > span::before {
+      background: CanvasText;
+    }
   }
 }
 
@@ -2632,6 +2640,12 @@
   }
   [data-fui='flag'][data-shape='circle']::after {
     inset-inline: -25%;
+  }
+  /* The line around a flag is a shadow, and a white one has no other edge. */
+  @media (forced-colors: active) {
+    [data-fui='flag'] {
+      outline: 1px solid CanvasText;
+    }
   }
   [data-fui='skeleton'][data-animation='static']::after {
     @apply hidden;

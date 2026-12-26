@@ -1,5 +1,6 @@
 import { showExample } from '../catalog-browser.mjs';
 import { engine } from '../engine.mjs';
+import { checkWhole } from './finish.mjs';
 
 /** How far the thumb is from an option, in place and in width. */
 const thumbOffset = (input) => {
@@ -470,7 +471,8 @@ export default {
     await expect(form.getByText('Sent with a rating of 5.')).toBeVisible();
   },
 
-  async 'button-group'({ page, example, expect, assert }) {
+  async 'button-group'(tools) {
+    const { page, example, expect, assert } = tools;
     const corners = (node) => {
       const style = getComputedStyle(node);
       return [
@@ -487,6 +489,14 @@ export default {
 
     const actions = example().getByRole('group', { name: 'Story actions' });
     const buttons = actions.getByRole('button');
+    const width = (value) => actions.evaluate((node, value) => (node.style.width = value), value);
+    await width('8rem');
+    await checkWhole(tools, actions, false);
+    await actions.evaluate((node) =>
+      node.scrollTo({ left: node.scrollWidth, behavior: 'instant' }),
+    );
+    await width('');
+    await checkWhole(tools, actions);
     for (const [index, expected] of [start, none, end].entries()) {
       assert.deepEqual(await buttons.nth(index).evaluate(corners), expected);
     }

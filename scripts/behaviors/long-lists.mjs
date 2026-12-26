@@ -1,3 +1,4 @@
+import { checkWhole } from './finish.mjs';
 import { mount } from './pickers.mjs';
 
 /*
@@ -194,6 +195,9 @@ export default {
     await expect.poll(async () => (await look(page)).activeInView).toBe(true);
     await page.keyboard.press('Space');
     await expect(page.locator('[data-part="pills"]')).toContainText('Grove 4');
+    // The few that are left are not faded, as the long list was.
+    await page.getByRole('searchbox').fill(plain.at(-1).label);
+    await checkWhole(tools, page.locator('[data-part="choices"]'));
     // Rows that come later show as well.
     await page.keyboard.press('Escape');
     await page.locator('summary').click();

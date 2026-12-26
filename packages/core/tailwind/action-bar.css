@@ -172,6 +172,36 @@
     > [data-part='dismiss'] {
       margin-inline-start: auto;
     }
+    /*
+      What closes the bar stays beside the words. It stands in the corner, and an empty item after
+      the buttons keeps its place, so they go under the words before they would touch it.
+    */
+    @media (width >= 40rem) {
+      &:has(> [data-part='dismiss']:not([data-size])) {
+        --_close: var(--fui-button-height, var(--fui-control-md));
+        row-gap: var(--fui-space-1);
+        @media (pointer: coarse) {
+          --_close: max(3rem, var(--fui-button-height, var(--fui-control-md)));
+        }
+        > [data-part='actions'] {
+          justify-content: start;
+          row-gap: var(--fui-space-1);
+          &::after {
+            content: '';
+            inline-size: var(--_close);
+          }
+        }
+        > [data-part='message'] {
+          max-inline-size: calc(100% - var(--_close) - var(--_gap));
+          padding-block: calc((var(--_close) - 1lh) / 2);
+        }
+        > [data-part='dismiss'] {
+          @apply absolute;
+          inset-block-start: var(--_inset);
+          inset-inline-end: var(--_inset);
+        }
+      }
+    }
   }
   /* The box ends with the bar, which keeps its distance from the edges of a frame. */
   [data-fui='table-frame'] > [data-fui='action-bar'] {
