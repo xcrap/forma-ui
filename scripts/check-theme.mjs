@@ -552,6 +552,25 @@ async function checkSavedLook(page, url) {
   await page.waitForTimeout(200);
   await expect(root).toHaveAttribute('data-look', last);
   assert.equal(await page.locator(`link[data-forma-look="${first}"]`).count(), 1);
+  // The Back button brings back a page that slept through the change.
+  await page.evaluate(async (look) => {
+    const { watchTheme } = await import('/forma/src/theme.js');
+    const stop = watchTheme(({ look }) => (window.woken = look));
+    localStorage.setItem('forma-theme-settings-v1', JSON.stringify({ look }));
+    window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+    stop();
+  }, first);
+  assert.equal(await page.evaluate(() => window.woken), first);
+  // A file that did not arrive is asked for again with the next choice.
+  await save({});
+  await page.reload();
+  const file = `**/themes/${last}*.css*`;
+  await page.route(file, (route) => route.abort());
+  await save({ look: last });
+  await expect(page.locator(`link[data-forma-look="${last}"]`)).toHaveCount(0);
+  await page.unroute(file);
+  await save({ look: last });
+  await expect(root).toHaveCSS('--fui-look', last);
   await save({});
   await expect(root).not.toHaveAttribute('data-look');
   await expect(root).not.toHaveAttribute('data-density');

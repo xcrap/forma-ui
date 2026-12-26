@@ -2,8 +2,9 @@ export type NotifyTone = 'neutral' | 'success' | 'warning' | 'danger' | 'info';
 
 export interface NotifyOptions {
   /**
-   * Milliseconds on screen, paused while hovered or focused: 5000, or 20000 with an action. Zero
-   * keeps the message until it is dismissed, also when newer ones arrive.
+   * Milliseconds on screen, paused while hovered, focused or behind another tab: 5000, or 20000
+   * with an action. Zero or Infinity keeps the message until it is dismissed, also when newer ones
+   * arrive.
    */
   duration?: number;
   tone?: NotifyTone;

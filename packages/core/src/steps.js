@@ -65,7 +65,12 @@ function show(handle, spot, { root, vertical, step, signal }) {
   panel.addEventListener('toggle', async ({ newState }) => {
     if (newState !== 'closed') return;
     await Promise.allSettled(panel.getAnimations().map(({ finished }) => finished));
-    panel.remove();
+    remove();
   });
-  signal.addEventListener('abort', () => panel.remove(), { once: true });
+  // A handle can be clicked many times before its component goes.
+  function remove() {
+    panel.remove();
+    signal.removeEventListener('abort', remove);
+  }
+  signal.addEventListener('abort', remove);
 }

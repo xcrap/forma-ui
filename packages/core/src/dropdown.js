@@ -157,7 +157,7 @@ export function enhanceDropdown(root) {
           ? event.key === 'Escape' &&
             !event.defaultPrevented &&
             !composing(event) &&
-            root.contains(event.target)
+            event.composedPath().includes(root)
           : answersEscape(event, root, panel());
         if (!mine) return;
         event.preventDefault();

@@ -27,6 +27,7 @@ export { copyText } from './copy.js';
 export {
   notify,
   type NotifyAction,
+  type NotifyDismissReason,
   type NotifyHandle,
   type NotifyOptions,
   type NotifyOutcome,

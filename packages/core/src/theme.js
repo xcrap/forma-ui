@@ -349,13 +349,15 @@ function decode(serialized) {
   }
 }
 
+const savedTheme = (source) => decode(source.localStorage.getItem(storageKey));
+
 export function readTheme(source = window) {
   const doc = source.document;
   const early = doc.querySelector(earlyStyle);
   const active = doc[shown]?.settings ?? early?.dataset.formaThemeSettings;
   if (active) return decode(active);
   try {
-    return decode(source.localStorage.getItem(storageKey));
+    return savedTheme(source);
   } catch {
     return { ...defaultTheme };
   }
@@ -469,12 +471,13 @@ export async function loadLook(look, doc = document) {
     link.dataset.formaLook = look;
     doc.head.append(link);
   }
-  if (link.dataset.formaLoaded) return;
+  if ('formaLoaded' in link.dataset) return;
   await new Promise((resolve) => {
     // A link that failed before we listened says nothing more.
     setTimeout(resolve, 4000);
-    for (const type of ['load', 'error'])
-      link.addEventListener(type, () => resolve((link.dataset.formaLoaded = type)), { once: true });
+    link.addEventListener('load', () => resolve((link.dataset.formaLoaded = '')), { once: true });
+    // Whoever asks for this look again, once the network is back, gets another try.
+    link.addEventListener('error', () => resolve(link.remove()), { once: true });
   });
 }
 
@@ -544,11 +547,25 @@ export function watchTheme(callback, source = window) {
   const changedElsewhere = (event) => {
     if (event.key === storageKey || event.key === null) callback(decode(event.newValue));
   };
+  // A page that the Back button brings back was asleep, and has heard of no change.
+  const wokenUp = (event) => {
+    if (!event.persisted) return;
+    let theme;
+    try {
+      theme = savedTheme(source);
+    } catch {
+      // Without storage it keeps the one that it shows.
+      return;
+    }
+    callback(theme);
+  };
   source.addEventListener(changeEvent, changedHere);
   source.addEventListener('storage', changedElsewhere);
+  source.addEventListener('pageshow', wokenUp);
   return () => {
     source.removeEventListener(changeEvent, changedHere);
     source.removeEventListener('storage', changedElsewhere);
+    source.removeEventListener('pageshow', wokenUp);
   };
 }
 
@@ -587,7 +604,6 @@ export function watchAppearance(callback, source = window) {
     if (event.key === appearanceKey || event.key === null)
       callback(asAppearance(event.newValue, source));
   };
-  // A page that the Back button brings back was asleep, and has heard of no change.
   const wokenUp = (event) => event.persisted && callback(readAppearance(source));
   source.addEventListener(appearanceEvent, changedHere);
   source.addEventListener('storage', changedElsewhere);

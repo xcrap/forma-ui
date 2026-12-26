@@ -98,8 +98,11 @@ export function enhanceBusy(root) {
       const option = (name) =>
         (submitter?.getAttribute('form' + name) ?? form.getAttribute(name) ?? '').toLowerCase();
       // This one closes a dialog, and nothing is on its way.
-      if (option('method') !== 'dialog' && HERE.includes(option('target')))
-        begin(button).leaves = true;
+      if (option('method') === 'dialog' || !HERE.includes(option('target'))) return;
+      const run = begin(button);
+      run.leaves = true;
+      // Someone who listens even later can still stop it.
+      win.setTimeout(() => event.defaultPrevented && end(run));
     },
     { signal },
   );

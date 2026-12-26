@@ -1,3 +1,5 @@
+import { langOf } from './locale.js';
+
 /*
   Every word the library says by itself, in one place. An application replaces some or all of them
   before it calls enhance():
@@ -397,6 +399,11 @@ export const english = {
 };
 
 const tagOf = (language) => language.toLowerCase().replaceAll('_', '-');
+/** A tag and the wider ones: zh-hant-tw, zh-hant, zh, and the words for all languages. */
+const widen = (tag) => [
+  ...Array.from(tag.matchAll(/-|$/g), ({ index }) => tag.slice(0, index)).reverse(),
+  '',
+];
 const dates = ['date-picker', 'datetime-picker', 'time-picker'];
 // On the window, because a page can have this file twice: alone, and inside the built index.js.
 const custom = (globalThis[Symbol.for('forma-ui.words')] ??= new Map());
@@ -440,7 +447,7 @@ function find(words, component, names) {
 export function wordFor(component, name, values, language = '', lists = lent) {
   const names = [name].flat();
   const tag = tagOf(language);
-  for (const key of [tag, tag.split('-')[0], '']) {
+  for (const key of widen(tag)) {
     const own = Array.from(lists).filter(([language]) => tagOf(language) === key);
     for (const words of [...own.map(([, words]) => words), custom.get(key)]) {
       const found = find(words, component, names);
@@ -459,7 +466,7 @@ export function word(element, name, values) {
       if (text)
         return fill(text, values) + (values?.name && !/\{\w/.test(text) ? ' ' + values.name : '');
     }
-  return wordFor(element.dataset.fui, name, values, element.closest('[lang]')?.lang);
+  return wordFor(element.dataset.fui, name, values, langOf(element));
 }
 
 /** Put the values into the places that a text has for them. */

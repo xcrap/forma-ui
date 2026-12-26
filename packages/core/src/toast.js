@@ -10,6 +10,8 @@ const LIMIT = 3;
 // Who works with the keyboard or listens to the page needs longer to get to a button.
 const TIME = 5000;
 const TIME_TO_ACT = 20000;
+// A timer cannot count further than this, and would be over at once.
+const LONGEST = 2 ** 31 - 1;
 const CONTROLS = 'button, a[href]';
 const toneIcons = {
   success: 'circle-check',
@@ -18,6 +20,8 @@ const toneIcons = {
   info: 'info',
 };
 const stacks = new WeakMap();
+/** An empty file is no part of nothing, which is not a number that a bar can show. */
+const shareOf = (progress) => (Number.isFinite(progress) ? progress : 0);
 const keyOf = (message, { tone, description }) => JSON.stringify([message, tone, description]);
 
 /** Messages at the top grow downward, so there the newest comes first. */
@@ -166,6 +170,8 @@ function createStack(region) {
     if (listeners) return;
     listeners = new AbortController();
     const { signal } = listeners;
+    // Nobody sees what comes while another tab is in front, so its time starts later.
+    paused = doc.hidden;
     watch(region, signal);
     watchRemoval();
     doc.addEventListener('visibilitychange', () => sync(), { signal });
@@ -242,9 +248,10 @@ function createStack(region) {
 
   /** Let the messages that stay glide to their new places. */
   function reflow(change) {
-    const before = new Map(
-      entries.map(({ element }) => [element, element.getBoundingClientRect().top]),
-    );
+    const topOf = ({ element }) => element.getBoundingClientRect().top;
+    const before = new Map(entries.map((entry) => [entry, topOf(entry)]));
+    // From where it is now, also when it was still on its way.
+    for (const { glide } of entries) glide?.cancel();
     change();
     if (!host.isConnected || !entries.length) return;
     // Follow the toast's own transition, which reduced motion sets to zero.
@@ -252,13 +259,12 @@ function createStack(region) {
     const duration = parseFloat(style.transitionDuration.split(',').at(-1)) * 1000;
     if (!duration) return;
     const easing = style.getPropertyValue('--fui-ease').trim() || 'ease-out';
-    for (const { element } of entries) {
-      const offset = before.get(element) - element.getBoundingClientRect().top;
-      if (offset)
-        element.animate([{ transform: 'translateY(' + offset + 'px)' }, { transform: 'none' }], {
-          duration,
-          easing,
-        });
+    // All of them are measured first, because each one that starts would have the page laid out again.
+    const offsets = entries.map((entry) => before.get(entry) - topOf(entry));
+    for (const [index, entry] of entries.entries()) {
+      const from = { transform: 'translateY(' + offsets[index] + 'px)' };
+      if (offsets[index])
+        entry.glide = entry.element.animate([from, { transform: 'none' }], { duration, easing });
     }
   }
 
@@ -283,7 +289,12 @@ function createStack(region) {
     if (entry.closing || !entries.includes(entry)) return;
     win.clearTimeout(entry.timer);
     entry.closing = true;
-    entry.onDismiss?.(reason);
+    // It leaves all the same when the page makes a mistake here.
+    try {
+      entry.onDismiss?.(reason);
+    } catch (problem) {
+      reportError(problem);
+    }
     entry.element.dataset.state = 'closing';
     measure();
     // Reading the animations applies the closing style; none means motion is off.
@@ -309,8 +320,8 @@ function createStack(region) {
     const { element } = entry;
     const held = heldPart(element);
     entry.key = keyOf(message, options);
-    entry.lasting = !(duration > 0);
-    entry.remaining = duration;
+    entry.lasting = !(duration > 0 && duration <= LONGEST);
+    entry.remaining = entry.lasting ? 0 : duration;
     entry.onDismiss = options.onDismiss;
     element.toggleAttribute('data-loading', Boolean(loading));
     if (tone) element.dataset.tone = tone;
@@ -331,7 +342,7 @@ function createStack(region) {
       const meter = doc.createElement('progress');
       meter.dataset.fui = 'progress';
       meter.setAttribute('aria-label', message);
-      meter.value = progress;
+      meter.value = shareOf(progress);
       content.append(meter);
       entry.meter = meter;
     }
@@ -462,6 +473,9 @@ function createStack(region) {
       // The oldest go, but none that is to stay until someone has dismissed it.
       const going = open.filter((other) => other !== entry && !other.lasting);
       for (const extra of going.slice(0, Math.max(0, open.length - limit))) close(extra);
+      // In a flood, those that are still on their way out would pile up.
+      const leaving = entries.filter(({ closing }) => closing);
+      for (const extra of leaving.slice(0, -limit)) remove(extra);
     }
     raise();
     announce(message, options);
@@ -482,7 +496,7 @@ function createStack(region) {
         !entry.closing &&
         keyOf(next, changes) === entry.key
       ) {
-        entry.meter.value = changes.progress;
+        entry.meter.value = shareOf(changes.progress);
         return;
       }
       // The outcome still matters after the reader has dismissed what came before it.
@@ -512,6 +526,22 @@ function regionOf(doc) {
   return region;
 }
 
+/**
+ * A message of the page. When that has got a new body in the meantime, its next step goes there,
+ * because the outcome of what the reader has started still matters.
+ */
+function notifyPage(message, options) {
+  let region = regionOf(document);
+  let toast = notify(region, message, options);
+  const dismiss = () => toast();
+  dismiss.update = (next, changes) => {
+    if (region.isConnected) return toast.update(next, changes);
+    region = regionOf(document);
+    toast = notify(region, next, changes);
+  };
+  return dismiss;
+}
+
 function complete({ duration, dismissible = true, closeLabel, ...options } = {}) {
   duration ??= options.action ? TIME_TO_ACT : TIME;
   return { ...options, duration, dismissible, closeLabel };
@@ -520,11 +550,11 @@ function complete({ duration, dismissible = true, closeLabel, ...options } = {})
 /**
  * Show a message in the region, or in the one of the page without it. Up to three stack, newest
  * last. A repeated message replaces its earlier copy, unless it has an action. It stays for five
- * seconds, and for twenty with an action. Pass a zero duration to keep it until it is dismissed.
+ * seconds, and for twenty with an action. Pass zero or Infinity to keep it until it is dismissed.
  * Returns a function that dismisses it, whose `update()` changes it in place.
  */
 export function notify(region, message, options) {
-  if (typeof region === 'string') return notify(regionOf(document), region, message);
+  if (typeof region === 'string') return notifyPage(region, message);
   let show = stacks.get(region);
   if (!show) stacks.set(region, (show = createStack(region)));
   const dismiss = show(message, complete(options));
@@ -534,10 +564,10 @@ export function notify(region, message, options) {
 }
 
 /** One message that follows a promise: loading until it settles, then the outcome in place. */
-notify.promise = (region, promise, options) => {
-  if (typeof region.then === 'function') return notify.promise(regionOf(document), region, promise);
-  const { loading, success, error, ...shared } = options;
-  const toast = notify(region, loading, { ...shared, loading: true, duration: 0 });
+notify.promise = (...given) => {
+  const { loading, success, error, ...shared } = given.pop();
+  const promise = given.pop();
+  const toast = notify(...given, loading, { ...shared, loading: true, duration: 0 });
   const settle = (tone, outcome) => (value) => {
     let result = outcome;
     try {

@@ -1,0 +1,297 @@
+import { only } from '../catalog-browser.mjs';
+import { plain } from './standards.mjs';
+
+/*
+  What every component stands on: the start and the end of a behavior, messages, words and the text
+  to search in. Each key is a catalog id, and the function gets a page of its own.
+*/
+
+const region = '<div data-fui="toast-region" id="region" role="status"></div>';
+const toasts = (page) => page.locator('[data-fui="toast"]');
+const wait = (page, time) =>
+  page.evaluate((time) => new Promise((resolve) => setTimeout(resolve, time)), time);
+
+const checks = {
+  toast: {
+    'its time waits until somebody looks at the page': async ({ page, expect }) => {
+      await plain(page, region);
+      await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        window.away = true;
+        Object.defineProperty(document, 'hidden', { get: () => window.away });
+        notify(document.querySelector('#region'), 'Export ready', { duration: 1000 });
+      });
+      await wait(page, 1500);
+      await expect(toasts(page), 'it has gone while nobody was there').toHaveCount(1);
+      await page.evaluate(() => {
+        window.away = false;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      await expect(toasts(page)).toHaveCount(0);
+    },
+    'stays with a time that has no end': async ({ page, expect }) => {
+      await plain(page, region);
+      await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        for (const duration of [Infinity, 30 * 24 * 3_600_000])
+          notify(document.querySelector('#region'), 'For ' + duration, { duration });
+      });
+      await wait(page, 1000);
+      await expect(toasts(page)).toHaveCount(2);
+    },
+    'says the outcome on the page that is there by then': async ({ page, expect }) => {
+      await plain(page, '<p>First</p>');
+      await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        const work = new Promise((resolve) => (window.done = resolve));
+        notify.promise(work, { loading: 'Saving…', success: 'Saved', error: 'Not saved' });
+      });
+      await expect(toasts(page)).toContainText('Saving…');
+      await page.evaluate(() => {
+        document.body.replaceWith(document.createElement('body'));
+        window.done();
+      });
+      await expect(toasts(page)).toContainText('Saved');
+    },
+    'a mistake of the page does not keep it': async ({ page, expect }) => {
+      await plain(page, region);
+      const heard = await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        const heard = [];
+        addEventListener('error', (event) => {
+          event.preventDefault();
+          heard.push(event.message);
+        });
+        const show = (options) => notify(document.querySelector('#region'), 'Upload', options);
+        // An empty file: nothing of nothing.
+        show({ progress: 0 }).update('Upload', { progress: 0 / 0 });
+        show({
+          onDismiss() {
+            throw new Error('Mistake');
+          },
+        })();
+        return heard;
+      });
+      expect(heard.join()).toContain('Mistake');
+      await expect(toasts(page)).toHaveCount(0);
+    },
+    'many at once do not stop the page': async ({ page, expect, assert }) => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' });
+      await plain(page, region);
+      const alive = await page.evaluate(async () => {
+        const { notify } = await import('/forma/src/index.js');
+        const { animate } = Element.prototype;
+        let count = 0;
+        Element.prototype.animate = function (...given) {
+          count++;
+          return animate.apply(this, given);
+        };
+        for (let index = 0; index < 60; index++)
+          notify(document.querySelector('#region'), 'File ' + index);
+        Element.prototype.animate = animate;
+        return [count, document.querySelectorAll('[data-fui="toast"]').length];
+      });
+      // Three that stay and three on their way out, however many there were.
+      assert.ok(alive[1] <= 7, alive[1] + ' messages in the page');
+      assert.ok(alive[0] < 60 * 14, alive[0] + ' movements for 60 messages');
+      await expect(toasts(page)).toHaveCount(3);
+    },
+  },
+  tabs: {
+    'starts when the server turns something else into it': async ({ page, expect, assert }) => {
+      await plain(
+        page,
+        `<div id="place"></div>
+         <template id="menu"><div data-fui="dropdown"><button type="button" popovertarget="panel">Menu</button>
+           <div data-part="panel" popover id="panel"><a href="#x">One</a></div></div></template>
+         <template id="tabs"><div data-fui="tabs"><div role="tablist">
+           <button type="button" role="tab" aria-controls="a" aria-selected="true">A</button>
+           <button type="button" role="tab" aria-controls="b">B</button></div>
+           <div role="tabpanel" id="a">First</div><div role="tabpanel" id="b">Second</div></div></template>
+         <template id="copy"><button type="button" data-fui="button" data-copy="x">Copy</button></template>
+         <template id="open"><button type="button" data-fui="button" data-dialog-open="more">Open</button></template>
+         <dialog data-fui="dialog" id="more">More</dialog>`,
+      );
+      // As Turbo and idiomorph do: an element stays when the name of its tag is the same.
+      const morph = (id) =>
+        page.evaluate((id) => {
+          function change(from, to) {
+            for (const name of from.getAttributeNames())
+              if (!to.hasAttribute(name)) from.removeAttribute(name);
+            for (const { name, value } of to.attributes) from.setAttribute(name, value);
+            from.replaceChildren(...to.cloneNode(true).childNodes);
+          }
+          const place = document.querySelector('#place');
+          const wanted = document.querySelector('#' + id).content.firstElementChild;
+          const now = place.firstElementChild;
+          if (now?.localName === wanted.localName) change(now, wanted);
+          else place.replaceChildren(wanted.cloneNode(true));
+        }, id);
+      await morph('menu');
+      await expect(page.locator('[data-fui="dropdown"]')).toHaveAttribute('data-mounted');
+      await morph('tabs');
+      await page.getByRole('tab', { name: 'B' }).click();
+      await expect(page.getByRole('tabpanel')).toHaveText('Second');
+      await morph('copy');
+      await expect(page.locator('#place button')).toHaveAttribute('data-mounted');
+      await morph('open');
+      await page.getByRole('button', { name: 'Open' }).click();
+      await expect(page.locator('#more')).toBeVisible();
+      assert.equal(await page.locator('#place > [data-mounted]').count(), 1);
+    },
+    'one that cannot let go does not keep the others': async ({ page, assert }) => {
+      await plain(page, '');
+      const live = await page.evaluate(async () => {
+        const { enhanceWith } = await import('/forma/src/behaviors.js');
+        addEventListener('error', (event) => event.preventDefault());
+        let live = 0;
+        const fails = () => () => {
+          throw new Error('Mistake');
+        };
+        const counts = () => {
+          live++;
+          return () => live--;
+        };
+        document.body.innerHTML = '<div><i></i><b></b><b></b></div>';
+        enhanceWith([
+          ['i', fails],
+          ['b', counts],
+        ]);
+        document.body.replaceChildren();
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        return live;
+      });
+      assert.equal(live, 0);
+    },
+  },
+  select: {
+    'finds a word in a Turkish browser': async ({ page, expect }) => {
+      const context = await page.context().browser().newContext({ locale: 'tr-TR' });
+      const turkish = await context.newPage();
+      try {
+        await plain(
+          turkish,
+          `<label for="city">City</label><div data-fui="select-menu" data-search><select id="city">
+             <option>Ankara</option><option>&#304;stanbul</option><option>Isparta</option></select></div>`,
+          { origin: new URL(page.url()).origin },
+        );
+        await turkish.getByRole('button', { name: 'City' }).click();
+        for (const [typed, found] of [
+          ['istan', 'İstanbul'],
+          ['ıspar', 'Isparta'],
+          ['ispar', 'Isparta'],
+        ]) {
+          await turkish.getByRole('combobox').fill(typed);
+          await expect(turkish.getByRole('option'), typed).toHaveText([found]);
+        }
+      } finally {
+        await context.close();
+      }
+    },
+  },
+  button: {
+    'is free again when somebody else sends its form after all': async ({ page, expect }) => {
+      await plain(
+        page,
+        '<form data-busy="auto" action="/answer"><button data-fui="button">Save</button></form>',
+      );
+      await page.evaluate(() => {
+        window.sent = 0;
+        // After ours, and on the window like ours.
+        addEventListener('submit', (event) => {
+          event.preventDefault();
+          window.sent++;
+        });
+      });
+      const button = page.getByRole('button', { name: 'Save' });
+      for (const time of [1, 2]) {
+        await button.click();
+        await expect(button).not.toHaveAttribute('aria-busy');
+        expect(await page.evaluate(() => window.sent)).toBe(time);
+      }
+    },
+  },
+  resizable: {
+    'keeps nothing of the buttons beside a handle': async ({ page, expect, assert }) => {
+      await plain(
+        page,
+        `<div data-fui="resizable" style="inline-size: 60rem; block-size: 10rem">
+           <div data-part="panel">One</div><div data-part="handle" role="separator" tabindex="0" aria-label="Size"></div>
+           <div data-part="panel">Two</div></div>`,
+      );
+      const session = await page.context().newCDPSession(page);
+      const count = async () => {
+        await session.send('HeapProfiler.collectGarbage');
+        return (await session.send('Memory.getDOMCounters')).nodes;
+      };
+      const steps = page.locator('[data-part="steps"]');
+      const press = async () => {
+        await page.getByRole('separator').click();
+        await expect(steps).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(steps).toHaveCount(0);
+      };
+      await press();
+      const before = await count();
+      for (let round = 0; round < 6; round++) await press();
+      const more = (await count()) - before;
+      assert.ok(more < 10, more + ' more nodes after six clicks');
+    },
+  },
+  navbar: {
+    'Escape closes an unfolded menu in a shadow root': async ({ page, expect }) => {
+      await page.setViewportSize({ width: 380, height: 700 });
+      await plain(page, '<div id="host"></div>');
+      await page.evaluate(async () => {
+        const { enhance } = await import('/forma/src/index.js');
+        const root = document.querySelector('#host').attachShadow({ mode: 'open' });
+        root.innerHTML = `<link rel="stylesheet" href="/forma/styles/index.css">
+          <nav data-fui="navbar" aria-label="Main"><button data-part="trigger" type="button" aria-expanded="false" aria-controls="links">Menu</button>
+          <div data-part="links" id="links"><div data-fui="dropdown"><button type="button" popovertarget="panel">More</button>
+          <div data-part="panel" popover id="panel"><a href="#x">One</a></div></div></div></nav>`;
+        enhance(root);
+      });
+      await page.getByRole('button', { name: 'Menu' }).click();
+      const more = page.getByRole('button', { name: 'More' });
+      await more.click();
+      await expect(more).toHaveAttribute('aria-expanded', 'true');
+      await page.keyboard.press('Escape');
+      await expect(more).toHaveAttribute('aria-expanded', 'false');
+    },
+  },
+  calendar: {
+    'has the language of the page around a shadow root': async ({ page, assert }) => {
+      await plain(page, '');
+      const said = await page.evaluate(async () => {
+        const { localeOf } = await import('/forma/src/locale.js');
+        const { setWords, word } = await import('/forma/src/words.js');
+        setWords('pt', { doneLabel: 'Pronto' });
+        setWords('zh', { doneLabel: '完成' });
+        setWords('zh-Hant', { doneLabel: '完成了' });
+        const host = document.body.appendChild(document.createElement('div'));
+        const inner = host.attachShadow({ mode: 'open' }).appendChild(document.createElement('p'));
+        const ask = (lang) => {
+          document.documentElement.lang = lang;
+          return [localeOf(inner), word(inner, 'doneLabel')].join(' ');
+        };
+        const link = document.createElement('a');
+        link.href = 'https://example.com/';
+        return [...['pt', 'zh-Hant-TW', 'zh-CN', 'de'].map(ask), word(link, 'doneLabel')];
+      });
+      assert.deepEqual(said, ['pt Pronto', 'zh-Hant-TW 完成了', 'zh-CN 完成', 'de Done', 'Done']);
+    },
+  },
+};
+
+/** They are about the behaviors on the page, which are the same in React. */
+export default Object.fromEntries(
+  Object.entries(checks).map(([id, all]) => [
+    id,
+    only('HTML', async (tools) => {
+      for (const [name, run] of Object.entries(all))
+        await run(tools).catch((error) => {
+          throw new Error(name + ': ' + error.message);
+        });
+    }),
+  ]),
+);

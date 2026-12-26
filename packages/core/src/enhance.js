@@ -8,13 +8,16 @@ const owners = (globalThis[Symbol.for('forma-ui.owners')] ??= new WeakMap());
 let warned = false;
 const selectors = new WeakMap();
 
+/** One selector for all of the behaviors, and the attributes that decide who has which. */
 function selectorFor(behaviors) {
-  let selector = selectors.get(behaviors);
-  if (!selector) {
-    selector = behaviors.map(([pattern]) => pattern).join(',');
-    selectors.set(behaviors, selector);
+  let known = selectors.get(behaviors);
+  if (!known) {
+    const selector = behaviors.map(([pattern]) => pattern).join(',');
+    const names = Array.from(selector.matchAll(/\[(data-[\w-]+)/g), ([, name]) => name);
+    known = { selector, names: [...new Set(names)].filter((name) => name !== 'data-part') };
+    selectors.set(behaviors, known);
   }
-  return selector;
+  return known;
 }
 
 /*
@@ -25,7 +28,8 @@ function selectorFor(behaviors) {
     elements than before, it mounts again. That can close what was open, so nothing else counts as a
     reason.
   - The server's markup is morphed into the page, as Turbo does when it refreshes. That takes away
-    what scripts have added, and with it the mark that every mounted element has.
+    what scripts have added, and with it the mark that every mounted element has. It can also turn
+    an element into another component.
   - A page is saved and shown again, as Turbo and htmx do when the reader goes back. Its copy also
     has the parts that scripts have added. Those carry a mark, see made(), and leave before
     anything mounts.
@@ -69,6 +73,15 @@ function start(instance, element) {
   instance.parts = partsOf(element, instance.behavior);
 }
 
+/** One that cannot be cleaned up is reported, and the others still are. */
+function stop(instance) {
+  try {
+    instance.dispose();
+  } catch (error) {
+    reportError(error);
+  }
+}
+
 function claim(element) {
   if (!owners.has(element)) owners.set(element, mounted);
   if (warned || owners.get(element) === mounted) return;
@@ -98,7 +111,7 @@ function release(element, [, mount]) {
   const instances = mounted.get(element);
   const instance = instances.get(mount);
   if (--instance.users) return;
-  instance.dispose();
+  stop(instance);
   instances.delete(mount);
   if (instances.size) return;
   element.removeAttribute(mark);
@@ -120,7 +133,7 @@ function renew(element) {
     const now = partsOf(element, behavior);
     return morphed || now.length !== parts.length || now.some((part, at) => part !== parts[at]);
   });
-  for (const instance of lost) instance.dispose();
+  for (const instance of lost) stop(instance);
   for (const instance of lost) start(instance, element);
   element.setAttribute(mark, '');
 }
@@ -132,7 +145,7 @@ const matching = (behaviors, element) => behaviors.filter(([pattern]) => element
  * the behaviors listed. Every caller owns its own cleanup.
  */
 export function enhanceWith(behaviors, root = document) {
-  const selector = selectorFor(behaviors);
+  const { selector, names } = selectorFor(behaviors);
   const owned = new Map();
   function attach(element) {
     if (owned.has(element) || isLate(element)) return;
@@ -143,6 +156,18 @@ export function enhanceWith(behaviors, root = document) {
   function detach(element) {
     for (const behavior of owned.get(element)) release(element, behavior);
     owned.delete(element);
+  }
+
+  /** Starts again on an element, and keeps only the behaviors that it still asks for. */
+  function rematch(element) {
+    const before = owned.get(element);
+    const wanted = matching(behaviors, element);
+    const kept = before.filter((behavior) => wanted.includes(behavior));
+    for (const behavior of before) if (!kept.includes(behavior)) release(element, behavior);
+    if (kept.length) renew(element);
+    for (const behavior of wanted) if (!kept.includes(behavior)) acquire(element, behavior);
+    if (wanted.length) owned.set(element, wanted);
+    else owned.delete(element);
   }
 
   function visit(node) {
@@ -159,8 +184,14 @@ export function enhanceWith(behaviors, root = document) {
     const arrivals = changes.filter(isArrival).map(({ target }) => target);
     // What has changed inside, and all that is around it.
     const touched = new Set();
-    for (const { type, target, addedNodes, removedNodes } of changes) {
-      if (type === 'attributes' && target.hasAttribute(mark)) continue;
+    // What may be another component now.
+    const turned = new Set();
+    for (const { type, target, attributeName, addedNodes, removedNodes } of changes) {
+      if (type === 'attributes') {
+        if (attributeName !== mark) turned.add(target);
+        else if (target.hasAttribute(mark)) continue;
+        else if (owned.has(target)) turned.add(target);
+      }
       // Replacing a text node cannot take a mounted component out of the tree.
       if (!removed) {
         for (const node of removedNodes) {
@@ -180,14 +211,17 @@ export function enhanceWith(behaviors, root = document) {
     if (removed) {
       for (const element of owned.keys()) if (!root.contains(element)) detach(element);
     }
+    for (const node of turned)
+      if (!owned.has(node) && root.contains(node) && node.matches(selector)) attach(node);
     for (const node of touched) {
       if (!owned.has(node)) continue;
-      renew(node);
+      if (turned.has(node)) rematch(node);
+      else renew(node);
       if (arrivals.some((place) => node.contains(place)))
         node.dispatchEvent(new Event('fui:refresh'));
     }
   });
-  observer.observe(root, { childList: true, subtree: true, attributeFilter: [mark] });
+  observer.observe(root, { childList: true, subtree: true, attributeFilter: [mark, ...names] });
   return () => {
     observer.disconnect();
     for (const element of owned.keys()) detach(element);
