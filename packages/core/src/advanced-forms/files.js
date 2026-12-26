@@ -118,7 +118,9 @@ export function bindFiles(
   }
   /** Something that is not a problem. */
   function note(message) {
-    if (!status || status.textContent === message) return;
+    if (!status) return;
+    // The same sentence can have been only read out before.
+    if (status.textContent === message && !status.hasAttribute('data-quiet')) return;
     say(message);
     status.removeAttribute('data-invalid');
   }

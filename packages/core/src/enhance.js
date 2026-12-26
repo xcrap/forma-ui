@@ -1,4 +1,5 @@
 import { isArrival, isLate } from './late.js';
+import { retry } from './retry.js';
 
 // Shared by every caller, so overlapping roots and behavior lists mount each behavior once.
 const mounted = new WeakMap();
@@ -243,6 +244,39 @@ export function starting(promise) {
   pending.add(settled);
 }
 
+/** Goes on once, when the network is back or somebody uses the component. */
+function atNextSign(element, life, go) {
+  const once = new AbortController();
+  const signal = AbortSignal.any([once.signal, life]);
+  const again = () => {
+    if (signal.aborted) return;
+    once.abort();
+    go();
+  };
+  element.ownerDocument.defaultView?.addEventListener('online', again, { signal });
+  for (const type of ['pointerdown', 'keydown', 'focusin'])
+    element.addEventListener(type, again, { signal });
+  return { signal, again };
+}
+
+/**
+ * Starts a component, or a part of it, with code that is loaded for it. `load` comes from retry().
+ * When it fails, it tries again once the network is back or someone uses the component.
+ */
+export function startWith(element, load, signal, begin) {
+  const ask = () =>
+    starting(
+      load().then(
+        (code) => signal.aborted || begin(code),
+        (error) => {
+          reportError(error);
+          atNextSign(element, signal, ask);
+        },
+      ),
+    );
+  ask();
+}
+
 /**
  * The closed part of the page that an element is in. A palette is one by itself: its button and its
  * key work without the rest.
@@ -253,54 +287,29 @@ const closedPart = (element) =>
 
 /**
  * A behavior whose code comes with the first element that needs it. `load` imports a file with
- * lists of behaviors. When that fails, it tries again once the network is back or someone uses the
- * component. The first picture of a page does not wait for what is closed: its code comes right
- * after the page, or when someone opens or uses it before that.
+ * lists of behaviors. The first picture of a page does not wait for what is closed: its code comes
+ * right after the page, or when someone opens or uses it before that.
  */
 export function onDemand(selector, load) {
   // The code, once it has arrived. The next component of its kind then starts with the others, and
   // not a frame later.
   let here;
   // All that wait for it share one request, so they start together as well.
-  let coming;
-  const fetch = () =>
-    (coming ??= load().then(
-      (lists) => (here = lists),
-      (error) => {
-        coming = undefined;
-        throw error;
-      },
-    ));
+  const coming = retry(load);
+  const fetch = () => coming().then((lists) => (here = lists));
   function mount(element) {
     const doc = element.ownerDocument;
     const win = doc.defaultView;
     const life = new AbortController();
     let wanted = [];
     function begin(lists) {
-      if (life.signal.aborted) return;
       wanted = matching(Object.values(lists).flat(), element);
       for (const behavior of wanted) acquire(element, behavior);
     }
-    function request() {
-      const failed = (error) => {
-        reportError(error);
-        wait();
-      };
-      starting(fetch().then(begin, failed));
-    }
-    // `place` is the closed part of a page that still loads.
-    function wait(place) {
-      const once = new AbortController();
-      const signal = AbortSignal.any([once.signal, life.signal]);
-      const again = () => {
-        if (signal.aborted) return;
-        once.abort();
-        request();
-      };
-      win?.addEventListener('online', again, { signal });
-      for (const type of ['pointerdown', 'keydown', 'focusin'])
-        element.addEventListener(type, again, { signal });
-      if (!place) return;
+    const request = () => startWith(element, fetch, life.signal, begin);
+    /** Waits with it, in a closed part of a page that still loads. */
+    function wait() {
+      const { signal, again } = atNextSign(element, life.signal, request);
       held.set(again, element);
       win.addEventListener('load', () => win.setTimeout(again, 300), { signal });
       const seen = new win.IntersectionObserver((all) => {
@@ -312,9 +321,8 @@ export function onDemand(selector, load) {
         held.delete(again);
       });
     }
-    const place = win && doc.readyState !== 'complete' && closedPart(element);
     if (here) begin(here);
-    else if (place) wait(place);
+    else if (win && doc.readyState !== 'complete' && closedPart(element)) wait();
     else request();
     return () => {
       life.abort();

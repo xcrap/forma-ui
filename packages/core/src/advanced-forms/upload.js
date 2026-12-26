@@ -1,34 +1,53 @@
 import { showBusy } from '../busy.js';
-import { made, starting } from '../enhance.js';
+import { made, starting, startWith } from '../enhance.js';
 import { localeOf } from '../locale.js';
 import { moveNode } from '../move.js';
+import { retry } from '../retry.js';
 import { word } from '../words.js';
 import { bindFiles } from './files.js';
 import { glyph } from './shared.js';
 
 /** How many files the page changes at the same time. A photograph takes much memory while it is open. */
 const CHANGES = 2;
+/** The page works on a file for so long: the others go on, and the row says so. */
+const SLOW = 30_000;
 /** Nothing has come or gone for so long: the connection is dead and nobody told us. */
 const SILENT = 120_000;
+/** A server that has the whole file may work on it for so long before it answers. */
+const ANSWER = 600_000;
 /** Files that a page has changed, or has seen and left as they are. They are not asked about again. */
 const settled = new WeakMap();
 
+const loadQueue = /* @__PURE__ */ retry(() => import('./upload-queue.js'));
+const loadSorting = /* @__PURE__ */ retry(() => import('./sort-tiles.js'));
+
 /** Send one file as a form would. The answer of the server is what it calls the file from now on. */
-function post(url, name, { headers, credentials }, { file, signal, progress, done, fail, lost }) {
+function post(
+  url,
+  name,
+  { headers, credentials },
+  { file, signal, progress, waits, done, fail, lost },
+) {
   const request = new XMLHttpRequest();
   const body = new FormData();
   body.append(name, file);
   let timer;
+  let patience = SILENT;
   const watch = () => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       request.abort();
       lost();
-    }, SILENT);
+    }, patience);
   };
   request.upload.addEventListener('progress', ({ loaded, total }) => {
     watch();
     progress(loaded / total);
+  });
+  request.upload.addEventListener('load', () => {
+    patience = ANSWER;
+    watch();
+    waits();
   });
   // An answer that comes slowly is one.
   request.addEventListener('progress', watch);
@@ -110,13 +129,26 @@ export function enhanceUpload(root) {
     const meta = row.querySelector('small');
     row.dataset.size = meta.textContent;
     row.dataset.state = 'preparing';
-    meta.textContent = word(root, 'preparingLabel');
+    meta.textContent = word(root, job.slow ? 'slowLabel' : 'preparingLabel');
     // The list was drawn again, and the work goes on.
     if (job.runs) return;
     job.runs = true;
     hold(file);
     if (changing === CHANGES) await new Promise((resolve) => line.push(resolve));
     else changing++;
+    // It gives its place to the next file, once.
+    let leave = () => {
+      leave = () => {};
+      if (line.length) line.shift()();
+      else changing--;
+    };
+    const slow = setTimeout(() => {
+      job.slow = true;
+      leave();
+      files.rows.get(file).querySelector('small').textContent = word(root, 'slowLabel');
+      if (waiting) goOn();
+      else if (!status?.hasAttribute('data-invalid')) files.tell(sayHeld('slowHoldLabel', [file]));
+    }, SLOW);
     let next = file;
     let problem;
     // Work that never ends must not keep the others waiting once its file is taken away.
@@ -131,8 +163,8 @@ export function enhanceUpload(root) {
       if (!problem && !own.signal.aborted) reportError(error);
       problem ||= word(root, 'unpreparedLabel', { name: file.name });
     }
-    if (line.length) line.shift()();
-    else changing--;
+    clearTimeout(slow);
+    leave();
     if (own.signal.aborted) return;
     asked.delete(file);
     held.delete(file);
@@ -171,7 +203,7 @@ export function enhanceUpload(root) {
   let queue;
   /** Its code comes with the first component that needs it. */
   const queued = () =>
-    (queue ??= import('./upload-queue.js')
+    (queue ??= loadQueue()
       .then(({ uploadQueue }) => {
         if (signal.aborted) return { add() {}, keep() {} };
         const own = uploadQueue(root, {
@@ -228,7 +260,8 @@ export function enhanceUpload(root) {
     }
     if (!taken) {
       const lost = () => fail(word(root, 'lostLabel'));
-      post(uploadUrl, input.name || 'file', settings(file), { ...detail, lost });
+      const waits = () => (meta.textContent = word(root, 'answerLabel'));
+      post(uploadUrl, input.name || 'file', settings(file), { ...detail, waits, lost });
     }
 
     function progress(value) {
@@ -310,7 +343,11 @@ export function enhanceUpload(root) {
       stopWaiting();
       return tellStuck(stuck);
     }
-    if (held.size) return files.note(sayHeld('holdLabel', Array.from(held)));
+    if (held.size) {
+      const all = Array.from(held);
+      const slow = all.every((file) => asked.get(file)?.slow);
+      return files.note(sayHeld(slow ? 'slowHoldLabel' : 'holdLabel', all));
+    }
     // A page that keeps the values itself has them after its next render.
     const mine = waiting;
     setTimeout(() => {
@@ -440,10 +477,9 @@ export function enhanceUpload(root) {
     );
     if (sortable && !wasSortable) {
       wasSortable = true;
-      const sorting = import('./sort-tiles.js').then(({ sortTiles }) => {
-        if (!signal.aborted) sortTiles(list, { root, signal, onSort });
-      });
-      starting(sorting);
+      startWith(root, loadSorting, signal, ({ sortTiles }) =>
+        sortTiles(list, { root, signal, onSort }),
+      );
     }
   }
   const orderNow = () =>

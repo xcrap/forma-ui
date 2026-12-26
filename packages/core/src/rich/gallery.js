@@ -1,12 +1,14 @@
 import { glyph } from '../advanced-forms/shared.js';
-import { made, starting } from '../enhance.js';
+import { made, startWith } from '../enhance.js';
 import { focusedIn } from '../focus.js';
 import { isLate } from '../late.js';
 import { standIn } from '../overlay-state.js';
+import { retry } from '../retry.js';
 import { showAll } from '../select-all.js';
 import { word } from '../words.js';
 
 export const galleryParts = ['[data-part="items"]'];
+const loadSorting = /* @__PURE__ */ retry(() => import('../advanced-forms/sort-tiles.js'));
 
 /** What a drag leaves alone. A picture and the link of an item can be held to move the item. */
 const keeps =
@@ -165,10 +167,8 @@ export function enhanceGallery(root) {
     });
   }
   if (root.hasAttribute('data-sortable'))
-    starting(
-      import('../advanced-forms/sort-tiles.js').then(({ sortTiles }) => {
-        if (!signal.aborted) sortTiles(list, { root, signal, onSort, keeps });
-      }),
+    startWith(root, loadSorting, signal, ({ sortTiles }) =>
+      sortTiles(list, { root, signal, onSort, keeps }),
     );
 
   settle();

@@ -1,5 +1,6 @@
 import { starting } from '../enhance.js';
 import { isLate } from '../late.js';
+import { retry } from '../retry.js';
 
 const pictures = /\.(?:avif|bmp|gif|jpe?g|png|svg|webp)$/i;
 
@@ -15,6 +16,8 @@ const valueOf = (link, index) =>
   link.closest('[data-part="item"]')?.dataset.value ??
   (link.id || String(index + 1));
 
+const load = /* @__PURE__ */ retry(() => import('./lightbox.js'));
+
 /**
  * Opens the links to pictures in this group at full size. The viewer itself comes with the first
  * sign that somebody wants it. Until then, and without it, a link does what links do.
@@ -25,12 +28,6 @@ export function enhanceViewer(root) {
   const life = new AbortController();
   const { signal } = life;
   let viewer;
-  let coming;
-  const load = () =>
-    (coming ??= import('./lightbox.js').catch((error) => {
-      coming = undefined;
-      throw error;
-    }));
 
   /*
     With `data-address` the address names the open picture, as in #photo=sunset. It can be sent to
@@ -108,8 +105,12 @@ export function enhanceViewer(root) {
     const link = target.closest?.('a[href]');
     return link && linksOf(root).includes(link) ? link : undefined;
   };
-  for (const type of ['pointerover', 'focusin'])
-    listen(type, (event) => coming || (linkAt(event) && load().catch(() => {})));
+  let coming;
+  const prepare = (event) => {
+    if (coming || !linkAt(event)) return;
+    coming = load().catch(() => (coming = undefined));
+  };
+  for (const type of ['pointerover', 'focusin']) listen(type, prepare);
   listen('pointerdown', (event) => {
     // A finger may only scroll the page, and would load every picture that it touches.
     const link = !event.button && event.pointerType !== 'touch' && linkAt(event);

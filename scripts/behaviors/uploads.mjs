@@ -426,6 +426,46 @@ async function endsInSilence(tools, server) {
   await expect(page.locator('input[name="uploaded-papers"]')).toHaveValue('map');
 }
 
+/** The server has the whole file and needs long for its answer, or never gives one. */
+async function waitsForTheAnswer(tools, server) {
+  const { page, expect } = tools;
+  await openForm(tools, {
+    html: `<form>${zone('data-upload-url="/uploads"', 'multiple')}</form>`,
+    jsx: `return <form><Forma.FileUpload id="files" name="papers" label="Files" multiple
+      uploadUrl="/uploads" /></form>;`,
+  });
+  let answer;
+  server.rule = () => (request, response) => {
+    request.resume();
+    request.on('end', () => (answer = response));
+  };
+  await page.clock.install();
+  const row = (name) => page.locator('[data-part="files"] > li').filter({ hasText: name + '.pdf' });
+  const send = async (name) => {
+    answer = undefined;
+    await page.locator('#files').setInputFiles([paper(name + '.pdf', 200_000)]);
+    await expect.poll(() => Boolean(answer)).toBe(true);
+    await expect(row(name)).toContainText('Waiting for the server…');
+  };
+  await send('film');
+  for (let minute = 0; minute < 9; minute++) await page.clock.fastForward(60_000);
+  await expect(row('film')).toHaveAttribute('data-state', 'uploading');
+  answer.end('film');
+  await expect(row('film')).toHaveAttribute('data-state', 'done');
+  await expect(page.locator('input[name="uploaded-papers"]')).toHaveValue('film');
+
+  await send('lost');
+  await page.clock.fastForward(590_000);
+  await expect(row('lost')).toHaveAttribute('data-state', 'uploading');
+  await page.clock.fastForward(20_000);
+  await expect(row('lost')).toContainText('The server does not answer');
+  await expect(page.getByRole('button', { name: 'Retry lost.pdf' })).toBeVisible();
+  expect(
+    server.seen.map(({ method }) => method),
+    'nothing else is sent',
+  ).toEqual(['POST', 'POST']);
+}
+
 /** The form waits for its files, and goes by itself. */
 async function formWaits(tools, server) {
   const { page, expect } = tools;
@@ -844,6 +884,53 @@ async function goesOnFromMemory(tools, server) {
   expect(await shaOf(join(server.folder, id))).toBe(sha(file.buffer));
 }
 
+/** Work of the page that never ends: the others go past it, and somebody can see it and take it away. */
+async function goesPastSlowWork(tools) {
+  const { page, expect } = tools;
+  const transform = `transform={(file) => ${twice}}`;
+  const scene = await open(tools, { jsx: transform, more: listen });
+  const { input, row, done, status, sent, ids } = scene;
+  await page.clock.install();
+  await input.setInputFiles([
+    paper('stuck-1.pdf', 100),
+    paper('stuck-2.pdf', 100),
+    paper('small.pdf', 100),
+  ]);
+  await scene.save.click();
+  await expect(status).toHaveText('This is sent as soon as 3 files are ready.');
+  await page.clock.fastForward(20_000);
+  await expect(row('stuck-1.pdf')).toContainText('Preparing…');
+  await expect(done).toHaveCount(0);
+  await page.clock.fastForward(20_000);
+  await page.clock.resume();
+  await expect(done, 'it does not wait behind them').toHaveCount(1);
+  for (const name of ['stuck-1.pdf', 'stuck-2.pdf'])
+    await expect(row(name)).toContainText('Takes longer than usual');
+  await expect(status).toHaveText(
+    '2 files take longer than usual. Remove them to go on without them.',
+  );
+  expect(await sent(), 'nothing goes without somebody knowing').toEqual([]);
+  await page.getByRole('button', { name: 'Remove stuck-1.pdf' }).click();
+  await expect(status).toHaveText(
+    'stuck-2.pdf takes longer than usual. Remove it to go on without it.',
+  );
+  await page.getByRole('button', { name: 'Remove stuck-2.pdf' }).click();
+  await expect.poll(sent).toHaveLength(1);
+  expect((await sent())[0]).toEqual((await ids()).map((id) => 'uploaded-papers=' + id));
+
+  // The other way round: it takes long already when somebody sends the form, and is told why.
+  await input.setInputFiles([paper('stuck-3.pdf', 100)]);
+  await expect(row('stuck-3.pdf')).toContainText('Preparing…');
+  await page.clock.fastForward(40_000);
+  await expect(row('stuck-3.pdf')).toContainText('Takes longer than usual');
+  await expect(status, 'only read out until then').toHaveAttribute('data-quiet', '');
+  await scene.save.click();
+  await expect(status).not.toHaveAttribute('data-quiet');
+  await expect(status).toHaveText(
+    'stuck-3.pdf takes longer than usual. Remove it to go on without it.',
+  );
+}
+
 /** The code that sends in parts does not arrive, once. The form does not wait for it for ever. */
 async function comesLate({ page, mode, expect }, server) {
   // The other scenes are one script, which has everything in it.
@@ -930,11 +1017,13 @@ const scenes = {
   comesLate,
   saysWhy,
   endsInSilence,
+  waitsForTheAnswer,
   formWaits,
   many,
   large,
   changesFirst,
   changesForTheForm,
+  goesPastSlowWork,
   photographs,
   drawnAgain,
   elsewhere,

@@ -1,4 +1,7 @@
 import { applyDirectionIcon } from '../direction-icon.js';
+import { retry } from '../retry.js';
+
+const loadDrag = /* @__PURE__ */ retry(() => import('./track-drag.js'));
 
 /** A slide can hold a carousel too, whose parts are its own. */
 const own = (root, selector) =>
@@ -151,9 +154,10 @@ export function enhanceCarousel(root) {
   function meet({ pointerType }) {
     if (pointerType === 'touch') return;
     track.removeEventListener('pointerover', meet);
-    import('./track-drag.js').then(
+    loadDrag().then(
       ({ enableTrackDrag }) => signal.aborted || enableTrackDrag(track, drag),
-      () => {},
+      // Offline. The next time a mouse or a pen comes, it asks again.
+      () => track.addEventListener('pointerover', meet, { signal }),
     );
   }
   track.addEventListener('pointerover', meet, { signal });

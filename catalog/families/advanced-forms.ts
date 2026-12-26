@@ -893,7 +893,7 @@ export const advancedForms = [
         html: 'data-upload-url',
         react: 'uploadUrl',
         detail:
-          'Or let the component send each file there with POST, under the name of the input. The text of the answer is the value of the file from then on. When nothing has moved for two minutes, the file says that the server does not answer, with a button to try again.',
+          'Or let the component send each file there with POST, under the name of the input. The text of the answer is the value of the file from then on. When nothing has moved for two minutes while it is sent, the file says that the server does not answer, with a button to try again. Once the server has all of it, the row says that it waits for the answer, which can take ten minutes.',
       },
       {
         html: 'data-resumable',
@@ -922,7 +922,7 @@ export const advancedForms = [
         html: 'fui:transform',
         react: 'transform(file, { signal })',
         detail:
-          'Change a new file before it is sent or added to the form. In HTML, call event.detail.respondWith() with a function that returns another File, a promise of one, or nothing. An Error refuses the file, and its message says why. data-max-size counts for what comes out, and the form waits for it.',
+          'Change a new file before it is sent or added to the form. In HTML, call event.detail.respondWith() with a function that returns another File, a promise of one, or nothing. An Error refuses the file, and its message says why. data-max-size counts for what comes out, and the form waits for it. After half a minute the row says that it takes longer than usual, and the next files go on.',
       },
       {
         html: 'name="uploaded-images"',
@@ -972,8 +972,8 @@ export const advancedForms = [
         detail: 'Removing a file updates the native FileList and dispatches a change event.',
       },
       words(
-        'data-remove-label / data-refused-label / data-too-big-label / data-too-many-label / data-failed-label / data-retry-label / data-to-start-label / data-earlier-label / data-later-label / data-to-end-label',
-        'The name of the remove button, the messages for files that are refused, too large or too many, the words of a failed upload, and the rows of the menu that moves a file.',
+        'data-remove-label / data-refused-label / data-too-big-label / data-too-many-label / data-failed-label / data-retry-label / data-answer-label / data-slow-label / data-to-start-label / data-earlier-label / data-later-label / data-to-end-label',
+        'The name of the remove button, the messages for files that are refused, too large or too many, the words of a failed upload, of a file that waits for the server and of one that takes long to prepare, and the rows of the menu that moves a file.',
       ),
     ],
   },

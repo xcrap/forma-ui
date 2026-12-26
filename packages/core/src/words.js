@@ -218,6 +218,13 @@ export const english = {
     // While the page changes a file before it goes, and when that fails.
     preparingLabel: 'Preparing…',
     unpreparedLabel: '{name} could not be prepared.',
+    slowLabel: 'Takes longer than usual',
+    slowHoldLabel: {
+      one: '{name} takes longer than usual. Remove it to go on without it.',
+      other: '{count} files take longer than usual. Remove them to go on without them.',
+    },
+    // The server has all of a file and has not answered yet.
+    answerLabel: 'Waiting for the server…',
     // Files that go in parts: what stands in the row of each, and its button.
     waitingLabel: 'Waiting',
     againLabel: 'Trying again…',

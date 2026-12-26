@@ -60,7 +60,8 @@ export type KanbanProps = Omit<ComponentPropsWithRef<'div'>, 'children'> & {
   reorderable?: boolean | undefined;
   /** Shown inside a lane that holds no cards. */
   emptyText?: string | undefined;
-  onCardsChange?: ((next: KanbanCard[]) => void) | undefined;
+  /** Return a promise when you answer later, so that a move in between keeps this one. */
+  onCardsChange?: ((next: KanbanCard[]) => void | Promise<unknown>) | undefined;
   /** Makes the title a button, and the whole card a place to press. */
   onCardClick?: ((card: KanbanCard) => void) | undefined;
   /** Puts a button for a new card at the end of every lane. */
@@ -102,8 +103,14 @@ export function Kanban({
   const current = cards ?? local;
   // A second move can come before React has rendered the first one.
   const latest = useRef(current);
+  // How many moves the page is working on, and the lists it got for them. The next move starts from
+  // the last of these. Other cards of the page win.
+  const running = useRef(0);
+  const given = useRef<(readonly KanbanCard[])[]>([]);
+  const rendered = useRef(current);
   useLayoutEffect(() => {
-    latest.current = current;
+    if (current !== rendered.current && !given.current.includes(current)) latest.current = current;
+    rendered.current = current;
   });
   const root = useBehavior<HTMLDivElement>(kanbanBehaviors, {
     event: 'fui:kanban-move',
@@ -117,7 +124,17 @@ export function Kanban({
       result.splice(index < 0 ? result.length : index, 0, { ...moving, lane: to });
       atOnce(() => {
         if (!cards) setLocal((latest.current = result));
-        onCardsChange?.(result);
+        const answer = onCardsChange?.(result);
+        // Without a promise, cards that stay as they are were a no.
+        if (!(answer instanceof Promise)) return;
+        running.current++;
+        given.current.push((latest.current = result));
+        // One that fails is a no as well, and the browser still reports it.
+        answer.finally(() => {
+          if (--running.current) return;
+          given.current = [];
+          latest.current = rendered.current;
+        });
       });
     },
   });

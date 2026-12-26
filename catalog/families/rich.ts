@@ -858,7 +858,7 @@ export const rich = [
         html: 'fui:kanban-move',
         react: 'cards, onCardsChange(next)',
         detail:
-          'Sent before a card moves, with { card, from, to, before }: its id, the two lanes, and the card it goes in front of, or null at the end. preventDefault() leaves it where it is. In React pass cards to hold the board in your own state.',
+          'Sent before a card moves, with { card, from, to, before }: its id, the two lanes, and the card it goes in front of, or null at the end. preventDefault() leaves it where it is, and you draw it in its new place yourself. If you do that later, for example after your server has answered, apply each move to the list that you have then, because another card can have moved in between. In React pass cards to hold the board in your own state. When onCardsChange answers later, return its promise: a move that is made before it is over then starts from the list that you got last. Cards that stay as they are, and a promise that fails, are a no. Other new cards that come in the meantime win.',
       },
       {
         html: '[data-move="up|down"]',

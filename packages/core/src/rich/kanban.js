@@ -10,7 +10,8 @@ export function enhanceKanban(root) {
   const win = doc.defaultView;
   const life = new AbortController();
   const { signal } = life;
-  let pending;
+  // What has been asked for, by the name of each card.
+  const pending = new Map();
   let held;
   const lanes = () => Array.from(root.querySelectorAll('[data-lane]'));
   /** What the theme and the person's settings allow, read from the first transition of a lane. */
@@ -50,12 +51,19 @@ export function enhanceKanban(root) {
   // React consumers can own the reorder, and render it later. Announce only after the requested
   // card is actually at its destination, whether moved natively or rendered.
   function arrive() {
-    if (!pending) return;
-    const { card, before, to, title, list } = pending;
-    const moved = Array.from(list.children).find((item) => item.dataset.card === card);
-    if (!moved || (moved.nextElementSibling?.dataset.card ?? null) !== before) return;
-    pending = null;
+    const said = Array.from(pending.values(), arrived).filter(Boolean);
     const status = root.querySelector('[data-part="announcement"]');
+    if (said.length && status) status.textContent = said.join(' ');
+  }
+  /** The sentence about a card that is where it was asked to be. */
+  function arrived({ card, before, to, title, list }) {
+    const moved = Array.from(list.children).find((item) => item.dataset.card === card);
+    let after = moved?.nextElementSibling;
+    // Another one can have come after it in the meantime.
+    while (after && after.dataset.card !== before && pending.has(after.dataset.card))
+      after = after.nextElementSibling;
+    if (!moved || (after?.dataset.card ?? null) !== before) return;
+    pending.delete(card);
     const name =
       moved.getAttribute('aria-label') ??
       moved.querySelector('[data-part="title"]')?.textContent ??
@@ -65,7 +73,7 @@ export function enhanceKanban(root) {
     const over = lane ? ', ' + word(root, 'overLabel', { limit: lane.dataset.limit }) : '';
     const cards = Array.from(list.querySelectorAll('[data-card]'));
     const place = { name, place: cards.indexOf(moved) + 1, count: cards.length, lane: title || to };
-    if (status) status.textContent = word(root, 'movedLabel', place) + over;
+    return word(root, 'movedLabel', place) + over;
   }
 
   const cardNamed = (name) =>
@@ -125,11 +133,11 @@ export function enhanceKanban(root) {
       to: lane.dataset.lane,
       before: before?.dataset.card ?? null,
     };
-    pending = {
+    pending.set(detail.card, {
       ...detail,
       title: lane.querySelector('header > :is(h2, h3, h4)')?.textContent,
       list,
-    };
+    });
     const event = new CustomEvent('fui:kanban-move', { bubbles: true, cancelable: true, detail });
     if (root.dispatchEvent(event)) {
       const active = focusedIn(root);

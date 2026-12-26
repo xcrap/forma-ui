@@ -298,6 +298,14 @@ export function Uploads() {
                 <a href="/components/file-upload/#smaller-photographs">example with WebP</a> has the
                 whole function.
               </p>
+              <p>
+                When your code needs more than half a minute for a file, its row says so and the
+                next files go on. The file is never sent unchanged, because your code may be there
+                to take something out of it, and there is no limit after which it fails. A form
+                waits for it, and says that the file can be removed to go on without it. Then{' '}
+                <code>signal</code> is aborted, so pass it on to whatever takes long. If you want a
+                limit, throw an <code>Error</code> with your own sentence.
+              </p>
             </>
           ),
         },
