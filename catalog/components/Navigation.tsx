@@ -14,7 +14,7 @@ import { countOf, ResultStatus } from './ResultStatus';
 import { SearchLibrary } from './Search';
 import { ThemeEditor } from './ThemeEditor';
 import { addressOf } from '../addresses';
-import { shortVersion } from './setup';
+import { version } from './setup';
 
 type Group = { title: string; items: readonly Destination[] };
 
@@ -197,8 +197,8 @@ export function Masthead({ route, dark }: { route: string; dark: boolean }) {
       <div className="brand-group">
         <PhoneMenu route={route} />
         <Brand />
-        <a className="version" href="/changelog/" aria-label={`v${shortVersion}, what is new`}>
-          v{shortVersion}
+        <a className="version" href="/changelog/" aria-label={`v${version}, what is new`}>
+          v{version}
         </a>
       </div>
       <nav className="top-links" aria-label="Sections">

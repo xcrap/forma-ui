@@ -31,6 +31,9 @@ on:
       minutes:
         description: How long each machine repeats it
         default: '10'
+      script:
+        description: Shell lines to run instead of the check, such as a hunt for a rare fault
+        default: ''
 
 permissions:
   contents: read
@@ -57,7 +60,15 @@ jobs:
         with:
           browsers: chromium ${{ inputs.suite == 'behaviors' && 'webkit' || '' }}
       - run: npm run build
+      - name: Run the given lines
+        if: inputs.script
+        env:
+          SCRIPT: ${{ inputs.script }}
+          MACHINE: ${{ matrix.machine }}
+          MINUTES: ${{ inputs.minutes }}
+        run: bash -c "$SCRIPT"
       - name: Repeat
+        if: ${{ !inputs.script }}
         env:
           SUITE: ${{ inputs.suite }}
           NAMES: ${{ inputs.names }}

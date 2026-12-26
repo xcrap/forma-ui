@@ -232,7 +232,7 @@ export function docsPages() {
     async transformIndexHtml(html, { path, originalUrl, server }) {
       if (path !== '/index.html') return;
       const { version } = JSON.parse(await readSource('package.json'));
-      html = html.replaceAll('{{version}}', version.split('.').slice(0, 2).join('.'));
+      html = html.replaceAll('{{version}}', version);
       if (!server) return html;
       const route = routeIn((originalUrl ?? '/').split(/[?#]/)[0].replace(/index\.html$/, ''));
       if (route === 'overview') return html;

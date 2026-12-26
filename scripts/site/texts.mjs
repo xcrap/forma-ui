@@ -252,7 +252,6 @@ async function checkAttributes() {
 /** No page keeps the number of an older version. */
 async function checkVersions() {
   const { version } = JSON.parse(await read('package.json'));
-  const short = version.split('.').slice(0, 2).join('.');
   const written =
     /(?:formafui@|Forma UI |Version |class="version"[^>]*>v|forma-ui-\w+-)(\d+(?:\.\d+)+)/g;
   let found = 0;
@@ -263,7 +262,7 @@ async function checkVersions() {
       // The changelog tells how an address changed with a version.
       if (/dist.changelog/.test(file) && text.startsWith('formafui@')) continue;
       found += 1;
-      assert.ok(number === version || number === short, `${file}: ${text}`);
+      assert.ok(number === version, `${file}: ${text}`);
     }
   assert.ok(found > 500, found + ' numbers were found');
   for (const file of ['index.html', ...files('catalog/components/*.tsx')])
