@@ -30,7 +30,7 @@ async function checkNames() {
   const kinds = '{html,css,js,mjs,ts,tsx,md}';
   for await (const file of glob([
     `{catalog,examples,scripts}/**/*.${kinds}`,
-    `packages/*/{src,styles,tailwind}/**/*.${kinds}`,
+    `packages/*/{src,styles,tailwind,typescript}/**/*.${kinds}`,
     `packages/*.${kinds}`,
     `packages/*/*.${kinds}`,
     '*.{md,html}',
@@ -42,12 +42,48 @@ async function checkNames() {
   assert.deepEqual(found, [], 'The names are data-fui and fui:…');
 }
 
+/** A migration must leave a browser module at each original path, including the single files. */
+async function checkCore(files) {
+  const paths = new Set(files.map(({ path }) => path));
+  for (const path of paths) {
+    assert.doesNotMatch(path, /^core\/(?:typescript|dist)\/|\.(?:map|tsbuildinfo)$/);
+    if (/\.tsx?$/.test(path)) assert.match(path, /\.d\.ts$/);
+  }
+  const typed = join(workspace, 'packages/core/typescript');
+  for await (const name of glob('**/*.ts', { cwd: typed })) {
+    if (name.endsWith('.d.ts')) continue;
+    const path = name.replaceAll('\\', '/').replace(/\.ts$/, '.js');
+    assert.ok(paths.has('core/' + path), 'Missing package module ' + path);
+    assert.ok((await readFile(join(publicDir, 'ready', path))).length, 'Missing /forma/' + path);
+  }
+  const size = (suffix) =>
+    files.reduce(
+      (total, { path, size }) =>
+        total + (path.startsWith('core/') && path.endsWith(suffix) ? size : 0),
+      0,
+    );
+  const js = size('.js');
+  const types = size('.d.ts');
+  console.log(`Packed core: ${js} bytes of JavaScript and ${types} of declarations`);
+  assert.ok(js < 1_260_000 && types < 32_000, 'Review the core package size');
+}
+
 /** A page loads two files and what they share, and one more for each rare component on it. */
 async function checkReady(page, requested) {
   const loaded = () => requested.filter((path) => /\.(js|css)$/.test(path));
   const parts = await readdir(join(publicDir, 'ready/src/parts'));
   const shared = parts.find((file) => file.startsWith('shared-'));
   const start = ['styles/index.css', 'src/index.js', 'src/parts/' + shared];
+  const bytes = async (paths) => {
+    const files = await Promise.all(paths.map((path) => readFile(join(publicDir, 'ready', path))));
+    return files.reduce((sum, file) => sum + file.length, 0);
+  };
+  const initial = await bytes(start.slice(1));
+  const uploads = parts.filter((name) => /^(file-upload|upload-queue|sort-tiles)-/.test(name));
+  assert.equal(uploads.length, 3, 'File upload, resumable transfers and sorting load separately');
+  const upload = await bytes(uploads.map((file) => 'src/parts/' + file));
+  console.log(`Standalone JavaScript: ${initial} bytes at first, ${upload} for uploads`);
+  assert.ok(initial < 220_000 && upload < 27_000, 'Review the browser payload');
   assert.deepEqual(
     loaded(),
     start.map((file) => '/ready/' + file),
@@ -208,14 +244,21 @@ async function checkPlain() {
 /** All in one file, together with what loads the large components later: no list may be left out. */
 async function checkOneFile() {
   const contents = `import { notify } from 'formafui';
+    import 'formafui/hydrated';
     import * as lists from 'formafui/behaviors';
     found(notify, Object.entries(lists));`;
-  const { outputFiles } = await bundle({
+  const { outputFiles, metafile } = await bundle({
     stdin: { contents, resolveDir: consumer },
     bundle: true,
     write: false,
+    metafile: true,
     logLevel: 'error',
   });
+  // A bundler can silently resolve an extensionless import that the browser will refuse.
+  for (const [file, { imports }] of Object.entries(metafile.inputs)) {
+    if (file === '<stdin>') continue;
+    for (const { original } of imports) assert.match(original, /^\.{1,2}\/.*\.js$/, file);
+  }
   let missing;
   const found = (_, lists) => (missing = lists.filter(([, list]) => !list).map(([name]) => name));
   runInNewContext(outputFiles[0].text, { found, performance });
@@ -329,6 +372,7 @@ try {
 
   // The same page with the ready-made files, which hold everything in one script and one stylesheet.
   await buildForma(join(publicDir, 'ready'));
+  await checkCore(packed.files);
   const native = await readFile(join(publicDir, 'native.html'), 'utf8');
   await writeFile(join(publicDir, 'ready.html'), native.replaceAll('/forma/', '/ready/'));
   // And with the file of one component, beside the one that starts it.

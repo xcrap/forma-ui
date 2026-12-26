@@ -18,3 +18,33 @@ playwright-report/
 # Native CLI build products and the library data embedded in it.
 /cli/target/
 /cli/generated/
+
+# Browser modules emitted from packages/core/typescript by build:core.
+/packages/core/admin/file-picker.d.ts
+/packages/core/admin/file-picker.js
+/packages/core/src/advanced-forms/day-text.d.ts
+/packages/core/src/advanced-forms/day-text.js
+/packages/core/src/advanced-forms/files.js
+/packages/core/src/advanced-forms/send-parts.js
+/packages/core/src/advanced-forms/tag-list.d.ts
+/packages/core/src/advanced-forms/tag-list.js
+/packages/core/src/advanced-forms/upload-queue.js
+/packages/core/src/advanced-forms/upload.js
+/packages/core/src/busy.js
+/packages/core/src/digest.js
+/packages/core/src/file-size.js
+/packages/core/src/focus.js
+/packages/core/src/form-scope.js
+/packages/core/src/hydrated.d.ts
+/packages/core/src/hydrated.js
+/packages/core/src/insights/table.js
+/packages/core/src/late.d.ts
+/packages/core/src/late.js
+/packages/core/src/locale.js
+/packages/core/src/move.js
+/packages/core/src/on-write.js
+/packages/core/src/part.js
+/packages/core/src/select-all.js
+/packages/core/src/validation.d.ts
+/packages/core/src/validation.js
+/packages/core/src/voice.js

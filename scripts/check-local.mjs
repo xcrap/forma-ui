@@ -127,7 +127,9 @@ try {
   // A clean emit is essential. TypeScript never removes obsolete components.
   await bun('build:library');
   await Promise.all(
-    [() => bun('format:check'), () => bun('typecheck'), native, consumers, browsers].map(collect),
+    [() => bun('format:check'), () => bun('typecheck:catalog'), native, consumers, browsers].map(
+      collect,
+    ),
   );
   console.log('\nFull local check in ' + seconds(start) + 's. Times overlap.');
   for (const { label, duration } of durations.sort((a, b) => b.duration - a.duration))

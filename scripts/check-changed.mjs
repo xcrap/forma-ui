@@ -31,7 +31,9 @@ function affected() {
     if (file === 'packages/core/src/inputs/text.js') return null;
     const id =
       file.match(/^catalog\/(?:snippets|variants)\/([\w-]+)[./]/)?.[1] ??
-      file.match(/^packages\/(?:core|react)\/src\/(?:[\w-]+\/)*([\w-]+)\.(?:js|tsx)$/)?.[1];
+      file.match(
+        /^packages\/(?:core(?:\/typescript)?|react)\/src\/(?:[\w-]+\/)*([\w-]+)\.(?:js|tsx?)$/,
+      )?.[1];
     if (!ids.has(id)) return null;
     selected.add(id);
   }
